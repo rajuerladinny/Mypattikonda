@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { Logo } from "./Logo";
 
 const LINKS = [
   { to: "/", label: "Home", end: true },
@@ -34,9 +35,12 @@ export function Header() {
     <header className="site-header">
       <a className="skip-link" href="#main">Skip to content</a>
       <div className="wrap">
-        <NavLink to="/" className="brand" aria-label="Pattikonda Local, home">
-          <b>Pattikonda Local</b>
-          <span lang="te">పత్తికొండ</span>
+        <NavLink to="/" className="brand" aria-label="Pattikonda, home">
+          <Logo size={40} />
+          <span className="brand-text">
+            <b>Pattikonda</b>
+            <span lang="te">పత్తికొండ</span>
+          </span>
         </NavLink>
         <button
           ref={btnRef}

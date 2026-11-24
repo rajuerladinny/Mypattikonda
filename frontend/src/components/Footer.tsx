@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
+import { Logo } from "./Logo";
 
 export function Footer() {
   return (
     <footer className="site-footer">
       <div className="wrap">
         <div>
-          <strong>Pattikonda Local</strong> <span lang="te" className="te">పత్తికొండ</span>
+          <p className="footer-brand"><Logo size={28} /> <strong>Pattikonda</strong> <span lang="te" className="te">పత్తికొండ</span></p>
           <p className="small muted" style={{ margin: 0 }}>A community guide to shops, schools, cinemas and buses.</p>
         </div>
         <nav aria-label="Footer">

@@ -33,6 +33,6 @@ export function waNumber(n: string): string {
 }
 export function useTitle(title: string) {
   useEffect(() => {
-    document.title = title ? `${title} · Pattikonda Local` : "Pattikonda Local";
+    document.title = title ? `${title} · Pattikonda` : "Pattikonda · పత్తికొండ";
   }, [title]);
 }

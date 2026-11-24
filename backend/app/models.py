@@ -1,4 +1,4 @@
-"""Database models for Pattikonda Local.
+"""Database models for the Pattikonda website.
 
 Public responses are built from these via ``app.schemas`` — never serialise a model
 directly, so merchant, billing and reply-contact fields cannot leak by accident.

@@ -1,4 +1,4 @@
-# Pattikonda Local
+# Pattikonda
 
 A community guide to shops, schools, cinemas and bus routes in Pattikonda (పత్తికొండ), with paid
 pages for shop owners.

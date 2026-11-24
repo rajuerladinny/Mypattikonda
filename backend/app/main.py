@@ -7,7 +7,7 @@ from .routers import admin, public
 
 settings = get_settings()
 
-app = FastAPI(title="Pattikonda Local API", version="0.1.0")
+app = FastAPI(title="Pattikonda API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

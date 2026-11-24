@@ -62,7 +62,7 @@ DEMO_SHOP = dict(
         {"title": "Dress materials", "description": "Unstitched sets and fabric by the metre.",
          "items": ["Cotton sets", "Churidar materials", "Dupattas"]},
     ],
-    source="Fictional demo created by the Pattikonda Local team",
+    source="Fictional demo created by the Pattikonda website team",
     is_fictional=True,
 )
 
