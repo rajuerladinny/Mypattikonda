@@ -404,6 +404,9 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
     tips_en: (tr.tips_en ?? []).join("\n"), tips_te: (tr.tips_te ?? []).join("\n"),
     rituals_en: (tr.rituals_en ?? []).join("\n"), rituals_te: (tr.rituals_te ?? []).join("\n"),
     official_url: tr.official_url ?? "", road_km: tr.road_km ? String(tr.road_km) : "",
+    timings_source: tr.timings_source ? [tr.timings_source.title, tr.timings_source.url ?? ""].join(" | ") : "",
+    timings_checked: tr.timings_checked ?? "", timings_official: tr.timings_official ? "yes" : "",
+    timings_note_en: tr.timings_note_en ?? "", timings_note_te: tr.timings_note_te ?? "",
     sources: (tr.sources ?? []).map((x) => [x.title, x.url ?? ""].join(" | ")).join("\n"),
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -422,6 +425,9 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
         tips_en: lines(f.tips_en), tips_te: lines(f.tips_te), rituals_en: lines(f.rituals_en), rituals_te: lines(f.rituals_te),
         official_url: f.official_url || null,
         road_km: f.road_km ? Number(f.road_km) : null,
+        timings_source: f.timings_source ? (() => { const [title, url] = f.timings_source.split("|").map((x) => x.trim()); return { title, url: url || null }; })() : null,
+        timings_checked: f.timings_checked || null, timings_official: f.timings_official === "yes",
+        timings_note_en: f.timings_note_en || null, timings_note_te: f.timings_note_te || null,
         sources: lines(f.sources).map((l) => { const [title, url] = l.split("|").map((x) => x.trim()); return { title, url: url || null }; }),
       };
       act.mutate(() => request(`/admin/places/${slug}/travel`, { ...auth, method: "PUT", body }), { onSuccess: () => setSaved(true) });
@@ -438,6 +444,16 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
         <div className="field"><label htmlFor="tv-road">Checked road distance from Pattikonda (km)</label><input id="tv-road" className="input" type="number" min={1} value={f.road_km} onChange={set("road_km")} /></div>
         <div className="field" style={{ flex: 1 }}><label htmlFor="tv-url">Official website</label><input id="tv-url" className="input" type="url" value={f.official_url} onChange={set("official_url")} /></div>
       </div>
+      <fieldset className="field" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12 }}>
+        <legend>Timings source (set the hours themselves in "Opening hours" below)</legend>
+        <div className="btn-row">
+          <div className="field" style={{ flex: 1, minWidth: 260 }}><label htmlFor="tv-tsrc">Where the timings came from</label><input id="tv-tsrc" className="input" value={f.timings_source} onChange={set("timings_source")} placeholder="Temple notice board | https://…" /></div>
+          <div className="field"><label htmlFor="tv-tchk">Checked on</label><input id="tv-tchk" className="input" type="date" value={f.timings_checked} onChange={set("timings_checked")} /></div>
+          <label className="check"><input type="checkbox" checked={f.timings_official === "yes"} onChange={(e) => setF({ ...f, timings_official: e.target.checked ? "yes" : "" })} /> From the temple itself</label>
+        </div>
+        <div className="field"><label htmlFor="tv-tne">Timings note (English)</label><input id="tv-tne" className="input" value={f.timings_note_en} onChange={set("timings_note_en")} /></div>
+        <div className="field"><label htmlFor="tv-tnt">Timings note (Telugu)</label><input id="tv-tnt" className="input" lang="te" value={f.timings_note_te} onChange={set("timings_note_te")} /></div>
+      </fieldset>
       {area("highlights_en", "Why visit (English), one per line")}
       {area("highlights_te", "Why visit (Telugu), one per line", undefined, true)}
       {area("rituals_en", "Daily pujas and sevas (English), one per line", "e.g. Abhishekam: 6:00 am daily")}

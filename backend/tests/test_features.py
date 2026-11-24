@@ -50,9 +50,9 @@ def test_open_now_filter(client, monkeypatch):
     monday_morning = datetime(2026, 11, 23, 10, 0, tzinfo=IST)
     monkeypatch.setattr(svc, "local_now", lambda: monday_morning)
     assert client.get("/api/places/demo").json()["open_status"]["is_open"] is True
-    assert client.get("/api/places", params={"open_now": True}).json()["total"] == 1
+    assert client.get("/api/places", params={"open_now": True, "group": "shops"}).json()["total"] == 1
     monkeypatch.setattr(svc, "local_now", lambda: monday_morning.replace(hour=22))
-    assert client.get("/api/places", params={"open_now": True}).json()["total"] == 0
+    assert client.get("/api/places", params={"open_now": True, "group": "shops"}).json()["total"] == 0
 
 
 def test_editor_sets_hours_with_spec(client, editor):

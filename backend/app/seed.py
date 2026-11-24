@@ -24,7 +24,8 @@ from . import services as svc
 from .auth import hash_password
 from .db import SessionLocal
 from .learn_content import ARTICLES, FEEDS
-from .visit_content import DESTINATIONS, FORTS, TOWN_TEMPLE_SOURCE, TOWN_TEMPLES, TRIPS
+from .hours import parse_spec
+from .visit_content import DESTINATIONS, FORTS, TIMINGS, TIMINGS_CHECKED, TOWN_TEMPLE_SOURCE, TOWN_TEMPLES, TRIPS
 from .models import AdminUser, TripPlan, Article, BusRoute, Category, EssentialNumber, Event, HistoryEntry, Job, MarketPrice, NewsFeed, NewsItem, Notice, Photo, Place, Screening, Slide
 from .storage import get_storage, process_upload
 
@@ -209,6 +210,8 @@ def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
             if not db.scalar(select(Place.id).where(Place.slug == d["slug"])):
                 db.add(Place(category=cats[cat], status="published",
                              source="Public references (see sources on the page); not yet checked locally", **d))
+    db.flush()
+    _seed_timings(db)
     for slug, en, te in TOWN_TEMPLES:
         if not db.scalar(select(Place.id).where(Place.slug == slug)):
             db.add(Place(slug=slug, category=cats["pattikonda-temples"], name_en=en, name_te=te, locality="Pattikonda",
@@ -217,6 +220,27 @@ def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
     for t in TRIPS:
         if not db.scalar(select(TripPlan.id).where(TripPlan.slug == t["slug"])):
             db.add(TripPlan(status="published", **t))
+
+
+def _seed_timings(db: Session) -> None:
+    """Fill in researched opening hours, but never overwrite hours an editor has already set."""
+    for slug, t in TIMINGS.items():
+        place = db.scalar(select(Place).where(Place.slug == slug))
+        if place is None or place.opening_hours:
+            continue
+        place.opening_hours = parse_spec(t["spec"])
+        if t.get("rows"):
+            place.hours = t["rows"]
+        if t.get("phone") and not place.phone:
+            place.phone = t["phone"]
+        travel = dict(place.travel or {})
+        travel.update({"timings_source": t["source"], "timings_checked": TIMINGS_CHECKED,
+                       "timings_official": bool(t.get("official"))})
+        if t.get("note_en"):
+            travel["timings_note_en"], travel["timings_note_te"] = t["note_en"], t.get("note_te")
+        if t.get("official_url") and not travel.get("official_url"):
+            travel["official_url"] = t["official_url"]
+        place.travel = travel
 
 
 def _seed_numbers(db: Session) -> None:

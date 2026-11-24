@@ -433,3 +433,6 @@ textarea { min-height: 140px; resize: vertical; }
 .trip-steps > li::before { content: ""; position: absolute; left: -29px; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 3px solid var(--tomato); }
 .trip-start { padding-bottom: 8px !important; }
 .trip-leg { margin: 0 0 8px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+.hours li > span { overflow-wrap: normal; word-break: normal; }
+.hours li > span:first-child { flex: 0 1 auto; max-width: 50%; }
+.hours li > span:last-child { text-align: right; }

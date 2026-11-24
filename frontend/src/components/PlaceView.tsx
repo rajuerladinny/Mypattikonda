@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { PlaceDetail } from "../api";
 import { useLang } from "../i18n";
 import { AdSlot } from "./AdSlot";
+import { HoursList, TimingsSource } from "./HoursList";
 import { OpenBadge } from "./OpenBadge";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, telHref, waNumber } from "../util";
@@ -154,7 +155,8 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
             {place.hours.length > 0 && (
               <div>
                 <dt>{t("place.hours")}</dt>
-                <dd><OpenBadge status={place.open_status} /><ul className="hours" style={{ marginTop: 4 }}>{place.hours.map((h) => <li key={h.label}><span>{h.label}</span><span>{h.value}</span></li>)}</ul></dd>
+                <dd><OpenBadge status={place.open_status} /><div style={{ marginTop: 4 }}><HoursList rows={place.hours} /></div>
+                  <TimingsSource travel={tr} temple={place.category.slug === "pattikonda-temples"} /></dd>
               </div>
             )}
             {place.phone && (<div><dt>{t("place.phone")}</dt><dd>{place.phone}</dd></div>)}

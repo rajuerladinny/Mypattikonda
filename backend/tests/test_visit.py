@@ -118,3 +118,28 @@ def test_town_temples_are_drafts_until_checked(client, editor):
     detail = client.get("/api/places/sri-kasi-visweswara-swamy-temple").json()
     assert detail["travel"]["rituals_en"] == ["Abhishekam: 6:00 am daily"]
     assert "/temples/sri-kasi-visweswara-swamy-temple" in client.get("/sitemap.xml").text
+
+
+def test_timings_with_sources(client):
+    m = client.get("/api/places/mantralayam").json()
+    assert m["opening_hours_spec"] == "Daily 06:00-14:00, 16:00-20:30"
+    assert m["travel"]["timings_official"] is True and m["travel"]["timings_checked"] == "2026-11-24"
+    assert m["travel"]["timings_source"]["url"].startswith("https://www.srsmatha.org")
+    s = client.get("/api/places/srisailam").json()
+    assert s["travel"]["timings_official"] is False and "revised" in s["travel"]["timings_note_en"]
+    a = client.get("/api/places/ahobilam").json()
+    assert [h["label"] for h in a["hours"]] == ["Lower Ahobilam", "Upper Ahobilam", "Other Nava Narasimha shrines"]
+    assert a["open_status"] is not None
+    avva = client.get("/api/places/adoni-lakshmamma-avva").json()
+    assert avva["open_status"] is None and avva["opening_hours_spec"] is None  # not found: no made-up hours
+
+
+def test_seed_never_overwrites_editor_hours(client, editor, db):
+    from app.seed import _seed_timings
+    p = client.get("/api/admin/places/yaganti", headers=editor).json()["public"]
+    client.put("/api/admin/places/yaganti", headers=editor, json={
+        "slug": "yaganti", "category_slug": "temples", "name_en": p["name_en"], "name_te": p["name_te"],
+        "latitude": p["latitude"], "longitude": p["longitude"], "opening_hours_spec": "Daily 05:00-21:00"})
+    _seed_timings(db)
+    db.commit()
+    assert client.get("/api/places/yaganti").json()["opening_hours_spec"] == "Daily 05:00-21:00"

@@ -300,3 +300,55 @@ TRIPS = [
          summary_en="Sri Raghavendra Swamy at Mantralayam, then the Shakti Peetha of Jogulamba and the Navabrahma temples at Alampur.",
          summary_te="మంత్రాలయంలో శ్రీ రాఘవేంద్ర స్వామి, తర్వాత అలంపూర్‌లో జోగులాంబ శక్తి పీఠం, నవబ్రహ్మ ఆలయాలు."),
 ]
+
+
+# Opening hours found on 24 Nov 2026. Shown with their source and check date; only Mantralayam's
+# come from the institution itself. Specs use app.hours syntax.
+TIMINGS_CHECKED = "2026-11-24"
+TIMINGS = {
+    "mantralayam": dict(
+        spec="Daily 06:00-14:00, 16:00-20:30", official=True,
+        source=dict(title="Sri Raghavendra Swamy Matha, Mantralayam (official site)", url="https://www.srsmatha.org/contact.php"),
+        official_url="https://www.srsmatha.org/",
+        note_en="Swamiji usually gives blessings around 10:00–11:30 am and 6:30–8:30 pm (official site).",
+        note_te="స్వామీజీ సాధారణంగా ఉదయం 10:00–11:30, సాయంత్రం 6:30–8:30 మధ్య ఆశీర్వచనం ఇస్తారు (అధికారిక సైట్)."),
+    "srisailam": dict(
+        spec="Daily 04:30-15:30, 18:00-21:00",
+        source=dict(title="Trawell and Yatradham temple guides (third-party)", url="https://trawell.in/andhra/srisailam/mallikarjuna-swamy-temple"),
+        official_url="https://www.srisailadevasthanam.org/",
+        note_en="The temple has recently revised some darshan slots, including Sparsha Darshan. Check the official site or aptemples.ap.gov.in before you go.",
+        note_te="స్పర్శ దర్శనం సహా కొన్ని దర్శన సమయాలను ఆలయం ఇటీవల మార్చింది. వెళ్ళే ముందు అధికారిక సైట్ లేదా aptemples.ap.gov.in చూడండి."),
+    "mahanandi": dict(
+        spec="Daily 05:30-21:00", phone="08514 234726",
+        source=dict(title="Temple guides (third-party; other listings differ)", url="https://hindupad.com/mahanandi-temple-timings-daily-pujas-sevas/"),
+        note_en="Darshan and seva tickets are sold only at the temple counters; avoid touts.",
+        note_te="దర్శన, సేవ టికెట్లు ఆలయ కౌంటర్లలోనే అమ్ముతారు; దళారులను నమ్మవద్దు."),
+    "yaganti": dict(
+        spec="Daily 06:00-13:00, 15:00-20:00",
+        source=dict(title="Holidify, Trawell and Yatradham guides (third-party)", url="https://trawell.in/andhra/yaganti/uma-maheshwara-temple"),
+        note_en="The caves may keep shorter hours than the temple.", note_te="గుహల సమయాలు ఆలయం కంటే తక్కువగా ఉండవచ్చు."),
+    "ahobilam": dict(
+        spec="Daily 06:30-13:00, 15:00-20:00",
+        rows=[{"label": "Lower Ahobilam", "value": "6:30 am – 1:00 pm, 3:00 – 8:00 pm"},
+              {"label": "Upper Ahobilam", "value": "7:00 am – 1:00 pm, 2:00 – 7:00 pm"},
+              {"label": "Other Nava Narasimha shrines", "value": "about 9:00 am – 4:00 pm"}],
+        source=dict(title="Holidify and Trawell guides (third-party)", url="https://www.holidify.com/places/anantapur/ahobilam-temple-sightseeing-4064.html"),
+        note_en="“Open now” follows Lower Ahobilam. Upper Ahobilam is about 8 km away and partly reached on foot.",
+        note_te="“ఇప్పుడు తెరిచి ఉంది” దిగువ అహోబిలం ప్రకారం. ఎగువ అహోబిలం సుమారు 8 కి.మీ దూరం, కొంత దూరం నడవాలి."),
+    "jogulamba-alampur": dict(
+        spec="Daily 07:00-13:00, 14:00-20:30",
+        source=dict(title="Trawell and Yatradham guides (third-party)", url="https://www.trawell.in/telangana/alampur/jogulamba-temple")),
+    "kasapuram": dict(
+        spec="Daily 04:30-12:30, 14:00-20:30",
+        source=dict(title="Templesinindiainfo (third-party, single source)", url="https://templesinindiainfo.com/?p=15180")),
+    "urukunda-eranna-swamy": dict(
+        spec="Daily 04:00-20:00", phone="94910 00738",
+        source=dict(title="Templesinindiainfo (third-party, single source)", url="https://templesinindiainfo.com/?p=16488"),
+        note_en="Phone number from the Endowments department listing; call to confirm, especially in Shravana masam.",
+        note_te="ఫోన్ నంబర్ దేవాదాయ శాఖ జాబితా నుండి; ముఖ్యంగా శ్రావణ మాసంలో కాల్ చేసి నిర్ధారించుకోండి."),
+    "gooty-fort": dict(
+        spec="Daily 06:00-18:00",
+        source=dict(title="Gosahin and India-guide (third-party)", url="https://www.gosahin.com/places-to-visit/gooty-fort"),
+        note_en="Listed entry fees differ between sources, so we don't show one.",
+        note_te="ప్రవేశ రుసుము వివిధ ఆధారాల్లో వేరుగా ఉంది, కాబట్టి చూపించడం లేదు."),
+}

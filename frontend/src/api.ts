@@ -30,6 +30,8 @@ export interface Festival { name_en: string; name_te?: string | null; when?: str
 export interface TravelInfo {
   deity_en?: string | null; deity_te?: string | null; district?: string | null; state?: string | null;
   highlights_en?: string[]; highlights_te?: string[]; festivals?: Festival[]; tips_en?: string[]; tips_te?: string[]; rituals_en?: string[]; rituals_te?: string[];
+  timings_source?: { title: string; url?: string | null } | null; timings_checked?: string | null; timings_official?: boolean;
+  timings_note_en?: string | null; timings_note_te?: string | null;
   official_url?: string | null; road_km?: number | null; sources?: { title: string; url?: string | null }[];
 }
 export interface TripLeg { place: PlaceCard; km_from_previous: number | null }

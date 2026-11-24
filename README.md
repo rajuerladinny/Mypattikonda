@@ -114,6 +114,10 @@ landmark and photo when shared on WhatsApp.
   details (admin → Listings → Manage). Distances are straight-line from an approximate town centre
   (`TOWN_LAT`/`TOWN_LNG`) unless an editor enters a checked road distance. Timings and fees are left
   out on purpose. Suggested trips are managed in admin → Trips.
+- **Timings** for places to visit were researched on 24 Nov 2026 and are shown with their source and
+  check date; only Mantralayam's come from the institution itself (marked "Official"). The seed fills
+  hours only where none are set, so editor changes are never overwritten. Adoni Avva and the town
+  temples have no published timings yet.
 - **Ads:** sponsored banners sold to local businesses are uploaded in `/admin` → Ads, labelled
   "Sponsored", shown only on Home, News, Shop listings, Learn and listing pages (never on Emergency,
   forms or the admin), and removed after their end date. Clicks go through `/api/ads/{id}/click`;
@@ -138,6 +142,8 @@ and daily database backups (`python -m app.backup`).
   terms of each feed you keep, especially since the site also sells shop listings.
 - Check the seven town temples seeded as **drafts** (names from unofficial directories): confirm each is
   in Pattikonda town, add hours, deity, pujas and festivals in admin → Listings → Manage, then publish.
+- Confirm temple timings locally (a phone call or the notice board), update them in admin → Listings,
+  and record the source and date in the timings fields.
 - Check the seeded places to visit against local knowledge, add checked road distances and
   permission-cleared photos, and confirm the map locations.
 - Add local hospital and police station numbers in `/admin` → Numbers, calling each to confirm.

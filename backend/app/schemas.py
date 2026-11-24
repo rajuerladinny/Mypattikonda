@@ -109,6 +109,12 @@ class TravelInfo(BaseModel):
     rituals_en: list[str] = []
     rituals_te: list[str] = []
     official_url: HttpUrl | None = None
+    # Where the opening hours came from and when they were checked, shown under the hours.
+    timings_source: TravelSource | None = None
+    timings_checked: date | None = None
+    timings_official: bool = False  # True only when taken from the temple's own site or notice
+    timings_note_en: str | None = Field(default=None, max_length=300)
+    timings_note_te: str | None = Field(default=None, max_length=300)
     road_km: int | None = Field(default=None, ge=1, le=2000)  # checked road distance from Pattikonda
     sources: list[TravelSource] = []
 
