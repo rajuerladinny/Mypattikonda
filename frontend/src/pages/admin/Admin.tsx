@@ -13,7 +13,7 @@ interface AdminPlace {
   preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
 }
 interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
-interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number; is_static?: boolean }
+interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number; is_static?: boolean; now_photo_id?: number | null }
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
@@ -352,13 +352,13 @@ function PhotosAndSlides() {
 
       <h2 style={{ marginTop: 32 }}>Photos</h2>
       <ul className="grid">
-        {photos.data?.map((p) => <PhotoCard key={p.id} p={p} onAct={(fn) => act.mutate(fn)} />)}
+        {photos.data?.map((p) => <PhotoCard key={p.id} p={p} all={photos.data ?? []} onAct={(fn) => act.mutate(fn)} />)}
       </ul>
     </>
   );
 }
 
-function PhotoCard({ p, onAct }: { p: AdminPhoto; onAct: (fn: () => Promise<unknown>) => void }) {
+function PhotoCard({ p, all, onAct }: { p: AdminPhoto; all: AdminPhoto[]; onAct: (fn: () => Promise<unknown>) => void }) {
   const [fx, setFx] = useState(p.focal_x);
   const [fy, setFy] = useState(p.focal_y);
   const [slideTitle, setSlideTitle] = useState("");
@@ -382,6 +382,18 @@ function PhotoCard({ p, onAct }: { p: AdminPhoto; onAct: (fn: () => Promise<unkn
           <button className="btn btn-quiet" onClick={() => confirm("Delete this photo and its files?") && onAct(() => request(`/admin/photos/${p.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
         </div>
         </>)}
+        {p.kind === "archive" && !p.is_static && (
+          <div className="field">
+            <label htmlFor={`now-${p.id}`}>Then and now: present-day photo of the same spot</label>
+            <select id={`now-${p.id}`} value={p.now_photo_id ?? ""} onChange={(e) => patch({ now_photo_id: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">None (show as a single old photo)</option>
+              {all.filter((o) => o.id !== p.id && !o.now_photo_id).map((o) => (
+                <option key={o.id} value={o.id}>#{o.id} {o.place_slug ?? "Archive"} · {o.alt.slice(0, 50)}{o.status !== "published" ? " (not published)" : ""}</option>
+              ))}
+            </select>
+            <span className="small muted">Upload the new photo first (as Archive, no listing needed). Both photos need permission and must be published. Take the new one from the same spot and angle.</span>
+          </div>
+        )}
         {p.place_slug && !p.is_static && (
           <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); onAct(() => request("/admin/slides", { ...auth, body: { photo_id: p.id, place_slug: p.place_slug, title_en: slideTitle, caption: p.caption } })); setSlideTitle(""); }}>
             <div className="field" style={{ flex: 1 }}><label htmlFor={`st-${p.id}`}>Slide title</label><input id={`st-${p.id}`} className="input" value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} required /></div>

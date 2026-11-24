@@ -250,6 +250,7 @@ def _photo_admin(p: Photo) -> s.PhotoAdminOut:
         sort_order=p.sort_order,
         status=p.status,
         is_static=p.is_static,
+        now_photo_id=p.now_photo_id,
     )
 
 
@@ -310,6 +311,14 @@ def update_photo(photo_id: int, data: s.PhotoPatch, db: Session = Depends(get_db
     changes = data.model_dump(exclude_unset=True)
     if changes.get("status") == "published" and not changes.get("permission_recorded", p.permission_recorded):
         raise HTTPException(status.HTTP_409_CONFLICT, "Record the photographer's permission before publishing.")
+    if changes.get("now_photo_id") is not None:
+        now = db.get(Photo, changes["now_photo_id"])
+        if now is None or now.id == p.id:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose a different photo for \"now\".")
+        if changes.get("kind", p.kind) != "archive":
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Only an old (archive) photo can have a \"now\" photo.")
+        if now.now_photo_id is not None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That photo is itself an old photo with a pair.")
     for k, v in changes.items():
         setattr(p, k, v)
     db.commit()

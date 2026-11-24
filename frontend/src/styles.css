@@ -451,3 +451,15 @@ textarea { min-height: 140px; resize: vertical; }
 .wx-table th { font-weight: 600; white-space: nowrap; }
 .chip-on { background: var(--ink); color: #fff; border-color: var(--ink); }
 button.chip { font: inherit; font-weight: 600; cursor: pointer; }
+
+/* then-and-now slider */
+.then-now-frame { position: relative; width: 100%; overflow: hidden; border-radius: 8px; background: var(--mist, #eef1f5); touch-action: pan-y; }
+.then-now-layer { position: absolute; inset: 0; }
+.then-now-layer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.then-now-layer:nth-child(2) img { filter: sepia(0.15); }
+.then-now-line { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); pointer-events: none; }
+.then-now-line span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.then-now-tag { position: absolute; top: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 0.8125rem; padding: 2px 8px; border-radius: 4px; pointer-events: none; }
+.then-now-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
+.then-now-range:focus-visible { opacity: 0.001; }
+.then-now-frame:has(.then-now-range:focus-visible) { outline: 3px solid var(--focus, #1a56db); outline-offset: 2px; }

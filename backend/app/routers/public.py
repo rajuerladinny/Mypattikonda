@@ -274,13 +274,18 @@ def get_history(db: Session = Depends(get_db)):
     photos = db.scalars(
         select(Photo)
         .where(Photo.kind == "archive", Photo.status == "published", Photo.permission_recorded.is_(True))
+        .options(selectinload(Photo.now_photo))
         .order_by(Photo.sort_order, Photo.id)
     ).all()
+    shown = lambda p: p is not None and p.status == "published" and p.permission_recorded  # noqa: E731
+    pairs = [p for p in photos if shown(p.now_photo)]
+    now_ids = {p.now_photo_id for p in pairs}
     out = [svc.history_entry_out(e) for e in entries]
     return s.HistoryOut(
         name=[e for e in out if e.section == "name"],
         timeline=[e for e in out if e.section == "timeline"],
-        archive_photos=[svc.photo_out(p) for p in photos],
+        archive_photos=[svc.photo_out(p) for p in photos if p not in pairs and p.id not in now_ids],
+        then_now=[s.ThenNowOut(then=svc.photo_out(p), now=svc.photo_out(p.now_photo)) for p in pairs],
     )
 
 

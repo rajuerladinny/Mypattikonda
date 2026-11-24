@@ -1,3 +1,4 @@
+import { ThenNow } from "../components/ThenNow";
 import { useRef } from "react";
 import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
@@ -67,6 +68,16 @@ export function About() {
 
       </div>
 
+      {h && h.then_now.length > 0 && (
+        <section className="section" aria-labelledby="tn-h">
+          <h2 id="tn-h">{t("tn.title")}</h2>
+          <p className="muted">{t("tn.intro")}</p>
+          <div style={{ display: "grid", gap: 32, maxWidth: 760 }}>
+            {h.then_now.map((p) => <ThenNow key={p.then.id} then={p.then} now={p.now} />)}
+          </div>
+        </section>
+      )}
+
       <section className="section" aria-labelledby="old-h">
         <h2 id="old-h">{t("about.oldPhotos")}</h2>
         {h && h.archive_photos.length > 0 ? (
@@ -88,7 +99,7 @@ export function About() {
             ))}
           </ul>
         ) : (
-          <p className="muted" style={{ maxWidth: 760 }}>{t("about.noPhotos")}</p>
+          h && h.then_now.length > 0 ? null : <p className="muted" style={{ maxWidth: 760 }}>{t("about.noPhotos")}</p>
         )}
         <div className="merchant-cta" style={{ marginTop: 24 }}>
           <p><strong>{t("about.havePhotos")}</strong> {t("about.havePhotosText")}</p>

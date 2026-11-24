@@ -207,8 +207,11 @@ class Photo(TimestampMixin, Base):
     focal_y: Mapped[float] = mapped_column(Float, default=0.5)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # Then-and-now: on an old (archive) photo, the present-day photo taken from the same spot.
+    now_photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"))
 
     place: Mapped[Place | None] = relationship(back_populates="photos")
+    now_photo: Mapped["Photo | None"] = relationship(remote_side=[id], foreign_keys=[now_photo_id])
 
 
 class Slide(TimestampMixin, Base):

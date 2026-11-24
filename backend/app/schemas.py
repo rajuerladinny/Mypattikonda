@@ -357,6 +357,7 @@ class PhotoAdminOut(PhotoOut):
     sort_order: int
     status: Status
     is_static: bool = False
+    now_photo_id: int | None = None
 
 
 class PhotoPatch(BaseModel):
@@ -371,6 +372,7 @@ class PhotoPatch(BaseModel):
     taken_label: str | None = Field(default=None, max_length=60)
     source_url: str | None = None
     status: Status | None = None
+    now_photo_id: int | None = None
 
 
 class SlideIn(BaseModel):
@@ -476,10 +478,16 @@ class HistoryEntryOut(BaseModel):
     photo: PhotoOut | None
 
 
+class ThenNowOut(BaseModel):
+    then: PhotoOut
+    now: PhotoOut
+
+
 class HistoryOut(BaseModel):
     name: list[HistoryEntryOut]
     timeline: list[HistoryEntryOut]
     archive_photos: list[PhotoOut]
+    then_now: list[ThenNowOut] = []
 
 
 class HistoryIn(BaseModel):
