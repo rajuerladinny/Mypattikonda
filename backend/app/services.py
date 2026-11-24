@@ -151,6 +151,8 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         is_fictional=place.is_fictional,
         verified=is_verified(place),
         open_status=hrs.open_status(place.opening_hours or [], local_now()),
+        latitude=place.latitude,
+        longitude=place.longitude,
     )
 
 
@@ -174,8 +176,6 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
         alt_names=place.alt_names or [],
         description=place.description,
         address=place.address,
-        latitude=place.latitude,
-        longitude=place.longitude,
         directions_url=directions_url(place),
         phone=place.phone,
         whatsapp=place.whatsapp,
@@ -354,3 +354,11 @@ def price_out(p) -> s.MarketPriceOut:
         price_date=p.price_date, min_rupees=p.min_paise / 100, max_rupees=p.max_paise / 100,
         modal_rupees=p.modal_paise / 100 if p.modal_paise is not None else None, note=p.note, source=p.source,
     )
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    from math import asin, cos, radians, sin, sqrt
+
+    dlat, dlng = radians(lat2 - lat1), radians(lng2 - lng1)
+    a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlng / 2) ** 2
+    return 2 * 6371 * asin(sqrt(a))

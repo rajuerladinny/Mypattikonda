@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
 from .. import services as svc
-from ..auth import issue_token, require_editor, verify_password
+from ..auth import hash_password, issue_token, require_admin, require_editor, verify_password
+from ..ratelimit import limit
 from ..db import get_db
 from ..hours import HoursError, parse_spec
 from .. import news as news_svc
@@ -23,12 +24,12 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
 
 
-@router.post("/login", response_model=s.TokenOut)
+@router.post("/login", response_model=s.TokenOut, dependencies=[Depends(limit("login", 10, 900))])
 def login(data: s.LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(AdminUser).where(func.lower(AdminUser.email) == data.email.strip().lower()))
     if not user or not user.is_active or not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
-    return s.TokenOut(token=issue_token(user), name=user.name)
+    return s.TokenOut(token=issue_token(user), name=user.name, role=user.role)
 
 
 def _commit(db: Session, conflict_msg: str = "That slug is already in use."):

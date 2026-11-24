@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
+import { ActivityAdmin, EventsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -16,22 +17,24 @@ interface AdminPhoto extends Photo { place_slug: string | null; permission_recor
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
-const auth = { auth: true } as const;
-const TABS = ["Inbox", "Prices", "News", "Learn", "Listings", "Categories", "Photos & slides", "History", "Bus routes"] as const;
+export const auth = { auth: true } as const;
+const TABS = ["Inbox", "Notices", "Prices", "Listings", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Stats", "Activity", "Users"] as const;
 
 export function Admin() {
   useTitle("Editor");
   const [token, setToken] = useState(editorToken.get());
   const [tab, setTab] = useState<(typeof TABS)[number]>("Inbox");
+  const me = useQuery({ queryKey: ["admin-me", token], queryFn: () => request<{ name: string; role: string }>("/admin/me", auth), enabled: !!token });
+  const isAdmin = me.data?.role === "admin";
   if (!token) return <Login onDone={setToken} />;
   return (
     <div className="wrap">
       <div className="section-head" style={{ marginTop: 24 }}>
-        <h1 style={{ margin: 0 }}>Editor</h1>
+        <h1 style={{ margin: 0 }}>Editor{me.data && <span className="small muted" style={{ fontWeight: 400, marginLeft: 12 }}>{me.data.name} · {me.data.role}</span>}</h1>
         <button className="btn btn-quiet" onClick={() => { editorToken.set(null); setToken(null); }}>Sign out</button>
       </div>
       <div className="admin-tabs" role="tablist">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t !== "Users" || isAdmin).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`btn ${tab === t ? "" : "btn-quiet"}`} onClick={() => setTab(t)}>{t}</button>
         ))}
       </div>
@@ -41,6 +44,13 @@ export function Admin() {
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
         {tab === "Prices" && <PricesAdmin />}
+        {tab === "Notices" && <NoticesAdmin />}
+        {tab === "Events" && <EventsAdmin />}
+        {tab === "Jobs" && <JobsAdmin />}
+        {tab === "Numbers" && <NumbersAdmin />}
+        {tab === "Stats" && <StatsAdmin />}
+        {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
+        {tab === "Users" && isAdmin && <UsersAdmin />}
         {tab === "News" && <NewsAdmin />}
         {tab === "Learn" && <LearnAdmin />}
         {tab === "History" && <HistoryAdmin />}
@@ -70,19 +80,19 @@ function Login({ onDone }: { onDone: (t: string) => void }) {
   );
 }
 
-function useAct(keys: string[][]) {
+export function useAct(keys: string[][]) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onSuccess: () => {
       keys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
       // Public pages read through TanStack Query too: refresh them after any edit.
-      ["places", "place", "categories", "slides", "screenings", "bus-routes"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ["places", "place", "categories", "slides", "screenings", "bus-routes", "admin-activity", "admin-stats"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     },
   });
 }
 
-function ErrorLine({ error }: { error: Error | null }) {
+export function ErrorLine({ error }: { error: Error | null }) {
   return error ? <p className="error-box" role="alert">{error.message}</p> : null;
 }
 
@@ -231,14 +241,16 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     address: pub?.address ?? "", summary: pub?.summary ?? "", phone: pub?.phone ?? "", whatsapp: pub?.whatsapp ?? "",
     directions_url: pub?.directions_url ?? "", source: pub?.source ?? "",
     opening_hours_spec: pub?.opening_hours_spec ?? "",
+    latitude: pub?.latitude != null ? String(pub.latitude) : "", longitude: pub?.longitude != null ? String(pub.longitude) : "",
   });
   const act = useAct([["admin-places"]]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body = {
-      ...(pub ? { description: pub.description, hours: existing?.raw_hours ?? [], offerings: pub.offerings, latitude: pub.latitude, longitude: pub.longitude, website: pub.website, is_fictional: pub.is_fictional } : {}),
+      ...(pub ? { description: pub.description, hours: existing?.raw_hours ?? [], offerings: pub.offerings, website: pub.website, is_fictional: pub.is_fictional } : {}),
       ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
+      latitude: f.latitude ? Number(f.latitude) : null, longitude: f.longitude ? Number(f.longitude) : null,
       alt_names: f.alt_names.split(",").map((s) => s.trim()).filter(Boolean),
     };
     act.mutate(() => request(pub ? `/admin/places/${pub.slug}` : "/admin/places", { ...auth, method: pub ? "PUT" : "POST", body }), { onSuccess: onDone });
@@ -248,6 +260,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     ["landmark", "Nearby landmark"], ["locality", "Locality"], ["address", "Address"], ["summary", "Summary"],
     ["phone", "Public phone"], ["whatsapp", "Public WhatsApp"], ["directions_url", "Directions URL"], ["source", "Source"],
     ["opening_hours_spec", "Opening hours, e.g. Mon-Sat 09:30-13:00, 16:00-20:30; Sun closed"],
+    ["latitude", "Latitude (e.g. 15.4012)"], ["longitude", "Longitude (e.g. 77.5198)"],
   ];
   return (
     <form className="panel" onSubmit={submit} style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>

@@ -8,8 +8,10 @@ S3-compatible class with the same ``save``/``delete``/``url`` methods.
 from __future__ import annotations
 
 import io
+import mimetypes
 import uuid
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -40,8 +42,46 @@ class LocalStorage:
         return f"{self.base_url}/{key}"
 
 
-def get_storage() -> LocalStorage:
+class S3Storage:
+    """Any S3-compatible bucket (AWS S3, Cloudflare R2, DigitalOcean Spaces, Backblaze B2).
+    Credentials come from the standard AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY variables."""
+
+    def __init__(self, bucket: str, public_url: str, endpoint_url: str | None = None, region: str | None = None):
+        import boto3
+
+        self.bucket = bucket
+        self.base_url = public_url.rstrip("/")
+        self.client = boto3.client("s3", endpoint_url=endpoint_url or None, region_name=region or None)
+
+    def save(self, key: str, data: bytes) -> None:
+        content_type = mimetypes.guess_type(key)[0] or "application/octet-stream"
+        # Keys are unique per upload, so files can be cached for a year.
+        self.client.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type,
+                               CacheControl="public, max-age=31536000, immutable")
+
+    def delete(self, key: str) -> None:
+        self.client.delete_object(Bucket=self.bucket, Key=key)
+
+    def exists(self, key: str) -> bool:
+        from botocore.exceptions import ClientError
+
+        try:
+            self.client.head_object(Bucket=self.bucket, Key=key)
+            return True
+        except ClientError:
+            return False
+
+    def url(self, key: str) -> str:
+        return f"{self.base_url}/{key}"
+
+
+@lru_cache
+def get_storage() -> LocalStorage | S3Storage:
     s = get_settings()
+    if s.storage_backend == "s3":
+        if not (s.s3_bucket and s.s3_public_url):
+            raise RuntimeError("Set S3_BUCKET and S3_PUBLIC_URL to use S3 storage.")
+        return S3Storage(s.s3_bucket, s.s3_public_url, s.s3_endpoint_url, s.s3_region)
     return LocalStorage(s.media_root, s.media_url)
 
 
@@ -53,7 +93,7 @@ class ProcessedImage:
     variants: list[dict]
 
 
-def process_upload(data: bytes, storage: LocalStorage) -> ProcessedImage:
+def process_upload(data: bytes, storage: LocalStorage | S3Storage) -> ProcessedImage:
     """Normalise orientation, strip metadata and write responsive WebP sizes."""
     if len(data) > MAX_UPLOAD_BYTES:
         raise ValueError("Photo is larger than 15 MB.")

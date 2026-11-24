@@ -25,7 +25,8 @@ export interface OpenStatus {
   closes: string | null;
   next_open: { in_days: number; weekday: number; time: string } | null;
 }
-export interface PlaceCard {
+export interface PlaceCardGeo { latitude?: number | null; longitude?: number | null; distance_km?: number | null }
+export interface PlaceCard extends PlaceCardGeo {
   slug: string;
   name_en: string;
   name_te: string | null;
@@ -135,6 +136,16 @@ export interface ArticleCard {
 }
 export interface Article extends ArticleCard { body_en: string; body_te: string | null; sources: HistorySource[] }
 
+export interface EssentialNumber { id: number; label_en: string; label_te: string | null; number: string; note_en: string | null; note_te: string | null; scope: string; is_emergency: boolean }
+export type NoticeKind = "power" | "water" | "road" | "health" | "general";
+export interface Notice { id: number; kind: NoticeKind; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null }
+export type EventKind = "festival" | "school" | "market" | "sports" | "community" | "other";
+export interface EventOccurrence {
+  id: number; kind: EventKind; title_en: string; title_te: string | null; description_en: string | null; description_te: string | null;
+  venue: string | null; place_slug: string | null; place_path: string | null; starts_at: string; ends_at: string | null; all_day: boolean; weekly: boolean;
+}
+export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -197,13 +208,18 @@ export async function request<T>(
 export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
+  numbers: () => request<EssentialNumber[]>("/essential-numbers"),
+  notices: () => request<{ current: Notice[]; upcoming: Notice[] }>("/notices"),
+  events: (days = 60) => request<EventOccurrence[]>("/events", { params: { days } }),
+  jobs: () => request<Job[]>("/jobs"),
+  postJob: (body: unknown) => request<{ reference: string }>("/jobs", { body }),
   news: (section: NewsSection, lang?: string, limit = 30) => request<News>("/news", { params: { section, lang, limit } }),
   articles: () => request<ArticleCard[]>("/articles"),
   article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
   marketPrices: (days = 30) => request<MarketPrices>("/market-prices", { params: { days } }),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
-  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string }) =>
+  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string; near_lat?: number; near_lng?: number; mapped?: string }) =>
     request<{ items: PlaceCard[]; total: number }>("/places", { params }),
   place: (slug: string) => request<PlaceDetail>(`/places/${encodeURIComponent(slug)}`),
   screenings: (theatre?: string) => request<Screening[]>("/screenings", { params: { theatre } }),

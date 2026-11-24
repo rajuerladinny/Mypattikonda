@@ -16,6 +16,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 def get_db() -> Iterator[Session]:
     db = SessionLocal()
+    db.info.pop("editor_id", None)
     try:
         yield db
     finally:

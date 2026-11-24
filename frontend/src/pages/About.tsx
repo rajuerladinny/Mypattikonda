@@ -96,23 +96,23 @@ export function About() {
       </section>
 
       <section className="section" aria-labelledby="us-h" style={{ maxWidth: 760 }}>
-        <h2 id="us-h">About this guide</h2>
-        <h3>Who maintains it</h3>
-        <p>A small team of local volunteers and editors. Editors review every listing and every suggestion before anything is published.</p>
-        <h3>Area covered</h3>
-        <p>Pattikonda town and the roads leading into it. Nearby villages are added when residents suggest places and an editor can check them.</p>
-        <h3>How listings are checked</h3>
+        <h2 id="us-h">{t("about.guide")}</h2>
+        <h3>{t("about.who")}</h3>
+        <p>{t("about.whoText")}</p>
+        <h3>{t("about.area")}</h3>
+        <p>{t("about.areaText")}</p>
+        <h3>{t("about.checked")}</h3>
         <ul>
-          <li>An editor confirms each listing against a local source — a visit, a phone call to the business, or a public notice.</li>
-          <li>Each page shows a <strong>last checked</strong> date. “Checked by editors” appears only after that review.</li>
-          <li>Shop owners can pay for a maintained page. Payment never earns a “checked” label on its own.</li>
-          <li>Photos appear only with the photographer’s recorded permission and credit.</li>
+          <li>{t("about.checked1")}</li>
+          <li>{t("about.checked2")}</li>
+          <li>{t("about.checked3")}</li>
+          <li>{t("about.checked4")}</li>
         </ul>
-        <h3>How to contribute</h3>
+        <h3>{t("about.contribute")}</h3>
         <div className="btn-row">
-          <Link className="btn" to="/contact?type=new_listing">Suggest a listing</Link>
-          <Link className="btn btn-secondary" to="/contact?type=correction">Correct a location</Link>
-          <Link className="btn btn-secondary" to="/contact?type=photo">Offer a landmark photo</Link>
+          <Link className="btn" to="/contact?type=new_listing">{t("about.suggest")}</Link>
+          <Link className="btn btn-secondary" to="/contact?type=correction">{t("about.correct")}</Link>
+          <Link className="btn btn-secondary" to="/share-photos">{t("about.offerPhoto")}</Link>
         </div>
       </section>
     </div>

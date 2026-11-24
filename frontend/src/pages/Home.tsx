@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Headlines } from "../components/Headlines";
+import { NoticeItem } from "../components/NoticeList";
+import { EventRow } from "./Events";
 import { PlaceCard } from "../components/PlaceCard";
 import { PriceCard } from "../components/PriceCard";
 import { SearchBox } from "../components/SearchBox";
@@ -10,14 +12,18 @@ import { useLang, type Key } from "../i18n";
 import { formatShow, useTitle } from "../util";
 
 const QUICK: { to: string; key: Key }[] = [
+  { to: "/shops", key: "cat.shops" },
+  { to: "/services", key: "cat.services" },
+  { to: "/market-prices", key: "cat.prices" },
+  { to: "/buses", key: "cat.buses" },
+  { to: "/cinemas", key: "cat.movies" },
   { to: "/news/cricket", key: "news.cricket" },
   { to: "/news/cinema", key: "news.cinema" },
-  { to: "/learn", key: "nav.learn" },
-  { to: "/shops", key: "cat.shops" },
+  { to: "/events", key: "cat.events" },
+  { to: "/jobs", key: "cat.jobs" },
+  { to: "/map", key: "cat.map" },
   { to: "/education", key: "cat.education" },
-  { to: "/cinemas", key: "cat.movies" },
-  { to: "/buses", key: "cat.buses" },
-  { to: "/market-prices", key: "cat.prices" },
+  { to: "/learn", key: "nav.learn" },
 ];
 
 export function Home() {
@@ -30,16 +36,28 @@ export function Home() {
   const cricket = useQuery({ queryKey: ["news", "cricket", undefined, 4], queryFn: () => api.news("cricket", undefined, 4) });
   const cinema = useQuery({ queryKey: ["news", "cinema", undefined, 4], queryFn: () => api.news("cinema", undefined, 4) });
   const learn = useQuery({ queryKey: ["articles"], queryFn: api.articles });
+  const notices = useQuery({ queryKey: ["notices"], queryFn: api.notices, refetchInterval: 5 * 60_000 });
+  const events = useQuery({ queryKey: ["events", 14], queryFn: () => api.events(14) });
   const hasSlides = (slides.data?.length ?? 0) > 0;
   const hasNews = (cricket.data?.items.length ?? 0) + (cinema.data?.items.length ?? 0) > 0;
 
   return (
     <>
+      {notices.data && notices.data.current.length > 0 && (
+        <div className="wrap" style={{ paddingTop: 16 }}>
+          <section aria-labelledby="ntc-h">
+            <h2 id="ntc-h" className="visually-hidden">{t("ntc.title")}</h2>
+            <ul className="notice-list home-alerts">{notices.data.current.slice(0, 2).map((n) => <NoticeItem key={n.id} n={n} compact />)}</ul>
+            <Link to="/notices" className="small">{t("ntc.all")}</Link>
+          </section>
+        </div>
+      )}
       <div className="hero wrap">
         {slides.isLoading && <div className="skeleton" style={{ aspectRatio: "16 / 7" }} aria-hidden="true" />}
         {hasSlides ? <Slider slides={slides.data!} /> : !slides.isLoading && <h1>{t("home.fallbackTitle")}</h1>}
         <SearchBox />
         <ul className="chips" aria-label={t("home.browse")}>
+          <li><Link className="chip emergency-link" to="/emergency">🆘 {t("nav.emergency")}</Link></li>
           {QUICK.map((q) => <li key={q.to}><Link className="chip" to={q.to}>{t(q.key)}</Link></li>)}
         </ul>
       </div>
@@ -82,6 +100,16 @@ export function Home() {
             ))}
           </div>
           <p className="small muted" style={{ marginTop: 12 }}>{t("news.note")}</p>
+        </section>
+      )}
+
+      {events.data && events.data.length > 0 && (
+        <section className="section wrap" aria-labelledby="evt-h">
+          <div className="section-head">
+            <h2 id="evt-h">{t("evt.upcoming")}</h2>
+            <Link to="/events">{t("evt.title")}</Link>
+          </div>
+          <ul className="event-list" style={{ maxWidth: 820 }}>{events.data.slice(0, 4).map((e) => <EventRow key={`${e.id}-${e.starts_at}`} e={e} />)}</ul>
         </section>
       )}
 

@@ -1,15 +1,18 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
+from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import news
-from .routers import admin, pages, public
+from .routers import admin, admin_extra, community, pages, public
 
 settings = get_settings()
+if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
+    raise RuntimeError("Set SECRET_KEY to a long random value before running in production.")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -26,8 +29,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+    if settings.environment == "production":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
+
 app.include_router(public.router)
 app.include_router(admin.router)
+app.include_router(community.router)
+app.include_router(admin_extra.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")

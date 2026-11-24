@@ -57,6 +57,8 @@ class AdminUser(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # "admin" can manage editors and undo changes; "editor" edits content.
+    role: Mapped[str] = mapped_column(String(20), default="editor", server_default="editor")
 
 
 class Category(TimestampMixin, Base):
@@ -390,5 +392,151 @@ class Article(TimestampMixin, Base):
     sources: Mapped[list[dict]] = mapped_column(JSONB, default=list)
     reading_minutes: Mapped[int] = mapped_column(Integer, default=3)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- Phase 1: audit log & privacy-friendly statistics ----------
+
+
+class AuditLog(Base):
+    """Every editor change: who, what, before and after. Used for the activity log and undo."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(10))  # create | update | delete
+    entity: Mapped[str] = mapped_column(String(40))  # table name
+    entity_id: Mapped[int | None] = mapped_column(Integer)
+    label: Mapped[str | None] = mapped_column(String(200))
+    before: Mapped[dict | None] = mapped_column(JSONB)
+    after: Mapped[dict | None] = mapped_column(JSONB)
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[AdminUser | None] = relationship()
+
+
+class PageStat(Base):
+    """Daily page-view counts. No IP addresses, cookies or user identifiers are stored."""
+
+    __tablename__ = "page_stats"
+    __table_args__ = (UniqueConstraint("day", "path", name="uq_page_stat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    path: Mapped[str] = mapped_column(String(200))
+    views: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SearchStat(Base):
+    """Daily search counts, to show editors what residents look for (and don't find)."""
+
+    __tablename__ = "search_stats"
+    __table_args__ = (UniqueConstraint("day", "query", name="uq_search_stat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    query: Mapped[str] = mapped_column(String(80))
+    searches: Mapped[int] = mapped_column(Integer, default=0)
+    results: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ---------- Phase 2: everyday information ----------
+
+
+class EssentialNumber(TimestampMixin, Base):
+    """Emergency and helpline numbers shown as tap-to-call buttons."""
+
+    __tablename__ = "essential_numbers"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="number_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    label_en: Mapped[str] = mapped_column(String(120))
+    label_te: Mapped[str | None] = mapped_column(String(120))
+    number: Mapped[str] = mapped_column(String(30))
+    note_en: Mapped[str | None] = mapped_column(Text)
+    note_te: Mapped[str | None] = mapped_column(Text)
+    scope: Mapped[str] = mapped_column(String(20), default="national")  # national | state | local
+    is_emergency: Mapped[bool] = mapped_column(Boolean, default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+NOTICE_KINDS = ("power", "water", "road", "health", "general")
+
+
+class Notice(TimestampMixin, Base):
+    """Town notice (power cut, water timing, road closure). Disappears after it ends."""
+
+    __tablename__ = "notices"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="notice_status"),
+        CheckConstraint(_in("kind", NOTICE_KINDS), name="notice_kind"),
+        CheckConstraint("ends_at IS NULL OR ends_at > starts_at", name="notice_dates"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="general")
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    body_en: Mapped[str | None] = mapped_column(Text)
+    body_te: Mapped[str | None] = mapped_column(Text)
+    area: Mapped[str | None] = mapped_column(String(200))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    source: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+EVENT_KINDS = ("festival", "school", "market", "sports", "community", "other")
+
+
+class Event(TimestampMixin, Base):
+    """Dated event, or a weekly one (weekly_weekday set, Monday = 0)."""
+
+    __tablename__ = "events"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="event_status"),
+        CheckConstraint(_in("kind", EVENT_KINDS), name="event_kind"),
+        CheckConstraint("weekly_weekday IS NULL OR weekly_weekday BETWEEN 0 AND 6", name="event_weekday"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="other")
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    description_en: Mapped[str | None] = mapped_column(Text)
+    description_te: Mapped[str | None] = mapped_column(Text)
+    venue: Mapped[str | None] = mapped_column(String(200))
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    all_day: Mapped[bool] = mapped_column(Boolean, default=False)
+    weekly_weekday: Mapped[int | None] = mapped_column(Integer)
+    source: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    place: Mapped[Place | None] = relationship()
+
+
+class Job(TimestampMixin, Base):
+    """Local job post. Anyone can submit; editors approve before it is shown."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="job_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(160))
+    employer: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(String(200))
+    pay: Mapped[str | None] = mapped_column(String(120))
+    job_type: Mapped[str | None] = mapped_column(String(40))  # full-time, part-time, daily wage
+    # Shown publicly once approved: the employer chooses to publish it.
+    contact_phone: Mapped[str] = mapped_column(String(40))
+    expires_on: Mapped[date] = mapped_column(Date)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,6 +9,15 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://pattikonda:pattikonda@localhost:5432/pattikonda"
+
+    @field_validator("database_url")
+    @classmethod
+    def _driver(cls, v: str) -> str:
+        # Hosts like Render and Railway give postgres:// URLs; SQLAlchemy needs the driver named.
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
     secret_key: str = "dev-only-secret-change-me"
     token_ttl_hours: int = 12
 
@@ -15,6 +25,16 @@ class Settings(BaseSettings):
     # swap app.storage.Storage for an S3-compatible implementation in production.
     media_root: Path = Path("./media")
     media_url: str = "/media"
+    storage_backend: str = "local"  # "local" or "s3"
+    s3_bucket: str | None = None
+    s3_public_url: str | None = None  # e.g. https://media.example.com or the bucket's public URL
+    s3_endpoint_url: str | None = None  # for R2/Spaces/B2; leave empty for AWS
+    s3_region: str | None = None
+
+    # Database backups (python -m app.backup). Use a PRIVATE bucket, never the public photo bucket.
+    backup_bucket: str | None = None
+    backup_dir: Path = Path("./backups")
+    backup_keep_days: int = 30
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
@@ -30,6 +50,12 @@ class Settings(BaseSettings):
     max_merchant_photos: int = 5
 
     timezone: str = "Asia/Kolkata"
+
+    # "production" refuses to start with the default secret key.
+    environment: str = "development"
+    # Behind Render/Railway/nginx, the visitor's IP is in X-Forwarded-For.
+    trust_proxy_headers: bool = False
+    rate_limits_enabled: bool = True
 
     # Refresh news headlines inside the API process (or run `python -m app.news` from cron instead).
     news_auto_refresh: bool = False

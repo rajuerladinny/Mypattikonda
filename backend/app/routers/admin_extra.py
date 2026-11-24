@@ -1,0 +1,274 @@
+"""Admin endpoints for Phase 1 (users, activity log, statistics) and Phase 2 content."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from .. import schemas_extra as x
+from .. import services as svc
+from ..audit import UndoError, undo
+from ..auth import hash_password, require_admin, require_editor
+from ..db import get_db
+from ..models import AdminUser, AuditLog, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
+from .community import expand_events
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+editor = Depends(require_editor)
+admin = Depends(require_admin)
+
+
+def _status(obj, value: str):
+    if value not in ("draft", "published", "archived"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown status.")
+    obj.status = value
+
+
+def _get(db: Session, cls, id_: int, what: str):
+    obj = db.get(cls, id_)
+    if not obj:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{what} not found.")
+    return obj
+
+
+# ---------- users (admin only) ----------
+
+@router.get("/me", response_model=x.UserOut)
+def me(user: AdminUser = editor):
+    return x.UserOut.model_validate(user)
+
+
+@router.get("/users", response_model=list[x.UserOut], dependencies=[admin])
+def list_users(db: Session = Depends(get_db)):
+    return [x.UserOut.model_validate(u) for u in db.scalars(select(AdminUser).order_by(AdminUser.name)).all()]
+
+
+@router.post("/users", response_model=x.UserOut, status_code=201, dependencies=[admin])
+def create_user(data: x.UserIn, db: Session = Depends(get_db)):
+    u = AdminUser(email=data.email.strip().lower(), name=data.name, role=data.role,
+                  password_hash=hash_password(data.password))
+    db.add(u)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "That email already has an account.") from exc
+    return x.UserOut.model_validate(u)
+
+
+@router.patch("/users/{user_id}", response_model=x.UserOut)
+def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Session = Depends(get_db)):
+    u = _get(db, AdminUser, user_id, "User")
+    if u.id == me_.id and (data.is_active is False or data.role == "editor"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can't remove your own admin access.")
+    if data.role:
+        u.role = data.role
+    if data.is_active is not None:
+        u.is_active = data.is_active
+    if data.password:
+        u.password_hash = hash_password(data.password)
+    db.commit()
+    return x.UserOut.model_validate(u)
+
+
+# ---------- activity log & undo ----------
+
+@router.get("/activity", response_model=list[x.ActivityOut], dependencies=[editor])
+def activity(entity: str | None = None, limit: int = 100, db: Session = Depends(get_db)):
+    q = select(AuditLog).options(selectinload(AuditLog.user)).order_by(AuditLog.id.desc()).limit(min(limit, 500))
+    if entity:
+        q = q.where(AuditLog.entity == entity)
+    return [x.ActivityOut(id=a.id, at=a.at, user_name=a.user.name if a.user else None, action=a.action, entity=a.entity,
+                          entity_id=a.entity_id, label=a.label, before=a.before, after=a.after, undone_at=a.undone_at)
+            for a in db.scalars(q).all()]
+
+
+@router.post("/activity/{entry_id}/undo", dependencies=[admin])
+def undo_change(entry_id: int, db: Session = Depends(get_db)):
+    entry = _get(db, AuditLog, entry_id, "Change")
+    if entry.undone_at:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This change was already undone.")
+    try:
+        undo(db, entry)
+        entry.undone_at = svc.local_now()
+        db.commit()
+    except UndoError as exc:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Undo would conflict with other data.") from exc
+    return {"undone": entry_id}
+
+
+# ---------- statistics ----------
+
+@router.get("/stats", response_model=x.StatsOut, dependencies=[editor])
+def stats(days: int = 30, db: Session = Depends(get_db)):
+    days = max(1, min(days, 365))
+    since = svc.local_today() - timedelta(days=days - 1)
+    daily = db.execute(select(PageStat.day, func.sum(PageStat.views)).where(PageStat.day >= since)
+                       .group_by(PageStat.day).order_by(PageStat.day)).all()
+    pages = db.execute(select(PageStat.path, func.sum(PageStat.views).label("v")).where(PageStat.day >= since)
+                       .group_by(PageStat.path).order_by(func.sum(PageStat.views).desc()).limit(25)).all()
+    searches = db.execute(select(SearchStat.query, func.sum(SearchStat.searches), func.min(SearchStat.results))
+                          .where(SearchStat.day >= since).group_by(SearchStat.query)
+                          .order_by(func.sum(SearchStat.searches).desc()).limit(200)).all()
+    rows = [x.SearchRow(query=q, searches=n, results=r) for q, n, r in searches]
+    return x.StatsOut(
+        days=days, total_views=sum(v for _, v in daily),
+        daily=[x.DayRow(day=d, views=v) for d, v in daily],
+        top_pages=[x.CountRow(key=p, count=v) for p, v in pages],
+        top_searches=rows[:25],
+        no_result_searches=[r for r in rows if r.results == 0][:25],
+    )
+
+
+# ---------- essential numbers ----------
+
+def _num_admin(n): return x.NumberAdminOut.model_validate(n)
+
+
+@router.get("/essential-numbers", response_model=list[x.NumberAdminOut], dependencies=[editor])
+def admin_numbers(db: Session = Depends(get_db)):
+    return [_num_admin(n) for n in db.scalars(select(EssentialNumber).order_by(EssentialNumber.sort_order, EssentialNumber.id)).all()]
+
+
+@router.post("/essential-numbers", response_model=x.NumberAdminOut, status_code=201, dependencies=[editor])
+def create_number(data: x.NumberIn, db: Session = Depends(get_db)):
+    n = EssentialNumber(**data.model_dump(), status="draft")
+    db.add(n)
+    db.commit()
+    return _num_admin(n)
+
+
+@router.put("/essential-numbers/{nid}", response_model=x.NumberAdminOut, dependencies=[editor])
+def update_number(nid: int, data: x.NumberIn, db: Session = Depends(get_db)):
+    n = _get(db, EssentialNumber, nid, "Number")
+    for k, v in data.model_dump().items():
+        setattr(n, k, v)
+    db.commit()
+    return _num_admin(n)
+
+
+@router.post("/essential-numbers/{nid}/status/{value}", response_model=x.NumberAdminOut, dependencies=[editor])
+def number_status(nid: int, value: str, db: Session = Depends(get_db)):
+    n = _get(db, EssentialNumber, nid, "Number")
+    _status(n, value)
+    db.commit()
+    return _num_admin(n)
+
+
+# ---------- notices ----------
+
+@router.get("/notices", response_model=list[x.NoticeAdminOut], dependencies=[editor])
+def admin_notices(db: Session = Depends(get_db)):
+    return [x.NoticeAdminOut.model_validate(n) for n in db.scalars(select(Notice).order_by(Notice.starts_at.desc()).limit(200)).all()]
+
+
+def _check_range(start, end):
+    if end is not None and end <= start:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The end must be after the start.")
+
+
+@router.post("/notices", response_model=x.NoticeAdminOut, status_code=201, dependencies=[editor])
+def create_notice(data: x.NoticeIn, db: Session = Depends(get_db)):
+    _check_range(data.starts_at, data.ends_at)
+    n = Notice(**data.model_dump(), status="draft")
+    db.add(n)
+    db.commit()
+    return x.NoticeAdminOut.model_validate(n)
+
+
+@router.put("/notices/{nid}", response_model=x.NoticeAdminOut, dependencies=[editor])
+def update_notice(nid: int, data: x.NoticeIn, db: Session = Depends(get_db)):
+    _check_range(data.starts_at, data.ends_at)
+    n = _get(db, Notice, nid, "Notice")
+    for k, v in data.model_dump().items():
+        setattr(n, k, v)
+    db.commit()
+    return x.NoticeAdminOut.model_validate(n)
+
+
+@router.post("/notices/{nid}/status/{value}", response_model=x.NoticeAdminOut, dependencies=[editor])
+def notice_status(nid: int, value: str, db: Session = Depends(get_db)):
+    n = _get(db, Notice, nid, "Notice")
+    _status(n, value)
+    db.commit()
+    return x.NoticeAdminOut.model_validate(n)
+
+
+# ---------- events ----------
+
+def _event_admin(e: Event) -> x.EventAdminOut:
+    return x.EventAdminOut(id=e.id, kind=e.kind, title_en=e.title_en, title_te=e.title_te, venue=e.venue,
+                           starts_at=e.starts_at, ends_at=e.ends_at, weekly_weekday=e.weekly_weekday, status=e.status)
+
+
+def _apply_event(db: Session, e: Event, data: x.EventIn):
+    _check_range(data.starts_at, data.ends_at)
+    for k, v in data.model_dump(exclude={"place_slug"}).items():
+        setattr(e, k, v)
+    e.place = None
+    if data.place_slug:
+        e.place = db.scalar(select(Place).where(Place.slug == data.place_slug))
+        if e.place is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No listing with that slug.")
+
+
+@router.get("/events", response_model=list[x.EventAdminOut], dependencies=[editor])
+def admin_events(db: Session = Depends(get_db)):
+    return [_event_admin(e) for e in db.scalars(select(Event).order_by(Event.starts_at.desc()).limit(300)).all()]
+
+
+@router.post("/events", response_model=x.EventAdminOut, status_code=201, dependencies=[editor])
+def create_event(data: x.EventIn, db: Session = Depends(get_db)):
+    e = Event(status="draft")
+    _apply_event(db, e, data)
+    db.add(e)
+    db.commit()
+    return _event_admin(e)
+
+
+@router.put("/events/{eid}", response_model=x.EventAdminOut, dependencies=[editor])
+def update_event(eid: int, data: x.EventIn, db: Session = Depends(get_db)):
+    e = _get(db, Event, eid, "Event")
+    _apply_event(db, e, data)
+    db.commit()
+    return _event_admin(e)
+
+
+@router.post("/events/{eid}/status/{value}", response_model=x.EventAdminOut, dependencies=[editor])
+def event_status(eid: int, value: str, db: Session = Depends(get_db)):
+    e = _get(db, Event, eid, "Event")
+    _status(e, value)
+    db.commit()
+    return _event_admin(e)
+
+
+# ---------- jobs ----------
+
+@router.get("/jobs", response_model=list[x.JobAdminOut], dependencies=[editor])
+def admin_jobs(db: Session = Depends(get_db)):
+    return [x.JobAdminOut.model_validate(j) for j in db.scalars(select(Job).order_by(Job.created_at.desc()).limit(300)).all()]
+
+
+@router.post("/jobs/{jid}/status/{value}", response_model=x.JobAdminOut, dependencies=[editor])
+def job_status(jid: int, value: str, db: Session = Depends(get_db)):
+    j = _get(db, Job, jid, "Job")
+    _status(j, value)
+    if value == "published" and j.published_at is None:
+        j.published_at = svc.local_now()
+    db.commit()
+    return x.JobAdminOut.model_validate(j)
+
+
+@router.delete("/jobs/{jid}", status_code=204, dependencies=[editor])
+def delete_job(jid: int, db: Session = Depends(get_db)):
+    db.delete(_get(db, Job, jid, "Job"))
+    db.commit()
+    return Response(status_code=204)

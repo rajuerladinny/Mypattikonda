@@ -65,11 +65,11 @@ def test_past_screenings_hidden(client, editor):
 
 def test_new_category_appears_after_publish(client, editor):
     r = client.post("/api/admin/categories", headers=editor,
-                    json={"slug": "pharmacies", "group": "shops", "name_en": "Pharmacies", "name_te": "మందుల షాపులు"})
+                    json={"slug": "tailors", "group": "shops", "name_en": "Tailors", "name_te": "దర్జీలు"})
     assert r.status_code == 201
-    assert "pharmacies" not in [c["slug"] for c in client.get("/api/categories").json()]
-    client.post("/api/admin/categories/pharmacies/status/published", headers=editor)
-    assert "pharmacies" in [c["slug"] for c in client.get("/api/categories").json()]
+    assert "tailors" not in [c["slug"] for c in client.get("/api/categories").json()]
+    client.post("/api/admin/categories/tailors/status/published", headers=editor)
+    assert "tailors" in [c["slug"] for c in client.get("/api/categories").json()]
 
 
 def test_bus_routes_draft_until_published(client, editor):

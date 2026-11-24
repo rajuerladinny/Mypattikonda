@@ -93,6 +93,9 @@ class PlaceCard(Schema):
     is_fictional: bool
     verified: bool
     open_status: OpenStatus | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    distance_km: float | None = None
 
 
 class ScreeningOut(Schema):
@@ -109,8 +112,6 @@ class PlaceDetail(PlaceCard):
     alt_names: list[str]
     description: str | None
     address: str | None
-    latitude: float | None
-    longitude: float | None
     directions_url: str | None
     phone: str | None
     whatsapp: str | None
@@ -207,6 +208,7 @@ class LoginIn(BaseModel):
 class TokenOut(BaseModel):
     token: str
     name: str
+    role: str = "editor"
 
 
 class CategoryIn(BaseModel):

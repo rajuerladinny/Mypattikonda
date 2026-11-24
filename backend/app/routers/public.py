@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import schemas as s
 from .. import services as svc
 from ..config import get_settings
+from ..ratelimit import limit
 from ..db import get_db
 from ..models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, process_upload
@@ -65,6 +66,9 @@ def list_places(
     group: s.Group | None = None,
     sort: Literal["name", "recent"] = "name",
     open_now: bool = False,
+    near_lat: float | None = Query(default=None, ge=-90, le=90),
+    near_lng: float | None = Query(default=None, ge=-180, le=180),
+    mapped: bool = False,
     limit: int = Query(default=24, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -77,14 +81,27 @@ def list_places(
     if group:
         query = query.where(Category.group_key == group)
     order = [Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [Place.name_en]
-    if open_now:
-        # Opening hours are evaluated in Python; the directory is small enough to filter in memory.
-        cards = [c for c in (svc.place_card(p) for p in db.scalars(query.order_by(*order)).all())
-                 if c.open_status and c.open_status.is_open]
-        return s.PlaceList(items=cards[offset:offset + limit], total=len(cards))
-    total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
-    places = db.scalars(query.order_by(*order).limit(limit).offset(offset)).all()
-    return s.PlaceList(items=[svc.place_card(p) for p in places], total=total or 0)
+    if mapped or near_lat is not None:
+        query = query.where(Place.latitude.is_not(None), Place.longitude.is_not(None))
+    if open_now or (near_lat is not None and near_lng is not None):
+        # Opening hours and distance are computed in Python; the directory is small enough to do this in memory.
+        cards = [svc.place_card(p) for p in db.scalars(query.order_by(*order)).all()]
+        if open_now:
+            cards = [c for c in cards if c.open_status and c.open_status.is_open]
+        if near_lat is not None and near_lng is not None:
+            for c in cards:
+                c.distance_km = round(svc.haversine_km(near_lat, near_lng, c.latitude, c.longitude), 2)
+            cards.sort(key=lambda c: c.distance_km)
+        result = s.PlaceList(items=cards[offset:offset + limit], total=len(cards))
+    else:
+        total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
+        places = db.scalars(query.order_by(*order).limit(limit).offset(offset)).all()
+        result = s.PlaceList(items=[svc.place_card(p) for p in places], total=total or 0)
+    if q and offset == 0:
+        from .community import record_search
+
+        record_search(db, q, result.total)
+    return result
 
 
 @router.get("/places/{slug}", response_model=s.PlaceDetail)
@@ -136,7 +153,8 @@ def get_bus_route(slug: str, db: Session = Depends(get_db)):
     return svc.bus_route_out(r)
 
 
-@router.post("/submissions", response_model=s.SubmissionReceipt, status_code=201)
+@router.post("/submissions", response_model=s.SubmissionReceipt, status_code=201,
+             dependencies=[Depends(limit("submissions", 10, 3600))])
 def create_submission(data: s.SubmissionIn, db: Session = Depends(get_db)):
     if data.website:  # honeypot filled in — pretend success, store nothing
         return s.SubmissionReceipt(reference="PTK-" + secrets.token_hex(3).upper())
@@ -181,7 +199,8 @@ def _draft_out(place: Place) -> s.MerchantDraftOut:
     )
 
 
-@router.post("/merchant/applications", response_model=s.MerchantDraftOut, status_code=201)
+@router.post("/merchant/applications", response_model=s.MerchantDraftOut, status_code=201,
+             dependencies=[Depends(limit("applications", 5, 3600))])
 def create_application(data: s.MerchantApplicationIn, db: Session = Depends(get_db)):
     if data.website:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Could not save the application.")
@@ -289,7 +308,8 @@ def market_prices(
     )
 
 
-@router.post("/photo-contributions", response_model=s.PhotoContributionReceipt, status_code=201)
+@router.post("/photo-contributions", response_model=s.PhotoContributionReceipt, status_code=201,
+             dependencies=[Depends(limit("photos", 10, 3600))])
 async def contribute_photo(
     file: UploadFile = File(...),
     contributor_name: str = Form(..., min_length=2, max_length=120),

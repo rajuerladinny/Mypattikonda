@@ -1,0 +1,58 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { api, type EventOccurrence } from "../api";
+import { useLang, type Key } from "../i18n";
+import { formatTime } from "../i18n";
+import { useTitle } from "../util";
+
+const TZ = "Asia/Kolkata";
+const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
+
+export function EventRow({ e }: { e: EventOccurrence }) {
+  const { t, pick, lang } = useLang();
+  const time = e.all_day ? t("evt.allDay")
+    : formatTime(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(e.starts_at)), lang);
+  return (
+    <li className="event-row">
+      <div className="event-time">{time}</div>
+      <div>
+        <p className="notice-kind">{t(`evt.k.${e.kind}` as Key)}{e.weekly && <> · {t("evt.weekly")}</>}</p>
+        <strong>{pick(e.title_en, e.title_te)}</strong>
+        {(e.venue || e.place_path) && (
+          <p className="small muted" style={{ margin: "2px 0 0" }}>
+            📍 {e.place_path ? <Link to={e.place_path}>{e.venue ?? e.place_slug}</Link> : e.venue}
+          </p>
+        )}
+        {pick(e.description_en ?? "", e.description_te) && <p style={{ margin: "4px 0 0" }}>{pick(e.description_en ?? "", e.description_te)}</p>}
+      </div>
+    </li>
+  );
+}
+
+export function Events() {
+  const { t, locale } = useLang();
+  useTitle(t("evt.title"));
+  const q = useQuery({ queryKey: ["events", 60], queryFn: () => api.events(60) });
+  const today = dayKey(new Date().toISOString());
+  const tomorrow = dayKey(new Date(Date.now() + 86_400_000).toISOString());
+  const groups = new Map<string, EventOccurrence[]>();
+  q.data?.forEach((e) => groups.set(dayKey(e.starts_at), [...(groups.get(dayKey(e.starts_at)) ?? []), e]));
+  const label = (d: string) => d === today ? t("evt.today") : d === tomorrow ? t("evt.tomorrow")
+    : new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(new Date(`${d}T12:00:00+05:30`));
+  return (
+    <div className="wrap" style={{ maxWidth: 820 }}>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("evt.title")}</nav>
+      <h1>{t("evt.title")}</h1>
+      <p>{t("evt.intro")}</p>
+      {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
+      {q.data?.length === 0 && <p className="panel panel-mist">{t("evt.none")}</p>}
+      {[...groups.entries()].map(([d, list]) => (
+        <section key={d} className="event-day" aria-labelledby={`d-${d}`}>
+          <h2 id={`d-${d}`}>{label(d)}</h2>
+          <ul className="event-list">{list.map((e) => <EventRow key={`${e.id}-${e.starts_at}`} e={e} />)}</ul>
+        </section>
+      ))}
+      <p style={{ marginTop: 32 }}><Link to="/contact?type=other">{t("evt.suggest")}</Link></p>
+    </div>
+  );
+}

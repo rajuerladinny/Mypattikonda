@@ -24,7 +24,7 @@ from . import services as svc
 from .auth import hash_password
 from .db import SessionLocal
 from .learn_content import ARTICLES, FEEDS
-from .models import AdminUser, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide
+from .models import AdminUser, Article, BusRoute, Category, EssentialNumber, Event, HistoryEntry, Job, MarketPrice, NewsFeed, NewsItem, Notice, Photo, Place, Screening, Slide
 from .storage import get_storage, process_upload
 
 CATEGORIES = [
@@ -35,6 +35,27 @@ CATEGORIES = [
     ("colleges", "education", "Colleges", "కళాశాలలు", 20),
     ("cinemas", "movies", "Cinemas", "సినిమా థియేటర్లు", 10),
     ("landmarks", "landmarks", "Markets and landmarks", "మార్కెట్లు, ప్రదేశాలు", 10),
+    ("hospitals", "services", "Hospitals and clinics", "ఆసుపత్రులు, క్లినిక్‌లు", 10),
+    ("pharmacies", "services", "Pharmacies", "మందుల షాపులు", 20),
+    ("police", "services", "Police", "పోలీస్", 30),
+    ("government-offices", "services", "Government offices", "ప్రభుత్వ కార్యాలయాలు", 40),
+    ("banks-atms", "services", "Banks and ATMs", "బ్యాంకులు, ATMలు", 50),
+]
+
+# Well-known national and state numbers. Local numbers (hospital, police station) are added by editors.
+NUMBERS = [
+    ("Emergency (police, fire, ambulance)", "అత్యవసర సేవలు (పోలీస్, అగ్నిమాపక, అంబులెన్స్)", "112",
+     "Single national emergency number.", "దేశవ్యాప్త ఏకైక అత్యవసర నంబర్.", "national", True, 10),
+    ("Ambulance", "అంబులెన్స్", "108", None, None, "state", True, 20),
+    ("Police", "పోలీస్", "100", None, None, "national", True, 30),
+    ("Fire", "అగ్నిమాపక", "101", None, None, "national", True, 40),
+    ("Women helpline", "మహిళా హెల్ప్‌లైన్", "181", None, None, "national", False, 50),
+    ("Child helpline", "బాలల హెల్ప్‌లైన్", "1098", None, None, "national", False, 60),
+    ("Cyber crime and online fraud", "సైబర్ క్రైమ్, ఆన్‌లైన్ మోసం", "1930",
+     "Report online payment fraud quickly. Also cybercrime.gov.in.", "ఆన్‌లైన్ చెల్లింపు మోసం వెంటనే తెలియజేయండి. cybercrime.gov.in కూడా.",
+     "national", False, 70),
+    ("Electricity complaints", "విద్యుత్ ఫిర్యాదులు", "1912",
+     "Power cuts and faults, for the state power distribution company.", "కరెంటు కోత, లోపాల కోసం.", "state", False, 80),
 ]
 
 DEMO_SHOP = dict(
@@ -170,6 +191,14 @@ def _seed_learn_and_feeds(db: Session) -> None:
             db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True))
 
 
+def _seed_numbers(db: Session) -> None:
+    if db.scalar(select(EssentialNumber.id)):
+        return
+    for en, te, number, note_en, note_te, scope, emergency, order in NUMBERS:
+        db.add(EssentialNumber(label_en=en, label_te=te, number=number, note_en=note_en, note_te=note_te, scope=scope,
+                               is_emergency=emergency, sort_order=order, status="published"))
+
+
 def _seed_history(db: Session) -> None:
     if db.scalar(select(HistoryEntry.id)):
         return
@@ -211,6 +240,7 @@ def seed(db: Session) -> None:
             db.add(BusRoute(origin="Pattikonda", status="draft", **r))
     _seed_history(db)
     _seed_learn_and_feeds(db)
+    _seed_numbers(db)
     db.commit()
 
 
@@ -319,6 +349,7 @@ def dev_sample(db: Session) -> None:
         db.add(MarketPrice(price_date=today - timedelta(days=back), min_paise=round(lo * 100), max_paise=round(hi * 100),
                            modal_paise=round(mid * 100), source="SAMPLE DATA — development only"))
     _sample_news(db)
+    _sample_phase2(db)
     db.commit()
     print("Development sample published. Do not run --dev-sample against production.")
 
@@ -349,6 +380,58 @@ def _sample_news(db: Session) -> None:
                             published_at=now - timedelta(hours=i * 3 + 1)))
 
 
+def _sample_phase2(db: Session) -> None:
+    """SAMPLE services, coordinates, notice, events and a job for layout checks. Development only."""
+    cats = _upsert_categories(db)
+    now = svc.local_now()
+    center = (15.4000, 77.5200)  # approximate town centre; SAMPLE coordinates only
+    offsets = {"demo": (0.002, 0.001), "sample-mobile-centre": (-0.001, 0.003), "sample-general-stores": (0.0015, -0.002),
+               "sample-cell-world-and-accessories-with-a-very-long-name": (-0.003, -0.001), "pattikonda-tomato-market": (0.004, 0.004),
+               "lakshmi-theatre": (-0.002, 0.0045), "government-degree-college-pattikonda": (0.006, -0.004)}
+    for slug, (dy, dx) in offsets.items():
+        place = db.scalar(select(Place).where(Place.slug == slug))
+        if place:
+            place.latitude, place.longitude = center[0] + dy, center[1] + dx
+    for slug, cat, en, te, landmark, hours_rules, phone, d in [
+        ("sample-area-hospital", "hospitals", "Sample Area Hospital", "శాంపిల్ ఏరియా ఆసుపత్రి", "Main road (sample)",
+         [{"days": list(range(7)), "opens": "00:00", "closes": "23:59"}], "08500000000", (0.003, 0.0)),
+        ("sample-medicals", "pharmacies", "Sample Medicals", "శాంపిల్ మెడికల్స్", "Near the bus stand (sample)",
+         [{"days": list(range(7)), "opens": "08:00", "closes": "23:00"}], None, (-0.0005, 0.0015)),
+        ("sample-police-station", "police", "Sample Police Station", "శాంపిల్ పోలీస్ స్టేషన్", "Station road (sample)",
+         [], None, (0.001, -0.003)),
+        ("sample-mandal-office", "government-offices", "Sample Mandal Revenue Office", "శాంపిల్ మండల రెవెన్యూ కార్యాలయం",
+         "Near the bus stand (sample)", [{"days": [0, 1, 2, 3, 4, 5], "opens": "10:30", "closes": "17:00"}], None, (0.0025, 0.002)),
+        ("sample-bank-atm", "banks-atms", "Sample Bank & ATM", "శాంపిల్ బ్యాంక్ & ATM", "Ambedkar Circle (sample)",
+         [{"days": [0, 1, 2, 3, 4, 5], "opens": "10:00", "closes": "16:00"}], None, (-0.0015, 0.0025)),
+    ]:
+        if not db.scalar(select(Place.id).where(Place.slug == slug)):
+            db.add(Place(slug=slug, category=cats[cat], name_en=en, name_te=te, landmark=landmark, opening_hours=hours_rules,
+                         phone=phone, is_fictional=True, source="Development sample", status="published",
+                         latitude=center[0] + d[0], longitude=center[1] + d[1]))
+    db.add(Notice(kind="power", title_en="SAMPLE: Scheduled power cut for line maintenance",
+                  title_te="శాంపిల్: లైన్ మరమ్మతు కోసం కరెంటు కోత", area="Ward 3 and the market area (sample)",
+                  body_en="Supply will be off while lines are repaired. Sample notice for layout checks.",
+                  starts_at=now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1),
+                  ends_at=now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=3), status="published",
+                  source="Development sample"))
+    db.add(Notice(kind="water", title_en="SAMPLE: Drinking water supply timing changed",
+                  title_te="శాంపిల్: తాగునీటి సరఫరా సమయం మారింది", area="All wards (sample)",
+                  starts_at=now + timedelta(days=2), ends_at=now + timedelta(days=3), status="published",
+                  source="Development sample"))
+    db.add(Event(kind="market", title_en="SAMPLE: Weekly market (santha)", title_te="శాంపిల్: వారపు సంత",
+                 venue="Market yard (sample)", weekly_weekday=(now.weekday() + 2) % 7,
+                 starts_at=(now - timedelta(days=14)).replace(hour=8, minute=0, second=0, microsecond=0),
+                 status="published", source="Development sample"))
+    db.add(Event(kind="sports", title_en="SAMPLE: Mandal-level cricket tournament final",
+                 title_te="శాంపిల్: మండల స్థాయి క్రికెట్ టోర్నమెంట్ ఫైనల్", venue="College ground (sample)",
+                 starts_at=(now + timedelta(days=5)).replace(hour=15, minute=0, second=0, microsecond=0), status="published"))
+    db.add(Job(title="SAMPLE: Sales assistant", employer="Sample Mobile Centre", location="Ambedkar Circle (sample)",
+               description="Help customers choose phones and accessories. Basic English and Telugu needed. Sample job post.",
+               pay="₹9,000–12,000 per month (sample)", job_type="full-time", contact_phone="9000000000",
+               expires_on=svc.local_today() + timedelta(days=20), reference="JOB-SAMPLE", status="published",
+               published_at=now))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--admin", nargs=2, metavar=("EMAIL", "NAME"))
@@ -364,7 +447,7 @@ def main() -> None:
                 print(f"Editor {email} already exists.")
             else:
                 password = args.password or getpass.getpass("Password: ")
-                db.add(AdminUser(email=email, name=name, password_hash=hash_password(password)))
+                db.add(AdminUser(email=email, name=name, password_hash=hash_password(password), role="admin"))
                 db.commit()
                 print(f"Created editor {email}.")
         if args.dev_sample:

@@ -11,7 +11,13 @@ import { DraftPreview } from "./pages/DraftPreview";
 import { Education } from "./pages/Education";
 import { Home } from "./pages/Home";
 import { ListYourShop } from "./pages/ListYourShop";
+import { Emergency } from "./pages/Emergency";
+import { Events } from "./pages/Events";
+import { Jobs, PostJob } from "./pages/Jobs";
 import { Learn, LearnArticle } from "./pages/Learn";
+import { MapPage } from "./pages/MapPage";
+import { Notices } from "./pages/Notices";
+import { Services } from "./pages/Services";
 import { MarketPrices } from "./pages/MarketPrices";
 import { News } from "./pages/News";
 import { NotFound } from "./pages/NotFound";
@@ -24,8 +30,20 @@ function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    countView(pathname);
   }, [pathname]);
   return null;
+}
+
+/** Privacy-friendly page count: sends only the path. No cookies, IDs or IP storage. */
+function countView(path: string) {
+  if (path.startsWith("/admin") || !import.meta.env.PROD) return;
+  const body = JSON.stringify({ path });
+  try {
+    if (!navigator.sendBeacon?.("/api/stats/view", new Blob([body], { type: "application/json" }))) {
+      fetch("/api/stats/view", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
+    }
+  } catch { /* never block the page */ }
 }
 
 export function App() {
@@ -53,6 +71,13 @@ export function App() {
           <Route path="/learn" element={<Learn />} />
           <Route path="/learn/:slug" element={<LearnArticle />} />
           <Route path="/market-prices" element={<MarketPrices />} />
+          <Route path="/emergency" element={<Emergency />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/notices" element={<Notices />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/post" element={<PostJob />} />
+          <Route path="/map" element={<MapPage />} />
           <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />

@@ -58,9 +58,15 @@ photos uploaded through `/admin`.
 | `/learn`, `/learn/{slug}` | Original beginner guides in English and Telugu (AI basics, using chatbots safely, UPI scams, checking viral messages) |
 | `/market-prices` | Today's wholesale tomato price (most common, range, change) and a 30-day chart with a table view |
 | `/share-photos` | Old-photo collection drive: residents upload a photo with year, place, credit and consent |
+| `/emergency` | Tap-to-call emergency and helpline numbers, pharmacies open now, local hospitals and police |
+| `/services` | Government offices, banks and ATMs, hospitals, pharmacies, police, with an Open-now filter |
+| `/notices` | Town notices (power cuts, water timings, road closures) that disappear when they end |
+| `/events` | Festivals, school events, the weekly market day and local sports, grouped by day |
+| `/jobs`, `/jobs/post` | Local vacancies; anyone can submit, editors approve |
+| `/map` | Places on an OpenStreetMap map with a "Near me" list sorted by distance |
 | `/contact` | Suggestions are saved to the editor inbox and the visitor gets a reference number |
 | `/list-your-shop` → `/list-your-shop/preview/{token}` | Merchant application and private draft preview |
-| `/admin` | Editor sign-in, inbox (with contributed photos), tomato prices, listings (including opening hours), categories, photos & slides, history, bus routes |
+| `/admin` | Editor sign-in, inbox, notices, prices, listings (hours, map location), events, jobs, emergency numbers, news, learn, categories, photos & slides, history, bus routes, statistics, activity log with undo, users |
 
 **Everywhere:** a తెలుగు / English switch in the header (remembered on the device); "Open now"
 badges and an Open-now filter computed from opening hours in Asia/Kolkata time; installable as a
@@ -94,17 +100,31 @@ landmark and photo when shared on WhatsApp.
   Refresh every 30 minutes with `python -m app.news` from cron, or set `NEWS_AUTO_REFRESH=true` to
   refresh inside the API process. Editors can disable feeds and hide individual headlines; a failing
   feed shows its error in the admin and keeps its existing headlines.
+- **Roles:** admins manage people, change roles and undo changes; editors manage content.
+- **Activity log:** every editor change is recorded with before/after values. Undo is refused if
+  the item was edited again since.
+- **Rate limits** on sign-in, contact, photo, job and shop-application forms (per process).
+- **Statistics** store only daily counts per page and per search; no cookies, IPs or identifiers.
+- **Search engines:** `/robots.txt`, `/sitemap.xml`, and schema.org data (address, hours, phone,
+  map location) on each real listing; the fictional demo gets none.
 - **History entries** can't be published without at least one source. Archive photos appear only with recorded permission.
 - **Screenings** in the past are hidden, using the Asia/Kolkata time zone.
 
 Photo files are stored by `app/storage.py` (local disk under `MEDIA_ROOT`). For production, swap in
 an S3-compatible class with the same `save`/`delete`/`url` methods.
 
+## Deploying
+
+See [DEPLOY.md](DEPLOY.md): Docker image, Render blueprint, photo storage on S3-compatible buckets,
+and daily database backups (`python -m app.backup`).
+
 ## Before the pilot
 
 - Have a native Telugu speaker review the interface text in `frontend/src/i18n.tsx`.
 - Review the news feeds in `/admin` → News. The defaults are Google News RSS searches; confirm the
   terms of each feed you keep, especially since the site also sells shop listings.
+- Add local hospital and police station numbers in `/admin` → Numbers, calling each to confirm.
+- Add map locations (latitude/longitude) to listings so they appear on the map.
 - Decide who enters the daily tomato price and from which source (the market committee's daily rates).
 
 - Check the *Reported* history entries against primary records: the *Manual of the Kurnool District* (1886), the Kurnool District Gazetteer and any inscriptions. Then upgrade them to *Recorded* or correct them. Collect old photographs from residents and record written permission for each.

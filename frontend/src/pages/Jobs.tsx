@@ -1,0 +1,105 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../api";
+import { useLang, type Key } from "../i18n";
+import { formatDate, telHref, useTitle } from "../util";
+
+const TYPES = ["full-time", "part-time", "daily-wage", "contract", "internship"] as const;
+
+export function Jobs() {
+  const { t, locale } = useLang();
+  useTitle(t("jobs.title"));
+  const q = useQuery({ queryKey: ["jobs"], queryFn: api.jobs });
+  return (
+    <div className="wrap" style={{ maxWidth: 860 }}>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("jobs.title")}</nav>
+      <div className="section-head"><h1 style={{ margin: 0 }}>{t("jobs.title")}</h1><Link className="btn" to="/jobs/post">{t("jobs.post")}</Link></div>
+      <p>{t("jobs.intro")}</p>
+      <p className="notice" role="note">{t("jobs.safety")}</p>
+      {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
+      {q.data?.length === 0 && <p className="panel panel-mist">{t("jobs.none")}</p>}
+      <ul className="job-list">
+        {q.data?.map((j) => (
+          <li key={j.id} className="panel">
+            <h2 style={{ fontSize: "1.1875rem", margin: 0 }}>{j.title}</h2>
+            <p style={{ margin: "2px 0 8px" }}><strong>{j.employer}</strong>{j.location && <> · 📍 {j.location}</>}</p>
+            <div className="btn-row" style={{ marginBottom: 8 }}>
+              {j.job_type && <span className="tag">{t(`jobs.t.${j.job_type}` as Key)}</span>}
+              {j.pay && <span className="tag">{t("jobs.pay")}: {j.pay}</span>}
+            </div>
+            <p style={{ whiteSpace: "pre-wrap" }}>{j.description}</p>
+            <div className="btn-row" style={{ alignItems: "center" }}>
+              <a className="btn" href={telHref(j.contact_phone)}>{t("jobs.call", { n: j.contact_phone })}</a>
+              <span className="small muted">{t("jobs.until", { d: formatDate(j.expires_on, locale) })}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function PostJob() {
+  const { t } = useLang();
+  useTitle(t("jobs.post"));
+  const [f, setF] = useState({ title: "", employer: "", description: "", location: "", pay: "", job_type: "", contact_phone: "", days_open: "30", website: "" });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const m = useMutation({ mutationFn: api.postJob });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    m.mutate({ ...f, location: f.location || null, pay: f.pay || null, job_type: f.job_type || null,
+      days_open: Number(f.days_open), website: f.website || null });
+  };
+  if (m.isSuccess) {
+    return (
+      <div className="wrap" style={{ maxWidth: 640, paddingTop: 48 }}>
+        <div className="success" role="status">
+          <h1 style={{ fontSize: "1.75rem" }}>{t("jobs.thanks")}</h1>
+          <p>{t("jobs.thanksText")}</p><p className="ref">{m.data.reference}</p>
+          <Link className="btn" to="/jobs">{t("jobs.title")}</Link>
+        </div>
+      </div>
+    );
+  }
+  const field = (k: keyof typeof f, label: string, opts: { required?: boolean; type?: string; help?: string } = {}) => (
+    <div className="field">
+      <label htmlFor={`jp-${k}`}>{label} {!opts.required && <span className="muted">{t("optional")}</span>}</label>
+      {opts.help && <p className="help" id={`jp-${k}-h`}>{opts.help}</p>}
+      <input id={`jp-${k}`} className="input" type={opts.type ?? "text"} value={f[k]} onChange={set(k)} required={opts.required}
+        aria-describedby={opts.help ? `jp-${k}-h` : undefined} />
+    </div>
+  );
+  return (
+    <div className="wrap">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/jobs">{t("jobs.title")}</Link> / {t("jobs.post")}</nav>
+      <h1>{t("jobs.post")}</h1>
+      <form className="form" onSubmit={submit}>
+        {field("title", t("jobs.f.title"), { required: true })}
+        {field("employer", t("jobs.f.employer"), { required: true })}
+        <div className="field">
+          <label htmlFor="jp-description">{t("jobs.f.description")}</label>
+          <textarea id="jp-description" value={f.description} onChange={set("description")} required minLength={20} />
+        </div>
+        {field("location", t("jobs.f.location"))}
+        {field("pay", t("jobs.f.pay"))}
+        <div className="field">
+          <label htmlFor="jp-type">{t("jobs.f.type")} <span className="muted">{t("optional")}</span></label>
+          <select id="jp-type" value={f.job_type} onChange={set("job_type")}>
+            <option value="">—</option>
+            {TYPES.map((ty) => <option key={ty} value={ty}>{t(`jobs.t.${ty}` as Key)}</option>)}
+          </select>
+        </div>
+        {field("contact_phone", t("jobs.f.phone"), { required: true, type: "tel", help: t("jobs.f.phoneHelp") })}
+        <div className="field">
+          <label htmlFor="jp-days">{t("jobs.f.days")}</label>
+          <select id="jp-days" value={f.days_open} onChange={set("days_open")}>{[7, 15, 30, 60].map((d) => <option key={d} value={d}>{d}</option>)}</select>
+        </div>
+        <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
+        <p className="small muted" style={{ margin: 0 }}>{t("jobs.safety")}</p>
+        {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
+        <div><button className="btn" disabled={m.isPending}>{t("jobs.f.submit")}</button></div>
+      </form>
+    </div>
+  );
+}
