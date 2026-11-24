@@ -42,7 +42,8 @@ photos uploaded through `/admin`.
 | `/shops/{slug}`, `/education/{slug}`, `/cinemas/{slug}`, `/places/{slug}` | One listing template |
 | `/shops/demo/` | Permanent fictional demo: *Malli Sarees and Dress Materials* |
 | `/education`, `/cinemas`, `/buses`, `/buses/{slug}` | Directory sections |
-| `/about`, `/contact` | About Us; suggestions are saved to the editor inbox and the visitor gets a reference number |
+| `/about` | Pattikonda's history: how the name came, a timeline and old photographs. Every entry is sourced and labelled *Recorded*, *Reported* or *Local tradition* |
+| `/contact` | Suggestions are saved to the editor inbox and the visitor gets a reference number |
 | `/list-your-shop` → `/list-your-shop/preview/{token}` | Merchant application and private draft preview |
 | `/admin` | Editor sign-in, inbox, listings, categories, photos & slides, bus routes |
 
@@ -61,12 +62,15 @@ photos uploaded through `/admin`.
 - **Photos** appear only when they are published and have a recorded permission. Uploads are
   stored as resized WebP files at 480, 960 and 1600 px with an editor-set focal point. A merchant
   page can have at most five photos.
+- **History entries** can't be published without at least one source. Archive photos appear only with recorded permission.
 - **Screenings** in the past are hidden, using the Asia/Kolkata time zone.
 
 Photo files are stored by `app/storage.py` (local disk under `MEDIA_ROOT`). For production, swap in
 an S3-compatible class with the same `save`/`delete`/`url` methods.
 
 ## Before the pilot
+
+- Check the *Reported* history entries against primary records: the *Manual of the Kurnool District* (1886), the Kurnool District Gazetteer and any inscriptions. Then upgrade them to *Recorded* or correct them. Collect old photographs from residents and record written permission for each.
 
 - Approved landmark photos with credits (Tomato Market, Lakshmi Theatre, Government Degree College).
 - Check the three starter landmarks and two bus routes, which are seeded as **drafts with no

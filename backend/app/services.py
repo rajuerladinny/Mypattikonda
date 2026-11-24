@@ -113,6 +113,8 @@ def photo_out(photo: Photo) -> s.PhotoOut:
         credit=photo.credit,
         focal_x=photo.focal_x,
         focal_y=photo.focal_y,
+        taken_label=photo.taken_label,
+        source_url=photo.source_url,
     )
 
 
@@ -327,3 +329,17 @@ def slugify(text: str) -> str:
             dash = True
     slug = "".join(out).strip("-")
     return slug[:80].strip("-") or "shop-" + secrets.token_hex(3)
+
+
+def photo_is_public(photo: Photo | None) -> bool:
+    return bool(photo and photo.status == "published" and photo.permission_recorded)
+
+
+def history_entry_out(e, *, include_drafts: bool = False) -> s.HistoryEntryOut:
+    photo = e.photo if (include_drafts or photo_is_public(e.photo)) else None
+    return s.HistoryEntryOut(
+        id=e.id, section=e.section, period_label=e.period_label, title_en=e.title_en, title_te=e.title_te,
+        body_en=e.body_en, body_te=e.body_te, confidence=e.confidence,
+        sources=[s.HistorySource(**src) for src in e.sources or []],
+        photo=photo_out(photo) if photo else None,
+    )

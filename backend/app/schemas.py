@@ -42,6 +42,8 @@ class PhotoOut(Schema):
     credit: str
     focal_x: float
     focal_y: float
+    taken_label: str | None = None
+    source_url: str | None = None
 
 
 class CategoryRef(Schema):
@@ -304,7 +306,9 @@ class PhotoPatch(BaseModel):
     permission_recorded: bool | None = None
     focal_x: float | None = Field(default=None, ge=0, le=1)
     focal_y: float | None = Field(default=None, ge=0, le=1)
-    kind: Literal["landmark", "storefront", "product"] | None = None
+    kind: Literal["landmark", "storefront", "product", "archive"] | None = None
+    taken_label: str | None = Field(default=None, max_length=60)
+    source_url: str | None = None
     status: Status | None = None
 
 
@@ -383,3 +387,51 @@ class SubmissionAdminOut(Schema):
 class SubmissionPatch(BaseModel):
     status: Literal["new", "in_review", "resolved", "rejected"]
     editor_note: str | None = None
+
+
+# ---------- history ----------
+
+Confidence = Literal["recorded", "reported", "tradition"]
+
+
+class HistorySource(BaseModel):
+    title: str = Field(min_length=2, max_length=300)
+    url: HttpUrl | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class HistoryEntryOut(BaseModel):
+    id: int
+    section: Literal["name", "timeline"]
+    period_label: str | None
+    title_en: str
+    title_te: str | None
+    body_en: str
+    body_te: str | None
+    confidence: Confidence
+    sources: list[HistorySource]
+    photo: PhotoOut | None
+
+
+class HistoryOut(BaseModel):
+    name: list[HistoryEntryOut]
+    timeline: list[HistoryEntryOut]
+    archive_photos: list[PhotoOut]
+
+
+class HistoryIn(BaseModel):
+    section: Literal["name", "timeline"] = "timeline"
+    period_label: str | None = Field(default=None, max_length=60)
+    title_en: str = Field(min_length=2, max_length=200)
+    title_te: str | None = Field(default=None, max_length=200)
+    body_en: str = Field(min_length=10)
+    body_te: str | None = None
+    confidence: Confidence = "reported"
+    sources: list[HistorySource] = []
+    photo_id: int | None = None
+    sort_order: int = 0
+
+
+class HistoryAdminOut(HistoryEntryOut):
+    status: Status
+    sort_order: int

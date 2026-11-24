@@ -13,6 +13,8 @@ export interface Photo {
   credit: string;
   focal_x: number;
   focal_y: number;
+  taken_label?: string | null;
+  source_url?: string | null;
 }
 export interface CategoryRef { slug: string; group: Group; name_en: string; name_te: string | null }
 export interface Category extends CategoryRef { place_count: number }
@@ -91,6 +93,22 @@ export interface MerchantDraft {
   place: PlaceDetail;
 }
 
+export type Confidence = "recorded" | "reported" | "tradition";
+export interface HistorySource { title: string; url: string | null; note: string | null }
+export interface HistoryEntry {
+  id: number;
+  section: "name" | "timeline";
+  period_label: string | null;
+  title_en: string;
+  title_te: string | null;
+  body_en: string;
+  body_te: string | null;
+  confidence: Confidence;
+  sources: HistorySource[];
+  photo: Photo | null;
+}
+export interface History { name: HistoryEntry[]; timeline: HistoryEntry[]; archive_photos: Photo[] }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -152,6 +170,7 @@ export async function request<T>(
 
 export const api = {
   slides: () => request<Slide[]>("/slides"),
+  history: () => request<History>("/history"),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
   places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number }) =>
     request<{ items: PlaceCard[]; total: number }>("/places", { params }),

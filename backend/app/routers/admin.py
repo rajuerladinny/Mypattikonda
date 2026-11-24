@@ -14,7 +14,7 @@ from .. import schemas as s
 from .. import services as svc
 from ..auth import issue_token, require_editor, verify_password
 from ..db import get_db
-from ..models import AdminUser, BusRoute, Category, Photo, Place, Screening, Slide, Submission
+from ..models import AdminUser, BusRoute, Category, HistoryEntry, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, process_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -245,7 +245,7 @@ def _photo_admin(p: Photo) -> s.PhotoAdminOut:
 
 @router.get("/photos", response_model=list[s.PhotoAdminOut], dependencies=[editor])
 def admin_photos(place: str | None = None, db: Session = Depends(get_db)):
-    q = select(Photo).options(selectinload(Photo.place)).order_by(Photo.place_id, Photo.sort_order, Photo.id)
+    q = select(Photo).options(selectinload(Photo.place)).order_by(Photo.place_id.nulls_first(), Photo.sort_order, Photo.id)
     if place:
         q = q.join(Photo.place).where(Place.slug == place)
     return [_photo_admin(p) for p in db.scalars(q).all()]
@@ -254,7 +254,7 @@ def admin_photos(place: str | None = None, db: Session = Depends(get_db)):
 @router.post("/photos", response_model=s.PhotoAdminOut, status_code=201, dependencies=[editor])
 async def upload_photo(
     file: UploadFile = File(...),
-    place_slug: str = Form(...),
+    place_slug: str | None = Form(None),
     alt_text: str = Form(..., min_length=3),
     credit: str = Form(..., min_length=2),
     caption: str | None = Form(None),
@@ -263,24 +263,32 @@ async def upload_photo(
     permission_recorded: bool = Form(False),
     focal_x: float = Form(0.5, ge=0, le=1),
     focal_y: float = Form(0.5, ge=0, le=1),
+    taken_label: str | None = Form(None, max_length=60),
+    source_url: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
-    place = _load_place(db, place_slug)
-    if place.owner_id and len([p for p in place.photos if p.status != "archived"]) >= 5:
+    if kind not in ("landmark", "storefront", "product", "archive"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown photo kind.")
+    if not place_slug and kind != "archive":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose the listing this photo belongs to.")
+    place = _load_place(db, place_slug) if place_slug else None
+    if place and place.owner_id and len([p for p in place.photos if p.status != "archived"]) >= 5:
         raise HTTPException(status.HTTP_409_CONFLICT, "Merchant pages include up to five approved photos.")
     try:
         processed = process_upload(await file.read(), get_storage())
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    next_order = (max((p.sort_order for p in place.photos), default=-1)) + 1
+    siblings = place.photos if place else db.scalars(select(Photo).where(Photo.place_id.is_(None))).all()
+    next_order = (max((p.sort_order for p in siblings), default=-1)) + 1
     photo = Photo(
         place=place, kind=kind, storage_key=processed.storage_key, variants=processed.variants,
         width=processed.width, height=processed.height, alt_text=alt_text, credit=credit, caption=caption,
         permission_note=permission_note, permission_recorded=permission_recorded,
         focal_x=focal_x, focal_y=focal_y, sort_order=next_order, status="draft",
+        taken_label=taken_label, source_url=source_url,
     )
     db.add(photo)
-    if place.owner_id:
+    if place and place.owner_id:
         place.images_verified_at = None  # new image needs a fresh permission check
     db.commit()
     return _photo_admin(photo)
@@ -490,3 +498,67 @@ def update_submission(reference: str, data: s.SubmissionPatch, db: Session = Dep
         sub.reviewed_at = svc.local_now()
     db.commit()
     return _submission_admin(sub)
+
+
+# ---------- history ----------
+
+
+def _history_admin(e: HistoryEntry) -> s.HistoryAdminOut:
+    return s.HistoryAdminOut(**svc.history_entry_out(e, include_drafts=True).model_dump(),
+                             status=e.status, sort_order=e.sort_order)
+
+
+def _get_history(db: Session, entry_id: int) -> HistoryEntry:
+    e = db.scalar(select(HistoryEntry).where(HistoryEntry.id == entry_id).options(selectinload(HistoryEntry.photo)))
+    if not e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "History entry not found.")
+    return e
+
+
+def _apply_history(db: Session, e: HistoryEntry, data: s.HistoryIn):
+    if data.photo_id is not None:
+        _get_photo(db, data.photo_id)
+    for k, v in data.model_dump(exclude={"sources"}).items():
+        setattr(e, k, v)
+    e.sources = [src.model_dump(mode="json") for src in data.sources]
+
+
+@router.get("/history", response_model=list[s.HistoryAdminOut], dependencies=[editor])
+def admin_history(db: Session = Depends(get_db)):
+    q = select(HistoryEntry).options(selectinload(HistoryEntry.photo)).order_by(
+        HistoryEntry.section, HistoryEntry.sort_order, HistoryEntry.id)
+    return [_history_admin(e) for e in db.scalars(q).all()]
+
+
+@router.post("/history", response_model=s.HistoryAdminOut, status_code=201, dependencies=[editor])
+def create_history(data: s.HistoryIn, db: Session = Depends(get_db)):
+    e = HistoryEntry(status="draft")
+    _apply_history(db, e, data)
+    db.add(e)
+    db.commit()
+    return _history_admin(_get_history(db, e.id))
+
+
+@router.put("/history/{entry_id}", response_model=s.HistoryAdminOut, dependencies=[editor])
+def update_history(entry_id: int, data: s.HistoryIn, db: Session = Depends(get_db)):
+    e = _get_history(db, entry_id)
+    _apply_history(db, e, data)
+    db.commit()
+    return _history_admin(_get_history(db, e.id))
+
+
+@router.post("/history/{entry_id}/status/{value}", response_model=s.HistoryAdminOut, dependencies=[editor])
+def set_history_status(entry_id: int, value: str, db: Session = Depends(get_db)):
+    e = _get_history(db, entry_id)
+    if value == "published" and not e.sources:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Add at least one source before publishing.")
+    _set_status(e, value)
+    db.commit()
+    return _history_admin(e)
+
+
+@router.delete("/history/{entry_id}", status_code=204, dependencies=[editor])
+def delete_history(entry_id: int, db: Session = Depends(get_db)):
+    db.delete(_get_history(db, entry_id))
+    db.commit()
+    return Response(status_code=204)

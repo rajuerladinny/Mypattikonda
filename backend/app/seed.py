@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from . import services as svc
 from .auth import hash_password
 from .db import SessionLocal
-from .models import AdminUser, BusRoute, Category, Photo, Place, Screening, Slide
+from .models import AdminUser, BusRoute, Category, HistoryEntry, Photo, Place, Screening, Slide
 from .storage import get_storage, process_upload
 
 CATEGORIES = [
@@ -88,6 +88,86 @@ STARTER_ROUTES = [
 ]
 
 
+TE_WIKI = {"title": "పత్తికొండ — తెలుగు వికీపీడియా (Telugu Wikipedia)",
+           "url": "https://te.wikipedia.org/wiki/%E0%B0%AA%E0%B0%A4%E0%B1%8D%E0%B0%A4%E0%B0%BF%E0%B0%95%E0%B1%8A%E0%B0%82%E0%B0%A1"}
+IMPERIAL_GAZ = {"title": "Imperial Gazetteer of India, new edition (Oxford, 1908), Vol. XVI — Kurnool District",
+                "url": "https://www.burmalibrary.org/docs21/Imperial_Gazetteer_of_India-Vol.16-1908-ia-to.pdf"}
+KURNOOL_MANUAL = {"title": "Manual of the Kurnool District in the Presidency of Madras (1886)",
+                  "url": "https://archive.org/details/pli.kerala.rare.12208",
+                  "note": "Primary source for the colonial-era history of the district; not yet checked for this entry."}
+
+# Every statement below is worded to match what its source says, and labelled by how well it is
+# supported. Editors should check "reported" items against primary records (the 1886 Manual,
+# the Kurnool District Gazetteer, inscriptions) and upgrade or correct them.
+HISTORY = [
+    dict(section="name", sort_order=10, confidence="reported", period_label=None,
+         title_en="An older name: Panchapalyam", title_te="పాత పేరు: పంచపాల్యం",
+         body_en=("Telugu Wikipedia records that the area was administered as Panchapalyam taluk, and links that "
+                  "name to five palegars (local chiefs) who ruled the area. We have not yet confirmed this against "
+                  "a primary record."),
+         body_te=("ఈ ప్రాంతాన్ని పంచపాల్యం తాలూకాగా వ్యవహరించేవారని, ఐదుగురు పాలేగాళ్ళు పాలించడం వల్ల ఆ పేరు "
+                  "వచ్చిందని తెలుగు వికీపీడియా పేర్కొంటుంది. దీనిని ఇంకా ప్రాథమిక ఆధారాలతో నిర్ధారించలేదు."),
+         sources=[TE_WIKI, KURNOOL_MANUAL]),
+    dict(section="name", sort_order=20, confidence="tradition", period_label=None,
+         title_en="What “Pattikonda” may mean", title_te="“పత్తికొండ” అర్థం",
+         body_en=("A common reading splits the name into patti (settlement) and konda (hill), giving “the settlement "
+                  "by the hill”. We found this only in a general reference site that gives no source, so treat it as "
+                  "a popular explanation rather than an established one. If you know the account told by elders "
+                  "in town, please tell us."),
+         body_te=("పత్తి (ఊరు) + కొండ అని విడదీసి “కొండ దగ్గరి ఊరు” అని చెప్పే వివరణ ప్రచారంలో ఉంది. దీనికి "
+                  "ఆధారం దొరకలేదు. పెద్దలు చెప్పే కథ మీకు తెలిస్తే మాకు తెలియజేయండి."),
+         sources=[{"title": "Pattikonda — Wisdom Library (general reference, unsourced)",
+                   "url": "https://www.wisdomlib.org/cities/pattikonda-17622"}]),
+    dict(section="timeline", sort_order=10, confidence="reported", period_label="14th century",
+         title_en="Vijayanagara era", title_te="విజయనగర కాలం",
+         body_en=("Telugu Wikipedia dates the settlement to the 14th century, in the time of Harihara Raya of the "
+                  "Vijayanagara empire."),
+         body_te="తెలుగు వికీపీడియా ప్రకారం పత్తికొండ 14వ శతాబ్దంలో హరిహర రాయల కాలం నాటిది.",
+         sources=[TE_WIKI]),
+    dict(section="timeline", sort_order=20, confidence="reported", period_label="Until 1858",
+         title_en="Part of Bellary district", title_te="బళ్ళారి జిల్లాలో భాగం",
+         body_en="According to Telugu Wikipedia, Pattikonda belonged to Bellary district until 1858.",
+         body_te="తెలుగు వికీపీడియా ప్రకారం పత్తికొండ 1858 వరకు బళ్ళారి జిల్లాలో భాగంగా ఉండేది.",
+         sources=[TE_WIKI, KURNOOL_MANUAL]),
+    dict(section="timeline", sort_order=30, confidence="recorded", period_label="1908",
+         title_en="A taluk of Kurnool district, Madras Presidency", title_te="మద్రాసు ప్రెసిడెన్సీ, కర్నూలు జిల్లా తాలూకా",
+         body_en=("The Imperial Gazetteer of India (1908) describes Pattikonda as one of the taluks of Kurnool "
+                  "district in the Madras Presidency."),
+         body_te="1908 ఇంపీరియల్ గెజెటీర్ పత్తికొండను మద్రాసు ప్రెసిడెన్సీలోని కర్నూలు జిల్లా తాలూకాగా పేర్కొంటుంది.",
+         sources=[IMPERIAL_GAZ]),
+    dict(section="timeline", sort_order=40, confidence="recorded", period_label="1953 – 1956",
+         title_en="Andhra State, then Andhra Pradesh", title_te="ఆంధ్ర రాష్ట్రం, తర్వాత ఆంధ్రప్రదేశ్",
+         body_en=("Kurnool district became part of Andhra State in 1953, with Kurnool as its capital, and of Andhra "
+                  "Pradesh when the state was formed in 1956."),
+         body_te="1953లో కర్నూలు రాజధానిగా ఏర్పడిన ఆంధ్ర రాష్ట్రంలో, 1956లో ఆంధ్రప్రదేశ్‌లో కర్నూలు జిల్లా భాగమైంది.",
+         sources=[{"title": "Kurnool district — Wikipedia", "url": "https://en.wikipedia.org/wiki/Kurnool_district"}]),
+    dict(section="timeline", sort_order=50, confidence="reported", period_label="Recent decades",
+         title_en="The tomato market", title_te="టమాటా మార్కెట్",
+         body_en=("News reports describe Pattikonda's market as the second-largest tomato market in Andhra Pradesh, "
+                  "after Madanapalle, with produce sent to Hyderabad and other states. Prices are known for sharp "
+                  "swings that hit local farmers."),
+         body_te=("మదనపల్లె తర్వాత పత్తికొండ రాష్ట్రంలో రెండో అతిపెద్ద టమాటా మార్కెట్ అని వార్తా కథనాలు "
+                  "పేర్కొంటున్నాయి. ఇక్కడి టమాటాలు హైదరాబాద్, ఇతర రాష్ట్రాలకు వెళ్తాయి."),
+         sources=[{"title": "“Prices dip in volatile Pattikonda tomato market” (news report)",
+                   "url": "https://www.inkl.com/news/prices-dip-in-volatile-pattikonda-tomato-market"},
+                  {"title": "“Tomatoes plummet to ₹12 a kg in Pathikonda” — Deccan Chronicle",
+                   "url": "https://deccanchronicle.com/southern-states/andhra-pradesh/tomatoes-plummet-to-12-a-kg-in-pathikonda-1847431"}]),
+    dict(section="timeline", sort_order=60, confidence="recorded", period_label="4 April 2022",
+         title_en="Pattikonda revenue division", title_te="పత్తికొండ రెవెన్యూ డివిజన్",
+         body_en="Pattikonda became the headquarters of a new revenue division of Kurnool district on 4 April 2022.",
+         body_te="2022 ఏప్రిల్ 4న కర్నూలు జిల్లాలో పత్తికొండ కేంద్రంగా కొత్త రెవెన్యూ డివిజన్ ఏర్పడింది.",
+         sources=[{"title": "Pattikonda revenue division — Wikipedia",
+                   "url": "https://en.wikipedia.org/wiki/Pattikonda_revenue_division"}]),
+]
+
+
+def _seed_history(db: Session) -> None:
+    if db.scalar(select(HistoryEntry.id)):
+        return
+    for h in HISTORY:
+        db.add(HistoryEntry(status="published", **h))
+
+
 def _upsert_categories(db: Session) -> dict[str, Category]:
     out = {}
     for slug, group, en, te, order in CATEGORIES:
@@ -120,6 +200,7 @@ def seed(db: Session) -> None:
     for r in STARTER_ROUTES:
         if not db.scalar(select(BusRoute).where(BusRoute.slug == r["slug"])):
             db.add(BusRoute(origin="Pattikonda", status="draft", **r))
+    _seed_history(db)
     db.commit()
 
 

@@ -30,6 +30,12 @@ PUBLICATION_STATUSES = ("draft", "published", "archived")
 CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services")
 SUBMISSION_KINDS = ("new_listing", "correction", "photo", "other")
 SUBMISSION_STATUSES = ("new", "in_review", "resolved", "rejected")
+# How well a history entry is supported:
+#   recorded  - official records, gazetteers or government notifications
+#   reported  - secondary sources (encyclopaedias, news) not yet checked against primary records
+#   tradition - oral history / local accounts
+HISTORY_CONFIDENCE = ("recorded", "reported", "tradition")
+HISTORY_SECTIONS = ("name", "timeline")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -172,7 +178,10 @@ class Photo(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(20), default="landmark")  # landmark | storefront | product
+    kind: Mapped[str] = mapped_column(String(20), default="landmark")  # landmark | storefront | product | archive
+    # For archive photos: when it was taken, as known ("1972", "c. 1960s"), and where the original is held.
+    taken_label: Mapped[str | None] = mapped_column(String(60))
+    source_url: Mapped[str | None] = mapped_column(Text)
     storage_key: Mapped[str] = mapped_column(String(255))
     # [{"width": 480, "height": 360, "key": "photos/abc-480.webp"}]
     variants: Mapped[list[dict]] = mapped_column(JSONB, default=list)
@@ -263,3 +272,30 @@ class Submission(TimestampMixin, Base):
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     place: Mapped[Place | None] = relationship()
+
+
+class HistoryEntry(TimestampMixin, Base):
+    """A sourced statement about Pattikonda's history, shown on About Us."""
+
+    __tablename__ = "history_entries"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="history_status"),
+        CheckConstraint(_in("confidence", HISTORY_CONFIDENCE), name="history_confidence"),
+        CheckConstraint(_in("section", HISTORY_SECTIONS), name="history_section"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section: Mapped[str] = mapped_column(String(20), default="timeline")
+    period_label: Mapped[str | None] = mapped_column(String(60))  # "14th century", "1858", "4 April 2022"
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    body_en: Mapped[str] = mapped_column(Text)
+    body_te: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[str] = mapped_column(String(20), default="reported")
+    # [{"title": "...", "url": "...", "note": "..."}] — at least one required to publish
+    sources: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    photo: Mapped[Photo | None] = relationship()

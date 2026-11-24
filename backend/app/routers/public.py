@@ -11,7 +11,7 @@ from .. import schemas as s
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
-from ..models import BusRoute, Category, Merchant, Place, Screening, Slide
+from ..models import BusRoute, Category, HistoryEntry, Merchant, Photo, Place, Screening, Slide
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -224,3 +224,25 @@ def approve_draft(token: str, db: Session = Depends(get_db)):
         place.owner_approved_at = svc.local_now()
         db.commit()
     return _draft_out(place)
+
+
+@router.get("/history", response_model=s.HistoryOut)
+def get_history(db: Session = Depends(get_db)):
+    """Published, sourced history entries plus archive photographs with recorded permission."""
+    entries = db.scalars(
+        select(HistoryEntry)
+        .where(HistoryEntry.status == "published")
+        .options(selectinload(HistoryEntry.photo))
+        .order_by(HistoryEntry.sort_order, HistoryEntry.id)
+    ).all()
+    photos = db.scalars(
+        select(Photo)
+        .where(Photo.kind == "archive", Photo.status == "published", Photo.permission_recorded.is_(True))
+        .order_by(Photo.sort_order, Photo.id)
+    ).all()
+    out = [svc.history_entry_out(e) for e in entries]
+    return s.HistoryOut(
+        name=[e for e in out if e.section == "name"],
+        timeline=[e for e in out if e.section == "timeline"],
+        archive_photos=[svc.photo_out(p) for p in photos],
+    )

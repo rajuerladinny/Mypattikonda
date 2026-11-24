@@ -16,6 +16,8 @@ export function Contact() {
   const [params] = useSearchParams();
   const initialKind = KINDS.some((k) => k.value === params.get("type")) ? params.get("type")! : "new_listing";
   const place = params.get("place") ?? undefined;
+  const oldPhoto = params.get("old") === "1";
+  const history = params.get("topic") === "history";
   const [kind, setKind] = useState(initialKind);
   const [message, setMessage] = useState("");
   const [reply, setReply] = useState("");
@@ -64,7 +66,9 @@ export function Contact() {
         <div className="field">
           <label htmlFor="msg">Details</label>
           <p className="help" id="msg-help">
-            {kind === "photo" ? "Describe the photo and where it was taken. An editor will contact you about sending it and recording permission." :
+            {kind === "photo" && oldPhoto ? "What does the photo show, roughly when was it taken, and who took it or owns it? An editor will contact you to scan it, record your permission and agree the credit." :
+              kind === "photo" ? "Describe the photo and where it was taken. An editor will contact you about sending it and recording permission." :
+              history ? "What should we add or correct? Please name your source: a book, record, inscription, or the elder who told you." :
               kind === "correction" ? "What has changed? A nearby landmark helps — e.g. “moved to near Ambedkar Circle”." :
                 "Name, what it is and a nearby landmark."}
           </p>
