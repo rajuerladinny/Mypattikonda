@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, type Slide } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { Headlines } from "../components/Headlines";
 import { NoticeItem } from "../components/NoticeList";
@@ -10,7 +10,7 @@ import { PlaceCard } from "../components/PlaceCard";
 import { PriceCard } from "../components/PriceCard";
 import { WeatherCard } from "../components/Weather";
 import { SearchBox } from "../components/SearchBox";
-import { Slider } from "../components/Slider";
+import { HeroSlides } from "../components/HeroSlides";
 import { useLang, type Key } from "../i18n";
 import { formatShow, useTitle } from "../util";
 
@@ -52,7 +52,7 @@ export function Home() {
 
   return (
     <>
-      <HomeHero />
+      <HomeHero slides={hasSlides ? slides.data! : []} />
       {notices.data && notices.data.current.length > 0 && (
         <div className="wrap" style={{ paddingTop: 16 }}>
           <section aria-labelledby="ntc-h">
@@ -63,13 +63,6 @@ export function Home() {
         </div>
       )}
       <AtAGlance />
-
-      {(slides.isLoading || hasSlides) && (
-        <div className="wrap home-slider">
-          {slides.isLoading && <div className="skeleton" style={{ aspectRatio: "16 / 7" }} aria-hidden="true" />}
-          {hasSlides && <Slider slides={slides.data!} />}
-        </div>
-      )}
 
       <section className="section wrap" aria-labelledby="explore-h">
         <h2 id="explore-h">{t("home.explore")}</h2>
@@ -216,16 +209,18 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
 ];
 
 /** First thing on the page: the town's name, what it is, and search. */
-function HomeHero() {
+function HomeHero({ slides }: { slides: Slide[] }) {
   const { t, lang } = useLang();
   return (
-    <section className="home-hero" aria-labelledby="hero-h">
+    <section className={`home-hero${slides.length ? " has-photos" : ""}`} aria-labelledby="hero-h">
+      <HeroSlides slides={slides} />
       <div className="wrap home-hero-inner">
         <p className="hero-eyebrow">{t("town.where")}</p>
         <h1 id="hero-h">
           {lang === "te" ? "పత్తికొండ" : "Pattikonda"}{" "}
           <span className="hero-alt" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
         </h1>
+        <p className="hero-tagline">{t("site.tagline")}</p>
         <p className="hero-lead">{t("town.lead")}</p>
         <SearchBox variant="hero" />
         <ul className="hero-links" aria-label={t("home.browse")}>
