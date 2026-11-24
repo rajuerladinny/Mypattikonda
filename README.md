@@ -58,7 +58,7 @@ photos uploaded through `/admin`.
 | `/learn`, `/learn/{slug}` | Original beginner guides in English and Telugu (AI basics, using chatbots safely, UPI scams, checking viral messages) |
 | `/market-prices` | Today's wholesale tomato price (most common, range, change) and a 30-day chart with a table view |
 | `/share-photos` | Old-photo collection drive: residents upload a photo with year, place, credit and consent |
-| `/visit`, `/visit/{slug}`, `/visit/trips/{slug}` | Places to visit near Pattikonda (Mantralayam, Yaganti, Jogulamba–Alampur, Mahanandi, Ahobilam, Srisailam) with deity, highlights, festivals, tips, directions, nearby places and sources; suggested trips with a Google Maps route |
+| `/visit`, `/visit/{slug}`, `/visit/trips/{slug}` | Places to visit near Pattikonda (Kasapuram, Adoni Lakshmamma Avva, Urukunda Eranna Swamy, Mantralayam, Yaganti, Jogulamba–Alampur, Mahanandi, Ahobilam, Srisailam) with deity, highlights, festivals, tips, directions, nearby places and sources; suggested trips with a Google Maps route |
 | `/emergency` | Tap-to-call emergency and helpline numbers, pharmacies open now, local hospitals and police |
 | `/services` | Government offices, banks and ATMs, hospitals, pharmacies, police, with an Open-now filter |
 | `/notices` | Town notices (power cuts, water timings, road closures) that disappear when they end |

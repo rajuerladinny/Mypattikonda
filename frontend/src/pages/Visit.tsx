@@ -16,9 +16,11 @@ function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-function directionsUrl(p: { latitude?: number | null; longitude?: number | null }) {
-  if (p.latitude == null || p.longitude == null) return null;
-  const q = new URLSearchParams({ api: "1", origin: "Pattikonda, Andhra Pradesh", destination: `${p.latitude},${p.longitude}`, travelmode: "driving" });
+function directionsUrl(p: PlaceDetail) {
+  // Coordinates when known; otherwise let Google Maps find the place by name.
+  const dest = p.latitude != null && p.longitude != null ? `${p.latitude},${p.longitude}`
+    : [p.name_en, p.locality, p.travel?.district, "Andhra Pradesh"].filter(Boolean).join(", ");
+  const q = new URLSearchParams({ api: "1", origin: "Pattikonda, Andhra Pradesh", destination: dest, travelmode: "driving" });
   return `https://www.google.com/maps/dir/?${q}`;
 }
 
@@ -165,7 +167,7 @@ export function VisitPlace() {
           <dl>
             {tr.deity_en && <div><dt>{t("visit.deity")}</dt><dd>{pick(tr.deity_en, tr.deity_te)}</dd></div>}
             {tr.district && <div><dt>{t("visit.district")}</dt><dd>{t("visit.state", { d: tr.district, s: tr.state ?? "" })}</dd></div>}
-            <div><dt>{t("visit.directions")}</dt><dd><DistanceLabel place={p} long /></dd></div>
+            <div><dt>{t("visit.directions")}</dt><dd>{p.town_km == null && !tr.road_km ? t("visit.noLocation") : <DistanceLabel place={p} long />}</dd></div>
           </dl>
           <div className="btn-row">
             {dir && <a className="btn" href={dir} target="_blank" rel="noopener noreferrer">{t("place.directions")}</a>}

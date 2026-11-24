@@ -8,8 +8,8 @@ from app import services as svc
 def test_destinations_sorted_by_distance_with_sources(client):
     r = client.get("/api/places", params={"group": "visit", "sort": "distance"}).json()
     slugs = [p["slug"] for p in r["items"]]
-    assert slugs[0] == "mantralayam" and set(slugs) >= {"yaganti", "mahanandi", "ahobilam", "srisailam", "jogulamba-alampur"}
-    kms = [p["town_km"] for p in r["items"]]
+    assert slugs[0] == "kasapuram" and set(slugs) >= {"mantralayam", "yaganti", "mahanandi", "ahobilam", "srisailam", "jogulamba-alampur"}
+    kms = [p["town_km"] for p in r["items"] if p["town_km"] is not None]
     assert kms == sorted(kms) and all(k > 0 for k in kms)
     for slug in slugs:
         d = client.get(f"/api/places/{slug}").json()
@@ -72,3 +72,16 @@ def test_visit_ad_placement(client, editor):
     assert r.status_code == 201
     client.post(f"/api/admin/ads/{r.json()['id']}/status/published", headers=editor)
     assert [a["advertiser"] for a in client.get("/api/ads", params={"placement": "visit"}).json()] == ["Sample Travels"]
+
+
+def test_new_nearby_temples_and_stop_without_location(client):
+    nearest = [p["slug"] for p in client.get("/api/places", params={"group": "visit", "sort": "distance"}).json()["items"]]
+    assert nearest[:2] == ["kasapuram", "adoni-lakshmamma-avva"] and nearest[-1] == "urukunda-eranna-swamy"
+    urukunda = client.get("/api/places/urukunda-eranna-swamy").json()
+    assert urukunda["town_km"] is None and urukunda["name_te"].startswith("ఉరుకుంద")
+    trip = client.get("/api/trips/adoni-urukunda-mantralayam").json()
+    kms = [s["km_from_previous"] for s in trip["stops"]]
+    assert kms[0] > 0 and kms[1] is None and kms[2] is None  # no distance next to an unplaced stop
+    assert trip["total_km"] is None
+    waypoints = parse_qs(urlparse(trip["maps_url"]).query)["waypoints"][0].split("|")
+    assert waypoints[1].startswith("Urukunda Eranna Swamy Temple, Urukunda")  # looked up by name

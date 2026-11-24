@@ -373,36 +373,48 @@ def town_km(place) -> float | None:
     return round(haversine_km(st.town_lat, st.town_lng, place.latitude, place.longitude), 1)
 
 
-def google_maps_route(points: list[tuple[float, float]], origin: str = "Pattikonda, Andhra Pradesh") -> str | None:
+def maps_point(place) -> str:
+    """Coordinates when known, otherwise a name Google Maps can look up."""
+    if place.latitude is not None and place.longitude is not None:
+        return f"{place.latitude:.5f},{place.longitude:.5f}"
+    parts = [place.name_en, place.locality, (place.travel or {}).get("district"), "Andhra Pradesh"]
+    return ", ".join(dict.fromkeys(p for p in parts if p))
+
+
+def google_maps_route(points: list[str], origin: str = "Pattikonda, Andhra Pradesh") -> str | None:
     """Google Maps directions URL from Pattikonda through the given stops."""
     from urllib.parse import urlencode
 
     if not points:
         return None
-    coords = [f"{lat:.5f},{lng:.5f}" for lat, lng in points]
-    params = {"api": "1", "origin": origin, "destination": coords[-1], "travelmode": "driving"}
-    if len(coords) > 1:
-        params["waypoints"] = "|".join(coords[:-1])
+    params = {"api": "1", "origin": origin, "destination": points[-1], "travelmode": "driving"}
+    if len(points) > 1:
+        params["waypoints"] = "|".join(points[:-1])
     return "https://www.google.com/maps/dir/?" + urlencode(params)
 
 
 def trip_out(db, trip) -> s.TripOut:
     places = {p.slug: p for p in db.scalars(public_places_query().where(Place.slug.in_(trip.stops))).all()}
     st = get_settings()
-    legs, prev, total, points = [], (st.town_lat, st.town_lng), 0.0, []
+    legs, points = [], []
+    prev: tuple[float, float] | None = (st.town_lat, st.town_lng)
+    total, complete = 0.0, True
     for slug in trip.stops:
         p = places.get(slug)
         if p is None:
             continue  # unpublished stops are skipped
-        km = None
-        if p.latitude is not None and p.longitude is not None:
-            km = round(haversine_km(prev[0], prev[1], p.latitude, p.longitude), 1)
+        points.append(maps_point(p))
+        here = (p.latitude, p.longitude) if p.latitude is not None and p.longitude is not None else None
+        # A leg's distance is shown only when both ends have a known location.
+        km = round(haversine_km(prev[0], prev[1], here[0], here[1]), 1) if prev and here else None
+        if km is None:
+            complete = False
+        else:
             total += km
-            prev = (p.latitude, p.longitude)
-            points.append(prev)
+        prev = here
         legs.append(s.TripLeg(place=place_card(p), km_from_previous=km))
-    if points:
+    if prev and complete:
         total += haversine_km(prev[0], prev[1], st.town_lat, st.town_lng)
     return s.TripOut(slug=trip.slug, title_en=trip.title_en, title_te=trip.title_te, summary_en=trip.summary_en,
                      summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
-                     stops=legs, total_km=round(total) if points else None, maps_url=google_maps_route(points))
+                     stops=legs, total_km=round(total) if legs and complete else None, maps_url=google_maps_route(points))

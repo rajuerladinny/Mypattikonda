@@ -438,6 +438,7 @@ const STRINGS = {
   "visit.daysN": ["{n} days", "{n} రోజులు"],
   "visit.stops": ["{n} stops", "{n} క్షేత్రాలు"],
   "visit.stop1": ["1 stop", "1 క్షేత్రం"],
+  "visit.noLocation": ["Exact location being confirmed; directions open by name.", "కచ్చితమైన లొకేషన్ నిర్ధారణలో ఉంది; పేరుతో దారి చూపిస్తుంది."],
   "visit.route": ["Open route in Google Maps", "గూగుల్ మ్యాప్స్‌లో దారి చూడండి"],
   "visit.shareTrip": ["Share this trip on WhatsApp", "ఈ యాత్రను వాట్సాప్‌లో పంచుకోండి"],
   "visit.totalKm": ["About {k} km in all, in straight lines from Pattikonda and back; the road distance is more.", "పత్తికొండ నుండి వెళ్ళి రావడానికి సరళ రేఖలో మొత్తం సుమారు {k} కి.మీ; రోడ్డు దూరం ఎక్కువ."],
