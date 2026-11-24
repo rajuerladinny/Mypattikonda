@@ -69,6 +69,18 @@ class Offering(Schema):
     photo_id: int | None = None
 
 
+class NextOpen(Schema):
+    in_days: int
+    weekday: int  # Monday = 0
+    time: str
+
+
+class OpenStatus(Schema):
+    is_open: bool
+    closes: str | None
+    next_open: NextOpen | None
+
+
 class PlaceCard(Schema):
     slug: str
     name_en: str
@@ -80,6 +92,7 @@ class PlaceCard(Schema):
     cover: PhotoOut | None
     is_fictional: bool
     verified: bool
+    open_status: OpenStatus | None = None
 
 
 class ScreeningOut(Schema):
@@ -103,6 +116,7 @@ class PlaceDetail(PlaceCard):
     whatsapp: str | None
     website: str | None
     hours: list[HoursRow]
+    opening_hours_spec: str | None = None
     offerings: list[Offering]
     photos: list[PhotoOut]
     source: str | None
@@ -234,6 +248,7 @@ class PlaceIn(BaseModel):
     whatsapp: str | None = None
     website: str | None = None
     hours: list[HoursRow] = []
+    opening_hours_spec: str | None = None
     offerings: list[Offering] = []
     source: str | None = None
     is_fictional: bool = False
@@ -273,6 +288,7 @@ class PlaceAdminOut(BaseModel):
     owner_approved_at: datetime | None
     preview_token: str | None
     terms: list[ListingTermOut]
+    raw_hours: list[HoursRow] = []  # free-text rows as stored (public.hours may be generated from opening hours)
     public: PlaceDetail
 
 
@@ -372,6 +388,7 @@ class BusRouteAdminOut(BusRouteOut):
 
 
 class SubmissionAdminOut(Schema):
+    photo: PhotoOut | None = None
     id: int
     reference: str
     kind: str
@@ -435,3 +452,38 @@ class HistoryIn(BaseModel):
 class HistoryAdminOut(HistoryEntryOut):
     status: Status
     sort_order: int
+
+
+# ---------- market prices ----------
+
+
+class MarketPriceOut(BaseModel):
+    price_date: date
+    min_rupees: float
+    max_rupees: float
+    modal_rupees: float | None
+    note: str | None
+    source: str | None
+
+
+class MarketPricesOut(BaseModel):
+    market: str
+    commodity: str
+    unit: Literal["kg"] = "kg"
+    latest: MarketPriceOut | None
+    previous: MarketPriceOut | None
+    history: list[MarketPriceOut]  # oldest first
+
+
+class MarketPriceIn(BaseModel):
+    min_rupees: float = Field(ge=0, le=10_000)
+    max_rupees: float = Field(ge=0, le=10_000)
+    modal_rupees: float | None = Field(default=None, ge=0, le=10_000)
+    note: str | None = Field(default=None, max_length=500)
+    source: str | None = Field(default=None, max_length=300)
+    commodity: str = "tomato"
+    market: str = "Pattikonda"
+
+
+class PhotoContributionReceipt(BaseModel):
+    reference: str

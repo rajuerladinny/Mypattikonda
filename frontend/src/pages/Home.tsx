@@ -2,18 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
+import { PriceCard } from "../components/PriceCard";
 import { SearchBox } from "../components/SearchBox";
 import { Slider } from "../components/Slider";
+import { useLang, type Key } from "../i18n";
 import { formatShow, useTitle } from "../util";
 
-const QUICK = [
-  { to: "/shops", en: "Shops", te: "దుకాణాలు" },
-  { to: "/education", en: "Education", te: "విద్య" },
-  { to: "/cinemas", en: "Movies", te: "సినిమాలు" },
-  { to: "/buses", en: "Buses", te: "బస్సులు" },
+const QUICK: { to: string; key: Key }[] = [
+  { to: "/shops", key: "cat.shops" },
+  { to: "/education", key: "cat.education" },
+  { to: "/cinemas", key: "cat.movies" },
+  { to: "/buses", key: "cat.buses" },
+  { to: "/market-prices", key: "cat.prices" },
 ];
 
 export function Home() {
+  const { t, pick, locale } = useLang();
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
   const shops = useQuery({ queryKey: ["places", { group: "shops", limit: 6 }], queryFn: () => api.places({ group: "shops", limit: 6 }) });
@@ -25,44 +29,38 @@ export function Home() {
     <>
       <div className="hero wrap">
         {slides.isLoading && <div className="skeleton" style={{ aspectRatio: "16 / 7" }} aria-hidden="true" />}
-        {hasSlides ? (
-          <Slider slides={slides.data!} />
-        ) : (
-          !slides.isLoading && <h1>Find shops, schools, films and buses in Pattikonda</h1>
-        )}
+        {hasSlides ? <Slider slides={slides.data!} /> : !slides.isLoading && <h1>{t("home.fallbackTitle")}</h1>}
         <SearchBox />
-        <ul className="chips" aria-label="Browse by category">
-          {QUICK.map((q) => (
-            <li key={q.to}>
-              <Link className="chip" to={q.to}>{q.en} <span className="te" lang="te">{q.te}</span></Link>
-            </li>
-          ))}
+        <ul className="chips" aria-label={t("home.browse")}>
+          {QUICK.map((q) => <li key={q.to}><Link className="chip" to={q.to}>{t(q.key)}</Link></li>)}
         </ul>
       </div>
 
+      <section className="section wrap" aria-label={t("price.title")}>
+        <PriceCard />
+      </section>
+
       <section className="section wrap" aria-labelledby="shops-h">
         <div className="section-head">
-          <h2 id="shops-h">Local shops</h2>
-          <Link to="/shops">All shop listings</Link>
+          <h2 id="shops-h">{t("home.localShops")}</h2>
+          <Link to="/shops">{t("home.allShops")}</Link>
         </div>
         {shops.data && shops.data.items.length > 0 && (
-          <ul className="grid grid-3">
-            {shops.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}
-          </ul>
+          <ul className="grid grid-3">{shops.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         )}
-        {shops.data?.items.length === 0 && <p className="muted">Shop listings are being checked. Check back soon.</p>}
+        {shops.data?.items.length === 0 && <p className="muted">{t("home.shopsEmpty")}</p>}
         <div className="merchant-cta" style={{ marginTop: 24 }}>
-          <p><strong>Own a shop in Pattikonda?</strong> Get a page you can share with customers.</p>
+          <p><strong>{t("home.ownShop")}</strong> {t("home.ownShopText")}</p>
           <div className="btn-row">
-            <Link className="btn" to="/list-your-shop">List your shop</Link>
-            <Link className="btn btn-secondary" to="/shops/demo/">View demo shop</Link>
+            <Link className="btn" to="/list-your-shop">{t("home.listShop")}</Link>
+            <Link className="btn btn-secondary" to="/shops/demo/">{t("home.demoShop")}</Link>
           </div>
         </div>
       </section>
 
-      <section className="section wrap split" aria-label="Movies and buses">
+      <section className="section wrap split" aria-label={`${t("home.movies")}, ${t("home.buses")}`}>
         <div className="panel">
-          <h2>Today’s movies</h2>
+          <h2>{t("home.movies")}</h2>
           {shows.data && shows.data.length > 0 ? (
             <>
               <ul className="show-list">
@@ -70,35 +68,33 @@ export function Home() {
                   <li key={s.id}>
                     <span>
                       <strong>{s.film_title}</strong> <span className="muted small">· {s.language}</span><br />
-                      <Link to={`/cinemas/${s.theatre_slug}`} className="small">{s.theatre_name_en}</Link>
+                      <Link to={`/cinemas/${s.theatre_slug}`} className="small">{pick(s.theatre_name_en, s.theatre_name_te)}</Link>
                     </span>
-                    <time dateTime={s.starts_at}>{formatShow(s.starts_at)}</time>
+                    <time dateTime={s.starts_at}>{formatShow(s.starts_at, locale)}</time>
                   </li>
                 ))}
               </ul>
-              <Link to="/cinemas">All theatres and shows</Link>
+              <Link to="/cinemas">{t("home.allShows")}</Link>
             </>
           ) : (
-            <p>No confirmed screenings right now. <Link to="/cinemas">See the theatre directory</Link>.</p>
+            <p>{t("home.noShows")} <Link to="/cinemas">{t("home.theatreDir")}</Link>.</p>
           )}
         </div>
         <div className="panel">
-          <h2>Bus routes</h2>
+          <h2>{t("home.buses")}</h2>
           {routes.data && routes.data.length > 0 ? (
             <ul className="route-list">
               {routes.data.slice(0, 4).map((r) => (
                 <li key={r.slug}>
                   <Link to={`/buses/${r.slug}`}>
-                    <span>{r.origin} → <strong>{r.destination}</strong>{r.destination_te && <span className="te" lang="te"> · {r.destination_te}</span>}</span>
+                    <span>{r.origin} → <strong>{pick(r.destination, r.destination_te)}</strong></span>
                     <span className="small muted">{r.operator}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="muted">Routes are being checked.</p>
-          )}
-          <p className="small muted" style={{ marginTop: 16 }}>Departure dates, fares and seats are on the booking provider’s site.</p>
+          ) : <p className="muted">{t("home.busesEmpty")}</p>}
+          <p className="small muted" style={{ marginTop: 16 }}>{t("home.busNote")}</p>
         </div>
       </section>
     </>

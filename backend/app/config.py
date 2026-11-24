@@ -18,6 +18,11 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    # Public address of the site, used for absolute links in WhatsApp/Facebook previews.
+    site_url: str = "http://localhost:8000"
+    # Built frontend (frontend/dist). When set, FastAPI serves the site and adds share-preview tags.
+    frontend_dist: Path | None = None
+
     # Pilot offer (proposed — confirm with merchants before adopting).
     pilot_price_paise: int = 49_900
     pilot_currency: str = "INR"

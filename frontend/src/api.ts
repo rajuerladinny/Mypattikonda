@@ -20,6 +20,11 @@ export interface CategoryRef { slug: string; group: Group; name_en: string; name
 export interface Category extends CategoryRef { place_count: number }
 export interface HoursRow { label: string; value: string }
 export interface Offering { title: string; description?: string | null; items: string[]; photo_id?: number | null }
+export interface OpenStatus {
+  is_open: boolean;
+  closes: string | null;
+  next_open: { in_days: number; weekday: number; time: string } | null;
+}
 export interface PlaceCard {
   slug: string;
   name_en: string;
@@ -31,6 +36,7 @@ export interface PlaceCard {
   cover: Photo | null;
   is_fictional: boolean;
   verified: boolean;
+  open_status?: OpenStatus | null;
 }
 export interface Screening {
   id: number;
@@ -52,6 +58,7 @@ export interface PlaceDetail extends PlaceCard {
   whatsapp: string | null;
   website: string | null;
   hours: HoursRow[];
+  opening_hours_spec?: string | null;
   offerings: Offering[];
   photos: Photo[];
   source: string | null;
@@ -108,6 +115,16 @@ export interface HistoryEntry {
   photo: Photo | null;
 }
 export interface History { name: HistoryEntry[]; timeline: HistoryEntry[]; archive_photos: Photo[] }
+
+export interface MarketPrice {
+  price_date: string;
+  min_rupees: number;
+  max_rupees: number;
+  modal_rupees: number | null;
+  note: string | null;
+  source: string | null;
+}
+export interface MarketPrices { market: string; commodity: string; unit: "kg"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -171,8 +188,10 @@ export async function request<T>(
 export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
+  marketPrices: (days = 30) => request<MarketPrices>("/market-prices", { params: { days } }),
+  contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
-  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number }) =>
+  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string }) =>
     request<{ items: PlaceCard[]; total: number }>("/places", { params }),
   place: (slug: string) => request<PlaceDetail>(`/places/${encodeURIComponent(slug)}`),
   screenings: (theatre?: string) => request<Screening[]>("/screenings", { params: { theatre } }),

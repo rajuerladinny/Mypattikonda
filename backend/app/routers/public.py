@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from datetime import date as _date
+
 import secrets
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -11,7 +13,8 @@ from .. import schemas as s
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
-from ..models import BusRoute, Category, HistoryEntry, Merchant, Photo, Place, Screening, Slide
+from ..models import BusRoute, Category, HistoryEntry, MarketPrice, Merchant, Photo, Place, Screening, Slide, Submission
+from ..storage import get_storage, process_upload
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -61,6 +64,7 @@ def list_places(
     category: list[str] | None = Query(default=None),
     group: s.Group | None = None,
     sort: Literal["name", "recent"] = "name",
+    open_now: bool = False,
     limit: int = Query(default=24, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -72,8 +76,13 @@ def list_places(
         query = query.where(Category.slug.in_(category))
     if group:
         query = query.where(Category.group_key == group)
-    total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
     order = [Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [Place.name_en]
+    if open_now:
+        # Opening hours are evaluated in Python; the directory is small enough to filter in memory.
+        cards = [c for c in (svc.place_card(p) for p in db.scalars(query.order_by(*order)).all())
+                 if c.open_status and c.open_status.is_open]
+        return s.PlaceList(items=cards[offset:offset + limit], total=len(cards))
+    total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
     places = db.scalars(query.order_by(*order).limit(limit).offset(offset)).all()
     return s.PlaceList(items=[svc.place_card(p) for p in places], total=total or 0)
 
@@ -246,3 +255,80 @@ def get_history(db: Session = Depends(get_db)):
         timeline=[e for e in out if e.section == "timeline"],
         archive_photos=[svc.photo_out(p) for p in photos],
     )
+
+
+@router.get("/market-prices", response_model=s.MarketPricesOut)
+def market_prices(
+    commodity: str = "tomato", market: str = "Pattikonda", days: int = Query(default=30, ge=1, le=366),
+    db: Session = Depends(get_db),
+):
+    since = svc.local_today().toordinal() - days + 1
+    rows = db.scalars(
+        select(MarketPrice)
+        .where(MarketPrice.commodity == commodity, MarketPrice.market == market,
+               MarketPrice.price_date >= _date.fromordinal(since), MarketPrice.price_date <= svc.local_today())
+        .order_by(MarketPrice.price_date)
+    ).all()
+    latest = db.scalar(
+        select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == market,
+                                  MarketPrice.price_date <= svc.local_today())
+        .order_by(MarketPrice.price_date.desc()).limit(1)
+    )
+    previous = None
+    if latest:
+        previous = db.scalar(
+            select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == market,
+                                      MarketPrice.price_date < latest.price_date)
+            .order_by(MarketPrice.price_date.desc()).limit(1)
+        )
+    return s.MarketPricesOut(
+        market=market, commodity=commodity,
+        latest=svc.price_out(latest) if latest else None,
+        previous=svc.price_out(previous) if previous else None,
+        history=[svc.price_out(r) for r in rows],
+    )
+
+
+@router.post("/photo-contributions", response_model=s.PhotoContributionReceipt, status_code=201)
+async def contribute_photo(
+    file: UploadFile = File(...),
+    contributor_name: str = Form(..., min_length=2, max_length=120),
+    consent: bool = Form(...),
+    description: str = Form(..., min_length=5, max_length=1000),
+    taken_label: str | None = Form(None, max_length=60),
+    place_text: str | None = Form(None, max_length=200),
+    reply_contact: str | None = Form(None, max_length=255),
+    website: str | None = Form(None),
+    db: Session = Depends(get_db),
+):
+    """Old-photo collection drive. Saves a private draft archive photo plus an inbox item.
+    Nothing is published until an editor confirms the permission and publishes it."""
+    if website:  # honeypot
+        return s.PhotoContributionReceipt(reference="PTK-" + secrets.token_hex(3).upper())
+    if not consent:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Please confirm you can share this photo.")
+    try:
+        processed = process_upload(await file.read(), get_storage())
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    today = svc.local_today().isoformat()
+    caption = " · ".join(x for x in (description.strip(), place_text and place_text.strip()) if x)
+    photo = Photo(
+        kind="archive", storage_key=processed.storage_key, variants=processed.variants,
+        width=processed.width, height=processed.height, alt_text=description.strip()[:300],
+        caption=caption, credit=contributor_name.strip(), taken_label=(taken_label or "").strip() or None,
+        permission_note=f"Contributor consent via website form on {today} ({contributor_name.strip()}). Editor to confirm.",
+        permission_recorded=False, status="draft", sort_order=1000,
+    )
+    db.add(photo)
+    db.flush()
+    data = s.SubmissionIn(
+        kind="photo",
+        message=f"Old photo contribution: {description.strip()}"
+        + (f"\nPlace: {place_text.strip()}" if place_text else "")
+        + (f"\nWhen: {taken_label.strip()}" if taken_label else "")
+        + f"\nCredit as: {contributor_name.strip()}",
+        reply_contact=reply_contact,
+    )
+    sub = svc.create_submission(db, data, None, photo_id=photo.id)
+    return s.PhotoContributionReceipt(reference=sub.reference)

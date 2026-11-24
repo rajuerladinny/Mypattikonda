@@ -2,51 +2,44 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type Confidence, type HistoryEntry } from "../api";
 import { Picture } from "../components/Picture";
+import { useLang } from "../i18n";
 import { useTitle } from "../util";
 
-const CONFIDENCE: Record<Confidence, { label: string; te: string; help: string }> = {
-  recorded: { label: "Recorded", te: "నమోదైనది", help: "Found in official records, gazetteers or government notifications." },
-  reported: { label: "Reported", te: "ప్రచురితం", help: "From published secondary sources; not yet checked against primary records." },
-  tradition: { label: "Local tradition", te: "స్థానిక కథనం", help: "A popular or oral account without a documentary source." },
-};
+const CONFIDENCE: Confidence[] = ["recorded", "reported", "tradition"];
 
 export function About() {
-  useTitle("About Us");
+  const { t, lang } = useLang();
+  useTitle(t("nav.about"));
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
   const h = history.data;
 
   return (
     <div className="wrap">
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link> / About Us</nav>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.about")}</nav>
 
       <header style={{ maxWidth: 760 }}>
-        <p className="eyebrow">About Pattikonda</p>
-        <h1>Pattikonda, then and now</h1>
-        <p className="te" lang="te" style={{ fontSize: "1.25rem" }}>పత్తికొండ — అప్పుడు, ఇప్పుడు</p>
-        <p style={{ fontSize: "1.125rem" }}>
-          A town in Kurnool district, Andhra Pradesh, known today for its tomato market. Below is what we can
-          document about its past. Every statement lists its sources and is labelled by how firmly it is supported.
-        </p>
+        <p className="eyebrow">{t("about.eyebrow")}</p>
+        <h1>{t("about.title")}</h1>
+        {lang === "en" && <p className="te" lang="te" style={{ fontSize: "1.25rem" }}>పత్తికొండ — అప్పుడు, ఇప్పుడు</p>}
+        <p style={{ fontSize: "1.125rem" }}>{t("about.intro")}</p>
       </header>
 
       <details className="panel panel-mist" style={{ maxWidth: 760, marginTop: 16 }}>
-        <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center" }}>How we label history</summary>
+        <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center" }}>{t("about.labels")}</summary>
         <ul className="legend">
-          {(Object.keys(CONFIDENCE) as Confidence[]).map((c) => (
-            <li key={c}><Badge c={c} /> {CONFIDENCE[c].help}</li>
+          {CONFIDENCE.map((c) => (
+            <li key={c}><Badge c={c} /> {t(`conf.${c}.help`)}</li>
           ))}
         </ul>
       </details>
 
       {history.isLoading && <div className="skeleton" style={{ height: 240, marginTop: 32 }} aria-hidden="true" />}
-      {history.isError && <p className="error-box" style={{ marginTop: 32 }}>Couldn’t load the history right now.</p>}
+      {history.isError && <p className="error-box" style={{ marginTop: 32 }}>{t("err.load")}</p>}
 
       {h && h.name.length > 0 && (
         <section className="section" aria-labelledby="name-h">
-          <h2 id="name-h">How the name came <span className="te" lang="te" style={{ fontSize: "1rem" }}>· పేరు ఎలా వచ్చింది</span></h2>
-          <p className="muted" style={{ maxWidth: 760 }}>
-            No source we have found settles where the name comes from. These are the accounts we know of.
-          </p>
+          <h2 id="name-h">{t("about.name")}</h2>
+          <p className="muted" style={{ maxWidth: 760 }}>{t("about.nameIntro")}</p>
           <div className="grid" style={{ marginTop: 16 }}>
             {h.name.map((e) => <EntryCard key={e.id} e={e} />)}
           </div>
@@ -55,11 +48,11 @@ export function About() {
 
       {h && h.timeline.length > 0 && (
         <section className="section" aria-labelledby="time-h">
-          <h2 id="time-h">Through the years <span className="te" lang="te" style={{ fontSize: "1rem" }}>· కాలక్రమం</span></h2>
+          <h2 id="time-h">{t("about.timeline")}</h2>
           <ol className="timeline">
             {h.timeline.map((e) => (
               <li key={e.id}>
-                <p className="period">{e.period_label ?? "Undated"}</p>
+                <p className="period">{e.period_label ?? t("about.undated")}</p>
                 <EntryCard e={e} plain />
               </li>
             ))}
@@ -68,7 +61,7 @@ export function About() {
       )}
 
       <section className="section" aria-labelledby="old-h">
-        <h2 id="old-h">Old photographs <span className="te" lang="te" style={{ fontSize: "1rem" }}>· పాత ఫోటోలు</span></h2>
+        <h2 id="old-h">{t("about.oldPhotos")}</h2>
         {h && h.archive_photos.length > 0 ? (
           <ul className="grid grid-3 archive">
             {h.archive_photos.map((p) => (
@@ -79,7 +72,7 @@ export function About() {
                     {p.taken_label && <strong>{p.taken_label}</strong>}
                     {p.caption && <p style={{ margin: "4px 0" }}>{p.caption}</p>}
                     <p className="credit">
-                      Photo: {p.credit}
+                      {t("place.photo")}: {p.credit}
                       {p.source_url && <> · <a href={p.source_url} target="_blank" rel="noopener noreferrer">source</a></>}
                     </p>
                   </figcaption>
@@ -88,27 +81,18 @@ export function About() {
             ))}
           </ul>
         ) : (
-          <p className="muted" style={{ maxWidth: 760 }}>
-            We haven’t published any old photographs yet. We only show real photos whose owners have given permission.
-          </p>
+          <p className="muted" style={{ maxWidth: 760 }}>{t("about.noPhotos")}</p>
         )}
         <div className="merchant-cta" style={{ marginTop: 24 }}>
-          <p>
-            <strong>Do you have old photos of Pattikonda?</strong> The market, bus stand, temples, schools, festivals,
-            family studio portraits: anything from before about 2000. We’ll credit you and return the originals.
-          </p>
-          <Link className="btn" to="/contact?type=photo&old=1">Share an old photo</Link>
+          <p><strong>{t("about.havePhotos")}</strong> {t("about.havePhotosText")}</p>
+          <Link className="btn" to="/share-photos">{t("about.sharePhoto")}</Link>
         </div>
       </section>
 
       <section className="section" aria-labelledby="help-h" style={{ maxWidth: 760 }}>
-        <h2 id="help-h">Help us get the history right</h2>
-        <p>
-          If you know the story of the name from elders, have a copy of an old record, or can point to an
-          inscription or document, please tell us. An editor checks every contribution and cites it before
-          anything changes here.
-        </p>
-        <Link className="btn btn-secondary" to="/contact?type=other&topic=history">Send a correction or source</Link>
+        <h2 id="help-h">{t("about.help")}</h2>
+        <p>{t("about.helpText")}</p>
+        <Link className="btn btn-secondary" to="/contact?type=other&topic=history">{t("about.sendSource")}</Link>
       </section>
 
       <section className="section" aria-labelledby="us-h" style={{ maxWidth: 760 }}>
@@ -136,10 +120,16 @@ export function About() {
 }
 
 function Badge({ c }: { c: Confidence }) {
-  return <span className={`tag conf-${c}`} title={CONFIDENCE[c].help}>{CONFIDENCE[c].label}</span>;
+  const { t } = useLang();
+  return <span className={`tag conf-${c}`} title={t(`conf.${c}.help`)}>{t(`conf.${c}`)}</span>;
 }
 
 function EntryCard({ e, plain = false }: { e: HistoryEntry; plain?: boolean }) {
+  const { t, lang, pick } = useLang();
+  const title = pick(e.title_en, e.title_te);
+  const body = pick(e.body_en, e.body_te);
+  const otherTitle = lang === "te" ? e.title_en : e.title_te;
+  const otherBody = lang === "te" ? e.body_en : e.body_te;
   return (
     <article className={plain ? "history-entry" : "panel history-entry"}>
       {e.photo && (
@@ -147,18 +137,18 @@ function EntryCard({ e, plain = false }: { e: HistoryEntry; plain?: boolean }) {
           <div className="card-media archive-media" style={{ borderRadius: 8, overflow: "hidden" }}>
             <Picture photo={e.photo} sizes="(min-width: 600px) 480px, 100vw" />
           </div>
-          <figcaption className="credit">{e.photo.taken_label && `${e.photo.taken_label} · `}Photo: {e.photo.credit}</figcaption>
+          <figcaption className="credit">{e.photo.taken_label && `${e.photo.taken_label} · `}{t("place.photo")}: {e.photo.credit}</figcaption>
         </figure>
       )}
       <div className="btn-row" style={{ alignItems: "center", marginBottom: 8 }}>
-        <h3 style={{ margin: 0 }}>{e.title_en}</h3>
+        <h3 style={{ margin: 0 }}>{title}</h3>
         <Badge c={e.confidence} />
       </div>
-      {e.title_te && <p className="te" lang="te" style={{ margin: "0 0 8px" }}>{e.title_te}</p>}
-      <p>{e.body_en}</p>
-      {e.body_te && <p lang="te" className="te-body">{e.body_te}</p>}
+      {otherTitle && otherTitle !== title && <p className="te" lang={lang === "te" ? "en" : "te"} style={{ margin: "0 0 8px" }}>{otherTitle}</p>}
+      <p>{body}</p>
+      {otherBody && otherBody !== body && <p lang={lang === "te" ? "en" : "te"} className="te-body">{otherBody}</p>}
       <details className="sources">
-        <summary>Sources ({e.sources.length})</summary>
+        <summary>{t("about.sources")} ({e.sources.length})</summary>
         <ol>
           {e.sources.map((s) => (
             <li key={s.title}>

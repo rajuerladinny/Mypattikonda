@@ -11,7 +11,7 @@ export function DraftPreview() {
   const q = useQuery({ queryKey: ["draft", token], queryFn: () => api.draft(token!), retry: false });
   const approve = useMutation({ mutationFn: () => api.approveDraft(token!), onSuccess: (d) => qc.setQueryData(["draft", token], d) });
   useTitle("Your draft page");
-  if (q.error instanceof ApiError && q.error.status === 404) return <NotFound what="draft" />;
+  if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
   if (!q.data) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 240, marginTop: 48 }} /></div>;
   const d = q.data;
   const published = d.status === "published";

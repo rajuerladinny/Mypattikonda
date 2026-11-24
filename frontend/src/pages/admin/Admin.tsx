@@ -1,23 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry } from "../../api";
-import { formatDate, rupees, useTitle } from "../../util";
+import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice } from "../../api";
+import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
   id: number; status: string; verified_at: string | null;
   owner: { name: string; phone: string; email: string | null } | null;
   contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
-  preview_token: string | null; terms: Term[]; public: PlaceDetail;
+  preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
 }
-interface Sub { reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
+interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
 interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number }
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 const auth = { auth: true } as const;
-const TABS = ["Inbox", "Listings", "Categories", "Photos & slides", "History", "Bus routes"] as const;
+const TABS = ["Inbox", "Prices", "Listings", "Categories", "Photos & slides", "History", "Bus routes"] as const;
 
 export function Admin() {
   useTitle("Editor");
@@ -40,6 +40,7 @@ export function Admin() {
         {tab === "Listings" && <Listings />}
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
+        {tab === "Prices" && <PricesAdmin />}
         {tab === "History" && <HistoryAdmin />}
         {tab === "Bus routes" && <Routes />}
       </div>
@@ -107,7 +108,11 @@ function Inbox() {
               <tr key={s.reference}>
                 <td><strong>{s.reference}</strong></td><td>{s.kind}</td>
                 <td>{s.place_slug ? <Link to={`/shops/${s.place_slug}`}>{s.place_slug}</Link> : "—"}</td>
-                <td style={{ whiteSpace: "pre-wrap", maxWidth: 360 }}>{s.message}</td>
+                <td style={{ whiteSpace: "pre-wrap", maxWidth: 360 }}>
+                  {s.photo && <a href={s.photo.src} target="_blank" rel="noreferrer"><img src={s.photo.variants[0]?.url ?? s.photo.src} alt="Contributed photo" width={120} style={{ borderRadius: 8, marginBottom: 8 }} /></a>}
+                  {s.message}
+                  {s.photo && <div className="small muted">Photo #{s.photo.id}: confirm permission and publish it in Photos &amp; slides.</div>}
+                </td>
                 <td>{s.reply_contact ?? "—"}</td>
                 <td>{new Date(s.created_at).toLocaleString("en-IN")}</td>
                 <td><div className="btn-row">
@@ -223,13 +228,14 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     alt_names: pub?.alt_names.join(", ") ?? "", landmark: pub?.landmark ?? "", locality: pub?.locality ?? "",
     address: pub?.address ?? "", summary: pub?.summary ?? "", phone: pub?.phone ?? "", whatsapp: pub?.whatsapp ?? "",
     directions_url: pub?.directions_url ?? "", source: pub?.source ?? "",
+    opening_hours_spec: pub?.opening_hours_spec ?? "",
   });
   const act = useAct([["admin-places"]]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body = {
-      ...(pub ? { description: pub.description, hours: pub.hours, offerings: pub.offerings, latitude: pub.latitude, longitude: pub.longitude, website: pub.website, is_fictional: pub.is_fictional } : {}),
+      ...(pub ? { description: pub.description, hours: existing?.raw_hours ?? [], offerings: pub.offerings, latitude: pub.latitude, longitude: pub.longitude, website: pub.website, is_fictional: pub.is_fictional } : {}),
       ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
       alt_names: f.alt_names.split(",").map((s) => s.trim()).filter(Boolean),
     };
@@ -239,6 +245,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     ["slug", "URL slug"], ["name_en", "Name (English)"], ["name_te", "Name (Telugu)"], ["alt_names", "Alternate spellings (comma separated)"],
     ["landmark", "Nearby landmark"], ["locality", "Locality"], ["address", "Address"], ["summary", "Summary"],
     ["phone", "Public phone"], ["whatsapp", "Public WhatsApp"], ["directions_url", "Directions URL"], ["source", "Source"],
+    ["opening_hours_spec", "Opening hours, e.g. Mon-Sat 09:30-13:00, 16:00-20:30; Sun closed"],
   ];
   return (
     <form className="panel" onSubmit={submit} style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
@@ -489,5 +496,52 @@ function HistoryForm({ entry, onDone }: { entry?: AdminHistory; onDone: () => vo
       <ErrorLine error={act.error} />
       <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn btn-quiet" onClick={onDone}>Cancel</button></div>
     </form>
+  );
+}
+
+/* ---------------- tomato prices ---------------- */
+
+function PricesAdmin() {
+  const q = useQuery({ queryKey: ["admin-prices"], queryFn: () => request<MarketPrice[]>("/admin/market-prices", auth) });
+  const act = useAct([["admin-prices"], ["market-prices"]]);
+  const [f, setF] = useState({ date: todayIST(), min: "", max: "", modal: "", source: "AMC daily rates", note: "" });
+  const [saved, setSaved] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const num = (v: string) => (v.trim() === "" ? null : Number(v));
+  return (
+    <>
+      <p className="muted">Enter the day's wholesale tomato price at the Pattikonda market in rupees per kg. Re-entering a date replaces it.</p>
+      <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => {
+        e.preventDefault();
+        setSaved(null);
+        act.mutate(() => request(`/admin/market-prices/${f.date}`, { ...auth, method: "PUT", body: {
+          min_rupees: num(f.min), max_rupees: num(f.max), modal_rupees: num(f.modal), source: f.source || null, note: f.note || null,
+        } }), { onSuccess: () => setSaved(`Saved ${f.date}.`) });
+      }}>
+        <div className="field"><label htmlFor="pr-date">Date</label><input id="pr-date" className="input" type="date" max={todayIST()} value={f.date} onChange={set("date")} required /></div>
+        <div className="field"><label htmlFor="pr-min">Min ₹/kg</label><input id="pr-min" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.min} onChange={set("min")} required /></div>
+        <div className="field"><label htmlFor="pr-modal">Most common ₹/kg</label><input id="pr-modal" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.modal} onChange={set("modal")} /></div>
+        <div className="field"><label htmlFor="pr-max">Max ₹/kg</label><input id="pr-max" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.max} onChange={set("max")} required /></div>
+        <div className="field"><label htmlFor="pr-src">Source</label><input id="pr-src" className="input" value={f.source} onChange={set("source")} /></div>
+        <div className="field"><label htmlFor="pr-note">Note</label><input id="pr-note" className="input" value={f.note} onChange={set("note")} placeholder="e.g. heavy arrivals" /></div>
+        <button className="btn">Save price</button>
+      </form>
+      <ErrorLine error={act.error} />
+      {saved && <p className="success" role="status">{saved}</p>}
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Date</th><th>Min</th><th>Most common</th><th>Max</th><th>Source</th><th /></tr></thead>
+          <tbody>{q.data?.map((r) => (
+            <tr key={r.price_date}>
+              <td>{formatDate(r.price_date)}</td><td>{inr(r.min_rupees)}</td><td>{r.modal_rupees !== null ? inr(r.modal_rupees) : "—"}</td><td>{inr(r.max_rupees)}</td><td className="small">{r.source ?? "—"}</td>
+              <td><div className="btn-row">
+                <button className="btn btn-quiet" onClick={() => setF({ date: r.price_date, min: String(r.min_rupees), max: String(r.max_rupees), modal: r.modal_rupees !== null ? String(r.modal_rupees) : "", source: r.source ?? "", note: r.note ?? "" })}>Edit</button>
+                <button className="btn btn-quiet" onClick={() => confirm(`Delete the price for ${r.price_date}?`) && act.mutate(() => request(`/admin/market-prices/${r.price_date}`, { ...auth, method: "DELETE" }))}>Delete</button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </>
   );
 }

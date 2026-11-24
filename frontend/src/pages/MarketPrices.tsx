@@ -1,0 +1,115 @@
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { Link } from "react-router-dom";
+import { api, type MarketPrice } from "../api";
+import { PriceFigure } from "../components/PriceCard";
+import { useLang } from "../i18n";
+import { inr, shortDate, useTitle } from "../util";
+
+export function MarketPrices() {
+  const { t, locale } = useLang();
+  useTitle(t("price.title"));
+  const q = useQuery({ queryKey: ["market-prices", 30], queryFn: () => api.marketPrices(30) });
+  const d = q.data;
+  return (
+    <div className="wrap">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.prices")}</nav>
+      <h1>{t("price.title")}</h1>
+      <p className="muted">{t("price.market")}</p>
+      {q.isLoading && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
+      {d && !d.latest && <p className="panel panel-mist">{t("price.none")}</p>}
+      {d?.latest && (
+        <div className="price-hero">
+          <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big /></div>
+          {d.history.length > 1 && (
+            <div>
+              <h2 style={{ fontSize: "1.125rem" }}>{t("price.trend")}</h2>
+              <PriceChart rows={d.history} />
+            </div>
+          )}
+        </div>
+      )}
+      {d && d.history.length > 0 && (
+        <details style={{ marginTop: 24 }}>
+          <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center" }}>{t("price.table")}</summary>
+          <div className="table-scroll">
+            <table className="admin-table">
+              <thead><tr><th>{t("price.date")}</th><th>{t("price.min")}</th><th>{t("price.modal")}</th><th>{t("price.max")}</th><th>{t("price.source")}</th></tr></thead>
+              <tbody>
+                {[...d.history].reverse().map((r) => (
+                  <tr key={r.price_date}><td>{shortDate(r.price_date, locale)}</td><td>{inr(r.min_rupees)}</td><td>{r.modal_rupees !== null ? inr(r.modal_rupees) : "—"}</td><td>{inr(r.max_rupees)}</td><td className="small">{r.source ?? "—"}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{t("price.disclaimer")}</p>
+    </div>
+  );
+}
+
+const W = 640, H = 240, PAD = { l: 44, r: 12, t: 12, b: 28 };
+
+/** One series (most common price) as a 2px line over a light min–max band; crosshair tooltip on hover/touch. */
+function PriceChart({ rows }: { rows: MarketPrice[] }) {
+  const { t, locale } = useLang();
+  const [hover, setHover] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const geo = useMemo(() => {
+    const max = Math.max(...rows.map((r) => r.max_rupees));
+    const top = Math.max(5, Math.ceil(max / 5) * 5);
+    const x = (i: number) => PAD.l + (i * (W - PAD.l - PAD.r)) / Math.max(1, rows.length - 1);
+    const y = (v: number) => PAD.t + (1 - v / top) * (H - PAD.t - PAD.b);
+    const mid = (r: MarketPrice) => r.modal_rupees ?? (r.min_rupees + r.max_rupees) / 2;
+    const line = rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(mid(r)).toFixed(1)}`).join("");
+    const band = rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r.max_rupees).toFixed(1)}`).join("")
+      + [...rows].reverse().map((r, j) => `L${x(rows.length - 1 - j).toFixed(1)},${y(r.min_rupees).toFixed(1)}`).join("") + "Z";
+    const ticks = [0, top / 2, top];
+    return { x, y, line, band, ticks, mid };
+  }, [rows]);
+
+  const onMove = (e: PointerEvent) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const box = svg.getBoundingClientRect();
+    const px = ((e.clientX - box.left) / box.width) * W;
+    const i = Math.round(((px - PAD.l) / (W - PAD.l - PAD.r)) * (rows.length - 1));
+    setHover(Math.max(0, Math.min(rows.length - 1, i)));
+  };
+  const h = hover !== null ? rows[hover] : null;
+  const last = rows.length - 1;
+
+  return (
+    <div className="chart-wrap">
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("price.chartLabel")}
+        onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(null)} style={{ touchAction: "pan-y" }}>
+        {geo.ticks.map((v) => (
+          <g key={v}>
+            <line x1={PAD.l} x2={W - PAD.r} y1={geo.y(v)} y2={geo.y(v)} stroke="var(--line)" strokeWidth={1} />
+            <text x={PAD.l - 8} y={geo.y(v) + 4} textAnchor="end" fontSize="12" fill="var(--ink-2)">₹{v}</text>
+          </g>
+        ))}
+        <text x={PAD.l} y={H - 6} fontSize="12" fill="var(--ink-2)">{shortDate(rows[0].price_date, locale)}</text>
+        <text x={W - PAD.r} y={H - 6} fontSize="12" fill="var(--ink-2)" textAnchor="end">{shortDate(rows[last].price_date, locale)}</text>
+        <path d={geo.band} fill="#C23B22" opacity={0.12} />
+        <path d={geo.line} fill="none" stroke="#C23B22" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={geo.x(last)} cy={geo.y(geo.mid(rows[last]))} r={4.5} fill="#C23B22" stroke="var(--paper)" strokeWidth={2} />
+        {h && hover !== null && (
+          <g>
+            <line x1={geo.x(hover)} x2={geo.x(hover)} y1={PAD.t} y2={H - PAD.b} stroke="var(--ink-2)" strokeWidth={1} strokeDasharray="3 3" />
+            <circle cx={geo.x(hover)} cy={geo.y(geo.mid(h))} r={5} fill="#C23B22" stroke="var(--paper)" strokeWidth={2} />
+          </g>
+        )}
+        <rect x={PAD.l} y={PAD.t} width={W - PAD.l - PAD.r} height={H - PAD.t - PAD.b} fill="transparent" />
+      </svg>
+      {h && hover !== null && (
+        <div className="chart-tip" style={{ left: `${(geo.x(hover) / W) * 100}%`, top: `${(geo.y(geo.mid(h)) / H) * 100}%` }}>
+          <strong>{shortDate(h.price_date, locale)}</strong><br />
+          {t("price.modal")}: {inr(geo.mid(h))}<br />
+          {inr(h.min_rupees)} – {inr(h.max_rupees)}
+        </div>
+      )}
+    </div>
+  );
+}

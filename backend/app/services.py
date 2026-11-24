@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from . import schemas as s
+from . import hours as hrs
 from .config import get_settings
 from .models import (
     BusRoute,
@@ -149,6 +150,7 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         cover=photo_out(cover) if cover else None,
         is_fictional=place.is_fictional,
         verified=is_verified(place),
+        open_status=hrs.open_status(place.opening_hours or [], local_now()),
     )
 
 
@@ -178,7 +180,8 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
         phone=place.phone,
         whatsapp=place.whatsapp,
         website=place.website,
-        hours=place.hours or [],
+        hours=place.hours or hrs.display_rows(place.opening_hours or []),
+        opening_hours_spec=hrs.to_spec(place.opening_hours or []) or None,
         offerings=place.offerings or [],
         photos=[photo_out(p) for p in public_photos(place, include_drafts=include_drafts)],
         source=place.source,
@@ -235,7 +238,7 @@ def bus_route_out(r: BusRoute) -> s.BusRouteOut:
 _REF_ALPHABET = "".join(c for c in string.ascii_uppercase + string.digits if c not in "0O1IL")
 
 
-def create_submission(db: Session, data: s.SubmissionIn, place: Place | None) -> Submission:
+def create_submission(db: Session, data: s.SubmissionIn, place: Place | None, photo_id: int | None = None) -> Submission:
     for _ in range(5):
         ref = "PTK-" + "".join(secrets.choice(_REF_ALPHABET) for _ in range(6))
         sub = Submission(
@@ -244,6 +247,7 @@ def create_submission(db: Session, data: s.SubmissionIn, place: Place | None) ->
             place_id=place.id if place else None,
             message=data.message.strip(),
             reply_contact=(data.reply_contact or "").strip() or None,
+            photo_id=photo_id,
         )
         db.add(sub)
         try:
@@ -342,4 +346,11 @@ def history_entry_out(e, *, include_drafts: bool = False) -> s.HistoryEntryOut:
         body_en=e.body_en, body_te=e.body_te, confidence=e.confidence,
         sources=[s.HistorySource(**src) for src in e.sources or []],
         photo=photo_out(photo) if photo else None,
+    )
+
+
+def price_out(p) -> s.MarketPriceOut:
+    return s.MarketPriceOut(
+        price_date=p.price_date, min_rupees=p.min_paise / 100, max_rupees=p.max_paise / 100,
+        modal_rupees=p.modal_paise / 100 if p.modal_paise is not None else None, note=p.note, source=p.source,
     )

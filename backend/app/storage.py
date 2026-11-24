@@ -33,6 +33,9 @@ class LocalStorage:
     def delete(self, key: str) -> None:
         (self.root / key).unlink(missing_ok=True)
 
+    def exists(self, key: str) -> bool:
+        return (self.root / key).is_file()
+
     def url(self, key: str) -> str:
         return f"{self.base_url}/{key}"
 
@@ -71,4 +74,15 @@ def process_upload(data: bytes, storage: LocalStorage) -> ProcessedImage:
         key = f"{stem}-{w}.webp"
         storage.save(key, buf.getvalue())
         variants.append({"width": w, "height": h, "key": key})
+    # 1200x630 JPEG for WhatsApp/Facebook link previews (they handle JPEG most reliably).
+    og = ImageOps.fit(img, (1200, 630), Image.LANCZOS)
+    buf = io.BytesIO()
+    og.save(buf, "JPEG", quality=82, optimize=True, progressive=True)
+    storage.save(og_key(stem), buf.getvalue())
     return ProcessedImage(storage_key=variants[-1]["key"], width=width, height=height, variants=variants)
+
+
+def og_key(stem_or_key: str) -> str:
+    """photos/abc or photos/abc-1600.webp -> photos/abc-og.jpg"""
+    stem = stem_or_key.rsplit("-", 1)[0] if stem_or_key.endswith(".webp") else stem_or_key
+    return f"{stem}-og.jpg"

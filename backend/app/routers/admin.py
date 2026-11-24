@@ -14,8 +14,9 @@ from .. import schemas as s
 from .. import services as svc
 from ..auth import issue_token, require_editor, verify_password
 from ..db import get_db
-from ..models import AdminUser, BusRoute, Category, HistoryEntry, Photo, Place, Screening, Slide, Submission
-from ..storage import get_storage, process_upload
+from ..hours import HoursError, parse_spec
+from ..models import AdminUser, BusRoute, Category, HistoryEntry, MarketPrice, Photo, Place, Screening, Slide, Submission
+from ..storage import get_storage, og_key, process_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
@@ -121,6 +122,7 @@ def _place_admin(place: Place) -> s.PlaceAdminOut:
         owner_approved_at=place.owner_approved_at,
         preview_token=place.preview_token,
         terms=[s.ListingTermOut.model_validate(t) for t in place.terms],
+        raw_hours=place.hours or [],
         public=svc.place_detail(place, include_drafts=True),
     )
 
@@ -148,12 +150,16 @@ def admin_place(slug: str, db: Session = Depends(get_db)):
 
 def _apply_place(db: Session, place: Place, data: s.PlaceIn):
     category = _get_category(db, data.category_slug)
-    fields = data.model_dump(exclude={"category_slug", "hours", "offerings"})
+    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec"})
     for k, v in fields.items():
         setattr(place, k, v)
     place.category = category
     place.hours = [h.model_dump() for h in data.hours]
     place.offerings = [o.model_dump() for o in data.offerings]
+    try:
+        place.opening_hours = parse_spec(data.opening_hours_spec)
+    except HoursError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Opening hours: {exc}") from exc
 
 
 @router.post("/places", response_model=s.PlaceAdminOut, status_code=201, dependencies=[editor])
@@ -318,7 +324,7 @@ def reorder_photos(data: s.ReorderIn, db: Session = Depends(get_db)):
 def delete_photo(photo_id: int, db: Session = Depends(get_db)):
     p = _get_photo(db, photo_id)
     storage = get_storage()
-    keys = {v["key"] for v in p.variants} | {p.storage_key}
+    keys = {v["key"] for v in p.variants} | {p.storage_key, og_key(p.storage_key)}
     db.delete(p)
     db.commit()
     for k in keys:
@@ -473,6 +479,7 @@ def _get_route(db: Session, slug: str) -> BusRoute:
 
 def _submission_admin(sub: Submission) -> s.SubmissionAdminOut:
     return s.SubmissionAdminOut(
+        photo=svc.photo_out(sub.photo) if sub.photo else None,
         id=sub.id, reference=sub.reference, kind=sub.kind, place_slug=sub.place.slug if sub.place else None,
         message=sub.message, reply_contact=sub.reply_contact, status=sub.status, editor_note=sub.editor_note,
         created_at=sub.created_at, reviewed_at=sub.reviewed_at,
@@ -481,7 +488,7 @@ def _submission_admin(sub: Submission) -> s.SubmissionAdminOut:
 
 @router.get("/submissions", response_model=list[s.SubmissionAdminOut], dependencies=[editor])
 def inbox(status_filter: str | None = None, db: Session = Depends(get_db)):
-    q = select(Submission).options(selectinload(Submission.place)).order_by(Submission.created_at.desc())
+    q = select(Submission).options(selectinload(Submission.place), selectinload(Submission.photo)).order_by(Submission.created_at.desc())
     if status_filter:
         q = q.where(Submission.status == status_filter)
     return [_submission_admin(x) for x in db.scalars(q).all()]
@@ -561,4 +568,47 @@ def set_history_status(entry_id: int, value: str, db: Session = Depends(get_db))
 def delete_history(entry_id: int, db: Session = Depends(get_db)):
     db.delete(_get_history(db, entry_id))
     db.commit()
+    return Response(status_code=204)
+
+
+# ---------- market prices ----------
+
+
+@router.get("/market-prices", response_model=list[s.MarketPriceOut], dependencies=[editor])
+def admin_prices(commodity: str = "tomato", market: str = "Pattikonda", db: Session = Depends(get_db)):
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == market)
+                      .order_by(MarketPrice.price_date.desc()).limit(120)).all()
+    return [svc.price_out(r) for r in rows]
+
+
+def _paise(v: float | None) -> int | None:
+    return None if v is None else round(v * 100)
+
+
+@router.put("/market-prices/{price_date}", response_model=s.MarketPriceOut, dependencies=[editor])
+def upsert_price(price_date: date, data: s.MarketPriceIn, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if data.max_rupees < data.min_rupees:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Maximum price is lower than minimum price.")
+    if data.modal_rupees is not None and not (data.min_rupees <= data.modal_rupees <= data.max_rupees):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Most common price must be between minimum and maximum.")
+    if price_date > svc.local_today():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Prices can't be entered for a future date.")
+    row = db.scalar(select(MarketPrice).where(MarketPrice.market == data.market, MarketPrice.commodity == data.commodity,
+                                              MarketPrice.price_date == price_date))
+    if not row:
+        row = MarketPrice(market=data.market, commodity=data.commodity, price_date=price_date)
+        db.add(row)
+    row.min_paise, row.max_paise, row.modal_paise = _paise(data.min_rupees), _paise(data.max_rupees), _paise(data.modal_rupees)
+    row.note, row.source, row.entered_by_id = data.note, data.source, user.id
+    db.commit()
+    return svc.price_out(row)
+
+
+@router.delete("/market-prices/{price_date}", status_code=204, dependencies=[editor])
+def delete_price(price_date: date, commodity: str = "tomato", market: str = "Pattikonda", db: Session = Depends(get_db)):
+    row = db.scalar(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.commodity == commodity,
+                                              MarketPrice.price_date == price_date))
+    if row:
+        db.delete(row)
+        db.commit()
     return Response(status_code=204)

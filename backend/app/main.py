@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
-from .routers import admin, public
+from .routers import admin, pages, public
 
 settings = get_settings()
 
@@ -24,3 +24,9 @@ app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="
 @app.get("/api/health")
 def health():
     return {"ok": True}
+
+
+# Must be last: catch-all that serves the built frontend with share-preview tags.
+if settings.frontend_dist:
+    app.mount("/assets", StaticFiles(directory=settings.frontend_dist / "assets"), name="assets")
+app.include_router(pages.router)

@@ -36,7 +36,7 @@ export function BusRoutePage() {
   const { slug } = useParams();
   const r = useQuery({ queryKey: ["bus-route", slug], queryFn: () => api.busRoute(slug!), retry: false });
   useTitle(r.data ? `${r.data.origin} to ${r.data.destination}` : "Bus route");
-  if (r.error instanceof ApiError && r.error.status === 404) return <NotFound what="route" />;
+  if (r.error instanceof ApiError && r.error.status === 404) return <NotFound />;
   if (!r.data) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 240, marginTop: 48 }} /></div>;
   const route = r.data;
   return (

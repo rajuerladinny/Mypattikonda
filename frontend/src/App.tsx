@@ -11,9 +11,11 @@ import { DraftPreview } from "./pages/DraftPreview";
 import { Education } from "./pages/Education";
 import { Home } from "./pages/Home";
 import { ListYourShop } from "./pages/ListYourShop";
+import { MarketPrices } from "./pages/MarketPrices";
 import { NotFound } from "./pages/NotFound";
 import { PlacePage } from "./pages/PlacePage";
 import { Search } from "./pages/Search";
+import { SharePhotos } from "./pages/SharePhotos";
 import { Shops } from "./pages/Shops";
 
 function ScrollToTop() {
@@ -44,6 +46,8 @@ export function App() {
           <Route path="/places/:slug" element={<PlacePage />} />
           <Route path="/buses" element={<Buses />} />
           <Route path="/buses/:slug" element={<BusRoutePage />} />
+          <Route path="/market-prices" element={<MarketPrices />} />
+          <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
           <Route path="/admin" element={<Admin />} />

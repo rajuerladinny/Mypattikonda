@@ -1,7 +1,9 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useLang } from "../i18n";
 
 export function SearchBox({ initial = "", autoFocus = false }: { initial?: string; autoFocus?: boolean }) {
+  const { t } = useLang();
   const [q, setQ] = useState(initial);
   const id = useId();
   const navigate = useNavigate();
@@ -17,22 +19,13 @@ export function SearchBox({ initial = "", autoFocus = false }: { initial?: strin
 
   return (
     <form role="search" className="search" onSubmit={submit}>
-      <label htmlFor={id}>Find a shop, place or bus route</label>
+      <label htmlFor={id}>{t("search.label")}</label>
       <div className="search-row">
-        <input
-          id={id}
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="e.g. near Ambedkar Circle, పత్తికొండ, Kurnool bus"
-          autoComplete="off"
-          enterKeyHint="search"
-          autoFocus={autoFocus}
-          aria-describedby={`${id}-hint`}
-        />
-        <button className="btn" type="submit">Search</button>
+        <input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search.placeholder")}
+          autoComplete="off" enterKeyHint="search" autoFocus={autoFocus} aria-describedby={`${id}-hint`} />
+        <button className="btn" type="submit">{t("search.button")}</button>
       </div>
-      <p className="hint" id={`${id}-hint`}>Search in English or Telugu, by name or nearby landmark.</p>
+      <p className="hint" id={`${id}-hint`}>{t("search.hint")}</p>
     </form>
   );
 }

@@ -26,6 +26,17 @@ cp .env.example .env
 cd frontend && npm install && npm run dev
 ```
 
+### Run it the way it will run online
+
+FastAPI can serve the built site itself. This is needed for WhatsApp/Facebook link previews
+(crawlers don't run JavaScript) and for the offline service worker, which only registers in
+production builds:
+
+```bash
+cd frontend && npm run build
+cd ../backend && FRONTEND_DIST=../frontend/dist SITE_URL=https://your-domain .venv/bin/uvicorn app.main:app
+```
+
 Tests: `createdb -O pattikonda pattikonda_test && cd backend && .venv/bin/pytest`
 
 `--dev-sample` publishes generated placeholder photos, fictional shops and sample showtimes so you
@@ -43,9 +54,16 @@ photos uploaded through `/admin`.
 | `/shops/demo/` | Permanent fictional demo: *Malli Sarees and Dress Materials* |
 | `/education`, `/cinemas`, `/buses`, `/buses/{slug}` | Directory sections |
 | `/about` | Pattikonda's history: how the name came, a timeline and old photographs. Every entry is sourced and labelled *Recorded*, *Reported* or *Local tradition* |
+| `/market-prices` | Today's wholesale tomato price (most common, range, change) and a 30-day chart with a table view |
+| `/share-photos` | Old-photo collection drive: residents upload a photo with year, place, credit and consent |
 | `/contact` | Suggestions are saved to the editor inbox and the visitor gets a reference number |
 | `/list-your-shop` → `/list-your-shop/preview/{token}` | Merchant application and private draft preview |
-| `/admin` | Editor sign-in, inbox, listings, categories, photos & slides, bus routes |
+| `/admin` | Editor sign-in, inbox (with contributed photos), tomato prices, listings (including opening hours), categories, photos & slides, history, bus routes |
+
+**Everywhere:** a తెలుగు / English switch in the header (remembered on the device); "Open now"
+badges and an Open-now filter computed from opening hours in Asia/Kolkata time; installable as a
+phone app with offline access to pages already visited; link previews with the shop's name,
+landmark and photo when shared on WhatsApp.
 
 ## Rules the backend enforces
 
@@ -62,6 +80,13 @@ photos uploaded through `/admin`.
 - **Photos** appear only when they are published and have a recorded permission. Uploads are
   stored as resized WebP files at 480, 960 and 1600 px with an editor-set focal point. A merchant
   page can have at most five photos.
+- **Opening hours** are entered as `Mon-Sat 09:30-13:00, 16:00-20:30; Sun closed`. Lunch breaks
+  and hours past midnight are handled.
+- **Tomato prices** are entered by editors in ₹/kg, one row per day (re-entering a day replaces it,
+  future dates are refused). `--dev-sample` adds 30 days of labelled SAMPLE prices for layout checks.
+- **Contributed photos** are saved as private drafts with the contributor's consent noted. They need
+  an editor to confirm the permission before they can be published; the contributor's phone or email
+  is never public.
 - **History entries** can't be published without at least one source. Archive photos appear only with recorded permission.
 - **Screenings** in the past are hidden, using the Asia/Kolkata time zone.
 
@@ -69,6 +94,9 @@ Photo files are stored by `app/storage.py` (local disk under `MEDIA_ROOT`). For 
 an S3-compatible class with the same `save`/`delete`/`url` methods.
 
 ## Before the pilot
+
+- Have a native Telugu speaker review the interface text in `frontend/src/i18n.tsx`.
+- Decide who enters the daily tomato price and from which source (the market committee's daily rates).
 
 - Check the *Reported* history entries against primary records: the *Manual of the Kurnool District* (1886), the Kurnool District Gazetteer and any inscriptions. Then upgrade them to *Recorded* or correct them. Collect old photographs from residents and record written permission for each.
 

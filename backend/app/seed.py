@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from . import services as svc
 from .auth import hash_password
 from .db import SessionLocal
-from .models import AdminUser, BusRoute, Category, HistoryEntry, Photo, Place, Screening, Slide
+from .models import AdminUser, BusRoute, Category, HistoryEntry, MarketPrice, Photo, Place, Screening, Slide
 from .storage import get_storage, process_upload
 
 CATEGORIES = [
@@ -50,10 +50,9 @@ DEMO_SHOP = dict(
     landmark="Sample landmark — near the main bus stand",
     locality="Sample locality",
     address="Sample address, Pattikonda (fictional)",
-    hours=[
-        {"label": "Monday – Saturday", "value": "9:30 am – 8:30 pm (sample)"},
-        {"label": "Sunday", "value": "10:00 am – 2:00 pm (sample)"},
-    ],
+    hours=[],
+    opening_hours=[{"days": [0, 1, 2, 3, 4, 5], "opens": "09:30", "closes": "20:30"},
+                   {"days": [6], "opens": "10:00", "closes": "14:00"}],
     offerings=[
         {"title": "Cotton sarees", "description": "Everyday handloom and printed cotton.",
          "items": ["Handloom cotton", "Printed cotton", "Mangalagiri-style borders"]},
@@ -293,6 +292,21 @@ def dev_sample(db: Session) -> None:
     for r in db.scalars(select(BusRoute)).all():
         r.status = "published"
         r.last_checked = today
+    for slug, rules in [("sample-mobile-centre", [{"days": list(range(7)), "opens": "09:00", "closes": "21:00"}]),
+                        ("sample-general-stores", [{"days": list(range(6)), "opens": "07:00", "closes": "13:00"},
+                                                   {"days": list(range(6)), "opens": "16:00", "closes": "21:30"}])]:
+        place = db.scalar(select(Place).where(Place.slug == slug))
+        if place:
+            place.opening_hours = rules
+    # SAMPLE market prices for layout checks only (a gentle random walk, rupees per kg).
+    import random
+    rnd = random.Random(7)
+    mid = 18.0
+    for back in range(29, -1, -1):
+        mid = max(4.0, min(45.0, mid + rnd.uniform(-3, 3)))
+        lo, hi = max(1.0, mid - rnd.uniform(3, 6)), mid + rnd.uniform(3, 6)
+        db.add(MarketPrice(price_date=today - timedelta(days=back), min_paise=round(lo * 100), max_paise=round(hi * 100),
+                           modal_paise=round(mid * 100), source="SAMPLE DATA — development only"))
     db.commit()
     print("Development sample published. Do not run --dev-sample against production.")
 

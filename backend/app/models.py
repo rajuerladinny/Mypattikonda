@@ -116,8 +116,10 @@ class Place(TimestampMixin, Base):
     whatsapp: Mapped[str | None] = mapped_column(String(40))
     website: Mapped[str | None] = mapped_column(Text)
 
-    # [{"label": "Mon–Sat", "value": "9:30 am – 8:30 pm"}]
+    # Free-text display rows: [{"label": "Mon–Sat", "value": "9:30 am – 8:30 pm"}]
     hours: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    # Structured rules used for "open now": see app.hours
+    opening_hours: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
     # [{"title": "Cotton sarees", "description": "...", "items": ["..."]}]
     offerings: Mapped[list[dict]] = mapped_column(JSONB, default=list)
 
@@ -268,10 +270,12 @@ class Submission(TimestampMixin, Base):
     message: Mapped[str] = mapped_column(Text)
     reply_contact: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), default="new")
+    photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"))
     editor_note: Mapped[str | None] = mapped_column(Text)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     place: Mapped[Place | None] = relationship()
+    photo: Mapped[Photo | None] = relationship()
 
 
 class HistoryEntry(TimestampMixin, Base):
@@ -299,3 +303,25 @@ class HistoryEntry(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
     photo: Mapped[Photo | None] = relationship()
+
+
+class MarketPrice(TimestampMixin, Base):
+    """Daily wholesale price range at a market, entered by an editor. Rupees per kg, stored in paise."""
+
+    __tablename__ = "market_prices"
+    __table_args__ = (
+        UniqueConstraint("market", "commodity", "price_date", name="uq_market_price_day"),
+        CheckConstraint("min_paise >= 0 AND max_paise >= min_paise", name="price_range"),
+        CheckConstraint("modal_paise IS NULL OR (modal_paise BETWEEN min_paise AND max_paise)", name="price_modal"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    market: Mapped[str] = mapped_column(String(80), default="Pattikonda")
+    commodity: Mapped[str] = mapped_column(String(40), default="tomato")
+    price_date: Mapped[date] = mapped_column(Date)
+    min_paise: Mapped[int] = mapped_column(Integer)
+    max_paise: Mapped[int] = mapped_column(Integer)
+    modal_paise: Mapped[int | None] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str | None] = mapped_column(Text)
+    entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
