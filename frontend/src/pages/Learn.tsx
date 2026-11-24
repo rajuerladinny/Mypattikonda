@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -40,6 +42,7 @@ export function Learn() {
 export function LearnArticle() {
   const { slug } = useParams();
   const { t, lang, setLang, locale } = useLang();
+  const readRef = useRef<HTMLElement>(null);
   const q = useQuery({ queryKey: ["article", slug], queryFn: () => api.article(slug!), retry: false });
   const a = q.data;
   const useTe = lang === "te" && !!a?.body_te;
@@ -50,16 +53,17 @@ export function LearnArticle() {
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/learn">{t("learn.title")}</Link></nav>
-      <article className="article" lang={useTe ? "te" : "en"}>
+      <article className="article" lang={useTe ? "te" : "en"} ref={readRef}>
         {a.topic && <span className="topic" lang="en">{a.topic}</span>}
         <h1>{useTe ? a.title_te : a.title_en}</h1>
-        <p className="small muted">
+        <p className="small muted" data-noread>
           {t("learn.minutes", { n: a.reading_minutes })}{a.published_at && <> · {formatDate(a.published_at.slice(0, 10), locale)}</>}
           {hasOther && <> · <button type="button" className="linklike" onClick={() => setLang(lang === "te" ? "en" : "te")} lang={lang === "te" ? "en" : "te"}>{t("learn.otherLang")}</button></>}
         </p>
+        <ReadAloud target={readRef} />
         <Body text={useTe ? a.body_te! : a.body_en} />
         {a.sources.length > 0 && (
-          <section>
+          <section data-noread>
             <h2>{t("learn.sources")}</h2>
             <ul>{a.sources.map((s) => <li key={s.title}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : s.title}</li>)}</ul>
           </section>

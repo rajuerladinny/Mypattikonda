@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, api, type PlaceCard as Place, type PlaceDetail, type Trip } from "../api";
@@ -93,6 +95,7 @@ export function Visit() {
 }
 
 export function VisitPlace() {
+  const readRef = useRef<HTMLDivElement>(null);
   const { slug } = useParams();
   const { t, pick, lang } = useLang();
   const q = useQuery({ queryKey: ["place", slug], queryFn: () => api.place(slug!), retry: false });
@@ -126,12 +129,13 @@ export function VisitPlace() {
         <h1 lang={lang === "te" && p.name_te ? "te" : undefined}>{name}</h1>
         {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
         {p.summary && <p style={{ fontSize: "1.125rem", maxWidth: 760, margin: 0 }}>{p.summary}</p>}
+        <div style={{ marginTop: 12 }}><ReadAloud target={readRef} intro={[name, p.summary]} /></div>
       </header>
 
       <div className="place-layout">
-        <div>
+        <div ref={readRef}>
           {main && (
-            <figure style={{ margin: "0 0 24px" }}>
+            <figure style={{ margin: "0 0 24px" }} data-noread>
               <div className="gallery-main"><Picture photo={main} priority sizes="(min-width: 1024px) 760px, 100vw" /></div>
               <figcaption className="credit" style={{ marginTop: 8 }}>{main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit}</figcaption>
             </figure>
@@ -156,7 +160,7 @@ export function VisitPlace() {
             </section>
           )}
           {nearby.length > 0 && (
-            <section aria-labelledby="nb-h" className="section">
+            <section aria-labelledby="nb-h" className="section" data-noread>
               <h2 id="nb-h">{t("visit.nearby")}</h2>
               <ul className="route-list">{nearby.map(({ o, km }) => (
                 <li key={o.slug}><Link to={`/visit/${o.slug}`}><span><strong>{pick(o.name_en, o.name_te)}</strong></span><span className="small muted">{t("visit.fromHere", { k: roundKm(km) })}</span></Link></li>
@@ -164,7 +168,7 @@ export function VisitPlace() {
             </section>
           )}
           {inTrips.length > 0 && (
-            <section aria-labelledby="it-h" className="section">
+            <section aria-labelledby="it-h" className="section" data-noread>
               <h2 id="it-h">{t("visit.inTrip")}</h2>
               <ul className="route-list">{inTrips.map((x) => <li key={x.slug}><Link to={`/visit/trips/${x.slug}`}><span>{pick(x.title_en, x.title_te)}</span><span className="small muted">{x.days === 1 ? t("visit.days", { n: 1 }) : t("visit.daysN", { n: x.days })}</span></Link></li>)}</ul>
             </section>

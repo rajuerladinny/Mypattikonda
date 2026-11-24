@@ -78,6 +78,8 @@ a { color: var(--cobalt); text-underline-offset: 3px; }
 .btn:hover { background: var(--cobalt-dark); }
 .btn-secondary { background: var(--paper); color: var(--cobalt); }
 .btn-secondary:hover { background: var(--mist); }
+.btn-small { min-height: 40px; padding: 6px 14px; font-size: 0.9375rem; }
+.read-aloud { display: inline-block; }
 .btn-quiet { background: transparent; border-color: var(--line); color: var(--ink); }
 .btn-quiet:hover { background: var(--mist); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
