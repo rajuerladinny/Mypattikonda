@@ -1,0 +1,38 @@
+import { useEffect } from "react";
+import type { PlaceCard } from "./api";
+
+export function placePath(p: Pick<PlaceCard, "slug" | "category">): string {
+  if (p.slug === "demo") return "/shops/demo/";
+  switch (p.category.group) {
+    case "shops": return `/shops/${p.slug}`;
+    case "education": return `/education/${p.slug}`;
+    case "movies": return `/cinemas/${p.slug}`;
+    default: return `/places/${p.slug}`;
+  }
+}
+
+const TZ = "Asia/Kolkata";
+export function formatShow(iso: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+  }).format(new Date(iso));
+}
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: TZ })
+    .format(new Date(`${iso}T00:00:00+05:30`));
+}
+export function rupees(paise: number): string {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
+}
+export function telHref(n: string): string {
+  return `tel:${n.replace(/[^\d+]/g, "")}`;
+}
+export function waNumber(n: string): string {
+  const d = n.replace(/\D/g, "");
+  return d.length === 10 ? `91${d}` : d;
+}
+export function useTitle(title: string) {
+  useEffect(() => {
+    document.title = title ? `${title} · Pattikonda Local` : "Pattikonda Local";
+  }, [title]);
+}

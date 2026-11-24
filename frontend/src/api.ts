@@ -1,0 +1,168 @@
+export type Group = "shops" | "education" | "movies" | "landmarks" | "services";
+
+export interface PhotoVariant { width: number; height: number; url: string }
+export interface Photo {
+  id: number;
+  kind: string;
+  src: string;
+  variants: PhotoVariant[];
+  width: number;
+  height: number;
+  alt: string;
+  caption: string | null;
+  credit: string;
+  focal_x: number;
+  focal_y: number;
+}
+export interface CategoryRef { slug: string; group: Group; name_en: string; name_te: string | null }
+export interface Category extends CategoryRef { place_count: number }
+export interface HoursRow { label: string; value: string }
+export interface Offering { title: string; description?: string | null; items: string[]; photo_id?: number | null }
+export interface PlaceCard {
+  slug: string;
+  name_en: string;
+  name_te: string | null;
+  category: CategoryRef;
+  landmark: string | null;
+  locality: string | null;
+  summary: string | null;
+  cover: Photo | null;
+  is_fictional: boolean;
+  verified: boolean;
+}
+export interface Screening {
+  id: number;
+  film_title: string;
+  language: string;
+  starts_at: string;
+  theatre_slug: string;
+  theatre_name_en: string;
+  theatre_name_te: string | null;
+}
+export interface PlaceDetail extends PlaceCard {
+  alt_names: string[];
+  description: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  directions_url: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  website: string | null;
+  hours: HoursRow[];
+  offerings: Offering[];
+  photos: Photo[];
+  source: string | null;
+  last_checked: string | null;
+  upcoming_screenings: Screening[];
+}
+export interface Slide {
+  id: number;
+  title_en: string;
+  title_te: string | null;
+  locality: string | null;
+  caption: string | null;
+  action_label: string;
+  place_slug: string;
+  place_path: string;
+  photo: Photo;
+}
+export interface BusRoute {
+  slug: string;
+  origin: string;
+  destination: string;
+  destination_te: string | null;
+  boarding_point: string;
+  boarding_notes: string | null;
+  operator: string;
+  booking_url: string | null;
+  confirmed_departures: string[];
+  last_checked: string | null;
+}
+export interface MerchantDraft {
+  preview_token: string;
+  status: string;
+  owner_approved: boolean;
+  contact_verified: boolean;
+  images_verified: boolean;
+  price_paise: number;
+  currency: string;
+  term_months: number;
+  place: PlaceDetail;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+const TOKEN_KEY = "ptk-editor-token";
+export const editorToken = {
+  get(): string | null {
+    try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+  },
+  set(t: string | null) {
+    try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
+  },
+};
+
+type Params = Record<string, string | number | string[] | undefined | null>;
+
+function qs(params?: Params): string {
+  if (!params) return "";
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    if (Array.isArray(v)) v.forEach((x) => sp.append(k, x));
+    else sp.set(k, String(v));
+  }
+  const s = sp.toString();
+  return s ? `?${s}` : "";
+}
+
+export async function request<T>(
+  path: string,
+  opts: { method?: string; body?: unknown; params?: Params; auth?: boolean; form?: FormData } = {},
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.auth) {
+    const t = editorToken.get();
+    if (t) headers.Authorization = `Bearer ${t}`;
+  }
+  const res = await fetch(`/api${path}${qs(opts.params)}`, {
+    method: opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET"),
+    headers,
+    body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+  });
+  if (!res.ok) {
+    let msg = res.statusText || "Request failed";
+    try {
+      const data = await res.json();
+      if (typeof data.detail === "string") msg = data.detail;
+      else if (Array.isArray(data.detail)) msg = data.detail.map((d: { msg: string }) => d.msg).join(" ");
+    } catch { /* not JSON */ }
+    if (res.status === 401 && opts.auth) editorToken.set(null);
+    throw new ApiError(res.status, msg);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  slides: () => request<Slide[]>("/slides"),
+  categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
+  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number }) =>
+    request<{ items: PlaceCard[]; total: number }>("/places", { params }),
+  place: (slug: string) => request<PlaceDetail>(`/places/${encodeURIComponent(slug)}`),
+  screenings: (theatre?: string) => request<Screening[]>("/screenings", { params: { theatre } }),
+  busRoutes: (q?: string) => request<BusRoute[]>("/bus-routes", { params: { q } }),
+  busRoute: (slug: string) => request<BusRoute>(`/bus-routes/${encodeURIComponent(slug)}`),
+  submit: (body: { kind: string; place_slug?: string; message: string; reply_contact?: string; website?: string }) =>
+    request<{ reference: string }>("/submissions", { body }),
+  apply: (body: unknown) => request<MerchantDraft>("/merchant/applications", { body }),
+  draft: (token: string) => request<MerchantDraft>(`/merchant/drafts/${encodeURIComponent(token)}`),
+  approveDraft: (token: string) =>
+    request<MerchantDraft>(`/merchant/drafts/${encodeURIComponent(token)}/approve`, { method: "POST" }),
+};

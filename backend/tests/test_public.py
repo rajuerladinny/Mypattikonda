@@ -1,0 +1,79 @@
+from datetime import timedelta
+
+from app import services as svc
+
+
+def test_demo_shop_is_public_and_marked_fictional(client):
+    r = client.get("/api/places/demo")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["is_fictional"] is True
+    assert body["verified"] is False
+    assert [o["title"] for o in body["offerings"]] == ["Cotton sarees", "Festive sarees", "Dress materials"]
+    assert body["phone"] is None and body["whatsapp"] is None
+
+
+def test_starter_entries_are_drafts(client):
+    assert client.get("/api/places/lakshmi-theatre").status_code == 404
+    slugs = [p["slug"] for p in client.get("/api/places").json()["items"]]
+    assert slugs == ["demo"]
+
+
+def test_no_slides_without_published_photos(client):
+    assert client.get("/api/slides").json() == []
+
+
+def test_search_telugu_alt_spelling_and_landmark(client, editor):
+    for slug in ("pattikonda-tomato-market", "lakshmi-theatre"):
+        client.post(f"/api/admin/places/{slug}/status/published", headers=editor)
+    assert [p["slug"] for p in client.get("/api/places", params={"q": "పత్తికొండ"}).json()["items"]] == [
+        "pattikonda-tomato-market"
+    ]
+    assert client.get("/api/places", params={"q": "Laxmi"}).json()["items"][0]["slug"] == "lakshmi-theatre"
+    assert client.get("/api/places", params={"q": "main bus stand"}).json()["items"][0]["slug"] == "demo"
+    assert client.get("/api/places", params={"q": "mainbusstand"}).json()["total"] == 1
+
+
+def test_submission_returns_reference_and_is_private(client, editor):
+    r = client.post("/api/submissions", json={
+        "kind": "correction", "place_slug": "demo", "message": "The shop moved near Ambedkar Circle.",
+        "reply_contact": "98480 00000",
+    })
+    assert r.status_code == 201
+    ref = r.json()["reference"]
+    assert ref.startswith("PTK-")
+    assert "reply_contact" not in r.json()
+    assert client.get("/api/admin/submissions").status_code == 401
+    inbox = client.get("/api/admin/submissions", headers=editor).json()
+    assert inbox[0]["reference"] == ref and inbox[0]["reply_contact"] == "98480 00000"
+    # A submission never changes the listing.
+    assert client.get("/api/places/demo").json()["landmark"].startswith("Sample landmark")
+
+
+def test_past_screenings_hidden(client, editor):
+    client.post("/api/admin/places/lakshmi-theatre/status/published", headers=editor)
+    now = svc.local_now()
+    for delta, title in ((-2, "Past"), (3, "Future")):
+        r = client.post("/api/admin/screenings", headers=editor, json={
+            "theatre_slug": "lakshmi-theatre", "film_title": title, "language": "Telugu",
+            "starts_at": (now + timedelta(hours=delta)).isoformat(),
+        })
+        assert r.status_code == 201
+    assert [s["film_title"] for s in client.get("/api/screenings").json()] == ["Future"]
+    assert [s["film_title"] for s in client.get("/api/places/lakshmi-theatre").json()["upcoming_screenings"]] == ["Future"]
+
+
+def test_new_category_appears_after_publish(client, editor):
+    r = client.post("/api/admin/categories", headers=editor,
+                    json={"slug": "pharmacies", "group": "shops", "name_en": "Pharmacies", "name_te": "మందుల షాపులు"})
+    assert r.status_code == 201
+    assert "pharmacies" not in [c["slug"] for c in client.get("/api/categories").json()]
+    client.post("/api/admin/categories/pharmacies/status/published", headers=editor)
+    assert "pharmacies" in [c["slug"] for c in client.get("/api/categories").json()]
+
+
+def test_bus_routes_draft_until_published(client, editor):
+    assert client.get("/api/bus-routes").json() == []
+    client.post("/api/admin/bus-routes/pattikonda-to-kurnool/status/published", headers=editor)
+    routes = client.get("/api/bus-routes").json()
+    assert routes[0]["operator"] == "APSRTC" and routes[0]["confirmed_departures"] == []

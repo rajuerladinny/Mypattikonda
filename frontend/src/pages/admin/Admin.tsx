@@ -1,0 +1,410 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute } from "../../api";
+import { formatDate, rupees, useTitle } from "../../util";
+
+interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
+interface AdminPlace {
+  id: number; status: string; verified_at: string | null;
+  owner: { name: string; phone: string; email: string | null } | null;
+  contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
+  preview_token: string | null; terms: Term[]; public: PlaceDetail;
+}
+interface Sub { reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
+interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number }
+interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
+interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
+
+const auth = { auth: true } as const;
+const TABS = ["Inbox", "Listings", "Categories", "Photos & slides", "Bus routes"] as const;
+
+export function Admin() {
+  useTitle("Editor");
+  const [token, setToken] = useState(editorToken.get());
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Inbox");
+  if (!token) return <Login onDone={setToken} />;
+  return (
+    <div className="wrap">
+      <div className="section-head" style={{ marginTop: 24 }}>
+        <h1 style={{ margin: 0 }}>Editor</h1>
+        <button className="btn btn-quiet" onClick={() => { editorToken.set(null); setToken(null); }}>Sign out</button>
+      </div>
+      <div className="admin-tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={`btn ${tab === t ? "" : "btn-quiet"}`} onClick={() => setTab(t)}>{t}</button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        {tab === "Inbox" && <Inbox />}
+        {tab === "Listings" && <Listings />}
+        {tab === "Categories" && <Categories />}
+        {tab === "Photos & slides" && <PhotosAndSlides />}
+        {tab === "Bus routes" && <Routes />}
+      </div>
+    </div>
+  );
+}
+
+function Login({ onDone }: { onDone: (t: string) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const m = useMutation({
+    mutationFn: () => request<{ token: string }>("/admin/login", { body: { email, password } }),
+    onSuccess: (d) => { editorToken.set(d.token); onDone(d.token); },
+  });
+  return (
+    <div className="wrap" style={{ maxWidth: 420, paddingTop: 48 }}>
+      <h1>Editor sign in</h1>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+        <div className="field"><label htmlFor="em">Email</label><input id="em" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required /></div>
+        <div className="field"><label htmlFor="pw">Password</label><input id="pw" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></div>
+        {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
+        <div><button className="btn" disabled={m.isPending}>Sign in</button></div>
+      </form>
+    </div>
+  );
+}
+
+function useAct(keys: string[][]) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fn: () => Promise<unknown>) => fn(),
+    onSuccess: () => {
+      keys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
+      // Public pages read through TanStack Query too: refresh them after any edit.
+      ["places", "place", "categories", "slides", "screenings", "bus-routes"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    },
+  });
+}
+
+function ErrorLine({ error }: { error: Error | null }) {
+  return error ? <p className="error-box" role="alert">{error.message}</p> : null;
+}
+
+/* ---------------- inbox ---------------- */
+
+function Inbox() {
+  const [filter, setFilter] = useState("new");
+  const q = useQuery({ queryKey: ["admin-subs", filter], queryFn: () => request<Sub[]>("/admin/submissions", { ...auth, params: { status_filter: filter || undefined } }) });
+  const act = useAct([["admin-subs"]]);
+  const setStatus = (ref: string, status: string) => act.mutate(() => request(`/admin/submissions/${ref}`, { ...auth, method: "PATCH", body: { status } }));
+  return (
+    <>
+      <p className="muted">Submissions never change a listing. Edit and publish the listing separately after checking.</p>
+      <label className="check" style={{ maxWidth: 280 }}>Show
+        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="new">New</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option><option value="">All</option>
+        </select>
+      </label>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Ref</th><th>Type</th><th>Listing</th><th>Message</th><th>Reply to</th><th>Received</th><th>Action</th></tr></thead>
+          <tbody>
+            {q.data?.map((s) => (
+              <tr key={s.reference}>
+                <td><strong>{s.reference}</strong></td><td>{s.kind}</td>
+                <td>{s.place_slug ? <Link to={`/shops/${s.place_slug}`}>{s.place_slug}</Link> : "—"}</td>
+                <td style={{ whiteSpace: "pre-wrap", maxWidth: 360 }}>{s.message}</td>
+                <td>{s.reply_contact ?? "—"}</td>
+                <td>{new Date(s.created_at).toLocaleString("en-IN")}</td>
+                <td><div className="btn-row">
+                  {s.status !== "in_review" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "in_review")}>Review</button>}
+                  {s.status !== "resolved" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "resolved")}>Resolve</button>}
+                  {s.status !== "rejected" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "rejected")}>Reject</button>}
+                </div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {q.data?.length === 0 && <p>Nothing here.</p>}
+    </>
+  );
+}
+
+/* ---------------- listings ---------------- */
+
+function Listings() {
+  const [filter, setFilter] = useState("");
+  const q = useQuery({ queryKey: ["admin-places", filter], queryFn: () => request<AdminPlace[]>("/admin/places", { ...auth, params: { status_filter: filter || undefined } }) });
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <>
+      <div className="btn-row" style={{ alignItems: "center", marginBottom: 16 }}>
+        <label className="check">Status
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="">All</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
+          </select>
+        </label>
+        <button className="btn" onClick={() => setOpen(open === "__new" ? null : "__new")}>New listing</button>
+      </div>
+      {open === "__new" && <PlaceForm onDone={() => setOpen(null)} />}
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Listing</th><th>Category</th><th>Status</th><th>Last checked</th><th>Owner / term</th><th /></tr></thead>
+          <tbody>
+            {q.data?.map((p) => (
+              <ListingRow key={p.id} p={p} open={open === p.public.slug} onToggle={() => setOpen(open === p.public.slug ? null : p.public.slug)} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function ListingRow({ p, open, onToggle }: { p: AdminPlace; open: boolean; onToggle: () => void }) {
+  const slug = p.public.slug;
+  const act = useAct([["admin-places"]]);
+  const [payRef, setPayRef] = useState("");
+  const [paid, setPaid] = useState<string | null>(null);
+  const post = (path: string, body?: unknown) => act.mutate(() => request(`/admin/places/${slug}${path}`, { ...auth, method: "POST", body }));
+  const term = p.terms[p.terms.length - 1];
+  return (
+    <>
+      <tr>
+        <td><strong>{p.public.name_en}</strong>{p.public.name_te && <div className="te small" lang="te">{p.public.name_te}</div>}<div className="small muted">/{slug}</div></td>
+        <td>{p.public.category.name_en}</td>
+        <td><span className={`tag ${p.status === "published" ? "tag-ok" : ""}`}>{p.status}</span>{p.public.is_fictional && <span className="tag tag-demo">fictional</span>}</td>
+        <td>{p.verified_at ? formatDate(p.verified_at) : "—"}</td>
+        <td>{p.owner ? <>{p.owner.name}<div className="small muted">{term ? `Paid until ${formatDate(term.expires_on)}` : "Unpaid"}</div></> : "—"}</td>
+        <td><button className="btn btn-quiet" aria-expanded={open} onClick={onToggle}>{open ? "Close" : "Manage"}</button></td>
+      </tr>
+      {open && (
+        <tr><td colSpan={6} style={{ background: "var(--mist)" }}>
+          <div style={{ display: "grid", gap: 16, padding: 8 }}>
+            <div className="btn-row">
+              <a className="btn btn-quiet" href={p.preview_token ? `/list-your-shop/preview/${p.preview_token}` : `/shops/${slug}`} target="_blank" rel="noreferrer">Preview</a>
+              {!p.owner && p.status !== "published" && <button className="btn" onClick={() => post("/status/published")}>Publish</button>}
+              {p.status === "published" && <button className="btn btn-quiet" onClick={() => post("/status/draft")}>Unpublish</button>}
+              {p.status !== "archived" && <button className="btn btn-quiet" onClick={() => post("/status/archived")}>Archive</button>}
+              <button className="btn btn-quiet" onClick={() => post("/verify")}>Mark checked today</button>
+            </div>
+            {p.owner && (
+              <div className="panel">
+                <h3>Merchant workflow</h3>
+                <p className="small">Owner: {p.owner.name} · {p.owner.phone}{p.owner.email && ` · ${p.owner.email}`}</p>
+                <ol style={{ paddingLeft: 20 }}>
+                  <li>{p.contact_verified_at ? "✓" : "○"} Business contact verified <button className="btn btn-quiet" onClick={() => post("/verify-contact")}>Verify</button></li>
+                  <li>{p.images_verified_at ? "✓" : "○"} Image permissions verified ({p.public.photos.length} photos) <button className="btn btn-quiet" onClick={() => post("/verify-images")}>Verify</button></li>
+                  <li>{p.owner_approved_at ? "✓" : "○"} Owner approved draft {p.preview_token && <span className="small muted">— send them the preview link</span>}</li>
+                </ol>
+                <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => {
+                  e.preventDefault();
+                  act.mutate(async () => {
+                    const r = await request<{ created: boolean; public_url: string; renewal_date: string }>(`/admin/places/${slug}/payments`, { ...auth, body: { payment_reference: payRef } });
+                    setPaid(`${r.created ? "Payment recorded" : "Already recorded"} — send the owner ${location.origin}${r.public_url} · renews ${formatDate(r.renewal_date)}`);
+                  });
+                }}>
+                  <div className="field"><label htmlFor={`pay-${slug}`}>Payment reference (UPI / receipt)</label><input id={`pay-${slug}`} className="input" value={payRef} onChange={(e) => setPayRef(e.target.value)} required minLength={3} /></div>
+                  <button className="btn">Confirm payment &amp; publish</button>
+                </form>
+                {paid && <p className="success" role="status">{paid}</p>}
+                {p.terms.length > 0 && <ul className="small">{p.terms.map((t) => <li key={t.id}>{rupees(t.price_paise)} · {t.payment_reference} · {formatDate(t.starts_on)} → {formatDate(t.expires_on)}</li>)}</ul>}
+              </div>
+            )}
+            <PlaceForm existing={p} onDone={onToggle} />
+            <ErrorLine error={act.error} />
+          </div>
+        </td></tr>
+      )}
+    </>
+  );
+}
+
+function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => void }) {
+  const cats = useQuery({ queryKey: ["admin-cats"], queryFn: () => request<AdminCategory[]>("/admin/categories", auth) });
+  const pub = existing?.public;
+  const [f, setF] = useState({
+    slug: pub?.slug ?? "", category_slug: pub?.category.slug ?? "", name_en: pub?.name_en ?? "", name_te: pub?.name_te ?? "",
+    alt_names: pub?.alt_names.join(", ") ?? "", landmark: pub?.landmark ?? "", locality: pub?.locality ?? "",
+    address: pub?.address ?? "", summary: pub?.summary ?? "", phone: pub?.phone ?? "", whatsapp: pub?.whatsapp ?? "",
+    directions_url: pub?.directions_url ?? "", source: pub?.source ?? "",
+  });
+  const act = useAct([["admin-places"]]);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const body = {
+      ...(pub ? { description: pub.description, hours: pub.hours, offerings: pub.offerings, latitude: pub.latitude, longitude: pub.longitude, website: pub.website, is_fictional: pub.is_fictional } : {}),
+      ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
+      alt_names: f.alt_names.split(",").map((s) => s.trim()).filter(Boolean),
+    };
+    act.mutate(() => request(pub ? `/admin/places/${pub.slug}` : "/admin/places", { ...auth, method: pub ? "PUT" : "POST", body }), { onSuccess: onDone });
+  };
+  const fields: [keyof typeof f, string][] = [
+    ["slug", "URL slug"], ["name_en", "Name (English)"], ["name_te", "Name (Telugu)"], ["alt_names", "Alternate spellings (comma separated)"],
+    ["landmark", "Nearby landmark"], ["locality", "Locality"], ["address", "Address"], ["summary", "Summary"],
+    ["phone", "Public phone"], ["whatsapp", "Public WhatsApp"], ["directions_url", "Directions URL"], ["source", "Source"],
+  ];
+  return (
+    <form className="panel" onSubmit={submit} style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
+      <h3 style={{ gridColumn: "1 / -1", margin: 0 }}>{pub ? "Edit details" : "New listing (saved as draft)"}</h3>
+      <div className="field"><label htmlFor="pf-cat">Category</label>
+        <select id="pf-cat" value={f.category_slug} onChange={set("category_slug")} required>
+          <option value="">Choose…</option>{cats.data?.map((c) => <option key={c.slug} value={c.slug}>{c.name_en} ({c.status})</option>)}
+        </select>
+      </div>
+      {fields.map(([k, label]) => (
+        <div className="field" key={k}><label htmlFor={`pf-${k}`}>{label}</label><input id={`pf-${k}`} className="input" value={f[k]} onChange={set(k)} lang={k === "name_te" ? "te" : undefined} required={k === "slug" || k === "name_en"} /></div>
+      ))}
+      <div style={{ gridColumn: "1 / -1" }}><ErrorLine error={act.error} /><button className="btn">Save</button></div>
+    </form>
+  );
+}
+
+/* ---------------- categories ---------------- */
+
+function Categories() {
+  const q = useQuery({ queryKey: ["admin-cats"], queryFn: () => request<AdminCategory[]>("/admin/categories", auth) });
+  const act = useAct([["admin-cats"]]);
+  const [f, setF] = useState({ slug: "", group: "shops", name_en: "", name_te: "" });
+  return (
+    <>
+      <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => {
+        e.preventDefault();
+        act.mutate(() => request("/admin/categories", { ...auth, body: { ...f, name_te: f.name_te || null } }));
+      }}>
+        <div className="field"><label htmlFor="c-slug">Slug</label><input id="c-slug" className="input" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="c-group">Section</label><select id="c-group" value={f.group} onChange={(e) => setF({ ...f, group: e.target.value })}>{["shops", "education", "movies", "landmarks", "services"].map((g) => <option key={g}>{g}</option>)}</select></div>
+        <div className="field"><label htmlFor="c-en">Name (English)</label><input id="c-en" className="input" value={f.name_en} onChange={(e) => setF({ ...f, name_en: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="c-te">Name (Telugu)</label><input id="c-te" className="input" lang="te" value={f.name_te} onChange={(e) => setF({ ...f, name_te: e.target.value })} /></div>
+        <button className="btn">Add category</button>
+      </form>
+      <ErrorLine error={act.error} />
+      <table className="admin-table">
+        <thead><tr><th>Category</th><th>Section</th><th>Listings</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((c) => (
+          <tr key={c.slug}><td>{c.name_en} <span className="te small" lang="te">{c.name_te}</span></td><td>{c.group}</td><td>{c.place_count}</td><td>{c.status}</td>
+            <td><button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/categories/${c.slug}/status/${c.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{c.status === "published" ? "Unpublish" : "Publish"}</button></td></tr>
+        ))}</tbody>
+      </table>
+    </>
+  );
+}
+
+/* ---------------- photos & slides ---------------- */
+
+function PhotosAndSlides() {
+  const photos = useQuery({ queryKey: ["admin-photos"], queryFn: () => request<AdminPhoto[]>("/admin/photos", auth) });
+  const slides = useQuery({ queryKey: ["admin-slides"], queryFn: () => request<AdminSlide[]>("/admin/slides", auth) });
+  const act = useAct([["admin-photos"], ["admin-slides"]]);
+  const move = (ids: number[], i: number, d: number) => {
+    const next = [...ids];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    return next;
+  };
+
+  return (
+    <>
+      <h2>Homepage slides</h2>
+      <p className="muted">Only published photos with recorded permission can be published as slides. One slide hides the arrows; none puts search at the top of Home.</p>
+      <ErrorLine error={act.error} />
+      <ol style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
+        {slides.data?.map((s, i, all) => (
+          <li key={s.id} className="panel" style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+            <img src={s.photo.variants[0]?.url ?? s.photo.src} alt="" width={120} height={90} style={{ objectFit: "cover", borderRadius: 8, objectPosition: `${s.photo.focal_x * 100}% ${s.photo.focal_y * 100}%` }} />
+            <div style={{ flex: 1, minWidth: 200 }}><strong>{s.title_en}</strong> <span className="tag">{s.status}</span><div className="small muted">{s.action_label} → {s.place_path}</div></div>
+            <div className="btn-row">
+              <button className="btn btn-quiet icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => act.mutate(() => request("/admin/slides/reorder", { ...auth, body: { ids: move(all.map((x) => x.id), i, -1) } }))}>↑</button>
+              <button className="btn btn-quiet icon-btn" aria-label="Move down" disabled={i === all.length - 1} onClick={() => act.mutate(() => request("/admin/slides/reorder", { ...auth, body: { ids: move(all.map((x) => x.id), i, 1) } }))}>↓</button>
+              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/slides/${s.id}/status/${s.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{s.status === "published" ? "Unpublish" : "Publish"}</button>
+              <button className="btn btn-quiet" onClick={() => confirm("Remove this slide?") && act.mutate(() => request(`/admin/slides/${s.id}`, { ...auth, method: "DELETE" }))}>Remove</button>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <h2 style={{ marginTop: 32 }}>Upload a photo</h2>
+      <UploadForm onDone={() => act.mutate(async () => undefined)} />
+
+      <h2 style={{ marginTop: 32 }}>Photos</h2>
+      <ul className="grid">
+        {photos.data?.map((p) => <PhotoCard key={p.id} p={p} onAct={(fn) => act.mutate(fn)} />)}
+      </ul>
+    </>
+  );
+}
+
+function PhotoCard({ p, onAct }: { p: AdminPhoto; onAct: (fn: () => Promise<unknown>) => void }) {
+  const [fx, setFx] = useState(p.focal_x);
+  const [fy, setFy] = useState(p.focal_y);
+  const [slideTitle, setSlideTitle] = useState("");
+  const patch = (body: unknown) => onAct(() => request(`/admin/photos/${p.id}`, { ...auth, method: "PATCH", body }));
+  return (
+    <li className="card">
+      <div className="card-media">
+        <img src={p.variants[1]?.url ?? p.src} alt={p.alt} style={{ objectPosition: `${fx * 100}% ${fy * 100}%` }} />
+      </div>
+      <div className="card-body" style={{ gap: 8 }}>
+        <div><strong>{p.place_slug}</strong> · {p.kind} <span className="tag">{p.status}</span></div>
+        <div className="small">Credit: {p.credit}<br />Permission: {p.permission_recorded ? `✓ ${p.permission_note ?? ""}` : "not recorded"}</div>
+        <Labelled label="Crop focus — horizontal"><input type="range" min={0} max={1} step={0.05} value={fx} onChange={(e) => setFx(+e.target.value)} onMouseUp={() => patch({ focal_x: fx })} onKeyUp={() => patch({ focal_x: fx })} onTouchEnd={() => patch({ focal_x: fx })} /></Labelled>
+        <Labelled label="Crop focus — vertical"><input type="range" min={0} max={1} step={0.05} value={fy} onChange={(e) => setFy(+e.target.value)} onMouseUp={() => patch({ focal_y: fy })} onKeyUp={() => patch({ focal_y: fy })} onTouchEnd={() => patch({ focal_y: fy })} /></Labelled>
+        <div className="btn-row">
+          {!p.permission_recorded && <button className="btn btn-quiet" onClick={() => { const note = prompt("How was permission recorded? (e.g. signed form, WhatsApp message date)"); if (note) patch({ permission_recorded: true, permission_note: note }); }}>Record permission</button>}
+          <button className="btn btn-quiet" onClick={() => patch({ status: p.status === "published" ? "draft" : "published" })}>{p.status === "published" ? "Unpublish" : "Publish"}</button>
+          <button className="btn btn-quiet" onClick={() => confirm("Delete this photo and its files?") && onAct(() => request(`/admin/photos/${p.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
+        </div>
+        {p.place_slug && (
+          <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); onAct(() => request("/admin/slides", { ...auth, body: { photo_id: p.id, place_slug: p.place_slug, title_en: slideTitle, caption: p.caption } })); setSlideTitle(""); }}>
+            <div className="field" style={{ flex: 1 }}><label htmlFor={`st-${p.id}`}>Slide title</label><input id={`st-${p.id}`} className="input" value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} required /></div>
+            <button className="btn btn-quiet">Make slide</button>
+          </form>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function Labelled({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="small" style={{ display: "grid" }}>{label}{children}</label>;
+}
+
+function UploadForm({ onDone }: { onDone: () => void }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: (form: FormData) => request("/admin/photos", { ...auth, form }),
+    onSuccess: () => { setMsg("Uploaded as a draft. Record permission, then publish."); onDone(); },
+  });
+  return (
+    <form className="panel" style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
+      onSubmit={(e) => { e.preventDefault(); setMsg(null); m.mutate(new FormData(e.currentTarget)); }}>
+      <div className="field"><label htmlFor="u-file">Image</label><input id="u-file" name="file" type="file" accept="image/*" required /></div>
+      <div className="field"><label htmlFor="u-place">Listing slug</label><input id="u-place" className="input" name="place_slug" required /></div>
+      <div className="field"><label htmlFor="u-kind">Kind</label><select id="u-kind" name="kind"><option>landmark</option><option>storefront</option><option>product</option></select></div>
+      <div className="field"><label htmlFor="u-alt">Alt text</label><input id="u-alt" className="input" name="alt_text" required /></div>
+      <div className="field"><label htmlFor="u-cap">Caption</label><input id="u-cap" className="input" name="caption" /></div>
+      <div className="field"><label htmlFor="u-credit">Photographer credit</label><input id="u-credit" className="input" name="credit" required /></div>
+      <div className="field"><label htmlFor="u-perm">Permission record</label><input id="u-perm" className="input" name="permission_note" placeholder="e.g. signed form, 12 Nov" /></div>
+      <label className="check"><input type="checkbox" name="permission_recorded" value="true" /> Permission recorded</label>
+      <div style={{ gridColumn: "1 / -1" }}>
+        {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
+        {msg && <p className="success" role="status">{msg}</p>}
+        <button className="btn" disabled={m.isPending}>{m.isPending ? "Uploading…" : "Upload"}</button>
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- bus routes ---------------- */
+
+function Routes() {
+  const q = useQuery({ queryKey: ["admin-routes"], queryFn: () => request<(BusRoute & { status: string })[]>("/admin/bus-routes", auth) });
+  const act = useAct([["admin-routes"]]);
+  return (
+    <>
+      <ErrorLine error={act.error} />
+      <table className="admin-table">
+        <thead><tr><th>Route</th><th>Boarding</th><th>Confirmed times</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((r) => (
+          <tr key={r.slug}><td>{r.origin} → {r.destination}</td><td>{r.boarding_point}</td><td>{r.confirmed_departures.join(", ") || "Pick date on provider site"}</td><td>{r.status}</td>
+            <td><button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/bus-routes/${r.slug}/status/${r.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{r.status === "published" ? "Unpublish" : "Publish"}</button></td></tr>
+        ))}</tbody>
+      </table>
+      <p className="small muted" style={{ marginTop: 16 }}>Create and edit routes and screenings through the API (<code>/api/admin/bus-routes</code>, <code>/api/admin/screenings</code>) — see <code>/docs</code> on the backend.</p>
+    </>
+  );
+}
