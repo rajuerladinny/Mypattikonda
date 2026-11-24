@@ -1,0 +1,265 @@
+"""Database models for Pattikonda Local.
+
+Public responses are built from these via ``app.schemas`` — never serialise a model
+directly, so merchant, billing and reply-contact fields cannot leak by accident.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+PUBLICATION_STATUSES = ("draft", "published", "archived")
+CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services")
+SUBMISSION_KINDS = ("new_listing", "correction", "photo", "other")
+SUBMISSION_STATUSES = ("new", "in_review", "resolved", "rejected")
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class TimestampMixin:
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AdminUser(TimestampMixin, Base):
+    __tablename__ = "admin_users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Category(TimestampMixin, Base):
+    __tablename__ = "categories"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="category_status"),
+        CheckConstraint(_in("group_key", CATEGORY_GROUPS), name="category_group"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    group_key: Mapped[str] = mapped_column(String(20))
+    name_en: Mapped[str] = mapped_column(String(160))
+    name_te: Mapped[str | None] = mapped_column(String(160))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    places: Mapped[list[Place]] = relationship(back_populates="category")
+
+
+class Merchant(TimestampMixin, Base):
+    """Shop owner. Owner-only contact details — never exposed publicly."""
+
+    __tablename__ = "merchants"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(160))
+    phone: Mapped[str] = mapped_column(String(40))
+    email: Mapped[str | None] = mapped_column(String(255))
+
+    places: Mapped[list[Place]] = relationship(back_populates="owner")
+
+
+class Place(TimestampMixin, Base):
+    __tablename__ = "places"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="place_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+
+    name_en: Mapped[str] = mapped_column(String(200))
+    name_te: Mapped[str | None] = mapped_column(String(200))
+    alt_names: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    summary: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+
+    address: Mapped[str | None] = mapped_column(Text)
+    landmark: Mapped[str | None] = mapped_column(String(200))
+    locality: Mapped[str | None] = mapped_column(String(120))
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    directions_url: Mapped[str | None] = mapped_column(Text)
+
+    # Public business contact only.
+    phone: Mapped[str | None] = mapped_column(String(40))
+    whatsapp: Mapped[str | None] = mapped_column(String(40))
+    website: Mapped[str | None] = mapped_column(Text)
+
+    # [{"label": "Mon–Sat", "value": "9:30 am – 8:30 pm"}]
+    hours: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    # [{"title": "Cotton sarees", "description": "...", "items": ["..."]}]
+    offerings: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+
+    source: Mapped[str | None] = mapped_column(Text)
+    verified_at: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    is_fictional: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    # Merchant workflow
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("merchants.id"))
+    preview_token: Mapped[str | None] = mapped_column(String(64), unique=True)
+    contact_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    images_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    owner_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    category: Mapped[Category] = relationship(back_populates="places")
+    owner: Mapped[Merchant | None] = relationship(back_populates="places")
+    photos: Mapped[list[Photo]] = relationship(
+        back_populates="place", order_by="Photo.sort_order", cascade="all, delete-orphan"
+    )
+    terms: Mapped[list[ListingTerm]] = relationship(
+        back_populates="place", order_by="ListingTerm.expires_on", cascade="all, delete-orphan"
+    )
+    screenings: Mapped[list[Screening]] = relationship(
+        back_populates="theatre", order_by="Screening.starts_at", cascade="all, delete-orphan"
+    )
+
+
+class ListingTerm(Base):
+    """A paid period for a merchant page. Billing data — never exposed publicly."""
+
+    __tablename__ = "listing_terms"
+    __table_args__ = (
+        UniqueConstraint("payment_reference", name="uq_listing_terms_payment_reference"),
+        CheckConstraint("price_paise >= 0", name="term_price_non_negative"),
+        CheckConstraint("expires_on > starts_on", name="term_dates_ordered"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
+    price_paise: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), default="INR")
+    payment_reference: Mapped[str] = mapped_column(String(120))
+    payment_confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
+    starts_on: Mapped[date] = mapped_column(Date)
+    expires_on: Mapped[date] = mapped_column(Date)
+
+    place: Mapped[Place] = relationship(back_populates="terms")
+
+
+class Photo(TimestampMixin, Base):
+    __tablename__ = "photos"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="photo_status"),
+        CheckConstraint("focal_x BETWEEN 0 AND 1 AND focal_y BETWEEN 0 AND 1", name="photo_focal"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20), default="landmark")  # landmark | storefront | product
+    storage_key: Mapped[str] = mapped_column(String(255))
+    # [{"width": 480, "height": 360, "key": "photos/abc-480.webp"}]
+    variants: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+
+    caption: Mapped[str | None] = mapped_column(Text)
+    alt_text: Mapped[str] = mapped_column(Text)
+    credit: Mapped[str] = mapped_column(String(200))
+    permission_note: Mapped[str | None] = mapped_column(Text)
+    permission_recorded: Mapped[bool] = mapped_column(Boolean, default=False)
+    focal_x: Mapped[float] = mapped_column(Float, default=0.5)
+    focal_y: Mapped[float] = mapped_column(Float, default=0.5)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    place: Mapped[Place | None] = relationship(back_populates="photos")
+
+
+class Slide(TimestampMixin, Base):
+    __tablename__ = "slides"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="slide_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    photo_id: Mapped[int] = mapped_column(ForeignKey("photos.id", ondelete="CASCADE"))
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    caption: Mapped[str | None] = mapped_column(Text)
+    action_label: Mapped[str] = mapped_column(String(60), default="View place")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    photo: Mapped[Photo] = relationship()
+    place: Mapped[Place] = relationship()
+
+
+class Screening(TimestampMixin, Base):
+    __tablename__ = "screenings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    theatre_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
+    film_title: Mapped[str] = mapped_column(String(200))
+    language: Mapped[str] = mapped_column(String(40))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    source: Mapped[str | None] = mapped_column(Text)
+
+    theatre: Mapped[Place] = relationship(back_populates="screenings")
+
+
+class BusRoute(TimestampMixin, Base):
+    __tablename__ = "bus_routes"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bus_route_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    origin: Mapped[str] = mapped_column(String(120))
+    destination: Mapped[str] = mapped_column(String(120))
+    destination_te: Mapped[str | None] = mapped_column(String(120))
+    boarding_point: Mapped[str] = mapped_column(String(200))
+    boarding_notes: Mapped[str | None] = mapped_column(Text)
+    operator: Mapped[str] = mapped_column(String(120))
+    booking_url: Mapped[str | None] = mapped_column(Text)
+    # Departure times confirmed locally ("06:30"). Empty means travellers must pick a
+    # date on the booking provider's site.
+    confirmed_departures: Mapped[list[str]] = mapped_column(ARRAY(String(5)), default=list)
+    last_checked: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class Submission(TimestampMixin, Base):
+    """Private review item. Never changes a listing by itself."""
+
+    __tablename__ = "submissions"
+    __table_args__ = (
+        CheckConstraint(_in("kind", SUBMISSION_KINDS), name="submission_kind"),
+        CheckConstraint(_in("status", SUBMISSION_STATUSES), name="submission_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    message: Mapped[str] = mapped_column(Text)
+    reply_contact: Mapped[str | None] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(20), default="new")
+    editor_note: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    place: Mapped[Place | None] = relationship()

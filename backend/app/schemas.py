@@ -1,0 +1,385 @@
+"""Request/response schemas.
+
+Public ``*Out`` schemas deliberately omit merchant contact, billing and submission
+reply contact. Admin schemas live at the bottom of the file.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
+
+SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+Status = Literal["draft", "published", "archived"]
+Group = Literal["shops", "education", "movies", "landmarks", "services"]
+
+
+class Schema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---------- public ----------
+
+
+class PhotoVariant(Schema):
+    width: int
+    height: int
+    url: str
+
+
+class PhotoOut(Schema):
+    id: int
+    kind: str
+    src: str
+    variants: list[PhotoVariant]
+    width: int
+    height: int
+    alt: str
+    caption: str | None
+    credit: str
+    focal_x: float
+    focal_y: float
+
+
+class CategoryRef(Schema):
+    slug: str
+    group: Group
+    name_en: str
+    name_te: str | None
+
+
+class CategoryOut(CategoryRef):
+    place_count: int
+
+
+class HoursRow(Schema):
+    label: str
+    value: str
+
+
+class Offering(Schema):
+    title: str
+    description: str | None = None
+    items: list[str] = []
+    photo_id: int | None = None
+
+
+class PlaceCard(Schema):
+    slug: str
+    name_en: str
+    name_te: str | None
+    category: CategoryRef
+    landmark: str | None
+    locality: str | None
+    summary: str | None
+    cover: PhotoOut | None
+    is_fictional: bool
+    verified: bool
+
+
+class ScreeningOut(Schema):
+    id: int
+    film_title: str
+    language: str
+    starts_at: datetime
+    theatre_slug: str
+    theatre_name_en: str
+    theatre_name_te: str | None
+
+
+class PlaceDetail(PlaceCard):
+    alt_names: list[str]
+    description: str | None
+    address: str | None
+    latitude: float | None
+    longitude: float | None
+    directions_url: str | None
+    phone: str | None
+    whatsapp: str | None
+    website: str | None
+    hours: list[HoursRow]
+    offerings: list[Offering]
+    photos: list[PhotoOut]
+    source: str | None
+    last_checked: date | None
+    upcoming_screenings: list[ScreeningOut] = []
+
+
+class PlaceList(Schema):
+    items: list[PlaceCard]
+    total: int
+
+
+class SlideOut(Schema):
+    id: int
+    title_en: str
+    title_te: str | None
+    locality: str | None
+    caption: str | None
+    action_label: str
+    place_slug: str
+    place_path: str
+    photo: PhotoOut
+
+
+class BusRouteOut(Schema):
+    slug: str
+    origin: str
+    destination: str
+    destination_te: str | None
+    boarding_point: str
+    boarding_notes: str | None
+    operator: str
+    booking_url: str | None
+    confirmed_departures: list[str]
+    last_checked: date | None
+
+
+class SubmissionIn(BaseModel):
+    kind: Literal["new_listing", "correction", "photo", "other"]
+    place_slug: str | None = None
+    message: str = Field(min_length=10, max_length=4000)
+    reply_contact: str | None = Field(default=None, max_length=255)
+    # Honeypot: humans never see this field.
+    website: str | None = None
+
+
+class SubmissionReceipt(BaseModel):
+    reference: str
+
+
+class MerchantApplicationIn(BaseModel):
+    owner_name: str = Field(min_length=2, max_length=160)
+    owner_phone: str = Field(min_length=6, max_length=40)
+    owner_email: str | None = Field(default=None, max_length=255)
+    shop_name_en: str = Field(min_length=2, max_length=200)
+    shop_name_te: str | None = Field(default=None, max_length=200)
+    category_slug: str
+    landmark: str = Field(min_length=2, max_length=200)
+    address: str | None = Field(default=None, max_length=1000)
+    phone: str | None = Field(default=None, max_length=40)
+    whatsapp: str | None = Field(default=None, max_length=40)
+    hours: list[HoursRow] = []
+    offerings: list[Offering] = []
+    summary: str | None = Field(default=None, max_length=500)
+    website: str | None = None  # honeypot
+
+
+class MerchantDraftOut(BaseModel):
+    preview_token: str
+    status: str
+    owner_approved: bool
+    contact_verified: bool
+    images_verified: bool
+    price_paise: int
+    currency: str
+    term_months: int
+    place: PlaceDetail
+
+
+# ---------- admin ----------
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class TokenOut(BaseModel):
+    token: str
+    name: str
+
+
+class CategoryIn(BaseModel):
+    slug: str
+    group: Group
+    name_en: str
+    name_te: str | None = None
+    sort_order: int = 0
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        if not SLUG_RE.match(v):
+            raise ValueError("Use lowercase letters, numbers and hyphens.")
+        return v
+
+
+class CategoryAdminOut(CategoryIn):
+    id: int
+    status: Status
+    place_count: int
+
+
+class PlaceIn(BaseModel):
+    slug: str
+    category_slug: str
+    name_en: str
+    name_te: str | None = None
+    alt_names: list[str] = []
+    summary: str | None = None
+    description: str | None = None
+    address: str | None = None
+    landmark: str | None = None
+    locality: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    directions_url: str | None = None
+    phone: str | None = None
+    whatsapp: str | None = None
+    website: str | None = None
+    hours: list[HoursRow] = []
+    offerings: list[Offering] = []
+    source: str | None = None
+    is_fictional: bool = False
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        if not SLUG_RE.match(v):
+            raise ValueError("Use lowercase letters, numbers and hyphens.")
+        return v
+
+
+class ListingTermOut(Schema):
+    id: int
+    price_paise: int
+    currency: str
+    payment_reference: str
+    payment_confirmed_at: datetime
+    starts_on: date
+    expires_on: date
+
+
+class MerchantOut(Schema):
+    id: int
+    name: str
+    phone: str
+    email: str | None
+
+
+class PlaceAdminOut(BaseModel):
+    id: int
+    status: Status
+    verified_at: date | None
+    owner: MerchantOut | None
+    contact_verified_at: datetime | None
+    images_verified_at: datetime | None
+    owner_approved_at: datetime | None
+    preview_token: str | None
+    terms: list[ListingTermOut]
+    public: PlaceDetail
+
+
+class PaymentIn(BaseModel):
+    payment_reference: str = Field(min_length=3, max_length=120)
+    price_paise: int | None = Field(default=None, ge=0)
+    currency: str = "INR"
+
+
+class PaymentResult(BaseModel):
+    created: bool
+    published: bool
+    term: ListingTermOut
+    public_url: str
+    renewal_date: date
+
+
+class PhotoAdminOut(PhotoOut):
+    place_slug: str | None
+    permission_note: str | None
+    permission_recorded: bool
+    sort_order: int
+    status: Status
+
+
+class PhotoPatch(BaseModel):
+    caption: str | None = None
+    alt_text: str | None = None
+    credit: str | None = None
+    permission_note: str | None = None
+    permission_recorded: bool | None = None
+    focal_x: float | None = Field(default=None, ge=0, le=1)
+    focal_y: float | None = Field(default=None, ge=0, le=1)
+    kind: Literal["landmark", "storefront", "product"] | None = None
+    status: Status | None = None
+
+
+class SlideIn(BaseModel):
+    photo_id: int
+    place_slug: str
+    title_en: str
+    title_te: str | None = None
+    caption: str | None = None
+    action_label: str = "View place"
+
+
+class SlideAdminOut(SlideOut):
+    status: Status
+    sort_order: int
+    permission_recorded: bool
+
+
+class ReorderIn(BaseModel):
+    ids: list[int]
+
+
+class ScreeningIn(BaseModel):
+    theatre_slug: str
+    film_title: str
+    language: str
+    starts_at: datetime
+    source: str | None = None
+
+    @field_validator("starts_at")
+    @classmethod
+    def _aware(cls, v: datetime) -> datetime:
+        if v.tzinfo is None:
+            raise ValueError("Include a time zone offset, e.g. +05:30.")
+        return v
+
+
+class BusRouteIn(BaseModel):
+    slug: str
+    origin: str = "Pattikonda"
+    destination: str
+    destination_te: str | None = None
+    boarding_point: str
+    boarding_notes: str | None = None
+    operator: str
+    booking_url: HttpUrl | None = None
+    confirmed_departures: list[str] = []
+    last_checked: date | None = None
+
+    @field_validator("confirmed_departures")
+    @classmethod
+    def _times(cls, v: list[str]) -> list[str]:
+        for t in v:
+            if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", t):
+                raise ValueError(f"{t!r} is not HH:MM.")
+        return sorted(v)
+
+
+class BusRouteAdminOut(BusRouteOut):
+    status: Status
+
+
+class SubmissionAdminOut(Schema):
+    id: int
+    reference: str
+    kind: str
+    place_slug: str | None
+    message: str
+    reply_contact: str | None
+    status: str
+    editor_note: str | None
+    created_at: datetime
+    reviewed_at: datetime | None
+
+
+class SubmissionPatch(BaseModel):
+    status: Literal["new", "in_review", "resolved", "rejected"]
+    editor_note: str | None = None

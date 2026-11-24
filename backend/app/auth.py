@@ -1,0 +1,77 @@
+"""Editor sign-in: PBKDF2 password hashes and short-lived HMAC-signed bearer tokens."""
+
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+import time
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from .config import get_settings
+from .db import get_db
+from .models import AdminUser
+
+_ITERATIONS = 390_000
+_bearer = HTTPBearer(auto_error=False)
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), _ITERATIONS).hex()
+    return f"pbkdf2_sha256${_ITERATIONS}${salt}${digest}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        _, iterations, salt, digest = stored.split("$")
+    except ValueError:
+        return False
+    candidate = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), int(iterations)).hex()
+    return hmac.compare_digest(candidate, digest)
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _unb64(data: str) -> bytes:
+    return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
+
+
+def _sign(payload: str) -> str:
+    key = get_settings().secret_key.encode()
+    return _b64(hmac.new(key, payload.encode(), hashlib.sha256).digest())
+
+
+def issue_token(user: AdminUser) -> str:
+    ttl = get_settings().token_ttl_hours * 3600
+    payload = _b64(json.dumps({"sub": user.id, "exp": int(time.time()) + ttl}).encode())
+    return f"{payload}.{_sign(payload)}"
+
+
+def _decode(token: str) -> int | None:
+    try:
+        payload, signature = token.split(".")
+    except ValueError:
+        return None
+    if not hmac.compare_digest(signature, _sign(payload)):
+        return None
+    data = json.loads(_unb64(payload))
+    if data.get("exp", 0) < time.time():
+        return None
+    return int(data["sub"])
+
+
+def require_editor(
+    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> AdminUser:
+    user_id = _decode(creds.credentials) if creds else None
+    user = db.get(AdminUser, user_id) if user_id else None
+    if not user or not user.is_active:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in as an editor.")
+    return user

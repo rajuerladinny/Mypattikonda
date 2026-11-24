@@ -1,0 +1,56 @@
+import { useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
+import { Footer } from "./components/Footer";
+import { Header } from "./components/Header";
+import { About } from "./pages/About";
+import { Admin } from "./pages/admin/Admin";
+import { BusRoutePage, Buses } from "./pages/Buses";
+import { Cinemas } from "./pages/Cinemas";
+import { Contact } from "./pages/Contact";
+import { DraftPreview } from "./pages/DraftPreview";
+import { Education } from "./pages/Education";
+import { Home } from "./pages/Home";
+import { ListYourShop } from "./pages/ListYourShop";
+import { NotFound } from "./pages/NotFound";
+import { PlacePage } from "./pages/PlacePage";
+import { Search } from "./pages/Search";
+import { Shops } from "./pages/Shops";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+export function App() {
+  return (
+    <>
+      <ScrollToTop />
+      <Header />
+      <main id="main" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/shops" element={<Shops />} />
+          <Route path="/shops/:slug" element={<PlacePage />} />
+          <Route path="/education" element={<Education />} />
+          <Route path="/education/:slug" element={<PlacePage />} />
+          <Route path="/cinemas" element={<Cinemas />} />
+          <Route path="/cinemas/:slug" element={<PlacePage />} />
+          <Route path="/places/:slug" element={<PlacePage />} />
+          <Route path="/buses" element={<Buses />} />
+          <Route path="/buses/:slug" element={<BusRoutePage />} />
+          <Route path="/list-your-shop" element={<ListYourShop />} />
+          <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      <Footer />
+    </>
+  );
+}

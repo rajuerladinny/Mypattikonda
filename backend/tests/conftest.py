@@ -1,0 +1,48 @@
+import os
+import tempfile
+
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql+psycopg://pattikonda:pattikonda@localhost:5432/pattikonda_test"
+)
+os.environ["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="ptk-media-")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from app.auth import hash_password  # noqa: E402
+from app.db import Base, SessionLocal, engine  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import AdminUser  # noqa: E402
+from app.seed import seed  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _schema():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    yield
+    Base.metadata.drop_all(engine)
+
+
+@pytest.fixture(autouse=True)
+def db():
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    with engine.begin() as conn:
+        conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+    with SessionLocal() as session:
+        seed(session)
+        session.add(AdminUser(email="ed@example.com", name="Ed", password_hash=hash_password("pw")))
+        session.commit()
+        yield session
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+@pytest.fixture
+def editor(client):
+    token = client.post("/api/admin/login", json={"email": "ed@example.com", "password": "pw"}).json()["token"]
+    return {"Authorization": f"Bearer {token}"}

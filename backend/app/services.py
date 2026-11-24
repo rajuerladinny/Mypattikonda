@@ -1,0 +1,329 @@
+"""Query helpers, serialisers and the merchant publication workflow."""
+
+from __future__ import annotations
+
+import secrets
+import string
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import Select, and_, exists, func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from . import schemas as s
+from .config import get_settings
+from .models import (
+    BusRoute,
+    Category,
+    ListingTerm,
+    Photo,
+    Place,
+    Screening,
+    Slide,
+    Submission,
+)
+from .storage import get_storage
+
+
+def local_now() -> datetime:
+    return datetime.now(ZoneInfo(get_settings().timezone))
+
+
+def local_today() -> date:
+    return local_now().date()
+
+
+def add_months(d: date, months: int) -> date:
+    month = d.month - 1 + months
+    year = d.year + month // 12
+    month = month % 12 + 1
+    days = [31, 29 if year % 4 == 0 and (year % 100 or year % 400 == 0) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    return date(year, month, min(d.day, days[month - 1]))
+
+
+# ---------- visibility ----------
+
+
+def public_place_filter(today: date | None = None):
+    """Published places in published categories. Merchant-owned pages also need an
+    active listing term — when it expires the page drops out of the directory."""
+    today = today or local_today()
+    active_term = exists().where(
+        and_(
+            ListingTerm.place_id == Place.id,
+            ListingTerm.starts_on <= today,
+            ListingTerm.expires_on > today,
+        )
+    )
+    return and_(
+        Place.status == "published",
+        Category.status == "published",
+        or_(Place.owner_id.is_(None), active_term),
+    )
+
+
+def public_places_query() -> Select:
+    return (
+        select(Place)
+        .join(Place.category)
+        .where(public_place_filter())
+        .options(selectinload(Place.category), selectinload(Place.photos))
+    )
+
+
+def search_condition(q: str):
+    """Match English/Telugu names, alternate spellings, landmark, locality and address.
+
+    Spaces and punctuation are ignored so "Ambedkar Circle", "ambedkarcircle" and
+    "Ambedkar-Circle" all match."""
+    term = q.strip()
+    if not term:
+        return None
+    squashed = "".join(ch for ch in term.lower() if ch.isalnum())
+    like = f"%{term}%"
+
+    def norm(col):
+        return func.regexp_replace(func.lower(func.coalesce(col, "")), r"[^[:alnum:]]", "", "g")
+
+    alt = func.array_to_string(Place.alt_names, " ")
+    fields = [Place.name_en, Place.name_te, alt, Place.landmark, Place.locality, Place.address, Place.summary]
+    conds = [f.ilike(like) for f in fields]
+    if squashed:
+        conds += [norm(f).contains(squashed) for f in fields]
+    conds.append(Category.name_en.ilike(like))
+    return or_(*conds)
+
+
+# ---------- serialisers ----------
+
+
+def photo_out(photo: Photo) -> s.PhotoOut:
+    storage = get_storage()
+    variants = [s.PhotoVariant(width=v["width"], height=v["height"], url=storage.url(v["key"])) for v in photo.variants]
+    return s.PhotoOut(
+        id=photo.id,
+        kind=photo.kind,
+        src=storage.url(photo.storage_key),
+        variants=variants,
+        width=photo.width,
+        height=photo.height,
+        alt=photo.alt_text,
+        caption=photo.caption,
+        credit=photo.credit,
+        focal_x=photo.focal_x,
+        focal_y=photo.focal_y,
+    )
+
+
+def public_photos(place: Place, *, include_drafts: bool = False) -> list[Photo]:
+    return [
+        p
+        for p in place.photos
+        if include_drafts or (p.status == "published" and p.permission_recorded)
+    ]
+
+
+def category_ref(c: Category) -> s.CategoryRef:
+    return s.CategoryRef(slug=c.slug, group=c.group_key, name_en=c.name_en, name_te=c.name_te)
+
+
+def is_verified(place: Place) -> bool:
+    # Editor verification only. Payment never sets verified_at.
+    return place.verified_at is not None and not place.is_fictional
+
+
+def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
+    photos = public_photos(place, include_drafts=include_drafts)
+    cover = next((p for p in photos if p.kind in ("storefront", "landmark")), photos[0] if photos else None)
+    return s.PlaceCard(
+        slug=place.slug,
+        name_en=place.name_en,
+        name_te=place.name_te,
+        category=category_ref(place.category),
+        landmark=place.landmark,
+        locality=place.locality,
+        summary=place.summary,
+        cover=photo_out(cover) if cover else None,
+        is_fictional=place.is_fictional,
+        verified=is_verified(place),
+    )
+
+
+def screening_out(sc: Screening) -> s.ScreeningOut:
+    return s.ScreeningOut(
+        id=sc.id,
+        film_title=sc.film_title,
+        language=sc.language,
+        starts_at=sc.starts_at,
+        theatre_slug=sc.theatre.slug,
+        theatre_name_en=sc.theatre.name_en,
+        theatre_name_te=sc.theatre.name_te,
+    )
+
+
+def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail:
+    card = place_card(place, include_drafts=include_drafts)
+    now = local_now()
+    return s.PlaceDetail(
+        **card.model_dump(),
+        alt_names=place.alt_names or [],
+        description=place.description,
+        address=place.address,
+        latitude=place.latitude,
+        longitude=place.longitude,
+        directions_url=directions_url(place),
+        phone=place.phone,
+        whatsapp=place.whatsapp,
+        website=place.website,
+        hours=place.hours or [],
+        offerings=place.offerings or [],
+        photos=[photo_out(p) for p in public_photos(place, include_drafts=include_drafts)],
+        source=place.source,
+        last_checked=place.verified_at,
+        upcoming_screenings=[screening_out(sc) for sc in place.screenings if sc.starts_at > now],
+    )
+
+
+def directions_url(place: Place) -> str | None:
+    if place.directions_url:
+        return place.directions_url
+    if place.latitude is not None and place.longitude is not None:
+        return f"https://www.google.com/maps/dir/?api=1&destination={place.latitude},{place.longitude}"
+    return None
+
+
+def slide_out(slide: Slide) -> s.SlideOut:
+    return s.SlideOut(
+        id=slide.id,
+        title_en=slide.title_en,
+        title_te=slide.title_te,
+        locality=slide.place.locality,
+        caption=slide.caption,
+        action_label=slide.action_label,
+        place_slug=slide.place.slug,
+        place_path=place_path(slide.place),
+        photo=photo_out(slide.photo),
+    )
+
+
+def place_path(place: Place) -> str:
+    group = place.category.group_key
+    prefix = {"shops": "shops", "education": "education", "movies": "cinemas"}.get(group, "places")
+    return f"/{prefix}/{place.slug}"
+
+
+def bus_route_out(r: BusRoute) -> s.BusRouteOut:
+    return s.BusRouteOut(
+        slug=r.slug,
+        origin=r.origin,
+        destination=r.destination,
+        destination_te=r.destination_te,
+        boarding_point=r.boarding_point,
+        boarding_notes=r.boarding_notes,
+        operator=r.operator,
+        booking_url=r.booking_url,
+        confirmed_departures=r.confirmed_departures or [],
+        last_checked=r.last_checked,
+    )
+
+
+# ---------- submissions ----------
+
+_REF_ALPHABET = "".join(c for c in string.ascii_uppercase + string.digits if c not in "0O1IL")
+
+
+def create_submission(db: Session, data: s.SubmissionIn, place: Place | None) -> Submission:
+    for _ in range(5):
+        ref = "PTK-" + "".join(secrets.choice(_REF_ALPHABET) for _ in range(6))
+        sub = Submission(
+            reference=ref,
+            kind=data.kind,
+            place_id=place.id if place else None,
+            message=data.message.strip(),
+            reply_contact=(data.reply_contact or "").strip() or None,
+        )
+        db.add(sub)
+        try:
+            db.commit()
+            return sub
+        except IntegrityError:
+            db.rollback()
+    raise RuntimeError("Could not allocate a submission reference.")
+
+
+# ---------- merchant listing terms ----------
+
+
+class PaymentError(ValueError):
+    pass
+
+
+def ready_to_publish(place: Place) -> list[str]:
+    missing = []
+    if not place.contact_verified_at:
+        missing.append("business contact not verified")
+    if place.photos and not place.images_verified_at:
+        missing.append("image permissions not verified")
+    if not place.owner_approved_at:
+        missing.append("owner has not approved the draft")
+    return missing
+
+
+def confirm_payment(
+    db: Session, place: Place, data: s.PaymentIn, recorded_by_id: int | None
+) -> tuple[ListingTerm, bool]:
+    """Record a payment and publish. Idempotent per payment reference: confirming the
+    same reference again returns the existing term instead of creating another."""
+    ref = data.payment_reference.strip()
+    existing = db.scalar(select(ListingTerm).where(ListingTerm.payment_reference == ref))
+    if existing:
+        if existing.place_id != place.id:
+            raise PaymentError("That payment reference is already recorded for another listing.")
+        return existing, False
+
+    if place.owner_id is None:
+        raise PaymentError("Only merchant-owned listings take payments.")
+    missing = ready_to_publish(place)
+    if missing:
+        raise PaymentError("Cannot publish yet: " + "; ".join(missing) + ".")
+
+    settings = get_settings()
+    today = local_today()
+    current = max((t.expires_on for t in place.terms if t.expires_on > today), default=None)
+    starts = current or today  # a renewal starts when the current term ends
+    term = ListingTerm(
+        place_id=place.id,
+        price_paise=data.price_paise if data.price_paise is not None else settings.pilot_price_paise,
+        currency=data.currency.upper(),
+        payment_reference=ref,
+        recorded_by_id=recorded_by_id,
+        starts_on=starts,
+        expires_on=add_months(starts, settings.pilot_term_months),
+    )
+    db.add(term)
+    place.status = "published"
+    try:
+        db.commit()
+    except IntegrityError:
+        # A concurrent confirmation of the same reference won the race.
+        db.rollback()
+        existing = db.scalar(select(ListingTerm).where(ListingTerm.payment_reference == ref))
+        if existing is None or existing.place_id != place.id:
+            raise
+        return existing, False
+    db.refresh(place)
+    return term, True
+
+
+def slugify(text: str) -> str:
+    out, dash = [], False
+    for ch in text.lower():
+        if ch.isascii() and ch.isalnum():
+            out.append(ch)
+            dash = False
+        elif not dash and out:
+            out.append("-")
+            dash = True
+    slug = "".join(out).strip("-")
+    return slug[:80].strip("-") or "shop-" + secrets.token_hex(3)
