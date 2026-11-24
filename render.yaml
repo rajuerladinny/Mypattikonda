@@ -22,6 +22,10 @@ services:
         sync: false          # e.g. https://pattikonda.in
       - key: NEWS_AUTO_REFRESH
         value: "true"
+      - key: ADMIN_EMAIL
+        sync: false          # first admin, created on first start
+      - key: ADMIN_PASSWORD
+        sync: false          # at least 10 characters; delete after your first sign-in
       - key: STORAGE_BACKEND
         value: s3
       - key: S3_BUCKET
