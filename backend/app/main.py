@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from . import audit  # noqa: F401  (registers the activity-log hook)
-from . import news
+from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 
 settings = get_settings()
@@ -16,9 +16,13 @@ if settings.environment == "production" and settings.secret_key == "dev-only-sec
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    task = asyncio.create_task(news.refresh_loop(settings.news_refresh_minutes)) if settings.news_auto_refresh else None
+    tasks = []
+    if settings.news_auto_refresh:
+        tasks.append(asyncio.create_task(news.refresh_loop(settings.news_refresh_minutes)))
+    if settings.data_gov_api_key:
+        tasks.append(asyncio.create_task(mandi.refresh_loop()))
     yield
-    if task:
+    for task in tasks:
         task.cancel()
 
 

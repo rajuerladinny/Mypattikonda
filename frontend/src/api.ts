@@ -140,7 +140,8 @@ export interface MarketPrice {
   note: string | null;
   source: string | null;
 }
-export interface MarketPrices { market: string; commodity: string; unit: "kg"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
+export interface Commodity { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; latest: string }
+export interface MarketPrices { market: string; commodity: string; unit: "kg" | "quintal"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
 
 export type NewsSection = "cricket" | "cinema" | "trending";
 export interface NewsItem { id: number; title: string; summary: string | null; url: string; source_name: string | null; language: string; published_at: string }
@@ -254,7 +255,8 @@ export const api = {
   news: (section: NewsSection, lang?: string, limit = 30) => request<News>("/news", { params: { section, lang, limit } }),
   articles: () => request<ArticleCard[]>("/articles"),
   article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
-  marketPrices: (days = 30) => request<MarketPrices>("/market-prices", { params: { days } }),
+  marketPrices: (days = 30, commodity = "tomato") => request<MarketPrices>("/market-prices", { params: { days, commodity } }),
+  commodities: () => request<Commodity[]>("/commodities"),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
   places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string; near_lat?: number; near_lng?: number; mapped?: string; sort?: string }) =>

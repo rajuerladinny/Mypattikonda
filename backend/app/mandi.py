@@ -1,0 +1,190 @@
+"""Mandi (wholesale market) prices: crops, units and importing from Agmarknet.
+
+Two ways in, both optional to manual entry:
+- CSV upload: an editor downloads a price report from the Agmarknet portal (or the data.gov.in
+  dataset) and uploads it in the admin; rows for our market are picked out.
+- API fetch: with DATA_GOV_API_KEY set, prices are fetched from data.gov.in. At the time of writing
+  data.gov.in listed the API for this dataset as unavailable on request, so treat this as untested
+  until a key and a working resource are confirmed.
+
+Agmarknet quotes rupees per quintal (100 kg). Prices are stored per kg; tomato and onion are shown per
+kg, field crops per quintal, as farmers quote them.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import logging
+import re
+from collections import defaultdict
+from datetime import date, datetime
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .config import get_settings
+from .models import MarketPrice
+
+log = logging.getLogger("pattikonda.mandi")
+
+# slug: (English, Telugu, display unit, keywords matched against Agmarknet commodity names)
+COMMODITIES: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    "tomato": ("Tomato", "టమాటా", "kg", ("tomato",)),
+    "onion": ("Onion", "ఉల్లిపాయ", "kg", ("onion",)),
+    "groundnut": ("Groundnut", "వేరుశనగ", "quintal", ("groundnut",)),
+    "cotton": ("Cotton", "పత్తి", "quintal", ("cotton",)),
+    "redgram": ("Red gram (tur)", "కంది", "quintal", ("arhar", "red gram", "tur")),
+    "bengalgram": ("Bengal gram", "శనగ", "quintal", ("bengal gram", "gram(whole)", "chana")),
+    "chillies": ("Dry chillies", "ఎండు మిర్చి", "quintal", ("dry chillies", "chilli")),
+    "jowar": ("Jowar", "జొన్న", "quintal", ("jowar",)),
+    "maize": ("Maize", "మొక్కజొన్న", "quintal", ("maize",)),
+    "paddy": ("Paddy", "వరి", "quintal", ("paddy",)),
+    "sunflower": ("Sunflower", "పొద్దుతిరుగుడు", "quintal", ("sunflower",)),
+    "castor": ("Castor seed", "ఆముదం", "quintal", ("castor",)),
+}
+
+
+def commodity_slug(name: str) -> str | None:
+    n = (name or "").lower()
+    for slug, (_, _, _, keys) in COMMODITIES.items():
+        if any(k in n for k in keys):
+            return slug
+    return None
+
+
+def _norm(h: str) -> str:
+    return re.sub(r"[^a-z]", "", (h or "").lower().replace("_x0020_", ""))
+
+
+def _field(row: dict, *wanted: str) -> str | None:
+    """Find a column whose normalised name contains all the wanted fragments."""
+    for k, v in row.items():
+        nk = _norm(k)
+        if all(w in nk for w in wanted):
+            return (v or "").strip() if isinstance(v, str) else (str(v) if v is not None else None)
+    return None
+
+
+def _date(text: str | None) -> date | None:
+    t = (text or "").strip()
+    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d-%b-%Y", "%d %b %Y", "%d-%b-%y"):
+        try:
+            return datetime.strptime(t, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _num(text: str | None) -> float | None:
+    try:
+        return float(re.sub(r"[^\d.]", "", text or "")) if text and re.search(r"\d", text) else None
+    except ValueError:
+        return None
+
+
+def normalise(records: list[dict], market: str) -> tuple[list[dict], int]:
+    """Agmarknet-style rows -> [{commodity, price_date, min, max, modal}] per quintal, for our market.
+    Several varieties of one crop on one day are combined (lowest min, highest max, average modal)."""
+    groups: dict[tuple[str, date], list[tuple[float, float, float | None]]] = defaultdict(list)
+    skipped = 0
+    want = market.lower()
+    for r in records:
+        m = _field(r, "market") or ""
+        if want not in m.lower():
+            continue
+        slug = commodity_slug(_field(r, "commodity") or "")
+        d = _date(_field(r, "date"))
+        lo, hi, mo = _num(_field(r, "min", "price")), _num(_field(r, "max", "price")), _num(_field(r, "modal"))
+        if not (slug and d and lo is not None and hi is not None) or hi < lo or hi == 0:
+            skipped += 1
+            continue
+        groups[(slug, d)].append((lo, hi, mo))
+    rows = []
+    for (slug, d), vals in groups.items():
+        modals = [v[2] for v in vals if v[2] is not None]
+        rows.append({"commodity": slug, "price_date": d, "min": min(v[0] for v in vals), "max": max(v[1] for v in vals),
+                     "modal": sum(modals) / len(modals) if modals else None})
+    return sorted(rows, key=lambda r: (r["commodity"], r["price_date"])), skipped
+
+
+def parse_csv(data: bytes) -> list[dict]:
+    text = data.decode("utf-8-sig", errors="replace")
+    sample = text[:2048]
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel
+    reader = csv.reader(io.StringIO(text), dialect)
+    rows = list(reader)
+    # Agmarknet reports can have title lines before the header: find the row naming the columns.
+    header_i = next((i for i, r in enumerate(rows) if any("modal" in _norm(c) for c in r)), None)
+    if header_i is None:
+        raise ValueError("Couldn't find the price columns (Min/Max/Modal Price) in this file.")
+    header = rows[header_i]
+    return [dict(zip(header, r)) for r in rows[header_i + 1:] if any(c.strip() for c in r)]
+
+
+def save(db: Session, rows: list[dict], source: str, replace: bool = False, market: str = "Pattikonda") -> dict:
+    """Store per-quintal rows as per-kg prices. Existing days are kept unless replace=True."""
+    added = updated = kept = 0
+    for r in rows:
+        existing = db.scalar(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.commodity == r["commodity"],
+                                                       MarketPrice.price_date == r["price_date"]))
+        if existing and not replace:
+            kept += 1
+            continue
+        row = existing or MarketPrice(market=market, commodity=r["commodity"], price_date=r["price_date"])
+        row.min_paise, row.max_paise = round(r["min"]), round(r["max"])  # Rs/quintal == paise/kg
+        row.modal_paise = round(r["modal"]) if r["modal"] is not None else None
+        if row.modal_paise is not None and not (row.min_paise <= row.modal_paise <= row.max_paise):
+            row.modal_paise = None
+        row.source = source
+        if existing:
+            updated += 1
+        else:
+            db.add(row)
+            added += 1
+    db.commit()
+    return {"added": added, "updated": updated, "kept": kept}
+
+
+def fetch_api(client: httpx.Client | None = None) -> list[dict]:
+    s = get_settings()
+    if not s.data_gov_api_key:
+        raise RuntimeError("DATA_GOV_API_KEY is not set.")
+    params = {"api-key": s.data_gov_api_key, "format": "json", "limit": "500",
+              "filters[district]": s.mandi_district, "filters[market]": s.mandi_market}
+    own = client is None
+    client = client or httpx.Client(timeout=15, headers={"User-Agent": "PattikondaWeb/1.0"})
+    try:
+        r = client.get(f"https://api.data.gov.in/resource/{s.data_gov_resource}", params=params)
+        r.raise_for_status()
+        return r.json().get("records", [])
+    finally:
+        if own:
+            client.close()
+
+
+def import_from_api(db: Session, client: httpx.Client | None = None) -> dict:
+    s = get_settings()
+    rows, skipped = normalise(fetch_api(client), s.mandi_market)
+    result = save(db, rows, "Agmarknet via data.gov.in", replace=False, market="Pattikonda")
+    return {**result, "skipped": skipped}
+
+
+async def refresh_loop(every_hours: int = 6) -> None:
+    import asyncio
+
+    from .db import SessionLocal
+
+    while True:
+        try:
+            def run():
+                with SessionLocal() as db:
+                    log.info("mandi import: %s", import_from_api(db))
+            await asyncio.to_thread(run)
+        except Exception:  # noqa: BLE001
+            log.exception("mandi import failed")
+        await asyncio.sleep(every_hours * 3600)

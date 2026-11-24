@@ -1,26 +1,53 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, type MarketPrice } from "../api";
 import { PriceFigure } from "../components/PriceCard";
 import { useLang } from "../i18n";
 import { inr, shortDate, useTitle } from "../util";
 
+/** Prices arrive per kg; field crops are shown per quintal, as farmers quote them. */
+function inUnit(r: MarketPrice, unit: "kg" | "quintal"): MarketPrice {
+  const k = unit === "quintal" ? 100 : 1;
+  return { ...r, min_rupees: r.min_rupees * k, max_rupees: r.max_rupees * k, modal_rupees: r.modal_rupees != null ? r.modal_rupees * k : null };
+}
+
 export function MarketPrices() {
-  const { t, locale } = useLang();
-  useTitle(t("price.title"));
-  const q = useQuery({ queryKey: ["market-prices", 30], queryFn: () => api.marketPrices(30) });
-  const d = q.data;
+  const { t, locale, pick } = useLang();
+  const [params, setParams] = useSearchParams();
+  const crop = params.get("crop") ?? "tomato";
+  const crops = useQuery({ queryKey: ["commodities"], queryFn: api.commodities });
+  const current = crops.data?.find((c) => c.slug === crop);
+  const cropName = current ? pick(current.name_en, current.name_te) : t("price.title");
+  useTitle(current ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle"));
+  const q = useQuery({ queryKey: ["market-prices", 30, crop], queryFn: () => api.marketPrices(30, crop) });
+  const raw = q.data;
+  const d = raw && {
+    ...raw,
+    latest: raw.latest && inUnit(raw.latest, raw.unit),
+    previous: raw.previous && inUnit(raw.previous, raw.unit),
+    history: raw.history.map((r) => inUnit(r, raw.unit)),
+  };
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.prices")}</nav>
-      <h1>{t("price.title")}</h1>
+      <h1>{current ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle")}</h1>
       <p className="muted">{t("price.market")}</p>
+      {crops.data && crops.data.length > 1 && (
+        <nav className="tabs" aria-label={t("price.crops")}>
+          {crops.data.map((c) => (
+            <a key={c.slug} href={`/market-prices?crop=${c.slug}`} aria-current={c.slug === crop ? "page" : undefined}
+              onClick={(e) => { e.preventDefault(); setParams(c.slug === "tomato" ? {} : { crop: c.slug }, { replace: true }); }}>
+              {pick(c.name_en, c.name_te)}
+            </a>
+          ))}
+        </nav>
+      )}
       {q.isLoading && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
       {d && !d.latest && <p className="panel panel-mist">{t("price.none")}</p>}
       {d?.latest && (
         <div className="price-hero">
-          <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big /></div>
+          <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big unit={d.unit} /></div>
           {d.history.length > 1 && (
             <div>
               <h2 style={{ fontSize: "1.125rem" }}>{t("price.trend")}</h2>
@@ -44,7 +71,7 @@ export function MarketPrices() {
           </div>
         </details>
       )}
-      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{t("price.disclaimer")}</p>
+      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{t(crops.data && crops.data.length > 1 ? "price.disclaimerAll" : "price.disclaimer")}</p>
     </div>
   );
 }

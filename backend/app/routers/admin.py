@@ -16,6 +16,7 @@ from ..auth import hash_password, issue_token, require_admin, require_editor, ve
 from ..ratelimit import limit
 from ..db import get_db
 from ..hours import HoursError, parse_spec
+from .. import mandi
 from .. import news as news_svc
 from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, og_key, process_upload
@@ -593,6 +594,8 @@ def _paise(v: float | None) -> int | None:
 
 @router.put("/market-prices/{price_date}", response_model=s.MarketPriceOut, dependencies=[editor])
 def upsert_price(price_date: date, data: s.MarketPriceIn, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if data.commodity not in mandi.COMMODITIES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown crop.")
     if data.max_rupees < data.min_rupees:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Maximum price is lower than minimum price.")
     if data.modal_rupees is not None and not (data.min_rupees <= data.modal_rupees <= data.max_rupees):
@@ -794,3 +797,32 @@ def trip_status(slug: str, value: str, db: Session = Depends(get_db)):
     _set_status(t, value)
     db.commit()
     return _trip_admin(t)
+
+
+
+@router.post("/market-prices/import", dependencies=[editor])
+async def import_prices(file: UploadFile = File(...), replace: bool = Form(False), db: Session = Depends(get_db)):
+    """Upload an Agmarknet / data.gov.in price report (CSV). Rows for Pattikonda market are imported."""
+    data = await file.read()
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "File is larger than 5 MB.")
+    try:
+        records = mandi.parse_csv(data)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    rows, skipped = mandi.normalise(records, "Pattikonda")
+    if not rows:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "No Pattikonda market prices for known crops were found in this file.")
+    result = mandi.save(db, rows, f"Agmarknet report ({file.filename})", replace=replace)
+    crops = sorted({r["commodity"] for r in rows})
+    return {**result, "skipped": skipped, "crops": crops,
+            "from": min(r["price_date"] for r in rows).isoformat(), "to": max(r["price_date"] for r in rows).isoformat()}
+
+
+@router.post("/market-prices/fetch", dependencies=[editor])
+def fetch_prices(db: Session = Depends(get_db)):
+    try:
+        return mandi.import_from_api(db)
+    except Exception as exc:  # noqa: BLE001 - shown to the editor
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Couldn't fetch prices: {exc}") from exc

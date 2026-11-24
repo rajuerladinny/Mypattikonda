@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
 from .. import services as svc
+from .. import mandi
 from ..config import get_settings
 from ..ratelimit import limit
 from ..db import get_db
@@ -309,6 +310,7 @@ def market_prices(
         )
     return s.MarketPricesOut(
         market=market, commodity=commodity,
+        unit=mandi.COMMODITIES.get(commodity, ("", "", "kg", ()))[2],
         latest=svc.price_out(latest) if latest else None,
         previous=svc.price_out(previous) if previous else None,
         history=[svc.price_out(r) for r in rows],
@@ -418,3 +420,12 @@ def trip(slug: str, db: Session = Depends(get_db)):
     if not r:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
     return svc.trip_out(db, r)
+
+
+@router.get("/commodities")
+def commodities(db: Session = Depends(get_db)):
+    """Crops with at least one price, and the date of their latest price."""
+    latest = dict(db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
+                             .where(MarketPrice.market == "Pattikonda").group_by(MarketPrice.commodity)).all())
+    return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat()}
+            for slug, (en, te, unit, _) in mandi.COMMODITIES.items() if slug in latest]

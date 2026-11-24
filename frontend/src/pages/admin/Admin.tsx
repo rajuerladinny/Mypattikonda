@@ -526,27 +526,65 @@ function HistoryForm({ entry, onDone }: { entry?: AdminHistory; onDone: () => vo
 
 /* ---------------- tomato prices ---------------- */
 
+// Same crops as backend/app/mandi.py COMMODITIES.
+const CROPS: [string, string, "kg" | "quintal"][] = [
+  ["tomato", "Tomato", "kg"], ["onion", "Onion", "kg"], ["groundnut", "Groundnut", "quintal"], ["cotton", "Cotton", "quintal"],
+  ["redgram", "Red gram (tur)", "quintal"], ["bengalgram", "Bengal gram", "quintal"], ["chillies", "Dry chillies", "quintal"],
+  ["jowar", "Jowar", "quintal"], ["maize", "Maize", "quintal"], ["paddy", "Paddy", "quintal"], ["sunflower", "Sunflower", "quintal"],
+  ["castor", "Castor seed", "quintal"],
+];
+
 function PricesAdmin() {
-  const q = useQuery({ queryKey: ["admin-prices"], queryFn: () => request<MarketPrice[]>("/admin/market-prices", auth) });
-  const act = useAct([["admin-prices"], ["market-prices"]]);
+  const [crop, setCrop] = useState("tomato");
+  const unit = CROPS.find((c) => c[0] === crop)?.[2] ?? "kg";
+  const k = unit === "quintal" ? 100 : 1;
+  const q = useQuery({ queryKey: ["admin-prices", crop], queryFn: () => request<MarketPrice[]>("/admin/market-prices", { ...auth, params: { commodity: crop } }) });
+  const act = useAct([["admin-prices"], ["market-prices"], ["commodities"]]);
+  const [imported, setImported] = useState<string | null>(null);
   const [f, setF] = useState({ date: todayIST(), min: "", max: "", modal: "", source: "AMC daily rates", note: "" });
   const [saved, setSaved] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const num = (v: string) => (v.trim() === "" ? null : Number(v));
+  const num = (v: string) => (v.trim() === "" ? null : Number(v) / k);
+  const per = unit === "kg" ? "₹/kg" : "₹/quintal";
   return (
     <>
-      <p className="muted">Enter the day's wholesale tomato price at the Pattikonda market in rupees per kg. Re-entering a date replaces it.</p>
+      <form className="panel" style={{ marginBottom: 16, display: "grid", gap: 8 }} onSubmit={(e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        form.set("replace", form.get("replace") ? "true" : "false");
+        setImported(null);
+        act.mutate(async () => {
+          const r = await request<{ added: number; updated: number; kept: number; skipped: number; crops: string[]; from: string; to: string }>("/admin/market-prices/import", { ...auth, form });
+          setImported(`Imported ${r.crops.join(", ")} for ${r.from} to ${r.to}: ${r.added} new, ${r.updated} updated, ${r.kept} kept, ${r.skipped} rows skipped.`);
+        });
+      }}>
+        <h3 style={{ margin: 0 }}>Import from Agmarknet</h3>
+        <p className="small muted" style={{ margin: 0 }}>Download the market's daily report as CSV from the Agmarknet portal (or the data.gov.in dataset) and upload it here. Rows for Pattikonda market and known crops are imported; prices in ₹/quintal are converted automatically.</p>
+        <div className="btn-row" style={{ alignItems: "center" }}>
+          <input name="file" type="file" accept=".csv,text/csv" required aria-label="Price report CSV" />
+          <label className="check"><input type="checkbox" name="replace" value="true" /> Replace days already entered</label>
+          <button className="btn">Import</button>
+          <button type="button" className="btn btn-quiet" onClick={() => act.mutate(async () => {
+            const r = await request<{ added: number; skipped: number }>("/admin/market-prices/fetch", { ...auth, method: "POST" });
+            setImported(`Fetched from data.gov.in: ${r.added} new, ${r.skipped} rows skipped.`);
+          })}>Fetch now (needs API key)</button>
+        </div>
+        {imported && <p className="success" role="status" style={{ margin: 0 }}>{imported}</p>}
+      </form>
+      <div className="field" style={{ maxWidth: 280, marginBottom: 12 }}><label htmlFor="pr-crop">Crop</label>
+        <select id="pr-crop" value={crop} onChange={(e) => setCrop(e.target.value)}>{CROPS.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}</select></div>
+      <p className="muted">Or enter one day by hand, in {per}. Re-entering a date replaces it.</p>
       <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => {
         e.preventDefault();
         setSaved(null);
         act.mutate(() => request(`/admin/market-prices/${f.date}`, { ...auth, method: "PUT", body: {
-          min_rupees: num(f.min), max_rupees: num(f.max), modal_rupees: num(f.modal), source: f.source || null, note: f.note || null,
+          min_rupees: num(f.min), max_rupees: num(f.max), modal_rupees: num(f.modal), source: f.source || null, note: f.note || null, commodity: crop,
         } }), { onSuccess: () => setSaved(`Saved ${f.date}.`) });
       }}>
         <div className="field"><label htmlFor="pr-date">Date</label><input id="pr-date" className="input" type="date" max={todayIST()} value={f.date} onChange={set("date")} required /></div>
-        <div className="field"><label htmlFor="pr-min">Min ₹/kg</label><input id="pr-min" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.min} onChange={set("min")} required /></div>
-        <div className="field"><label htmlFor="pr-modal">Most common ₹/kg</label><input id="pr-modal" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.modal} onChange={set("modal")} /></div>
-        <div className="field"><label htmlFor="pr-max">Max ₹/kg</label><input id="pr-max" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.max} onChange={set("max")} required /></div>
+        <div className="field"><label htmlFor="pr-min">Min {per}</label><input id="pr-min" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.min} onChange={set("min")} required /></div>
+        <div className="field"><label htmlFor="pr-modal">Most common {per}</label><input id="pr-modal" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.modal} onChange={set("modal")} /></div>
+        <div className="field"><label htmlFor="pr-max">Max {per}</label><input id="pr-max" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.max} onChange={set("max")} required /></div>
         <div className="field"><label htmlFor="pr-src">Source</label><input id="pr-src" className="input" value={f.source} onChange={set("source")} /></div>
         <div className="field"><label htmlFor="pr-note">Note</label><input id="pr-note" className="input" value={f.note} onChange={set("note")} placeholder="e.g. heavy arrivals" /></div>
         <button className="btn">Save price</button>
@@ -558,10 +596,10 @@ function PricesAdmin() {
           <thead><tr><th>Date</th><th>Min</th><th>Most common</th><th>Max</th><th>Source</th><th /></tr></thead>
           <tbody>{q.data?.map((r) => (
             <tr key={r.price_date}>
-              <td>{formatDate(r.price_date)}</td><td>{inr(r.min_rupees)}</td><td>{r.modal_rupees !== null ? inr(r.modal_rupees) : "—"}</td><td>{inr(r.max_rupees)}</td><td className="small">{r.source ?? "—"}</td>
+              <td>{formatDate(r.price_date)}</td><td>{inr(r.min_rupees * k)}</td><td>{r.modal_rupees !== null ? inr(r.modal_rupees * k) : "—"}</td><td>{inr(r.max_rupees * k)}</td><td className="small">{r.source ?? "—"}</td>
               <td><div className="btn-row">
-                <button className="btn btn-quiet" onClick={() => setF({ date: r.price_date, min: String(r.min_rupees), max: String(r.max_rupees), modal: r.modal_rupees !== null ? String(r.modal_rupees) : "", source: r.source ?? "", note: r.note ?? "" })}>Edit</button>
-                <button className="btn btn-quiet" onClick={() => confirm(`Delete the price for ${r.price_date}?`) && act.mutate(() => request(`/admin/market-prices/${r.price_date}`, { ...auth, method: "DELETE" }))}>Delete</button>
+                <button className="btn btn-quiet" onClick={() => setF({ date: r.price_date, min: String(+(r.min_rupees * k).toFixed(2)), max: String(+(r.max_rupees * k).toFixed(2)), modal: r.modal_rupees !== null ? String(+(r.modal_rupees * k).toFixed(2)) : "", source: r.source ?? "", note: r.note ?? "" })}>Edit</button>
+                <button className="btn btn-quiet" onClick={() => confirm(`Delete the price for ${r.price_date}?`) && act.mutate(() => request(`/admin/market-prices/${r.price_date}`, { ...auth, method: "DELETE", params: { commodity: crop } }))}>Delete</button>
               </div></td>
             </tr>
           ))}</tbody>

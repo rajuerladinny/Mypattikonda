@@ -515,7 +515,7 @@ class MarketPriceOut(BaseModel):
 class MarketPricesOut(BaseModel):
     market: str
     commodity: str
-    unit: Literal["kg"] = "kg"
+    unit: Literal["kg", "quintal"] = "kg"
     latest: MarketPriceOut | None
     previous: MarketPriceOut | None
     history: list[MarketPriceOut]  # oldest first
