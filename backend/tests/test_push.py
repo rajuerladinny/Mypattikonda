@@ -1,0 +1,102 @@
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from pywebpush import WebPushException
+
+from app import push
+from app.models import PushSubscription
+
+FCM = "https://fcm.googleapis.com/fcm/send/abc123"
+MOZ = "https://updates.push.services.mozilla.com/wpush/v2/xyz"
+KEYS = {"p256dh": "B" + "x" * 86, "auth": "authsecret123"}
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    calls = []
+
+    def fake(sub, data=None, **kw):
+        calls.append((sub["endpoint"], json.loads(data), kw))
+        if "gone" in sub["endpoint"]:
+            class R:
+                status_code = 410
+            raise WebPushException("gone", response=R())
+        return None
+
+    monkeypatch.setattr(push, "webpush", fake)
+    return calls
+
+
+def test_config_generates_and_keeps_a_key(client):
+    a = client.get("/api/push/config").json()
+    b = client.get("/api/push/config").json()
+    assert a["public_key"] == b["public_key"] and len(a["public_key"]) == 87
+    assert [t["slug"] for t in a["topics"]] == ["notices", "prices", "events"]
+
+
+def test_subscribe_update_status_unsubscribe(client, db):
+    r = client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["notices", "bogus"], "lang": "te"})
+    assert r.status_code == 204
+    st = client.post("/api/push/status", json={"endpoint": FCM}).json()
+    assert st == {"subscribed": True, "topics": ["notices"], "lang": "te"}
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["prices", "events"]})
+    assert client.post("/api/push/status", json={"endpoint": FCM}).json()["topics"] == ["events", "prices"]
+    # No topics = unsubscribe
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": []})
+    assert client.post("/api/push/status", json={"endpoint": FCM}).json()["subscribed"] is False
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS})
+    assert client.post("/api/push/unsubscribe", json={"endpoint": FCM}).status_code == 204
+    assert db.query(PushSubscription).count() == 0
+
+
+def test_only_real_push_services_accepted(client):
+    for bad in ("http://fcm.googleapis.com/x", "https://evil.example.com/push", "https://fcm.googleapis.com.evil.com/x",
+                "https://169.254.169.254/latest"):
+        r = client.post("/api/push/subscribe", json={"endpoint": bad, "keys": KEYS})
+        assert r.status_code == 422, bad
+
+
+def test_admin_send_in_each_language_and_cleanup(client, editor, writer, sent, db):
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["events"], "lang": "te"})
+    client.post("/api/push/subscribe", json={"endpoint": MOZ, "keys": KEYS, "topics": ["events", "notices"]})
+    client.post("/api/push/subscribe", json={"endpoint": MOZ + "gone", "keys": KEYS, "topics": ["events"]})
+    assert client.get("/api/admin/push").status_code == 401
+    stats = client.get("/api/admin/push", headers=writer).json()
+    assert stats == {"subscribers": 3, "by_topic": {"notices": 1, "prices": 0, "events": 3}}
+    body = {"topic": "events", "title_en": "Ugadi tomorrow", "title_te": "రేపు ఉగాది", "body_en": "Fair at 6 pm", "url": "/events"}
+    r = client.post("/api/admin/push/send", headers=editor, json=body).json()
+    assert r == {"sent": 2, "removed": 1, "failed": 0}
+    by = {e: p for e, p, _ in sent}
+    assert by[FCM]["title"] == "రేపు ఉగాది" and by[FCM]["body"] == "Fair at 6 pm"  # Telugu body missing -> English
+    assert by[MOZ]["title"] == "Ugadi tomorrow" and by[MOZ]["url"] == "/events"
+    assert sent[0][2]["vapid_claims"]["sub"].startswith("mailto:")
+    assert db.query(PushSubscription).count() == 2
+    assert client.post("/api/admin/push/send", headers=editor, json={**body, "url": "https://evil.example"}).status_code == 422
+    assert client.post("/api/admin/push/send", headers=editor, json={**body, "topic": "x"}).status_code == 422
+
+
+def test_publishing_a_notice_notifies_once(client, editor, sent):
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["notices"]})
+    now = datetime.now(timezone.utc)
+    n = client.post("/api/admin/notices", headers=editor, json={
+        "kind": "power", "title_en": "Power cut 10am-2pm", "title_te": "కరెంట్ కోత", "area": "Main Bazaar",
+        "starts_at": now.isoformat(), "ends_at": (now + timedelta(hours=4)).isoformat()}).json()
+    assert sent == []  # drafts don't notify
+    client.post(f"/api/admin/notices/{n['id']}/status/published", headers=editor)
+    assert len(sent) == 1 and sent[0][1]["title"] == "Power cut 10am-2pm" and sent[0][1]["body"] == "Main Bazaar"
+    assert sent[0][1]["url"] == "/notices"
+    client.post(f"/api/admin/notices/{n['id']}/status/published", headers=editor)
+    assert len(sent) == 1
+
+
+def test_todays_tomato_price_notifies_once(client, editor, sent):
+    from app.services import local_today
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["prices"], "lang": "te"})
+    today = local_today().isoformat()
+    body = {"min_rupees": 12, "max_rupees": 20, "modal_rupees": 16.5, "commodity": "tomato"}
+    client.put(f"/api/admin/market-prices/{today}", headers=editor, json=body)
+    client.put(f"/api/admin/market-prices/{today}", headers=editor, json=body)  # correction: no second alert
+    client.put(f"/api/admin/market-prices/{today}", headers=editor, json={**body, "commodity": "onion"})
+    assert len(sent) == 1
+    assert sent[0][1]["title"] == "నేటి టమాటా ధర: ₹16.5/కిలో"

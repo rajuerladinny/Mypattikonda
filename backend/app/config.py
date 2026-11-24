@@ -73,6 +73,9 @@ class Settings(BaseSettings):
     mandi_market: str = "Pattikonda"
     mandi_district: str = "Kurnool"
     news_refresh_minutes: int = 30
+    # Web push. Leave empty to generate a key pair once and keep it in the database.
+    vapid_private_key: str | None = None  # PEM
+    vapid_subject: str | None = None  # "mailto:you@example.com" or the site's https URL
 
 
 @lru_cache

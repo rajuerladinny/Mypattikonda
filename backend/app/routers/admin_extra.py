@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -196,10 +196,14 @@ def update_notice(nid: int, data: x.NoticeIn, db: Session = Depends(get_db)):
 
 
 @router.post("/notices/{nid}/status/{value}", response_model=x.NoticeAdminOut, dependencies=[editor])
-def notice_status(nid: int, value: str, db: Session = Depends(get_db)):
+def notice_status(nid: int, value: str, background: BackgroundTasks, db: Session = Depends(get_db)):
     n = _get(db, Notice, nid, "Notice")
+    was = n.status
     _status(n, value)
     db.commit()
+    if value == "published" and was == "draft":
+        from .push import notify_notice
+        notify_notice(background, n)
     return x.NoticeAdminOut.model_validate(n)
 
 

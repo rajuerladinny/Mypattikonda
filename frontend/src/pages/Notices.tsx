@@ -14,6 +14,7 @@ export function Notices() {
     <div className="wrap" style={{ maxWidth: 820 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("ntc.title")}</nav>
       <h1>{t("ntc.title")}</h1>
+      <p><Link className="btn btn-quiet" to="/alerts">🔔 {t("alerts.cta")}</Link></p>
       {q.isLoading && <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />}
       {none && <p className="panel panel-mist">{t("ntc.none")}</p>}
       {q.data && q.data.current.length > 0 && (

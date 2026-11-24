@@ -645,3 +645,47 @@ export function HelpAdmin() {
     </div>
   );
 }
+
+/* ---------------- phone alerts (web push) ---------------- */
+
+export function PushAdmin() {
+  const q = useQuery({ queryKey: ["admin-push"], queryFn: () => request<{ subscribers: number; by_topic: Record<string, number> }>("/admin/push", auth) });
+  const act = useAct([["admin-push"]]);
+  const blank = { topic: "events", title_en: "", title_te: "", body_en: "", body_te: "", url: "/" };
+  const [f, setF] = useState(blank);
+  const [result, setResult] = useState<string | null>(null);
+  const names: Record<string, string> = { notices: "Town notices", prices: "Tomato price", events: "Festivals and events" };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const n = q.data?.by_topic[f.topic] ?? 0;
+    if (!confirm(`Send this alert to ${n} phone${n === 1 ? "" : "s"} now? It can't be taken back.`)) return;
+    setResult(null);
+    act.mutate(async () => {
+      const r = await request<{ sent: number; removed: number; failed: number }>("/admin/push/send", { ...auth, body: { ...f, title_te: f.title_te || null, body_te: f.body_te || null } });
+      setResult(`Sent to ${r.sent} phone${r.sent === 1 ? "" : "s"}.${r.removed ? ` ${r.removed} old subscription${r.removed === 1 ? "" : "s"} removed.` : ""}${r.failed ? ` ${r.failed} failed; try again later.` : ""}`);
+      setF(blank);
+    });
+  };
+  const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  return (
+    <>
+      <p className="muted">People turn on alerts at <a href="/alerts" target="_blank" rel="noreferrer">/alerts</a>. Alerts go out automatically when you <strong>publish a notice</strong> and when you <strong>first enter today's tomato price</strong>. Use this form for anything else, such as a festival reminder. Send only what matters to the whole town: too many alerts and people turn them off.</p>
+      {q.data && (
+        <p><strong>{q.data.subscribers}</strong> phone{q.data.subscribers === 1 ? "" : "s"} signed up ·{" "}
+          {Object.entries(q.data.by_topic).map(([k, v]) => `${names[k] ?? k}: ${v}`).join(" · ")}</p>
+      )}
+      <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
+        <div className="field"><label htmlFor="pu-topic">Send to people who chose</label>
+          <select id="pu-topic" value={f.topic} onChange={set("topic")}>{Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+        <div className="field"><label htmlFor="pu-url">Opens page</label><input id="pu-url" type="text" value={f.url} onChange={set("url")} placeholder="/events" required pattern="/.*" /></div>
+        <div className="field"><label htmlFor="pu-ten">Title (English)</label><input id="pu-ten" type="text" value={f.title_en} onChange={set("title_en")} maxLength={120} required /></div>
+        <div className="field"><label htmlFor="pu-tte">Title (Telugu)</label><input id="pu-tte" type="text" value={f.title_te} onChange={set("title_te")} maxLength={120} lang="te" /></div>
+        <div className="field"><label htmlFor="pu-ben">Message (English)</label><textarea id="pu-ben" value={f.body_en} onChange={set("body_en")} maxLength={300} rows={2} /></div>
+        <div className="field"><label htmlFor="pu-bte">Message (Telugu)</label><textarea id="pu-bte" value={f.body_te} onChange={set("body_te")} maxLength={300} rows={2} lang="te" /></div>
+        <div><button className="btn" disabled={act.isPending}>Send alert</button></div>
+      </form>
+      {result && <p className="success" role="status">{result}</p>}
+      <ErrorLine error={act.error} />
+    </>
+  );
+}

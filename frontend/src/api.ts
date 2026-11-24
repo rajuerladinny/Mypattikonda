@@ -208,6 +208,11 @@ function qs(params?: Params): string {
   return s ? `?${s}` : "";
 }
 
+export interface PushConfig {
+  public_key: string;
+  topics: { slug: string; name_en: string; name_te: string }[];
+}
+
 export async function request<T>(
   path: string,
   opts: { method?: string; body?: unknown; params?: Params; auth?: boolean; form?: FormData } = {},
@@ -255,6 +260,11 @@ export const api = {
   news: (section: NewsSection, lang?: string, limit = 30) => request<News>("/news", { params: { section, lang, limit } }),
   articles: () => request<ArticleCard[]>("/articles"),
   article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
+  pushConfig: () => request<PushConfig>("/push/config"),
+  pushStatus: (endpoint: string) => request<{ subscribed: boolean; topics: string[]; lang: string | null }>("/push/status", { body: { endpoint } }),
+  pushSubscribe: (sub: PushSubscriptionJSON, topics: string[], lang: string) =>
+    request<void>("/push/subscribe", { body: { endpoint: sub.endpoint, keys: sub.keys, topics, lang } }),
+  pushUnsubscribe: (endpoint: string) => request<void>("/push/unsubscribe", { body: { endpoint } }),
   marketPrices: (days = 30, commodity = "tomato") => request<MarketPrices>("/market-prices", { params: { days, commodity } }),
   commodities: () => request<Commodity[]>("/commodities"),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),

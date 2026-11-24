@@ -20,6 +20,7 @@ export function Footer() {
             <li><Link to="/weather">{t("wx.short")}</Link></li>
             <li><Link to="/services">{t("cat.services")}</Link></li>
             <li><Link to="/notices">{t("cat.notices")}</Link></li>
+            <li><Link to="/alerts">{t("alerts.short")}</Link></li>
             <li><Link to="/events">{t("cat.events")}</Link></li>
             <li><Link to="/jobs">{t("cat.jobs")}</Link></li>
             <li><Link to="/map">{t("cat.map")}</Link></li>

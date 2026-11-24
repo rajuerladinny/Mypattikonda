@@ -21,6 +21,7 @@ import { Jobs, PostJob } from "./pages/Jobs";
 import { Learn, LearnArticle } from "./pages/Learn";
 import { MapPage } from "./pages/MapPage";
 import { Notices } from "./pages/Notices";
+import { Alerts } from "./pages/Alerts";
 import { Services } from "./pages/Services";
 import { Temples } from "./pages/Temples";
 import { TripPage, Visit, VisitPlace } from "./pages/Visit";
@@ -90,6 +91,7 @@ export function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/services" element={<Services />} />
           <Route path="/notices" element={<Notices />} />
+          <Route path="/alerts" element={<Alerts />} />
           <Route path="/events" element={<Events />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/post" element={<PostJob />} />

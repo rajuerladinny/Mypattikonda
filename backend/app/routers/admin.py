@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -593,7 +593,8 @@ def _paise(v: float | None) -> int | None:
 
 
 @router.put("/market-prices/{price_date}", response_model=s.MarketPriceOut, dependencies=[editor])
-def upsert_price(price_date: date, data: s.MarketPriceIn, user: AdminUser = editor, db: Session = Depends(get_db)):
+def upsert_price(price_date: date, data: s.MarketPriceIn, background: BackgroundTasks, user: AdminUser = editor,
+                 db: Session = Depends(get_db)):
     if data.commodity not in mandi.COMMODITIES:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown crop.")
     if data.max_rupees < data.min_rupees:
@@ -604,13 +605,28 @@ def upsert_price(price_date: date, data: s.MarketPriceIn, user: AdminUser = edit
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Prices can't be entered for a future date.")
     row = db.scalar(select(MarketPrice).where(MarketPrice.market == data.market, MarketPrice.commodity == data.commodity,
                                               MarketPrice.price_date == price_date))
+    is_new = row is None
     if not row:
         row = MarketPrice(market=data.market, commodity=data.commodity, price_date=price_date)
         db.add(row)
     row.min_paise, row.max_paise, row.modal_paise = _paise(data.min_rupees), _paise(data.max_rupees), _paise(data.modal_rupees)
     row.note, row.source, row.entered_by_id = data.note, data.source, user.id
     db.commit()
+    if is_new and data.commodity == "tomato" and price_date == svc.local_today():
+        _notify_price(background, data)
     return svc.price_out(row)
+
+
+def _notify_price(background: BackgroundTasks, data: s.MarketPriceIn) -> None:
+    """Tell 'prices' subscribers today's tomato price, once, when it's first entered."""
+    from .. import push
+    fmt = lambda v: f"{v:g}"  # noqa: E731
+    main = data.modal_rupees if data.modal_rupees is not None else data.min_rupees
+    rng = f"₹{fmt(data.min_rupees)}–₹{fmt(data.max_rupees)}"
+    background.add_task(push.send_in_background, "prices",
+                        {"en": f"Tomato today: ₹{fmt(main)}/kg", "te": f"నేటి టమాటా ధర: ₹{fmt(main)}/కిలో"},
+                        {"en": f"Pattikonda market, range {rng} per kg", "te": f"పత్తికొండ మార్కెట్, కిలోకు {rng}"},
+                        "/market-prices", "price-today")
 
 
 @router.delete("/market-prices/{price_date}", status_code=204, dependencies=[editor])

@@ -645,3 +645,21 @@ class Doctor(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
     place: Mapped[Place | None] = relationship()
+
+
+PUSH_TOPICS = ("notices", "prices", "events")
+
+
+class PushSubscription(Base):
+    """A browser that asked for notifications. Holds no personal data, only the push service address."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    topics: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    lang: Mapped[str] = mapped_column(String(2), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

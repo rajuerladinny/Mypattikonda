@@ -33,6 +33,7 @@ export function Privacy() {
           </div>
         </>
       )}
+      <h2>{t("alerts.title")}</h2><p>{t("alerts.privacy")} <Link to="/alerts">{t("alerts.short")}</Link></p>
       <h2>{t("privacy.h5")}</h2><p>{t("privacy.p5")} <Link to="/contact?type=other">{t("nav.contact")}</Link></p>
     </div>
   );
