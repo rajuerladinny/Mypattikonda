@@ -7,15 +7,18 @@ import re
 import secrets
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
+from .. import hours as hrs
+from .. import schemas as s
 from .. import schemas_extra as x
 from .. import services as svc
+from .. import weather as weather_svc
 from ..db import get_db
-from ..models import EssentialNumber, Event, Job, Notice, PageStat, SearchStat
+from ..models import Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["community"])
@@ -101,7 +104,7 @@ def submit_job(data: x.JobIn, db: Session = Depends(get_db)):
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless", re.I)
 COUNTED = re.compile(r"^/(|about|shops(/[a-z0-9-]+)?|education(/[a-z0-9-]+)?|cinemas(/[a-z0-9-]+)?|places/[a-z0-9-]+|"
                      r"buses(/[a-z0-9-]+)?|contact|search|market-prices|share-photos|news(/[a-z]+)?|learn(/[a-z0-9-]+)?|"
-                     r"emergency|services|notices|events|jobs(/post)?|map|privacy|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop)/?$")
+                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop)/?$")
 
 
 @router.post("/stats/view", status_code=204, dependencies=[Depends(limit("views", 240, 60))])
@@ -123,3 +126,60 @@ def record_search(db: Session, query: str, results: int) -> None:
     db.execute(stmt.on_conflict_do_update(constraint="uq_search_stat",
                                           set_={"searches": SearchStat.searches + 1, "results": results}))
     db.commit()
+
+
+@router.get("/weather")
+def weather(db: Session = Depends(get_db)):
+    """7-day forecast for Pattikonda (MET Norway). 503 only if no forecast was ever fetched."""
+    data = weather_svc.get_forecast(db)
+    if data is None:
+        raise HTTPException(503, "Weather forecast is not available right now.")
+    return data
+
+
+# ---------- doctors ----------
+
+
+def doctor_out(d: Doctor) -> x.DoctorOut:
+    clinic = None
+    if d.place is not None and d.place.status == "published":
+        clinic = x.ClinicRef(slug=d.place.slug, name_en=d.place.name_en, name_te=d.place.name_te,
+                             path=svc.place_path(d.place))
+    return x.DoctorOut(
+        id=d.id, name=d.name, name_te=d.name_te, qualification=d.qualification, specialty=d.specialty,
+        clinic=clinic, clinic_text=d.clinic_text, opd_rows=hrs.display_rows(d.opd_hours or []),
+        opd_hours_spec=hrs.to_spec(d.opd_hours or []) or None,
+        open_status=hrs.open_status(d.opd_hours or [], svc.local_now()), phone=d.phone, languages=d.languages,
+        notes_en=d.notes_en, notes_te=d.notes_te, verified_at=d.verified_at, is_fictional=d.is_fictional,
+    )
+
+
+@router.get("/doctors", response_model=list[x.DoctorOut])
+def doctors(specialty: str | None = None, db: Session = Depends(get_db)):
+    """Published doctors; those in OPD right now come first."""
+    q = select(Doctor).where(Doctor.status == "published").options(selectinload(Doctor.place).selectinload(Place.category))
+    if specialty:
+        q = q.where(Doctor.specialty == specialty)
+    out = [doctor_out(d) for d in db.scalars(q.order_by(Doctor.name)).all()]
+    return sorted(out, key=lambda d: not (d.open_status or {}).get("is_open", False))
+
+
+# ---------- public event submissions ----------
+
+
+@router.post("/events/submit", status_code=201, dependencies=[Depends(limit("event-submit", 5, 3600))])
+def submit_event(data: x.EventSubmitIn, db: Session = Depends(get_db)):
+    """Organisers suggest an event. It is saved as a draft for editors; the contact stays private."""
+    if data.website:
+        return {"reference": "PTK-" + secrets.token_hex(3).upper()}
+    if data.starts_at < svc.local_now() - timedelta(hours=1):
+        raise HTTPException(422, "The event date is in the past.")
+    ev = Event(kind=data.kind, title_en=data.title.strip(), venue=data.venue.strip(), description_en=data.description,
+               starts_at=data.starts_at, status="draft", source="Submitted by the organiser through the website")
+    db.add(ev)
+    db.flush()
+    sub = svc.create_submission(db, s.SubmissionIn(
+        kind="other", reply_contact=data.contact,
+        message=f"Event submitted for approval (event #{ev.id}): {data.title}\nWhen: {data.starts_at.isoformat()}\nWhere: {data.venue}"
+                + (f"\n{data.description}" if data.description else "")), None)
+    return {"reference": sub.reference}

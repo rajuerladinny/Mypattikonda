@@ -42,6 +42,7 @@ export function Temples() {
           <ul className="grid grid-3">{nearTemples.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}</ul>
         </section>
       )}
+      <p><Link to="/events/submit">{t("evs.title")}</Link></p>
       <AdSlot placement="visit" />
       <p><Link to="/contact?type=correction">{t("tmp.suggest")}</Link></p>
     </div>

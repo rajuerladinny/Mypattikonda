@@ -249,6 +249,7 @@ class BusRoute(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(160), unique=True)
     origin: Mapped[str] = mapped_column(String(120))
+    origin_te: Mapped[str | None] = mapped_column(String(120), server_default="పత్తికొండ")
     destination: Mapped[str] = mapped_column(String(120))
     destination_te: Mapped[str | None] = mapped_column(String(120))
     boarding_point: Mapped[str] = mapped_column(String(200))
@@ -619,3 +620,28 @@ class TripPlan(TimestampMixin, Base):
     notes_te: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class Doctor(TimestampMixin, Base):
+    """A doctor and their OPD (outpatient) timings. Only public practice details are stored."""
+
+    __tablename__ = "doctors"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="doctor_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(160))
+    name_te: Mapped[str | None] = mapped_column(String(160))
+    qualification: Mapped[str | None] = mapped_column(String(160))  # e.g. "MBBS, MD (General Medicine)"
+    specialty: Mapped[str] = mapped_column(String(40), default="general")
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))  # hospital or clinic
+    clinic_text: Mapped[str | None] = mapped_column(String(200))  # when the clinic isn't a listing
+    opd_hours: Mapped[list[dict]] = mapped_column(JSONB, default=list)  # app.hours rules
+    phone: Mapped[str | None] = mapped_column(String(40))  # clinic/appointment number, public
+    languages: Mapped[str | None] = mapped_column(String(120))
+    notes_en: Mapped[str | None] = mapped_column(Text)
+    notes_te: Mapped[str | None] = mapped_column(Text)
+    verified_at: Mapped[date | None] = mapped_column(Date)
+    is_fictional: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    place: Mapped[Place | None] = relationship()

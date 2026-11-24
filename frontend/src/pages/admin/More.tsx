@@ -2,6 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { request, type TravelInfo } from "../../api";
+import guideEn from "../../content/editor-guide.en.md?raw";
+import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
 
 const IST = "+05:30";
@@ -515,5 +517,131 @@ export function TripsAdmin() {
             </div></td></tr>
         ))}</tbody></table>
     </>
+  );
+}
+
+/* ---------------- doctors ---------------- */
+
+interface AdminDoctor {
+  id: number; name: string; name_te: string | null; qualification: string | null; specialty: string; clinic: { slug: string; name_en: string } | null;
+  clinic_text: string | null; opd_hours_spec: string | null; phone: string | null; languages: string | null; notes_en: string | null; notes_te: string | null;
+  verified_at: string | null; status: string;
+}
+const SPECIALTY_OPTIONS = ["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin", "cardiology", "surgery", "psychiatry", "ayush"];
+
+export function DoctorsAdmin() {
+  const q = useQuery({ queryKey: ["admin-doctors"], queryFn: () => request<AdminDoctor[]>("/admin/doctors", auth) });
+  const act = useAct([["admin-doctors"], ["doctors"]]);
+  const blank = { name: "", name_te: "", qualification: "", specialty: "general", place_slug: "", clinic_text: "", opd_hours_spec: "", phone: "", languages: "", notes_en: "", notes_te: "" };
+  const [f, setF] = useState(blank);
+  const [editId, setEditId] = useState<number | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const body = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v]));
+    body.specialty = f.specialty;
+    act.mutate(() => request(editId ? `/admin/doctors/${editId}` : "/admin/doctors", { ...auth, method: editId ? "PUT" : "POST", body }),
+      { onSuccess: () => { setF(blank); setEditId(null); } });
+  };
+  const field = (k: keyof typeof f, label: string, extra: { placeholder?: string; te?: boolean; required?: boolean } = {}) => (
+    <div className="field" style={{ flex: 1, minWidth: 200 }}><label htmlFor={`dr-${k}`}>{label}</label>
+      <input id={`dr-${k}`} className="input" value={f[k]} onChange={set(k)} placeholder={extra.placeholder} lang={extra.te ? "te" : undefined} required={extra.required} /></div>
+  );
+  return (
+    <>
+      <p className="muted">Doctors appear on the public Doctors page with "In OPD now" status. Use the clinic or appointment number only, never a personal mobile without permission. Confirm timings by phone, then press Verify.</p>
+      <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
+        <div className="btn-row">{field("name", "Name", { required: true, placeholder: "Dr. …" })}{field("name_te", "Name (Telugu)", { te: true })}{field("qualification", "Qualification", { placeholder: "MBBS, MD" })}</div>
+        <div className="btn-row">
+          <div className="field"><label htmlFor="dr-sp">Speciality</label><select id="dr-sp" value={f.specialty} onChange={set("specialty")}>{SPECIALTY_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
+          {field("place_slug", "Hospital/clinic listing slug (optional)")}{field("clinic_text", "…or clinic name and landmark")}
+        </div>
+        <div className="btn-row">{field("opd_hours_spec", "OPD timings", { placeholder: "Mon-Sat 10:00-13:00, 17:00-20:00" })}{field("phone", "Clinic phone")}{field("languages", "Languages", { placeholder: "Telugu, Kannada, English" })}</div>
+        <div className="btn-row">{field("notes_en", "Note (English)", { placeholder: "e.g. Appointment needed on Sundays" })}{field("notes_te", "Note (Telugu)", { te: true })}</div>
+        <div className="btn-row"><button className="btn">{editId ? "Save doctor" : "Add doctor (draft)"}</button>{editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>Cancel</button>}</div>
+      </form>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>Doctor</th><th>OPD</th><th>Checked</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((d) => (
+          <tr key={d.id}><td><strong>{d.name}</strong> · {d.specialty}<div className="small muted">{d.clinic?.name_en ?? d.clinic_text ?? ""} {d.phone && `· ${d.phone}`}</div></td>
+            <td className="small">{d.opd_hours_spec ?? "—"}</td><td className="small">{d.verified_at ?? "never"}</td><td>{d.status}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet" onClick={() => { setEditId(d.id); setF({ name: d.name, name_te: d.name_te ?? "", qualification: d.qualification ?? "", specialty: d.specialty, place_slug: d.clinic?.slug ?? "", clinic_text: d.clinic_text ?? "", opd_hours_spec: d.opd_hours_spec ?? "", phone: d.phone ?? "", languages: d.languages ?? "", notes_en: d.notes_en ?? "", notes_te: d.notes_te ?? "" }); }}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${d.id}/verify`, { ...auth, method: "POST" }))}>Verify</button>
+              <StatusButton path={`/admin/doctors/${d.id}`} status={d.status} onAct={(fn) => act.mutate(fn)} />
+            </div></td></tr>
+        ))}</tbody></table></div>
+    </>
+  );
+}
+
+/* ---------------- re-check ---------------- */
+
+interface RecheckItem { kind: "listing" | "doctor" | "timings"; id: number; slug: string | null; name: string; path: string | null; last_checked: string | null; days_since: number | null }
+
+export function RecheckAdmin() {
+  const q = useQuery({ queryKey: ["admin-recheck"], queryFn: () => request<RecheckItem[]>("/admin/recheck", auth), staleTime: 0 });
+  const act = useAct([["admin-recheck"]]);
+  const label = { listing: "Listing details", timings: "Timings", doctor: "Doctor's OPD" } as const;
+  return (
+    <>
+      <p className="muted">Published information not checked for 6 months or more (or never), oldest first. Confirm it by phone or a visit, correct anything that changed, then press <strong>Checked today</strong>. For timings, update them and their "checked on" date under Listings → Manage.</p>
+      {q.data?.length === 0 && <p className="success">Everything has been checked in the last 6 months.</p>}
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>What</th><th>Last checked</th><th /></tr></thead>
+        <tbody>{q.data?.map((i) => (
+          <tr key={`${i.kind}-${i.id}`}>
+            <td><strong>{i.name}</strong><div className="small muted">{label[i.kind]}{i.path && <> · <a href={i.path} target="_blank" rel="noreferrer">{i.path}</a></>}</div></td>
+            <td className="small">{i.last_checked ? `${i.last_checked} (${i.days_since} days ago)` : "never"}</td>
+            <td>{i.kind === "listing" && i.slug && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/places/${i.slug}/verify`, { ...auth, method: "POST" }))}>Checked today</button>}
+              {i.kind === "doctor" && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${i.id}/verify`, { ...auth, method: "POST" }))}>Checked today</button>}
+              {i.kind === "timings" && <span className="small muted">Update in Listings → Manage</span>}</td>
+          </tr>
+        ))}</tbody></table></div>
+    </>
+  );
+}
+
+/* ---------------- help (editor guide) ---------------- */
+
+function inline(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
+  return parts.map((p, i) => p.startsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong>
+    : p.startsWith("`") ? <code key={i}>{p.slice(1, -1)}</code>
+      : p.startsWith("*") && p.length > 2 ? <em key={i}>{p.slice(1, -1)}</em> : p);
+}
+
+export function HelpAdmin() {
+  const [lang, setLang] = useState<"en" | "te">("en");
+  const md = lang === "te" ? guideTe : guideEn;
+  const blocks: JSX.Element[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flush = () => {
+    if (!list) return;
+    const items = list.items.map((it, i) => <li key={i}>{inline(it)}</li>);
+    blocks.push(list.ordered ? <ol key={blocks.length}>{items}</ol> : <ul key={blocks.length}>{items}</ul>);
+    list = null;
+  };
+  md.split("\n").forEach((line) => {
+    const t = line.trim();
+    const ordered = /^\d+\.\s/.test(t);
+    if (t.startsWith("- ") || ordered) {
+      if (!list || list.ordered !== ordered) { flush(); list = { ordered, items: [] }; }
+      list.items.push(t.replace(/^(- |\d+\.\s)/, ""));
+      return;
+    }
+    flush();
+    if (t.startsWith("## ")) blocks.push(<h3 key={blocks.length} style={{ marginTop: 24 }}>{t.slice(3)}</h3>);
+    else if (t.startsWith("# ")) blocks.push(<h2 key={blocks.length}>{t.slice(2)}</h2>);
+    else if (t) blocks.push(<p key={blocks.length}>{inline(t)}</p>);
+  });
+  flush();
+  return (
+    <div className="article" lang={lang}>
+      <div className="seg" role="group" aria-label="Guide language" style={{ marginBottom: 16 }}>
+        <a href="#" aria-current={lang === "en"} onClick={(e) => { e.preventDefault(); setLang("en"); }}>English</a>
+        <a href="#" aria-current={lang === "te"} lang="te" onClick={(e) => { e.preventDefault(); setLang("te"); }}>తెలుగు</a>
+      </div>
+      {blocks}
+    </div>
   );
 }

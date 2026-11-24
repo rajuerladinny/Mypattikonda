@@ -94,6 +94,7 @@ export interface Slide {
 export interface BusRoute {
   slug: string;
   origin: string;
+  origin_te?: string | null;
   destination: string;
   destination_te: string | null;
   boarding_point: string;
@@ -164,6 +165,18 @@ export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing" | "vis
 export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }
 export interface AdSenseConfig { enabled: boolean; client: string | null; slots: Partial<Record<AdPlacement, string>> }
 
+export interface WeatherDay { date: string; min_c: number; max_c: number; rain_mm: number; rain_prob: number | null; symbol: string | null }
+export interface Weather {
+  current: { temp_c: number | null; humidity: number | null; wind_kmh: number; symbol: string | null };
+  days: WeatherDay[]; rain_alert: string | null; fetched_at: string; attribution: string; stale: boolean;
+}
+export interface Doctor {
+  id: number; name: string; name_te: string | null; qualification: string | null; specialty: string;
+  clinic: { slug: string; name_en: string; name_te: string | null; path: string } | null; clinic_text: string | null;
+  opd_rows: HoursRow[]; opd_hours_spec: string | null; open_status: OpenStatus | null; phone: string | null;
+  languages: string | null; notes_en: string | null; notes_te: string | null; verified_at: string | null; is_fictional: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -226,6 +239,9 @@ export async function request<T>(
 export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
+  weather: () => request<Weather>("/weather"),
+  doctors: (specialty?: string) => request<Doctor[]>("/doctors", { params: { specialty } }),
+  submitEvent: (body: unknown) => request<{ reference: string }>("/events/submit", { body }),
   trips: () => request<Trip[]>("/trips"),
   trip: (slug: string) => request<Trip>(`/trips/${encodeURIComponent(slug)}`),
   ads: (placement: AdPlacement) => request<SponsoredAd[]>("/ads", { params: { placement } }),

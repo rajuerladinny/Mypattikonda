@@ -12,7 +12,10 @@ import { DraftPreview } from "./pages/DraftPreview";
 import { Education } from "./pages/Education";
 import { Home } from "./pages/Home";
 import { ListYourShop } from "./pages/ListYourShop";
+import { WeatherPage } from "./components/Weather";
+import { Doctors } from "./pages/Doctors";
 import { Emergency } from "./pages/Emergency";
+import { SubmitEvent } from "./pages/SubmitEvent";
 import { Events } from "./pages/Events";
 import { Jobs, PostJob } from "./pages/Jobs";
 import { Learn, LearnArticle } from "./pages/Learn";
@@ -81,6 +84,9 @@ export function App() {
           <Route path="/visit/trips/:slug" element={<TripPage />} />
           <Route path="/visit/:slug" element={<VisitPlace />} />
           <Route path="/emergency" element={<Emergency />} />
+          <Route path="/weather" element={<WeatherPage />} />
+          <Route path="/doctors" element={<Doctors />} />
+          <Route path="/events/submit" element={<SubmitEvent />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/services" element={<Services />} />
           <Route path="/notices" element={<Notices />} />

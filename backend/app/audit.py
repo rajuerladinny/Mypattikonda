@@ -24,7 +24,7 @@ current_editor_id: contextvars.ContextVar[int | None] = contextvars.ContextVar("
 AUDITED_TABLES = {
     "categories", "places", "photos", "slides", "history_entries", "bus_routes", "screenings",
     "market_prices", "news_feeds", "articles", "essential_numbers", "notices", "events", "jobs",
-    "submissions", "listing_terms", "ads", "site_settings", "trip_plans",
+    "submissions", "listing_terms", "ads", "site_settings", "trip_plans", "doctors",
 }
 SKIP_COLUMNS = {"created_at", "updated_at"}
 LABEL_FIELDS = ("name_en", "title_en", "title", "label_en", "name", "reference", "slug", "film_title", "price_date", "key")

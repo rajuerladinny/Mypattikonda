@@ -235,6 +235,7 @@ def bus_route_out(r: BusRoute) -> s.BusRouteOut:
     return s.BusRouteOut(
         slug=r.slug,
         origin=r.origin,
+        origin_te=r.origin_te,
         destination=r.destination,
         destination_te=r.destination_te,
         boarding_point=r.boarding_point,

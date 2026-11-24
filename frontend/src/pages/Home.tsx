@@ -8,6 +8,7 @@ import { EventRow } from "./Events";
 import { VisitCard } from "./Visit";
 import { PlaceCard } from "../components/PlaceCard";
 import { PriceCard } from "../components/PriceCard";
+import { WeatherCard } from "../components/Weather";
 import { SearchBox } from "../components/SearchBox";
 import { Slider } from "../components/Slider";
 import { useLang, type Key } from "../i18n";
@@ -18,6 +19,8 @@ const QUICK: { to: string; key: Key }[] = [
   { to: "/temples", key: "nav.temples" },
   { to: "/visit", key: "visit.homeTitle" },
   { to: "/services", key: "cat.services" },
+  { to: "/doctors", key: "doc.short" },
+  { to: "/weather", key: "wx.short" },
   { to: "/market-prices", key: "cat.prices" },
   { to: "/buses", key: "cat.buses" },
   { to: "/cinemas", key: "cat.movies" },
@@ -67,8 +70,9 @@ export function Home() {
         </ul>
       </div>
 
-      <section className="section wrap" aria-label={t("price.title")}>
+      <section className="section wrap split" aria-label={`${t("price.title")}, ${t("wx.title")}`}>
         <PriceCard />
+        <WeatherCard />
       </section>
 
       <div className="wrap"><AdSlot placement="home" /></div>
@@ -179,7 +183,7 @@ export function Home() {
               {routes.data.slice(0, 4).map((r) => (
                 <li key={r.slug}>
                   <Link to={`/buses/${r.slug}`}>
-                    <span>{r.origin} → <strong>{pick(r.destination, r.destination_te)}</strong></span>
+                    <span>{pick(r.origin, r.origin_te)} → <strong>{pick(r.destination, r.destination_te)}</strong></span>
                     <span className="small muted">{r.operator}</span>
                   </Link>
                 </li>

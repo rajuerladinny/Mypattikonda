@@ -23,7 +23,7 @@ export function Buses() {
         {routes.data?.map((r) => (
           <li key={r.slug}>
             <Link to={`/buses/${r.slug}`}>
-              <span>{r.origin} → <strong>{pick(r.destination, r.destination_te)}</strong></span>
+              <span>{pick(r.origin, r.origin_te)} → <strong>{pick(r.destination, r.destination_te)}</strong></span>
               <span className="small muted">{r.operator}</span>
             </Link>
           </li>
@@ -39,14 +39,15 @@ export function BusRoutePage() {
   const { t, pick, lang, locale } = useLang();
   const r = useQuery({ queryKey: ["bus-route", slug], queryFn: () => api.busRoute(slug!), retry: false });
   const dest = r.data ? pick(r.data.destination, r.data.destination_te) : "";
-  useTitle(r.data ? t("bus.to", { a: r.data.origin, b: dest }) : t("cat.buses"));
+  const origin = r.data ? pick(r.data.origin, r.data.origin_te) : "";
+  useTitle(r.data ? t("bus.to", { a: origin, b: dest }) : t("cat.buses"));
   if (r.error instanceof ApiError && r.error.status === 404) return <NotFound />;
   if (!r.data) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 240, marginTop: 48 }} /></div>;
   const route = r.data;
   return (
     <div className="wrap" style={{ maxWidth: 760 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/buses">{t("cat.buses")}</Link> / {dest}</nav>
-      <h1>{t("bus.to", { a: route.origin, b: dest })}</h1>
+      <h1>{t("bus.to", { a: origin, b: dest })}</h1>
       {lang === "en" && route.destination_te && <p className="te" lang="te" style={{ fontSize: "1.25rem" }}>{route.destination_te}</p>}
       <div className="panel">
         <h2 style={{ fontSize: "1.25rem" }}>{t("bus.board")}</h2>

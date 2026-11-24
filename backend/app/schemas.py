@@ -186,6 +186,7 @@ class SlideOut(Schema):
 class BusRouteOut(Schema):
     slug: str
     origin: str
+    origin_te: str | None = None
     destination: str
     destination_te: str | None
     boarding_point: str
@@ -409,6 +410,7 @@ class ScreeningIn(BaseModel):
 class BusRouteIn(BaseModel):
     slug: str
     origin: str = "Pattikonda"
+    origin_te: str | None = "పత్తికొండ"
     destination: str
     destination_te: str | None = None
     boarding_point: str

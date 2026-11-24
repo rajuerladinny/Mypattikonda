@@ -59,6 +59,7 @@ export function Emergency() {
           <ul className="grid grid-3">{local.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         </section>
       )}
+      <p><Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link></p>
       <p className="small muted">{t("emg.check")} <Link to="/contact?type=correction">{t("footer.report")}</Link></p>
     </div>
   );

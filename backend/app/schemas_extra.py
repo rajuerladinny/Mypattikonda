@@ -246,3 +246,84 @@ class ActivityOut(BaseModel):
     before: dict | None
     after: dict | None
     undone_at: datetime | None
+
+
+# ---------- doctors ----------
+
+Specialty = Literal["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin",
+                    "cardiology", "surgery", "psychiatry", "ayush"]
+
+
+class DoctorIn(BaseModel):
+    name: str = Field(min_length=3, max_length=160)
+    name_te: str | None = Field(default=None, max_length=160)
+    qualification: str | None = Field(default=None, max_length=160)
+    specialty: Specialty = "general"
+    place_slug: str | None = None
+    clinic_text: str | None = Field(default=None, max_length=200)
+    opd_hours_spec: str | None = None  # e.g. "Mon-Sat 10:00-13:00, 17:00-20:00"
+    phone: str | None = Field(default=None, max_length=40, pattern=r"^[0-9+\- ]*$")
+    languages: str | None = Field(default=None, max_length=120)
+    notes_en: str | None = None
+    notes_te: str | None = None
+
+
+class ClinicRef(BaseModel):
+    slug: str
+    name_en: str
+    name_te: str | None
+    path: str
+
+
+class DoctorOut(BaseModel):
+    id: int
+    name: str
+    name_te: str | None
+    qualification: str | None
+    specialty: str
+    clinic: ClinicRef | None
+    clinic_text: str | None
+    opd_rows: list[dict]
+    opd_hours_spec: str | None
+    open_status: dict | None
+    phone: str | None
+    languages: str | None
+    notes_en: str | None
+    notes_te: str | None
+    verified_at: date | None
+    is_fictional: bool
+
+
+class DoctorAdminOut(DoctorOut):
+    status: Status
+
+
+# ---------- re-check list ----------
+
+class RecheckItem(BaseModel):
+    kind: Literal["listing", "doctor", "timings"]
+    id: int
+    slug: str | None
+    name: str
+    path: str | None
+    last_checked: date | None
+    days_since: int | None
+
+
+# ---------- public event submission ----------
+
+class EventSubmitIn(BaseModel):
+    kind: EventKind = "other"
+    title: str = Field(min_length=5, max_length=200)
+    starts_at: datetime
+    venue: str = Field(min_length=3, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+    contact: str = Field(min_length=6, max_length=255)  # private, for editors
+    website: str | None = None  # honeypot
+
+    @field_validator("starts_at")
+    @classmethod
+    def _aware(cls, v):
+        if v.tzinfo is None:
+            raise ValueError("Include a time zone offset, e.g. +05:30.")
+        return v

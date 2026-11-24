@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
@@ -14,8 +14,9 @@ from .. import services as svc
 from ..audit import UndoError, undo
 from ..auth import hash_password, require_admin, require_editor
 from ..db import get_db
-from ..models import AdminUser, AuditLog, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
-from .community import expand_events
+from .. import hours as hrs
+from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
+from .community import doctor_out, expand_events
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
@@ -272,3 +273,94 @@ def delete_job(jid: int, db: Session = Depends(get_db)):
     db.delete(_get(db, Job, jid, "Job"))
     db.commit()
     return Response(status_code=204)
+
+
+# ---------- doctors ----------
+
+def _doctor_admin(d: Doctor) -> x.DoctorAdminOut:
+    return x.DoctorAdminOut(**doctor_out(d).model_dump(), status=d.status)
+
+
+def _apply_doctor(db: Session, d: Doctor, data: x.DoctorIn):
+    try:
+        rules = hrs.parse_spec(data.opd_hours_spec)
+    except hrs.HoursError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"OPD timings: {exc}") from exc
+    for k, v in data.model_dump(exclude={"place_slug", "opd_hours_spec"}).items():
+        setattr(d, k, v)
+    d.opd_hours = rules
+    d.place = None
+    if data.place_slug:
+        d.place = db.scalar(select(Place).where(Place.slug == data.place_slug))
+        if d.place is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No listing with that slug.")
+
+
+@router.get("/doctors", response_model=list[x.DoctorAdminOut], dependencies=[editor])
+def admin_doctors(db: Session = Depends(get_db)):
+    return [_doctor_admin(d) for d in db.scalars(select(Doctor).order_by(Doctor.name)).all()]
+
+
+@router.post("/doctors", response_model=x.DoctorAdminOut, status_code=201, dependencies=[editor])
+def create_doctor(data: x.DoctorIn, db: Session = Depends(get_db)):
+    d = Doctor(status="draft")
+    _apply_doctor(db, d, data)
+    db.add(d)
+    db.commit()
+    return _doctor_admin(d)
+
+
+@router.put("/doctors/{did}", response_model=x.DoctorAdminOut, dependencies=[editor])
+def update_doctor(did: int, data: x.DoctorIn, db: Session = Depends(get_db)):
+    d = _get(db, Doctor, did, "Doctor")
+    _apply_doctor(db, d, data)
+    db.commit()
+    return _doctor_admin(d)
+
+
+@router.post("/doctors/{did}/status/{value}", response_model=x.DoctorAdminOut, dependencies=[editor])
+def doctor_status(did: int, value: str, db: Session = Depends(get_db)):
+    d = _get(db, Doctor, did, "Doctor")
+    _status(d, value)
+    db.commit()
+    return _doctor_admin(d)
+
+
+@router.post("/doctors/{did}/verify", response_model=x.DoctorAdminOut, dependencies=[editor])
+def verify_doctor(did: int, db: Session = Depends(get_db)):
+    d = _get(db, Doctor, did, "Doctor")
+    d.verified_at = svc.local_today()
+    db.commit()
+    return _doctor_admin(d)
+
+
+# ---------- re-check list ----------
+
+@router.get("/recheck", response_model=list[x.RecheckItem], dependencies=[editor])
+def recheck(days: int = 180, db: Session = Depends(get_db)):
+    """Published listings, doctors and timings not checked for `days` days (or never), oldest first."""
+    today = svc.local_today()
+    cutoff = today - timedelta(days=days)
+    items: list[x.RecheckItem] = []
+
+    def since(d):
+        return (today - d).days if d else None
+
+    places = db.scalars(svc.public_places_query()).all()
+    for p in places:
+        if p.is_fictional:
+            continue
+        if p.verified_at is None or p.verified_at < cutoff:
+            items.append(x.RecheckItem(kind="listing", id=p.id, slug=p.slug, name=p.name_en, path=svc.place_path(p),
+                                       last_checked=p.verified_at, days_since=since(p.verified_at)))
+        checked = (p.travel or {}).get("timings_checked")
+        if p.opening_hours and checked:
+            cd = date.fromisoformat(checked)
+            if cd < cutoff:
+                items.append(x.RecheckItem(kind="timings", id=p.id, slug=p.slug, name=p.name_en, path=svc.place_path(p),
+                                           last_checked=cd, days_since=since(cd)))
+    for d in db.scalars(select(Doctor).where(Doctor.status == "published", Doctor.is_fictional.is_(False))).all():
+        if d.verified_at is None or d.verified_at < cutoff:
+            items.append(x.RecheckItem(kind="doctor", id=d.id, slug=None, name=d.name, path="/doctors",
+                                       last_checked=d.verified_at, days_since=since(d.verified_at)))
+    return sorted(items, key=lambda i: (i.last_checked is not None, i.last_checked or today))

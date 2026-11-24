@@ -42,6 +42,9 @@ CATEGORIES = [
     ("police", "services", "Police", "పోలీస్", 30),
     ("government-offices", "services", "Government offices", "ప్రభుత్వ కార్యాలయాలు", 40),
     ("banks-atms", "services", "Banks and ATMs", "బ్యాంకులు, ATMలు", 50),
+    ("seeds-fertilisers", "shops", "Seeds, fertilisers and pesticides", "విత్తనాలు, ఎరువులు, పురుగుమందులు", 40),
+    ("agri-services", "services", "Agriculture offices and soil testing", "వ్యవసాయ కార్యాలయాలు, భూసార పరీక్ష", 60),
+    ("veterinary", "services", "Veterinary hospitals", "పశు వైద్యశాలలు", 70),
     ("temples", "visit", "Temples and pilgrimage", "దేవాలయాలు, పుణ్యక్షేత్రాలు", 10),
     ("forts-heritage", "visit", "Forts and heritage", "కోటలు, వారసత్వ ప్రదేశాలు", 20),
     ("pattikonda-temples", "landmarks", "Temples in Pattikonda", "పత్తికొండలోని దేవాలయాలు", 5),
@@ -465,6 +468,17 @@ def _sample_phase2(db: Session) -> None:
             db.add(Place(slug=slug, category=cats[cat], name_en=en, name_te=te, landmark=landmark, opening_hours=hours_rules,
                          phone=phone, is_fictional=True, source="Development sample", status="published",
                          latitude=center[0] + d[0], longitude=center[1] + d[1]))
+    from .models import Doctor
+
+    hospital = db.scalar(select(Place).where(Place.slug == "sample-area-hospital"))
+    db.flush()
+    for name, te, sp, spec, place in [
+        ("Dr. Sample Lakshmi (sample)", "డా. శాంపిల్ లక్ష్మి", "paediatrics", "Mon-Sat 10:00-13:00, 17:00-20:00", hospital),
+        ("Dr. Sample Reddy (sample)", "డా. శాంపిల్ రెడ్డి", "general", "Daily 08:00-12:00", None),
+    ]:
+        db.add(Doctor(name=name, name_te=te, qualification="MBBS (sample)", specialty=sp, place=place,
+                      clinic_text=None if place else "Near Ambedkar Circle (sample)", phone="08520000000",
+                      opd_hours=parse_spec(spec), languages="Telugu, English", is_fictional=True, status="published"))
     db.add(Notice(kind="power", title_en="SAMPLE: Scheduled power cut for line maintenance",
                   title_te="శాంపిల్: లైన్ మరమ్మతు కోసం కరెంటు కోత", area="Ward 3 and the market area (sample)",
                   body_en="Supply will be off while lines are repaired. Sample notice for layout checks.",

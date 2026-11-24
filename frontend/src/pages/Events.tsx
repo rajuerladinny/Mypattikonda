@@ -52,7 +52,7 @@ export function Events() {
           <ul className="event-list">{list.map((e) => <EventRow key={`${e.id}-${e.starts_at}`} e={e} />)}</ul>
         </section>
       ))}
-      <p style={{ marginTop: 32 }}><Link to="/contact?type=other">{t("evt.suggest")}</Link></p>
+      <p style={{ marginTop: 32 }}><Link className="btn btn-secondary" to="/events/submit">{t("evs.title")}</Link></p>
     </div>
   );
 }

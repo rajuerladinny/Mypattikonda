@@ -1,7 +1,11 @@
 # Pattikonda (పత్తికొండ) roadmap
 
 **What's built, what's left before launch, and what to add next.**
-Status as of 24 November 2026 (`main` at PR #3).
+Status as of 24 November 2026 (`main` at PR #3, plus the round-5 features below).
+
+**Built in round 5:** weather and rain forecast (MET Norway), doctors and OPD timings, public event
+submissions, farm service categories (seeds/fertilisers, agriculture offices, veterinary), Telugu bus
+origin, an editor "Re-check" list, a bilingual editor guide in the admin (Help tab), and GitHub CI.
 
 ---
 
@@ -57,6 +61,8 @@ None of these need new code. They need someone in Pattikonda and a few accounts.
 - [ ] Decide the **shop page price** (₹499 is a proposal) and the **ad prices**.
 - [ ] **News feeds:** confirm the terms of each feed (the defaults are Google News searches), since the site is commercial.
 - [ ] Review the **privacy policy** text against how you'll actually run the site.
+- [ ] **MET Norway weather terms:** someone running the site must read and accept https://api.met.no/doc/TermsOfService (free, commercial use allowed with credit).
+- [ ] **Doctors:** collect each doctor's OPD timings and clinic phone, with their consent, and publish them.
 
 ---
 
@@ -65,12 +71,11 @@ None of these need new code. They need someone in Pattikonda and a few accounts.
 | Gap | Impact | Fix effort |
 | --- | --- | --- |
 | Editor admin is English-only | Telugu-only editors can't use it comfortably | Medium |
-| Bus pages show the origin "Pattikonda" in English in Telugu mode | Minor | Small |
 | Shop payments are recorded by hand | Editors must confirm each UPI payment | Phase 3 |
 | No password reset by email/SMS | An admin resets passwords for editors | Small–medium |
 | No two-factor sign-in for editors | Weaker admin security | Medium |
 | Rate limits count per server process | Fine on one server; needs proxy limits if scaled | Small |
-| No automated frontend tests or CI | Regressions caught only by manual browser runs | Medium |
+| No automated frontend tests (CI runs backend tests, typecheck and build) | UI regressions caught only by manual browser runs | Medium |
 | News feeds and S3 were tested with simulated services only | Real feeds and buckets should be checked after deploy | Small (after deploy) |
 | Docker image's database-tool step wasn't run here (blocked network) | Backups need `pg_dump` in the image; works on normal hosts | Verify on first deploy |
 | Tomato prices are typed in by an editor | Depends on someone every day | See "Automatic mandi prices" below |
@@ -104,9 +109,9 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 | --- | --- | --- | --- |
 | **Automatic mandi prices** | Pull daily prices from the government Agmarknet data (data.gov.in API key) instead of manual entry | ★★★ | M |
 | **More crops** | Groundnut, onion, cotton and red gram prices at Pattikonda and nearby markets | ★★★ | S (after the above) |
-| **Weather and rain forecast** | 7-day forecast and rain alerts for the mandal (Open-Meteo or IMD) | ★★★ | S |
+| ~~Weather and rain forecast~~ | **Built** (MET Norway, with rain alerts) | ★★★ | Done |
 | **Price alerts** | "Tell me when tomato crosses ₹20/kg" on WhatsApp | ★★ | M |
-| **Farm services directory** | Soil-testing labs, fertiliser/seed shops, Krishi Vigyan Kendra and agriculture office contacts | ★★ | S |
+| ~~Farm services directory~~ | **Built** as categories; listings to be added by editors | ★★ | Done |
 | **Government schemes guide** | Plain-language, sourced guides (eligibility, documents, where to apply) | ★★ | M |
 
 ### For residents
@@ -114,7 +119,7 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 | --- | --- | --- | --- |
 | **Push notifications** | Power cuts, water timings and festival reminders on the phone (the site already installs like an app) | ★★★ | M |
 | **WhatsApp channel or bot** | Daily tomato price, notices and events where people already are | ★★★ | M |
-| **Doctors and OPD timings** | Which doctor sits when, at which hospital | ★★★ | S |
+| ~~Doctors and OPD timings~~ | **Built**, with "In OPD now" | ★★★ | Done |
 | **Blood donors and blood banks** | Opt-in donor list (shared only with requesters, never published) | ★★ | M |
 | **Buy and sell (classifieds)** | Tractors, livestock, second-hand goods; editor-moderated | ★★ | M |
 | **Lost and found** | Documents, animals and phones, moderated | ★ | S |
@@ -127,7 +132,7 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 | --- | --- | --- | --- |
 | **Then-and-now slider** | Old and new photo of the same spot | ★★ | S |
 | **Spoken memories** | Short recorded stories from elders, with consent | ★★ | M |
-| **Public event submissions** | Organisers submit events; editors approve | ★★ | S |
+| ~~Public event submissions~~ | **Built** | ★★ | Done |
 | **Recommended by residents** | Moderated short reviews of shops | ★ | M (moderation-heavy) |
 | **Volunteer and donation drives** | Temple cleaning, blood camps, school help | ★ | S |
 
@@ -135,9 +140,9 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 | Feature | Why | Value | Effort |
 | --- | --- | --- | --- |
 | **Telugu admin** | Editors who prefer Telugu | ★★ | M |
-| **Editor guide** (Telugu + English) | How to publish a temple, enter prices, approve jobs | ★★★ | S |
-| **Automated tests in CI** (GitHub Actions) | Catch breakage before deploy | ★★ | M |
-| **"Stale listing" reminders** | Flags listings not checked for 6 months | ★★ | S |
+| ~~Editor guide~~ | **Built** (admin → Help, English and Telugu) | ★★★ | Done |
+| ~~Automated tests in CI~~ | **Built** (backend tests, migrations, typecheck, build) | ★★ | Done |
+| ~~"Stale listing" reminders~~ | **Built** (admin → Re-check) | ★★ | Done |
 | **More towns** | Reuse the platform for Devanakonda, Tuggali, Aspari, etc. | ★★ | L |
 | **Two-factor sign-in for editors** | Protects the admin | ★★ | M |
 
@@ -146,8 +151,8 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 ## 6. Suggested order
 
 1. **Launch** (section 2): deploy, check content, add photos, train editors. *About 1–2 weeks of local work.*
-2. **Quick wins** right after launch: weather forecast, doctors and OPD timings, editor guide, stale-listing reminders, Telugu origin fix on bus pages.
-3. **Automatic mandi prices** (more crops, less daily typing).
+2. ~~Quick wins~~ (done in round 5).
+3. **Next to build:** automatic mandi prices (needs a free data.gov.in key), push notifications, read aloud in Telugu.
 4. **Phase 3** once 5–10 shops have signed up and the ₹499 price is confirmed.
 5. **Push notifications / WhatsApp channel** to bring people back daily.
 6. Community features, then **more towns**.
