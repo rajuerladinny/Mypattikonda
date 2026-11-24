@@ -548,7 +548,7 @@ function HistoryForm({ entry, onDone }: { entry?: AdminHistory; onDone: () => vo
     <form className="panel form" style={{ maxWidth: "none", marginTop: 16 }} onSubmit={submit}>
       <h3 style={{ margin: 0 }}>{entry ? "Edit entry" : "New entry (saved as draft)"}</h3>
       <div className="btn-row">
-        <div className="field"><label htmlFor="h-sec">Section</label><select id="h-sec" value={f.section} onChange={set("section")}><option value="timeline">Timeline</option><option value="name">How the name came</option></select></div>
+        <div className="field"><label htmlFor="h-sec">Section</label><select id="h-sec" value={f.section} onChange={set("section")}><option value="timeline">Timeline</option><option value="name">How the name came</option><option value="story">Stories page</option></select></div>
         <div className="field"><label htmlFor="h-conf">Label</label><select id="h-conf" value={f.confidence} onChange={set("confidence")}><option value="recorded">Recorded</option><option value="reported">Reported</option><option value="tradition">Local tradition</option></select></div>
         <div className="field"><label htmlFor="h-per">Period</label><input id="h-per" className="input" value={f.period_label} onChange={set("period_label")} placeholder="e.g. 1858" /></div>
         <div className="field"><label htmlFor="h-ord">Order</label><input id="h-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>

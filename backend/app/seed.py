@@ -128,6 +128,102 @@ KURNOOL_MANUAL = {"title": "Manual of the Kurnool District in the Presidency of 
 # Every statement below is worded to match what its source says, and labelled by how well it is
 # supported. Editors should check "reported" items against primary records (the 1886 Manual,
 # the Kurnool District Gazetteer, inscriptions) and upgrade or correct them.
+EDICTS = {"title": "List of Edicts of Ashoka — Wikipedia", "url": "https://en.wikipedia.org/wiki/List_of_Edicts_of_Ashoka"}
+KURNOOL_HERITAGE = {"title": "Culture & Heritage — Kurnool district (official site)", "url": "https://kurnool.ap.gov.in/culture-heritage/"}
+
+# Stories of the area (shown on /stories). Each is labelled by how well it is supported, and
+# keeps the tellers' claims separate from what records show.
+STORIES = [
+    dict(section="story", sort_order=10, confidence="recorded", period_label="3rd century BCE",
+         title_en="Jonnagiri: Ashoka's words on the “golden hill”", title_te="జొన్నగిరి: “బంగారు కొండ”పై అశోకుని శాసనాలు",
+         body_en=("In Tuggali mandal, next door to Pattikonda, the rocks at Jonnagiri and nearby Yerragudi carry inscriptions of the "
+                  "Mauryan emperor Ashoka, cut in the Brahmi script more than 2,200 years ago. They are among the "
+                  "oldest writing found in Andhra Pradesh, and the Archaeological Survey of India protects the site.\n\n"
+                  "Local tradition, repeated on the district's official website, says Jonnagiri's name grew from "
+                  "Suvarnagiri, “the golden hill”, through Sonnagiri. Ashoka's edicts do name a southern city called "
+                  "Suvarnagiri, but historians have not agreed where it was: many place it at Kanakagiri in Karnataka. "
+                  "So the link to Jonnagiri is a proud local belief rather than a settled fact."),
+         body_te=("పత్తికొండ పక్కనే ఉన్న తుగ్గలి మండలంలో జొన్నగిరి, దగ్గరి ఎర్రగుడి బండలపై మౌర్య చక్రవర్తి అశోకుని "
+                  "శాసనాలు ఉన్నాయి. 2,200 ఏళ్ళకు పైగా క్రితం బ్రాహ్మీ లిపిలో చెక్కిన ఇవి ఆంధ్రప్రదేశ్‌లోని అతి పురాతన "
+                  "రాతలలో కొన్ని. భారత పురావస్తు సర్వేక్షణ సంస్థ (ASI) ఈ ప్రదేశాన్ని సంరక్షిస్తోంది.\n\n"
+                  "సువర్ణగిరి (“బంగారు కొండ”) నుండి సొన్నగిరి, తర్వాత జొన్నగిరి అని పేరు వచ్చిందని స్థానిక కథనం; జిల్లా "
+                  "అధికారిక వెబ్‌సైట్ కూడా ఇదే చెబుతుంది. అశోకుని శాసనాల్లో దక్షిణాన సువర్ణగిరి అనే నగరం ప్రస్తావన ఉంది, "
+                  "కానీ అది ఎక్కడో చరిత్రకారులు ఏకాభిప్రాయానికి రాలేదు; చాలామంది కర్ణాటకలోని కనకగిరి అంటారు. "
+                  "కాబట్టి జొన్నగిరితో ఈ సంబంధం గర్వించదగ్గ స్థానిక నమ్మకం, నిర్ధారిత వాస్తవం కాదు."),
+         sources=[EDICTS, KURNOOL_HERITAGE,
+                  {"title": "“ASI swings into action to protect Jonnagiri edict” — Deccan Chronicle, 2017",
+                   "url": "https://www.deccanchronicle.com/nation/current-affairs/170217/andhra-pradesh-asi-swings-into-action-to-protect-jonnagiri-edict.html"}]),
+    dict(section="story", sort_order=20, confidence="recorded", period_label="3rd century BCE",
+         title_en="An Ashokan edict right next door: Rajula Mandagiri", title_te="మన పక్కనే అశోకుని శాసనం: రాజుల మండగిరి",
+         body_en=("Lists of Ashoka's edicts include a minor rock edict at Rajula Mandagiri, near Pattikonda. With "
+                  "Jonnagiri and Yerragudi, it makes this corner of Kurnool district one of the richest places in "
+                  "South India for Ashokan inscriptions. If you know the rock's exact location or have photos of it, "
+                  "please share them with us."),
+         body_te=("అశోకుని శాసనాల జాబితాల్లో పత్తికొండ దగ్గరి రాజుల మండగిరిలో ఒక చిన్న శిలా శాసనం ఉంది. జొన్నగిరి, "
+                  "ఎర్రగుడితో కలిపి, దక్షిణ భారతదేశంలో అశోకుని శాసనాలు ఎక్కువగా ఉన్న ప్రాంతాల్లో కర్నూలు జిల్లాలోని ఈ "
+                  "మూల ఒకటి. ఆ బండ సరిగ్గా ఎక్కడుందో తెలిసినా, ఫోటోలు ఉన్నా మాకు పంపండి."),
+         sources=[EDICTS]),
+    dict(section="story", sort_order=30, confidence="reported", period_label="Every monsoon",
+         title_en="Diamonds after the first rains", title_te="తొలకరి వానల తర్వాత వజ్రాల వేట",
+         body_en=("When the first monsoon rains fall, the fields around Jonnagiri, Tuggali, Pagidirai, Maddikera and "
+                  "Peravali fill with people bent low over the soil. The rain washes away the top layer of earth, and "
+                  "now and then a small diamond glints among the pebbles. News reports describe families camping near "
+                  "the fields from June to November, and a farm labourer who found a stone said to be worth "
+                  "₹14 lakh.\n\n"
+                  "Most searchers find nothing, and sales to local traders are said to happen quietly, often for far less "
+                  "than a stone is worth. Farmers also complain that the crowds trample their crops. Please respect "
+                  "landowners: search only with permission."),
+         body_te=("తొలకరి వానలు పడగానే జొన్నగిరి, తుగ్గలి, పగిడిరాయి, మద్దికెర, పెరవలి పొలాల్లో జనం నేలపై వంగి "
+                  "వెతుకుతుంటారు. వాన పై మట్టిని కడిగేయగా, అప్పుడప్పుడు రాళ్ళ మధ్య చిన్న వజ్రం మెరుస్తుంది. జూన్ "
+                  "నుండి నవంబర్ వరకు కుటుంబాలు పొలాల దగ్గరే గుడారాలు వేసుకుంటాయని, ఒక కూలీకి ₹14 లక్షల విలువైన "
+                  "వజ్రం దొరికిందని వార్తా కథనాలు చెబుతున్నాయి.\n\n"
+                  "చాలామందికి ఏమీ దొరకదు. దొరికిన రాళ్ళను స్థానిక వ్యాపారులకు గుట్టుగా, తరచూ తక్కువ ధరకే అమ్ముతారని "
+                  "అంటారు. జనం పంటలను తొక్కేస్తారని రైతులు ఫిర్యాదు చేస్తారు. భూయజమానుల అనుమతితోనే వెతకండి."),
+         sources=[{"title": "“People camp out, scour agricultural lands for diamonds after each rainfall” — Deccan Chronicle",
+                   "url": "https://www.deccanchronicle.com/news/people-camp-out-scour-agricultural-lands-for-diamonds-after-each-rainfall-894756"},
+                  {"title": "“Rains trigger diamond hunt in Andhra villages” — The Tribune",
+                   "url": "https://www.tribuneindia.com/news/archive/nation/rains-trigger-diamond-hunt-in-andhra-villages-805597"},
+                  {"title": "“From Emperor Ashoka to Gousia Begum…” — The Federal",
+                   "url": "https://thefederal.com/the-eighth-column/from-emperor-ashoka-to-gousia-begum-how-kurnools-diamond-hunt-continues-to-keep-everyone-hooked"}]),
+    dict(section="story", sort_order=40, confidence="tradition", period_label="16th century",
+         title_en="“Gems sold in heaps” in Krishnadevaraya's time", title_te="రాయల కాలంలో “రత్నాలు రాశులుగా”",
+         body_en=("People across Rayalaseema say that in the days of Sri Krishnadevaraya of Vijayanagara, diamonds and "
+                  "gems were sold in heaps in the bazaars, like grain. Officials repeated the saying when the "
+                  "Jonnagiri gold mine opened.\n\n"
+                  "What records support is more modest: the diamond-bearing rocks of the Wajrakarur area, and smaller "
+                  "workings at places such as Jonnagiri and Banganapalle, were part of the region that Vijayanagara and "
+                  "later the Golconda and Bijapur sultanates controlled, and the 17th-century traveller Tavernier "
+                  "described busy diamond mines in this part of the Deccan. The “heaps of gems” are best enjoyed as a "
+                  "story of how rich the land once seemed."),
+         body_te=("విజయనగర శ్రీకృష్ణదేవరాయల కాలంలో బజార్లలో వజ్రాలు, రత్నాలు ధాన్యంలా రాశులుగా పోసి అమ్మేవారని "
+                  "రాయలసీమ అంతటా చెప్పుకుంటారు. జొన్నగిరి బంగారు గని ప్రారంభంలో అధికారులు కూడా ఈ మాట గుర్తుచేశారు.\n\n"
+                  "ఆధారాలు చూపేది ఇంతకంటే నిరాడంబరం: వజ్రకరూరు ప్రాంతపు వజ్రాల శిలలు, జొన్నగిరి, బనగానపల్లె వంటి చోట్ల "
+                  "చిన్న గనులు విజయనగర, తర్వాత గోల్కొండ, బీజాపూర్ పాలనలో ఉన్న ప్రాంతంలో ఉండేవి. 17వ శతాబ్దపు యాత్రికుడు "
+                  "టావెర్నియర్ దక్కన్‌లోని ఈ ప్రాంతపు వజ్రాల గనుల సందడిని వర్ణించాడు. “రత్నాల రాశులు” ఈ నేల ఒకప్పుడు "
+                  "ఎంత సంపన్నంగా కనిపించిందో చెప్పే కథగా ఆస్వాదించండి."),
+         sources=[{"title": "“Andhra Pradesh begins gold production at Jonnagiri fields” — The Hans India (quotes the saying)",
+                   "url": "https://www.thehansindia.com/andhra-pradesh/andhra-pradesh-begins-gold-production-at-jonnagiri-fields-1090123"},
+                  {"title": "“On the possible primary sources of Koh-i-Noor and other Golkonda diamonds” — Journal of Earth System Science (2024)",
+                   "url": "https://www.ias.ac.in/public/Volumes/jess/133/00/0051.pdf"}]),
+    dict(section="story", sort_order=50, confidence="reported", period_label="24 June 2026",
+         title_en="Gold from Jonnagiri again", title_te="జొన్నగిరి నుండి మళ్ళీ బంగారం",
+         body_en=("On 24 June 2026 the Chief Minister opened commercial production at the Jonnagiri gold mine, described "
+                  "as independent India's first large private-sector gold mine. It is run by Geomysore Services and "
+                  "spreads across Pagidirai, Jonnagiri and Yerragudi villages of Tuggali mandal. Reports put the first "
+                  "year's output at around 400 kg of gold, rising towards a tonne a year.\n\n"
+                  "A month later the state renamed it the Swarnagiri gold mine, a nod to the old “golden hill” "
+                  "name. (Some reports spell it Suvarnagiri.)"),
+         body_te=("2026 జూన్ 24న ముఖ్యమంత్రి జొన్నగిరి బంగారు గనిలో వాణిజ్య ఉత్పత్తిని ప్రారంభించారు. స్వతంత్ర "
+                  "భారతదేశంలో ప్రైవేట్ రంగంలో తొలి పెద్ద బంగారు గని ఇది. జియోమైసూర్ సర్వీసెస్ నడుపుతున్న ఈ గని తుగ్గలి "
+                  "మండలంలోని పగిడిరాయి, జొన్నగిరి, ఎర్రగుడి గ్రామాల్లో విస్తరించి ఉంది. తొలి ఏడాది సుమారు 400 కిలోల "
+                  "బంగారం, తర్వాత ఏటా దాదాపు టన్ను వరకు ఉత్పత్తి అవుతుందని కథనాలు.\n\n"
+                  "నెల తర్వాత ప్రభుత్వం దీనికి స్వర్ణగిరి బంగారు గని అని పేరు మార్చింది — పాత “బంగారు కొండ” పేరుకు గుర్తుగా."),
+         sources=[{"title": "“India's first private gold mine begins commercial operations” — GKToday",
+                   "url": "https://www.gktoday.in/indias-first-private-gold-mine-begins-commercial-operations/"},
+                  {"title": "The Hindu, Vijayawada edition, 24 July 2026 (renamed Swarnagiri, G.O. Ms. No. 181)",
+                   "url": "https://www.pressreader.com/india/the-hindu-vijayawada-9wwg/20260724/281608132215237"}]),
+]
+
 HISTORY = [
     dict(section="name", sort_order=10, confidence="reported", period_label=None,
          title_en="An older name: Panchapalyam", title_te="పాత పేరు: పంచపాల్యం",
@@ -257,7 +353,7 @@ def _seed_numbers(db: Session) -> None:
 def _seed_history(db: Session) -> None:
     # Add any entries not yet present (matched by English title), so new entries reach existing sites.
     existing = set(db.scalars(select(HistoryEntry.title_en)).all())
-    for h in HISTORY:
+    for h in HISTORY + STORIES:
         if h["title_en"] not in existing:
             db.add(HistoryEntry(status="published", **h))
 

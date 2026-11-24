@@ -284,6 +284,7 @@ def get_history(db: Session = Depends(get_db)):
     return s.HistoryOut(
         name=[e for e in out if e.section == "name"],
         timeline=[e for e in out if e.section == "timeline"],
+        stories=[e for e in out if e.section == "story"],
         archive_photos=[svc.photo_out(p) for p in photos if p not in pairs and p.id not in now_ids],
         then_now=[s.ThenNowOut(then=svc.photo_out(p), now=svc.photo_out(p.now_photo)) for p in pairs],
     )

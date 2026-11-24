@@ -130,7 +130,7 @@ export interface HistoryEntry {
   sources: HistorySource[];
   photo: Photo | null;
 }
-export interface History { name: HistoryEntry[]; timeline: HistoryEntry[]; archive_photos: Photo[]; then_now: { then: Photo; now: Photo }[] }
+export interface History { name: HistoryEntry[]; timeline: HistoryEntry[]; archive_photos: Photo[]; stories: HistoryEntry[]; then_now: { then: Photo; now: Photo }[] }
 
 export interface MarketPrice {
   price_date: string;

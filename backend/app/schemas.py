@@ -476,7 +476,7 @@ class HistorySource(BaseModel):
 
 class HistoryEntryOut(BaseModel):
     id: int
-    section: Literal["name", "timeline"]
+    section: Literal["name", "timeline", "story"]
     period_label: str | None
     title_en: str
     title_te: str | None
@@ -497,10 +497,11 @@ class HistoryOut(BaseModel):
     timeline: list[HistoryEntryOut]
     archive_photos: list[PhotoOut]
     then_now: list[ThenNowOut] = []
+    stories: list[HistoryEntryOut] = []
 
 
 class HistoryIn(BaseModel):
-    section: Literal["name", "timeline"] = "timeline"
+    section: Literal["name", "timeline", "story"] = "timeline"
     period_label: str | None = Field(default=None, max_length=60)
     title_en: str = Field(min_length=2, max_length=200)
     title_te: str | None = Field(default=None, max_length=200)

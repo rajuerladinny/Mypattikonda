@@ -46,3 +46,14 @@ def test_non_archive_photo_needs_place(client, editor):
     r = client.post("/api/admin/photos", headers=editor, files={"file": ("x.png", _png(), "image/png")},
                     data={"kind": "landmark", "alt_text": "x x x", "credit": "Me"})
     assert r.status_code == 422
+
+
+def test_stories_are_sourced_and_separate(client):
+    h = client.get("/api/history").json()
+    titles = [s["title_en"] for s in h["stories"]]
+    assert any("Jonnagiri" in t for t in titles) and any("Diamonds" in t for t in titles)
+    assert all(s["sources"] and s["title_te"] and s["body_te"] for s in h["stories"])
+    assert not set(titles) & {e["title_en"] for e in h["timeline"] + h["name"]}
+    legend = next(s for s in h["stories"] if "Krishnadevaraya" in s["title_en"])
+    assert legend["confidence"] == "tradition"
+    assert "/stories" in client.get("/sitemap.xml").text

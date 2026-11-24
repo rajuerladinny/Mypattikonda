@@ -15,6 +15,7 @@ export function Footer() {
           <ul>
             <li><Link to="/temples">{t("tmp.title")}</Link></li>
             <li><Link to="/visit">{t("visit.homeTitle")}</Link></li>
+            <li><Link to="/stories">{t("stories.title")}</Link></li>
             <li><Link to="/emergency">{t("nav.emergency")}</Link></li>
             <li><Link to="/doctors">{t("doc.short")}</Link></li>
             <li><Link to="/weather">{t("wx.short")}</Link></li>

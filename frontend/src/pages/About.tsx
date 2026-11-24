@@ -12,7 +12,7 @@ const CONFIDENCE: Confidence[] = ["recorded", "reported", "tradition"];
 
 export function About() {
   const readRef = useRef<HTMLDivElement>(null);
-  const { t, lang } = useLang();
+  const { t, lang, pick } = useLang();
   useTitle(t("nav.about"));
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
   const h = history.data;
@@ -67,6 +67,14 @@ export function About() {
       )}
 
       </div>
+
+      {h && h.stories.length > 0 && (
+        <section className="section panel panel-mist" aria-labelledby="st-h" style={{ maxWidth: 760 }}>
+          <h2 id="st-h" style={{ marginTop: 0 }}>{t("stories.title")}</h2>
+          <p>{t("stories.teaser")}</p>
+          <ul>{h.stories.map((s) => <li key={s.id}><Link to={`/stories#story-${s.id}`}>{pick(s.title_en, s.title_te)}</Link></li>)}</ul>
+        </section>
+      )}
 
       {h && h.then_now.length > 0 && (
         <section className="section" aria-labelledby="tn-h">
@@ -137,19 +145,19 @@ export function About() {
   );
 }
 
-function Badge({ c }: { c: Confidence }) {
+export function Badge({ c }: { c: Confidence }) {
   const { t } = useLang();
   return <span className={`tag conf-${c}`} title={t(`conf.${c}.help`)}>{t(`conf.${c}`)}</span>;
 }
 
-function EntryCard({ e, plain = false }: { e: HistoryEntry; plain?: boolean }) {
+export function EntryCard({ e, plain = false, single = false }: { e: HistoryEntry; plain?: boolean; single?: boolean }) {
   const { t, lang, pick } = useLang();
   const title = pick(e.title_en, e.title_te);
   const body = pick(e.body_en, e.body_te);
   const otherTitle = lang === "te" ? e.title_en : e.title_te;
   const otherBody = lang === "te" ? e.body_en : e.body_te;
   return (
-    <article className={plain ? "history-entry" : "panel history-entry"}>
+    <article className={plain ? "history-entry" : "panel history-entry"} id={single ? `story-${e.id}` : undefined}>
       {e.photo && (
         <figure style={{ margin: "0 0 12px" }} data-noread>
           <div className="card-media archive-media" style={{ borderRadius: 8, overflow: "hidden" }}>
@@ -163,8 +171,8 @@ function EntryCard({ e, plain = false }: { e: HistoryEntry; plain?: boolean }) {
         <Badge c={e.confidence} />
       </div>
       {otherTitle && otherTitle !== title && <p data-noread className="te" lang={lang === "te" ? "en" : "te"} style={{ margin: "0 0 8px" }}>{otherTitle}</p>}
-      <p>{body}</p>
-      {otherBody && otherBody !== body && <p data-noread lang={lang === "te" ? "en" : "te"} className="te-body">{otherBody}</p>}
+      {body.split(/\n\s*\n/).map((para, i) => <p key={i}>{para}</p>)}
+      {!single && otherBody && otherBody !== body && <p data-noread lang={lang === "te" ? "en" : "te"} className="te-body">{otherBody}</p>}
       <details className="sources" data-noread>
         <summary>{t("about.sources")} ({e.sources.length})</summary>
         <ol>

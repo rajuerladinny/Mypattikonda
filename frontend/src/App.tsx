@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
+import { Stories } from "./pages/Stories";
 import { About } from "./pages/About";
 import { Admin } from "./pages/admin/Admin";
 import { BusRoutePage, Buses } from "./pages/Buses";
@@ -63,6 +64,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/stories" element={<Stories />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/search" element={<Search />} />
           <Route path="/shops" element={<Shops />} />

@@ -36,7 +36,7 @@ SUBMISSION_STATUSES = ("new", "in_review", "resolved", "rejected")
 #   reported  - secondary sources (encyclopaedias, news) not yet checked against primary records
 #   tradition - oral history / local accounts
 HISTORY_CONFIDENCE = ("recorded", "reported", "tradition")
-HISTORY_SECTIONS = ("name", "timeline")
+HISTORY_SECTIONS = ("name", "timeline", "story")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
