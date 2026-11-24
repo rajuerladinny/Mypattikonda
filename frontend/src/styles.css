@@ -422,3 +422,14 @@ textarea { min-height: 140px; resize: vertical; }
 .consent { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--paper); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(23, 34, 56, 0.08); padding: var(--s2) 0; }
 .consent-inner { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: space-between; }
 .consent-inner p { margin: 0; max-width: 720px; }
+
+/* ---------- places to visit ---------- */
+.visit-km { font-weight: 600; color: var(--ink); }
+.visit-list { padding-left: 22px; margin: 0; }
+.visit-list li { margin-bottom: 6px; line-height: 1.6; }
+.trip-mini { margin: 4px 0 0; padding-left: 20px; font-size: 0.9375rem; }
+.trip-steps { list-style: none; margin: 0 0 24px; padding: 0 0 0 20px; border-left: 3px solid var(--tomato); }
+.trip-steps > li { position: relative; padding: 0 0 16px 16px; }
+.trip-steps > li::before { content: ""; position: absolute; left: -29px; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 3px solid var(--tomato); }
+.trip-start { padding-bottom: 8px !important; }
+.trip-leg { margin: 0 0 8px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }

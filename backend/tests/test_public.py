@@ -15,8 +15,9 @@ def test_demo_shop_is_public_and_marked_fictional(client):
 
 def test_starter_entries_are_drafts(client):
     assert client.get("/api/places/lakshmi-theatre").status_code == 404
-    slugs = [p["slug"] for p in client.get("/api/places").json()["items"]]
-    assert slugs == ["demo"]
+    slugs = [p["slug"] for p in client.get("/api/places", params={"limit": 100}).json()["items"]]
+    assert "demo" in slugs
+    assert not {"lakshmi-theatre", "pattikonda-tomato-market", "government-degree-college-pattikonda"} & set(slugs)
 
 
 def test_no_slides_without_published_photos(client):

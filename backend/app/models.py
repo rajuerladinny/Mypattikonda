@@ -27,7 +27,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 PUBLICATION_STATUSES = ("draft", "published", "archived")
-CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services")
+CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services", "visit")
 SUBMISSION_KINDS = ("new_listing", "correction", "photo", "other")
 SUBMISSION_STATUSES = ("new", "in_review", "resolved", "rejected")
 # How well a history entry is supported:
@@ -124,6 +124,9 @@ class Place(TimestampMixin, Base):
     opening_hours: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
     # [{"title": "Cotton sarees", "description": "...", "items": ["..."]}]
     offerings: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    # Places to visit: deity, district, highlights, festivals, tips, official site, road distance,
+    # sources. See schemas.TravelInfo.
+    travel: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
 
     source: Mapped[str | None] = mapped_column(Text)
     verified_at: Mapped[date | None] = mapped_column(Date)
@@ -544,7 +547,7 @@ class Job(TimestampMixin, Base):
 
 # ---------- advertising ----------
 
-AD_PLACEMENTS = ("home", "news", "shops", "learn", "listing")
+AD_PLACEMENTS = ("home", "news", "shops", "learn", "listing", "visit")
 
 
 class Ad(TimestampMixin, Base):
@@ -593,3 +596,23 @@ class SiteSetting(Base):
     key: Mapped[str] = mapped_column(String(80), primary_key=True)
     value: Mapped[dict] = mapped_column(JSONB, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class TripPlan(TimestampMixin, Base):
+    """A suggested trip (e.g. a temple circuit): an ordered list of places to visit."""
+
+    __tablename__ = "trip_plans"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="trip_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    summary_en: Mapped[str] = mapped_column(Text)
+    summary_te: Mapped[str | None] = mapped_column(Text)
+    days: Mapped[int] = mapped_column(Integer, default=1)
+    stops: Mapped[list[str]] = mapped_column(ARRAY(String(160)), default=list)  # place slugs, in order
+    notes_en: Mapped[str | None] = mapped_column(Text)
+    notes_te: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")

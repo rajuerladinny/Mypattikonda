@@ -31,7 +31,7 @@ from ..storage import get_storage, og_key, process_upload
 from .community import BOT_RE
 
 router = APIRouter(tags=["ads"])
-Placement = Literal["home", "news", "shops", "learn", "listing"]
+Placement = Literal["home", "news", "shops", "learn", "listing", "visit"]
 
 
 # ---------- schemas ----------

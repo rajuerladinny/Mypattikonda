@@ -153,6 +153,7 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         open_status=hrs.open_status(place.opening_hours or [], local_now()),
         latitude=place.latitude,
         longitude=place.longitude,
+        town_km=town_km(place),
     )
 
 
@@ -182,6 +183,7 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
         website=place.website,
         hours=place.hours or hrs.display_rows(place.opening_hours or []),
         opening_hours_spec=hrs.to_spec(place.opening_hours or []) or None,
+        travel=s.TravelInfo(**place.travel) if place.travel else None,
         offerings=place.offerings or [],
         photos=[photo_out(p) for p in public_photos(place, include_drafts=include_drafts)],
         source=place.source,
@@ -214,7 +216,7 @@ def slide_out(slide: Slide) -> s.SlideOut:
 
 def place_path(place: Place) -> str:
     group = place.category.group_key
-    prefix = {"shops": "shops", "education": "education", "movies": "cinemas"}.get(group, "places")
+    prefix = {"shops": "shops", "education": "education", "movies": "cinemas", "visit": "visit"}.get(group, "places")
     return f"/{prefix}/{place.slug}"
 
 
@@ -362,3 +364,45 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     dlat, dlng = radians(lat2 - lat1), radians(lng2 - lng1)
     a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlng / 2) ** 2
     return 2 * 6371 * asin(sqrt(a))
+
+
+def town_km(place) -> float | None:
+    if place.latitude is None or place.longitude is None:
+        return None
+    st = get_settings()
+    return round(haversine_km(st.town_lat, st.town_lng, place.latitude, place.longitude), 1)
+
+
+def google_maps_route(points: list[tuple[float, float]], origin: str = "Pattikonda, Andhra Pradesh") -> str | None:
+    """Google Maps directions URL from Pattikonda through the given stops."""
+    from urllib.parse import urlencode
+
+    if not points:
+        return None
+    coords = [f"{lat:.5f},{lng:.5f}" for lat, lng in points]
+    params = {"api": "1", "origin": origin, "destination": coords[-1], "travelmode": "driving"}
+    if len(coords) > 1:
+        params["waypoints"] = "|".join(coords[:-1])
+    return "https://www.google.com/maps/dir/?" + urlencode(params)
+
+
+def trip_out(db, trip) -> s.TripOut:
+    places = {p.slug: p for p in db.scalars(public_places_query().where(Place.slug.in_(trip.stops))).all()}
+    st = get_settings()
+    legs, prev, total, points = [], (st.town_lat, st.town_lng), 0.0, []
+    for slug in trip.stops:
+        p = places.get(slug)
+        if p is None:
+            continue  # unpublished stops are skipped
+        km = None
+        if p.latitude is not None and p.longitude is not None:
+            km = round(haversine_km(prev[0], prev[1], p.latitude, p.longitude), 1)
+            total += km
+            prev = (p.latitude, p.longitude)
+            points.append(prev)
+        legs.append(s.TripLeg(place=place_card(p), km_from_previous=km))
+    if points:
+        total += haversine_km(prev[0], prev[1], st.town_lat, st.town_lng)
+    return s.TripOut(slug=trip.slug, title_en=trip.title_en, title_te=trip.title_te, summary_en=trip.summary_en,
+                     summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
+                     stops=legs, total_km=round(total) if points else None, maps_url=google_maps_route(points))

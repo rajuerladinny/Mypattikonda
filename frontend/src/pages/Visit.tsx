@@ -1,0 +1,235 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "react-router-dom";
+import { ApiError, api, type PlaceCard as Place, type PlaceDetail, type Trip } from "../api";
+import { AdSlot } from "../components/AdSlot";
+import { Picture } from "../components/Picture";
+import { useLang } from "../i18n";
+import { useTitle } from "../util";
+import { NotFound } from "./NotFound";
+
+const TOWN = { lat: 15.4, lng: 77.52 };
+const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
+
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+function directionsUrl(p: { latitude?: number | null; longitude?: number | null }) {
+  if (p.latitude == null || p.longitude == null) return null;
+  const q = new URLSearchParams({ api: "1", origin: "Pattikonda, Andhra Pradesh", destination: `${p.latitude},${p.longitude}`, travelmode: "driving" });
+  return `https://www.google.com/maps/dir/?${q}`;
+}
+
+export function DistanceLabel({ place, long = false }: { place: Place | PlaceDetail; long?: boolean }) {
+  const { t } = useLang();
+  const road = (place as PlaceDetail).travel?.road_km;
+  if (road) return <span>{t("visit.road", { k: road })}</span>;
+  if (place.town_km == null) return null;
+  return <span>{t(long ? "visit.straight" : "visit.about", { k: roundKm(place.town_km) })}</span>;
+}
+
+export function VisitCard({ place }: { place: Place }) {
+  const { pick, lang } = useLang();
+  const name = pick(place.name_en, place.name_te);
+  const other = lang === "te" ? place.name_en : place.name_te;
+  return (
+    <article className={`card visit-card${place.cover ? "" : " card-compact"}`}>
+      {place.cover && <div className="card-media"><Picture photo={place.cover} sizes="(min-width: 1024px) 380px, (min-width: 600px) 50vw, 100vw" alt="" /></div>}
+      <div className="card-body">
+        <h3><Link to={`/visit/${place.slug}`}>{name}</Link></h3>
+        {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
+        {place.summary && <p className="small" style={{ margin: "4px 0 0" }}>{place.summary}</p>}
+        <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>
+      </div>
+    </article>
+  );
+}
+
+function TripCard({ trip }: { trip: Trip }) {
+  const { t, pick } = useLang();
+  return (
+    <article className="card">
+      <div className="card-body" style={{ gap: 8 }}>
+        <p className="topic">{trip.days === 1 ? t("visit.days", { n: 1 }) : t("visit.daysN", { n: trip.days })} · {(trip.stops.length === 1 ? t("visit.stop1") : t("visit.stops", { n: trip.stops.length }))}</p>
+        <h3 style={{ margin: 0 }}><Link to={`/visit/trips/${trip.slug}`} className="card-link">{pick(trip.title_en, trip.title_te)}</Link></h3>
+        <p className="small muted" style={{ margin: 0 }}>{pick(trip.summary_en, trip.summary_te)}</p>
+        <ol className="trip-mini">{trip.stops.map((s) => <li key={s.place.slug}>{pick(s.place.name_en, s.place.name_te)}</li>)}</ol>
+      </div>
+    </article>
+  );
+}
+
+export function Visit() {
+  const { t } = useLang();
+  useTitle(t("visit.title"));
+  const places = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
+  const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
+  return (
+    <div className="wrap">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.visit")}</nav>
+      <h1>{t("visit.title")}</h1>
+      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{t("visit.intro")}</p>
+      {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
+      <ul className="grid grid-3" style={{ marginTop: 16 }}>
+        {places.data?.items.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}
+      </ul>
+      {trips.data && trips.data.length > 0 && (
+        <section className="section" aria-labelledby="trips-h">
+          <h2 id="trips-h">{t("visit.trips")}</h2>
+          <ul className="grid grid-3">{trips.data.map((tr) => <li key={tr.slug}><TripCard trip={tr} /></li>)}</ul>
+        </section>
+      )}
+      <AdSlot placement="visit" />
+      <p className="small muted">{t("visit.timingsNote")} <Link to="/map?group=visit">{t("cat.map")}</Link> · <Link to="/events">{t("visit.events")}</Link></p>
+    </div>
+  );
+}
+
+export function VisitPlace() {
+  const { slug } = useParams();
+  const { t, pick, lang } = useLang();
+  const q = useQuery({ queryKey: ["place", slug], queryFn: () => api.place(slug!), retry: false });
+  const others = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
+  const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
+  const p = q.data;
+  useTitle(p ? pick(p.name_en, p.name_te) : t("nav.visit"));
+  if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (!p) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
+  const tr = p.travel ?? {};
+  const name = pick(p.name_en, p.name_te);
+  const other = lang === "te" ? p.name_en : p.name_te;
+  const highlights = lang === "te" && tr.highlights_te?.length ? tr.highlights_te : tr.highlights_en ?? [];
+  const tips = lang === "te" && tr.tips_te?.length ? tr.tips_te : tr.tips_en ?? [];
+  const dir = directionsUrl(p);
+  const here = p.latitude != null && p.longitude != null ? { lat: p.latitude, lng: p.longitude } : null;
+  const nearby = (others.data?.items ?? []).filter((o) => o.slug !== p.slug && o.latitude != null && here)
+    .map((o) => ({ o, km: kmBetween(here!, { lat: o.latitude!, lng: o.longitude! }) })).sort((a, b) => a.km - b.km).slice(0, 3);
+  const inTrips = (trips.data ?? []).filter((x) => x.stops.some((s) => s.place.slug === p.slug));
+  const share = [name, tr.deity_en && pick(tr.deity_en, tr.deity_te), dir && `${t("visit.directions")}: ${dir}`,
+    typeof window !== "undefined" ? window.location.href.split("?")[0] : ""].filter(Boolean).join("\n");
+  const main = p.photos[0];
+
+  return (
+    <div className="wrap">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/visit">{t("nav.visit")}</Link> / {name}</nav>
+      <header className="place-head">
+        <p className="eyebrow">{pick(p.category.name_en, p.category.name_te)}</p>
+        <h1 lang={lang === "te" && p.name_te ? "te" : undefined}>{name}</h1>
+        {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
+        {p.summary && <p style={{ fontSize: "1.125rem", maxWidth: 760, margin: 0 }}>{p.summary}</p>}
+      </header>
+
+      <div className="place-layout">
+        <div>
+          {main && (
+            <figure style={{ margin: "0 0 24px" }}>
+              <div className="gallery-main"><Picture photo={main} priority sizes="(min-width: 1024px) 760px, 100vw" /></div>
+              <figcaption className="credit" style={{ marginTop: 8 }}>{main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit}</figcaption>
+            </figure>
+          )}
+          {p.description && <p style={{ fontSize: "1.0625rem" }}>{p.description}</p>}
+          {highlights.length > 0 && (
+            <section aria-labelledby="hl-h"><h2 id="hl-h">{t("visit.highlights")}</h2><ul className="visit-list">{highlights.map((h) => <li key={h}>{h}</li>)}</ul></section>
+          )}
+          {tr.festivals && tr.festivals.length > 0 && (
+            <section aria-labelledby="fe-h" style={{ marginTop: 24 }}>
+              <h2 id="fe-h">{t("visit.festivals")}</h2>
+              <ul className="visit-list">{tr.festivals.map((f) => <li key={f.name_en}><strong>{pick(f.name_en, f.name_te)}</strong>{f.when && <span className="muted"> · {f.when}</span>}</li>)}</ul>
+              <Link to="/events" className="small">{t("visit.events")}</Link>
+            </section>
+          )}
+          {tips.length > 0 && (
+            <section aria-labelledby="tip-h" style={{ marginTop: 24 }}>
+              <h2 id="tip-h">{t("visit.tips")}</h2><ul className="visit-list">{tips.map((x) => <li key={x}>{x}</li>)}</ul>
+            </section>
+          )}
+          {nearby.length > 0 && (
+            <section aria-labelledby="nb-h" className="section">
+              <h2 id="nb-h">{t("visit.nearby")}</h2>
+              <ul className="route-list">{nearby.map(({ o, km }) => (
+                <li key={o.slug}><Link to={`/visit/${o.slug}`}><span><strong>{pick(o.name_en, o.name_te)}</strong></span><span className="small muted">{t("visit.fromHere", { k: roundKm(km) })}</span></Link></li>
+              ))}</ul>
+            </section>
+          )}
+          {inTrips.length > 0 && (
+            <section aria-labelledby="it-h" className="section">
+              <h2 id="it-h">{t("visit.inTrip")}</h2>
+              <ul className="route-list">{inTrips.map((x) => <li key={x.slug}><Link to={`/visit/trips/${x.slug}`}><span>{pick(x.title_en, x.title_te)}</span><span className="small muted">{x.days === 1 ? t("visit.days", { n: 1 }) : t("visit.daysN", { n: x.days })}</span></Link></li>)}</ul>
+            </section>
+          )}
+        </div>
+        <aside className="visit" aria-labelledby="pv-h">
+          <h2 id="pv-h" style={{ fontSize: "1.25rem" }}>{t("place.visit")}</h2>
+          <dl>
+            {tr.deity_en && <div><dt>{t("visit.deity")}</dt><dd>{pick(tr.deity_en, tr.deity_te)}</dd></div>}
+            {tr.district && <div><dt>{t("visit.district")}</dt><dd>{t("visit.state", { d: tr.district, s: tr.state ?? "" })}</dd></div>}
+            <div><dt>{t("visit.directions")}</dt><dd><DistanceLabel place={p} long /></dd></div>
+          </dl>
+          <div className="btn-row">
+            {dir && <a className="btn" href={dir} target="_blank" rel="noopener noreferrer">{t("place.directions")}</a>}
+            <Link className="btn btn-secondary" to={`/buses`}>{t("visit.buses")}</Link>
+          </div>
+          {tr.official_url && <p style={{ marginTop: 12 }}><a href={tr.official_url} target="_blank" rel="noopener noreferrer">{t("visit.official")}</a></p>}
+          <div style={{ marginTop: 16 }}>
+            <a className="btn btn-quiet" style={{ width: "100%" }} href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">{t("visit.share")}</a>
+          </div>
+          <p className="small muted" style={{ marginTop: 16 }}>{t("visit.timingsNote")}</p>
+        </aside>
+      </div>
+
+      <AdSlot placement="visit" />
+      <section className="section small" aria-labelledby="src-h" style={{ maxWidth: 760 }}>
+        <h2 id="src-h" style={{ fontSize: "1rem" }}>{t("visit.sources")}</h2>
+        <ul>{(tr.sources ?? []).map((s) => <li key={s.title}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : s.title}</li>)}</ul>
+        <p className="muted">{t("visit.notChecked")} <Link to={`/contact?type=correction&place=${p.slug}`}>{t("footer.report")}</Link></p>
+      </section>
+    </div>
+  );
+}
+
+export function TripPage() {
+  const { slug } = useParams();
+  const { t, pick } = useLang();
+  const q = useQuery({ queryKey: ["trip", slug], queryFn: () => api.trip(slug!), retry: false });
+  const trip = q.data;
+  useTitle(trip ? pick(trip.title_en, trip.title_te) : t("visit.trips"));
+  if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (!trip) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
+  const title = pick(trip.title_en, trip.title_te);
+  const share = [title, trip.stops.map((s, i) => `${i + 1}. ${pick(s.place.name_en, s.place.name_te)}`).join("\n"),
+    trip.maps_url ?? "", typeof window !== "undefined" ? window.location.href : ""].filter(Boolean).join("\n");
+  const notes = pick(trip.notes_en ?? "", trip.notes_te);
+  return (
+    <div className="wrap" style={{ maxWidth: 860 }}>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/visit">{t("nav.visit")}</Link> / {title}</nav>
+      <p className="topic">{trip.days === 1 ? t("visit.days", { n: 1 }) : t("visit.daysN", { n: trip.days })} · {(trip.stops.length === 1 ? t("visit.stop1") : t("visit.stops", { n: trip.stops.length }))}</p>
+      <h1>{title}</h1>
+      <p style={{ fontSize: "1.0625rem" }}>{pick(trip.summary_en, trip.summary_te)}</p>
+      <div className="btn-row" style={{ margin: "16px 0 24px" }}>
+        {trip.maps_url && <a className="btn" href={trip.maps_url} target="_blank" rel="noopener noreferrer">🗺️ {t("visit.route")}</a>}
+        <a className="btn btn-secondary" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">{t("visit.shareTrip")}</a>
+      </div>
+      <ol className="trip-steps">
+        <li className="trip-start"><strong>Pattikonda</strong> <span className="te" lang="te">పత్తికొండ</span></li>
+        {trip.stops.map((s, i) => (
+          <li key={s.place.slug}>
+            {s.km_from_previous != null && <p className="trip-leg">{t(i === 0 ? "visit.legFirst" : "visit.leg", { k: roundKm(s.km_from_previous) })}</p>}
+            <div className="panel">
+              <h2 style={{ fontSize: "1.1875rem", margin: 0 }}><Link to={`/visit/${s.place.slug}`}>{pick(s.place.name_en, s.place.name_te)}</Link></h2>
+              {s.place.summary && <p style={{ margin: "6px 0 0" }}>{s.place.summary}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {notes && <p className="notice notice-info">{notes}</p>}
+      {trip.total_km != null && <p className="small muted">{t("visit.totalKm", { k: roundKm(trip.total_km) })}</p>}
+      <p className="small muted">{t("visit.timingsNote")}</p>
+      <AdSlot placement="visit" />
+      <p><Link to="/visit">← {t("visit.all")}</Link></p>
+    </div>
+  );
+}
+
+export { TOWN };

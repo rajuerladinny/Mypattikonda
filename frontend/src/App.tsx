@@ -19,6 +19,7 @@ import { Learn, LearnArticle } from "./pages/Learn";
 import { MapPage } from "./pages/MapPage";
 import { Notices } from "./pages/Notices";
 import { Services } from "./pages/Services";
+import { TripPage, Visit, VisitPlace } from "./pages/Visit";
 import { MarketPrices } from "./pages/MarketPrices";
 import { News } from "./pages/News";
 import { NotFound } from "./pages/NotFound";
@@ -73,6 +74,9 @@ export function App() {
           <Route path="/learn" element={<Learn />} />
           <Route path="/learn/:slug" element={<LearnArticle />} />
           <Route path="/market-prices" element={<MarketPrices />} />
+          <Route path="/visit" element={<Visit />} />
+          <Route path="/visit/trips/:slug" element={<TripPage />} />
+          <Route path="/visit/:slug" element={<VisitPlace />} />
           <Route path="/emergency" element={<Emergency />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/services" element={<Services />} />

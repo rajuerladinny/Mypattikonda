@@ -58,6 +58,7 @@ photos uploaded through `/admin`.
 | `/learn`, `/learn/{slug}` | Original beginner guides in English and Telugu (AI basics, using chatbots safely, UPI scams, checking viral messages) |
 | `/market-prices` | Today's wholesale tomato price (most common, range, change) and a 30-day chart with a table view |
 | `/share-photos` | Old-photo collection drive: residents upload a photo with year, place, credit and consent |
+| `/visit`, `/visit/{slug}`, `/visit/trips/{slug}` | Places to visit near Pattikonda (Mantralayam, Yaganti, Jogulamba–Alampur, Mahanandi, Ahobilam, Srisailam) with deity, highlights, festivals, tips, directions, nearby places and sources; suggested trips with a Google Maps route |
 | `/emergency` | Tap-to-call emergency and helpline numbers, pharmacies open now, local hospitals and police |
 | `/services` | Government offices, banks and ATMs, hospitals, pharmacies, police, with an Open-now filter |
 | `/notices` | Town notices (power cuts, water timings, road closures) that disappear when they end |
@@ -108,6 +109,10 @@ landmark and photo when shared on WhatsApp.
 - **Statistics** store only daily counts per page and per search; no cookies, IPs or identifiers.
 - **Search engines:** `/robots.txt`, `/sitemap.xml`, and schema.org data (address, hours, phone,
   map location) on each real listing; the fictional demo gets none.
+- **Places to visit** are listings in the "Temples and pilgrimage" category with extra travel
+  details (admin → Listings → Manage). Distances are straight-line from an approximate town centre
+  (`TOWN_LAT`/`TOWN_LNG`) unless an editor enters a checked road distance. Timings and fees are left
+  out on purpose. Suggested trips are managed in admin → Trips.
 - **Ads:** sponsored banners sold to local businesses are uploaded in `/admin` → Ads, labelled
   "Sponsored", shown only on Home, News, Shop listings, Learn and listing pages (never on Emergency,
   forms or the admin), and removed after their end date. Clicks go through `/api/ads/{id}/click`;
@@ -130,6 +135,8 @@ and daily database backups (`python -m app.backup`).
 - Have a native Telugu speaker review the interface text in `frontend/src/i18n.tsx`.
 - Review the news feeds in `/admin` → News. The defaults are Google News RSS searches; confirm the
   terms of each feed you keep, especially since the site also sells shop listings.
+- Check the six seeded places to visit against local knowledge, add checked road distances and
+  permission-cleared photos, and confirm the map locations.
 - Add local hospital and police station numbers in `/admin` → Numbers, calling each to confirm.
 - Add map locations (latitude/longitude) to listings so they appear on the map.
 - Decide who enters the daily tomato price and from which source (the market committee's daily rates).

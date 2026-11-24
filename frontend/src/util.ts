@@ -7,6 +7,7 @@ export function placePath(p: Pick<PlaceCard, "slug" | "category">): string {
     case "shops": return `/shops/${p.slug}`;
     case "education": return `/education/${p.slug}`;
     case "movies": return `/cinemas/${p.slug}`;
+    case "visit": return `/visit/${p.slug}`;
     default: return `/places/${p.slug}`;
   }
 }

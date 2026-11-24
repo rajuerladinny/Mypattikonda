@@ -5,6 +5,7 @@ import { AdSlot } from "../components/AdSlot";
 import { Headlines } from "../components/Headlines";
 import { NoticeItem } from "../components/NoticeList";
 import { EventRow } from "./Events";
+import { VisitCard } from "./Visit";
 import { PlaceCard } from "../components/PlaceCard";
 import { PriceCard } from "../components/PriceCard";
 import { SearchBox } from "../components/SearchBox";
@@ -14,6 +15,7 @@ import { formatShow, useTitle } from "../util";
 
 const QUICK: { to: string; key: Key }[] = [
   { to: "/shops", key: "cat.shops" },
+  { to: "/visit", key: "visit.homeTitle" },
   { to: "/services", key: "cat.services" },
   { to: "/market-prices", key: "cat.prices" },
   { to: "/buses", key: "cat.buses" },
@@ -39,6 +41,7 @@ export function Home() {
   const learn = useQuery({ queryKey: ["articles"], queryFn: api.articles });
   const notices = useQuery({ queryKey: ["notices"], queryFn: api.notices, refetchInterval: 5 * 60_000 });
   const events = useQuery({ queryKey: ["events", 14], queryFn: () => api.events(14) });
+  const visit = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
   const hasSlides = (slides.data?.length ?? 0) > 0;
   const hasNews = (cricket.data?.items.length ?? 0) + (cinema.data?.items.length ?? 0) > 0;
 
@@ -103,6 +106,16 @@ export function Home() {
             ))}
           </div>
           <p className="small muted" style={{ marginTop: 12 }}>{t("news.note")}</p>
+        </section>
+      )}
+
+      {visit.data && visit.data.items.length > 0 && (
+        <section className="section wrap" aria-labelledby="visit-h">
+          <div className="section-head">
+            <h2 id="visit-h">{t("visit.homeTitle")}</h2>
+            <Link to="/visit">{t("visit.all")}</Link>
+          </div>
+          <ul className="grid grid-3">{visit.data.items.slice(0, 3).map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}</ul>
         </section>
       )}
 

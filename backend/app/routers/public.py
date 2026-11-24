@@ -14,7 +14,7 @@ from .. import services as svc
 from ..config import get_settings
 from ..ratelimit import limit
 from ..db import get_db
-from ..models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
+from ..models import TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, process_upload
 
 router = APIRouter(prefix="/api", tags=["public"])
@@ -64,7 +64,7 @@ def list_places(
     q: str | None = Query(default=None, max_length=120),
     category: list[str] | None = Query(default=None),
     group: s.Group | None = None,
-    sort: Literal["name", "recent"] = "name",
+    sort: Literal["name", "recent", "distance"] = "name",
     open_now: bool = False,
     near_lat: float | None = Query(default=None, ge=-90, le=90),
     near_lng: float | None = Query(default=None, ge=-180, le=180),
@@ -83,7 +83,14 @@ def list_places(
     order = [Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [Place.name_en]
     if mapped or near_lat is not None:
         query = query.where(Place.latitude.is_not(None), Place.longitude.is_not(None))
-    if open_now or (near_lat is not None and near_lng is not None):
+    if sort == "distance" and near_lat is None:
+        # Nearest to Pattikonda first; places without a location go last.
+        cards = sorted((svc.place_card(p) for p in db.scalars(query.order_by(Place.name_en)).all()),
+                       key=lambda c: (c.town_km is None, c.town_km or 0))
+        if open_now:
+            cards = [c for c in cards if c.open_status and c.open_status.is_open]
+        result = s.PlaceList(items=cards[offset:offset + limit], total=len(cards))
+    elif open_now or (near_lat is not None and near_lng is not None):
         # Opening hours and distance are computed in Python; the directory is small enough to do this in memory.
         cards = [svc.place_card(p) for p in db.scalars(query.order_by(*order)).all()]
         if open_now:
@@ -394,3 +401,20 @@ def article(slug: str, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Article not found.")
     return s.ArticleOut(**_article_card(a).model_dump(), body_en=a.body_en, body_te=a.body_te,
                         sources=[s.HistorySource(**x) for x in a.sources or []])
+
+
+# ---------- trips ----------
+
+
+@router.get("/trips", response_model=list[s.TripOut])
+def trips(db: Session = Depends(get_db)):
+    rows = db.scalars(select(TripPlan).where(TripPlan.status == "published").order_by(TripPlan.sort_order, TripPlan.id)).all()
+    return [t for t in (svc.trip_out(db, r) for r in rows) if t.stops]
+
+
+@router.get("/trips/{slug}", response_model=s.TripOut)
+def trip(slug: str, db: Session = Depends(get_db)):
+    r = db.scalar(select(TripPlan).where(TripPlan.slug == slug, TripPlan.status == "published"))
+    if not r:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
+    return svc.trip_out(db, r)

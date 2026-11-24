@@ -9,10 +9,10 @@ import { useLang, type Key } from "../i18n";
 import { placePath, useTitle } from "../util";
 
 const TOWN: L.LatLngExpression = [15.4, 77.52]; // approximate centre of Pattikonda
-const GROUP_COLOR: Record<Group, string> = { shops: "#174AC6", services: "#C23B22", education: "#3C7A4A", movies: "#7A1F4B", landmarks: "#B07A12" };
+const GROUP_COLOR: Record<Group, string> = { shops: "#174AC6", services: "#C23B22", education: "#3C7A4A", movies: "#7A1F4B", landmarks: "#B07A12", visit: "#E0782B" };
 const FILTERS: { id: Group | ""; key: Key }[] = [
   { id: "", key: "map.all" }, { id: "shops", key: "cat.shops" }, { id: "services", key: "cat.services" },
-  { id: "education", key: "cat.education" }, { id: "movies", key: "cat.movies" },
+  { id: "education", key: "cat.education" }, { id: "movies", key: "cat.movies" }, { id: "visit", key: "nav.visit" },
 ];
 
 type Geo = { state: "idle" | "locating" | "ok" | "denied"; lat?: number; lng?: number };

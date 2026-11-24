@@ -13,6 +13,7 @@ const SECTION = {
   movies: { key: "cat.movies", to: "/cinemas" },
   landmarks: { key: "nav.home", to: "/" },
   services: { key: "nav.home", to: "/" },
+  visit: { key: "nav.visit", to: "/visit" },
 } as const;
 
 /** The single listing template used by every place page and by the owner's private preview. */

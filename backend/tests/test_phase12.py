@@ -123,9 +123,10 @@ def test_near_me_sorts_by_distance(client, editor):
             "slug": slug, "category_slug": p["category"]["slug"], "name_en": p["name_en"], "latitude": lat, "longitude": 77.52})
         client.post(f"/api/admin/places/{slug}/status/published", headers=editor)
     r = client.get("/api/places", params={"near_lat": 15.401, "near_lng": 77.52}).json()
-    assert [p["slug"] for p in r["items"]] == ["lakshmi-theatre", "pattikonda-tomato-market"]
-    assert r["items"][0]["distance_km"] < r["items"][1]["distance_km"]
-    assert client.get("/api/places", params={"mapped": True}).json()["total"] == 2
+    assert [p["slug"] for p in r["items"]][:2] == ["lakshmi-theatre", "pattikonda-tomato-market"]
+    dists = [p["distance_km"] for p in r["items"]]
+    assert dists == sorted(dists)
+    assert client.get("/api/places", params={"mapped": True, "group": "landmarks"}).json()["total"] == 1
 
 
 # ---------- essential numbers ----------

@@ -24,7 +24,8 @@ from . import services as svc
 from .auth import hash_password
 from .db import SessionLocal
 from .learn_content import ARTICLES, FEEDS
-from .models import AdminUser, Article, BusRoute, Category, EssentialNumber, Event, HistoryEntry, Job, MarketPrice, NewsFeed, NewsItem, Notice, Photo, Place, Screening, Slide
+from .visit_content import DESTINATIONS, TRIPS
+from .models import AdminUser, TripPlan, Article, BusRoute, Category, EssentialNumber, Event, HistoryEntry, Job, MarketPrice, NewsFeed, NewsItem, Notice, Photo, Place, Screening, Slide
 from .storage import get_storage, process_upload
 
 CATEGORIES = [
@@ -40,6 +41,7 @@ CATEGORIES = [
     ("police", "services", "Police", "పోలీస్", 30),
     ("government-offices", "services", "Government offices", "ప్రభుత్వ కార్యాలయాలు", 40),
     ("banks-atms", "services", "Banks and ATMs", "బ్యాంకులు, ATMలు", 50),
+    ("temples", "visit", "Temples and pilgrimage", "దేవాలయాలు, పుణ్యక్షేత్రాలు", 10),
 ]
 
 # Well-known national and state numbers. Local numbers (hospital, police station) are added by editors.
@@ -191,6 +193,17 @@ def _seed_learn_and_feeds(db: Session) -> None:
             db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True))
 
 
+def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
+    for d in DESTINATIONS:
+        if not db.scalar(select(Place.id).where(Place.slug == d["slug"])):
+            db.add(Place(category=cats["temples"], status="published",
+                         source="Public references (see sources on the page); not yet checked locally", **d))
+    db.flush()
+    for t in TRIPS:
+        if not db.scalar(select(TripPlan.id).where(TripPlan.slug == t["slug"])):
+            db.add(TripPlan(status="published", **t))
+
+
 def _seed_numbers(db: Session) -> None:
     if db.scalar(select(EssentialNumber.id)):
         return
@@ -232,6 +245,7 @@ def _upsert_place(db: Session, cats: dict[str, Category], data: dict, status: st
 
 def seed(db: Session) -> None:
     cats = _upsert_categories(db)
+    _seed_visit(db, cats)
     _upsert_place(db, cats, DEMO_SHOP, "published")
     for d in STARTER_DRAFTS:
         _upsert_place(db, cats, {**d, "source": "Prototype starter entry — check against a local source"}, "draft")

@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 Status = Literal["draft", "published", "archived"]
-Group = Literal["shops", "education", "movies", "landmarks", "services"]
+Group = Literal["shops", "education", "movies", "landmarks", "services", "visit"]
 
 
 class Schema(BaseModel):
@@ -81,6 +81,35 @@ class OpenStatus(Schema):
     next_open: NextOpen | None
 
 
+class Festival(BaseModel):
+    name_en: str = Field(min_length=2, max_length=120)
+    name_te: str | None = Field(default=None, max_length=120)
+    when: str | None = Field(default=None, max_length=120)  # e.g. "February–March (Maha Shivaratri)"
+
+
+class TravelSource(BaseModel):
+    title: str = Field(min_length=2, max_length=300)
+    url: HttpUrl | None = None
+
+
+class TravelInfo(BaseModel):
+    """Extra details for places to visit. Timings and fees are deliberately left out: they change
+    often, so pages link to the temple's own site instead."""
+
+    deity_en: str | None = Field(default=None, max_length=200)
+    deity_te: str | None = Field(default=None, max_length=200)
+    district: str | None = Field(default=None, max_length=120)
+    state: str | None = Field(default=None, max_length=60)
+    highlights_en: list[str] = []
+    highlights_te: list[str] = []
+    festivals: list[Festival] = []
+    tips_en: list[str] = []
+    tips_te: list[str] = []
+    official_url: HttpUrl | None = None
+    road_km: int | None = Field(default=None, ge=1, le=2000)  # checked road distance from Pattikonda
+    sources: list[TravelSource] = []
+
+
 class PlaceCard(Schema):
     slug: str
     name_en: str
@@ -96,6 +125,8 @@ class PlaceCard(Schema):
     latitude: float | None = None
     longitude: float | None = None
     distance_km: float | None = None
+    # Straight-line distance from the centre of Pattikonda (approximate).
+    town_km: float | None = None
 
 
 class ScreeningOut(Schema):
@@ -119,6 +150,7 @@ class PlaceDetail(PlaceCard):
     hours: list[HoursRow]
     opening_hours_spec: str | None = None
     offerings: list[Offering]
+    travel: TravelInfo | None = None
     photos: list[PhotoOut]
     source: str | None
     last_checked: date | None
@@ -578,5 +610,59 @@ class ArticleIn(BaseModel):
 
 class ArticleAdminOut(ArticleOut):
     id: int
+    status: Status
+    sort_order: int
+
+
+# ---------- trips ----------
+
+
+class TripLeg(BaseModel):
+    place: PlaceCard
+    km_from_previous: float | None  # straight line; the first stop is measured from Pattikonda
+
+
+class TripOut(BaseModel):
+    slug: str
+    title_en: str
+    title_te: str | None
+    summary_en: str
+    summary_te: str | None
+    days: int
+    notes_en: str | None
+    notes_te: str | None
+    stops: list[TripLeg]
+    total_km: float | None  # straight line, Pattikonda → stops → back
+    maps_url: str | None
+
+
+class TripIn(BaseModel):
+    slug: str
+    title_en: str = Field(min_length=3, max_length=200)
+    title_te: str | None = Field(default=None, max_length=200)
+    summary_en: str = Field(min_length=10)
+    summary_te: str | None = None
+    days: int = Field(default=1, ge=1, le=14)
+    stops: list[str] = Field(min_length=1, max_length=12)
+    notes_en: str | None = None
+    notes_te: str | None = None
+    sort_order: int = 0
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        if not SLUG_RE.match(v):
+            raise ValueError("Use lowercase letters, numbers and hyphens.")
+        return v
+
+
+class TripAdminOut(BaseModel):
+    id: int
+    slug: str
+    title_en: str
+    title_te: str | None
+    summary_en: str
+    days: int
+    stops: list[str]
     status: Status
     sort_order: int

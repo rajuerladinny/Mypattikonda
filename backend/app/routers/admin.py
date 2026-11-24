@@ -17,7 +17,7 @@ from ..ratelimit import limit
 from ..db import get_db
 from ..hours import HoursError, parse_spec
 from .. import news as news_svc
-from ..models import AdminUser, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
+from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, og_key, process_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -731,3 +731,62 @@ def set_article_status(slug: str, value: str, db: Session = Depends(get_db)):
         a.published_at = svc.local_now()
     db.commit()
     return _article_admin(a)
+
+
+# ---------- places to visit ----------
+
+
+@router.put("/places/{slug}/travel", response_model=s.PlaceAdminOut, dependencies=[editor])
+def update_travel(slug: str, data: s.TravelInfo, db: Session = Depends(get_db)):
+    place = _load_place(db, slug)
+    place.travel = data.model_dump(mode="json", exclude_none=True)
+    db.commit()
+    return _place_admin(place)
+
+
+def _trip_admin(t: TripPlan) -> s.TripAdminOut:
+    return s.TripAdminOut(id=t.id, slug=t.slug, title_en=t.title_en, title_te=t.title_te, summary_en=t.summary_en,
+                          days=t.days, stops=t.stops, status=t.status, sort_order=t.sort_order)
+
+
+def _check_stops(db: Session, stops: list[str]):
+    found = set(db.scalars(select(Place.slug).where(Place.slug.in_(stops))).all())
+    missing = [x for x in stops if x not in found]
+    if missing:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown listing slug(s): " + ", ".join(missing))
+
+
+@router.get("/trips", response_model=list[s.TripAdminOut], dependencies=[editor])
+def admin_trips(db: Session = Depends(get_db)):
+    return [_trip_admin(t) for t in db.scalars(select(TripPlan).order_by(TripPlan.sort_order, TripPlan.id)).all()]
+
+
+@router.post("/trips", response_model=s.TripAdminOut, status_code=201, dependencies=[editor])
+def create_trip(data: s.TripIn, db: Session = Depends(get_db)):
+    _check_stops(db, data.stops)
+    t = TripPlan(**data.model_dump(), status="draft")
+    db.add(t)
+    _commit(db)
+    return _trip_admin(t)
+
+
+@router.put("/trips/{slug}", response_model=s.TripAdminOut, dependencies=[editor])
+def update_trip(slug: str, data: s.TripIn, db: Session = Depends(get_db)):
+    _check_stops(db, data.stops)
+    t = db.scalar(select(TripPlan).where(TripPlan.slug == slug))
+    if not t:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
+    for k, v in data.model_dump().items():
+        setattr(t, k, v)
+    _commit(db)
+    return _trip_admin(t)
+
+
+@router.post("/trips/{slug}/status/{value}", response_model=s.TripAdminOut, dependencies=[editor])
+def trip_status(slug: str, value: str, db: Session = Depends(get_db)):
+    t = db.scalar(select(TripPlan).where(TripPlan.slug == slug))
+    if not t:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
+    _set_status(t, value)
+    db.commit()
+    return _trip_admin(t)

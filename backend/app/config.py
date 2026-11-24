@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     max_merchant_photos: int = 5
 
     timezone: str = "Asia/Kolkata"
+    # Approximate centre of Pattikonda, used for "distance from Pattikonda".
+    town_lat: float = 15.40
+    town_lng: float = 77.52
 
     # "production" refuses to start with the default secret key.
     environment: str = "development"

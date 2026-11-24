@@ -1,7 +1,7 @@
 /** Admin tabs for Phase 1 (statistics, activity log, users) and Phase 2 (numbers, notices, events, jobs). */
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { request } from "../../api";
+import { request, type TravelInfo } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 
 const IST = "+05:30";
@@ -293,7 +293,7 @@ interface AdminAd {
   id: number; advertiser: string; title: string; alt_text: string; link_url: string; placements: string[]; starts_on: string; ends_on: string;
   price_note: string | null; status: string; active: boolean; views: number; clicks: number; image: { src: string; width: number; height: number };
 }
-const PLACEMENTS = [["home", "Home"], ["news", "News"], ["shops", "Shop listings"], ["learn", "Learn"], ["listing", "Listing pages"]] as const;
+const PLACEMENTS = [["home", "Home"], ["news", "News"], ["shops", "Shop listings"], ["learn", "Learn"], ["listing", "Listing pages"], ["visit", "Places to visit"]] as const;
 
 export function AdsAdmin({ isAdmin }: { isAdmin: boolean }) {
   const q = useQuery({ queryKey: ["admin-ads"], queryFn: () => request<AdminAd[]>("/admin/ads", auth) });
@@ -385,5 +385,115 @@ function AdSenseSettings() {
       {saved && <p className="success" role="status">Saved.</p>}
       <div><button className="btn">Save AdSense settings</button></div>
     </form>
+  );
+}
+
+/* ---------------- places to visit: travel details ---------------- */
+
+
+const lines = (v: string) => v.split("\n").map((x) => x.trim()).filter(Boolean);
+
+export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo | null | undefined }) {
+  const act = useAct([["admin-places"], ["place"]]);
+  const tr = travel ?? {};
+  const [saved, setSaved] = useState(false);
+  const [f, setF] = useState({
+    deity_en: tr.deity_en ?? "", deity_te: tr.deity_te ?? "", district: tr.district ?? "", state: tr.state ?? "",
+    highlights_en: (tr.highlights_en ?? []).join("\n"), highlights_te: (tr.highlights_te ?? []).join("\n"),
+    festivals: (tr.festivals ?? []).map((x) => [x.name_en, x.name_te ?? "", x.when ?? ""].join(" | ")).join("\n"),
+    tips_en: (tr.tips_en ?? []).join("\n"), tips_te: (tr.tips_te ?? []).join("\n"),
+    official_url: tr.official_url ?? "", road_km: tr.road_km ? String(tr.road_km) : "",
+    sources: (tr.sources ?? []).map((x) => [x.title, x.url ?? ""].join(" | ")).join("\n"),
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const area = (k: keyof typeof f, label: string, help?: string, te = false) => (
+    <div className="field"><label htmlFor={`tv-${k}`}>{label}</label>{help && <p className="help">{help}</p>}
+      <textarea id={`tv-${k}`} lang={te ? "te" : undefined} value={f[k]} onChange={set(k)} style={{ minHeight: 72 }} /></div>
+  );
+  return (
+    <form className="panel form" style={{ maxWidth: "none" }} onSubmit={(e) => {
+      e.preventDefault();
+      setSaved(false);
+      const body = {
+        deity_en: f.deity_en || null, deity_te: f.deity_te || null, district: f.district || null, state: f.state || null,
+        highlights_en: lines(f.highlights_en), highlights_te: lines(f.highlights_te),
+        festivals: lines(f.festivals).map((l) => { const [name_en, name_te, when] = l.split("|").map((x) => x.trim()); return { name_en, name_te: name_te || null, when: when || null }; }),
+        tips_en: lines(f.tips_en), tips_te: lines(f.tips_te), official_url: f.official_url || null,
+        road_km: f.road_km ? Number(f.road_km) : null,
+        sources: lines(f.sources).map((l) => { const [title, url] = l.split("|").map((x) => x.trim()); return { title, url: url || null }; }),
+      };
+      act.mutate(() => request(`/admin/places/${slug}/travel`, { ...auth, method: "PUT", body }), { onSuccess: () => setSaved(true) });
+    }}>
+      <h3 style={{ margin: 0 }}>Place to visit: travel details</h3>
+      <p className="small muted" style={{ margin: 0 }}>Keep to facts you can source. Leave out timings and fees, which change; link the temple's official site instead. Add the road distance once someone has checked it.</p>
+      <div className="btn-row">
+        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-de">Deity (English)</label><input id="tv-de" className="input" value={f.deity_en} onChange={set("deity_en")} /></div>
+        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-dt">Deity (Telugu)</label><input id="tv-dt" className="input" lang="te" value={f.deity_te} onChange={set("deity_te")} /></div>
+      </div>
+      <div className="btn-row">
+        <div className="field"><label htmlFor="tv-dist">District</label><input id="tv-dist" className="input" value={f.district} onChange={set("district")} /></div>
+        <div className="field"><label htmlFor="tv-state">State</label><input id="tv-state" className="input" value={f.state} onChange={set("state")} /></div>
+        <div className="field"><label htmlFor="tv-road">Checked road distance from Pattikonda (km)</label><input id="tv-road" className="input" type="number" min={1} value={f.road_km} onChange={set("road_km")} /></div>
+        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-url">Official website</label><input id="tv-url" className="input" type="url" value={f.official_url} onChange={set("official_url")} /></div>
+      </div>
+      {area("highlights_en", "Why visit (English), one per line")}
+      {area("highlights_te", "Why visit (Telugu), one per line", undefined, true)}
+      {area("festivals", "Festivals, one per line", "English name | Telugu name | when")}
+      {area("tips_en", "Before you go (English), one per line")}
+      {area("tips_te", "Before you go (Telugu), one per line", undefined, true)}
+      {area("sources", "Sources, one per line", "Title | URL")}
+      <ErrorLine error={act.error} />
+      {saved && <p className="success" role="status">Saved.</p>}
+      <div><button className="btn">Save travel details</button></div>
+    </form>
+  );
+}
+
+/* ---------------- trips ---------------- */
+
+interface AdminTrip { id: number; slug: string; title_en: string; title_te: string | null; summary_en: string; days: number; stops: string[]; status: string; sort_order: number }
+
+export function TripsAdmin() {
+  const q = useQuery({ queryKey: ["admin-trips"], queryFn: () => request<AdminTrip[]>("/admin/trips", auth) });
+  const act = useAct([["admin-trips"], ["trips"]]);
+  const blank = { slug: "", title_en: "", title_te: "", summary_en: "", summary_te: "", days: "1", stops: "", notes_en: "", notes_te: "", sort_order: "100" };
+  const [f, setF] = useState(blank);
+  const [editSlug, setEditSlug] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const body = { ...f, title_te: f.title_te || null, summary_te: f.summary_te || null, notes_en: f.notes_en || null, notes_te: f.notes_te || null,
+      days: Number(f.days) || 1, sort_order: Number(f.sort_order) || 0, stops: f.stops.split(",").map((x) => x.trim()).filter(Boolean) };
+    act.mutate(() => request(editSlug ? `/admin/trips/${editSlug}` : "/admin/trips", { ...auth, method: editSlug ? "PUT" : "POST", body }),
+      { onSuccess: () => { setF(blank); setEditSlug(null); } });
+  };
+  return (
+    <>
+      <p className="muted">Suggested trips list places to visit in order. Stops are listing slugs (e.g. <code>yaganti, mahanandi, ahobilam</code>). Each trip page shows straight-line distances and a Google Maps route from Pattikonda.</p>
+      <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
+        <div className="btn-row">
+          <div className="field"><label htmlFor="tp-slug">URL slug</label><input id="tp-slug" className="input" value={f.slug} onChange={set("slug")} required /></div>
+          <div className="field"><label htmlFor="tp-days">Days</label><input id="tp-days" className="input" type="number" min={1} value={f.days} onChange={set("days")} style={{ width: 90 }} /></div>
+          <div className="field" style={{ flex: 1, minWidth: 260 }}><label htmlFor="tp-stops">Stops, in order (comma separated)</label><input id="tp-stops" className="input" value={f.stops} onChange={set("stops")} required /></div>
+          <div className="field"><label htmlFor="tp-ord">Order</label><input id="tp-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} style={{ width: 90 }} /></div>
+        </div>
+        <div className="field"><label htmlFor="tp-ten">Title (English)</label><input id="tp-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+        <div className="field"><label htmlFor="tp-tte">Title (Telugu)</label><input id="tp-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+        <div className="field"><label htmlFor="tp-sen">Summary (English)</label><textarea id="tp-sen" value={f.summary_en} onChange={set("summary_en")} required style={{ minHeight: 64 }} /></div>
+        <div className="field"><label htmlFor="tp-ste">Summary (Telugu)</label><textarea id="tp-ste" lang="te" value={f.summary_te} onChange={set("summary_te")} style={{ minHeight: 64 }} /></div>
+        <div className="field"><label htmlFor="tp-nen">Notes (English)</label><input id="tp-nen" className="input" value={f.notes_en} onChange={set("notes_en")} /></div>
+        <div className="field"><label htmlFor="tp-nte">Notes (Telugu)</label><input id="tp-nte" className="input" lang="te" value={f.notes_te} onChange={set("notes_te")} /></div>
+        <div className="btn-row"><button className="btn">{editSlug ? "Save trip" : "Add trip (draft)"}</button>{editSlug && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditSlug(null); }}>Cancel</button>}</div>
+      </form>
+      <ErrorLine error={act.error} />
+      <table className="admin-table"><thead><tr><th>Trip</th><th>Stops</th><th>Days</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((tp) => (
+          <tr key={tp.id}><td><strong>{tp.title_en}</strong><div className="small muted">/visit/trips/{tp.slug}</div></td><td className="small">{tp.stops.join(" → ")}</td><td>{tp.days}</td><td>{tp.status}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet" onClick={() => { setEditSlug(tp.slug); setF({ ...blank, slug: tp.slug, title_en: tp.title_en, title_te: tp.title_te ?? "", summary_en: tp.summary_en, days: String(tp.days), stops: tp.stops.join(", "), sort_order: String(tp.sort_order) }); }}>Edit</button>
+              <StatusButton path={`/admin/trips/${tp.slug}`} status={tp.status} onAct={(fn) => act.mutate(fn)} />
+            </div></td></tr>
+        ))}</tbody></table>
+    </>
   );
 }

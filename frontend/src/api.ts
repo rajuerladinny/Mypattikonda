@@ -1,4 +1,4 @@
-export type Group = "shops" | "education" | "movies" | "landmarks" | "services";
+export type Group = "shops" | "education" | "movies" | "landmarks" | "services" | "visit";
 
 export interface PhotoVariant { width: number; height: number; url: string }
 export interface Photo {
@@ -25,7 +25,18 @@ export interface OpenStatus {
   closes: string | null;
   next_open: { in_days: number; weekday: number; time: string } | null;
 }
-export interface PlaceCardGeo { latitude?: number | null; longitude?: number | null; distance_km?: number | null }
+export interface PlaceCardGeo { latitude?: number | null; longitude?: number | null; distance_km?: number | null; town_km?: number | null }
+export interface Festival { name_en: string; name_te?: string | null; when?: string | null }
+export interface TravelInfo {
+  deity_en?: string | null; deity_te?: string | null; district?: string | null; state?: string | null;
+  highlights_en?: string[]; highlights_te?: string[]; festivals?: Festival[]; tips_en?: string[]; tips_te?: string[];
+  official_url?: string | null; road_km?: number | null; sources?: { title: string; url?: string | null }[];
+}
+export interface TripLeg { place: PlaceCard; km_from_previous: number | null }
+export interface Trip {
+  slug: string; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null; days: number;
+  notes_en: string | null; notes_te: string | null; stops: TripLeg[]; total_km: number | null; maps_url: string | null;
+}
 export interface PlaceCard extends PlaceCardGeo {
   slug: string;
   name_en: string;
@@ -60,6 +71,7 @@ export interface PlaceDetail extends PlaceCard {
   website: string | null;
   hours: HoursRow[];
   opening_hours_spec?: string | null;
+  travel?: TravelInfo | null;
   offerings: Offering[];
   photos: Photo[];
   source: string | null;
@@ -146,7 +158,7 @@ export interface EventOccurrence {
 }
 export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null }
 
-export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing";
+export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing" | "visit";
 export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }
 export interface AdSenseConfig { enabled: boolean; client: string | null; slots: Partial<Record<AdPlacement, string>> }
 
@@ -212,6 +224,8 @@ export async function request<T>(
 export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
+  trips: () => request<Trip[]>("/trips"),
+  trip: (slug: string) => request<Trip>(`/trips/${encodeURIComponent(slug)}`),
   ads: (placement: AdPlacement) => request<SponsoredAd[]>("/ads", { params: { placement } }),
   siteConfig: () => request<{ adsense: AdSenseConfig }>("/site-config"),
   numbers: () => request<EssentialNumber[]>("/essential-numbers"),
@@ -225,7 +239,7 @@ export const api = {
   marketPrices: (days = 30) => request<MarketPrices>("/market-prices", { params: { days } }),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
-  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string; near_lat?: number; near_lng?: number; mapped?: string }) =>
+  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string; near_lat?: number; near_lng?: number; mapped?: string; sort?: string }) =>
     request<{ items: PlaceCard[]; total: number }>("/places", { params }),
   place: (slug: string) => request<PlaceDetail>(`/places/${encodeURIComponent(slug)}`),
   screenings: (theatre?: string) => request<Screening[]>("/screenings", { params: { theatre } }),
