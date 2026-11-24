@@ -3,6 +3,7 @@ import type { PlaceCard } from "./api";
 
 export function placePath(p: Pick<PlaceCard, "slug" | "category">): string {
   if (p.slug === "demo") return "/shops/demo/";
+  if (p.category.slug === "pattikonda-temples") return `/temples/${p.slug}`;
   switch (p.category.group) {
     case "shops": return `/shops/${p.slug}`;
     case "education": return `/education/${p.slug}`;

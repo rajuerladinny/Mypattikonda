@@ -6,6 +6,7 @@ import { OfflineBanner } from "./OfflineBanner";
 
 const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/", key: "nav.home", end: true },
+  { to: "/temples", key: "nav.temples" },
   { to: "/visit", key: "nav.visit" },
   { to: "/news", key: "nav.news" },
   { to: "/learn", key: "nav.learn" },

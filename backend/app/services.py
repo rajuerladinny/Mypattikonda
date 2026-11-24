@@ -214,7 +214,12 @@ def slide_out(slide: Slide) -> s.SlideOut:
     )
 
 
+TOWN_TEMPLES = "pattikonda-temples"
+
+
 def place_path(place: Place) -> str:
+    if place.category.slug == TOWN_TEMPLES:
+        return f"/temples/{place.slug}"
     group = place.category.group_key
     prefix = {"shops": "shops", "education": "education", "movies": "cinemas", "visit": "visit"}.get(group, "places")
     return f"/{prefix}/{place.slug}"

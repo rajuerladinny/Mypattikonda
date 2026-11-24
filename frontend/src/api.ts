@@ -29,7 +29,7 @@ export interface PlaceCardGeo { latitude?: number | null; longitude?: number | n
 export interface Festival { name_en: string; name_te?: string | null; when?: string | null }
 export interface TravelInfo {
   deity_en?: string | null; deity_te?: string | null; district?: string | null; state?: string | null;
-  highlights_en?: string[]; highlights_te?: string[]; festivals?: Festival[]; tips_en?: string[]; tips_te?: string[];
+  highlights_en?: string[]; highlights_te?: string[]; festivals?: Festival[]; tips_en?: string[]; tips_te?: string[]; rituals_en?: string[]; rituals_te?: string[];
   official_url?: string | null; road_km?: number | null; sources?: { title: string; url?: string | null }[];
 }
 export interface TripLeg { place: PlaceCard; km_from_previous: number | null }

@@ -104,6 +104,7 @@ export function VisitPlace() {
   const other = lang === "te" ? p.name_en : p.name_te;
   const highlights = lang === "te" && tr.highlights_te?.length ? tr.highlights_te : tr.highlights_en ?? [];
   const tips = lang === "te" && tr.tips_te?.length ? tr.tips_te : tr.tips_en ?? [];
+  const rituals = lang === "te" && tr.rituals_te?.length ? tr.rituals_te : tr.rituals_en ?? [];
   const dir = directionsUrl(p);
   const here = p.latitude != null && p.longitude != null ? { lat: p.latitude, lng: p.longitude } : null;
   const nearby = (others.data?.items ?? []).filter((o) => o.slug !== p.slug && o.latitude != null && here)
@@ -134,6 +135,9 @@ export function VisitPlace() {
           {p.description && <p style={{ fontSize: "1.0625rem" }}>{p.description}</p>}
           {highlights.length > 0 && (
             <section aria-labelledby="hl-h"><h2 id="hl-h">{t("visit.highlights")}</h2><ul className="visit-list">{highlights.map((h) => <li key={h}>{h}</li>)}</ul></section>
+          )}
+          {rituals.length > 0 && (
+            <section aria-labelledby="rt-h" style={{ marginTop: 24 }}><h2 id="rt-h">{t("tmp.rituals")}</h2><ul className="visit-list">{rituals.map((x) => <li key={x}>{x}</li>)}</ul></section>
           )}
           {tr.festivals && tr.festivals.length > 0 && (
             <section aria-labelledby="fe-h" style={{ marginTop: 24 }}>
@@ -177,7 +181,7 @@ export function VisitPlace() {
           <div style={{ marginTop: 16 }}>
             <a className="btn btn-quiet" style={{ width: "100%" }} href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">{t("visit.share")}</a>
           </div>
-          <p className="small muted" style={{ marginTop: 16 }}>{t("visit.timingsNote")}</p>
+          <p className="small muted" style={{ marginTop: 16 }}>{t(p.category.slug === "temples" ? "visit.timingsNote" : "visit.timingsGeneral")}</p>
         </aside>
       </div>
 

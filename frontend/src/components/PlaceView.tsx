@@ -19,7 +19,9 @@ const SECTION = {
 /** The single listing template used by every place page and by the owner's private preview. */
 export function PlaceView({ place, preview = false }: { place: PlaceDetail; preview?: boolean }) {
   const { t, pick, lang, locale } = useLang();
-  const section = SECTION[place.category.group];
+  const section = place.category.slug === "pattikonda-temples" ? { key: "nav.temples" as const, to: "/temples" } : SECTION[place.category.group];
+  const tr = place.travel;
+  const rituals = (lang === "te" && tr?.rituals_te?.length ? tr.rituals_te : tr?.rituals_en) ?? [];
   const name = pick(place.name_en, place.name_te);
   const otherName = lang === "te" ? place.name_en : place.name_te;
   const photos = place.photos;
@@ -89,6 +91,19 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           {place.summary && <p style={{ fontSize: "1.125rem", marginTop: main ? 24 : 0 }}>{place.summary}</p>}
           {place.description && <p>{place.description}</p>}
 
+          {tr?.deity_en && <p style={{ fontSize: "1.0625rem" }}><strong>{t("visit.deity")}:</strong> {pick(tr.deity_en, tr.deity_te)}</p>}
+          {rituals.length > 0 && (
+            <section style={{ marginTop: 24 }} aria-labelledby="rit-h">
+              <h2 id="rit-h">{t("tmp.rituals")}</h2>
+              <ul className="visit-list">{rituals.map((r) => <li key={r}>{r}</li>)}</ul>
+            </section>
+          )}
+          {tr?.festivals && tr.festivals.length > 0 && (
+            <section style={{ marginTop: 24 }} aria-labelledby="fes-h">
+              <h2 id="fes-h">{t("visit.festivals")}</h2>
+              <ul className="visit-list">{tr.festivals.map((f) => <li key={f.name_en}><strong>{pick(f.name_en, f.name_te)}</strong>{f.when && <span className="muted"> · {f.when}</span>}</li>)}</ul>
+            </section>
+          )}
           {place.offerings.length > 0 && (
             <section style={{ marginTop: 32 }} aria-labelledby="offer-h">
               <h2 id="offer-h">{t("place.find")}</h2>

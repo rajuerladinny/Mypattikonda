@@ -225,7 +225,7 @@ function ListingRow({ p, open, onToggle }: { p: AdminPlace; open: boolean; onTog
                 {p.terms.length > 0 && <ul className="small">{p.terms.map((t) => <li key={t.id}>{rupees(t.price_paise)} · {t.payment_reference} · {formatDate(t.starts_on)} → {formatDate(t.expires_on)}</li>)}</ul>}
               </div>
             )}
-            {p.public.category.group === "visit" && <TravelForm slug={slug} travel={p.public.travel} />}
+            {(p.public.category.group === "visit" || p.public.category.slug === "pattikonda-temples") && <TravelForm slug={slug} travel={p.public.travel} />}
             <PlaceForm existing={p} onDone={onToggle} />
             <ErrorLine error={act.error} />
           </div>

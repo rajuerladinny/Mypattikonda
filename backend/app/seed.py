@@ -24,7 +24,7 @@ from . import services as svc
 from .auth import hash_password
 from .db import SessionLocal
 from .learn_content import ARTICLES, FEEDS
-from .visit_content import DESTINATIONS, TRIPS
+from .visit_content import DESTINATIONS, FORTS, TOWN_TEMPLE_SOURCE, TOWN_TEMPLES, TRIPS
 from .models import AdminUser, TripPlan, Article, BusRoute, Category, EssentialNumber, Event, HistoryEntry, Job, MarketPrice, NewsFeed, NewsItem, Notice, Photo, Place, Screening, Slide
 from .storage import get_storage, process_upload
 
@@ -42,6 +42,8 @@ CATEGORIES = [
     ("government-offices", "services", "Government offices", "ప్రభుత్వ కార్యాలయాలు", 40),
     ("banks-atms", "services", "Banks and ATMs", "బ్యాంకులు, ATMలు", 50),
     ("temples", "visit", "Temples and pilgrimage", "దేవాలయాలు, పుణ్యక్షేత్రాలు", 10),
+    ("forts-heritage", "visit", "Forts and heritage", "కోటలు, వారసత్వ ప్రదేశాలు", 20),
+    ("pattikonda-temples", "landmarks", "Temples in Pattikonda", "పత్తికొండలోని దేవాలయాలు", 5),
 ]
 
 # Well-known national and state numbers. Local numbers (hospital, police station) are added by editors.
@@ -152,6 +154,14 @@ HISTORY = [
          body_en="According to Telugu Wikipedia, Pattikonda belonged to Bellary district until 1858.",
          body_te="తెలుగు వికీపీడియా ప్రకారం పత్తికొండ 1858 వరకు బళ్ళారి జిల్లాలో భాగంగా ఉండేది.",
          sources=[TE_WIKI, KURNOOL_MANUAL]),
+    dict(section="timeline", sort_order=25, confidence="reported", period_label="6 July 1827",
+         title_en="Sir Thomas Munro dies at Pattikonda", title_te="పత్తికొండలో సర్ థామస్ మన్రో మరణం",
+         body_en=("Sir Thomas Munro, Governor of Madras, died of cholera at Pattikonda on 6 July 1827 while touring "
+                  "the region. He was buried at Gooty, in the cemetery at the foot of the fort hill."),
+         body_te=("మద్రాసు గవర్నర్ సర్ థామస్ మన్రో ఈ ప్రాంతంలో పర్యటిస్తుండగా 1827 జూలై 6న పత్తికొండలో కలరాతో మరణించారు. "
+                  "ఆయనను గుత్తి కోట కొండ దిగువ స్మశానంలో ఖననం చేశారు."),
+         sources=[{"title": "Anantapuramu district (official site) — Gooty Fort", "url": "https://ananthapuramu.ap.gov.in/?p=40557"},
+                  {"title": "Thomas Munro — Wikipedia", "url": "https://en.wikipedia.org/wiki/Sir_Thomas_Munro,_1st_Baronet"}]),
     dict(section="timeline", sort_order=30, confidence="recorded", period_label="1908",
          title_en="A taluk of Kurnool district, Madras Presidency", title_te="మద్రాసు ప్రెసిడెన్సీ, కర్నూలు జిల్లా తాలూకా",
          body_en=("The Imperial Gazetteer of India (1908) describes Pattikonda as one of the taluks of Kurnool "
@@ -194,10 +204,15 @@ def _seed_learn_and_feeds(db: Session) -> None:
 
 
 def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
-    for d in DESTINATIONS:
-        if not db.scalar(select(Place.id).where(Place.slug == d["slug"])):
-            db.add(Place(category=cats["temples"], status="published",
-                         source="Public references (see sources on the page); not yet checked locally", **d))
+    for cat, items in (("temples", DESTINATIONS), ("forts-heritage", FORTS)):
+        for d in items:
+            if not db.scalar(select(Place.id).where(Place.slug == d["slug"])):
+                db.add(Place(category=cats[cat], status="published",
+                             source="Public references (see sources on the page); not yet checked locally", **d))
+    for slug, en, te in TOWN_TEMPLES:
+        if not db.scalar(select(Place.id).where(Place.slug == slug)):
+            db.add(Place(slug=slug, category=cats["pattikonda-temples"], name_en=en, name_te=te, locality="Pattikonda",
+                         status="draft", source=TOWN_TEMPLE_SOURCE))
     db.flush()
     for t in TRIPS:
         if not db.scalar(select(TripPlan.id).where(TripPlan.slug == t["slug"])):
@@ -213,10 +228,11 @@ def _seed_numbers(db: Session) -> None:
 
 
 def _seed_history(db: Session) -> None:
-    if db.scalar(select(HistoryEntry.id)):
-        return
+    # Add any entries not yet present (matched by English title), so new entries reach existing sites.
+    existing = set(db.scalars(select(HistoryEntry.title_en)).all())
     for h in HISTORY:
-        db.add(HistoryEntry(status="published", **h))
+        if h["title_en"] not in existing:
+            db.add(HistoryEntry(status="published", **h))
 
 
 def _upsert_categories(db: Session) -> dict[str, Category]:
@@ -415,6 +431,9 @@ def _sample_phase2(db: Session) -> None:
          [], None, (0.001, -0.003)),
         ("sample-mandal-office", "government-offices", "Sample Mandal Revenue Office", "శాంపిల్ మండల రెవెన్యూ కార్యాలయం",
          "Near the bus stand (sample)", [{"days": [0, 1, 2, 3, 4, 5], "opens": "10:30", "closes": "17:00"}], None, (0.0025, 0.002)),
+        ("sample-anjaneya-temple", "pattikonda-temples", "Sample Sri Anjaneya Temple", "శాంపిల్ శ్రీ ఆంజనేయ ఆలయం",
+         "Near the market (sample)", [{"days": list(range(7)), "opens": "06:00", "closes": "12:00"},
+                                      {"days": list(range(7)), "opens": "17:00", "closes": "20:30"}], None, (0.0012, 0.0018)),
         ("sample-bank-atm", "banks-atms", "Sample Bank & ATM", "శాంపిల్ బ్యాంక్ & ATM", "Ambedkar Circle (sample)",
          [{"days": [0, 1, 2, 3, 4, 5], "opens": "10:00", "closes": "16:00"}], None, (-0.0015, 0.0025)),
     ]:

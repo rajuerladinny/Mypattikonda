@@ -402,6 +402,7 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
     highlights_en: (tr.highlights_en ?? []).join("\n"), highlights_te: (tr.highlights_te ?? []).join("\n"),
     festivals: (tr.festivals ?? []).map((x) => [x.name_en, x.name_te ?? "", x.when ?? ""].join(" | ")).join("\n"),
     tips_en: (tr.tips_en ?? []).join("\n"), tips_te: (tr.tips_te ?? []).join("\n"),
+    rituals_en: (tr.rituals_en ?? []).join("\n"), rituals_te: (tr.rituals_te ?? []).join("\n"),
     official_url: tr.official_url ?? "", road_km: tr.road_km ? String(tr.road_km) : "",
     sources: (tr.sources ?? []).map((x) => [x.title, x.url ?? ""].join(" | ")).join("\n"),
   });
@@ -418,13 +419,14 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
         deity_en: f.deity_en || null, deity_te: f.deity_te || null, district: f.district || null, state: f.state || null,
         highlights_en: lines(f.highlights_en), highlights_te: lines(f.highlights_te),
         festivals: lines(f.festivals).map((l) => { const [name_en, name_te, when] = l.split("|").map((x) => x.trim()); return { name_en, name_te: name_te || null, when: when || null }; }),
-        tips_en: lines(f.tips_en), tips_te: lines(f.tips_te), official_url: f.official_url || null,
+        tips_en: lines(f.tips_en), tips_te: lines(f.tips_te), rituals_en: lines(f.rituals_en), rituals_te: lines(f.rituals_te),
+        official_url: f.official_url || null,
         road_km: f.road_km ? Number(f.road_km) : null,
         sources: lines(f.sources).map((l) => { const [title, url] = l.split("|").map((x) => x.trim()); return { title, url: url || null }; }),
       };
       act.mutate(() => request(`/admin/places/${slug}/travel`, { ...auth, method: "PUT", body }), { onSuccess: () => setSaved(true) });
     }}>
-      <h3 style={{ margin: 0 }}>Place to visit: travel details</h3>
+      <h3 style={{ margin: 0 }}>Temple and visit details</h3>
       <p className="small muted" style={{ margin: 0 }}>Keep to facts you can source. Leave out timings and fees, which change; link the temple's official site instead. Add the road distance once someone has checked it.</p>
       <div className="btn-row">
         <div className="field" style={{ flex: 1 }}><label htmlFor="tv-de">Deity (English)</label><input id="tv-de" className="input" value={f.deity_en} onChange={set("deity_en")} /></div>
@@ -438,6 +440,8 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
       </div>
       {area("highlights_en", "Why visit (English), one per line")}
       {area("highlights_te", "Why visit (Telugu), one per line", undefined, true)}
+      {area("rituals_en", "Daily pujas and sevas (English), one per line", "e.g. Abhishekam: 6:00 am daily")}
+      {area("rituals_te", "Daily pujas and sevas (Telugu), one per line", undefined, true)}
       {area("festivals", "Festivals, one per line", "English name | Telugu name | when")}
       {area("tips_en", "Before you go (English), one per line")}
       {area("tips_te", "Before you go (Telugu), one per line", undefined, true)}

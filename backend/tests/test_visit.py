@@ -14,7 +14,9 @@ def test_destinations_sorted_by_distance_with_sources(client):
     for slug in slugs:
         d = client.get(f"/api/places/{slug}").json()
         t = d["travel"]
-        assert t["deity_en"] and t["deity_te"] and t["sources"], slug
+        assert t["sources"], slug
+        if d["category"]["slug"] == "temples":
+            assert t["deity_en"] and t["deity_te"], slug
         assert d["name_te"] and d["verified"] is False  # not checked locally yet
 
 
@@ -76,7 +78,7 @@ def test_visit_ad_placement(client, editor):
 
 def test_new_nearby_temples_and_stop_without_location(client):
     nearest = [p["slug"] for p in client.get("/api/places", params={"group": "visit", "sort": "distance"}).json()["items"]]
-    assert nearest[:2] == ["kasapuram", "adoni-lakshmamma-avva"] and nearest[-1] == "urukunda-eranna-swamy"
+    assert nearest[:3] == ["kasapuram", "gooty-fort", "adoni-lakshmamma-avva"] and nearest[-1] == "urukunda-eranna-swamy"
     urukunda = client.get("/api/places/urukunda-eranna-swamy").json()
     assert urukunda["town_km"] is None and urukunda["name_te"].startswith("ఉరుకుంద")
     trip = client.get("/api/trips/adoni-urukunda-mantralayam").json()
@@ -85,3 +87,34 @@ def test_new_nearby_temples_and_stop_without_location(client):
     assert trip["total_km"] is None
     waypoints = parse_qs(urlparse(trip["maps_url"]).query)["waypoints"][0].split("|")
     assert waypoints[1].startswith("Urukunda Eranna Swamy Temple, Urukunda")  # looked up by name
+
+
+def test_gooty_fort_and_trip(client):
+    fort = client.get("/api/places/gooty-fort").json()
+    assert fort["category"]["slug"] == "forts-heritage" and fort["name_te"] == "గుత్తి కోట"
+    assert 25 < fort["town_km"] < 45 and any("Munro" in h for h in fort["travel"]["highlights_en"])
+    trip = client.get("/api/trips/kasapuram-gooty-fort").json()
+    assert [s["place"]["slug"] for s in trip["stops"]] == ["kasapuram", "gooty-fort"]
+
+
+def test_munro_history_entry(client):
+    timeline = client.get("/api/history").json()["timeline"]
+    munro = next(e for e in timeline if e["period_label"] == "6 July 1827")
+    assert munro["confidence"] == "reported" and munro["sources"]
+    labels = [e["period_label"] for e in timeline]
+    assert labels.index("Until 1858") < labels.index("6 July 1827") < labels.index("1908")
+
+
+def test_town_temples_are_drafts_until_checked(client, editor):
+    assert client.get("/api/places", params={"category": "pattikonda-temples"}).json()["total"] == 0
+    admin = client.get("/api/admin/places/sri-kasi-visweswara-swamy-temple", headers=editor).json()
+    assert admin["status"] == "draft" and "check" in admin["public"]["source"]
+    client.put("/api/admin/places/sri-kasi-visweswara-swamy-temple/travel", headers=editor, json={
+        "deity_en": "Sri Kasi Visweswara Swamy", "rituals_en": ["Abhishekam: 6:00 am daily"],
+        "festivals": [{"name_en": "Maha Shivaratri"}]})
+    client.post("/api/admin/places/sri-kasi-visweswara-swamy-temple/status/published", headers=editor)
+    items = client.get("/api/places", params={"category": "pattikonda-temples"}).json()["items"]
+    assert [p["slug"] for p in items] == ["sri-kasi-visweswara-swamy-temple"]
+    detail = client.get("/api/places/sri-kasi-visweswara-swamy-temple").json()
+    assert detail["travel"]["rituals_en"] == ["Abhishekam: 6:00 am daily"]
+    assert "/temples/sri-kasi-visweswara-swamy-temple" in client.get("/sitemap.xml").text

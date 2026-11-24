@@ -41,7 +41,8 @@ STATIC_PAGES = {
     "events": ("Events", "Festivals, school events, the market day and local sports in Pattikonda."),
     "jobs": ("Local jobs", "Job vacancies in and around Pattikonda."),
     "map": ("Map", "Shops and places in Pattikonda on a map."),
-    "visit": ("Places to visit near Pattikonda", "Temples and pilgrimage places within reach of Pattikonda: Mantralayam, Yaganti, Mahanandi, Ahobilam, Srisailam, Jogulamba and suggested trips."),
+    "temples": ("Temples in Pattikonda", "Temples in Pattikonda town: open now, pujas and upcoming festivals."),
+    "visit": ("Places to visit near Pattikonda", "Temples, forts and pilgrimage places within reach of Pattikonda, with suggested trips."),
     "privacy": ("Privacy policy", "What Pattikonda collects, why, and your choices about ads and cookies."),
     "news": ("News", "Cricket, Telugu cinema and trending headlines."),
     "learn": ("Learn", "Plain-language guides to AI, online safety and checking what's trending, in English and Telugu."),
@@ -63,7 +64,7 @@ def place_jsonld(place: Place, url: str, image: str | None) -> dict | None:
         return None
     data: dict = {
         "@context": "https://schema.org",
-        "@type": "HinduTemple" if place.category.slug == "temples" else SCHEMA_TYPE.get(place.category.group_key, "LocalBusiness"),
+        "@type": "HinduTemple" if place.category.slug in ("temples", "pattikonda-temples") else SCHEMA_TYPE.get(place.category.group_key, "LocalBusiness"),
         "name": place.name_en, "url": url,
         "address": {"@type": "PostalAddress", "streetAddress": place.address or place.landmark or None,
                     "addressLocality": place.locality or "Pattikonda", "addressRegion": "Andhra Pradesh",
@@ -105,7 +106,7 @@ def _meta_for(path: str, db: Session) -> tuple[str, str, str | None, bool, dict 
         if not tp:
             return "Not found", DEFAULT_DESC, None, False, None
         return tp.title_en + (f" · {tp.title_te}" if tp.title_te else ""), tp.summary_en, None, True, None
-    if len(parts) == 2 and parts[0] in ("shops", "education", "cinemas", "places", "visit"):
+    if len(parts) == 2 and parts[0] in ("shops", "education", "cinemas", "places", "visit", "temples"):
         place = db.scalar(svc.public_places_query().where(Place.slug == parts[1]))
         if not place:
             return "Not found", DEFAULT_DESC, None, False, None
@@ -186,7 +187,7 @@ def robots():
 
 STATIC_SITEMAP = ["", "about", "shops", "education", "cinemas", "buses", "market-prices", "news/cricket", "news/cinema",
                   "news/trending", "learn", "emergency", "services", "notices", "events", "jobs", "map", "share-photos",
-                  "contact", "list-your-shop", "privacy", "visit"]
+                  "contact", "list-your-shop", "privacy", "visit", "temples"]
 
 
 @router.get("/sitemap.xml")

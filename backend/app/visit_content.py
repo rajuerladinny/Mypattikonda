@@ -218,11 +218,60 @@ DESTINATIONS = [
     ),
 ]
 
+FORTS = [
+    dict(
+        slug="gooty-fort", name_en="Gooty Fort", name_te="గుత్తి కోట",
+        alt_names=["Gooty", "Gutti fort", "Gutti kota", "Murari Rao fort"],
+        summary="One of the old hill forts of Rayalaseema, held by Murari Rao and besieged by Hyder Ali in 1775.",
+        description=("Gooty Fort crowns a rocky hill above the town of Gooty. The Maratha general Murari Rao took it "
+                     "in the mid-18th century and made it his home; in 1775 Hyder Ali of Mysore besieged it, and "
+                     "Murari Rao surrendered when the fort ran out of water. It later passed to the East India "
+                     "Company. Sir Thomas Munro, Governor of Madras, who died at Pattikonda in 1827, is buried "
+                     "in the cemetery at the foot of the hill."),
+        locality="Gooty", latitude=15.118, longitude=77.640,
+        travel=dict(
+            district="Anantapur", state="Andhra Pradesh",
+            highlights_en=["Fortifications climbing the hill in rings, with gateways along the path",
+                           "Murari Rao's seat, a pavilion on the cliff edge with a view over Gooty",
+                           "Sir Thomas Munro's grave in the cemetery at the foot of the hill, a link with Pattikonda's history"],
+            highlights_te=["కొండపైకి వలయాలుగా ఎక్కే కోట గోడలు, దారిలో ద్వారాలు",
+                           "కొండ అంచున మురారిరావు కూర్చునే మండపం — గుత్తి పట్టణం దృశ్యం",
+                           "కొండ దిగువ స్మశానంలో సర్ థామస్ మన్రో సమాధి — పత్తికొండ చరిత్రతో సంబంధం"],
+            tips_en=["The climb is long and steep with little shade: start early, wear good shoes and carry plenty of water.",
+                     "Go with company and come down well before dark."],
+            tips_te=["ఎక్కడం పొడవుగా, నిటారుగా ఉంటుంది, నీడ తక్కువ: ఉదయాన్నే బయలుదేరండి, మంచి చెప్పులు వేసుకోండి, సరిపడా నీళ్లు తీసుకెళ్లండి.",
+                     "తోడుగా వెళ్ళండి, చీకటి పడక ముందే దిగండి."],
+            sources=[dict(title="Gooty Fort — Wikipedia", url=WIKI + "Gooty_Fort"),
+                     dict(title="Anantapuramu district (official site) — Gooty Fort", url="https://ananthapuramu.ap.gov.in/?p=40557")],
+        ),
+    ),
+]
+
+# Temples in Pattikonda town. Names come from unofficial directories, so they are seeded as
+# DRAFTS for editors to check, complete (hours, deity, pujas, festivals) and publish.
+TOWN_TEMPLES = [
+    ("sri-kasi-visweswara-swamy-temple", "Sri Kasi Visweswara Swamy Temple", "శ్రీ కాశీ విశ్వేశ్వర స్వామి ఆలయం"),
+    ("sri-ramalingeswara-swamy-temple", "Sri Ramalingeswara Swamy Temple", "శ్రీ రామలింగేశ్వర స్వామి ఆలయం"),
+    ("sri-siddeswara-swamy-temple", "Sri Siddeswara Swamy Temple", "శ్రీ సిద్ధేశ్వర స్వామి ఆలయం"),
+    ("sri-veerabhadra-swamy-temple", "Sri Veerabhadra Swamy Temple", "శ్రీ వీరభద్ర స్వామి ఆలయం"),
+    ("sri-bhakta-anjaneya-swamy-temple", "Sri Bhakta Anjaneya Swamy Temple", "శ్రీ భక్త ఆంజనేయ స్వామి ఆలయం"),
+    ("sri-rama-temple-pattikonda", "Sri Rama Temple", "శ్రీ రామాలయం"),
+    ("sai-baba-temple-pattikonda", "Sai Baba Temple", "సాయిబాబా ఆలయం"),
+]
+TOWN_TEMPLE_SOURCE = ("Unofficial temple directories (shaivam.org, justdial, onefivenine, mapcarta); "
+                      "check the name, location and whether it is in Pattikonda town before publishing")
+
 TRIPS = [
     dict(slug="kasapuram-day-trip", sort_order=5, days=1, stops=["kasapuram"],
          title_en="Half-day trip to Kasapuram", title_te="కసాపురం అర్ధ రోజు యాత్ర",
          summary_en="The closest of the well-known temples: darshan of Sri Nettikanti Anjaneya Swamy near Guntakal.",
          summary_te="దగ్గరలోని ప్రసిద్ధ ఆలయం: గుంతకల్ సమీపంలో శ్రీ నెట్టికంటి ఆంజనేయ స్వామి దర్శనం."),
+    dict(slug="kasapuram-gooty-fort", sort_order=7, days=1, stops=["kasapuram", "gooty-fort"],
+         title_en="Kasapuram and Gooty Fort", title_te="కసాపురం, గుత్తి కోట",
+         summary_en="Morning darshan of Sri Nettikanti Anjaneya Swamy at Kasapuram, then the climb to Gooty Fort and Sir Thomas Munro's grave below it.",
+         summary_te="ఉదయం కసాపురంలో శ్రీ నెట్టికంటి ఆంజనేయ స్వామి దర్శనం, తర్వాత గుత్తి కోట ఎక్కడం, కొండ దిగువన సర్ థామస్ మన్రో సమాధి.",
+         notes_en="Climb the fort early in the day; it is hot and exposed by noon.",
+         notes_te="కోటను ఉదయాన్నే ఎక్కండి; మధ్యాహ్నానికి ఎండ ఎక్కువ, నీడ ఉండదు."),
     dict(slug="mantralayam-day-trip", sort_order=10, days=1, stops=["mantralayam"],
          title_en="Day trip to Mantralayam", title_te="మంత్రాలయం ఒక్క రోజు యాత్ర",
          summary_en="The nearest major pilgrimage from Pattikonda: darshan at Sri Raghavendra Swamy's Brindavana and the Tungabhadra ghats.",

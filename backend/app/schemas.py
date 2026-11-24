@@ -105,6 +105,9 @@ class TravelInfo(BaseModel):
     festivals: list[Festival] = []
     tips_en: list[str] = []
     tips_te: list[str] = []
+    # Daily pujas and sevas for town temples, e.g. "Abhishekam: 6:00 am daily"
+    rituals_en: list[str] = []
+    rituals_te: list[str] = []
     official_url: HttpUrl | None = None
     road_km: int | None = Field(default=None, ge=1, le=2000)  # checked road distance from Pattikonda
     sources: list[TravelSource] = []

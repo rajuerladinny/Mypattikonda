@@ -15,6 +15,7 @@ import { formatShow, useTitle } from "../util";
 
 const QUICK: { to: string; key: Key }[] = [
   { to: "/shops", key: "cat.shops" },
+  { to: "/temples", key: "nav.temples" },
   { to: "/visit", key: "visit.homeTitle" },
   { to: "/services", key: "cat.services" },
   { to: "/market-prices", key: "cat.prices" },
