@@ -248,9 +248,18 @@ class LoginIn(BaseModel):
 
 
 class TokenOut(BaseModel):
-    token: str
+    token: str | None = None
     name: str
     role: str = "editor"
+    # When two-step sign-in is on, the password step returns a ticket instead of a token.
+    two_step: bool = False
+    ticket: str | None = None
+    recovery_left: int | None = None
+
+
+class TwoStepLoginIn(BaseModel):
+    ticket: str
+    code: str = Field(min_length=6, max_length=20)
 
 
 class CategoryIn(BaseModel):

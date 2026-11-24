@@ -233,6 +233,11 @@ class UserOut(Schema):
     name: str
     role: str
     is_active: bool
+    two_step: bool = False
+
+    @classmethod
+    def of(cls, u) -> "UserOut":
+        return cls(id=u.id, email=u.email, name=u.name, role=u.role, is_active=u.is_active, two_step=u.totp_secret is not None)
 
 
 class ActivityOut(BaseModel):

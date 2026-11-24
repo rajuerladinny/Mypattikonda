@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -12,9 +13,10 @@ from sqlalchemy.orm import Session, selectinload
 from .. import schemas_extra as x
 from .. import services as svc
 from ..audit import UndoError, undo
-from ..auth import hash_password, require_admin, require_editor
+from ..auth import hash_password, require_admin, require_editor, verify_password
 from ..db import get_db
 from .. import hours as hrs
+from .. import totp
 from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
 from .community import doctor_out, expand_events
 
@@ -40,12 +42,12 @@ def _get(db: Session, cls, id_: int, what: str):
 
 @router.get("/me", response_model=x.UserOut)
 def me(user: AdminUser = editor):
-    return x.UserOut.model_validate(user)
+    return x.UserOut.of(user)
 
 
 @router.get("/users", response_model=list[x.UserOut], dependencies=[admin])
 def list_users(db: Session = Depends(get_db)):
-    return [x.UserOut.model_validate(u) for u in db.scalars(select(AdminUser).order_by(AdminUser.name)).all()]
+    return [x.UserOut.of(u) for u in db.scalars(select(AdminUser).order_by(AdminUser.name)).all()]
 
 
 @router.post("/users", response_model=x.UserOut, status_code=201, dependencies=[admin])
@@ -58,7 +60,7 @@ def create_user(data: x.UserIn, db: Session = Depends(get_db)):
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "That email already has an account.") from exc
-    return x.UserOut.model_validate(u)
+    return x.UserOut.of(u)
 
 
 @router.patch("/users/{user_id}", response_model=x.UserOut)
@@ -73,7 +75,79 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
     if data.password:
         u.password_hash = hash_password(data.password)
     db.commit()
-    return x.UserOut.model_validate(u)
+    return x.UserOut.of(u)
+
+
+# ---------- two-step sign-in ----------
+
+class _Code(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class _Password(BaseModel):
+    password: str
+
+
+@router.get("/two-step")
+def two_step_status(user: AdminUser = editor):
+    return {"enabled": user.totp_secret is not None, "recovery_left": len(user.recovery_codes or [])}
+
+
+@router.post("/two-step/setup")
+def two_step_setup(user: AdminUser = editor, db: Session = Depends(get_db)):
+    """Start setup: a new secret to scan. Nothing changes until a code from it is confirmed."""
+    if user.totp_secret:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is already on.")
+    user.totp_pending = totp.new_secret()
+    db.commit()
+    uri = totp.provisioning_uri(user.totp_pending, user.email)
+    return {"secret": user.totp_pending, "uri": uri, "qr": totp.qr_data_uri(uri)}
+
+
+@router.post("/two-step/enable")
+def two_step_enable(data: _Code, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if not user.totp_pending:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Start the setup first.")
+    step = totp.verify(user.totp_pending, data.code)
+    if step is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That code didn't match. Check the time on your phone and try the newest code.")
+    codes, hashes = totp.new_recovery_codes()
+    user.totp_secret, user.totp_pending, user.totp_last_step, user.recovery_codes = user.totp_pending, None, step, hashes
+    db.commit()
+    return {"enabled": True, "recovery_codes": codes}
+
+
+@router.post("/two-step/recovery-codes")
+def two_step_new_codes(data: _Code, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if not user.totp_secret:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is off.")
+    step = totp.verify(user.totp_secret, data.code, user.totp_last_step)
+    if step is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That code didn't match.")
+    codes, hashes = totp.new_recovery_codes()
+    user.totp_last_step, user.recovery_codes = step, hashes
+    db.commit()
+    return {"recovery_codes": codes}
+
+
+@router.post("/two-step/disable")
+def two_step_disable(data: _Password, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if not verify_password(data.password, user.password_hash):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Password is incorrect.")
+    user.totp_secret = user.totp_pending = user.totp_last_step = None
+    user.recovery_codes = []
+    db.commit()
+    return {"enabled": False}
+
+
+@router.post("/users/{user_id}/reset-two-step", response_model=x.UserOut, dependencies=[admin])
+def reset_two_step(user_id: int, db: Session = Depends(get_db)):
+    """For an editor who lost their phone and recovery codes. Check who is asking first."""
+    u = _get(db, AdminUser, user_id, "User")
+    u.totp_secret = u.totp_pending = u.totp_last_step = None
+    u.recovery_codes = []
+    db.commit()
+    return x.UserOut.of(u)
 
 
 # ---------- activity log & undo ----------

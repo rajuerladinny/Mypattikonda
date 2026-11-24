@@ -3,7 +3,7 @@
 Sign in at **/admin** with the email and password an admin gave you. Everything you change is recorded in **Activity**, and an admin can undo it.
 
 ## Every day
-- **Tomato price** (Prices tab): enter the day's minimum, most common and maximum price in rupees per kg, and where you got them (for example, the market committee's rates). Re-entering a date replaces it.
+- **Market prices** (Prices tab): the quickest way is **Import from Agmarknet**: download the Pattikonda market's daily report as CSV from the Agmarknet portal and upload it. Or pick a crop and type the day's minimum, most common and maximum price (tomato and onion per kg, other crops per quintal) and the source. Re-entering a date replaces it. The first tomato price of the day is sent as a phone alert to people who asked for it.
 - **Inbox**: read new messages, contributed photos and event submissions. Mark each as *In review*, *Resolved* or *Rejected*. A message never changes the site by itself.
 - **Notices**: add power cuts, water timings or road closures with a start and end time. They disappear automatically when they end.
 
@@ -23,11 +23,21 @@ Add each doctor with their speciality, clinic, OPD timings (same format as openi
 ## Photos
 - **Photos with permission only.** Write how permission was given and when.
 - Uploads (Photos & slides tab) start as drafts: record permission, then publish. To show a photo on the Home slider, use **Make slide**.
+- **Then and now**: on an old photo, choose a present-day photo of the same spot (upload it first). About Us shows the pair as a slider.
 - Photos marked **From repository** are kept in the code (`frontend/public/assets/photos`). Ask the site's developer to change them.
 
 ## Shop pages and ads
 - A shop page goes live only after you have **verified the business phone**, **checked photo permissions**, the **owner has approved** their draft, and you have **recorded the payment reference**.
 - **Ads**: upload the banner, choose where it shows and its dates, and publish once the advertiser has paid. Ads never appear on the Emergency page.
+
+## Phone alerts
+- Publishing a **notice** sends it as a phone alert to people who turned alerts on (at `/alerts`). Check it carefully before publishing: an alert can't be taken back.
+- For anything else (a festival reminder, for example) use the **Alerts** tab. Only send what matters to the whole town.
+
+## Keeping your account safe
+- Turn on **two-step sign in** under **Account**: you'll need a code from an app on your phone as well as your password.
+- Save the **recovery codes** somewhere safe. If you lose your phone and the codes, ask an admin to reset two-step for you.
+- Never share your password, and sign out on shared computers.
 
 ## If something goes wrong
 - Made a mistake? An admin can undo it from **Activity**.

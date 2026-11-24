@@ -100,3 +100,14 @@ def test_todays_tomato_price_notifies_once(client, editor, sent):
     client.put(f"/api/admin/market-prices/{today}", headers=editor, json={**body, "commodity": "onion"})
     assert len(sent) == 1
     assert sent[0][1]["title"] == "నేటి టమాటా ధర: ₹16.5/కిలో"
+
+
+def test_push_key_never_in_activity_log(client, editor, db):
+    from app.audit import current_editor_id
+    from app.models import AuditLog
+    current_editor_id.set(1)
+    try:
+        push.public_key(db)  # generated while an editor is "signed in"
+    finally:
+        current_editor_id.set(None)
+    assert not [a for a in db.query(AuditLog).all() if a.entity == "site_settings"]

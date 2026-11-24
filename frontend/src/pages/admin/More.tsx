@@ -258,7 +258,7 @@ export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
 
 /* ---------------- users ---------------- */
 
-interface User { id: number; email: string; name: string; role: string; is_active: boolean }
+interface User { id: number; email: string; name: string; role: string; is_active: boolean; two_step?: boolean }
 
 export function UsersAdmin() {
   const q = useQuery({ queryKey: ["admin-users"], queryFn: () => request<User[]>("/admin/users", auth) });
@@ -276,13 +276,14 @@ export function UsersAdmin() {
         <button className="btn">Add person</button>
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th /></tr></thead>
+      <table className="admin-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Two-step</th><th /></tr></thead>
         <tbody>{q.data?.map((u) => (
-          <tr key={u.id} style={!u.is_active ? { opacity: 0.55 } : undefined}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active ? "yes" : "no"}</td>
+          <tr key={u.id} style={!u.is_active ? { opacity: 0.55 } : undefined}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active ? "yes" : "no"}</td><td>{u.two_step ? "on" : "off"}</td>
             <td><div className="btn-row">
               <button className="btn btn-quiet" onClick={() => patch(u.id, { role: u.role === "admin" ? "editor" : "admin" })}>Make {u.role === "admin" ? "editor" : "admin"}</button>
               <button className="btn btn-quiet" onClick={() => patch(u.id, { is_active: !u.is_active })}>{u.is_active ? "Deactivate" : "Reactivate"}</button>
               <button className="btn btn-quiet" onClick={() => { const pw = prompt("New password (10+ characters)"); if (pw) patch(u.id, { password: pw }); }}>Reset password</button>
+              {u.two_step && <button className="btn btn-quiet" onClick={() => confirm(`Turn off two-step sign in for ${u.name}? Only do this after confirming in person or by phone that they lost their phone and recovery codes.`) && act.mutate(() => request(`/admin/users/${u.id}/reset-two-step`, { ...auth, method: "POST" }))}>Reset two-step</button>}
             </div></td></tr>
         ))}</tbody></table>
     </>
@@ -687,5 +688,59 @@ export function PushAdmin() {
       {result && <p className="success" role="status">{result}</p>}
       <ErrorLine error={act.error} />
     </>
+  );
+}
+
+/* ---------------- my account: two-step sign in ---------------- */
+
+export function AccountAdmin() {
+  const q = useQuery({ queryKey: ["admin-two-step"], queryFn: () => request<{ enabled: boolean; recovery_left: number }>("/admin/two-step", auth) });
+  const act = useAct([["admin-two-step"]]);
+  const [setup, setSetup] = useState<{ secret: string; uri: string; qr: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const done = (r: { recovery_codes?: string[] }) => { setSetup(null); setCode(""); setCodes(r.recovery_codes ?? null); };
+  return (
+    <div style={{ maxWidth: 640 }}>
+      <h2>Two-step sign in</h2>
+      <p className="muted">With two-step sign in, signing in needs your password <strong>and</strong> a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator or similar). Someone who learns your password still can't get in. Recommended for every admin.</p>
+      <ErrorLine error={act.error} />
+      {codes && (
+        <div className="panel" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Your recovery codes</h3>
+          <p>Each code works once if you lose your phone. <strong>Write them down or print this page now</strong> and keep them somewhere safe. They won't be shown again.</p>
+          <ol style={{ columns: 2, fontFamily: "monospace", fontSize: "1.125rem" }}>{codes.map((c) => <li key={c}>{c}</li>)}</ol>
+          <div className="btn-row"><button className="btn btn-quiet" onClick={() => window.print()}>Print</button><button className="btn" onClick={() => setCodes(null)}>I've saved them</button></div>
+        </div>
+      )}
+      {q.data && !q.data.enabled && !setup && (
+        <p><button className="btn" onClick={() => act.mutate(async () => setSetup(await request("/admin/two-step/setup", { ...auth, method: "POST" })))}>Set up two-step sign in</button></p>
+      )}
+      {setup && (
+        <form className="panel" onSubmit={(e) => { e.preventDefault(); act.mutate(async () => done(await request("/admin/two-step/enable", { ...auth, body: { code } }))); }}>
+          <ol style={{ paddingLeft: 20 }}>
+            <li>Install an authenticator app on your phone if you don't have one.</li>
+            <li>In the app, add an account and scan this code:
+              <div style={{ margin: "12px 0" }}><img src={setup.qr} alt="QR code for your authenticator app" width={200} height={200} style={{ imageRendering: "pixelated", background: "#fff" }} /></div>
+              <span className="small">Can't scan? Choose "enter a setup key" and type: <code style={{ wordBreak: "break-all" }}>{setup.secret.match(/.{1,4}/g)?.join(" ")}</code></span></li>
+            <li>Enter the 6-digit code the app shows:</li>
+          </ol>
+          <div className="btn-row" style={{ alignItems: "end" }}>
+            <div className="field"><label htmlFor="ts-code">Code</label><input id="ts-code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
+            <button className="btn">Turn on</button><button type="button" className="btn btn-quiet" onClick={() => setSetup(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {q.data?.enabled && (
+        <div className="panel">
+          <p style={{ marginTop: 0 }}><strong>Two-step sign in is on.</strong> {q.data.recovery_left} recovery code{q.data.recovery_left === 1 ? "" : "s"} left.</p>
+          <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); act.mutate(async () => done(await request("/admin/two-step/recovery-codes", { ...auth, body: { code } }))); }}>
+            <div className="field"><label htmlFor="rc-code">Code from your app</label><input id="rc-code" className="input" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
+            <button className="btn btn-quiet">Make new recovery codes</button>
+          </form>
+          <p style={{ marginBottom: 0 }}><button className="btn btn-quiet" onClick={() => { const pw = prompt("Enter your password to turn two-step sign in off"); if (pw) act.mutate(() => request("/admin/two-step/disable", { ...auth, body: { password: pw } })); }}>Turn off</button></p>
+        </div>
+      )}
+    </div>
   );
 }

@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -59,6 +60,11 @@ class AdminUser(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # "admin" can manage editors and undo changes; "editor" edits content.
     role: Mapped[str] = mapped_column(String(20), default="editor", server_default="editor")
+    # Two-step sign-in (authenticator app). totp_secret is set once it's switched on.
+    totp_secret: Mapped[str | None] = mapped_column(String(64))
+    totp_pending: Mapped[str | None] = mapped_column(String(64))  # during setup, until the first code is confirmed
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)  # stops a code being used twice
+    recovery_codes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")  # SHA-256 hashes
 
 
 class Category(TimestampMixin, Base):

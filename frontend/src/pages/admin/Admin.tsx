@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
-import { ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
+import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -18,7 +18,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Inbox", "Re-check", "Notices", "Prices", "Alerts", "Listings", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Ads", "Stats", "Activity", "Users", "Help"] as const;
+const TABS = ["Inbox", "Re-check", "Notices", "Prices", "Alerts", "Listings", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 export function Admin() {
   useTitle("Editor");
@@ -54,6 +54,7 @@ export function Admin() {
         {tab === "Doctors" && <DoctorsAdmin />}
         {tab === "Re-check" && <RecheckAdmin />}
         {tab === "Help" && <HelpAdmin />}
+        {tab === "Account" && <AccountAdmin />}
         {tab === "Stats" && <StatsAdmin />}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
         {tab === "Users" && isAdmin && <UsersAdmin />}
@@ -66,13 +67,40 @@ export function Admin() {
   );
 }
 
+interface LoginReply { token: string | null; two_step: boolean; ticket: string | null; recovery_left: number | null }
+
 function Login({ onDone }: { onDone: (t: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [ticket, setTicket] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const finish = (d: LoginReply) => {
+    if (d.token) {
+      if (d.recovery_left !== null) alert(`Recovery code used. You have ${d.recovery_left} left. Make new ones under Account.`);
+      editorToken.set(d.token);
+      onDone(d.token);
+    } else if (d.two_step && d.ticket) setTicket(d.ticket);
+  };
   const m = useMutation({
-    mutationFn: () => request<{ token: string }>("/admin/login", { body: { email, password } }),
-    onSuccess: (d) => { editorToken.set(d.token); onDone(d.token); },
+    mutationFn: () => request<LoginReply>("/admin/login", { body: { email, password } }),
+    onSuccess: finish,
   });
+  const m2 = useMutation({
+    mutationFn: () => request<LoginReply>("/admin/login/two-step", { body: { ticket, code } }),
+    onSuccess: finish,
+    onError: (e) => { if (/too long/.test(e.message)) { setTicket(null); setCode(""); } },
+  });
+  if (ticket) return (
+    <div className="wrap" style={{ maxWidth: 420, paddingTop: 48 }}>
+      <h1>Two-step sign in</h1>
+      <p className="muted">Open your authenticator app and enter the 6-digit code for Pattikonda. Lost your phone? Enter one of your recovery codes instead.</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); m2.mutate(); }}>
+        <div className="field"><label htmlFor="code">Code</label><input id="code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={20} autoFocus /></div>
+        {m2.isError && <p className="error-box" role="alert">{m2.error.message}</p>}
+        <div className="btn-row"><button className="btn" disabled={m2.isPending}>Verify</button><button type="button" className="btn btn-quiet" onClick={() => { setTicket(null); setCode(""); }}>Back</button></div>
+      </form>
+    </div>
+  );
   return (
     <div className="wrap" style={{ maxWidth: 420, paddingTop: 48 }}>
       <h1>Editor sign in</h1>

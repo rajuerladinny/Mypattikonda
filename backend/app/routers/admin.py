@@ -30,7 +30,32 @@ def login(data: s.LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(AdminUser).where(func.lower(AdminUser.email) == data.email.strip().lower()))
     if not user or not user.is_active or not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
+    if user.totp_secret:
+        return s.TokenOut(two_step=True, ticket=issue_token(user, "two-step", 300), name=user.name, role=user.role)
     return s.TokenOut(token=issue_token(user), name=user.name, role=user.role)
+
+
+@router.post("/login/two-step", response_model=s.TokenOut, dependencies=[Depends(limit("login-2", 10, 900))])
+def login_two_step(data: s.TwoStepLoginIn, db: Session = Depends(get_db)):
+    """Second step: a 6-digit code from the authenticator app, or one recovery code."""
+    from .. import totp
+    from ..auth import _decode
+    uid = _decode(data.ticket, "two-step")
+    user = db.get(AdminUser, uid) if uid else None
+    if not user or not user.is_active or not user.totp_secret:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign-in took too long. Enter your email and password again.")
+    step = totp.verify(user.totp_secret, data.code, user.totp_last_step)
+    left = None
+    if step is not None:
+        user.totp_last_step = step
+    else:
+        remaining = totp.use_recovery(data.code, user.recovery_codes or [])
+        if remaining is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code didn't work. Check the time on your phone and try the newest code.")
+        user.recovery_codes = remaining
+        left = len(remaining)
+    db.commit()
+    return s.TokenOut(token=issue_token(user), name=user.name, role=user.role, recovery_left=left)
 
 
 def _commit(db: Session, conflict_msg: str = "That slug is already in use."):
