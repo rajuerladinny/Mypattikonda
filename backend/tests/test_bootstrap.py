@@ -30,6 +30,9 @@ def test_bootstrap_rejects_short_password(db, monkeypatch):
 def test_bootstrap_without_settings_only_checks_content(db, monkeypatch):
     for k in ("ADMIN_EMAIL", "ADMIN_PASSWORD", "SEED_DEV_SAMPLE"):
         monkeypatch.delenv(k, raising=False)
-    assert bootstrap.run() == ["built-in content checked"]
-    assert db.scalar(select(Slide.id)) is None
+    out = bootstrap.run()
+    assert out[0] == "built-in content checked"
+    assert all(line.startswith("photo ") and line.endswith(": shown") for line in out[1:])
+    # Only repository photos make slides; no sample slides are added
+    assert all(s.photo.is_static for s in db.scalars(select(Slide)).all())
     assert db.scalar(select(Place.id).where(Place.slug == "srisailam")) is not None

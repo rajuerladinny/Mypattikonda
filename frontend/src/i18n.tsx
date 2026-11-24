@@ -213,6 +213,7 @@ const STRINGS = {
   "stories.tellTitle": ["Know a story? Tell us", "మీకు ఏదైనా కథ తెలుసా? మాకు చెప్పండి"],
   "stories.tellText": ["Stories such as the town's ooru vakili (old village gate), temple legends, or what elders remember about the market, deserve to be written down. Send us what you know and who told it to you; an editor will check it before it appears here.", "ఊరి వాకిలి కథ, దేవాలయాల ఐతిహ్యాలు, మార్కెట్ గురించి పెద్దల జ్ఞాపకాలు — ఇవన్నీ రాసి ఉంచాల్సినవే. మీకు తెలిసింది, ఎవరు చెప్పారో పంపండి; ఎడిటర్ సరిచూశాకే ఇక్కడ కనిపిస్తుంది."],
   "stories.tellCta": ["Send a story", "కథ పంపండి"],
+  "place.photoSource": ["source and licence", "మూలం, లైసెన్సు"],
   "tn.title": ["Then and now", "అప్పుడు, ఇప్పుడు"],
   "tn.intro": ["The same place, years apart. Drag the line to compare.", "అదే ప్రదేశం, సంవత్సరాల తేడాతో. గీతను జరిపి పోల్చండి."],
   "tn.then": ["Then", "అప్పుడు"],

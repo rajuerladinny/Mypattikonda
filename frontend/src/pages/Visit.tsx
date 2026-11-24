@@ -137,7 +137,7 @@ export function VisitPlace() {
           {main && (
             <figure style={{ margin: "0 0 24px" }} data-noread>
               <div className="gallery-main"><Picture photo={main} priority sizes="(min-width: 1024px) 760px, 100vw" /></div>
-              <figcaption className="credit" style={{ marginTop: 8 }}>{main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit}</figcaption>
+              <figcaption className="credit" style={{ marginTop: 8 }}>{main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit} {main.source_url && <>· <a href={main.source_url} target="_blank" rel="noopener noreferrer">{t("place.photoSource")}</a></>}</figcaption>
             </figure>
           )}
           {p.description && <p style={{ fontSize: "1.0625rem" }}>{p.description}</p>}

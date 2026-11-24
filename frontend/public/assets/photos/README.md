@@ -33,6 +33,8 @@ photographs of Pattikonda. They ship with the website, so they're never lost on 
 - `taken`: for old photos, roughly when, e.g. `"c. 1970s"`.
 - `focal`: the point to keep in view when cropping (0–1 across, 0–1 down).
 - `slide`: include it to show the photo in the Home slider.
+- `history`: the English title of a history entry or story to illustrate with this photo
+  (for example a Stories page entry). Such photos need no `place`.
 - `now`: on an old photo, the file of a present-day photo of the same spot (also listed in
   `photos.json`, with its own credit and permission). The pair is shown on About Us as a
   "Then and now" slider. The present-day photo needs no `place`.
