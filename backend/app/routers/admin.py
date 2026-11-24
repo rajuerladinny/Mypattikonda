@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -16,6 +16,7 @@ from ..auth import hash_password, issue_token, require_admin, require_editor, ve
 from ..ratelimit import limit
 from ..db import get_db
 from ..hours import HoursError, parse_spec
+from .. import mandi
 from .. import news as news_svc
 from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, og_key, process_upload
@@ -29,7 +30,32 @@ def login(data: s.LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(AdminUser).where(func.lower(AdminUser.email) == data.email.strip().lower()))
     if not user or not user.is_active or not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
+    if user.totp_secret:
+        return s.TokenOut(two_step=True, ticket=issue_token(user, "two-step", 300), name=user.name, role=user.role)
     return s.TokenOut(token=issue_token(user), name=user.name, role=user.role)
+
+
+@router.post("/login/two-step", response_model=s.TokenOut, dependencies=[Depends(limit("login-2", 10, 900))])
+def login_two_step(data: s.TwoStepLoginIn, db: Session = Depends(get_db)):
+    """Second step: a 6-digit code from the authenticator app, or one recovery code."""
+    from .. import totp
+    from ..auth import _decode
+    uid = _decode(data.ticket, "two-step")
+    user = db.get(AdminUser, uid) if uid else None
+    if not user or not user.is_active or not user.totp_secret:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign-in took too long. Enter your email and password again.")
+    step = totp.verify(user.totp_secret, data.code, user.totp_last_step)
+    left = None
+    if step is not None:
+        user.totp_last_step = step
+    else:
+        remaining = totp.use_recovery(data.code, user.recovery_codes or [])
+        if remaining is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code didn't work. Check the time on your phone and try the newest code.")
+        user.recovery_codes = remaining
+        left = len(remaining)
+    db.commit()
+    return s.TokenOut(token=issue_token(user), name=user.name, role=user.role, recovery_left=left)
 
 
 def _commit(db: Session, conflict_msg: str = "That slug is already in use."):
@@ -249,6 +275,7 @@ def _photo_admin(p: Photo) -> s.PhotoAdminOut:
         sort_order=p.sort_order,
         status=p.status,
         is_static=p.is_static,
+        now_photo_id=p.now_photo_id,
     )
 
 
@@ -309,6 +336,14 @@ def update_photo(photo_id: int, data: s.PhotoPatch, db: Session = Depends(get_db
     changes = data.model_dump(exclude_unset=True)
     if changes.get("status") == "published" and not changes.get("permission_recorded", p.permission_recorded):
         raise HTTPException(status.HTTP_409_CONFLICT, "Record the photographer's permission before publishing.")
+    if changes.get("now_photo_id") is not None:
+        now = db.get(Photo, changes["now_photo_id"])
+        if now is None or now.id == p.id:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose a different photo for \"now\".")
+        if changes.get("kind", p.kind) != "archive":
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Only an old (archive) photo can have a \"now\" photo.")
+        if now.now_photo_id is not None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That photo is itself an old photo with a pair.")
     for k, v in changes.items():
         setattr(p, k, v)
     db.commit()
@@ -592,7 +627,10 @@ def _paise(v: float | None) -> int | None:
 
 
 @router.put("/market-prices/{price_date}", response_model=s.MarketPriceOut, dependencies=[editor])
-def upsert_price(price_date: date, data: s.MarketPriceIn, user: AdminUser = editor, db: Session = Depends(get_db)):
+def upsert_price(price_date: date, data: s.MarketPriceIn, background: BackgroundTasks, user: AdminUser = editor,
+                 db: Session = Depends(get_db)):
+    if data.commodity not in mandi.COMMODITIES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown crop.")
     if data.max_rupees < data.min_rupees:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Maximum price is lower than minimum price.")
     if data.modal_rupees is not None and not (data.min_rupees <= data.modal_rupees <= data.max_rupees):
@@ -601,13 +639,28 @@ def upsert_price(price_date: date, data: s.MarketPriceIn, user: AdminUser = edit
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Prices can't be entered for a future date.")
     row = db.scalar(select(MarketPrice).where(MarketPrice.market == data.market, MarketPrice.commodity == data.commodity,
                                               MarketPrice.price_date == price_date))
+    is_new = row is None
     if not row:
         row = MarketPrice(market=data.market, commodity=data.commodity, price_date=price_date)
         db.add(row)
     row.min_paise, row.max_paise, row.modal_paise = _paise(data.min_rupees), _paise(data.max_rupees), _paise(data.modal_rupees)
     row.note, row.source, row.entered_by_id = data.note, data.source, user.id
     db.commit()
+    if is_new and data.commodity == "tomato" and price_date == svc.local_today():
+        _notify_price(background, data)
     return svc.price_out(row)
+
+
+def _notify_price(background: BackgroundTasks, data: s.MarketPriceIn) -> None:
+    """Tell 'prices' subscribers today's tomato price, once, when it's first entered."""
+    from .. import push
+    fmt = lambda v: f"{v:g}"  # noqa: E731
+    main = data.modal_rupees if data.modal_rupees is not None else data.min_rupees
+    rng = f"₹{fmt(data.min_rupees)}–₹{fmt(data.max_rupees)}"
+    background.add_task(push.send_in_background, "prices",
+                        {"en": f"Tomato today: ₹{fmt(main)}/kg", "te": f"నేటి టమాటా ధర: ₹{fmt(main)}/కిలో"},
+                        {"en": f"Pattikonda market, range {rng} per kg", "te": f"పత్తికొండ మార్కెట్, కిలోకు {rng}"},
+                        "/market-prices", "price-today")
 
 
 @router.delete("/market-prices/{price_date}", status_code=204, dependencies=[editor])
@@ -794,3 +847,32 @@ def trip_status(slug: str, value: str, db: Session = Depends(get_db)):
     _set_status(t, value)
     db.commit()
     return _trip_admin(t)
+
+
+
+@router.post("/market-prices/import", dependencies=[editor])
+async def import_prices(file: UploadFile = File(...), replace: bool = Form(False), db: Session = Depends(get_db)):
+    """Upload an Agmarknet / data.gov.in price report (CSV). Rows for Pattikonda market are imported."""
+    data = await file.read()
+    if len(data) > 5 * 1024 * 1024:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "File is larger than 5 MB.")
+    try:
+        records = mandi.parse_csv(data)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    rows, skipped = mandi.normalise(records, "Pattikonda")
+    if not rows:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "No Pattikonda market prices for known crops were found in this file.")
+    result = mandi.save(db, rows, f"Agmarknet report ({file.filename})", replace=replace)
+    crops = sorted({r["commodity"] for r in rows})
+    return {**result, "skipped": skipped, "crops": crops,
+            "from": min(r["price_date"] for r in rows).isoformat(), "to": max(r["price_date"] for r in rows).isoformat()}
+
+
+@router.post("/market-prices/fetch", dependencies=[editor])
+def fetch_prices(db: Session = Depends(get_db)):
+    try:
+        return mandi.import_from_api(db)
+    except Exception as exc:  # noqa: BLE001 - shown to the editor
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Couldn't fetch prices: {exc}") from exc

@@ -1,0 +1,124 @@
+"""Web push notifications (power cuts, water timings, market prices, festival reminders).
+
+Keys: set VAPID_PRIVATE_KEY (PEM) to use your own key pair. Otherwise a pair is generated the first
+time it's needed and kept in the `site_settings` table, so a fresh deployment works with no setup.
+Keep the same key for the life of the site: changing it silently ends every existing subscription.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
+from cryptography.hazmat.primitives import serialization
+from py_vapid import Vapid02
+from pywebpush import WebPushException, webpush
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .config import get_settings
+from .db import SessionLocal
+from .models import PUSH_TOPICS, PushSubscription, SiteSetting
+
+log = logging.getLogger(__name__)
+
+# Only browser push services. Subscriptions pointing anywhere else are refused, so the server can't be
+# used to send requests to arbitrary addresses.
+PUSH_HOSTS = ("fcm.googleapis.com", "updates.push.services.mozilla.com", "push.services.mozilla.com",
+              "web.push.apple.com", "notify.windows.com", "push.apple.com")
+
+TOPIC_LABELS = {
+    "notices": ("Power cuts, water timings and town notices", "కరెంట్ కోతలు, నీటి సమయాలు, పట్టణ ప్రకటనలు"),
+    "prices": ("Today's tomato price", "నేటి టమాటా ధర"),
+    "events": ("Festivals and events", "పండుగలు, కార్యక్రమాలు"),
+}
+assert set(TOPIC_LABELS) == set(PUSH_TOPICS)
+
+
+def allowed_endpoint(endpoint: str) -> bool:
+    u = urlparse(endpoint)
+    host = (u.hostname or "").lower()
+    return u.scheme == "https" and any(host == h or host.endswith("." + h) for h in PUSH_HOSTS)
+
+
+def _b64(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def _vapid(db: Session) -> Vapid02:
+    pem = get_settings().vapid_private_key
+    if not pem:
+        row = db.get(SiteSetting, "vapid")
+        if row and row.value.get("private_pem"):
+            pem = row.value["private_pem"]
+        else:
+            v = Vapid02()
+            v.generate_keys()
+            pem = v.private_pem().decode()
+            db.merge(SiteSetting(key="vapid", value={"private_pem": pem}))
+            db.commit()
+    return Vapid02.from_pem(pem.encode() if isinstance(pem, str) else pem)
+
+
+def public_key(db: Session) -> str:
+    """The application server key browsers need to subscribe (base64url, uncompressed point)."""
+    raw = _vapid(db).public_key.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    return _b64(raw)
+
+
+def _subject() -> str:
+    s = get_settings()
+    if s.vapid_subject:
+        return s.vapid_subject
+    return s.site_url if s.site_url.startswith("https://") else "mailto:admin@localhost"
+
+
+def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict[str, str | None],
+               url: str = "/", tag: str | None = None) -> dict:
+    """Send to every subscriber of `topic`, in their language. Gone subscriptions are deleted."""
+    if topic not in PUSH_TOPICS:
+        raise ValueError("Unknown topic")
+    vapid = _vapid(db)
+    subject = _subject()
+    subs = db.scalars(select(PushSubscription).where(PushSubscription.topics.contains([topic]))).all()
+    sent = removed = failed = 0
+    now = datetime.now(timezone.utc)
+    for sub in subs:
+        lang = sub.lang if sub.lang in ("en", "te") else "en"
+        payload = {
+            "title": title.get(lang) or title.get("en") or "Pattikonda",
+            "body": body.get(lang) or body.get("en") or "",
+            "url": url if url.startswith("/") else "/",
+            "tag": tag or topic,
+        }
+        try:
+            webpush({"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
+                    data=json.dumps(payload, ensure_ascii=False), vapid_private_key=vapid,
+                    vapid_claims={"sub": subject}, ttl=12 * 3600, timeout=10)
+            sub.last_sent_at = now
+            sent += 1
+        except WebPushException as exc:
+            code = getattr(exc.response, "status_code", None)
+            if code in (404, 410):
+                db.delete(sub)
+                removed += 1
+            else:
+                failed += 1
+                log.warning("push to %s failed: %s", urlparse(sub.endpoint).hostname, exc)
+        except Exception as exc:  # noqa: BLE001 - one bad subscription mustn't stop the rest
+            failed += 1
+            log.warning("push to %s failed: %s", urlparse(sub.endpoint).hostname, exc)
+    db.commit()
+    return {"sent": sent, "removed": removed, "failed": failed}
+
+
+def send_in_background(topic: str, title: dict, body: dict, url: str = "/", tag: str | None = None) -> None:
+    """For FastAPI BackgroundTasks: uses its own database session."""
+    with SessionLocal() as db:
+        try:
+            send_topic(db, topic, title, body, url, tag)
+        except Exception:  # noqa: BLE001
+            log.exception("push send failed")

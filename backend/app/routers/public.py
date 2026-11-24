@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
 from .. import services as svc
+from .. import mandi
 from ..config import get_settings
 from ..ratelimit import limit
 from ..db import get_db
@@ -273,13 +274,19 @@ def get_history(db: Session = Depends(get_db)):
     photos = db.scalars(
         select(Photo)
         .where(Photo.kind == "archive", Photo.status == "published", Photo.permission_recorded.is_(True))
+        .options(selectinload(Photo.now_photo))
         .order_by(Photo.sort_order, Photo.id)
     ).all()
+    shown = lambda p: p is not None and p.status == "published" and p.permission_recorded  # noqa: E731
+    pairs = [p for p in photos if shown(p.now_photo)]
+    now_ids = {p.now_photo_id for p in pairs}
     out = [svc.history_entry_out(e) for e in entries]
     return s.HistoryOut(
         name=[e for e in out if e.section == "name"],
         timeline=[e for e in out if e.section == "timeline"],
-        archive_photos=[svc.photo_out(p) for p in photos],
+        stories=[e for e in out if e.section == "story"],
+        archive_photos=[svc.photo_out(p) for p in photos if p not in pairs and p.id not in now_ids],
+        then_now=[s.ThenNowOut(then=svc.photo_out(p), now=svc.photo_out(p.now_photo)) for p in pairs],
     )
 
 
@@ -309,6 +316,7 @@ def market_prices(
         )
     return s.MarketPricesOut(
         market=market, commodity=commodity,
+        unit=mandi.COMMODITIES.get(commodity, ("", "", "kg", ()))[2],
         latest=svc.price_out(latest) if latest else None,
         previous=svc.price_out(previous) if previous else None,
         history=[svc.price_out(r) for r in rows],
@@ -418,3 +426,12 @@ def trip(slug: str, db: Session = Depends(get_db)):
     if not r:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
     return svc.trip_out(db, r)
+
+
+@router.get("/commodities")
+def commodities(db: Session = Depends(get_db)):
+    """Crops with at least one price, and the date of their latest price."""
+    latest = dict(db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
+                             .where(MarketPrice.market == "Pattikonda").group_by(MarketPrice.commodity)).all())
+    return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat()}
+            for slug, (en, te, unit, _) in mandi.COMMODITIES.items() if slug in latest]

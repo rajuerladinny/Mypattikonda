@@ -1,3 +1,6 @@
+import { ThenNow } from "../components/ThenNow";
+import { useRef } from "react";
+import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type Confidence, type HistoryEntry } from "../api";
@@ -8,7 +11,8 @@ import { useTitle } from "../util";
 const CONFIDENCE: Confidence[] = ["recorded", "reported", "tradition"];
 
 export function About() {
-  const { t, lang } = useLang();
+  const readRef = useRef<HTMLDivElement>(null);
+  const { t, lang, pick } = useLang();
   useTitle(t("nav.about"));
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
   const h = history.data;
@@ -22,6 +26,7 @@ export function About() {
         <h1>{t("about.title")}</h1>
         {lang === "en" && <p className="te" lang="te" style={{ fontSize: "1.25rem" }}>పత్తికొండ — అప్పుడు, ఇప్పుడు</p>}
         <p style={{ fontSize: "1.125rem" }}>{t("about.intro")}</p>
+        <ReadAloud target={readRef} intro={t("about.title")} />
       </header>
 
       <details className="panel panel-mist" style={{ maxWidth: 760, marginTop: 16 }}>
@@ -36,6 +41,7 @@ export function About() {
       {history.isLoading && <div className="skeleton" style={{ height: 240, marginTop: 32 }} aria-hidden="true" />}
       {history.isError && <p className="error-box" style={{ marginTop: 32 }}>{t("err.load")}</p>}
 
+      <div ref={readRef}>
       {h && h.name.length > 0 && (
         <section className="section" aria-labelledby="name-h">
           <h2 id="name-h">{t("about.name")}</h2>
@@ -60,6 +66,26 @@ export function About() {
         </section>
       )}
 
+      </div>
+
+      {h && h.stories.length > 0 && (
+        <section className="section panel panel-mist" aria-labelledby="st-h" style={{ maxWidth: 760 }}>
+          <h2 id="st-h" style={{ marginTop: 0 }}>{t("stories.title")}</h2>
+          <p>{t("stories.teaser")}</p>
+          <ul>{h.stories.map((s) => <li key={s.id}><Link to={`/stories#story-${s.id}`}>{pick(s.title_en, s.title_te)}</Link></li>)}</ul>
+        </section>
+      )}
+
+      {h && h.then_now.length > 0 && (
+        <section className="section" aria-labelledby="tn-h">
+          <h2 id="tn-h">{t("tn.title")}</h2>
+          <p className="muted">{t("tn.intro")}</p>
+          <div style={{ display: "grid", gap: 32, maxWidth: 760 }}>
+            {h.then_now.map((p) => <ThenNow key={p.then.id} then={p.then} now={p.now} />)}
+          </div>
+        </section>
+      )}
+
       <section className="section" aria-labelledby="old-h">
         <h2 id="old-h">{t("about.oldPhotos")}</h2>
         {h && h.archive_photos.length > 0 ? (
@@ -81,7 +107,7 @@ export function About() {
             ))}
           </ul>
         ) : (
-          <p className="muted" style={{ maxWidth: 760 }}>{t("about.noPhotos")}</p>
+          h && h.then_now.length > 0 ? null : <p className="muted" style={{ maxWidth: 760 }}>{t("about.noPhotos")}</p>
         )}
         <div className="merchant-cta" style={{ marginTop: 24 }}>
           <p><strong>{t("about.havePhotos")}</strong> {t("about.havePhotosText")}</p>
@@ -119,21 +145,21 @@ export function About() {
   );
 }
 
-function Badge({ c }: { c: Confidence }) {
+export function Badge({ c }: { c: Confidence }) {
   const { t } = useLang();
   return <span className={`tag conf-${c}`} title={t(`conf.${c}.help`)}>{t(`conf.${c}`)}</span>;
 }
 
-function EntryCard({ e, plain = false }: { e: HistoryEntry; plain?: boolean }) {
+export function EntryCard({ e, plain = false, single = false }: { e: HistoryEntry; plain?: boolean; single?: boolean }) {
   const { t, lang, pick } = useLang();
   const title = pick(e.title_en, e.title_te);
   const body = pick(e.body_en, e.body_te);
   const otherTitle = lang === "te" ? e.title_en : e.title_te;
   const otherBody = lang === "te" ? e.body_en : e.body_te;
   return (
-    <article className={plain ? "history-entry" : "panel history-entry"}>
+    <article className={plain ? "history-entry" : "panel history-entry"} id={single ? `story-${e.id}` : undefined}>
       {e.photo && (
-        <figure style={{ margin: "0 0 12px" }}>
+        <figure style={{ margin: "0 0 12px" }} data-noread>
           <div className="card-media archive-media" style={{ borderRadius: 8, overflow: "hidden" }}>
             <Picture photo={e.photo} sizes="(min-width: 600px) 480px, 100vw" />
           </div>
@@ -144,10 +170,10 @@ function EntryCard({ e, plain = false }: { e: HistoryEntry; plain?: boolean }) {
         <h3 style={{ margin: 0 }}>{title}</h3>
         <Badge c={e.confidence} />
       </div>
-      {otherTitle && otherTitle !== title && <p className="te" lang={lang === "te" ? "en" : "te"} style={{ margin: "0 0 8px" }}>{otherTitle}</p>}
-      <p>{body}</p>
-      {otherBody && otherBody !== body && <p lang={lang === "te" ? "en" : "te"} className="te-body">{otherBody}</p>}
-      <details className="sources">
+      {otherTitle && otherTitle !== title && <p data-noread className="te" lang={lang === "te" ? "en" : "te"} style={{ margin: "0 0 8px" }}>{otherTitle}</p>}
+      {body.split(/\n\s*\n/).map((para, i) => <p key={i}>{para}</p>)}
+      {!single && otherBody && otherBody !== body && <p data-noread lang={lang === "te" ? "en" : "te"} className="te-body">{otherBody}</p>}
+      <details className="sources" data-noread>
         <summary>{t("about.sources")} ({e.sources.length})</summary>
         <ol>
           {e.sources.map((s) => (

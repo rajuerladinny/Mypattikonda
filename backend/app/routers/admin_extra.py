@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -12,10 +13,12 @@ from sqlalchemy.orm import Session, selectinload
 from .. import schemas_extra as x
 from .. import services as svc
 from ..audit import UndoError, undo
-from ..auth import hash_password, require_admin, require_editor
+from ..auth import hash_password, require_admin, require_editor, verify_password
 from ..db import get_db
-from ..models import AdminUser, AuditLog, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
-from .community import expand_events
+from .. import hours as hrs
+from .. import totp
+from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
+from .community import doctor_out, expand_events
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
@@ -39,12 +42,12 @@ def _get(db: Session, cls, id_: int, what: str):
 
 @router.get("/me", response_model=x.UserOut)
 def me(user: AdminUser = editor):
-    return x.UserOut.model_validate(user)
+    return x.UserOut.of(user)
 
 
 @router.get("/users", response_model=list[x.UserOut], dependencies=[admin])
 def list_users(db: Session = Depends(get_db)):
-    return [x.UserOut.model_validate(u) for u in db.scalars(select(AdminUser).order_by(AdminUser.name)).all()]
+    return [x.UserOut.of(u) for u in db.scalars(select(AdminUser).order_by(AdminUser.name)).all()]
 
 
 @router.post("/users", response_model=x.UserOut, status_code=201, dependencies=[admin])
@@ -57,7 +60,7 @@ def create_user(data: x.UserIn, db: Session = Depends(get_db)):
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "That email already has an account.") from exc
-    return x.UserOut.model_validate(u)
+    return x.UserOut.of(u)
 
 
 @router.patch("/users/{user_id}", response_model=x.UserOut)
@@ -72,7 +75,79 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
     if data.password:
         u.password_hash = hash_password(data.password)
     db.commit()
-    return x.UserOut.model_validate(u)
+    return x.UserOut.of(u)
+
+
+# ---------- two-step sign-in ----------
+
+class _Code(BaseModel):
+    code: str = Field(min_length=6, max_length=20)
+
+
+class _Password(BaseModel):
+    password: str
+
+
+@router.get("/two-step")
+def two_step_status(user: AdminUser = editor):
+    return {"enabled": user.totp_secret is not None, "recovery_left": len(user.recovery_codes or [])}
+
+
+@router.post("/two-step/setup")
+def two_step_setup(user: AdminUser = editor, db: Session = Depends(get_db)):
+    """Start setup: a new secret to scan. Nothing changes until a code from it is confirmed."""
+    if user.totp_secret:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is already on.")
+    user.totp_pending = totp.new_secret()
+    db.commit()
+    uri = totp.provisioning_uri(user.totp_pending, user.email)
+    return {"secret": user.totp_pending, "uri": uri, "qr": totp.qr_data_uri(uri)}
+
+
+@router.post("/two-step/enable")
+def two_step_enable(data: _Code, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if not user.totp_pending:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Start the setup first.")
+    step = totp.verify(user.totp_pending, data.code)
+    if step is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That code didn't match. Check the time on your phone and try the newest code.")
+    codes, hashes = totp.new_recovery_codes()
+    user.totp_secret, user.totp_pending, user.totp_last_step, user.recovery_codes = user.totp_pending, None, step, hashes
+    db.commit()
+    return {"enabled": True, "recovery_codes": codes}
+
+
+@router.post("/two-step/recovery-codes")
+def two_step_new_codes(data: _Code, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if not user.totp_secret:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is off.")
+    step = totp.verify(user.totp_secret, data.code, user.totp_last_step)
+    if step is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That code didn't match.")
+    codes, hashes = totp.new_recovery_codes()
+    user.totp_last_step, user.recovery_codes = step, hashes
+    db.commit()
+    return {"recovery_codes": codes}
+
+
+@router.post("/two-step/disable")
+def two_step_disable(data: _Password, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if not verify_password(data.password, user.password_hash):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Password is incorrect.")
+    user.totp_secret = user.totp_pending = user.totp_last_step = None
+    user.recovery_codes = []
+    db.commit()
+    return {"enabled": False}
+
+
+@router.post("/users/{user_id}/reset-two-step", response_model=x.UserOut, dependencies=[admin])
+def reset_two_step(user_id: int, db: Session = Depends(get_db)):
+    """For an editor who lost their phone and recovery codes. Check who is asking first."""
+    u = _get(db, AdminUser, user_id, "User")
+    u.totp_secret = u.totp_pending = u.totp_last_step = None
+    u.recovery_codes = []
+    db.commit()
+    return x.UserOut.of(u)
 
 
 # ---------- activity log & undo ----------
@@ -195,10 +270,14 @@ def update_notice(nid: int, data: x.NoticeIn, db: Session = Depends(get_db)):
 
 
 @router.post("/notices/{nid}/status/{value}", response_model=x.NoticeAdminOut, dependencies=[editor])
-def notice_status(nid: int, value: str, db: Session = Depends(get_db)):
+def notice_status(nid: int, value: str, background: BackgroundTasks, db: Session = Depends(get_db)):
     n = _get(db, Notice, nid, "Notice")
+    was = n.status
     _status(n, value)
     db.commit()
+    if value == "published" and was == "draft":
+        from .push import notify_notice
+        notify_notice(background, n)
     return x.NoticeAdminOut.model_validate(n)
 
 
@@ -272,3 +351,94 @@ def delete_job(jid: int, db: Session = Depends(get_db)):
     db.delete(_get(db, Job, jid, "Job"))
     db.commit()
     return Response(status_code=204)
+
+
+# ---------- doctors ----------
+
+def _doctor_admin(d: Doctor) -> x.DoctorAdminOut:
+    return x.DoctorAdminOut(**doctor_out(d).model_dump(), status=d.status)
+
+
+def _apply_doctor(db: Session, d: Doctor, data: x.DoctorIn):
+    try:
+        rules = hrs.parse_spec(data.opd_hours_spec)
+    except hrs.HoursError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"OPD timings: {exc}") from exc
+    for k, v in data.model_dump(exclude={"place_slug", "opd_hours_spec"}).items():
+        setattr(d, k, v)
+    d.opd_hours = rules
+    d.place = None
+    if data.place_slug:
+        d.place = db.scalar(select(Place).where(Place.slug == data.place_slug))
+        if d.place is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No listing with that slug.")
+
+
+@router.get("/doctors", response_model=list[x.DoctorAdminOut], dependencies=[editor])
+def admin_doctors(db: Session = Depends(get_db)):
+    return [_doctor_admin(d) for d in db.scalars(select(Doctor).order_by(Doctor.name)).all()]
+
+
+@router.post("/doctors", response_model=x.DoctorAdminOut, status_code=201, dependencies=[editor])
+def create_doctor(data: x.DoctorIn, db: Session = Depends(get_db)):
+    d = Doctor(status="draft")
+    _apply_doctor(db, d, data)
+    db.add(d)
+    db.commit()
+    return _doctor_admin(d)
+
+
+@router.put("/doctors/{did}", response_model=x.DoctorAdminOut, dependencies=[editor])
+def update_doctor(did: int, data: x.DoctorIn, db: Session = Depends(get_db)):
+    d = _get(db, Doctor, did, "Doctor")
+    _apply_doctor(db, d, data)
+    db.commit()
+    return _doctor_admin(d)
+
+
+@router.post("/doctors/{did}/status/{value}", response_model=x.DoctorAdminOut, dependencies=[editor])
+def doctor_status(did: int, value: str, db: Session = Depends(get_db)):
+    d = _get(db, Doctor, did, "Doctor")
+    _status(d, value)
+    db.commit()
+    return _doctor_admin(d)
+
+
+@router.post("/doctors/{did}/verify", response_model=x.DoctorAdminOut, dependencies=[editor])
+def verify_doctor(did: int, db: Session = Depends(get_db)):
+    d = _get(db, Doctor, did, "Doctor")
+    d.verified_at = svc.local_today()
+    db.commit()
+    return _doctor_admin(d)
+
+
+# ---------- re-check list ----------
+
+@router.get("/recheck", response_model=list[x.RecheckItem], dependencies=[editor])
+def recheck(days: int = 180, db: Session = Depends(get_db)):
+    """Published listings, doctors and timings not checked for `days` days (or never), oldest first."""
+    today = svc.local_today()
+    cutoff = today - timedelta(days=days)
+    items: list[x.RecheckItem] = []
+
+    def since(d):
+        return (today - d).days if d else None
+
+    places = db.scalars(svc.public_places_query()).all()
+    for p in places:
+        if p.is_fictional:
+            continue
+        if p.verified_at is None or p.verified_at < cutoff:
+            items.append(x.RecheckItem(kind="listing", id=p.id, slug=p.slug, name=p.name_en, path=svc.place_path(p),
+                                       last_checked=p.verified_at, days_since=since(p.verified_at)))
+        checked = (p.travel or {}).get("timings_checked")
+        if p.opening_hours and checked:
+            cd = date.fromisoformat(checked)
+            if cd < cutoff:
+                items.append(x.RecheckItem(kind="timings", id=p.id, slug=p.slug, name=p.name_en, path=svc.place_path(p),
+                                           last_checked=cd, days_since=since(cd)))
+    for d in db.scalars(select(Doctor).where(Doctor.status == "published", Doctor.is_fictional.is_(False))).all():
+        if d.verified_at is None or d.verified_at < cutoff:
+            items.append(x.RecheckItem(kind="doctor", id=d.id, slug=None, name=d.name, path="/doctors",
+                                       last_checked=d.verified_at, days_since=since(d.verified_at)))
+    return sorted(items, key=lambda i: (i.last_checked is not None, i.last_checked or today))

@@ -2,6 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { request, type TravelInfo } from "../../api";
+import guideEn from "../../content/editor-guide.en.md?raw";
+import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
 
 const IST = "+05:30";
@@ -256,7 +258,7 @@ export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
 
 /* ---------------- users ---------------- */
 
-interface User { id: number; email: string; name: string; role: string; is_active: boolean }
+interface User { id: number; email: string; name: string; role: string; is_active: boolean; two_step?: boolean }
 
 export function UsersAdmin() {
   const q = useQuery({ queryKey: ["admin-users"], queryFn: () => request<User[]>("/admin/users", auth) });
@@ -274,13 +276,14 @@ export function UsersAdmin() {
         <button className="btn">Add person</button>
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th /></tr></thead>
+      <table className="admin-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Two-step</th><th /></tr></thead>
         <tbody>{q.data?.map((u) => (
-          <tr key={u.id} style={!u.is_active ? { opacity: 0.55 } : undefined}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active ? "yes" : "no"}</td>
+          <tr key={u.id} style={!u.is_active ? { opacity: 0.55 } : undefined}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active ? "yes" : "no"}</td><td>{u.two_step ? "on" : "off"}</td>
             <td><div className="btn-row">
               <button className="btn btn-quiet" onClick={() => patch(u.id, { role: u.role === "admin" ? "editor" : "admin" })}>Make {u.role === "admin" ? "editor" : "admin"}</button>
               <button className="btn btn-quiet" onClick={() => patch(u.id, { is_active: !u.is_active })}>{u.is_active ? "Deactivate" : "Reactivate"}</button>
               <button className="btn btn-quiet" onClick={() => { const pw = prompt("New password (10+ characters)"); if (pw) patch(u.id, { password: pw }); }}>Reset password</button>
+              {u.two_step && <button className="btn btn-quiet" onClick={() => confirm(`Turn off two-step sign in for ${u.name}? Only do this after confirming in person or by phone that they lost their phone and recovery codes.`) && act.mutate(() => request(`/admin/users/${u.id}/reset-two-step`, { ...auth, method: "POST" }))}>Reset two-step</button>}
             </div></td></tr>
         ))}</tbody></table>
     </>
@@ -515,5 +518,229 @@ export function TripsAdmin() {
             </div></td></tr>
         ))}</tbody></table>
     </>
+  );
+}
+
+/* ---------------- doctors ---------------- */
+
+interface AdminDoctor {
+  id: number; name: string; name_te: string | null; qualification: string | null; specialty: string; clinic: { slug: string; name_en: string } | null;
+  clinic_text: string | null; opd_hours_spec: string | null; phone: string | null; languages: string | null; notes_en: string | null; notes_te: string | null;
+  verified_at: string | null; status: string;
+}
+const SPECIALTY_OPTIONS = ["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin", "cardiology", "surgery", "psychiatry", "ayush"];
+
+export function DoctorsAdmin() {
+  const q = useQuery({ queryKey: ["admin-doctors"], queryFn: () => request<AdminDoctor[]>("/admin/doctors", auth) });
+  const act = useAct([["admin-doctors"], ["doctors"]]);
+  const blank = { name: "", name_te: "", qualification: "", specialty: "general", place_slug: "", clinic_text: "", opd_hours_spec: "", phone: "", languages: "", notes_en: "", notes_te: "" };
+  const [f, setF] = useState(blank);
+  const [editId, setEditId] = useState<number | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const body = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v]));
+    body.specialty = f.specialty;
+    act.mutate(() => request(editId ? `/admin/doctors/${editId}` : "/admin/doctors", { ...auth, method: editId ? "PUT" : "POST", body }),
+      { onSuccess: () => { setF(blank); setEditId(null); } });
+  };
+  const field = (k: keyof typeof f, label: string, extra: { placeholder?: string; te?: boolean; required?: boolean } = {}) => (
+    <div className="field" style={{ flex: 1, minWidth: 200 }}><label htmlFor={`dr-${k}`}>{label}</label>
+      <input id={`dr-${k}`} className="input" value={f[k]} onChange={set(k)} placeholder={extra.placeholder} lang={extra.te ? "te" : undefined} required={extra.required} /></div>
+  );
+  return (
+    <>
+      <p className="muted">Doctors appear on the public Doctors page with "In OPD now" status. Use the clinic or appointment number only, never a personal mobile without permission. Confirm timings by phone, then press Verify.</p>
+      <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
+        <div className="btn-row">{field("name", "Name", { required: true, placeholder: "Dr. …" })}{field("name_te", "Name (Telugu)", { te: true })}{field("qualification", "Qualification", { placeholder: "MBBS, MD" })}</div>
+        <div className="btn-row">
+          <div className="field"><label htmlFor="dr-sp">Speciality</label><select id="dr-sp" value={f.specialty} onChange={set("specialty")}>{SPECIALTY_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
+          {field("place_slug", "Hospital/clinic listing slug (optional)")}{field("clinic_text", "…or clinic name and landmark")}
+        </div>
+        <div className="btn-row">{field("opd_hours_spec", "OPD timings", { placeholder: "Mon-Sat 10:00-13:00, 17:00-20:00" })}{field("phone", "Clinic phone")}{field("languages", "Languages", { placeholder: "Telugu, Kannada, English" })}</div>
+        <div className="btn-row">{field("notes_en", "Note (English)", { placeholder: "e.g. Appointment needed on Sundays" })}{field("notes_te", "Note (Telugu)", { te: true })}</div>
+        <div className="btn-row"><button className="btn">{editId ? "Save doctor" : "Add doctor (draft)"}</button>{editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>Cancel</button>}</div>
+      </form>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>Doctor</th><th>OPD</th><th>Checked</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((d) => (
+          <tr key={d.id}><td><strong>{d.name}</strong> · {d.specialty}<div className="small muted">{d.clinic?.name_en ?? d.clinic_text ?? ""} {d.phone && `· ${d.phone}`}</div></td>
+            <td className="small">{d.opd_hours_spec ?? "—"}</td><td className="small">{d.verified_at ?? "never"}</td><td>{d.status}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet" onClick={() => { setEditId(d.id); setF({ name: d.name, name_te: d.name_te ?? "", qualification: d.qualification ?? "", specialty: d.specialty, place_slug: d.clinic?.slug ?? "", clinic_text: d.clinic_text ?? "", opd_hours_spec: d.opd_hours_spec ?? "", phone: d.phone ?? "", languages: d.languages ?? "", notes_en: d.notes_en ?? "", notes_te: d.notes_te ?? "" }); }}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${d.id}/verify`, { ...auth, method: "POST" }))}>Verify</button>
+              <StatusButton path={`/admin/doctors/${d.id}`} status={d.status} onAct={(fn) => act.mutate(fn)} />
+            </div></td></tr>
+        ))}</tbody></table></div>
+    </>
+  );
+}
+
+/* ---------------- re-check ---------------- */
+
+interface RecheckItem { kind: "listing" | "doctor" | "timings"; id: number; slug: string | null; name: string; path: string | null; last_checked: string | null; days_since: number | null }
+
+export function RecheckAdmin() {
+  const q = useQuery({ queryKey: ["admin-recheck"], queryFn: () => request<RecheckItem[]>("/admin/recheck", auth), staleTime: 0 });
+  const act = useAct([["admin-recheck"]]);
+  const label = { listing: "Listing details", timings: "Timings", doctor: "Doctor's OPD" } as const;
+  return (
+    <>
+      <p className="muted">Published information not checked for 6 months or more (or never), oldest first. Confirm it by phone or a visit, correct anything that changed, then press <strong>Checked today</strong>. For timings, update them and their "checked on" date under Listings → Manage.</p>
+      {q.data?.length === 0 && <p className="success">Everything has been checked in the last 6 months.</p>}
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>What</th><th>Last checked</th><th /></tr></thead>
+        <tbody>{q.data?.map((i) => (
+          <tr key={`${i.kind}-${i.id}`}>
+            <td><strong>{i.name}</strong><div className="small muted">{label[i.kind]}{i.path && <> · <a href={i.path} target="_blank" rel="noreferrer">{i.path}</a></>}</div></td>
+            <td className="small">{i.last_checked ? `${i.last_checked} (${i.days_since} days ago)` : "never"}</td>
+            <td>{i.kind === "listing" && i.slug && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/places/${i.slug}/verify`, { ...auth, method: "POST" }))}>Checked today</button>}
+              {i.kind === "doctor" && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${i.id}/verify`, { ...auth, method: "POST" }))}>Checked today</button>}
+              {i.kind === "timings" && <span className="small muted">Update in Listings → Manage</span>}</td>
+          </tr>
+        ))}</tbody></table></div>
+    </>
+  );
+}
+
+/* ---------------- help (editor guide) ---------------- */
+
+function inline(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
+  return parts.map((p, i) => p.startsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong>
+    : p.startsWith("`") ? <code key={i}>{p.slice(1, -1)}</code>
+      : p.startsWith("*") && p.length > 2 ? <em key={i}>{p.slice(1, -1)}</em> : p);
+}
+
+export function HelpAdmin() {
+  const [lang, setLang] = useState<"en" | "te">("en");
+  const md = lang === "te" ? guideTe : guideEn;
+  const blocks: JSX.Element[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flush = () => {
+    if (!list) return;
+    const items = list.items.map((it, i) => <li key={i}>{inline(it)}</li>);
+    blocks.push(list.ordered ? <ol key={blocks.length}>{items}</ol> : <ul key={blocks.length}>{items}</ul>);
+    list = null;
+  };
+  md.split("\n").forEach((line) => {
+    const t = line.trim();
+    const ordered = /^\d+\.\s/.test(t);
+    if (t.startsWith("- ") || ordered) {
+      if (!list || list.ordered !== ordered) { flush(); list = { ordered, items: [] }; }
+      list.items.push(t.replace(/^(- |\d+\.\s)/, ""));
+      return;
+    }
+    flush();
+    if (t.startsWith("## ")) blocks.push(<h3 key={blocks.length} style={{ marginTop: 24 }}>{t.slice(3)}</h3>);
+    else if (t.startsWith("# ")) blocks.push(<h2 key={blocks.length}>{t.slice(2)}</h2>);
+    else if (t) blocks.push(<p key={blocks.length}>{inline(t)}</p>);
+  });
+  flush();
+  return (
+    <div className="article" lang={lang}>
+      <div className="seg" role="group" aria-label="Guide language" style={{ marginBottom: 16 }}>
+        <a href="#" aria-current={lang === "en"} onClick={(e) => { e.preventDefault(); setLang("en"); }}>English</a>
+        <a href="#" aria-current={lang === "te"} lang="te" onClick={(e) => { e.preventDefault(); setLang("te"); }}>తెలుగు</a>
+      </div>
+      {blocks}
+    </div>
+  );
+}
+
+/* ---------------- phone alerts (web push) ---------------- */
+
+export function PushAdmin() {
+  const q = useQuery({ queryKey: ["admin-push"], queryFn: () => request<{ subscribers: number; by_topic: Record<string, number> }>("/admin/push", auth) });
+  const act = useAct([["admin-push"]]);
+  const blank = { topic: "events", title_en: "", title_te: "", body_en: "", body_te: "", url: "/" };
+  const [f, setF] = useState(blank);
+  const [result, setResult] = useState<string | null>(null);
+  const names: Record<string, string> = { notices: "Town notices", prices: "Tomato price", events: "Festivals and events" };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const n = q.data?.by_topic[f.topic] ?? 0;
+    if (!confirm(`Send this alert to ${n} phone${n === 1 ? "" : "s"} now? It can't be taken back.`)) return;
+    setResult(null);
+    act.mutate(async () => {
+      const r = await request<{ sent: number; removed: number; failed: number }>("/admin/push/send", { ...auth, body: { ...f, title_te: f.title_te || null, body_te: f.body_te || null } });
+      setResult(`Sent to ${r.sent} phone${r.sent === 1 ? "" : "s"}.${r.removed ? ` ${r.removed} old subscription${r.removed === 1 ? "" : "s"} removed.` : ""}${r.failed ? ` ${r.failed} failed; try again later.` : ""}`);
+      setF(blank);
+    });
+  };
+  const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  return (
+    <>
+      <p className="muted">People turn on alerts at <a href="/alerts" target="_blank" rel="noreferrer">/alerts</a>. Alerts go out automatically when you <strong>publish a notice</strong> and when you <strong>first enter today's tomato price</strong>. Use this form for anything else, such as a festival reminder. Send only what matters to the whole town: too many alerts and people turn them off.</p>
+      {q.data && (
+        <p><strong>{q.data.subscribers}</strong> phone{q.data.subscribers === 1 ? "" : "s"} signed up ·{" "}
+          {Object.entries(q.data.by_topic).map(([k, v]) => `${names[k] ?? k}: ${v}`).join(" · ")}</p>
+      )}
+      <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
+        <div className="field"><label htmlFor="pu-topic">Send to people who chose</label>
+          <select id="pu-topic" value={f.topic} onChange={set("topic")}>{Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+        <div className="field"><label htmlFor="pu-url">Opens page</label><input id="pu-url" type="text" value={f.url} onChange={set("url")} placeholder="/events" required pattern="/.*" /></div>
+        <div className="field"><label htmlFor="pu-ten">Title (English)</label><input id="pu-ten" type="text" value={f.title_en} onChange={set("title_en")} maxLength={120} required /></div>
+        <div className="field"><label htmlFor="pu-tte">Title (Telugu)</label><input id="pu-tte" type="text" value={f.title_te} onChange={set("title_te")} maxLength={120} lang="te" /></div>
+        <div className="field"><label htmlFor="pu-ben">Message (English)</label><textarea id="pu-ben" value={f.body_en} onChange={set("body_en")} maxLength={300} rows={2} /></div>
+        <div className="field"><label htmlFor="pu-bte">Message (Telugu)</label><textarea id="pu-bte" value={f.body_te} onChange={set("body_te")} maxLength={300} rows={2} lang="te" /></div>
+        <div><button className="btn" disabled={act.isPending}>Send alert</button></div>
+      </form>
+      {result && <p className="success" role="status">{result}</p>}
+      <ErrorLine error={act.error} />
+    </>
+  );
+}
+
+/* ---------------- my account: two-step sign in ---------------- */
+
+export function AccountAdmin() {
+  const q = useQuery({ queryKey: ["admin-two-step"], queryFn: () => request<{ enabled: boolean; recovery_left: number }>("/admin/two-step", auth) });
+  const act = useAct([["admin-two-step"]]);
+  const [setup, setSetup] = useState<{ secret: string; uri: string; qr: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const done = (r: { recovery_codes?: string[] }) => { setSetup(null); setCode(""); setCodes(r.recovery_codes ?? null); };
+  return (
+    <div style={{ maxWidth: 640 }}>
+      <h2>Two-step sign in</h2>
+      <p className="muted">With two-step sign in, signing in needs your password <strong>and</strong> a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator or similar). Someone who learns your password still can't get in. Recommended for every admin.</p>
+      <ErrorLine error={act.error} />
+      {codes && (
+        <div className="panel" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Your recovery codes</h3>
+          <p>Each code works once if you lose your phone. <strong>Write them down or print this page now</strong> and keep them somewhere safe. They won't be shown again.</p>
+          <ol style={{ columns: 2, fontFamily: "monospace", fontSize: "1.125rem" }}>{codes.map((c) => <li key={c}>{c}</li>)}</ol>
+          <div className="btn-row"><button className="btn btn-quiet" onClick={() => window.print()}>Print</button><button className="btn" onClick={() => setCodes(null)}>I've saved them</button></div>
+        </div>
+      )}
+      {q.data && !q.data.enabled && !setup && (
+        <p><button className="btn" onClick={() => act.mutate(async () => setSetup(await request("/admin/two-step/setup", { ...auth, method: "POST" })))}>Set up two-step sign in</button></p>
+      )}
+      {setup && (
+        <form className="panel" onSubmit={(e) => { e.preventDefault(); act.mutate(async () => done(await request("/admin/two-step/enable", { ...auth, body: { code } }))); }}>
+          <ol style={{ paddingLeft: 20 }}>
+            <li>Install an authenticator app on your phone if you don't have one.</li>
+            <li>In the app, add an account and scan this code:
+              <div style={{ margin: "12px 0" }}><img src={setup.qr} alt="QR code for your authenticator app" width={200} height={200} style={{ imageRendering: "pixelated", background: "#fff" }} /></div>
+              <span className="small">Can't scan? Choose "enter a setup key" and type: <code style={{ wordBreak: "break-all" }}>{setup.secret.match(/.{1,4}/g)?.join(" ")}</code></span></li>
+            <li>Enter the 6-digit code the app shows:</li>
+          </ol>
+          <div className="btn-row" style={{ alignItems: "end" }}>
+            <div className="field"><label htmlFor="ts-code">Code</label><input id="ts-code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
+            <button className="btn">Turn on</button><button type="button" className="btn btn-quiet" onClick={() => setSetup(null)}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {q.data?.enabled && (
+        <div className="panel">
+          <p style={{ marginTop: 0 }}><strong>Two-step sign in is on.</strong> {q.data.recovery_left} recovery code{q.data.recovery_left === 1 ? "" : "s"} left.</p>
+          <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); act.mutate(async () => done(await request("/admin/two-step/recovery-codes", { ...auth, body: { code } }))); }}>
+            <div className="field"><label htmlFor="rc-code">Code from your app</label><input id="rc-code" className="input" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
+            <button className="btn btn-quiet">Make new recovery codes</button>
+          </form>
+          <p style={{ marginBottom: 0 }}><button className="btn btn-quiet" onClick={() => { const pw = prompt("Enter your password to turn two-step sign in off"); if (pw) act.mutate(() => request("/admin/two-step/disable", { ...auth, body: { password: pw } })); }}>Turn off</button></p>
+        </div>
+      )}
+    </div>
   );
 }

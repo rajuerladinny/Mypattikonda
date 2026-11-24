@@ -186,6 +186,7 @@ class SlideOut(Schema):
 class BusRouteOut(Schema):
     slug: str
     origin: str
+    origin_te: str | None = None
     destination: str
     destination_te: str | None
     boarding_point: str
@@ -247,9 +248,18 @@ class LoginIn(BaseModel):
 
 
 class TokenOut(BaseModel):
-    token: str
+    token: str | None = None
     name: str
     role: str = "editor"
+    # When two-step sign-in is on, the password step returns a ticket instead of a token.
+    two_step: bool = False
+    ticket: str | None = None
+    recovery_left: int | None = None
+
+
+class TwoStepLoginIn(BaseModel):
+    ticket: str
+    code: str = Field(min_length=6, max_length=20)
 
 
 class CategoryIn(BaseModel):
@@ -356,6 +366,7 @@ class PhotoAdminOut(PhotoOut):
     sort_order: int
     status: Status
     is_static: bool = False
+    now_photo_id: int | None = None
 
 
 class PhotoPatch(BaseModel):
@@ -370,6 +381,7 @@ class PhotoPatch(BaseModel):
     taken_label: str | None = Field(default=None, max_length=60)
     source_url: str | None = None
     status: Status | None = None
+    now_photo_id: int | None = None
 
 
 class SlideIn(BaseModel):
@@ -409,6 +421,7 @@ class ScreeningIn(BaseModel):
 class BusRouteIn(BaseModel):
     slug: str
     origin: str = "Pattikonda"
+    origin_te: str | None = "పత్తికొండ"
     destination: str
     destination_te: str | None = None
     boarding_point: str
@@ -463,7 +476,7 @@ class HistorySource(BaseModel):
 
 class HistoryEntryOut(BaseModel):
     id: int
-    section: Literal["name", "timeline"]
+    section: Literal["name", "timeline", "story"]
     period_label: str | None
     title_en: str
     title_te: str | None
@@ -474,14 +487,21 @@ class HistoryEntryOut(BaseModel):
     photo: PhotoOut | None
 
 
+class ThenNowOut(BaseModel):
+    then: PhotoOut
+    now: PhotoOut
+
+
 class HistoryOut(BaseModel):
     name: list[HistoryEntryOut]
     timeline: list[HistoryEntryOut]
     archive_photos: list[PhotoOut]
+    then_now: list[ThenNowOut] = []
+    stories: list[HistoryEntryOut] = []
 
 
 class HistoryIn(BaseModel):
-    section: Literal["name", "timeline"] = "timeline"
+    section: Literal["name", "timeline", "story"] = "timeline"
     period_label: str | None = Field(default=None, max_length=60)
     title_en: str = Field(min_length=2, max_length=200)
     title_te: str | None = Field(default=None, max_length=200)
@@ -513,7 +533,7 @@ class MarketPriceOut(BaseModel):
 class MarketPricesOut(BaseModel):
     market: str
     commodity: str
-    unit: Literal["kg"] = "kg"
+    unit: Literal["kg", "quintal"] = "kg"
     latest: MarketPriceOut | None
     previous: MarketPriceOut | None
     history: list[MarketPriceOut]  # oldest first

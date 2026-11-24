@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -35,7 +36,7 @@ SUBMISSION_STATUSES = ("new", "in_review", "resolved", "rejected")
 #   reported  - secondary sources (encyclopaedias, news) not yet checked against primary records
 #   tradition - oral history / local accounts
 HISTORY_CONFIDENCE = ("recorded", "reported", "tradition")
-HISTORY_SECTIONS = ("name", "timeline")
+HISTORY_SECTIONS = ("name", "timeline", "story")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -59,6 +60,11 @@ class AdminUser(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # "admin" can manage editors and undo changes; "editor" edits content.
     role: Mapped[str] = mapped_column(String(20), default="editor", server_default="editor")
+    # Two-step sign-in (authenticator app). totp_secret is set once it's switched on.
+    totp_secret: Mapped[str | None] = mapped_column(String(64))
+    totp_pending: Mapped[str | None] = mapped_column(String(64))  # during setup, until the first code is confirmed
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)  # stops a code being used twice
+    recovery_codes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")  # SHA-256 hashes
 
 
 class Category(TimestampMixin, Base):
@@ -207,8 +213,11 @@ class Photo(TimestampMixin, Base):
     focal_y: Mapped[float] = mapped_column(Float, default=0.5)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # Then-and-now: on an old (archive) photo, the present-day photo taken from the same spot.
+    now_photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"))
 
     place: Mapped[Place | None] = relationship(back_populates="photos")
+    now_photo: Mapped["Photo | None"] = relationship(remote_side=[id], foreign_keys=[now_photo_id])
 
 
 class Slide(TimestampMixin, Base):
@@ -249,6 +258,7 @@ class BusRoute(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(160), unique=True)
     origin: Mapped[str] = mapped_column(String(120))
+    origin_te: Mapped[str | None] = mapped_column(String(120), server_default="పత్తికొండ")
     destination: Mapped[str] = mapped_column(String(120))
     destination_te: Mapped[str | None] = mapped_column(String(120))
     boarding_point: Mapped[str] = mapped_column(String(200))
@@ -619,3 +629,46 @@ class TripPlan(TimestampMixin, Base):
     notes_te: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class Doctor(TimestampMixin, Base):
+    """A doctor and their OPD (outpatient) timings. Only public practice details are stored."""
+
+    __tablename__ = "doctors"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="doctor_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(160))
+    name_te: Mapped[str | None] = mapped_column(String(160))
+    qualification: Mapped[str | None] = mapped_column(String(160))  # e.g. "MBBS, MD (General Medicine)"
+    specialty: Mapped[str] = mapped_column(String(40), default="general")
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))  # hospital or clinic
+    clinic_text: Mapped[str | None] = mapped_column(String(200))  # when the clinic isn't a listing
+    opd_hours: Mapped[list[dict]] = mapped_column(JSONB, default=list)  # app.hours rules
+    phone: Mapped[str | None] = mapped_column(String(40))  # clinic/appointment number, public
+    languages: Mapped[str | None] = mapped_column(String(120))
+    notes_en: Mapped[str | None] = mapped_column(Text)
+    notes_te: Mapped[str | None] = mapped_column(Text)
+    verified_at: Mapped[date | None] = mapped_column(Date)
+    is_fictional: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    place: Mapped[Place | None] = relationship()
+
+
+PUSH_TOPICS = ("notices", "prices", "events")
+
+
+class PushSubscription(Base):
+    """A browser that asked for notifications. Holds no personal data, only the push service address."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    topics: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    lang: Mapped[str] = mapped_column(String(2), default="en")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

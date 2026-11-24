@@ -91,6 +91,8 @@ back that volume up too. Schedule `docker compose exec app python -m app.backup`
 | `STORAGE_BACKEND` | `local` | `s3` for object storage |
 | `BACKUP_BUCKET`, `BACKUP_KEEP_DAYS` | —, `30` | Where `python -m app.backup` stores dumps, and for how long |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | — | Creates this admin on start if the account doesn't exist; never changes an existing one |
+| `DATA_GOV_API_KEY` | — | Free key from data.gov.in: fetches Pattikonda mandi prices every 6 hours. Without it, editors upload the Agmarknet CSV under **Prices** |
+| `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | generated, site URL | Phone alerts. If unset, a key is generated once and kept in the database. Never change it later: every alert sign-up would stop working |
 | `SEED_DEV_SAMPLE` | `false` | `true` adds labelled SAMPLE shops, prices and events once (testing only) |
 
 **On every start** the container runs migrations, then `python -m app.bootstrap`, which adds any

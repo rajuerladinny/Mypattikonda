@@ -28,6 +28,7 @@ SITE_NAME = "Pattikonda · పత్తికొండ"
 DEFAULT_DESC = "Shops, schools, cinemas, bus routes, tomato prices and the history of Pattikonda, Kurnool district."
 STATIC_PAGES = {
     "about": ("Pattikonda, then and now", "The history of Pattikonda: how the name came, a sourced timeline and old photographs."),
+    "stories": ("Stories of our area", "Ashoka's edicts at Jonnagiri, diamonds in the fields after the monsoon, and gold from the hills, with sources."),
     "shops": ("Shop listings", "Find shops in Pattikonda by name or nearby landmark."),
     "market-prices": ("Today's tomato price", "Daily wholesale tomato prices at the Pattikonda market."),
     "share-photos": ("Share old photos of Pattikonda", "Help us collect old photographs of Pattikonda, credited to you."),
@@ -187,7 +188,7 @@ def robots():
     )
 
 
-STATIC_SITEMAP = ["", "about", "shops", "education", "cinemas", "buses", "market-prices", "news/cricket", "news/cinema",
+STATIC_SITEMAP = ["", "about", "stories", "shops", "education", "cinemas", "buses", "market-prices", "news/cricket", "news/cinema",
                   "news/trending", "learn", "emergency", "services", "notices", "events", "jobs", "map", "share-photos",
                   "contact", "list-your-shop", "privacy", "visit", "temples"]
 

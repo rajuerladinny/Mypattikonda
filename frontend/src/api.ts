@@ -94,6 +94,7 @@ export interface Slide {
 export interface BusRoute {
   slug: string;
   origin: string;
+  origin_te?: string | null;
   destination: string;
   destination_te: string | null;
   boarding_point: string;
@@ -129,7 +130,7 @@ export interface HistoryEntry {
   sources: HistorySource[];
   photo: Photo | null;
 }
-export interface History { name: HistoryEntry[]; timeline: HistoryEntry[]; archive_photos: Photo[] }
+export interface History { name: HistoryEntry[]; timeline: HistoryEntry[]; archive_photos: Photo[]; stories: HistoryEntry[]; then_now: { then: Photo; now: Photo }[] }
 
 export interface MarketPrice {
   price_date: string;
@@ -139,7 +140,8 @@ export interface MarketPrice {
   note: string | null;
   source: string | null;
 }
-export interface MarketPrices { market: string; commodity: string; unit: "kg"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
+export interface Commodity { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; latest: string }
+export interface MarketPrices { market: string; commodity: string; unit: "kg" | "quintal"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
 
 export type NewsSection = "cricket" | "cinema" | "trending";
 export interface NewsItem { id: number; title: string; summary: string | null; url: string; source_name: string | null; language: string; published_at: string }
@@ -163,6 +165,18 @@ export interface Job { id: number; title: string; employer: string; description:
 export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing" | "visit";
 export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }
 export interface AdSenseConfig { enabled: boolean; client: string | null; slots: Partial<Record<AdPlacement, string>> }
+
+export interface WeatherDay { date: string; min_c: number; max_c: number; rain_mm: number; rain_prob: number | null; symbol: string | null }
+export interface Weather {
+  current: { temp_c: number | null; humidity: number | null; wind_kmh: number; symbol: string | null };
+  days: WeatherDay[]; rain_alert: string | null; fetched_at: string; attribution: string; stale: boolean;
+}
+export interface Doctor {
+  id: number; name: string; name_te: string | null; qualification: string | null; specialty: string;
+  clinic: { slug: string; name_en: string; name_te: string | null; path: string } | null; clinic_text: string | null;
+  opd_rows: HoursRow[]; opd_hours_spec: string | null; open_status: OpenStatus | null; phone: string | null;
+  languages: string | null; notes_en: string | null; notes_te: string | null; verified_at: string | null; is_fictional: boolean;
+}
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -192,6 +206,11 @@ function qs(params?: Params): string {
   }
   const s = sp.toString();
   return s ? `?${s}` : "";
+}
+
+export interface PushConfig {
+  public_key: string;
+  topics: { slug: string; name_en: string; name_te: string }[];
 }
 
 export async function request<T>(
@@ -226,6 +245,9 @@ export async function request<T>(
 export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
+  weather: () => request<Weather>("/weather"),
+  doctors: (specialty?: string) => request<Doctor[]>("/doctors", { params: { specialty } }),
+  submitEvent: (body: unknown) => request<{ reference: string }>("/events/submit", { body }),
   trips: () => request<Trip[]>("/trips"),
   trip: (slug: string) => request<Trip>(`/trips/${encodeURIComponent(slug)}`),
   ads: (placement: AdPlacement) => request<SponsoredAd[]>("/ads", { params: { placement } }),
@@ -238,7 +260,13 @@ export const api = {
   news: (section: NewsSection, lang?: string, limit = 30) => request<News>("/news", { params: { section, lang, limit } }),
   articles: () => request<ArticleCard[]>("/articles"),
   article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
-  marketPrices: (days = 30) => request<MarketPrices>("/market-prices", { params: { days } }),
+  pushConfig: () => request<PushConfig>("/push/config"),
+  pushStatus: (endpoint: string) => request<{ subscribed: boolean; topics: string[]; lang: string | null }>("/push/status", { body: { endpoint } }),
+  pushSubscribe: (sub: PushSubscriptionJSON, topics: string[], lang: string) =>
+    request<void>("/push/subscribe", { body: { endpoint: sub.endpoint, keys: sub.keys, topics, lang } }),
+  pushUnsubscribe: (endpoint: string) => request<void>("/push/unsubscribe", { body: { endpoint } }),
+  marketPrices: (days = 30, commodity = "tomato") => request<MarketPrices>("/market-prices", { params: { days, commodity } }),
+  commodities: () => request<Commodity[]>("/commodities"),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
   places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string; near_lat?: number; near_lng?: number; mapped?: string; sort?: string }) =>

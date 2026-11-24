@@ -23,7 +23,7 @@ export function PriceCard() {
   );
 }
 
-export function PriceFigure({ latest, previous, big = false }: { latest: MarketPrice; previous: MarketPrice | null; big?: boolean }) {
+export function PriceFigure({ latest, previous, big = false, unit = "kg" }: { latest: MarketPrice; previous: MarketPrice | null; big?: boolean; unit?: "kg" | "quintal" }) {
   const { t, locale } = useLang();
   const value = latest.modal_rupees ?? (latest.min_rupees + latest.max_rupees) / 2;
   const prevValue = previous ? previous.modal_rupees ?? (previous.min_rupees + previous.max_rupees) / 2 : null;
@@ -33,7 +33,7 @@ export function PriceFigure({ latest, previous, big = false }: { latest: MarketP
   return (
     <div>
       <p className={big ? "big" : "big"} style={big ? undefined : { margin: "4px 0" }}>
-        {inr(value)} <small>{t("price.perKg")}</small>
+        {inr(value)} <small>{t(unit === "kg" ? "price.perKg" : "price.perQuintal")}</small>
       </p>
       <p style={{ margin: 0 }}>{t("price.range", { min: inr(latest.min_rupees), max: inr(latest.max_rupees) })}</p>
       {diff !== null && (

@@ -66,7 +66,16 @@ class Settings(BaseSettings):
 
     # Refresh news headlines inside the API process (or run `python -m app.news` from cron instead).
     news_auto_refresh: bool = False
+
+    # Optional automatic mandi prices from data.gov.in (see app.mandi).
+    data_gov_api_key: str | None = None
+    data_gov_resource: str = "9ef84268-d588-465a-a308-a864a43d0070"
+    mandi_market: str = "Pattikonda"
+    mandi_district: str = "Kurnool"
     news_refresh_minutes: int = 30
+    # Web push. Leave empty to generate a key pair once and keep it in the database.
+    vapid_private_key: str | None = None  # PEM
+    vapid_subject: str | None = None  # "mailto:you@example.com" or the site's https URL
 
 
 @lru_cache

@@ -50,6 +50,9 @@ def sync(db: Session, folder: Path | None = None) -> list[str]:
         return ["no photos.json found; repository photos skipped"]
     entries = json.loads((folder / "photos.json").read_text(encoding="utf-8")).get("photos", [])
     out, seen = [], set()
+    # Files named as another entry's "now" photo may stand alone without a listing.
+    now_files = {(e.get("now") or "").strip().lstrip("/") for e in entries if e.get("now")}
+    pairs: list[tuple[str, str]] = []
     for i, e in enumerate(entries):
         file = (e.get("file") or "").strip().lstrip("/")
         if not file or ".." in file:
@@ -65,7 +68,7 @@ def sync(db: Session, folder: Path | None = None) -> list[str]:
             if place is None:
                 out.append(f"{file}: no listing with slug {e['place']!r}; skipped")
                 continue
-        elif kind != "archive":
+        elif kind != "archive" and file not in now_files:
             out.append(f"{file}: needs a 'place' (only archive photos can stand alone); skipped")
             continue
         width, height = e.get("width"), e.get("height")
@@ -99,6 +102,10 @@ def sync(db: Session, folder: Path | None = None) -> list[str]:
         photo.sort_order = int(e.get("order", 100 + i))
         photo.status = "published" if permission else "draft"
         db.flush()
+        if e.get("now"):
+            pairs.append((key, URL_PREFIX + e["now"].strip().lstrip("/")))
+        elif photo.now_photo_id is not None:
+            photo.now_photo_id = None
         if e.get("slide") and place is not None:
             sd = e["slide"]
             slide = db.scalar(select(Slide).where(Slide.photo_id == photo.id))
@@ -113,6 +120,13 @@ def sync(db: Session, folder: Path | None = None) -> list[str]:
             slide.sort_order = int(sd.get("order", i))
             slide.status = "published" if photo.status == "published" else "draft"
         out.append(f"{file}: {'shown' if permission else 'hidden until a permission note is added'}")
+    for old_key, now_key in pairs:
+        old = db.scalar(select(Photo).where(Photo.is_static.is_(True), Photo.storage_key == old_key))
+        now = db.scalar(select(Photo).where(Photo.is_static.is_(True), Photo.storage_key == now_key))
+        if now is None or now_key not in seen:
+            out.append(f"{old_key}: its 'now' photo {now_key!r} isn't in photos.json; pair skipped")
+            continue
+        old.now_photo_id = now.id
     # Photos removed from photos.json are hidden (not deleted), along with their slides.
     for old in db.scalars(select(Photo).where(Photo.is_static.is_(True))).all():
         if old.storage_key not in seen and old.status != "archived":

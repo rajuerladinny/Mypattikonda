@@ -24,9 +24,18 @@ current_editor_id: contextvars.ContextVar[int | None] = contextvars.ContextVar("
 AUDITED_TABLES = {
     "categories", "places", "photos", "slides", "history_entries", "bus_routes", "screenings",
     "market_prices", "news_feeds", "articles", "essential_numbers", "notices", "events", "jobs",
-    "submissions", "listing_terms", "ads", "site_settings", "trip_plans",
+    "submissions", "listing_terms", "ads", "site_settings", "trip_plans", "doctors",
 }
 SKIP_COLUMNS = {"created_at", "updated_at"}
+# Settings that hold secrets or machine-written caches: never copied into the activity log.
+PRIVATE_SETTINGS = {"vapid", "weather_cache"}
+
+
+def _audited(obj) -> bool:
+    table = getattr(obj, "__tablename__", None)
+    if table == "site_settings" and getattr(obj, "key", None) in PRIVATE_SETTINGS:
+        return False
+    return table in AUDITED_TABLES
 LABEL_FIELDS = ("name_en", "title_en", "title", "label_en", "name", "reference", "slug", "film_title", "price_date", "key")
 
 
@@ -58,11 +67,11 @@ def _record(session: Session, _ctx) -> None:
         return
     rows = []
     for obj in session.new:
-        if getattr(obj, "__tablename__", None) in AUDITED_TABLES:
+        if _audited(obj):
             rows.append(dict(action="create", entity=obj.__tablename__, entity_id=getattr(obj, "id", None),
                              label=_label(obj), before=None, after=snapshot(obj)))
     for obj in session.dirty:
-        if getattr(obj, "__tablename__", None) not in AUDITED_TABLES or not session.is_modified(obj):
+        if not _audited(obj) or not session.is_modified(obj):
             continue
         state = inspect(obj)
         before, after = {}, {}
@@ -77,7 +86,7 @@ def _record(session: Session, _ctx) -> None:
             rows.append(dict(action="update", entity=obj.__tablename__, entity_id=obj.id, label=_label(obj),
                              before=before, after=after))
     for obj in session.deleted:
-        if getattr(obj, "__tablename__", None) in AUDITED_TABLES:
+        if _audited(obj):
             rows.append(dict(action="delete", entity=obj.__tablename__, entity_id=getattr(obj, "id", None),
                              label=_label(obj), before=snapshot(obj), after=None))
     if rows:

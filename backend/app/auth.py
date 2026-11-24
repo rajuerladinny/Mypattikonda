@@ -47,13 +47,15 @@ def _sign(payload: str) -> str:
     return _b64(hmac.new(key, payload.encode(), hashlib.sha256).digest())
 
 
-def issue_token(user: AdminUser) -> str:
-    ttl = get_settings().token_ttl_hours * 3600
-    payload = _b64(json.dumps({"sub": user.id, "exp": int(time.time()) + ttl}).encode())
+def issue_token(user: AdminUser, typ: str = "session", ttl: int | None = None) -> str:
+    """A signed token. "session" tokens sign an editor in; "two-step" tickets (5 minutes) only
+    prove the password was right and can be exchanged, with a code, for a session token."""
+    ttl = ttl if ttl is not None else get_settings().token_ttl_hours * 3600
+    payload = _b64(json.dumps({"sub": user.id, "exp": int(time.time()) + ttl, "typ": typ}).encode())
     return f"{payload}.{_sign(payload)}"
 
 
-def _decode(token: str) -> int | None:
+def _decode(token: str, typ: str = "session") -> int | None:
     try:
         payload, signature = token.split(".")
     except ValueError:
@@ -61,7 +63,7 @@ def _decode(token: str) -> int | None:
     if not hmac.compare_digest(signature, _sign(payload)):
         return None
     data = json.loads(_unb64(payload))
-    if data.get("exp", 0) < time.time():
+    if data.get("exp", 0) < time.time() or data.get("typ", "session") != typ:
         return None
     return int(data["sub"])
 

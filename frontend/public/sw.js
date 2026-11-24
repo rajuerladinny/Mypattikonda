@@ -3,7 +3,7 @@
  * - Public API (GET /api/..., not /api/admin): network first, falling back to the last response.
  * - Built assets and photos: cache first.
  * Bump VERSION when this file changes. */
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL = `ptk-shell-${VERSION}`;
 const DATA = `ptk-data-${VERSION}`;
 const MEDIA = `ptk-media-${VERSION}`;
@@ -76,4 +76,34 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/media/")) {
     event.respondWith(cacheFirst(request, MEDIA, MAX_MEDIA));
   }
+});
+
+// ---------- push notifications (see /alerts) ----------
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
+  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  event.waitUntil(self.registration.showNotification(data.title || "Pattikonda", {
+    body: data.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: data.tag || undefined,
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) {
+      if (new URL(c.url).origin === self.location.origin && "focus" in c) {
+        await c.focus();
+        if ("navigate" in c) return c.navigate(url);
+        return;
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
 });

@@ -29,7 +29,7 @@ export function Search() {
           <h2 id="routes-h">{t("home.buses")}</h2>
           <ul className="route-list">
             {routes.data.map((r) => (
-              <li key={r.slug}><Link to={`/buses/${r.slug}`}><span>{r.origin} → <strong>{pick(r.destination, r.destination_te)}</strong></span><span className="small muted">{r.operator}</span></Link></li>
+              <li key={r.slug}><Link to={`/buses/${r.slug}`}><span>{pick(r.origin, r.origin_te)} → <strong>{pick(r.destination, r.destination_te)}</strong></span><span className="small muted">{r.operator}</span></Link></li>
             ))}
           </ul>
         </section>

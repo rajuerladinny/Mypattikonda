@@ -15,8 +15,9 @@ export function HoursList({ rows }: { rows: HoursRow[] }) {
     .replace(/(\d) (am|pm)\b/g, "$1\u00a0$2");
   const label = (l: string) => {
     if (l === "Daily") return t("day.Daily" as Key);
-    if (lang !== "te") return l;
-    return l.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => TE_DAY[d]);
+    // A non-breaking hyphen keeps "Mon-Sat" on one line.
+    const named = lang !== "te" ? l : l.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (d) => TE_DAY[d]);
+    return named.replace(/(\S)-(\S)/g, "$1\u2011$2");
   };
   return (
     <ul className="hours">

@@ -1,0 +1,176 @@
+# Pattikonda (పత్తికొండ) roadmap
+
+**What's built, what's left before launch, and what to add next.**
+Status as of 24 November 2026 (`main` at PR #3, plus rounds 5 and 6 below, in PR #4).
+
+**Built in round 5:** weather and rain forecast (MET Norway), doctors and OPD timings, public event
+submissions, farm service categories (seeds/fertilisers, agriculture offices, veterinary), Telugu bus
+origin, an editor "Re-check" list, a bilingual editor guide in the admin (Help tab), and GitHub CI.
+
+**Built in round 6:** market prices for 12 crops with Agmarknet CSV import (and automatic
+data.gov.in fetch with a free key), phone alerts (web push) for notices, tomato price and events,
+read aloud in Telugu and English, a then-and-now photo slider, and two-step sign in for editors.
+
+---
+
+## 1. Where we are
+
+The site is feature-complete for a first public launch. It isn't online yet.
+
+| Area | What's built |
+| --- | --- |
+| **Directory** | Shops, education, cinemas with showtimes, bus routes, offices and services, Temples tab, places to visit. Telugu and landmark search, Open now, map with Near me |
+| **Everyday information** | Market prices for 12 crops with 30-day charts (CSV import or automatic), phone alerts, town notices, events calendar, jobs board, emergency and helpline numbers |
+| **News and learning** | Cricket, Telugu cinema and trending headlines (links to publishers), plus beginner guides on AI, chatbots, UPI scams and viral messages |
+| **History** | Sourced timeline with confidence labels, how the name came, old-photo collection drive, then-and-now slider, read aloud |
+| **Places to visit** | 10 temples and forts with sourced timings, 7 suggested trips with Google Maps routes |
+| **Shop owners** | ₹499 paid page workflow (application, private preview, editor checks, manual payment), demo shop |
+| **Money** | Local sponsored ads with view/click counts; Google AdSense ready but off |
+| **Experience** | English/Telugu switch, works offline and installs like an app, WhatsApp share previews, accessible on phones |
+| **Running it** | Editor admin with roles, two-step sign in, activity log and undo, statistics without tracking, rate limits, sitemap, structured data |
+| **Hosting** | Docker, Render paid and free setups, S3/R2 photo storage, photos in the repository, daily backups |
+
+Quality: 102 backend tests; every page checked by browser scripts in English and Telugu at 320–1366 px.
+
+---
+
+## 2. Before launch (must do)
+
+None of these need new code. They need someone in Pattikonda and a few accounts.
+
+### Accounts and hosting
+- [ ] **Render account.** Try `render.free.yaml` first, then launch on `render.yaml` (paid, about $13/month; check current prices).
+- [ ] **Domain name** (e.g. `pattikonda.in`), pointed at Render.
+- [ ] **Two storage buckets** (Cloudflare R2 recommended): public for photos, private for backups.
+- [ ] **Google Search Console:** verify the domain and submit `/sitemap.xml`.
+- [ ] **Restore test:** restore one backup into a spare database to confirm backups work.
+
+### Content checks (most important)
+- [ ] **Telugu review** of all interface text (`frontend/src/i18n.tsx`), the Learn guides, history and temple pages, by a native speaker.
+- [ ] **Temple facts and timings:** confirm each of the 10 places to visit locally (phone or notice board) and record the source and date in the admin. Only Mantralayam's timings come from an official source.
+- [ ] **Adoni "Avva":** confirm it is Sri Mahayogi Lakshmamma Avva's shrine and add timings.
+- [ ] **Urukunda:** add the exact map location (latitude/longitude).
+- [ ] **Town temples:** check the 7 draft temples (are they in Pattikonda town?), add hours, deity, pujas and festivals, and publish.
+- [ ] **Starter listings:** verify and publish the Tomato Market, Lakshmi Theatre, Government Degree College and the two bus routes; add map locations.
+- [ ] **History:** check the "Reported" entries against the 1886 *Manual of the Kurnool District* and the District Gazetteer.
+- [ ] **Local emergency numbers:** add the hospital and police station numbers after calling each one.
+- [ ] **Remove sample data** if you used `SEED_DEV_SAMPLE` anywhere real.
+
+### Photos
+- [ ] Permission-cleared photos for the Home slider (Tomato Market, Lakshmi Theatre, college gate) and for the temples. Add them to `frontend/public/assets/photos/`.
+- [ ] Start the old-photo drive (share `/share-photos` on local WhatsApp groups).
+
+### People and process
+- [ ] At least **two editors** (one admin), each with **two-step sign in** on. Decide who enters or imports the **daily market prices** and from which source.
+- [ ] **Mandi prices:** request a free data.gov.in API key and set `DATA_GOV_API_KEY` (then check that Pattikonda appears in the dataset), or have an editor upload the Agmarknet CSV daily.
+- [ ] **Phone alerts:** test on a real Android phone and an iPhone (added to the Home Screen) after deploy. Keep the generated key: changing it ends all sign-ups.
+- [ ] **Telugu voice:** check read aloud on a few local phones; some need Telugu added under Text-to-speech settings.
+- [ ] Decide the **shop page price** (₹499 is a proposal) and the **ad prices**.
+- [ ] **News feeds:** confirm the terms of each feed (the defaults are Google News searches), since the site is commercial.
+- [ ] Review the **privacy policy** text against how you'll actually run the site.
+- [ ] **MET Norway weather terms:** someone running the site must read and accept https://api.met.no/doc/TermsOfService (free, commercial use allowed with credit).
+- [ ] **Doctors:** collect each doctor's OPD timings and clinic phone, with their consent, and publish them.
+
+---
+
+## 3. Known gaps (honest list)
+
+| Gap | Impact | Fix effort |
+| --- | --- | --- |
+| Editor admin is English-only | Telugu-only editors can't use it comfortably | Medium |
+| Shop payments are recorded by hand | Editors must confirm each UPI payment | Phase 3 |
+| No password reset by email/SMS | An admin resets passwords for editors | Small–medium |
+| Rate limits count per server process | Fine on one server; needs proxy limits if scaled | Small |
+| No automated frontend tests (CI runs backend tests, typecheck and build) | UI regressions caught only by manual browser runs | Medium |
+| News feeds and S3 were tested with simulated services only | Real feeds and buckets should be checked after deploy | Small (after deploy) |
+| Docker image's database-tool step wasn't run here (blocked network) | Backups need `pg_dump` in the image; works on normal hosts | Verify on first deploy |
+| Automatic mandi fetch is untested against the live data.gov.in API (blocked here) | CSV import works; the API path needs a check with a real key | Small (after deploy) |
+| Phone alerts tested with a simulated push service only | Real delivery needs checking on phones | Small (after deploy) |
+| Free Render plan: site sleeps, database expires in 30 days, uploads vanish | Testing only | Use paid plan for launch |
+
+---
+
+## 4. Phase 3: earning from shop pages (next big step)
+
+Needs a payment provider account (Razorpay or Cashfree) and an SMS/WhatsApp sending service.
+
+| Feature | What it does | Effort |
+| --- | --- | --- |
+| **Online UPI payment** | Owner pays ₹499 on the site; page publishes after editor checks; automatic receipt | M |
+| **Owner sign-in by phone code (OTP)** | Owners log in without a password | M |
+| **Owner self-service** | Owners update hours, offers and photos; each change goes to an editor | M |
+| **Offers and announcements** | "Diwali sale" on the shop page until an end date | S |
+| **Renewal reminders** | WhatsApp/SMS 30 and 7 days before the term ends | S |
+| **Owner dashboard** | Page views and taps on Call / WhatsApp / Directions | S |
+| **QR poster** | Printable poster linking to the shop page | S |
+| **Self-serve ad booking** | Advertisers upload a banner and pay online; editor approves | M |
+
+---
+
+## 5. Good-to-have features
+
+Rated by value to residents (★) and effort (S small, M medium, L large).
+
+### For farmers and the market
+| Feature | Why | Value | Effort |
+| --- | --- | --- | --- |
+| ~~Automatic mandi prices~~ | **Built** (CSV import; automatic with a data.gov.in key) | ★★★ | Done |
+| ~~More crops~~ | **Built** (12 crops at Pattikonda). Nearby markets (Adoni, Kurnool) still to add | ★★★ | S |
+| ~~Weather and rain forecast~~ | **Built** (MET Norway, with rain alerts) | ★★★ | Done |
+| **Price alerts** | "Tell me when tomato crosses ₹20/kg" on WhatsApp | ★★ | M |
+| ~~Farm services directory~~ | **Built** as categories; listings to be added by editors | ★★ | Done |
+| **Government schemes guide** | Plain-language, sourced guides (eligibility, documents, where to apply) | ★★ | M |
+
+### For residents
+| Feature | Why | Value | Effort |
+| --- | --- | --- | --- |
+| ~~Push notifications~~ | **Built** (`/alerts`: notices, tomato price, events) | ★★★ | Done |
+| **WhatsApp channel or bot** | Daily tomato price, notices and events where people already are | ★★★ | M |
+| ~~Doctors and OPD timings~~ | **Built**, with "In OPD now" | ★★★ | Done |
+| **Blood donors and blood banks** | Opt-in donor list (shared only with requesters, never published) | ★★ | M |
+| **Buy and sell (classifieds)** | Tractors, livestock, second-hand goods; editor-moderated | ★★ | M |
+| **Lost and found** | Documents, animals and phones, moderated | ★ | S |
+| **Bus timings confirmed by residents** | Residents confirm departure times; editors publish | ★★ | S |
+| ~~Read aloud~~ | **Built** (history, Learn, places to visit, notices). Voice search still to do | ★★ | S |
+| **Exam and results alerts** | SSC and intermediate dates and results links | ★ | S |
+
+### Community and history
+| Feature | Why | Value | Effort |
+| --- | --- | --- | --- |
+| ~~Then-and-now slider~~ | **Built** (needs real photo pairs) | ★★ | Done |
+| **Spoken memories** | Short recorded stories from elders, with consent | ★★ | M |
+| ~~Public event submissions~~ | **Built** | ★★ | Done |
+| **Recommended by residents** | Moderated short reviews of shops | ★ | M (moderation-heavy) |
+| **Volunteer and donation drives** | Temple cleaning, blood camps, school help | ★ | S |
+
+### Running and growing the site
+| Feature | Why | Value | Effort |
+| --- | --- | --- | --- |
+| **Telugu admin** | Editors who prefer Telugu | ★★ | M |
+| ~~Editor guide~~ | **Built** (admin → Help, English and Telugu) | ★★★ | Done |
+| ~~Automated tests in CI~~ | **Built** (backend tests, migrations, typecheck, build) | ★★ | Done |
+| ~~"Stale listing" reminders~~ | **Built** (admin → Re-check) | ★★ | Done |
+| **More towns** | Reuse the platform for Devanakonda, Tuggali, Aspari, etc. | ★★ | L |
+| ~~Two-factor sign-in for editors~~ | **Built** (authenticator app + recovery codes) | ★★ | Done |
+
+---
+
+## 6. Suggested order
+
+1. **Launch** (section 2): deploy, check content, add photos, train editors. *About 1–2 weeks of local work.*
+2. ~~Quick wins~~ (done in round 5).
+3. ~~Next to build~~ (done in round 6). **Next candidates:** price alerts ("tell me when tomato crosses ₹20"), Telugu admin, government schemes guide, nearby markets' prices.
+4. **Phase 3** once 5–10 shops have signed up and the ₹499 price is confirmed.
+5. **WhatsApp channel** alongside phone alerts to bring people back daily.
+6. Community features, then **more towns**.
+
+---
+
+## 7. Decisions needed from you
+
+1. The hosting plan and domain name.
+2. Who the editors are, and who owns the daily tomato price.
+3. Shop page and ad prices.
+4. Payment provider (Razorpay or Cashfree) and SMS/WhatsApp provider, needed for Phase 3.
+5. Whether to keep Google News feeds or switch to specific Telugu publishers' feeds.
+6. Which "good to have" features matter most to you; pick 3–5 for the next round.
