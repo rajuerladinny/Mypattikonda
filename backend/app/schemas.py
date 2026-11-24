@@ -355,6 +355,7 @@ class PhotoAdminOut(PhotoOut):
     permission_recorded: bool
     sort_order: int
     status: Status
+    is_static: bool = False
 
 
 class PhotoPatch(BaseModel):

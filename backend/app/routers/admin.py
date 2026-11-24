@@ -248,6 +248,7 @@ def _photo_admin(p: Photo) -> s.PhotoAdminOut:
         permission_recorded=p.permission_recorded,
         sort_order=p.sort_order,
         status=p.status,
+        is_static=p.is_static,
     )
 
 
@@ -325,6 +326,9 @@ def reorder_photos(data: s.ReorderIn, db: Session = Depends(get_db)):
 @router.delete("/photos/{photo_id}", status_code=204, dependencies=[editor])
 def delete_photo(photo_id: int, db: Session = Depends(get_db)):
     p = _get_photo(db, photo_id)
+    if p.is_static:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "This photo is kept in the repository. Remove it from photos.json instead.")
     storage = get_storage()
     keys = {v["key"] for v in p.variants} | {p.storage_key, og_key(p.storage_key)}
     db.delete(p)

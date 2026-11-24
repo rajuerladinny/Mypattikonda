@@ -127,7 +127,13 @@ landmark and photo when shared on WhatsApp.
 - **History entries** can't be published without at least one source. Archive photos appear only with recorded permission.
 - **Screenings** in the past are hidden, using the Asia/Kolkata time zone.
 
-Photo files are stored by `app/storage.py` (local disk under `MEDIA_ROOT`). For production, swap in
+**Photos in the repository:** permission-cleared photos (temples, Home slider, old photographs) can
+live in `frontend/public/assets/photos/` with their details in `photos.json`. They ship with the
+website, so they survive restarts, and are registered on every start. See the README in that folder;
+`scripts/prepare_photos.py` makes the phone-sized copies. Uploads through the admin still work for
+shop owners' and residents' photos.
+
+Uploaded photo files are stored by `app/storage.py` (local disk under `MEDIA_ROOT`). For production, swap in
 an S3-compatible class with the same `save`/`delete`/`url` methods.
 
 ## Deploying

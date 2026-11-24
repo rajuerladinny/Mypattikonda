@@ -5,6 +5,7 @@
 - Creates the first admin from ADMIN_EMAIL / ADMIN_PASSWORD (and optional ADMIN_NAME) if that
   account doesn't exist yet. This is how you get a login on hosts without a shell, such as
   Render's free plan. Once you've signed in, you can delete ADMIN_PASSWORD from the settings.
+- Registers the repository photos listed in frontend/public/assets/photos/photos.json.
 - With SEED_DEV_SAMPLE=true, adds the labelled sample shops, prices and events once, for testing.
 """
 
@@ -16,6 +17,7 @@ from sqlalchemy import select
 
 from .auth import hash_password
 from .db import SessionLocal
+from . import repo_photos
 from .models import AdminUser, Slide
 from .seed import dev_sample, seed
 
@@ -25,6 +27,7 @@ def run() -> list[str]:
     with SessionLocal() as db:
         seed(db)
         done.append("built-in content checked")
+        done += [f"photo {line}" for line in repo_photos.sync(db)]
         email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         password = os.environ.get("ADMIN_PASSWORD", "")
         if email and password:
@@ -38,7 +41,7 @@ def run() -> list[str]:
                 db.commit()
                 done.append(f"created admin {email}")
         if os.environ.get("SEED_DEV_SAMPLE", "").lower() in ("1", "true", "yes"):
-            if db.scalar(select(Slide.id)):
+            if db.scalar(select(Slide.id).where(Slide.photo.has(is_static=False))):
                 done.append("sample data already present")
             else:
                 dev_sample(db)

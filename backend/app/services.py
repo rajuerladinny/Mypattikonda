@@ -99,13 +99,19 @@ def search_condition(q: str):
 # ---------- serialisers ----------
 
 
+def photo_url(photo: Photo, key: str) -> str:
+    """Repository photos are served with the website; uploads come from photo storage."""
+    return "/" + key.lstrip("/") if photo.is_static else get_storage().url(key)
+
+
 def photo_out(photo: Photo) -> s.PhotoOut:
-    storage = get_storage()
-    variants = [s.PhotoVariant(width=v["width"], height=v["height"], url=storage.url(v["key"])) for v in photo.variants]
+    variants = [s.PhotoVariant(width=v["width"], height=v["height"], url=photo_url(photo, v["key"])) for v in photo.variants]
+    # Repository photos keep the original as their key; pages use the largest web-sized copy.
+    src = variants[-1].url if photo.is_static and variants else photo_url(photo, photo.storage_key)
     return s.PhotoOut(
         id=photo.id,
         kind=photo.kind,
-        src=storage.url(photo.storage_key),
+        src=src,
         variants=variants,
         width=photo.width,
         height=photo.height,

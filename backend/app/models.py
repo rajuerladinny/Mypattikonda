@@ -190,6 +190,9 @@ class Photo(TimestampMixin, Base):
     taken_label: Mapped[str | None] = mapped_column(String(60))
     source_url: Mapped[str | None] = mapped_column(Text)
     storage_key: Mapped[str] = mapped_column(String(255))
+    # True for photos kept in the repository (frontend/public/assets/photos, listed in photos.json):
+    # keys are site paths like "assets/photos/srisailam/gopuram.jpg", served with the website.
+    is_static: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # [{"width": 480, "height": 360, "key": "photos/abc-480.webp"}]
     variants: Mapped[list[dict]] = mapped_column(JSONB, default=list)
     width: Mapped[int] = mapped_column(Integer)
