@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
-from ..models import BusRoute, Place
+from ..models import Article, BusRoute, Place
 from ..storage import get_storage, og_key
 
 router = APIRouter(include_in_schema=False)
@@ -34,6 +34,8 @@ STATIC_PAGES = {
     "cinemas": ("Movies in Pattikonda", "Confirmed shows at Pattikonda's theatres."),
     "education": ("Schools and colleges", "Schools and colleges in Pattikonda."),
     "contact": ("Contact us", "Suggest a listing, correct a location or offer a photo."),
+    "news": ("News", "Cricket, Telugu cinema and trending headlines."),
+    "learn": ("Learn", "Plain-language guides to AI, online safety and checking what's trending, in English and Telugu."),
 }
 
 
@@ -71,6 +73,14 @@ def _meta_for(path: str, db: Session) -> tuple[str, str, str | None, bool]:
         if not r:
             return "Not found", DEFAULT_DESC, None, False
         return f"{r.origin} to {r.destination}", f"Board at {r.boarding_point}. Operator: {r.operator}.", None, True
+    if len(parts) == 2 and parts[0] == "learn":
+        a = db.scalar(select(Article).where(Article.slug == parts[1], Article.status == "published"))
+        if not a:
+            return "Not found", DEFAULT_DESC, None, False
+        return a.title_en + (f" · {a.title_te}" if a.title_te else ""), a.summary_en, None, True
+    if len(parts) == 2 and parts[0] == "news" and parts[1] in ("cricket", "cinema", "trending"):
+        label = {"cricket": "Cricket news", "cinema": "Telugu cinema news", "trending": "Trending"}[parts[1]]
+        return label, "Headlines linking to the original publishers.", None, True
     if parts[0] in STATIC_PAGES:
         t, d = STATIC_PAGES[parts[0]]
         return t, d, None, True

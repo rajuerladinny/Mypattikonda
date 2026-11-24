@@ -46,3 +46,12 @@ export function useTitle(title: string) {
     document.title = title ? `${title} · Pattikonda` : "Pattikonda · పత్తికొండ";
   }, [title]);
 }
+
+export function timeAgo(iso: string, locale = "en-IN"): string {
+  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const abs = Math.abs(diff);
+  if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
+  return rtf.format(Math.round(diff / 86400), "day");
+}

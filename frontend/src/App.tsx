@@ -11,7 +11,9 @@ import { DraftPreview } from "./pages/DraftPreview";
 import { Education } from "./pages/Education";
 import { Home } from "./pages/Home";
 import { ListYourShop } from "./pages/ListYourShop";
+import { Learn, LearnArticle } from "./pages/Learn";
 import { MarketPrices } from "./pages/MarketPrices";
+import { News } from "./pages/News";
 import { NotFound } from "./pages/NotFound";
 import { PlacePage } from "./pages/PlacePage";
 import { Search } from "./pages/Search";
@@ -46,6 +48,10 @@ export function App() {
           <Route path="/places/:slug" element={<PlacePage />} />
           <Route path="/buses" element={<Buses />} />
           <Route path="/buses/:slug" element={<BusRoutePage />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/news/:section" element={<News />} />
+          <Route path="/learn" element={<Learn />} />
+          <Route path="/learn/:slug" element={<LearnArticle />} />
           <Route path="/market-prices" element={<MarketPrices />} />
           <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />

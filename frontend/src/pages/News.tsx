@@ -1,0 +1,55 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { api, type NewsSection } from "../api";
+import { Headlines } from "../components/Headlines";
+import { useLang, type Key } from "../i18n";
+import { timeAgo, useTitle } from "../util";
+import { NotFound } from "./NotFound";
+
+export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
+  { id: "cricket", key: "news.cricket" },
+  { id: "cinema", key: "news.cinema" },
+  { id: "trending", key: "news.trending" },
+];
+
+export function News() {
+  const { t, locale } = useLang();
+  const { section = "cricket" } = useParams();
+  const [params] = useSearchParams();
+  const lang = params.get("lang") === "en" || params.get("lang") === "te" ? params.get("lang")! : undefined;
+  const current = NEWS_SECTIONS.find((s) => s.id === section);
+  const q = useQuery({
+    queryKey: ["news", section, lang],
+    queryFn: () => api.news(section as NewsSection, lang),
+    enabled: !!current,
+    refetchInterval: 10 * 60_000,
+  });
+  useTitle(current ? `${t(current.key)} · ${t("news.title")}` : t("news.title"));
+  if (!current) return <NotFound />;
+
+  const langLink = (l?: string) => `/news/${section}${l ? `?lang=${l}` : ""}`;
+  return (
+    <div className="wrap">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("news.title")}</nav>
+      <h1>{t("news.title")}</h1>
+      <nav className="tabs" aria-label={t("news.sections")}>
+        {NEWS_SECTIONS.map((s) => (
+          <Link key={s.id} to={`/news/${s.id}${lang ? `?lang=${lang}` : ""}`}
+            aria-current={s.id === section ? "page" : undefined}>{t(s.key)}</Link>
+        ))}
+      </nav>
+      <div className="result-bar">
+        <div className="seg" role="group" aria-label={t("news.language")}>
+          <Link to={langLink()} aria-current={!lang}>{t("news.all")}</Link>
+          <Link to={langLink("en")} aria-current={lang === "en"} lang="en">English</Link>
+          <Link to={langLink("te")} aria-current={lang === "te"} lang="te">తెలుగు</Link>
+        </div>
+        {q.data?.updated_at && <p className="small muted" style={{ margin: 0 }}>{t("news.updated", { t: timeAgo(q.data.updated_at, locale) })}</p>}
+      </div>
+      {q.isLoading && <div className="skeleton" style={{ height: 320 }} aria-hidden="true" />}
+      {q.isError && <p className="error-box">{t("err.load")}</p>}
+      {q.data && (q.data.items.length > 0 ? <Headlines items={q.data.items} /> : <p className="panel panel-mist">{t("news.empty")}</p>)}
+      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{t("news.note")}</p>
+    </div>
+  );
+}

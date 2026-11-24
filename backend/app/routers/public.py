@@ -13,7 +13,7 @@ from .. import schemas as s
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
-from ..models import BusRoute, Category, HistoryEntry, MarketPrice, Merchant, Photo, Place, Screening, Slide, Submission
+from ..models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, process_upload
 
 router = APIRouter(prefix="/api", tags=["public"])
@@ -332,3 +332,45 @@ async def contribute_photo(
     )
     sub = svc.create_submission(db, data, None, photo_id=photo.id)
     return s.PhotoContributionReceipt(reference=sub.reference)
+
+
+# ---------- news headlines & learn ----------
+
+
+@router.get("/news", response_model=s.NewsOut)
+def news(
+    section: s.NewsSection,
+    lang: Literal["en", "te"] | None = None,
+    limit: int = Query(default=30, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Headlines that link to the original publisher. Hidden items and disabled feeds are excluded."""
+    q = (select(NewsItem).join(NewsItem.feed)
+         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True))
+         .order_by(NewsItem.published_at.desc()).limit(limit))
+    if lang:
+        q = q.where(NewsItem.language == lang)
+    items = db.scalars(q).all()
+    updated = db.scalar(select(func.max(NewsFeed.last_fetched_at)).where(NewsFeed.section == section, NewsFeed.enabled))
+    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated)
+
+
+def _article_card(a: Article) -> s.ArticleCard:
+    return s.ArticleCard(slug=a.slug, topic=a.topic, title_en=a.title_en, title_te=a.title_te, summary_en=a.summary_en,
+                         summary_te=a.summary_te, reading_minutes=a.reading_minutes, published_at=a.published_at)
+
+
+@router.get("/articles", response_model=list[s.ArticleCard])
+def articles(section: Literal["learn"] = "learn", db: Session = Depends(get_db)):
+    rows = db.scalars(select(Article).where(Article.section == section, Article.status == "published")
+                      .order_by(Article.sort_order, Article.published_at.desc())).all()
+    return [_article_card(a) for a in rows]
+
+
+@router.get("/articles/{slug}", response_model=s.ArticleOut)
+def article(slug: str, db: Session = Depends(get_db)):
+    a = db.scalar(select(Article).where(Article.slug == slug, Article.status == "published"))
+    if not a:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Article not found.")
+    return s.ArticleOut(**_article_card(a).model_dump(), body_en=a.body_en, body_te=a.body_te,
+                        sources=[s.HistorySource(**x) for x in a.sources or []])

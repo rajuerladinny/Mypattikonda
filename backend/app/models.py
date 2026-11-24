@@ -325,3 +325,70 @@ class MarketPrice(TimestampMixin, Base):
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str | None] = mapped_column(Text)
     entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
+
+
+NEWS_SECTIONS = ("cricket", "cinema", "trending")
+ARTICLE_SECTIONS = ("learn",)
+
+
+class NewsFeed(TimestampMixin, Base):
+    """An RSS/Atom feed whose headlines are shown, linking back to the publisher."""
+
+    __tablename__ = "news_feeds"
+    __table_args__ = (CheckConstraint(_in("section", NEWS_SECTIONS), name="feed_section"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(120))
+    url: Mapped[str] = mapped_column(Text, unique=True)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class NewsItem(Base):
+    """A headline from a feed: title, short plain-text summary and a link. Never the full article."""
+
+    __tablename__ = "news_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    feed_id: Mapped[int] = mapped_column(ForeignKey("news_feeds.id", ondelete="CASCADE"))
+    section: Mapped[str] = mapped_column(String(20), index=True)
+    title: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text, unique=True)
+    source_name: Mapped[str | None] = mapped_column(String(160))
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    feed: Mapped[NewsFeed] = relationship()
+
+
+class Article(TimestampMixin, Base):
+    """Original editor-written article (the Learn section)."""
+
+    __tablename__ = "articles"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="article_status"),
+        CheckConstraint(_in("section", ARTICLE_SECTIONS), name="article_section"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section: Mapped[str] = mapped_column(String(20), default="learn")
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    topic: Mapped[str | None] = mapped_column(String(60))  # e.g. "AI", "Online safety"
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    summary_en: Mapped[str] = mapped_column(Text)
+    summary_te: Mapped[str | None] = mapped_column(Text)
+    # Plain text: paragraphs separated by blank lines; lines starting with "## " are headings, "- " are list items.
+    body_en: Mapped[str] = mapped_column(Text)
+    body_te: Mapped[str | None] = mapped_column(Text)
+    sources: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    reading_minutes: Mapped[int] = mapped_column(Integer, default=3)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

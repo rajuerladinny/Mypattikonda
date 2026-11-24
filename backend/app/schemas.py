@@ -487,3 +487,94 @@ class MarketPriceIn(BaseModel):
 
 class PhotoContributionReceipt(BaseModel):
     reference: str
+
+
+# ---------- news & learn ----------
+
+NewsSection = Literal["cricket", "cinema", "trending"]
+
+
+class NewsItemOut(Schema):
+    id: int
+    title: str
+    summary: str | None
+    url: str
+    source_name: str | None
+    language: str
+    published_at: datetime
+
+
+class NewsOut(BaseModel):
+    section: NewsSection
+    items: list[NewsItemOut]
+    updated_at: datetime | None
+
+
+class NewsItemAdminOut(NewsItemOut):
+    section: str
+    hidden: bool
+    feed_name: str
+
+
+class FeedIn(BaseModel):
+    section: NewsSection
+    name: str = Field(min_length=2, max_length=120)
+    url: HttpUrl
+    language: Literal["en", "te"] = "en"
+    enabled: bool = True
+
+
+class FeedOut(Schema):
+    id: int
+    section: str
+    name: str
+    url: str
+    language: str
+    enabled: bool
+    last_fetched_at: datetime | None
+    last_error: str | None
+    item_count: int = 0
+
+
+class ArticleCard(BaseModel):
+    slug: str
+    topic: str | None
+    title_en: str
+    title_te: str | None
+    summary_en: str
+    summary_te: str | None
+    reading_minutes: int
+    published_at: datetime | None
+
+
+class ArticleOut(ArticleCard):
+    body_en: str
+    body_te: str | None
+    sources: list[HistorySource]
+
+
+class ArticleIn(BaseModel):
+    slug: str
+    topic: str | None = Field(default=None, max_length=60)
+    title_en: str = Field(min_length=2, max_length=200)
+    title_te: str | None = Field(default=None, max_length=200)
+    summary_en: str = Field(min_length=10, max_length=500)
+    summary_te: str | None = Field(default=None, max_length=500)
+    body_en: str = Field(min_length=50)
+    body_te: str | None = None
+    sources: list[HistorySource] = []
+    reading_minutes: int = Field(default=3, ge=1, le=60)
+    sort_order: int = 0
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        if not SLUG_RE.match(v):
+            raise ValueError("Use lowercase letters, numbers and hyphens.")
+        return v
+
+
+class ArticleAdminOut(ArticleOut):
+    id: int
+    status: Status
+    sort_order: int

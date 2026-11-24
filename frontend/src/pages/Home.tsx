@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { Headlines } from "../components/Headlines";
 import { PlaceCard } from "../components/PlaceCard";
 import { PriceCard } from "../components/PriceCard";
 import { SearchBox } from "../components/SearchBox";
@@ -9,6 +10,9 @@ import { useLang, type Key } from "../i18n";
 import { formatShow, useTitle } from "../util";
 
 const QUICK: { to: string; key: Key }[] = [
+  { to: "/news/cricket", key: "news.cricket" },
+  { to: "/news/cinema", key: "news.cinema" },
+  { to: "/learn", key: "nav.learn" },
   { to: "/shops", key: "cat.shops" },
   { to: "/education", key: "cat.education" },
   { to: "/cinemas", key: "cat.movies" },
@@ -23,7 +27,11 @@ export function Home() {
   const shops = useQuery({ queryKey: ["places", { group: "shops", limit: 6 }], queryFn: () => api.places({ group: "shops", limit: 6 }) });
   const shows = useQuery({ queryKey: ["screenings"], queryFn: () => api.screenings() });
   const routes = useQuery({ queryKey: ["bus-routes", ""], queryFn: () => api.busRoutes() });
+  const cricket = useQuery({ queryKey: ["news", "cricket", undefined, 4], queryFn: () => api.news("cricket", undefined, 4) });
+  const cinema = useQuery({ queryKey: ["news", "cinema", undefined, 4], queryFn: () => api.news("cinema", undefined, 4) });
+  const learn = useQuery({ queryKey: ["articles"], queryFn: api.articles });
   const hasSlides = (slides.data?.length ?? 0) > 0;
+  const hasNews = (cricket.data?.items.length ?? 0) + (cinema.data?.items.length ?? 0) > 0;
 
   return (
     <>
@@ -57,6 +65,45 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      {hasNews && (
+        <section className="section wrap" aria-labelledby="news-h">
+          <div className="section-head">
+            <h2 id="news-h">{t("news.latest")}</h2>
+            <Link to="/news">{t("news.title")}</Link>
+          </div>
+          <div className="split">
+            {([["cricket", cricket.data], ["cinema", cinema.data]] as const).map(([id, d]) => d && d.items.length > 0 && (
+              <div key={id} className="panel">
+                <h3 style={{ fontSize: "1.125rem" }}>{t(id === "cricket" ? "news.cricket" : "news.cinema")}</h3>
+                <Headlines items={d.items} compact />
+                <p style={{ margin: "12px 0 0" }}><Link to={`/news/${id}`}>{t("news.more", { s: t(id === "cricket" ? "news.cricket" : "news.cinema") })}</Link></p>
+              </div>
+            ))}
+          </div>
+          <p className="small muted" style={{ marginTop: 12 }}>{t("news.note")}</p>
+        </section>
+      )}
+
+      {learn.data && learn.data.length > 0 && (
+        <section className="section wrap" aria-labelledby="learn-h">
+          <div className="section-head">
+            <h2 id="learn-h">{t("learn.title")}</h2>
+            <Link to="/learn">{t("learn.all")}</Link>
+          </div>
+          <ul className="grid grid-3">
+            {learn.data.slice(0, 3).map((a) => (
+              <li key={a.slug}>
+                <article className="card"><div className="card-body" style={{ gap: 8 }}>
+                  {a.topic && <span className="topic">{a.topic}</span>}
+                  <h3 style={{ margin: 0 }}><Link to={`/learn/${a.slug}`} className="card-link">{pick(a.title_en, a.title_te)}</Link></h3>
+                  <p className="muted small" style={{ margin: 0 }}>{t("learn.minutes", { n: a.reading_minutes })}</p>
+                </div></article>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="section wrap split" aria-label={`${t("home.movies")}, ${t("home.buses")}`}>
         <div className="panel">

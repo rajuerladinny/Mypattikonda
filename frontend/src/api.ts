@@ -126,6 +126,15 @@ export interface MarketPrice {
 }
 export interface MarketPrices { market: string; commodity: string; unit: "kg"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
 
+export type NewsSection = "cricket" | "cinema" | "trending";
+export interface NewsItem { id: number; title: string; summary: string | null; url: string; source_name: string | null; language: string; published_at: string }
+export interface News { section: NewsSection; items: NewsItem[]; updated_at: string | null }
+export interface ArticleCard {
+  slug: string; topic: string | null; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null;
+  reading_minutes: number; published_at: string | null;
+}
+export interface Article extends ArticleCard { body_en: string; body_te: string | null; sources: HistorySource[] }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -188,6 +197,9 @@ export async function request<T>(
 export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
+  news: (section: NewsSection, lang?: string, limit = 30) => request<News>("/news", { params: { section, lang, limit } }),
+  articles: () => request<ArticleCard[]>("/articles"),
+  article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
   marketPrices: (days = 30) => request<MarketPrices>("/market-prices", { params: { days } }),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),

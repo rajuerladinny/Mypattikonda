@@ -11,6 +11,8 @@ const STRINGS = {
   "nav.about": ["About Us", "మా గురించి"],
   "nav.shops": ["Shop Listings", "దుకాణాలు"],
   "nav.contact": ["Contact Us", "సంప్రదించండి"],
+  "nav.news": ["News", "వార్తలు"],
+  "nav.learn": ["Learn", "నేర్చుకోండి"],
   "nav.menu": ["Menu", "మెనూ"],
   "nav.skip": ["Skip to content", "విషయానికి వెళ్ళండి"],
   "lang.switch": ["తెలుగు", "English"],
@@ -215,6 +217,33 @@ const STRINGS = {
   "conf.reported.help": ["From published secondary sources; not yet checked against primary records.", "ప్రచురిత ద్వితీయ ఆధారాల నుండి; ఇంకా మూల రికార్డులతో సరిచూడలేదు."],
   "conf.tradition.help": ["A popular or oral account without a documentary source.", "పత్రాధారం లేని ప్రచారంలోని లేదా మౌఖిక కథనం."],
   "back.home": ["Back to Home", "హోమ్‌కి వెళ్ళండి"],
+
+  // news
+  "news.title": ["News", "వార్తలు"],
+  "news.cricket": ["Cricket", "క్రికెట్"],
+  "news.cinema": ["Telugu cinema", "తెలుగు సినిమా"],
+  "news.trending": ["Trending", "ట్రెండింగ్"],
+  "news.all": ["All", "అన్నీ"],
+  "news.english": ["English", "English"],
+  "news.telugu": ["తెలుగు", "తెలుగు"],
+  "news.language": ["Language", "భాష"],
+  "news.note": ["Headlines link to the original publishers. Pattikonda doesn't write or check these stories.", "శీర్షికలు అసలు ప్రచురణకర్తల సైట్లకు వెళ్తాయి. ఈ వార్తలను పత్తికొండ రాయదు, పరిశీలించదు."],
+  "news.updated": ["Updated {t}", "{t} నవీకరించబడింది"],
+  "news.empty": ["No headlines right now. Check back soon.", "ప్రస్తుతం వార్తలు లేవు. కాసేపటి తర్వాత చూడండి."],
+  "news.opens": ["opens the publisher's site", "ప్రచురణకర్త సైట్‌లో తెరుచుకుంటుంది"],
+  "news.latest": ["Latest news", "తాజా వార్తలు"],
+  "news.more": ["More {s} news", "మరిన్ని {s} వార్తలు"],
+  "news.sections": ["News sections", "వార్తా విభాగాలు"],
+
+  // learn
+  "learn.title": ["Learn", "నేర్చుకోండి"],
+  "learn.intro": ["Short, plain-language guides to AI, staying safe online and making sense of what's trending. Written by our team in English and Telugu.", "AI, ఆన్‌లైన్ భద్రత, ట్రెండింగ్ విషయాలను అర్థం చేసుకోవడంపై సులభమైన చిన్న గైడ్‌లు. మా బృందం ఇంగ్లీష్, తెలుగులో రాసింది."],
+  "learn.minutes": ["{n} min read", "{n} నిమిషాల చదువు"],
+  "learn.read": ["Read", "చదవండి"],
+  "learn.all": ["All guides", "అన్ని గైడ్‌లు"],
+  "learn.otherLang": ["తెలుగులో చదవండి", "Read in English"],
+  "learn.sources": ["Sources", "ఆధారాలు"],
+  "learn.suggest": ["Want a guide on another topic? Tell us.", "మరో విషయంపై గైడ్ కావాలా? మాకు చెప్పండి."],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type Key = keyof typeof STRINGS;

@@ -31,6 +31,10 @@ class Settings(BaseSettings):
 
     timezone: str = "Asia/Kolkata"
 
+    # Refresh news headlines inside the API process (or run `python -m app.news` from cron instead).
+    news_auto_refresh: bool = False
+    news_refresh_minutes: int = 30
+
 
 @lru_cache
 def get_settings() -> Settings:

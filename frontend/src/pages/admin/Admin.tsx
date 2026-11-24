@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice } from "../../api";
+import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
@@ -17,7 +17,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 const auth = { auth: true } as const;
-const TABS = ["Inbox", "Prices", "Listings", "Categories", "Photos & slides", "History", "Bus routes"] as const;
+const TABS = ["Inbox", "Prices", "News", "Learn", "Listings", "Categories", "Photos & slides", "History", "Bus routes"] as const;
 
 export function Admin() {
   useTitle("Editor");
@@ -41,6 +41,8 @@ export function Admin() {
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
         {tab === "Prices" && <PricesAdmin />}
+        {tab === "News" && <NewsAdmin />}
+        {tab === "Learn" && <LearnAdmin />}
         {tab === "History" && <HistoryAdmin />}
         {tab === "Bus routes" && <Routes />}
       </div>
@@ -543,5 +545,131 @@ function PricesAdmin() {
         </table>
       </div>
     </>
+  );
+}
+
+/* ---------------- news feeds ---------------- */
+
+interface Feed { id: number; section: string; name: string; url: string; language: string; enabled: boolean; last_fetched_at: string | null; last_error: string | null; item_count: number }
+interface AdminNewsItem extends NewsItem { section: string; hidden: boolean; feed_name: string }
+
+function NewsAdmin() {
+  const feeds = useQuery({ queryKey: ["admin-feeds"], queryFn: () => request<Feed[]>("/admin/news/feeds", auth) });
+  const items = useQuery({ queryKey: ["admin-news"], queryFn: () => request<AdminNewsItem[]>("/admin/news/items", auth) });
+  const act = useAct([["admin-feeds"], ["admin-news"], ["news"]]);
+  const [f, setF] = useState({ section: "cricket", name: "", url: "", language: "en" });
+  const [refreshed, setRefreshed] = useState<string | null>(null);
+  return (
+    <>
+      <p className="muted">Headlines come from these RSS feeds and link to the original publisher. Only the headline, a short summary and the link are stored. Hide any headline that's inappropriate or misleading. Check each publisher's terms before adding a feed.</p>
+      <div className="btn-row" style={{ marginBottom: 16 }}>
+        <button className="btn" onClick={() => act.mutate(async () => {
+          const r = await request<{ added: Record<string, number> }>("/admin/news/refresh", { ...auth, method: "POST" });
+          setRefreshed(`Refreshed: ${Object.values(r.added).reduce((a, b) => a + b, 0)} new headlines.`);
+        })}>Refresh now</button>
+        {refreshed && <span className="small" role="status" style={{ alignSelf: "center" }}>{refreshed}</span>}
+      </div>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Section</th><th>Feed</th><th>Lang</th><th>Headlines</th><th>Last fetched</th><th>Status</th><th /></tr></thead>
+          <tbody>{feeds.data?.map((x) => (
+            <tr key={x.id}>
+              <td>{x.section}</td><td>{x.name}<div className="small muted" style={{ wordBreak: "break-all" }}>{x.url}</div></td><td>{x.language}</td><td>{x.item_count}</td>
+              <td className="small">{x.last_fetched_at ? new Date(x.last_fetched_at).toLocaleString("en-IN") : "never"}</td>
+              <td className="small">{!x.enabled ? "disabled" : x.last_error ? <span style={{ color: "var(--tomato)" }}>Error: {x.last_error}</span> : "OK"}</td>
+              <td><div className="btn-row">
+                <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/news/feeds/${x.id}`, { ...auth, method: "PATCH", params: { enabled: String(!x.enabled) } }))}>{x.enabled ? "Disable" : "Enable"}</button>
+                <button className="btn btn-quiet" onClick={() => confirm("Remove this feed and its headlines?") && act.mutate(() => request(`/admin/news/feeds/${x.id}`, { ...auth, method: "DELETE" }))}>Remove</button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <form className="panel btn-row" style={{ alignItems: "end", marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/news/feeds", { ...auth, body: f })); }}>
+        <div className="field"><label htmlFor="nf-sec">Section</label><select id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })}><option value="cricket">Cricket</option><option value="cinema">Telugu cinema</option><option value="trending">Trending</option></select></div>
+        <div className="field"><label htmlFor="nf-name">Name</label><input id="nf-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
+        <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="nf-url">RSS feed URL</label><input id="nf-url" className="input" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="nf-lang">Language</label><select id="nf-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}><option value="en">English</option><option value="te">Telugu</option></select></div>
+        <button className="btn">Add feed</button>
+      </form>
+      <h2 style={{ marginTop: 32 }}>Recent headlines</h2>
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Section</th><th>Headline</th><th>Source</th><th /></tr></thead>
+          <tbody>{items.data?.map((i) => (
+            <tr key={i.id} style={i.hidden ? { opacity: 0.5 } : undefined}>
+              <td>{i.section}</td><td><a href={i.url} target="_blank" rel="noreferrer">{i.title}</a></td><td className="small">{i.source_name}</td>
+              <td><button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/news/items/${i.id}`, { ...auth, method: "PATCH", params: { hidden: String(!i.hidden) } }))}>{i.hidden ? "Show" : "Hide"}</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/* ---------------- learn articles ---------------- */
+
+interface AdminArticle extends Article { id: number; status: string; sort_order: number }
+
+function LearnAdmin() {
+  const q = useQuery({ queryKey: ["admin-articles"], queryFn: () => request<AdminArticle[]>("/admin/articles", auth) });
+  const act = useAct([["admin-articles"], ["articles"], ["article"]]);
+  const [editing, setEditing] = useState<AdminArticle | "new" | null>(null);
+  return (
+    <>
+      <p className="muted">Original guides written by your team. Body format: blank line between paragraphs, <code>## </code> for a heading, <code>- </code> for a list item.</p>
+      <button className="btn" onClick={() => setEditing("new")}>New guide</button>
+      {editing && <ArticleForm a={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />}
+      <ErrorLine error={act.error} />
+      <table className="admin-table" style={{ marginTop: 16 }}>
+        <thead><tr><th>Guide</th><th>Topic</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((a) => (
+          <tr key={a.id}>
+            <td><strong>{a.title_en}</strong>{a.title_te && <div className="te small" lang="te">{a.title_te}</div>}<div className="small muted">/learn/{a.slug}</div></td>
+            <td>{a.topic ?? "—"}</td><td>{a.status}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet" onClick={() => setEditing(a)}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/articles/${a.slug}/status/${a.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{a.status === "published" ? "Unpublish" : "Publish"}</button>
+            </div></td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </>
+  );
+}
+
+function ArticleForm({ a, onDone }: { a?: AdminArticle; onDone: () => void }) {
+  const act = useAct([["admin-articles"], ["articles"], ["article"]]);
+  const [f, setF] = useState({
+    slug: a?.slug ?? "", topic: a?.topic ?? "", title_en: a?.title_en ?? "", title_te: a?.title_te ?? "",
+    summary_en: a?.summary_en ?? "", summary_te: a?.summary_te ?? "", body_en: a?.body_en ?? "", body_te: a?.body_te ?? "",
+    reading_minutes: String(a?.reading_minutes ?? 3), sort_order: String(a?.sort_order ?? 100),
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  return (
+    <form className="panel form" style={{ maxWidth: "none", marginTop: 16 }} onSubmit={(e) => {
+      e.preventDefault();
+      const body = { ...f, topic: f.topic || null, title_te: f.title_te || null, summary_te: f.summary_te || null, body_te: f.body_te || null,
+        reading_minutes: Number(f.reading_minutes) || 3, sort_order: Number(f.sort_order) || 0, sources: a?.sources ?? [] };
+      act.mutate(() => request(a ? `/admin/articles/${a.slug}` : "/admin/articles", { ...auth, method: a ? "PUT" : "POST", body }), { onSuccess: onDone });
+    }}>
+      <h3 style={{ margin: 0 }}>{a ? "Edit guide" : "New guide (saved as draft)"}</h3>
+      <div className="btn-row">
+        <div className="field"><label htmlFor="ar-slug">URL slug</label><input id="ar-slug" className="input" value={f.slug} onChange={set("slug")} required /></div>
+        <div className="field"><label htmlFor="ar-topic">Topic</label><input id="ar-topic" className="input" value={f.topic} onChange={set("topic")} placeholder="AI" /></div>
+        <div className="field"><label htmlFor="ar-min">Minutes</label><input id="ar-min" className="input" type="number" value={f.reading_minutes} onChange={set("reading_minutes")} /></div>
+        <div className="field"><label htmlFor="ar-ord">Order</label><input id="ar-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>
+      </div>
+      <div className="field"><label htmlFor="ar-ten">Title (English)</label><input id="ar-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+      <div className="field"><label htmlFor="ar-tte">Title (Telugu)</label><input id="ar-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+      <div className="field"><label htmlFor="ar-sen">Summary (English)</label><textarea id="ar-sen" value={f.summary_en} onChange={set("summary_en")} required style={{ minHeight: 72 }} /></div>
+      <div className="field"><label htmlFor="ar-ste">Summary (Telugu)</label><textarea id="ar-ste" lang="te" value={f.summary_te} onChange={set("summary_te")} style={{ minHeight: 72 }} /></div>
+      <div className="field"><label htmlFor="ar-ben">Body (English)</label><textarea id="ar-ben" value={f.body_en} onChange={set("body_en")} required style={{ minHeight: 240 }} /></div>
+      <div className="field"><label htmlFor="ar-bte">Body (Telugu)</label><textarea id="ar-bte" lang="te" value={f.body_te} onChange={set("body_te")} style={{ minHeight: 240 }} /></div>
+      <ErrorLine error={act.error} />
+      <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn btn-quiet" onClick={onDone}>Cancel</button></div>
+    </form>
   );
 }

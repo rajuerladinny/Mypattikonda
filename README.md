@@ -54,6 +54,8 @@ photos uploaded through `/admin`.
 | `/shops/demo/` | Permanent fictional demo: *Malli Sarees and Dress Materials* |
 | `/education`, `/cinemas`, `/buses`, `/buses/{slug}` | Directory sections |
 | `/about` | Pattikonda's history: how the name came, a timeline and old photographs. Every entry is sourced and labelled *Recorded*, *Reported* or *Local tradition* |
+| `/news/cricket`, `/news/cinema`, `/news/trending` | Headlines from public RSS feeds, each linking to the original publisher, with an English/Telugu filter |
+| `/learn`, `/learn/{slug}` | Original beginner guides in English and Telugu (AI basics, using chatbots safely, UPI scams, checking viral messages) |
 | `/market-prices` | Today's wholesale tomato price (most common, range, change) and a 30-day chart with a table view |
 | `/share-photos` | Old-photo collection drive: residents upload a photo with year, place, credit and consent |
 | `/contact` | Suggestions are saved to the editor inbox and the visitor gets a reference number |
@@ -87,6 +89,11 @@ landmark and photo when shared on WhatsApp.
 - **Contributed photos** are saved as private drafts with the contributor's consent noted. They need
   an editor to confirm the permission before they can be published; the contributor's phone or email
   is never public.
+- **News headlines** store only the title, a short plain-text summary (max 280 characters), the
+  source name and the link, never the article text or images. Headlines older than 7 days are deleted.
+  Refresh every 30 minutes with `python -m app.news` from cron, or set `NEWS_AUTO_REFRESH=true` to
+  refresh inside the API process. Editors can disable feeds and hide individual headlines; a failing
+  feed shows its error in the admin and keeps its existing headlines.
 - **History entries** can't be published without at least one source. Archive photos appear only with recorded permission.
 - **Screenings** in the past are hidden, using the Asia/Kolkata time zone.
 
@@ -96,6 +103,8 @@ an S3-compatible class with the same `save`/`delete`/`url` methods.
 ## Before the pilot
 
 - Have a native Telugu speaker review the interface text in `frontend/src/i18n.tsx`.
+- Review the news feeds in `/admin` → News. The defaults are Google News RSS searches; confirm the
+  terms of each feed you keep, especially since the site also sells shop listings.
 - Decide who enters the daily tomato price and from which source (the market committee's daily rates).
 
 - Check the *Reported* history entries against primary records: the *Manual of the Kurnool District* (1886), the Kurnool District Gazetteer and any inscriptions. Then upgrade them to *Recorded* or correct them. Collect old photographs from residents and record written permission for each.

@@ -15,7 +15,8 @@ from .. import services as svc
 from ..auth import issue_token, require_editor, verify_password
 from ..db import get_db
 from ..hours import HoursError, parse_spec
-from ..models import AdminUser, BusRoute, Category, HistoryEntry, MarketPrice, Photo, Place, Screening, Slide, Submission
+from .. import news as news_svc
+from ..models import AdminUser, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
 from ..storage import get_storage, og_key, process_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -612,3 +613,120 @@ def delete_price(price_date: date, commodity: str = "tomato", market: str = "Pat
         db.delete(row)
         db.commit()
     return Response(status_code=204)
+
+
+# ---------- news feeds ----------
+
+
+def _feed_out(db: Session, f: NewsFeed) -> s.FeedOut:
+    n = db.scalar(select(func.count(NewsItem.id)).where(NewsItem.feed_id == f.id)) or 0
+    return s.FeedOut.model_validate(f).model_copy(update={"item_count": n})
+
+
+@router.get("/news/feeds", response_model=list[s.FeedOut], dependencies=[editor])
+def list_feeds(db: Session = Depends(get_db)):
+    return [_feed_out(db, f) for f in db.scalars(select(NewsFeed).order_by(NewsFeed.section, NewsFeed.name)).all()]
+
+
+@router.post("/news/feeds", response_model=s.FeedOut, status_code=201, dependencies=[editor])
+def add_feed(data: s.FeedIn, db: Session = Depends(get_db)):
+    f = NewsFeed(section=data.section, name=data.name, url=str(data.url), language=data.language, enabled=data.enabled)
+    db.add(f)
+    _commit(db, "That feed is already added.")
+    return _feed_out(db, f)
+
+
+@router.patch("/news/feeds/{feed_id}", response_model=s.FeedOut, dependencies=[editor])
+def toggle_feed(feed_id: int, enabled: bool, db: Session = Depends(get_db)):
+    f = db.get(NewsFeed, feed_id)
+    if not f:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Feed not found.")
+    f.enabled = enabled
+    db.commit()
+    return _feed_out(db, f)
+
+
+@router.delete("/news/feeds/{feed_id}", status_code=204, dependencies=[editor])
+def delete_feed(feed_id: int, db: Session = Depends(get_db)):
+    f = db.get(NewsFeed, feed_id)
+    if f:
+        db.delete(f)
+        db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/news/refresh", dependencies=[editor])
+def refresh_news(db: Session = Depends(get_db)):
+    return {"added": news_svc.refresh_all(db)}
+
+
+@router.get("/news/items", response_model=list[s.NewsItemAdminOut], dependencies=[editor])
+def admin_news_items(section: str | None = None, db: Session = Depends(get_db)):
+    q = select(NewsItem).options(selectinload(NewsItem.feed)).order_by(NewsItem.published_at.desc()).limit(150)
+    if section:
+        q = q.where(NewsItem.section == section)
+    return [s.NewsItemAdminOut(**s.NewsItemOut.model_validate(i).model_dump(), section=i.section, hidden=i.hidden,
+                               feed_name=i.feed.name) for i in db.scalars(q).all()]
+
+
+@router.patch("/news/items/{item_id}", dependencies=[editor])
+def hide_news_item(item_id: int, hidden: bool, db: Session = Depends(get_db)):
+    i = db.get(NewsItem, item_id)
+    if not i:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Headline not found.")
+    i.hidden = hidden
+    db.commit()
+    return {"id": i.id, "hidden": i.hidden}
+
+
+# ---------- learn articles ----------
+
+
+def _article_admin(a: Article) -> s.ArticleAdminOut:
+    return s.ArticleAdminOut(
+        id=a.id, status=a.status, sort_order=a.sort_order, slug=a.slug, topic=a.topic, title_en=a.title_en,
+        title_te=a.title_te, summary_en=a.summary_en, summary_te=a.summary_te, reading_minutes=a.reading_minutes,
+        published_at=a.published_at, body_en=a.body_en, body_te=a.body_te,
+        sources=[s.HistorySource(**x) for x in a.sources or []],
+    )
+
+
+def _get_article(db: Session, slug: str) -> Article:
+    a = db.scalar(select(Article).where(Article.slug == slug))
+    if not a:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Article not found.")
+    return a
+
+
+@router.get("/articles", response_model=list[s.ArticleAdminOut], dependencies=[editor])
+def admin_articles(db: Session = Depends(get_db)):
+    return [_article_admin(a) for a in db.scalars(select(Article).order_by(Article.sort_order, Article.id)).all()]
+
+
+@router.post("/articles", response_model=s.ArticleAdminOut, status_code=201, dependencies=[editor])
+def create_article(data: s.ArticleIn, db: Session = Depends(get_db)):
+    a = Article(status="draft", **data.model_dump(exclude={"sources"}),
+                sources=[x.model_dump(mode="json") for x in data.sources])
+    db.add(a)
+    _commit(db)
+    return _article_admin(a)
+
+
+@router.put("/articles/{slug}", response_model=s.ArticleAdminOut, dependencies=[editor])
+def update_article(slug: str, data: s.ArticleIn, db: Session = Depends(get_db)):
+    a = _get_article(db, slug)
+    for k, v in data.model_dump(exclude={"sources"}).items():
+        setattr(a, k, v)
+    a.sources = [x.model_dump(mode="json") for x in data.sources]
+    _commit(db)
+    return _article_admin(a)
+
+
+@router.post("/articles/{slug}/status/{value}", response_model=s.ArticleAdminOut, dependencies=[editor])
+def set_article_status(slug: str, value: str, db: Session = Depends(get_db)):
+    a = _get_article(db, slug)
+    _set_status(a, value)
+    if value == "published" and a.published_at is None:
+        a.published_at = svc.local_now()
+    db.commit()
+    return _article_admin(a)

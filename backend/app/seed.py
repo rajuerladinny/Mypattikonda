@@ -23,7 +23,8 @@ from sqlalchemy.orm import Session
 from . import services as svc
 from .auth import hash_password
 from .db import SessionLocal
-from .models import AdminUser, BusRoute, Category, HistoryEntry, MarketPrice, Photo, Place, Screening, Slide
+from .learn_content import ARTICLES, FEEDS
+from .models import AdminUser, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide
 from .storage import get_storage, process_upload
 
 CATEGORIES = [
@@ -160,6 +161,15 @@ HISTORY = [
 ]
 
 
+def _seed_learn_and_feeds(db: Session) -> None:
+    for a in ARTICLES:
+        if not db.scalar(select(Article.id).where(Article.slug == a["slug"])):
+            db.add(Article(status="published", published_at=svc.local_now(), **a))
+    for section, name, url, lang in FEEDS:
+        if not db.scalar(select(NewsFeed.id).where(NewsFeed.url == url)):
+            db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True))
+
+
 def _seed_history(db: Session) -> None:
     if db.scalar(select(HistoryEntry.id)):
         return
@@ -200,6 +210,7 @@ def seed(db: Session) -> None:
         if not db.scalar(select(BusRoute).where(BusRoute.slug == r["slug"])):
             db.add(BusRoute(origin="Pattikonda", status="draft", **r))
     _seed_history(db)
+    _seed_learn_and_feeds(db)
     db.commit()
 
 
@@ -307,8 +318,35 @@ def dev_sample(db: Session) -> None:
         lo, hi = max(1.0, mid - rnd.uniform(3, 6)), mid + rnd.uniform(3, 6)
         db.add(MarketPrice(price_date=today - timedelta(days=back), min_paise=round(lo * 100), max_paise=round(hi * 100),
                            modal_paise=round(mid * 100), source="SAMPLE DATA — development only"))
+    _sample_news(db)
     db.commit()
     print("Development sample published. Do not run --dev-sample against production.")
+
+
+def _sample_news(db: Session) -> None:
+    """SAMPLE headlines for layout checks. Links go to example.com; never use in production."""
+    now = svc.local_now()
+    samples = {
+        "cricket": ["SAMPLE: India win the third ODI by 6 wickets to clinch the series",
+                    "SAMPLE: Ranji Trophy — Andhra post 312 on day one at Visakhapatnam",
+                    "SAMPLE: Women's T20 squad announced for the home series"],
+        "cinema": ["SAMPLE: Big Telugu release crosses ₹100 crore in its first week",
+                   "SAMPLE: శాంపిల్ — కొత్త తెలుగు సినిమా ట్రైలర్ విడుదల",
+                   "SAMPLE: Director announces next film with a debut music composer"],
+        "trending": ["SAMPLE: Monsoon update for Rayalaseema districts this week",
+                     "SAMPLE: Board exam timetable released for intermediate students",
+                     "SAMPLE: శాంపిల్ — పత్తికొండ ప్రాంతంలో టమాటా ధరలు పెరిగాయి"],
+    }
+    for section, titles in samples.items():
+        feed = NewsFeed(section=section, name=f"SAMPLE feed ({section})", url=f"https://example.com/sample-{section}.xml",
+                        language="en", enabled=True)
+        db.add(feed)
+        db.flush()
+        for i, title in enumerate(titles):
+            db.add(NewsItem(feed_id=feed.id, section=section, title=title, url=f"https://example.com/{section}/{i}",
+                            summary="Sample summary text shown under the headline. Development data only.",
+                            source_name="Example News", language="te" if "శాంపిల్" in title else "en",
+                            published_at=now - timedelta(hours=i * 3 + 1)))
 
 
 def main() -> None:

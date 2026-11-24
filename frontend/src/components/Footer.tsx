@@ -13,6 +13,8 @@ export function Footer() {
         </div>
         <nav aria-label="Footer">
           <ul>
+            <li><Link to="/news">{t("nav.news")}</Link></li>
+            <li><Link to="/learn">{t("nav.learn")}</Link></li>
             <li><Link to="/market-prices">{t("footer.prices")}</Link></li>
             <li><Link to="/education">{t("footer.education")}</Link></li>
             <li><Link to="/cinemas">{t("footer.movies")}</Link></li>
