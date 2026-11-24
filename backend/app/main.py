@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import news
-from .routers import admin, admin_extra, community, pages, public
+from .routers import admin, admin_extra, ads, community, pages, public
 
 settings = get_settings()
 if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
@@ -47,6 +47,7 @@ app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(community.router)
 app.include_router(admin_extra.router)
+app.include_router(ads.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")

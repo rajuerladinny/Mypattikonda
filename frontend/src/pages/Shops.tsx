@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { AdSlot } from "../components/AdSlot";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -108,6 +109,7 @@ export function Shops() {
               <Link to="/contact?type=new_listing">{t("shops.suggest")}</Link>
             </div>
           )}
+          <AdSlot placement="shops" />
           <div className="merchant-cta" style={{ marginTop: 32 }}>
             <p><strong>{t("home.listShop")}</strong> — {t("shops.cta")}</p>
             <div className="btn-row">

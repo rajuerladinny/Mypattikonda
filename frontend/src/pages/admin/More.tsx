@@ -286,3 +286,104 @@ export function UsersAdmin() {
     </>
   );
 }
+
+/* ---------------- ads ---------------- */
+
+interface AdminAd {
+  id: number; advertiser: string; title: string; alt_text: string; link_url: string; placements: string[]; starts_on: string; ends_on: string;
+  price_note: string | null; status: string; active: boolean; views: number; clicks: number; image: { src: string; width: number; height: number };
+}
+const PLACEMENTS = [["home", "Home"], ["news", "News"], ["shops", "Shop listings"], ["learn", "Learn"], ["listing", "Listing pages"]] as const;
+
+export function AdsAdmin({ isAdmin }: { isAdmin: boolean }) {
+  const q = useQuery({ queryKey: ["admin-ads"], queryFn: () => request<AdminAd[]>("/admin/ads", auth) });
+  const act = useAct([["admin-ads"], ["ads"]]);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const [places, setPlaces] = useState<string[]>(["home"]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const toggle = (p: string) => setPlaces((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
+  return (
+    <>
+      <p className="muted">Banners sold directly to local businesses. Every ad is labelled <strong>Sponsored</strong> and disappears after its end date. Ads never appear on the Emergency page, forms or this admin. Upload a wide banner (about 4:1, e.g. 1200×300).</p>
+      <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={(e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        form.set("placements", places.join(","));
+        if (!form.get("price_note")) form.delete("price_note");
+        setMsg(null);
+        act.mutate(() => request("/admin/ads", { ...auth, form }), { onSuccess: () => { setMsg("Saved as a draft. Publish it when the advertiser has paid."); (e.target as HTMLFormElement).reset(); } });
+      }}>
+        <div className="btn-row">
+          <div className="field"><label htmlFor="ad-file">Banner image</label><input id="ad-file" name="file" type="file" accept="image/*" required /></div>
+          <div className="field"><label htmlFor="ad-adv">Advertiser</label><input id="ad-adv" className="input" name="advertiser" required /></div>
+          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-title">Line shown under the banner</label><input id="ad-title" className="input" name="title" required placeholder="e.g. Diwali offer: 10% off making charges" /></div>
+        </div>
+        <div className="btn-row">
+          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-alt">Image description (for screen readers)</label><input id="ad-alt" className="input" name="alt_text" required /></div>
+          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-link">Link (website, WhatsApp wa.me link, or their shop page)</label><input id="ad-link" className="input" name="link_url" type="url" required placeholder="https://" /></div>
+        </div>
+        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend>Where to show it</legend>
+          <div className="btn-row">{PLACEMENTS.map(([id, label]) => <label key={id} className="check"><input type="checkbox" checked={places.includes(id)} onChange={() => toggle(id)} /> {label}</label>)}</div>
+        </fieldset>
+        <div className="btn-row">
+          <div className="field"><label htmlFor="ad-start">First day</label><input id="ad-start" className="input" type="date" name="starts_on" defaultValue={today} required /></div>
+          <div className="field"><label htmlFor="ad-end">Last day</label><input id="ad-end" className="input" type="date" name="ends_on" required /></div>
+          <div className="field"><label htmlFor="ad-price">Price note (private)</label><input id="ad-price" className="input" name="price_note" placeholder="e.g. ₹800 for 30 days, paid UPI" /></div>
+        </div>
+        {msg && <p className="success" role="status">{msg}</p>}
+        <div><button className="btn" disabled={places.length === 0}>Add ad (draft)</button></div>
+      </form>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>Ad</th><th>Where</th><th>Dates</th><th>Views</th><th>Clicks</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((a) => (
+          <tr key={a.id}>
+            <td><img src={a.image.src} alt="" width={160} style={{ borderRadius: 6, display: "block", marginBottom: 6 }} /><strong>{a.advertiser}</strong><div className="small">{a.title}</div>
+              <div className="small muted" style={{ wordBreak: "break-all" }}>{a.link_url}</div>{a.price_note && <div className="small muted">{a.price_note}</div>}</td>
+            <td className="small">{a.placements.join(", ")}</td>
+            <td className="small">{a.starts_on} → {a.ends_on}</td>
+            <td>{a.views}</td>
+            <td>{a.clicks}{a.views > 0 && <div className="small muted">{((a.clicks / a.views) * 100).toFixed(1)}%</div>}</td>
+            <td>{a.status}{a.status === "published" && <div className="small muted">{a.active ? "showing now" : "outside its dates"}</div>}</td>
+            <td><div className="btn-row">
+              <StatusButton path={`/admin/ads/${a.id}`} status={a.status} onAct={(fn) => act.mutate(fn)} />
+              <button className="btn btn-quiet" onClick={() => confirm("Delete this ad and its image?") && act.mutate(() => request(`/admin/ads/${a.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
+            </div></td>
+          </tr>
+        ))}</tbody></table></div>
+      {isAdmin ? <AdSenseSettings /> : <p className="muted" style={{ marginTop: 24 }}>Google AdSense settings are managed by an admin.</p>}
+    </>
+  );
+}
+
+interface AdSense { enabled: boolean; client: string | null; slots: Record<string, string> }
+
+function AdSenseSettings() {
+  const q = useQuery({ queryKey: ["admin-adsense"], queryFn: () => request<AdSense>("/admin/settings/adsense", auth) });
+  const act = useAct([["admin-adsense"], ["site-config"]]);
+  const [saved, setSaved] = useState(false);
+  if (!q.data) return null;
+  const d = q.data;
+  return (
+    <form className="panel form" style={{ maxWidth: 720, marginTop: 32 }} onSubmit={(e) => {
+      e.preventDefault();
+      const f = new FormData(e.currentTarget);
+      const slots = Object.fromEntries(PLACEMENTS.map(([id]) => [id, String(f.get(`slot-${id}`) ?? "").trim()]).filter(([, v]) => v));
+      setSaved(false);
+      act.mutate(() => request("/admin/settings/adsense", { ...auth, method: "PUT", body: { enabled: f.get("enabled") === "on", client: String(f.get("client") ?? "").trim() || null, slots } }),
+        { onSuccess: () => setSaved(true) });
+    }}>
+      <h3 style={{ margin: 0 }}>Google AdSense</h3>
+      <p className="small muted" style={{ margin: 0 }}>Optional. Google ads fill a placement only when no sponsored ad is booked there, and only for visitors who allow ad cookies. Apply at adsense.google.com once the site has regular visitors; after approval enter your IDs here. The site then serves <code>/ads.txt</code> automatically.</p>
+      <label className="check"><input type="checkbox" name="enabled" defaultChecked={d.enabled} /> <strong>Show Google ads</strong></label>
+      <div className="field"><label htmlFor="as-client">Publisher ID</label><input id="as-client" className="input" name="client" defaultValue={d.client ?? ""} placeholder="ca-pub-1234567890123456" /></div>
+      {PLACEMENTS.map(([id, label]) => (
+        <div className="field" key={id}><label htmlFor={`as-${id}`}>Ad unit ID for {label} <span className="muted">(optional)</span></label>
+          <input id={`as-${id}`} className="input" name={`slot-${id}`} defaultValue={d.slots[id] ?? ""} inputMode="numeric" placeholder="1234567890" /></div>
+      ))}
+      <ErrorLine error={act.error} />
+      {saved && <p className="success" role="status">Saved.</p>}
+      <div><button className="btn">Save AdSense settings</button></div>
+    </form>
+  );
+}

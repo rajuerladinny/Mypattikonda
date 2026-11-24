@@ -64,6 +64,7 @@ photos uploaded through `/admin`.
 | `/events` | Festivals, school events, the weekly market day and local sports, grouped by day |
 | `/jobs`, `/jobs/post` | Local vacancies; anyone can submit, editors approve |
 | `/map` | Places on an OpenStreetMap map with a "Near me" list sorted by distance |
+| `/privacy` | Privacy policy in English and Telugu, including the visitor's Google-ads choice |
 | `/contact` | Suggestions are saved to the editor inbox and the visitor gets a reference number |
 | `/list-your-shop` → `/list-your-shop/preview/{token}` | Merchant application and private draft preview |
 | `/admin` | Editor sign-in, inbox, notices, prices, listings (hours, map location), events, jobs, emergency numbers, news, learn, categories, photos & slides, history, bus routes, statistics, activity log with undo, users |
@@ -107,6 +108,12 @@ landmark and photo when shared on WhatsApp.
 - **Statistics** store only daily counts per page and per search; no cookies, IPs or identifiers.
 - **Search engines:** `/robots.txt`, `/sitemap.xml`, and schema.org data (address, hours, phone,
   map location) on each real listing; the fictional demo gets none.
+- **Ads:** sponsored banners sold to local businesses are uploaded in `/admin` → Ads, labelled
+  "Sponsored", shown only on Home, News, Shop listings, Learn and listing pages (never on Emergency,
+  forms or the admin), and removed after their end date. Clicks go through `/api/ads/{id}/click`;
+  only daily view/click totals are stored and bots are ignored. **Google AdSense** is off until an
+  admin enters the publisher ID; it then fills only placements with no sponsored ad, loads only
+  after the visitor allows ad cookies, and the site serves `/ads.txt`.
 - **History entries** can't be published without at least one source. Archive photos appear only with recorded permission.
 - **Screenings** in the past are hidden, using the Asia/Kolkata time zone.
 

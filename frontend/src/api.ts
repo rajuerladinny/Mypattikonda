@@ -146,6 +146,10 @@ export interface EventOccurrence {
 }
 export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null }
 
+export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing";
+export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }
+export interface AdSenseConfig { enabled: boolean; client: string | null; slots: Partial<Record<AdPlacement, string>> }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -208,6 +212,8 @@ export async function request<T>(
 export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
+  ads: (placement: AdPlacement) => request<SponsoredAd[]>("/ads", { params: { placement } }),
+  siteConfig: () => request<{ adsense: AdSenseConfig }>("/site-config"),
   numbers: () => request<EssentialNumber[]>("/essential-numbers"),
   notices: () => request<{ current: Notice[]; upcoming: Notice[] }>("/notices"),
   events: (days = 60) => request<EventOccurrence[]>("/events", { params: { days } }),

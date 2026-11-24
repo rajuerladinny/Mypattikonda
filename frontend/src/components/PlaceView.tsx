@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { PlaceDetail } from "../api";
 import { useLang } from "../i18n";
+import { AdSlot } from "./AdSlot";
 import { OpenBadge } from "./OpenBadge";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, telHref, waNumber } from "../util";
@@ -162,6 +163,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           )}
         </aside>
       </div>
+      {!preview && <AdSlot placement="listing" />}
     </div>
   );
 }

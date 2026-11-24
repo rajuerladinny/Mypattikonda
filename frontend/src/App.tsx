@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import { ConsentBanner } from "./components/ConsentBanner";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { About } from "./pages/About";
@@ -22,6 +23,7 @@ import { MarketPrices } from "./pages/MarketPrices";
 import { News } from "./pages/News";
 import { NotFound } from "./pages/NotFound";
 import { PlacePage } from "./pages/PlacePage";
+import { Privacy } from "./pages/Privacy";
 import { Search } from "./pages/Search";
 import { SharePhotos } from "./pages/SharePhotos";
 import { Shops } from "./pages/Shops";
@@ -72,6 +74,7 @@ export function App() {
           <Route path="/learn/:slug" element={<LearnArticle />} />
           <Route path="/market-prices" element={<MarketPrices />} />
           <Route path="/emergency" element={<Emergency />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/services" element={<Services />} />
           <Route path="/notices" element={<Notices />} />
           <Route path="/events" element={<Events />} />
@@ -86,6 +89,7 @@ export function App() {
         </Routes>
       </main>
       <Footer />
+      <ConsentBanner />
     </>
   );
 }

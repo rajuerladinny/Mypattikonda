@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, api } from "../api";
+import { AdSlot } from "../components/AdSlot";
 import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
 import { NotFound } from "./NotFound";
@@ -30,6 +31,7 @@ export function Learn() {
           </li>
         ))}
       </ul>
+      <AdSlot placement="learn" />
       <p style={{ marginTop: 32 }}><Link to="/contact?type=other">{t("learn.suggest")}</Link></p>
     </div>
   );

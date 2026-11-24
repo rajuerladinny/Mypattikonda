@@ -540,3 +540,56 @@ class Job(TimestampMixin, Base):
     reference: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- advertising ----------
+
+AD_PLACEMENTS = ("home", "news", "shops", "learn", "listing")
+
+
+class Ad(TimestampMixin, Base):
+    """A sponsored banner sold directly to a local business. Always labelled "Sponsored"."""
+
+    __tablename__ = "ads"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="ad_status"),
+        CheckConstraint("ends_on >= starts_on", name="ad_dates"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    advertiser: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(160))  # shown as text under the banner
+    alt_text: Mapped[str] = mapped_column(Text)
+    link_url: Mapped[str] = mapped_column(Text)
+    placements: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    storage_key: Mapped[str] = mapped_column(String(255))
+    variants: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    price_note: Mapped[str | None] = mapped_column(String(200))  # private: what the advertiser paid
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class AdStat(Base):
+    """Daily view and click counts per ad. No visitor data is stored."""
+
+    __tablename__ = "ad_stats"
+    __table_args__ = (UniqueConstraint("ad_id", "day", name="uq_ad_stat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ad_id: Mapped[int] = mapped_column(ForeignKey("ads.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    views: Mapped[int] = mapped_column(Integer, default=0)
+    clicks: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SiteSetting(Base):
+    """Small key/value settings editable by admins (e.g. Google AdSense)."""
+
+    __tablename__ = "site_settings"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { AdSlot } from "../components/AdSlot";
 import { Headlines } from "../components/Headlines";
 import { NoticeItem } from "../components/NoticeList";
 import { EventRow } from "./Events";
@@ -65,6 +66,8 @@ export function Home() {
       <section className="section wrap" aria-label={t("price.title")}>
         <PriceCard />
       </section>
+
+      <div className="wrap"><AdSlot placement="home" /></div>
 
       <section className="section wrap" aria-labelledby="shops-h">
         <div className="section-head">

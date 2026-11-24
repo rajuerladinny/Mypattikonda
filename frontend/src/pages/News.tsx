@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, type NewsSection } from "../api";
+import { AdSlot } from "../components/AdSlot";
 import { Headlines } from "../components/Headlines";
 import { useLang, type Key } from "../i18n";
 import { timeAgo, useTitle } from "../util";
@@ -49,6 +50,7 @@ export function News() {
       {q.isLoading && <div className="skeleton" style={{ height: 320 }} aria-hidden="true" />}
       {q.isError && <p className="error-box">{t("err.load")}</p>}
       {q.data && (q.data.items.length > 0 ? <Headlines items={q.data.items} /> : <p className="panel panel-mist">{t("news.empty")}</p>)}
+      <AdSlot placement="news" />
       <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{t("news.note")}</p>
     </div>
   );

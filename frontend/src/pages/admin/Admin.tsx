@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
-import { ActivityAdmin, EventsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
+import { ActivityAdmin, AdsAdmin, EventsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -18,7 +18,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Inbox", "Notices", "Prices", "Listings", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Stats", "Activity", "Users"] as const;
+const TABS = ["Inbox", "Notices", "Prices", "Listings", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Ads", "Stats", "Activity", "Users"] as const;
 
 export function Admin() {
   useTitle("Editor");
@@ -48,6 +48,7 @@ export function Admin() {
         {tab === "Events" && <EventsAdmin />}
         {tab === "Jobs" && <JobsAdmin />}
         {tab === "Numbers" && <NumbersAdmin />}
+        {tab === "Ads" && <AdsAdmin isAdmin={isAdmin} />}
         {tab === "Stats" && <StatsAdmin />}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
         {tab === "Users" && isAdmin && <UsersAdmin />}

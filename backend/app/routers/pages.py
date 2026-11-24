@@ -41,6 +41,7 @@ STATIC_PAGES = {
     "events": ("Events", "Festivals, school events, the market day and local sports in Pattikonda."),
     "jobs": ("Local jobs", "Job vacancies in and around Pattikonda."),
     "map": ("Map", "Shops and places in Pattikonda on a map."),
+    "privacy": ("Privacy policy", "What Pattikonda collects, why, and your choices about ads and cookies."),
     "news": ("News", "Cricket, Telugu cinema and trending headlines."),
     "learn": ("Learn", "Plain-language guides to AI, online safety and checking what's trending, in English and Telugu."),
 }
@@ -175,7 +176,7 @@ def robots():
 
 STATIC_SITEMAP = ["", "about", "shops", "education", "cinemas", "buses", "market-prices", "news/cricket", "news/cinema",
                   "news/trending", "learn", "emergency", "services", "notices", "events", "jobs", "map", "share-photos",
-                  "contact", "list-your-shop"]
+                  "contact", "list-your-shop", "privacy"]
 
 
 @router.get("/sitemap.xml")

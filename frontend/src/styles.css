@@ -409,3 +409,16 @@ textarea { min-height: 140px; resize: vertical; }
 .map-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; }
 .map-dist { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .leaflet-container { font: inherit; }
+
+/* ---------- ads & consent ---------- */
+.ad-slot { margin: var(--s4) auto; max-width: 970px; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 12px; background: var(--paper); }
+.ad-label { margin: 0 0 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.ad-link { display: block; color: var(--ink); text-decoration: none; }
+.ad-link img { width: 100%; height: auto; max-height: 280px; object-fit: contain; border-radius: 8px; background: var(--mist); }
+.ad-link:hover .ad-title { text-decoration: underline; }
+.ad-title { display: block; font-weight: 600; margin-top: 8px; }
+.ad-by { margin: 2px 0 0; font-size: 0.8125rem; color: var(--ink-2); }
+.ad-google { min-height: 120px; }
+.consent { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--paper); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(23, 34, 56, 0.08); padding: var(--s2) 0; }
+.consent-inner { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: space-between; }
+.consent-inner p { margin: 0; max-width: 720px; }
