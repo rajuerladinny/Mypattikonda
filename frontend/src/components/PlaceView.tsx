@@ -1,20 +1,30 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { PlaceDetail } from "../api";
+import { useLang } from "../i18n";
+import { AdSlot } from "./AdSlot";
+import { HoursList, TimingsSource } from "./HoursList";
+import { OpenBadge } from "./OpenBadge";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, telHref, waNumber } from "../util";
 
-const SECTION: Record<string, { label: string; to: string }> = {
-  shops: { label: "Shop Listings", to: "/shops" },
-  education: { label: "Education", to: "/education" },
-  movies: { label: "Movies", to: "/cinemas" },
-  landmarks: { label: "Places", to: "/search" },
-  services: { label: "Places", to: "/search" },
-};
+const SECTION = {
+  shops: { key: "nav.shops", to: "/shops" },
+  education: { key: "cat.education", to: "/education" },
+  movies: { key: "cat.movies", to: "/cinemas" },
+  landmarks: { key: "nav.home", to: "/" },
+  services: { key: "nav.home", to: "/" },
+  visit: { key: "nav.visit", to: "/visit" },
+} as const;
 
 /** The single listing template used by every place page and by the owner's private preview. */
 export function PlaceView({ place, preview = false }: { place: PlaceDetail; preview?: boolean }) {
-  const section = SECTION[place.category.group];
+  const { t, pick, lang, locale } = useLang();
+  const section = place.category.slug === "pattikonda-temples" ? { key: "nav.temples" as const, to: "/temples" } : SECTION[place.category.group];
+  const tr = place.travel;
+  const rituals = (lang === "te" && tr?.rituals_te?.length ? tr.rituals_te : tr?.rituals_en) ?? [];
+  const name = pick(place.name_en, place.name_te);
+  const otherName = lang === "te" ? place.name_en : place.name_te;
   const photos = place.photos;
   const [active, setActive] = useState(0);
   const main = photos[active];
@@ -22,35 +32,36 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
 
   const shareText = [
     place.name_en + (place.name_te ? ` (${place.name_te})` : ""),
-    place.landmark && `Near: ${place.landmark}`,
-    place.directions_url && `Directions: ${place.directions_url}`,
+    place.landmark && `${t("place.near")}: ${place.landmark}`,
+    place.directions_url && `${t("place.directions")}: ${place.directions_url}`,
     typeof window !== "undefined" ? window.location.href.split("?")[0] : "",
   ].filter(Boolean).join("\n");
 
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/">Home</Link> / <Link to={section.to}>{section.label}</Link> / {place.name_en}
+        <Link to="/">{t("nav.home")}</Link> / <Link to={section.to}>{t(section.key)}</Link> / {name}
       </nav>
 
       {place.is_fictional && (
         <div className="notice" role="note">
-          <p><strong>Demo — this shop is fictional.</strong> It shows what a shop owner’s page looks like. Hours, landmark and products are sample content.</p>
+          <p><strong>{t("place.demo")}</strong> {t("place.demoText")}</p>
         </div>
       )}
       {preview && (
         <div className="notice notice-info" role="note">
-          <p><strong>Private preview.</strong> Only people with this link can see the draft. It is not in the directory yet.</p>
+          <p><strong>{t("place.preview")}</strong> {t("place.previewText")}</p>
         </div>
       )}
 
       <header className="place-head">
-        <p className="eyebrow">{place.category.name_en}{place.category.name_te && <span lang="te"> · {place.category.name_te}</span>}</p>
-        <h1>{place.name_en}</h1>
-        {place.name_te && <p className="te" lang="te">{place.name_te}</p>}
+        <p className="eyebrow">{pick(place.category.name_en, place.category.name_te)}</p>
+        <h1 lang={lang === "te" && place.name_te ? "te" : undefined}>{name}</h1>
+        {otherName && otherName !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{otherName}</p>}
         <div className="btn-row" style={{ alignItems: "center" }}>
-          {place.verified && <span className="tag tag-ok">Checked by editors</span>}
-          {place.is_fictional && <span className="tag tag-demo">Sample listing</span>}
+          <OpenBadge status={place.open_status} />
+          {place.verified && <span className="tag tag-ok">{t("place.checked")}</span>}
+          {place.is_fictional && <span className="tag tag-demo">{t("place.sampleListing")}</span>}
         </div>
       </header>
 
@@ -63,11 +74,11 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
                   <Picture photo={main} priority sizes="(min-width: 1024px) 760px, 100vw" />
                 </div>
                 <figcaption className="credit" style={{ marginTop: 8 }}>
-                  {main.caption && <>{main.caption} · </>}Photo: {main.credit}
+                  {main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit}
                 </figcaption>
               </figure>
               {photos.length > 1 && (
-                <div className="thumbs" role="group" aria-label="Photos">
+                <div className="thumbs" role="group" aria-label={t("place.photos")}>
                   {photos.map((p, i) => (
                     <button key={p.id} type="button" aria-pressed={i === active} aria-label={`Show photo ${i + 1}: ${p.alt}`} onClick={() => setActive(i)}>
                       <img src={p.variants[0]?.url ?? p.src} alt="" width={88} height={66} loading="lazy" />
@@ -81,9 +92,22 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           {place.summary && <p style={{ fontSize: "1.125rem", marginTop: main ? 24 : 0 }}>{place.summary}</p>}
           {place.description && <p>{place.description}</p>}
 
+          {tr?.deity_en && <p style={{ fontSize: "1.0625rem" }}><strong>{t("visit.deity")}:</strong> {pick(tr.deity_en, tr.deity_te)}</p>}
+          {rituals.length > 0 && (
+            <section style={{ marginTop: 24 }} aria-labelledby="rit-h">
+              <h2 id="rit-h">{t("tmp.rituals")}</h2>
+              <ul className="visit-list">{rituals.map((r) => <li key={r}>{r}</li>)}</ul>
+            </section>
+          )}
+          {tr?.festivals && tr.festivals.length > 0 && (
+            <section style={{ marginTop: 24 }} aria-labelledby="fes-h">
+              <h2 id="fes-h">{t("visit.festivals")}</h2>
+              <ul className="visit-list">{tr.festivals.map((f) => <li key={f.name_en}><strong>{pick(f.name_en, f.name_te)}</strong>{f.when && <span className="muted"> · {f.when}</span>}</li>)}</ul>
+            </section>
+          )}
           {place.offerings.length > 0 && (
             <section style={{ marginTop: 32 }} aria-labelledby="offer-h">
-              <h2 id="offer-h">What you’ll find</h2>
+              <h2 id="offer-h">{t("place.find")}</h2>
               <ul className="offerings">
                 {place.offerings.map((o, i) => {
                   const photo = products[i];
@@ -106,36 +130,37 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
 
           {place.category.group === "movies" && (
             <section style={{ marginTop: 32 }} aria-labelledby="shows-h">
-              <h2 id="shows-h">Upcoming shows</h2>
+              <h2 id="shows-h">{t("place.shows")}</h2>
               {place.upcoming_screenings.length > 0 ? (
                 <ul className="show-list">
                   {place.upcoming_screenings.map((s) => (
                     <li key={s.id}>
                       <span><strong>{s.film_title}</strong> <span className="muted small">· {s.language}</span></span>
-                      <time dateTime={s.starts_at}>{formatShow(s.starts_at)}</time>
+                      <time dateTime={s.starts_at}>{formatShow(s.starts_at, locale)}</time>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="muted">No confirmed shows listed. Check at the theatre.</p>
+                <p className="muted">{t("place.noShows")}</p>
               )}
             </section>
           )}
         </div>
 
         <aside className="visit" aria-labelledby="visit-h">
-          <h2 id="visit-h" style={{ fontSize: "1.25rem" }}>Plan your visit</h2>
+          <h2 id="visit-h" style={{ fontSize: "1.25rem" }}>{t("place.visit")}</h2>
           <dl>
-            {place.landmark && (<div><dt>Nearby landmark</dt><dd>{place.landmark}</dd></div>)}
-            {place.address && (<div><dt>Address</dt><dd>{place.address}</dd></div>)}
+            {place.landmark && (<div><dt>{t("place.landmark")}</dt><dd>{place.landmark}</dd></div>)}
+            {place.address && (<div><dt>{t("place.address")}</dt><dd>{place.address}</dd></div>)}
             {place.hours.length > 0 && (
               <div>
-                <dt>Hours</dt>
-                <dd><ul className="hours">{place.hours.map((h) => <li key={h.label}><span>{h.label}</span><span>{h.value}</span></li>)}</ul></dd>
+                <dt>{t("place.hours")}</dt>
+                <dd><OpenBadge status={place.open_status} /><div style={{ marginTop: 4 }}><HoursList rows={place.hours} /></div>
+                  <TimingsSource travel={tr} temple={place.category.slug === "pattikonda-temples"} /></dd>
               </div>
             )}
-            {place.phone && (<div><dt>Phone</dt><dd>{place.phone}</dd></div>)}
-            {place.last_checked && (<div><dt>Last checked</dt><dd>{formatDate(place.last_checked)}</dd></div>)}
+            {place.phone && (<div><dt>{t("place.phone")}</dt><dd>{place.phone}</dd></div>)}
+            {place.last_checked && (<div><dt>{t("place.lastChecked")}</dt><dd>{formatDate(place.last_checked, locale)}</dd></div>)}
           </dl>
           <ContactActions place={place} />
           <div style={{ marginTop: 16 }}>
@@ -146,40 +171,40 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               target="_blank"
               rel="noopener noreferrer"
             >
-              Share on WhatsApp
+              {t("place.share")}
             </a>
           </div>
           {!preview && (
             <p className="small" style={{ marginTop: 16, marginBottom: 0 }}>
-              Something wrong? <Link to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>Report a change</Link>
+              {t("place.wrong")} <Link to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>{t("footer.report")}</Link>
             </p>
           )}
         </aside>
       </div>
+      {!preview && <AdSlot placement="listing" />}
     </div>
   );
 }
 
 /** Call, WhatsApp and Directions appear only when the business has supplied those details. */
 function ContactActions({ place }: { place: PlaceDetail }) {
+  const { t } = useLang();
   const actions = [
-    place.phone && { label: "Call", href: telHref(place.phone) },
-    place.whatsapp && { label: "WhatsApp", href: `https://wa.me/${waNumber(place.whatsapp)}`, external: true },
-    place.directions_url && { label: "Directions", href: place.directions_url, external: true },
+    place.phone && { label: t("place.call"), href: telHref(place.phone) },
+    place.whatsapp && { label: t("place.whatsapp"), href: `https://wa.me/${waNumber(place.whatsapp)}`, external: true },
+    place.directions_url && { label: t("place.directions"), href: place.directions_url, external: true },
   ].filter(Boolean) as { label: string; href: string; external?: boolean }[];
 
   if (actions.length === 0) {
     return (
       <>
         <div className="btn-row">
-          {place.is_fictional && ["Call", "WhatsApp", "Directions"].map((l) => (
+          {place.is_fictional && [t("place.call"), t("place.whatsapp"), t("place.directions")].map((l) => (
             <span key={l} className="btn btn-secondary" aria-disabled="true">{l}</span>
           ))}
         </div>
         <p className="disabled-note">
-          {place.is_fictional
-            ? "On a live page these buttons work once the shop supplies a phone number, WhatsApp number and map location."
-            : "Contact details haven’t been supplied yet."}
+          {place.is_fictional ? t("place.demoButtons") : t("place.noContact")}
         </p>
       </>
     );

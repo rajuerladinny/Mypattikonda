@@ -15,8 +15,9 @@ def test_demo_shop_is_public_and_marked_fictional(client):
 
 def test_starter_entries_are_drafts(client):
     assert client.get("/api/places/lakshmi-theatre").status_code == 404
-    slugs = [p["slug"] for p in client.get("/api/places").json()["items"]]
-    assert slugs == ["demo"]
+    slugs = [p["slug"] for p in client.get("/api/places", params={"limit": 100}).json()["items"]]
+    assert "demo" in slugs
+    assert not {"lakshmi-theatre", "pattikonda-tomato-market", "government-degree-college-pattikonda"} & set(slugs)
 
 
 def test_no_slides_without_published_photos(client):
@@ -65,11 +66,11 @@ def test_past_screenings_hidden(client, editor):
 
 def test_new_category_appears_after_publish(client, editor):
     r = client.post("/api/admin/categories", headers=editor,
-                    json={"slug": "pharmacies", "group": "shops", "name_en": "Pharmacies", "name_te": "మందుల షాపులు"})
+                    json={"slug": "tailors", "group": "shops", "name_en": "Tailors", "name_te": "దర్జీలు"})
     assert r.status_code == 201
-    assert "pharmacies" not in [c["slug"] for c in client.get("/api/categories").json()]
-    client.post("/api/admin/categories/pharmacies/status/published", headers=editor)
-    assert "pharmacies" in [c["slug"] for c in client.get("/api/categories").json()]
+    assert "tailors" not in [c["slug"] for c in client.get("/api/categories").json()]
+    client.post("/api/admin/categories/tailors/status/published", headers=editor)
+    assert "tailors" in [c["slug"] for c in client.get("/api/categories").json()]
 
 
 def test_bus_routes_draft_until_published(client, editor):

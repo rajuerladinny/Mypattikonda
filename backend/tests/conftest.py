@@ -14,6 +14,8 @@ from app.auth import hash_password  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import AdminUser  # noqa: E402
+from app import ratelimit  # noqa: E402
+from app.audit import current_editor_id  # noqa: E402
 from app.seed import seed  # noqa: E402
 
 
@@ -27,12 +29,15 @@ def _schema():
 
 @pytest.fixture(autouse=True)
 def db():
+    ratelimit.reset()
+    current_editor_id.set(None)
     tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     with SessionLocal() as session:
         seed(session)
-        session.add(AdminUser(email="ed@example.com", name="Ed", password_hash=hash_password("pw")))
+        session.add(AdminUser(email="ed@example.com", name="Ed", password_hash=hash_password("pw"), role="admin"))
+        session.add(AdminUser(email="writer@example.com", name="Writer", password_hash=hash_password("pw"), role="editor"))
         session.commit()
         yield session
 
@@ -45,4 +50,10 @@ def client():
 @pytest.fixture
 def editor(client):
     token = client.post("/api/admin/login", json={"email": "ed@example.com", "password": "pw"}).json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def writer(client):
+    token = client.post("/api/admin/login", json={"email": "writer@example.com", "password": "pw"}).json()["token"]
     return {"Authorization": f"Bearer {token}"}

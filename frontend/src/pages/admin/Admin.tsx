@@ -1,37 +1,40 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute } from "../../api";
-import { formatDate, rupees, useTitle } from "../../util";
+import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
+import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
+import { ActivityAdmin, AdsAdmin, EventsAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
   id: number; status: string; verified_at: string | null;
   owner: { name: string; phone: string; email: string | null } | null;
   contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
-  preview_token: string | null; terms: Term[]; public: PlaceDetail;
+  preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
 }
-interface Sub { reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
+interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
 interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number }
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
-const auth = { auth: true } as const;
-const TABS = ["Inbox", "Listings", "Categories", "Photos & slides", "Bus routes"] as const;
+export const auth = { auth: true } as const;
+const TABS = ["Inbox", "Notices", "Prices", "Listings", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Ads", "Stats", "Activity", "Users"] as const;
 
 export function Admin() {
   useTitle("Editor");
   const [token, setToken] = useState(editorToken.get());
   const [tab, setTab] = useState<(typeof TABS)[number]>("Inbox");
+  const me = useQuery({ queryKey: ["admin-me", token], queryFn: () => request<{ name: string; role: string }>("/admin/me", auth), enabled: !!token });
+  const isAdmin = me.data?.role === "admin";
   if (!token) return <Login onDone={setToken} />;
   return (
     <div className="wrap">
       <div className="section-head" style={{ marginTop: 24 }}>
-        <h1 style={{ margin: 0 }}>Editor</h1>
+        <h1 style={{ margin: 0 }}>Editor{me.data && <span className="small muted" style={{ fontWeight: 400, marginLeft: 12 }}>{me.data.name} · {me.data.role}</span>}</h1>
         <button className="btn btn-quiet" onClick={() => { editorToken.set(null); setToken(null); }}>Sign out</button>
       </div>
       <div className="admin-tabs" role="tablist">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t !== "Users" || isAdmin).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`btn ${tab === t ? "" : "btn-quiet"}`} onClick={() => setTab(t)}>{t}</button>
         ))}
       </div>
@@ -40,6 +43,19 @@ export function Admin() {
         {tab === "Listings" && <Listings />}
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
+        {tab === "Prices" && <PricesAdmin />}
+        {tab === "Notices" && <NoticesAdmin />}
+        {tab === "Events" && <EventsAdmin />}
+        {tab === "Jobs" && <JobsAdmin />}
+        {tab === "Numbers" && <NumbersAdmin />}
+        {tab === "Ads" && <AdsAdmin isAdmin={isAdmin} />}
+        {tab === "Trips" && <TripsAdmin />}
+        {tab === "Stats" && <StatsAdmin />}
+        {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
+        {tab === "Users" && isAdmin && <UsersAdmin />}
+        {tab === "News" && <NewsAdmin />}
+        {tab === "Learn" && <LearnAdmin />}
+        {tab === "History" && <HistoryAdmin />}
         {tab === "Bus routes" && <Routes />}
       </div>
     </div>
@@ -66,19 +82,19 @@ function Login({ onDone }: { onDone: (t: string) => void }) {
   );
 }
 
-function useAct(keys: string[][]) {
+export function useAct(keys: string[][]) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
     onSuccess: () => {
       keys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
       // Public pages read through TanStack Query too: refresh them after any edit.
-      ["places", "place", "categories", "slides", "screenings", "bus-routes"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ["places", "place", "categories", "slides", "screenings", "bus-routes", "admin-activity", "admin-stats"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     },
   });
 }
 
-function ErrorLine({ error }: { error: Error | null }) {
+export function ErrorLine({ error }: { error: Error | null }) {
   return error ? <p className="error-box" role="alert">{error.message}</p> : null;
 }
 
@@ -106,7 +122,11 @@ function Inbox() {
               <tr key={s.reference}>
                 <td><strong>{s.reference}</strong></td><td>{s.kind}</td>
                 <td>{s.place_slug ? <Link to={`/shops/${s.place_slug}`}>{s.place_slug}</Link> : "—"}</td>
-                <td style={{ whiteSpace: "pre-wrap", maxWidth: 360 }}>{s.message}</td>
+                <td style={{ whiteSpace: "pre-wrap", maxWidth: 360 }}>
+                  {s.photo && <a href={s.photo.src} target="_blank" rel="noreferrer"><img src={s.photo.variants[0]?.url ?? s.photo.src} alt="Contributed photo" width={120} style={{ borderRadius: 8, marginBottom: 8 }} /></a>}
+                  {s.message}
+                  {s.photo && <div className="small muted">Photo #{s.photo.id}: confirm permission and publish it in Photos &amp; slides.</div>}
+                </td>
                 <td>{s.reply_contact ?? "—"}</td>
                 <td>{new Date(s.created_at).toLocaleString("en-IN")}</td>
                 <td><div className="btn-row">
@@ -205,6 +225,7 @@ function ListingRow({ p, open, onToggle }: { p: AdminPlace; open: boolean; onTog
                 {p.terms.length > 0 && <ul className="small">{p.terms.map((t) => <li key={t.id}>{rupees(t.price_paise)} · {t.payment_reference} · {formatDate(t.starts_on)} → {formatDate(t.expires_on)}</li>)}</ul>}
               </div>
             )}
+            {(p.public.category.group === "visit" || p.public.category.slug === "pattikonda-temples") && <TravelForm slug={slug} travel={p.public.travel} />}
             <PlaceForm existing={p} onDone={onToggle} />
             <ErrorLine error={act.error} />
           </div>
@@ -222,14 +243,17 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     alt_names: pub?.alt_names.join(", ") ?? "", landmark: pub?.landmark ?? "", locality: pub?.locality ?? "",
     address: pub?.address ?? "", summary: pub?.summary ?? "", phone: pub?.phone ?? "", whatsapp: pub?.whatsapp ?? "",
     directions_url: pub?.directions_url ?? "", source: pub?.source ?? "",
+    opening_hours_spec: pub?.opening_hours_spec ?? "",
+    latitude: pub?.latitude != null ? String(pub.latitude) : "", longitude: pub?.longitude != null ? String(pub.longitude) : "",
   });
   const act = useAct([["admin-places"]]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body = {
-      ...(pub ? { description: pub.description, hours: pub.hours, offerings: pub.offerings, latitude: pub.latitude, longitude: pub.longitude, website: pub.website, is_fictional: pub.is_fictional } : {}),
+      ...(pub ? { description: pub.description, hours: existing?.raw_hours ?? [], offerings: pub.offerings, website: pub.website, is_fictional: pub.is_fictional } : {}),
       ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
+      latitude: f.latitude ? Number(f.latitude) : null, longitude: f.longitude ? Number(f.longitude) : null,
       alt_names: f.alt_names.split(",").map((s) => s.trim()).filter(Boolean),
     };
     act.mutate(() => request(pub ? `/admin/places/${pub.slug}` : "/admin/places", { ...auth, method: pub ? "PUT" : "POST", body }), { onSuccess: onDone });
@@ -238,6 +262,8 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     ["slug", "URL slug"], ["name_en", "Name (English)"], ["name_te", "Name (Telugu)"], ["alt_names", "Alternate spellings (comma separated)"],
     ["landmark", "Nearby landmark"], ["locality", "Locality"], ["address", "Address"], ["summary", "Summary"],
     ["phone", "Public phone"], ["whatsapp", "Public WhatsApp"], ["directions_url", "Directions URL"], ["source", "Source"],
+    ["opening_hours_spec", "Opening hours, e.g. Mon-Sat 09:30-13:00, 16:00-20:30; Sun closed"],
+    ["latitude", "Latitude (e.g. 15.4012)"], ["longitude", "Longitude (e.g. 77.5198)"],
   ];
   return (
     <form className="panel" onSubmit={submit} style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
@@ -339,7 +365,7 @@ function PhotoCard({ p, onAct }: { p: AdminPhoto; onAct: (fn: () => Promise<unkn
         <img src={p.variants[1]?.url ?? p.src} alt={p.alt} style={{ objectPosition: `${fx * 100}% ${fy * 100}%` }} />
       </div>
       <div className="card-body" style={{ gap: 8 }}>
-        <div><strong>{p.place_slug}</strong> · {p.kind} <span className="tag">{p.status}</span></div>
+        <div><strong>{p.place_slug ?? "Archive"}</strong> · {p.kind}{p.taken_label && ` · ${p.taken_label}`} <span className="tag">{p.status}</span></div>
         <div className="small">Credit: {p.credit}<br />Permission: {p.permission_recorded ? `✓ ${p.permission_note ?? ""}` : "not recorded"}</div>
         <Labelled label="Crop focus — horizontal"><input type="range" min={0} max={1} step={0.05} value={fx} onChange={(e) => setFx(+e.target.value)} onMouseUp={() => patch({ focal_x: fx })} onKeyUp={() => patch({ focal_x: fx })} onTouchEnd={() => patch({ focal_x: fx })} /></Labelled>
         <Labelled label="Crop focus — vertical"><input type="range" min={0} max={1} step={0.05} value={fy} onChange={(e) => setFy(+e.target.value)} onMouseUp={() => patch({ focal_y: fy })} onKeyUp={() => patch({ focal_y: fy })} onTouchEnd={() => patch({ focal_y: fy })} /></Labelled>
@@ -366,15 +392,20 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
 function UploadForm({ onDone }: { onDone: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const m = useMutation({
-    mutationFn: (form: FormData) => request("/admin/photos", { ...auth, form }),
+    mutationFn: (form: FormData) => {
+      for (const k of ["place_slug", "taken_label", "source_url", "caption", "permission_note"]) if (!form.get(k)) form.delete(k);
+      return request("/admin/photos", { ...auth, form });
+    },
     onSuccess: () => { setMsg("Uploaded as a draft. Record permission, then publish."); onDone(); },
   });
   return (
     <form className="panel" style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
       onSubmit={(e) => { e.preventDefault(); setMsg(null); m.mutate(new FormData(e.currentTarget)); }}>
       <div className="field"><label htmlFor="u-file">Image</label><input id="u-file" name="file" type="file" accept="image/*" required /></div>
-      <div className="field"><label htmlFor="u-place">Listing slug</label><input id="u-place" className="input" name="place_slug" required /></div>
-      <div className="field"><label htmlFor="u-kind">Kind</label><select id="u-kind" name="kind"><option>landmark</option><option>storefront</option><option>product</option></select></div>
+      <div className="field"><label htmlFor="u-kind">Kind</label><select id="u-kind" name="kind"><option>landmark</option><option>storefront</option><option>product</option><option value="archive">archive (old photo)</option></select></div>
+      <div className="field"><label htmlFor="u-place">Listing slug <span className="muted">(optional for archive)</span></label><input id="u-place" className="input" name="place_slug" /></div>
+      <div className="field"><label htmlFor="u-taken">When taken (archive)</label><input id="u-taken" className="input" name="taken_label" placeholder="e.g. 1972 or c. 1960s" /></div>
+      <div className="field"><label htmlFor="u-src">Source / where original is held</label><input id="u-src" className="input" name="source_url" placeholder="URL, if any" /></div>
       <div className="field"><label htmlFor="u-alt">Alt text</label><input id="u-alt" className="input" name="alt_text" required /></div>
       <div className="field"><label htmlFor="u-cap">Caption</label><input id="u-cap" className="input" name="caption" /></div>
       <div className="field"><label htmlFor="u-credit">Photographer credit</label><input id="u-credit" className="input" name="credit" required /></div>
@@ -406,5 +437,255 @@ function Routes() {
       </table>
       <p className="small muted" style={{ marginTop: 16 }}>Create and edit routes and screenings through the API (<code>/api/admin/bus-routes</code>, <code>/api/admin/screenings</code>) — see <code>/docs</code> on the backend.</p>
     </>
+  );
+}
+
+/* ---------------- history ---------------- */
+
+interface AdminHistory extends HistoryEntry { status: string; sort_order: number }
+
+function HistoryAdmin() {
+  const q = useQuery({ queryKey: ["admin-history"], queryFn: () => request<AdminHistory[]>("/admin/history", auth) });
+  const act = useAct([["admin-history"], ["history"]]);
+  const [editing, setEditing] = useState<AdminHistory | "new" | null>(null);
+  return (
+    <>
+      <p className="muted">Every entry needs at least one source to be published. Word each statement only as strongly as its source supports, and label it: <strong>recorded</strong> (official record or gazetteer), <strong>reported</strong> (secondary source), or <strong>tradition</strong> (oral account).</p>
+      <button className="btn" onClick={() => setEditing("new")}>New entry</button>
+      {editing && <HistoryForm entry={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />}
+      <ErrorLine error={act.error} />
+      <div className="table-scroll" style={{ marginTop: 16 }}>
+        <table className="admin-table">
+          <thead><tr><th>Section</th><th>Period</th><th>Title</th><th>Label</th><th>Sources</th><th>Status</th><th /></tr></thead>
+          <tbody>{q.data?.map((e) => (
+            <tr key={e.id}>
+              <td>{e.section}</td><td>{e.period_label ?? "—"}</td><td>{e.title_en}</td>
+              <td><span className={`tag conf-${e.confidence}`}>{e.confidence}</span></td><td>{e.sources.length}</td><td>{e.status}</td>
+              <td><div className="btn-row">
+                <button className="btn btn-quiet" onClick={() => setEditing(e)}>Edit</button>
+                <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/history/${e.id}/status/${e.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{e.status === "published" ? "Unpublish" : "Publish"}</button>
+                <button className="btn btn-quiet" onClick={() => confirm("Delete this entry?") && act.mutate(() => request(`/admin/history/${e.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function HistoryForm({ entry, onDone }: { entry?: AdminHistory; onDone: () => void }) {
+  const act = useAct([["admin-history"], ["history"]]);
+  const [f, setF] = useState({
+    section: entry?.section ?? "timeline", period_label: entry?.period_label ?? "", title_en: entry?.title_en ?? "",
+    title_te: entry?.title_te ?? "", body_en: entry?.body_en ?? "", body_te: entry?.body_te ?? "",
+    confidence: entry?.confidence ?? "reported", sort_order: String(entry?.sort_order ?? 100),
+    photo_id: entry?.photo ? String(entry.photo.id) : "",
+    sources: (entry?.sources ?? []).map((s) => [s.title, s.url ?? "", s.note ?? ""].join(" | ")).join("\n"),
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const body = {
+      ...f, period_label: f.period_label || null, title_te: f.title_te || null, body_te: f.body_te || null,
+      sort_order: Number(f.sort_order) || 0, photo_id: f.photo_id ? Number(f.photo_id) : null,
+      sources: f.sources.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+        const [title, url, note] = l.split("|").map((x) => x.trim());
+        return { title, url: url || null, note: note || null };
+      }),
+    };
+    act.mutate(() => request(entry ? `/admin/history/${entry.id}` : "/admin/history", { ...auth, method: entry ? "PUT" : "POST", body }), { onSuccess: onDone });
+  };
+  return (
+    <form className="panel form" style={{ maxWidth: "none", marginTop: 16 }} onSubmit={submit}>
+      <h3 style={{ margin: 0 }}>{entry ? "Edit entry" : "New entry (saved as draft)"}</h3>
+      <div className="btn-row">
+        <div className="field"><label htmlFor="h-sec">Section</label><select id="h-sec" value={f.section} onChange={set("section")}><option value="timeline">Timeline</option><option value="name">How the name came</option></select></div>
+        <div className="field"><label htmlFor="h-conf">Label</label><select id="h-conf" value={f.confidence} onChange={set("confidence")}><option value="recorded">Recorded</option><option value="reported">Reported</option><option value="tradition">Local tradition</option></select></div>
+        <div className="field"><label htmlFor="h-per">Period</label><input id="h-per" className="input" value={f.period_label} onChange={set("period_label")} placeholder="e.g. 1858" /></div>
+        <div className="field"><label htmlFor="h-ord">Order</label><input id="h-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>
+        <div className="field"><label htmlFor="h-photo">Archive photo ID</label><input id="h-photo" className="input" value={f.photo_id} onChange={set("photo_id")} /></div>
+      </div>
+      <div className="field"><label htmlFor="h-ten">Title (English)</label><input id="h-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+      <div className="field"><label htmlFor="h-tte">Title (Telugu)</label><input id="h-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+      <div className="field"><label htmlFor="h-ben">Text (English)</label><textarea id="h-ben" value={f.body_en} onChange={set("body_en")} required /></div>
+      <div className="field"><label htmlFor="h-bte">Text (Telugu)</label><textarea id="h-bte" lang="te" value={f.body_te} onChange={set("body_te")} /></div>
+      <div className="field"><label htmlFor="h-src">Sources</label><p className="help">One per line: Title | URL | note</p><textarea id="h-src" value={f.sources} onChange={set("sources")} /></div>
+      <ErrorLine error={act.error} />
+      <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn btn-quiet" onClick={onDone}>Cancel</button></div>
+    </form>
+  );
+}
+
+/* ---------------- tomato prices ---------------- */
+
+function PricesAdmin() {
+  const q = useQuery({ queryKey: ["admin-prices"], queryFn: () => request<MarketPrice[]>("/admin/market-prices", auth) });
+  const act = useAct([["admin-prices"], ["market-prices"]]);
+  const [f, setF] = useState({ date: todayIST(), min: "", max: "", modal: "", source: "AMC daily rates", note: "" });
+  const [saved, setSaved] = useState<string | null>(null);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const num = (v: string) => (v.trim() === "" ? null : Number(v));
+  return (
+    <>
+      <p className="muted">Enter the day's wholesale tomato price at the Pattikonda market in rupees per kg. Re-entering a date replaces it.</p>
+      <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => {
+        e.preventDefault();
+        setSaved(null);
+        act.mutate(() => request(`/admin/market-prices/${f.date}`, { ...auth, method: "PUT", body: {
+          min_rupees: num(f.min), max_rupees: num(f.max), modal_rupees: num(f.modal), source: f.source || null, note: f.note || null,
+        } }), { onSuccess: () => setSaved(`Saved ${f.date}.`) });
+      }}>
+        <div className="field"><label htmlFor="pr-date">Date</label><input id="pr-date" className="input" type="date" max={todayIST()} value={f.date} onChange={set("date")} required /></div>
+        <div className="field"><label htmlFor="pr-min">Min ₹/kg</label><input id="pr-min" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.min} onChange={set("min")} required /></div>
+        <div className="field"><label htmlFor="pr-modal">Most common ₹/kg</label><input id="pr-modal" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.modal} onChange={set("modal")} /></div>
+        <div className="field"><label htmlFor="pr-max">Max ₹/kg</label><input id="pr-max" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.max} onChange={set("max")} required /></div>
+        <div className="field"><label htmlFor="pr-src">Source</label><input id="pr-src" className="input" value={f.source} onChange={set("source")} /></div>
+        <div className="field"><label htmlFor="pr-note">Note</label><input id="pr-note" className="input" value={f.note} onChange={set("note")} placeholder="e.g. heavy arrivals" /></div>
+        <button className="btn">Save price</button>
+      </form>
+      <ErrorLine error={act.error} />
+      {saved && <p className="success" role="status">{saved}</p>}
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Date</th><th>Min</th><th>Most common</th><th>Max</th><th>Source</th><th /></tr></thead>
+          <tbody>{q.data?.map((r) => (
+            <tr key={r.price_date}>
+              <td>{formatDate(r.price_date)}</td><td>{inr(r.min_rupees)}</td><td>{r.modal_rupees !== null ? inr(r.modal_rupees) : "—"}</td><td>{inr(r.max_rupees)}</td><td className="small">{r.source ?? "—"}</td>
+              <td><div className="btn-row">
+                <button className="btn btn-quiet" onClick={() => setF({ date: r.price_date, min: String(r.min_rupees), max: String(r.max_rupees), modal: r.modal_rupees !== null ? String(r.modal_rupees) : "", source: r.source ?? "", note: r.note ?? "" })}>Edit</button>
+                <button className="btn btn-quiet" onClick={() => confirm(`Delete the price for ${r.price_date}?`) && act.mutate(() => request(`/admin/market-prices/${r.price_date}`, { ...auth, method: "DELETE" }))}>Delete</button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/* ---------------- news feeds ---------------- */
+
+interface Feed { id: number; section: string; name: string; url: string; language: string; enabled: boolean; last_fetched_at: string | null; last_error: string | null; item_count: number }
+interface AdminNewsItem extends NewsItem { section: string; hidden: boolean; feed_name: string }
+
+function NewsAdmin() {
+  const feeds = useQuery({ queryKey: ["admin-feeds"], queryFn: () => request<Feed[]>("/admin/news/feeds", auth) });
+  const items = useQuery({ queryKey: ["admin-news"], queryFn: () => request<AdminNewsItem[]>("/admin/news/items", auth) });
+  const act = useAct([["admin-feeds"], ["admin-news"], ["news"]]);
+  const [f, setF] = useState({ section: "cricket", name: "", url: "", language: "en" });
+  const [refreshed, setRefreshed] = useState<string | null>(null);
+  return (
+    <>
+      <p className="muted">Headlines come from these RSS feeds and link to the original publisher. Only the headline, a short summary and the link are stored. Hide any headline that's inappropriate or misleading. Check each publisher's terms before adding a feed.</p>
+      <div className="btn-row" style={{ marginBottom: 16 }}>
+        <button className="btn" onClick={() => act.mutate(async () => {
+          const r = await request<{ added: Record<string, number> }>("/admin/news/refresh", { ...auth, method: "POST" });
+          setRefreshed(`Refreshed: ${Object.values(r.added).reduce((a, b) => a + b, 0)} new headlines.`);
+        })}>Refresh now</button>
+        {refreshed && <span className="small" role="status" style={{ alignSelf: "center" }}>{refreshed}</span>}
+      </div>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Section</th><th>Feed</th><th>Lang</th><th>Headlines</th><th>Last fetched</th><th>Status</th><th /></tr></thead>
+          <tbody>{feeds.data?.map((x) => (
+            <tr key={x.id}>
+              <td>{x.section}</td><td>{x.name}<div className="small muted" style={{ wordBreak: "break-all" }}>{x.url}</div></td><td>{x.language}</td><td>{x.item_count}</td>
+              <td className="small">{x.last_fetched_at ? new Date(x.last_fetched_at).toLocaleString("en-IN") : "never"}</td>
+              <td className="small">{!x.enabled ? "disabled" : x.last_error ? <span style={{ color: "var(--tomato)" }}>Error: {x.last_error}</span> : "OK"}</td>
+              <td><div className="btn-row">
+                <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/news/feeds/${x.id}`, { ...auth, method: "PATCH", params: { enabled: String(!x.enabled) } }))}>{x.enabled ? "Disable" : "Enable"}</button>
+                <button className="btn btn-quiet" onClick={() => confirm("Remove this feed and its headlines?") && act.mutate(() => request(`/admin/news/feeds/${x.id}`, { ...auth, method: "DELETE" }))}>Remove</button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <form className="panel btn-row" style={{ alignItems: "end", marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/news/feeds", { ...auth, body: f })); }}>
+        <div className="field"><label htmlFor="nf-sec">Section</label><select id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })}><option value="cricket">Cricket</option><option value="cinema">Telugu cinema</option><option value="trending">Trending</option></select></div>
+        <div className="field"><label htmlFor="nf-name">Name</label><input id="nf-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
+        <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="nf-url">RSS feed URL</label><input id="nf-url" className="input" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="nf-lang">Language</label><select id="nf-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}><option value="en">English</option><option value="te">Telugu</option></select></div>
+        <button className="btn">Add feed</button>
+      </form>
+      <h2 style={{ marginTop: 32 }}>Recent headlines</h2>
+      <div className="table-scroll">
+        <table className="admin-table">
+          <thead><tr><th>Section</th><th>Headline</th><th>Source</th><th /></tr></thead>
+          <tbody>{items.data?.map((i) => (
+            <tr key={i.id} style={i.hidden ? { opacity: 0.5 } : undefined}>
+              <td>{i.section}</td><td><a href={i.url} target="_blank" rel="noreferrer">{i.title}</a></td><td className="small">{i.source_name}</td>
+              <td><button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/news/items/${i.id}`, { ...auth, method: "PATCH", params: { hidden: String(!i.hidden) } }))}>{i.hidden ? "Show" : "Hide"}</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/* ---------------- learn articles ---------------- */
+
+interface AdminArticle extends Article { id: number; status: string; sort_order: number }
+
+function LearnAdmin() {
+  const q = useQuery({ queryKey: ["admin-articles"], queryFn: () => request<AdminArticle[]>("/admin/articles", auth) });
+  const act = useAct([["admin-articles"], ["articles"], ["article"]]);
+  const [editing, setEditing] = useState<AdminArticle | "new" | null>(null);
+  return (
+    <>
+      <p className="muted">Original guides written by your team. Body format: blank line between paragraphs, <code>## </code> for a heading, <code>- </code> for a list item.</p>
+      <button className="btn" onClick={() => setEditing("new")}>New guide</button>
+      {editing && <ArticleForm a={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />}
+      <ErrorLine error={act.error} />
+      <table className="admin-table" style={{ marginTop: 16 }}>
+        <thead><tr><th>Guide</th><th>Topic</th><th>Status</th><th /></tr></thead>
+        <tbody>{q.data?.map((a) => (
+          <tr key={a.id}>
+            <td><strong>{a.title_en}</strong>{a.title_te && <div className="te small" lang="te">{a.title_te}</div>}<div className="small muted">/learn/{a.slug}</div></td>
+            <td>{a.topic ?? "—"}</td><td>{a.status}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet" onClick={() => setEditing(a)}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/articles/${a.slug}/status/${a.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{a.status === "published" ? "Unpublish" : "Publish"}</button>
+            </div></td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </>
+  );
+}
+
+function ArticleForm({ a, onDone }: { a?: AdminArticle; onDone: () => void }) {
+  const act = useAct([["admin-articles"], ["articles"], ["article"]]);
+  const [f, setF] = useState({
+    slug: a?.slug ?? "", topic: a?.topic ?? "", title_en: a?.title_en ?? "", title_te: a?.title_te ?? "",
+    summary_en: a?.summary_en ?? "", summary_te: a?.summary_te ?? "", body_en: a?.body_en ?? "", body_te: a?.body_te ?? "",
+    reading_minutes: String(a?.reading_minutes ?? 3), sort_order: String(a?.sort_order ?? 100),
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  return (
+    <form className="panel form" style={{ maxWidth: "none", marginTop: 16 }} onSubmit={(e) => {
+      e.preventDefault();
+      const body = { ...f, topic: f.topic || null, title_te: f.title_te || null, summary_te: f.summary_te || null, body_te: f.body_te || null,
+        reading_minutes: Number(f.reading_minutes) || 3, sort_order: Number(f.sort_order) || 0, sources: a?.sources ?? [] };
+      act.mutate(() => request(a ? `/admin/articles/${a.slug}` : "/admin/articles", { ...auth, method: a ? "PUT" : "POST", body }), { onSuccess: onDone });
+    }}>
+      <h3 style={{ margin: 0 }}>{a ? "Edit guide" : "New guide (saved as draft)"}</h3>
+      <div className="btn-row">
+        <div className="field"><label htmlFor="ar-slug">URL slug</label><input id="ar-slug" className="input" value={f.slug} onChange={set("slug")} required /></div>
+        <div className="field"><label htmlFor="ar-topic">Topic</label><input id="ar-topic" className="input" value={f.topic} onChange={set("topic")} placeholder="AI" /></div>
+        <div className="field"><label htmlFor="ar-min">Minutes</label><input id="ar-min" className="input" type="number" value={f.reading_minutes} onChange={set("reading_minutes")} /></div>
+        <div className="field"><label htmlFor="ar-ord">Order</label><input id="ar-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>
+      </div>
+      <div className="field"><label htmlFor="ar-ten">Title (English)</label><input id="ar-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+      <div className="field"><label htmlFor="ar-tte">Title (Telugu)</label><input id="ar-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+      <div className="field"><label htmlFor="ar-sen">Summary (English)</label><textarea id="ar-sen" value={f.summary_en} onChange={set("summary_en")} required style={{ minHeight: 72 }} /></div>
+      <div className="field"><label htmlFor="ar-ste">Summary (Telugu)</label><textarea id="ar-ste" lang="te" value={f.summary_te} onChange={set("summary_te")} style={{ minHeight: 72 }} /></div>
+      <div className="field"><label htmlFor="ar-ben">Body (English)</label><textarea id="ar-ben" value={f.body_en} onChange={set("body_en")} required style={{ minHeight: 240 }} /></div>
+      <div className="field"><label htmlFor="ar-bte">Body (Telugu)</label><textarea id="ar-bte" lang="te" value={f.body_te} onChange={set("body_te")} style={{ minHeight: 240 }} /></div>
+      <ErrorLine error={act.error} />
+      <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn btn-quiet" onClick={onDone}>Cancel</button></div>
+    </form>
   );
 }

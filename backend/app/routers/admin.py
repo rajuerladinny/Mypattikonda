@@ -12,21 +12,24 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
 from .. import services as svc
-from ..auth import issue_token, require_editor, verify_password
+from ..auth import hash_password, issue_token, require_admin, require_editor, verify_password
+from ..ratelimit import limit
 from ..db import get_db
-from ..models import AdminUser, BusRoute, Category, Photo, Place, Screening, Slide, Submission
-from ..storage import get_storage, process_upload
+from ..hours import HoursError, parse_spec
+from .. import news as news_svc
+from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
+from ..storage import get_storage, og_key, process_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
 
 
-@router.post("/login", response_model=s.TokenOut)
+@router.post("/login", response_model=s.TokenOut, dependencies=[Depends(limit("login", 10, 900))])
 def login(data: s.LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(AdminUser).where(func.lower(AdminUser.email) == data.email.strip().lower()))
     if not user or not user.is_active or not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
-    return s.TokenOut(token=issue_token(user), name=user.name)
+    return s.TokenOut(token=issue_token(user), name=user.name, role=user.role)
 
 
 def _commit(db: Session, conflict_msg: str = "That slug is already in use."):
@@ -121,6 +124,7 @@ def _place_admin(place: Place) -> s.PlaceAdminOut:
         owner_approved_at=place.owner_approved_at,
         preview_token=place.preview_token,
         terms=[s.ListingTermOut.model_validate(t) for t in place.terms],
+        raw_hours=place.hours or [],
         public=svc.place_detail(place, include_drafts=True),
     )
 
@@ -148,12 +152,16 @@ def admin_place(slug: str, db: Session = Depends(get_db)):
 
 def _apply_place(db: Session, place: Place, data: s.PlaceIn):
     category = _get_category(db, data.category_slug)
-    fields = data.model_dump(exclude={"category_slug", "hours", "offerings"})
+    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec"})
     for k, v in fields.items():
         setattr(place, k, v)
     place.category = category
     place.hours = [h.model_dump() for h in data.hours]
     place.offerings = [o.model_dump() for o in data.offerings]
+    try:
+        place.opening_hours = parse_spec(data.opening_hours_spec)
+    except HoursError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Opening hours: {exc}") from exc
 
 
 @router.post("/places", response_model=s.PlaceAdminOut, status_code=201, dependencies=[editor])
@@ -245,7 +253,7 @@ def _photo_admin(p: Photo) -> s.PhotoAdminOut:
 
 @router.get("/photos", response_model=list[s.PhotoAdminOut], dependencies=[editor])
 def admin_photos(place: str | None = None, db: Session = Depends(get_db)):
-    q = select(Photo).options(selectinload(Photo.place)).order_by(Photo.place_id, Photo.sort_order, Photo.id)
+    q = select(Photo).options(selectinload(Photo.place)).order_by(Photo.place_id.nulls_first(), Photo.sort_order, Photo.id)
     if place:
         q = q.join(Photo.place).where(Place.slug == place)
     return [_photo_admin(p) for p in db.scalars(q).all()]
@@ -254,7 +262,7 @@ def admin_photos(place: str | None = None, db: Session = Depends(get_db)):
 @router.post("/photos", response_model=s.PhotoAdminOut, status_code=201, dependencies=[editor])
 async def upload_photo(
     file: UploadFile = File(...),
-    place_slug: str = Form(...),
+    place_slug: str | None = Form(None),
     alt_text: str = Form(..., min_length=3),
     credit: str = Form(..., min_length=2),
     caption: str | None = Form(None),
@@ -263,24 +271,32 @@ async def upload_photo(
     permission_recorded: bool = Form(False),
     focal_x: float = Form(0.5, ge=0, le=1),
     focal_y: float = Form(0.5, ge=0, le=1),
+    taken_label: str | None = Form(None, max_length=60),
+    source_url: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
-    place = _load_place(db, place_slug)
-    if place.owner_id and len([p for p in place.photos if p.status != "archived"]) >= 5:
+    if kind not in ("landmark", "storefront", "product", "archive"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown photo kind.")
+    if not place_slug and kind != "archive":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose the listing this photo belongs to.")
+    place = _load_place(db, place_slug) if place_slug else None
+    if place and place.owner_id and len([p for p in place.photos if p.status != "archived"]) >= 5:
         raise HTTPException(status.HTTP_409_CONFLICT, "Merchant pages include up to five approved photos.")
     try:
         processed = process_upload(await file.read(), get_storage())
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    next_order = (max((p.sort_order for p in place.photos), default=-1)) + 1
+    siblings = place.photos if place else db.scalars(select(Photo).where(Photo.place_id.is_(None))).all()
+    next_order = (max((p.sort_order for p in siblings), default=-1)) + 1
     photo = Photo(
         place=place, kind=kind, storage_key=processed.storage_key, variants=processed.variants,
         width=processed.width, height=processed.height, alt_text=alt_text, credit=credit, caption=caption,
         permission_note=permission_note, permission_recorded=permission_recorded,
         focal_x=focal_x, focal_y=focal_y, sort_order=next_order, status="draft",
+        taken_label=taken_label, source_url=source_url,
     )
     db.add(photo)
-    if place.owner_id:
+    if place and place.owner_id:
         place.images_verified_at = None  # new image needs a fresh permission check
     db.commit()
     return _photo_admin(photo)
@@ -310,7 +326,7 @@ def reorder_photos(data: s.ReorderIn, db: Session = Depends(get_db)):
 def delete_photo(photo_id: int, db: Session = Depends(get_db)):
     p = _get_photo(db, photo_id)
     storage = get_storage()
-    keys = {v["key"] for v in p.variants} | {p.storage_key}
+    keys = {v["key"] for v in p.variants} | {p.storage_key, og_key(p.storage_key)}
     db.delete(p)
     db.commit()
     for k in keys:
@@ -465,6 +481,7 @@ def _get_route(db: Session, slug: str) -> BusRoute:
 
 def _submission_admin(sub: Submission) -> s.SubmissionAdminOut:
     return s.SubmissionAdminOut(
+        photo=svc.photo_out(sub.photo) if sub.photo else None,
         id=sub.id, reference=sub.reference, kind=sub.kind, place_slug=sub.place.slug if sub.place else None,
         message=sub.message, reply_contact=sub.reply_contact, status=sub.status, editor_note=sub.editor_note,
         created_at=sub.created_at, reviewed_at=sub.reviewed_at,
@@ -473,7 +490,7 @@ def _submission_admin(sub: Submission) -> s.SubmissionAdminOut:
 
 @router.get("/submissions", response_model=list[s.SubmissionAdminOut], dependencies=[editor])
 def inbox(status_filter: str | None = None, db: Session = Depends(get_db)):
-    q = select(Submission).options(selectinload(Submission.place)).order_by(Submission.created_at.desc())
+    q = select(Submission).options(selectinload(Submission.place), selectinload(Submission.photo)).order_by(Submission.created_at.desc())
     if status_filter:
         q = q.where(Submission.status == status_filter)
     return [_submission_admin(x) for x in db.scalars(q).all()]
@@ -490,3 +507,286 @@ def update_submission(reference: str, data: s.SubmissionPatch, db: Session = Dep
         sub.reviewed_at = svc.local_now()
     db.commit()
     return _submission_admin(sub)
+
+
+# ---------- history ----------
+
+
+def _history_admin(e: HistoryEntry) -> s.HistoryAdminOut:
+    return s.HistoryAdminOut(**svc.history_entry_out(e, include_drafts=True).model_dump(),
+                             status=e.status, sort_order=e.sort_order)
+
+
+def _get_history(db: Session, entry_id: int) -> HistoryEntry:
+    e = db.scalar(select(HistoryEntry).where(HistoryEntry.id == entry_id).options(selectinload(HistoryEntry.photo)))
+    if not e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "History entry not found.")
+    return e
+
+
+def _apply_history(db: Session, e: HistoryEntry, data: s.HistoryIn):
+    if data.photo_id is not None:
+        _get_photo(db, data.photo_id)
+    for k, v in data.model_dump(exclude={"sources"}).items():
+        setattr(e, k, v)
+    e.sources = [src.model_dump(mode="json") for src in data.sources]
+
+
+@router.get("/history", response_model=list[s.HistoryAdminOut], dependencies=[editor])
+def admin_history(db: Session = Depends(get_db)):
+    q = select(HistoryEntry).options(selectinload(HistoryEntry.photo)).order_by(
+        HistoryEntry.section, HistoryEntry.sort_order, HistoryEntry.id)
+    return [_history_admin(e) for e in db.scalars(q).all()]
+
+
+@router.post("/history", response_model=s.HistoryAdminOut, status_code=201, dependencies=[editor])
+def create_history(data: s.HistoryIn, db: Session = Depends(get_db)):
+    e = HistoryEntry(status="draft")
+    _apply_history(db, e, data)
+    db.add(e)
+    db.commit()
+    return _history_admin(_get_history(db, e.id))
+
+
+@router.put("/history/{entry_id}", response_model=s.HistoryAdminOut, dependencies=[editor])
+def update_history(entry_id: int, data: s.HistoryIn, db: Session = Depends(get_db)):
+    e = _get_history(db, entry_id)
+    _apply_history(db, e, data)
+    db.commit()
+    return _history_admin(_get_history(db, e.id))
+
+
+@router.post("/history/{entry_id}/status/{value}", response_model=s.HistoryAdminOut, dependencies=[editor])
+def set_history_status(entry_id: int, value: str, db: Session = Depends(get_db)):
+    e = _get_history(db, entry_id)
+    if value == "published" and not e.sources:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Add at least one source before publishing.")
+    _set_status(e, value)
+    db.commit()
+    return _history_admin(e)
+
+
+@router.delete("/history/{entry_id}", status_code=204, dependencies=[editor])
+def delete_history(entry_id: int, db: Session = Depends(get_db)):
+    db.delete(_get_history(db, entry_id))
+    db.commit()
+    return Response(status_code=204)
+
+
+# ---------- market prices ----------
+
+
+@router.get("/market-prices", response_model=list[s.MarketPriceOut], dependencies=[editor])
+def admin_prices(commodity: str = "tomato", market: str = "Pattikonda", db: Session = Depends(get_db)):
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == market)
+                      .order_by(MarketPrice.price_date.desc()).limit(120)).all()
+    return [svc.price_out(r) for r in rows]
+
+
+def _paise(v: float | None) -> int | None:
+    return None if v is None else round(v * 100)
+
+
+@router.put("/market-prices/{price_date}", response_model=s.MarketPriceOut, dependencies=[editor])
+def upsert_price(price_date: date, data: s.MarketPriceIn, user: AdminUser = editor, db: Session = Depends(get_db)):
+    if data.max_rupees < data.min_rupees:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Maximum price is lower than minimum price.")
+    if data.modal_rupees is not None and not (data.min_rupees <= data.modal_rupees <= data.max_rupees):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Most common price must be between minimum and maximum.")
+    if price_date > svc.local_today():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Prices can't be entered for a future date.")
+    row = db.scalar(select(MarketPrice).where(MarketPrice.market == data.market, MarketPrice.commodity == data.commodity,
+                                              MarketPrice.price_date == price_date))
+    if not row:
+        row = MarketPrice(market=data.market, commodity=data.commodity, price_date=price_date)
+        db.add(row)
+    row.min_paise, row.max_paise, row.modal_paise = _paise(data.min_rupees), _paise(data.max_rupees), _paise(data.modal_rupees)
+    row.note, row.source, row.entered_by_id = data.note, data.source, user.id
+    db.commit()
+    return svc.price_out(row)
+
+
+@router.delete("/market-prices/{price_date}", status_code=204, dependencies=[editor])
+def delete_price(price_date: date, commodity: str = "tomato", market: str = "Pattikonda", db: Session = Depends(get_db)):
+    row = db.scalar(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.commodity == commodity,
+                                              MarketPrice.price_date == price_date))
+    if row:
+        db.delete(row)
+        db.commit()
+    return Response(status_code=204)
+
+
+# ---------- news feeds ----------
+
+
+def _feed_out(db: Session, f: NewsFeed) -> s.FeedOut:
+    n = db.scalar(select(func.count(NewsItem.id)).where(NewsItem.feed_id == f.id)) or 0
+    return s.FeedOut.model_validate(f).model_copy(update={"item_count": n})
+
+
+@router.get("/news/feeds", response_model=list[s.FeedOut], dependencies=[editor])
+def list_feeds(db: Session = Depends(get_db)):
+    return [_feed_out(db, f) for f in db.scalars(select(NewsFeed).order_by(NewsFeed.section, NewsFeed.name)).all()]
+
+
+@router.post("/news/feeds", response_model=s.FeedOut, status_code=201, dependencies=[editor])
+def add_feed(data: s.FeedIn, db: Session = Depends(get_db)):
+    f = NewsFeed(section=data.section, name=data.name, url=str(data.url), language=data.language, enabled=data.enabled)
+    db.add(f)
+    _commit(db, "That feed is already added.")
+    return _feed_out(db, f)
+
+
+@router.patch("/news/feeds/{feed_id}", response_model=s.FeedOut, dependencies=[editor])
+def toggle_feed(feed_id: int, enabled: bool, db: Session = Depends(get_db)):
+    f = db.get(NewsFeed, feed_id)
+    if not f:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Feed not found.")
+    f.enabled = enabled
+    db.commit()
+    return _feed_out(db, f)
+
+
+@router.delete("/news/feeds/{feed_id}", status_code=204, dependencies=[editor])
+def delete_feed(feed_id: int, db: Session = Depends(get_db)):
+    f = db.get(NewsFeed, feed_id)
+    if f:
+        db.delete(f)
+        db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/news/refresh", dependencies=[editor])
+def refresh_news(db: Session = Depends(get_db)):
+    return {"added": news_svc.refresh_all(db)}
+
+
+@router.get("/news/items", response_model=list[s.NewsItemAdminOut], dependencies=[editor])
+def admin_news_items(section: str | None = None, db: Session = Depends(get_db)):
+    q = select(NewsItem).options(selectinload(NewsItem.feed)).order_by(NewsItem.published_at.desc()).limit(150)
+    if section:
+        q = q.where(NewsItem.section == section)
+    return [s.NewsItemAdminOut(**s.NewsItemOut.model_validate(i).model_dump(), section=i.section, hidden=i.hidden,
+                               feed_name=i.feed.name) for i in db.scalars(q).all()]
+
+
+@router.patch("/news/items/{item_id}", dependencies=[editor])
+def hide_news_item(item_id: int, hidden: bool, db: Session = Depends(get_db)):
+    i = db.get(NewsItem, item_id)
+    if not i:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Headline not found.")
+    i.hidden = hidden
+    db.commit()
+    return {"id": i.id, "hidden": i.hidden}
+
+
+# ---------- learn articles ----------
+
+
+def _article_admin(a: Article) -> s.ArticleAdminOut:
+    return s.ArticleAdminOut(
+        id=a.id, status=a.status, sort_order=a.sort_order, slug=a.slug, topic=a.topic, title_en=a.title_en,
+        title_te=a.title_te, summary_en=a.summary_en, summary_te=a.summary_te, reading_minutes=a.reading_minutes,
+        published_at=a.published_at, body_en=a.body_en, body_te=a.body_te,
+        sources=[s.HistorySource(**x) for x in a.sources or []],
+    )
+
+
+def _get_article(db: Session, slug: str) -> Article:
+    a = db.scalar(select(Article).where(Article.slug == slug))
+    if not a:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Article not found.")
+    return a
+
+
+@router.get("/articles", response_model=list[s.ArticleAdminOut], dependencies=[editor])
+def admin_articles(db: Session = Depends(get_db)):
+    return [_article_admin(a) for a in db.scalars(select(Article).order_by(Article.sort_order, Article.id)).all()]
+
+
+@router.post("/articles", response_model=s.ArticleAdminOut, status_code=201, dependencies=[editor])
+def create_article(data: s.ArticleIn, db: Session = Depends(get_db)):
+    a = Article(status="draft", **data.model_dump(exclude={"sources"}),
+                sources=[x.model_dump(mode="json") for x in data.sources])
+    db.add(a)
+    _commit(db)
+    return _article_admin(a)
+
+
+@router.put("/articles/{slug}", response_model=s.ArticleAdminOut, dependencies=[editor])
+def update_article(slug: str, data: s.ArticleIn, db: Session = Depends(get_db)):
+    a = _get_article(db, slug)
+    for k, v in data.model_dump(exclude={"sources"}).items():
+        setattr(a, k, v)
+    a.sources = [x.model_dump(mode="json") for x in data.sources]
+    _commit(db)
+    return _article_admin(a)
+
+
+@router.post("/articles/{slug}/status/{value}", response_model=s.ArticleAdminOut, dependencies=[editor])
+def set_article_status(slug: str, value: str, db: Session = Depends(get_db)):
+    a = _get_article(db, slug)
+    _set_status(a, value)
+    if value == "published" and a.published_at is None:
+        a.published_at = svc.local_now()
+    db.commit()
+    return _article_admin(a)
+
+
+# ---------- places to visit ----------
+
+
+@router.put("/places/{slug}/travel", response_model=s.PlaceAdminOut, dependencies=[editor])
+def update_travel(slug: str, data: s.TravelInfo, db: Session = Depends(get_db)):
+    place = _load_place(db, slug)
+    place.travel = data.model_dump(mode="json", exclude_none=True)
+    db.commit()
+    return _place_admin(place)
+
+
+def _trip_admin(t: TripPlan) -> s.TripAdminOut:
+    return s.TripAdminOut(id=t.id, slug=t.slug, title_en=t.title_en, title_te=t.title_te, summary_en=t.summary_en,
+                          days=t.days, stops=t.stops, status=t.status, sort_order=t.sort_order)
+
+
+def _check_stops(db: Session, stops: list[str]):
+    found = set(db.scalars(select(Place.slug).where(Place.slug.in_(stops))).all())
+    missing = [x for x in stops if x not in found]
+    if missing:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown listing slug(s): " + ", ".join(missing))
+
+
+@router.get("/trips", response_model=list[s.TripAdminOut], dependencies=[editor])
+def admin_trips(db: Session = Depends(get_db)):
+    return [_trip_admin(t) for t in db.scalars(select(TripPlan).order_by(TripPlan.sort_order, TripPlan.id)).all()]
+
+
+@router.post("/trips", response_model=s.TripAdminOut, status_code=201, dependencies=[editor])
+def create_trip(data: s.TripIn, db: Session = Depends(get_db)):
+    _check_stops(db, data.stops)
+    t = TripPlan(**data.model_dump(), status="draft")
+    db.add(t)
+    _commit(db)
+    return _trip_admin(t)
+
+
+@router.put("/trips/{slug}", response_model=s.TripAdminOut, dependencies=[editor])
+def update_trip(slug: str, data: s.TripIn, db: Session = Depends(get_db)):
+    _check_stops(db, data.stops)
+    t = db.scalar(select(TripPlan).where(TripPlan.slug == slug))
+    if not t:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
+    for k, v in data.model_dump().items():
+        setattr(t, k, v)
+    _commit(db)
+    return _trip_admin(t)
+
+
+@router.post("/trips/{slug}/status/{value}", response_model=s.TripAdminOut, dependencies=[editor])
+def trip_status(slug: str, value: str, db: Session = Depends(get_db)):
+    t = db.scalar(select(TripPlan).where(TripPlan.slug == slug))
+    if not t:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
+    _set_status(t, value)
+    db.commit()
+    return _trip_admin(t)

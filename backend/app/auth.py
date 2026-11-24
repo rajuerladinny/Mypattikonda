@@ -74,4 +74,11 @@ def require_editor(
     user = db.get(AdminUser, user_id) if user_id else None
     if not user or not user.is_active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in as an editor.")
+    db.info["editor_id"] = user.id  # attributes this request's changes in the activity log
+    return user
+
+
+def require_admin(user: AdminUser = Depends(require_editor)) -> AdminUser:
+    if user.role != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an admin can do this.")
     return user

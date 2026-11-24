@@ -1,35 +1,39 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, type Screening } from "../api";
+import { useLang } from "../i18n";
 import { formatShow, useTitle } from "../util";
 
 export function Cinemas() {
-  useTitle("Movies");
+  const { t, pick, locale } = useLang();
+  useTitle(t("cin.title"));
   const theatres = useQuery({ queryKey: ["places", { group: "movies" }], queryFn: () => api.places({ group: "movies", limit: 50 }) });
   const shows = useQuery({ queryKey: ["screenings"], queryFn: () => api.screenings() });
   return (
     <div className="wrap">
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link> / Movies</nav>
-      <h1>Movies in Pattikonda</h1>
-      <p className="muted">Confirmed shows only. Past shows disappear automatically.</p>
-      {theatres.data?.items.length === 0 && <p>Theatre listings are being checked.</p>}
-      {theatres.data?.items.map((t) => {
-        const list = shows.data?.filter((s) => s.theatre_slug === t.slug) ?? [];
-        const byFilm = new Map<string, typeof list>();
-        list.forEach((s) => byFilm.set(`${s.film_title} · ${s.language}`, [...(byFilm.get(`${s.film_title} · ${s.language}`) ?? []), s]));
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.movies")}</nav>
+      <h1>{t("cin.title")}</h1>
+      <p className="muted">{t("cin.intro")}</p>
+      {theatres.data?.items.length === 0 && <p>{t("cin.empty")}</p>}
+      {theatres.data?.items.map((th) => {
+        const byFilm = new Map<string, Screening[]>();
+        (shows.data ?? []).filter((s) => s.theatre_slug === th.slug).forEach((s) => {
+          const key = `${s.film_title} · ${s.language}`;
+          byFilm.set(key, [...(byFilm.get(key) ?? []), s]);
+        });
         return (
-          <section key={t.slug} className="section" aria-labelledby={`t-${t.slug}`}>
+          <section key={th.slug} className="section" aria-labelledby={`t-${th.slug}`}>
             <div className="section-head">
-              <h2 id={`t-${t.slug}`}>{t.name_en} {t.name_te && <span className="te" lang="te" style={{ fontSize: "1rem" }}>{t.name_te}</span>}</h2>
-              <Link to={`/cinemas/${t.slug}`}>View theatre</Link>
+              <h2 id={`t-${th.slug}`}>{pick(th.name_en, th.name_te)}</h2>
+              <Link to={`/cinemas/${th.slug}`}>{t("cin.view")}</Link>
             </div>
-            {byFilm.size === 0 ? <p className="muted">No confirmed shows listed.</p> : (
+            {byFilm.size === 0 ? <p className="muted">{t("cin.noShows")}</p> : (
               <div className="grid">
                 {[...byFilm.entries()].map(([film, ss]) => (
                   <div key={film} className="panel">
                     <h3>{film}</h3>
                     <ul className="show-list" style={{ margin: 0 }}>
-                      {ss.map((s) => <li key={s.id}><time dateTime={s.starts_at}>{formatShow(s.starts_at)}</time></li>)}
+                      {ss.map((s) => <li key={s.id}><time dateTime={s.starts_at}>{formatShow(s.starts_at, locale)}</time></li>)}
                     </ul>
                   </div>
                 ))}

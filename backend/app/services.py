@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from . import schemas as s
+from . import hours as hrs
 from .config import get_settings
 from .models import (
     BusRoute,
@@ -113,6 +114,8 @@ def photo_out(photo: Photo) -> s.PhotoOut:
         credit=photo.credit,
         focal_x=photo.focal_x,
         focal_y=photo.focal_y,
+        taken_label=photo.taken_label,
+        source_url=photo.source_url,
     )
 
 
@@ -147,6 +150,10 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         cover=photo_out(cover) if cover else None,
         is_fictional=place.is_fictional,
         verified=is_verified(place),
+        open_status=hrs.open_status(place.opening_hours or [], local_now()),
+        latitude=place.latitude,
+        longitude=place.longitude,
+        town_km=town_km(place),
     )
 
 
@@ -170,13 +177,13 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
         alt_names=place.alt_names or [],
         description=place.description,
         address=place.address,
-        latitude=place.latitude,
-        longitude=place.longitude,
         directions_url=directions_url(place),
         phone=place.phone,
         whatsapp=place.whatsapp,
         website=place.website,
-        hours=place.hours or [],
+        hours=place.hours or hrs.display_rows(place.opening_hours or []),
+        opening_hours_spec=hrs.to_spec(place.opening_hours or []) or None,
+        travel=s.TravelInfo(**place.travel) if place.travel else None,
         offerings=place.offerings or [],
         photos=[photo_out(p) for p in public_photos(place, include_drafts=include_drafts)],
         source=place.source,
@@ -207,9 +214,14 @@ def slide_out(slide: Slide) -> s.SlideOut:
     )
 
 
+TOWN_TEMPLES = "pattikonda-temples"
+
+
 def place_path(place: Place) -> str:
+    if place.category.slug == TOWN_TEMPLES:
+        return f"/temples/{place.slug}"
     group = place.category.group_key
-    prefix = {"shops": "shops", "education": "education", "movies": "cinemas"}.get(group, "places")
+    prefix = {"shops": "shops", "education": "education", "movies": "cinemas", "visit": "visit"}.get(group, "places")
     return f"/{prefix}/{place.slug}"
 
 
@@ -233,7 +245,7 @@ def bus_route_out(r: BusRoute) -> s.BusRouteOut:
 _REF_ALPHABET = "".join(c for c in string.ascii_uppercase + string.digits if c not in "0O1IL")
 
 
-def create_submission(db: Session, data: s.SubmissionIn, place: Place | None) -> Submission:
+def create_submission(db: Session, data: s.SubmissionIn, place: Place | None, photo_id: int | None = None) -> Submission:
     for _ in range(5):
         ref = "PTK-" + "".join(secrets.choice(_REF_ALPHABET) for _ in range(6))
         sub = Submission(
@@ -242,6 +254,7 @@ def create_submission(db: Session, data: s.SubmissionIn, place: Place | None) ->
             place_id=place.id if place else None,
             message=data.message.strip(),
             reply_contact=(data.reply_contact or "").strip() or None,
+            photo_id=photo_id,
         )
         db.add(sub)
         try:
@@ -327,3 +340,86 @@ def slugify(text: str) -> str:
             dash = True
     slug = "".join(out).strip("-")
     return slug[:80].strip("-") or "shop-" + secrets.token_hex(3)
+
+
+def photo_is_public(photo: Photo | None) -> bool:
+    return bool(photo and photo.status == "published" and photo.permission_recorded)
+
+
+def history_entry_out(e, *, include_drafts: bool = False) -> s.HistoryEntryOut:
+    photo = e.photo if (include_drafts or photo_is_public(e.photo)) else None
+    return s.HistoryEntryOut(
+        id=e.id, section=e.section, period_label=e.period_label, title_en=e.title_en, title_te=e.title_te,
+        body_en=e.body_en, body_te=e.body_te, confidence=e.confidence,
+        sources=[s.HistorySource(**src) for src in e.sources or []],
+        photo=photo_out(photo) if photo else None,
+    )
+
+
+def price_out(p) -> s.MarketPriceOut:
+    return s.MarketPriceOut(
+        price_date=p.price_date, min_rupees=p.min_paise / 100, max_rupees=p.max_paise / 100,
+        modal_rupees=p.modal_paise / 100 if p.modal_paise is not None else None, note=p.note, source=p.source,
+    )
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    from math import asin, cos, radians, sin, sqrt
+
+    dlat, dlng = radians(lat2 - lat1), radians(lng2 - lng1)
+    a = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlng / 2) ** 2
+    return 2 * 6371 * asin(sqrt(a))
+
+
+def town_km(place) -> float | None:
+    if place.latitude is None or place.longitude is None:
+        return None
+    st = get_settings()
+    return round(haversine_km(st.town_lat, st.town_lng, place.latitude, place.longitude), 1)
+
+
+def maps_point(place) -> str:
+    """Coordinates when known, otherwise a name Google Maps can look up."""
+    if place.latitude is not None and place.longitude is not None:
+        return f"{place.latitude:.5f},{place.longitude:.5f}"
+    parts = [place.name_en, place.locality, (place.travel or {}).get("district"), "Andhra Pradesh"]
+    return ", ".join(dict.fromkeys(p for p in parts if p))
+
+
+def google_maps_route(points: list[str], origin: str = "Pattikonda, Andhra Pradesh") -> str | None:
+    """Google Maps directions URL from Pattikonda through the given stops."""
+    from urllib.parse import urlencode
+
+    if not points:
+        return None
+    params = {"api": "1", "origin": origin, "destination": points[-1], "travelmode": "driving"}
+    if len(points) > 1:
+        params["waypoints"] = "|".join(points[:-1])
+    return "https://www.google.com/maps/dir/?" + urlencode(params)
+
+
+def trip_out(db, trip) -> s.TripOut:
+    places = {p.slug: p for p in db.scalars(public_places_query().where(Place.slug.in_(trip.stops))).all()}
+    st = get_settings()
+    legs, points = [], []
+    prev: tuple[float, float] | None = (st.town_lat, st.town_lng)
+    total, complete = 0.0, True
+    for slug in trip.stops:
+        p = places.get(slug)
+        if p is None:
+            continue  # unpublished stops are skipped
+        points.append(maps_point(p))
+        here = (p.latitude, p.longitude) if p.latitude is not None and p.longitude is not None else None
+        # A leg's distance is shown only when both ends have a known location.
+        km = round(haversine_km(prev[0], prev[1], here[0], here[1]), 1) if prev and here else None
+        if km is None:
+            complete = False
+        else:
+            total += km
+        prev = here
+        legs.append(s.TripLeg(place=place_card(p), km_from_previous=km))
+    if prev and complete:
+        total += haversine_km(prev[0], prev[1], st.town_lat, st.town_lng)
+    return s.TripOut(slug=trip.slug, title_en=trip.title_en, title_te=trip.title_te, summary_en=trip.summary_en,
+                     summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
+                     stops=legs, total_km=round(total) if legs and complete else None, maps_url=google_maps_route(points))

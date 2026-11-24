@@ -1,20 +1,37 @@
 import { Link } from "react-router-dom";
+import { useLang } from "../i18n";
+import { Logo } from "./Logo";
 
 export function Footer() {
+  const { t } = useLang();
   return (
     <footer className="site-footer">
       <div className="wrap">
         <div>
-          <strong>Pattikonda Local</strong> <span lang="te" className="te">పత్తికొండ</span>
-          <p className="small muted" style={{ margin: 0 }}>A community guide to shops, schools, cinemas and buses.</p>
+          <p className="footer-brand"><Logo size={28} /> <strong>Pattikonda</strong> <span lang="te" className="te">పత్తికొండ</span></p>
+          <p className="small muted" style={{ margin: 0 }}>{t("footer.tagline")}</p>
         </div>
         <nav aria-label="Footer">
           <ul>
-            <li><Link to="/education">Education</Link></li>
-            <li><Link to="/cinemas">Movies</Link></li>
-            <li><Link to="/buses">Buses</Link></li>
-            <li><Link to="/list-your-shop">List your shop</Link></li>
-            <li><Link to="/contact?type=correction">Report a change</Link></li>
+            <li><Link to="/temples">{t("tmp.title")}</Link></li>
+            <li><Link to="/visit">{t("visit.homeTitle")}</Link></li>
+            <li><Link to="/emergency">{t("nav.emergency")}</Link></li>
+            <li><Link to="/services">{t("cat.services")}</Link></li>
+            <li><Link to="/notices">{t("cat.notices")}</Link></li>
+            <li><Link to="/events">{t("cat.events")}</Link></li>
+            <li><Link to="/jobs">{t("cat.jobs")}</Link></li>
+            <li><Link to="/map">{t("cat.map")}</Link></li>
+            <li><Link to="/news">{t("nav.news")}</Link></li>
+            <li><Link to="/learn">{t("nav.learn")}</Link></li>
+            <li><Link to="/market-prices">{t("footer.prices")}</Link></li>
+            <li><Link to="/education">{t("footer.education")}</Link></li>
+            <li><Link to="/cinemas">{t("footer.movies")}</Link></li>
+            <li><Link to="/buses">{t("footer.buses")}</Link></li>
+            <li><Link to="/share-photos">{t("footer.oldPhotos")}</Link></li>
+            <li><Link to="/list-your-shop">{t("footer.listShop")}</Link></li>
+            <li><Link to="/contact?type=correction">{t("footer.report")}</Link></li>
+            <li><Link to="/contact?type=other">{t("ad.advertise")}</Link></li>
+            <li><Link to="/privacy">{t("consent.more")}</Link></li>
           </ul>
         </nav>
       </div>

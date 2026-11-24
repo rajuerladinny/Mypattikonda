@@ -1,4 +1,4 @@
-"""Database models for Pattikonda Local.
+"""Database models for the Pattikonda website.
 
 Public responses are built from these via ``app.schemas`` — never serialise a model
 directly, so merchant, billing and reply-contact fields cannot leak by accident.
@@ -27,9 +27,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 PUBLICATION_STATUSES = ("draft", "published", "archived")
-CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services")
+CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services", "visit")
 SUBMISSION_KINDS = ("new_listing", "correction", "photo", "other")
 SUBMISSION_STATUSES = ("new", "in_review", "resolved", "rejected")
+# How well a history entry is supported:
+#   recorded  - official records, gazetteers or government notifications
+#   reported  - secondary sources (encyclopaedias, news) not yet checked against primary records
+#   tradition - oral history / local accounts
+HISTORY_CONFIDENCE = ("recorded", "reported", "tradition")
+HISTORY_SECTIONS = ("name", "timeline")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -51,6 +57,8 @@ class AdminUser(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(120))
     password_hash: Mapped[str] = mapped_column(String(255))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # "admin" can manage editors and undo changes; "editor" edits content.
+    role: Mapped[str] = mapped_column(String(20), default="editor", server_default="editor")
 
 
 class Category(TimestampMixin, Base):
@@ -110,10 +118,15 @@ class Place(TimestampMixin, Base):
     whatsapp: Mapped[str | None] = mapped_column(String(40))
     website: Mapped[str | None] = mapped_column(Text)
 
-    # [{"label": "Mon–Sat", "value": "9:30 am – 8:30 pm"}]
+    # Free-text display rows: [{"label": "Mon–Sat", "value": "9:30 am – 8:30 pm"}]
     hours: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    # Structured rules used for "open now": see app.hours
+    opening_hours: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
     # [{"title": "Cotton sarees", "description": "...", "items": ["..."]}]
     offerings: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    # Places to visit: deity, district, highlights, festivals, tips, official site, road distance,
+    # sources. See schemas.TravelInfo.
+    travel: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
 
     source: Mapped[str | None] = mapped_column(Text)
     verified_at: Mapped[date | None] = mapped_column(Date)
@@ -172,7 +185,10 @@ class Photo(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(20), default="landmark")  # landmark | storefront | product
+    kind: Mapped[str] = mapped_column(String(20), default="landmark")  # landmark | storefront | product | archive
+    # For archive photos: when it was taken, as known ("1972", "c. 1960s"), and where the original is held.
+    taken_label: Mapped[str | None] = mapped_column(String(60))
+    source_url: Mapped[str | None] = mapped_column(Text)
     storage_key: Mapped[str] = mapped_column(String(255))
     # [{"width": 480, "height": 360, "key": "photos/abc-480.webp"}]
     variants: Mapped[list[dict]] = mapped_column(JSONB, default=list)
@@ -259,7 +275,344 @@ class Submission(TimestampMixin, Base):
     message: Mapped[str] = mapped_column(Text)
     reply_contact: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), default="new")
+    photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"))
     editor_note: Mapped[str | None] = mapped_column(Text)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     place: Mapped[Place | None] = relationship()
+    photo: Mapped[Photo | None] = relationship()
+
+
+class HistoryEntry(TimestampMixin, Base):
+    """A sourced statement about Pattikonda's history, shown on About Us."""
+
+    __tablename__ = "history_entries"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="history_status"),
+        CheckConstraint(_in("confidence", HISTORY_CONFIDENCE), name="history_confidence"),
+        CheckConstraint(_in("section", HISTORY_SECTIONS), name="history_section"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section: Mapped[str] = mapped_column(String(20), default="timeline")
+    period_label: Mapped[str | None] = mapped_column(String(60))  # "14th century", "1858", "4 April 2022"
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    body_en: Mapped[str] = mapped_column(Text)
+    body_te: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[str] = mapped_column(String(20), default="reported")
+    # [{"title": "...", "url": "...", "note": "..."}] — at least one required to publish
+    sources: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    photo: Mapped[Photo | None] = relationship()
+
+
+class MarketPrice(TimestampMixin, Base):
+    """Daily wholesale price range at a market, entered by an editor. Rupees per kg, stored in paise."""
+
+    __tablename__ = "market_prices"
+    __table_args__ = (
+        UniqueConstraint("market", "commodity", "price_date", name="uq_market_price_day"),
+        CheckConstraint("min_paise >= 0 AND max_paise >= min_paise", name="price_range"),
+        CheckConstraint("modal_paise IS NULL OR (modal_paise BETWEEN min_paise AND max_paise)", name="price_modal"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    market: Mapped[str] = mapped_column(String(80), default="Pattikonda")
+    commodity: Mapped[str] = mapped_column(String(40), default="tomato")
+    price_date: Mapped[date] = mapped_column(Date)
+    min_paise: Mapped[int] = mapped_column(Integer)
+    max_paise: Mapped[int] = mapped_column(Integer)
+    modal_paise: Mapped[int | None] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str | None] = mapped_column(Text)
+    entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
+
+
+NEWS_SECTIONS = ("cricket", "cinema", "trending")
+ARTICLE_SECTIONS = ("learn",)
+
+
+class NewsFeed(TimestampMixin, Base):
+    """An RSS/Atom feed whose headlines are shown, linking back to the publisher."""
+
+    __tablename__ = "news_feeds"
+    __table_args__ = (CheckConstraint(_in("section", NEWS_SECTIONS), name="feed_section"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(120))
+    url: Mapped[str] = mapped_column(Text, unique=True)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+
+
+class NewsItem(Base):
+    """A headline from a feed: title, short plain-text summary and a link. Never the full article."""
+
+    __tablename__ = "news_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    feed_id: Mapped[int] = mapped_column(ForeignKey("news_feeds.id", ondelete="CASCADE"))
+    section: Mapped[str] = mapped_column(String(20), index=True)
+    title: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text, unique=True)
+    source_name: Mapped[str | None] = mapped_column(String(160))
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    feed: Mapped[NewsFeed] = relationship()
+
+
+class Article(TimestampMixin, Base):
+    """Original editor-written article (the Learn section)."""
+
+    __tablename__ = "articles"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="article_status"),
+        CheckConstraint(_in("section", ARTICLE_SECTIONS), name="article_section"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section: Mapped[str] = mapped_column(String(20), default="learn")
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    topic: Mapped[str | None] = mapped_column(String(60))  # e.g. "AI", "Online safety"
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    summary_en: Mapped[str] = mapped_column(Text)
+    summary_te: Mapped[str | None] = mapped_column(Text)
+    # Plain text: paragraphs separated by blank lines; lines starting with "## " are headings, "- " are list items.
+    body_en: Mapped[str] = mapped_column(Text)
+    body_te: Mapped[str | None] = mapped_column(Text)
+    sources: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    reading_minutes: Mapped[int] = mapped_column(Integer, default=3)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- Phase 1: audit log & privacy-friendly statistics ----------
+
+
+class AuditLog(Base):
+    """Every editor change: who, what, before and after. Used for the activity log and undo."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(10))  # create | update | delete
+    entity: Mapped[str] = mapped_column(String(40))  # table name
+    entity_id: Mapped[int | None] = mapped_column(Integer)
+    label: Mapped[str | None] = mapped_column(String(200))
+    before: Mapped[dict | None] = mapped_column(JSONB)
+    after: Mapped[dict | None] = mapped_column(JSONB)
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[AdminUser | None] = relationship()
+
+
+class PageStat(Base):
+    """Daily page-view counts. No IP addresses, cookies or user identifiers are stored."""
+
+    __tablename__ = "page_stats"
+    __table_args__ = (UniqueConstraint("day", "path", name="uq_page_stat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    path: Mapped[str] = mapped_column(String(200))
+    views: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SearchStat(Base):
+    """Daily search counts, to show editors what residents look for (and don't find)."""
+
+    __tablename__ = "search_stats"
+    __table_args__ = (UniqueConstraint("day", "query", name="uq_search_stat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    query: Mapped[str] = mapped_column(String(80))
+    searches: Mapped[int] = mapped_column(Integer, default=0)
+    results: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ---------- Phase 2: everyday information ----------
+
+
+class EssentialNumber(TimestampMixin, Base):
+    """Emergency and helpline numbers shown as tap-to-call buttons."""
+
+    __tablename__ = "essential_numbers"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="number_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    label_en: Mapped[str] = mapped_column(String(120))
+    label_te: Mapped[str | None] = mapped_column(String(120))
+    number: Mapped[str] = mapped_column(String(30))
+    note_en: Mapped[str | None] = mapped_column(Text)
+    note_te: Mapped[str | None] = mapped_column(Text)
+    scope: Mapped[str] = mapped_column(String(20), default="national")  # national | state | local
+    is_emergency: Mapped[bool] = mapped_column(Boolean, default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+NOTICE_KINDS = ("power", "water", "road", "health", "general")
+
+
+class Notice(TimestampMixin, Base):
+    """Town notice (power cut, water timing, road closure). Disappears after it ends."""
+
+    __tablename__ = "notices"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="notice_status"),
+        CheckConstraint(_in("kind", NOTICE_KINDS), name="notice_kind"),
+        CheckConstraint("ends_at IS NULL OR ends_at > starts_at", name="notice_dates"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="general")
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    body_en: Mapped[str | None] = mapped_column(Text)
+    body_te: Mapped[str | None] = mapped_column(Text)
+    area: Mapped[str | None] = mapped_column(String(200))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    source: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+EVENT_KINDS = ("festival", "school", "market", "sports", "community", "other")
+
+
+class Event(TimestampMixin, Base):
+    """Dated event, or a weekly one (weekly_weekday set, Monday = 0)."""
+
+    __tablename__ = "events"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="event_status"),
+        CheckConstraint(_in("kind", EVENT_KINDS), name="event_kind"),
+        CheckConstraint("weekly_weekday IS NULL OR weekly_weekday BETWEEN 0 AND 6", name="event_weekday"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), default="other")
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    description_en: Mapped[str | None] = mapped_column(Text)
+    description_te: Mapped[str | None] = mapped_column(Text)
+    venue: Mapped[str | None] = mapped_column(String(200))
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    all_day: Mapped[bool] = mapped_column(Boolean, default=False)
+    weekly_weekday: Mapped[int | None] = mapped_column(Integer)
+    source: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    place: Mapped[Place | None] = relationship()
+
+
+class Job(TimestampMixin, Base):
+    """Local job post. Anyone can submit; editors approve before it is shown."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="job_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(160))
+    employer: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(String(200))
+    pay: Mapped[str | None] = mapped_column(String(120))
+    job_type: Mapped[str | None] = mapped_column(String(40))  # full-time, part-time, daily wage
+    # Shown publicly once approved: the employer chooses to publish it.
+    contact_phone: Mapped[str] = mapped_column(String(40))
+    expires_on: Mapped[date] = mapped_column(Date)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- advertising ----------
+
+AD_PLACEMENTS = ("home", "news", "shops", "learn", "listing", "visit")
+
+
+class Ad(TimestampMixin, Base):
+    """A sponsored banner sold directly to a local business. Always labelled "Sponsored"."""
+
+    __tablename__ = "ads"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="ad_status"),
+        CheckConstraint("ends_on >= starts_on", name="ad_dates"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    advertiser: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(160))  # shown as text under the banner
+    alt_text: Mapped[str] = mapped_column(Text)
+    link_url: Mapped[str] = mapped_column(Text)
+    placements: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
+    storage_key: Mapped[str] = mapped_column(String(255))
+    variants: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    price_note: Mapped[str | None] = mapped_column(String(200))  # private: what the advertiser paid
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class AdStat(Base):
+    """Daily view and click counts per ad. No visitor data is stored."""
+
+    __tablename__ = "ad_stats"
+    __table_args__ = (UniqueConstraint("ad_id", "day", name="uq_ad_stat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ad_id: Mapped[int] = mapped_column(ForeignKey("ads.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    views: Mapped[int] = mapped_column(Integer, default=0)
+    clicks: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SiteSetting(Base):
+    """Small key/value settings editable by admins (e.g. Google AdSense)."""
+
+    __tablename__ = "site_settings"
+
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class TripPlan(TimestampMixin, Base):
+    """A suggested trip (e.g. a temple circuit): an ordered list of places to visit."""
+
+    __tablename__ = "trip_plans"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="trip_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    summary_en: Mapped[str] = mapped_column(Text)
+    summary_te: Mapped[str | None] = mapped_column(Text)
+    days: Mapped[int] = mapped_column(Integer, default=1)
+    stops: Mapped[list[str]] = mapped_column(ARRAY(String(160)), default=list)  # place slugs, in order
+    notes_en: Mapped[str | None] = mapped_column(Text)
+    notes_te: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")

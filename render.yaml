@@ -1,0 +1,56 @@
+# Render Blueprint: New > Blueprint, pick this repository. Check plan names and prices on
+# render.com before applying; free databases are deleted after a trial period.
+databases:
+  - name: pattikonda-db
+    databaseName: pattikonda
+    user: pattikonda
+    region: singapore
+
+services:
+  - type: web
+    name: pattikonda
+    runtime: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: {name: pattikonda-db, property: connectionString}
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SITE_URL
+        sync: false          # e.g. https://pattikonda.in
+      - key: NEWS_AUTO_REFRESH
+        value: "true"
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_PUBLIC_URL
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false          # e.g. Cloudflare R2 endpoint; leave empty for AWS
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+
+  - type: cron
+    name: pattikonda-backup
+    runtime: docker
+    region: singapore
+    schedule: "31 20 * * *"   # 02:01 IST daily
+    dockerCommand: python -m app.backup
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: {name: pattikonda-db, property: connectionString}
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BACKUP_BUCKET
+        sync: false          # a PRIVATE bucket, separate from the photo bucket
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false

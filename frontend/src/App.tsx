@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import { ConsentBanner } from "./components/ConsentBanner";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { About } from "./pages/About";
@@ -11,17 +12,42 @@ import { DraftPreview } from "./pages/DraftPreview";
 import { Education } from "./pages/Education";
 import { Home } from "./pages/Home";
 import { ListYourShop } from "./pages/ListYourShop";
+import { Emergency } from "./pages/Emergency";
+import { Events } from "./pages/Events";
+import { Jobs, PostJob } from "./pages/Jobs";
+import { Learn, LearnArticle } from "./pages/Learn";
+import { MapPage } from "./pages/MapPage";
+import { Notices } from "./pages/Notices";
+import { Services } from "./pages/Services";
+import { Temples } from "./pages/Temples";
+import { TripPage, Visit, VisitPlace } from "./pages/Visit";
+import { MarketPrices } from "./pages/MarketPrices";
+import { News } from "./pages/News";
 import { NotFound } from "./pages/NotFound";
 import { PlacePage } from "./pages/PlacePage";
+import { Privacy } from "./pages/Privacy";
 import { Search } from "./pages/Search";
+import { SharePhotos } from "./pages/SharePhotos";
 import { Shops } from "./pages/Shops";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    countView(pathname);
   }, [pathname]);
   return null;
+}
+
+/** Privacy-friendly page count: sends only the path. No cookies, IDs or IP storage. */
+function countView(path: string) {
+  if (path.startsWith("/admin") || !import.meta.env.PROD) return;
+  const body = JSON.stringify({ path });
+  try {
+    if (!navigator.sendBeacon?.("/api/stats/view", new Blob([body], { type: "application/json" }))) {
+      fetch("/api/stats/view", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
+    }
+  } catch { /* never block the page */ }
 }
 
 export function App() {
@@ -44,6 +70,25 @@ export function App() {
           <Route path="/places/:slug" element={<PlacePage />} />
           <Route path="/buses" element={<Buses />} />
           <Route path="/buses/:slug" element={<BusRoutePage />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/news/:section" element={<News />} />
+          <Route path="/learn" element={<Learn />} />
+          <Route path="/learn/:slug" element={<LearnArticle />} />
+          <Route path="/market-prices" element={<MarketPrices />} />
+          <Route path="/temples" element={<Temples />} />
+          <Route path="/temples/:slug" element={<PlacePage />} />
+          <Route path="/visit" element={<Visit />} />
+          <Route path="/visit/trips/:slug" element={<TripPage />} />
+          <Route path="/visit/:slug" element={<VisitPlace />} />
+          <Route path="/emergency" element={<Emergency />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/notices" element={<Notices />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/jobs" element={<Jobs />} />
+          <Route path="/jobs/post" element={<PostJob />} />
+          <Route path="/map" element={<MapPage />} />
+          <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
           <Route path="/admin" element={<Admin />} />
@@ -51,6 +96,7 @@ export function App() {
         </Routes>
       </main>
       <Footer />
+      <ConsentBanner />
     </>
   );
 }

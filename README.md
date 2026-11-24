@@ -1,4 +1,4 @@
-# Pattikonda Local
+# Pattikonda
 
 A community guide to shops, schools, cinemas and bus routes in Pattikonda (పత్తికొండ), with paid
 pages for shop owners.
@@ -26,6 +26,17 @@ cp .env.example .env
 cd frontend && npm install && npm run dev
 ```
 
+### Run it the way it will run online
+
+FastAPI can serve the built site itself. This is needed for WhatsApp/Facebook link previews
+(crawlers don't run JavaScript) and for the offline service worker, which only registers in
+production builds:
+
+```bash
+cd frontend && npm run build
+cd ../backend && FRONTEND_DIST=../frontend/dist SITE_URL=https://your-domain .venv/bin/uvicorn app.main:app
+```
+
 Tests: `createdb -O pattikonda pattikonda_test && cd backend && .venv/bin/pytest`
 
 `--dev-sample` publishes generated placeholder photos, fictional shops and sample showtimes so you
@@ -42,9 +53,28 @@ photos uploaded through `/admin`.
 | `/shops/{slug}`, `/education/{slug}`, `/cinemas/{slug}`, `/places/{slug}` | One listing template |
 | `/shops/demo/` | Permanent fictional demo: *Malli Sarees and Dress Materials* |
 | `/education`, `/cinemas`, `/buses`, `/buses/{slug}` | Directory sections |
-| `/about`, `/contact` | About Us; suggestions are saved to the editor inbox and the visitor gets a reference number |
+| `/about` | Pattikonda's history: how the name came, a timeline and old photographs. Every entry is sourced and labelled *Recorded*, *Reported* or *Local tradition* |
+| `/news/cricket`, `/news/cinema`, `/news/trending` | Headlines from public RSS feeds, each linking to the original publisher, with an English/Telugu filter |
+| `/learn`, `/learn/{slug}` | Original beginner guides in English and Telugu (AI basics, using chatbots safely, UPI scams, checking viral messages) |
+| `/market-prices` | Today's wholesale tomato price (most common, range, change) and a 30-day chart with a table view |
+| `/share-photos` | Old-photo collection drive: residents upload a photo with year, place, credit and consent |
+| `/visit`, `/visit/{slug}`, `/visit/trips/{slug}` | Places to visit near Pattikonda (Gooty Fort, Kasapuram, Adoni Lakshmamma Avva, Urukunda Eranna Swamy, Mantralayam, Yaganti, Jogulamba–Alampur, Mahanandi, Ahobilam, Srisailam) with deity, highlights, festivals, tips, directions, nearby places and sources; suggested trips with a Google Maps route |
+| `/temples`, `/temples/{slug}` | Temples in Pattikonda town: open now, deity, daily pujas, festivals, upcoming jataras and nearby temples to visit |
+| `/emergency` | Tap-to-call emergency and helpline numbers, pharmacies open now, local hospitals and police |
+| `/services` | Government offices, banks and ATMs, hospitals, pharmacies, police, with an Open-now filter |
+| `/notices` | Town notices (power cuts, water timings, road closures) that disappear when they end |
+| `/events` | Festivals, school events, the weekly market day and local sports, grouped by day |
+| `/jobs`, `/jobs/post` | Local vacancies; anyone can submit, editors approve |
+| `/map` | Places on an OpenStreetMap map with a "Near me" list sorted by distance |
+| `/privacy` | Privacy policy in English and Telugu, including the visitor's Google-ads choice |
+| `/contact` | Suggestions are saved to the editor inbox and the visitor gets a reference number |
 | `/list-your-shop` → `/list-your-shop/preview/{token}` | Merchant application and private draft preview |
-| `/admin` | Editor sign-in, inbox, listings, categories, photos & slides, bus routes |
+| `/admin` | Editor sign-in, inbox, notices, prices, listings (hours, map location), events, jobs, emergency numbers, news, learn, categories, photos & slides, history, bus routes, statistics, activity log with undo, users |
+
+**Everywhere:** a తెలుగు / English switch in the header (remembered on the device); "Open now"
+badges and an Open-now filter computed from opening hours in Asia/Kolkata time; installable as a
+phone app with offline access to pages already visited; link previews with the shop's name,
+landmark and photo when shared on WhatsApp.
 
 ## Rules the backend enforces
 
@@ -61,12 +91,66 @@ photos uploaded through `/admin`.
 - **Photos** appear only when they are published and have a recorded permission. Uploads are
   stored as resized WebP files at 480, 960 and 1600 px with an editor-set focal point. A merchant
   page can have at most five photos.
+- **Opening hours** are entered as `Mon-Sat 09:30-13:00, 16:00-20:30; Sun closed`. Lunch breaks
+  and hours past midnight are handled.
+- **Tomato prices** are entered by editors in ₹/kg, one row per day (re-entering a day replaces it,
+  future dates are refused). `--dev-sample` adds 30 days of labelled SAMPLE prices for layout checks.
+- **Contributed photos** are saved as private drafts with the contributor's consent noted. They need
+  an editor to confirm the permission before they can be published; the contributor's phone or email
+  is never public.
+- **News headlines** store only the title, a short plain-text summary (max 280 characters), the
+  source name and the link, never the article text or images. Headlines older than 7 days are deleted.
+  Refresh every 30 minutes with `python -m app.news` from cron, or set `NEWS_AUTO_REFRESH=true` to
+  refresh inside the API process. Editors can disable feeds and hide individual headlines; a failing
+  feed shows its error in the admin and keeps its existing headlines.
+- **Roles:** admins manage people, change roles and undo changes; editors manage content.
+- **Activity log:** every editor change is recorded with before/after values. Undo is refused if
+  the item was edited again since.
+- **Rate limits** on sign-in, contact, photo, job and shop-application forms (per process).
+- **Statistics** store only daily counts per page and per search; no cookies, IPs or identifiers.
+- **Search engines:** `/robots.txt`, `/sitemap.xml`, and schema.org data (address, hours, phone,
+  map location) on each real listing; the fictional demo gets none.
+- **Places to visit** are listings in the "Temples and pilgrimage" category with extra travel
+  details (admin → Listings → Manage). Distances are straight-line from an approximate town centre
+  (`TOWN_LAT`/`TOWN_LNG`) unless an editor enters a checked road distance. Timings and fees are left
+  out on purpose. Suggested trips are managed in admin → Trips.
+- **Timings** for places to visit were researched on 24 Nov 2026 and are shown with their source and
+  check date; only Mantralayam's come from the institution itself (marked "Official"). The seed fills
+  hours only where none are set, so editor changes are never overwritten. Adoni Avva and the town
+  temples have no published timings yet.
+- **Ads:** sponsored banners sold to local businesses are uploaded in `/admin` → Ads, labelled
+  "Sponsored", shown only on Home, News, Shop listings, Learn and listing pages (never on Emergency,
+  forms or the admin), and removed after their end date. Clicks go through `/api/ads/{id}/click`;
+  only daily view/click totals are stored and bots are ignored. **Google AdSense** is off until an
+  admin enters the publisher ID; it then fills only placements with no sponsored ad, loads only
+  after the visitor allows ad cookies, and the site serves `/ads.txt`.
+- **History entries** can't be published without at least one source. Archive photos appear only with recorded permission.
 - **Screenings** in the past are hidden, using the Asia/Kolkata time zone.
 
 Photo files are stored by `app/storage.py` (local disk under `MEDIA_ROOT`). For production, swap in
 an S3-compatible class with the same `save`/`delete`/`url` methods.
 
+## Deploying
+
+See [DEPLOY.md](DEPLOY.md): Docker image, Render blueprint, photo storage on S3-compatible buckets,
+and daily database backups (`python -m app.backup`).
+
 ## Before the pilot
+
+- Have a native Telugu speaker review the interface text in `frontend/src/i18n.tsx`.
+- Review the news feeds in `/admin` → News. The defaults are Google News RSS searches; confirm the
+  terms of each feed you keep, especially since the site also sells shop listings.
+- Check the seven town temples seeded as **drafts** (names from unofficial directories): confirm each is
+  in Pattikonda town, add hours, deity, pujas and festivals in admin → Listings → Manage, then publish.
+- Confirm temple timings locally (a phone call or the notice board), update them in admin → Listings,
+  and record the source and date in the timings fields.
+- Check the seeded places to visit against local knowledge, add checked road distances and
+  permission-cleared photos, and confirm the map locations.
+- Add local hospital and police station numbers in `/admin` → Numbers, calling each to confirm.
+- Add map locations (latitude/longitude) to listings so they appear on the map.
+- Decide who enters the daily tomato price and from which source (the market committee's daily rates).
+
+- Check the *Reported* history entries against primary records: the *Manual of the Kurnool District* (1886), the Kurnool District Gazetteer and any inscriptions. Then upgrade them to *Recorded* or correct them. Collect old photographs from residents and record written permission for each.
 
 - Approved landmark photos with credits (Tomato Market, Lakshmi Theatre, Government Degree College).
 - Check the three starter landmarks and two bus routes, which are seeded as **drafts with no

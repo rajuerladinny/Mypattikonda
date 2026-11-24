@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 Status = Literal["draft", "published", "archived"]
-Group = Literal["shops", "education", "movies", "landmarks", "services"]
+Group = Literal["shops", "education", "movies", "landmarks", "services", "visit"]
 
 
 class Schema(BaseModel):
@@ -42,6 +42,8 @@ class PhotoOut(Schema):
     credit: str
     focal_x: float
     focal_y: float
+    taken_label: str | None = None
+    source_url: str | None = None
 
 
 class CategoryRef(Schema):
@@ -67,6 +69,56 @@ class Offering(Schema):
     photo_id: int | None = None
 
 
+class NextOpen(Schema):
+    in_days: int
+    weekday: int  # Monday = 0
+    time: str
+
+
+class OpenStatus(Schema):
+    is_open: bool
+    closes: str | None
+    next_open: NextOpen | None
+
+
+class Festival(BaseModel):
+    name_en: str = Field(min_length=2, max_length=120)
+    name_te: str | None = Field(default=None, max_length=120)
+    when: str | None = Field(default=None, max_length=120)  # e.g. "February–March (Maha Shivaratri)"
+
+
+class TravelSource(BaseModel):
+    title: str = Field(min_length=2, max_length=300)
+    url: HttpUrl | None = None
+
+
+class TravelInfo(BaseModel):
+    """Extra details for places to visit. Timings and fees are deliberately left out: they change
+    often, so pages link to the temple's own site instead."""
+
+    deity_en: str | None = Field(default=None, max_length=200)
+    deity_te: str | None = Field(default=None, max_length=200)
+    district: str | None = Field(default=None, max_length=120)
+    state: str | None = Field(default=None, max_length=60)
+    highlights_en: list[str] = []
+    highlights_te: list[str] = []
+    festivals: list[Festival] = []
+    tips_en: list[str] = []
+    tips_te: list[str] = []
+    # Daily pujas and sevas for town temples, e.g. "Abhishekam: 6:00 am daily"
+    rituals_en: list[str] = []
+    rituals_te: list[str] = []
+    official_url: HttpUrl | None = None
+    # Where the opening hours came from and when they were checked, shown under the hours.
+    timings_source: TravelSource | None = None
+    timings_checked: date | None = None
+    timings_official: bool = False  # True only when taken from the temple's own site or notice
+    timings_note_en: str | None = Field(default=None, max_length=300)
+    timings_note_te: str | None = Field(default=None, max_length=300)
+    road_km: int | None = Field(default=None, ge=1, le=2000)  # checked road distance from Pattikonda
+    sources: list[TravelSource] = []
+
+
 class PlaceCard(Schema):
     slug: str
     name_en: str
@@ -78,6 +130,12 @@ class PlaceCard(Schema):
     cover: PhotoOut | None
     is_fictional: bool
     verified: bool
+    open_status: OpenStatus | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    distance_km: float | None = None
+    # Straight-line distance from the centre of Pattikonda (approximate).
+    town_km: float | None = None
 
 
 class ScreeningOut(Schema):
@@ -94,14 +152,14 @@ class PlaceDetail(PlaceCard):
     alt_names: list[str]
     description: str | None
     address: str | None
-    latitude: float | None
-    longitude: float | None
     directions_url: str | None
     phone: str | None
     whatsapp: str | None
     website: str | None
     hours: list[HoursRow]
+    opening_hours_spec: str | None = None
     offerings: list[Offering]
+    travel: TravelInfo | None = None
     photos: list[PhotoOut]
     source: str | None
     last_checked: date | None
@@ -191,6 +249,7 @@ class LoginIn(BaseModel):
 class TokenOut(BaseModel):
     token: str
     name: str
+    role: str = "editor"
 
 
 class CategoryIn(BaseModel):
@@ -232,6 +291,7 @@ class PlaceIn(BaseModel):
     whatsapp: str | None = None
     website: str | None = None
     hours: list[HoursRow] = []
+    opening_hours_spec: str | None = None
     offerings: list[Offering] = []
     source: str | None = None
     is_fictional: bool = False
@@ -271,6 +331,7 @@ class PlaceAdminOut(BaseModel):
     owner_approved_at: datetime | None
     preview_token: str | None
     terms: list[ListingTermOut]
+    raw_hours: list[HoursRow] = []  # free-text rows as stored (public.hours may be generated from opening hours)
     public: PlaceDetail
 
 
@@ -304,7 +365,9 @@ class PhotoPatch(BaseModel):
     permission_recorded: bool | None = None
     focal_x: float | None = Field(default=None, ge=0, le=1)
     focal_y: float | None = Field(default=None, ge=0, le=1)
-    kind: Literal["landmark", "storefront", "product"] | None = None
+    kind: Literal["landmark", "storefront", "product", "archive"] | None = None
+    taken_label: str | None = Field(default=None, max_length=60)
+    source_url: str | None = None
     status: Status | None = None
 
 
@@ -368,6 +431,7 @@ class BusRouteAdminOut(BusRouteOut):
 
 
 class SubmissionAdminOut(Schema):
+    photo: PhotoOut | None = None
     id: int
     reference: str
     kind: str
@@ -383,3 +447,231 @@ class SubmissionAdminOut(Schema):
 class SubmissionPatch(BaseModel):
     status: Literal["new", "in_review", "resolved", "rejected"]
     editor_note: str | None = None
+
+
+# ---------- history ----------
+
+Confidence = Literal["recorded", "reported", "tradition"]
+
+
+class HistorySource(BaseModel):
+    title: str = Field(min_length=2, max_length=300)
+    url: HttpUrl | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class HistoryEntryOut(BaseModel):
+    id: int
+    section: Literal["name", "timeline"]
+    period_label: str | None
+    title_en: str
+    title_te: str | None
+    body_en: str
+    body_te: str | None
+    confidence: Confidence
+    sources: list[HistorySource]
+    photo: PhotoOut | None
+
+
+class HistoryOut(BaseModel):
+    name: list[HistoryEntryOut]
+    timeline: list[HistoryEntryOut]
+    archive_photos: list[PhotoOut]
+
+
+class HistoryIn(BaseModel):
+    section: Literal["name", "timeline"] = "timeline"
+    period_label: str | None = Field(default=None, max_length=60)
+    title_en: str = Field(min_length=2, max_length=200)
+    title_te: str | None = Field(default=None, max_length=200)
+    body_en: str = Field(min_length=10)
+    body_te: str | None = None
+    confidence: Confidence = "reported"
+    sources: list[HistorySource] = []
+    photo_id: int | None = None
+    sort_order: int = 0
+
+
+class HistoryAdminOut(HistoryEntryOut):
+    status: Status
+    sort_order: int
+
+
+# ---------- market prices ----------
+
+
+class MarketPriceOut(BaseModel):
+    price_date: date
+    min_rupees: float
+    max_rupees: float
+    modal_rupees: float | None
+    note: str | None
+    source: str | None
+
+
+class MarketPricesOut(BaseModel):
+    market: str
+    commodity: str
+    unit: Literal["kg"] = "kg"
+    latest: MarketPriceOut | None
+    previous: MarketPriceOut | None
+    history: list[MarketPriceOut]  # oldest first
+
+
+class MarketPriceIn(BaseModel):
+    min_rupees: float = Field(ge=0, le=10_000)
+    max_rupees: float = Field(ge=0, le=10_000)
+    modal_rupees: float | None = Field(default=None, ge=0, le=10_000)
+    note: str | None = Field(default=None, max_length=500)
+    source: str | None = Field(default=None, max_length=300)
+    commodity: str = "tomato"
+    market: str = "Pattikonda"
+
+
+class PhotoContributionReceipt(BaseModel):
+    reference: str
+
+
+# ---------- news & learn ----------
+
+NewsSection = Literal["cricket", "cinema", "trending"]
+
+
+class NewsItemOut(Schema):
+    id: int
+    title: str
+    summary: str | None
+    url: str
+    source_name: str | None
+    language: str
+    published_at: datetime
+
+
+class NewsOut(BaseModel):
+    section: NewsSection
+    items: list[NewsItemOut]
+    updated_at: datetime | None
+
+
+class NewsItemAdminOut(NewsItemOut):
+    section: str
+    hidden: bool
+    feed_name: str
+
+
+class FeedIn(BaseModel):
+    section: NewsSection
+    name: str = Field(min_length=2, max_length=120)
+    url: HttpUrl
+    language: Literal["en", "te"] = "en"
+    enabled: bool = True
+
+
+class FeedOut(Schema):
+    id: int
+    section: str
+    name: str
+    url: str
+    language: str
+    enabled: bool
+    last_fetched_at: datetime | None
+    last_error: str | None
+    item_count: int = 0
+
+
+class ArticleCard(BaseModel):
+    slug: str
+    topic: str | None
+    title_en: str
+    title_te: str | None
+    summary_en: str
+    summary_te: str | None
+    reading_minutes: int
+    published_at: datetime | None
+
+
+class ArticleOut(ArticleCard):
+    body_en: str
+    body_te: str | None
+    sources: list[HistorySource]
+
+
+class ArticleIn(BaseModel):
+    slug: str
+    topic: str | None = Field(default=None, max_length=60)
+    title_en: str = Field(min_length=2, max_length=200)
+    title_te: str | None = Field(default=None, max_length=200)
+    summary_en: str = Field(min_length=10, max_length=500)
+    summary_te: str | None = Field(default=None, max_length=500)
+    body_en: str = Field(min_length=50)
+    body_te: str | None = None
+    sources: list[HistorySource] = []
+    reading_minutes: int = Field(default=3, ge=1, le=60)
+    sort_order: int = 0
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        if not SLUG_RE.match(v):
+            raise ValueError("Use lowercase letters, numbers and hyphens.")
+        return v
+
+
+class ArticleAdminOut(ArticleOut):
+    id: int
+    status: Status
+    sort_order: int
+
+
+# ---------- trips ----------
+
+
+class TripLeg(BaseModel):
+    place: PlaceCard
+    km_from_previous: float | None  # straight line; the first stop is measured from Pattikonda
+
+
+class TripOut(BaseModel):
+    slug: str
+    title_en: str
+    title_te: str | None
+    summary_en: str
+    summary_te: str | None
+    days: int
+    notes_en: str | None
+    notes_te: str | None
+    stops: list[TripLeg]
+    total_km: float | None  # straight line, Pattikonda → stops → back
+    maps_url: str | None
+
+
+class TripIn(BaseModel):
+    slug: str
+    title_en: str = Field(min_length=3, max_length=200)
+    title_te: str | None = Field(default=None, max_length=200)
+    summary_en: str = Field(min_length=10)
+    summary_te: str | None = None
+    days: int = Field(default=1, ge=1, le=14)
+    stops: list[str] = Field(min_length=1, max_length=12)
+    notes_en: str | None = None
+    notes_te: str | None = None
+    sort_order: int = 0
+
+    @field_validator("slug")
+    @classmethod
+    def _slug(cls, v: str) -> str:
+        if not SLUG_RE.match(v):
+            raise ValueError("Use lowercase letters, numbers and hyphens.")
+        return v
+
+
+class TripAdminOut(BaseModel):
+    id: int
+    slug: str
+    title_en: str
+    title_te: str | None
+    summary_en: str
+    days: int
+    stops: list[str]
+    status: Status
+    sort_order: int

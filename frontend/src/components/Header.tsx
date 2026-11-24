@@ -1,14 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { useLang, type Key } from "../i18n";
+import { Logo } from "./Logo";
+import { OfflineBanner } from "./OfflineBanner";
 
-const LINKS = [
-  { to: "/", label: "Home", end: true },
-  { to: "/about", label: "About Us" },
-  { to: "/shops", label: "Shop Listings" },
-  { to: "/contact", label: "Contact Us" },
+const LINKS: { to: string; key: Key; end?: boolean }[] = [
+  { to: "/", key: "nav.home", end: true },
+  { to: "/temples", key: "nav.temples" },
+  { to: "/visit", key: "nav.visit" },
+  { to: "/news", key: "nav.news" },
+  { to: "/learn", key: "nav.learn" },
+  { to: "/shops", key: "nav.shops" },
+  { to: "/about", key: "nav.about" },
+  { to: "/contact", key: "nav.contact" },
 ];
 
 export function Header() {
+  const { t, lang, setLang } = useLang();
   const [open, setOpen] = useState(false);
   const navId = useId();
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -32,31 +40,44 @@ export function Header() {
 
   return (
     <header className="site-header">
-      <a className="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" href="#main">{t("nav.skip")}</a>
+      <OfflineBanner />
       <div className="wrap">
-        <NavLink to="/" className="brand" aria-label="Pattikonda Local, home">
-          <b>Pattikonda Local</b>
-          <span lang="te">పత్తికొండ</span>
+        <NavLink to="/" className="brand" aria-label="Pattikonda, home">
+          <Logo size={40} />
+          <span className="brand-text">
+            <b>{lang === "te" ? "పత్తికొండ" : "Pattikonda"}</b>
+            <span lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+          </span>
         </NavLink>
-        <button
-          ref={btnRef}
-          type="button"
-          className="btn btn-quiet menu-btn"
-          aria-expanded={open}
-          aria-controls={navId}
-          onClick={() => setOpen((o) => !o)}
-        >
-          Menu
-        </button>
-        <nav id={navId} className={`site-nav${open ? " open" : ""}`} aria-label="Main">
-          <ul className="nav-list">
-            {LINKS.map((l) => (
-              <li key={l.to}>
-                <NavLink to={l.to} end={l.end}>{l.label}</NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="header-actions">
+          <nav id={navId} className={`site-nav${open ? " open" : ""}`} aria-label="Main">
+            <ul className="nav-list">
+              {LINKS.map((l) => (
+                <li key={l.to}><NavLink to={l.to} end={l.end}>{t(l.key)}</NavLink></li>
+              ))}
+            </ul>
+          </nav>
+          <button
+            type="button"
+            className="btn btn-quiet lang-btn"
+            onClick={() => setLang(lang === "te" ? "en" : "te")}
+            aria-label={t("lang.switchLabel")}
+            lang={lang === "te" ? "en" : "te"}
+          >
+            {t("lang.switch")}
+          </button>
+          <button
+            ref={btnRef}
+            type="button"
+            className="btn btn-quiet menu-btn"
+            aria-expanded={open}
+            aria-controls={navId}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {t("nav.menu")}
+          </button>
+        </div>
       </div>
     </header>
   );

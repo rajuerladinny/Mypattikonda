@@ -1,0 +1,575 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+export type Lang = "en" | "te";
+
+/** Interface text in English and Telugu. Content from the database (names, history) carries
+ *  its own Telugu fields; `pick()` chooses between them. Telugu strings should be reviewed by
+ *  a native speaker before launch. */
+const STRINGS = {
+  // header & footer
+  "nav.home": ["Home", "హోమ్"],
+  "nav.about": ["About Us", "మా గురించి"],
+  "nav.shops": ["Shop Listings", "దుకాణాలు"],
+  "nav.contact": ["Contact Us", "సంప్రదించండి"],
+  "nav.news": ["News", "వార్తలు"],
+  "nav.learn": ["Learn", "నేర్చుకోండి"],
+  "nav.menu": ["Menu", "మెనూ"],
+  "nav.skip": ["Skip to content", "విషయానికి వెళ్ళండి"],
+  "lang.switch": ["తెలుగు", "English"],
+  "lang.switchLabel": ["Read this site in Telugu", "Read this site in English"],
+  "footer.tagline": ["Shops, schools, cinemas, buses, tomato prices and the town's history.", "దుకాణాలు, పాఠశాలలు, సినిమాలు, బస్సులు, టమాటా ధరలు, ఊరి చరిత్ర."],
+  "footer.education": ["Education", "విద్య"],
+  "footer.movies": ["Movies", "సినిమాలు"],
+  "footer.buses": ["Buses", "బస్సులు"],
+  "footer.prices": ["Tomato prices", "టమాటా ధరలు"],
+  "footer.listShop": ["List your shop", "మీ దుకాణం చేర్చండి"],
+  "footer.report": ["Report a change", "మార్పు తెలియజేయండి"],
+  "footer.oldPhotos": ["Share old photos", "పాత ఫోటోలు పంపండి"],
+  "offline": ["You're offline. Showing pages saved on this phone; they may be out of date.", "ఇంటర్నెట్ లేదు. ఈ ఫోన్‌లో సేవ్ అయిన పేజీలు చూపిస్తున్నాం; పాతవి కావచ్చు."],
+
+  // search
+  "search.label": ["Find a shop, place or bus route", "దుకాణం, ప్రదేశం లేదా బస్సు మార్గం వెతకండి"],
+  "search.placeholder": ["e.g. near Ambedkar Circle, పత్తికొండ, Kurnool bus", "ఉదా: అంబేద్కర్ సర్కిల్ దగ్గర, Kurnool bus"],
+  "search.button": ["Search", "వెతకండి"],
+  "search.hint": ["Search in English or Telugu, by name or nearby landmark.", "తెలుగు లేదా ఇంగ్లీష్‌లో, పేరు లేదా దగ్గరి గుర్తుతో వెతకండి."],
+  "search.places": ["{n} places for “{q}”", "“{q}” కోసం {n} ప్రదేశాలు"],
+  "search.none": ["Nothing matched. Try a nearby landmark, a different spelling, or the Telugu name.", "ఏమీ దొరకలేదు. దగ్గరి గుర్తు, వేరే స్పెల్లింగ్ లేదా తెలుగు పేరుతో ప్రయత్నించండి."],
+  "search.suggest": ["Know a place we're missing? Suggest a listing.", "మాకు తెలియని ప్రదేశం ఉందా? తెలియజేయండి."],
+
+  // home
+  "home.fallbackTitle": ["Find shops, schools, films and buses in Pattikonda", "పత్తికొండలో దుకాణాలు, పాఠశాలలు, సినిమాలు, బస్సులు"],
+  "home.browse": ["Browse by category", "వర్గాల వారీగా చూడండి"],
+  "cat.shops": ["Shops", "దుకాణాలు"],
+  "cat.education": ["Education", "విద్య"],
+  "cat.movies": ["Movies", "సినిమాలు"],
+  "cat.buses": ["Buses", "బస్సులు"],
+  "cat.prices": ["Tomato prices", "టమాటా ధరలు"],
+  "home.localShops": ["Local shops", "స్థానిక దుకాణాలు"],
+  "home.allShops": ["All shop listings", "అన్ని దుకాణాలు"],
+  "home.shopsEmpty": ["Shop listings are being checked. Check back soon.", "దుకాణాల వివరాలు పరిశీలనలో ఉన్నాయి."],
+  "home.ownShop": ["Own a shop in Pattikonda?", "పత్తికొండలో మీకు దుకాణం ఉందా?"],
+  "home.ownShopText": ["Get a page you can share with customers.", "కస్టమర్లతో పంచుకునే మీ సొంత పేజీ పొందండి."],
+  "home.listShop": ["List your shop", "మీ దుకాణం చేర్చండి"],
+  "home.demoShop": ["View demo shop", "నమూనా దుకాణం చూడండి"],
+  "home.movies": ["Today's movies", "ఈరోజు సినిమాలు"],
+  "home.allShows": ["All theatres and shows", "అన్ని థియేటర్లు, షోలు"],
+  "home.noShows": ["No confirmed screenings right now.", "ప్రస్తుతం నిర్ధారించిన షోలు లేవు."],
+  "home.theatreDir": ["See the theatre directory", "థియేటర్ల జాబితా చూడండి"],
+  "home.buses": ["Bus routes", "బస్సు మార్గాలు"],
+  "home.busesEmpty": ["Routes are being checked.", "మార్గాలు పరిశీలనలో ఉన్నాయి."],
+  "home.busNote": ["Departure dates, fares and seats are on the booking provider's site.", "తేదీలు, ఛార్జీలు, సీట్లు బుకింగ్ సైట్‌లో చూడండి."],
+
+  // prices
+  "price.title": ["Today's tomato price", "ఈరోజు టమాటా ధర"],
+  "price.market": ["Pattikonda market · wholesale", "పత్తికొండ మార్కెట్ · హోల్‌సేల్"],
+  "price.perKg": ["per kg", "కిలోకు"],
+  "price.mostCommon": ["Most common price", "ఎక్కువగా పలికిన ధర"],
+  "price.range": ["Range {min} – {max}", "కనిష్ఠం {min} – గరిష్ఠం {max}"],
+  "price.up": ["Up {d} from {date}", "{date} కంటే {d} పెరిగింది"],
+  "price.down": ["Down {d} from {date}", "{date} కంటే {d} తగ్గింది"],
+  "price.same": ["Same as {date}", "{date} లాగే ఉంది"],
+  "price.updated": ["Price for {date}", "{date} ధర"],
+  "price.stale": ["Today's price hasn't been entered yet. Showing the latest available.", "ఈరోజు ధర ఇంకా నమోదు కాలేదు. తాజా ధర చూపిస్తున్నాం."],
+  "price.none": ["No prices have been entered yet.", "ఇంకా ధరలు నమోదు కాలేదు."],
+  "price.trend": ["Last 30 days", "గత 30 రోజులు"],
+  "price.chartLabel": ["Most common tomato price per kg, with the day's range shaded", "రోజువారీ టమాటా ధర (కిలోకు)"],
+  "price.table": ["Show prices as a table", "ధరలను పట్టికగా చూడండి"],
+  "price.date": ["Date", "తేదీ"],
+  "price.min": ["Min", "కనిష్ఠం"],
+  "price.max": ["Max", "గరిష్ఠం"],
+  "price.modal": ["Most common", "సాధారణ ధర"],
+  "price.source": ["Source", "ఆధారం"],
+  "price.disclaimer": ["Wholesale prices at the Pattikonda market, entered by our editors from the market committee's daily rates. Retail prices are higher. Check at the market before selling.", "పత్తికొండ మార్కెట్ హోల్‌సేల్ ధరలు, మార్కెట్ కమిటీ రోజువారీ ధరల నుండి మా ఎడిటర్లు నమోదు చేస్తారు. అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
+  "price.seeAll": ["See price trend", "ధరల ట్రెండ్ చూడండి"],
+
+  // shops
+  "shops.title": ["Shop listings", "దుకాణాలు"],
+  "shops.searchLabel": ["Find a shop by name or landmark", "పేరు లేదా దగ్గరి గుర్తుతో దుకాణం వెతకండి"],
+  "shops.searchPlaceholder": ["e.g. Ambedkar Circle", "ఉదా: అంబేద్కర్ సర్కిల్"],
+  "shops.filters": ["Filters", "ఫిల్టర్లు"],
+  "shops.type": ["Shop type", "దుకాణం రకం"],
+  "shops.openNow": ["Open now", "ఇప్పుడు తెరిచి ఉన్నవి"],
+  "shops.clear": ["Clear filters", "ఫిల్టర్లు తీసేయండి"],
+  "shops.count": ["{n} shops", "{n} దుకాణాలు"],
+  "shops.count1": ["1 shop", "1 దుకాణం"],
+  "shops.matching": ["matching “{q}”", "“{q}” కి సరిపోయేవి"],
+  "shops.empty": ["No shops match yet. Try another landmark or spelling.", "సరిపోయే దుకాణాలు లేవు. వేరే గుర్తు లేదా స్పెల్లింగ్ ప్రయత్నించండి."],
+  "shops.suggest": ["Suggest a shop", "దుకాణం సూచించండి"],
+  "shops.cta": ["a maintained page you can share on WhatsApp.", "వాట్సాప్‌లో పంచుకునే మీ దుకాణం పేజీ."],
+  "loading": ["Loading…", "లోడ్ అవుతోంది…"],
+  "sample": ["Sample", "నమూనా"],
+
+  // open status
+  "open.now": ["Open now", "ఇప్పుడు తెరిచి ఉంది"],
+  "open.closes": ["closes {t}", "{t}కి మూసివేస్తారు"],
+  "open.closed": ["Closed", "మూసి ఉంది"],
+  "open.opensToday": ["opens {t}", "{t}కి తెరుస్తారు"],
+  "open.opensTomorrow": ["opens tomorrow {t}", "రేపు {t}కి తెరుస్తారు"],
+  "open.opensDay": ["opens {d} {t}", "{d} {t}కి తెరుస్తారు"],
+
+  // place page
+  "place.demo": ["Demo — this shop is fictional.", "నమూనా — ఈ దుకాణం కల్పితం."],
+  "place.demoText": ["It shows what a shop owner's page looks like. Hours, landmark and products are sample content.", "దుకాణదారుకు వచ్చే పేజీ ఎలా ఉంటుందో చూపిస్తుంది. వివరాలన్నీ నమూనా మాత్రమే."],
+  "place.preview": ["Private preview.", "ప్రైవేట్ ప్రివ్యూ."],
+  "place.previewText": ["Only people with this link can see the draft. It is not in the directory yet.", "ఈ లింక్ ఉన్నవారు మాత్రమే చూడగలరు. ఇంకా జాబితాలో లేదు."],
+  "place.checked": ["Checked by editors", "ఎడిటర్లు పరిశీలించారు"],
+  "place.sampleListing": ["Sample listing", "నమూనా జాబితా"],
+  "place.photo": ["Photo", "ఫోటో"],
+  "place.photos": ["Photos", "ఫోటోలు"],
+  "place.find": ["What you'll find", "ఇక్కడ దొరికేవి"],
+  "place.shows": ["Upcoming shows", "రాబోయే షోలు"],
+  "place.noShows": ["No confirmed shows listed. Check at the theatre.", "నిర్ధారించిన షోలు లేవు. థియేటర్‌లో అడగండి."],
+  "place.visit": ["Plan your visit", "సందర్శన వివరాలు"],
+  "place.landmark": ["Nearby landmark", "దగ్గరి గుర్తు"],
+  "place.address": ["Address", "చిరునామా"],
+  "place.hours": ["Hours", "సమయాలు"],
+  "place.phone": ["Phone", "ఫోన్"],
+  "place.lastChecked": ["Last checked", "చివరిగా పరిశీలించింది"],
+  "place.call": ["Call", "కాల్ చేయండి"],
+  "place.whatsapp": ["WhatsApp", "వాట్సాప్"],
+  "place.directions": ["Directions", "దారి చూపు"],
+  "place.share": ["Share on WhatsApp", "వాట్సాప్‌లో పంచుకోండి"],
+  "place.near": ["Near", "దగ్గర"],
+  "place.demoButtons": ["On a live page these buttons work once the shop supplies a phone number, WhatsApp number and map location.", "దుకాణం ఫోన్, వాట్సాప్ నంబర్, మ్యాప్ లొకేషన్ ఇస్తే ఈ బటన్లు పనిచేస్తాయి."],
+  "place.noContact": ["Contact details haven't been supplied yet.", "ఫోన్ వివరాలు ఇంకా ఇవ్వలేదు."],
+  "place.wrong": ["Something wrong?", "ఏదైనా తప్పు ఉందా?"],
+
+  // not found / errors
+  "nf.title": ["We couldn't find that page", "ఆ పేజీ దొరకలేదు"],
+  "nf.text": ["It may have moved or not be published yet. Try searching, or suggest it.", "అది మారి ఉండవచ్చు లేదా ఇంకా ప్రచురించలేదు. వెతకండి లేదా మాకు తెలియజేయండి."],
+  "err.load": ["Couldn't load this page. Check your connection and try again.", "పేజీ లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి."],
+
+  // share photos
+  "photos.title": ["Share old photos of Pattikonda", "పత్తికొండ పాత ఫోటోలు పంపండి"],
+  "photos.intro": ["Do you have photos of the town from years ago — the market, the bus stand, temples, schools, festivals, family studio portraits? Send a photo or a phone picture of the print. We'll credit you by name.", "చాలా ఏళ్ళ క్రితం ఊరి ఫోటోలు — మార్కెట్, బస్టాండ్, గుడులు, బడులు, పండుగలు, కుటుంబ స్టూడియో ఫోటోలు — మీ దగ్గర ఉన్నాయా? ఫోటో లేదా ప్రింట్‌ను ఫోన్‌తో తీసి పంపండి. మీ పేరుతో క్రెడిట్ ఇస్తాం."],
+  "photos.how": ["What happens next", "తర్వాత ఏమవుతుంది"],
+  "photos.how1": ["Your photo is saved privately. It is not shown on the site yet.", "మీ ఫోటో ప్రైవేట్‌గా సేవ్ అవుతుంది. వెంటనే సైట్‌లో కనిపించదు."],
+  "photos.how2": ["An editor may contact you to confirm the details and permission.", "వివరాలు, అనుమతి నిర్ధారించడానికి ఎడిటర్ మిమ్మల్ని సంప్రదించవచ్చు."],
+  "photos.how3": ["Once approved it appears on About Us with your name as credit.", "ఆమోదించాక మీ పేరుతో “మా గురించి” పేజీలో కనిపిస్తుంది."],
+  "photos.file": ["Photo", "ఫోటో"],
+  "photos.fileHelp": ["JPG or PNG, up to 15 MB. A clear phone picture of a printed photo is fine.", "JPG లేదా PNG, 15 MB వరకు. ప్రింట్ ఫోటోను ఫోన్‌తో స్పష్టంగా తీసినా సరిపోతుంది."],
+  "photos.tooBig": ["This file is larger than 15 MB. Please choose a smaller photo.", "ఈ ఫైల్ 15 MB కంటే పెద్దది. చిన్న ఫోటో ఎంచుకోండి."],
+  "photos.description": ["What does the photo show?", "ఫోటోలో ఏముంది?"],
+  "photos.descriptionHelp": ["e.g. “Weekly market near the old bus stand”", "ఉదా: “పాత బస్టాండ్ దగ్గర వారపు సంత”"],
+  "photos.when": ["Roughly when was it taken?", "సుమారు ఎప్పుడు తీశారు?"],
+  "photos.whenHelp": ["e.g. 1975, or “1960s”", "ఉదా: 1975, లేదా “1960లలో”"],
+  "photos.where": ["Where in Pattikonda?", "పత్తికొండలో ఎక్కడ?"],
+  "photos.name": ["Your name, for the photo credit", "ఫోటో క్రెడిట్ కోసం మీ పేరు"],
+  "photos.contact": ["Phone or email, so an editor can reach you", "ఎడిటర్ సంప్రదించడానికి ఫోన్ లేదా ఈమెయిల్"],
+  "photos.contactHelp": ["Only editors see this. It's never published.", "ఇది ఎడిటర్లకు మాత్రమే కనిపిస్తుంది. ఎప్పుడూ ప్రచురించం."],
+  "photos.consent": ["I took this photo or have the owner's permission, and I allow Pattikonda to publish it with the credit above.", "ఈ ఫోటో నేను తీశాను లేదా యజమాని అనుమతి ఉంది. పై క్రెడిట్‌తో పత్తికొండ సైట్‌లో ప్రచురించడానికి అంగీకరిస్తున్నాను."],
+  "photos.send": ["Send photo", "ఫోటో పంపండి"],
+  "photos.sending": ["Sending…", "పంపుతోంది…"],
+  "photos.thanks": ["Thank you — we've received your photo", "ధన్యవాదాలు — మీ ఫోటో అందింది"],
+  "photos.ref": ["Your reference number:", "మీ రిఫరెన్స్ నంబర్:"],
+  "photos.another": ["Send another photo", "మరో ఫోటో పంపండి"],
+  "photos.optional": ["(optional)", "(ఐచ్ఛికం)"],
+  "photos.error": ["Couldn't send the photo:", "ఫోటో పంపలేకపోయాం:"],
+  "optional": ["(optional)", "(ఐచ్ఛికం)"],
+
+  // contact
+  "contact.title": ["Contact us", "మమ్మల్ని సంప్రదించండి"],
+  "contact.intro": ["Suggest a place, correct a location or offer a landmark photo. Editors read every message.", "ప్రదేశం సూచించండి, చిరునామా సరిచేయండి లేదా ఫోటో పంపండి. ప్రతి సందేశం ఎడిటర్లు చదువుతారు."],
+  "contact.what": ["What would you like to do?", "మీరు ఏం చేయాలనుకుంటున్నారు?"],
+  "contact.k.new_listing": ["Suggest a listing", "కొత్త ప్రదేశం సూచించండి"],
+  "contact.k.correction": ["Correct a location or detail", "చిరునామా లేదా వివరం సరిచేయండి"],
+  "contact.k.photo": ["Offer a landmark photo", "ప్రదేశం ఫోటో పంపండి"],
+  "contact.k.other": ["Something else", "ఇంకేదైనా"],
+  "contact.about": ["About listing:", "ఈ జాబితా గురించి:"],
+  "contact.details": ["Details", "వివరాలు"],
+  "contact.help.photo": ["Describe the photo and where it was taken. An editor will contact you about sending it and recording permission.", "ఫోటో ఏమిటో, ఎక్కడ తీశారో రాయండి. పంపడం, అనుమతి గురించి ఎడిటర్ సంప్రదిస్తారు."],
+  "contact.help.correction": ["What has changed? A nearby landmark helps — e.g. “moved to near Ambedkar Circle”.", "ఏం మారింది? దగ్గరి గుర్తు చెప్పండి — ఉదా: “అంబేద్కర్ సర్కిల్ దగ్గరికి మారింది”."],
+  "contact.help.history": ["What should we add or correct? Please name your source: a book, record, inscription, or the elder who told you.", "ఏం చేర్చాలి లేదా సరిచేయాలి? మీ ఆధారం చెప్పండి: పుస్తకం, రికార్డు, శాసనం లేదా చెప్పిన పెద్దలు."],
+  "contact.help.default": ["Name, what it is and a nearby landmark.", "పేరు, అది ఏమిటి, దగ్గరి గుర్తు."],
+  "contact.tooShort": ["Please add a few more details (at least 10 characters).", "ఇంకొన్ని వివరాలు రాయండి (కనీసం 10 అక్షరాలు)."],
+  "contact.reply": ["Phone or email for a reply", "జవాబు కోసం ఫోన్ లేదా ఈమెయిల్"],
+  "contact.replyHelp": ["Only editors see this. It's never published.", "ఇది ఎడిటర్లకు మాత్రమే కనిపిస్తుంది. ఎప్పుడూ ప్రచురించం."],
+  "contact.send": ["Send to editors", "ఎడిటర్లకు పంపండి"],
+  "contact.sending": ["Sending…", "పంపుతోంది…"],
+  "contact.error": ["Couldn't save your message:", "మీ సందేశం సేవ్ కాలేదు:"],
+  "contact.thanks": ["Thank you — we've saved your message", "ధన్యవాదాలు — మీ సందేశం అందింది"],
+  "contact.ref": ["Your reference number:", "మీ రిఫరెన్స్ నంబర్:"],
+  "contact.next": ["An editor will review it. Nothing changes on the site until it's checked and approved.", "ఎడిటర్ పరిశీలిస్తారు. ఆమోదించే వరకు సైట్‌లో ఏమీ మారదు."],
+  "contact.oldPhotoLink": ["Sharing an old photo? Use the photo upload form.", "పాత ఫోటో పంపుతున్నారా? ఫోటో అప్‌లోడ్ ఫారం వాడండి."],
+
+  // about
+  "about.eyebrow": ["About Pattikonda", "పత్తికొండ గురించి"],
+  "about.title": ["Pattikonda, then and now", "పత్తికొండ — అప్పుడు, ఇప్పుడు"],
+  "about.intro": ["A town in Kurnool district, Andhra Pradesh, known today for its tomato market. Below is what we can document about its past. Every statement lists its sources and is labelled by how firmly it is supported.", "ఆంధ్రప్రదేశ్, కర్నూలు జిల్లాలోని పట్టణం — ఈరోజు టమాటా మార్కెట్‌కు ప్రసిద్ధి. దీని గతం గురించి ఆధారాలతో చెప్పగలిగినది కింద ఉంది. ప్రతి విషయానికి ఆధారాలు, అవి ఎంత బలమైనవో తెలిపే గుర్తు ఉన్నాయి."],
+  "about.labels": ["How we label history", "చరిత్రను ఎలా గుర్తిస్తాం"],
+  "about.name": ["How the name came", "పేరు ఎలా వచ్చింది"],
+  "about.nameIntro": ["No source we have found settles where the name comes from. These are the accounts we know of.", "పేరు ఎలా వచ్చిందో ఖచ్చితంగా చెప్పే ఆధారం మాకు దొరకలేదు. మాకు తెలిసిన కథనాలు ఇవి."],
+  "about.timeline": ["Through the years", "కాలక్రమం"],
+  "about.undated": ["Undated", "తేదీ లేదు"],
+  "about.oldPhotos": ["Old photographs", "పాత ఫోటోలు"],
+  "about.noPhotos": ["We haven't published any old photographs yet. We only show real photos whose owners have given permission.", "ఇంకా పాత ఫోటోలు ప్రచురించలేదు. యజమానుల అనుమతి ఉన్న నిజమైన ఫోటోలు మాత్రమే చూపిస్తాం."],
+  "about.havePhotos": ["Do you have old photos of Pattikonda?", "పత్తికొండ పాత ఫోటోలు మీ దగ్గర ఉన్నాయా?"],
+  "about.havePhotosText": ["The market, bus stand, temples, schools, festivals, family studio portraits — anything from years ago. We'll credit you by name.", "మార్కెట్, బస్టాండ్, గుడులు, బడులు, పండుగలు, కుటుంబ స్టూడియో ఫోటోలు — పాతవి ఏవైనా. మీ పేరుతో క్రెడిట్ ఇస్తాం."],
+  "about.sharePhoto": ["Share an old photo", "పాత ఫోటో పంపండి"],
+  "about.help": ["Help us get the history right", "చరిత్రను సరిగ్గా చెప్పడానికి సహాయం చేయండి"],
+  "about.helpText": ["If you know the story of the name from elders, have a copy of an old record, or can point to an inscription or document, please tell us. An editor checks every contribution and cites it before anything changes here.", "పేరు వెనుక కథ పెద్దల నుండి తెలిసినా, పాత రికార్డు ఉన్నా, శాసనం లేదా పత్రం గురించి తెలిసినా మాకు చెప్పండి. ఎడిటర్ పరిశీలించి, ఆధారంతో మాత్రమే మారుస్తారు."],
+  "about.sendSource": ["Send a correction or source", "సవరణ లేదా ఆధారం పంపండి"],
+  "about.sources": ["Sources", "ఆధారాలు"],
+
+  // Phase 2: emergency & services
+  "nav.emergency": ["Emergency", "అత్యవసరం"],
+  "emg.title": ["Emergency and helpline numbers", "అత్యవసర, హెల్ప్‌లైన్ నంబర్లు"],
+  "emg.intro": ["Tap a number to call. In any emergency, 112 connects you to police, fire and ambulance.", "కాల్ చేయడానికి నంబర్‌పై నొక్కండి. ఏ అత్యవసరంలోనైనా 112 పోలీస్, అగ్నిమాపక, అంబులెన్స్‌ను కలుపుతుంది."],
+  "emg.helplines": ["Helplines", "హెల్ప్‌లైన్లు"],
+  "emg.local": ["Local hospitals, police and pharmacies", "స్థానిక ఆసుపత్రులు, పోలీస్, మందుల షాపులు"],
+  "emg.pharmacyOpen": ["Pharmacies open now", "ఇప్పుడు తెరిచి ఉన్న మందుల షాపులు"],
+  "emg.noPharmacy": ["No pharmacy is listed as open right now. In an emergency, call 108.", "ప్రస్తుతం తెరిచి ఉన్న మందుల షాపు నమోదు కాలేదు. అత్యవసరమైతే 108కి కాల్ చేయండి."],
+  "emg.call": ["Call {n}", "{n}కి కాల్ చేయండి"],
+  "emg.button": ["Emergency numbers", "అత్యవసర నంబర్లు"],
+  "emg.check": ["Numbers are checked by editors. If one is wrong, please tell us.", "నంబర్లను ఎడిటర్లు పరిశీలిస్తారు. ఏదైనా తప్పుంటే మాకు తెలియజేయండి."],
+  "svc.title": ["Offices and services", "కార్యాలయాలు, సేవలు"],
+  "svc.intro": ["Government offices, banks and ATMs, hospitals and pharmacies, with opening hours.", "ప్రభుత్వ కార్యాలయాలు, బ్యాంకులు, ATMలు, ఆసుపత్రులు, మందుల షాపులు — సమయాలతో."],
+  "svc.empty": ["Listings are being checked. Know one? Suggest it.", "వివరాలు పరిశీలనలో ఉన్నాయి. మీకు తెలిస్తే సూచించండి."],
+  "svc.docsTip": ["Before visiting an office, call ahead or ask at your village/ward secretariat which documents to bring.", "కార్యాలయానికి వెళ్ళే ముందు ఏ పత్రాలు తేవాలో ఫోన్ చేసి లేదా గ్రామ/వార్డు సచివాలయంలో అడగండి."],
+
+  // notices
+  "ntc.title": ["Town notices", "ఊరి ప్రకటనలు"],
+  "ntc.now": ["Now", "ఇప్పుడు"],
+  "ntc.upcoming": ["Coming up", "రాబోయేవి"],
+  "ntc.none": ["No notices right now.", "ప్రస్తుతం ప్రకటనలు లేవు."],
+  "ntc.until": ["until {t}", "{t} వరకు"],
+  "ntc.from": ["from {t}", "{t} నుండి"],
+  "ntc.area": ["Area", "ప్రాంతం"],
+  "ntc.source": ["Source", "ఆధారం"],
+  "ntc.k.power": ["Power", "కరెంటు"],
+  "ntc.k.water": ["Water", "నీరు"],
+  "ntc.k.road": ["Road", "రోడ్డు"],
+  "ntc.k.health": ["Health", "ఆరోగ్యం"],
+  "ntc.k.general": ["Notice", "ప్రకటన"],
+  "ntc.all": ["All notices", "అన్ని ప్రకటనలు"],
+
+  // events
+  "evt.title": ["Events", "కార్యక్రమాలు"],
+  "evt.intro": ["Festivals, school events, the market day and local sports.", "పండుగలు, బడి కార్యక్రమాలు, సంత రోజు, స్థానిక క్రీడలు."],
+  "evt.none": ["No upcoming events listed.", "రాబోయే కార్యక్రమాలు లేవు."],
+  "evt.weekly": ["Every week", "ప్రతి వారం"],
+  "evt.allDay": ["All day", "రోజంతా"],
+  "evt.today": ["Today", "ఈరోజు"],
+  "evt.tomorrow": ["Tomorrow", "రేపు"],
+  "evt.suggest": ["Organising something? Tell us about it.", "ఏదైనా కార్యక్రమం నిర్వహిస్తున్నారా? మాకు చెప్పండి."],
+  "evt.upcoming": ["Upcoming events", "రాబోయే కార్యక్రమాలు"],
+  "evt.k.festival": ["Festival", "పండుగ"],
+  "evt.k.school": ["School", "బడి"],
+  "evt.k.market": ["Market", "సంత"],
+  "evt.k.sports": ["Sports", "క్రీడలు"],
+  "evt.k.community": ["Community", "సామాజిక"],
+  "evt.k.other": ["Event", "కార్యక్రమం"],
+
+  // jobs
+  "jobs.title": ["Local jobs", "స్థానిక ఉద్యోగాలు"],
+  "jobs.intro": ["Vacancies in and around Pattikonda, checked by editors before they appear.", "పత్తికొండ చుట్టుపక్కల ఖాళీలు — ఎడిటర్లు పరిశీలించాకే కనిపిస్తాయి."],
+  "jobs.none": ["No open vacancies right now.", "ప్రస్తుతం ఖాళీలు లేవు."],
+  "jobs.post": ["Post a job", "ఉద్యోగం ప్రకటించండి"],
+  "jobs.pay": ["Pay", "జీతం"],
+  "jobs.until": ["Apply by {d}", "{d} లోపు దరఖాస్తు చేయండి"],
+  "jobs.call": ["Call {n}", "{n}కి కాల్ చేయండి"],
+  "jobs.safety": ["Never pay money to get a job. Report suspicious posts to us.", "ఉద్యోగం కోసం ఎప్పుడూ డబ్బు చెల్లించవద్దు. అనుమానాస్పద ప్రకటనలు మాకు తెలియజేయండి."],
+  "jobs.f.title": ["Job title", "ఉద్యోగం పేరు"],
+  "jobs.f.employer": ["Shop or employer name", "దుకాణం లేదా యజమాని పేరు"],
+  "jobs.f.description": ["What the work involves, hours and requirements", "పని వివరాలు, సమయాలు, అర్హతలు"],
+  "jobs.f.location": ["Where", "ఎక్కడ"],
+  "jobs.f.pay": ["Pay", "జీతం"],
+  "jobs.f.type": ["Type", "రకం"],
+  "jobs.f.phone": ["Phone number for applicants", "దరఖాస్తుదారుల కోసం ఫోన్ నంబర్"],
+  "jobs.f.phoneHelp": ["This number is shown publicly with the job.", "ఈ నంబర్ ఉద్యోగ ప్రకటనతో పాటు అందరికీ కనిపిస్తుంది."],
+  "jobs.f.days": ["Show for how many days?", "ఎన్ని రోజులు చూపించాలి?"],
+  "jobs.f.submit": ["Send for approval", "ఆమోదం కోసం పంపండి"],
+  "jobs.thanks": ["Thanks — your job post is with our editors", "ధన్యవాదాలు — మీ ప్రకటన ఎడిటర్ల దగ్గర ఉంది"],
+  "jobs.thanksText": ["It will appear once approved. Reference:", "ఆమోదించాక కనిపిస్తుంది. రిఫరెన్స్:"],
+  "jobs.t.full-time": ["Full-time", "పూర్తి సమయం"],
+  "jobs.t.part-time": ["Part-time", "పార్ట్ టైమ్"],
+  "jobs.t.daily-wage": ["Daily wage", "రోజువారీ కూలీ"],
+  "jobs.t.contract": ["Contract", "కాంట్రాక్ట్"],
+  "jobs.t.internship": ["Internship", "ఇంటర్న్‌షిప్"],
+
+  // map
+  "map.title": ["Map", "మ్యాప్"],
+  "map.nearMe": ["Near me", "నా దగ్గర"],
+  "map.locating": ["Finding your location…", "మీ స్థానం కనుగొంటోంది…"],
+  "map.denied": ["Location is off or not allowed, so places are listed by name.", "లొకేషన్ ఆఫ్‌లో ఉంది లేదా అనుమతి లేదు, కాబట్టి పేరు వారీగా చూపిస్తున్నాం."],
+  "map.km": ["{d} km", "{d} కి.మీ"],
+  "map.m": ["{d} m", "{d} మీ"],
+  "map.all": ["All places", "అన్ని ప్రదేశాలు"],
+  "map.notOnMap": ["Only places with a confirmed location appear on the map.", "నిర్ధారించిన లొకేషన్ ఉన్న ప్రదేశాలు మాత్రమే మ్యాప్‌లో కనిపిస్తాయి."],
+  "map.attribution": ["Map data © OpenStreetMap contributors", "మ్యాప్ డేటా © OpenStreetMap contributors"],
+  "map.privacy": ["Your location stays on your phone; it is only used to sort this list.", "మీ లొకేషన్ మీ ఫోన్‌లోనే ఉంటుంది; ఈ జాబితాను క్రమం చేయడానికి మాత్రమే వాడతాం."],
+
+  // home additions
+  "home.more": ["More", "మరిన్ని"],
+  "cat.services": ["Offices & services", "కార్యాలయాలు, సేవలు"],
+  "cat.events": ["Events", "కార్యక్రమాలు"],
+  "cat.jobs": ["Jobs", "ఉద్యోగాలు"],
+  "cat.map": ["Map", "మ్యాప్"],
+  "cat.notices": ["Notices", "ప్రకటనలు"],
+
+  // education, cinemas, buses
+  "edu.title": ["Schools and colleges", "పాఠశాలలు, కళాశాలలు"],
+  "edu.empty": ["Listings are being checked.", "వివరాలు పరిశీలనలో ఉన్నాయి."],
+  "cin.title": ["Movies in Pattikonda", "పత్తికొండలో సినిమాలు"],
+  "cin.intro": ["Confirmed shows only. Past shows disappear automatically.", "నిర్ధారించిన షోలు మాత్రమే. అయిపోయిన షోలు ఆటోమేటిగ్గా తొలగిపోతాయి."],
+  "cin.empty": ["Theatre listings are being checked.", "థియేటర్ల వివరాలు పరిశీలనలో ఉన్నాయి."],
+  "cin.view": ["View theatre", "థియేటర్ చూడండి"],
+  "cin.noShows": ["No confirmed shows listed.", "నిర్ధారించిన షోలు లేవు."],
+  "bus.title": ["Buses from Pattikonda", "పత్తికొండ నుండి బస్సులు"],
+  "bus.where": ["Where are you going?", "ఎక్కడికి వెళ్తున్నారు?"],
+  "bus.placeholder": ["e.g. Kurnool, కర్నూలు", "ఉదా: కర్నూలు, Kurnool"],
+  "bus.none": ["No routes found.", "మార్గాలు దొరకలేదు."],
+  "bus.to": ["{a} to {b}", "{a} నుండి {b}"],
+  "bus.board": ["Where to board", "ఎక్కడ ఎక్కాలి"],
+  "bus.operator": ["Operator", "ఆపరేటర్"],
+  "bus.lastChecked": ["Last checked {d}", "చివరిగా {d}న పరిశీలించాం"],
+  "bus.confirmed": ["Locally confirmed departures", "స్థానికంగా నిర్ధారించిన బయలుదేరే సమయాలు"],
+  "bus.confirmedNote": ["Times can change. Check the date you travel on the booking site.", "సమయాలు మారవచ్చు. ప్రయాణ తేదీకి బుకింగ్ సైట్‌లో చూడండి."],
+  "bus.times": ["Departure times", "బయలుదేరే సమయాలు"],
+  "bus.pickDate": ["Choose your travel date on the booking site to see services, fares and seats.", "సర్వీసులు, ఛార్జీలు, సీట్ల కోసం బుకింగ్ సైట్‌లో ప్రయాణ తేదీ ఎంచుకోండి."],
+  "bus.check": ["Check services on {op}", "{op}లో సర్వీసులు చూడండి"],
+
+  // list your shop & draft
+  "ls.title": ["List your shop", "మీ దుకాణం చేర్చండి"],
+  "ls.yourShop": ["Your shop", "మీ దుకాణం"],
+  "ls.nameEn": ["Shop name (English)", "దుకాణం పేరు (ఇంగ్లీష్)"],
+  "ls.nameTe": ["Shop name (Telugu)", "దుకాణం పేరు (తెలుగు)"],
+  "ls.type": ["Shop type", "దుకాణం రకం"],
+  "ls.choose": ["Choose…", "ఎంచుకోండి…"],
+  "ls.landmark": ["Nearby landmark", "దగ్గరి గుర్తు"],
+  "ls.landmarkHelp": ["e.g. Near Ambedkar Circle", "ఉదా: అంబేద్కర్ సర్కిల్ దగ్గర"],
+  "ls.address": ["Address", "చిరునామా"],
+  "ls.phone": ["Shop phone for customers", "కస్టమర్ల కోసం దుకాణం ఫోన్"],
+  "ls.whatsapp": ["Shop WhatsApp number", "దుకాణం వాట్సాప్ నంబర్"],
+  "ls.summary": ["One line about your shop", "మీ దుకాణం గురించి ఒక వాక్యం"],
+  "ls.hours": ["Opening hours", "తెరిచే సమయాలు"],
+  "ls.hoursHelp": ["One line each, e.g. “Mon–Sat: 9:30 am – 8:30 pm”.", "ఒక్కో లైన్‌లో ఒకటి, ఉదా: “సోమ–శని: ఉదయం 9:30 – రాత్రి 8:30”."],
+  "ls.sell": ["What you sell", "మీరు అమ్మేవి"],
+  "ls.sellHelp": ["One per line, e.g. “Cotton sarees”, “Handsets”, “Repairs”.", "ఒక్కో లైన్‌లో ఒకటి, ఉదా: “కాటన్ చీరలు”, “ఫోన్లు”, “రిపేర్లు”."],
+  "ls.aboutYou": ["About you (private)", "మీ గురించి (ప్రైవేట్)"],
+  "ls.aboutYouHelp": ["Editors use these to verify the listing. They're never shown on your page.", "జాబితాను నిర్ధారించడానికి ఎడిటర్లు వాడతారు. మీ పేజీలో ఎప్పుడూ కనిపించవు."],
+  "ls.yourName": ["Your name", "మీ పేరు"],
+  "ls.yourPhone": ["Your phone", "మీ ఫోన్"],
+  "ls.yourEmail": ["Your email", "మీ ఈమెయిల్"],
+  "ls.save": ["Save and preview my page", "సేవ్ చేసి నా పేజీ చూడండి"],
+  "ls.saving": ["Saving…", "సేవ్ అవుతోంది…"],
+  "ls.how": ["How it works", "ఇది ఎలా పనిచేస్తుంది"],
+  "ls.how1": ["Send your details and preview a private draft.", "మీ వివరాలు పంపి ప్రైవేట్ డ్రాఫ్ట్ చూడండి."],
+  "ls.how2": ["An editor checks your business contact and photo permissions.", "ఎడిటర్ మీ ఫోన్ నంబర్, ఫోటో అనుమతులు పరిశీలిస్తారు."],
+  "ls.how3": ["Approve the draft and pay. We publish it and send you the link and renewal date.", "డ్రాఫ్ట్ ఆమోదించి చెల్లించండి. ప్రచురించి లింక్, రెన్యూవల్ తేదీ పంపుతాం."],
+  "ls.offer": ["Pilot offer: ₹499 for 12 months — setup, up to five approved photos, your own link, category placement and corrections to hours or contact details. Renewal is optional.", "పైలట్ ఆఫర్: 12 నెలలకు ₹499 — సెటప్, ఐదు వరకు ఫోటోలు, మీ సొంత లింక్, వర్గంలో చోటు, సమయాలు/ఫోన్ సవరణలు. రెన్యూవల్ ఐచ్ఛికం."],
+  "ls.noBadge": ["Paying doesn't add a “checked” label; that comes only from an editor's review.", "చెల్లించడం వల్ల “పరిశీలించారు” గుర్తు రాదు; అది ఎడిటర్ పరిశీలనతోనే వస్తుంది."],
+  "ls.seeDemo": ["See the demo shop", "నమూనా దుకాణం చూడండి"],
+  "dp.title": ["Your private draft", "మీ ప్రైవేట్ డ్రాఫ్ట్"],
+  "dp.live": ["Your page is live", "మీ పేజీ ప్రచురితమైంది"],
+  "dp.keep": ["Keep this link to check progress.", "పురోగతి చూడడానికి ఈ లింక్ దాచుకోండి."],
+  "dp.publicLink": ["Your public link:", "మీ పబ్లిక్ లింక్:"],
+  "dp.s1": ["Details received", "వివరాలు అందాయి"],
+  "dp.s2": ["Business contact verified by an editor", "ఎడిటర్ ఫోన్ నంబర్ నిర్ధారించారు"],
+  "dp.s3": ["Photo permissions checked", "ఫోటో అనుమతులు పరిశీలించారు"],
+  "dp.s4": ["You approved this draft", "మీరు ఈ డ్రాఫ్ట్ ఆమోదించారు"],
+  "dp.s5": ["Payment confirmed and page published ({p} for {m} months)", "చెల్లింపు నిర్ధారించి పేజీ ప్రచురించారు ({m} నెలలకు {p})"],
+  "dp.approve": ["The details below are correct — approve draft", "కింది వివరాలు సరైనవి — డ్రాఫ్ట్ ఆమోదించండి"],
+  "dp.waiting": ["Thanks. An editor will contact you about payment.", "ధన్యవాదాలు. చెల్లింపు గురించి ఎడిటర్ సంప్రదిస్తారు."],
+  "dp.change": ["Need a change? Reply to the editor or send a correction.", "మార్పు కావాలా? ఎడిటర్‌కు జవాబివ్వండి లేదా సవరణ పంపండి."],
+
+  // about: guide section
+  "about.guide": ["About this guide", "ఈ గైడ్ గురించి"],
+  "about.who": ["Who maintains it", "దీన్ని ఎవరు నడుపుతారు"],
+  "about.whoText": ["A small team of local volunteers and editors. Editors review every listing and every suggestion before anything is published.", "స్థానిక వాలంటీర్లు, ఎడిటర్ల చిన్న బృందం. ప్రచురించే ముందు ప్రతి జాబితా, ప్రతి సూచనను ఎడిటర్లు పరిశీలిస్తారు."],
+  "about.area": ["Area covered", "పరిధి"],
+  "about.areaText": ["Pattikonda town and the roads leading into it. Nearby villages are added when residents suggest places and an editor can check them.", "పత్తికొండ పట్టణం, దానికి వచ్చే రోడ్లు. నివాసులు సూచించి, ఎడిటర్ నిర్ధారించగలిగితే చుట్టుపక్కల గ్రామాలు చేరుస్తాం."],
+  "about.checked": ["How listings are checked", "జాబితాలను ఎలా పరిశీలిస్తాం"],
+  "about.checked1": ["An editor confirms each listing against a local source — a visit, a phone call to the business, or a public notice.", "ప్రతి జాబితాను ఎడిటర్ స్థానిక ఆధారంతో నిర్ధారిస్తారు — సందర్శన, ఫోన్ కాల్ లేదా పబ్లిక్ నోటీసు."],
+  "about.checked2": ["Each page shows a last-checked date. “Checked by editors” appears only after that review.", "ప్రతి పేజీలో చివరిగా పరిశీలించిన తేదీ ఉంటుంది. ఆ పరిశీలన తర్వాతే “ఎడిటర్లు పరిశీలించారు” కనిపిస్తుంది."],
+  "about.checked3": ["Shop owners can pay for a maintained page. Payment never earns a “checked” label on its own.", "దుకాణదారులు పేజీ కోసం చెల్లించవచ్చు. చెల్లింపు వల్ల మాత్రమే “పరిశీలించారు” గుర్తు రాదు."],
+  "about.checked4": ["Photos appear only with the photographer's recorded permission and credit.", "ఫోటోగ్రాఫర్ అనుమతి, క్రెడిట్ ఉన్న ఫోటోలు మాత్రమే కనిపిస్తాయి."],
+  "about.contribute": ["How to contribute", "ఎలా సహకరించాలి"],
+  "about.suggest": ["Suggest a listing", "జాబితా సూచించండి"],
+  "about.correct": ["Correct a location", "చిరునామా సరిచేయండి"],
+  "about.offerPhoto": ["Offer a landmark photo", "ప్రదేశం ఫోటో పంపండి"],
+
+  // ads & privacy
+  "ad.sponsored": ["Sponsored", "ప్రాయోజిత"],
+  "ad.by": ["Ad by {a}", "{a} ప్రకటన"],
+  "ad.advertise": ["Advertise here", "ఇక్కడ ప్రకటించండి"],
+  "consent.text": ["We show Google ads to keep this site free. Google uses cookies to show and measure ads. Allow them?", "ఈ సైట్‌ను ఉచితంగా ఉంచడానికి Google ప్రకటనలు చూపిస్తాం. ప్రకటనలు చూపించడానికి, కొలవడానికి Google కుకీలు వాడుతుంది. అనుమతిస్తారా?"],
+  "consent.accept": ["Allow", "అనుమతించు"],
+  "consent.decline": ["No thanks", "వద్దు"],
+  "consent.more": ["Privacy policy", "గోప్యతా విధానం"],
+  "privacy.title": ["Privacy policy", "గోప్యతా విధానం"],
+  "privacy.updated": ["Last updated: {d}", "చివరి మార్పు: {d}"],
+  "privacy.intro": ["Pattikonda is a community guide. We collect as little as possible, and never sell personal information.", "పత్తికొండ ఒక సామాజిక గైడ్. వీలైనంత తక్కువ సమాచారం సేకరిస్తాం, వ్యక్తిగత సమాచారాన్ని ఎప్పుడూ అమ్మం."],
+  "privacy.h1": ["What we count", "మేం ఏం లెక్కిస్తాం"],
+  "privacy.p1": ["Daily totals of page views and searches, and views and clicks on sponsored ads. We don't use cookies for this and don't store IP addresses or anything that identifies you.", "పేజీ చూపులు, వెతుకులాటలు, ప్రాయోజిత ప్రకటనల చూపులు, క్లిక్‌ల రోజువారీ మొత్తాలు మాత్రమే. దీనికి కుకీలు వాడం, IP అడ్రస్ లేదా మిమ్మల్ని గుర్తించే వివరాలు నిల్వ చేయం."],
+  "privacy.h2": ["What you send us", "మీరు పంపేవి"],
+  "privacy.p2": ["Messages, photos, job posts and shop applications are seen by our editors. A phone number or email you give for a reply is never published. A job's contact number is published with the job, as the form says. Photos are published only with your permission and credit.", "సందేశాలు, ఫోటోలు, ఉద్యోగ ప్రకటనలు, దుకాణ దరఖాస్తులను మా ఎడిటర్లు చూస్తారు. జవాబు కోసం ఇచ్చిన ఫోన్ లేదా ఈమెయిల్ ఎప్పుడూ ప్రచురించం. ఫారంలో చెప్పినట్టు, ఉద్యోగ ప్రకటనతో ఫోన్ నంబర్ కనిపిస్తుంది. ఫోటోలు మీ అనుమతి, క్రెడిట్‌తోనే ప్రచురిస్తాం."],
+  "privacy.h3": ["Your device", "మీ పరికరం"],
+  "privacy.p3": ["Your language choice and ad choice are saved on your phone. Pages you visit may be saved on your phone for offline use. Your location, if you use “Near me”, stays on your phone and is only used to sort the list.", "మీ భాష ఎంపిక, ప్రకటనల ఎంపిక మీ ఫోన్‌లో సేవ్ అవుతాయి. ఆఫ్‌లైన్ కోసం చూసిన పేజీలు ఫోన్‌లో సేవ్ కావచ్చు. “నా దగ్గర” వాడితే మీ లొకేషన్ ఫోన్‌లోనే ఉంటుంది, జాబితా క్రమం కోసం మాత్రమే."],
+  "privacy.h4": ["Ads", "ప్రకటనలు"],
+  "privacy.p4": ["Sponsored ads are sold directly to local businesses and are always labelled. They don't use cookies.", "ప్రాయోజిత ప్రకటనలు స్థానిక వ్యాపారాలకు నేరుగా అమ్మబడతాయి, ఎప్పుడూ గుర్తు ఉంటుంది. వీటికి కుకీలు ఉండవు."],
+  "privacy.p4google": ["If you allow it, Google AdSense may also show ads. Google and its partners use cookies to show ads based on your visits to this and other sites. You can change your choice below, and manage Google ad settings at adssettings.google.com.", "మీరు అనుమతిస్తే Google AdSense ప్రకటనలు కూడా కనిపించవచ్చు. ఈ సైట్, ఇతర సైట్ల సందర్శనల ఆధారంగా ప్రకటనలు చూపడానికి Google, దాని భాగస్వాములు కుకీలు వాడతారు. మీ ఎంపికను కింద మార్చవచ్చు; Google ప్రకటన సెట్టింగ్‌లు adssettings.google.com లో."],
+  "privacy.choice": ["Your current choice for Google ads: {c}", "Google ప్రకటనలపై మీ ప్రస్తుత ఎంపిక: {c}"],
+  "privacy.allowed": ["allowed", "అనుమతించారు"],
+  "privacy.declined": ["declined", "నిరాకరించారు"],
+  "privacy.unset": ["not chosen yet", "ఇంకా ఎంచుకోలేదు"],
+  "privacy.h5": ["Contact and removal", "సంప్రదింపు, తొలగింపు"],
+  "privacy.p5": ["To correct or remove something you sent us, or a photo or listing about you, use the contact form. An editor will act on it.", "మీరు పంపినది లేదా మీ గురించిన ఫోటో, జాబితా సరిచేయాలన్నా తొలగించాలన్నా సంప్రదింపు ఫారం వాడండి. ఎడిటర్ చర్య తీసుకుంటారు."],
+  // places to visit
+  "nav.visit": ["Visit", "యాత్రలు"],
+  "nav.temples": ["Temples", "దేవాలయాలు"],
+  "tmp.title": ["Temples in Pattikonda", "పత్తికొండలోని దేవాలయాలు"],
+  "tmp.intro": ["Temples in town with their darshan hours, daily pujas and festivals. Hours are kept up to date by our editors; on festival days they can change.", "పట్టణంలోని ఆలయాలు — దర్శన సమయాలు, నిత్య పూజలు, పండుగలతో. సమయాలను మా ఎడిటర్లు నవీకరిస్తారు; పండుగ రోజుల్లో మారవచ్చు."],
+  "tmp.empty": ["We're checking the temple list with local people before publishing it. Know a temple's timings? Tell us.", "ప్రచురించే ముందు ఆలయాల జాబితాను స్థానికులతో సరిచూస్తున్నాం. ఏదైనా ఆలయ సమయాలు తెలుసా? మాకు చెప్పండి."],
+  "tmp.festivals": ["Upcoming festivals and jataras", "రాబోయే పండుగలు, జాతరలు"],
+  "tmp.noFestivals": ["No festivals listed for the coming weeks.", "రాబోయే వారాల్లో పండుగలు నమోదు కాలేదు."],
+  "tmp.nearby": ["Temples to visit nearby", "దగ్గరలో దర్శించదగిన ఆలయాలు"],
+  "tmp.suggest": ["Suggest a temple or correct timings", "ఆలయాన్ని సూచించండి లేదా సమయాలు సరిచేయండి"],
+  "tmp.rituals": ["Daily pujas and sevas", "నిత్య పూజలు, సేవలు"],
+  "visit.title": ["Places to visit near Pattikonda", "పత్తికొండ చుట్టూ దర్శనీయ స్థలాలు"],
+  "visit.intro": ["Temples, forts and pilgrimage places within a day's reach, with suggested trips. Distances are approximate straight-line figures from Pattikonda; the road is longer.", "ఒక్క రోజులో చేరగల ఆలయాలు, కోటలు, పుణ్యక్షేత్రాలు, సూచించిన యాత్రలతో. దూరాలు పత్తికొండ నుండి సుమారు సరళ రేఖ దూరాలు; రోడ్డు దూరం ఎక్కువ."],
+  "visit.homeTitle": ["Places to visit nearby", "దగ్గరలో దర్శనీయ స్థలాలు"],
+  "visit.all": ["All places to visit", "అన్ని దర్శనీయ స్థలాలు"],
+  "visit.about": ["about {k} km away", "సుమారు {k} కి.మీ దూరం"],
+  "visit.road": ["{k} km by road", "రోడ్డు మార్గంలో {k} కి.మీ"],
+  "visit.straight": ["about {k} km away in a straight line (by road it's farther)", "సరళ రేఖలో సుమారు {k} కి.మీ (రోడ్డు దూరం ఎక్కువ)"],
+  "visit.deity": ["Deity", "దైవం"],
+  "visit.district": ["District", "జిల్లా"],
+  "visit.highlights": ["Why visit", "ఎందుకు దర్శించాలి"],
+  "visit.festivals": ["Main festivals", "ముఖ్య పండుగలు"],
+  "visit.tips": ["Before you go", "వెళ్ళే ముందు"],
+  "visit.directions": ["Directions from Pattikonda", "పత్తికొండ నుండి దారి"],
+  "visit.official": ["Official temple website", "ఆలయ అధికారిక వెబ్‌సైట్"],
+  "visit.nearby": ["Also nearby", "దగ్గరలో ఇంకా"],
+  "visit.fromHere": ["{k} km from here", "ఇక్కడి నుండి {k} కి.మీ"],
+  "visit.trips": ["Suggested trips", "సూచించిన యాత్రలు"],
+  "visit.days": ["{n} day", "{n} రోజు"],
+  "visit.daysN": ["{n} days", "{n} రోజులు"],
+  "visit.stops": ["{n} stops", "{n} క్షేత్రాలు"],
+  "visit.stop1": ["1 stop", "1 క్షేత్రం"],
+  "visit.timingsGeneral": ["Opening hours and entry rules can change; check before you go.", "తెరిచే సమయాలు, ప్రవేశ నియమాలు మారవచ్చు; వెళ్ళే ముందు నిర్ధారించుకోండి."],
+  "hours.title": ["Darshan hours", "దర్శన సమయాలు"],
+  "hours.titleGeneral": ["Opening hours", "తెరిచే సమయాలు"],
+  "hours.sourceOfficial": ["From {s}, checked {d}.", "{s} నుండి, {d}న సరిచూశాం."],
+  "hours.source": ["As listed by {s}, checked {d}; not confirmed by the temple.", "{s} ప్రకారం, {d}న సరిచూశాం; ఆలయం నిర్ధారించలేదు."],
+  "hours.sourceGeneral": ["As listed by {s}, checked {d}.", "{s} ప్రకారం, {d}న సరిచూశాం."],
+  "hours.festival": ["Hours often change on festival days.", "పండుగ రోజుల్లో సమయాలు తరచుగా మారుతాయి."],
+  "hours.unknown": ["Timings not confirmed yet. Please check locally, and tell us if you know them.", "సమయాలు ఇంకా నిర్ధారించలేదు. స్థానికంగా అడగండి; మీకు తెలిస్తే మాకు చెప్పండి."],
+  "hours.official": ["Official", "అధికారిక"],
+  "day.Daily": ["Daily", "ప్రతిరోజూ"],
+  "visit.noLocation": ["Exact location being confirmed; directions open by name.", "కచ్చితమైన లొకేషన్ నిర్ధారణలో ఉంది; పేరుతో దారి చూపిస్తుంది."],
+  "visit.route": ["Open route in Google Maps", "గూగుల్ మ్యాప్స్‌లో దారి చూడండి"],
+  "visit.shareTrip": ["Share this trip on WhatsApp", "ఈ యాత్రను వాట్సాప్‌లో పంచుకోండి"],
+  "visit.totalKm": ["About {k} km in all, in straight lines from Pattikonda and back; the road distance is more.", "పత్తికొండ నుండి వెళ్ళి రావడానికి సరళ రేఖలో మొత్తం సుమారు {k} కి.మీ; రోడ్డు దూరం ఎక్కువ."],
+  "visit.leg": ["{k} km from the previous stop", "ముందు క్షేత్రం నుండి {k} కి.మీ"],
+  "visit.legFirst": ["{k} km from Pattikonda", "పత్తికొండ నుండి {k} కి.మీ"],
+  "visit.timingsNote": ["Timings, fees and darshan rules change; always confirm with the temple.", "సమయాలు, రుసుములు, దర్శన నియమాలు మారుతుంటాయి; ఆలయం వద్ద తప్పక నిర్ధారించుకోండి."],
+  "visit.notChecked": ["Compiled from public sources and not yet checked locally. Spotted a mistake? Tell us.", "ప్రచురిత ఆధారాల నుండి సేకరించాం, ఇంకా స్థానికంగా సరిచూడలేదు. తప్పు కనిపిస్తే మాకు చెప్పండి."],
+  "visit.sources": ["Sources", "ఆధారాలు"],
+  "visit.buses": ["Buses from Pattikonda", "పత్తికొండ నుండి బస్సులు"],
+  "visit.events": ["Festivals and events calendar", "పండుగలు, కార్యక్రమాల క్యాలెండర్"],
+  "visit.inTrip": ["Part of these trips", "ఈ యాత్రల్లో భాగం"],
+  "visit.share": ["Share on WhatsApp", "వాట్సాప్‌లో పంచుకోండి"],
+  "visit.state": ["{d} district, {s}", "{d} జిల్లా, {s}"],
+  "conf.recorded": ["Recorded", "నమోదైనది"],
+  "conf.reported": ["Reported", "ప్రచురితం"],
+  "conf.tradition": ["Local tradition", "స్థానిక కథనం"],
+  "conf.recorded.help": ["Found in official records, gazetteers or government notifications.", "అధికారిక రికార్డులు, గెజెటీర్లు లేదా ప్రభుత్వ ఉత్తర్వుల్లో ఉంది."],
+  "conf.reported.help": ["From published secondary sources; not yet checked against primary records.", "ప్రచురిత ద్వితీయ ఆధారాల నుండి; ఇంకా మూల రికార్డులతో సరిచూడలేదు."],
+  "conf.tradition.help": ["A popular or oral account without a documentary source.", "పత్రాధారం లేని ప్రచారంలోని లేదా మౌఖిక కథనం."],
+  "back.home": ["Back to Home", "హోమ్‌కి వెళ్ళండి"],
+
+  // news
+  "news.title": ["News", "వార్తలు"],
+  "news.cricket": ["Cricket", "క్రికెట్"],
+  "news.cinema": ["Telugu cinema", "తెలుగు సినిమా"],
+  "news.trending": ["Trending", "ట్రెండింగ్"],
+  "news.all": ["All", "అన్నీ"],
+  "news.english": ["English", "English"],
+  "news.telugu": ["తెలుగు", "తెలుగు"],
+  "news.language": ["Language", "భాష"],
+  "news.note": ["Headlines link to the original publishers. Pattikonda doesn't write or check these stories.", "శీర్షికలు అసలు ప్రచురణకర్తల సైట్లకు వెళ్తాయి. ఈ వార్తలను పత్తికొండ రాయదు, పరిశీలించదు."],
+  "news.updated": ["Updated {t}", "{t} నవీకరించబడింది"],
+  "news.empty": ["No headlines right now. Check back soon.", "ప్రస్తుతం వార్తలు లేవు. కాసేపటి తర్వాత చూడండి."],
+  "news.opens": ["opens the publisher's site", "ప్రచురణకర్త సైట్‌లో తెరుచుకుంటుంది"],
+  "news.latest": ["Latest news", "తాజా వార్తలు"],
+  "news.more": ["More {s} news", "మరిన్ని {s} వార్తలు"],
+  "news.sections": ["News sections", "వార్తా విభాగాలు"],
+
+  // learn
+  "learn.title": ["Learn", "నేర్చుకోండి"],
+  "learn.intro": ["Short, plain-language guides to AI, staying safe online and making sense of what's trending. Written by our team in English and Telugu.", "AI, ఆన్‌లైన్ భద్రత, ట్రెండింగ్ విషయాలను అర్థం చేసుకోవడంపై సులభమైన చిన్న గైడ్‌లు. మా బృందం ఇంగ్లీష్, తెలుగులో రాసింది."],
+  "learn.minutes": ["{n} min read", "{n} నిమిషాల చదువు"],
+  "learn.read": ["Read", "చదవండి"],
+  "learn.all": ["All guides", "అన్ని గైడ్‌లు"],
+  "learn.otherLang": ["తెలుగులో చదవండి", "Read in English"],
+  "learn.sources": ["Sources", "ఆధారాలు"],
+  "learn.suggest": ["Want a guide on another topic? Tell us.", "మరో విషయంపై గైడ్ కావాలా? మాకు చెప్పండి."],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export type Key = keyof typeof STRINGS;
+
+interface Ctx {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (key: Key, vars?: Record<string, string | number>) => string;
+  pick: (en: string, te?: string | null) => string;
+  locale: string;
+}
+
+const LangContext = createContext<Ctx | null>(null);
+const STORE = "ptk-lang";
+
+function initialLang(): Lang {
+  try {
+    const saved = localStorage.getItem(STORE);
+    if (saved === "en" || saved === "te") return saved;
+  } catch { /* storage unavailable */ }
+  return typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("te") ? "te" : "en";
+}
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    try { localStorage.setItem(STORE, l); } catch { /* ignore */ }
+  }, []);
+  const value = useMemo<Ctx>(() => ({
+    lang,
+    setLang,
+    locale: lang === "te" ? "te-IN" : "en-IN",
+    t: (key, vars) => {
+      let s: string = STRINGS[key][lang === "te" ? 1 : 0];
+      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+      return s;
+    },
+    pick: (en, te) => (lang === "te" && te ? te : en),
+  }), [lang, setLang]);
+  return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
+}
+
+export function useLang(): Ctx {
+  const ctx = useContext(LangContext);
+  if (!ctx) throw new Error("useLang outside LangProvider");
+  return ctx;
+}
+
+const TE_DAYS = ["సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం"];
+const EN_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** "16:00" -> "4:00 pm" or "సాయంత్రం 4:00". */
+export function formatTime(hhmm: string, lang: Lang): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const clock = `${h12}:${String(m).padStart(2, "0")}`;
+  if (lang === "en") return `${clock} ${h < 12 ? "am" : "pm"}`;
+  const part = h < 5 ? "తెల్లవారుజాము" : h < 12 ? "ఉదయం" : h < 16 ? "మధ్యాహ్నం" : h < 19 ? "సాయంత్రం" : "రాత్రి";
+  return `${part} ${clock}`;
+}
+
+export function dayName(weekday: number, lang: Lang): string {
+  return (lang === "te" ? TE_DAYS : EN_DAYS)[weekday];
+}

@@ -1,0 +1,42 @@
+# Run the whole site on one machine (a VPS or your computer): docker compose up --build
+# Then create the first admin:
+#   docker compose exec app python -m app.seed --admin you@example.com "Your Name"
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pattikonda
+      POSTGRES_USER: pattikonda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pattikonda"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://pattikonda:${POSTGRES_PASSWORD:-change-me}@db:5432/pattikonda
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY to a long random value}
+      SITE_URL: ${SITE_URL:-http://localhost:8000}
+      NEWS_AUTO_REFRESH: "true"
+      # Without S3 settings, photos are stored in the media volume below.
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      BACKUP_BUCKET: ${BACKUP_BUCKET:-}
+    volumes: [media:/app/media, backups:/app/backups]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  media:
+  backups:

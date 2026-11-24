@@ -1,17 +1,21 @@
 from __future__ import annotations
 
+from datetime import date as _date
+
 import secrets
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
 from .. import services as svc
 from ..config import get_settings
+from ..ratelimit import limit
 from ..db import get_db
-from ..models import BusRoute, Category, Merchant, Place, Screening, Slide
+from ..models import TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
+from ..storage import get_storage, process_upload
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -60,7 +64,11 @@ def list_places(
     q: str | None = Query(default=None, max_length=120),
     category: list[str] | None = Query(default=None),
     group: s.Group | None = None,
-    sort: Literal["name", "recent"] = "name",
+    sort: Literal["name", "recent", "distance"] = "name",
+    open_now: bool = False,
+    near_lat: float | None = Query(default=None, ge=-90, le=90),
+    near_lng: float | None = Query(default=None, ge=-180, le=180),
+    mapped: bool = False,
     limit: int = Query(default=24, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -72,10 +80,35 @@ def list_places(
         query = query.where(Category.slug.in_(category))
     if group:
         query = query.where(Category.group_key == group)
-    total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
     order = [Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [Place.name_en]
-    places = db.scalars(query.order_by(*order).limit(limit).offset(offset)).all()
-    return s.PlaceList(items=[svc.place_card(p) for p in places], total=total or 0)
+    if mapped or near_lat is not None:
+        query = query.where(Place.latitude.is_not(None), Place.longitude.is_not(None))
+    if sort == "distance" and near_lat is None:
+        # Nearest to Pattikonda first; places without a location go last.
+        cards = sorted((svc.place_card(p) for p in db.scalars(query.order_by(Place.name_en)).all()),
+                       key=lambda c: (c.town_km is None, c.town_km or 0))
+        if open_now:
+            cards = [c for c in cards if c.open_status and c.open_status.is_open]
+        result = s.PlaceList(items=cards[offset:offset + limit], total=len(cards))
+    elif open_now or (near_lat is not None and near_lng is not None):
+        # Opening hours and distance are computed in Python; the directory is small enough to do this in memory.
+        cards = [svc.place_card(p) for p in db.scalars(query.order_by(*order)).all()]
+        if open_now:
+            cards = [c for c in cards if c.open_status and c.open_status.is_open]
+        if near_lat is not None and near_lng is not None:
+            for c in cards:
+                c.distance_km = round(svc.haversine_km(near_lat, near_lng, c.latitude, c.longitude), 2)
+            cards.sort(key=lambda c: c.distance_km)
+        result = s.PlaceList(items=cards[offset:offset + limit], total=len(cards))
+    else:
+        total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
+        places = db.scalars(query.order_by(*order).limit(limit).offset(offset)).all()
+        result = s.PlaceList(items=[svc.place_card(p) for p in places], total=total or 0)
+    if q and offset == 0:
+        from .community import record_search
+
+        record_search(db, q, result.total)
+    return result
 
 
 @router.get("/places/{slug}", response_model=s.PlaceDetail)
@@ -127,7 +160,8 @@ def get_bus_route(slug: str, db: Session = Depends(get_db)):
     return svc.bus_route_out(r)
 
 
-@router.post("/submissions", response_model=s.SubmissionReceipt, status_code=201)
+@router.post("/submissions", response_model=s.SubmissionReceipt, status_code=201,
+             dependencies=[Depends(limit("submissions", 10, 3600))])
 def create_submission(data: s.SubmissionIn, db: Session = Depends(get_db)):
     if data.website:  # honeypot filled in — pretend success, store nothing
         return s.SubmissionReceipt(reference="PTK-" + secrets.token_hex(3).upper())
@@ -172,7 +206,8 @@ def _draft_out(place: Place) -> s.MerchantDraftOut:
     )
 
 
-@router.post("/merchant/applications", response_model=s.MerchantDraftOut, status_code=201)
+@router.post("/merchant/applications", response_model=s.MerchantDraftOut, status_code=201,
+             dependencies=[Depends(limit("applications", 5, 3600))])
 def create_application(data: s.MerchantApplicationIn, db: Session = Depends(get_db)):
     if data.website:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Could not save the application.")
@@ -224,3 +259,162 @@ def approve_draft(token: str, db: Session = Depends(get_db)):
         place.owner_approved_at = svc.local_now()
         db.commit()
     return _draft_out(place)
+
+
+@router.get("/history", response_model=s.HistoryOut)
+def get_history(db: Session = Depends(get_db)):
+    """Published, sourced history entries plus archive photographs with recorded permission."""
+    entries = db.scalars(
+        select(HistoryEntry)
+        .where(HistoryEntry.status == "published")
+        .options(selectinload(HistoryEntry.photo))
+        .order_by(HistoryEntry.sort_order, HistoryEntry.id)
+    ).all()
+    photos = db.scalars(
+        select(Photo)
+        .where(Photo.kind == "archive", Photo.status == "published", Photo.permission_recorded.is_(True))
+        .order_by(Photo.sort_order, Photo.id)
+    ).all()
+    out = [svc.history_entry_out(e) for e in entries]
+    return s.HistoryOut(
+        name=[e for e in out if e.section == "name"],
+        timeline=[e for e in out if e.section == "timeline"],
+        archive_photos=[svc.photo_out(p) for p in photos],
+    )
+
+
+@router.get("/market-prices", response_model=s.MarketPricesOut)
+def market_prices(
+    commodity: str = "tomato", market: str = "Pattikonda", days: int = Query(default=30, ge=1, le=366),
+    db: Session = Depends(get_db),
+):
+    since = svc.local_today().toordinal() - days + 1
+    rows = db.scalars(
+        select(MarketPrice)
+        .where(MarketPrice.commodity == commodity, MarketPrice.market == market,
+               MarketPrice.price_date >= _date.fromordinal(since), MarketPrice.price_date <= svc.local_today())
+        .order_by(MarketPrice.price_date)
+    ).all()
+    latest = db.scalar(
+        select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == market,
+                                  MarketPrice.price_date <= svc.local_today())
+        .order_by(MarketPrice.price_date.desc()).limit(1)
+    )
+    previous = None
+    if latest:
+        previous = db.scalar(
+            select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == market,
+                                      MarketPrice.price_date < latest.price_date)
+            .order_by(MarketPrice.price_date.desc()).limit(1)
+        )
+    return s.MarketPricesOut(
+        market=market, commodity=commodity,
+        latest=svc.price_out(latest) if latest else None,
+        previous=svc.price_out(previous) if previous else None,
+        history=[svc.price_out(r) for r in rows],
+    )
+
+
+@router.post("/photo-contributions", response_model=s.PhotoContributionReceipt, status_code=201,
+             dependencies=[Depends(limit("photos", 10, 3600))])
+async def contribute_photo(
+    file: UploadFile = File(...),
+    contributor_name: str = Form(..., min_length=2, max_length=120),
+    consent: bool = Form(...),
+    description: str = Form(..., min_length=5, max_length=1000),
+    taken_label: str | None = Form(None, max_length=60),
+    place_text: str | None = Form(None, max_length=200),
+    reply_contact: str | None = Form(None, max_length=255),
+    website: str | None = Form(None),
+    db: Session = Depends(get_db),
+):
+    """Old-photo collection drive. Saves a private draft archive photo plus an inbox item.
+    Nothing is published until an editor confirms the permission and publishes it."""
+    if website:  # honeypot
+        return s.PhotoContributionReceipt(reference="PTK-" + secrets.token_hex(3).upper())
+    if not consent:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Please confirm you can share this photo.")
+    try:
+        processed = process_upload(await file.read(), get_storage())
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    today = svc.local_today().isoformat()
+    caption = " · ".join(x for x in (description.strip(), place_text and place_text.strip()) if x)
+    photo = Photo(
+        kind="archive", storage_key=processed.storage_key, variants=processed.variants,
+        width=processed.width, height=processed.height, alt_text=description.strip()[:300],
+        caption=caption, credit=contributor_name.strip(), taken_label=(taken_label or "").strip() or None,
+        permission_note=f"Contributor consent via website form on {today} ({contributor_name.strip()}). Editor to confirm.",
+        permission_recorded=False, status="draft", sort_order=1000,
+    )
+    db.add(photo)
+    db.flush()
+    data = s.SubmissionIn(
+        kind="photo",
+        message=f"Old photo contribution: {description.strip()}"
+        + (f"\nPlace: {place_text.strip()}" if place_text else "")
+        + (f"\nWhen: {taken_label.strip()}" if taken_label else "")
+        + f"\nCredit as: {contributor_name.strip()}",
+        reply_contact=reply_contact,
+    )
+    sub = svc.create_submission(db, data, None, photo_id=photo.id)
+    return s.PhotoContributionReceipt(reference=sub.reference)
+
+
+# ---------- news headlines & learn ----------
+
+
+@router.get("/news", response_model=s.NewsOut)
+def news(
+    section: s.NewsSection,
+    lang: Literal["en", "te"] | None = None,
+    limit: int = Query(default=30, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Headlines that link to the original publisher. Hidden items and disabled feeds are excluded."""
+    q = (select(NewsItem).join(NewsItem.feed)
+         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True))
+         .order_by(NewsItem.published_at.desc()).limit(limit))
+    if lang:
+        q = q.where(NewsItem.language == lang)
+    items = db.scalars(q).all()
+    updated = db.scalar(select(func.max(NewsFeed.last_fetched_at)).where(NewsFeed.section == section, NewsFeed.enabled))
+    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated)
+
+
+def _article_card(a: Article) -> s.ArticleCard:
+    return s.ArticleCard(slug=a.slug, topic=a.topic, title_en=a.title_en, title_te=a.title_te, summary_en=a.summary_en,
+                         summary_te=a.summary_te, reading_minutes=a.reading_minutes, published_at=a.published_at)
+
+
+@router.get("/articles", response_model=list[s.ArticleCard])
+def articles(section: Literal["learn"] = "learn", db: Session = Depends(get_db)):
+    rows = db.scalars(select(Article).where(Article.section == section, Article.status == "published")
+                      .order_by(Article.sort_order, Article.published_at.desc())).all()
+    return [_article_card(a) for a in rows]
+
+
+@router.get("/articles/{slug}", response_model=s.ArticleOut)
+def article(slug: str, db: Session = Depends(get_db)):
+    a = db.scalar(select(Article).where(Article.slug == slug, Article.status == "published"))
+    if not a:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Article not found.")
+    return s.ArticleOut(**_article_card(a).model_dump(), body_en=a.body_en, body_te=a.body_te,
+                        sources=[s.HistorySource(**x) for x in a.sources or []])
+
+
+# ---------- trips ----------
+
+
+@router.get("/trips", response_model=list[s.TripOut])
+def trips(db: Session = Depends(get_db)):
+    rows = db.scalars(select(TripPlan).where(TripPlan.status == "published").order_by(TripPlan.sort_order, TripPlan.id)).all()
+    return [t for t in (svc.trip_out(db, r) for r in rows) if t.stops]
+
+
+@router.get("/trips/{slug}", response_model=s.TripOut)
+def trip(slug: str, db: Session = Depends(get_db)):
+    r = db.scalar(select(TripPlan).where(TripPlan.slug == slug, TripPlan.status == "published"))
+    if not r:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
+    return svc.trip_out(db, r)
