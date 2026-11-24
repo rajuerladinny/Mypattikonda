@@ -70,6 +70,8 @@ export function Home() {
         </ul>
       </div>
 
+      <AboutTown />
+
       <section className="section wrap split" aria-label={`${t("price.title")}, ${t("wx.title")}`}>
         <PriceCard />
         <WeatherCard />
@@ -194,5 +196,36 @@ export function Home() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Short introduction to the town. Every fact here matches a sourced entry on About Us or Stories. */
+function AboutTown() {
+  const { t } = useLang();
+  const facts: [string, string][] = [
+    ["🏛️", t("town.fact1")],
+    ["👥", t("town.fact2")],
+    ["🍅", t("town.fact3")],
+    ["📜", t("town.fact4")],
+    ["💎", t("town.fact5")],
+  ];
+  return (
+    <section className="section wrap" aria-labelledby="town-h">
+      <div className="town-intro">
+        <div>
+          <p className="eyebrow">{t("town.eyebrow")}</p>
+          <h2 id="town-h" style={{ marginTop: 0 }}>{t("town.title")}</h2>
+          <p style={{ fontSize: "1.125rem" }}>{t("town.intro")}</p>
+          <p>{t("town.intro2")}</p>
+          <div className="btn-row">
+            <Link className="btn" to="/about">{t("town.history")}</Link>
+            <Link className="btn btn-quiet" to="/stories">{t("stories.title")}</Link>
+          </div>
+        </div>
+        <ul className="town-facts" aria-label={t("town.factsLabel")}>
+          {facts.map(([icon, text]) => <li key={text}><span aria-hidden="true">{icon}</span><span>{text}</span></li>)}
+        </ul>
+      </div>
+    </section>
   );
 }

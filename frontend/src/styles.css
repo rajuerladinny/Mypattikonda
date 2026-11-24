@@ -463,3 +463,10 @@ button.chip { font: inherit; font-weight: 600; cursor: pointer; }
 .then-now-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
 .then-now-range:focus-visible { opacity: 0.001; }
 .then-now-frame:has(.then-now-range:focus-visible) { outline: 3px solid var(--focus, #1a56db); outline-offset: 2px; }
+
+/* home: about the town */
+.town-intro { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 880px) { .town-intro { grid-template-columns: 3fr 2fr; gap: 40px; } }
+.town-facts { list-style: none; margin: 0; padding: 20px; display: grid; gap: 14px; background: var(--mist, #f1f4f8); border-radius: var(--radius, 12px); }
+.town-facts li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; line-height: 1.45; }
+.town-facts li span:first-child { font-size: 1.25rem; line-height: 1.2; }
