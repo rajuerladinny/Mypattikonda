@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .models import Photo, Place, Slide
+from .models import HistoryEntry, Photo, Place, Slide
 
 log = logging.getLogger("pattikonda.photos")
 URL_PREFIX = "assets/photos/"
@@ -68,7 +68,7 @@ def sync(db: Session, folder: Path | None = None) -> list[str]:
             if place is None:
                 out.append(f"{file}: no listing with slug {e['place']!r}; skipped")
                 continue
-        elif kind != "archive" and file not in now_files:
+        elif kind != "archive" and file not in now_files and not e.get("history"):
             out.append(f"{file}: needs a 'place' (only archive photos can stand alone); skipped")
             continue
         width, height = e.get("width"), e.get("height")
@@ -102,6 +102,12 @@ def sync(db: Session, folder: Path | None = None) -> list[str]:
         photo.sort_order = int(e.get("order", 100 + i))
         photo.status = "published" if permission else "draft"
         db.flush()
+        if e.get("history"):
+            entry = db.scalar(select(HistoryEntry).where(HistoryEntry.title_en == e["history"]))
+            if entry is None:
+                out.append(f"{file}: no history entry or story titled {e['history']!r}")
+            elif photo.status == "published":
+                entry.photo_id = photo.id
         if e.get("now"):
             pairs.append((key, URL_PREFIX + e["now"].strip().lstrip("/")))
         elif photo.now_photo_id is not None:

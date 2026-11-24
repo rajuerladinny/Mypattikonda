@@ -74,7 +74,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
                   <Picture photo={main} priority sizes="(min-width: 1024px) 760px, 100vw" />
                 </div>
                 <figcaption className="credit" style={{ marginTop: 8 }}>
-                  {main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit}
+                  {main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit} {main.source_url && <>· <a href={main.source_url} target="_blank" rel="noopener noreferrer">{t("place.photoSource")}</a></>}
                 </figcaption>
               </figure>
               {photos.length > 1 && (

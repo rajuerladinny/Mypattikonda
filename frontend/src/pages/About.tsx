@@ -163,7 +163,7 @@ export function EntryCard({ e, plain = false, single = false }: { e: HistoryEntr
           <div className="card-media archive-media" style={{ borderRadius: 8, overflow: "hidden" }}>
             <Picture photo={e.photo} sizes="(min-width: 600px) 480px, 100vw" />
           </div>
-          <figcaption className="credit">{e.photo.taken_label && `${e.photo.taken_label} · `}{t("place.photo")}: {e.photo.credit}</figcaption>
+          <figcaption className="credit">{e.photo.taken_label && `${e.photo.taken_label} · `}{t("place.photo")}: {e.photo.credit} {e.photo.source_url && <>· <a href={e.photo.source_url} target="_blank" rel="noopener noreferrer">{t("place.photoSource")}</a></>}</figcaption>
         </figure>
       )}
       <div className="btn-row" style={{ alignItems: "center", marginBottom: 8 }}>

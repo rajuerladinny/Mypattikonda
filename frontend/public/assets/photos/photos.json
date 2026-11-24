@@ -1,3 +1,588 @@
 {
-  "photos": []
+  "photos": [
+    {
+      "file": "ahobilam/prahlada-varada-temple.jpg",
+      "kind": "landmark",
+      "alt": "Stone mandapa at the entrance of the Prahlada Varada Lakshmi Narasimha temple, Lower Ahobilam",
+      "caption": "Prahlada Varada Lakshmi Narasimha temple, Lower Ahobilam (February 2024)",
+      "credit": "Veera Narayana / Wikimedia Commons (CC BY 4.0)",
+      "permission": "Free licence: CC BY 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 964,
+      "variants": [
+        {
+          "width": 480,
+          "height": 362,
+          "file": "_sized/ahobilam/prahlada-varada-temple-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 723,
+          "file": "_sized/ahobilam/prahlada-varada-temple-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 964,
+          "file": "_sized/ahobilam/prahlada-varada-temple-1280.webp"
+        }
+      ],
+      "place": "ahobilam",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Prahlada_Varada_Lakshmi_Narasimha_Temple,_Ahobilam_in_February_2024_(1).jpg",
+      "order": 2
+    },
+    {
+      "file": "ahobilam/upper-ahobilam.jpg",
+      "kind": "landmark",
+      "alt": "Entrance of the Upper Ahobilam temple below the forested cliffs",
+      "caption": "Upper Ahobilam temple",
+      "credit": "Batthini Vinay Kumar Goud / Wikimedia Commons (CC BY 4.0)",
+      "permission": "Free licence: CC BY 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 854,
+      "variants": [
+        {
+          "width": 480,
+          "height": 320,
+          "file": "_sized/ahobilam/upper-ahobilam-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 640,
+          "file": "_sized/ahobilam/upper-ahobilam-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 854,
+          "file": "_sized/ahobilam/upper-ahobilam-1280.webp"
+        }
+      ],
+      "place": "ahobilam",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Upper_Ahobilam_temple_Gopuram_view_from_entrance.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Ahobilam",
+        "title_te": "అహోబిలం",
+        "action_label": "Plan a visit",
+        "order": 3
+      }
+    },
+    {
+      "file": "gooty-fort/fort-hill.jpg",
+      "kind": "landmark",
+      "alt": "Gooty Fort's walls along the rocky hilltop",
+      "caption": "Gooty Fort on its hill",
+      "credit": "Imrx100 / Wikimedia Commons (CC BY-SA 3.0)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gooty-fort/fort-hill-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gooty-fort/fort-hill-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/gooty-fort/fort-hill-1280.webp"
+        }
+      ],
+      "place": "gooty-fort",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Gooty_Fort.JPG",
+      "order": 1,
+      "slide": {
+        "title_en": "Gooty Fort",
+        "title_te": "గుత్తి కోట",
+        "action_label": "Plan a visit",
+        "order": 4
+      }
+    },
+    {
+      "file": "gooty-fort/fort-ruins.jpg",
+      "kind": "landmark",
+      "alt": "Stone path and gateway among the ruins of Gooty Fort",
+      "caption": "Ruins inside Gooty Fort",
+      "credit": "Microrao / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gooty-fort/fort-ruins-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gooty-fort/fort-ruins-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/gooty-fort/fort-ruins-1280.webp"
+        }
+      ],
+      "place": "gooty-fort",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Gooty_fort_ruins.jpg",
+      "order": 2
+    },
+    {
+      "file": "gooty-fort/view-from-top.jpg",
+      "kind": "landmark",
+      "alt": "View of Gooty town and the plains from the top of the fort",
+      "caption": "View from the top of Gooty Fort",
+      "credit": "Sudheendrasp1 / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gooty-fort/view-from-top-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gooty-fort/view-from-top-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/gooty-fort/view-from-top-1280.webp"
+        }
+      ],
+      "place": "gooty-fort",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Top_view_from_Gooty_fort.jpg",
+      "order": 3
+    },
+    {
+      "file": "jogulamba-alampur/gopuram.jpg",
+      "kind": "landmark",
+      "alt": "Colourful gopuram of the Jogulamba temple at Alampur",
+      "caption": "Jogulamba temple gopuram, Alampur",
+      "credit": "రహ్మానుద్దీన్ (Rahmanuddin) / Wikimedia Commons (CC BY-SA 3.0)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.35
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/jogulamba-alampur/gopuram-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/jogulamba-alampur/gopuram-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/jogulamba-alampur/gopuram-1280.webp"
+        }
+      ],
+      "place": "jogulamba-alampur",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Jogulamba_temple_gopuram_alampur.JPG",
+      "order": 1
+    },
+    {
+      "file": "jogulamba-alampur/temple-entrance.jpg",
+      "kind": "landmark",
+      "alt": "Devotees at the entrance of the Jogulamba temple, Alampur",
+      "caption": "Jogulamba temple entrance",
+      "credit": "A.Murali / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 1707,
+      "variants": [
+        {
+          "width": 480,
+          "height": 640,
+          "file": "_sized/jogulamba-alampur/temple-entrance-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 1280,
+          "file": "_sized/jogulamba-alampur/temple-entrance-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 1707,
+          "file": "_sized/jogulamba-alampur/temple-entrance-1280.webp"
+        }
+      ],
+      "place": "jogulamba-alampur",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Jogulamba_temple,_Alampur_01.jpg",
+      "order": 2
+    },
+    {
+      "file": "jonnagiri/ashoka-edict.jpg",
+      "kind": "landmark",
+      "alt": "Brahmi letters of Ashoka's rock edict carved into the rock at Jonnagiri",
+      "caption": "Ashoka's rock edict, Jonnagiri (3rd century BCE)",
+      "credit": "Ms Sarah Welch / Wikimedia Commons (CC0)",
+      "permission": "Free licence: CC0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/jonnagiri/ashoka-edict-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/jonnagiri/ashoka-edict-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/jonnagiri/ashoka-edict-1280.webp"
+        }
+      ],
+      "history": "Jonnagiri: Ashoka's words on the “golden hill”",
+      "source_url": "https://commons.wikimedia.org/wiki/File:3rd-century_BCE_Jonnagiri_Erragudi_Yerragudi_Asoka_rock_edict_inscription,_Andhra_Pradesh_India_-_04.jpg",
+      "order": 1
+    },
+    {
+      "file": "kasapuram/anjaneya-temple.jpg",
+      "kind": "landmark",
+      "alt": "Street leading to the gopuram of the Kasapuram Anjaneya Swamy temple",
+      "caption": "Kasapuram Anjaneya Swamy temple",
+      "credit": "Mukesh721 / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/kasapuram/anjaneya-temple-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/kasapuram/anjaneya-temple-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/kasapuram/anjaneya-temple-1280.webp"
+        }
+      ],
+      "place": "kasapuram",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Kasapuram_anjaneya_swamy_temple.jpg",
+      "order": 1
+    },
+    {
+      "file": "mahanandi/nandi.jpg",
+      "kind": "landmark",
+      "alt": "Stone Nandi on a lotus pedestal at Mahanandi",
+      "caption": "Nandi at Mahanandi",
+      "credit": "P. Madhusudan / Wikimedia Commons (CC0)",
+      "permission": "Free licence: CC0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/mahanandi/nandi-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/mahanandi/nandi-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/mahanandi/nandi-1280.webp"
+        }
+      ],
+      "place": "mahanandi",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Nandi_at_Mahanadi_Temple,_Mahanandi,_Andhra_Pradesh_India_-_1.jpg",
+      "order": 2
+    },
+    {
+      "file": "mahanandi/temple-gateway.jpg",
+      "kind": "landmark",
+      "alt": "Decorated entrance gateway of the Mahanandi temple",
+      "caption": "Mahanandi temple gateway",
+      "credit": "P. Madhusudan / Wikimedia Commons (CC0)",
+      "permission": "Free licence: CC0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/mahanandi/temple-gateway-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/mahanandi/temple-gateway-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/mahanandi/temple-gateway-1280.webp"
+        }
+      ],
+      "place": "mahanandi",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Mahanadi_Temple,_Mahanandi,_Andhra_Pradesh_India_-_1.jpg",
+      "order": 1
+    },
+    {
+      "file": "mantralayam/mutt-main-building.jpg",
+      "kind": "landmark",
+      "alt": "Main building of the Raghavendra Mutt at Mantralayam",
+      "caption": "Main building of the Raghavendra Mutt",
+      "credit": "Chaduvari / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 616,
+      "variants": [
+        {
+          "width": 480,
+          "height": 231,
+          "file": "_sized/mantralayam/mutt-main-building-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 462,
+          "file": "_sized/mantralayam/mutt-main-building-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 616,
+          "file": "_sized/mantralayam/mutt-main-building-1280.webp"
+        }
+      ],
+      "place": "mantralayam",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Mantralayam_Raghavendra_Matham.jpg",
+      "order": 2
+    },
+    {
+      "file": "mantralayam/raghavendra-mutt.jpg",
+      "kind": "landmark",
+      "alt": "The courtyard and buildings of Sri Guru Raghavendra Swamy Mutt at Mantralayam",
+      "caption": "Sri Guru Raghavendra Swamy Mutt, Mantralayam",
+      "credit": "Mouryan / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.6
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/mantralayam/raghavendra-mutt-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/mantralayam/raghavendra-mutt-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/mantralayam/raghavendra-mutt-1280.webp"
+        }
+      ],
+      "place": "mantralayam",
+      "source_url": "https://commons.wikimedia.org/wiki/File:View_of_Sri_Guru_Raghavendra_Swamy_Mutt,_Mantrayalam.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Mantralayam",
+        "title_te": "మంత్రాలయం",
+        "action_label": "Plan a visit",
+        "order": 1
+      }
+    },
+    {
+      "file": "srisailam/entrance-arch.jpg",
+      "kind": "landmark",
+      "alt": "Arched gateway over the road into Srisailam",
+      "caption": "Entrance arch on the road to Srisailam",
+      "credit": "రవిచంద్ర (Ravichandra) / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/srisailam/entrance-arch-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/srisailam/entrance-arch-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/srisailam/entrance-arch-1280.webp"
+        }
+      ],
+      "place": "srisailam",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Entrance_of_Srisailam_temple.jpg",
+      "order": 2
+    },
+    {
+      "file": "srisailam/temple-entrance.jpg",
+      "kind": "landmark",
+      "alt": "White gopuram above the entrance of the Srisailam temple",
+      "caption": "Srisailam temple entrance",
+      "credit": "Chintohere / Wikimedia Commons (Public domain)",
+      "permission": "Free licence: Public domain, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.3
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/srisailam/temple-entrance-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/srisailam/temple-entrance-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/srisailam/temple-entrance-1280.webp"
+        }
+      ],
+      "place": "srisailam",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Srisailam-temple-entrance.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Srisailam",
+        "title_te": "శ్రీశైలం",
+        "action_label": "Plan a visit",
+        "order": 2
+      }
+    },
+    {
+      "file": "yaganti/gopuram.jpg",
+      "kind": "landmark",
+      "alt": "Yaganti temple gopuram against the rocky hills",
+      "caption": "Yaganti temple gopuram",
+      "credit": "Pusulurisudhakara / Wikimedia Commons (CC BY-SA 3.0)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 718,
+      "variants": [
+        {
+          "width": 480,
+          "height": 269,
+          "file": "_sized/yaganti/gopuram-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 538,
+          "file": "_sized/yaganti/gopuram-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 718,
+          "file": "_sized/yaganti/gopuram-1280.webp"
+        }
+      ],
+      "place": "yaganti",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Yaganti_Gopuram.JPG",
+      "order": 1
+    }
+  ]
 }
