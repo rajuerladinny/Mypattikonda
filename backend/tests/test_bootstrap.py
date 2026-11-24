@@ -1,0 +1,35 @@
+from sqlalchemy import select
+
+from app import bootstrap
+from app.auth import verify_password
+from app.models import AdminUser, Place, Slide
+
+
+def test_bootstrap_creates_admin_once(db, monkeypatch):
+    monkeypatch.setenv("ADMIN_EMAIL", "Owner@Example.com")
+    monkeypatch.setenv("ADMIN_PASSWORD", "a-long-password")
+    monkeypatch.setenv("ADMIN_NAME", "Owner")
+    out = bootstrap.run()
+    assert "created admin owner@example.com" in out
+    user = db.scalar(select(AdminUser).where(AdminUser.email == "owner@example.com"))
+    assert user.role == "admin" and verify_password("a-long-password", user.password_hash)
+    # A changed password in the settings never overwrites the existing account.
+    monkeypatch.setenv("ADMIN_PASSWORD", "another-long-password")
+    assert any("already exists" in line for line in bootstrap.run())
+    db.expire_all()
+    assert verify_password("a-long-password", db.scalar(select(AdminUser).where(AdminUser.email == "owner@example.com")).password_hash)
+
+
+def test_bootstrap_rejects_short_password(db, monkeypatch):
+    monkeypatch.setenv("ADMIN_EMAIL", "x@example.com")
+    monkeypatch.setenv("ADMIN_PASSWORD", "short")
+    assert any("shorter than 10" in line for line in bootstrap.run())
+    assert db.scalar(select(AdminUser).where(AdminUser.email == "x@example.com")) is None
+
+
+def test_bootstrap_without_settings_only_checks_content(db, monkeypatch):
+    for k in ("ADMIN_EMAIL", "ADMIN_PASSWORD", "SEED_DEV_SAMPLE"):
+        monkeypatch.delenv(k, raising=False)
+    assert bootstrap.run() == ["built-in content checked"]
+    assert db.scalar(select(Slide.id)) is None
+    assert db.scalar(select(Place.id).where(Place.slug == "srisailam")) is not None

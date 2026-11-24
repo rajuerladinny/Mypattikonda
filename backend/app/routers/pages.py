@@ -121,7 +121,9 @@ def _meta_for(path: str, db: Session) -> tuple[str, str, str | None, bool, dict 
             bits.insert(0, "Demo (fictional)")
         image = None
         cover = next((p for p in place.photos if p.id == card.cover.id), None) if card.cover else None
-        if cover:
+        if cover and cover.is_static:
+            image = "/" + cover.storage_key  # the original JPEG/PNG previews reliably on WhatsApp
+        elif cover:
             storage = get_storage()
             key = og_key(cover.storage_key)
             image = storage.url(key) if storage.exists(key) else storage.url(cover.storage_key)

@@ -13,7 +13,7 @@ interface AdminPlace {
   preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
 }
 interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
-interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number }
+interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number; is_static?: boolean }
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
@@ -365,8 +365,11 @@ function PhotoCard({ p, onAct }: { p: AdminPhoto; onAct: (fn: () => Promise<unkn
         <img src={p.variants[1]?.url ?? p.src} alt={p.alt} style={{ objectPosition: `${fx * 100}% ${fy * 100}%` }} />
       </div>
       <div className="card-body" style={{ gap: 8 }}>
-        <div><strong>{p.place_slug ?? "Archive"}</strong> · {p.kind}{p.taken_label && ` · ${p.taken_label}`} <span className="tag">{p.status}</span></div>
+        <div><strong>{p.place_slug ?? "Archive"}</strong> · {p.kind}{p.taken_label && ` · ${p.taken_label}`} <span className="tag">{p.status}</span>{p.is_static && <span className="tag tag-ok" style={{ marginLeft: 6 }}>From repository</span>}</div>
         <div className="small">Credit: {p.credit}<br />Permission: {p.permission_recorded ? `✓ ${p.permission_note ?? ""}` : "not recorded"}</div>
+        {p.is_static ? (
+          <p className="small muted" style={{ margin: 0 }}>Kept in <code>frontend/public/assets/photos</code>. Change its caption, credit, permission, crop or slide in <code>photos.json</code> and redeploy.</p>
+        ) : (<>
         <Labelled label="Crop focus — horizontal"><input type="range" min={0} max={1} step={0.05} value={fx} onChange={(e) => setFx(+e.target.value)} onMouseUp={() => patch({ focal_x: fx })} onKeyUp={() => patch({ focal_x: fx })} onTouchEnd={() => patch({ focal_x: fx })} /></Labelled>
         <Labelled label="Crop focus — vertical"><input type="range" min={0} max={1} step={0.05} value={fy} onChange={(e) => setFy(+e.target.value)} onMouseUp={() => patch({ focal_y: fy })} onKeyUp={() => patch({ focal_y: fy })} onTouchEnd={() => patch({ focal_y: fy })} /></Labelled>
         <div className="btn-row">
@@ -374,7 +377,8 @@ function PhotoCard({ p, onAct }: { p: AdminPhoto; onAct: (fn: () => Promise<unkn
           <button className="btn btn-quiet" onClick={() => patch({ status: p.status === "published" ? "draft" : "published" })}>{p.status === "published" ? "Unpublish" : "Publish"}</button>
           <button className="btn btn-quiet" onClick={() => confirm("Delete this photo and its files?") && onAct(() => request(`/admin/photos/${p.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
         </div>
-        {p.place_slug && (
+        </>)}
+        {p.place_slug && !p.is_static && (
           <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); onAct(() => request("/admin/slides", { ...auth, body: { photo_id: p.id, place_slug: p.place_slug, title_en: slideTitle, caption: p.caption } })); setSlideTitle(""); }}>
             <div className="field" style={{ flex: 1 }}><label htmlFor={`st-${p.id}`}>Slide title</label><input id={`st-${p.id}`} className="input" value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} required /></div>
             <button className="btn btn-quiet">Make slide</button>

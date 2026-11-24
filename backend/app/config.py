@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     s3_region: str | None = None
 
     # Database backups (python -m app.backup). Use a PRIVATE bucket, never the public photo bucket.
+    # Folder holding photos.json and the repository photos. Defaults to <FRONTEND_DIST>/assets/photos,
+    # or frontend/public/assets/photos when running from a checkout.
+    repo_photos_dir: Path | None = None
+
     backup_bucket: str | None = None
     backup_dir: Path = Path("./backups")
     backup_keep_days: int = 30
