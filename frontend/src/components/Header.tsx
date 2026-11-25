@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useLang, type Key } from "../i18n";
 import { Logo } from "./Logo";
 import { OfflineBanner } from "./OfflineBanner";
+import { SearchBox } from "./SearchBox";
 
 const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/", key: "nav.home", end: true },
@@ -18,13 +19,15 @@ const LINKS: { to: string; key: Key; end?: boolean }[] = [
 export function Header() {
   const { t, lang, setLang } = useLang();
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const navId = useId();
   const btnRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
   useEffect(() => {
     setOpen(false);
-  }, [location.pathname]);
+    setSearchOpen(false);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!open) return;
@@ -60,6 +63,15 @@ export function Header() {
           </nav>
           <button
             type="button"
+            className="btn btn-quiet icon-btn search-btn"
+            aria-expanded={searchOpen}
+            aria-label={t("search.button")}
+            onClick={() => setSearchOpen((o) => !o)}
+          >
+            <span aria-hidden="true">🔍</span>
+          </button>
+          <button
+            type="button"
             className="btn btn-quiet lang-btn"
             onClick={() => setLang(lang === "te" ? "en" : "te")}
             aria-label={t("lang.switchLabel")}
@@ -79,6 +91,11 @@ export function Header() {
           </button>
         </div>
       </div>
+      {searchOpen && (
+        <div className="header-search">
+          <div className="wrap"><SearchBox variant="compact" autoFocus /></div>
+        </div>
+      )}
     </header>
   );
 }

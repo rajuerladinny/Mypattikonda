@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, type Slide } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { Headlines } from "../components/Headlines";
 import { NoticeItem } from "../components/NoticeList";
@@ -10,27 +10,28 @@ import { PlaceCard } from "../components/PlaceCard";
 import { PriceCard } from "../components/PriceCard";
 import { WeatherCard } from "../components/Weather";
 import { SearchBox } from "../components/SearchBox";
-import { Slider } from "../components/Slider";
+import { HeroSlides } from "../components/HeroSlides";
 import { useLang, type Key } from "../i18n";
 import { formatShow, useTitle } from "../util";
 
-const QUICK: { to: string; key: Key }[] = [
-  { to: "/shops", key: "cat.shops" },
-  { to: "/temples", key: "nav.temples" },
-  { to: "/visit", key: "visit.homeTitle" },
-  { to: "/services", key: "cat.services" },
-  { to: "/doctors", key: "doc.short" },
-  { to: "/weather", key: "wx.short" },
-  { to: "/market-prices", key: "cat.prices" },
-  { to: "/buses", key: "cat.buses" },
-  { to: "/cinemas", key: "cat.movies" },
-  { to: "/news/cricket", key: "news.cricket" },
-  { to: "/news/cinema", key: "news.cinema" },
-  { to: "/events", key: "cat.events" },
-  { to: "/jobs", key: "cat.jobs" },
-  { to: "/map", key: "cat.map" },
-  { to: "/education", key: "cat.education" },
-  { to: "/learn", key: "nav.learn" },
+const QUICK: { to: string; key: Key; icon: string }[] = [
+  { to: "/stories", key: "stories.title", icon: "📜" },
+  { to: "/shops", key: "cat.shops", icon: "🛍️" },
+  { to: "/temples", key: "nav.temples", icon: "🛕" },
+  { to: "/visit", key: "visit.homeTitle", icon: "🧭" },
+  { to: "/services", key: "cat.services", icon: "🏢" },
+  { to: "/doctors", key: "doc.short", icon: "🩺" },
+  { to: "/weather", key: "wx.short", icon: "🌦️" },
+  { to: "/market-prices", key: "cat.prices", icon: "🍅" },
+  { to: "/buses", key: "cat.buses", icon: "🚌" },
+  { to: "/cinemas", key: "cat.movies", icon: "🎬" },
+  { to: "/news/cricket", key: "news.cricket", icon: "🏏" },
+  { to: "/news/cinema", key: "news.cinema", icon: "🎞️" },
+  { to: "/events", key: "cat.events", icon: "🎉" },
+  { to: "/jobs", key: "cat.jobs", icon: "💼" },
+  { to: "/map", key: "cat.map", icon: "🗺️" },
+  { to: "/education", key: "cat.education", icon: "🎓" },
+  { to: "/learn", key: "nav.learn", icon: "💡" },
 ];
 
 export function Home() {
@@ -51,6 +52,7 @@ export function Home() {
 
   return (
     <>
+      <HomeHero slides={hasSlides ? slides.data! : []} />
       {notices.data && notices.data.current.length > 0 && (
         <div className="wrap" style={{ paddingTop: 16 }}>
           <section aria-labelledby="ntc-h">
@@ -60,15 +62,16 @@ export function Home() {
           </section>
         </div>
       )}
-      <div className="hero wrap">
-        {slides.isLoading && <div className="skeleton" style={{ aspectRatio: "16 / 7" }} aria-hidden="true" />}
-        {hasSlides ? <Slider slides={slides.data!} /> : !slides.isLoading && <h1>{t("home.fallbackTitle")}</h1>}
-        <SearchBox />
-        <ul className="chips" aria-label={t("home.browse")}>
-          <li><Link className="chip emergency-link" to="/emergency">🆘 {t("nav.emergency")}</Link></li>
-          {QUICK.map((q) => <li key={q.to}><Link className="chip" to={q.to}>{t(q.key)}</Link></li>)}
+      <AtAGlance />
+
+      <section className="section wrap" aria-labelledby="explore-h">
+        <h2 id="explore-h">{t("home.explore")}</h2>
+        <ul className="tiles">
+          {QUICK.map((q) => (
+            <li key={q.to}><Link className="tile" to={q.to}><span className="tile-icon" aria-hidden="true">{q.icon}</span><span>{t(q.key)}</span></Link></li>
+          ))}
         </ul>
-      </div>
+      </section>
 
       <section className="section wrap split" aria-label={`${t("price.title")}, ${t("wx.title")}`}>
         <PriceCard />
@@ -194,5 +197,65 @@ export function Home() {
         </div>
       </section>
     </>
+  );
+}
+
+const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
+  { to: "/emergency", key: "nav.emergency", icon: "🆘", urgent: true },
+  { to: "/market-prices", key: "cat.prices", icon: "🍅" },
+  { to: "/buses", key: "cat.buses", icon: "🚌" },
+  { to: "/doctors", key: "doc.short", icon: "🩺" },
+  { to: "/weather", key: "wx.short", icon: "🌦️" },
+];
+
+/** First thing on the page: the town's name, what it is, and search. */
+function HomeHero({ slides }: { slides: Slide[] }) {
+  const { t, lang } = useLang();
+  return (
+    <section className={`home-hero${slides.length ? " has-photos" : ""}`} aria-labelledby="hero-h">
+      <HeroSlides slides={slides} />
+      <div className="wrap home-hero-inner">
+        <p className="hero-eyebrow">{t("town.where")}</p>
+        <h1 id="hero-h">
+          {lang === "te" ? "పత్తికొండ" : "Pattikonda"}{" "}
+          <span className="hero-alt" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+        </h1>
+        <p className="hero-tagline">{t("site.tagline")}</p>
+        <p className="hero-lead">{t("town.lead")}</p>
+        <SearchBox variant="hero" />
+        <ul className="hero-links" aria-label={t("home.browse")}>
+          {HERO_LINKS.map((l) => (
+            <li key={l.to}><Link className={`hero-link${l.urgent ? " urgent" : ""}`} to={l.to}><span aria-hidden="true">{l.icon}</span> {t(l.key)}</Link></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** Short introduction and key facts. Every fact matches a sourced entry on About Us or Stories. */
+function AtAGlance() {
+  const { t } = useLang();
+  const facts: [string, string][] = [
+    ["🏛️", t("town.fact1")],
+    ["👥", t("town.fact2")],
+    ["🍅", t("town.fact3")],
+    ["📜", t("town.fact4")],
+    ["💎", t("town.fact5")],
+  ];
+  return (
+    <section className="wrap glance" aria-labelledby="town-h">
+      <div className="glance-intro">
+        <h2 id="town-h">{t("town.title")}</h2>
+        <p>{t("town.intro")}</p>
+        <div className="btn-row">
+          <Link className="btn" to="/about">{t("town.history")}</Link>
+          <Link className="btn btn-quiet" to="/stories">{t("stories.title")}</Link>
+        </div>
+      </div>
+      <ul className="glance-facts" aria-label={t("town.factsLabel")}>
+        {facts.map(([icon, text]) => <li key={text}><span className="glance-icon" aria-hidden="true">{icon}</span><span>{text}</span></li>)}
+      </ul>
+    </section>
   );
 }

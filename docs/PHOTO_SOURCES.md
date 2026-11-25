@@ -3,7 +3,7 @@
 All photos live in `frontend/public/assets/photos/` and are listed in `photos.json`
 (see the README in that folder for how to add one).
 
-## Added (16 photos, free licences from Wikimedia Commons)
+## Added (17 photos, free licences from Wikimedia Commons)
 
 Each photo's credit and licence is shown on the site with a link to its Commons page. Keep the
 credit line if you crop or edit a photo. For CC BY-SA photos, edited versions must use the same licence.
@@ -25,6 +25,7 @@ credit line if you crop or edit a photo. For CC BY-SA photos, edited versions mu
 | Gooty Fort (Home slide) | `gooty-fort/fort-hill.jpg` | Imrx100 | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:Gooty_Fort.JPG) |
 | Gooty Fort | `gooty-fort/fort-ruins.jpg` | Microrao | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Gooty_fort_ruins.jpg) |
 | Gooty Fort | `gooty-fort/view-from-top.jpg` | Sudheendrasp1 | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Top_view_from_Gooty_fort.jpg) |
+| Stories: Rajula Mandagiri edict | `rajula-mandagiri/ashoka-edict.jpg` | Bharathkumarvaishnava | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:King_Ashoka_Minor_Edict_at_Rajulamandagiri,_Near_Pattikonda,_Kurnool_dist,_Andhra_Pradesh..jpg) |
 | Stories: Jonnagiri edict | `jonnagiri/ashoka-edict.jpg` | Ms Sarah Welch | CC0 | [link](https://commons.wikimedia.org/wiki/File:3rd-century_BCE_Jonnagiri_Erragudi_Yerragudi_Asoka_rock_edict_inscription,_Andhra_Pradesh_India_-_04.jpg) |
 
 These are resized copies (1280 px wide) of the originals.
@@ -39,16 +40,18 @@ Good photos you can add the same way if you want more per place:
 
 ## Still needed: take locally, with permission
 
+**Watch out:** the Commons photos named "Pathikonda.jpg" and "Pathikonda Hill View From New School.jpg"
+show a *different* Pathikonda, in Gangavaram mandal of Chittoor district. Don't use them.
+
 Nothing suitable is on Commons for these, so they need photos taken in or near Pattikonda.
 Record who took each one and their permission in the `permission` field.
 
 - [ ] **Urukunda Eranna Swamy temple**
 - [ ] **Sri Mahayogi Lakshmamma Avva shrine, Adoni.** Commons only has photos of Adoni town and the hills, not the shrine.
-- [ ] **Pattikonda town:** the tomato market yard, bus station, main bazaar and the hill
+- [ ] **Pattikonda town (most wanted, for the Home slider):** the tomato market yard, the hill, the bus station and the main bazaar. Add them with a `slide` entry in `photos.json` to show them on Home
 - [ ] **Pattikonda temples** (the 7 draft listings)
 - [ ] **Lakshmi Theatre, Government Degree College** (the starter listings)
 - [ ] **Ooru vakili** (the old village gate), if it still stands, plus old photos of it for "Then and now"
-- [ ] **Rajula Mandagiri edict** (near Pattikonda)
 - [ ] **Jonnagiri diamond fields after rain, and the gold mine.** Only with the landowner's or company's permission.
 
 Never copy photos from Google Images, news sites or Facebook without the owner's written permission.

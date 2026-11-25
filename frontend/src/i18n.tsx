@@ -206,6 +206,25 @@ const STRINGS = {
   "about.nameIntro": ["No source we have found settles where the name comes from. These are the accounts we know of.", "పేరు ఎలా వచ్చిందో ఖచ్చితంగా చెప్పే ఆధారం మాకు దొరకలేదు. మాకు తెలిసిన కథనాలు ఇవి."],
   "about.timeline": ["Through the years", "కాలక్రమం"],
   "about.undated": ["Undated", "తేదీ లేదు"],
+  "site.tagline": ["Our town, our information · మన ఊరు, మన సమాచారం", "మన ఊరు, మన సమాచారం · Our town, our information"],
+  "hero.prev": ["Previous photo", "ముందు ఫోటో"],
+  "hero.next": ["Next photo", "తర్వాతి ఫోటో"],
+  "hero.pause": ["Pause photos", "ఫోటోలు ఆపండి"],
+  "hero.play": ["Play photos", "ఫోటోలు చూపించండి"],
+  "town.where": ["Kurnool district · Andhra Pradesh", "కర్నూలు జిల్లా · ఆంధ్రప్రదేశ్"],
+  "town.lead": ["A market town known for its tomatoes. Shops, temples, market prices, buses and doctors, in English and Telugu.", "టమాటా మార్కెట్‌కు పేరొందిన పట్టణం. దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు — తెలుగు, ఇంగ్లీషులో."],
+  "home.explore": ["Explore Pattikonda", "పత్తికొండను చూడండి"],
+  "town.eyebrow": ["Welcome", "స్వాగతం"],
+  "town.title": ["About Pattikonda", "పత్తికొండ గురించి"],
+  "town.intro": ["Pattikonda (పత్తికొండ) is a market town in Kurnool district, in the Rayalaseema region of Andhra Pradesh. It is best known for its tomato market, where farmers from the surrounding villages sell their crop, and it is the centre for the mandal's offices, schools and buses.", "పత్తికొండ ఆంధ్రప్రదేశ్‌లోని రాయలసీమ ప్రాంతం, కర్నూలు జిల్లాలోని మార్కెట్ పట్టణం. చుట్టుపక్కల గ్రామాల రైతులు పంట అమ్ముకునే టమాటా మార్కెట్‌కు ఈ ఊరు ప్రసిద్ధి. మండల కార్యాలయాలు, పాఠశాలలు, బస్సులకు ఇదే కేంద్రం."],
+  "town.intro2": ["This site brings the town's everyday information together in English and Telugu: shops, temples, market prices, buses, doctors, notices and the stories of the area.", "ఊరి రోజువారీ సమాచారం — దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట."],
+  "town.factsLabel": ["Pattikonda at a glance", "పత్తికొండ ఒక్క చూపులో"],
+  "town.fact1": ["Headquarters of Pattikonda mandal and, since April 2022, of Pattikonda revenue division", "పత్తికొండ మండల కేంద్రం; 2022 ఏప్రిల్ నుండి పత్తికొండ రెవెన్యూ డివిజన్ కేంద్రం కూడా"],
+  "town.fact2": ["About 29,000 people in Pattikonda and 69,000 in the mandal (Census 2011)", "పత్తికొండలో సుమారు 29,000, మండలంలో 69,000 జనాభా (2011 జనగణన)"],
+  "town.fact3": ["One of Andhra Pradesh's biggest tomato markets, reported as second only to Madanapalle", "రాష్ట్రంలోని పెద్ద టమాటా మార్కెట్లలో ఒకటి; మదనపల్లె తర్వాత రెండోదని వార్తా కథనాలు"],
+  "town.fact4": ["Settled by the Vijayanagara era, as Telugu Wikipedia records; Sir Thomas Munro, Governor of Madras, died here in 1827", "తెలుగు వికీపీడియా ప్రకారం విజయనగర కాలం నాటి ఊరు; మద్రాసు గవర్నర్ సర్ థామస్ మన్రో 1827లో ఇక్కడే మరణించారు"],
+  "town.fact5": ["Nearby: Ashoka's 2,200-year-old rock edicts, diamonds in the fields after the rains, and the Jonnagiri gold mine", "దగ్గరలో: 2,200 ఏళ్ళ నాటి అశోకుని శిలా శాసనాలు, వానల తర్వాత పొలాల్లో వజ్రాలు, జొన్నగిరి బంగారు గని"],
+  "town.history": ["History of Pattikonda", "పత్తికొండ చరిత్ర"],
   "stories.title": ["Stories of our area", "మన ప్రాంత కథలు"],
   "stories.eyebrow": ["Pattikonda and around", "పత్తికొండ, చుట్టుపక్కల"],
   "stories.intro": ["Emperors' inscriptions, diamonds in the fields after the rains, and gold from the hills. Each story is labelled by how well it is supported, with its sources.", "చక్రవర్తుల శాసనాలు, వానల తర్వాత పొలాల్లో వజ్రాలు, కొండల నుండి బంగారం. ప్రతి కథకు ఎంత ఆధారం ఉందో గుర్తు, ఆధారాలు ఇచ్చాం."],
@@ -625,6 +644,11 @@ const LangContext = createContext<Ctx | null>(null);
 const STORE = "ptk-lang";
 
 function initialLang(): Lang {
+  // A ?lang=te or ?lang=en address (used by search engines and shared links) wins.
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("lang");
+    if (fromUrl === "en" || fromUrl === "te") return fromUrl;
+  } catch { /* no window */ }
   try {
     const saved = localStorage.getItem(STORE);
     if (saved === "en" || saved === "te") return saved;
@@ -640,6 +664,12 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     try { localStorage.setItem(STORE, l); } catch { /* ignore */ }
+    // Keep the address in step, so a shared link opens in the same language.
+    try {
+      const url = new URL(window.location.href);
+      if (l === "te") url.searchParams.set("lang", "te"); else url.searchParams.delete("lang");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    } catch { /* ignore */ }
   }, []);
   const value = useMemo<Ctx>(() => ({
     lang,

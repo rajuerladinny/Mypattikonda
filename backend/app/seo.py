@@ -1,0 +1,427 @@
+"""Search engine optimisation for server-rendered HTML.
+
+Crawlers (and slow phones) get, before any JavaScript runs:
+- a title and description in English or Telugu (`?lang=te`), written for what people search for;
+- `hreflang` links between the English and Telugu versions, and the page language;
+- the page's main content and links as plain HTML inside #root. React replaces it on load,
+  so visitors and search engines see the same information (not cloaking);
+- schema.org data: the website, the town, breadcrumbs, places, articles.
+Unknown addresses return a real 404 instead of an empty page with status 200.
+"""
+
+from __future__ import annotations
+
+import html
+from dataclasses import dataclass, field
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import services as svc
+from .config import get_settings
+from .models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Place
+
+e = html.escape
+
+SITE_EN = "Pattikonda"
+SITE_TE = "పత్తికొండ"
+
+# section -> (title_en, title_te, description_en, description_te)
+PAGES: dict[str, tuple[str, str, str, str]] = {
+    "": ("Pattikonda (పత్తికొండ): shops, temples, tomato prices and buses · Kurnool",
+         "పత్తికొండ (Pattikonda): దుకాణాలు, దేవాలయాలు, టమాటా ధరలు, బస్సులు · కర్నూలు",
+         "Pattikonda town guide in English and Telugu: today's tomato price, temples and darshan timings, shops, "
+         "doctors, bus routes, emergency numbers, town notices and the history of Pattikonda, Kurnool district.",
+         "పత్తికొండ పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: నేటి టమాటా ధర, దేవాలయాలు, దర్శన సమయాలు, దుకాణాలు, వైద్యులు, "
+         "బస్సులు, అత్యవసర నంబర్లు, ఊరి ప్రకటనలు, పత్తికొండ చరిత్ర."),
+    "about": ("History of Pattikonda: how the name came, timeline and old photos",
+              "పత్తికొండ చరిత్ర: పేరు ఎలా వచ్చింది, కాలక్రమం, పాత ఫోటోలు",
+              "The history of Pattikonda, Kurnool district: how the name came, a sourced timeline from the Vijayanagara "
+              "era to the 2022 revenue division, and old photographs.",
+              "పత్తికొండ చరిత్ర: పేరు ఎలా వచ్చింది, విజయనగర కాలం నుండి 2022 రెవెన్యూ డివిజన్ వరకు ఆధారాలతో కాలక్రమం, పాత ఫోటోలు."),
+    "stories": ("Stories of Pattikonda: Jonnagiri edicts, diamonds and gold",
+                "పత్తికొండ ప్రాంత కథలు: జొన్నగిరి శాసనాలు, వజ్రాలు, బంగారం",
+                "Ashoka's rock edicts at Jonnagiri and Rajula Mandagiri, the diamond hunt in the fields after the "
+                "monsoon, and the Jonnagiri gold mine, with sources.",
+                "జొన్నగిరి, రాజుల మండగిరిలో అశోకుని శిలా శాసనాలు, వానల తర్వాత పొలాల్లో వజ్రాల వేట, జొన్నగిరి బంగారు గని — ఆధారాలతో."),
+    "shops": ("Shops in Pattikonda: find by name or landmark",
+              "పత్తికొండలో దుకాణాలు: పేరు లేదా గుర్తుతో వెతకండి",
+              "Shops in Pattikonda with opening hours, landmarks, phone and WhatsApp numbers.",
+              "పత్తికొండ దుకాణాలు: తెరిచే సమయాలు, గుర్తులు, ఫోన్, వాట్సాప్ నంబర్లు."),
+    "market-prices": ("Tomato price today at Pattikonda market (₹ per kg)",
+                      "నేటి టమాటా ధర, పత్తికొండ మార్కెట్ (కిలోకు ₹)",
+                      "Daily wholesale tomato price at the Pattikonda market, with a 30-day chart, plus onion, groundnut, "
+                      "cotton and other crops.",
+                      "పత్తికొండ మార్కెట్‌లో రోజువారీ టమాటా టోకు ధర, 30 రోజుల చార్ట్, ఉల్లి, వేరుశనగ, పత్తి ఇతర పంటల ధరలు."),
+    "temples": ("Temples in Pattikonda: darshan timings and festivals",
+                "పత్తికొండ దేవాలయాలు: దర్శన సమయాలు, పండుగలు",
+                "Temples in Pattikonda town with darshan timings, pujas and upcoming festivals and jataras.",
+                "పత్తికొండ పట్టణంలోని దేవాలయాలు: దర్శన సమయాలు, పూజలు, రాబోయే పండుగలు, జాతరలు."),
+    "visit": ("Places to visit near Pattikonda: temples, forts and trips",
+              "పత్తికొండ దగ్గర దర్శనీయ స్థలాలు: దేవాలయాలు, కోటలు, యాత్రలు",
+              "Mantralayam, Srisailam, Mahanandi, Ahobilam, Yaganti, Gooty Fort and more near Pattikonda, with "
+              "darshan timings, distances and suggested trips.",
+              "మంత్రాలయం, శ్రీశైలం, మహానంది, అహోబిలం, యాగంటి, గుత్తి కోట మరెన్నో — దర్శన సమయాలు, దూరాలు, యాత్ర సూచనలు."),
+    "buses": ("Buses from Pattikonda: routes and boarding points",
+              "పత్తికొండ నుండి బస్సులు: మార్గాలు, ఎక్కే చోటు",
+              "Bus routes from Pattikonda to Kurnool, Hyderabad and other towns: where to board and which service to check.",
+              "పత్తికొండ నుండి కర్నూలు, హైదరాబాద్ ఇతర ఊర్లకు బస్సు మార్గాలు, ఎక్కే చోటు."),
+    "cinemas": ("Movies in Pattikonda: theatres and shows",
+                "పత్తికొండలో సినిమాలు: థియేటర్లు, షోలు",
+                "Cinema halls in Pattikonda and confirmed show times.",
+                "పత్తికొండ సినిమా థియేటర్లు, ధృవీకరించిన షో సమయాలు."),
+    "education": ("Schools and colleges in Pattikonda",
+                  "పత్తికొండలో పాఠశాలలు, కళాశాలలు",
+                  "Schools and colleges in Pattikonda, Kurnool district.",
+                  "పత్తికొండ పాఠశాలలు, కళాశాలలు."),
+    "emergency": ("Emergency numbers for Pattikonda: ambulance, police, fire",
+                  "పత్తికొండ అత్యవసర నంబర్లు: అంబులెన్స్, పోలీస్, ఫైర్",
+                  "Ambulance 108, police 100, fire 101 and helpline numbers, plus hospitals and pharmacies open now in Pattikonda.",
+                  "అంబులెన్స్ 108, పోలీస్ 100, ఫైర్ 101, హెల్ప్‌లైన్ నంబర్లు, పత్తికొండలో ఇప్పుడు తెరిచి ఉన్న ఆసుపత్రులు, మందుల షాపులు."),
+    "doctors": ("Doctors in Pattikonda: OPD timings and specialities",
+                "పత్తికొండ వైద్యులు: ఓపీడీ సమయాలు, విభాగాలు",
+                "Doctors in Pattikonda with OPD timings, speciality and clinic phone numbers.",
+                "పత్తికొండ వైద్యులు: ఓపీడీ సమయాలు, విభాగం, క్లినిక్ ఫోన్ నంబర్లు."),
+    "weather": ("Pattikonda weather today and 7-day rain forecast",
+                "పత్తికొండ వాతావరణం, 7 రోజుల వర్ష సూచన",
+                "Today's weather in Pattikonda and the 7-day forecast, with rain alerts for farmers.",
+                "పత్తికొండలో నేటి వాతావరణం, 7 రోజుల సూచన, రైతులకు వర్ష హెచ్చరికలు."),
+    "services": ("Offices and services in Pattikonda",
+                 "పత్తికొండలో కార్యాలయాలు, సేవలు",
+                 "Government offices, banks, ATMs, hospitals and pharmacies in Pattikonda, with opening hours.",
+                 "పత్తికొండ ప్రభుత్వ కార్యాలయాలు, బ్యాంకులు, ఏటీఎంలు, ఆసుపత్రులు, మందుల షాపులు — సమయాలతో."),
+    "notices": ("Pattikonda notices: power cuts and water timings",
+                "పత్తికొండ ప్రకటనలు: కరెంట్ కోతలు, నీటి సమయాలు",
+                "Power cuts, water supply timings and road closures in Pattikonda.",
+                "పత్తికొండలో కరెంట్ కోతలు, నీటి సరఫరా సమయాలు, రోడ్డు మూసివేతలు."),
+    "events": ("Events in Pattikonda: festivals, jataras and the market day",
+               "పత్తికొండ కార్యక్రమాలు: పండుగలు, జాతరలు",
+               "Festivals, jataras, school events, the market day and local sports in Pattikonda.",
+               "పత్తికొండలో పండుగలు, జాతరలు, పాఠశాల కార్యక్రమాలు, సంత రోజు, ఆటలు."),
+    "jobs": ("Jobs in Pattikonda", "పత్తికొండలో ఉద్యోగాలు",
+             "Job vacancies in and around Pattikonda, checked by editors before they appear.",
+             "పత్తికొండ, చుట్టుపక్కల ఉద్యోగ ఖాళీలు."),
+    "map": ("Map of Pattikonda", "పత్తికొండ మ్యాప్", "Shops, temples and places in Pattikonda on a map.",
+            "పత్తికొండ దుకాణాలు, దేవాలయాలు, ప్రదేశాలు మ్యాప్‌లో."),
+    "alerts": ("Phone alerts for Pattikonda", "పత్తికొండ ఫోన్ అలర్ట్‌లు",
+               "Get power cut, water timing, tomato price and festival alerts on your phone.",
+               "కరెంట్ కోత, నీటి సమయం, టమాటా ధర, పండుగల అలర్ట్‌లు మీ ఫోన్‌కు."),
+    "news": ("News: cricket, Telugu cinema and trending", "వార్తలు: క్రికెట్, తెలుగు సినిమా, ట్రెండింగ్",
+             "Cricket, Telugu cinema and trending headlines, linking to the original publishers.",
+             "క్రికెట్, తెలుగు సినిమా, ట్రెండింగ్ వార్తలు."),
+    "learn": ("Learn: AI, online safety and fact-checking in Telugu and English",
+              "నేర్చుకోండి: AI, ఆన్‌లైన్ భద్రత — తెలుగు, ఇంగ్లీషులో",
+              "Plain-language guides to AI, UPI scams and checking viral messages, in Telugu and English.",
+              "AI, UPI మోసాలు, వైరల్ మెసేజ్‌లను సరిచూడటంపై సులభమైన గైడ్‌లు."),
+    "share-photos": ("Share old photos of Pattikonda", "పత్తికొండ పాత ఫోటోలు పంపండి",
+                     "Help collect old photographs of Pattikonda, credited to you.",
+                     "పత్తికొండ పాత ఫోటోలను సేకరించడంలో సహాయం చేయండి."),
+    "contact": ("Contact Pattikonda", "సంప్రదించండి", "Suggest a listing, correct a location or offer a photo.",
+                "జాబితా సూచించండి, సమాచారం సరిచేయండి, ఫోటో పంపండి."),
+    "list-your-shop": ("List your shop on Pattikonda", "మీ దుకాణాన్ని చేర్చండి",
+                       "A shop page you can share on WhatsApp, with hours, photos, call and directions buttons.",
+                       "వాట్సాప్‌లో పంచుకోగల దుకాణ పేజీ."),
+    "privacy": ("Privacy policy", "గోప్యతా విధానం", "What Pattikonda collects, why, and your choices.",
+                "మేము ఏమి సేకరిస్తామో, ఎందుకో."),
+    "search": ("Search Pattikonda", "వెతకండి", "Search shops, places and bus routes in Pattikonda.",
+               "పత్తికొండలో దుకాణాలు, ప్రదేశాలు, బస్సులు వెతకండి."),
+}
+
+# Every route the app serves (first path segment -> allowed number of further segments).
+ROUTES: dict[str, set[int]] = {
+    "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
+    "cinemas": {0, 1}, "places": {1}, "buses": {0, 1}, "news": {0, 1}, "learn": {0, 1}, "market-prices": {0},
+    "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
+    "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
+    "list-your-shop": {0, 2}, "admin": {0},
+}
+
+NAV = [("", "Home", "హోమ్"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
+       ("visit", "Places to visit", "దర్శనీయ స్థలాలు"), ("shops", "Shops", "దుకాణాలు"), ("doctors", "Doctors", "వైద్యులు"),
+       ("buses", "Buses", "బస్సులు"), ("emergency", "Emergency", "అత్యవసరం"), ("weather", "Weather", "వాతావరణం"),
+       ("notices", "Notices", "ప్రకటనలు"), ("events", "Events", "కార్యక్రమాలు"), ("stories", "Stories", "కథలు"),
+       ("about", "History", "చరిత్ర"), ("learn", "Learn", "నేర్చుకోండి"), ("news", "News", "వార్తలు")]
+
+
+@dataclass
+class Page:
+    title: str
+    description: str
+    found: bool = True
+    image: str | None = None
+    noindex: bool = False
+    canonical_path: str | None = None
+    jsonld: list[dict] = field(default_factory=list)
+    body: str = ""  # main content HTML (already escaped)
+    crumbs: list[tuple[str, str]] = field(default_factory=list)  # (name, path)
+
+
+def site() -> str:
+    return get_settings().site_url.rstrip("/")
+
+
+def url_for(path: str, lang: str) -> str:
+    return site() + path + ("?lang=te" if lang == "te" else "")
+
+
+def _pick(lang: str, en: str | None, te: str | None) -> str:
+    return (te if lang == "te" and te else en) or ""
+
+
+def _link(path: str, text: str, lang: str) -> str:
+    return f'<a href="{e(path + ("?lang=te" if lang == "te" else ""))}">{e(text)}</a>'
+
+
+def _paras(text: str | None) -> str:
+    return "".join(f"<p>{e(p.strip())}</p>" for p in (text or "").split("\n\n") if p.strip())
+
+
+def _rupees(paise: int | None) -> str:
+    return "—" if paise is None else f"₹{paise / 100:g}"
+
+
+def _place_list(places: list[Place], lang: str) -> str:
+    items = []
+    for p in places:
+        extra = p.summary or (p.category.name_en if p.category else "")
+        items.append(f"<li>{_link(svc.place_path(p), _pick(lang, p.name_en, p.name_te), lang)}"
+                     + (f" — {e(extra)}" if extra else "") + "</li>")
+    return "<ul>" + "".join(items) + "</ul>" if items else ""
+
+
+def _places(db: Session, *, group: str | None = None, category: str | None = None, limit: int = 60) -> list[Place]:
+    q = svc.public_places_query()  # already joins Category
+    if group:
+        q = q.where(Category.group_key == group)
+    if category:
+        q = q.where(Category.slug == category)
+    return list(db.scalars(q.order_by(Place.name_en).limit(limit)).unique().all())
+
+
+def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
+    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == "Pattikonda")
+                     .order_by(MarketPrice.price_date.desc()).limit(1))
+
+
+def _price_sentence(p: MarketPrice, lang: str) -> str:
+    when = p.price_date.strftime("%-d %b %Y")
+    main = _rupees(p.modal_paise if p.modal_paise is not None else p.min_paise)
+    rng = f"{_rupees(p.min_paise)}–{_rupees(p.max_paise)}"
+    if lang == "te":
+        return f"పత్తికొండ మార్కెట్‌లో టమాటా ధర ({when}): కిలోకు {main} (పరిధి {rng})."
+    return f"Tomato price at Pattikonda market on {when}: {main} per kg (range {rng})."
+
+
+def build(path: str, db: Session, lang: str) -> Page:
+    parts = [p for p in path.strip("/").split("/") if p]
+    head = parts[0] if parts else ""
+    rest = len(parts) - 1 if parts else 0
+    if head not in ROUTES or rest not in ROUTES[head]:
+        return _not_found(lang)
+    if head in PAGES and rest == 0:
+        t_en, t_te, d_en, d_te = PAGES[head]
+        page = Page(title=_pick(lang, t_en, t_te), description=_pick(lang, d_en, d_te))
+    else:
+        page = Page(title=SITE_TE if lang == "te" else SITE_EN, description=_pick(lang, PAGES[""][2], PAGES[""][3]))
+    page.noindex = head in ("search", "admin") or (head == "list-your-shop" and rest > 0)
+    name = PAGES.get(head, ("", "", "", ""))[1 if lang == "te" else 0].split(":")[0] if head else ""
+    if head:
+        page.crumbs = [(SITE_TE if lang == "te" else SITE_EN, "/"), (name, "/" + head)]
+
+    if not parts:
+        _home(page, db, lang)
+    elif head in ("shops", "education", "cinemas", "places", "visit", "temples") and rest == 1:
+        if not _place(page, db, parts[1], lang):
+            return _not_found(lang)
+    elif head == "visit" and rest == 2:
+        if parts[1] != "trips" or not _trip(page, db, parts[2], lang):
+            return _not_found(lang)
+    elif head == "buses" and rest == 1:
+        r = db.scalar(select(BusRoute).where(BusRoute.slug == parts[1], BusRoute.status == "published"))
+        if not r:
+            return _not_found(lang)
+        page.title = f"Pattikonda to {r.destination} bus" if lang != "te" else f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సు"
+        page.description = f"Bus from {r.origin} to {r.destination}: board at {r.boarding_point}. Operator: {r.operator}."
+        page.body = f"<p>{e(page.description)}</p>"
+        page.crumbs.append((r.destination, "/" + path.strip("/")))
+    elif head == "learn" and rest == 1:
+        if not _article(page, db, parts[1], lang):
+            return _not_found(lang)
+    elif head == "news" and rest == 1:
+        if parts[1] not in ("cricket", "cinema", "trending"):
+            return _not_found(lang)
+        label = {"cricket": ("Cricket news", "క్రికెట్ వార్తలు"), "cinema": ("Telugu cinema news", "తెలుగు సినిమా వార్తలు"),
+                 "trending": ("Trending", "ట్రెండింగ్")}[parts[1]]
+        page.title = _pick(lang, *label)
+        page.description = "Headlines linking to the original publishers."
+    elif head in ("events", "jobs") and rest == 1:
+        if parts[1] not in ("submit", "post"):
+            return _not_found(lang)
+        page.noindex = True
+    elif head == "market-prices":
+        p = latest_price(db)
+        if p:
+            page.description = _price_sentence(p, lang) + " " + page.description
+            page.body = f"<p><strong>{e(_price_sentence(p, lang))}</strong></p>"
+    elif head in ("visit", "temples"):
+        places = _places(db, group="visit") if head == "visit" else _places(db, category="pattikonda-temples")
+        page.body = _place_list(places, lang)
+    elif head in ("shops", "education", "cinemas", "services"):
+        group = {"cinemas": "movies"}.get(head, head)
+        page.body = _place_list(_places(db, group=group), lang)
+    elif head in ("about", "stories"):
+        sections = ("story",) if head == "stories" else ("name", "timeline")
+        entries = db.scalars(select(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section.in_(sections))
+                             .order_by(HistoryEntry.section, HistoryEntry.sort_order, HistoryEntry.id)).all()
+        page.body = "".join(
+            f"<section><h2>{e(_pick(lang, h.title_en, h.title_te))}</h2>"
+            + (f"<p><em>{e(h.period_label)}</em></p>" if h.period_label else "")
+            + _paras(_pick(lang, h.body_en, h.body_te)) + "</section>" for h in entries)
+    elif head == "learn":
+        arts = db.scalars(select(Article).where(Article.status == "published").order_by(Article.published_at.desc())).all()
+        page.body = "<ul>" + "".join(f"<li>{_link('/learn/' + a.slug, _pick(lang, a.title_en, a.title_te), lang)} — "
+                                     f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
+    if not page.body:
+        page.body = f"<p>{e(page.description)}</p>"
+    if page.crumbs and len(page.crumbs) > 1:
+        page.jsonld.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": n, "item": url_for(p, lang)} for i, (n, p) in enumerate(page.crumbs)]})
+    return page
+
+
+def _not_found(lang: str) -> Page:
+    return Page(title="Page not found" if lang != "te" else "పేజీ దొరకలేదు",
+                description="This page doesn't exist on Pattikonda.", found=False, noindex=True,
+                body='<p><a href="/">Pattikonda home</a></p>')
+
+
+def _home(page: Page, db: Session, lang: str) -> None:
+    st = get_settings()
+    page.jsonld.append({
+        "@context": "https://schema.org", "@type": "WebSite", "name": "Pattikonda", "alternateName": "పత్తికొండ",
+        "url": site() + "/", "inLanguage": ["en", "te"],
+        "potentialAction": {"@type": "SearchAction", "target": f"{site()}/search?q={{query}}",
+                            "query-input": "required name=query"},
+    })
+    page.jsonld.append({
+        "@context": "https://schema.org", "@type": "City", "name": "Pattikonda", "alternateName": "పత్తికొండ",
+        "geo": {"@type": "GeoCoordinates", "latitude": st.town_lat, "longitude": st.town_lng},
+        "containedInPlace": {"@type": "AdministrativeArea", "name": "Kurnool district, Andhra Pradesh, India"},
+        "url": site() + "/about",
+    })
+    bits = []
+    p = latest_price(db)
+    if p:
+        bits.append(f"<p><strong>{e(_price_sentence(p, lang))}</strong> {_link('/market-prices', 'Market prices' if lang != 'te' else 'మార్కెట్ ధరలు', lang)}</p>")
+    intro = ("Pattikonda is a market town in Kurnool district, Andhra Pradesh, best known for its tomato market. "
+             "This site brings together shops, temples, market prices, buses, doctors, notices and the stories of the area, "
+             "in English and Telugu.") if lang != "te" else (
+             "పత్తికొండ కర్నూలు జిల్లాలోని మార్కెట్ పట్టణం, టమాటా మార్కెట్‌కు ప్రసిద్ధి. దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, "
+             "బస్సులు, వైద్యులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
+    bits.append(f"<p>{e(intro)}</p>")
+    visit = _places(db, group="visit", limit=20)
+    if visit:
+        bits.append(f"<h2>{e('Places to visit near Pattikonda' if lang != 'te' else 'పత్తికొండ దగ్గర దర్శనీయ స్థలాలు')}</h2>"
+                    + _place_list(visit, lang))
+    page.body = "".join(bits)
+
+
+def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
+    from .routers.pages import place_jsonld, place_image
+
+    place = db.scalar(svc.public_places_query().where(Place.slug == slug))
+    if not place:
+        return False
+    path = svc.place_path(place)
+    page.canonical_path = path
+    town = "Pattikonda"
+    name = _pick(lang, place.name_en, place.name_te)
+    other = place.name_te if lang != "te" else place.name_en
+    page.title = f"{name}" + (f" · {other}" if other and other != name else "")
+    if place.category.group_key != "visit" and town.lower() not in place.name_en.lower():
+        page.title += f", {town}" if lang != "te" else ", పత్తికొండ"
+    bits = [place.category.name_en if lang != "te" else (place.category.name_te or place.category.name_en)]
+    if place.landmark:
+        bits.append(f"Near {place.landmark}")
+    if place.summary:
+        bits.append(place.summary)
+    if place.is_fictional:
+        bits.insert(0, "Demo (fictional)")
+        page.noindex = True
+    page.description = " · ".join(bits)
+    page.image = place_image(place)
+    ld = place_jsonld(place, url_for(path, "en"), svc_abs(page.image) if page.image else None)
+    if ld:
+        page.jsonld.insert(0, ld)
+    section = path.split("/")[1]
+    page.crumbs = [(SITE_TE if lang == "te" else SITE_EN, "/"),
+                   (PAGES.get(section, ("", "", "", ""))[1 if lang == "te" else 0].split(":")[0] or section, "/" + section),
+                   (name, path)]
+    body = [f"<p>{e(page.description)}</p>"]
+    body.append(_paras(place.description))
+    facts = []
+    if place.address or place.landmark:
+        facts.append(("Address" if lang != "te" else "చిరునామా", place.address or place.landmark))
+    if place.phone:
+        facts.append(("Phone" if lang != "te" else "ఫోన్", place.phone))
+    for row in place.opening_hours or []:
+        days = ", ".join(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d] for d in row.get("days", []))
+        facts.append(("Open" if lang != "te" else "సమయం", f"{days} {row.get('opens')}–{row.get('closes')}"))
+    if facts:
+        body.append("<dl>" + "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in facts) + "</dl>")
+    page.body = "".join(body)
+    return True
+
+
+def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
+    from .models import TripPlan
+
+    tp = db.scalar(select(TripPlan).where(TripPlan.slug == slug, TripPlan.status == "published"))
+    if not tp:
+        return False
+    page.title = tp.title_en + (f" · {tp.title_te}" if tp.title_te else "") if lang != "te" else (tp.title_te or tp.title_en)
+    page.description = _pick(lang, tp.summary_en, getattr(tp, "summary_te", None))
+    page.crumbs.append((page.title, f"/visit/trips/{slug}"))
+    return True
+
+
+def _article(page: Page, db: Session, slug: str, lang: str) -> bool:
+    a = db.scalar(select(Article).where(Article.slug == slug, Article.status == "published"))
+    if not a:
+        return False
+    page.title = _pick(lang, a.title_en, a.title_te)
+    page.description = _pick(lang, a.summary_en, a.summary_te)
+    ld = {"@context": "https://schema.org", "@type": "Article", "headline": a.title_en, "description": a.summary_en,
+          "inLanguage": ["en", "te"] if a.body_te else "en",
+          "datePublished": a.published_at.isoformat() if a.published_at else None,
+          "dateModified": a.updated_at.isoformat() if a.updated_at else None,
+          "publisher": {"@type": "Organization", "name": "Pattikonda"}}
+    page.jsonld.insert(0, {k: v for k, v in ld.items() if v})
+    body = _pick(lang, a.body_en, a.body_te)
+    page.body = "".join(f"<h2>{e(b[3:].strip())}</h2>" if b.startswith("## ") else
+                        "<ul>" + "".join(f"<li>{e(li[2:])}</li>" for li in b.splitlines() if li.startswith("- ")) + "</ul>"
+                        if b.startswith("- ") else f"<p>{e(b)}</p>"
+                        for b in (x.strip() for x in body.split("\n\n")) if b)
+    page.crumbs.append((page.title, f"/learn/{slug}"))
+    return True
+
+
+def svc_abs(url: str) -> str:
+    return url if url.startswith("http") else site() + url
+
+
+def nav_html(lang: str) -> str:
+    return '<nav aria-label="Main"><ul>' + "".join(
+        f"<li>{_link('/' + p if p else '/', te if lang == 'te' else en, lang)}</li>" for p, en, te in NAV) + "</ul></nav>"
+
+
+def snapshot(page: Page, lang: str, path: str) -> str:
+    """Plain HTML of the page for crawlers and before JavaScript loads."""
+    other, other_href = ("English", path) if lang == "te" else ("తెలుగు", path + "?lang=te")
+    return (f'<div class="wrap seo-snapshot">{nav_html(lang)}<main><h1>{e(page.title)}</h1>{page.body}</main>'
+            f'<p><a href="{e(other_href)}" hreflang="{"en" if lang == "te" else "te"}">{e(other)}</a></p></div>')
+
+
+def today() -> date:
+    return svc.local_today()

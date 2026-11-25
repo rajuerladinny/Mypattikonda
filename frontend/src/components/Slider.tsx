@@ -49,7 +49,7 @@ export function Slider({ slides }: { slides: Slide[] }) {
         </div>
         <div className="slide-panel">
           {slide.locality && <p className="eyebrow">{slide.locality}</p>}
-          {index === 0 ? <h1>{slide.title_en}</h1> : <h2 className="h1-size">{slide.title_en}</h2>}
+          <h2 className="h1-size">{slide.title_en}</h2>
           {slide.title_te && <p className="te" lang="te">{slide.title_te}</p>}
           {slide.caption && <p style={{ margin: 0 }}>{slide.caption}</p>}
           <p className="credit">Photo: {slide.photo.credit}</p>

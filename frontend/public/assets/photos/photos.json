@@ -583,6 +583,41 @@
       "place": "yaganti",
       "source_url": "https://commons.wikimedia.org/wiki/File:Yaganti_Gopuram.JPG",
       "order": 1
+    },
+    {
+      "file": "rajula-mandagiri/ashoka-edict.jpg",
+      "kind": "landmark",
+      "alt": "Brahmi letters of Ashoka's minor rock edict on a boulder at Rajula Mandagiri",
+      "caption": "Ashoka's minor rock edict at Rajula Mandagiri, near Pattikonda (photographed 2014)",
+      "credit": "Bharathkumarvaishnava / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": "2014",
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/rajula-mandagiri/ashoka-edict-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/rajula-mandagiri/ashoka-edict-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/rajula-mandagiri/ashoka-edict-1280.webp"
+        }
+      ],
+      "history": "An Ashokan edict right next door: Rajula Mandagiri",
+      "source_url": "https://commons.wikimedia.org/wiki/File:King_Ashoka_Minor_Edict_at_Rajulamandagiri,_Near_Pattikonda,_Kurnool_dist,_Andhra_Pradesh..jpg",
+      "order": 1
     }
   ]
 }

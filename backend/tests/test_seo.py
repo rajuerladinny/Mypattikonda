@@ -1,0 +1,82 @@
+import json
+import re
+
+import pytest
+
+from app import services as svc
+
+INDEX = ('<!doctype html><html lang="en"><head><meta name="description" content="x" /><title>Pattikonda</title></head>'
+         '<body><div id="root"></div></body></html>')
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text(INDEX)
+    settings = svc.get_settings()
+    monkeypatch.setattr(settings, "frontend_dist", tmp_path)
+    monkeypatch.setattr(settings, "site_url", "https://pattikonda.example")
+
+
+def _jsonld(page):
+    return [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page)]
+
+
+def test_home_has_keyword_title_town_data_and_content(client, site):
+    page = client.get("/").text
+    assert re.search(r"<title>Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
+    types = [d["@type"] for d in _jsonld(page)]
+    assert "WebSite" in types and "City" in types
+    root = re.search(r'<div id="root">(.*?)</div></body>', page, re.S).group(1)
+    assert "<h1>" in root and 'href="/market-prices"' in root and "Mantralayam" in root  # crawlable text and links
+    assert '<html lang="en"' in page
+
+
+def test_telugu_version_and_hreflang(client, site):
+    en = client.get("/temples").text
+    assert '<link rel="alternate" hreflang="te-IN" href="https://pattikonda.example/temples?lang=te" />' in en
+    assert '<link rel="canonical" href="https://pattikonda.example/temples" />' in en
+    te = client.get("/temples?lang=te").text
+    assert '<html lang="te"' in te and "<title>పత్తికొండ దేవాలయాలు" in te
+    assert '<link rel="canonical" href="https://pattikonda.example/temples?lang=te" />' in te
+    assert 'og:locale" content="te_IN"' in te
+    assert 'href="/visit?lang=te"' in te  # Telugu pages link to Telugu pages
+
+
+def test_unknown_pages_are_real_404s(client, site):
+    for path in ("/nonsense", "/temples/a/b", "/news/football", "/visit/trips/nope", "/learn/nope"):
+        r = client.get(path)
+        assert r.status_code == 404, path
+        assert 'content="noindex' in r.text
+    assert client.get("/search?q=x").status_code == 200
+    assert 'content="noindex' in client.get("/search?q=x").text
+
+
+def test_place_page_content_and_breadcrumbs(client, site):
+    page = client.get("/visit/mantralayam").text
+    data = _jsonld(page)
+    assert data[0]["@type"] == "HinduTemple"
+    crumbs = next(d for d in data if d["@type"] == "BreadcrumbList")
+    assert [i["name"] for i in crumbs["itemListElement"]][-1] == "Mantralayam"
+    assert "Raghavendra" in re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)
+
+
+def test_tomato_price_in_title_snippet(client, site, editor):
+    today = svc.local_today().isoformat()
+    client.put(f"/api/admin/market-prices/{today}", headers=editor,
+               json={"min_rupees": 12, "max_rupees": 20, "modal_rupees": 16, "commodity": "tomato"})
+    page = client.get("/market-prices").text
+    desc = re.search(r'<meta name="description" content="([^"]*)"', page).group(1)
+    assert desc.startswith("Tomato price at Pattikonda market on") and "₹16 per kg" in desc
+    te = client.get("/market-prices?lang=te").text
+    assert "కిలోకు ₹16" in te
+
+
+def test_sitemap_pairs_languages(client):
+    xml = client.get("/sitemap.xml").text
+    assert 'xmlns:xhtml="http://www.w3.org/1999/xhtml"' in xml
+    assert "<loc>http://localhost:8000/visit/srisailam?lang=te</loc>" in xml
+    assert 'hreflang="te-IN" href="http://localhost:8000/visit/srisailam?lang=te"' in xml
+    assert "/stories</loc>" in xml and "/weather</loc>" in xml
+    robots = client.get("/robots.txt").text
+    assert "Disallow: /search" in robots

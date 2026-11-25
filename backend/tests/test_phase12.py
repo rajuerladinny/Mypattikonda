@@ -95,7 +95,7 @@ def test_robots_and_sitemap(client):
     assert "Disallow: /admin" in client.get("/robots.txt").text
     xml = client.get("/sitemap.xml").text
     assert "<loc>http://localhost:8000/learn/what-is-ai</loc>" in xml
-    assert "/shops/demo" in xml and "lakshmi-theatre" not in xml  # drafts excluded
+    assert "/shops/demo" not in xml and "lakshmi-theatre" not in xml  # fictional demo and drafts excluded
 
 
 def test_jsonld_for_real_place_only(client, editor, tmp_path, monkeypatch):
@@ -110,7 +110,9 @@ def test_jsonld_for_real_place_only(client, editor, tmp_path, monkeypatch):
     data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page).group(1))
     assert data["@type"] == "MovieTheater" and data["geo"]["latitude"] == 15.4
     assert data["openingHoursSpecification"][0]["opens"] == "10:00"
-    assert "ld+json" not in client.get("/shops/demo").text  # fictional demo gets no business data
+    demo = client.get("/shops/demo").text
+    assert '"@type": "Store"' not in demo and '"@type": "LocalBusiness"' not in demo  # fictional demo gets no business data
+    assert 'name="robots" content="noindex' in demo
     assert '"@type": "WebSite"' in client.get("/").text
 
 
