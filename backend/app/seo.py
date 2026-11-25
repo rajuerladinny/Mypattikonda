@@ -161,11 +161,11 @@ ROUTES: dict[str, set[int]] = {
     "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
 }
 
-NAV = [("", "Home", "హోమ్"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
+NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
        ("visit", "Places to visit", "దర్శనీయ స్థలాలు"), ("shops", "Shops", "దుకాణాలు"), ("doctors", "Doctors", "వైద్యులు"),
        ("buses", "Buses", "బస్సులు"), ("emergency", "Emergency", "అత్యవసరం"), ("weather", "Weather", "వాతావరణం"),
        ("notices", "Notices", "ప్రకటనలు"), ("events", "Events", "కార్యక్రమాలు"), ("stories", "Stories", "కథలు"),
-       ("about", "History", "చరిత్ర"), ("learn", "Learn", "నేర్చుకోండి"), ("news", "News", "వార్తలు")]
+       ("learn", "Learn", "నేర్చుకోండి"), ("news", "News", "వార్తలు")]
 
 
 @dataclass
