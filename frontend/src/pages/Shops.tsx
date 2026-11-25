@@ -1,3 +1,4 @@
+import { ShopSlider } from "../components/ShopSlider";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -42,6 +43,7 @@ export function Shops() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.shops")}</nav>
       <h1>{t("shops.title")}</h1>
+      <ShopSlider />
       <form
         role="search"
         className="search"

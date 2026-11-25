@@ -64,6 +64,30 @@ export function Home() {
       )}
       <AtAGlance />
 
+      <section className="section wrap split" aria-label={`${t("price.title")}, ${t("wx.title")}`}>
+        <PriceCard />
+        <WeatherCard />
+      </section>
+
+      {hasNews && (
+        <section className="section wrap" aria-labelledby="news-h">
+          <div className="section-head">
+            <h2 id="news-h">{t("news.latest")}</h2>
+            <Link to="/news">{t("news.title")}</Link>
+          </div>
+          <div className="split">
+            {([["cricket", cricket.data], ["cinema", cinema.data]] as const).map(([id, d]) => d && d.items.length > 0 && (
+              <div key={id} className="panel">
+                <h3 style={{ fontSize: "1.125rem" }}>{t(id === "cricket" ? "news.cricket" : "news.cinema")}</h3>
+                <Headlines items={d.items} compact />
+                <p style={{ margin: "12px 0 0" }}><Link to={`/news/${id}`}>{t("news.more", { s: t(id === "cricket" ? "news.cricket" : "news.cinema") })}</Link></p>
+              </div>
+            ))}
+          </div>
+          <p className="small muted" style={{ marginTop: 12 }}>{t("news.note")}</p>
+        </section>
+      )}
+
       <section className="section wrap" aria-labelledby="explore-h">
         <h2 id="explore-h">{t("home.explore")}</h2>
         <ul className="tiles">
@@ -71,11 +95,6 @@ export function Home() {
             <li key={q.to}><Link className="tile" to={q.to}><span className="tile-icon" aria-hidden="true">{q.icon}</span><span>{t(q.key)}</span></Link></li>
           ))}
         </ul>
-      </section>
-
-      <section className="section wrap split" aria-label={`${t("price.title")}, ${t("wx.title")}`}>
-        <PriceCard />
-        <WeatherCard />
       </section>
 
       <div className="wrap"><AdSlot placement="home" /></div>
@@ -97,25 +116,6 @@ export function Home() {
           </div>
         </div>
       </section>
-
-      {hasNews && (
-        <section className="section wrap" aria-labelledby="news-h">
-          <div className="section-head">
-            <h2 id="news-h">{t("news.latest")}</h2>
-            <Link to="/news">{t("news.title")}</Link>
-          </div>
-          <div className="split">
-            {([["cricket", cricket.data], ["cinema", cinema.data]] as const).map(([id, d]) => d && d.items.length > 0 && (
-              <div key={id} className="panel">
-                <h3 style={{ fontSize: "1.125rem" }}>{t(id === "cricket" ? "news.cricket" : "news.cinema")}</h3>
-                <Headlines items={d.items} compact />
-                <p style={{ margin: "12px 0 0" }}><Link to={`/news/${id}`}>{t("news.more", { s: t(id === "cricket" ? "news.cricket" : "news.cinema") })}</Link></p>
-              </div>
-            ))}
-          </div>
-          <p className="small muted" style={{ marginTop: 12 }}>{t("news.note")}</p>
-        </section>
-      )}
 
       {visit.data && visit.data.items.length > 0 && (
         <section className="section wrap" aria-labelledby="visit-h">
