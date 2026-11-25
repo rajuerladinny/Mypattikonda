@@ -185,6 +185,8 @@ class JobReceipt(BaseModel):
 
 class ViewIn(BaseModel):
     path: str = Field(min_length=1, max_length=300)
+    # Sent with the first page view of the day only: has this browser visited on an earlier day?
+    visit: Literal["new", "returning"] | None = None
 
 
 class CountRow(BaseModel):

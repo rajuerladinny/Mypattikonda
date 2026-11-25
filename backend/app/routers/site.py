@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -19,7 +19,7 @@ from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import (Article, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
-                      SiteSetting, Submission, Town)
+                      SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
 
@@ -204,7 +204,11 @@ def today(db: Session = Depends(get_db)):
          "count": c(select(func.count()).select_from(Place).where(Place.owner_pending_at.is_not(None))), "tab": "Shop owners"},
     ]
     week_ago = t - timedelta(days=7)
+    vis = db.execute(select(func.coalesce(func.sum(VisitStat.visitors), 0), func.coalesce(func.sum(VisitStat.returning), 0))
+                     .where(VisitStat.day > week_ago)).one()
     stats = {
+        "visitors": int(vis[0]),
+        "returning": int(vis[1]),
         "views": c(select(func.coalesce(func.sum(PageStat.views), 0)).where(PageStat.day > week_ago)),
         "searches": c(select(func.coalesce(func.sum(SearchStat.searches), 0)).where(SearchStat.day > week_ago)),
         "alert_phones": c(select(func.count()).select_from(PushSubscription)),
@@ -218,3 +222,35 @@ def today(db: Session = Depends(get_db)):
         "last_price_date": last_price,
     }
     return {"tasks": tasks, "week": stats, "health": health}
+
+
+# ---------- weekly numbers ----------
+
+@router.get("/admin/weekly", dependencies=[Depends(require_editor)])
+def weekly(weeks: int = 8, db: Session = Depends(get_db)):
+    """The last N weeks (7-day blocks ending today), newest first."""
+    weeks = max(1, min(weeks, 26))
+    t = svc.local_today()
+    tz = svc.local_now().tzinfo
+    out = []
+    for i in range(weeks):
+        end = t - timedelta(days=7 * i)  # inclusive
+        start = end - timedelta(days=6)
+        t0 = datetime.combine(start, time.min, tz)
+        t1 = datetime.combine(end + timedelta(days=1), time.min, tz)
+        c = lambda q: db.scalar(q) or 0  # noqa: E731
+        v, r = db.execute(select(func.coalesce(func.sum(VisitStat.visitors), 0), func.coalesce(func.sum(VisitStat.returning), 0))
+                          .where(VisitStat.day.between(start, end))).one()
+        out.append({
+            "start": start, "end": end,
+            "visitors": int(v), "returning": int(r), "new": int(v) - int(r),
+            "views": c(select(func.coalesce(func.sum(PageStat.views), 0)).where(PageStat.day.between(start, end))),
+            "searches": c(select(func.coalesce(func.sum(SearchStat.searches), 0)).where(SearchStat.day.between(start, end))),
+            "alert_phones": c(select(func.count()).select_from(PushSubscription).where(PushSubscription.created_at < t1)),
+            "new_alert_phones": c(select(func.count()).select_from(PushSubscription).where(PushSubscription.created_at >= t0, PushSubscription.created_at < t1)),
+            "messages": c(select(func.count()).select_from(Submission).where(Submission.created_at >= t0, Submission.created_at < t1)),
+            "reported_posts": c(select(func.count()).select_from(ContentReport).where(ContentReport.created_at >= t0, ContentReport.created_at < t1)),
+            "board_posts": c(select(func.count()).select_from(Classified).where(Classified.created_at >= t0, Classified.created_at < t1)),
+            "blood_requests": c(select(func.count()).select_from(BloodRequest).where(BloodRequest.created_at >= t0, BloodRequest.created_at < t1)),
+        })
+    return {"weeks": out}

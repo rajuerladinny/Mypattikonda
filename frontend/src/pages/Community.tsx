@@ -336,7 +336,6 @@ export function SchemePage() {
   useTitle(s ? pick(s.name_en, s.name_te) : pick("Government schemes", "ప్రభుత్వ పథకాలు"));
   if (q.isError) return <div className="wrap"><p className="error-box">{q.error.message}</p></div>;
   if (!s) return <div className="wrap skeleton" style={{ height: 300, marginTop: 32 }} />;
-  const share = `${pick(s.name_en, s.name_te)}: ${pick(s.benefit_en, s.benefit_te)} ${window.location.href}`;
   return (
     <div className="wrap" style={{ maxWidth: 760 }}>
       <Crumbs><Link to="/schemes">{pick("Government schemes", "ప్రభుత్వ పథకాలు")}</Link> / {pick(s.name_en, s.name_te)}</Crumbs>
@@ -349,7 +348,7 @@ export function SchemePage() {
       </section>
       <div className="btn-row">
         <a className="btn" href={s.official_url} target="_blank" rel="noopener noreferrer">{pick("Official website", "అధికారిక వెబ్‌సైట్")} ↗</a>
-        <a className="btn btn-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">{pick("Share on WhatsApp", "వాట్సాప్‌లో పంపండి")}</a>
+        <ShareButton small={false} text={`${pick(s.name_en, s.name_te)}: ${pick(s.benefit_en, s.benefit_te)}`} />
       </div>
       <p className="small muted" style={{ marginTop: 16 }}>{pick("Checked on", "పరిశీలించిన తేదీ")} {formatDate(s.checked_on, locale)}. {pick("Confirm at your village/ward secretariat before applying.", "దరఖాస్తు చేసే ముందు గ్రామ/వార్డు సచివాలయంలో నిర్ధారించుకోండి.")}</p>
     </div>

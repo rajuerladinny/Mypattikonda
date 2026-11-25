@@ -58,10 +58,23 @@ function ScrollToTop() {
   return null;
 }
 
-/** Privacy-friendly page count: sends only the path. No cookies, IDs or IP storage. */
+/** Privacy-friendly page count: sends only the path, plus once a day whether this phone has visited
+ *  before. The phone keeps its own first-visit date; nothing that identifies it is sent or stored. */
+function dailyVisit(): "new" | "returning" | undefined {
+  try {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+    if (localStorage.getItem("ptk-last-visit") === today) return undefined;
+    const first = localStorage.getItem("ptk-first-visit");
+    localStorage.setItem("ptk-last-visit", today);
+    if (!first) localStorage.setItem("ptk-first-visit", today);
+    return first && first < today ? "returning" : "new";
+  } catch { return undefined; }
+}
+
 function countView(path: string) {
   if (path.startsWith("/admin") || !import.meta.env.PROD) return;
-  const body = JSON.stringify({ path });
+  const visit = dailyVisit();
+  const body = JSON.stringify(visit ? { path, visit } : { path });
   try {
     if (!navigator.sendBeacon?.("/api/stats/view", new Blob([body], { type: "application/json" }))) {
       fetch("/api/stats/view", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { PriceCardButton } from "../components/PriceCardImage";
+import { ShareButton } from "../components/Share";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, type MarketPrice } from "../api";
@@ -70,10 +71,7 @@ export function MarketPrices() {
         <div className="price-hero">
           <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big unit={d.unit} />
             <div className="btn-row" style={{ marginTop: 16 }}>
-              <a className="btn btn-whatsapp" target="_blank" rel="noopener noreferrer"
-                href={`https://wa.me/?text=${encodeURIComponent(shareText(t, cropName, marketName, d.latest, d.unit, locale))}`}>
-                {t("price.share")}
-              </a>
+              <ShareButton small={false} text={shareText(t, cropName, marketName, d.latest, d.unit, locale).split("\n")[0]} path={`/market-prices${location.search}`} />
               <PriceCardButton market={market} />
               <Link className="btn btn-quiet" to="/alerts#price-alerts">🔔 {t("price.alertMe")}</Link>
             </div>

@@ -1,23 +1,53 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
 
-/** Share to WhatsApp (or the phone's share sheet). `path` is a page on this site. */
+/** Share a page: WhatsApp first (how most people here share), then Facebook, Instagram and more.
+ *  Instagram has no "share a link" address for websites, so on phones "Instagram & more" opens the
+ *  phone's own share sheet (Instagram Stories and Direct are there); elsewhere it copies the link. */
 export function ShareButton({ text, path, small = true }: { text: string; path?: string; small?: boolean }) {
   const { pick } = useLang();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const url = `${window.location.origin}${path ?? window.location.pathname}`;
-  const onClick = async (e: React.MouseEvent) => {
-    if (navigator.share) {
-      e.preventDefault();
-      await navigator.share({ text, url }).catch(() => undefined);
-    }
+  const canShare = typeof navigator !== "undefined" && !!navigator.share;
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [open]);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* old browser */ }
   };
+  const sz = small ? " btn-small" : "";
   return (
-    <a className={`btn btn-whatsapp${small ? " btn-small" : ""}`} href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`}
-      target="_blank" rel="noopener noreferrer" onClick={onClick}>
-      {pick("Share", "షేర్ చేయండి")}
-    </a>
+    <div className="share" ref={ref}>
+      <a className={`btn btn-whatsapp${sz}`} href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <button type="button" className={`btn btn-quiet${sz}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
+        {pick("Share", "షేర్")} ▾
+      </button>
+      {open && (
+        <div className="share-menu" role="menu">
+          <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+            <span className="share-ico fb" aria-hidden="true">f</span> Facebook</a>
+          {canShare ? (
+            <button role="menuitem" type="button" onClick={() => { setOpen(false); navigator.share({ text, url }).catch(() => undefined); }}>
+              <span className="share-ico ig" aria-hidden="true">◎</span> {pick("Instagram & more apps", "ఇన్‌స్టాగ్రామ్, ఇతర యాప్‌లు")}</button>
+          ) : (
+            <button role="menuitem" type="button" onClick={copy}>
+              <span className="share-ico ig" aria-hidden="true">◎</span> {pick("Instagram: copy link", "ఇన్‌స్టాగ్రామ్: లింక్ కాపీ")}</button>
+          )}
+          <button role="menuitem" type="button" onClick={copy}><span className="share-ico" aria-hidden="true">🔗</span> {copied ? pick("Copied ✓", "కాపీ అయింది ✓") : pick("Copy link", "లింక్ కాపీ")}</button>
+          {copied && <p className="small muted share-tip">{pick("Paste it in an Instagram story (link sticker), bio or message.", "ఇన్‌స్టాగ్రామ్ స్టోరీ (లింక్ స్టిక్కర్), బయో లేదా మెసేజ్‌లో పేస్ట్ చేయండి.")}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 

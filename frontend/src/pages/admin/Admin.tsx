@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
-import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WhatsAppAdmin } from "./Round8";
+import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin } from "./Round8";
 import { setAdminLang } from "./adminLang";
 import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
@@ -68,7 +68,7 @@ export function Admin() {
         {tab === "Re-check" && <RecheckAdmin />}
         {tab === "Help" && <HelpAdmin />}
         {tab === "Account" && <><AccountAdmin /><PasswordAdmin /></>}
-        {tab === "Stats" && <StatsAdmin />}
+        {tab === "Stats" && <><WeeklyAdmin /><StatsAdmin /></>}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
         {tab === "Users" && isAdmin && <><UsersAdmin /><SiteContactAdmin /></>}
         {tab === "News" && <NewsAdmin />}

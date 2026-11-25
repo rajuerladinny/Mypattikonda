@@ -880,3 +880,14 @@ class ContentReport(Base):
     reporter_hash: Mapped[str] = mapped_column(String(64))
     resolved: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VisitStat(Base):
+    """Daily visitor totals. Each browser keeps only its own first-visit date (on the phone) and says
+    once a day whether it is new or returning; no identifiers, cookies or IP addresses are stored."""
+
+    __tablename__ = "visit_stats"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    visitors: Mapped[int] = mapped_column(Integer, default=0)
+    returning: Mapped[int] = mapped_column(Integer, default=0)

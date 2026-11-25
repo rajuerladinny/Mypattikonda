@@ -74,3 +74,18 @@ def test_today_checklist(client, editor, db):
     assert tasks["price"]["done"] is False and tasks["board"]["count"] == 1
     assert d["health"]["database"] is True and set(d["week"]) >= {"views", "alert_phones"}
     assert client.get("/api/admin/today").status_code == 401
+
+
+def test_visitors_new_and_returning_counted_without_ids(client, editor, db):
+    for visit in ("new", "returning", "returning", None):
+        body = {"path": "/buses"} | ({"visit": visit} if visit else {})
+        assert client.post("/api/stats/view", json=body, headers={"User-Agent": "Mozilla/5.0"}).status_code == 204
+    client.post("/api/stats/view", json={"path": "/", "visit": "new"}, headers={"User-Agent": "Googlebot"})  # bots ignored
+    client.post("/api/stats/view", json={"path": "/owner", "visit": "new"}, headers={"User-Agent": "Mozilla/5.0"})  # counted as a visit only
+    assert client.post("/api/stats/view", json={"path": "/", "visit": "maybe"}).status_code == 422
+    w = client.get("/api/admin/weekly?weeks=2", headers=editor).json()["weeks"]
+    assert len(w) == 2 and (w[0]["visitors"], w[0]["returning"], w[0]["new"]) == (4, 2, 2) and w[0]["views"] == 4
+    assert w[1]["visitors"] == 0
+    today = client.get("/api/admin/today", headers=editor).json()["week"]
+    assert today["visitors"] == 4 and today["returning"] == 2
+    assert client.get("/api/admin/weekly").status_code == 401
