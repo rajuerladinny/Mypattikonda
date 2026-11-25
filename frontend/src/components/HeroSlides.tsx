@@ -9,7 +9,7 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
 
 /** Photo background for the Home hero. Changes every 7 seconds, with pause, previous and next
  *  buttons (WCAG 2.2.2), and stays still for visitors who prefer reduced motion. */
-export function HeroSlides({ slides }: { slides: Slide[] }) {
+export function HeroSlides({ slides }: { slides: Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption">[] }) {
   const { t, pick } = useLang();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(reducedMotion);
@@ -30,8 +30,8 @@ export function HeroSlides({ slides }: { slides: Slide[] }) {
     <>
       <div className="hero-photos" aria-hidden="true">
         {slides.map((s, i) => (
-          <div key={s.id} className={`hero-photo${i === index ? " active" : ""}`}>
-            <Picture photo={s.photo} alt="" priority={i === 0} sizes="100vw" />
+          <div key={s.place_path + s.photo.id} className={`hero-photo${i === index ? " active" : ""}`}>
+            <Picture photo={s.photo} alt="" sizes="(min-width: 1200px) 1200px, 100vw" />
           </div>
         ))}
       </div>
@@ -52,7 +52,7 @@ export function HeroSlides({ slides }: { slides: Slide[] }) {
                 : <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><rect x="2.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" /><rect x="8.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" /></svg>}
             </button>
             <button type="button" className="hero-ctl" onClick={() => go(1)} aria-label={t("hero.next")}><span aria-hidden="true">›</span></button>
-            <span className="hero-dots" aria-hidden="true">{slides.map((s, i) => <i key={s.id} className={i === index ? "on" : ""} />)}</span>
+            <span className="hero-dots" aria-hidden="true">{slides.map((s, i) => <i key={s.place_path + s.photo.id} className={i === index ? "on" : ""} />)}</span>
           </div>
         )}
       </div>
