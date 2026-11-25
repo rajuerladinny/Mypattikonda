@@ -672,3 +672,21 @@ class PushSubscription(Base):
     lang: Mapped[str] = mapped_column(String(2), default="en")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PriceAlert(Base):
+    """"Tell me when tomato at Pattikonda goes above ₹20/kg" — sent to one push subscription."""
+
+    __tablename__ = "price_alerts"
+    __table_args__ = (CheckConstraint("direction IN ('above', 'below')", name="price_alert_direction"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subscription_id: Mapped[int] = mapped_column(ForeignKey("push_subscriptions.id", ondelete="CASCADE"), index=True)
+    commodity: Mapped[str] = mapped_column(String(40))
+    market: Mapped[str] = mapped_column(String(80), default="Pattikonda")
+    direction: Mapped[str] = mapped_column(String(10))
+    threshold_paise: Mapped[int] = mapped_column(Integer)  # per kg (for quintal crops: rupees per quintal)
+    last_sent_on: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    subscription: Mapped[PushSubscription] = relationship()

@@ -32,7 +32,8 @@ def test_import_endpoint_units_and_replace(client, editor):
     r = client.post("/api/admin/market-prices/import", headers=editor,
                     files={"file": ("report.csv", AGMARKNET_REPORT, "text/csv")})
     assert r.status_code == 200, r.text
-    assert r.json()["added"] == 2 and r.json()["crops"] == ["groundnut", "tomato"]
+    assert r.json()["added"] == 3 and r.json()["crops"] == ["cotton", "groundnut", "tomato"]
+    assert r.json()["markets"] == ["Adoni", "Pattikonda"]  # Adoni's cotton is kept as Adoni
     tomato = client.get("/api/market-prices", params={"commodity": "tomato", "days": 366}).json()
     assert tomato["unit"] == "kg" and tomato["history"][0]["modal_rupees"] == 13.0  # Rs 1300/quintal = Rs 13/kg
     g = client.get("/api/market-prices", params={"commodity": "groundnut", "days": 366}).json()
@@ -40,12 +41,13 @@ def test_import_endpoint_units_and_replace(client, editor):
     # Re-importing keeps existing days unless asked to replace them.
     again = client.post("/api/admin/market-prices/import", headers=editor,
                         files={"file": ("report.csv", AGMARKNET_REPORT, "text/csv")}).json()
-    assert again["kept"] == 2 and again["added"] == 0
+    assert again["kept"] == 3 and again["added"] == 0
     replaced = client.post("/api/admin/market-prices/import", headers=editor, data={"replace": "true"},
                            files={"file": ("report.csv", AGMARKNET_REPORT, "text/csv")}).json()
-    assert replaced["updated"] == 2
+    assert replaced["updated"] == 3
     crops = {c["slug"]: c for c in client.get("/api/commodities").json()}
-    assert set(crops) == {"tomato", "groundnut"} and crops["groundnut"]["name_te"] == "వేరుశనగ"
+    assert set(crops) == {"tomato", "groundnut"} and crops["groundnut"]["name_te"] == "వేరుశనగ"  # Pattikonda only
+    assert [c["slug"] for c in client.get("/api/commodities", params={"market": "Adoni"}).json()] == ["cotton"]
 
 
 def test_data_gov_csv_and_bad_files(client, editor):
@@ -53,7 +55,7 @@ def test_data_gov_csv_and_bad_files(client, editor):
     assert r.status_code == 200 and r.json()["crops"] == ["redgram", "tomato"]
     assert client.post("/api/admin/market-prices/import", headers=editor,
                        files={"file": ("x.csv", b"a,b\n1,2\n", "text/csv")}).status_code == 422
-    other_market = AGMARKNET_REPORT.replace(b"Pattikonda", b"Kodumur")
+    other_market = AGMARKNET_REPORT.replace(b"Pattikonda", b"Kodumur").replace(b"Adoni", b"Kodumur")
     assert client.post("/api/admin/market-prices/import", headers=editor,
                        files={"file": ("k.csv", other_market, "text/csv")}).status_code == 422
     assert client.put(f"/api/admin/market-prices/{svc.local_today().isoformat()}", headers=editor,
@@ -71,4 +73,5 @@ def test_api_fetch_with_mocked_service(db, monkeypatch):
         return httpx.Response(200, json={"records": records})
     client = httpx.Client(transport=httpx.MockTransport(handler))
     result = mandi.import_from_api(db, client)
-    assert result["added"] == 1 and seen["params"]["filters[market]"] == "Pattikonda" and seen["params"]["api-key"] == "test-key"
+    assert result["added"] == 1 and seen["params"]["filters[district]"] == "Kurnool" and seen["params"]["api-key"] == "test-key"
+    assert "filters[market]" not in seen["params"]  # whole district; Pattikonda, Adoni and Kurnool are kept

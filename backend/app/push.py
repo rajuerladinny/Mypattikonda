@@ -76,6 +76,33 @@ def _subject() -> str:
     return s.site_url if s.site_url.startswith("https://") else "mailto:admin@localhost"
 
 
+def _deliver(sub: PushSubscription, vapid, subject: str, payload: dict) -> str:
+    """Send one notification. Returns "sent", "gone" (subscription expired) or "failed"."""
+    try:
+        webpush({"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
+                data=json.dumps(payload, ensure_ascii=False), vapid_private_key=vapid,
+                vapid_claims={"sub": subject}, ttl=12 * 3600, timeout=10)
+        return "sent"
+    except WebPushException as exc:
+        if getattr(exc.response, "status_code", None) in (404, 410):
+            return "gone"
+        log.warning("push to %s failed: %s", urlparse(sub.endpoint).hostname, exc)
+        return "failed"
+    except Exception as exc:  # noqa: BLE001
+        log.warning("push to %s failed: %s", urlparse(sub.endpoint).hostname, exc)
+        return "failed"
+
+
+def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str) -> str:
+    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": url if url.startswith("/") else "/", "tag": tag})
+    if result == "gone":
+        db.delete(sub)
+    elif result == "sent":
+        sub.last_sent_at = datetime.now(timezone.utc)
+    db.commit()
+    return result
+
+
 def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict[str, str | None],
                url: str = "/", tag: str | None = None) -> dict:
     """Send to every subscriber of `topic`, in their language. Gone subscriptions are deleted."""
@@ -94,23 +121,15 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
             "url": url if url.startswith("/") else "/",
             "tag": tag or topic,
         }
-        try:
-            webpush({"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
-                    data=json.dumps(payload, ensure_ascii=False), vapid_private_key=vapid,
-                    vapid_claims={"sub": subject}, ttl=12 * 3600, timeout=10)
+        result = _deliver(sub, vapid, subject, payload)
+        if result == "sent":
             sub.last_sent_at = now
             sent += 1
-        except WebPushException as exc:
-            code = getattr(exc.response, "status_code", None)
-            if code in (404, 410):
-                db.delete(sub)
-                removed += 1
-            else:
-                failed += 1
-                log.warning("push to %s failed: %s", urlparse(sub.endpoint).hostname, exc)
-        except Exception as exc:  # noqa: BLE001 - one bad subscription mustn't stop the rest
+        elif result == "gone":
+            db.delete(sub)
+            removed += 1
+        else:
             failed += 1
-            log.warning("push to %s failed: %s", urlparse(sub.endpoint).hostname, exc)
     db.commit()
     return {"sent": sent, "removed": removed, "failed": failed}
 

@@ -80,3 +80,17 @@ def test_sitemap_pairs_languages(client):
     assert "/stories</loc>" in xml and "/weather</loc>" in xml
     robots = client.get("/robots.txt").text
     assert "Disallow: /search" in robots
+
+
+def test_events_have_event_structured_data(client, site, editor):
+    from datetime import timedelta
+    start = svc.local_now() + timedelta(days=3)
+    r = client.post("/api/admin/events", headers=editor, json={
+        "kind": "festival", "title_en": "Sri Rama Navami utsavam", "title_te": "శ్రీరామ నవమి ఉత్సవం", "venue": "Sri Rama temple",
+        "starts_at": start.isoformat()})
+    assert r.status_code == 201, r.text
+    client.post(f"/api/admin/events/{r.json()['id']}/status/published", headers=editor)
+    page = client.get("/events").text
+    ev = next(d for d in _jsonld(page) if d["@type"] == "Event")
+    assert ev["name"] == "Sri Rama Navami utsavam" and ev["location"]["name"] == "Sri Rama temple"
+    assert "Sri Rama Navami utsavam" in re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)

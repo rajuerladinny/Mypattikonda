@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
@@ -28,6 +28,7 @@ export function Alerts() {
   const [topics, setTopics] = useState<string[]>(["notices", "prices", "events"]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [endpoint, setEndpoint] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -36,6 +37,7 @@ export function Alerts() {
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = reg && (await reg.pushManager.getSubscription());
       if (!sub) return setState("off");
+      setEndpoint(sub.endpoint);
       try {
         const st = await api.pushStatus(sub.endpoint);
         if (st.subscribed) {
@@ -63,6 +65,7 @@ export function Alerts() {
       const sub = (await reg.pushManager.getSubscription())
         ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.data.public_key) as BufferSource }));
       await api.pushSubscribe(sub.toJSON(), next, lang);
+      setEndpoint(sub.endpoint);
       setState("on");
       setMsg({ ok: true, text: state === "on" ? t("alerts.saved") : t("alerts.isOn") });
     } catch {
@@ -83,6 +86,7 @@ export function Alerts() {
         await sub.unsubscribe();
       }
       setState("off");
+      setEndpoint(null);
       setMsg({ ok: true, text: t("alerts.isOff") });
     } finally {
       setBusy(false);
@@ -121,7 +125,69 @@ export function Alerts() {
           {msg && <p className={msg.ok ? "success" : "error-box"} role="status" style={{ marginBottom: 0 }}>{msg.text}</p>}
         </form>
       )}
+      {state === "on" && endpoint && <PriceAlerts endpoint={endpoint} />}
+      {state === "off" && <p className="small muted" id="price-alerts" style={{ marginTop: 16 }}>{t("palert.needAlerts")}</p>}
       <p className="small muted" style={{ marginTop: 16 }}>{t("alerts.privacy")}</p>
     </div>
+  );
+}
+
+/** "Tell me when tomato at Pattikonda goes above ₹20/kg." Up to 5 per phone. */
+function PriceAlerts({ endpoint }: { endpoint: string }) {
+  const { t, pick } = useLang();
+  const qc = useQueryClient();
+  const markets = useQuery({ queryKey: ["markets"], queryFn: api.markets });
+  const [market, setMarket] = useState("Pattikonda");
+  const crops = useQuery({ queryKey: ["commodities", market], queryFn: () => api.commodities(market) });
+  const list = useQuery({ queryKey: ["price-alerts", endpoint], queryFn: () => api.priceAlerts(endpoint) });
+  const [crop, setCrop] = useState("tomato");
+  const [direction, setDirection] = useState<"above" | "below">("above");
+  const [amount, setAmount] = useState("");
+  const unit = crops.data?.find((c) => c.slug === crop)?.unit ?? "kg";
+  const refresh = () => qc.invalidateQueries({ queryKey: ["price-alerts", endpoint] });
+  const add = useMutation({
+    mutationFn: () => api.addPriceAlert({ endpoint, commodity: crop, market, direction, amount: Number(amount) }),
+    onSuccess: () => { setAmount(""); refresh(); },
+  });
+  const del = useMutation({ mutationFn: (id: number) => api.deletePriceAlert(id, endpoint), onSuccess: refresh });
+  const cropOptions = crops.data?.length ? crops.data : [{ slug: "tomato", name_en: "Tomato", name_te: "టమాటా", unit: "kg" as const, latest: "" }];
+
+  return (
+    <section className="panel" id="price-alerts" aria-labelledby="pa-h" style={{ marginTop: 24 }}>
+      <h2 id="pa-h" style={{ marginTop: 0 }}>{t("palert.title")}</h2>
+      <p className="muted">{t("palert.intro")}</p>
+      {list.data && list.data.length > 0 && (
+        <ul className="palert-list">
+          {list.data.map((a) => (
+            <li key={a.id}>
+              <span>🔔 {t(a.direction === "above" ? "palert.rowAbove" : "palert.rowBelow", {
+                c: pick(a.crop_en, a.crop_te), m: pick(a.market, a.market_te), p: pick(a.threshold_en, a.threshold_te) })}</span>
+              <button type="button" className="btn btn-quiet btn-small" onClick={() => del.mutate(a.id)} disabled={del.isPending}>{t("palert.remove")}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="palert-form" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+        <div className="field"><label htmlFor="pa-crop">{t("palert.crop")}</label>
+          <select id="pa-crop" value={crop} onChange={(e) => setCrop(e.target.value)}>
+            {cropOptions.map((c) => <option key={c.slug} value={c.slug}>{pick(c.name_en, c.name_te)}</option>)}
+          </select></div>
+        {markets.data && markets.data.length > 1 && (
+          <div className="field"><label htmlFor="pa-market">{t("palert.market")}</label>
+            <select id="pa-market" value={market} onChange={(e) => { setMarket(e.target.value); setCrop("tomato"); }}>
+              {markets.data.map((m) => <option key={m.name} value={m.name}>{pick(m.name_en, m.name_te)}</option>)}
+            </select></div>
+        )}
+        <div className="field"><label htmlFor="pa-dir">{t("palert.when")}</label>
+          <select id="pa-dir" value={direction} onChange={(e) => setDirection(e.target.value as "above" | "below")}>
+            <option value="above">{t("palert.above")}</option>
+            <option value="below">{t("palert.below")}</option>
+          </select></div>
+        <div className="field"><label htmlFor="pa-amt">{unit === "kg" ? t("palert.amountKg") : t("palert.amountQuintal")}</label>
+          <input id="pa-amt" className="input" type="number" inputMode="decimal" min={1} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+        <div><button className="btn" disabled={add.isPending}>{t("palert.add")}</button></div>
+      </form>
+      {add.isError && <p className="error-box" role="alert">{add.error.message}</p>}
+    </section>
   );
 }
