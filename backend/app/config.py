@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     # Show the API explorer (/docs). Always off in production.
     api_docs: bool = True
 
+    # Error reporting (optional): a Sentry project DSN. Leave empty to only log errors.
+    sentry_dsn: str | None = None
+
     # WhatsApp bot (Meta WhatsApp Cloud API). Leave empty to switch the bot off.
     whatsapp_token: str | None = None
     whatsapp_phone_id: str | None = None

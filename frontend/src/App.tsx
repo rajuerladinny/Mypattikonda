@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
+import { InstallPrompt } from "./components/InstallPrompt";
+import { Terms } from "./pages/Terms";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Stories } from "./pages/Stories";
@@ -117,6 +119,7 @@ export function App() {
           <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/board" element={<Lazy><Board /></Lazy>} />
           <Route path="/board/post" element={<Lazy><PostBoard /></Lazy>} />
           <Route path="/board/manage" element={<Lazy><ManageBoard /></Lazy>} />
@@ -133,6 +136,7 @@ export function App() {
       </main>
       <Footer />
       <ConsentBanner />
+      <InstallPrompt />
     </>
   );
 }

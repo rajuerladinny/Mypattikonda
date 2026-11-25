@@ -4,6 +4,7 @@ import { api, type EventOccurrence } from "../api";
 import { useLang, type Key } from "../i18n";
 import { formatTime } from "../i18n";
 import { useTitle } from "../util";
+import { ShareButton } from "../components/Share";
 
 const TZ = "Asia/Kolkata";
 const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
@@ -24,6 +25,7 @@ export function EventRow({ e }: { e: EventOccurrence }) {
           </p>
         )}
         {pick(e.description_en ?? "", e.description_te) && <p style={{ margin: "4px 0 0" }}>{pick(e.description_en ?? "", e.description_te)}</p>}
+        <div className="post-actions"><ShareButton text={`🎉 ${pick(e.title_en, e.title_te)} · ${time}${e.venue ? ` · ${e.venue}` : ""}`} path="/events" /></div>
       </div>
     </li>
   );

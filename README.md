@@ -8,7 +8,7 @@ pages for shop owners.
 
 ## Run locally
 
-**Full instructions for Windows, Mac and Linux, with fixes for common problems: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).**
+**Full instructions for Windows, Mac and Linux, with fixes for common problems: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).** Going live: [docs/LAUNCH.md](docs/LAUNCH.md).
 
 Quickest way (needs Docker Desktop):
 

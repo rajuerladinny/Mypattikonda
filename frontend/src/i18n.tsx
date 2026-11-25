@@ -30,6 +30,7 @@ const STRINGS = {
   "footer.buses": ["Buses", "బస్సులు"],
   "footer.prices": ["Market prices", "మార్కెట్ ధరలు"],
   "footer.listShop": ["List your shop", "మీ దుకాణం చేర్చండి"],
+  "footer.terms": ["Terms and complaints", "నిబంధనలు, ఫిర్యాదులు"],
   "footer.report": ["Report a change", "మార్పు తెలియజేయండి"],
   "footer.oldPhotos": ["Share old photos", "పాత ఫోటోలు పంపండి"],
   "offline": ["You're offline. Showing pages saved on this phone; they may be out of date.", "ఇంటర్నెట్ లేదు. ఈ ఫోన్‌లో సేవ్ అయిన పేజీలు చూపిస్తున్నాం; పాతవి కావచ్చు."],

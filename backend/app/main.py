@@ -12,9 +12,14 @@ from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
-from .routers import bot, buses, live, local, owner
+from .routers import bot, buses, live, local, owner, site
 
 settings = get_settings()
+if settings.sentry_dsn:
+    import sentry_sdk
+
+    # Errors only (no performance tracing), and never visitors' personal data.
+    sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.environment, send_default_pii=False, traces_sample_rate=0)
 if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
     raise RuntimeError("Set SECRET_KEY to a long random value before running in production.")
 
@@ -85,6 +90,7 @@ app.include_router(owner.router)
 app.include_router(bot.router)
 app.include_router(live.router)
 app.include_router(buses.router)
+app.include_router(site.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")
@@ -92,6 +98,15 @@ app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="
 
 @app.get("/api/health")
 def health():
+    """For uptime monitors: 200 only when the database answers too."""
+    from sqlalchemy import text
+
+    from .db import SessionLocal
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+    except Exception:  # noqa: BLE001
+        return JSONResponse({"ok": False, "database": False}, status_code=503)
     return {"ok": True}
 
 

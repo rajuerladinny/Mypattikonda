@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { formatDate, telHref, todayIST, useTitle } from "../util";
+import { ReportButton, ShareButton } from "../components/Share";
 
 /* Round 8 pages: community board, blood donors, schemes, exams, towns and the shop owner page.
    Text is written inline in English and Telugu with pick(). */
@@ -71,6 +72,7 @@ export function Board() {
                 <a className="btn btn-whatsapp" href={`https://wa.me/91${p.contact_phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 <span className="small muted">{pick("Until", "వరకు")} {formatDate(p.expires_on, locale)}</span>
               </div>}
+              <div className="post-actions"><ShareButton text={`${k.icon} ${p.title}${p.area ? ` · ${p.area}` : ""}`} path={`/board?kind=${p.kind}`} /><ReportButton kind="board" id={p.id} /></div>
             </li>
           );
         })}

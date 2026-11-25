@@ -20,6 +20,8 @@ services:
         generateValue: true
       - key: DATA_KEY          # encrypts blood donor details; generated once, never change it
         generateValue: true
+      - key: SENTRY_DSN        # optional: error alerts by email (docs/LAUNCH.md)
+        sync: false
       - key: SITE_URL
         sync: false          # e.g. https://pattikonda.in
       - key: NEWS_AUTO_REFRESH

@@ -150,6 +150,9 @@ PAGES.update({
     "towns": ("Towns and villages near Pattikonda", "పత్తికొండ చుట్టుపక్కల ఊళ్లు",
               "Tuggali, Jonnagiri, Maddikera, Devanakonda, Aspari, Krishnagiri, Veldurthi and Adoni: shops and services near Pattikonda.",
               "తుగ్గలి, జొన్నగిరి, మద్దికెర, దేవనకొండ, ఆస్పరి, కృష్ణగిరి, వెల్దుర్తి, ఆదోని: పత్తికొండ దగ్గరి దుకాణాలు, సేవలు."),
+    "terms": ("Terms of use and grievances · Pattikonda", "వినియోగ నిబంధనలు, ఫిర్యాదులు · పత్తికొండ",
+              "Rules for using the Pattikonda website and posting on it, and how to contact the grievance officer.",
+              "పత్తికొండ వెబ్‌సైట్ వినియోగ నియమాలు, పోస్టింగ్ నియమాలు, గ్రీవెన్స్ అధికారిని సంప్రదించే విధానం."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
 })
 
@@ -160,7 +163,7 @@ ROUTES: dict[str, set[int]] = {
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
-    "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
+    "terms": {0}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
