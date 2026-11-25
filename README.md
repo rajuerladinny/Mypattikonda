@@ -8,22 +8,40 @@ pages for shop owners.
 
 ## Run locally
 
+**Full instructions for Windows, Mac and Linux, with fixes for common problems: [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).**
+
+Quickest way (needs Docker Desktop):
+
 ```bash
-# Database
-createuser -P pattikonda          # password: pattikonda
-createdb -O pattikonda pattikonda
+git clone https://github.com/rajuerladinny/Mypattikonda.git && cd Mypattikonda
+SECRET_KEY=local-test-key-change-me docker compose up --build        # wait for "Uvicorn running"
+docker compose exec app python -m app.seed --admin you@example.com "Your Name"   # in a second terminal
+# open http://localhost:8000 (editor: /admin)
+```
+
+For changing the code (Python 3.12+, Node 20+, PostgreSQL 16):
+
+```bash
+# Database (as the postgres admin user, e.g. sudo -u postgres psql)
+#   CREATE USER pattikonda WITH PASSWORD 'pattikonda';
+#   CREATE DATABASE pattikonda OWNER pattikonda;
+#   CREATE DATABASE pattikonda_test OWNER pattikonda;
 
 # API (http://localhost:8000, docs at /docs)
 cd backend
-python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
 cp .env.example .env
-.venv/bin/alembic upgrade head
-.venv/bin/python -m app.seed --admin you@example.com "Your Name"   # prompts for a password
-.venv/bin/python -m app.seed --dev-sample                          # optional, local only
-.venv/bin/uvicorn app.main:app --reload
+alembic upgrade head
+python -m app.seed --admin you@example.com "Your Name"   # asks for a password (10+ characters)
+python -m app.seed --dev-sample                          # optional sample content, local only
+uvicorn app.main:app --reload
 
-# Web (http://localhost:5173, proxies /api and /media to :8000)
+# Web (http://localhost:5173, proxies /api and /media to :8000), in a second terminal
 cd frontend && npm install && npm run dev
+
+# Tests
+cd backend && pytest -q
 ```
 
 ### Run it the way it will run online
@@ -36,8 +54,6 @@ production builds:
 cd frontend && npm run build
 cd ../backend && FRONTEND_DIST=../frontend/dist SITE_URL=https://your-domain .venv/bin/uvicorn app.main:app
 ```
-
-Tests: `createdb -O pattikonda pattikonda_test && cd backend && .venv/bin/pytest`
 
 `--dev-sample` publishes generated placeholder photos, fictional shops and sample showtimes so you
 can see the layouts. **Never run it against production.** The real launch needs permission-cleared

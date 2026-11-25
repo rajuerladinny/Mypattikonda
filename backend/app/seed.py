@@ -615,7 +615,13 @@ def main() -> None:
             if db.scalar(select(AdminUser).where(AdminUser.email == email)):
                 print(f"Editor {email} already exists.")
             else:
-                password = args.password or getpass.getpass("Password: ")
+                from .security import check_password
+                password = args.password or getpass.getpass("Password (at least 10 characters): ")
+                while problem := check_password(password, email):
+                    if args.password:
+                        raise SystemExit(f"Password not accepted: {problem}")
+                    print(problem)
+                    password = getpass.getpass("Password (at least 10 characters): ")
                 db.add(AdminUser(email=email, name=name, password_hash=hash_password(password), role="admin"))
                 db.commit()
                 print(f"Created editor {email}.")
