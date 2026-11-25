@@ -15,6 +15,10 @@ import { useLang, type Key } from "../i18n";
 import { formatShow, useTitle } from "../util";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
+  { to: "/schemes", key: "nav.schemes", icon: "📋" },
+  { to: "/board", key: "nav.board", icon: "📌" },
+  { to: "/blood", key: "nav.blood", icon: "🩸" },
+  { to: "/exams", key: "nav.exams", icon: "📝" },
   { to: "/stories", key: "stories.title", icon: "📜" },
   { to: "/shops", key: "cat.shops", icon: "🛍️" },
   { to: "/temples", key: "nav.temples", icon: "🛕" },
@@ -32,6 +36,7 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/map", key: "cat.map", icon: "🗺️" },
   { to: "/education", key: "cat.education", icon: "🎓" },
   { to: "/learn", key: "nav.learn", icon: "💡" },
+  { to: "/towns", key: "nav.towns", icon: "🏘️" },
 ];
 
 export function Home() {

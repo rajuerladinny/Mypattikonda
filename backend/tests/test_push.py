@@ -32,7 +32,7 @@ def test_config_generates_and_keeps_a_key(client):
     a = client.get("/api/push/config").json()
     b = client.get("/api/push/config").json()
     assert a["public_key"] == b["public_key"] and len(a["public_key"]) == 87
-    assert [t["slug"] for t in a["topics"]] == ["notices", "prices", "events"]
+    assert [t["slug"] for t in a["topics"]] == ["notices", "prices", "events", "exams"]
 
 
 def test_subscribe_update_status_unsubscribe(client, db):
@@ -63,7 +63,7 @@ def test_admin_send_in_each_language_and_cleanup(client, editor, writer, sent, d
     client.post("/api/push/subscribe", json={"endpoint": MOZ + "gone", "keys": KEYS, "topics": ["events"]})
     assert client.get("/api/admin/push").status_code == 401
     stats = client.get("/api/admin/push", headers=writer).json()
-    assert stats == {"subscribers": 3, "by_topic": {"notices": 1, "prices": 0, "events": 3}}
+    assert stats == {"subscribers": 3, "by_topic": {"notices": 1, "prices": 0, "events": 3, "exams": 0}}
     body = {"topic": "events", "title_en": "Ugadi tomorrow", "title_te": "రేపు ఉగాది", "body_en": "Fair at 6 pm", "url": "/events"}
     r = client.post("/api/admin/push/send", headers=editor, json=body).json()
     assert r == {"sent": 2, "removed": 1, "failed": 0}

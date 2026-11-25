@@ -45,7 +45,7 @@ class NumberAdminOut(NumberOut):
 
 # ---------- notices ----------
 
-NoticeKind = Literal["power", "water", "road", "health", "general"]
+NoticeKind = Literal["power", "water", "road", "health", "general", "exam"]
 
 
 class NoticeIn(BaseModel):

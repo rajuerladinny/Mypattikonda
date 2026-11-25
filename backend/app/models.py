@@ -65,6 +65,11 @@ class AdminUser(TimestampMixin, Base):
     totp_pending: Mapped[str | None] = mapped_column(String(64))  # during setup, until the first code is confirmed
     totp_last_step: Mapped[int | None] = mapped_column(BigInteger)  # stops a code being used twice
     recovery_codes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")  # SHA-256 hashes
+    # Raised on password change, "sign out everywhere" and two-step changes: older tokens stop working.
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Lock-out after repeated wrong passwords (per account, on top of the per-IP rate limit).
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Category(TimestampMixin, Base):
@@ -145,6 +150,14 @@ class Place(TimestampMixin, Base):
     contact_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     images_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     owner_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Pay by UPI: shown as a "Pay" button and QR code. Changes by the owner need an editor's approval.
+    upi_id: Mapped[str | None] = mapped_column(String(100))
+    # Owner self-service: SHA-256 of the owner's private edit link (the link itself is shown once).
+    owner_key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # Changes the owner asked for, waiting for an editor: {"phone": "...", "upi_id": "...", ...}
+    owner_pending: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    owner_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"))
 
     category: Mapped[Category] = relationship(back_populates="places")
     owner: Mapped[Merchant | None] = relationship(back_populates="places")
@@ -480,7 +493,7 @@ class EssentialNumber(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
 
-NOTICE_KINDS = ("power", "water", "road", "health", "general")
+NOTICE_KINDS = ("power", "water", "road", "health", "general", "exam")
 
 
 class Notice(TimestampMixin, Base):
@@ -656,7 +669,7 @@ class Doctor(TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("notices", "prices", "events")
+PUSH_TOPICS = ("notices", "prices", "events", "exams")
 
 
 class PushSubscription(Base):
@@ -690,3 +703,134 @@ class PriceAlert(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     subscription: Mapped[PushSubscription] = relationship()
+
+
+# ---------- round 8: community board, blood donors, schemes, towns ----------
+
+CLASSIFIED_KINDS = ("lost", "found", "sell", "buy", "rent", "notice")
+
+
+class Classified(TimestampMixin, Base):
+    """Lost and found, buy and sell, and residents' notices. Editors approve every post first."""
+
+    __tablename__ = "classifieds"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="classified_status"),
+        CheckConstraint(_in("kind", CLASSIFIED_KINDS), name="classified_kind"),
+        CheckConstraint("price_rupees IS NULL OR price_rupees >= 0", name="classified_price"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text)
+    area: Mapped[str | None] = mapped_column(String(120))
+    price_rupees: Mapped[int | None] = mapped_column(Integer)
+    # Shown publicly once approved, because the poster asked for it to be shown.
+    contact_name: Mapped[str] = mapped_column(String(80))
+    contact_phone: Mapped[str] = mapped_column(String(20))
+    lang: Mapped[str] = mapped_column(String(2), default="en")
+    expires_on: Mapped[date] = mapped_column(Date)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    # SHA-256 of the poster's private key, used to mark the post resolved or remove it.
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    editor_note: Mapped[str | None] = mapped_column(Text)
+
+
+BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
+
+
+class BloodDonor(TimestampMixin, Base):
+    """Volunteer blood donor. NEVER shown publicly: only editors see this, to call donors when a
+    patient needs blood. Name and phone are encrypted at rest (app.security.seal)."""
+
+    __tablename__ = "blood_donors"
+    __table_args__ = (CheckConstraint(_in("blood_group", BLOOD_GROUPS), name="donor_group"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    blood_group: Mapped[str] = mapped_column(String(3), index=True)
+    name_sealed: Mapped[str] = mapped_column(Text)
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    phone_hash: Mapped[str] = mapped_column(String(64), unique=True)  # finds a donor who wants to leave, without decrypting
+    area: Mapped[str | None] = mapped_column(String(120))
+    last_donated_on: Mapped[date | None] = mapped_column(Date)
+    available: Mapped[bool] = mapped_column(Boolean, default=True)
+    consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BloodRequest(TimestampMixin, Base):
+    """Someone needs blood. Private: editors call matching donors and pass on the number."""
+
+    __tablename__ = "blood_requests"
+    __table_args__ = (
+        CheckConstraint(_in("blood_group", BLOOD_GROUPS), name="blood_request_group"),
+        CheckConstraint("status IN ('new', 'helping', 'done', 'closed')", name="blood_request_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    blood_group: Mapped[str] = mapped_column(String(3))
+    units: Mapped[int] = mapped_column(Integer, default=1)
+    hospital: Mapped[str] = mapped_column(String(160))
+    needed_by: Mapped[date] = mapped_column(Date)
+    contact_sealed: Mapped[str] = mapped_column(Text)  # name and phone of the person asking, encrypted
+    status: Mapped[str] = mapped_column(String(10), default="new")
+
+
+SCHEME_LEVELS = ("central", "state")
+SCHEME_TOPICS = ("farmers", "women", "students", "health", "housing", "pensions", "jobs", "other")
+
+
+class Scheme(TimestampMixin, Base):
+    """A government scheme explained in plain English and Telugu, with the official source."""
+
+    __tablename__ = "schemes"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="scheme_status"),
+        CheckConstraint(_in("level", SCHEME_LEVELS), name="scheme_level"),
+        CheckConstraint(_in("topic", SCHEME_TOPICS), name="scheme_topic"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    level: Mapped[str] = mapped_column(String(10))
+    topic: Mapped[str] = mapped_column(String(20))
+    name_en: Mapped[str] = mapped_column(String(200))
+    name_te: Mapped[str | None] = mapped_column(String(200))
+    benefit_en: Mapped[str] = mapped_column(Text)
+    benefit_te: Mapped[str | None] = mapped_column(Text)
+    who_en: Mapped[str] = mapped_column(Text)
+    who_te: Mapped[str | None] = mapped_column(Text)
+    how_en: Mapped[str] = mapped_column(Text)
+    how_te: Mapped[str | None] = mapped_column(Text)
+    documents: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    official_url: Mapped[str] = mapped_column(Text)
+    checked_on: Mapped[date] = mapped_column(Date)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class Town(TimestampMixin, Base):
+    """A nearby town or mandal centre the site covers, besides Pattikonda itself."""
+
+    __tablename__ = "towns"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="town_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    name_en: Mapped[str] = mapped_column(String(120))
+    name_te: Mapped[str | None] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(20), default="mandal")  # mandal centre, village, town
+    mandal: Mapped[str | None] = mapped_column(String(120))
+    summary_en: Mapped[str | None] = mapped_column(Text)
+    summary_te: Mapped[str | None] = mapped_column(Text)
+    road_km: Mapped[float | None] = mapped_column(Float)  # by road from Pattikonda, when checked
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    source: Mapped[str | None] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")

@@ -3,13 +3,16 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
+from .security import content_security_policy
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
+from .routers import bot, local, owner
 
 settings = get_settings()
 if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
@@ -27,22 +30,44 @@ async def lifespan(_: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="Pattikonda API", version="0.1.0", lifespan=lifespan)
+_docs = settings.api_docs and settings.environment != "production"
+app = FastAPI(title="Pattikonda API", version="0.1.0", lifespan=lifespan,
+              docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+_MAX_BODY = settings.max_body_mb * 1024 * 1024
+_CSP = content_security_policy(https=settings.site_url.startswith("https://"))
 
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    # Refuse oversized bodies before reading them (protects memory and disk).
+    length = request.headers.get("content-length")
+    if request.method in ("POST", "PUT", "PATCH"):
+        try:
+            too_big = length is not None and int(length) > _MAX_BODY
+        except ValueError:
+            too_big = True
+        if too_big:
+            return JSONResponse({"detail": "That upload is too large."}, status_code=413)
     response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/api/"):
+        if path.startswith("/api/admin") or path.startswith("/api/owner") or path.startswith("/api/push"):
+            response.headers.setdefault("Cache-Control", "no-store")
+    elif "text/html" in response.headers.get("content-type", ""):
+        response.headers.setdefault("Content-Security-Policy", _CSP)
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self), payment=(), usb=()")
     if settings.environment == "production":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
@@ -54,6 +79,10 @@ app.include_router(community.router)
 app.include_router(admin_extra.router)
 app.include_router(ads.router)
 app.include_router(push_routes.router)
+app.include_router(local.router)
+app.include_router(local.admin_router)
+app.include_router(owner.router)
+app.include_router(bot.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")

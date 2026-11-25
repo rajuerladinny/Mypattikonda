@@ -1,0 +1,89 @@
+"""WhatsApp bot webhook, plus the public WhatsApp channel/bot links editors set."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.orm import Session
+
+from .. import whatsapp
+from ..auth import require_admin
+from ..config import get_settings
+from ..db import SessionLocal, get_db
+from ..models import SiteSetting
+from ..ratelimit import limit
+
+router = APIRouter(prefix="/api", tags=["whatsapp"])
+KEY = "whatsapp_links"
+
+
+@router.get("/whatsapp/webhook")
+def verify(mode: str = Query("", alias="hub.mode"), token: str = Query("", alias="hub.verify_token"),
+           challenge: str = Query("", alias="hub.challenge")):
+    """Meta calls this once when you save the webhook address."""
+    expected = get_settings().whatsapp_verify_token
+    if mode == "subscribe" and expected and token == expected and re.fullmatch(r"[0-9A-Za-z_-]{1,100}", challenge):
+        return Response(challenge, media_type="text/plain")
+    raise HTTPException(403, "Verification failed.")
+
+
+def _answer(messages: list[tuple[str, str]]) -> None:
+    with SessionLocal() as db:
+        for sender, text in messages:
+            whatsapp.send_text(sender, whatsapp.reply_for(db, text))
+
+
+@router.post("/whatsapp/webhook", dependencies=[Depends(limit("whatsapp", 600, 60))])
+async def receive(request: Request, background: BackgroundTasks):
+    if not whatsapp.enabled():
+        raise HTTPException(404, "The WhatsApp bot is switched off.")
+    body = await request.body()
+    if not whatsapp.valid_signature(body, request.headers.get("x-hub-signature-256")):
+        raise HTTPException(401, "Bad signature.")
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return {"ok": True}
+    msgs = whatsapp.incoming_messages(payload)
+    if msgs:
+        background.add_task(_answer, msgs)
+    return {"ok": True}  # answer Meta quickly; replies go out in the background
+
+
+class LinksIn(BaseModel):
+    channel_url: str | None = Field(default=None, max_length=300)
+    bot_number: str | None = Field(default=None, max_length=20)
+
+    @field_validator("channel_url")
+    @classmethod
+    def _channel(cls, v):
+        if v and not re.match(r"^https://(www\.)?whatsapp\.com/channel/[A-Za-z0-9]+/?$", v.strip()):
+            raise ValueError("Paste the channel link, like https://whatsapp.com/channel/0029Va...")
+        return v.strip() if v else None
+
+    @field_validator("bot_number")
+    @classmethod
+    def _num(cls, v):
+        if v:
+            digits = re.sub(r"\D", "", v)
+            if not re.fullmatch(r"\d{10,15}", digits):
+                raise ValueError("Enter the full number with country code, like 919876543210.")
+            return digits
+        return None
+
+
+@router.get("/whatsapp/links")
+def links(db: Session = Depends(get_db)):
+    row = db.get(SiteSetting, KEY)
+    v = row.value if row else {}
+    return {"channel_url": v.get("channel_url"), "bot_number": v.get("bot_number"), "bot_on": whatsapp.enabled()}
+
+
+@router.put("/admin/whatsapp/links", dependencies=[Depends(require_admin)])
+def set_links(data: LinksIn, db: Session = Depends(get_db)):
+    db.merge(SiteSetting(key=KEY, value=data.model_dump()))
+    db.commit()
+    return links(db)

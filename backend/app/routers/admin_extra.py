@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session, selectinload
 from .. import schemas_extra as x
 from .. import services as svc
 from ..audit import UndoError, undo
-from ..auth import hash_password, require_admin, require_editor, verify_password
+from ..auth import hash_password, issue_token, require_admin, require_editor, revoke_tokens, verify_password
+from ..security import check_password
 from ..db import get_db
 from .. import hours as hrs
 from .. import totp
@@ -52,6 +53,7 @@ def list_users(db: Session = Depends(get_db)):
 
 @router.post("/users", response_model=x.UserOut, status_code=201, dependencies=[admin])
 def create_user(data: x.UserIn, db: Session = Depends(get_db)):
+    _strong(data.password, data.email)
     u = AdminUser(email=data.email.strip().lower(), name=data.name, role=data.role,
                   password_hash=hash_password(data.password))
     db.add(u)
@@ -68,14 +70,43 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
     u = _get(db, AdminUser, user_id, "User")
     if u.id == me_.id and (data.is_active is False or data.role == "editor"):
         raise HTTPException(status.HTTP_409_CONFLICT, "You can't remove your own admin access.")
-    if data.role:
+    if data.role and data.role != u.role:
         u.role = data.role
+        revoke_tokens(u)
     if data.is_active is not None:
         u.is_active = data.is_active
+        if not data.is_active:
+            revoke_tokens(u)
     if data.password:
+        _strong(data.password, u.email)
         u.password_hash = hash_password(data.password)
+        u.failed_logins, u.locked_until = 0, None
+        revoke_tokens(u)
     db.commit()
     return x.UserOut.of(u)
+
+
+def _strong(password: str, email: str | None) -> None:
+    problem = check_password(password, email)
+    if problem:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, problem)
+
+
+class _NewPassword(BaseModel):
+    current: str = Field(max_length=200)
+    new: str = Field(max_length=200)
+
+
+@router.post("/me/password")
+def change_my_password(data: _NewPassword, user: AdminUser = editor, db: Session = Depends(get_db)):
+    """Change your own password. Signs you out everywhere else; this device gets a fresh token."""
+    if not verify_password(data.current, user.password_hash):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your current password is incorrect.")
+    _strong(data.new, user.email)
+    user.password_hash = hash_password(data.new)
+    revoke_tokens(user)
+    db.commit()
+    return {"token": issue_token(user)}
 
 
 # ---------- two-step sign-in ----------
@@ -136,8 +167,9 @@ def two_step_disable(data: _Password, user: AdminUser = editor, db: Session = De
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Password is incorrect.")
     user.totp_secret = user.totp_pending = user.totp_last_step = None
     user.recovery_codes = []
+    revoke_tokens(user)
     db.commit()
-    return {"enabled": False}
+    return {"enabled": False, "token": issue_token(user)}
 
 
 @router.post("/users/{user_id}/reset-two-step", response_model=x.UserOut, dependencies=[admin])
@@ -146,6 +178,7 @@ def reset_two_step(user_id: int, db: Session = Depends(get_db)):
     u = _get(db, AdminUser, user_id, "User")
     u.totp_secret = u.totp_pending = u.totp_last_step = None
     u.recovery_codes = []
+    revoke_tokens(u)
     db.commit()
     return x.UserOut.of(u)
 

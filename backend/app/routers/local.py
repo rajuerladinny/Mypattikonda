@@ -1,0 +1,593 @@
+"""Round 8: community board (lost and found, buy and sell, residents' notices), blood donors,
+government schemes, exam alerts and nearby towns.
+
+Privacy rules:
+- Community posts are hidden until an editor approves them. The poster's phone is shown only
+  because they asked for it to be shown, and the post drops off when it expires.
+- Blood donors are NEVER listed publicly. The public sees only how many donors each blood group
+  has; editors see the encrypted details when someone needs blood.
+"""
+
+from __future__ import annotations
+
+import re
+import secrets
+from datetime import date, datetime, timedelta, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from .. import services as svc
+from ..auth import require_admin, require_editor
+from ..db import get_db
+from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
+                      Scheme, Town)
+from ..ratelimit import limit
+from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
+
+router = APIRouter(prefix="/api", tags=["local"])
+admin_router = APIRouter(prefix="/api/admin", tags=["admin-local"])
+editor = Depends(require_editor)
+
+_URL = re.compile(r"https?://|www\.", re.I)
+
+
+def _ref(prefix: str) -> str:
+    return f"{prefix}-" + secrets.token_hex(3).upper()
+
+
+def _phone(v: str) -> str:
+    p = normalise_phone(v)
+    if not INDIAN_MOBILE.match(p):
+        raise ValueError("Enter a 10-digit mobile number.")
+    return p
+
+
+class Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ======================= community board =======================
+
+class ClassifiedIn(BaseModel):
+    kind: Literal["lost", "found", "sell", "buy", "rent", "notice"]
+    title: str = Field(min_length=4, max_length=140)
+    description: str = Field(min_length=10, max_length=1500)
+    area: str | None = Field(default=None, max_length=120)
+    price_rupees: int | None = Field(default=None, ge=0, le=10_000_000)
+    contact_name: str = Field(min_length=2, max_length=80)
+    contact_phone: str = Field(max_length=20)
+    days_open: int = Field(default=30, ge=1, le=60)
+    lang: Literal["en", "te"] = "en"
+    agree: bool = False  # "Show my name and phone on the post"
+    website: str | None = None  # honeypot: people never fill it, bots do
+
+    @field_validator("contact_phone")
+    @classmethod
+    def _check_phone(cls, v: str) -> str:
+        return _phone(v)
+
+    @field_validator("title", "description")
+    @classmethod
+    def _no_links(cls, v: str) -> str:
+        if _URL.search(v):
+            raise ValueError("Links aren't allowed in posts.")
+        return v.strip()
+
+
+class ClassifiedOut(Out):
+    id: int
+    kind: str
+    title: str
+    description: str
+    area: str | None
+    price_rupees: int | None
+    contact_name: str
+    contact_phone: str
+    lang: str
+    expires_on: date
+    published_at: datetime | None
+    resolved_at: datetime | None
+
+
+class ClassifiedAdminOut(ClassifiedOut):
+    reference: str
+    status: str
+    created_at: datetime
+    editor_note: str | None
+
+
+@router.get("/board", response_model=list[ClassifiedOut])
+def board(kind: str | None = None, db: Session = Depends(get_db)):
+    q = select(Classified).where(Classified.status == "published", Classified.expires_on >= svc.local_today())
+    if kind:
+        if kind not in CLASSIFIED_KINDS:
+            raise HTTPException(422, "Unknown kind.")
+        q = q.where(Classified.kind == kind)
+    rows = db.scalars(q.order_by(Classified.resolved_at.is_not(None), Classified.published_at.desc()).limit(200)).all()
+    return [ClassifiedOut.model_validate(r) for r in rows]
+
+
+@router.post("/board", status_code=201, dependencies=[Depends(limit("board", 5, 3600))])
+def post_board(data: ClassifiedIn, db: Session = Depends(get_db)):
+    """Anyone can post; editors approve it first. Returns a private key to manage the post later."""
+    key, ref = new_key(), _ref("BRD")
+    if data.website:
+        return {"reference": ref, "manage_key": key}
+    if not data.agree:
+        raise HTTPException(422, "Tick the box to agree that your name and phone are shown on the post.")
+    if data.kind not in ("sell", "buy", "rent"):
+        data.price_rupees = None
+    c = Classified(**data.model_dump(exclude={"days_open", "website", "agree"}), reference=ref, manage_hash=key_hash(key),
+                   expires_on=svc.local_today() + timedelta(days=data.days_open), status="draft")
+    db.add(c)
+    db.commit()
+    return {"reference": ref, "manage_key": key}
+
+
+class ManageIn(BaseModel):
+    reference: str = Field(max_length=20)
+    key: str = Field(max_length=100)
+    action: Literal["resolve", "remove"]
+
+
+@router.post("/board/manage", dependencies=[Depends(limit("board-manage", 20, 3600))])
+def manage_board(data: ManageIn, db: Session = Depends(get_db)):
+    """The poster marks their post found/sold, or removes it, with the key they were given."""
+    c = db.scalar(select(Classified).where(Classified.reference == data.reference.strip().upper()))
+    if not c or not secrets.compare_digest(c.manage_hash, key_hash(data.key.strip())):
+        raise HTTPException(404, "No post matches that reference and key.")
+    if data.action == "resolve":
+        c.resolved_at = c.resolved_at or datetime.now(timezone.utc)
+    else:
+        c.status = "archived"
+    db.commit()
+    return {"ok": True}
+
+
+@admin_router.get("/board", response_model=list[ClassifiedAdminOut], dependencies=[editor])
+def admin_board(status_filter: str | None = None, db: Session = Depends(get_db)):
+    q = select(Classified)
+    if status_filter:
+        q = q.where(Classified.status == status_filter)
+    return [ClassifiedAdminOut.model_validate(c) for c in db.scalars(q.order_by(Classified.created_at.desc()).limit(300)).all()]
+
+
+@admin_router.post("/board/{cid}/status/{value}", response_model=ClassifiedAdminOut, dependencies=[editor])
+def board_status(cid: int, value: str, db: Session = Depends(get_db)):
+    c = db.get(Classified, cid)
+    if not c:
+        raise HTTPException(404, "Post not found.")
+    if value not in ("draft", "published", "archived"):
+        raise HTTPException(422, "Unknown status.")
+    c.status = value
+    if value == "published" and not c.published_at:
+        c.published_at = datetime.now(timezone.utc)
+    db.commit()
+    return ClassifiedAdminOut.model_validate(c)
+
+
+@admin_router.delete("/board/{cid}", status_code=204, dependencies=[editor])
+def board_delete(cid: int, db: Session = Depends(get_db)):
+    c = db.get(Classified, cid)
+    if c:
+        db.delete(c)
+        db.commit()
+
+
+# ======================= blood donors =======================
+
+class DonorIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    phone: str = Field(max_length=20)
+    blood_group: Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+    area: str | None = Field(default=None, max_length=120)
+    last_donated_on: date | None = None
+    age_ok: bool = False  # "I am 18-65 and weigh over 45 kg"
+    consent: bool = False  # "Editors may call me when someone needs my blood group"
+    website: str | None = None
+
+    @field_validator("phone")
+    @classmethod
+    def _check_phone(cls, v: str) -> str:
+        return _phone(v)
+
+
+@router.get("/blood/summary")
+def blood_summary(db: Session = Depends(get_db)):
+    """Only counts per blood group. Never names or numbers."""
+    rows = dict(db.execute(select(BloodDonor.blood_group, func.count()).where(BloodDonor.available.is_(True))
+                           .group_by(BloodDonor.blood_group)).all())
+    return {"groups": [{"group": g, "donors": rows.get(g, 0)} for g in BLOOD_GROUPS], "total": sum(rows.values())}
+
+
+@router.post("/blood/donors", status_code=201, dependencies=[Depends(limit("donor", 5, 3600))])
+def register_donor(data: DonorIn, db: Session = Depends(get_db)):
+    if data.website:
+        return {"ok": True}
+    if not (data.consent and data.age_ok):
+        raise HTTPException(422, "Please tick both boxes to join the donor list.")
+    if data.last_donated_on and data.last_donated_on > svc.local_today():
+        raise HTTPException(422, "The last donation date is in the future.")
+    h = lookup_hash(data.phone)
+    d = db.scalar(select(BloodDonor).where(BloodDonor.phone_hash == h)) or BloodDonor(phone_hash=h)
+    d.name_sealed, d.phone_sealed = seal(data.name.strip()), seal(data.phone)
+    d.blood_group, d.area, d.last_donated_on = data.blood_group, data.area, data.last_donated_on
+    d.available, d.consent_at = True, datetime.now(timezone.utc)
+    db.add(d)
+    db.commit()
+    return {"ok": True}
+
+
+class LeaveIn(BaseModel):
+    phone: str = Field(max_length=20)
+
+
+@router.post("/blood/donors/leave", dependencies=[Depends(limit("donor-leave", 5, 3600))])
+def leave_donors(data: LeaveIn, db: Session = Depends(get_db)):
+    """Removes the donor completely. Same answer whether or not the number was on the list."""
+    d = db.scalar(select(BloodDonor).where(BloodDonor.phone_hash == lookup_hash(normalise_phone(data.phone))))
+    if d:
+        db.delete(d)
+        db.commit()
+    return {"ok": True}
+
+
+class BloodRequestIn(BaseModel):
+    blood_group: Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+    units: int = Field(default=1, ge=1, le=10)
+    hospital: str = Field(min_length=3, max_length=160)
+    needed_by: date
+    contact_name: str = Field(min_length=2, max_length=80)
+    contact_phone: str = Field(max_length=20)
+    website: str | None = None
+
+    @field_validator("contact_phone")
+    @classmethod
+    def _check_phone(cls, v: str) -> str:
+        return _phone(v)
+
+
+@router.post("/blood/requests", status_code=201, dependencies=[Depends(limit("blood-request", 3, 3600))])
+def request_blood(data: BloodRequestIn, db: Session = Depends(get_db)):
+    ref = _ref("BLD")
+    if data.website:
+        return {"reference": ref}
+    if data.needed_by < svc.local_today():
+        raise HTTPException(422, "The date is in the past.")
+    db.add(BloodRequest(reference=ref, blood_group=data.blood_group, units=data.units, hospital=data.hospital.strip(),
+                        needed_by=data.needed_by, contact_sealed=seal(f"{data.contact_name.strip()} · {data.contact_phone}")))
+    db.commit()
+    return {"reference": ref}
+
+
+# Who can receive from whom (red cells).
+COMPATIBLE = {
+    "O-": ["O-"], "O+": ["O+", "O-"], "A-": ["A-", "O-"], "A+": ["A+", "A-", "O+", "O-"],
+    "B-": ["B-", "O-"], "B+": ["B+", "B-", "O+", "O-"], "AB-": ["AB-", "A-", "B-", "O-"],
+    "AB+": list(BLOOD_GROUPS),
+}
+
+
+def _donor_admin(d: BloodDonor) -> dict:
+    rest = d.last_donated_on and (svc.local_today() - d.last_donated_on).days < 90
+    return {"id": d.id, "name": unseal(d.name_sealed), "phone": unseal(d.phone_sealed), "blood_group": d.blood_group,
+            "area": d.area, "last_donated_on": d.last_donated_on, "available": d.available, "resting": bool(rest),
+            "last_contacted_at": d.last_contacted_at}
+
+
+@admin_router.get("/blood/requests", dependencies=[editor])
+def admin_blood_requests(db: Session = Depends(get_db)):
+    rows = db.scalars(select(BloodRequest).order_by(BloodRequest.created_at.desc()).limit(100)).all()
+    return [{"id": r.id, "reference": r.reference, "blood_group": r.blood_group, "units": r.units, "hospital": r.hospital,
+             "needed_by": r.needed_by, "contact": unseal(r.contact_sealed), "status": r.status, "created_at": r.created_at,
+             "compatible": COMPATIBLE[r.blood_group]} for r in rows]
+
+
+class BloodRequestPatch(BaseModel):
+    status: Literal["new", "helping", "done", "closed"]
+
+
+@admin_router.patch("/blood/requests/{rid}", dependencies=[editor])
+def admin_blood_request_status(rid: int, data: BloodRequestPatch, db: Session = Depends(get_db)):
+    r = db.get(BloodRequest, rid)
+    if not r:
+        raise HTTPException(404, "Request not found.")
+    r.status = data.status
+    db.commit()
+    return {"ok": True}
+
+
+@admin_router.get("/blood/donors", dependencies=[editor])
+def admin_donors(group: str | None = None, for_patient: bool = False, db: Session = Depends(get_db)):
+    """Donors of a group. With for_patient, every group that can give to that patient, rested donors first."""
+    q = select(BloodDonor).where(BloodDonor.available.is_(True))
+    if group:
+        if group not in BLOOD_GROUPS:
+            raise HTTPException(422, "Unknown blood group.")
+        q = q.where(BloodDonor.blood_group.in_(COMPATIBLE[group] if for_patient else [group]))
+    rows = [_donor_admin(d) for d in db.scalars(q.order_by(BloodDonor.last_donated_on.asc().nulls_first()).limit(200)).all()]
+    return sorted(rows, key=lambda r: r["resting"])
+
+
+@admin_router.post("/blood/donors/{did}/contacted", dependencies=[editor])
+def donor_contacted(did: int, db: Session = Depends(get_db)):
+    d = db.get(BloodDonor, did)
+    if not d:
+        raise HTTPException(404, "Donor not found.")
+    d.last_contacted_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"ok": True}
+
+
+@admin_router.delete("/blood/donors/{did}", status_code=204, dependencies=[Depends(require_admin)])
+def donor_delete(did: int, db: Session = Depends(get_db)):
+    d = db.get(BloodDonor, did)
+    if d:
+        db.delete(d)
+        db.commit()
+
+
+# ======================= government schemes =======================
+
+class SchemeOut(Out):
+    slug: str
+    level: str
+    topic: str
+    name_en: str
+    name_te: str | None
+    benefit_en: str
+    benefit_te: str | None
+    who_en: str
+    who_te: str | None
+    how_en: str
+    how_te: str | None
+    documents: list[str]
+    official_url: str
+    checked_on: date
+
+
+class SchemeAdminOut(SchemeOut):
+    id: int
+    status: str
+    sort_order: int
+
+
+class SchemeIn(BaseModel):
+    slug: str = Field(pattern=r"^[a-z0-9-]{3,120}$")
+    level: Literal["central", "state"]
+    topic: Literal["farmers", "women", "students", "health", "housing", "pensions", "jobs", "other"]
+    name_en: str = Field(min_length=2, max_length=200)
+    name_te: str | None = Field(default=None, max_length=200)
+    benefit_en: str = Field(min_length=5, max_length=3000)
+    benefit_te: str | None = Field(default=None, max_length=3000)
+    who_en: str = Field(min_length=5, max_length=3000)
+    who_te: str | None = Field(default=None, max_length=3000)
+    how_en: str = Field(min_length=5, max_length=3000)
+    how_te: str | None = Field(default=None, max_length=3000)
+    documents: list[str] = Field(default_factory=list, max_length=20)
+    official_url: str = Field(pattern=r"^https://[^\s]+$", max_length=500)
+    checked_on: date
+    sort_order: int = 0
+
+
+@router.get("/schemes", response_model=list[SchemeOut])
+def schemes(topic: str | None = None, db: Session = Depends(get_db)):
+    q = select(Scheme).where(Scheme.status == "published")
+    if topic and topic in SCHEME_TOPICS:
+        q = q.where(Scheme.topic == topic)
+    return [SchemeOut.model_validate(r) for r in db.scalars(q.order_by(Scheme.sort_order, Scheme.name_en)).all()]
+
+
+@router.get("/schemes/{slug}", response_model=SchemeOut)
+def scheme(slug: str, db: Session = Depends(get_db)):
+    r = db.scalar(select(Scheme).where(Scheme.slug == slug, Scheme.status == "published"))
+    if not r:
+        raise HTTPException(404, "Scheme not found.")
+    return SchemeOut.model_validate(r)
+
+
+@admin_router.get("/schemes", response_model=list[SchemeAdminOut], dependencies=[editor])
+def admin_schemes(db: Session = Depends(get_db)):
+    return [SchemeAdminOut.model_validate(r) for r in db.scalars(select(Scheme).order_by(Scheme.sort_order, Scheme.name_en)).all()]
+
+
+@admin_router.post("/schemes", response_model=SchemeAdminOut, status_code=201, dependencies=[editor])
+def create_scheme(data: SchemeIn, db: Session = Depends(get_db)):
+    if db.scalar(select(Scheme).where(Scheme.slug == data.slug)):
+        raise HTTPException(409, "That slug is already in use.")
+    r = Scheme(**data.model_dump(), status="draft")
+    db.add(r)
+    db.commit()
+    return SchemeAdminOut.model_validate(r)
+
+
+@admin_router.put("/schemes/{sid}", response_model=SchemeAdminOut, dependencies=[editor])
+def update_scheme(sid: int, data: SchemeIn, db: Session = Depends(get_db)):
+    r = db.get(Scheme, sid)
+    if not r:
+        raise HTTPException(404, "Scheme not found.")
+    for k, v in data.model_dump().items():
+        setattr(r, k, v)
+    db.commit()
+    return SchemeAdminOut.model_validate(r)
+
+
+@admin_router.post("/schemes/{sid}/status/{value}", response_model=SchemeAdminOut, dependencies=[editor])
+def scheme_status(sid: int, value: str, db: Session = Depends(get_db)):
+    r = db.get(Scheme, sid)
+    if not r:
+        raise HTTPException(404, "Scheme not found.")
+    if value not in ("draft", "published", "archived"):
+        raise HTTPException(422, "Unknown status.")
+    r.status = value
+    db.commit()
+    return SchemeAdminOut.model_validate(r)
+
+
+# ======================= exams and results =======================
+
+class ExamOut(Out):
+    id: int
+    title_en: str
+    title_te: str | None
+    body_en: str | None
+    body_te: str | None
+    starts_at: datetime
+    ends_at: datetime | None
+    source: str | None
+
+
+@router.get("/exams", response_model=list[ExamOut])
+def exams(db: Session = Depends(get_db)):
+    """Exam dates, hall tickets and results (notices of kind "exam"), newest first, last 60 days."""
+    now = svc.local_now()
+    rows = db.scalars(select(Notice).where(Notice.kind == "exam", Notice.status == "published",
+                                           Notice.starts_at >= now - timedelta(days=60),
+                                           (Notice.ends_at.is_(None)) | (Notice.ends_at > now - timedelta(days=1)))
+                      .order_by(Notice.starts_at.desc()).limit(50)).all()
+    return [ExamOut.model_validate(n) for n in rows]
+
+
+# ======================= nearby towns =======================
+
+class TownOut(Out):
+    slug: str
+    name_en: str
+    name_te: str | None
+    kind: str
+    mandal: str | None
+    summary_en: str | None
+    summary_te: str | None
+    road_km: float | None
+    latitude: float | None
+    longitude: float | None
+    source: str | None
+
+
+class TownAdminOut(TownOut):
+    id: int
+    status: str
+    sort_order: int
+
+
+class TownIn(BaseModel):
+    slug: str = Field(pattern=r"^[a-z0-9-]{2,80}$")
+    name_en: str = Field(min_length=2, max_length=120)
+    name_te: str | None = Field(default=None, max_length=120)
+    kind: Literal["mandal", "village", "town"] = "mandal"
+    mandal: str | None = Field(default=None, max_length=120)
+    summary_en: str | None = Field(default=None, max_length=3000)
+    summary_te: str | None = Field(default=None, max_length=3000)
+    road_km: float | None = Field(default=None, ge=0, le=500)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    source: str | None = Field(default=None, max_length=1000)
+    sort_order: int = 0
+
+
+@router.get("/towns", response_model=list[TownOut])
+def towns(db: Session = Depends(get_db)):
+    rows = db.scalars(select(Town).where(Town.status == "published").order_by(Town.sort_order, Town.name_en)).all()
+    return [TownOut.model_validate(t) for t in rows]
+
+
+@router.get("/towns/{slug}")
+def town(slug: str, db: Session = Depends(get_db)):
+    t = db.scalar(select(Town).where(Town.slug == slug, Town.status == "published"))
+    if not t:
+        raise HTTPException(404, "Town not found.")
+    places = db.scalars(select(Place).where(Place.town_id == t.id, Place.status == "published")
+                        .options(selectinload(Place.category)).order_by(Place.name_en)).all()
+    return {"town": TownOut.model_validate(t),
+            "places": [{"slug": p.slug, "name_en": p.name_en, "name_te": p.name_te, "path": svc.place_path(p),
+                        "category_en": p.category.name_en, "category_te": p.category.name_te} for p in places]}
+
+
+@admin_router.get("/towns", response_model=list[TownAdminOut], dependencies=[editor])
+def admin_towns(db: Session = Depends(get_db)):
+    return [TownAdminOut.model_validate(t) for t in db.scalars(select(Town).order_by(Town.sort_order, Town.name_en)).all()]
+
+
+@admin_router.post("/towns", response_model=TownAdminOut, status_code=201, dependencies=[editor])
+def create_town(data: TownIn, db: Session = Depends(get_db)):
+    if db.scalar(select(Town).where(Town.slug == data.slug)):
+        raise HTTPException(409, "That slug is already in use.")
+    t = Town(**data.model_dump(), status="draft")
+    db.add(t)
+    db.commit()
+    return TownAdminOut.model_validate(t)
+
+
+@admin_router.put("/towns/{tid}", response_model=TownAdminOut, dependencies=[editor])
+def update_town(tid: int, data: TownIn, db: Session = Depends(get_db)):
+    t = db.get(Town, tid)
+    if not t:
+        raise HTTPException(404, "Town not found.")
+    for k, v in data.model_dump().items():
+        setattr(t, k, v)
+    db.commit()
+    return TownAdminOut.model_validate(t)
+
+
+@admin_router.post("/towns/{tid}/status/{value}", response_model=TownAdminOut, dependencies=[editor])
+def town_status(tid: int, value: str, db: Session = Depends(get_db)):
+    t = db.get(Town, tid)
+    if not t:
+        raise HTTPException(404, "Town not found.")
+    if value not in ("draft", "published", "archived"):
+        raise HTTPException(422, "Unknown status.")
+    t.status = value
+    db.commit()
+    return TownAdminOut.model_validate(t)
+
+
+class PlaceTownIn(BaseModel):
+    town: str | None = None  # town slug, or null for Pattikonda
+
+
+@admin_router.put("/places/{slug}/town", dependencies=[editor])
+def set_place_town(slug: str, data: PlaceTownIn, db: Session = Depends(get_db)):
+    p = db.scalar(select(Place).where(Place.slug == slug))
+    if not p:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Listing not found.")
+    t = db.scalar(select(Town).where(Town.slug == data.town)) if data.town else None
+    if data.town and not t:
+        raise HTTPException(404, "Town not found.")
+    p.town_id = t.id if t else None
+    db.commit()
+    return {"town": t.slug if t else None}
+
+
+# ======================= daily price card =======================
+
+@router.get("/market-prices/summary")
+def price_summary(market: str = "Pattikonda", db: Session = Depends(get_db)):
+    """Newest price of every crop at a market (last 3 days), for the shareable daily price card."""
+    from .. import mandi
+    from ..models import MarketPrice
+    from ..price_alerts import price_value
+
+    if market not in mandi.MARKETS:
+        raise HTTPException(404, "Unknown market.")
+    since = svc.local_today() - timedelta(days=3)
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date >= since - timedelta(days=7))
+                      .order_by(MarketPrice.price_date.desc())).all()
+    newest: dict[str, list] = {}
+    for r in rows:
+        newest.setdefault(r.commodity, []).append(r)
+    items = []
+    for slug, (en, te, unit, _) in mandi.COMMODITIES.items():
+        rs = newest.get(slug)
+        if not rs or rs[0].price_date < since:
+            continue
+        conv = (lambda v: v / 100) if unit == "kg" else (lambda v: v)  # rupees per kg, or rupees per quintal
+        prev = rs[1] if len(rs) > 1 else None
+        items.append({"slug": slug, "name_en": en, "name_te": te, "unit": unit, "date": rs[0].price_date,
+                      "price": conv(price_value(rs[0])), "min": conv(rs[0].min_paise), "max": conv(rs[0].max_paise),
+                      "previous": conv(price_value(prev)) if prev else None})
+    en, te = mandi.MARKETS[market]
+    return {"market": market, "market_en": en, "market_te": te, "items": items}

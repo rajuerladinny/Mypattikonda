@@ -18,6 +18,8 @@ services:
         fromDatabase: {name: pattikonda-db, property: connectionString}
       - key: SECRET_KEY
         generateValue: true
+      - key: DATA_KEY          # encrypts blood donor details; generated once, never change it
+        generateValue: true
       - key: SITE_URL
         sync: false          # e.g. https://pattikonda.in
       - key: NEWS_AUTO_REFRESH

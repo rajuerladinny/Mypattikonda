@@ -8,7 +8,7 @@ import { formatDate, useTitle } from "../util";
 const UPDATED = "2026-11-24";
 
 export function Privacy() {
-  const { t, locale } = useLang();
+  const { t, locale, pick } = useLang();
   useTitle(t("privacy.title"));
   const consent = useConsent();
   const cfg = useQuery({ queryKey: ["site-config"], queryFn: api.siteConfig, staleTime: 30 * 60_000 });
@@ -34,6 +34,9 @@ export function Privacy() {
         </>
       )}
       <h2>{t("alerts.title")}</h2><p>{t("alerts.privacy")} <Link to="/alerts">{t("alerts.short")}</Link></p>
+      <h2>{pick("Community board, blood donors and shop owners", "కమ్యూనిటీ బోర్డు, రక్తదాతలు, దుకాణ యజమానులు")}</h2>
+      <p>{pick("Board posts show the name and phone number you choose to show, until the post expires or you remove it. Blood donors' names and numbers are encrypted, never shown on the site, and seen only by our volunteers to call you when a patient needs your blood group; you can remove yourself any time on the Blood donors page. Shop owners' changes are checked by an editor before they go live.",
+        "బోర్డు పోస్టుల్లో మీరు చూపించమన్న పేరు, ఫోన్ నంబర్ పోస్ట్ ముగిసే వరకు లేదా మీరు తీసేసే వరకు కనిపిస్తాయి. రక్తదాతల పేర్లు, నంబర్లు ఎన్‌క్రిప్ట్ చేస్తాం, సైట్‌లో ఎప్పుడూ చూపించం; రోగికి మీ గ్రూప్ రక్తం అవసరమైనప్పుడు ఫోన్ చేయడానికి మా వాలంటీర్లు మాత్రమే చూస్తారు. రక్తదాతల పేజీలో ఎప్పుడైనా తొలగించుకోవచ్చు. దుకాణ యజమానుల మార్పులను ఎడిటర్ పరిశీలించాకే ప్రచురిస్తాం.")} <Link to="/blood">{pick("Blood donors", "రక్తదాతలు")}</Link></p>
       <h2>{t("privacy.h5")}</h2><p>{t("privacy.p5")} <Link to="/contact?type=other">{t("nav.contact")}</Link></p>
     </div>
   );

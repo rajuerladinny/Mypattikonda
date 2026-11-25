@@ -3,7 +3,11 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
+import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, SchemesAdmin, TownsAdmin, WhatsAppAdmin } from "./Round8";
+import { setAdminLang } from "./adminLang";
+import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
+import { ta } from "./adminLang";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -18,10 +22,12 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Inbox", "Re-check", "Notices", "Prices", "Alerts", "Listings", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Inbox", "Re-check", "Notices", "Board", "Blood", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 export function Admin() {
-  useTitle("Editor");
+  const { lang } = useLang();  // the header's language switch also switches the editor
+  setAdminLang(lang);
+  useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
   const [tab, setTab] = useState<(typeof TABS)[number]>("Inbox");
   const me = useQuery({ queryKey: ["admin-me", token], queryFn: () => request<{ name: string; role: string }>("/admin/me", auth), enabled: !!token });
@@ -30,16 +36,22 @@ export function Admin() {
   return (
     <div className="wrap">
       <div className="section-head" style={{ marginTop: 24 }}>
-        <h1 style={{ margin: 0 }}>Editor{me.data && <span className="small muted" style={{ fontWeight: 400, marginLeft: 12 }}>{me.data.name} · {me.data.role}</span>}</h1>
-        <button className="btn btn-quiet" onClick={() => { editorToken.set(null); setToken(null); }}>Sign out</button>
+        <h1 style={{ margin: 0 }}>{ta("Editor")}{me.data && <span className="small muted" style={{ fontWeight: 400, marginLeft: 12 }}>{me.data.name} · {me.data.role}</span>}</h1>
+        <button className="btn btn-quiet" onClick={() => { editorToken.set(null); setToken(null); }}>{ta("Sign out")}</button>
       </div>
       <div className="admin-tabs" role="tablist">
         {TABS.filter((t) => t !== "Users" || isAdmin).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={`btn ${tab === t ? "" : "btn-quiet"}`} onClick={() => setTab(t)}>{t}</button>
+          <button key={t} role="tab" aria-selected={tab === t} className={`btn ${tab === t ? "" : "btn-quiet"}`} onClick={() => setTab(t)}>{ta(t)}</button>
         ))}
       </div>
       <div role="tabpanel">
         {tab === "Inbox" && <Inbox />}
+        {tab === "Board" && <BoardAdmin />}
+        {tab === "Blood" && <BloodAdmin isAdmin={isAdmin} />}
+        {tab === "Shop owners" && <OwnersAdmin />}
+        {tab === "Schemes" && <SchemesAdmin />}
+        {tab === "Towns" && <TownsAdmin />}
+        {tab === "WhatsApp" && <WhatsAppAdmin isAdmin={isAdmin} />}
         {tab === "Listings" && <Listings />}
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
@@ -54,7 +66,7 @@ export function Admin() {
         {tab === "Doctors" && <DoctorsAdmin />}
         {tab === "Re-check" && <RecheckAdmin />}
         {tab === "Help" && <HelpAdmin />}
-        {tab === "Account" && <AccountAdmin />}
+        {tab === "Account" && <><AccountAdmin /><PasswordAdmin /></>}
         {tab === "Stats" && <StatsAdmin />}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
         {tab === "Users" && isAdmin && <UsersAdmin />}
@@ -92,23 +104,23 @@ function Login({ onDone }: { onDone: (t: string) => void }) {
   });
   if (ticket) return (
     <div className="wrap" style={{ maxWidth: 420, paddingTop: 48 }}>
-      <h1>Two-step sign in</h1>
-      <p className="muted">Open your authenticator app and enter the 6-digit code for Pattikonda. Lost your phone? Enter one of your recovery codes instead.</p>
+      <h1>{ta("Two-step sign in")}</h1>
+      <p className="muted">{ta("Open your authenticator app and enter the 6-digit code for Pattikonda. Lost your phone? Enter one of your recovery codes instead.")}</p>
       <form className="form" onSubmit={(e) => { e.preventDefault(); m2.mutate(); }}>
-        <div className="field"><label htmlFor="code">Code</label><input id="code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={20} autoFocus /></div>
+        <div className="field"><label htmlFor="code">{ta("Code")}</label><input id="code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={20} autoFocus /></div>
         {m2.isError && <p className="error-box" role="alert">{m2.error.message}</p>}
-        <div className="btn-row"><button className="btn" disabled={m2.isPending}>Verify</button><button type="button" className="btn btn-quiet" onClick={() => { setTicket(null); setCode(""); }}>Back</button></div>
+        <div className="btn-row"><button className="btn" disabled={m2.isPending}>{ta("Verify")}</button><button type="button" className="btn btn-quiet" onClick={() => { setTicket(null); setCode(""); }}>{ta("Back")}</button></div>
       </form>
     </div>
   );
   return (
     <div className="wrap" style={{ maxWidth: 420, paddingTop: 48 }}>
-      <h1>Editor sign in</h1>
+      <h1>{ta("Editor sign in")}</h1>
       <form className="form" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
-        <div className="field"><label htmlFor="em">Email</label><input id="em" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required /></div>
-        <div className="field"><label htmlFor="pw">Password</label><input id="pw" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></div>
+        <div className="field"><label htmlFor="em">{ta("Email")}</label><input id="em" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required /></div>
+        <div className="field"><label htmlFor="pw">{ta("Password")}</label><input id="pw" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></div>
         {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
-        <div><button className="btn" disabled={m.isPending}>Sign in</button></div>
+        <div><button className="btn" disabled={m.isPending}>{ta("Sign in")}</button></div>
       </form>
     </div>
   );
@@ -139,16 +151,16 @@ function Inbox() {
   const setStatus = (ref: string, status: string) => act.mutate(() => request(`/admin/submissions/${ref}`, { ...auth, method: "PATCH", body: { status } }));
   return (
     <>
-      <p className="muted">Submissions never change a listing. Edit and publish the listing separately after checking.</p>
-      <label className="check" style={{ maxWidth: 280 }}>Show
+      <p className="muted">{ta("Submissions never change a listing. Edit and publish the listing separately after checking.")}</p>
+      <label className="check" style={{ maxWidth: 280 }}>{ta("Show")}
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="new">New</option><option value="in_review">In review</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option><option value="">All</option>
+          <option value="new">{ta("New")}</option><option value="in_review">{ta("In review")}</option><option value="resolved">{ta("Resolved")}</option><option value="rejected">{ta("Rejected")}</option><option value="">{ta("All")}</option>
         </select>
       </label>
       <ErrorLine error={act.error} />
       <div className="table-scroll">
         <table className="admin-table">
-          <thead><tr><th>Ref</th><th>Type</th><th>Listing</th><th>Message</th><th>Reply to</th><th>Received</th><th>Action</th></tr></thead>
+          <thead><tr><th>{ta("Ref")}</th><th>{ta("Type")}</th><th>{ta("Listing")}</th><th>{ta("Message")}</th><th>{ta("Reply to")}</th><th>{ta("Received")}</th><th>{ta("Action")}</th></tr></thead>
           <tbody>
             {q.data?.map((s) => (
               <tr key={s.reference}>
@@ -162,16 +174,16 @@ function Inbox() {
                 <td>{s.reply_contact ?? "—"}</td>
                 <td>{new Date(s.created_at).toLocaleString("en-IN")}</td>
                 <td><div className="btn-row">
-                  {s.status !== "in_review" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "in_review")}>Review</button>}
-                  {s.status !== "resolved" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "resolved")}>Resolve</button>}
-                  {s.status !== "rejected" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "rejected")}>Reject</button>}
+                  {s.status !== "in_review" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "in_review")}>{ta("Review")}</button>}
+                  {s.status !== "resolved" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "resolved")}>{ta("Resolve")}</button>}
+                  {s.status !== "rejected" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "rejected")}>{ta("Reject")}</button>}
                 </div></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {q.data?.length === 0 && <p>Nothing here.</p>}
+      {q.data?.length === 0 && <p>{ta("Nothing here.")}</p>}
     </>
   );
 }
@@ -185,17 +197,17 @@ function Listings() {
   return (
     <>
       <div className="btn-row" style={{ alignItems: "center", marginBottom: 16 }}>
-        <label className="check">Status
+        <label className="check">{ta("Status")}
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="">All</option><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option>
+            <option value="">{ta("All")}</option><option value="draft">{ta("Draft")}</option><option value="published">{ta("Published")}</option><option value="archived">{ta("Archived")}</option>
           </select>
         </label>
-        <button className="btn" onClick={() => setOpen(open === "__new" ? null : "__new")}>New listing</button>
+        <button className="btn" onClick={() => setOpen(open === "__new" ? null : "__new")}>{ta("New listing")}</button>
       </div>
       {open === "__new" && <PlaceForm onDone={() => setOpen(null)} />}
       <div className="table-scroll">
         <table className="admin-table">
-          <thead><tr><th>Listing</th><th>Category</th><th>Status</th><th>Last checked</th><th>Owner / term</th><th /></tr></thead>
+          <thead><tr><th>{ta("Listing")}</th><th>{ta("Category")}</th><th>{ta("Status")}</th><th>{ta("Last checked")}</th><th>{ta("Owner / term")}</th><th /></tr></thead>
           <tbody>
             {q.data?.map((p) => (
               <ListingRow key={p.id} p={p} open={open === p.public.slug} onToggle={() => setOpen(open === p.public.slug ? null : p.public.slug)} />
@@ -228,19 +240,19 @@ function ListingRow({ p, open, onToggle }: { p: AdminPlace; open: boolean; onTog
         <tr><td colSpan={6} style={{ background: "var(--mist)" }}>
           <div style={{ display: "grid", gap: 16, padding: 8 }}>
             <div className="btn-row">
-              <a className="btn btn-quiet" href={p.preview_token ? `/list-your-shop/preview/${p.preview_token}` : `/shops/${slug}`} target="_blank" rel="noreferrer">Preview</a>
-              {!p.owner && p.status !== "published" && <button className="btn" onClick={() => post("/status/published")}>Publish</button>}
-              {p.status === "published" && <button className="btn btn-quiet" onClick={() => post("/status/draft")}>Unpublish</button>}
-              {p.status !== "archived" && <button className="btn btn-quiet" onClick={() => post("/status/archived")}>Archive</button>}
-              <button className="btn btn-quiet" onClick={() => post("/verify")}>Mark checked today</button>
+              <a className="btn btn-quiet" href={p.preview_token ? `/list-your-shop/preview/${p.preview_token}` : `/shops/${slug}`} target="_blank" rel="noreferrer">{ta("Preview")}</a>
+              {!p.owner && p.status !== "published" && <button className="btn" onClick={() => post("/status/published")}>{ta("Publish")}</button>}
+              {p.status === "published" && <button className="btn btn-quiet" onClick={() => post("/status/draft")}>{ta("Unpublish")}</button>}
+              {p.status !== "archived" && <button className="btn btn-quiet" onClick={() => post("/status/archived")}>{ta("Archive")}</button>}
+              <button className="btn btn-quiet" onClick={() => post("/verify")}>{ta("Mark checked today")}</button>
             </div>
             {p.owner && (
               <div className="panel">
-                <h3>Merchant workflow</h3>
+                <h3>{ta("Merchant workflow")}</h3>
                 <p className="small">Owner: {p.owner.name} · {p.owner.phone}{p.owner.email && ` · ${p.owner.email}`}</p>
                 <ol style={{ paddingLeft: 20 }}>
-                  <li>{p.contact_verified_at ? "✓" : "○"} Business contact verified <button className="btn btn-quiet" onClick={() => post("/verify-contact")}>Verify</button></li>
-                  <li>{p.images_verified_at ? "✓" : "○"} Image permissions verified ({p.public.photos.length} photos) <button className="btn btn-quiet" onClick={() => post("/verify-images")}>Verify</button></li>
+                  <li>{p.contact_verified_at ? "✓" : "○"} Business contact verified <button className="btn btn-quiet" onClick={() => post("/verify-contact")}>{ta("Verify")}</button></li>
+                  <li>{p.images_verified_at ? "✓" : "○"} Image permissions verified ({p.public.photos.length} photos) <button className="btn btn-quiet" onClick={() => post("/verify-images")}>{ta("Verify")}</button></li>
                   <li>{p.owner_approved_at ? "✓" : "○"} Owner approved draft {p.preview_token && <span className="small muted">— send them the preview link</span>}</li>
                 </ol>
                 <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => {
@@ -250,8 +262,8 @@ function ListingRow({ p, open, onToggle }: { p: AdminPlace; open: boolean; onTog
                     setPaid(`${r.created ? "Payment recorded" : "Already recorded"} — send the owner ${location.origin}${r.public_url} · renews ${formatDate(r.renewal_date)}`);
                   });
                 }}>
-                  <div className="field"><label htmlFor={`pay-${slug}`}>Payment reference (UPI / receipt)</label><input id={`pay-${slug}`} className="input" value={payRef} onChange={(e) => setPayRef(e.target.value)} required minLength={3} /></div>
-                  <button className="btn">Confirm payment &amp; publish</button>
+                  <div className="field"><label htmlFor={`pay-${slug}`}>{ta("Payment reference (UPI / receipt)")}</label><input id={`pay-${slug}`} className="input" value={payRef} onChange={(e) => setPayRef(e.target.value)} required minLength={3} /></div>
+                  <button className="btn">{ta("Confirm payment & publish")}</button>
                 </form>
                 {paid && <p className="success" role="status">{paid}</p>}
                 {p.terms.length > 0 && <ul className="small">{p.terms.map((t) => <li key={t.id}>{rupees(t.price_paise)} · {t.payment_reference} · {formatDate(t.starts_on)} → {formatDate(t.expires_on)}</li>)}</ul>}
@@ -300,7 +312,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
   return (
     <form className="panel" onSubmit={submit} style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
       <h3 style={{ gridColumn: "1 / -1", margin: 0 }}>{pub ? "Edit details" : "New listing (saved as draft)"}</h3>
-      <div className="field"><label htmlFor="pf-cat">Category</label>
+      <div className="field"><label htmlFor="pf-cat">{ta("Category")}</label>
         <select id="pf-cat" value={f.category_slug} onChange={set("category_slug")} required>
           <option value="">Choose…</option>{cats.data?.map((c) => <option key={c.slug} value={c.slug}>{c.name_en} ({c.status})</option>)}
         </select>
@@ -308,7 +320,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
       {fields.map(([k, label]) => (
         <div className="field" key={k}><label htmlFor={`pf-${k}`}>{label}</label><input id={`pf-${k}`} className="input" value={f[k]} onChange={set(k)} lang={k === "name_te" ? "te" : undefined} required={k === "slug" || k === "name_en"} /></div>
       ))}
-      <div style={{ gridColumn: "1 / -1" }}><ErrorLine error={act.error} /><button className="btn">Save</button></div>
+      <div style={{ gridColumn: "1 / -1" }}><ErrorLine error={act.error} /><button className="btn">{ta("Save")}</button></div>
     </form>
   );
 }
@@ -325,15 +337,15 @@ function Categories() {
         e.preventDefault();
         act.mutate(() => request("/admin/categories", { ...auth, body: { ...f, name_te: f.name_te || null } }));
       }}>
-        <div className="field"><label htmlFor="c-slug">Slug</label><input id="c-slug" className="input" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="c-group">Section</label><select id="c-group" value={f.group} onChange={(e) => setF({ ...f, group: e.target.value })}>{["shops", "education", "movies", "landmarks", "services"].map((g) => <option key={g}>{g}</option>)}</select></div>
-        <div className="field"><label htmlFor="c-en">Name (English)</label><input id="c-en" className="input" value={f.name_en} onChange={(e) => setF({ ...f, name_en: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="c-te">Name (Telugu)</label><input id="c-te" className="input" lang="te" value={f.name_te} onChange={(e) => setF({ ...f, name_te: e.target.value })} /></div>
-        <button className="btn">Add category</button>
+        <div className="field"><label htmlFor="c-slug">{ta("Slug")}</label><input id="c-slug" className="input" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="c-group">{ta("Section")}</label><select id="c-group" value={f.group} onChange={(e) => setF({ ...f, group: e.target.value })}>{["shops", "education", "movies", "landmarks", "services"].map((g) => <option key={g}>{g}</option>)}</select></div>
+        <div className="field"><label htmlFor="c-en">{ta("Name (English)")}</label><input id="c-en" className="input" value={f.name_en} onChange={(e) => setF({ ...f, name_en: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="c-te">{ta("Name (Telugu)")}</label><input id="c-te" className="input" lang="te" value={f.name_te} onChange={(e) => setF({ ...f, name_te: e.target.value })} /></div>
+        <button className="btn">{ta("Add category")}</button>
       </form>
       <ErrorLine error={act.error} />
       <table className="admin-table">
-        <thead><tr><th>Category</th><th>Section</th><th>Listings</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>{ta("Category")}</th><th>{ta("Section")}</th><th>{ta("Listings")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((c) => (
           <tr key={c.slug}><td>{c.name_en} <span className="te small" lang="te">{c.name_te}</span></td><td>{c.group}</td><td>{c.place_count}</td><td>{c.status}</td>
             <td><button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/categories/${c.slug}/status/${c.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{c.status === "published" ? "Unpublish" : "Publish"}</button></td></tr>
@@ -357,8 +369,8 @@ function PhotosAndSlides() {
 
   return (
     <>
-      <h2>Homepage slides</h2>
-      <p className="muted">Only published photos with recorded permission can be published as slides. One slide hides the arrows; none puts search at the top of Home.</p>
+      <h2>{ta("Homepage slides")}</h2>
+      <p className="muted">{ta("Only published photos with recorded permission can be published as slides. One slide hides the arrows; none puts search at the top of Home.")}</p>
       <ErrorLine error={act.error} />
       <ol style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
         {slides.data?.map((s, i, all) => (
@@ -369,16 +381,16 @@ function PhotosAndSlides() {
               <button className="btn btn-quiet icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => act.mutate(() => request("/admin/slides/reorder", { ...auth, body: { ids: move(all.map((x) => x.id), i, -1) } }))}>↑</button>
               <button className="btn btn-quiet icon-btn" aria-label="Move down" disabled={i === all.length - 1} onClick={() => act.mutate(() => request("/admin/slides/reorder", { ...auth, body: { ids: move(all.map((x) => x.id), i, 1) } }))}>↓</button>
               <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/slides/${s.id}/status/${s.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{s.status === "published" ? "Unpublish" : "Publish"}</button>
-              <button className="btn btn-quiet" onClick={() => confirm("Remove this slide?") && act.mutate(() => request(`/admin/slides/${s.id}`, { ...auth, method: "DELETE" }))}>Remove</button>
+              <button className="btn btn-quiet" onClick={() => confirm("Remove this slide?") && act.mutate(() => request(`/admin/slides/${s.id}`, { ...auth, method: "DELETE" }))}>{ta("Remove")}</button>
             </div>
           </li>
         ))}
       </ol>
 
-      <h2 style={{ marginTop: 32 }}>Upload a photo</h2>
+      <h2 style={{ marginTop: 32 }}>{ta("Upload a photo")}</h2>
       <UploadForm onDone={() => act.mutate(async () => undefined)} />
 
-      <h2 style={{ marginTop: 32 }}>Photos</h2>
+      <h2 style={{ marginTop: 32 }}>{ta("Photos")}</h2>
       <ul className="grid">
         {photos.data?.map((p) => <PhotoCard key={p.id} p={p} all={photos.data ?? []} onAct={(fn) => act.mutate(fn)} />)}
       </ul>
@@ -397,35 +409,35 @@ function PhotoCard({ p, all, onAct }: { p: AdminPhoto; all: AdminPhoto[]; onAct:
         <img src={p.variants[1]?.url ?? p.src} alt={p.alt} style={{ objectPosition: `${fx * 100}% ${fy * 100}%` }} />
       </div>
       <div className="card-body" style={{ gap: 8 }}>
-        <div><strong>{p.place_slug ?? "Archive"}</strong> · {p.kind}{p.taken_label && ` · ${p.taken_label}`} <span className="tag">{p.status}</span>{p.is_static && <span className="tag tag-ok" style={{ marginLeft: 6 }}>From repository</span>}</div>
+        <div><strong>{p.place_slug ?? "Archive"}</strong> · {p.kind}{p.taken_label && ` · ${p.taken_label}`} <span className="tag">{p.status}</span>{p.is_static && <span className="tag tag-ok" style={{ marginLeft: 6 }}>{ta("From repository")}</span>}</div>
         <div className="small">Credit: {p.credit}<br />Permission: {p.permission_recorded ? `✓ ${p.permission_note ?? ""}` : "not recorded"}</div>
         {p.is_static ? (
-          <p className="small muted" style={{ margin: 0 }}>Kept in <code>frontend/public/assets/photos</code>. Change its caption, credit, permission, crop or slide in <code>photos.json</code> and redeploy.</p>
+          <p className="small muted" style={{ margin: 0 }}>{ta("Kept in")} <code>frontend/public/assets/photos</code>. Change its caption, credit, permission, crop or slide in <code>photos.json</code> and redeploy.</p>
         ) : (<>
         <Labelled label="Crop focus — horizontal"><input type="range" min={0} max={1} step={0.05} value={fx} onChange={(e) => setFx(+e.target.value)} onMouseUp={() => patch({ focal_x: fx })} onKeyUp={() => patch({ focal_x: fx })} onTouchEnd={() => patch({ focal_x: fx })} /></Labelled>
         <Labelled label="Crop focus — vertical"><input type="range" min={0} max={1} step={0.05} value={fy} onChange={(e) => setFy(+e.target.value)} onMouseUp={() => patch({ focal_y: fy })} onKeyUp={() => patch({ focal_y: fy })} onTouchEnd={() => patch({ focal_y: fy })} /></Labelled>
         <div className="btn-row">
-          {!p.permission_recorded && <button className="btn btn-quiet" onClick={() => { const note = prompt("How was permission recorded? (e.g. signed form, WhatsApp message date)"); if (note) patch({ permission_recorded: true, permission_note: note }); }}>Record permission</button>}
+          {!p.permission_recorded && <button className="btn btn-quiet" onClick={() => { const note = prompt("How was permission recorded? (e.g. signed form, WhatsApp message date)"); if (note) patch({ permission_recorded: true, permission_note: note }); }}>{ta("Record permission")}</button>}
           <button className="btn btn-quiet" onClick={() => patch({ status: p.status === "published" ? "draft" : "published" })}>{p.status === "published" ? "Unpublish" : "Publish"}</button>
-          <button className="btn btn-quiet" onClick={() => confirm("Delete this photo and its files?") && onAct(() => request(`/admin/photos/${p.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
+          <button className="btn btn-quiet" onClick={() => confirm("Delete this photo and its files?") && onAct(() => request(`/admin/photos/${p.id}`, { ...auth, method: "DELETE" }))}>{ta("Delete")}</button>
         </div>
         </>)}
         {p.kind === "archive" && !p.is_static && (
           <div className="field">
-            <label htmlFor={`now-${p.id}`}>Then and now: present-day photo of the same spot</label>
+            <label htmlFor={`now-${p.id}`}>{ta("Then and now: present-day photo of the same spot")}</label>
             <select id={`now-${p.id}`} value={p.now_photo_id ?? ""} onChange={(e) => patch({ now_photo_id: e.target.value ? Number(e.target.value) : null })}>
-              <option value="">None (show as a single old photo)</option>
+              <option value="">{ta("None (show as a single old photo)")}</option>
               {all.filter((o) => o.id !== p.id && !o.now_photo_id).map((o) => (
                 <option key={o.id} value={o.id}>#{o.id} {o.place_slug ?? "Archive"} · {o.alt.slice(0, 50)}{o.status !== "published" ? " (not published)" : ""}</option>
               ))}
             </select>
-            <span className="small muted">Upload the new photo first (as Archive, no listing needed). Both photos need permission and must be published. Take the new one from the same spot and angle.</span>
+            <span className="small muted">{ta("Upload the new photo first (as Archive, no listing needed). Both photos need permission and must be published. Take the new one from the same spot and angle.")}</span>
           </div>
         )}
         {p.place_slug && !p.is_static && (
           <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); onAct(() => request("/admin/slides", { ...auth, body: { photo_id: p.id, place_slug: p.place_slug, title_en: slideTitle, caption: p.caption } })); setSlideTitle(""); }}>
-            <div className="field" style={{ flex: 1 }}><label htmlFor={`st-${p.id}`}>Slide title</label><input id={`st-${p.id}`} className="input" value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} required /></div>
-            <button className="btn btn-quiet">Make slide</button>
+            <div className="field" style={{ flex: 1 }}><label htmlFor={`st-${p.id}`}>{ta("Slide title")}</label><input id={`st-${p.id}`} className="input" value={slideTitle} onChange={(e) => setSlideTitle(e.target.value)} required /></div>
+            <button className="btn btn-quiet">{ta("Make slide")}</button>
           </form>
         )}
       </div>
@@ -449,15 +461,15 @@ function UploadForm({ onDone }: { onDone: () => void }) {
   return (
     <form className="panel" style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
       onSubmit={(e) => { e.preventDefault(); setMsg(null); m.mutate(new FormData(e.currentTarget)); }}>
-      <div className="field"><label htmlFor="u-file">Image</label><input id="u-file" name="file" type="file" accept="image/*" required /></div>
-      <div className="field"><label htmlFor="u-kind">Kind</label><select id="u-kind" name="kind"><option>landmark</option><option>storefront</option><option>product</option><option value="archive">archive (old photo)</option></select></div>
-      <div className="field"><label htmlFor="u-place">Listing slug <span className="muted">(optional for archive)</span></label><input id="u-place" className="input" name="place_slug" /></div>
-      <div className="field"><label htmlFor="u-taken">When taken (archive)</label><input id="u-taken" className="input" name="taken_label" placeholder="e.g. 1972 or c. 1960s" /></div>
-      <div className="field"><label htmlFor="u-src">Source / where original is held</label><input id="u-src" className="input" name="source_url" placeholder="URL, if any" /></div>
-      <div className="field"><label htmlFor="u-alt">Alt text</label><input id="u-alt" className="input" name="alt_text" required /></div>
-      <div className="field"><label htmlFor="u-cap">Caption</label><input id="u-cap" className="input" name="caption" /></div>
-      <div className="field"><label htmlFor="u-credit">Photographer credit</label><input id="u-credit" className="input" name="credit" required /></div>
-      <div className="field"><label htmlFor="u-perm">Permission record</label><input id="u-perm" className="input" name="permission_note" placeholder="e.g. signed form, 12 Nov" /></div>
+      <div className="field"><label htmlFor="u-file">{ta("Image")}</label><input id="u-file" name="file" type="file" accept="image/*" required /></div>
+      <div className="field"><label htmlFor="u-kind">{ta("Kind")}</label><select id="u-kind" name="kind"><option>landmark</option><option>storefront</option><option>product</option><option value="archive">archive (old photo)</option></select></div>
+      <div className="field"><label htmlFor="u-place">{ta("Listing slug")} <span className="muted">(optional for archive)</span></label><input id="u-place" className="input" name="place_slug" /></div>
+      <div className="field"><label htmlFor="u-taken">{ta("When taken (archive)")}</label><input id="u-taken" className="input" name="taken_label" placeholder="e.g. 1972 or c. 1960s" /></div>
+      <div className="field"><label htmlFor="u-src">{ta("Source / where original is held")}</label><input id="u-src" className="input" name="source_url" placeholder="URL, if any" /></div>
+      <div className="field"><label htmlFor="u-alt">{ta("Alt text")}</label><input id="u-alt" className="input" name="alt_text" required /></div>
+      <div className="field"><label htmlFor="u-cap">{ta("Caption")}</label><input id="u-cap" className="input" name="caption" /></div>
+      <div className="field"><label htmlFor="u-credit">{ta("Photographer credit")}</label><input id="u-credit" className="input" name="credit" required /></div>
+      <div className="field"><label htmlFor="u-perm">{ta("Permission record")}</label><input id="u-perm" className="input" name="permission_note" placeholder="e.g. signed form, 12 Nov" /></div>
       <label className="check"><input type="checkbox" name="permission_recorded" value="true" /> Permission recorded</label>
       <div style={{ gridColumn: "1 / -1" }}>
         {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
@@ -477,7 +489,7 @@ function Routes() {
     <>
       <ErrorLine error={act.error} />
       <table className="admin-table">
-        <thead><tr><th>Route</th><th>Boarding</th><th>Confirmed times</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>{ta("Route")}</th><th>{ta("Boarding")}</th><th>{ta("Confirmed times")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((r) => (
           <tr key={r.slug}><td>{r.origin} → {r.destination}</td><td>{r.boarding_point}</td><td>{r.confirmed_departures.join(", ") || "Pick date on provider site"}</td><td>{r.status}</td>
             <td><button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/bus-routes/${r.slug}/status/${r.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{r.status === "published" ? "Unpublish" : "Publish"}</button></td></tr>
@@ -499,20 +511,20 @@ function HistoryAdmin() {
   return (
     <>
       <p className="muted">Every entry needs at least one source to be published. Word each statement only as strongly as its source supports, and label it: <strong>recorded</strong> (official record or gazetteer), <strong>reported</strong> (secondary source), or <strong>tradition</strong> (oral account).</p>
-      <button className="btn" onClick={() => setEditing("new")}>New entry</button>
+      <button className="btn" onClick={() => setEditing("new")}>{ta("New entry")}</button>
       {editing && <HistoryForm entry={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />}
       <ErrorLine error={act.error} />
       <div className="table-scroll" style={{ marginTop: 16 }}>
         <table className="admin-table">
-          <thead><tr><th>Section</th><th>Period</th><th>Title</th><th>Label</th><th>Sources</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>{ta("Section")}</th><th>{ta("Period")}</th><th>{ta("Title")}</th><th>{ta("Label")}</th><th>{ta("Sources")}</th><th>{ta("Status")}</th><th /></tr></thead>
           <tbody>{q.data?.map((e) => (
             <tr key={e.id}>
               <td>{e.section}</td><td>{e.period_label ?? "—"}</td><td>{e.title_en}</td>
               <td><span className={`tag conf-${e.confidence}`}>{e.confidence}</span></td><td>{e.sources.length}</td><td>{e.status}</td>
               <td><div className="btn-row">
-                <button className="btn btn-quiet" onClick={() => setEditing(e)}>Edit</button>
+                <button className="btn btn-quiet" onClick={() => setEditing(e)}>{ta("Edit")}</button>
                 <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/history/${e.id}/status/${e.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{e.status === "published" ? "Unpublish" : "Publish"}</button>
-                <button className="btn btn-quiet" onClick={() => confirm("Delete this entry?") && act.mutate(() => request(`/admin/history/${e.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
+                <button className="btn btn-quiet" onClick={() => confirm("Delete this entry?") && act.mutate(() => request(`/admin/history/${e.id}`, { ...auth, method: "DELETE" }))}>{ta("Delete")}</button>
               </div></td>
             </tr>
           ))}</tbody>
@@ -548,19 +560,19 @@ function HistoryForm({ entry, onDone }: { entry?: AdminHistory; onDone: () => vo
     <form className="panel form" style={{ maxWidth: "none", marginTop: 16 }} onSubmit={submit}>
       <h3 style={{ margin: 0 }}>{entry ? "Edit entry" : "New entry (saved as draft)"}</h3>
       <div className="btn-row">
-        <div className="field"><label htmlFor="h-sec">Section</label><select id="h-sec" value={f.section} onChange={set("section")}><option value="timeline">Timeline</option><option value="name">How the name came</option><option value="story">Stories page</option></select></div>
-        <div className="field"><label htmlFor="h-conf">Label</label><select id="h-conf" value={f.confidence} onChange={set("confidence")}><option value="recorded">Recorded</option><option value="reported">Reported</option><option value="tradition">Local tradition</option></select></div>
-        <div className="field"><label htmlFor="h-per">Period</label><input id="h-per" className="input" value={f.period_label} onChange={set("period_label")} placeholder="e.g. 1858" /></div>
-        <div className="field"><label htmlFor="h-ord">Order</label><input id="h-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>
-        <div className="field"><label htmlFor="h-photo">Archive photo ID</label><input id="h-photo" className="input" value={f.photo_id} onChange={set("photo_id")} /></div>
+        <div className="field"><label htmlFor="h-sec">{ta("Section")}</label><select id="h-sec" value={f.section} onChange={set("section")}><option value="timeline">{ta("Timeline")}</option><option value="name">{ta("How the name came")}</option><option value="story">{ta("Stories page")}</option></select></div>
+        <div className="field"><label htmlFor="h-conf">{ta("Label")}</label><select id="h-conf" value={f.confidence} onChange={set("confidence")}><option value="recorded">{ta("Recorded")}</option><option value="reported">{ta("Reported")}</option><option value="tradition">{ta("Local tradition")}</option></select></div>
+        <div className="field"><label htmlFor="h-per">{ta("Period")}</label><input id="h-per" className="input" value={f.period_label} onChange={set("period_label")} placeholder="e.g. 1858" /></div>
+        <div className="field"><label htmlFor="h-ord">{ta("Order")}</label><input id="h-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>
+        <div className="field"><label htmlFor="h-photo">{ta("Archive photo ID")}</label><input id="h-photo" className="input" value={f.photo_id} onChange={set("photo_id")} /></div>
       </div>
-      <div className="field"><label htmlFor="h-ten">Title (English)</label><input id="h-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
-      <div className="field"><label htmlFor="h-tte">Title (Telugu)</label><input id="h-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
-      <div className="field"><label htmlFor="h-ben">Text (English)</label><textarea id="h-ben" value={f.body_en} onChange={set("body_en")} required /></div>
-      <div className="field"><label htmlFor="h-bte">Text (Telugu)</label><textarea id="h-bte" lang="te" value={f.body_te} onChange={set("body_te")} /></div>
-      <div className="field"><label htmlFor="h-src">Sources</label><p className="help">One per line: Title | URL | note</p><textarea id="h-src" value={f.sources} onChange={set("sources")} /></div>
+      <div className="field"><label htmlFor="h-ten">{ta("Title (English)")}</label><input id="h-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+      <div className="field"><label htmlFor="h-tte">{ta("Title (Telugu)")}</label><input id="h-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+      <div className="field"><label htmlFor="h-ben">{ta("Text (English)")}</label><textarea id="h-ben" value={f.body_en} onChange={set("body_en")} required /></div>
+      <div className="field"><label htmlFor="h-bte">{ta("Text (Telugu)")}</label><textarea id="h-bte" lang="te" value={f.body_te} onChange={set("body_te")} /></div>
+      <div className="field"><label htmlFor="h-src">{ta("Sources")}</label><p className="help">{ta("One per line: Title | URL | note")}</p><textarea id="h-src" value={f.sources} onChange={set("sources")} /></div>
       <ErrorLine error={act.error} />
-      <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn btn-quiet" onClick={onDone}>Cancel</button></div>
+      <div className="btn-row"><button className="btn">{ta("Save")}</button><button type="button" className="btn btn-quiet" onClick={onDone}>{ta("Cancel")}</button></div>
     </form>
   );
 }
@@ -600,23 +612,23 @@ function PricesAdmin() {
           setImported(`Imported ${r.crops.join(", ")} for ${r.from} to ${r.to}: ${r.added} new, ${r.updated} updated, ${r.kept} kept, ${r.skipped} rows skipped.`);
         });
       }}>
-        <h3 style={{ margin: 0 }}>Import from Agmarknet</h3>
-        <p className="small muted" style={{ margin: 0 }}>Download the market's daily report as CSV from the Agmarknet portal (or the data.gov.in dataset) and upload it here. Rows for Pattikonda, Adoni and Kurnool markets and known crops are imported; prices in ₹/quintal are converted automatically.</p>
+        <h3 style={{ margin: 0 }}>{ta("Import from Agmarknet")}</h3>
+        <p className="small muted" style={{ margin: 0 }}>{ta("Download the market's daily report as CSV from the Agmarknet portal (or the data.gov.in dataset) and upload it here. Rows for Pattikonda, Adoni and Kurnool markets and known crops are imported; prices in ₹/quintal are converted automatically.")}</p>
         <div className="btn-row" style={{ alignItems: "center" }}>
           <input name="file" type="file" accept=".csv,text/csv" required aria-label="Price report CSV" />
           <label className="check"><input type="checkbox" name="replace" value="true" /> Replace days already entered</label>
-          <button className="btn">Import</button>
+          <button className="btn">{ta("Import")}</button>
           <button type="button" className="btn btn-quiet" onClick={() => act.mutate(async () => {
             const r = await request<{ added: number; skipped: number }>("/admin/market-prices/fetch", { ...auth, method: "POST" });
             setImported(`Fetched from data.gov.in: ${r.added} new, ${r.skipped} rows skipped.`);
-          })}>Fetch now (needs API key)</button>
+          })}>{ta("Fetch now (needs API key)")}</button>
         </div>
         {imported && <p className="success" role="status" style={{ margin: 0 }}>{imported}</p>}
       </form>
       <div className="btn-row" style={{ marginBottom: 12 }}>
-        <div className="field" style={{ minWidth: 220 }}><label htmlFor="pr-crop">Crop</label>
+        <div className="field" style={{ minWidth: 220 }}><label htmlFor="pr-crop">{ta("Crop")}</label>
           <select id="pr-crop" value={crop} onChange={(e) => setCrop(e.target.value)}>{CROPS.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}</select></div>
-        <div className="field" style={{ minWidth: 180 }}><label htmlFor="pr-market">Market</label>
+        <div className="field" style={{ minWidth: 180 }}><label htmlFor="pr-market">{ta("Market")}</label>
           <select id="pr-market" value={market} onChange={(e) => setMarket(e.target.value)}>{["Pattikonda", "Adoni", "Kurnool"].map((m) => <option key={m}>{m}</option>)}</select></div>
       </div>
       <p className="muted">Or enter one day by hand, in {per}. Re-entering a date replaces it.</p>
@@ -627,25 +639,25 @@ function PricesAdmin() {
           min_rupees: num(f.min), max_rupees: num(f.max), modal_rupees: num(f.modal), source: f.source || null, note: f.note || null, commodity: crop, market,
         } }), { onSuccess: () => setSaved(`Saved ${f.date}.`) });
       }}>
-        <div className="field"><label htmlFor="pr-date">Date</label><input id="pr-date" className="input" type="date" max={todayIST()} value={f.date} onChange={set("date")} required /></div>
+        <div className="field"><label htmlFor="pr-date">{ta("Date")}</label><input id="pr-date" className="input" type="date" max={todayIST()} value={f.date} onChange={set("date")} required /></div>
         <div className="field"><label htmlFor="pr-min">Min {per}</label><input id="pr-min" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.min} onChange={set("min")} required /></div>
         <div className="field"><label htmlFor="pr-modal">Most common {per}</label><input id="pr-modal" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.modal} onChange={set("modal")} /></div>
         <div className="field"><label htmlFor="pr-max">Max {per}</label><input id="pr-max" className="input" type="number" step="0.5" min="0" inputMode="decimal" value={f.max} onChange={set("max")} required /></div>
-        <div className="field"><label htmlFor="pr-src">Source</label><input id="pr-src" className="input" value={f.source} onChange={set("source")} /></div>
-        <div className="field"><label htmlFor="pr-note">Note</label><input id="pr-note" className="input" value={f.note} onChange={set("note")} placeholder="e.g. heavy arrivals" /></div>
-        <button className="btn">Save price</button>
+        <div className="field"><label htmlFor="pr-src">{ta("Source")}</label><input id="pr-src" className="input" value={f.source} onChange={set("source")} /></div>
+        <div className="field"><label htmlFor="pr-note">{ta("Note")}</label><input id="pr-note" className="input" value={f.note} onChange={set("note")} placeholder="e.g. heavy arrivals" /></div>
+        <button className="btn">{ta("Save price")}</button>
       </form>
       <ErrorLine error={act.error} />
       {saved && <p className="success" role="status">{saved}</p>}
       <div className="table-scroll">
         <table className="admin-table">
-          <thead><tr><th>Date</th><th>Min</th><th>Most common</th><th>Max</th><th>Source</th><th /></tr></thead>
+          <thead><tr><th>{ta("Date")}</th><th>{ta("Min")}</th><th>{ta("Most common")}</th><th>{ta("Max")}</th><th>{ta("Source")}</th><th /></tr></thead>
           <tbody>{q.data?.map((r) => (
             <tr key={r.price_date}>
               <td>{formatDate(r.price_date)}</td><td>{inr(r.min_rupees * k)}</td><td>{r.modal_rupees !== null ? inr(r.modal_rupees * k) : "—"}</td><td>{inr(r.max_rupees * k)}</td><td className="small">{r.source ?? "—"}</td>
               <td><div className="btn-row">
-                <button className="btn btn-quiet" onClick={() => setF({ date: r.price_date, min: String(+(r.min_rupees * k).toFixed(2)), max: String(+(r.max_rupees * k).toFixed(2)), modal: r.modal_rupees !== null ? String(+(r.modal_rupees * k).toFixed(2)) : "", source: r.source ?? "", note: r.note ?? "" })}>Edit</button>
-                <button className="btn btn-quiet" onClick={() => confirm(`Delete the price for ${r.price_date}?`) && act.mutate(() => request(`/admin/market-prices/${r.price_date}`, { ...auth, method: "DELETE", params: { commodity: crop, market } }))}>Delete</button>
+                <button className="btn btn-quiet" onClick={() => setF({ date: r.price_date, min: String(+(r.min_rupees * k).toFixed(2)), max: String(+(r.max_rupees * k).toFixed(2)), modal: r.modal_rupees !== null ? String(+(r.modal_rupees * k).toFixed(2)) : "", source: r.source ?? "", note: r.note ?? "" })}>{ta("Edit")}</button>
+                <button className="btn btn-quiet" onClick={() => confirm(`Delete the price for ${r.price_date}?`) && act.mutate(() => request(`/admin/market-prices/${r.price_date}`, { ...auth, method: "DELETE", params: { commodity: crop, market } }))}>{ta("Delete")}</button>
               </div></td>
             </tr>
           ))}</tbody>
@@ -668,18 +680,18 @@ function NewsAdmin() {
   const [refreshed, setRefreshed] = useState<string | null>(null);
   return (
     <>
-      <p className="muted">Headlines come from these RSS feeds and link to the original publisher. Only the headline, a short summary and the link are stored. Hide any headline that's inappropriate or misleading. Check each publisher's terms before adding a feed.</p>
+      <p className="muted">{ta("Headlines come from these RSS feeds and link to the original publisher. Only the headline, a short summary and the link are stored. Hide any headline that's inappropriate or misleading. Check each publisher's terms before adding a feed.")}</p>
       <div className="btn-row" style={{ marginBottom: 16 }}>
         <button className="btn" onClick={() => act.mutate(async () => {
           const r = await request<{ added: Record<string, number> }>("/admin/news/refresh", { ...auth, method: "POST" });
           setRefreshed(`Refreshed: ${Object.values(r.added).reduce((a, b) => a + b, 0)} new headlines.`);
-        })}>Refresh now</button>
+        })}>{ta("Refresh now")}</button>
         {refreshed && <span className="small" role="status" style={{ alignSelf: "center" }}>{refreshed}</span>}
       </div>
       <ErrorLine error={act.error} />
       <div className="table-scroll">
         <table className="admin-table">
-          <thead><tr><th>Section</th><th>Feed</th><th>Lang</th><th>Headlines</th><th>Last fetched</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>{ta("Section")}</th><th>{ta("Feed")}</th><th>{ta("Lang")}</th><th>{ta("Headlines")}</th><th>{ta("Last fetched")}</th><th>{ta("Status")}</th><th /></tr></thead>
           <tbody>{feeds.data?.map((x) => (
             <tr key={x.id}>
               <td>{x.section}</td><td>{x.name}<div className="small muted" style={{ wordBreak: "break-all" }}>{x.url}</div></td><td>{x.language}</td><td>{x.item_count}</td>
@@ -687,23 +699,23 @@ function NewsAdmin() {
               <td className="small">{!x.enabled ? "disabled" : x.last_error ? <span style={{ color: "var(--tomato)" }}>Error: {x.last_error}</span> : "OK"}</td>
               <td><div className="btn-row">
                 <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/news/feeds/${x.id}`, { ...auth, method: "PATCH", params: { enabled: String(!x.enabled) } }))}>{x.enabled ? "Disable" : "Enable"}</button>
-                <button className="btn btn-quiet" onClick={() => confirm("Remove this feed and its headlines?") && act.mutate(() => request(`/admin/news/feeds/${x.id}`, { ...auth, method: "DELETE" }))}>Remove</button>
+                <button className="btn btn-quiet" onClick={() => confirm("Remove this feed and its headlines?") && act.mutate(() => request(`/admin/news/feeds/${x.id}`, { ...auth, method: "DELETE" }))}>{ta("Remove")}</button>
               </div></td>
             </tr>
           ))}</tbody>
         </table>
       </div>
       <form className="panel btn-row" style={{ alignItems: "end", marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/news/feeds", { ...auth, body: f })); }}>
-        <div className="field"><label htmlFor="nf-sec">Section</label><select id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })}><option value="cricket">Cricket</option><option value="cinema">Telugu cinema</option><option value="trending">Trending</option></select></div>
-        <div className="field"><label htmlFor="nf-name">Name</label><input id="nf-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
-        <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="nf-url">RSS feed URL</label><input id="nf-url" className="input" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="nf-lang">Language</label><select id="nf-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}><option value="en">English</option><option value="te">Telugu</option></select></div>
-        <button className="btn">Add feed</button>
+        <div className="field"><label htmlFor="nf-sec">{ta("Section")}</label><select id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })}><option value="cricket">{ta("Cricket")}</option><option value="cinema">{ta("Telugu cinema")}</option><option value="trending">{ta("Trending")}</option></select></div>
+        <div className="field"><label htmlFor="nf-name">{ta("Name")}</label><input id="nf-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
+        <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="nf-url">{ta("RSS feed URL")}</label><input id="nf-url" className="input" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="nf-lang">{ta("Language")}</label><select id="nf-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}><option value="en">{ta("English")}</option><option value="te">{ta("Telugu")}</option></select></div>
+        <button className="btn">{ta("Add feed")}</button>
       </form>
-      <h2 style={{ marginTop: 32 }}>Recent headlines</h2>
+      <h2 style={{ marginTop: 32 }}>{ta("Recent headlines")}</h2>
       <div className="table-scroll">
         <table className="admin-table">
-          <thead><tr><th>Section</th><th>Headline</th><th>Source</th><th /></tr></thead>
+          <thead><tr><th>{ta("Section")}</th><th>{ta("Headline")}</th><th>{ta("Source")}</th><th /></tr></thead>
           <tbody>{items.data?.map((i) => (
             <tr key={i.id} style={i.hidden ? { opacity: 0.5 } : undefined}>
               <td>{i.section}</td><td><a href={i.url} target="_blank" rel="noreferrer">{i.title}</a></td><td className="small">{i.source_name}</td>
@@ -727,17 +739,17 @@ function LearnAdmin() {
   return (
     <>
       <p className="muted">Original guides written by your team. Body format: blank line between paragraphs, <code>## </code> for a heading, <code>- </code> for a list item.</p>
-      <button className="btn" onClick={() => setEditing("new")}>New guide</button>
+      <button className="btn" onClick={() => setEditing("new")}>{ta("New guide")}</button>
       {editing && <ArticleForm a={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />}
       <ErrorLine error={act.error} />
       <table className="admin-table" style={{ marginTop: 16 }}>
-        <thead><tr><th>Guide</th><th>Topic</th><th>Status</th><th /></tr></thead>
+        <thead><tr><th>{ta("Guide")}</th><th>{ta("Topic")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((a) => (
           <tr key={a.id}>
             <td><strong>{a.title_en}</strong>{a.title_te && <div className="te small" lang="te">{a.title_te}</div>}<div className="small muted">/learn/{a.slug}</div></td>
             <td>{a.topic ?? "—"}</td><td>{a.status}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet" onClick={() => setEditing(a)}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => setEditing(a)}>{ta("Edit")}</button>
               <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/articles/${a.slug}/status/${a.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{a.status === "published" ? "Unpublish" : "Publish"}</button>
             </div></td>
           </tr>
@@ -764,19 +776,19 @@ function ArticleForm({ a, onDone }: { a?: AdminArticle; onDone: () => void }) {
     }}>
       <h3 style={{ margin: 0 }}>{a ? "Edit guide" : "New guide (saved as draft)"}</h3>
       <div className="btn-row">
-        <div className="field"><label htmlFor="ar-slug">URL slug</label><input id="ar-slug" className="input" value={f.slug} onChange={set("slug")} required /></div>
-        <div className="field"><label htmlFor="ar-topic">Topic</label><input id="ar-topic" className="input" value={f.topic} onChange={set("topic")} placeholder="AI" /></div>
-        <div className="field"><label htmlFor="ar-min">Minutes</label><input id="ar-min" className="input" type="number" value={f.reading_minutes} onChange={set("reading_minutes")} /></div>
-        <div className="field"><label htmlFor="ar-ord">Order</label><input id="ar-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>
+        <div className="field"><label htmlFor="ar-slug">{ta("URL slug")}</label><input id="ar-slug" className="input" value={f.slug} onChange={set("slug")} required /></div>
+        <div className="field"><label htmlFor="ar-topic">{ta("Topic")}</label><input id="ar-topic" className="input" value={f.topic} onChange={set("topic")} placeholder="AI" /></div>
+        <div className="field"><label htmlFor="ar-min">{ta("Minutes")}</label><input id="ar-min" className="input" type="number" value={f.reading_minutes} onChange={set("reading_minutes")} /></div>
+        <div className="field"><label htmlFor="ar-ord">{ta("Order")}</label><input id="ar-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} /></div>
       </div>
-      <div className="field"><label htmlFor="ar-ten">Title (English)</label><input id="ar-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
-      <div className="field"><label htmlFor="ar-tte">Title (Telugu)</label><input id="ar-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
-      <div className="field"><label htmlFor="ar-sen">Summary (English)</label><textarea id="ar-sen" value={f.summary_en} onChange={set("summary_en")} required style={{ minHeight: 72 }} /></div>
-      <div className="field"><label htmlFor="ar-ste">Summary (Telugu)</label><textarea id="ar-ste" lang="te" value={f.summary_te} onChange={set("summary_te")} style={{ minHeight: 72 }} /></div>
-      <div className="field"><label htmlFor="ar-ben">Body (English)</label><textarea id="ar-ben" value={f.body_en} onChange={set("body_en")} required style={{ minHeight: 240 }} /></div>
-      <div className="field"><label htmlFor="ar-bte">Body (Telugu)</label><textarea id="ar-bte" lang="te" value={f.body_te} onChange={set("body_te")} style={{ minHeight: 240 }} /></div>
+      <div className="field"><label htmlFor="ar-ten">{ta("Title (English)")}</label><input id="ar-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+      <div className="field"><label htmlFor="ar-tte">{ta("Title (Telugu)")}</label><input id="ar-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+      <div className="field"><label htmlFor="ar-sen">{ta("Summary (English)")}</label><textarea id="ar-sen" value={f.summary_en} onChange={set("summary_en")} required style={{ minHeight: 72 }} /></div>
+      <div className="field"><label htmlFor="ar-ste">{ta("Summary (Telugu)")}</label><textarea id="ar-ste" lang="te" value={f.summary_te} onChange={set("summary_te")} style={{ minHeight: 72 }} /></div>
+      <div className="field"><label htmlFor="ar-ben">{ta("Body (English)")}</label><textarea id="ar-ben" value={f.body_en} onChange={set("body_en")} required style={{ minHeight: 240 }} /></div>
+      <div className="field"><label htmlFor="ar-bte">{ta("Body (Telugu)")}</label><textarea id="ar-bte" lang="te" value={f.body_te} onChange={set("body_te")} style={{ minHeight: 240 }} /></div>
       <ErrorLine error={act.error} />
-      <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn btn-quiet" onClick={onDone}>Cancel</button></div>
+      <div className="btn-row"><button className="btn">{ta("Save")}</button><button type="button" className="btn btn-quiet" onClick={onDone}>{ta("Cancel")}</button></div>
     </form>
   );
 }

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { PriceCardButton } from "../components/PriceCardImage";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, type MarketPrice } from "../api";
@@ -73,6 +74,7 @@ export function MarketPrices() {
                 href={`https://wa.me/?text=${encodeURIComponent(shareText(t, cropName, marketName, d.latest, d.unit, locale))}`}>
                 {t("price.share")}
               </a>
+              <PriceCardButton market={market} />
               <Link className="btn btn-quiet" to="/alerts#price-alerts">🔔 {t("price.alertMe")}</Link>
             </div>
           </div>

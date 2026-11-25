@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
 import { Footer } from "./components/Footer";
@@ -35,6 +35,16 @@ import { Shops } from "./pages/Shops";
 
 // Loaded only when visited: keeps the editor tools and the map library out of everyone else's download.
 const Admin = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m.Admin })));
+const Blood = lazy(() => import("./pages/Community").then((m) => ({ default: m.Blood })));
+const Board = lazy(() => import("./pages/Community").then((m) => ({ default: m.Board })));
+const Exams = lazy(() => import("./pages/Community").then((m) => ({ default: m.Exams })));
+const ManageBoard = lazy(() => import("./pages/Community").then((m) => ({ default: m.ManageBoard })));
+const OwnerPortal = lazy(() => import("./pages/Community").then((m) => ({ default: m.OwnerPortal })));
+const PostBoard = lazy(() => import("./pages/Community").then((m) => ({ default: m.PostBoard })));
+const SchemePage = lazy(() => import("./pages/Community").then((m) => ({ default: m.SchemePage })));
+const Schemes = lazy(() => import("./pages/Community").then((m) => ({ default: m.Schemes })));
+const TownPage = lazy(() => import("./pages/Community").then((m) => ({ default: m.TownPage })));
+const Towns = lazy(() => import("./pages/Community").then((m) => ({ default: m.Towns })));
 const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 
 function ScrollToTop() {
@@ -55,6 +65,10 @@ function countView(path: string) {
       fetch("/api/stats/view", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
     }
   } catch { /* never block the page */ }
+}
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<div className="wrap skeleton" style={{ height: 240, marginTop: 32 }} />}>{children}</Suspense>;
 }
 
 export function App() {
@@ -103,6 +117,16 @@ export function App() {
           <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
+          <Route path="/board" element={<Lazy><Board /></Lazy>} />
+          <Route path="/board/post" element={<Lazy><PostBoard /></Lazy>} />
+          <Route path="/board/manage" element={<Lazy><ManageBoard /></Lazy>} />
+          <Route path="/blood" element={<Lazy><Blood /></Lazy>} />
+          <Route path="/schemes" element={<Lazy><Schemes /></Lazy>} />
+          <Route path="/schemes/:slug" element={<Lazy><SchemePage /></Lazy>} />
+          <Route path="/exams" element={<Lazy><Exams /></Lazy>} />
+          <Route path="/towns" element={<Lazy><Towns /></Lazy>} />
+          <Route path="/towns/:slug" element={<Lazy><TownPage /></Lazy>} />
+          <Route path="/owner" element={<Lazy><OwnerPortal /></Lazy>} />
           <Route path="/admin" element={<Suspense fallback={<div className="wrap skeleton" style={{ height: 240, marginTop: 32 }} />}><Admin /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Routes>

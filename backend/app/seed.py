@@ -394,6 +394,8 @@ def seed(db: Session) -> None:
     _seed_history(db)
     _seed_learn_and_feeds(db)
     _seed_numbers(db)
+    from .round8_content import seed_round8
+    seed_round8(db)
     db.commit()
 
 
