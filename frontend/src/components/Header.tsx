@@ -4,6 +4,7 @@ import { useLang, type Key } from "../i18n";
 import { Logo } from "./Logo";
 import { OfflineBanner } from "./OfflineBanner";
 import { SearchBox } from "./SearchBox";
+import { WeatherChip } from "./WeatherChip";
 
 const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/", key: "nav.home", end: true },
@@ -61,6 +62,7 @@ export function Header() {
               ))}
             </ul>
           </nav>
+          <WeatherChip />
           <button
             type="button"
             className="btn btn-quiet icon-btn search-btn"
@@ -77,7 +79,8 @@ export function Header() {
             aria-label={t("lang.switchLabel")}
             lang={lang === "te" ? "en" : "te"}
           >
-            {t("lang.switch")}
+            <span className="lang-long">{t("lang.switch")}</span>
+            <span className="lang-short" aria-hidden="true">{lang === "te" ? "EN" : "తె"}</span>
           </button>
           <button
             ref={btnRef}

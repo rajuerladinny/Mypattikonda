@@ -47,7 +47,9 @@ export function HeroSlides({ slides }: { slides: Slide[] }) {
           <div className="hero-controls">
             <button type="button" className="hero-ctl" onClick={() => go(-1)} aria-label={t("hero.prev")}><span aria-hidden="true">‹</span></button>
             <button type="button" className="hero-ctl" onClick={() => setPaused((p) => !p)} aria-label={paused ? t("hero.play") : t("hero.pause")}>
-              <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
+              {paused
+                ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor" /></svg>
+                : <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><rect x="2.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" /><rect x="8.5" y="1.5" width="3" height="11" rx="1" fill="currentColor" /></svg>}
             </button>
             <button type="button" className="hero-ctl" onClick={() => go(1)} aria-label={t("hero.next")}><span aria-hidden="true">›</span></button>
             <span className="hero-dots" aria-hidden="true">{slides.map((s, i) => <i key={s.id} className={i === index ? "on" : ""} />)}</span>
