@@ -104,7 +104,16 @@ def parse_feed(xml_bytes: bytes) -> list[dict]:
     return [i for i in out if i["title"] and _safe_url(i["url"] or "")][:MAX_PER_FEED]
 
 
+# Social media posts sometimes appear in news feeds; they're not news, so they're skipped.
+SOCIAL_SOURCES = {"instagram", "facebook", "youtube", "x", "twitter", "threads", "tiktok", "sharechat", "moj", "pinterest"}
+
+
+def is_social(source_name: str | None) -> bool:
+    return (source_name or "").strip().lower().removesuffix(".com") in SOCIAL_SOURCES
+
+
 def store_items(db: Session, feed: NewsFeed, items: list[dict]) -> int:
+    items = [i for i in items if not is_social(i.get("source_name"))]
     if not items:
         return 0
     rows = [{

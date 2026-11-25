@@ -97,3 +97,9 @@ def test_learn_articles(client, editor):
     assert client.get("/api/articles/draft-piece").status_code == 404
     client.post("/api/admin/articles/draft-piece/status/published", headers=editor)
     assert client.get("/api/articles/draft-piece").json()["published_at"]
+
+
+def test_social_media_posts_are_skipped():
+    from app import news
+    assert news.is_social("Instagram") and news.is_social("youtube.com") and news.is_social("X")
+    assert not news.is_social("Eenadu") and not news.is_social("The Times of India")

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { PlaceDetail } from "../api";
 import { useLang } from "../i18n";
@@ -27,6 +27,8 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
   const otherName = lang === "te" ? place.name_en : place.name_te;
   const photos = place.photos;
   const [active, setActive] = useState(0);
+  const swipeX = useRef<number | null>(null);
+  const step = (d: number) => setActive((i) => (i + d + photos.length) % photos.length);
   const main = photos[active];
   const products = photos.filter((p) => p.kind === "product");
 
@@ -70,8 +72,17 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           {main ? (
             <>
               <figure style={{ margin: 0 }}>
-                <div className="gallery-main">
-                  <Picture photo={main} priority sizes="(min-width: 1024px) 760px, 100vw" />
+                <div className="gallery-main" onPointerDown={(e) => { swipeX.current = e.clientX; }}
+                  onPointerUp={(e) => { if (swipeX.current === null || photos.length < 2) return; const dx = e.clientX - swipeX.current; swipeX.current = null; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); }}
+                  style={{ touchAction: "pan-y" }}>
+                  <div className="fade" key={main.id} style={{ position: "absolute", inset: 0 }}><Picture photo={main} priority={active === 0} sizes="(min-width: 1024px) 760px, 100vw" /></div>
+                  {photos.length > 1 && (
+                    <>
+                      <button type="button" className="gallery-nav prev" onClick={() => step(-1)} aria-label={t("place.prevPhoto")}><span aria-hidden="true">‹</span></button>
+                      <button type="button" className="gallery-nav next" onClick={() => step(1)} aria-label={t("place.nextPhoto")}><span aria-hidden="true">›</span></button>
+                      <span className="gallery-count" aria-live="polite">{active + 1} / {photos.length}</span>
+                    </>
+                  )}
                 </div>
                 <figcaption className="credit" style={{ marginTop: 8 }}>
                   {main.caption && <>{main.caption} · </>}{t("place.photo")}: {main.credit} {main.source_url && <>· <a href={main.source_url} target="_blank" rel="noopener noreferrer">{t("place.photoSource")}</a></>}
