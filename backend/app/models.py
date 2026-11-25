@@ -6,7 +6,7 @@ directly, so merchant, billing and reply-contact fields cannot leak by accident.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from sqlalchemy import (
     BigInteger,
@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Time,
     UniqueConstraint,
     func,
 )
@@ -283,6 +284,31 @@ class BusRoute(TimestampMixin, Base):
     confirmed_departures: Mapped[list[str]] = mapped_column(ARRAY(String(5)), default=list)
     last_checked: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    departures: Mapped[list[BusDeparture]] = relationship(
+        back_populates="route", order_by="BusDeparture.departs", cascade="all, delete-orphan")
+
+
+BUS_TYPES = ("pv", "upv", "exp", "dlx", "sl", "ac", "nonstop", "other")
+
+
+class BusDeparture(Base):
+    """One timetabled departure from Pattikonda bus station on a route (e.g. 05:30 Palle Velugu to
+    Gooty via Tuggali). `days` lists weekdays (Monday = 0); empty means every day."""
+
+    __tablename__ = "bus_departures"
+    __table_args__ = (CheckConstraint(_in("bus_type", BUS_TYPES), name="bus_departure_type"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    route_id: Mapped[int] = mapped_column(ForeignKey("bus_routes.id", ondelete="CASCADE"), index=True)
+    departs: Mapped[time] = mapped_column(Time)
+    bus_type: Mapped[str] = mapped_column(String(10), default="other")
+    via: Mapped[str | None] = mapped_column(String(120))
+    service_no: Mapped[str | None] = mapped_column(String(20))
+    days: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    note: Mapped[str | None] = mapped_column(String(200))
+
+    route: Mapped[BusRoute] = relationship(back_populates="departures")
 
 
 class Submission(TimestampMixin, Base):

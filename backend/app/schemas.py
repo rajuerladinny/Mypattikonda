@@ -202,6 +202,7 @@ class BusRouteOut(Schema):
     booking_url: str | None
     confirmed_departures: list[str]
     last_checked: date | None
+    departures: list[dict] = []
 
 
 class SubmissionIn(BaseModel):

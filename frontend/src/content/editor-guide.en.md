@@ -17,6 +17,12 @@ Sign in at **/admin** with the email and password an admin gave you. Everything 
 2. For temples and places to visit, use **Manage → Temple and visit details**: deity, daily pujas, festivals, and the **timings source** with the date you checked. Tick *From the temple itself* only when the temple confirmed them.
 3. Press **Mark checked today** after confirming with a local source, then **Publish**.
 
+## Bus timetable
+- Editor → **Bus routes** → **Timetable**. Type one bus per line, starting with the time: `05:30 PV via Tuggali #4521 Mon-Sat`. Press **Check** to see how it's read, then **Save timetable**.
+- Get the times from the timetable board at Pattikonda bus station (take a photo) or the depot enquiry counter. Never guess a time.
+- Residents' "Report a timing" messages arrive in the Inbox. Confirm with a second person or the enquiry counter before changing the timetable.
+- Re-check each route every 3 months; saving records today as the check date.
+
 ## Doctors
 Add each doctor with their speciality, clinic, OPD timings (same format as opening hours) and the clinic phone. Call the clinic to confirm, then press **Verify** and **Publish**. Never add a doctor's personal mobile number without their permission.
 

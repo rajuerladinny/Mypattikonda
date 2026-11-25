@@ -9,7 +9,7 @@ values before and after. Public actions (submissions, applications) are not logg
 from __future__ import annotations
 
 import contextvars
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import event, inspect, insert
@@ -25,7 +25,7 @@ AUDITED_TABLES = {
     "categories", "places", "photos", "slides", "history_entries", "bus_routes", "screenings",
     "market_prices", "news_feeds", "articles", "essential_numbers", "notices", "events", "jobs",
     "submissions", "listing_terms", "ads", "site_settings", "trip_plans", "doctors",
-    "classifieds", "schemes", "towns",
+    "classifieds", "schemes", "towns", "bus_departures",
 }
 SKIP_COLUMNS = {"created_at", "updated_at"}
 # Settings that hold secrets or machine-written caches: never copied into the activity log.
@@ -41,7 +41,7 @@ LABEL_FIELDS = ("name_en", "title_en", "title", "label_en", "name", "reference",
 
 
 def _json(v):
-    if isinstance(v, (datetime, date)):
+    if isinstance(v, (datetime, date, time)):
         return v.isoformat()
     if isinstance(v, Decimal):
         return float(v)
@@ -117,6 +117,8 @@ def _coerce(cls, values: dict) -> dict:
                 v = datetime.fromisoformat(v)
             elif py is date and isinstance(v, str):
                 v = date.fromisoformat(v)
+            elif py is time and isinstance(v, str):
+                v = time.fromisoformat(v)
         except NotImplementedError:
             pass
         out[k] = v

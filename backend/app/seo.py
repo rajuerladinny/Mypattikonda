@@ -63,10 +63,12 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
               "Mantralayam, Srisailam, Mahanandi, Ahobilam, Yaganti, Gooty Fort and more near Pattikonda, with "
               "darshan timings, distances and suggested trips.",
               "మంత్రాలయం, శ్రీశైలం, మహానంది, అహోబిలం, యాగంటి, గుత్తి కోట మరెన్నో — దర్శన సమయాలు, దూరాలు, యాత్ర సూచనలు."),
-    "buses": ("Buses from Pattikonda: routes and boarding points",
-              "పత్తికొండ నుండి బస్సులు: మార్గాలు, ఎక్కే చోటు",
-              "Bus routes from Pattikonda to Kurnool, Hyderabad and other towns: where to board and which service to check.",
-              "పత్తికొండ నుండి కర్నూలు, హైదరాబాద్ ఇతర ఊర్లకు బస్సు మార్గాలు, ఎక్కే చోటు."),
+    "buses": ("Pattikonda bus timings: next buses to Gooty, Anantapur, Kurnool, Adoni",
+              "పత్తికొండ బస్సు సమయాలు: గుత్తి, అనంతపురం, కర్నూలు, ఆదోని",
+              "Bus timetable from Pattikonda bus station: next departures to Gooty, Anantapur, Kurnool, Adoni, Guntakal "
+              "and more, with bus type, route and which buses are free for women.",
+              "పత్తికొండ బస్ స్టేషన్ టైమ్‌టేబుల్: గుత్తి, అనంతపురం, కర్నూలు, ఆదోని, గుంతకల్లు ఇతర ఊర్లకు తదుపరి బస్సులు, "
+              "బస్సు రకం, మార్గం, మహిళలకు ఉచిత బస్సులు."),
     "cinemas": ("Movies in Pattikonda: theatres and shows",
                 "పత్తికొండలో సినిమాలు: థియేటర్లు, షోలు",
                 "Cinema halls in Pattikonda and confirmed show times.",
@@ -265,9 +267,20 @@ def build(path: str, db: Session, lang: str) -> Page:
         r = db.scalar(select(BusRoute).where(BusRoute.slug == parts[1], BusRoute.status == "published"))
         if not r:
             return _not_found(lang)
-        page.title = f"Pattikonda to {r.destination} bus" if lang != "te" else f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సు"
-        page.description = f"Bus from {r.origin} to {r.destination}: board at {r.boarding_point}. Operator: {r.operator}."
-        page.body = f"<p>{e(page.description)}</p>"
+        from .buses import TYPES
+        deps = r.departures
+        page.title = (f"Pattikonda to {r.destination} bus timings" if lang != "te"
+                      else f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సు సమయాలు")
+        times = ", ".join(d.departs.strftime("%H:%M") for d in deps[:12])
+        if lang == "te":
+            page.description = (f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సులు: {times}. {r.boarding_point} లో ఎక్కండి."
+                                if deps else f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సు: {r.boarding_point} లో ఎక్కండి.")
+        else:
+            page.description = (f"Buses from Pattikonda to {r.destination}: {times}. Board at {r.boarding_point}. Operator: {r.operator}."
+                                if deps else f"Bus from {r.origin} to {r.destination}: board at {r.boarding_point}. Operator: {r.operator}.")
+        rows = "".join(f"<li>{d.departs:%H:%M} · {e(TYPES.get(d.bus_type, TYPES['other'])[1 if lang == 'te' else 0])}"
+                       + (f" · via {e(d.via)}" if d.via else "") + "</li>" for d in deps)
+        page.body = f"<p>{e(page.description)}</p>" + (f"<ul>{rows}</ul>" if rows else "")
         page.crumbs.append((r.destination, "/" + path.strip("/")))
     elif head == "learn" and rest == 1:
         if not _article(page, db, parts[1], lang):

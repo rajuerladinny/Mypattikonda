@@ -12,7 +12,7 @@ from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
-from .routers import bot, live, local, owner
+from .routers import bot, buses, live, local, owner
 
 settings = get_settings()
 if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
@@ -84,6 +84,7 @@ app.include_router(local.admin_router)
 app.include_router(owner.router)
 app.include_router(bot.router)
 app.include_router(live.router)
+app.include_router(buses.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")

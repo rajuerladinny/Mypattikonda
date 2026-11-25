@@ -251,7 +251,13 @@ def bus_route_out(r: BusRoute) -> s.BusRouteOut:
         booking_url=r.booking_url,
         confirmed_departures=r.confirmed_departures or [],
         last_checked=r.last_checked,
+        departures=[_dep(d) for d in r.departures],
     )
+
+
+def _dep(d) -> dict:
+    from .buses import departure_out
+    return departure_out(d)
 
 
 # ---------- submissions ----------
