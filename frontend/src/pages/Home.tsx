@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api, type Slide } from "../api";
+import { api } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
 import { PriceTicker } from "../components/PriceTicker";
@@ -42,6 +42,16 @@ export function Home() {
   const { t, pick } = useLang();
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
+  const history = useQuery({ queryKey: ["history"], queryFn: api.history });
+  const destinations = slides.data ?? [];
+  const usedPhotos = new Set(destinations.map((slide) => slide.photo.id));
+  const heritage = (history.data?.stories ?? []).flatMap((story) => {
+    if (!story.photo || usedPhotos.has(story.photo.id)) return [];
+    usedPhotos.add(story.photo.id);
+    return [{ title_en: story.title_en, title_te: story.title_te, photo: story.photo,
+      caption: null, place_path: `/stories#story-${story.id}` }];
+  });
+  const gallery = [...heritage, ...destinations];
   const [more, setMore] = useState(false);
   const { has } = useSections();
   const available = QUICK.filter((q) => has(q.to));
@@ -49,7 +59,7 @@ export function Home() {
 
   return (
     <>
-      <HomeHero slides={slides.data ?? []} />
+      <HomeHero />
       <div className="wrap"><PriceTicker /></div>
 
       <div className="wrap home-main">
@@ -76,6 +86,13 @@ export function Home() {
           </div>
         </aside>
       </div>
+
+      {gallery.length > 0 && (
+        <section className="section wrap" aria-labelledby="places-gallery">
+          <h2 id="places-gallery">{pick("Around Pattikonda", "పత్తికొండ పరిసరాలు")}</h2>
+          <div className="town-gallery"><HeroSlides slides={gallery} /></div>
+        </section>
+      )}
 
       <section className="section wrap" aria-labelledby="explore-h">
         <h2 id="explore-h">{t("home.explore")}</h2>
@@ -108,12 +125,11 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
 ];
 
 /** First thing on the page: the town's name, what it is, and search. */
-function HomeHero({ slides }: { slides: Slide[] }) {
+function HomeHero() {
   const { t, lang } = useLang();
   const { has } = useSections();
   return (
-    <section className={`home-hero${slides.length ? " has-photos" : ""}`} aria-labelledby="hero-h">
-      <HeroSlides slides={slides} />
+    <section className="home-hero market-banner" aria-labelledby="hero-h">
       <div className="wrap home-hero-inner">
         <p className="hero-eyebrow">{t("town.where")}</p>
         <h1 id="hero-h">

@@ -815,3 +815,18 @@ a.live-row:hover { background: var(--mist); }
 .share-tip { margin: 4px 10px 6px; }
 .today-stats .up { color: #1a7f37; } .today-stats .down { color: #b3261e; }
 .admin-table.weekly .bar { display: inline-block; height: 10px; border-radius: 4px; background: var(--cobalt); vertical-align: middle; margin-right: 6px; }
+
+/* Search stays in the foreground; photographs have their own captioned gallery. */
+.home-hero.market-banner {
+  background: #093f3c url("/assets/pattikonda-market.webp") right center / cover no-repeat;
+}
+.market-banner .home-hero-inner { background: linear-gradient(90deg, #073d38e8, #073d3899 48%, transparent 76%); }
+.town-gallery { position: relative; overflow: hidden; border-radius: 16px; background: #152c33; }
+.town-gallery .hero-photos { position: relative; aspect-ratio: 2.6; }
+.town-gallery .hero-caption { padding: 12px 16px; }
+@media (max-width: 700px) {
+  .home-hero.market-banner { background: #093f3c; }
+  .market-banner .home-hero-inner { background: none; }
+  .market-banner::after { content: ""; display: block; height: clamp(140px, 40vw, 220px); background: url("/assets/pattikonda-market.webp") right 55% / cover no-repeat; }
+  .town-gallery .hero-photos { aspect-ratio: 1.55; }
+}
