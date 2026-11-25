@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from .. import push
 from ..auth import require_editor
 from ..db import get_db
-from ..models import PUSH_TOPICS, PushSubscription
+from .. import mandi, price_alerts
+from ..models import PUSH_TOPICS, PriceAlert, PushSubscription
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["push"])
@@ -106,3 +107,63 @@ def notify_notice(background: BackgroundTasks, notice) -> None:
                         {"en": notice.title_en, "te": notice.title_te},
                         {"en": (notice.body_en or notice.area or "")[:300], "te": (notice.body_te or notice.area or "")[:300] or None},
                         "/notices", f"notice-{notice.id}")
+
+
+# ---------- price alerts ----------
+
+class PriceAlertIn(BaseModel):
+    endpoint: str = Field(max_length=1000)
+    commodity: str
+    market: str = "Pattikonda"
+    direction: str
+    amount: float = Field(gt=0, le=100_000)  # rupees, in the crop's own unit (per kg or per quintal)
+
+
+def _sub_for(db: Session, endpoint: str) -> PushSubscription:
+    sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == endpoint))
+    if not sub:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Turn on alerts on this phone first.")
+    return sub
+
+
+def _alert_out(a: PriceAlert) -> dict:
+    en, te = price_alerts.display(a.threshold_paise, a.commodity)
+    crop = mandi.COMMODITIES.get(a.commodity, (a.commodity, None, "kg", ()))
+    return {"id": a.id, "commodity": a.commodity, "crop_en": crop[0], "crop_te": crop[1], "unit": crop[2],
+            "market": a.market, "market_te": mandi.MARKETS.get(a.market, (a.market, a.market))[1],
+            "direction": a.direction, "threshold_en": en, "threshold_te": te}
+
+
+@router.post("/push/price-alerts/list")
+def list_price_alerts(data: EndpointIn, db: Session = Depends(get_db)):
+    sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
+    if not sub:
+        return []
+    return [_alert_out(a) for a in db.scalars(select(PriceAlert).where(PriceAlert.subscription_id == sub.id)
+                                               .order_by(PriceAlert.id)).all()]
+
+
+@router.post("/push/price-alerts", status_code=201, dependencies=[Depends(limit("price-alert", 30, 3600))])
+def add_price_alert(data: PriceAlertIn, db: Session = Depends(get_db)):
+    sub = _sub_for(db, data.endpoint)
+    if data.commodity not in mandi.COMMODITIES or data.market not in mandi.MARKETS or data.direction not in ("above", "below"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose a crop, market and above or below.")
+    if price_alerts.count_for(db, sub.id) >= price_alerts.MAX_PER_PHONE:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"You can have up to {price_alerts.MAX_PER_PHONE} price alerts. Remove one first.")
+    unit = mandi.COMMODITIES[data.commodity][2]
+    paise = round(data.amount) if unit == "quintal" else round(data.amount * 100)  # Rs/quintal == paise/kg
+    a = PriceAlert(subscription_id=sub.id, commodity=data.commodity, market=data.market, direction=data.direction,
+                   threshold_paise=paise)
+    db.add(a)
+    db.commit()
+    return _alert_out(a)
+
+
+@router.post("/push/price-alerts/{alert_id}/delete", status_code=204)
+def delete_price_alert(alert_id: int, data: EndpointIn, db: Session = Depends(get_db)):
+    sub = _sub_for(db, data.endpoint)
+    a = db.get(PriceAlert, alert_id)
+    if not a or a.subscription_id != sub.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Alert not found.")
+    db.delete(a)
+    db.commit()

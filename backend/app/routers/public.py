@@ -428,10 +428,18 @@ def trip(slug: str, db: Session = Depends(get_db)):
     return svc.trip_out(db, r)
 
 
+@router.get("/markets")
+def markets(db: Session = Depends(get_db)):
+    """Markets with at least one price (Pattikonda first)."""
+    have = dict(db.execute(select(MarketPrice.market, func.max(MarketPrice.price_date)).group_by(MarketPrice.market)).all())
+    return [{"name": m, "name_en": en, "name_te": te, "latest": have[m].isoformat()}
+            for m, (en, te) in mandi.MARKETS.items() if m in have]
+
+
 @router.get("/commodities")
-def commodities(db: Session = Depends(get_db)):
-    """Crops with at least one price, and the date of their latest price."""
+def commodities(market: str = "Pattikonda", db: Session = Depends(get_db)):
+    """Crops with at least one price at this market, and the date of their latest price."""
     latest = dict(db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
-                             .where(MarketPrice.market == "Pattikonda").group_by(MarketPrice.commodity)).all())
+                             .where(MarketPrice.market == market).group_by(MarketPrice.commodity)).all())
     return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat()}
             for slug, (en, te, unit, _) in mandi.COMMODITIES.items() if slug in latest]

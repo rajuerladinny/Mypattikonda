@@ -16,11 +16,23 @@ export function MarketPrices() {
   const { t, locale, pick } = useLang();
   const [params, setParams] = useSearchParams();
   const crop = params.get("crop") ?? "tomato";
-  const crops = useQuery({ queryKey: ["commodities"], queryFn: api.commodities });
+  const market = params.get("market") ?? "Pattikonda";
+  const markets = useQuery({ queryKey: ["markets"], queryFn: api.markets });
+  const crops = useQuery({ queryKey: ["commodities", market], queryFn: () => api.commodities(market) });
+  const marketInfo = markets.data?.find((m) => m.name === market);
+  const marketName = marketInfo ? pick(marketInfo.name_en, marketInfo.name_te) : market;
+  const go = (next: { crop?: string; market?: string }) => {
+    const c = next.crop ?? crop, m = next.market ?? market;
+    const p: Record<string, string> = {};
+    if (c !== "tomato") p.crop = c;
+    if (m !== "Pattikonda") p.market = m;
+    if (params.get("lang")) p.lang = params.get("lang")!;
+    setParams(p, { replace: true });
+  };
   const current = crops.data?.find((c) => c.slug === crop);
   const cropName = current ? pick(current.name_en, current.name_te) : t("price.title");
   useTitle(current ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle"));
-  const q = useQuery({ queryKey: ["market-prices", 30, crop], queryFn: () => api.marketPrices(30, crop) });
+  const q = useQuery({ queryKey: ["market-prices", 30, crop, market], queryFn: () => api.marketPrices(30, crop, market) });
   const raw = q.data;
   const d = raw && {
     ...raw,
@@ -32,12 +44,20 @@ export function MarketPrices() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.prices")}</nav>
       <h1>{current ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle")}</h1>
-      <p className="muted">{t("price.market")}</p>
+      <p className="muted">{t("price.marketOf", { m: marketName })}</p>
+      {markets.data && markets.data.length > 1 && (
+        <div className="seg" role="group" aria-label={t("price.markets")} style={{ marginBottom: 12 }}>
+          {markets.data.map((m) => (
+            <button key={m.name} type="button" className={`seg-btn${m.name === market ? " on" : ""}`} aria-pressed={m.name === market}
+              onClick={() => go({ market: m.name, crop: "tomato" })}>{pick(m.name_en, m.name_te)}</button>
+          ))}
+        </div>
+      )}
       {crops.data && crops.data.length > 1 && (
         <nav className="tabs" aria-label={t("price.crops")}>
           {crops.data.map((c) => (
-            <a key={c.slug} href={`/market-prices?crop=${c.slug}`} aria-current={c.slug === crop ? "page" : undefined}
-              onClick={(e) => { e.preventDefault(); setParams(c.slug === "tomato" ? {} : { crop: c.slug }, { replace: true }); }}>
+            <a key={c.slug} href={`/market-prices?crop=${c.slug}${market !== "Pattikonda" ? `&market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
+              onClick={(e) => { e.preventDefault(); go({ crop: c.slug }); }}>
               {pick(c.name_en, c.name_te)}
             </a>
           ))}
@@ -47,7 +67,15 @@ export function MarketPrices() {
       {d && !d.latest && <p className="panel panel-mist">{t("price.none")}</p>}
       {d?.latest && (
         <div className="price-hero">
-          <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big unit={d.unit} /></div>
+          <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big unit={d.unit} />
+            <div className="btn-row" style={{ marginTop: 16 }}>
+              <a className="btn btn-whatsapp" target="_blank" rel="noopener noreferrer"
+                href={`https://wa.me/?text=${encodeURIComponent(shareText(t, cropName, marketName, d.latest, d.unit, locale))}`}>
+                {t("price.share")}
+              </a>
+              <Link className="btn btn-quiet" to="/alerts#price-alerts">🔔 {t("price.alertMe")}</Link>
+            </div>
+          </div>
           {d.history.length > 1 && (
             <div>
               <h2 style={{ fontSize: "1.125rem" }}>{t("price.trend")}</h2>
@@ -71,9 +99,17 @@ export function MarketPrices() {
           </div>
         </details>
       )}
-      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{t(crops.data && crops.data.length > 1 ? "price.disclaimerAll" : "price.disclaimer")}</p>
+      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== "Pattikonda" ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>
     </div>
   );
+}
+
+/** "Tomato price at Pattikonda market, 25 Nov: ₹16/kg (₹12–₹20). https://…" */
+function shareText(t: ReturnType<typeof useLang>["t"], crop: string, market: string, r: MarketPrice, unit: "kg" | "quintal", locale: string): string {
+  const main = inr(r.modal_rupees ?? r.min_rupees);
+  const per = unit === "kg" ? t("price.perKgShort") : t("price.perQuintalShort");
+  const url = typeof window !== "undefined" ? window.location.href : "";
+  return t("price.shareText", { c: crop, m: market, d: shortDate(r.price_date, locale), p: `${main}${per}`, r: `${inr(r.min_rupees)}–${inr(r.max_rupees)}` }) + "\n" + url;
 }
 
 const W = 640, H = 240, PAD = { l: 44, r: 12, t: 12, b: 28 };

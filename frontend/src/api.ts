@@ -208,6 +208,12 @@ function qs(params?: Params): string {
   return s ? `?${s}` : "";
 }
 
+export interface Market { name: string; name_en: string; name_te: string; latest: string }
+export interface PriceAlert {
+  id: number; commodity: string; crop_en: string; crop_te: string | null; unit: "kg" | "quintal";
+  market: string; market_te: string; direction: "above" | "below"; threshold_en: string; threshold_te: string;
+}
+
 export interface PushConfig {
   public_key: string;
   topics: { slug: string; name_en: string; name_te: string }[];
@@ -265,8 +271,13 @@ export const api = {
   pushSubscribe: (sub: PushSubscriptionJSON, topics: string[], lang: string) =>
     request<void>("/push/subscribe", { body: { endpoint: sub.endpoint, keys: sub.keys, topics, lang } }),
   pushUnsubscribe: (endpoint: string) => request<void>("/push/unsubscribe", { body: { endpoint } }),
-  marketPrices: (days = 30, commodity = "tomato") => request<MarketPrices>("/market-prices", { params: { days, commodity } }),
-  commodities: () => request<Commodity[]>("/commodities"),
+  marketPrices: (days = 30, commodity = "tomato", market = "Pattikonda") => request<MarketPrices>("/market-prices", { params: { days, commodity, market } }),
+  commodities: (market = "Pattikonda") => request<Commodity[]>("/commodities", { params: { market } }),
+  markets: () => request<Market[]>("/markets"),
+  priceAlerts: (endpoint: string) => request<PriceAlert[]>("/push/price-alerts/list", { body: { endpoint } }),
+  addPriceAlert: (body: { endpoint: string; commodity: string; market: string; direction: "above" | "below"; amount: number }) =>
+    request<PriceAlert>("/push/price-alerts", { body }),
+  deletePriceAlert: (id: number, endpoint: string) => request<void>(`/push/price-alerts/${id}/delete`, { body: { endpoint } }),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
   places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; open_now?: string; near_lat?: number; near_lng?: number; mapped?: string; sort?: string }) =>

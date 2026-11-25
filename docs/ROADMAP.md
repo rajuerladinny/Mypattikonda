@@ -1,11 +1,16 @@
 # Pattikonda (పత్తికొండ) roadmap
 
 **What's built, what's left before launch, and what to add next.**
-Status as of 24 November 2026 (`main` at PR #3, plus rounds 5 and 6 below, in PR #4).
+Status as of 25 November 2026 (rounds 5–7 merged or in review; see below).
 
 **Built in round 5:** weather and rain forecast (MET Norway), doctors and OPD timings, public event
 submissions, farm service categories (seeds/fertilisers, agriculture offices, veterinary), Telugu bus
 origin, an editor "Re-check" list, a bilingual editor guide in the admin (Help tab), and GitHub CI.
+
+**Built in round 7:** prices for **Adoni and Kurnool** markets alongside Pattikonda, **price alerts**
+on the phone ("tell me when tomato goes above ₹20/kg"), **share today's price on WhatsApp**,
+**voice search** in Telugu and English, Event structured data for festivals, plus a new Home design
+(photo hero, tagline), shop sliders and SEO work (Telugu pages, server-rendered content, hreflang).
 
 **Built in round 6:** market prices for 12 crops with Agmarknet CSV import (and automatic
 data.gov.in fetch with a free key), phone alerts (web push) for notices, tomato price and events,
@@ -115,9 +120,9 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 | Feature | Why | Value | Effort |
 | --- | --- | --- | --- |
 | ~~Automatic mandi prices~~ | **Built** (CSV import; automatic with a data.gov.in key) | ★★★ | Done |
-| ~~More crops~~ | **Built** (12 crops at Pattikonda). Nearby markets (Adoni, Kurnool) still to add | ★★★ | S |
+| ~~More crops and nearby markets~~ | **Built** (12 crops; Pattikonda, Adoni and Kurnool) | ★★★ | Done |
 | ~~Weather and rain forecast~~ | **Built** (MET Norway, with rain alerts) | ★★★ | Done |
-| **Price alerts** | "Tell me when tomato crosses ₹20/kg" on WhatsApp | ★★ | M |
+| ~~Price alerts~~ | **Built** as phone alerts (up to 5 per phone). WhatsApp alerts need a WhatsApp Business account | ★★ | Done |
 | ~~Farm services directory~~ | **Built** as categories; listings to be added by editors | ★★ | Done |
 | **Government schemes guide** | Plain-language, sourced guides (eligibility, documents, where to apply) | ★★ | M |
 
@@ -131,7 +136,7 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 | **Buy and sell (classifieds)** | Tractors, livestock, second-hand goods; editor-moderated | ★★ | M |
 | **Lost and found** | Documents, animals and phones, moderated | ★ | S |
 | **Bus timings confirmed by residents** | Residents confirm departure times; editors publish | ★★ | S |
-| ~~Read aloud~~ | **Built** (history, Learn, places to visit, notices). Voice search still to do | ★★ | S |
+| ~~Read aloud and voice search~~ | **Built** (voice search works in Chrome on Android, Telugu and English) | ★★ | Done |
 | **Exam and results alerts** | SSC and intermediate dates and results links | ★ | S |
 
 ### Community and history
@@ -166,7 +171,26 @@ Rated by value to residents (★) and effort (S small, M medium, L large).
 
 ---
 
-## 7. Decisions needed from you
+## 7. Product enhancement plan (next rounds)
+
+**Brief:** make Pattikonda the site residents open every day and trust: useful daily information,
+fast on cheap phones and weak signal, fully in Telugu, easy for a small editor team to keep fresh,
+and earning enough from shop pages and local ads to pay for itself.
+
+| Priority | Feature | Why it matters | Needs | Effort |
+| --- | --- | --- | --- | --- |
+| 1 | **Daily price card image** to forward on WhatsApp | Prices travel where people already are; every forward advertises the site | Nothing | S |
+| 2 | **Telugu admin** | Editors who read Telugu better can keep content fresh | Nothing | M |
+| 3 | **Government schemes guide** (sourced: eligibility, documents, where to apply) | High-value, high-search content; must be checked carefully | Editor research | M |
+| 4 | **Lost and found / community notices from residents** (moderated) | Brings residents back; low cost | Editor time | S |
+| 5 | **Blood donor list** (opt-in, never public; matched by editors) | Saves lives; must protect privacy | Clear consent process | M |
+| 6 | **Buy and sell** (tractors, livestock, second-hand) | Popular; needs moderation | Editor time | M |
+| 7 | **Online UPI payment and owner self-service** (Phase 3) | Makes shop pages self-running | Razorpay/Cashfree, SMS provider | L |
+| 8 | **WhatsApp channel or bot** | Daily price and notices in WhatsApp itself | WhatsApp Business API | M |
+| 9 | **Exam and results alerts** (SSC, Intermediate) | Seasonal spikes in visits | Editor time | S |
+| 10 | **More towns** (Devanakonda, Tuggali, Aspari) | Growth once Pattikonda works | Editors per town | L |
+
+## 8. Decisions needed from you
 
 1. The hosting plan and domain name.
 2. Who the editors are, and who owns the daily tomato price.

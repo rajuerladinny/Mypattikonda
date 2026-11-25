@@ -278,6 +278,8 @@ def build(path: str, db: Session, lang: str) -> Page:
             f"<section><h2>{e(_pick(lang, h.title_en, h.title_te))}</h2>"
             + (f"<p><em>{e(h.period_label)}</em></p>" if h.period_label else "")
             + _paras(_pick(lang, h.body_en, h.body_te)) + "</section>" for h in entries)
+    elif head == "events":
+        _events(page, db, lang)
     elif head == "learn":
         arts = db.scalars(select(Article).where(Article.status == "published").order_by(Article.published_at.desc())).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/learn/' + a.slug, _pick(lang, a.title_en, a.title_te), lang)} — "
@@ -288,6 +290,34 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.jsonld.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_for(p, lang)} for i, (n, p) in enumerate(page.crumbs)]})
     return page
+
+
+def _events(page: Page, db: Session, lang: str) -> None:
+    """Upcoming one-off events as text and schema.org Event (weekly events like the market day are skipped)."""
+    from .models import Event
+
+    now = svc.local_now()
+    rows = db.scalars(select(Event).where(Event.status == "published", Event.weekly_weekday.is_(None), Event.starts_at >= now)
+                      .order_by(Event.starts_at).limit(20)).all()
+    items = []
+    for ev in rows:
+        name = _pick(lang, ev.title_en, ev.title_te)
+        when = ev.starts_at.astimezone(svc.local_now().tzinfo).strftime("%-d %b %Y, %-I:%M %p")
+        items.append(f"<li><strong>{e(name)}</strong> — {e(when)}" + (f", {e(ev.venue)}" if ev.venue else "") + "</li>")
+        ld = {"@context": "https://schema.org", "@type": "Event", "name": ev.title_en, "startDate": ev.starts_at.isoformat(),
+              "eventStatus": "https://schema.org/EventScheduled",
+              "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+              "location": {"@type": "Place", "name": ev.venue or "Pattikonda",
+                           "address": {"@type": "PostalAddress", "addressLocality": "Pattikonda",
+                                       "addressRegion": "Andhra Pradesh", "addressCountry": "IN"}},
+              "url": url_for("/events", lang)}
+        if ev.title_te:
+            ld["alternateName"] = ev.title_te
+        if ev.ends_at:
+            ld["endDate"] = ev.ends_at.isoformat()
+        page.jsonld.append(ld)
+    if items:
+        page.body = "<ul>" + "".join(items) + "</ul>"
 
 
 def _not_found(lang: str) -> Page:

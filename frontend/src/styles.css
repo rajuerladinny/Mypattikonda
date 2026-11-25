@@ -628,3 +628,22 @@ body { background: #fbfcfe; }
 .gallery-nav.next { right: 10px; }
 .gallery-count { position: absolute; right: 10px; bottom: 10px; z-index: 2; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 0.8125rem; padding: 3px 10px; border-radius: 999px; }
 .gallery-main img { pointer-events: none; -webkit-user-drag: none; user-select: none; }
+
+/* segmented market switch */
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #eef2fb; border-radius: 999px; }
+.seg-btn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.seg-btn.on { background: var(--paper); color: var(--cobalt); box-shadow: var(--shadow-sm); }
+.btn-whatsapp { background: #1f8f4e; border-color: #1f8f4e; }
+.btn-whatsapp:hover { background: #17713d; }
+
+.palert-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+.palert-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: #eef2fb; }
+.palert-form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
+
+.mic-btn { flex: 0 0 auto; width: 48px; min-height: 48px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-size: 1.2rem; cursor: pointer; display: grid; place-items: center; }
+.mic-btn:hover { background: var(--mist); }
+.mic-btn.on { background: var(--tomato); border-color: var(--tomato); animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 8px rgba(194, 59, 34, 0.2); } }
+@media (prefers-reduced-motion: reduce) { .mic-btn.on { animation: none; } }
+.search-hero .mic-btn { border: 0; background: #eef2fb; min-height: 52px; width: 52px; }
+.palert-list li .btn { flex: 0 0 auto; white-space: nowrap; }

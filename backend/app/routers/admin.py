@@ -631,6 +631,8 @@ def upsert_price(price_date: date, data: s.MarketPriceIn, background: Background
                  db: Session = Depends(get_db)):
     if data.commodity not in mandi.COMMODITIES:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown crop.")
+    if data.market not in mandi.MARKETS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown market.")
     if data.max_rupees < data.min_rupees:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Maximum price is lower than minimum price.")
     if data.modal_rupees is not None and not (data.min_rupees <= data.modal_rupees <= data.max_rupees):
@@ -646,9 +648,20 @@ def upsert_price(price_date: date, data: s.MarketPriceIn, background: Background
     row.min_paise, row.max_paise, row.modal_paise = _paise(data.min_rupees), _paise(data.max_rupees), _paise(data.modal_rupees)
     row.note, row.source, row.entered_by_id = data.note, data.source, user.id
     db.commit()
-    if is_new and data.commodity == "tomato" and price_date == svc.local_today():
+    if is_new and data.commodity == "tomato" and data.market == "Pattikonda" and price_date == svc.local_today():
         _notify_price(background, data)
+    background.add_task(check_rows_by_id, row.id)
     return svc.price_out(row)
+
+
+def check_rows_by_id(price_id: int) -> None:
+    """Background task: price alerts for one saved price (own session)."""
+    from ..db import SessionLocal
+    from ..price_alerts import check_rows
+    with SessionLocal() as db:
+        row = db.get(MarketPrice, price_id)
+        if row:
+            check_rows(db, [row])
 
 
 def _notify_price(background: BackgroundTasks, data: s.MarketPriceIn) -> None:
@@ -860,13 +873,14 @@ async def import_prices(file: UploadFile = File(...), replace: bool = Form(False
         records = mandi.parse_csv(data)
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
-    rows, skipped = mandi.normalise(records, "Pattikonda")
+    rows, skipped = mandi.normalise_all(records)
     if not rows:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
-                            "No Pattikonda market prices for known crops were found in this file.")
+                            "No Pattikonda, Adoni or Kurnool market prices for known crops were found in this file.")
     result = mandi.save(db, rows, f"Agmarknet report ({file.filename})", replace=replace)
     crops = sorted({r["commodity"] for r in rows})
-    return {**result, "skipped": skipped, "crops": crops,
+    markets = sorted({r["market"] for r in rows})
+    return {**result, "skipped": skipped, "crops": crops, "markets": markets,
             "from": min(r["price_date"] for r in rows).isoformat(), "to": max(r["price_date"] for r in rows).isoformat()}
 
 

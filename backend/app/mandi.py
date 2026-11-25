@@ -84,6 +84,35 @@ def _num(text: str | None) -> float | None:
         return None
 
 
+# Markets we show: stored name -> (English, Telugu). All are in Kurnool district.
+MARKETS: dict[str, tuple[str, str]] = {
+    "Pattikonda": ("Pattikonda", "పత్తికొండ"),
+    "Adoni": ("Adoni", "ఆదోని"),
+    "Kurnool": ("Kurnool", "కర్నూలు"),
+}
+
+
+def market_name(raw: str) -> str | None:
+    """Agmarknet market name ("Adoni", "Kurnool (Uzhavar Sandhai)") -> one of MARKETS, or None."""
+    low = (raw or "").lower()
+    return next((m for m in MARKETS if m.lower() in low), None)
+
+
+def normalise_all(records: list[dict]) -> tuple[list[dict], int]:
+    """Rows for every market we show, each tagged with "market". Returns (rows, skipped)."""
+    by_market: dict[str, list[dict]] = defaultdict(list)
+    for r in records:
+        m = market_name(_field(r, "market") or "")
+        if m:
+            by_market[m].append(r)
+    rows, skipped = [], 0
+    for m, recs in by_market.items():
+        got, sk = normalise(recs, m)
+        rows += [{**g, "market": m} for g in got]
+        skipped += sk
+    return rows, skipped
+
+
 def normalise(records: list[dict], market: str) -> tuple[list[dict], int]:
     """Agmarknet-style rows -> [{commodity, price_date, min, max, modal}] per quintal, for our market.
     Several varieties of one crop on one day are combined (lowest min, highest max, average modal)."""
@@ -129,13 +158,15 @@ def parse_csv(data: bytes) -> list[dict]:
 def save(db: Session, rows: list[dict], source: str, replace: bool = False, market: str = "Pattikonda") -> dict:
     """Store per-quintal rows as per-kg prices. Existing days are kept unless replace=True."""
     added = updated = kept = 0
+    saved: list[MarketPrice] = []
     for r in rows:
-        existing = db.scalar(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.commodity == r["commodity"],
+        mk = r.get("market", market)
+        existing = db.scalar(select(MarketPrice).where(MarketPrice.market == mk, MarketPrice.commodity == r["commodity"],
                                                        MarketPrice.price_date == r["price_date"]))
         if existing and not replace:
             kept += 1
             continue
-        row = existing or MarketPrice(market=market, commodity=r["commodity"], price_date=r["price_date"])
+        row = existing or MarketPrice(market=mk, commodity=r["commodity"], price_date=r["price_date"])
         row.min_paise, row.max_paise = round(r["min"]), round(r["max"])  # Rs/quintal == paise/kg
         row.modal_paise = round(r["modal"]) if r["modal"] is not None else None
         if row.modal_paise is not None and not (row.min_paise <= row.modal_paise <= row.max_paise):
@@ -146,7 +177,10 @@ def save(db: Session, rows: list[dict], source: str, replace: bool = False, mark
         else:
             db.add(row)
             added += 1
+        saved.append(row)
     db.commit()
+    from .price_alerts import check_rows
+    check_rows(db, saved)
     return {"added": added, "updated": updated, "kept": kept}
 
 
@@ -155,7 +189,7 @@ def fetch_api(client: httpx.Client | None = None) -> list[dict]:
     if not s.data_gov_api_key:
         raise RuntimeError("DATA_GOV_API_KEY is not set.")
     params = {"api-key": s.data_gov_api_key, "format": "json", "limit": "500",
-              "filters[district]": s.mandi_district, "filters[market]": s.mandi_market}
+              "filters[district]": s.mandi_district}  # all markets in the district; we keep the ones in MARKETS
     own = client is None
     client = client or httpx.Client(timeout=15, headers={"User-Agent": "PattikondaWeb/1.0"})
     try:
@@ -169,8 +203,8 @@ def fetch_api(client: httpx.Client | None = None) -> list[dict]:
 
 def import_from_api(db: Session, client: httpx.Client | None = None) -> dict:
     s = get_settings()
-    rows, skipped = normalise(fetch_api(client), s.mandi_market)
-    result = save(db, rows, "Agmarknet via data.gov.in", replace=False, market="Pattikonda")
+    rows, skipped = normalise_all(fetch_api(client))
+    result = save(db, rows, "Agmarknet via data.gov.in", replace=False)
     return {**result, "skipped": skipped}
 
 
