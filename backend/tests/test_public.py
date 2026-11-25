@@ -74,7 +74,10 @@ def test_new_category_appears_after_publish(client, editor):
 
 
 def test_bus_routes_draft_until_published(client, editor):
-    assert client.get("/api/bus-routes").json() == []
+    # The common destinations are published (residents report timings); the starter routes are drafts.
+    slugs = {r["slug"] for r in client.get("/api/bus-routes").json()}
+    assert "pattikonda-to-gooty" in slugs and "pattikonda-to-kurnool" not in slugs
     client.post("/api/admin/bus-routes/pattikonda-to-kurnool/status/published", headers=editor)
-    routes = client.get("/api/bus-routes").json()
-    assert routes[0]["operator"] == "APSRTC" and routes[0]["confirmed_departures"] == []
+    routes = {r["slug"]: r for r in client.get("/api/bus-routes").json()}
+    kurnool = routes["pattikonda-to-kurnool"]
+    assert kurnool["operator"] == "APSRTC" and kurnool["confirmed_departures"] == []

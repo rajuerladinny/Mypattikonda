@@ -484,19 +484,105 @@ function UploadForm({ onDone }: { onDone: () => void }) {
 
 function Routes() {
   const q = useQuery({ queryKey: ["admin-routes"], queryFn: () => request<(BusRoute & { status: string })[]>("/admin/bus-routes", auth) });
-  const act = useAct([["admin-routes"]]);
+  const act = useAct([["admin-routes"], ["bus-board"]]);
+  const [edit, setEdit] = useState<(BusRoute & { status?: string }) | "new" | null>(null);
+  const [tt, setTt] = useState<string | null>(null);
+  if (edit) return <RouteForm route={edit === "new" ? undefined : edit} onDone={() => setEdit(null)} />;
+  if (tt) return <TimetableEditor slug={tt} onDone={() => setTt(null)} />;
   return (
     <>
+      <p className="muted">{ta("Add the places people travel to from Pattikonda, then type each route's departure times in Timetable. Residents can report times from the route page; their reports arrive in the Inbox.")}</p>
+      <p><button className="btn" onClick={() => setEdit("new")}>{ta("Add route")}</button></p>
       <ErrorLine error={act.error} />
-      <table className="admin-table">
-        <thead><tr><th>{ta("Route")}</th><th>{ta("Boarding")}</th><th>{ta("Confirmed times")}</th><th>{ta("Status")}</th><th /></tr></thead>
+      <div className="table-scroll"><table className="admin-table">
+        <thead><tr><th>{ta("Route")}</th><th>{ta("Departures")}</th><th>{ta("Last checked")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((r) => (
-          <tr key={r.slug}><td>{r.origin} → {r.destination}</td><td>{r.boarding_point}</td><td>{r.confirmed_departures.join(", ") || "Pick date on provider site"}</td><td>{r.status}</td>
-            <td><button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/bus-routes/${r.slug}/status/${r.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{r.status === "published" ? "Unpublish" : "Publish"}</button></td></tr>
+          <tr key={r.slug}><td><strong>{r.origin} → {r.destination}</strong> {r.destination_te}<div className="small muted">{r.boarding_point}</div></td>
+            <td>{r.confirmed_departures.length ? `${r.confirmed_departures.length} · ${r.confirmed_departures.slice(0, 4).join(", ")}${r.confirmed_departures.length > 4 ? "…" : ""}` : <span className="muted">{ta("None yet")}</span>}</td>
+            <td>{r.last_checked ?? "—"}</td><td>{r.status}</td>
+            <td><div className="btn-row">
+              <button className="btn" onClick={() => setTt(r.slug)}>{ta("Timetable")}</button>
+              <button className="btn btn-quiet" onClick={() => setEdit(r)}>{ta("Edit")}</button>
+              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/bus-routes/${r.slug}/status/${r.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{r.status === "published" ? ta("Unpublish") : ta("Publish")}</button>
+            </div></td></tr>
         ))}</tbody>
-      </table>
-      <p className="small muted" style={{ marginTop: 16 }}>Create and edit routes and screenings through the API (<code>/api/admin/bus-routes</code>, <code>/api/admin/screenings</code>) — see <code>/docs</code> on the backend.</p>
+      </table></div>
     </>
+  );
+}
+
+function RouteForm({ route, onDone }: { route?: BusRoute; onDone: () => void }) {
+  const act = useAct([["admin-routes"], ["bus-board"]]);
+  const [f, setF] = useState({
+    slug: route?.slug ?? "pattikonda-to-", destination: route?.destination ?? "", destination_te: route?.destination_te ?? "",
+    boarding_point: route?.boarding_point ?? "Pattikonda bus station", boarding_notes: route?.boarding_notes ?? "",
+    operator: route?.operator ?? "APSRTC", booking_url: route?.booking_url ?? "https://www.apsrtconline.in/",
+  });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const inp = (k: keyof typeof f, label: string, disabled = false) => (
+    <div className="field"><label htmlFor={`rf-${k}`}>{ta(label)}</label><input id={`rf-${k}`} className="input" value={f[k]} onChange={set(k)} disabled={disabled} /></div>);
+  const save = () => act.mutate(async () => {
+    const body = { ...f, origin: "Pattikonda", origin_te: "పత్తికొండ", destination_te: f.destination_te || null, boarding_notes: f.boarding_notes || null, booking_url: f.booking_url || null };
+    await request(route ? `/admin/bus-routes/${route.slug}` : "/admin/bus-routes", { ...auth, method: route ? "PUT" : "POST", body });
+    onDone();
+  });
+  return (
+    <form className="form" style={{ maxWidth: 640 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <h2 style={{ margin: 0 }}>{route ? ta("Edit route") : ta("Add route")}</h2>
+      {inp("destination", "Destination (English)")}{inp("destination_te", "Destination (Telugu)")}
+      {inp("slug", "Address (slug)", !!route)}
+      {inp("boarding_point", "Where to board")}{inp("boarding_notes", "Boarding notes (optional)")}
+      {inp("operator", "Operator")}{inp("booking_url", "Booking link (optional)")}
+      <ErrorLine error={act.error} />
+      <div className="btn-row"><button className="btn">{ta("Save")}</button><button type="button" className="btn btn-quiet" onClick={onDone}>{ta("Cancel")}</button></div>
+    </form>
+  );
+}
+
+interface Dep { time: string; type_en: string; women_free: boolean | null; via: string | null; service_no: string | null; days: number[]; note: string | null }
+
+function TimetableEditor({ slug, onDone }: { slug: string; onDone: () => void }) {
+  const q = useQuery({ queryKey: ["admin-timetable", slug], queryFn: () => request<{ text: string; departures: Dep[] }>(`/admin/bus-routes/${slug}/timetable`, auth) });
+  const act = useAct([["admin-routes"], ["admin-timetable", slug], ["bus-board"], ["bus-route", slug]]);
+  const [text, setText] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Dep[] | null>(null);
+  const [saved, setSaved] = useState(false);
+  const value = text ?? q.data?.text ?? "";
+  const send = (dry: boolean) => act.mutate(async () => {
+    const r = await request<{ departures: Dep[]; saved: boolean }>(`/admin/bus-routes/${slug}/timetable`, { ...auth, method: "PUT", body: { text: value, dry_run: dry } });
+    setPreview(r.departures);
+    setSaved(r.saved);
+  });
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  return (
+    <div style={{ maxWidth: 820 }}>
+      <h2 style={{ marginTop: 0 }}>{ta("Timetable")} · {slug}</h2>
+      <div className="panel panel-mist small">
+        <p style={{ marginTop: 0 }}><strong>{ta("One bus per line.")}</strong> {ta("Start with the time; everything else is optional, in any order:")}</p>
+        <pre style={{ whiteSpace: "pre-wrap", margin: "0 0 8px" }}>{"05:30 PV via Tuggali #4521 Mon-Sat (platform 2)\n6.15 am Express\n5.30 pm Super Luxury\n21:00 Ultra Deluxe except Sun"}</pre>
+        <p style={{ margin: 0 }}>{ta("Types: PV (Palle Velugu), UPV, Express, Ultra Deluxe, Super Luxury, AC (Indra/Garuda/Amaravati), Non-stop. PV, UPV and Express are marked free for women. Days: daily (default), Mon-Sat, Sun, Mon,Wed,Fri, except Sun. #1234 is the service number. Lines starting with // are ignored.")}</p>
+      </div>
+      <div className="field" style={{ marginTop: 16 }}>
+        <label htmlFor="tt-text">{ta("Departures")}</label>
+        <textarea id="tt-text" rows={14} style={{ fontFamily: "monospace" }} value={value} onChange={(e) => { setText(e.target.value); setPreview(null); setSaved(false); }} />
+      </div>
+      <ErrorLine error={act.error} />
+      {saved && <p className="success" role="status">{ta("Saved. The timetable is live, and today is recorded as the date it was checked.")}</p>}
+      <div className="btn-row">
+        <button type="button" className="btn btn-secondary" onClick={() => send(true)}>{ta("Check")}</button>
+        <button type="button" className="btn" onClick={() => send(false)}>{ta("Save timetable")}</button>
+        <button type="button" className="btn btn-quiet" onClick={onDone}>{ta("Back")}</button>
+      </div>
+      {preview && (
+        <div className="table-scroll" style={{ marginTop: 16 }}><table className="admin-table">
+          <thead><tr><th>{ta("Time")}</th><th>{ta("Type")}</th><th>{ta("Via")}</th><th>{ta("Days")}</th><th>{ta("Service no.")}</th><th>{ta("Note")}</th></tr></thead>
+          <tbody>{preview.map((d, i) => (
+            <tr key={i}><td><strong>{d.time}</strong></td><td>{d.type_en}{d.women_free ? " 👩" : ""}</td><td>{d.via ?? "—"}</td>
+              <td>{!d.days.length || d.days.length === 7 ? ta("daily") : d.days.length > 2 && d.days.every((x, i) => i === 0 || x === d.days[i - 1] + 1) ? `${DAYS[d.days[0]]}–${DAYS[d.days[d.days.length - 1]]}` : d.days.map((x) => DAYS[x]).join(", ")}</td><td>{d.service_no ?? "—"}</td><td>{d.note ?? "—"}</td></tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </div>
   );
 }
 

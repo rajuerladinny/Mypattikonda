@@ -68,7 +68,8 @@ photos uploaded through `/admin`.
 | `/shops?q=&category=` | Shop listings. The filters are kept in the URL |
 | `/shops/{slug}`, `/education/{slug}`, `/cinemas/{slug}`, `/places/{slug}` | One listing template |
 | `/shops/demo/` | Permanent fictional demo: *Malli Sarees and Dress Materials* |
-| `/education`, `/cinemas`, `/buses`, `/buses/{slug}` | Directory sections |
+| `/education`, `/cinemas` | Directory sections |
+| `/buses`, `/buses/{slug}` | Bus timetable from Pattikonda bus station: next buses with live countdowns, destination filter, full timetable per route (bus type, via, days, service number, free-for-women marks), and a "report a timing" form. Editors type times one per line in Editor → Bus routes → Timetable |
 | `/about` | Pattikonda's history: how the name came, a timeline and old photographs. Every entry is sourced and labelled *Recorded*, *Reported* or *Local tradition* |
 | `/news/cricket`, `/news/cinema`, `/news/trending` | Headlines from public RSS feeds, each linking to the original publisher, with an English/Telugu filter |
 | `/learn`, `/learn/{slug}` | Original beginner guides in English and Telugu (AI basics, using chatbots safely, UPI scams, checking viral messages) |

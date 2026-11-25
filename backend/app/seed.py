@@ -107,6 +107,15 @@ STARTER_DRAFTS = [
          locality="Pattikonda"),
 ]
 
+# Places people travel to most from Pattikonda. Published so residents can report timings; the
+# departure times are added by editors (Editor → Bus routes → Timetable).
+COMMON_ROUTES = [
+    dict(slug="pattikonda-to-gooty", destination="Gooty", destination_te="గుత్తి"),
+    dict(slug="pattikonda-to-anantapur", destination="Anantapur", destination_te="అనంతపురం"),
+    dict(slug="pattikonda-to-adoni", destination="Adoni", destination_te="ఆదోని"),
+    dict(slug="pattikonda-to-guntakal", destination="Guntakal", destination_te="గుంతకల్లు"),
+]
+
 STARTER_ROUTES = [
     dict(slug="pattikonda-to-kurnool", destination="Kurnool", destination_te="కర్నూలు",
          boarding_point="Pattikonda bus station (confirm platform locally)", operator="APSRTC",
@@ -391,6 +400,10 @@ def seed(db: Session) -> None:
     for r in STARTER_ROUTES:
         if not db.scalar(select(BusRoute).where(BusRoute.slug == r["slug"])):
             db.add(BusRoute(origin="Pattikonda", status="draft", **r))
+    for r in COMMON_ROUTES:
+        if not db.scalar(select(BusRoute).where(BusRoute.slug == r["slug"])):
+            db.add(BusRoute(origin="Pattikonda", status="published", boarding_point="Pattikonda bus station",
+                            operator="APSRTC", booking_url="https://www.apsrtconline.in/", **r))
     _seed_history(db)
     _seed_learn_and_feeds(db)
     _seed_numbers(db)

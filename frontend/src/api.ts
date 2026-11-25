@@ -105,6 +105,7 @@ export interface BusRoute {
   booking_url: string | null;
   confirmed_departures: string[];
   last_checked: string | null;
+  departures?: { time: string; type: string; type_en: string; type_te: string; women_free: boolean | null; via: string | null; service_no: string | null; days: number[]; note: string | null }[];
 }
 export interface MerchantDraft {
   preview_token: string;
