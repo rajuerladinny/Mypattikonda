@@ -63,7 +63,7 @@ photos uploaded through `/admin`.
 
 | Route | What it is |
 | --- | --- |
-| `/` | Landmark slider (manual), search, categories, shops, today's movies, bus routes |
+| `/` | Hero with search and photo slider, a scrolling price ticker, **Pattikonda live** (notices, rain alerts, prices, exams, events, board posts, jobs, cricket and cinema headlines; refreshes every minute, urgent items pinned), quick help and section shortcuts. Weather is in the header on every page |
 | `/search?q=` | Places and bus routes. Matches Telugu, alternate spellings and landmarks |
 | `/shops?q=&category=` | Shop listings. The filters are kept in the URL |
 | `/shops/{slug}`, `/education/{slug}`, `/cinemas/{slug}`, `/places/{slug}` | One listing template |
