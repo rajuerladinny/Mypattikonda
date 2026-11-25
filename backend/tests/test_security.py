@@ -85,3 +85,12 @@ def test_javascript_links_refused(client, editor, db):
 def test_weak_password_refused_for_new_editor(client, editor):
     r = client.post("/api/admin/users", headers=editor, json={"email": "new@example.com", "name": "New", "password": "password123"})
     assert r.status_code == 422
+
+
+def test_cors_origins_accepts_plain_comma_and_json(monkeypatch):
+    from app.config import Settings
+    for raw, want in [("http://localhost:5173", ["http://localhost:5173"]),
+                      ("https://a.in, https://b.in", ["https://a.in", "https://b.in"]),
+                      ('["https://a.in"]', ["https://a.in"])]:
+        monkeypatch.setenv("CORS_ORIGINS", raw)
+        assert Settings().cors_origins == want

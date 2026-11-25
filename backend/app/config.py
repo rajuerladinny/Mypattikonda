@@ -1,8 +1,9 @@
 from functools import lru_cache
+from typing import Annotated
 from pathlib import Path
 
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -40,7 +41,19 @@ class Settings(BaseSettings):
     backup_dir: Path = Path("./backups")
     backup_keep_days: int = 30
 
-    cors_origins: list[str] = ["http://localhost:5173"]
+    # One address, several separated by commas, or a JSON list.
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _origins(cls, v):
+        if isinstance(v, str):
+            v = v.strip()
+            if v.startswith("["):
+                import json
+                return json.loads(v)
+            return [o.strip() for o in v.split(",") if o.strip()]
+        return v
 
     # Public address of the site, used for absolute links in WhatsApp/Facebook previews.
     site_url: str = "http://localhost:8000"
