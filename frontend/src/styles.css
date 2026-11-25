@@ -647,3 +647,23 @@ body { background: #fbfcfe; }
 @media (prefers-reduced-motion: reduce) { .mic-btn.on { animation: none; } }
 .search-hero .mic-btn { border: 0; background: #eef2fb; min-height: 52px; width: 52px; }
 .palert-list li .btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* ---------- round 8: board, blood, schemes, UPI ---------- */
+.seg > button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.seg > button[aria-pressed="true"] { background: var(--paper); color: var(--cobalt); box-shadow: var(--shadow-sm); }
+.board-post.is-resolved { opacity: 0.7; }
+.tag-lost { background: #fde8e4; color: #8a2a17; }
+.tag-found { background: #e3f1e6; color: #24572f; }
+.tag-sell, .tag-rent { background: #e6edfb; color: #173f9e; }
+.tag-buy { background: #fff3d6; color: #7a5200; }
+.blood-groups { list-style: none; padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.blood-groups li { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 12px; background: #fdecea; color: #8a1c12; }
+.blood-groups strong { font-size: 1.25rem; }
+.blood-groups span { font-size: 0.875rem; }
+.scheme-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s1); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.link-list { padding-left: 20px; line-height: 2; }
+.upi-pay { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+.upi-pay > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.upi-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-bottom: 12px; }
+.upi-body img { background: #fff; border-radius: 8px; }
+.admin-tabs { flex-wrap: wrap; }

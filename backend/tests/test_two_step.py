@@ -48,7 +48,8 @@ def test_full_two_step_flow(client, editor):
 
     # Turning it off needs the password
     assert client.post("/api/admin/two-step/disable", headers=editor, json={"password": "nope"}).status_code == 403
-    assert client.post("/api/admin/two-step/disable", headers=editor, json={"password": "pw"}).json() == {"enabled": False}
+    assert client.post("/api/admin/two-step/disable", headers=editor, json={"password": "pw"}).json()["enabled"] is False
+    assert client.get("/api/admin/me", headers=editor).status_code == 401  # turning it off signs out old sessions
     assert _login(client)["token"]
 
 

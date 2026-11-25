@@ -221,13 +221,35 @@ function ContactActions({ place }: { place: PlaceDetail }) {
     );
   }
   return (
-    <div className="btn-row">
-      {actions.map((a, i) => (
-        <a key={a.label} className={`btn${i === 0 ? "" : " btn-secondary"}`} href={a.href}
-          {...(a.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-          {a.label}
-        </a>
-      ))}
-    </div>
+    <>
+      <div className="btn-row">
+        {actions.map((a, i) => (
+          <a key={a.label} className={`btn${i === 0 ? "" : " btn-secondary"}`} href={a.href}
+            {...(a.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            {a.label}
+          </a>
+        ))}
+      </div>
+      <UpiPay place={place} />
+    </>
+  );
+}
+
+/** "Pay by UPI": opens any UPI app on a phone; the QR code is for paying from another phone. */
+function UpiPay({ place }: { place: PlaceDetail }) {
+  const { pick } = useLang();
+  if (!place.upi_link || !place.upi_id) return null;
+  return (
+    <details className="upi-pay">
+      <summary>₹ {pick("Pay by UPI", "UPI తో చెల్లించండి")}</summary>
+      <div className="upi-body">
+        <a className="btn" href={place.upi_link}>{pick("Open UPI app", "UPI యాప్ తెరవండి")}</a>
+        <img src={`/api/places/${encodeURIComponent(place.slug)}/upi.svg`} width={180} height={180} loading="lazy"
+          alt={pick(`UPI QR code for ${place.name_en}`, `${place.name_te ?? place.name_en} UPI QR కోడ్`)} />
+        <p className="small">UPI ID: <strong>{place.upi_id}</strong></p>
+        <p className="small muted">{pick("Check the shop's name in your UPI app before you pay. The site doesn't handle the money; it goes straight to the shop.",
+          "చెల్లించే ముందు మీ UPI యాప్‌లో దుకాణం పేరు సరిచూసుకోండి. డబ్బు నేరుగా దుకాణానికే వెళ్తుంది; సైట్ దాన్ని తాకదు.")}</p>
+      </div>
+    </details>
   );
 }

@@ -175,12 +175,19 @@ def screening_out(sc: Screening) -> s.ScreeningOut:
     )
 
 
+def _upi_link(place: Place) -> str | None:
+    from .routers.owner import upi_link
+    return upi_link(place)
+
+
 def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail:
     card = place_card(place, include_drafts=include_drafts)
     now = local_now()
     return s.PlaceDetail(
         **card.model_dump(),
         alt_names=place.alt_names or [],
+        upi_id=place.upi_id,
+        upi_link=_upi_link(place),
         description=place.description,
         address=place.address,
         directions_url=directions_url(place),

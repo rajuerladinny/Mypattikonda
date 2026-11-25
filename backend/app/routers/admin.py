@@ -3,7 +3,7 @@ submissions inbox and pilot payment confirmation."""
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlalchemy import func, select
@@ -25,11 +25,38 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
 
 
+LOCK_AFTER, LOCK_MINUTES = 5, 15
+_DUMMY_HASH = hash_password("timing-equaliser")
+
+
+@router.post("/logout-everywhere", status_code=204)
+def logout_everywhere(user: AdminUser = editor, db: Session = Depends(get_db)):
+    """Signs this editor out on every phone and computer."""
+    from ..auth import revoke_tokens
+    revoke_tokens(user)
+    db.commit()
+
+
 @router.post("/login", response_model=s.TokenOut, dependencies=[Depends(limit("login", 10, 900))])
 def login(data: s.LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(AdminUser).where(func.lower(AdminUser.email) == data.email.strip().lower()))
+    now = datetime.now(timezone.utc)
+    if user and user.locked_until and user.locked_until > now:
+        mins = int((user.locked_until - now).total_seconds() // 60) + 1
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            f"Too many wrong passwords. This account is locked for {mins} more minutes.")
     if not user or not user.is_active or not verify_password(data.password, user.password_hash):
+        if not user:
+            verify_password(data.password, _DUMMY_HASH)  # same time whether or not the email exists
+        elif user.is_active:
+            user.failed_logins = (user.failed_logins or 0) + 1
+            if user.failed_logins >= LOCK_AFTER:
+                user.locked_until, user.failed_logins = now + timedelta(minutes=LOCK_MINUTES), 0
+            db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
+    if user.failed_logins or user.locked_until:
+        user.failed_logins, user.locked_until = 0, None
+        db.commit()
     if user.totp_secret:
         return s.TokenOut(two_step=True, ticket=issue_token(user, "two-step", 300), name=user.name, role=user.role)
     return s.TokenOut(token=issue_token(user), name=user.name, role=user.role)
@@ -39,10 +66,9 @@ def login(data: s.LoginIn, db: Session = Depends(get_db)):
 def login_two_step(data: s.TwoStepLoginIn, db: Session = Depends(get_db)):
     """Second step: a 6-digit code from the authenticator app, or one recovery code."""
     from .. import totp
-    from ..auth import _decode
-    uid = _decode(data.ticket, "two-step")
-    user = db.get(AdminUser, uid) if uid else None
-    if not user or not user.is_active or not user.totp_secret:
+    from ..auth import user_for
+    user = user_for(db, data.ticket, "two-step")
+    if not user or not user.totp_secret:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign-in took too long. Enter your email and password again.")
     step = totp.verify(user.totp_secret, data.code, user.totp_last_step)
     left = None
@@ -178,7 +204,9 @@ def admin_place(slug: str, db: Session = Depends(get_db)):
 
 def _apply_place(db: Session, place: Place, data: s.PlaceIn):
     category = _get_category(db, data.category_slug)
-    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec"})
+    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec", "upi_id"})
+    if "upi_id" in data.model_fields_set:
+        place.upi_id = data.upi_id
     for k, v in fields.items():
         setattr(place, k, v)
     place.category = category

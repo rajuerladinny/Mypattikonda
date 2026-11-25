@@ -51,30 +51,51 @@ def issue_token(user: AdminUser, typ: str = "session", ttl: int | None = None) -
     """A signed token. "session" tokens sign an editor in; "two-step" tickets (5 minutes) only
     prove the password was right and can be exchanged, with a code, for a session token."""
     ttl = ttl if ttl is not None else get_settings().token_ttl_hours * 3600
-    payload = _b64(json.dumps({"sub": user.id, "exp": int(time.time()) + ttl, "typ": typ}).encode())
+    payload = _b64(json.dumps({"sub": user.id, "exp": int(time.time()) + ttl, "typ": typ,
+                               "v": user.token_version or 0}).encode())
     return f"{payload}.{_sign(payload)}"
 
 
-def _decode(token: str, typ: str = "session") -> int | None:
+def _claims(token: str, typ: str = "session") -> dict | None:
+    """The token's contents if it is genuine, unexpired and of the right type. Never raises."""
     try:
         payload, signature = token.split(".")
-    except ValueError:
+        if not hmac.compare_digest(signature.encode(), _sign(payload).encode()):
+            return None
+        data = json.loads(_unb64(payload))
+        if not isinstance(data, dict) or data.get("exp", 0) < time.time() or data.get("typ", "session") != typ:
+            return None
+        data["sub"] = int(data["sub"])
+        return data
+    except (ValueError, TypeError, KeyError, UnicodeError):
         return None
-    if not hmac.compare_digest(signature, _sign(payload)):
+
+
+def _decode(token: str, typ: str = "session") -> int | None:
+    data = _claims(token, typ)
+    return data["sub"] if data else None
+
+
+def user_for(db: Session, token: str, typ: str = "session") -> AdminUser | None:
+    """The active editor a token belongs to, unless it was revoked (password change, sign out everywhere)."""
+    data = _claims(token, typ)
+    user = db.get(AdminUser, data["sub"]) if data else None
+    if not user or not user.is_active or int(data.get("v", 0)) != (user.token_version or 0):
         return None
-    data = json.loads(_unb64(payload))
-    if data.get("exp", 0) < time.time() or data.get("typ", "session") != typ:
-        return None
-    return int(data["sub"])
+    return user
+
+
+def revoke_tokens(user: AdminUser) -> None:
+    """Sign the user out on every device."""
+    user.token_version = (user.token_version or 0) + 1
 
 
 def require_editor(
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> AdminUser:
-    user_id = _decode(creds.credentials) if creds else None
-    user = db.get(AdminUser, user_id) if user_id else None
-    if not user or not user.is_active:
+    user = user_for(db, creds.credentials) if creds else None
+    if not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in as an editor.")
     db.info["editor_id"] = user.id  # attributes this request's changes in the activity log
     return user

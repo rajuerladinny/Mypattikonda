@@ -7,6 +7,7 @@ Crawlers don't run JavaScript, so the tags must be in the HTML the server return
 from __future__ import annotations
 
 import html
+from datetime import timedelta
 import json
 import re
 from pathlib import Path
@@ -127,14 +128,15 @@ def robots():
     site = get_settings().site_url.rstrip("/")
     return (
         "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\n"
-        "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\n"
+        "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /owner\n"
         f"\nSitemap: {site}/sitemap.xml\n"
     )
 
 
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
                   "buses", "notices", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
-                  "news/cinema", "news/trending", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy"]
+                  "news/cinema", "news/trending", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
+                  "board", "blood", "schemes", "exams", "towns"]
 
 
 @router.get("/sitemap.xml")
@@ -155,6 +157,12 @@ def sitemap(db: Session = Depends(get_db)):
         urls.append((f"/visit/trips/{tp.slug}", tp.updated_at.date().isoformat()))
     for a in db.scalars(select(Article).where(Article.status == "published")).all():
         urls.append((f"/learn/{a.slug}", a.updated_at.date().isoformat()))
+    from ..models import Scheme, Town
+
+    for sc in db.scalars(select(Scheme).where(Scheme.status == "published")).all():
+        urls.append((f"/schemes/{sc.slug}", sc.updated_at.date().isoformat()))
+    for t in db.scalars(select(Town).where(Town.status == "published")).all():
+        urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
     body = ['<?xml version="1.0" encoding="UTF-8"?>',
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for path, mod in urls:
@@ -167,6 +175,15 @@ def sitemap(db: Session = Depends(get_db)):
             body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
     body.append("</urlset>")
     return Response("\n".join(body), media_type="application/xml")
+
+
+@router.get("/.well-known/security.txt")
+def security_txt():
+    """How to report a security problem (RFC 9116)."""
+    site = get_settings().site_url.rstrip("/")
+    expires = (svc.local_today().replace(day=1) + timedelta(days=370)).isoformat()
+    return Response(f"Contact: {site}/contact\nExpires: {expires}T00:00:00Z\nPreferred-Languages: en, te\n"
+                    f"Canonical: {site}/.well-known/security.txt\n", media_type="text/plain")
 
 
 @router.get("/{path:path}")

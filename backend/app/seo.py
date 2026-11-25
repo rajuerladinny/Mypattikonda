@@ -128,6 +128,29 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
                "పత్తికొండలో దుకాణాలు, ప్రదేశాలు, బస్సులు వెతకండి."),
 }
 
+PAGES.update({
+    "board": ("Pattikonda community board: lost and found, buy and sell",
+              "పత్తికొండ కమ్యూనిటీ బోర్డు: పోయినవి-దొరికినవి, కొనుగోలు-అమ్మకం",
+              "Lost and found, things for sale, wanted and to rent, and residents' notices in Pattikonda. Every post is checked by an editor.",
+              "పత్తికొండలో పోయినవి, దొరికినవి, అమ్మకానికి, కావాలి, అద్దెకు, ప్రజల ప్రకటనలు. ప్రతి పోస్టును ఎడిటర్ పరిశీలిస్తారు."),
+    "blood": ("Blood donors in Pattikonda: need blood or become a donor",
+              "పత్తికొండ రక్తదాతలు: రక్తం కావాలా? దాతగా చేరండి",
+              "Ask for blood for a patient and volunteers call matching donors, or join the private donor list. Donor details are never published.",
+              "రోగికి రక్తం కావాలంటే అడగండి — వాలంటీర్లు సరిపోయే దాతలకు ఫోన్ చేస్తారు. లేదా దాతగా చేరండి. దాతల వివరాలు ఎప్పుడూ ప్రచురించబడవు."),
+    "schemes": ("Government schemes for Pattikonda: who can apply and how",
+                "ప్రభుత్వ పథకాలు: ఎవరు అర్హులు, ఎలా దరఖాస్తు చేయాలి",
+                "PM-Kisan, Annadata Sukhibhava, NTR Bharosa pensions, Talliki Vandanam, free bus travel for women, Ayushman Bharat and more, explained with official links.",
+                "పీఎం కిసాన్, అన్నదాత సుఖీభవ, ఎన్టీఆర్ భరోసా పింఛన్లు, తల్లికి వందనం, మహిళలకు ఉచిత బస్సు, ఆయుష్మాన్ భారత్ — అధికారిక లింకులతో సులభంగా."),
+    "exams": ("Exam dates, hall tickets and results · Pattikonda",
+              "పరీక్ష తేదీలు, హాల్ టికెట్లు, ఫలితాలు · పత్తికొండ",
+              "SSC, intermediate, DSC, police and other exam dates, hall tickets and results, with links to the official websites.",
+              "ఎస్‌ఎస్‌సీ, ఇంటర్, డీఎస్సీ, పోలీస్ ఇతర పరీక్షల తేదీలు, హాల్ టికెట్లు, ఫలితాలు — అధికారిక వెబ్‌సైట్ లింకులతో."),
+    "towns": ("Towns and villages near Pattikonda", "పత్తికొండ చుట్టుపక్కల ఊళ్లు",
+              "Tuggali, Jonnagiri, Maddikera, Devanakonda, Aspari, Krishnagiri, Veldurthi and Adoni: shops and services near Pattikonda.",
+              "తుగ్గలి, జొన్నగిరి, మద్దికెర, దేవనకొండ, ఆస్పరి, కృష్ణగిరి, వెల్దుర్తి, ఆదోని: పత్తికొండ దగ్గరి దుకాణాలు, సేవలు."),
+    "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
+})
+
 # Every route the app serves (first path segment -> allowed number of further segments).
 ROUTES: dict[str, set[int]] = {
     "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
@@ -135,6 +158,7 @@ ROUTES: dict[str, set[int]] = {
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
+    "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -224,7 +248,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         page = Page(title=_pick(lang, t_en, t_te), description=_pick(lang, d_en, d_te))
     else:
         page = Page(title=SITE_TE if lang == "te" else SITE_EN, description=_pick(lang, PAGES[""][2], PAGES[""][3]))
-    page.noindex = head in ("search", "admin") or (head == "list-your-shop" and rest > 0)
+    page.noindex = head in ("search", "admin", "owner") or (head == "list-your-shop" and rest > 0)
     name = PAGES.get(head, ("", "", "", ""))[1 if lang == "te" else 0].split(":")[0] if head else ""
     if head:
         page.crumbs = [(SITE_TE if lang == "te" else SITE_EN, "/"), (name, "/" + head)]
@@ -280,6 +304,39 @@ def build(path: str, db: Session, lang: str) -> Page:
             + _paras(_pick(lang, h.body_en, h.body_te)) + "</section>" for h in entries)
     elif head == "events":
         _events(page, db, lang)
+    elif head == "schemes" and rest == 1:
+        from .models import Scheme
+        sc = db.scalar(select(Scheme).where(Scheme.slug == parts[1], Scheme.status == "published"))
+        if not sc:
+            return _not_found(lang)
+        page.title = _pick(lang, sc.name_en, sc.name_te)
+        page.description = _pick(lang, sc.benefit_en, sc.benefit_te)[:300]
+        page.body = (f"<h2>{e(_pick(lang, 'What you get', 'ఏమి లభిస్తుంది'))}</h2>{_paras(_pick(lang, sc.benefit_en, sc.benefit_te))}"
+                     f"<h2>{e(_pick(lang, 'Who can get it', 'ఎవరు అర్హులు'))}</h2>{_paras(_pick(lang, sc.who_en, sc.who_te))}"
+                     f"<h2>{e(_pick(lang, 'How to apply', 'ఎలా దరఖాస్తు చేయాలి'))}</h2>{_paras(_pick(lang, sc.how_en, sc.how_te))}"
+                     f'<p><a href="{e(sc.official_url)}" rel="noopener">{e(sc.official_url)}</a></p>')
+        page.crumbs.append((page.title, "/" + path.strip("/")))
+    elif head == "schemes":
+        from .models import Scheme
+        rows = db.scalars(select(Scheme).where(Scheme.status == "published").order_by(Scheme.sort_order)).all()
+        page.body = "<ul>" + "".join(f"<li>{_link('/schemes/' + r.slug, _pick(lang, r.name_en, r.name_te), lang)} — "
+                                     f"{e(_pick(lang, r.benefit_en, r.benefit_te)[:160])}</li>" for r in rows) + "</ul>"
+    elif head == "towns" and rest == 1:
+        from .models import Town
+        t = db.scalar(select(Town).where(Town.slug == parts[1], Town.status == "published"))
+        if not t:
+            return _not_found(lang)
+        page.title = _pick(lang, f"{t.name_en} near Pattikonda", f"{t.name_te or t.name_en} (పత్తికొండ దగ్గర)")
+        page.description = _pick(lang, t.summary_en, t.summary_te) or page.description
+        page.crumbs.append((_pick(lang, t.name_en, t.name_te), "/" + path.strip("/")))
+    elif head == "towns":
+        from .models import Town
+        rows = db.scalars(select(Town).where(Town.status == "published").order_by(Town.sort_order)).all()
+        page.body = "<ul>" + "".join(f"<li>{_link('/towns/' + t.slug, _pick(lang, t.name_en, t.name_te), lang)}</li>" for t in rows) + "</ul>"
+    elif head == "board" and rest == 1:
+        if parts[1] not in ("post", "manage"):
+            return _not_found(lang)
+        page.noindex = True
     elif head == "learn":
         arts = db.scalars(select(Article).where(Article.status == "published").order_by(Article.published_at.desc())).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/learn/' + a.slug, _pick(lang, a.title_en, a.title_te), lang)} — "

@@ -20,6 +20,10 @@ from .config import get_settings
 
 VARIANT_WIDTHS = (480, 960, 1600)
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+# Refuse "decompression bombs": tiny files that expand to enormous images in memory.
+MAX_PIXELS = 50_000_000
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
+ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "MPO", "HEIF", "AVIF"}
 
 
 class LocalStorage:
@@ -99,6 +103,8 @@ def process_upload(data: bytes, storage: LocalStorage | S3Storage) -> ProcessedI
         raise ValueError("Photo is larger than 15 MB.")
     try:
         img = Image.open(io.BytesIO(data))
+        if img.format not in ALLOWED_FORMATS or img.width * img.height > MAX_PIXELS:
+            raise ValueError("unsupported")
         img = ImageOps.exif_transpose(img).convert("RGB")
     except Exception as exc:  # noqa: BLE001 - Pillow raises many types
         raise ValueError("File is not a readable image.") from exc

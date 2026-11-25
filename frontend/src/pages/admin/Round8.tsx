@@ -1,0 +1,313 @@
+/** Editor tabs for round 8: community board, blood donors, schemes, towns, shop owner updates,
+ *  WhatsApp links, and account security (password, sign out everywhere). */
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { editorToken, request } from "../../api";
+import { auth, ErrorLine, useAct } from "./Admin";
+import { ta } from "./adminLang";
+
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+
+function Toggle({ path, status, onAct }: { path: string; status: string; onAct: (fn: () => Promise<unknown>) => void }) {
+  return (
+    <button className="btn btn-quiet" onClick={() => onAct(() => request(`${path}/status/${status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>
+      {status === "published" ? ta("Unpublish") : ta("Publish")}
+    </button>
+  );
+}
+
+/* ---------------- community board ---------------- */
+
+interface AdminPost { id: number; kind: string; title: string; description: string; area: string | null; price_rupees: number | null; contact_name: string; contact_phone: string; expires_on: string; reference: string; status: string; created_at: string; resolved_at: string | null }
+
+export function BoardAdmin() {
+  const [filter, setFilter] = useState("draft");
+  const q = useQuery({ queryKey: ["admin-board", filter], queryFn: () => request<AdminPost[]>("/admin/board", { ...auth, params: { status_filter: filter || undefined } }) });
+  const act = useAct([["admin-board"], ["board"]]);
+  return (
+    <>
+      <p className="muted">{ta("Posts appear only after you publish them. Reject anything that asks for money in advance, sells animals, medicines or weapons, or names a private person. For 'found' posts with ID cards or phones, ask the finder to hand them to the police station instead.")}</p>
+      <div className="seg" style={{ marginBottom: 12 }}>
+        {[["draft", "Waiting"], ["published", "Published"], ["archived", "Removed"], ["", "All"]].map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{ta(l)}</button>))}
+      </div>
+      <ErrorLine error={act.error} />
+      {q.data?.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Post")}</th><th>{ta("Contact")}</th><th>{ta("Shown until")}</th><th>{ta("Status")}</th><th /></tr></thead>
+        <tbody>{q.data?.map((p) => (
+          <tr key={p.id}>
+            <td><span className="tag">{p.kind}</span> <strong>{p.title}</strong>{p.price_rupees !== null && <> · ₹{p.price_rupees}</>}
+              <div className="small muted">{p.reference} · {fmt(p.created_at)} {p.area && `· ${p.area}`} {p.resolved_at && `· ${ta("resolved")}`}</div>
+              <div className="small" style={{ maxWidth: 440, whiteSpace: "pre-wrap" }}>{p.description}</div></td>
+            <td>{p.contact_name}<br /><a href={`tel:${p.contact_phone}`}>{p.contact_phone}</a></td>
+            <td>{p.expires_on}</td><td>{p.status}</td>
+            <td><div className="btn-row">
+              <Toggle path={`/admin/board/${p.id}`} status={p.status} onAct={(fn) => act.mutate(fn)} />
+              {p.status !== "archived" && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/board/${p.id}/status/archived`, { ...auth, method: "POST" }))}>{ta("Reject")}</button>}
+              <button className="btn btn-quiet" onClick={() => confirm(ta("Delete this post for good?")) && act.mutate(() => request(`/admin/board/${p.id}`, { ...auth, method: "DELETE" }))}>{ta("Delete")}</button>
+            </div></td>
+          </tr>))}</tbody></table></div>
+    </>
+  );
+}
+
+/* ---------------- blood donors ---------------- */
+
+interface BloodReq { id: number; reference: string; blood_group: string; units: number; hospital: string; needed_by: string; contact: string; status: string; created_at: string; compatible: string[] }
+interface Donor { id: number; name: string; phone: string; blood_group: string; area: string | null; last_donated_on: string | null; resting: boolean; last_contacted_at: string | null }
+
+export function BloodAdmin({ isAdmin }: { isAdmin: boolean }) {
+  const reqs = useQuery({ queryKey: ["admin-blood-req"], queryFn: () => request<BloodReq[]>("/admin/blood/requests", auth) });
+  const [group, setGroup] = useState("");
+  const [forPatient, setForPatient] = useState(true);
+  const donors = useQuery({ queryKey: ["admin-donors", group, forPatient], enabled: !!group,
+    queryFn: () => request<Donor[]>("/admin/blood/donors", { ...auth, params: { group, for_patient: forPatient ? "true" : undefined } }) });
+  const act = useAct([["admin-blood-req"], ["admin-donors"], ["blood-summary"]]);
+  return (
+    <>
+      <p className="notice">🔒 {ta("Donor details are private. Never post them in groups or share the list. Call donors one at a time, tell them the hospital, and give the family's number only if the donor agrees.")}</p>
+      <h2>{ta("Requests")}</h2>
+      <ErrorLine error={act.error} />
+      {reqs.data?.length === 0 && <p className="panel panel-mist">{ta("No requests.")}</p>}
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Needed")}</th><th>{ta("Hospital")}</th><th>{ta("Contact")}</th><th>{ta("Status")}</th><th /></tr></thead>
+        <tbody>{reqs.data?.map((r) => (
+          <tr key={r.id}><td><strong>{r.blood_group}</strong> × {r.units}<div className="small muted">{ta("by")} {r.needed_by} · {r.reference}</div></td>
+            <td>{r.hospital}</td><td>{r.contact}</td><td>{r.status}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet" onClick={() => { setGroup(r.blood_group); setForPatient(true); }}>{ta("Find donors")}</button>
+              <select aria-label={ta("Status")} value={r.status} onChange={(e) => act.mutate(() => request(`/admin/blood/requests/${r.id}`, { ...auth, method: "PATCH", body: { status: e.target.value } }))}>
+                {["new", "helping", "done", "closed"].map((s) => <option key={s} value={s}>{ta(s)}</option>)}
+              </select></div></td></tr>))}</tbody></table></div>
+      <h2>{ta("Donors")}</h2>
+      <div className="btn-row" style={{ alignItems: "end" }}>
+        <div className="field"><label htmlFor="bg">{ta("Blood group")}</label>
+          <select id="bg" value={group} onChange={(e) => setGroup(e.target.value)}><option value="">—</option>
+            {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((g) => <option key={g}>{g}</option>)}</select></div>
+        <label className="check" style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
+          <input type="checkbox" checked={forPatient} onChange={(e) => setForPatient(e.target.checked)} /> {ta("Include every group that can give to this patient")}</label>
+      </div>
+      {donors.data && (
+        <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Donor")}</th><th>{ta("Group")}</th><th>{ta("Last gave")}</th><th>{ta("Last called")}</th><th /></tr></thead>
+          <tbody>{donors.data.map((d) => (
+            <tr key={d.id} style={d.resting ? { opacity: 0.6 } : undefined}>
+              <td><strong>{d.name}</strong> <a href={`tel:${d.phone}`}>{d.phone}</a><div className="small muted">{d.area}</div></td>
+              <td>{d.blood_group}</td><td>{d.last_donated_on ?? "—"}{d.resting && <div className="small">{ta("Gave in the last 3 months: let them rest")}</div>}</td>
+              <td>{d.last_contacted_at ? fmt(d.last_contacted_at) : "—"}</td>
+              <td><div className="btn-row">
+                <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/blood/donors/${d.id}/contacted`, { ...auth, method: "POST" }))}>{ta("Called")}</button>
+                {isAdmin && <button className="btn btn-quiet" onClick={() => confirm(ta("Remove this donor completely?")) && act.mutate(() => request(`/admin/blood/donors/${d.id}`, { ...auth, method: "DELETE" }))}>{ta("Remove")}</button>}
+              </div></td></tr>))}</tbody></table></div>
+      )}
+    </>
+  );
+}
+
+/* ---------------- schemes ---------------- */
+
+interface SchemeRow { id: number; slug: string; level: string; topic: string; name_en: string; name_te: string | null; benefit_en: string; benefit_te: string | null; who_en: string; who_te: string | null; how_en: string; how_te: string | null; documents: string[]; official_url: string; checked_on: string; status: string; sort_order: number }
+const blankScheme = { slug: "", level: "state", topic: "farmers", name_en: "", name_te: "", benefit_en: "", benefit_te: "", who_en: "", who_te: "", how_en: "", how_te: "", documents: "", official_url: "https://", checked_on: new Date().toISOString().slice(0, 10), sort_order: "100" };
+
+export function SchemesAdmin() {
+  const q = useQuery({ queryKey: ["admin-schemes"], queryFn: () => request<SchemeRow[]>("/admin/schemes", auth) });
+  const act = useAct([["admin-schemes"], ["schemes"]]);
+  const [edit, setEdit] = useState<{ id: number | null; f: typeof blankScheme } | null>(null);
+  const old = (iso: string) => (Date.now() - new Date(iso).getTime()) / 86400000 > 180;
+  const save = () => {
+    const f = edit!.f;
+    const body = { ...f, sort_order: Number(f.sort_order), documents: f.documents.split("\n").map((d) => d.trim()).filter(Boolean),
+      name_te: f.name_te || null, benefit_te: f.benefit_te || null, who_te: f.who_te || null, how_te: f.how_te || null };
+    act.mutate(async () => { await request(edit!.id ? `/admin/schemes/${edit!.id}` : "/admin/schemes", { ...auth, method: edit!.id ? "PUT" : "POST", body }); setEdit(null); });
+  };
+  if (edit) {
+    const f = edit.f;
+    const set = (k: keyof typeof blankScheme) => (e: { target: { value: string } }) => setEdit({ ...edit, f: { ...f, [k]: e.target.value } });
+    const area = (k: keyof typeof blankScheme, l: string) => <div className="field"><label htmlFor={`s-${k}`}>{ta(l)}</label><textarea id={`s-${k}`} value={f[k]} onChange={set(k)} rows={3} /></div>;
+    const inp = (k: keyof typeof blankScheme, l: string, type = "text") => <div className="field"><label htmlFor={`s-${k}`}>{ta(l)}</label><input id={`s-${k}`} className="input" type={type} value={f[k]} onChange={set(k)} /></div>;
+    return (
+      <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }} style={{ maxWidth: 760 }}>
+        {inp("slug", "Address (slug)")}
+        <div className="field"><label htmlFor="s-level">{ta("Level")}</label><select id="s-level" value={f.level} onChange={set("level")}><option value="central">{ta("Central government")}</option><option value="state">{ta("Andhra Pradesh")}</option></select></div>
+        <div className="field"><label htmlFor="s-topic">{ta("Topic")}</label><select id="s-topic" value={f.topic} onChange={set("topic")}>{["farmers", "women", "students", "health", "housing", "pensions", "jobs", "other"].map((t) => <option key={t} value={t}>{ta(t)}</option>)}</select></div>
+        {inp("name_en", "Name (English)")}{inp("name_te", "Name (Telugu)")}
+        {area("benefit_en", "What you get (English)")}{area("benefit_te", "What you get (Telugu)")}
+        {area("who_en", "Who can get it (English)")}{area("who_te", "Who can get it (Telugu)")}
+        {area("how_en", "How to apply (English)")}{area("how_te", "How to apply (Telugu)")}
+        {area("documents", "Documents (one per line)")}
+        {inp("official_url", "Official website (https://…)", "url")}{inp("checked_on", "Checked on", "date")}{inp("sort_order", "Order", "number")}
+        <ErrorLine error={act.error} />
+        <div className="btn-row"><button className="btn">{ta("Save")}</button><button type="button" className="btn btn-quiet" onClick={() => setEdit(null)}>{ta("Cancel")}</button></div>
+      </form>
+    );
+  }
+  return (
+    <>
+      <p className="muted">{ta("Check each scheme against its official website at least every 6 months and update 'Checked on'. Rows in red are overdue.")}</p>
+      <p><button className="btn" onClick={() => setEdit({ id: null, f: blankScheme })}>{ta("Add scheme")}</button></p>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Scheme")}</th><th>{ta("Checked on")}</th><th>{ta("Status")}</th><th /></tr></thead>
+        <tbody>{q.data?.map((s) => (
+          <tr key={s.id}><td><strong>{s.name_en}</strong><div className="small muted">{s.name_te} · {s.level} · {s.topic}</div></td>
+            <td style={old(s.checked_on) ? { color: "#c23b22", fontWeight: 600 } : undefined}>{s.checked_on}</td><td>{s.status}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet" onClick={() => setEdit({ id: s.id, f: { ...s, name_te: s.name_te ?? "", benefit_te: s.benefit_te ?? "", who_te: s.who_te ?? "", how_te: s.how_te ?? "", documents: s.documents.join("\n"), sort_order: String(s.sort_order) } })}>{ta("Edit")}</button>
+              <Toggle path={`/admin/schemes/${s.id}`} status={s.status} onAct={(fn) => act.mutate(fn)} />
+            </div></td></tr>))}</tbody></table></div>
+    </>
+  );
+}
+
+/* ---------------- towns ---------------- */
+
+interface TownRow { id: number; slug: string; name_en: string; name_te: string | null; kind: string; mandal: string | null; summary_en: string | null; summary_te: string | null; road_km: number | null; latitude: number | null; longitude: number | null; source: string | null; status: string; sort_order: number }
+
+export function TownsAdmin() {
+  const q = useQuery({ queryKey: ["admin-towns"], queryFn: () => request<TownRow[]>("/admin/towns", auth) });
+  const act = useAct([["admin-towns"], ["towns"]]);
+  const [edit, setEdit] = useState<TownRow | null>(null);
+  const [assign, setAssign] = useState({ place: "", town: "" });
+  const blank: TownRow = { id: 0, slug: "", name_en: "", name_te: "", kind: "village", mandal: "", summary_en: "", summary_te: "", road_km: null, latitude: null, longitude: null, source: "", status: "draft", sort_order: 100 };
+  if (edit) {
+    const set = (k: keyof TownRow) => (e: { target: { value: string } }) => setEdit({ ...edit, [k]: e.target.value });
+    const save = () => {
+      const num = (v: unknown) => (v === "" || v === null || v === undefined ? null : Number(v));
+      const { id, status: _s, ...rest } = edit;
+      const body = { ...rest, road_km: num(edit.road_km), latitude: num(edit.latitude), longitude: num(edit.longitude), sort_order: Number(edit.sort_order) || 0,
+        name_te: edit.name_te || null, mandal: edit.mandal || null, summary_en: edit.summary_en || null, summary_te: edit.summary_te || null, source: edit.source || null };
+      act.mutate(async () => { await request(id ? `/admin/towns/${id}` : "/admin/towns", { ...auth, method: id ? "PUT" : "POST", body }); setEdit(null); });
+    };
+    const inp = (k: keyof TownRow, l: string, type = "text") => <div className="field"><label htmlFor={`t-${k}`}>{ta(l)}</label><input id={`t-${k}`} className="input" type={type} step="any" value={(edit[k] ?? "") as string} onChange={set(k)} /></div>;
+    return (
+      <form className="form" style={{ maxWidth: 640 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+        {inp("slug", "Address (slug)")}{inp("name_en", "Name (English)")}{inp("name_te", "Name (Telugu)")}
+        <div className="field"><label htmlFor="t-kind">{ta("Type")}</label><select id="t-kind" value={edit.kind} onChange={set("kind")}>{["mandal", "village", "town"].map((k) => <option key={k} value={k}>{ta(k)}</option>)}</select></div>
+        {inp("mandal", "Mandal")}{inp("summary_en", "About (English)")}{inp("summary_te", "About (Telugu)")}
+        {inp("road_km", "Road distance from Pattikonda (km)", "number")}{inp("latitude", "Latitude", "number")}{inp("longitude", "Longitude", "number")}
+        {inp("source", "Source")}{inp("sort_order", "Order", "number")}
+        <ErrorLine error={act.error} />
+        <div className="btn-row"><button className="btn">{ta("Save")}</button><button type="button" className="btn btn-quiet" onClick={() => setEdit(null)}>{ta("Cancel")}</button></div>
+      </form>
+    );
+  }
+  return (
+    <>
+      <p className="muted">{ta("Towns start as drafts. Publish one once it has a short description or a few listings. Distances should be checked on the road, not guessed.")}</p>
+      <p><button className="btn" onClick={() => setEdit(blank)}>{ta("Add town or village")}</button></p>
+      <ErrorLine error={act.error} />
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Town")}</th><th>{ta("Mandal")}</th><th>{ta("Status")}</th><th /></tr></thead>
+        <tbody>{q.data?.map((tw) => (
+          <tr key={tw.id}><td><strong>{tw.name_en}</strong> {tw.name_te}<div className="small muted">{tw.kind} · /towns/{tw.slug}</div></td><td>{tw.mandal}</td><td>{tw.status}</td>
+            <td><div className="btn-row"><button className="btn btn-quiet" onClick={() => setEdit(tw)}>{ta("Edit")}</button><Toggle path={`/admin/towns/${tw.id}`} status={tw.status} onAct={(fn) => act.mutate(fn)} /></div></td></tr>))}</tbody></table></div>
+      <h3>{ta("Put a listing in a town")}</h3>
+      <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request(`/admin/places/${encodeURIComponent(assign.place.trim())}/town`, { ...auth, method: "PUT", body: { town: assign.town || null } })); }}>
+        <div className="field"><label htmlFor="as-p">{ta("Listing address (slug)")}</label><input id="as-p" className="input" value={assign.place} onChange={(e) => setAssign({ ...assign, place: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="as-t">{ta("Town")}</label><select id="as-t" value={assign.town} onChange={(e) => setAssign({ ...assign, town: e.target.value })}>
+          <option value="">Pattikonda</option>{q.data?.map((tw) => <option key={tw.slug} value={tw.slug}>{tw.name_en}</option>)}</select></div>
+        <button className="btn">{ta("Save")}</button>
+      </form>
+    </>
+  );
+}
+
+/* ---------------- shop owners ---------------- */
+
+interface OwnerUpdate { slug: string; name_en: string; current: Record<string, unknown>; pending: Record<string, unknown>; pending_at: string }
+const show = (v: unknown) => (Array.isArray(v) ? v.map((h: { label: string; value: string }) => `${h.label}: ${h.value}`).join("; ") : v === null || v === undefined || v === "" ? "—" : String(v));
+
+export function OwnersAdmin() {
+  const q = useQuery({ queryKey: ["admin-owner-updates"], queryFn: () => request<OwnerUpdate[]>("/admin/owner-updates", auth) });
+  const act = useAct([["admin-owner-updates"]]);
+  const [slug, setSlug] = useState("");
+  const [link, setLink] = useState<string | null>(null);
+  return (
+    <>
+      <h2>{ta("Owner edit links")}</h2>
+      <p className="muted">{ta("Make a private link so a shop owner can update their own phone, hours, description and UPI ID. Their changes come here for you to approve. Send the link only to the owner, after checking who they are. Making a new link cancels the old one.")}</p>
+      <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); act.mutate(async () => setLink((await request<{ url: string }>(`/admin/places/${encodeURIComponent(slug.trim())}/owner-link`, { ...auth, method: "POST" })).url)); }}>
+        <div className="field"><label htmlFor="ol-s">{ta("Listing address (slug)")}</label><input id="ol-s" className="input" value={slug} onChange={(e) => setSlug(e.target.value)} required /></div>
+        <button className="btn">{ta("Make link")}</button>
+        <button type="button" className="btn btn-quiet" disabled={!slug} onClick={() => act.mutate(async () => { await request(`/admin/places/${encodeURIComponent(slug.trim())}/owner-link`, { ...auth, method: "DELETE" }); setLink(null); })}>{ta("Cancel link")}</button>
+      </form>
+      {link && <div className="panel" style={{ marginTop: 12 }}><p style={{ marginTop: 0 }}>{ta("Copy this link now. It won't be shown again:")}</p>
+        <code style={{ wordBreak: "break-all", display: "block", marginBottom: 8 }}>{link}</code>
+        <div className="btn-row"><button className="btn btn-quiet" onClick={() => navigator.clipboard?.writeText(link)}>{ta("Copy")}</button>
+          <a className="btn btn-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div>}
+      <h2>{ta("Changes waiting for approval")}</h2>
+      <ErrorLine error={act.error} />
+      {q.data?.length === 0 && <p className="panel panel-mist">{ta("Nothing waiting.")}</p>}
+      {q.data?.map((u) => (
+        <div key={u.slug} className="panel" style={{ marginBottom: 12 }}>
+          <h3 style={{ marginTop: 0 }}>{u.name_en} <span className="small muted">{fmt(u.pending_at)}</span></h3>
+          {"note" in u.pending && <p className="notice">💬 {String(u.pending.note)}</p>}
+          <table className="admin-table"><thead><tr><th>{ta("Field")}</th><th>{ta("Now")}</th><th>{ta("Owner wants")}</th></tr></thead>
+            <tbody>{Object.entries(u.pending).filter(([k]) => k !== "note").map(([k, v]) => (
+              <tr key={k}><td>{ta(k)}{k === "upi_id" || k === "phone" ? " ⚠️" : ""}</td><td className="small">{show(u.current[k])}</td><td className="small"><strong>{show(v)}</strong></td></tr>))}</tbody></table>
+          <p className="small muted">⚠️ {ta("Call the shop's known number before approving a new phone or UPI ID: a wrong one sends customers' money or calls to someone else.")}</p>
+          <div className="btn-row">
+            <button className="btn" onClick={() => act.mutate(() => request(`/admin/owner-updates/${u.slug}`, { ...auth, body: { approve: true } }))}>{ta("Approve all")}</button>
+            <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/owner-updates/${u.slug}`, { ...auth, body: { approve: false } }))}>{ta("Reject")}</button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/* ---------------- WhatsApp ---------------- */
+
+export function WhatsAppAdmin({ isAdmin }: { isAdmin: boolean }) {
+  const q = useQuery({ queryKey: ["wa-links"], queryFn: () => request<{ channel_url: string | null; bot_number: string | null; bot_on: boolean }>("/whatsapp/links") });
+  const act = useAct([["wa-links"]]);
+  const [f, setF] = useState<{ channel_url: string; bot_number: string } | null>(null);
+  const v = f ?? { channel_url: q.data?.channel_url ?? "", bot_number: q.data?.bot_number ?? "" };
+  return (
+    <div style={{ maxWidth: 640 }}>
+      <h2>{ta("WhatsApp channel")}</h2>
+      <p className="muted">{ta("Create a WhatsApp channel (WhatsApp → Updates → + → New channel) and paste its link here. A 'Follow on WhatsApp' button then appears on every page. Post the daily price card there every morning.")}</p>
+      <h2>{ta("WhatsApp bot")}</h2>
+      <p className="muted">{ta("The bot answers 'price', 'weather', 'notices', 'exams' and 'blood' automatically, in English or Telugu. It needs a WhatsApp Business number on Meta's Cloud API; see docs/WHATSAPP.md.")} <strong>{q.data?.bot_on ? ta("The bot is on.") : ta("The bot is off.")}</strong></p>
+      {isAdmin ? (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/whatsapp/links", { ...auth, method: "PUT", body: { channel_url: v.channel_url || null, bot_number: v.bot_number || null } })); }}>
+          <div className="field"><label htmlFor="wa-c">{ta("Channel link")}</label><input id="wa-c" className="input" value={v.channel_url} onChange={(e) => setF({ ...v, channel_url: e.target.value })} placeholder="https://whatsapp.com/channel/…" /></div>
+          <div className="field"><label htmlFor="wa-b">{ta("Bot number, with country code")}</label><input id="wa-b" className="input" value={v.bot_number} onChange={(e) => setF({ ...v, bot_number: e.target.value })} placeholder="919876543210" /></div>
+          <ErrorLine error={act.error} />
+          {act.isSuccess && <p className="success">{ta("Saved.")}</p>}
+          <div><button className="btn">{ta("Save")}</button></div>
+        </form>
+      ) : <p className="small muted">{ta("Only an admin can change these.")}</p>}
+    </div>
+  );
+}
+
+/* ---------------- account security ---------------- */
+
+export function PasswordAdmin() {
+  const act = useAct([]);
+  const [f, setF] = useState({ current: "", new: "", again: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const submit = () => {
+    if (f.new !== f.again) return setMsg(ta("The two new passwords don't match."));
+    act.mutate(async () => {
+      const r = await request<{ token: string }>("/admin/me/password", { ...auth, body: { current: f.current, new: f.new } });
+      editorToken.set(r.token);
+      setF({ current: "", new: "", again: "" });
+      setMsg(ta("Password changed. You've been signed out on every other device."));
+    });
+  };
+  return (
+    <div style={{ maxWidth: 640, marginTop: 32 }}>
+      <h2>{ta("Password")}</h2>
+      <p className="muted">{ta("Use at least 10 characters. A short sentence is easy to remember and hard to guess, e.g. 'tomato rain in june'.")}</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); setMsg(null); submit(); }}>
+        <div className="field"><label htmlFor="pw-c">{ta("Current password")}</label><input id="pw-c" className="input" type="password" autoComplete="current-password" value={f.current} onChange={(e) => setF({ ...f, current: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="pw-n">{ta("New password")}</label><input id="pw-n" className="input" type="password" autoComplete="new-password" minLength={10} value={f.new} onChange={(e) => setF({ ...f, new: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="pw-a">{ta("New password again")}</label><input id="pw-a" className="input" type="password" autoComplete="new-password" minLength={10} value={f.again} onChange={(e) => setF({ ...f, again: e.target.value })} required /></div>
+        <ErrorLine error={act.error} />
+        {msg && <p className="success" role="status">{msg}</p>}
+        <div><button className="btn">{ta("Change password")}</button></div>
+      </form>
+      <h2 style={{ marginTop: 32 }}>{ta("Sign out everywhere")}</h2>
+      <p className="muted">{ta("Lost a phone, or signed in on someone else's computer? This signs you out on every device, including this one.")}</p>
+      <button className="btn btn-quiet" onClick={() => confirm(ta("Sign out on every device?")) && act.mutate(async () => { await request("/admin/logout-everywhere", { ...auth, method: "POST" }); editorToken.set(null); location.reload(); })}>{ta("Sign out everywhere")}</button>
+    </div>
+  );
+}

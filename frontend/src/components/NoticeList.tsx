@@ -2,7 +2,7 @@ import type { Notice } from "../api";
 import { useLang, type Key } from "../i18n";
 import { formatShow } from "../util";
 
-const ICON: Record<Notice["kind"], string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺", general: "📢" };
+const ICON: Record<Notice["kind"], string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺", general: "📢", exam: "📝" };
 
 export function NoticeItem({ n, compact = false }: { n: Notice; compact?: boolean }) {
   const { t, pick, locale } = useLang();

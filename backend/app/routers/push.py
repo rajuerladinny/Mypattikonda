@@ -103,10 +103,11 @@ def push_send(data: SendIn, db: Session = Depends(get_db)):
 
 def notify_notice(background: BackgroundTasks, notice) -> None:
     """Called when a notice is first published."""
-    background.add_task(push.send_in_background, "notices",
+    exam = notice.kind == "exam"
+    background.add_task(push.send_in_background, "exams" if exam else "notices",
                         {"en": notice.title_en, "te": notice.title_te},
                         {"en": (notice.body_en or notice.area or "")[:300], "te": (notice.body_te or notice.area or "")[:300] or None},
-                        "/notices", f"notice-{notice.id}")
+                        "/exams" if exam else "/notices", f"notice-{notice.id}")
 
 
 # ---------- price alerts ----------

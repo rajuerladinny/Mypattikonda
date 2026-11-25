@@ -1,10 +1,11 @@
 /** Admin tabs for Phase 1 (statistics, activity log, users) and Phase 2 (numbers, notices, events, jobs). */
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { request, type TravelInfo } from "../../api";
+import { editorToken, request, type TravelInfo } from "../../api";
 import guideEn from "../../content/editor-guide.en.md?raw";
 import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
+import { ta } from "./adminLang";
 
 const IST = "+05:30";
 const toLocalInput = (iso: string | null) =>
@@ -15,7 +16,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "
 function StatusButton({ path, status, onAct }: { path: string; status: string; onAct: (fn: () => Promise<unknown>) => void }) {
   return (
     <button className="btn btn-quiet" onClick={() => onAct(() => request(`${path}/status/${status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>
-      {status === "published" ? "Unpublish" : "Publish"}
+      {status === "published" ? ta("Unpublish") : ta("Publish")}
     </button>
   );
 }
@@ -38,24 +39,24 @@ export function NumbersAdmin() {
   };
   return (
     <>
-      <p className="muted">Numbers marked as emergency appear as large buttons at the top of the Emergency page. Add local hospital and police station numbers here, and confirm each one by calling it.</p>
+      <p className="muted">{ta("Numbers marked as emergency appear as large buttons at the top of the Emergency page. Add local hospital and police station numbers here, and confirm each one by calling it.")}</p>
       <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={submit}>
-        <div className="field"><label htmlFor="n-en">Label (English)</label><input id="n-en" className="input" value={f.label_en} onChange={(e) => setF({ ...f, label_en: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="n-te">Label (Telugu)</label><input id="n-te" className="input" lang="te" value={f.label_te} onChange={(e) => setF({ ...f, label_te: e.target.value })} /></div>
-        <div className="field"><label htmlFor="n-num">Number</label><input id="n-num" className="input" inputMode="tel" value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="n-note">Note</label><input id="n-note" className="input" value={f.note_en} onChange={(e) => setF({ ...f, note_en: e.target.value })} /></div>
-        <div className="field"><label htmlFor="n-scope">Scope</label><select id="n-scope" value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value })}><option value="local">Local</option><option value="state">State</option><option value="national">National</option></select></div>
+        <div className="field"><label htmlFor="n-en">{ta("Label (English)")}</label><input id="n-en" className="input" value={f.label_en} onChange={(e) => setF({ ...f, label_en: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="n-te">{ta("Label (Telugu)")}</label><input id="n-te" className="input" lang="te" value={f.label_te} onChange={(e) => setF({ ...f, label_te: e.target.value })} /></div>
+        <div className="field"><label htmlFor="n-num">{ta("Number")}</label><input id="n-num" className="input" inputMode="tel" value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="n-note">{ta("Note")}</label><input id="n-note" className="input" value={f.note_en} onChange={(e) => setF({ ...f, note_en: e.target.value })} /></div>
+        <div className="field"><label htmlFor="n-scope">{ta("Scope")}</label><select id="n-scope" value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value })}><option value="local">{ta("Local")}</option><option value="state">{ta("State")}</option><option value="national">{ta("National")}</option></select></div>
         <label className="check"><input type="checkbox" checked={f.is_emergency} onChange={(e) => setF({ ...f, is_emergency: e.target.checked })} /> Emergency</label>
-        <div className="field"><label htmlFor="n-ord">Order</label><input id="n-ord" className="input" type="number" value={f.sort_order} onChange={(e) => setF({ ...f, sort_order: e.target.value })} style={{ width: 90 }} /></div>
+        <div className="field"><label htmlFor="n-ord">{ta("Order")}</label><input id="n-ord" className="input" type="number" value={f.sort_order} onChange={(e) => setF({ ...f, sort_order: e.target.value })} style={{ width: 90 }} /></div>
         <button className="btn">{editId ? "Save" : "Add (draft)"}</button>
-        {editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>Cancel</button>}
+        {editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>{ta("Cancel")}</button>}
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>Label</th><th>Number</th><th>Scope</th><th>Status</th><th /></tr></thead>
+      <table className="admin-table"><thead><tr><th>{ta("Label")}</th><th>{ta("Number")}</th><th>{ta("Scope")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((n) => (
           <tr key={n.id}><td>{n.is_emergency && "🆘 "}{n.label_en}{n.label_te && <div className="te small" lang="te">{n.label_te}</div>}</td><td><strong>{n.number}</strong></td><td>{n.scope}</td><td>{n.status}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ label_en: n.label_en, label_te: n.label_te ?? "", number: n.number, note_en: n.note_en ?? "", note_te: n.note_te ?? "", scope: n.scope, is_emergency: n.is_emergency, sort_order: String(n.sort_order) }); }}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ label_en: n.label_en, label_te: n.label_te ?? "", number: n.number, note_en: n.note_en ?? "", note_te: n.note_te ?? "", scope: n.scope, is_emergency: n.is_emergency, sort_order: String(n.sort_order) }); }}>{ta("Edit")}</button>
               <StatusButton path={`/admin/essential-numbers/${n.id}`} status={n.status} onAct={(fn) => act.mutate(fn)} />
             </div></td></tr>
         ))}</tbody></table>
@@ -83,28 +84,28 @@ export function NoticesAdmin() {
   };
   return (
     <>
-      <p className="muted">Power cuts, water timings, road closures. A notice disappears automatically after its end time. Times are India time (IST).</p>
+      <p className="muted">{ta("Power cuts, water timings, road closures. A notice disappears automatically after its end time. Times are India time (IST).")}</p>
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
         <div className="btn-row">
-          <div className="field"><label htmlFor="nt-kind">Type</label><select id="nt-kind" value={f.kind} onChange={set("kind")}>{["power", "water", "road", "health", "general"].map((k) => <option key={k}>{k}</option>)}</select></div>
-          <div className="field"><label htmlFor="nt-start">Starts</label><input id="nt-start" className="input" type="datetime-local" value={f.starts_at} onChange={set("starts_at")} required /></div>
-          <div className="field"><label htmlFor="nt-end">Ends</label><input id="nt-end" className="input" type="datetime-local" value={f.ends_at} onChange={set("ends_at")} /></div>
-          <div className="field" style={{ flex: 1 }}><label htmlFor="nt-area">Area</label><input id="nt-area" className="input" value={f.area} onChange={set("area")} placeholder="e.g. Ward 3, market area" /></div>
+          <div className="field"><label htmlFor="nt-kind">{ta("Type")}</label><select id="nt-kind" value={f.kind} onChange={set("kind")}>{["power", "water", "road", "health", "general", "exam"].map((k) => <option key={k}>{k}</option>)}</select></div>
+          <div className="field"><label htmlFor="nt-start">{ta("Starts")}</label><input id="nt-start" className="input" type="datetime-local" value={f.starts_at} onChange={set("starts_at")} required /></div>
+          <div className="field"><label htmlFor="nt-end">{ta("Ends")}</label><input id="nt-end" className="input" type="datetime-local" value={f.ends_at} onChange={set("ends_at")} /></div>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="nt-area">{ta("Area")}</label><input id="nt-area" className="input" value={f.area} onChange={set("area")} placeholder="e.g. Ward 3, market area" /></div>
         </div>
-        <div className="field"><label htmlFor="nt-ten">Title (English)</label><input id="nt-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
-        <div className="field"><label htmlFor="nt-tte">Title (Telugu)</label><input id="nt-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
-        <div className="field"><label htmlFor="nt-ben">Details (English)</label><textarea id="nt-ben" value={f.body_en} onChange={set("body_en")} style={{ minHeight: 72 }} /></div>
-        <div className="field"><label htmlFor="nt-bte">Details (Telugu)</label><textarea id="nt-bte" lang="te" value={f.body_te} onChange={set("body_te")} style={{ minHeight: 72 }} /></div>
-        <div className="field"><label htmlFor="nt-src">Source</label><input id="nt-src" className="input" value={f.source} onChange={set("source")} placeholder="e.g. APSPDCL SMS, municipal announcement" /></div>
-        <div className="btn-row"><button className="btn">{editId ? "Save" : "Add notice (draft)"}</button>{editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>Cancel</button>}</div>
+        <div className="field"><label htmlFor="nt-ten">{ta("Title (English)")}</label><input id="nt-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+        <div className="field"><label htmlFor="nt-tte">{ta("Title (Telugu)")}</label><input id="nt-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+        <div className="field"><label htmlFor="nt-ben">{ta("Details (English)")}</label><textarea id="nt-ben" value={f.body_en} onChange={set("body_en")} style={{ minHeight: 72 }} /></div>
+        <div className="field"><label htmlFor="nt-bte">{ta("Details (Telugu)")}</label><textarea id="nt-bte" lang="te" value={f.body_te} onChange={set("body_te")} style={{ minHeight: 72 }} /></div>
+        <div className="field"><label htmlFor="nt-src">{ta("Source")}</label><input id="nt-src" className="input" value={f.source} onChange={set("source")} placeholder="e.g. APSPDCL SMS, municipal announcement" /></div>
+        <div className="btn-row"><button className="btn">{editId ? "Save" : "Add notice (draft)"}</button>{editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>{ta("Cancel")}</button>}</div>
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>Notice</th><th>When</th><th>Status</th><th /></tr></thead>
+      <table className="admin-table"><thead><tr><th>{ta("Notice")}</th><th>{ta("When")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((n) => (
           <tr key={n.id}><td>{n.kind}: <strong>{n.title_en}</strong>{n.area && <div className="small muted">{n.area}</div>}</td>
             <td className="small">{fmt(n.starts_at)}{n.ends_at && <> → {fmt(n.ends_at)}</>}</td><td>{n.status}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ kind: n.kind, title_en: n.title_en, title_te: n.title_te ?? "", body_en: n.body_en ?? "", body_te: n.body_te ?? "", area: n.area ?? "", starts_at: toLocalInput(n.starts_at), ends_at: toLocalInput(n.ends_at), source: n.source ?? "" }); }}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ kind: n.kind, title_en: n.title_en, title_te: n.title_te ?? "", body_en: n.body_en ?? "", body_te: n.body_te ?? "", area: n.area ?? "", starts_at: toLocalInput(n.starts_at), ends_at: toLocalInput(n.ends_at), source: n.source ?? "" }); }}>{ta("Edit")}</button>
               <StatusButton path={`/admin/notices/${n.id}`} status={n.status} onAct={(fn) => act.mutate(fn)} />
             </div></td></tr>
         ))}</tbody></table>
@@ -135,24 +136,24 @@ export function EventsAdmin() {
       <p className="muted">For a weekly event such as the market day, choose the weekday; "Starts" sets the first date and time, and "Ends" (optional) stops the series.</p>
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
         <div className="btn-row">
-          <div className="field"><label htmlFor="ev-kind">Type</label><select id="ev-kind" value={f.kind} onChange={set("kind")}>{["festival", "school", "market", "sports", "community", "other"].map((k) => <option key={k}>{k}</option>)}</select></div>
-          <div className="field"><label htmlFor="ev-start">Starts</label><input id="ev-start" className="input" type="datetime-local" value={f.starts_at} onChange={set("starts_at")} required /></div>
-          <div className="field"><label htmlFor="ev-end">Ends</label><input id="ev-end" className="input" type="datetime-local" value={f.ends_at} onChange={set("ends_at")} /></div>
-          <div className="field"><label htmlFor="ev-week">Repeats weekly on</label><select id="ev-week" value={f.weekly} onChange={set("weekly")}><option value="">Doesn't repeat</option>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></div>
+          <div className="field"><label htmlFor="ev-kind">{ta("Type")}</label><select id="ev-kind" value={f.kind} onChange={set("kind")}>{["festival", "school", "market", "sports", "community", "other"].map((k) => <option key={k}>{k}</option>)}</select></div>
+          <div className="field"><label htmlFor="ev-start">{ta("Starts")}</label><input id="ev-start" className="input" type="datetime-local" value={f.starts_at} onChange={set("starts_at")} required /></div>
+          <div className="field"><label htmlFor="ev-end">{ta("Ends")}</label><input id="ev-end" className="input" type="datetime-local" value={f.ends_at} onChange={set("ends_at")} /></div>
+          <div className="field"><label htmlFor="ev-week">{ta("Repeats weekly on")}</label><select id="ev-week" value={f.weekly} onChange={set("weekly")}><option value="">{ta("Doesn't repeat")}</option>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></div>
           <label className="check"><input type="checkbox" checked={f.all_day} onChange={(e) => setF({ ...f, all_day: e.target.checked })} /> All day</label>
         </div>
-        <div className="field"><label htmlFor="ev-ten">Title (English)</label><input id="ev-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
-        <div className="field"><label htmlFor="ev-tte">Title (Telugu)</label><input id="ev-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+        <div className="field"><label htmlFor="ev-ten">{ta("Title (English)")}</label><input id="ev-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+        <div className="field"><label htmlFor="ev-tte">{ta("Title (Telugu)")}</label><input id="ev-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
         <div className="btn-row">
-          <div className="field" style={{ flex: 1 }}><label htmlFor="ev-venue">Venue</label><input id="ev-venue" className="input" value={f.venue} onChange={set("venue")} /></div>
-          <div className="field"><label htmlFor="ev-place">Listing slug (optional)</label><input id="ev-place" className="input" value={f.place_slug} onChange={set("place_slug")} /></div>
+          <div className="field" style={{ flex: 1 }}><label htmlFor="ev-venue">{ta("Venue")}</label><input id="ev-venue" className="input" value={f.venue} onChange={set("venue")} /></div>
+          <div className="field"><label htmlFor="ev-place">{ta("Listing slug (optional)")}</label><input id="ev-place" className="input" value={f.place_slug} onChange={set("place_slug")} /></div>
         </div>
-        <div className="field"><label htmlFor="ev-den">Description (English)</label><textarea id="ev-den" value={f.description_en} onChange={set("description_en")} style={{ minHeight: 72 }} /></div>
-        <div className="field"><label htmlFor="ev-dte">Description (Telugu)</label><textarea id="ev-dte" lang="te" value={f.description_te} onChange={set("description_te")} style={{ minHeight: 72 }} /></div>
-        <div><button className="btn">Add event (draft)</button></div>
+        <div className="field"><label htmlFor="ev-den">{ta("Description (English)")}</label><textarea id="ev-den" value={f.description_en} onChange={set("description_en")} style={{ minHeight: 72 }} /></div>
+        <div className="field"><label htmlFor="ev-dte">{ta("Description (Telugu)")}</label><textarea id="ev-dte" lang="te" value={f.description_te} onChange={set("description_te")} style={{ minHeight: 72 }} /></div>
+        <div><button className="btn">{ta("Add event (draft)")}</button></div>
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>Event</th><th>When</th><th>Status</th><th /></tr></thead>
+      <table className="admin-table"><thead><tr><th>{ta("Event")}</th><th>{ta("When")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((e) => (
           <tr key={e.id}><td>{e.kind}: <strong>{e.title_en}</strong>{e.venue && <div className="small muted">{e.venue}</div>}</td>
             <td className="small">{e.weekly_weekday != null ? `Every ${DAYS[e.weekly_weekday]} from ` : ""}{fmt(e.starts_at)}{e.ends_at && <> → {fmt(e.ends_at)}</>}</td>
@@ -171,15 +172,15 @@ export function JobsAdmin() {
   const act = useAct([["admin-jobs"], ["jobs"]]);
   return (
     <>
-      <p className="muted">Anyone can submit a job; it appears only after you publish it. Before approving, call the number to confirm the employer is real, and reject any post that asks applicants for money.</p>
+      <p className="muted">{ta("Anyone can submit a job; it appears only after you publish it. Before approving, call the number to confirm the employer is real, and reject any post that asks applicants for money.")}</p>
       <ErrorLine error={act.error} />
-      <div className="table-scroll"><table className="admin-table"><thead><tr><th>Job</th><th>Contact</th><th>Shown until</th><th>Status</th><th /></tr></thead>
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Job")}</th><th>{ta("Contact")}</th><th>{ta("Shown until")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((j) => (
           <tr key={j.id}><td><strong>{j.title}</strong> · {j.employer}<div className="small muted">{j.reference} · {j.location ?? ""} {j.pay && `· ${j.pay}`}</div><div className="small" style={{ maxWidth: 420, whiteSpace: "pre-wrap" }}>{j.description}</div></td>
             <td>{j.contact_phone}</td><td>{j.expires_on}</td><td>{j.status}</td>
             <td><div className="btn-row">
               <StatusButton path={`/admin/jobs/${j.id}`} status={j.status} onAct={(fn) => act.mutate(fn)} />
-              <button className="btn btn-quiet" onClick={() => confirm("Delete this job post?") && act.mutate(() => request(`/admin/jobs/${j.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
+              <button className="btn btn-quiet" onClick={() => confirm("Delete this job post?") && act.mutate(() => request(`/admin/jobs/${j.id}`, { ...auth, method: "DELETE" }))}>{ta("Delete")}</button>
             </div></td></tr>
         ))}</tbody></table></div>
     </>
@@ -197,13 +198,13 @@ export function StatsAdmin() {
   const max = Math.max(1, ...(d?.daily.map((x) => x.views) ?? [1]));
   return (
     <>
-      <p className="muted">Counts only: no cookies, IP addresses or visitor identifiers are stored. Searches that found nothing tell you which places to add next.</p>
+      <p className="muted">{ta("Counts only: no cookies, IP addresses or visitor identifiers are stored. Searches that found nothing tell you which places to add next.")}</p>
       <div className="seg" role="group" aria-label="Period" style={{ marginBottom: 16 }}>
         {[7, 30, 90].map((n) => <a key={n} href="#" aria-current={days === n} onClick={(e) => { e.preventDefault(); setDays(n); }}>Last {n} days</a>)}
       </div>
       {d && (
         <>
-          <div className="stat" style={{ maxWidth: 320 }}><p className="muted small" style={{ margin: 0 }}>Page views</p><p className="big" style={{ margin: 0, fontSize: "2.5rem" }}>{d.total_views.toLocaleString("en-IN")}</p></div>
+          <div className="stat" style={{ maxWidth: 320 }}><p className="muted small" style={{ margin: 0 }}>{ta("Page views")}</p><p className="big" style={{ margin: 0, fontSize: "2.5rem" }}>{d.total_views.toLocaleString("en-IN")}</p></div>
           {d.daily.length > 1 && (
             <div className="panel" style={{ marginTop: 16 }} aria-label="Views per day">
               <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 80 }}>
@@ -213,12 +214,12 @@ export function StatsAdmin() {
             </div>
           )}
           <div className="split" style={{ marginTop: 16 }}>
-            <div><h3>Top pages</h3><table className="admin-table"><tbody>{d.top_pages.map((p) => <tr key={p.key}><td>{p.key}</td><td style={{ textAlign: "right" }}>{p.count}</td></tr>)}</tbody></table></div>
+            <div><h3>{ta("Top pages")}</h3><table className="admin-table"><tbody>{d.top_pages.map((p) => <tr key={p.key}><td>{p.key}</td><td style={{ textAlign: "right" }}>{p.count}</td></tr>)}</tbody></table></div>
             <div>
-              <h3>Searches with no results</h3>
+              <h3>{ta("Searches with no results")}</h3>
               {d.no_result_searches.length === 0 ? <p className="muted">None. 🎉</p> :
                 <table className="admin-table"><tbody>{d.no_result_searches.map((s) => <tr key={s.query}><td>{s.query}</td><td style={{ textAlign: "right" }}>{s.searches}×</td></tr>)}</tbody></table>}
-              <h3 style={{ marginTop: 24 }}>Top searches</h3>
+              <h3 style={{ marginTop: 24 }}>{ta("Top searches")}</h3>
               <table className="admin-table"><tbody>{d.top_searches.map((s) => <tr key={s.query}><td>{s.query}</td><td style={{ textAlign: "right" }}>{s.searches}× · {s.results} results</td></tr>)}</tbody></table>
             </div>
           </div>
@@ -240,7 +241,7 @@ export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
     <>
       <p className="muted">Every change made by editors, newest first. {isAdmin ? "Admins can undo a change; undo is refused if the item was edited again afterwards." : "Ask an admin to undo a change."}</p>
       <ErrorLine error={act.error} />
-      <div className="table-scroll"><table className="admin-table"><thead><tr><th>When</th><th>Who</th><th>Change</th><th>Details</th><th /></tr></thead>
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("When")}</th><th>{ta("Who")}</th><th>{ta("Change")}</th><th>{ta("Details")}</th><th /></tr></thead>
         <tbody>{q.data?.map((a) => (
           <tr key={a.id} style={a.undone_at ? { opacity: 0.55 } : undefined}>
             <td className="small">{fmt(a.at)}</td><td>{a.user_name ?? "—"}</td>
@@ -249,7 +250,7 @@ export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
               {a.action === "update" && a.after && Object.keys(a.after).map((k) => <div key={k}><code>{k}</code>: {short(a.before?.[k])} → {short(a.after?.[k])}</div>)}
               {a.undone_at && <div><em>Undone {fmt(a.undone_at)}</em></div>}
             </td>
-            <td>{isAdmin && !a.undone_at && <button className="btn btn-quiet" onClick={() => confirm("Undo this change?") && act.mutate(() => request(`/admin/activity/${a.id}/undo`, { ...auth, method: "POST" }))}>Undo</button>}</td>
+            <td>{isAdmin && !a.undone_at && <button className="btn btn-quiet" onClick={() => confirm("Undo this change?") && act.mutate(() => request(`/admin/activity/${a.id}/undo`, { ...auth, method: "POST" }))}>{ta("Undo")}</button>}</td>
           </tr>
         ))}</tbody></table></div>
     </>
@@ -267,23 +268,23 @@ export function UsersAdmin() {
   const patch = (id: number, body: unknown) => act.mutate(() => request(`/admin/users/${id}`, { ...auth, method: "PATCH", body }));
   return (
     <>
-      <p className="muted"><strong>Editors</strong> manage content. <strong>Admins</strong> can also add people, change roles and undo changes. Passwords must be at least 10 characters.</p>
+      <p className="muted"><strong>{ta("Editors")}</strong> manage content. <strong>{ta("Admins")}</strong> can also add people, change roles and undo changes. Passwords must be at least 10 characters.</p>
       <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/users", { ...auth, body: f }), { onSuccess: () => setF({ email: "", name: "", password: "", role: "editor" }) }); }}>
-        <div className="field"><label htmlFor="u-name">Name</label><input id="u-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="u-email">Email</label><input id="u-email" className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="u-pw">Temporary password</label><input id="u-pw" className="input" type="text" minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required autoComplete="new-password" /></div>
-        <div className="field"><label htmlFor="u-role">Role</label><select id="u-role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="editor">Editor</option><option value="admin">Admin</option></select></div>
-        <button className="btn">Add person</button>
+        <div className="field"><label htmlFor="u-name">{ta("Name")}</label><input id="u-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="u-email">{ta("Email")}</label><input id="u-email" className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="u-pw">{ta("Temporary password")}</label><input id="u-pw" className="input" type="text" minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required autoComplete="new-password" /></div>
+        <div className="field"><label htmlFor="u-role">{ta("Role")}</label><select id="u-role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="editor">{ta("Editor")}</option><option value="admin">{ta("Admin")}</option></select></div>
+        <button className="btn">{ta("Add person")}</button>
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Two-step</th><th /></tr></thead>
+      <table className="admin-table"><thead><tr><th>{ta("Name")}</th><th>{ta("Email")}</th><th>{ta("Role")}</th><th>{ta("Active")}</th><th>{ta("Two-step")}</th><th /></tr></thead>
         <tbody>{q.data?.map((u) => (
           <tr key={u.id} style={!u.is_active ? { opacity: 0.55 } : undefined}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active ? "yes" : "no"}</td><td>{u.two_step ? "on" : "off"}</td>
             <td><div className="btn-row">
               <button className="btn btn-quiet" onClick={() => patch(u.id, { role: u.role === "admin" ? "editor" : "admin" })}>Make {u.role === "admin" ? "editor" : "admin"}</button>
               <button className="btn btn-quiet" onClick={() => patch(u.id, { is_active: !u.is_active })}>{u.is_active ? "Deactivate" : "Reactivate"}</button>
-              <button className="btn btn-quiet" onClick={() => { const pw = prompt("New password (10+ characters)"); if (pw) patch(u.id, { password: pw }); }}>Reset password</button>
-              {u.two_step && <button className="btn btn-quiet" onClick={() => confirm(`Turn off two-step sign in for ${u.name}? Only do this after confirming in person or by phone that they lost their phone and recovery codes.`) && act.mutate(() => request(`/admin/users/${u.id}/reset-two-step`, { ...auth, method: "POST" }))}>Reset two-step</button>}
+              <button className="btn btn-quiet" onClick={() => { const pw = prompt("New password (10+ characters)"); if (pw) patch(u.id, { password: pw }); }}>{ta("Reset password")}</button>
+              {u.two_step && <button className="btn btn-quiet" onClick={() => confirm(`Turn off two-step sign in for ${u.name}? Only do this after confirming in person or by phone that they lost their phone and recovery codes.`) && act.mutate(() => request(`/admin/users/${u.id}/reset-two-step`, { ...auth, method: "POST" }))}>{ta("Reset two-step")}</button>}
             </div></td></tr>
         ))}</tbody></table>
     </>
@@ -307,7 +308,7 @@ export function AdsAdmin({ isAdmin }: { isAdmin: boolean }) {
   const toggle = (p: string) => setPlaces((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
   return (
     <>
-      <p className="muted">Banners sold directly to local businesses. Every ad is labelled <strong>Sponsored</strong> and disappears after its end date. Ads never appear on the Emergency page, forms or this admin. Upload a wide banner (about 4:1, e.g. 1200×300).</p>
+      <p className="muted">{ta("Banners sold directly to local businesses. Every ad is labelled")} <strong>{ta("Sponsored")}</strong> and disappears after its end date. Ads never appear on the Emergency page, forms or this admin. Upload a wide banner (about 4:1, e.g. 1200×300).</p>
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
@@ -317,28 +318,28 @@ export function AdsAdmin({ isAdmin }: { isAdmin: boolean }) {
         act.mutate(() => request("/admin/ads", { ...auth, form }), { onSuccess: () => { setMsg("Saved as a draft. Publish it when the advertiser has paid."); (e.target as HTMLFormElement).reset(); } });
       }}>
         <div className="btn-row">
-          <div className="field"><label htmlFor="ad-file">Banner image</label><input id="ad-file" name="file" type="file" accept="image/*" required /></div>
-          <div className="field"><label htmlFor="ad-adv">Advertiser</label><input id="ad-adv" className="input" name="advertiser" required /></div>
-          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-title">Line shown under the banner</label><input id="ad-title" className="input" name="title" required placeholder="e.g. Diwali offer: 10% off making charges" /></div>
+          <div className="field"><label htmlFor="ad-file">{ta("Banner image")}</label><input id="ad-file" name="file" type="file" accept="image/*" required /></div>
+          <div className="field"><label htmlFor="ad-adv">{ta("Advertiser")}</label><input id="ad-adv" className="input" name="advertiser" required /></div>
+          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-title">{ta("Line shown under the banner")}</label><input id="ad-title" className="input" name="title" required placeholder="e.g. Diwali offer: 10% off making charges" /></div>
         </div>
         <div className="btn-row">
-          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-alt">Image description (for screen readers)</label><input id="ad-alt" className="input" name="alt_text" required /></div>
-          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-link">Link (website, WhatsApp wa.me link, or their shop page)</label><input id="ad-link" className="input" name="link_url" type="url" required placeholder="https://" /></div>
+          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-alt">{ta("Image description (for screen readers)")}</label><input id="ad-alt" className="input" name="alt_text" required /></div>
+          <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="ad-link">{ta("Link (website, WhatsApp wa.me link, or their shop page)")}</label><input id="ad-link" className="input" name="link_url" type="url" required placeholder="https://" /></div>
         </div>
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend>Where to show it</legend>
+          <legend>{ta("Where to show it")}</legend>
           <div className="btn-row">{PLACEMENTS.map(([id, label]) => <label key={id} className="check"><input type="checkbox" checked={places.includes(id)} onChange={() => toggle(id)} /> {label}</label>)}</div>
         </fieldset>
         <div className="btn-row">
-          <div className="field"><label htmlFor="ad-start">First day</label><input id="ad-start" className="input" type="date" name="starts_on" defaultValue={today} required /></div>
-          <div className="field"><label htmlFor="ad-end">Last day</label><input id="ad-end" className="input" type="date" name="ends_on" required /></div>
-          <div className="field"><label htmlFor="ad-price">Price note (private)</label><input id="ad-price" className="input" name="price_note" placeholder="e.g. ₹800 for 30 days, paid UPI" /></div>
+          <div className="field"><label htmlFor="ad-start">{ta("First day")}</label><input id="ad-start" className="input" type="date" name="starts_on" defaultValue={today} required /></div>
+          <div className="field"><label htmlFor="ad-end">{ta("Last day")}</label><input id="ad-end" className="input" type="date" name="ends_on" required /></div>
+          <div className="field"><label htmlFor="ad-price">{ta("Price note (private)")}</label><input id="ad-price" className="input" name="price_note" placeholder="e.g. ₹800 for 30 days, paid UPI" /></div>
         </div>
         {msg && <p className="success" role="status">{msg}</p>}
-        <div><button className="btn" disabled={places.length === 0}>Add ad (draft)</button></div>
+        <div><button className="btn" disabled={places.length === 0}>{ta("Add ad (draft)")}</button></div>
       </form>
       <ErrorLine error={act.error} />
-      <div className="table-scroll"><table className="admin-table"><thead><tr><th>Ad</th><th>Where</th><th>Dates</th><th>Views</th><th>Clicks</th><th>Status</th><th /></tr></thead>
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Ad")}</th><th>{ta("Where")}</th><th>{ta("Dates")}</th><th>{ta("Views")}</th><th>{ta("Clicks")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((a) => (
           <tr key={a.id}>
             <td><img src={a.image.src} alt="" width={160} style={{ borderRadius: 6, display: "block", marginBottom: 6 }} /><strong>{a.advertiser}</strong><div className="small">{a.title}</div>
@@ -350,11 +351,11 @@ export function AdsAdmin({ isAdmin }: { isAdmin: boolean }) {
             <td>{a.status}{a.status === "published" && <div className="small muted">{a.active ? "showing now" : "outside its dates"}</div>}</td>
             <td><div className="btn-row">
               <StatusButton path={`/admin/ads/${a.id}`} status={a.status} onAct={(fn) => act.mutate(fn)} />
-              <button className="btn btn-quiet" onClick={() => confirm("Delete this ad and its image?") && act.mutate(() => request(`/admin/ads/${a.id}`, { ...auth, method: "DELETE" }))}>Delete</button>
+              <button className="btn btn-quiet" onClick={() => confirm("Delete this ad and its image?") && act.mutate(() => request(`/admin/ads/${a.id}`, { ...auth, method: "DELETE" }))}>{ta("Delete")}</button>
             </div></td>
           </tr>
         ))}</tbody></table></div>
-      {isAdmin ? <AdSenseSettings /> : <p className="muted" style={{ marginTop: 24 }}>Google AdSense settings are managed by an admin.</p>}
+      {isAdmin ? <AdSenseSettings /> : <p className="muted" style={{ marginTop: 24 }}>{ta("Google AdSense settings are managed by an admin.")}</p>}
     </>
   );
 }
@@ -376,17 +377,17 @@ function AdSenseSettings() {
       act.mutate(() => request("/admin/settings/adsense", { ...auth, method: "PUT", body: { enabled: f.get("enabled") === "on", client: String(f.get("client") ?? "").trim() || null, slots } }),
         { onSuccess: () => setSaved(true) });
     }}>
-      <h3 style={{ margin: 0 }}>Google AdSense</h3>
-      <p className="small muted" style={{ margin: 0 }}>Optional. Google ads fill a placement only when no sponsored ad is booked there, and only for visitors who allow ad cookies. Apply at adsense.google.com once the site has regular visitors; after approval enter your IDs here. The site then serves <code>/ads.txt</code> automatically.</p>
-      <label className="check"><input type="checkbox" name="enabled" defaultChecked={d.enabled} /> <strong>Show Google ads</strong></label>
-      <div className="field"><label htmlFor="as-client">Publisher ID</label><input id="as-client" className="input" name="client" defaultValue={d.client ?? ""} placeholder="ca-pub-1234567890123456" /></div>
+      <h3 style={{ margin: 0 }}>{ta("Google AdSense")}</h3>
+      <p className="small muted" style={{ margin: 0 }}>{ta("Optional. Google ads fill a placement only when no sponsored ad is booked there, and only for visitors who allow ad cookies. Apply at adsense.google.com once the site has regular visitors; after approval enter your IDs here. The site then serves")} <code>/ads.txt</code> automatically.</p>
+      <label className="check"><input type="checkbox" name="enabled" defaultChecked={d.enabled} /> <strong>{ta("Show Google ads")}</strong></label>
+      <div className="field"><label htmlFor="as-client">{ta("Publisher ID")}</label><input id="as-client" className="input" name="client" defaultValue={d.client ?? ""} placeholder="ca-pub-1234567890123456" /></div>
       {PLACEMENTS.map(([id, label]) => (
         <div className="field" key={id}><label htmlFor={`as-${id}`}>Ad unit ID for {label} <span className="muted">(optional)</span></label>
           <input id={`as-${id}`} className="input" name={`slot-${id}`} defaultValue={d.slots[id] ?? ""} inputMode="numeric" placeholder="1234567890" /></div>
       ))}
       <ErrorLine error={act.error} />
-      {saved && <p className="success" role="status">Saved.</p>}
-      <div><button className="btn">Save AdSense settings</button></div>
+      {saved && <p className="success" role="status">{ta("Saved.")}</p>}
+      <div><button className="btn">{ta("Save AdSense settings")}</button></div>
     </form>
   );
 }
@@ -435,27 +436,27 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
       };
       act.mutate(() => request(`/admin/places/${slug}/travel`, { ...auth, method: "PUT", body }), { onSuccess: () => setSaved(true) });
     }}>
-      <h3 style={{ margin: 0 }}>Temple and visit details</h3>
-      <p className="small muted" style={{ margin: 0 }}>Keep to facts you can source. Leave out timings and fees, which change; link the temple's official site instead. Add the road distance once someone has checked it.</p>
+      <h3 style={{ margin: 0 }}>{ta("Temple and visit details")}</h3>
+      <p className="small muted" style={{ margin: 0 }}>{ta("Keep to facts you can source. Leave out timings and fees, which change; link the temple's official site instead. Add the road distance once someone has checked it.")}</p>
       <div className="btn-row">
-        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-de">Deity (English)</label><input id="tv-de" className="input" value={f.deity_en} onChange={set("deity_en")} /></div>
-        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-dt">Deity (Telugu)</label><input id="tv-dt" className="input" lang="te" value={f.deity_te} onChange={set("deity_te")} /></div>
+        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-de">{ta("Deity (English)")}</label><input id="tv-de" className="input" value={f.deity_en} onChange={set("deity_en")} /></div>
+        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-dt">{ta("Deity (Telugu)")}</label><input id="tv-dt" className="input" lang="te" value={f.deity_te} onChange={set("deity_te")} /></div>
       </div>
       <div className="btn-row">
-        <div className="field"><label htmlFor="tv-dist">District</label><input id="tv-dist" className="input" value={f.district} onChange={set("district")} /></div>
-        <div className="field"><label htmlFor="tv-state">State</label><input id="tv-state" className="input" value={f.state} onChange={set("state")} /></div>
-        <div className="field"><label htmlFor="tv-road">Checked road distance from Pattikonda (km)</label><input id="tv-road" className="input" type="number" min={1} value={f.road_km} onChange={set("road_km")} /></div>
-        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-url">Official website</label><input id="tv-url" className="input" type="url" value={f.official_url} onChange={set("official_url")} /></div>
+        <div className="field"><label htmlFor="tv-dist">{ta("District")}</label><input id="tv-dist" className="input" value={f.district} onChange={set("district")} /></div>
+        <div className="field"><label htmlFor="tv-state">{ta("State")}</label><input id="tv-state" className="input" value={f.state} onChange={set("state")} /></div>
+        <div className="field"><label htmlFor="tv-road">{ta("Checked road distance from Pattikonda (km)")}</label><input id="tv-road" className="input" type="number" min={1} value={f.road_km} onChange={set("road_km")} /></div>
+        <div className="field" style={{ flex: 1 }}><label htmlFor="tv-url">{ta("Official website")}</label><input id="tv-url" className="input" type="url" value={f.official_url} onChange={set("official_url")} /></div>
       </div>
       <fieldset className="field" style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 12 }}>
         <legend>Timings source (set the hours themselves in "Opening hours" below)</legend>
         <div className="btn-row">
-          <div className="field" style={{ flex: 1, minWidth: 260 }}><label htmlFor="tv-tsrc">Where the timings came from</label><input id="tv-tsrc" className="input" value={f.timings_source} onChange={set("timings_source")} placeholder="Temple notice board | https://…" /></div>
-          <div className="field"><label htmlFor="tv-tchk">Checked on</label><input id="tv-tchk" className="input" type="date" value={f.timings_checked} onChange={set("timings_checked")} /></div>
+          <div className="field" style={{ flex: 1, minWidth: 260 }}><label htmlFor="tv-tsrc">{ta("Where the timings came from")}</label><input id="tv-tsrc" className="input" value={f.timings_source} onChange={set("timings_source")} placeholder="Temple notice board | https://…" /></div>
+          <div className="field"><label htmlFor="tv-tchk">{ta("Checked on")}</label><input id="tv-tchk" className="input" type="date" value={f.timings_checked} onChange={set("timings_checked")} /></div>
           <label className="check"><input type="checkbox" checked={f.timings_official === "yes"} onChange={(e) => setF({ ...f, timings_official: e.target.checked ? "yes" : "" })} /> From the temple itself</label>
         </div>
-        <div className="field"><label htmlFor="tv-tne">Timings note (English)</label><input id="tv-tne" className="input" value={f.timings_note_en} onChange={set("timings_note_en")} /></div>
-        <div className="field"><label htmlFor="tv-tnt">Timings note (Telugu)</label><input id="tv-tnt" className="input" lang="te" value={f.timings_note_te} onChange={set("timings_note_te")} /></div>
+        <div className="field"><label htmlFor="tv-tne">{ta("Timings note (English)")}</label><input id="tv-tne" className="input" value={f.timings_note_en} onChange={set("timings_note_en")} /></div>
+        <div className="field"><label htmlFor="tv-tnt">{ta("Timings note (Telugu)")}</label><input id="tv-tnt" className="input" lang="te" value={f.timings_note_te} onChange={set("timings_note_te")} /></div>
       </fieldset>
       {area("highlights_en", "Why visit (English), one per line")}
       {area("highlights_te", "Why visit (Telugu), one per line", undefined, true)}
@@ -466,8 +467,8 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
       {area("tips_te", "Before you go (Telugu), one per line", undefined, true)}
       {area("sources", "Sources, one per line", "Title | URL")}
       <ErrorLine error={act.error} />
-      {saved && <p className="success" role="status">Saved.</p>}
-      <div><button className="btn">Save travel details</button></div>
+      {saved && <p className="success" role="status">{ta("Saved.")}</p>}
+      <div><button className="btn">{ta("Save travel details")}</button></div>
     </form>
   );
 }
@@ -492,28 +493,28 @@ export function TripsAdmin() {
   };
   return (
     <>
-      <p className="muted">Suggested trips list places to visit in order. Stops are listing slugs (e.g. <code>yaganti, mahanandi, ahobilam</code>). Each trip page shows straight-line distances and a Google Maps route from Pattikonda.</p>
+      <p className="muted">{ta("Suggested trips list places to visit in order. Stops are listing slugs (e.g.")} <code>yaganti, mahanandi, ahobilam</code>). Each trip page shows straight-line distances and a Google Maps route from Pattikonda.</p>
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
         <div className="btn-row">
-          <div className="field"><label htmlFor="tp-slug">URL slug</label><input id="tp-slug" className="input" value={f.slug} onChange={set("slug")} required /></div>
-          <div className="field"><label htmlFor="tp-days">Days</label><input id="tp-days" className="input" type="number" min={1} value={f.days} onChange={set("days")} style={{ width: 90 }} /></div>
-          <div className="field" style={{ flex: 1, minWidth: 260 }}><label htmlFor="tp-stops">Stops, in order (comma separated)</label><input id="tp-stops" className="input" value={f.stops} onChange={set("stops")} required /></div>
-          <div className="field"><label htmlFor="tp-ord">Order</label><input id="tp-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} style={{ width: 90 }} /></div>
+          <div className="field"><label htmlFor="tp-slug">{ta("URL slug")}</label><input id="tp-slug" className="input" value={f.slug} onChange={set("slug")} required /></div>
+          <div className="field"><label htmlFor="tp-days">{ta("Days")}</label><input id="tp-days" className="input" type="number" min={1} value={f.days} onChange={set("days")} style={{ width: 90 }} /></div>
+          <div className="field" style={{ flex: 1, minWidth: 260 }}><label htmlFor="tp-stops">{ta("Stops, in order (comma separated)")}</label><input id="tp-stops" className="input" value={f.stops} onChange={set("stops")} required /></div>
+          <div className="field"><label htmlFor="tp-ord">{ta("Order")}</label><input id="tp-ord" className="input" type="number" value={f.sort_order} onChange={set("sort_order")} style={{ width: 90 }} /></div>
         </div>
-        <div className="field"><label htmlFor="tp-ten">Title (English)</label><input id="tp-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
-        <div className="field"><label htmlFor="tp-tte">Title (Telugu)</label><input id="tp-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
-        <div className="field"><label htmlFor="tp-sen">Summary (English)</label><textarea id="tp-sen" value={f.summary_en} onChange={set("summary_en")} required style={{ minHeight: 64 }} /></div>
-        <div className="field"><label htmlFor="tp-ste">Summary (Telugu)</label><textarea id="tp-ste" lang="te" value={f.summary_te} onChange={set("summary_te")} style={{ minHeight: 64 }} /></div>
-        <div className="field"><label htmlFor="tp-nen">Notes (English)</label><input id="tp-nen" className="input" value={f.notes_en} onChange={set("notes_en")} /></div>
-        <div className="field"><label htmlFor="tp-nte">Notes (Telugu)</label><input id="tp-nte" className="input" lang="te" value={f.notes_te} onChange={set("notes_te")} /></div>
-        <div className="btn-row"><button className="btn">{editSlug ? "Save trip" : "Add trip (draft)"}</button>{editSlug && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditSlug(null); }}>Cancel</button>}</div>
+        <div className="field"><label htmlFor="tp-ten">{ta("Title (English)")}</label><input id="tp-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
+        <div className="field"><label htmlFor="tp-tte">{ta("Title (Telugu)")}</label><input id="tp-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
+        <div className="field"><label htmlFor="tp-sen">{ta("Summary (English)")}</label><textarea id="tp-sen" value={f.summary_en} onChange={set("summary_en")} required style={{ minHeight: 64 }} /></div>
+        <div className="field"><label htmlFor="tp-ste">{ta("Summary (Telugu)")}</label><textarea id="tp-ste" lang="te" value={f.summary_te} onChange={set("summary_te")} style={{ minHeight: 64 }} /></div>
+        <div className="field"><label htmlFor="tp-nen">{ta("Notes (English)")}</label><input id="tp-nen" className="input" value={f.notes_en} onChange={set("notes_en")} /></div>
+        <div className="field"><label htmlFor="tp-nte">{ta("Notes (Telugu)")}</label><input id="tp-nte" className="input" lang="te" value={f.notes_te} onChange={set("notes_te")} /></div>
+        <div className="btn-row"><button className="btn">{editSlug ? "Save trip" : "Add trip (draft)"}</button>{editSlug && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditSlug(null); }}>{ta("Cancel")}</button>}</div>
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>Trip</th><th>Stops</th><th>Days</th><th>Status</th><th /></tr></thead>
+      <table className="admin-table"><thead><tr><th>{ta("Trip")}</th><th>{ta("Stops")}</th><th>{ta("Days")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((tp) => (
           <tr key={tp.id}><td><strong>{tp.title_en}</strong><div className="small muted">/visit/trips/{tp.slug}</div></td><td className="small">{tp.stops.join(" → ")}</td><td>{tp.days}</td><td>{tp.status}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet" onClick={() => { setEditSlug(tp.slug); setF({ ...blank, slug: tp.slug, title_en: tp.title_en, title_te: tp.title_te ?? "", summary_en: tp.summary_en, days: String(tp.days), stops: tp.stops.join(", "), sort_order: String(tp.sort_order) }); }}>Edit</button>
+              <button className="btn btn-quiet" onClick={() => { setEditSlug(tp.slug); setF({ ...blank, slug: tp.slug, title_en: tp.title_en, title_te: tp.title_te ?? "", summary_en: tp.summary_en, days: String(tp.days), stops: tp.stops.join(", "), sort_order: String(tp.sort_order) }); }}>{ta("Edit")}</button>
               <StatusButton path={`/admin/trips/${tp.slug}`} status={tp.status} onAct={(fn) => act.mutate(fn)} />
             </div></td></tr>
         ))}</tbody></table>
@@ -554,21 +555,21 @@ export function DoctorsAdmin() {
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
         <div className="btn-row">{field("name", "Name", { required: true, placeholder: "Dr. …" })}{field("name_te", "Name (Telugu)", { te: true })}{field("qualification", "Qualification", { placeholder: "MBBS, MD" })}</div>
         <div className="btn-row">
-          <div className="field"><label htmlFor="dr-sp">Speciality</label><select id="dr-sp" value={f.specialty} onChange={set("specialty")}>{SPECIALTY_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
+          <div className="field"><label htmlFor="dr-sp">{ta("Speciality")}</label><select id="dr-sp" value={f.specialty} onChange={set("specialty")}>{SPECIALTY_OPTIONS.map((s) => <option key={s}>{s}</option>)}</select></div>
           {field("place_slug", "Hospital/clinic listing slug (optional)")}{field("clinic_text", "…or clinic name and landmark")}
         </div>
         <div className="btn-row">{field("opd_hours_spec", "OPD timings", { placeholder: "Mon-Sat 10:00-13:00, 17:00-20:00" })}{field("phone", "Clinic phone")}{field("languages", "Languages", { placeholder: "Telugu, Kannada, English" })}</div>
         <div className="btn-row">{field("notes_en", "Note (English)", { placeholder: "e.g. Appointment needed on Sundays" })}{field("notes_te", "Note (Telugu)", { te: true })}</div>
-        <div className="btn-row"><button className="btn">{editId ? "Save doctor" : "Add doctor (draft)"}</button>{editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>Cancel</button>}</div>
+        <div className="btn-row"><button className="btn">{editId ? "Save doctor" : "Add doctor (draft)"}</button>{editId && <button type="button" className="btn btn-quiet" onClick={() => { setF(blank); setEditId(null); }}>{ta("Cancel")}</button>}</div>
       </form>
       <ErrorLine error={act.error} />
-      <div className="table-scroll"><table className="admin-table"><thead><tr><th>Doctor</th><th>OPD</th><th>Checked</th><th>Status</th><th /></tr></thead>
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Doctor")}</th><th>{ta("OPD")}</th><th>{ta("Checked")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((d) => (
           <tr key={d.id}><td><strong>{d.name}</strong> · {d.specialty}<div className="small muted">{d.clinic?.name_en ?? d.clinic_text ?? ""} {d.phone && `· ${d.phone}`}</div></td>
             <td className="small">{d.opd_hours_spec ?? "—"}</td><td className="small">{d.verified_at ?? "never"}</td><td>{d.status}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet" onClick={() => { setEditId(d.id); setF({ name: d.name, name_te: d.name_te ?? "", qualification: d.qualification ?? "", specialty: d.specialty, place_slug: d.clinic?.slug ?? "", clinic_text: d.clinic_text ?? "", opd_hours_spec: d.opd_hours_spec ?? "", phone: d.phone ?? "", languages: d.languages ?? "", notes_en: d.notes_en ?? "", notes_te: d.notes_te ?? "" }); }}>Edit</button>
-              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${d.id}/verify`, { ...auth, method: "POST" }))}>Verify</button>
+              <button className="btn btn-quiet" onClick={() => { setEditId(d.id); setF({ name: d.name, name_te: d.name_te ?? "", qualification: d.qualification ?? "", specialty: d.specialty, place_slug: d.clinic?.slug ?? "", clinic_text: d.clinic_text ?? "", opd_hours_spec: d.opd_hours_spec ?? "", phone: d.phone ?? "", languages: d.languages ?? "", notes_en: d.notes_en ?? "", notes_te: d.notes_te ?? "" }); }}>{ta("Edit")}</button>
+              <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${d.id}/verify`, { ...auth, method: "POST" }))}>{ta("Verify")}</button>
               <StatusButton path={`/admin/doctors/${d.id}`} status={d.status} onAct={(fn) => act.mutate(fn)} />
             </div></td></tr>
         ))}</tbody></table></div>
@@ -586,16 +587,16 @@ export function RecheckAdmin() {
   const label = { listing: "Listing details", timings: "Timings", doctor: "Doctor's OPD" } as const;
   return (
     <>
-      <p className="muted">Published information not checked for 6 months or more (or never), oldest first. Confirm it by phone or a visit, correct anything that changed, then press <strong>Checked today</strong>. For timings, update them and their "checked on" date under Listings → Manage.</p>
-      {q.data?.length === 0 && <p className="success">Everything has been checked in the last 6 months.</p>}
-      <div className="table-scroll"><table className="admin-table"><thead><tr><th>What</th><th>Last checked</th><th /></tr></thead>
+      <p className="muted">{ta("Published information not checked for 6 months or more (or never), oldest first. Confirm it by phone or a visit, correct anything that changed, then press")} <strong>{ta("Checked today")}</strong>. For timings, update them and their "checked on" date under Listings → Manage.</p>
+      {q.data?.length === 0 && <p className="success">{ta("Everything has been checked in the last 6 months.")}</p>}
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("What")}</th><th>{ta("Last checked")}</th><th /></tr></thead>
         <tbody>{q.data?.map((i) => (
           <tr key={`${i.kind}-${i.id}`}>
             <td><strong>{i.name}</strong><div className="small muted">{label[i.kind]}{i.path && <> · <a href={i.path} target="_blank" rel="noreferrer">{i.path}</a></>}</div></td>
             <td className="small">{i.last_checked ? `${i.last_checked} (${i.days_since} days ago)` : "never"}</td>
-            <td>{i.kind === "listing" && i.slug && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/places/${i.slug}/verify`, { ...auth, method: "POST" }))}>Checked today</button>}
-              {i.kind === "doctor" && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${i.id}/verify`, { ...auth, method: "POST" }))}>Checked today</button>}
-              {i.kind === "timings" && <span className="small muted">Update in Listings → Manage</span>}</td>
+            <td>{i.kind === "listing" && i.slug && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/places/${i.slug}/verify`, { ...auth, method: "POST" }))}>{ta("Checked today")}</button>}
+              {i.kind === "doctor" && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${i.id}/verify`, { ...auth, method: "POST" }))}>{ta("Checked today")}</button>}
+              {i.kind === "timings" && <span className="small muted">{ta("Update in Listings → Manage")}</span>}</td>
           </tr>
         ))}</tbody></table></div>
     </>
@@ -639,7 +640,7 @@ export function HelpAdmin() {
   return (
     <div className="article" lang={lang}>
       <div className="seg" role="group" aria-label="Guide language" style={{ marginBottom: 16 }}>
-        <a href="#" aria-current={lang === "en"} onClick={(e) => { e.preventDefault(); setLang("en"); }}>English</a>
+        <a href="#" aria-current={lang === "en"} onClick={(e) => { e.preventDefault(); setLang("en"); }}>{ta("English")}</a>
         <a href="#" aria-current={lang === "te"} lang="te" onClick={(e) => { e.preventDefault(); setLang("te"); }}>తెలుగు</a>
       </div>
       {blocks}
@@ -670,20 +671,20 @@ export function PushAdmin() {
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
     <>
-      <p className="muted">People turn on alerts at <a href="/alerts" target="_blank" rel="noreferrer">/alerts</a>. Alerts go out automatically when you <strong>publish a notice</strong> and when you <strong>first enter today's tomato price</strong>. Use this form for anything else, such as a festival reminder. Send only what matters to the whole town: too many alerts and people turn them off.</p>
+      <p className="muted">{ta("People turn on alerts at")} <a href="/alerts" target="_blank" rel="noreferrer">/alerts</a>. Alerts go out automatically when you <strong>publish a notice</strong> and when you <strong>first enter today's tomato price</strong>. Use this form for anything else, such as a festival reminder. Send only what matters to the whole town: too many alerts and people turn them off.</p>
       {q.data && (
         <p><strong>{q.data.subscribers}</strong> phone{q.data.subscribers === 1 ? "" : "s"} signed up ·{" "}
           {Object.entries(q.data.by_topic).map(([k, v]) => `${names[k] ?? k}: ${v}`).join(" · ")}</p>
       )}
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
-        <div className="field"><label htmlFor="pu-topic">Send to people who chose</label>
+        <div className="field"><label htmlFor="pu-topic">{ta("Send to people who chose")}</label>
           <select id="pu-topic" value={f.topic} onChange={set("topic")}>{Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-        <div className="field"><label htmlFor="pu-url">Opens page</label><input id="pu-url" type="text" value={f.url} onChange={set("url")} placeholder="/events" required pattern="/.*" /></div>
-        <div className="field"><label htmlFor="pu-ten">Title (English)</label><input id="pu-ten" type="text" value={f.title_en} onChange={set("title_en")} maxLength={120} required /></div>
-        <div className="field"><label htmlFor="pu-tte">Title (Telugu)</label><input id="pu-tte" type="text" value={f.title_te} onChange={set("title_te")} maxLength={120} lang="te" /></div>
-        <div className="field"><label htmlFor="pu-ben">Message (English)</label><textarea id="pu-ben" value={f.body_en} onChange={set("body_en")} maxLength={300} rows={2} /></div>
-        <div className="field"><label htmlFor="pu-bte">Message (Telugu)</label><textarea id="pu-bte" value={f.body_te} onChange={set("body_te")} maxLength={300} rows={2} lang="te" /></div>
-        <div><button className="btn" disabled={act.isPending}>Send alert</button></div>
+        <div className="field"><label htmlFor="pu-url">{ta("Opens page")}</label><input id="pu-url" type="text" value={f.url} onChange={set("url")} placeholder="/events" required pattern="/.*" /></div>
+        <div className="field"><label htmlFor="pu-ten">{ta("Title (English)")}</label><input id="pu-ten" type="text" value={f.title_en} onChange={set("title_en")} maxLength={120} required /></div>
+        <div className="field"><label htmlFor="pu-tte">{ta("Title (Telugu)")}</label><input id="pu-tte" type="text" value={f.title_te} onChange={set("title_te")} maxLength={120} lang="te" /></div>
+        <div className="field"><label htmlFor="pu-ben">{ta("Message (English)")}</label><textarea id="pu-ben" value={f.body_en} onChange={set("body_en")} maxLength={300} rows={2} /></div>
+        <div className="field"><label htmlFor="pu-bte">{ta("Message (Telugu)")}</label><textarea id="pu-bte" value={f.body_te} onChange={set("body_te")} maxLength={300} rows={2} lang="te" /></div>
+        <div><button className="btn" disabled={act.isPending}>{ta("Send alert")}</button></div>
       </form>
       {result && <p className="success" role="status">{result}</p>}
       <ErrorLine error={act.error} />
@@ -702,43 +703,43 @@ export function AccountAdmin() {
   const done = (r: { recovery_codes?: string[] }) => { setSetup(null); setCode(""); setCodes(r.recovery_codes ?? null); };
   return (
     <div style={{ maxWidth: 640 }}>
-      <h2>Two-step sign in</h2>
-      <p className="muted">With two-step sign in, signing in needs your password <strong>and</strong> a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator or similar). Someone who learns your password still can't get in. Recommended for every admin.</p>
+      <h2>{ta("Two-step sign in")}</h2>
+      <p className="muted">{ta("With two-step sign in, signing in needs your password")} <strong>and</strong> a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator or similar). Someone who learns your password still can't get in. Recommended for every admin.</p>
       <ErrorLine error={act.error} />
       {codes && (
         <div className="panel" style={{ marginBottom: 16 }}>
-          <h3 style={{ marginTop: 0 }}>Your recovery codes</h3>
-          <p>Each code works once if you lose your phone. <strong>Write them down or print this page now</strong> and keep them somewhere safe. They won't be shown again.</p>
+          <h3 style={{ marginTop: 0 }}>{ta("Your recovery codes")}</h3>
+          <p>{ta("Each code works once if you lose your phone.")} <strong>{ta("Write them down or print this page now")}</strong> and keep them somewhere safe. They won't be shown again.</p>
           <ol style={{ columns: 2, fontFamily: "monospace", fontSize: "1.125rem" }}>{codes.map((c) => <li key={c}>{c}</li>)}</ol>
-          <div className="btn-row"><button className="btn btn-quiet" onClick={() => window.print()}>Print</button><button className="btn" onClick={() => setCodes(null)}>I've saved them</button></div>
+          <div className="btn-row"><button className="btn btn-quiet" onClick={() => window.print()}>{ta("Print")}</button><button className="btn" onClick={() => setCodes(null)}>{ta("I've saved them")}</button></div>
         </div>
       )}
       {q.data && !q.data.enabled && !setup && (
-        <p><button className="btn" onClick={() => act.mutate(async () => setSetup(await request("/admin/two-step/setup", { ...auth, method: "POST" })))}>Set up two-step sign in</button></p>
+        <p><button className="btn" onClick={() => act.mutate(async () => setSetup(await request("/admin/two-step/setup", { ...auth, method: "POST" })))}>{ta("Set up two-step sign in")}</button></p>
       )}
       {setup && (
         <form className="panel" onSubmit={(e) => { e.preventDefault(); act.mutate(async () => done(await request("/admin/two-step/enable", { ...auth, body: { code } }))); }}>
           <ol style={{ paddingLeft: 20 }}>
-            <li>Install an authenticator app on your phone if you don't have one.</li>
+            <li>{ta("Install an authenticator app on your phone if you don't have one.")}</li>
             <li>In the app, add an account and scan this code:
               <div style={{ margin: "12px 0" }}><img src={setup.qr} alt="QR code for your authenticator app" width={200} height={200} style={{ imageRendering: "pixelated", background: "#fff" }} /></div>
               <span className="small">Can't scan? Choose "enter a setup key" and type: <code style={{ wordBreak: "break-all" }}>{setup.secret.match(/.{1,4}/g)?.join(" ")}</code></span></li>
             <li>Enter the 6-digit code the app shows:</li>
           </ol>
           <div className="btn-row" style={{ alignItems: "end" }}>
-            <div className="field"><label htmlFor="ts-code">Code</label><input id="ts-code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
-            <button className="btn">Turn on</button><button type="button" className="btn btn-quiet" onClick={() => setSetup(null)}>Cancel</button>
+            <div className="field"><label htmlFor="ts-code">{ta("Code")}</label><input id="ts-code" className="input" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
+            <button className="btn">{ta("Turn on")}</button><button type="button" className="btn btn-quiet" onClick={() => setSetup(null)}>{ta("Cancel")}</button>
           </div>
         </form>
       )}
       {q.data?.enabled && (
         <div className="panel">
-          <p style={{ marginTop: 0 }}><strong>Two-step sign in is on.</strong> {q.data.recovery_left} recovery code{q.data.recovery_left === 1 ? "" : "s"} left.</p>
+          <p style={{ marginTop: 0 }}><strong>{ta("Two-step sign in is on.")}</strong> {q.data.recovery_left} recovery code{q.data.recovery_left === 1 ? "" : "s"} left.</p>
           <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); act.mutate(async () => done(await request("/admin/two-step/recovery-codes", { ...auth, body: { code } }))); }}>
-            <div className="field"><label htmlFor="rc-code">Code from your app</label><input id="rc-code" className="input" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
-            <button className="btn btn-quiet">Make new recovery codes</button>
+            <div className="field"><label htmlFor="rc-code">{ta("Code from your app")}</label><input id="rc-code" className="input" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} required minLength={6} maxLength={8} /></div>
+            <button className="btn btn-quiet">{ta("Make new recovery codes")}</button>
           </form>
-          <p style={{ marginBottom: 0 }}><button className="btn btn-quiet" onClick={() => { const pw = prompt("Enter your password to turn two-step sign in off"); if (pw) act.mutate(() => request("/admin/two-step/disable", { ...auth, body: { password: pw } })); }}>Turn off</button></p>
+          <p style={{ marginBottom: 0 }}><button className="btn btn-quiet" onClick={() => { const pw = prompt("Enter your password to turn two-step sign in off"); if (pw) act.mutate(async () => { const r = await request<{ token?: string }>("/admin/two-step/disable", { ...auth, body: { password: pw } }); if (r.token) editorToken.set(r.token); }); }}>{ta("Turn off")}</button></p>
         </div>
       )}
     </div>

@@ -104,7 +104,7 @@ def submit_job(data: x.JobIn, db: Session = Depends(get_db)):
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless", re.I)
 COUNTED = re.compile(r"^/(|about|shops(/[a-z0-9-]+)?|education(/[a-z0-9-]+)?|cinemas(/[a-z0-9-]+)?|places/[a-z0-9-]+|"
                      r"buses(/[a-z0-9-]+)?|contact|search|market-prices|share-photos|news(/[a-z]+)?|learn(/[a-z0-9-]+)?|"
-                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop)/?$")
+                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|blood|exams|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?)/?$")
 
 
 @router.post("/stats/view", status_code=204, dependencies=[Depends(limit("views", 240, 60))])

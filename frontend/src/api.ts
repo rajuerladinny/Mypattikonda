@@ -78,6 +78,8 @@ export interface PlaceDetail extends PlaceCard {
   photos: Photo[];
   source: string | null;
   last_checked: string | null;
+  upi_id?: string | null;
+  upi_link?: string | null;
   upcoming_screenings: Screening[];
 }
 export interface Slide {
@@ -153,7 +155,7 @@ export interface ArticleCard {
 export interface Article extends ArticleCard { body_en: string; body_te: string | null; sources: HistorySource[] }
 
 export interface EssentialNumber { id: number; label_en: string; label_te: string | null; number: string; note_en: string | null; note_te: string | null; scope: string; is_emergency: boolean }
-export type NoticeKind = "power" | "water" | "road" | "health" | "general";
+export type NoticeKind = "power" | "water" | "road" | "health" | "general" | "exam";
 export interface Notice { id: number; kind: NoticeKind; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null }
 export type EventKind = "festival" | "school" | "market" | "sports" | "community" | "other";
 export interface EventOccurrence {

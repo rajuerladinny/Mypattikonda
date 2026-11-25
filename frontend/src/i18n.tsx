@@ -8,6 +8,13 @@ export type Lang = "en" | "te";
 const STRINGS = {
   // header & footer
   "nav.home": ["Home", "హోమ్"],
+  "nav.board": ["Lost & found, buy & sell", "పోయినవి, కొనుగోలు-అమ్మకం"],
+  "nav.blood": ["Blood donors", "రక్తదాతలు"],
+  "nav.schemes": ["Government schemes", "ప్రభుత్వ పథకాలు"],
+  "nav.exams": ["Exams & results", "పరీక్షలు, ఫలితాలు"],
+  "nav.towns": ["Nearby towns", "చుట్టుపక్కల ఊళ్లు"],
+  "nav.waChannel": ["Follow on WhatsApp", "వాట్సాప్‌లో ఫాలో అవ్వండి"],
+  "nav.waBot": ["Ask our WhatsApp bot", "మా వాట్సాప్ బాట్‌ను అడగండి"],
   "nav.about": ["About Us", "మా గురించి"],
   "nav.shops": ["Shop Listings", "దుకాణాలు"],
   "nav.contact": ["Contact Us", "సంప్రదించండి"],
@@ -299,6 +306,7 @@ const STRINGS = {
   "ntc.k.road": ["Road", "రోడ్డు"],
   "ntc.k.health": ["Health", "ఆరోగ్యం"],
   "ntc.k.general": ["Notice", "ప్రకటన"],
+  "ntc.k.exam": ["Exams & results", "పరీక్షలు, ఫలితాలు"],
   "read.listen": ["Listen", "వినండి"],
   "read.stop": ["Stop", "ఆపండి"],
   "read.noTe": ["This phone has no Telugu voice. Add Telugu in your phone's Settings → Text-to-speech (Google Speech Services), then try again.", "ఈ ఫోన్‌లో తెలుగు వాయిస్ లేదు. ఫోన్ సెట్టింగ్స్ → Text-to-speech (Google Speech Services) లో తెలుగు జోడించి మళ్ళీ ప్రయత్నించండి."],

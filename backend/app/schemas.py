@@ -45,6 +45,11 @@ class PhotoOut(Schema):
     taken_label: str | None = None
     source_url: str | None = None
 
+    @field_validator("source_url")
+    @classmethod
+    def _http_only(cls, v: str | None) -> str | None:
+        return v if v and re.match(r"^https?://", v, re.I) else None
+
 
 class CategoryRef(Schema):
     slug: str
@@ -164,6 +169,8 @@ class PlaceDetail(PlaceCard):
     source: str | None
     last_checked: date | None
     upcoming_screenings: list[ScreeningOut] = []
+    upi_id: str | None = None
+    upi_link: str | None = None
 
 
 class PlaceList(Schema):
@@ -305,6 +312,23 @@ class PlaceIn(BaseModel):
     offerings: list[Offering] = []
     source: str | None = None
     is_fictional: bool = False
+    upi_id: str | None = None  # only changed when sent
+
+    @field_validator("website", "directions_url")
+    @classmethod
+    def _http_only(cls, v: str | None) -> str | None:
+        # Blocks javascript: and data: links, which could run code when clicked.
+        if v and not re.match(r"^https?://", v.strip(), re.I):
+            raise ValueError("Links must start with https:// or http://")
+        return v.strip() if v else v
+
+    @field_validator("upi_id")
+    @classmethod
+    def _upi(cls, v: str | None) -> str | None:
+        from .routers.owner import UPI_RE
+        if v and not UPI_RE.match(v.strip()):
+            raise ValueError("A UPI ID looks like name@bank, for example ramstores@okaxis.")
+        return v.strip() if v else None
 
     @field_validator("slug")
     @classmethod

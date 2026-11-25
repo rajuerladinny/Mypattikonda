@@ -190,6 +190,23 @@ and earning enough from shop pages and local ads to pay for itself.
 | 9 | **Exam and results alerts** (SSC, Intermediate) | Seasonal spikes in visits | Editor time | S |
 | 10 | **More towns** (Devanakonda, Tuggali, Aspari) | Growth once Pattikonda works | Editors per town | L |
 
+### Round 8 status (25 Nov 2026): all 10 built
+
+| # | Feature | Where | Still needs from you |
+| --- | --- | --- | --- |
+| 1 | Daily price card image | Market prices → "Price card for WhatsApp" | Post it to the WhatsApp channel each morning |
+| 2 | Telugu editor screens | Editor follows the site's తెలుగు switch | A native speaker to review the wording |
+| 3 | Government schemes guide | `/schemes` (12 schemes, sources in `docs/SCHEMES.md`) | Re-check every 6 months (Editor → Schemes) |
+| 4 | Lost and found, residents' notices | `/board` (editor-approved) | Editors to approve posts daily |
+| 5 | Blood donor list | `/blood` (encrypted, never public) | Volunteers to call donors; set `DATA_KEY` once |
+| 6 | Buy and sell, wanted, to rent | `/board` | Same as 4 |
+| 7 | UPI payments and owner self-service | "Pay by UPI" on shop pages; `/owner` private links | Nothing: UPI goes straight to the shop, no payment provider needed. Razorpay is only needed later for charging shops online |
+| 8 | WhatsApp channel and bot | Footer button; bot at `/api/whatsapp/webhook` | Create the channel; Meta WhatsApp Business number for the bot (`docs/WHATSAPP.md`) |
+| 9 | Exam and results alerts | `/exams`; notice type "Exams & results" pushes to the new alert topic | Editors to post results on the day |
+| 10 | More towns | `/towns` (8 nearby places, drafts until checked) | Local editors per town |
+
+Security hardening done in the same round: see `docs/SECURITY.md`.
+
 ## 8. Decisions needed from you
 
 1. The hosting plan and domain name.

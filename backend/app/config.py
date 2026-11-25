@@ -77,6 +77,20 @@ class Settings(BaseSettings):
     vapid_private_key: str | None = None  # PEM
     vapid_subject: str | None = None  # "mailto:you@example.com" or the site's https URL
 
+    # Encrypts private data (blood donor details). Defaults to a key derived from SECRET_KEY.
+    # Set it once and never change it, or encrypted details become unreadable.
+    data_key: str | None = None
+    # Largest request body accepted (photo uploads are the biggest).
+    max_body_mb: int = 16
+    # Show the API explorer (/docs). Always off in production.
+    api_docs: bool = True
+
+    # WhatsApp bot (Meta WhatsApp Cloud API). Leave empty to switch the bot off.
+    whatsapp_token: str | None = None
+    whatsapp_phone_id: str | None = None
+    whatsapp_verify_token: str | None = None  # any long random text; also typed into Meta's webhook settings
+    whatsapp_app_secret: str | None = None  # checks that messages really come from Meta
+
 
 @lru_cache
 def get_settings() -> Settings:
