@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
+import { InstallPrompt } from "./components/InstallPrompt";
+import { Terms } from "./pages/Terms";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Stories } from "./pages/Stories";
@@ -56,10 +58,23 @@ function ScrollToTop() {
   return null;
 }
 
-/** Privacy-friendly page count: sends only the path. No cookies, IDs or IP storage. */
+/** Privacy-friendly page count: sends only the path, plus once a day whether this phone has visited
+ *  before. The phone keeps its own first-visit date; nothing that identifies it is sent or stored. */
+function dailyVisit(): "new" | "returning" | undefined {
+  try {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+    if (localStorage.getItem("ptk-last-visit") === today) return undefined;
+    const first = localStorage.getItem("ptk-first-visit");
+    localStorage.setItem("ptk-last-visit", today);
+    if (!first) localStorage.setItem("ptk-first-visit", today);
+    return first && first < today ? "returning" : "new";
+  } catch { return undefined; }
+}
+
 function countView(path: string) {
   if (path.startsWith("/admin") || !import.meta.env.PROD) return;
-  const body = JSON.stringify({ path });
+  const visit = dailyVisit();
+  const body = JSON.stringify(visit ? { path, visit } : { path });
   try {
     if (!navigator.sendBeacon?.("/api/stats/view", new Blob([body], { type: "application/json" }))) {
       fetch("/api/stats/view", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
@@ -117,6 +132,7 @@ export function App() {
           <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/board" element={<Lazy><Board /></Lazy>} />
           <Route path="/board/post" element={<Lazy><PostBoard /></Lazy>} />
           <Route path="/board/manage" element={<Lazy><ManageBoard /></Lazy>} />
@@ -133,6 +149,7 @@ export function App() {
       </main>
       <Footer />
       <ConsentBanner />
+      <InstallPrompt />
     </>
   );
 }

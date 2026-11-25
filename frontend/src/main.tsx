@@ -26,6 +26,19 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 
+// Send JavaScript errors to the server (at most 5 per page load), so problems on visitors' phones get noticed.
+if (import.meta.env.PROD) {
+  let sent = 0;
+  const report = (message: string, stack?: string, file?: string) => {
+    if (sent >= 5 || (file && !file.startsWith(location.origin))) return; // ignore browser extensions
+    sent += 1;
+    const body = JSON.stringify({ message: message.slice(0, 500), path: location.pathname.slice(0, 200), stack: stack?.slice(0, 2000) });
+    try { navigator.sendBeacon?.("/api/client-errors", new Blob([body], { type: "application/json" })); } catch { /* ignore */ }
+  };
+  window.addEventListener("error", (e) => report(String(e.message), e.error?.stack, e.filename));
+  window.addEventListener("unhandledrejection", (e) => report(String(e.reason?.message ?? e.reason), e.reason?.stack));
+}
+
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => { /* site still works without it */ });

@@ -9,6 +9,7 @@ import { SearchBox } from "../components/SearchBox";
 import { HeroSlides } from "../components/HeroSlides";
 import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
+import { useSections } from "../sections";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -42,7 +43,9 @@ export function Home() {
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
   const [more, setMore] = useState(false);
-  const tiles = more ? QUICK : QUICK.slice(0, 8);
+  const { has } = useSections();
+  const available = QUICK.filter((q) => has(q.to));
+  const tiles = more ? available : available.slice(0, 8);
 
   return (
     <>
@@ -55,7 +58,7 @@ export function Home() {
           <div className="panel side-card">
             <h2>{pick("Quick help", "త్వరిత సహాయం")}</h2>
             <ul className="side-links">
-              {HELP.map((h) => (
+              {HELP.filter((h) => has(h.to)).map((h) => (
                 <li key={h.to}><Link to={h.to} className={h.urgent ? "urgent" : undefined}><span aria-hidden="true">{h.icon}</span>{pick(h.en, h.te)}<span aria-hidden="true" className="chev">›</span></Link></li>
               ))}
             </ul>
@@ -81,7 +84,7 @@ export function Home() {
             <li key={q.to}><Link className="tile" to={q.to}><span className="tile-icon" aria-hidden="true">{q.icon}</span><span>{t(q.key)}</span></Link></li>
           ))}
         </ul>
-        {!more && <button type="button" className="btn btn-quiet" style={{ marginTop: 12 }} onClick={() => setMore(true)}>{pick(`All sections (${QUICK.length})`, `అన్ని విభాగాలు (${QUICK.length})`)}</button>}
+        {!more && available.length > 8 && <button type="button" className="btn btn-quiet" style={{ marginTop: 12 }} onClick={() => setMore(true)}>{pick(`All sections (${available.length})`, `అన్ని విభాగాలు (${available.length})`)}</button>}
       </section>
 
       <div className="wrap"><AdSlot placement="home" /></div>
@@ -107,6 +110,7 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
 /** First thing on the page: the town's name, what it is, and search. */
 function HomeHero({ slides }: { slides: Slide[] }) {
   const { t, lang } = useLang();
+  const { has } = useSections();
   return (
     <section className={`home-hero${slides.length ? " has-photos" : ""}`} aria-labelledby="hero-h">
       <HeroSlides slides={slides} />
@@ -120,7 +124,7 @@ function HomeHero({ slides }: { slides: Slide[] }) {
         <p className="hero-lead">{t("town.lead")}</p>
         <SearchBox variant="hero" />
         <ul className="hero-links" aria-label={t("home.browse")}>
-          {HERO_LINKS.map((l) => (
+          {HERO_LINKS.filter((l) => has(l.to)).map((l) => (
             <li key={l.to}><Link className={`hero-link${l.urgent ? " urgent" : ""}`} to={l.to}><span aria-hidden="true">{l.icon}</span> {t(l.key)}</Link></li>
           ))}
         </ul>

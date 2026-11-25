@@ -18,7 +18,7 @@ from .. import schemas_extra as x
 from .. import services as svc
 from .. import weather as weather_svc
 from ..db import get_db
-from ..models import Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
+from ..models import Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat, VisitStat
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["community"])
@@ -104,13 +104,21 @@ def submit_job(data: x.JobIn, db: Session = Depends(get_db)):
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless", re.I)
 COUNTED = re.compile(r"^/(|about|shops(/[a-z0-9-]+)?|education(/[a-z0-9-]+)?|cinemas(/[a-z0-9-]+)?|places/[a-z0-9-]+|"
                      r"buses(/[a-z0-9-]+)?|contact|search|market-prices|share-photos|news(/[a-z]+)?|learn(/[a-z0-9-]+)?|"
-                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|blood|exams|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?)/?$")
+                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|blood|exams|terms|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?)/?$")
 
 
 @router.post("/stats/view", status_code=204, dependencies=[Depends(limit("views", 240, 60))])
 def count_view(data: x.ViewIn, request: Request, db: Session = Depends(get_db)):
     path = data.path.split("?")[0].split("#")[0].rstrip("/") or "/"
-    if BOT_RE.search(request.headers.get("user-agent", "")) or not COUNTED.match(path):
+    if BOT_RE.search(request.headers.get("user-agent", "")):
+        return None
+    if data.visit:
+        back = 1 if data.visit == "returning" else 0
+        stmt = insert(VisitStat).values(day=svc.local_today(), visitors=1, returning=back)
+        db.execute(stmt.on_conflict_do_update(index_elements=["day"], set_={"visitors": VisitStat.visitors + 1,
+                                                                             "returning": VisitStat.returning + back}))
+        db.commit()
+    if not COUNTED.match(path):
         return None
     stmt = insert(PageStat).values(day=svc.local_today(), path=path[:200], views=1)
     db.execute(stmt.on_conflict_do_update(constraint="uq_page_stat", set_={"views": PageStat.views + 1}))

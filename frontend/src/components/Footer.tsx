@@ -44,6 +44,7 @@ export function Footer() {
             <li><Link to="/contact?type=correction">{t("footer.report")}</Link></li>
             <li><Link to="/contact?type=other">{t("ad.advertise")}</Link></li>
             <li><Link to="/privacy">{t("consent.more")}</Link></li>
+            <li><Link to="/terms">{t("footer.terms")}</Link></li>
           </ul>
         </nav>
       </div>

@@ -860,3 +860,34 @@ class Town(TimestampMixin, Base):
     source: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class ContentReport(Base):
+    """A visitor flagged a community board post or job as a scam or unsuitable. Stores only a keyed hash
+    of the visitor's address (to stop one person reporting many times), never the address itself."""
+
+    __tablename__ = "content_reports"
+    __table_args__ = (
+        UniqueConstraint("target_kind", "target_id", "reporter_hash", name="uq_content_report"),
+        CheckConstraint("target_kind IN ('board', 'job')", name="content_report_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    target_kind: Mapped[str] = mapped_column(String(10))
+    target_id: Mapped[int] = mapped_column(Integer, index=True)
+    reason: Mapped[str] = mapped_column(String(20))
+    detail: Mapped[str | None] = mapped_column(String(500))
+    reporter_hash: Mapped[str] = mapped_column(String(64))
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VisitStat(Base):
+    """Daily visitor totals. Each browser keeps only its own first-visit date (on the phone) and says
+    once a day whether it is new or returning; no identifiers, cookies or IP addresses are stored."""
+
+    __tablename__ = "visit_stats"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    visitors: Mapped[int] = mapped_column(Integer, default=0)
+    returning: Mapped[int] = mapped_column(Integer, default=0)

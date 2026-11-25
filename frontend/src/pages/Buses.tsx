@@ -5,6 +5,7 @@ import { ApiError, api, request } from "../api";
 import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
 import { NotFound } from "./NotFound";
+import { ShareButton } from "../components/Share";
 
 /* Buses from Pattikonda: a "next buses" board with live countdowns, and a full timetable per
    destination. Times come from the bus station board and residents, checked by editors. */
@@ -272,6 +273,9 @@ export function BusRoutePage() {
         {route.booking_url && <p style={{ margin: "12px 0 0" }}><a className="btn btn-secondary" href={route.booking_url} target="_blank" rel="noopener noreferrer">{pick("Book a reserved seat (express and long-distance)", "రిజర్వ్ సీటు బుక్ చేయండి (ఎక్స్‌ప్రెస్, దూర ప్రయాణాలు)")} ↗</a></p>}
       </div>
 
+      <div className="btn-row" style={{ marginTop: 16 }}>
+        <ShareButton small={false} text={pick(`🚌 Pattikonda → ${route.destination} bus timings`, `🚌 పత్తికొండ → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)} />
+      </div>
       <ReportTiming slug={route.slug} />
       <BusNotes />
     </div>

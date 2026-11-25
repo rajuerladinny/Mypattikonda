@@ -1,6 +1,7 @@
 import type { Notice } from "../api";
 import { useLang, type Key } from "../i18n";
 import { formatShow } from "../util";
+import { ShareButton } from "./Share";
 
 const ICON: Record<Notice["kind"], string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺", general: "📢", exam: "📝" };
 
@@ -21,6 +22,7 @@ export function NoticeItem({ n, compact = false }: { n: Notice; compact?: boolea
         </p>
         {!compact && body && <p style={{ margin: "6px 0 0" }}>{body}</p>}
         {!compact && n.source && <p className="small muted" style={{ margin: "4px 0 0" }}>{t("ntc.source")}: {n.source}</p>}
+        {!compact && <div className="post-actions"><ShareButton text={`${ICON[n.kind]} ${pick(n.title_en, n.title_te)}${n.area ? ` · ${n.area}` : ""}`} path={n.kind === "exam" ? "/exams" : "/notices"} /></div>}
       </div>
     </li>
   );

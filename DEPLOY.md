@@ -90,6 +90,7 @@ back that volume up too. Schedule `docker compose exec app python -m app.backup`
 | `NEWS_AUTO_REFRESH` | `false` | Refresh headlines every 30 min inside the web process |
 | `STORAGE_BACKEND` | `local` | `s3` for object storage |
 | `BACKUP_BUCKET`, `BACKUP_KEEP_DAYS` | —, `30` | Where `python -m app.backup` stores dumps, and for how long |
+| `SENTRY_DSN` | — | Optional. Error alerts from the server and visitors' browsers (see `docs/LAUNCH.md`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | — | Creates this admin on start if the account doesn't exist; never changes an existing one |
 | `DATA_GOV_API_KEY` | — | Free key from data.gov.in: fetches Pattikonda mandi prices every 6 hours. Without it, editors upload the Agmarknet CSV under **Prices** |
 | `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | generated, site URL | Phone alerts. If unset, a key is generated once and kept in the database. Never change it later: every alert sign-up would stop working |

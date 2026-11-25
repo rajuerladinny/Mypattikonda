@@ -5,6 +5,7 @@ import { useState } from "react";
 import { editorToken, request } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { useLang } from "../../i18n";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
@@ -26,6 +27,7 @@ export function BoardAdmin() {
   const act = useAct([["admin-board"], ["board"]]);
   return (
     <>
+      <ReportsAdmin />
       <p className="muted">{ta("Posts appear only after you publish them. Reject anything that asks for money in advance, sells animals, medicines or weapons, or names a private person. For 'found' posts with ID cards or phones, ask the finder to hand them to the police station instead.")}</p>
       <div className="seg" style={{ marginBottom: 12 }}>
         {[["draft", "Waiting"], ["published", "Published"], ["archived", "Removed"], ["", "All"]].map(([k, l]) => (
@@ -309,5 +311,162 @@ export function PasswordAdmin() {
       <p className="muted">{ta("Lost a phone, or signed in on someone else's computer? This signs you out on every device, including this one.")}</p>
       <button className="btn btn-quiet" onClick={() => confirm(ta("Sign out on every device?")) && act.mutate(async () => { await request("/admin/logout-everywhere", { ...auth, method: "POST" }); editorToken.set(null); location.reload(); })}>{ta("Sign out everywhere")}</button>
     </div>
+  );
+}
+
+/* ---------------- today ---------------- */
+
+interface Today {
+  tasks: { key: string; label_en: string; label_te: string; done?: boolean; count?: number; detail?: string | null; tab: string }[];
+  week: { visitors: number; returning: number; views: number; searches: number; alert_phones: number; board_posts: number; messages: number };
+  health: { database: boolean; news_fetched_at: string | null; weather_fetched_at: string | null; last_price_date: string | null };
+}
+
+export function TodayAdmin({ onGo }: { onGo: (tab: string) => void }) {
+  const q = useQuery({ queryKey: ["admin-today"], queryFn: () => request<Today>("/admin/today", auth), refetchInterval: 120_000 });
+  const d = q.data;
+  const te = useLang().lang === "te";
+  const ago = (iso: string | null) => (iso ? `${Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))} min` : "—");
+  if (!d) return <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />;
+  const open = d.tasks.filter((t) => (t.count ?? 0) > 0 || t.done === false);
+  return (
+    <div style={{ maxWidth: 900 }}>
+      <h2 style={{ marginTop: 0 }}>{ta("To do today")}</h2>
+      {open.length === 0 && <p className="success">✓ {ta("All done. Thank you!")}</p>}
+      <ul className="today-list">
+        {d.tasks.map((t) => {
+          const pending = t.done === false || (t.count ?? 0) > 0;
+          return (
+            <li key={t.key} className={pending ? "pending" : "done"}>
+              <span aria-hidden="true">{pending ? "●" : "✓"}</span>
+              <span className="today-label">{te ? t.label_te : t.label_en}
+                {typeof t.count === "number" && <strong> · {t.count}</strong>}
+                {t.key === "price" && t.detail && !t.done && <span className="small muted"> · {ta("last entered")} {t.detail}</span>}</span>
+              {pending && <button type="button" className="btn btn-small" onClick={() => onGo(t.tab)}>{ta("Open")}</button>}
+            </li>
+          );
+        })}
+      </ul>
+      <h2>{ta("Last 7 days")}</h2>
+      <ul className="today-stats">
+        <li><strong>{d.week.visitors}</strong><span>{ta("Visitors")}</span></li>
+        <li><strong>{d.week.returning}</strong><span>{ta("Returning visitors")}</span></li>
+        <li><strong>{d.week.views}</strong><span>{ta("Page views")}</span></li>
+        <li><strong>{d.week.searches}</strong><span>{ta("Searches")}</span></li>
+        <li><strong>{d.week.alert_phones}</strong><span>{ta("Phones with alerts")}</span></li>
+        <li><strong>{d.week.board_posts}</strong><span>{ta("Board posts")}</span></li>
+        <li><strong>{d.week.messages}</strong><span>{ta("Messages")}</span></li>
+      </ul>
+      <p className="small"><button type="button" className="link-btn" onClick={() => onGo("Stats")}>{ta("See weekly numbers")} →</button></p>
+      <h2>{ta("Site health")}</h2>
+      <ul className="plain-list small">
+        <li>{d.health.database ? "✓" : "✗"} {ta("Database")}</li>
+        <li>{ta("News last fetched")}: {ago(d.health.news_fetched_at)} {ta("ago")}</li>
+        <li>{ta("Weather last fetched")}: {ago(d.health.weather_fetched_at)} {ta("ago")}</li>
+        <li>{ta("Latest Pattikonda price")}: {d.health.last_price_date ?? "—"}</li>
+      </ul>
+    </div>
+  );
+}
+
+/* ---------------- reported posts ---------------- */
+
+interface Reported { kind: "board" | "job"; id: number; reports: number; reasons: string[]; details: string[]; title: string; status: string | null; last_at: string }
+
+export function ReportsAdmin() {
+  const q = useQuery({ queryKey: ["admin-reports"], queryFn: () => request<Reported[]>("/admin/reports", auth) });
+  const act = useAct([["admin-reports"], ["admin-board"], ["admin-jobs"], ["admin-today"]]);
+  if (!q.data || q.data.length === 0) return null;
+  return (
+    <section className="panel" style={{ marginBottom: 16, borderColor: "#e5372b" }}>
+      <h3 style={{ marginTop: 0 }}>⚑ {ta("Reported by visitors")}</h3>
+      <p className="small muted">{ta("Posts reported by 3 people are hidden automatically. Check each one: publish it again if it's fine, or delete it. Then mark the reports as handled.")}</p>
+      <ul className="plain-list">
+        {q.data.map((r) => (
+          <li key={`${r.kind}-${r.id}`} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+            <strong>{r.title}</strong> <span className="tag">{r.kind}</span> <span className="small">· {r.reports} {ta("reports")} · {r.reasons.join(", ")} · {r.status}</span>
+            {r.details.map((x, i) => <div key={i} className="small muted">“{x}”</div>)}
+            <div className="btn-row" style={{ marginTop: 6 }}>
+              <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/${r.kind === "board" ? "board" : "jobs"}/${r.id}/status/published`, { ...auth, method: "POST" }))}>{ta("Publish")}</button>
+              <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Delete this post for good?")) && act.mutate(async () => {
+                await request(`/admin/${r.kind === "board" ? "board" : "jobs"}/${r.id}`, { ...auth, method: "DELETE" });
+                await request(`/admin/reports/${r.kind}/${r.id}/resolve`, { ...auth, method: "POST" });
+              })}>{ta("Delete")}</button>
+              <button className="btn btn-small" onClick={() => act.mutate(() => request(`/admin/reports/${r.kind}/${r.id}/resolve`, { ...auth, method: "POST" }))}>{ta("Mark handled")}</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------------- grievance contact ---------------- */
+
+export function SiteContactAdmin() {
+  const q = useQuery({ queryKey: ["site-contact"], queryFn: () => request<{ name: string; email: string; phone: string | null; address: string | null } | null>("/site/contact") });
+  const act = useAct([["site-contact"]]);
+  const [f, setF] = useState<{ name: string; email: string; phone: string; address: string } | null>(null);
+  const v = f ?? { name: q.data?.name ?? "", email: q.data?.email ?? "", phone: q.data?.phone ?? "", address: q.data?.address ?? "" };
+  return (
+    <section style={{ maxWidth: 640, marginTop: 32 }}>
+      <h2>{ta("Grievance officer")}</h2>
+      <p className="muted">{ta("Shown on the Terms page. Because visitors can post on the board and jobs, a named person must answer complaints: acknowledge within 24 hours and resolve within 15 days.")}</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/site/contact", { ...auth, method: "PUT", body: { ...v, phone: v.phone || null, address: v.address || null } })); }}>
+        {(["name", "email", "phone", "address"] as const).map((k) => (
+          <div key={k} className="field"><label htmlFor={`gc-${k}`}>{ta(k === "name" ? "Name" : k === "email" ? "Email" : k === "phone" ? "Phone (optional)" : "Address (optional)")}</label>
+            <input id={`gc-${k}`} className="input" type={k === "email" ? "email" : "text"} required={k === "name" || k === "email"} value={v[k]} onChange={(e) => setF({ ...v, [k]: e.target.value })} /></div>
+        ))}
+        <ErrorLine error={act.error} />
+        {act.isSuccess && <p className="success">{ta("Saved.")}</p>}
+        <div><button className="btn">{ta("Save")}</button></div>
+      </form>
+    </section>
+  );
+}
+
+/* ---------------- weekly numbers ---------------- */
+
+interface Week {
+  start: string; end: string; visitors: number; returning: number; new: number; views: number; searches: number;
+  alert_phones: number; new_alert_phones: number; messages: number; reported_posts: number; board_posts: number; blood_requests: number;
+}
+
+export function WeeklyAdmin() {
+  const q = useQuery({ queryKey: ["admin-weekly"], queryFn: () => request<{ weeks: Week[] }>("/admin/weekly", { ...auth, params: { weeks: 8 } }) });
+  const weeks = q.data?.weeks ?? [];
+  const max = Math.max(1, ...weeks.map((w) => w.visitors));
+  const day = (s: string) => new Date(`${s}T12:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
+  const cur = weeks[0], prev = weeks[1];
+  const change = (a?: number, b?: number) => (a === undefined || b === undefined || b === 0 ? null : Math.round(((a - b) / b) * 100));
+  return (
+    <section style={{ marginBottom: 32 }}>
+      <h2 style={{ marginTop: 0 }}>{ta("Weekly numbers")}</h2>
+      <p className="muted small">{ta("Each row is 7 days ending on the date shown. Visitors are counted without cookies or IDs: each phone only remembers its own first-visit date and tells us once a day whether it has been here before.")}</p>
+      {cur && (
+        <ul className="today-stats" style={{ marginBottom: 16 }}>
+          {([["Visitors", cur.visitors, prev?.visitors], ["Returning visitors", cur.returning, prev?.returning], ["Phones with alerts", cur.alert_phones, prev?.alert_phones],
+            ["Messages", cur.messages, prev?.messages], ["Reported posts", cur.reported_posts, prev?.reported_posts]] as [string, number, number | undefined][]).map(([label, v, p]) => {
+            const ch = change(v, p);
+            return <li key={label}><strong>{v}</strong><span>{ta(label)}</span>{ch !== null && <span className={`small ${ch >= 0 ? "up" : "down"}`}>{ch >= 0 ? "▲" : "▼"} {Math.abs(ch)}% {ta("vs last week")}</span>}</li>;
+          })}
+        </ul>
+      )}
+      <div className="table-scroll"><table className="admin-table weekly">
+        <thead><tr><th>{ta("Week ending")}</th><th>{ta("Visitors")}</th><th>{ta("Returning")}</th><th>{ta("Page views")}</th><th>{ta("Searches")}</th>
+          <th>{ta("Phones with alerts")}</th><th>{ta("Messages")}</th><th>{ta("Reported posts")}</th><th>{ta("Board posts")}</th><th>{ta("Blood requests")}</th></tr></thead>
+        <tbody>{weeks.map((w) => (
+          <tr key={w.end}>
+            <td>{day(w.end)}</td>
+            <td><span className="bar" style={{ width: `${(w.visitors / max) * 80}px` }} aria-hidden="true" /> {w.visitors}</td>
+            <td>{w.returning} <span className="small muted">({pct(w.returning, w.visitors)})</span></td>
+            <td>{w.views}</td><td>{w.searches}</td>
+            <td>{w.alert_phones}{w.new_alert_phones > 0 && <span className="small muted"> (+{w.new_alert_phones})</span>}</td>
+            <td>{w.messages}</td><td>{w.reported_posts}</td><td>{w.board_posts}</td><td>{w.blood_requests}</td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+    </section>
   );
 }

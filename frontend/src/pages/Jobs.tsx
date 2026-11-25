@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang, type Key } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
+import { ReportButton, ShareButton } from "../components/Share";
 
 const TYPES = ["full-time", "part-time", "daily-wage", "contract", "internship"] as const;
 
@@ -33,6 +34,7 @@ export function Jobs() {
               <a className="btn" href={telHref(j.contact_phone)}>{t("jobs.call", { n: j.contact_phone })}</a>
               <span className="small muted">{t("jobs.until", { d: formatDate(j.expires_on, locale) })}</span>
             </div>
+            <div className="post-actions"><ShareButton text={`💼 ${j.title} · ${j.employer}`} path="/jobs" /><ReportButton kind="job" id={j.id} /></div>
           </li>
         ))}
       </ul>

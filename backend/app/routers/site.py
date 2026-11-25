@@ -1,0 +1,256 @@
+"""Site-wide helpers for launch: which sections have content, the grievance contact, reporting a
+post, browser error reports, and the editors' "Today" checklist.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from datetime import datetime, time, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from .. import services as svc
+from ..auth import require_admin, require_editor
+from ..db import get_db
+from ..models import (Article, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+                      HistoryEntry, Job, MarketPrice, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
+                      SiteSetting, Submission, Town, VisitStat)
+from ..ratelimit import client_ip, limit
+from ..security import lookup_hash
+
+router = APIRouter(prefix="/api", tags=["site"])
+log = logging.getLogger("pattikonda.client")
+AUTO_HIDE_AFTER = 3
+
+
+# ---------- which sections have content ----------
+
+def _places(db: Session, *, group: str | None = None, category: str | None = None) -> int:
+    q = select(func.count()).select_from(Place).join(Place.category).where(svc.public_place_filter())
+    if group:
+        q = q.where(Category.group_key == group)
+    if category:
+        q = q.where(Category.slug == category)
+    return db.scalar(q) or 0
+
+
+@router.get("/sections")
+def sections(db: Session = Depends(get_db)):
+    """How much each section has, so menus and shortcuts can hide sections that are still empty."""
+    today, now = svc.local_today(), svc.local_now()
+    week = now - timedelta(days=7)
+    count = lambda q: db.scalar(q) or 0  # noqa: E731
+    news = dict(db.execute(select(NewsItem.section, func.count()).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
+                           .group_by(NewsItem.section)).all())
+    return {
+        "shops": _places(db, group="shops"),
+        "temples": _places(db, category="pattikonda-temples"),
+        "visit": _places(db, group="visit"),
+        "education": _places(db, group="education"),
+        "cinemas": _places(db, group="movies"),
+        "services": _places(db, group="services"),
+        "doctors": count(select(func.count()).select_from(Doctor).where(Doctor.status == "published")),
+        "buses": count(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")),
+        "bus_times": count(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")),
+        "events": count(select(func.count()).select_from(Event).where(Event.status == "published")),
+        "jobs": count(select(func.count()).select_from(Job).where(Job.status == "published", Job.expires_on >= today)),
+        "learn": count(select(func.count()).select_from(Article).where(Article.status == "published")),
+        "stories": count(select(func.count()).select_from(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section == "story")),
+        "towns": count(select(func.count()).select_from(Town).where(Town.status == "published")),
+        "exams": count(select(func.count()).select_from(Notice).where(Notice.kind == "exam", Notice.status == "published",
+                                                                       Notice.starts_at >= now - timedelta(days=60))),
+        "prices": count(select(func.count()).select_from(MarketPrice).where(MarketPrice.price_date >= today - timedelta(days=7))),
+        "cricket": news.get("cricket", 0),
+        "cinema": news.get("cinema", 0),
+        "news": sum(news.values()),
+    }
+
+
+# ---------- grievance contact (shown on Terms and Contact) ----------
+
+CONTACT_KEY = "grievance_contact"
+
+
+class ContactIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: str = Field(max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    phone: str | None = Field(default=None, max_length=20, pattern=r"^[0-9+\- ]*$")
+    address: str | None = Field(default=None, max_length=300)
+
+
+@router.get("/site/contact")
+def site_contact(db: Session = Depends(get_db)):
+    row = db.get(SiteSetting, CONTACT_KEY)
+    return row.value if row else None
+
+
+@router.put("/admin/site/contact", dependencies=[Depends(require_admin)])
+def set_site_contact(data: ContactIn, db: Session = Depends(get_db)):
+    db.merge(SiteSetting(key=CONTACT_KEY, value=data.model_dump()))
+    db.commit()
+    return data.model_dump()
+
+
+# ---------- report a post ----------
+
+class ReportIn(BaseModel):
+    kind: str = Field(pattern=r"^(board|job)$")
+    id: int
+    reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
+    detail: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/report", status_code=201, dependencies=[Depends(limit("report", 10, 3600))])
+def report_post(data: ReportIn, request: Request, db: Session = Depends(get_db)):
+    """Flag a board post or job. After 3 different people report it, it is hidden until an editor checks."""
+    target = db.get(Classified if data.kind == "board" else Job, data.id)
+    if not target or target.status != "published":
+        raise HTTPException(404, "That post isn't on the site.")
+    who = lookup_hash(f"report:{client_ip(request)}")
+    db.add(ContentReport(target_kind=data.kind, target_id=data.id, reason=data.reason,
+                         detail=(data.detail or "").strip() or None, reporter_hash=who))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return {"ok": True, "hidden": False}  # this visitor already reported it
+    n = db.scalar(select(func.count()).select_from(ContentReport).where(
+        ContentReport.target_kind == data.kind, ContentReport.target_id == data.id, ContentReport.resolved.is_(False))) or 0
+    hidden = n >= AUTO_HIDE_AFTER
+    if hidden:
+        target.status = "draft"
+        if data.kind == "board":
+            target.editor_note = f"Hidden automatically after {n} reports. Check it, then publish again or delete."
+        db.commit()
+    return {"ok": True, "hidden": hidden}
+
+
+@router.get("/admin/reports", dependencies=[Depends(require_editor)])
+def list_reports(db: Session = Depends(get_db)):
+    rows = db.execute(select(ContentReport.target_kind, ContentReport.target_id, func.count(), func.max(ContentReport.created_at),
+                             func.array_agg(ContentReport.reason), func.array_agg(ContentReport.detail))
+                      .where(ContentReport.resolved.is_(False))
+                      .group_by(ContentReport.target_kind, ContentReport.target_id)
+                      .order_by(func.max(ContentReport.created_at).desc())).all()
+    out = []
+    for kind, tid, n, last, reasons, details in rows:
+        t = db.get(Classified if kind == "board" else Job, tid)
+        out.append({"kind": kind, "id": tid, "reports": n, "last_at": last, "reasons": sorted(set(reasons)),
+                    "details": [d for d in details if d], "title": t.title if t else "(deleted)",
+                    "status": t.status if t else None})
+    return out
+
+
+@router.post("/admin/reports/{kind}/{tid}/resolve", dependencies=[Depends(require_editor)])
+def resolve_reports(kind: str, tid: int, db: Session = Depends(get_db)):
+    for r in db.scalars(select(ContentReport).where(ContentReport.target_kind == kind, ContentReport.target_id == tid)).all():
+        r.resolved = True
+    db.commit()
+    return {"ok": True}
+
+
+# ---------- browser errors ----------
+
+class ClientError(BaseModel):
+    message: str = Field(max_length=500)
+    path: str = Field(max_length=200)
+    stack: str | None = Field(default=None, max_length=2000)
+
+
+@router.post("/client-errors", status_code=204, dependencies=[Depends(limit("client-errors", 20, 3600))])
+def client_error(data: ClientError, request: Request):
+    """JavaScript errors from visitors' phones, so problems are noticed. Logged; sent to Sentry if set up."""
+    ua = re.sub(r"[^\w./;() -]", "", request.headers.get("user-agent", ""))[:160]
+    log.warning("browser error on %s: %s | %s", data.path[:200], data.message[:300], ua)
+    try:
+        import sentry_sdk
+        if sentry_sdk.get_client().is_active():
+            sentry_sdk.capture_message(f"Browser: {data.message[:200]}", level="warning")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# ---------- editors' "Today" checklist ----------
+
+@router.get("/admin/today", dependencies=[Depends(require_editor)])
+def today(db: Session = Depends(get_db)):
+    """What needs doing today, and this week's numbers."""
+    t, now = svc.local_today(), svc.local_now()
+    c = lambda q: db.scalar(q) or 0  # noqa: E731
+    last_price = db.scalar(select(func.max(MarketPrice.price_date)).where(MarketPrice.market == "Pattikonda"))
+    weather = db.get(SiteSetting, "weather_cache")
+    last_news = db.scalar(select(func.max(NewsItem.fetched_at)))
+    tasks = [
+        {"key": "price", "label_en": "Enter today's market prices", "label_te": "నేటి మార్కెట్ ధరలు నమోదు చేయండి",
+         "done": last_price == t, "detail": str(last_price) if last_price else None, "tab": "Prices"},
+        {"key": "inbox", "label_en": "Answer new messages", "label_te": "కొత్త సందేశాలకు జవాబివ్వండి",
+         "count": c(select(func.count()).select_from(Submission).where(Submission.status == "new")), "tab": "Inbox"},
+        {"key": "board", "label_en": "Approve community board posts", "label_te": "బోర్డు పోస్టులు ఆమోదించండి",
+         "count": c(select(func.count()).select_from(Classified).where(Classified.status == "draft", Classified.published_at.is_(None))), "tab": "Board"},
+        {"key": "reports", "label_en": "Check reported posts", "label_te": "ఫిర్యాదు వచ్చిన పోస్టులు చూడండి",
+         "count": c(select(func.count()).select_from(
+             select(ContentReport.target_kind, ContentReport.target_id).where(ContentReport.resolved.is_(False)).distinct().subquery())),
+         "tab": "Board"},
+        {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",
+         "count": c(select(func.count()).select_from(Job).where(Job.status == "draft", Job.published_at.is_(None))), "tab": "Jobs"},
+        {"key": "blood", "label_en": "Help blood requests", "label_te": "రక్త అభ్యర్థనలకు సహాయం చేయండి",
+         "count": c(select(func.count()).select_from(BloodRequest).where(BloodRequest.status.in_(("new", "helping")))), "tab": "Blood"},
+        {"key": "owners", "label_en": "Review shop owners' changes", "label_te": "దుకాణ యజమానుల మార్పులు పరిశీలించండి",
+         "count": c(select(func.count()).select_from(Place).where(Place.owner_pending_at.is_not(None))), "tab": "Shop owners"},
+    ]
+    week_ago = t - timedelta(days=7)
+    vis = db.execute(select(func.coalesce(func.sum(VisitStat.visitors), 0), func.coalesce(func.sum(VisitStat.returning), 0))
+                     .where(VisitStat.day > week_ago)).one()
+    stats = {
+        "visitors": int(vis[0]),
+        "returning": int(vis[1]),
+        "views": c(select(func.coalesce(func.sum(PageStat.views), 0)).where(PageStat.day > week_ago)),
+        "searches": c(select(func.coalesce(func.sum(SearchStat.searches), 0)).where(SearchStat.day > week_ago)),
+        "alert_phones": c(select(func.count()).select_from(PushSubscription)),
+        "board_posts": c(select(func.count()).select_from(Classified).where(Classified.created_at >= now - timedelta(days=7))),
+        "messages": c(select(func.count()).select_from(Submission).where(Submission.created_at >= now - timedelta(days=7))),
+    }
+    health = {
+        "database": True,
+        "news_fetched_at": last_news,
+        "weather_fetched_at": (weather.value or {}).get("fetched_at") if weather else None,
+        "last_price_date": last_price,
+    }
+    return {"tasks": tasks, "week": stats, "health": health}
+
+
+# ---------- weekly numbers ----------
+
+@router.get("/admin/weekly", dependencies=[Depends(require_editor)])
+def weekly(weeks: int = 8, db: Session = Depends(get_db)):
+    """The last N weeks (7-day blocks ending today), newest first."""
+    weeks = max(1, min(weeks, 26))
+    t = svc.local_today()
+    tz = svc.local_now().tzinfo
+    out = []
+    for i in range(weeks):
+        end = t - timedelta(days=7 * i)  # inclusive
+        start = end - timedelta(days=6)
+        t0 = datetime.combine(start, time.min, tz)
+        t1 = datetime.combine(end + timedelta(days=1), time.min, tz)
+        c = lambda q: db.scalar(q) or 0  # noqa: E731
+        v, r = db.execute(select(func.coalesce(func.sum(VisitStat.visitors), 0), func.coalesce(func.sum(VisitStat.returning), 0))
+                          .where(VisitStat.day.between(start, end))).one()
+        out.append({
+            "start": start, "end": end,
+            "visitors": int(v), "returning": int(r), "new": int(v) - int(r),
+            "views": c(select(func.coalesce(func.sum(PageStat.views), 0)).where(PageStat.day.between(start, end))),
+            "searches": c(select(func.coalesce(func.sum(SearchStat.searches), 0)).where(SearchStat.day.between(start, end))),
+            "alert_phones": c(select(func.count()).select_from(PushSubscription).where(PushSubscription.created_at < t1)),
+            "new_alert_phones": c(select(func.count()).select_from(PushSubscription).where(PushSubscription.created_at >= t0, PushSubscription.created_at < t1)),
+            "messages": c(select(func.count()).select_from(Submission).where(Submission.created_at >= t0, Submission.created_at < t1)),
+            "reported_posts": c(select(func.count()).select_from(ContentReport).where(ContentReport.created_at >= t0, ContentReport.created_at < t1)),
+            "board_posts": c(select(func.count()).select_from(Classified).where(Classified.created_at >= t0, Classified.created_at < t1)),
+            "blood_requests": c(select(func.count()).select_from(BloodRequest).where(BloodRequest.created_at >= t0, BloodRequest.created_at < t1)),
+        })
+    return {"weeks": out}

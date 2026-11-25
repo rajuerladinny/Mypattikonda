@@ -5,6 +5,7 @@ import { Logo } from "./Logo";
 import { OfflineBanner } from "./OfflineBanner";
 import { SearchBox } from "./SearchBox";
 import { WeatherChip } from "./WeatherChip";
+import { useSections } from "../sections";
 
 const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/", key: "nav.home", end: true },
@@ -18,6 +19,7 @@ const LINKS: { to: string; key: Key; end?: boolean }[] = [
 
 export function Header() {
   const { t, lang, setLang } = useLang();
+  const { has } = useSections();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const navId = useId();
@@ -56,7 +58,7 @@ export function Header() {
         <div className="header-actions">
           <nav id={navId} className={`site-nav${open ? " open" : ""}`} aria-label="Main">
             <ul className="nav-list">
-              {LINKS.map((l) => (
+              {LINKS.filter((l) => has(l.to)).map((l) => (
                 <li key={l.to}><NavLink to={l.to} end={l.end}>{t(l.key)}</NavLink></li>
               ))}
             </ul>
