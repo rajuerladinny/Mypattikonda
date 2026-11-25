@@ -1,11 +1,10 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Stories } from "./pages/Stories";
 import { About } from "./pages/About";
-import { Admin } from "./pages/admin/Admin";
 import { BusRoutePage, Buses } from "./pages/Buses";
 import { Cinemas } from "./pages/Cinemas";
 import { Contact } from "./pages/Contact";
@@ -20,7 +19,6 @@ import { SubmitEvent } from "./pages/SubmitEvent";
 import { Events } from "./pages/Events";
 import { Jobs, PostJob } from "./pages/Jobs";
 import { Learn, LearnArticle } from "./pages/Learn";
-import { MapPage } from "./pages/MapPage";
 import { Notices } from "./pages/Notices";
 import { Alerts } from "./pages/Alerts";
 import { Services } from "./pages/Services";
@@ -34,6 +32,10 @@ import { Privacy } from "./pages/Privacy";
 import { Search } from "./pages/Search";
 import { SharePhotos } from "./pages/SharePhotos";
 import { Shops } from "./pages/Shops";
+
+// Loaded only when visited: keeps the editor tools and the map library out of everyone else's download.
+const Admin = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m.Admin })));
+const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -97,11 +99,11 @@ export function App() {
           <Route path="/events" element={<Events />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/post" element={<PostJob />} />
-          <Route path="/map" element={<MapPage />} />
+          <Route path="/map" element={<Suspense fallback={<div className="wrap skeleton" style={{ height: 400, marginTop: 32 }} />}><MapPage /></Suspense>} />
           <Route path="/share-photos" element={<SharePhotos />} />
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
-          <Route path="/admin" element={<Admin />} />
+          <Route path="/admin" element={<Suspense fallback={<div className="wrap skeleton" style={{ height: 240, marginTop: 32 }} />}><Admin /></Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

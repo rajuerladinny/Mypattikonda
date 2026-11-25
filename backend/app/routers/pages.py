@@ -11,11 +11,12 @@ import json
 import re
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import seo
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -23,31 +24,10 @@ from ..models import Article, BusRoute, Place
 from ..storage import get_storage, og_key
 
 router = APIRouter(include_in_schema=False)
+e = html.escape
 
 SITE_NAME = "Pattikonda · పత్తికొండ"
 DEFAULT_DESC = "Shops, schools, cinemas, bus routes, tomato prices and the history of Pattikonda, Kurnool district."
-STATIC_PAGES = {
-    "about": ("Pattikonda, then and now", "The history of Pattikonda: how the name came, a sourced timeline and old photographs."),
-    "stories": ("Stories of our area", "Ashoka's edicts at Jonnagiri, diamonds in the fields after the monsoon, and gold from the hills, with sources."),
-    "shops": ("Shop listings", "Find shops in Pattikonda by name or nearby landmark."),
-    "market-prices": ("Today's tomato price", "Daily wholesale tomato prices at the Pattikonda market."),
-    "share-photos": ("Share old photos of Pattikonda", "Help us collect old photographs of Pattikonda, credited to you."),
-    "buses": ("Buses from Pattikonda", "Where to board and which service to check."),
-    "cinemas": ("Movies in Pattikonda", "Confirmed shows at Pattikonda's theatres."),
-    "education": ("Schools and colleges", "Schools and colleges in Pattikonda."),
-    "contact": ("Contact us", "Suggest a listing, correct a location or offer a photo."),
-    "emergency": ("Emergency numbers", "Ambulance, police, fire and helpline numbers, plus hospitals and pharmacies open now."),
-    "services": ("Offices and services", "Government offices, banks, ATMs, hospitals and pharmacies in Pattikonda."),
-    "notices": ("Town notices", "Power cuts, water supply timings and road closures in Pattikonda."),
-    "events": ("Events", "Festivals, school events, the market day and local sports in Pattikonda."),
-    "jobs": ("Local jobs", "Job vacancies in and around Pattikonda."),
-    "map": ("Map", "Shops and places in Pattikonda on a map."),
-    "temples": ("Temples in Pattikonda", "Temples in Pattikonda town: open now, pujas and upcoming festivals."),
-    "visit": ("Places to visit near Pattikonda", "Temples, forts and pilgrimage places within reach of Pattikonda, with suggested trips."),
-    "privacy": ("Privacy policy", "What Pattikonda collects, why, and your choices about ads and cookies."),
-    "news": ("News", "Cricket, Telugu cinema and trending headlines."),
-    "learn": ("Learn", "Plain-language guides to AI, online safety and checking what's trending, in English and Telugu."),
-}
 
 
 def _abs(url: str) -> str:
@@ -89,133 +69,108 @@ def place_jsonld(place: Place, url: str, image: str | None) -> dict | None:
     return data
 
 
-def _meta_for(path: str, db: Session) -> tuple[str, str, str | None, bool, dict | None]:
-    """(title, description, image_url, found, json_ld)"""
-    parts = [p for p in path.strip("/").split("/") if p]
-    if not parts:
-        site = get_settings().site_url.rstrip("/")
-        return SITE_NAME, DEFAULT_DESC, None, True, {
-            "@context": "https://schema.org", "@type": "WebSite", "name": "Pattikonda", "alternateName": "పత్తికొండ",
-            "url": site + "/",
-            "potentialAction": {"@type": "SearchAction", "target": f"{site}/search?q={{query}}",
-                                "query-input": "required name=query"},
-        }
-    if len(parts) == 3 and parts[0] == "visit" and parts[1] == "trips":
-        from ..models import TripPlan
-
-        tp = db.scalar(select(TripPlan).where(TripPlan.slug == parts[2], TripPlan.status == "published"))
-        if not tp:
-            return "Not found", DEFAULT_DESC, None, False, None
-        return tp.title_en + (f" · {tp.title_te}" if tp.title_te else ""), tp.summary_en, None, True, None
-    if len(parts) == 2 and parts[0] in ("shops", "education", "cinemas", "places", "visit", "temples"):
-        place = db.scalar(svc.public_places_query().where(Place.slug == parts[1]))
-        if not place:
-            return "Not found", DEFAULT_DESC, None, False, None
-        card = svc.place_card(place)
-        title = place.name_en + (f" · {place.name_te}" if place.name_te else "")
-        bits = [place.category.name_en]
-        if place.landmark:
-            bits.append(f"Near {place.landmark}")
-        if place.summary:
-            bits.append(place.summary)
-        if place.is_fictional:
-            bits.insert(0, "Demo (fictional)")
-        image = None
-        cover = next((p for p in place.photos if p.id == card.cover.id), None) if card.cover else None
-        if cover and cover.is_static:
-            image = "/" + cover.storage_key  # the original JPEG/PNG previews reliably on WhatsApp
-        elif cover:
-            storage = get_storage()
-            key = og_key(cover.storage_key)
-            image = storage.url(key) if storage.exists(key) else storage.url(cover.storage_key)
-        return title, " · ".join(bits), image, True, place_jsonld(place, _abs("/" + path.strip("/")), _abs(image) if image else None)
-    if len(parts) == 2 and parts[0] == "buses":
-        r = db.scalar(select(BusRoute).where(BusRoute.slug == parts[1], BusRoute.status == "published"))
-        if not r:
-            return "Not found", DEFAULT_DESC, None, False, None
-        return f"{r.origin} to {r.destination}", f"Board at {r.boarding_point}. Operator: {r.operator}.", None, True, None
-    if len(parts) == 2 and parts[0] == "learn":
-        a = db.scalar(select(Article).where(Article.slug == parts[1], Article.status == "published"))
-        if not a:
-            return "Not found", DEFAULT_DESC, None, False, None
-        ld = {"@context": "https://schema.org", "@type": "Article", "headline": a.title_en, "description": a.summary_en,
-              "inLanguage": ["en", "te"] if a.body_te else "en",
-              "datePublished": a.published_at.isoformat() if a.published_at else None,
-              "dateModified": a.updated_at.isoformat() if a.updated_at else None,
-              "publisher": {"@type": "Organization", "name": "Pattikonda"}}
-        return a.title_en + (f" · {a.title_te}" if a.title_te else ""), a.summary_en, None, True, {k: v for k, v in ld.items() if v}
-    if len(parts) == 2 and parts[0] == "news" and parts[1] in ("cricket", "cinema", "trending"):
-        label = {"cricket": "Cricket news", "cinema": "Telugu cinema news", "trending": "Trending"}[parts[1]]
-        return label, "Headlines linking to the original publishers.", None, True, None
-    if parts[0] in STATIC_PAGES:
-        t, d = STATIC_PAGES[parts[0]]
-        return t, d, None, True, None
-    return SITE_NAME, DEFAULT_DESC, None, True, None
+def place_image(place: Place) -> str | None:
+    """Share-preview image for a listing: its cover photo (the original file for repository photos)."""
+    card = svc.place_card(place)
+    cover = next((p for p in place.photos if p.id == card.cover.id), None) if card.cover else None
+    if cover and cover.is_static:
+        return "/" + cover.storage_key  # the original JPEG/PNG previews reliably on WhatsApp
+    if cover:
+        storage = get_storage()
+        key = og_key(cover.storage_key)
+        return storage.url(key) if storage.exists(key) else storage.url(cover.storage_key)
+    return None
 
 
-def render_index(index_html: str, path: str, db: Session) -> tuple[str, int]:
-    title, desc, image, found, jsonld = _meta_for(path, db)
-    full_title = title if title == SITE_NAME else f"{title} · Pattikonda"
-    url = _abs("/" + path.lstrip("/"))
-    image = _abs(image or "/og-default.png")
-    e = html.escape
-    tags = "\n".join([
-        f'<meta name="description" content="{e(desc)}" />',
+def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> tuple[str, int]:
+    lang = "te" if lang == "te" else "en"
+    page = seo.build(path, db, lang)
+    norm = "/" + path.strip("/")
+    canonical_path = page.canonical_path or (norm if norm != "/" else "/")
+    full_title = page.title if "Pattikonda" in page.title or "పత్తికొండ" in page.title else f"{page.title} · Pattikonda"
+    url = seo.url_for(canonical_path, lang)
+    image = _abs(page.image or "/og-default.png")
+    tags = [
+        f'<meta name="description" content="{e(page.description)}" />',
         f'<meta property="og:site_name" content="{e(SITE_NAME)}" />',
         '<meta property="og:type" content="website" />',
         f'<meta property="og:title" content="{e(full_title)}" />',
-        f'<meta property="og:description" content="{e(desc)}" />',
+        f'<meta property="og:description" content="{e(page.description)}" />',
         f'<meta property="og:url" content="{e(url)}" />',
         f'<meta property="og:image" content="{e(image)}" />',
+        f'<meta property="og:locale" content="{"te_IN" if lang == "te" else "en_IN"}" />',
+        f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "te" else "te_IN"}" />',
         '<meta name="twitter:card" content="summary_large_image" />',
-        f'<link rel="canonical" href="{e(url)}" />',
-    ])
-    if jsonld:
+    ]
+    if page.noindex or not page.found:
+        tags.append('<meta name="robots" content="noindex, follow" />')
+    else:
+        tags += [
+            f'<link rel="canonical" href="{e(url)}" />',
+            f'<link rel="alternate" hreflang="en-IN" href="{e(seo.url_for(canonical_path, "en"))}" />',
+            f'<link rel="alternate" hreflang="te-IN" href="{e(seo.url_for(canonical_path, "te"))}" />',
+            f'<link rel="alternate" hreflang="x-default" href="{e(seo.url_for(canonical_path, "en"))}" />',
+        ]
+    for ld in page.jsonld:
         # Escape "<" so the JSON can never close the script tag.
-        tags += '\n<script type="application/ld+json">' + json.dumps(jsonld, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+        tags.append('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c") + "</script>")
     out = re.sub(r"<title>.*?</title>", f"<title>{e(full_title)}</title>", index_html, count=1, flags=re.S)
     out = re.sub(r'<meta name="description"[^>]*>\s*', "", out, count=1)
-    out = out.replace("</head>", f"{tags}\n</head>", 1)
-    return out, 200 if found else 404
+    out = re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"', out, count=1)
+    out = out.replace("</head>", "\n".join(tags) + "\n</head>", 1)
+    out = out.replace('<div id="root"></div>', f'<div id="root">{seo.snapshot(page, lang, canonical_path)}</div>', 1)
+    return out, 200 if page.found else 404
 
 
 @router.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
     site = get_settings().site_url.rstrip("/")
     return (
-        "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /list-your-shop/preview/\n"
+        "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\n"
+        "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\n"
         f"\nSitemap: {site}/sitemap.xml\n"
     )
 
 
-STATIC_SITEMAP = ["", "about", "stories", "shops", "education", "cinemas", "buses", "market-prices", "news/cricket", "news/cinema",
-                  "news/trending", "learn", "emergency", "services", "notices", "events", "jobs", "map", "share-photos",
-                  "contact", "list-your-shop", "privacy", "visit", "temples"]
+STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
+                  "buses", "notices", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
+                  "news/cinema", "news/trending", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy"]
 
 
 @router.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
+    """Every public page, each with its English and Telugu address (hreflang)."""
     site = get_settings().site_url.rstrip("/")
-    urls: list[tuple[str, str | None]] = [(f"{site}/{p}", None) for p in STATIC_SITEMAP]
+    today = svc.local_today().isoformat()
+    urls: list[tuple[str, str | None]] = [("/" + p if p else "/", today if p in ("", "market-prices", "notices", "weather") else None)
+                                          for p in STATIC_SITEMAP]
     for place in db.scalars(svc.public_places_query()).all():
-        urls.append((site + svc.place_path(place), place.updated_at.date().isoformat()))
+        if not place.is_fictional:
+            urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
     for r in db.scalars(select(BusRoute).where(BusRoute.status == "published")).all():
-        urls.append((f"{site}/buses/{r.slug}", r.updated_at.date().isoformat()))
+        urls.append((f"/buses/{r.slug}", r.updated_at.date().isoformat()))
     from ..models import TripPlan
 
     for tp in db.scalars(select(TripPlan).where(TripPlan.status == "published")).all():
-        urls.append((f"{site}/visit/trips/{tp.slug}", tp.updated_at.date().isoformat()))
+        urls.append((f"/visit/trips/{tp.slug}", tp.updated_at.date().isoformat()))
     for a in db.scalars(select(Article).where(Article.status == "published")).all():
-        urls.append((f"{site}/learn/{a.slug}", a.updated_at.date().isoformat()))
-    body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for loc, mod in urls:
-        body.append(f"<url><loc>{html.escape(loc)}</loc>" + (f"<lastmod>{mod}</lastmod>" if mod else "") + "</url>")
+        urls.append((f"/learn/{a.slug}", a.updated_at.date().isoformat()))
+    body = ['<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for path, mod in urls:
+        en, te = site + path, site + path + "?lang=te"
+        alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
+                f'<xhtml:link rel="alternate" hreflang="te-IN" href="{html.escape(te)}"/>'
+                f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
+        lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
+        for loc in (en, te):
+            body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
     body.append("</urlset>")
     return Response("\n".join(body), media_type="application/xml")
 
 
 @router.get("/{path:path}")
-def spa(path: str, db: Session = Depends(get_db)):
+def spa(path: str, request: Request, db: Session = Depends(get_db)):
     dist = get_settings().frontend_dist
     if dist is None:
         raise HTTPException(404)
@@ -226,5 +181,5 @@ def spa(path: str, db: Session = Depends(get_db)):
     if path and candidate.is_file() and root in candidate.parents:
         headers = {"Cache-Control": "no-cache"} if candidate.name in ("sw.js", "manifest.webmanifest") else None
         return FileResponse(candidate, headers=headers)
-    body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db)
+    body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"))
     return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache"})

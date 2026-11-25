@@ -644,6 +644,11 @@ const LangContext = createContext<Ctx | null>(null);
 const STORE = "ptk-lang";
 
 function initialLang(): Lang {
+  // A ?lang=te or ?lang=en address (used by search engines and shared links) wins.
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("lang");
+    if (fromUrl === "en" || fromUrl === "te") return fromUrl;
+  } catch { /* no window */ }
   try {
     const saved = localStorage.getItem(STORE);
     if (saved === "en" || saved === "te") return saved;
@@ -659,6 +664,12 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     try { localStorage.setItem(STORE, l); } catch { /* ignore */ }
+    // Keep the address in step, so a shared link opens in the same language.
+    try {
+      const url = new URL(window.location.href);
+      if (l === "te") url.searchParams.set("lang", "te"); else url.searchParams.delete("lang");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    } catch { /* ignore */ }
   }, []);
   const value = useMemo<Ctx>(() => ({
     lang,

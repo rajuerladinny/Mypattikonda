@@ -588,3 +588,9 @@ body { background: #fbfcfe; }
 .home-hero .hero-caption { order: 2; width: 100%; }
 @media (max-width: 700px) { .hero-caption-sub { display: none; } .hero-caption-text { font-size: 0.875rem; } }
 .home-hero > .wrap { width: 100%; }
+
+/* Server-rendered page content (search engines; shown until the app loads) */
+.seo-snapshot { padding-top: 16px; padding-bottom: 48px; }
+.seo-snapshot nav ul { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.seo-snapshot dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.seo-snapshot dt { font-weight: 600; }
