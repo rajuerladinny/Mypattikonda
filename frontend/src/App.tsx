@@ -50,11 +50,24 @@ const Towns = lazy(() => import("./pages/Community").then((m) => ({ default: m.T
 const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
     countView(pathname);
   }, [pathname]);
+  useEffect(() => {
+    if (!hash || hash.length < 2) { window.scrollTo(0, 0); return; }
+    // A link to a section (e.g. /education#c-schools): wait for the page's data, then scroll to it.
+    let tries = 0;
+    const id = decodeURIComponent(hash.slice(1));
+    const timer = setInterval(() => {
+      const el = document.getElementById(id);
+      if (el || ++tries > 30) {
+        clearInterval(timer);
+        el?.scrollIntoView({ block: "start" });
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [pathname, hash]);
   return null;
 }
 

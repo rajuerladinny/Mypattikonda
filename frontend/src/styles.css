@@ -830,3 +830,7 @@ a.live-row:hover { background: var(--mist); }
   .market-banner::after { content: ""; display: block; height: clamp(140px, 40vw, 220px); background: url("/assets/pattikonda-market.webp") right 55% / cover no-repeat; }
   .town-gallery .hero-photos { aspect-ratio: 1.55; }
 }
+.browse-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
+.browse-bar label { font-weight: 700; }
+.browse-bar select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); font: inherit; max-width: 100%; }
+h2[id], section[id], article[id] { scroll-margin-top: 88px; }

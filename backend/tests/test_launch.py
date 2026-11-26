@@ -89,3 +89,19 @@ def test_visitors_new_and_returning_counted_without_ids(client, editor, db):
     today = client.get("/api/admin/today", headers=editor).json()["week"]
     assert today["visitors"] == 4 and today["returning"] == 2
     assert client.get("/api/admin/weekly").status_code == 401
+
+
+def test_demo_pages_for_each_kind_are_fictional_and_not_indexed(client):
+    from app import seo
+    from app.db import SessionLocal
+    for path in ("/shops/demo-restaurant", "/shops/demo-lodge", "/shops/demo-function-hall",
+                 "/education/demo-school", "/education/demo-college"):
+        slug = path.rsplit("/", 1)[1]
+        d = client.get(f"/api/places/{slug}").json()
+        assert d["is_fictional"] is True and d["offerings"], slug
+        with SessionLocal() as db:
+            page = seo.build(path, db, "en")
+        assert page.found and page.noindex and page.description.startswith("Demo (fictional)")
+    cats = {c["slug"] for c in client.get("/api/categories?group=shops").json()}
+    assert {"restaurants", "hotels-lodges", "function-halls"} <= cats
+    assert "demo-restaurant" not in client.get("/sitemap.xml").text

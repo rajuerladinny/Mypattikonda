@@ -128,8 +128,8 @@ const STRINGS = {
   "open.opensDay": ["opens {d} {t}", "{d} {t}కి తెరుస్తారు"],
 
   // place page
-  "place.demo": ["Demo — this shop is fictional.", "నమూనా — ఈ దుకాణం కల్పితం."],
-  "place.demoText": ["It shows what a shop owner's page looks like. Hours, landmark and products are sample content.", "దుకాణదారుకు వచ్చే పేజీ ఎలా ఉంటుందో చూపిస్తుంది. వివరాలన్నీ నమూనా మాత్రమే."],
+  "place.demo": ["Demo — this listing is fictional.", "నమూనా — ఈ జాబితా కల్పితం."],
+  "place.demoText": ["It shows what a page for a shop, school, hotel or hall looks like. Hours, landmark and details are sample content.", "దుకాణం, పాఠశాల, హోటల్ లేదా హాల్ పేజీ ఎలా ఉంటుందో చూపిస్తుంది. వివరాలన్నీ నమూనా మాత్రమే."],
   "place.preview": ["Private preview.", "ప్రైవేట్ ప్రివ్యూ."],
   "place.previewText": ["Only people with this link can see the draft. It is not in the directory yet.", "ఈ లింక్ ఉన్నవారు మాత్రమే చూడగలరు. ఇంకా జాబితాలో లేదు."],
   "place.checked": ["Checked by editors", "ఎడిటర్లు పరిశీలించారు"],
