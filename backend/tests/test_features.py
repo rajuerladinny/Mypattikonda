@@ -51,7 +51,7 @@ def test_open_now_filter(client, monkeypatch):
     monkeypatch.setattr(svc, "local_now", lambda: monday_morning)
     assert client.get("/api/places/demo").json()["open_status"]["is_open"] is True
     open_slugs = lambda: {p["slug"] for p in client.get("/api/places", params={"open_now": True, "group": "shops"}).json()["items"]}  # noqa: E731
-    assert {"demo", "demo-restaurant", "demo-function-hall", "demo-lodge"} == open_slugs()
+    assert {"demo", "demo-restaurant", "demo-function-hall", "demo-lodge", "demo-mobile-shop", "demo-kirana"} == open_slugs()
     monkeypatch.setattr(svc, "local_now", lambda: monday_morning.replace(hour=22, minute=30))
     assert open_slugs() == {"demo-lodge"}  # only the 24-hour lodge
 

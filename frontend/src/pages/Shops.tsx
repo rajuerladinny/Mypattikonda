@@ -12,6 +12,8 @@ import { useTitle } from "../util";
  *  Education page; the rest are categories of Shop Listings. Each kind has a fictional demo page. */
 const BROWSE: { key: string; en: string; te: string; icon: string; to: string; demo: string }[] = [
   { key: "", en: "All shops", te: "అన్ని దుకాణాలు", icon: "🛍️", to: "/shops", demo: "/shops/demo/" },
+  { key: "mobile-shops", en: "Mobile shops", te: "మొబైల్ షాపులు", icon: "📱", to: "/shops?category=mobile-shops", demo: "/shops/demo-mobile-shop" },
+  { key: "kirana", en: "Kirana and general stores", te: "కిరాణా, జనరల్ స్టోర్లు", icon: "🛒", to: "/shops?category=kirana", demo: "/shops/demo-kirana" },
   { key: "restaurants", en: "Restaurants and tiffin centres", te: "హోటళ్లు, టిఫిన్ సెంటర్లు", icon: "🍛", to: "/shops?category=restaurants", demo: "/shops/demo-restaurant" },
   { key: "hotels-lodges", en: "Hotels and lodges (stay)", te: "లాడ్జీలు (బస)", icon: "🛏️", to: "/shops?category=hotels-lodges", demo: "/shops/demo-lodge" },
   { key: "function-halls", en: "Function halls", te: "ఫంక్షన్ హాళ్లు", icon: "💒", to: "/shops?category=function-halls", demo: "/shops/demo-function-hall" },

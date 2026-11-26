@@ -48,6 +48,7 @@ CATEGORIES = [
     ("temples", "visit", "Temples and pilgrimage", "దేవాలయాలు, పుణ్యక్షేత్రాలు", 10),
     ("forts-heritage", "visit", "Forts and heritage", "కోటలు, వారసత్వ ప్రదేశాలు", 20),
     ("pattikonda-temples", "landmarks", "Temples in Pattikonda", "పత్తికొండలోని దేవాలయాలు", 5),
+    ("kirana", "shops", "Kirana and general stores", "కిరాణా, జనరల్ స్టోర్లు", 15),
     ("restaurants", "shops", "Restaurants and tiffin centres", "హోటళ్లు, టిఫిన్ సెంటర్లు, రెస్టారెంట్లు", 50),
     ("hotels-lodges", "shops", "Hotels and lodges (stay)", "లాడ్జీలు, బస హోటళ్లు", 60),
     ("function-halls", "shops", "Function halls", "ఫంక్షన్ హాళ్లు, కళ్యాణ మండపాలు", 70),
@@ -102,6 +103,37 @@ DEMO_SHOP = dict(
 _DEMO_NOTE = "Fictional demo created by the Pattikonda website team"
 _EVERY_DAY = [0, 1, 2, 3, 4, 5, 6]
 DEMO_LISTINGS = [
+    dict(slug="demo-mobile-shop", category="mobile-shops", name_en="Demo Mobiles and Accessories", name_te="డెమో మొబైల్స్ & యాక్సెసరీస్",
+         summary="A fictional example of a mobile shop page. Every detail here is sample content.",
+         description="This demo shows what a mobile shop's page can hold: phone brands, accessories, repairs and "
+                     "recharge services, with opening hours and Pay by UPI. Customers can WhatsApp to check if a model is in stock.",
+         landmark="Sample landmark — near the sample bus stand", locality="Sample locality",
+         address="Sample address, Pattikonda (fictional)",
+         opening_hours=[{"days": [0, 1, 2, 3, 4, 5], "opens": "09:30", "closes": "21:00"},
+                        {"days": [6], "opens": "10:00", "closes": "14:00"}],
+         offerings=[
+             {"title": "Phones", "description": "New smartphones and basic phones.",
+              "items": ["Samsung", "Redmi", "Vivo", "Oppo", "Realme", "Basic keypad phones"]},
+             {"title": "Accessories", "description": "Sample range.",
+              "items": ["Chargers and cables", "Earphones", "Back covers", "Tempered glass", "Power banks"]},
+             {"title": "Repairs and services", "description": "Same-day for most repairs.",
+              "items": ["Screen and battery replacement", "Charging port repair", "Mobile recharge and DTH", "SIM cards"]},
+         ], source=_DEMO_NOTE, is_fictional=True),
+    dict(slug="demo-kirana", category="kirana", name_en="Demo Kirana and General Store", name_te="డెమో కిరాణా & జనరల్ స్టోర్",
+         summary="A fictional example of a kirana store page. Every detail here is sample content.",
+         description="This demo shows what a kirana store's page can hold: what it stocks, home delivery, "
+                     "opening hours and Pay by UPI. Customers can WhatsApp their list and pick it up later.",
+         landmark="Sample landmark — in the sample main market", locality="Sample locality",
+         address="Sample address, Pattikonda (fictional)",
+         opening_hours=[{"days": _EVERY_DAY, "opens": "06:30", "closes": "22:00"}],
+         offerings=[
+             {"title": "Groceries", "description": "Daily needs, loose and packed.",
+              "items": ["Rice and dals", "Atta, rava and sugar", "Cooking oil", "Spices and masalas", "Tea and coffee powder"]},
+             {"title": "Household", "description": "Sample range.",
+              "items": ["Soaps and detergents", "Toothpaste and shampoo", "Agarbatti and pooja items", "Biscuits and snacks"]},
+             {"title": "Services", "description": "Ask at the counter.",
+              "items": ["Home delivery within the town", "Order on WhatsApp", "Pay by UPI"]},
+         ], source=_DEMO_NOTE, is_fictional=True),
     dict(slug="demo-school", category="schools", name_en="Demo Public School", name_te="డెమో పబ్లిక్ స్కూల్",
          summary="A fictional example of a school page. Every detail here is sample content.",
          description="This demo shows what a school's page can hold: classes and medium of instruction, facilities, "
