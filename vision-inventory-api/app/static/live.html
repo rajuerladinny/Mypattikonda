@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Inventory</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f24; --muted: #5b6573;
+    --border: #dde1e6; --accent: #2563eb; --add: #15803d; --remove: #b91c1c; --warn: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --panel: #171b21; --text: #e6e9ed; --muted: #9aa4b1;
+      --border: #2a3038; --accent: #60a5fa; --add: #4ade80; --remove: #f87171; --warn: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 16px; border-bottom: 1px solid var(--border); display: flex;
+           align-items: center; gap: 12px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  #status { font-size: 13px; color: var(--muted); }
+  #status.ok::before { content: "● "; color: var(--add); }
+  #status.bad::before { content: "● "; color: var(--remove); }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px;
+         padding: 16px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  video, #preview { width: 100%; border-radius: 8px; background: #000; aspect-ratio: 4/3; object-fit: contain; display: block; }
+  #preview { display: none; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  button, label.btn { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+         background: var(--panel); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  select { font: inherit; padding: 7px; border-radius: 8px; border: 1px solid var(--border);
+           background: var(--panel); color: var(--text); }
+  input[type=file] { display: none; }
+  h2 { font-size: 15px; margin: 0 0 10px; display: flex; justify-content: space-between; }
+  h2 small { color: var(--muted); font-weight: normal; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; width: 60px; display: inline-block; vertical-align: middle; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  #log { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; font-size: 13px; }
+  #log li { padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .add { color: var(--add); } .remove { color: var(--remove); } .warn { color: var(--warn); }
+  .muted { color: var(--muted); }
+  .stack { display: grid; gap: 16px; align-content: start; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live Inventory</h1>
+  <span id="status">Connecting…</span>
+  <a href="/docs" style="margin-left:auto;color:var(--accent)">API docs</a>
+</header>
+<main>
+  <section class="panel">
+    <video id="video" autoplay playsinline muted></video>
+    <img id="preview" alt="Uploaded image">
+    <div class="controls">
+      <button id="startBtn" class="primary">Start camera</button>
+      <button id="stopBtn" disabled>Stop</button>
+      <label>Every
+        <select id="interval">
+          <option value="2000">2 s</option>
+          <option value="3000" selected>3 s</option>
+          <option value="5000">5 s</option>
+          <option value="10000">10 s</option>
+        </select>
+      </label>
+      <label class="btn">Upload image<input id="fileInput" type="file" accept="image/jpeg,image/png"></label>
+      <button id="resetBtn">Reset changes</button>
+    </div>
+    <p id="meta" class="muted" style="margin:10px 0 0;font-size:13px"></p>
+  </section>
+  <div class="stack">
+    <section class="panel">
+      <h2>Detected objects <small id="count"></small></h2>
+      <table>
+        <thead><tr><th>Name</th><th class="num">Qty</th><th>Category</th><th>Confidence</th></tr></thead>
+        <tbody id="objects"><tr><td colspan="4" class="muted">No results yet.</td></tr></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>Changes</h2>
+      <ul id="log"></ul>
+    </section>
+  </div>
+</main>
+<canvas id="canvas" hidden></canvas>
+<script>
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("canvas"), statusEl = $("status");
+let ws, stream, timer, retry = 0;
+
+function setStatus(text, ok) { statusEl.textContent = text; statusEl.className = ok ? "ok" : "bad"; }
+function log(html, cls = "") {
+  const li = document.createElement("li");
+  li.className = cls;
+  li.innerHTML = `<span class="muted">${new Date().toLocaleTimeString()}</span> ${html}`;
+  $("log").prepend(li);
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws/analyze`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { retry = 0; };
+  ws.onclose = () => {
+    setStatus("Disconnected, reconnecting…", false);
+    setTimeout(connect, Math.min(1000 * 2 ** retry++, 10000));
+  };
+  ws.onmessage = (ev) => handle(JSON.parse(ev.data));
+}
+
+function handle(msg) {
+  switch (msg.type) {
+    case "ready": setStatus(`Connected · ${msg.model}`, true); break;
+    case "processing": setStatus(`Analysing frame ${msg.frame}…`, true); break;
+    case "error":
+      setStatus("Connected", true);
+      log(`Error ${msg.status ?? ""}: ${esc(msg.detail)}`, "warn"); break;
+    case "reset": log("Change tracking reset."); break;
+    case "result": render(msg); break;
+  }
+}
+
+function render(r) {
+  setStatus(`Connected · ${r.model}`, true);
+  const rows = r.objects.map((o) => `<tr>
+      <td>${esc(o.name)}</td><td class="num">${o.quantity}</td>
+      <td class="muted">${esc(o.category)}</td>
+      <td>${o.confidence == null ? "" : `<span class="bar"><i style="width:${Math.round(o.confidence*100)}%"></i></span> ${Math.round(o.confidence*100)}%`}</td>
+    </tr>`).join("");
+  $("objects").innerHTML = rows || `<tr><td colspan="4" class="muted">No objects detected.</td></tr>`;
+  const total = r.objects.reduce((s, o) => s + o.quantity, 0);
+  $("count").textContent = `${r.objects.length} kinds · ${total} items`;
+  $("meta").textContent = `Frame ${r.frame} · ${r.image.width}×${r.image.height} · ${r.processing_ms} ms` +
+    (r.cached ? " · cached" : "") + (r.skipped_frames ? ` · ${r.skipped_frames} frame(s) skipped while busy` : "");
+  const c = r.changes;
+  c.added.forEach((n) => log(`+ ${esc(n)}`, "add"));
+  c.removed.forEach((n) => log(`− ${esc(n)}`, "remove"));
+  c.changed.forEach((x) => log(`${esc(x.name)}: ${x.from} → ${x.to}`));
+}
+
+function sendBlob(blob) {
+  if (ws && ws.readyState === WebSocket.OPEN && blob) blob.arrayBuffer().then((b) => ws.send(b));
+}
+
+function captureFrame() {
+  if (!video.videoWidth) return;
+  const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob(sendBlob, "image/jpeg", 0.8);
+}
+
+function schedule() {
+  clearInterval(timer);
+  if (stream) timer = setInterval(captureFrame, +$("interval").value);
+}
+
+$("startBtn").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+  } catch (e) { log(`Camera unavailable: ${esc(e.message)}`, "warn"); return; }
+  video.srcObject = stream; video.style.display = "block"; $("preview").style.display = "none";
+  $("startBtn").disabled = true; $("stopBtn").disabled = false;
+  video.onloadedmetadata = () => { captureFrame(); schedule(); };
+};
+$("stopBtn").onclick = () => {
+  clearInterval(timer); stream?.getTracks().forEach((t) => t.stop()); stream = null;
+  $("startBtn").disabled = false; $("stopBtn").disabled = true;
+};
+$("interval").onchange = schedule;
+$("resetBtn").onclick = () => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ type: "reset" }));
+$("fileInput").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $("stopBtn").click();
+  const img = $("preview"); img.src = URL.createObjectURL(f);
+  img.style.display = "block"; video.style.display = "none";
+  sendBlob(f); e.target.value = "";
+};
+connect();
+</script>
+</body>
+</html>
