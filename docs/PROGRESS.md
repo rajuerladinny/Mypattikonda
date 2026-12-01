@@ -145,6 +145,17 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Design refresh with Tailwind CSS
+
+- **Look:** "warm and local": tomato red, turmeric yellow and leaf green from Pattikonda's market, on a cream background. Every page uses the new colours.
+- **Redesigned with Tailwind so far:** the header and menu, Home (hero, price strip, live feed, quick help, morning card, alerts, section tiles) and the footer, which now has grouped links.
+- **How it's set up** (`frontend/src/tailwind.css`):
+  - Tailwind 4 is built into the site's CSS, so nothing loads from outside and the security rules are unchanged.
+  - Tailwind's reset is off. The older hand-written styles (`styles.css`) still provide the basics, and a Tailwind class always wins over them.
+  - The colour names are `tomato-*`, `turmeric-*`, `leaf-*`, `cream`, `sand`, `clay`, `ink` and `ink-2`, plus the shadows `shadow-card` and `shadow-lift`.
+  - The old `.grid` class was renamed `.cards-grid`, so Tailwind's `grid` can be used freely.
+- **Next:** move the remaining pages over a few at a time (bus board, shops, local news, sports, wishes, the morning card, then the editor screens).
+
 ---
 
 ## 6. Security

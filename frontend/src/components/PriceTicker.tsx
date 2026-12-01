@@ -18,16 +18,17 @@ export function PriceTicker() {
     const unit = it.unit === "kg" ? pick("/kg", "/కిలో") : pick("/qtl", "/క్వింటా");
     return (
       <li key={k}>
-        <span className="tk-name">{pick(it.name_en, it.name_te)}</span>
-        <strong>₹{it.price.toLocaleString("en-IN")}{unit}</strong>
-        {up && <span className="tk-up" aria-label={pick("up", "పెరిగింది")}>▲</span>}
-        {down && <span className="tk-down" aria-label={pick("down", "తగ్గింది")}>▼</span>}
+        <span className="text-ink-2">{pick(it.name_en, it.name_te)}</span>
+        <strong className="text-ink">₹{it.price.toLocaleString("en-IN")}{unit}</strong>
+        {up && <span className="rounded-md bg-leaf-50 px-1 text-xs text-leaf-600" aria-label={pick("up", "పెరిగింది")}>▲</span>}
+        {down && <span className="rounded-md bg-tomato-50 px-1 text-xs text-tomato-600" aria-label={pick("down", "తగ్గింది")}>▼</span>}
       </li>
     );
   };
   return (
-    <Link to="/market-prices" className="ticker" aria-label={pick("Today's market prices", "నేటి మార్కెట్ ధరలు")}>
-      <span className="ticker-label">🍅 {pick("Market today", "నేటి మార్కెట్")}</span>
+    <Link to="/market-prices" aria-label={pick("Today's market prices", "నేటి మార్కెట్ ధరలు")}
+      className="ticker !mt-0 !min-h-14 !rounded-2xl !border-clay !p-2 !shadow-lift transition hover:!border-tomato-200">
+      <span className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-tomato-600 px-3 text-sm font-bold text-white">🍅 {pick("Market today", "నేటి మార్కెట్")}</span>
       <span className="ticker-track">
         <ul className="ticker-run">{items.map((it) => cell(it, it.slug))}</ul>
         <ul className="ticker-run" aria-hidden="true">{items.map((it) => cell(it, it.slug + "-2"))}</ul>

@@ -27,7 +27,7 @@ export function Temples() {
       <label className="check"><input type="checkbox" checked={openNow} onChange={() => setParams(openNow ? {} : { open: "1" }, { replace: true })} /> <strong>{t("shops.openNow")}</strong></label>
       {temples.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {temples.data && (temples.data.items.length > 0
-        ? <ul className="grid grid-3" style={{ marginTop: 16 }}>{temples.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
+        ? <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>{temples.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         : <p className="panel panel-mist" style={{ marginTop: 16 }}>{t("tmp.empty")} <Link to="/contact?type=new_listing">{t("tmp.suggest")}</Link></p>)}
 
       <section className="section" aria-labelledby="fest-h">
@@ -39,7 +39,7 @@ export function Temples() {
       {nearTemples.length > 0 && (
         <section className="section" aria-labelledby="near-h">
           <div className="section-head"><h2 id="near-h">{t("tmp.nearby")}</h2><Link to="/visit">{t("visit.all")}</Link></div>
-          <ul className="grid grid-3">{nearTemples.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}</ul>
+          <ul className="cards-grid grid-3">{nearTemples.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}</ul>
         </section>
       )}
       <p><Link to="/events/submit">{t("evs.title")}</Link></p>

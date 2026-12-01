@@ -66,7 +66,7 @@ export function LocalNews() {
         {NEWS_CATS.map((c) => <button key={c.k} type="button" aria-pressed={cat === c.k} onClick={() => setSp({ c: c.k })}>{c.icon} {pick(c.en, c.te)}</button>)}
       </div>
       {q.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
-      {q.data && q.data.length > 0 && <ul className="grid grid-2 news-cards">{q.data.map((s) => <StoryCard key={s.id} s={s} />)}</ul>}
+      {q.data && q.data.length > 0 && <ul className="cards-grid grid-2 news-cards">{q.data.map((s) => <StoryCard key={s.id} s={s} />)}</ul>}
       {q.data && q.data.length === 0 && (
         <div className="panel panel-mist">
           <p style={{ marginTop: 0 }}>{pick("No stories here yet. Did something happen in Pattikonda? A school prize, a health camp, a match, a new road? Tell everyone.",

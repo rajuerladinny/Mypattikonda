@@ -141,7 +141,7 @@ function TournamentForm({ t, onDone }: { t?: AdminTournament; onDone: () => void
       <div className="field"><label htmlFor="tf-sport">{ta("Sport")}</label>
         <select id="tf-sport" value={f.sport} onChange={set("sport")}>{["cricket", "kabaddi", "volleyball", "kho-kho", "other"].map((s) => <option key={s}>{s}</option>)}</select></div>
       {inp("place", "Ground / place")}{inp("organiser", "Organiser")}
-      <div className="grid grid-2">{inp("starts_on", "Starts", "date")}{inp("ends_on", "Ends", "date")}</div>
+      <div className="cards-grid grid-2">{inp("starts_on", "Starts", "date")}{inp("ends_on", "Ends", "date")}</div>
       <div className="field"><label htmlFor="tf-notes">{ta("Notes (entry fee, prizes, contact)")}</label><textarea id="tf-notes" rows={3} value={f.notes} onChange={set("notes")} maxLength={1000} /></div>
       <ErrorLine error={act.error} />
       <div className="btn-row"><button className="btn">{ta("Save")}</button><button type="button" className="btn btn-quiet" onClick={onDone}>{ta("Cancel")}</button></div>
@@ -161,7 +161,7 @@ function QuickMatch({ slug, onDone }: { slug: string; onDone: () => void }) {
         onDone();
       });
     }}>
-      <div className="grid grid-2">
+      <div className="cards-grid grid-2">
         <div className="field"><label htmlFor="qm-a">{ta("Team 1")}</label><input id="qm-a" className="input" required value={f.team_a} onChange={(e) => setF({ ...f, team_a: e.target.value })} /></div>
         <div className="field"><label htmlFor="qm-b">{ta("Team 2")}</label><input id="qm-b" className="input" required value={f.team_b} onChange={(e) => setF({ ...f, team_b: e.target.value })} /></div>
         <div className="field"><label htmlFor="qm-s">{ta("Stage")}</label><input id="qm-s" className="input" value={f.stage} onChange={(e) => setF({ ...f, stage: e.target.value })} /></div>

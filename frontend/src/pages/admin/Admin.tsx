@@ -396,7 +396,7 @@ function PhotosAndSlides() {
       <UploadForm onDone={() => act.mutate(async () => undefined)} />
 
       <h2 style={{ marginTop: 32 }}>{ta("Photos")}</h2>
-      <ul className="grid">
+      <ul className="cards-grid">
         {photos.data?.map((p) => <PhotoCard key={p.id} p={p} all={photos.data ?? []} onAct={(fn) => act.mutate(fn)} />)}
       </ul>
     </>

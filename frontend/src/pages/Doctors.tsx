@@ -26,7 +26,7 @@ export function Doctors() {
       </ul>
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {q.data?.length === 0 && <p className="panel panel-mist">{t("doc.none")} <Link to="/contact?type=new_listing">{t("doc.suggest")}</Link></p>}
-      <ul className="grid">{q.data?.map((d) => <li key={d.id}><DoctorCard d={d} /></li>)}</ul>
+      <ul className="cards-grid">{q.data?.map((d) => <li key={d.id}><DoctorCard d={d} /></li>)}</ul>
       <p style={{ marginTop: 24 }}><Link to="/contact?type=correction">{t("doc.suggest")}</Link></p>
     </div>
   );

@@ -127,7 +127,7 @@ export function Shops() {
             <Link to="/shops/demo/">{t("home.demoShop")}</Link>
           </div>
           {places.data && places.data.items.length > 0 && (
-            <ul className="grid grid-3" style={{ opacity: places.isPlaceholderData ? 0.6 : 1 }}>
+            <ul className="cards-grid grid-3" style={{ opacity: places.isPlaceholderData ? 0.6 : 1 }}>
               {places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}
             </ul>
           )}

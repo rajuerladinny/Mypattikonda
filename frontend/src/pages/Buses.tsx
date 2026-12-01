@@ -178,7 +178,7 @@ export function Buses() {
       {routes.length > 0 && !to && (
         <section style={{ marginTop: 32 }} aria-labelledby="dest-h">
           <h2 id="dest-h">{pick("Destinations", "గమ్యస్థానాలు")}</h2>
-          <ul className="grid grid-3 bus-cards">
+          <ul className="cards-grid grid-3 bus-cards">
             {routes.map((r) => {
               const today = r.departures.filter((d) => runsOn(d, clock.weekday));
               const next = today.find((d) => mins(d.time) >= clock.minutes - 1);

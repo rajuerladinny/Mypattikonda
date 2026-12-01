@@ -28,7 +28,7 @@ export function Cinemas() {
               <Link to={`/cinemas/${th.slug}`}>{t("cin.view")}</Link>
             </div>
             {byFilm.size === 0 ? <p className="muted">{t("cin.noShows")}</p> : (
-              <div className="grid">
+              <div className="cards-grid">
                 {[...byFilm.entries()].map(([film, ss]) => (
                   <div key={film} className="panel">
                     <h3>{film}</h3>

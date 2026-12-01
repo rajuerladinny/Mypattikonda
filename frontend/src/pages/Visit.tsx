@@ -79,13 +79,13 @@ export function Visit() {
       <h1>{t("visit.title")}</h1>
       <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{t("visit.intro")}</p>
       {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
-      <ul className="grid grid-3" style={{ marginTop: 16 }}>
+      <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>
         {places.data?.items.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}
       </ul>
       {trips.data && trips.data.length > 0 && (
         <section className="section" aria-labelledby="trips-h">
           <h2 id="trips-h">{t("visit.trips")}</h2>
-          <ul className="grid grid-3">{trips.data.map((tr) => <li key={tr.slug}><TripCard trip={tr} /></li>)}</ul>
+          <ul className="cards-grid grid-3">{trips.data.map((tr) => <li key={tr.slug}><TripCard trip={tr} /></li>)}</ul>
         </section>
       )}
       <AdSlot placement="visit" />

@@ -63,58 +63,94 @@ export function Home() {
   return (
     <>
       <HomeHero />
-      <div className="wrap"><PriceTicker /></div>
+      <div className="wrap -mt-6 relative z-10"><PriceTicker /></div>
 
-      <div className="wrap home-main">
+      <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />
-        <aside className="home-side" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
-          <div className="panel side-card">
-            <h2>{pick("Quick help", "త్వరిత సహాయం")}</h2>
-            <ul className="side-links">
+        <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
+          <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
+            <h2 className="mb-3 text-lg">{pick("Quick help", "త్వరిత సహాయం")}</h2>
+            <ul className="m-0 grid list-none gap-1 p-0">
               {HELP.filter((h) => has(h.to)).map((h) => (
-                <li key={h.to}><Link to={h.to} className={h.urgent ? "urgent" : undefined}><span aria-hidden="true">{h.icon}</span>{pick(h.en, h.te)}<span aria-hidden="true" className="chev">›</span></Link></li>
+                <li key={h.to}>
+                  <Link to={h.to} className={`group flex min-h-12 items-center gap-3 rounded-2xl px-2 font-semibold no-underline transition ${h.urgent ? "bg-tomato-50 text-tomato-700 hover:bg-tomato-100" : "text-ink hover:bg-sand"}`}>
+                    <span aria-hidden="true" className={`grid size-9 place-items-center rounded-xl text-lg ${h.urgent ? "bg-white" : "bg-sand group-hover:bg-white"}`}>{h.icon}</span>
+                    {pick(h.en, h.te)}
+                    <span aria-hidden="true" className="ml-auto text-xl text-ink-2 transition group-hover:translate-x-0.5">›</span>
+                  </Link>
+                </li>
               ))}
             </ul>
           </div>
-          <Link to="/today" className="panel side-card today-cta">
-            <span className="today-cta-icon" aria-hidden="true">☀️</span>
-            <span><strong>{pick("Good morning, Pattikonda", "శుభోదయం పత్తికొండ")}</strong>
-              <span className="small">{pick("Today's prices, weather, notices and buses in one picture to forward", "నేటి ధరలు, వాతావరణం, ప్రకటనలు, బస్సులు ఒకే చిత్రంలో")}</span></span>
-            <span aria-hidden="true" className="chev">›</span>
+          <Link to="/today" className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-turmeric-100 via-turmeric-50 to-tomato-50 p-5 text-ink no-underline shadow-card ring-1 ring-turmeric-200 transition hover:-translate-y-0.5 hover:shadow-lift">
+            <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-sm">☀️</span>
+            <span className="flex flex-col gap-1">
+              <strong className="font-display text-lg leading-tight">{pick("Good morning, Pattikonda", "శుభోదయం పత్తికొండ")}</strong>
+              <span className="text-sm text-ink-2">{pick("Today's prices, weather, notices and buses in one picture to forward", "నేటి ధరలు, వాతావరణం, ప్రకటనలు, బస్సులు ఒకే చిత్రంలో")}</span>
+            </span>
+            <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
           </Link>
-          <div className="panel side-card side-cta">
-            <h2>🔔 {pick("Never miss an update", "ఏ అప్‌డేట్‌నూ మిస్ అవ్వకండి")}</h2>
-            <p className="small">{pick("Power cuts, prices, exam results and festivals, straight to your phone. Free, no sign-up.",
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card">
+            <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 size-28 rounded-full bg-turmeric-400/20" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-10 right-10 size-24 rounded-full bg-tomato-500/25" />
+            <h2 className="relative mb-2 text-lg text-white">🔔 {pick("Never miss an update", "ఏ అప్‌డేట్‌నూ మిస్ అవ్వకండి")}</h2>
+            <p className="relative mb-4 text-sm text-white/85">{pick("Power cuts, prices, exam results and festivals, straight to your phone. Free, no sign-up.",
               "కరెంట్ కోతలు, ధరలు, పరీక్ష ఫలితాలు, పండుగలు — నేరుగా మీ ఫోన్‌కు. ఉచితం, సైన్-అప్ అవసరం లేదు.")}</p>
-            <Link className="btn" to="/alerts">{t("alerts.short")}</Link>
+            <Link className="relative inline-flex min-h-11 items-center rounded-full bg-turmeric-400 px-5 font-bold text-ink no-underline shadow-sm transition hover:bg-turmeric-200" to="/alerts">{t("alerts.short")} →</Link>
           </div>
-          <div className="panel side-card">
-            <h2>{t("town.title")}</h2>
-            <p className="small" style={{ marginBottom: 12 }}>{t("town.intro")}</p>
-            <div className="btn-row"><Link className="btn btn-quiet btn-small" to="/about">{t("town.history")}</Link><Link className="btn btn-quiet btn-small" to="/stories">{t("stories.title")}</Link></div>
+          <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
+            <h2 className="mb-2 text-lg">{t("town.title")}</h2>
+            <p className="mb-3 text-sm text-ink-2">{t("town.intro")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Link className={chip} to="/about">{t("town.history")}</Link>
+              <Link className={chip} to="/stories">{t("stories.title")}</Link>
+            </div>
           </div>
         </aside>
       </div>
 
       {gallery.length > 0 && (
-        <section className="section wrap" aria-labelledby="places-gallery">
-          <h2 id="places-gallery">{pick("Around Pattikonda", "పత్తికొండ పరిసరాలు")}</h2>
-          <div className="town-gallery"><HeroSlides slides={gallery} /></div>
+        <section className="wrap pt-14" aria-labelledby="places-gallery">
+          <SectionHead id="places-gallery" eyebrow={pick("Photos", "ఫోటోలు")} title={pick("Around Pattikonda", "పత్తికొండ పరిసరాలు")} />
+          <div className="town-gallery shadow-card"><HeroSlides slides={gallery} /></div>
         </section>
       )}
 
-      <section className="section wrap" aria-labelledby="explore-h">
-        <h2 id="explore-h">{t("home.explore")}</h2>
-        <ul className="tiles tiles-compact">
-          {tiles.map((q) => (
-            <li key={q.to}><Link className="tile" to={q.to}><span className="tile-icon" aria-hidden="true">{q.icon}</span><span>{t(q.key)}</span></Link></li>
+      <section className="wrap pt-14" aria-labelledby="explore-h">
+        <SectionHead id="explore-h" eyebrow={pick("Everything in one place", "అన్నీ ఒకే చోట")} title={t("home.explore")} />
+        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">
+          {tiles.map((q, i) => (
+            <li key={q.to}>
+              <Link to={q.to} className="group flex h-full min-h-24 flex-col items-start gap-2.5 rounded-2xl border border-clay bg-white p-4 font-semibold leading-snug [overflow-wrap:break-word] sm:flex-row sm:items-center sm:gap-3 text-ink no-underline shadow-card transition hover:-translate-y-0.5 hover:border-leaf-200 hover:shadow-lift">
+                <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-2xl text-2xl transition group-hover:scale-110 ${TINTS[i % TINTS.length]}`}>{q.icon}</span>
+                <span>{t(q.key)}</span>
+              </Link>
+            </li>
           ))}
         </ul>
-        {!more && available.length > 8 && <button type="button" className="btn btn-quiet" style={{ marginTop: 12 }} onClick={() => setMore(true)}>{pick(`All sections (${available.length})`, `అన్ని విభాగాలు (${available.length})`)}</button>}
+        {!more && available.length > 8 && (
+          <button type="button" className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-full border border-clay bg-white px-5 font-semibold text-leaf-700 shadow-sm transition hover:bg-leaf-50" onClick={() => setMore(true)}>
+            {pick(`All sections (${available.length})`, `అన్ని విభాగాలు (${available.length})`)} ↓</button>
+        )}
       </section>
 
       <div className="wrap"><AdSlot placement="home" /></div>
     </>
+  );
+}
+
+const chip = "inline-flex min-h-10 items-center rounded-full border border-clay bg-cream px-4 text-sm font-semibold text-ink no-underline transition hover:border-leaf-200 hover:bg-leaf-50 hover:text-leaf-700";
+const TINTS = ["bg-tomato-50", "bg-turmeric-50", "bg-leaf-50", "bg-sand"];
+
+/** A section title with a small coloured label above it. */
+function SectionHead({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }) {
+  return (
+    <div className="mb-5">
+      <p className="mb-1 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-tomato-600">
+        <span aria-hidden="true" className="h-0.5 w-6 rounded-full bg-turmeric-400" />{eyebrow}
+      </p>
+      <h2 id={id} className="m-0">{title}</h2>
+    </div>
   );
 }
 
@@ -133,27 +169,38 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
   { to: "/doctors", key: "doc.short", icon: "🩺" },
 ];
 
-/** First thing on the page: the town's name, what it is, and search. */
+/** First thing on the page: the town's name, what it is, and search. The market painting sits
+ *  behind the text on wide screens and below it on phones. */
 function HomeHero() {
   const { t, lang } = useLang();
   const { has } = useSections();
+  const art = "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat";
   return (
-    <section className="home-hero market-banner" aria-labelledby="hero-h">
-      <div className="wrap home-hero-inner">
-        <p className="hero-eyebrow">{t("town.where")}</p>
-        <h1 id="hero-h">
+    <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
+      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />
+      <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
+      <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
+        <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
+          <span aria-hidden="true">📍</span>{t("town.where")}</p>
+        <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
           {lang === "te" ? "పత్తికొండ" : "Pattikonda"}{" "}
-          <span className="hero-alt" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
         </h1>
-        <p className="hero-tagline">{t("site.tagline")}</p>
-        <p className="hero-lead">{t("town.lead")}</p>
-        <SearchBox variant="hero" />
-        <ul className="hero-links" aria-label={t("home.browse")}>
+        <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
+        <p className="mb-6 max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85">{t("town.lead")}</p>
+        <div className="max-w-2xl"><SearchBox variant="hero" /></div>
+        <ul className="m-0 mt-5 flex list-none flex-wrap gap-2.5 p-0" aria-label={t("home.browse")}>
           {HERO_LINKS.filter((l) => has(l.to)).map((l) => (
-            <li key={l.to}><Link className={`hero-link${l.urgent ? " urgent" : ""}`} to={l.to}><span aria-hidden="true">{l.icon}</span> {t(l.key)}</Link></li>
+            <li key={l.to}>
+              <Link to={l.to} className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold no-underline shadow-sm transition hover:-translate-y-0.5 ${
+                l.urgent ? "bg-white text-tomato-600 hover:bg-tomato-50" : "bg-white/10 text-white ring-1 ring-white/25 backdrop-blur hover:bg-white/20"}`}>
+                <span aria-hidden="true">{l.icon}</span> {t(l.key)}</Link>
+            </li>
           ))}
         </ul>
       </div>
+      <div aria-hidden="true" className={`h-[clamp(160px,45vw,240px)] bg-[position:right_55%] md:hidden ${art}`} />
     </section>
   );
 }

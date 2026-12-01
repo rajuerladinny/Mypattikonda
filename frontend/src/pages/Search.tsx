@@ -22,7 +22,7 @@ export function Search() {
         {q && places.data && <h1 style={{ fontSize: "1.5rem" }}>{t("search.places", { n: places.data.total, q })}</h1>}
       </div>
       {places.data && places.data.items.length > 0 && (
-        <ul className="grid grid-3">{places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
+        <ul className="cards-grid grid-3">{places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
       )}
       {routes.data && routes.data.length > 0 && (
         <section className="section" aria-labelledby="routes-h">

@@ -163,7 +163,7 @@ export function OrganiserScores() {
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD({ ...d, [k]: e.target.value });
   const form = (
     <form className="form panel" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <div className="grid grid-2">
+      <div className="cards-grid grid-2">
         <div className="field"><label htmlFor="o-a">{pick("Team 1", "జట్టు 1")}</label><input id="o-a" className="input" value={d.team_a} onChange={set("team_a")} required maxLength={80} /></div>
         <div className="field"><label htmlFor="o-b">{pick("Team 2", "జట్టు 2")}</label><input id="o-b" className="input" value={d.team_b} onChange={set("team_b")} required maxLength={80} /></div>
         <div className="field"><label htmlFor="o-sa">{pick("Team 1 score", "జట్టు 1 స్కోరు")}</label><input id="o-sa" className="input" value={d.score_a} onChange={set("score_a")} maxLength={40} placeholder="142/6 (20)" /></div>

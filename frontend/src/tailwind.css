@@ -1,0 +1,45 @@
+/* Tailwind (no reset: the site's own base styles in styles.css stay in charge of the basics).
+   Layer order: theme < base (the older hand-written styles) < utilities, so a Tailwind class on an
+   element always wins over the older styles. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./styles.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --font-sans: "DM Sans Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+  --font-te: "Noto Sans Telugu Variable", "DM Sans Variable", sans-serif;
+
+  --color-cream: #fbf6ee;
+  --color-sand: #f6efe3;
+  --color-clay: #eadfcd;
+  --color-ink: #241c15;
+  --color-ink-2: #5c5045;
+
+  --color-tomato-50: #fff3ef;
+  --color-tomato-100: #ffe1d8;
+  --color-tomato-200: #fdc2b2;
+  --color-tomato-500: #e2492d;
+  --color-tomato-600: #c8381f;
+  --color-tomato-700: #a42c17;
+
+  --color-turmeric-50: #fff9e8;
+  --color-turmeric-100: #fdeec4;
+  --color-turmeric-200: #fadd8a;
+  --color-turmeric-400: #f2b632;
+  --color-turmeric-500: #e0a01c;
+  --color-turmeric-800: #6e4700;
+
+  --color-leaf-50: #eef7f1;
+  --color-leaf-100: #d6ecdd;
+  --color-leaf-200: #acd6ba;
+  --color-leaf-500: #2f8a63;
+  --color-leaf-600: #1f6b4c;
+  --color-leaf-700: #145a3e;
+  --color-leaf-800: #0e4632;
+  --color-leaf-900: #0a3324;
+
+  --shadow-card: 0 1px 2px rgb(60 40 20 / 0.06), 0 4px 16px rgb(60 40 20 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(60 40 20 / 0.08), 0 12px 32px rgb(60 40 20 / 0.12);
+}

@@ -17,6 +17,11 @@ const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/contact", key: "nav.contact" },
 ];
 
+const iconBtn = "inline-flex h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-clay bg-white px-2.5 sm:px-3 font-semibold text-ink shadow-sm transition hover:border-leaf-200 hover:bg-leaf-50 cursor-pointer";
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  `flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 font-medium no-underline transition ${
+    isActive ? "bg-leaf-50 text-leaf-700 font-semibold ring-1 ring-leaf-100" : "text-ink hover:bg-sand"}`;
+
 export function Header() {
   const { t, lang, setLang } = useLang();
   const { has } = useSections();
@@ -43,60 +48,49 @@ export function Header() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const links = LINKS.filter((l) => has(l.to));
   return (
-    <header className="site-header">
+    <header className="site-header sticky top-0 z-20 border-b border-clay bg-white/90 backdrop-blur-md">
+      {/* tomato, turmeric and leaf: the colours of the market */}
+      <div aria-hidden="true" className="h-1 bg-gradient-to-r from-tomato-600 via-turmeric-400 to-leaf-600" />
       <a className="skip-link" href="#main">{t("nav.skip")}</a>
       <OfflineBanner />
-      <div className="wrap">
-        <NavLink to="/" className="brand" aria-label="Pattikonda, home">
+      <div className="wrap flex min-h-16 items-center justify-between gap-3">
+        <NavLink to="/" className="flex min-h-11 items-center gap-2.5 py-1 leading-tight text-ink no-underline" aria-label="Pattikonda, home">
           <Logo size={40} />
-          <span className="brand-text">
-            <b>{lang === "te" ? "పత్తికొండ" : "Pattikonda"}</b>
-            <span lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+          <span className="flex flex-col whitespace-nowrap">
+            <b className="font-display text-[1.375rem] font-bold tracking-tight max-[379px]:text-lg">{lang === "te" ? "పత్తికొండ" : "Pattikonda"}</b>
+            <span className="font-te text-sm font-medium text-ink-2" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
           </span>
         </NavLink>
-        <div className="header-actions">
-          <nav id={navId} className={`site-nav${open ? " open" : ""}`} aria-label="Main">
-            <ul className="nav-list">
-              {LINKS.filter((l) => has(l.to)).map((l) => (
-                <li key={l.to}><NavLink to={l.to} end={l.end}>{t(l.key)}</NavLink></li>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <nav id={navId} aria-label="Main"
+            className={open
+              ? "absolute inset-x-0 top-full border-b border-clay bg-white px-[var(--gutter)] pb-4 pt-2 shadow-lift xl:static xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none"
+              : "hidden xl:block"}>
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row">
+              {links.map((l) => (
+                <li key={l.to}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
               ))}
             </ul>
           </nav>
           <WeatherChip />
-          <button
-            type="button"
-            className="btn btn-quiet icon-btn search-btn"
-            aria-expanded={searchOpen}
-            aria-label={t("search.button")}
-            onClick={() => setSearchOpen((o) => !o)}
-          >
+          <button type="button" className={iconBtn} aria-expanded={searchOpen} aria-label={t("search.button")} onClick={() => setSearchOpen((o) => !o)}>
             <span aria-hidden="true">🔍</span>
           </button>
-          <button
-            type="button"
-            className="btn btn-quiet lang-btn"
-            onClick={() => setLang(lang === "te" ? "en" : "te")}
-            aria-label={t("lang.switchLabel")}
-            lang={lang === "te" ? "en" : "te"}
-          >
-            <span className="lang-long">{t("lang.switch")}</span>
-            <span className="lang-short" aria-hidden="true">{lang === "te" ? "EN" : "తె"}</span>
+          <button type="button" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "te" ? "en" : "te")}
+            aria-label={t("lang.switchLabel")} lang={lang === "te" ? "en" : "te"}>
+            <span className="hidden sm:inline">{t("lang.switch")}</span>
+            <span className="sm:hidden" aria-hidden="true">{lang === "te" ? "EN" : "తె"}</span>
           </button>
-          <button
-            ref={btnRef}
-            type="button"
-            className="btn btn-quiet menu-btn"
-            aria-expanded={open}
-            aria-controls={navId}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {t("nav.menu")}
+          <button ref={btnRef} type="button" aria-expanded={open} aria-controls={navId} onClick={() => setOpen((o) => !o)}
+            className={`${iconBtn} xl:hidden ${open ? "!border-leaf-700 !bg-leaf-700 !text-white" : ""}`}>
+            <span aria-hidden="true" className="sm:mr-1.5">{open ? "✕" : "☰"}</span><span className="max-sm:sr-only">{t("nav.menu")}</span>
           </button>
         </div>
       </div>
       {searchOpen && (
-        <div className="header-search">
+        <div className="header-search border-t border-clay bg-cream py-3">
           <div className="wrap"><SearchBox variant="compact" autoFocus /></div>
         </div>
       )}

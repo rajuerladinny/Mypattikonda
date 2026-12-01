@@ -19,7 +19,7 @@ export function Learn() {
       <h1>{t("learn.title")}</h1>
       <p style={{ fontSize: "1.125rem", maxWidth: 720 }}>{t("learn.intro")}</p>
       {q.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
-      <ul className="grid grid-3" style={{ marginTop: 24 }}>
+      <ul className="cards-grid grid-3" style={{ marginTop: 24 }}>
         {q.data?.map((a) => (
           <li key={a.slug}>
             <article className="card">
