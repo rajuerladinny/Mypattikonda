@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
+from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, HIRE_ITEMS, WORK_ITEMS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
                       Scheme, Town)
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
@@ -53,7 +53,9 @@ class Out(BaseModel):
 # ======================= community board =======================
 
 class ClassifiedIn(BaseModel):
-    kind: Literal["lost", "found", "sell", "buy", "rent", "notice"]
+    kind: Literal["lost", "found", "sell", "buy", "rent", "notice", "hire", "work"]
+    subtype: str | None = Field(default=None, max_length=20)   # hire: tractor…; work: available / needed
+    price_unit: Literal["hour", "acre", "day", "trip"] | None = None
     title: str = Field(min_length=4, max_length=140)
     description: str = Field(min_length=10, max_length=1500)
     area: str | None = Field(default=None, max_length=120)
@@ -81,6 +83,8 @@ class ClassifiedIn(BaseModel):
 class ClassifiedOut(Out):
     id: int
     kind: str
+    subtype: str | None = None
+    price_unit: str | None = None
     title: str
     description: str
     area: str | None
@@ -101,12 +105,14 @@ class ClassifiedAdminOut(ClassifiedOut):
 
 
 @router.get("/board", response_model=list[ClassifiedOut])
-def board(kind: str | None = None, db: Session = Depends(get_db)):
+def board(kind: str | None = None, subtype: str | None = None, db: Session = Depends(get_db)):
     q = select(Classified).where(Classified.status == "published", Classified.expires_on >= svc.local_today())
     if kind:
         if kind not in CLASSIFIED_KINDS:
             raise HTTPException(422, "Unknown kind.")
         q = q.where(Classified.kind == kind)
+    if subtype:
+        q = q.where(Classified.subtype == subtype)
     rows = db.scalars(q.order_by(Classified.resolved_at.is_not(None), Classified.published_at.desc()).limit(200)).all()
     return [ClassifiedOut.model_validate(r) for r in rows]
 
@@ -119,8 +125,16 @@ def post_board(data: ClassifiedIn, db: Session = Depends(get_db)):
         return {"reference": ref, "manage_key": key}
     if not data.agree:
         raise HTTPException(422, "Tick the box to agree that your name and phone are shown on the post.")
-    if data.kind not in ("sell", "buy", "rent"):
+    if data.kind == "hire" and data.subtype not in HIRE_ITEMS:
+        raise HTTPException(422, "Choose the machine you hire out.")
+    if data.kind == "work" and data.subtype not in WORK_ITEMS:
+        raise HTTPException(422, "Say whether you need workers or are available for work.")
+    if data.kind not in ("hire", "work"):
+        data.subtype = None
+    if data.kind not in ("sell", "buy", "rent", "hire", "work"):
         data.price_rupees = None
+    if data.kind not in ("hire", "work"):
+        data.price_unit = None
     c = Classified(**data.model_dump(exclude={"days_open", "website", "agree"}), reference=ref, manage_hash=key_hash(key),
                    expires_on=svc.local_today() + timedelta(days=data.days_open), status="draft")
     db.add(c)

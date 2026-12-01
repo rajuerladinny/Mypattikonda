@@ -159,6 +159,8 @@ class Place(TimestampMixin, Base):
     owner_pending: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     owner_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"))
+    # Paid "featured" listing: shown first in Shop Listings with a star until this date.
+    featured_until: Mapped[date | None] = mapped_column(Date)
 
     category: Mapped[Category] = relationship(back_populates="places")
     owner: Mapped[Merchant | None] = relationship(back_populates="places")
@@ -736,7 +738,11 @@ class PriceAlert(Base):
 
 # ---------- round 8: community board, blood donors, schemes, towns ----------
 
-CLASSIFIED_KINDS = ("lost", "found", "sell", "buy", "rent", "notice")
+CLASSIFIED_KINDS = ("lost", "found", "sell", "buy", "rent", "notice", "hire", "work")
+# Farm equipment for hire, and farm work (labour available / needed): the "Farm hire" page.
+HIRE_ITEMS = ("tractor", "harvester", "sprayer", "rotavator", "cultivator", "trolley", "jcb", "drone", "other")
+WORK_ITEMS = ("available", "needed")
+PRICE_UNITS = ("hour", "acre", "day", "trip")
 
 
 class Classified(TimestampMixin, Base):
@@ -755,6 +761,8 @@ class Classified(TimestampMixin, Base):
     description: Mapped[str] = mapped_column(Text)
     area: Mapped[str | None] = mapped_column(String(120))
     price_rupees: Mapped[int | None] = mapped_column(Integer)
+    subtype: Mapped[str | None] = mapped_column(String(20))  # hire: tractor…; work: available / needed
+    price_unit: Mapped[str | None] = mapped_column(String(10))  # "per hour", "per acre"…
     # Shown publicly once approved, because the poster asked for it to be shown.
     contact_name: Mapped[str] = mapped_column(String(80))
     contact_phone: Mapped[str] = mapped_column(String(20))
@@ -1036,3 +1044,111 @@ class Match(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(10), default="upcoming")
 
     tournament: Mapped[Tournament] = relationship(back_populates="matches")
+
+
+# ---------- Milestone 3: first income ----------
+
+class ShopOffer(TimestampMixin, Base):
+    """An offer from a listed shop ("Diwali sale, 20% off"), sent from the owner's private link or
+    added by an editor. Shown in the live feed, on /offers and on the shop page once an editor
+    publishes it (normally after the small fee is paid)."""
+
+    __tablename__ = "shop_offers"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="offer_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    title_te: Mapped[str | None] = mapped_column(String(160))
+    details: Mapped[str | None] = mapped_column(Text)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    payment_ref: Mapped[str | None] = mapped_column(String(60))  # UPI reference the owner typed
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    editor_note: Mapped[str | None] = mapped_column(Text)
+
+    place: Mapped[Place] = relationship()
+
+
+class Sponsorship(TimestampMixin, Base):
+    """ "Sponsored by" line on the daily morning card, for a day or a week."""
+
+    __tablename__ = "sponsorships"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="sponsorship_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sponsor_name: Mapped[str] = mapped_column(String(80))
+    sponsor_name_te: Mapped[str | None] = mapped_column(String(120))
+    tagline: Mapped[str | None] = mapped_column(String(80))   # "Gold and silver since 1985"
+    tagline_te: Mapped[str | None] = mapped_column(String(120))
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    place: Mapped[Place | None] = relationship()
+
+
+PAYMENT_KINDS = ("offer", "sponsor", "featured", "wish", "listing", "ad", "other")
+
+
+class Payment(Base):
+    """Money received, recorded by an editor (the site never handles money itself: people pay the
+    site's UPI ID and an editor checks the bank app). Powers Editor → Income."""
+
+    __tablename__ = "payments"
+    __table_args__ = (CheckConstraint(_in("kind", PAYMENT_KINDS), name="payment_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    amount_rupees: Mapped[int] = mapped_column(Integer)
+    payer: Mapped[str] = mapped_column(String(160))
+    reference: Mapped[str | None] = mapped_column(String(60))
+    note: Mapped[str | None] = mapped_column(String(300))
+    received_on: Mapped[date] = mapped_column(Date)
+    recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------- Milestone 4: weddings and farmers ----------
+
+WEDDING_CATEGORIES = ("function-halls", "caterers", "tent-houses", "photographers", "purohits", "band-dj", "beauty-mehendi")
+HALL_DAY_STATUSES = ("booked", "tentative")
+
+
+class HallDate(Base):
+    """A function hall's booked (or provisionally held) day, kept by the hall owner from their private
+    link, or by an editor. Days not listed are shown as free."""
+
+    __tablename__ = "hall_dates"
+    __table_args__ = (UniqueConstraint("place_id", "day", name="uq_hall_day"),
+                      CheckConstraint(_in("status", HALL_DAY_STATUSES), name="hall_day_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10), default="booked")
+
+
+ENQUIRY_STATUSES = ("new", "seen", "forwarded", "closed")
+
+
+class Enquiry(Base):
+    """ "Send enquiry" to a wedding service (hall, caterer, photographer…). The phone number is sealed
+    (encrypted); only the business (from its private link) and editors can read it."""
+
+    __tablename__ = "enquiries"
+    __table_args__ = (CheckConstraint(_in("status", ENQUIRY_STATUSES), name="enquiry_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    event_date: Mapped[date | None] = mapped_column(Date)
+    guests: Mapped[int | None] = mapped_column(Integer)
+    message: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="new")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    place: Mapped[Place] = relationship()

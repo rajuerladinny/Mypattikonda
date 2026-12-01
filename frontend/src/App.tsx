@@ -52,6 +52,11 @@ const WishPage = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.W
 const LocalNews = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.LocalNews })));
 const StoryPage = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.StoryPage })));
 const PostStory = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.PostStory })));
+const Weddings = lazy(() => import("./pages/Weddings").then((m) => ({ default: m.Weddings })));
+const Farmers = lazy(() => import("./pages/Farm").then((m) => ({ default: m.Farmers })));
+const FarmHire = lazy(() => import("./pages/Farm").then((m) => ({ default: m.FarmHire })));
+const Offers = lazy(() => import("./pages/Business").then((m) => ({ default: m.Offers })));
+const Advertise = lazy(() => import("./pages/Business").then((m) => ({ default: m.Advertise })));
 const Sports = lazy(() => import("./pages/Sports").then((m) => ({ default: m.Sports })));
 const TournamentPage = lazy(() => import("./pages/Sports").then((m) => ({ default: m.TournamentPage })));
 const OrganiserScores = lazy(() => import("./pages/Sports").then((m) => ({ default: m.OrganiserScores })));
@@ -165,6 +170,11 @@ export function App() {
           <Route path="/local-news" element={<Lazy><LocalNews /></Lazy>} />
           <Route path="/local-news/post" element={<Lazy><PostStory /></Lazy>} />
           <Route path="/local-news/:id" element={<Lazy><StoryPage /></Lazy>} />
+          <Route path="/weddings" element={<Lazy><Weddings /></Lazy>} />
+          <Route path="/farmers" element={<Lazy><Farmers /></Lazy>} />
+          <Route path="/farm-hire" element={<Lazy><FarmHire /></Lazy>} />
+          <Route path="/offers" element={<Lazy><Offers /></Lazy>} />
+          <Route path="/advertise" element={<Lazy><Advertise /></Lazy>} />
           <Route path="/sports" element={<Lazy><Sports /></Lazy>} />
           <Route path="/sports/scores" element={<Lazy><OrganiserScores /></Lazy>} />
           <Route path="/sports/:slug" element={<Lazy><TournamentPage /></Lazy>} />

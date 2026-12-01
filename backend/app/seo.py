@@ -166,6 +166,21 @@ PAGES.update({
     "sports": ("Local cricket and kabaddi tournaments · Pattikonda", "స్థానిక క్రికెట్, కబడ్డీ టోర్నమెంట్లు · పత్తికొండ",
                "Fixtures, live scores and results of cricket, kabaddi and volleyball tournaments in and around Pattikonda.",
                "పత్తికొండ చుట్టుపక్కల క్రికెట్, కబడ్డీ, వాలీబాల్ టోర్నమెంట్ల మ్యాచ్‌లు, లైవ్ స్కోర్లు, ఫలితాలు."),
+    "offers": ("Offers from Pattikonda shops", "పత్తికొండ దుకాణాల ఆఫర్లు",
+               "Current sales, discounts and festival offers from shops in Pattikonda.",
+               "పత్తికొండ దుకాణాల ప్రస్తుత సేల్స్, డిస్కౌంట్లు, పండుగ ఆఫర్లు."),
+    "advertise": ("Grow your business with Pattikonda", "పత్తికొండతో మీ వ్యాపారం పెంచుకోండి",
+                  "Offers in the live feed, a featured shop listing, and the morning card sponsor: prices and how to book.",
+                  "లైవ్ ఫీడ్‌లో ఆఫర్లు, ఫీచర్డ్ దుకాణం, ఉదయం కార్డు స్పాన్సర్: ధరలు, బుక్ చేసే విధానం."),
+    "weddings": ("Weddings in Pattikonda: function halls and services", "పత్తికొండలో పెళ్లిళ్లు: ఫంక్షన్ హాళ్లు, సేవలు",
+                 "Function halls with free dates, caterers, tent houses, photographers, purohits, band and bridal makeup in Pattikonda.",
+                 "పత్తికొండలో ఖాళీ తేదీలతో ఫంక్షన్ హాళ్లు, క్యాటరర్లు, టెంట్ హౌస్‌లు, ఫోటోగ్రాఫర్లు, పురోహితులు, బ్యాండ్, పెళ్లి మేకప్."),
+    "farmers": ("Farmer corner: spray and sowing advice, MSP", "రైతు మూల: పిచికారీ, విత్తనం సలహాలు, మద్దతు ధర",
+                "Today's farm advice from the Pattikonda weather forecast, minimum support prices and procurement centre dates.",
+                "పత్తికొండ వాతావరణ సూచన ఆధారంగా నేటి వ్యవసాయ సలహాలు, కనీస మద్దతు ధరలు, కొనుగోలు కేంద్రాల తేదీలు."),
+    "farm-hire": ("Tractor and harvester hire, farm workers · Pattikonda", "ట్రాక్టర్, హార్వెస్టర్ అద్దెకు, వ్యవసాయ కూలీలు · పత్తికొండ",
+                  "Hire a tractor, harvester, sprayer or rotavator near Pattikonda, and find farm workers or work.",
+                  "పత్తికొండ దగ్గర ట్రాక్టర్, హార్వెస్టర్, స్ప్రేయర్, రోటవేటర్ అద్దెకు; వ్యవసాయ కూలీలు, పనులు."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
 })
 
@@ -177,7 +192,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "local-news": {0, 1}, "sports": {0, 1},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),

@@ -81,7 +81,9 @@ def list_places(
         query = query.where(Category.slug.in_(category))
     if group:
         query = query.where(Category.group_key == group)
-    order = [Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [Place.name_en]
+    # Paid featured listings come first, then the chosen order.
+    featured_first = func.coalesce(Place.featured_until >= svc.local_today(), False).desc()
+    order = [featured_first, Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [featured_first, Place.name_en]
     if mapped or near_lat is not None:
         query = query.where(Place.latitude.is_not(None), Place.longitude.is_not(None))
     if sort == "distance" and near_lat is None:

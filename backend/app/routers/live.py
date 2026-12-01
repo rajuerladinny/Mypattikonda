@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import mandi
 from .. import services as svc
 from ..db import get_db
-from ..models import Classified, Event, Job, MarketPrice, NewsItem, Notice, SiteSetting
+from ..models import Classified, Event, Job, MarketPrice, NewsItem, Notice, ShopOffer, SiteSetting
 
 router = APIRouter(prefix="/api", tags=["live"])
 
@@ -147,6 +147,21 @@ _WISH_TITLE_TE = {"birthday": "{n}కి పుట్టినరోజు శ�
                   "anniversary": "{n}కి వివాహ వార్షికోత్సవ శుభాకాంక్షలు!", "achievement": "{n}కి అభినందనలు!"}
 
 
+def _offers(db: Session, now: datetime) -> list[dict]:
+    from .income import _current_offers
+
+    rows = db.scalars(_current_offers(db).order_by(ShopOffer.published_at.desc().nulls_last()).limit(3)).all()
+    out = []
+    for o in rows:
+        p = o.place
+        until_en, until_te = f"till {o.ends_on:%-d %b}", f"{o.ends_on:%-d/%-m} వరకు"
+        out.append(_item(f"o{o.id}", "offer", o.published_at or now, f"{p.name_en}: {o.title}",
+                         f"{p.name_te or p.name_en}: {o.title_te or o.title}",
+                         body_en=" · ".join(x for x in (o.details, until_en) if x), body_te=" · ".join(x for x in (o.details, until_te) if x),
+                         url="/offers", tag="sponsored"))
+    return out
+
+
 def _local_news(db: Session, now: datetime) -> list[dict]:
     from ..models import LocalNews
 
@@ -217,7 +232,7 @@ def _news(db: Session, now: datetime) -> list[dict]:
 def live(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
     items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _greetings(db, now)
-             + _local_news(db, now) + _sports(db, now) + _bus_alerts(db, now) + _news(db, now))
+             + _local_news(db, now) + _offers(db, now) + _sports(db, now) + _bus_alerts(db, now) + _news(db, now))
     future = now + timedelta(minutes=5)
     for i in items:  # nothing shows as "in the future"
         if i["at"] > future:

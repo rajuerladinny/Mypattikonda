@@ -6,14 +6,14 @@ import { Logo } from "./Logo";
 
 type L = [string, Key];
 const GROUPS: { en: string; te: string; links: L[] }[] = [
-  { en: "Everyday", te: "రోజువారీ", links: [["/market-prices", "footer.prices"], ["/buses", "footer.buses"], ["/today", "nav.today"],
+  { en: "Everyday", te: "రోజువారీ", links: [["/market-prices", "footer.prices"], ["/farmers", "nav.farmers"], ["/buses", "footer.buses"], ["/today", "nav.today"],
     ["/weather", "wx.short"], ["/notices", "cat.notices"], ["/doctors", "doc.short"], ["/emergency", "nav.emergency"], ["/alerts", "alerts.short"]] },
-  { en: "Community", te: "సమాజం", links: [["/local-news", "nav.localNews"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
+  { en: "Community", te: "సమాజం", links: [["/local-news", "nav.localNews"], ["/offers", "nav.offers"], ["/weddings", "nav.weddings"], ["/farm-hire", "nav.farmHire"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
     ["/board", "nav.board"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
   { en: "Explore", te: "చూడండి", links: [["/temples", "tmp.title"], ["/visit", "visit.homeTitle"], ["/stories", "stories.title"],
     ["/towns", "nav.towns"], ["/map", "cat.map"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
   { en: "Help & info", te: "సమాచారం", links: [["/schemes", "nav.schemes"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
-    ["/list-your-shop", "footer.listShop"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/contact?type=other", "ad.advertise"]] },
+    ["/list-your-shop", "footer.listShop"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/advertise", "ad.advertise"]] },
 ];
 
 export function Footer() {

@@ -12,7 +12,7 @@ export interface LiveItem {
   id: string; kind: Kind; at: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null;
   url: string | null; external: boolean; source: string | null; pinned: boolean; upcoming: boolean; tag: string | null; lang: string | null;
 }
-type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "cricket" | "cinema";
+type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "offer" | "cricket" | "cinema";
 type Filter = "all" | "town" | "cricket" | "cinema";
 
 const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
@@ -28,6 +28,7 @@ const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   localnews: { icon: "📰", en: "Local news", te: "ఊరి వార్త" },
   sport: { icon: "🏆", en: "Tournament", te: "టోర్నమెంట్" },
   bus: { icon: "🚌", en: "Bus", te: "బస్సు" },
+  offer: { icon: "🏷️", en: "Offer", te: "ఆఫర్" },
   cricket: { icon: "🏏", en: "Cricket", te: "క్రికెట్" },
   cinema: { icon: "🎬", en: "Cinema", te: "సినిమా" },
 };
@@ -114,7 +115,7 @@ export function LiveFeed() {
 const TINT: Partial<Record<Kind, string>> = {
   notice: "bg-turmeric-100", weather: "bg-sky-100", price: "bg-tomato-100", exam: "bg-violet-100", event: "bg-pink-100",
   board: "bg-leaf-100", job: "bg-leaf-100", wish: "bg-pink-100", condolence: "bg-stone-200", localnews: "bg-turmeric-50",
-  sport: "bg-leaf-50", bus: "bg-tomato-50", cricket: "bg-leaf-50", cinema: "bg-stone-100",
+  sport: "bg-leaf-50", bus: "bg-tomato-50", offer: "bg-turmeric-100", cricket: "bg-leaf-50", cinema: "bg-stone-100",
 };
 
 function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
@@ -132,6 +133,7 @@ function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
           {i.pinned && <span className="rounded-full bg-tomato-600 px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-white">{pick("Now", "ఇప్పుడు")}</span>}
           <span>{pick(look.en, look.te)}</span><span aria-hidden="true">·</span><time dateTime={i.at}>{when}</time>
           {i.source && <><span aria-hidden="true">·</span><span>{i.source}</span></>}
+          {i.kind === "offer" && <span className="rounded-full bg-turmeric-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-turmeric-800">{pick("Sponsored", "ప్రకటన")}</span>}
         </span>
         <span className="font-bold leading-snug [overflow-wrap:anywhere]" lang={i.lang === "te" ? "te" : undefined}>{title}</span>
         {body && <span className="text-[0.9375rem] leading-snug text-ink-2 [overflow-wrap:anywhere]">{body}</span>}

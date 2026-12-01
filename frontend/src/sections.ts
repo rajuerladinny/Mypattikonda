@@ -9,7 +9,7 @@ const KEY_FOR: Record<string, string> = {
   "/shops": "shops", "/temples": "temples", "/visit": "visit", "/education": "education", "/cinemas": "cinemas",
   "/services": "services", "/doctors": "doctors", "/events": "events", "/jobs": "jobs", "/learn": "learn",
   "/stories": "stories", "/towns": "towns", "/exams": "exams", "/market-prices": "prices", "/news": "news",
-  "/news/cricket": "cricket", "/news/cinema": "cinema", "/buses": "bus_times", "/sports": "sports",
+  "/news/cricket": "cricket", "/news/cinema": "cinema", "/buses": "bus_times", "/sports": "sports", "/offers": "offers", "/weddings": "weddings",
 };
 
 export function useSections() {

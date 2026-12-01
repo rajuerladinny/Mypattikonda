@@ -2,6 +2,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { request } from "../api";
+import { OwnerOffers } from "./Business";
+import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
 import { useLang } from "../i18n";
 import { formatDate, telHref, todayIST, useTitle } from "../util";
 import { ReportButton, ShareButton } from "../components/Share";
@@ -9,19 +11,24 @@ import { ReportButton, ShareButton } from "../components/Share";
 /* Round 8 pages: community board, blood donors, schemes, exams, towns and the shop owner page.
    Text is written inline in English and Telugu with pick(). */
 
-type Kind = "lost" | "found" | "sell" | "buy" | "rent" | "notice";
-const KINDS: { k: Kind; en: string; te: string; icon: string }[] = [
+type Kind = "lost" | "found" | "sell" | "buy" | "rent" | "notice" | "hire" | "work";
+// "hire" and "work" posts are made on the Farm hire page (they need the machine / work type).
+const KINDS: { k: Kind; en: string; te: string; icon: string; farm?: boolean }[] = [
   { k: "lost", en: "Lost", te: "పోయింది", icon: "🔍" },
   { k: "found", en: "Found", te: "దొరికింది", icon: "🤲" },
   { k: "sell", en: "For sale", te: "అమ్మకానికి", icon: "🏷️" },
   { k: "buy", en: "Wanted", te: "కావాలి", icon: "🛒" },
   { k: "rent", en: "To rent", te: "అద్దెకు", icon: "🏠" },
   { k: "notice", en: "Notice", te: "ప్రకటన", icon: "📢" },
+  { k: "hire", en: "Farm hire", te: "వ్యవసాయ యంత్రాలు అద్దెకు", icon: "🚜", farm: true },
+  { k: "work", en: "Farm work", te: "వ్యవసాయ పనులు", icon: "👨‍🌾", farm: true },
 ];
 interface Post {
   id: number; kind: Kind; title: string; description: string; area: string | null; price_rupees: number | null;
   contact_name: string; contact_phone: string; expires_on: string; published_at: string | null; resolved_at: string | null;
+  price_unit?: string | null;
 }
+const PER: Record<string, [string, string]> = { hour: ["/hour", "/గంట"], acre: ["/acre", "/ఎకరా"], day: ["/day", "/రోజు"], trip: ["/trip", "/ట్రిప్"] };
 
 function Crumbs({ children }: { children: ReactNode }) {
   const { t } = useLang();
@@ -62,7 +69,7 @@ export function Board() {
                 <span className={`tag tag-${p.kind}`}>{k.icon} {pick(k.en, k.te)}</span>
                 {p.resolved_at && <span className="tag">✅ {pick(p.kind === "lost" ? "Found" : p.kind === "found" ? "Returned" : "Closed",
                   p.kind === "lost" ? "దొరికింది" : p.kind === "found" ? "అప్పగించారు" : "ముగిసింది")}</span>}
-                {p.price_rupees !== null && <span className="tag">{inr(p.price_rupees)}</span>}
+                {p.price_rupees !== null && <span className="tag">{inr(p.price_rupees)}{p.price_unit && PER[p.price_unit] && pick(...PER[p.price_unit])}</span>}
               </div>
               <h2 style={{ fontSize: "1.125rem", margin: "0 0 4px" }}>{p.title}</h2>
               {p.area && <p className="small muted" style={{ margin: "0 0 6px" }}>📍 {p.area}</p>}
@@ -114,7 +121,7 @@ export function PostBoard() {
         <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend style={{ fontWeight: 600, marginBottom: 8 }}>{pick("What kind of post?", "ఏ రకమైన పోస్ట్?")}</legend>
           <div className="seg" style={{ flexWrap: "wrap" }}>
-            {KINDS.map((k) => <button key={k.k} type="button" aria-pressed={f.kind === k.k} onClick={() => setF({ ...f, kind: k.k })}>{k.icon} {pick(k.en, k.te)}</button>)}
+            {KINDS.filter((k) => !k.farm).map((k) => <button key={k.k} type="button" aria-pressed={f.kind === k.k} onClick={() => setF({ ...f, kind: k.k })}>{k.icon} {pick(k.en, k.te)}</button>)}
           </div>
         </fieldset>
         <div className="field"><label htmlFor="b-title">{pick("Short title", "చిన్న శీర్షిక")}</label>
@@ -490,6 +497,9 @@ export function OwnerPortal() {
         {save.isSuccess && <p className="success" role="status">{pick("Sent! An editor will check and publish it.", "పంపాం! ఎడిటర్ పరిశీలించి ప్రచురిస్తారు.")}</p>}
         <div><button className="btn" disabled={save.isPending}>{pick("Send changes", "మార్పులు పంపండి")}</button></div>
       </form>
+      <OwnerEnquiries ownerKey={key} />
+      <OwnerHallCalendar ownerKey={key} />
+      <OwnerOffers ownerKey={key} />
       <p className="small muted" style={{ marginTop: 16 }}>🔒 {pick("Keep this link private: anyone with it can suggest changes to your shop. Lost it or shared it by mistake? Ask the editors for a new one; the old one then stops working.",
         "ఈ లింక్‌ను గోప్యంగా ఉంచండి. పోయినా, పొరపాటున పంపినా ఎడిటర్లను కొత్తది అడగండి; పాతది పనిచేయదు.")}</p>
     </div>
