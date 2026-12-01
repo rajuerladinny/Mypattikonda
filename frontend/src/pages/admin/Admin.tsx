@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
+import { LocalNewsAdmin, MorningPushAdmin, TournamentsAdmin } from "./Milestone2";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
 import { setAdminLang } from "./adminLang";
 import { useLang } from "../../i18n";
@@ -22,7 +23,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Inbox", "Re-check", "Notices", "Wishes", "Board", "Blood", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Inbox", "Re-check", "Notices", "Wishes", "Local news", "Sports", "Board", "Blood", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
@@ -49,6 +50,8 @@ export function Admin() {
         {tab === "Inbox" && <Inbox />}
         {tab === "Board" && <BoardAdmin />}
         {tab === "Wishes" && <WishesAdmin />}
+        {tab === "Local news" && <LocalNewsAdmin />}
+        {tab === "Sports" && <TournamentsAdmin />}
         {tab === "Blood" && <BloodAdmin isAdmin={isAdmin} />}
         {tab === "Shop owners" && <OwnersAdmin />}
         {tab === "Schemes" && <SchemesAdmin />}
@@ -59,7 +62,7 @@ export function Admin() {
         {tab === "Photos & slides" && <PhotosAndSlides />}
         {tab === "Prices" && <PricesAdmin />}
         {tab === "Notices" && <NoticesAdmin />}
-        {tab === "Alerts" && <PushAdmin />}
+        {tab === "Alerts" && <><MorningPushAdmin /><PushAdmin /></>}
         {tab === "Events" && <EventsAdmin />}
         {tab === "Jobs" && <><ReportsAdmin /><JobsAdmin /></>}
         {tab === "Numbers" && <NumbersAdmin />}
@@ -393,7 +396,7 @@ function PhotosAndSlides() {
       <UploadForm onDone={() => act.mutate(async () => undefined)} />
 
       <h2 style={{ marginTop: 32 }}>{ta("Photos")}</h2>
-      <ul className="grid">
+      <ul className="cards-grid">
         {photos.data?.map((p) => <PhotoCard key={p.id} p={p} all={photos.data ?? []} onAct={(fn) => act.mutate(fn)} />)}
       </ul>
     </>
@@ -519,12 +522,13 @@ function RouteForm({ route, onDone }: { route?: BusRoute; onDone: () => void }) 
     slug: route?.slug ?? "pattikonda-to-", destination: route?.destination ?? "", destination_te: route?.destination_te ?? "",
     boarding_point: route?.boarding_point ?? "Pattikonda bus station", boarding_notes: route?.boarding_notes ?? "",
     operator: route?.operator ?? "APSRTC", booking_url: route?.booking_url ?? "https://www.apsrtconline.in/",
+    travel_minutes: String((route as { travel_minutes?: number | null } | undefined)?.travel_minutes ?? ""),
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const inp = (k: keyof typeof f, label: string, disabled = false) => (
     <div className="field"><label htmlFor={`rf-${k}`}>{ta(label)}</label><input id={`rf-${k}`} className="input" value={f[k]} onChange={set(k)} disabled={disabled} /></div>);
   const save = () => act.mutate(async () => {
-    const body = { ...f, origin: "Pattikonda", origin_te: "పత్తికొండ", destination_te: f.destination_te || null, boarding_notes: f.boarding_notes || null, booking_url: f.booking_url || null };
+    const body = { ...f, origin: "Pattikonda", origin_te: "పత్తికొండ", destination_te: f.destination_te || null, boarding_notes: f.boarding_notes || null, booking_url: f.booking_url || null, travel_minutes: Number(f.travel_minutes) || null };
     await request(route ? `/admin/bus-routes/${route.slug}` : "/admin/bus-routes", { ...auth, method: route ? "PUT" : "POST", body });
     onDone();
   });
@@ -535,6 +539,7 @@ function RouteForm({ route, onDone }: { route?: BusRoute; onDone: () => void }) 
       {inp("slug", "Address (slug)", !!route)}
       {inp("boarding_point", "Where to board")}{inp("boarding_notes", "Boarding notes (optional)")}
       {inp("operator", "Operator")}{inp("booking_url", "Booking link (optional)")}
+      {inp("travel_minutes", "Usual travel time in minutes (optional, shows the arrival time)")}
       <ErrorLine error={act.error} />
       <div className="btn-row"><button className="btn">{ta("Save")}</button><button type="button" className="btn btn-quiet" onClick={onDone}>{ta("Cancel")}</button></div>
     </form>

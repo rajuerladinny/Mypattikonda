@@ -20,7 +20,7 @@ export function Education() {
           <section key={c.slug} className="section" aria-labelledby={`c-${c.slug}`}>
             <h2 id={`c-${c.slug}`} lang={lang === "te" && c.name_te ? "te" : undefined}>{pick(c.name_en, c.name_te)}</h2>
             {items.length ? (
-              <ul className="grid grid-3">{items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
+              <ul className="cards-grid grid-3">{items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
             ) : <p className="muted">{t("edu.empty")} <Link to="/contact?type=new_listing">{t("shops.suggest")}</Link></p>}
           </section>
         );

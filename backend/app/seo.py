@@ -160,6 +160,12 @@ PAGES.update({
     "terms": ("Terms of use and grievances · Pattikonda", "వినియోగ నిబంధనలు, ఫిర్యాదులు · పత్తికొండ",
               "Rules for using the Pattikonda website and posting on it, and how to contact the grievance officer.",
               "పత్తికొండ వెబ్‌సైట్ వినియోగ నియమాలు, పోస్టింగ్ నియమాలు, గ్రీవెన్స్ అధికారిని సంప్రదించే విధానం."),
+    "local-news": ("Local news from Pattikonda", "పత్తికొండ స్థానిక వార్తలు",
+                   "News sent in by Pattikonda residents and checked by our editors: schools, sports, health, farming and town events.",
+                   "పత్తికొండ ప్రజలు పంపిన, ఎడిటర్లు పరిశీలించిన వార్తలు: పాఠశాలలు, క్రీడలు, ఆరోగ్యం, వ్యవసాయం, ఊరి విశేషాలు."),
+    "sports": ("Local cricket and kabaddi tournaments · Pattikonda", "స్థానిక క్రికెట్, కబడ్డీ టోర్నమెంట్లు · పత్తికొండ",
+               "Fixtures, live scores and results of cricket, kabaddi and volleyball tournaments in and around Pattikonda.",
+               "పత్తికొండ చుట్టుపక్కల క్రికెట్, కబడ్డీ, వాలీబాల్ టోర్నమెంట్ల మ్యాచ్‌లు, లైవ్ స్కోర్లు, ఫలితాలు."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
 })
 
@@ -171,6 +177,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
+    "local-news": {0, 1}, "sports": {0, 1},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -382,6 +389,41 @@ def build(path: str, db: Session, lang: str) -> Page:
             page.image = st.url(k) if st.exists(k) else st.url(g.photo_key)
         page.crumbs.append((g.person_name, "/" + path.strip("/")))
         page.noindex = True
+    elif head == "local-news" and rest == 1 and parts[1] == "post":
+        page.title = _pick(lang, "Send local news", "వార్త పంపండి")
+        page.noindex = True
+    elif head == "local-news" and rest == 1:
+        from .models import LocalNews
+        from .storage import get_storage, og_key
+        n = db.scalar(select(LocalNews).where(LocalNews.id == (int(parts[1]) if parts[1].isdigit() else -1),
+                                              LocalNews.status == "published"))
+        if not n:
+            return _not_found(lang)
+        page.title = n.title
+        page.description = n.body[:200]
+        page.body = f"<p>{e(n.body)}</p>" + (f"<p>{e(n.place)}</p>" if n.place else "")
+        if n.photo_key:
+            st = get_storage()
+            k = og_key(n.photo_key)
+            page.image = st.url(k) if st.exists(k) else st.url(n.photo_key)
+        page.crumbs.append((n.title, "/" + path.strip("/")))
+    elif head == "local-news":
+        from .models import LocalNews
+        rows = db.scalars(select(LocalNews).where(LocalNews.status == "published").order_by(LocalNews.published_at.desc()).limit(30)).all()
+        page.body = "<ul>" + "".join(f"<li>{_link(f'/local-news/{n.id}', n.title, lang)}</li>" for n in rows) + "</ul>"
+    elif head == "sports" and rest == 1 and parts[1] == "scores":
+        page.title = _pick(lang, "Update scores", "స్కోర్లు నవీకరించండి")
+        page.noindex = True
+    elif head == "sports" and rest == 1:
+        from .models import Tournament
+        t = db.scalar(select(Tournament).where(Tournament.slug == parts[1], Tournament.status == "published"))
+        if not t:
+            return _not_found(lang)
+        page.title = _pick(lang, t.name, t.name_te or t.name) + _pick(lang, ": fixtures and scores", ": మ్యాచ్‌లు, స్కోర్లు")
+        page.description = " · ".join(x for x in (t.place, t.organiser, t.notes) if x)[:200] or page.description
+        page.body = "<ul>" + "".join(f"<li>{e(m.team_a)} vs {e(m.team_b)}" + (f" — {e(m.result)}" if m.result else "") + "</li>"
+                                     for m in t.matches) + "</ul>"
+        page.crumbs.append((_pick(lang, t.name, t.name_te), "/" + path.strip("/")))
     elif head == "board" and rest == 1:
         if parts[1] not in ("post", "manage"):
             return _not_found(lang)

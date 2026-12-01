@@ -1,0 +1,129 @@
+/* Tailwind (no reset: the site's own base styles in styles.css stay in charge of the basics).
+   Layer order: theme < base (the older hand-written styles) < utilities, so a Tailwind class on an
+   element always wins over the older styles. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./styles.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --font-sans: "DM Sans Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+  --font-te: "Noto Sans Telugu Variable", "DM Sans Variable", sans-serif;
+
+  --color-cream: #fbf6ee;
+  --color-sand: #f6efe3;
+  --color-clay: #eadfcd;
+  --color-ink: #241c15;
+  --color-ink-2: #5c5045;
+
+  --color-tomato-50: #fff3ef;
+  --color-tomato-100: #ffe1d8;
+  --color-tomato-200: #fdc2b2;
+  --color-tomato-500: #e2492d;
+  --color-tomato-600: #c8381f;
+  --color-tomato-700: #a42c17;
+
+  --color-turmeric-50: #fff9e8;
+  --color-turmeric-100: #fdeec4;
+  --color-turmeric-200: #fadd8a;
+  --color-turmeric-400: #f2b632;
+  --color-turmeric-500: #e0a01c;
+  --color-turmeric-800: #6e4700;
+
+  --color-leaf-50: #eef7f1;
+  --color-leaf-100: #d6ecdd;
+  --color-leaf-200: #acd6ba;
+  --color-leaf-500: #2f8a63;
+  --color-leaf-600: #1f6b4c;
+  --color-leaf-700: #145a3e;
+  --color-leaf-800: #0e4632;
+  --color-leaf-900: #0a3324;
+
+  --shadow-card: 0 1px 2px rgb(60 40 20 / 0.06), 0 4px 16px rgb(60 40 20 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(60 40 20 / 0.08), 0 12px 32px rgb(60 40 20 / 0.12);
+}
+
+/* ---------- Shared building blocks, restyled once for every page ----------
+   These sit in the "components" layer: above the older styles, below Tailwind utility classes. */
+@layer components {
+  /* buttons */
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-leaf-700 bg-leaf-700 px-5 font-semibold text-white no-underline shadow-sm transition hover:-translate-y-px hover:bg-leaf-800 hover:shadow-card active:translate-y-0; }
+  .btn-secondary { @apply border-leaf-200 bg-white text-leaf-700 hover:bg-leaf-50; }
+  .btn-quiet { @apply border-clay bg-white text-ink shadow-none hover:border-leaf-200 hover:bg-leaf-50 hover:text-leaf-700; }
+  .btn-small { @apply min-h-10 px-4 text-[0.9375rem]; }
+  .btn-whatsapp { @apply border-[#1f8f4e] bg-[#1f8f4e] text-white hover:bg-[#17713d]; }
+  .btn[disabled], .btn[aria-disabled="true"] { @apply pointer-events-none translate-y-0 opacity-45 shadow-none; }
+
+  /* cards and panels */
+  .panel { @apply rounded-3xl border border-clay bg-white p-5 shadow-card sm:p-6; }
+  .panel-mist { @apply border-clay bg-sand shadow-none; }
+  .card { @apply rounded-3xl border-clay bg-white shadow-card transition hover:-translate-y-0.5 hover:border-leaf-200 hover:shadow-lift; }
+  .card-body { @apply p-4; }
+  .card h3 a { @apply text-ink; }
+  .card-compact .card-body { @apply border-l-4 border-turmeric-400; }
+  .stat { @apply rounded-3xl border-clay bg-white shadow-card; }
+
+  /* tags, chips and messages */
+  .tag { @apply inline-flex min-h-6 items-center rounded-full bg-sand px-2.5 text-[0.8125rem] font-semibold text-ink-2; }
+  .tag-demo { @apply bg-turmeric-100 text-turmeric-800; }
+  .tag-ok { @apply bg-leaf-100 text-leaf-800; }
+  .topic { @apply text-tomato-600; }
+  .success { @apply rounded-3xl border border-leaf-200 bg-leaf-50 p-6 text-leaf-900; }
+  .error-box { @apply rounded-2xl border border-tomato-200 bg-tomato-50 p-4 text-tomato-700; }
+  .notice { @apply rounded-2xl border border-turmeric-200 bg-turmeric-50 p-4; }
+  .notice-info { @apply border-leaf-100 bg-leaf-50; }
+
+  /* forms */
+  .form { @apply gap-5; }
+  .field label, .field legend { @apply font-semibold text-ink; }
+  .input, select, textarea { @apply rounded-2xl border-clay bg-white shadow-[inset_0_1px_2px_rgb(60_40_20/0.04)] transition focus:border-leaf-500 focus:ring-4 focus:ring-leaf-100 focus:outline-none; }
+  .check input { accent-color: var(--color-leaf-700); }
+
+  /* segmented filters (tabs made of buttons or links) */
+  .seg { @apply inline-flex flex-wrap gap-1.5 rounded-full border-0 bg-transparent p-0; }
+  .seg > button, .seg > a, .seg-btn { @apply inline-flex min-h-10 cursor-pointer items-center rounded-full border border-clay bg-white px-4 font-semibold text-ink no-underline shadow-none transition hover:border-leaf-200 hover:bg-leaf-50; }
+  .seg > button[aria-pressed="true"], .seg > a[aria-current="true"], .seg-btn.on { @apply border-leaf-700 bg-leaf-700 text-white shadow-sm hover:bg-leaf-700; }
+
+  /* page tops: breadcrumb chips, and a short market-coloured bar under the page title */
+  .crumbs { @apply mt-6 mb-3 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-2; }
+  .crumbs a { @apply font-medium text-leaf-700 no-underline hover:underline; }
+  .crumbs ~ h1, .crumbs + .section-head h1 { @apply relative pb-3; }
+  .crumbs ~ h1::after, .crumbs + .section-head h1::after { content: ""; @apply absolute bottom-0 left-0 h-1 w-14 rounded-full bg-gradient-to-r from-tomato-600 via-turmeric-400 to-leaf-600; }
+  .section { @apply border-clay; }
+  .section-head h2 { @apply text-ink; }
+
+  /* tables (editor screens and timetables) */
+  .admin-table th { @apply bg-sand text-sm font-semibold text-ink-2; }
+  .admin-table th, .admin-table td { @apply border-clay px-3 py-2.5; }
+  .table-scroll { @apply rounded-2xl border border-clay bg-white; }
+
+  .skeleton { @apply rounded-3xl bg-gradient-to-r from-sand via-clay to-sand bg-[length:200%_100%]; }
+}
+
+@layer components {
+  /* filter chips (doctors, shops) */
+  .chips { @apply m-0 flex list-none flex-wrap gap-2 p-0; }
+  .chip { @apply inline-flex min-h-10 cursor-pointer items-center rounded-full border border-clay bg-white px-4 font-semibold text-ink shadow-none transition hover:border-leaf-200 hover:bg-leaf-50; }
+  .chip-on, .chip[aria-pressed="true"] { @apply border-leaf-700 bg-leaf-700 text-white hover:bg-leaf-700; }
+
+  /* emergency numbers: big tomato tiles you can't miss */
+  .dial { @apply rounded-3xl border-0 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift; }
+  .dial-emergency { @apply bg-gradient-to-br from-tomato-600 to-tomato-700 text-white; }
+  .dial-emergency .dial-num { @apply text-white; }
+  .dial-emergency .dial-label { @apply text-white/90; }
+
+  /* a soft market-coloured glow behind the top of every inner page */
+  #main { @apply relative isolate; }
+  #main::before {
+    content: ""; @apply pointer-events-none absolute inset-x-0 top-0 -z-10 h-72;
+    background:
+      radial-gradient(600px 220px at 8% 0%, rgb(242 182 50 / 0.16), transparent 70%),
+      radial-gradient(520px 200px at 92% 0%, rgb(200 56 31 / 0.08), transparent 70%),
+      linear-gradient(180deg, var(--color-sand), transparent);
+  }
+}
+
+@layer components {
+  .cards-grid.grid-2 { @apply grid-cols-1 sm:grid-cols-2; }
+}

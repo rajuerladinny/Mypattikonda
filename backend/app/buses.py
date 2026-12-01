@@ -166,5 +166,5 @@ def to_line(d) -> str:
 
 def departure_out(d) -> dict:
     en, te, free = TYPES.get(d.bus_type, TYPES["other"])
-    return {"time": d.departs.strftime("%H:%M"), "type": d.bus_type, "type_en": en, "type_te": te, "women_free": free,
+    return {"id": d.id, "time": d.departs.strftime("%H:%M"), "type": d.bus_type, "type_en": en, "type_te": te, "women_free": free,
             "via": d.via, "service_no": d.service_no, "days": d.days or [], "note": d.note}

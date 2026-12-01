@@ -28,7 +28,7 @@ export function Services() {
         return (
           <section key={c.slug} className="section" aria-labelledby={`s-${c.slug}`}>
             <h2 id={`s-${c.slug}`}>{pick(c.name_en, c.name_te)}</h2>
-            {items.length ? <ul className="grid grid-3">{items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
+            {items.length ? <ul className="cards-grid grid-3">{items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
               : <p className="muted">{t("svc.empty")} <Link to="/contact?type=new_listing">{t("shops.suggest")}</Link></p>}
           </section>
         );

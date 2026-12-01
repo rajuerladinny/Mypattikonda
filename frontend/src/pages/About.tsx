@@ -46,7 +46,7 @@ export function About() {
         <section className="section" aria-labelledby="name-h">
           <h2 id="name-h">{t("about.name")}</h2>
           <p className="muted" style={{ maxWidth: 760 }}>{t("about.nameIntro")}</p>
-          <div className="grid" style={{ marginTop: 16 }}>
+          <div className="cards-grid" style={{ marginTop: 16 }}>
             {h.name.map((e) => <EntryCard key={e.id} e={e} />)}
           </div>
         </section>
@@ -89,7 +89,7 @@ export function About() {
       <section className="section" aria-labelledby="old-h">
         <h2 id="old-h">{t("about.oldPhotos")}</h2>
         {h && h.archive_photos.length > 0 ? (
-          <ul className="grid grid-3 archive">
+          <ul className="cards-grid grid-3 archive">
             {h.archive_photos.map((p) => (
               <li key={p.id}>
                 <figure>

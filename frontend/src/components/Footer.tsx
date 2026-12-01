@@ -1,55 +1,57 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { request } from "../api";
-import { useLang } from "../i18n";
+import { useLang, type Key } from "../i18n";
 import { Logo } from "./Logo";
 
+type L = [string, Key];
+const GROUPS: { en: string; te: string; links: L[] }[] = [
+  { en: "Everyday", te: "రోజువారీ", links: [["/market-prices", "footer.prices"], ["/buses", "footer.buses"], ["/today", "nav.today"],
+    ["/weather", "wx.short"], ["/notices", "cat.notices"], ["/doctors", "doc.short"], ["/emergency", "nav.emergency"], ["/alerts", "alerts.short"]] },
+  { en: "Community", te: "సమాజం", links: [["/local-news", "nav.localNews"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
+    ["/board", "nav.board"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
+  { en: "Explore", te: "చూడండి", links: [["/temples", "tmp.title"], ["/visit", "visit.homeTitle"], ["/stories", "stories.title"],
+    ["/towns", "nav.towns"], ["/map", "cat.map"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
+  { en: "Help & info", te: "సమాచారం", links: [["/schemes", "nav.schemes"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
+    ["/list-your-shop", "footer.listShop"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/contact?type=other", "ad.advertise"]] },
+];
+
 export function Footer() {
-  const { t } = useLang();
+  const { t, pick } = useLang();
   return (
-    <footer className="site-footer">
-      <div className="wrap">
+    <footer className="site-footer !mt-16 !border-0 !bg-leaf-900 !p-0 text-white/85">
+      <div aria-hidden="true" className="h-1 bg-gradient-to-r from-tomato-600 via-turmeric-400 to-leaf-500" />
+      <div className="wrap !grid gap-10 py-12 lg:grid-cols-[minmax(240px,1fr)_3fr]">
         <div>
-          <p className="footer-brand"><Logo size={28} /> <strong>Pattikonda</strong> <span lang="te" className="te">పత్తికొండ</span></p>
-          <p className="small muted" style={{ margin: 0 }}>{t("footer.tagline")}</p>
+          <p className="mb-2 flex items-center gap-2.5 font-display text-xl text-white">
+            <span className="grid size-11 place-items-center rounded-2xl bg-white"><Logo size={32} /></span>
+            <strong>Pattikonda</strong> <span lang="te" className="font-te text-base font-medium text-turmeric-200">పత్తికొండ</span>
+          </p>
+          <p className="m-0 max-w-xs text-sm text-white/75">{t("footer.tagline")}</p>
           <WhatsAppLinks />
         </div>
-        <nav aria-label="Footer">
-          <ul>
-            <li><Link to="/temples">{t("tmp.title")}</Link></li>
-            <li><Link to="/visit">{t("visit.homeTitle")}</Link></li>
-            <li><Link to="/stories">{t("stories.title")}</Link></li>
-            <li><Link to="/emergency">{t("nav.emergency")}</Link></li>
-            <li><Link to="/doctors">{t("doc.short")}</Link></li>
-            <li><Link to="/weather">{t("wx.short")}</Link></li>
-            <li><Link to="/services">{t("cat.services")}</Link></li>
-            <li><Link to="/notices">{t("cat.notices")}</Link></li>
-            <li><Link to="/today">{t("nav.today")}</Link></li>
-            <li><Link to="/wishes">{t("nav.wishes")}</Link></li>
-            <li><Link to="/board">{t("nav.board")}</Link></li>
-            <li><Link to="/blood">{t("nav.blood")}</Link></li>
-            <li><Link to="/schemes">{t("nav.schemes")}</Link></li>
-            <li><Link to="/exams">{t("nav.exams")}</Link></li>
-            <li><Link to="/towns">{t("nav.towns")}</Link></li>
-            <li><Link to="/alerts">{t("alerts.short")}</Link></li>
-            <li><Link to="/events">{t("cat.events")}</Link></li>
-            <li><Link to="/jobs">{t("cat.jobs")}</Link></li>
-            <li><Link to="/map">{t("cat.map")}</Link></li>
-            <li><Link to="/news">{t("nav.news")}</Link></li>
-            <li><Link to="/learn">{t("nav.learn")}</Link></li>
-            <li><Link to="/market-prices">{t("footer.prices")}</Link></li>
-            <li><Link to="/education">{t("footer.education")}</Link></li>
-            <li><Link to="/cinemas">{t("footer.movies")}</Link></li>
-            <li><Link to="/buses">{t("footer.buses")}</Link></li>
-            <li><Link to="/share-photos">{t("footer.oldPhotos")}</Link></li>
-            <li><Link to="/list-your-shop">{t("footer.listShop")}</Link></li>
-            <li><Link to="/posters">{t("footer.posters")}</Link></li>
-            <li><Link to="/contact?type=correction">{t("footer.report")}</Link></li>
-            <li><Link to="/contact?type=other">{t("ad.advertise")}</Link></li>
-            <li><Link to="/privacy">{t("consent.more")}</Link></li>
-            <li><Link to="/terms">{t("footer.terms")}</Link></li>
-          </ul>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+          {GROUPS.map((g) => (
+            <div key={g.en}>
+              <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-turmeric-200">{pick(g.en, g.te)}</h2>
+              <ul className="!m-0 !grid !gap-0 !p-0 list-none">
+                {g.links.map(([to, key]) => (
+                  <li key={to}><Link to={to} className="!inline-flex !min-h-10 items-center !text-white/85 no-underline transition hover:!text-white hover:underline">{t(key)}</Link></li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
+      </div>
+      <div className="border-t border-white/10">
+        <div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 text-sm text-white/60">
+          <span>{pick("Made for Pattikonda, in English and Telugu", "పత్తికొండ కోసం, తెలుగు ఇంగ్లీషుల్లో")}</span>
+          <span className="flex flex-wrap gap-x-5">
+            <Link to="/contact" className="!text-white/70 hover:!text-white">{t("nav.contact")}</Link>
+            <Link to="/privacy" className="!text-white/70 hover:!text-white">{t("consent.more")}</Link>
+            <Link to="/terms" className="!text-white/70 hover:!text-white">{t("footer.terms")}</Link>
+          </span>
+        </div>
       </div>
     </footer>
   );
@@ -65,7 +67,7 @@ function WhatsAppLinks() {
   return (
     <div className="btn-row" style={{ marginTop: 12 }}>
       {d.channel_url && <a className="btn btn-whatsapp btn-small" href={d.channel_url} target="_blank" rel="noopener noreferrer">{t("nav.waChannel")}</a>}
-      {d.bot_on && d.bot_number && <a className="btn btn-quiet btn-small" href={`https://wa.me/${d.bot_number}?text=price`} target="_blank" rel="noopener noreferrer">💬 {t("nav.waBot")}</a>}
+      {d.bot_on && d.bot_number && <a className="btn btn-quiet btn-small !border-white/40 !text-white hover:!bg-white/10" href={`https://wa.me/${d.bot_number}?text=price`} target="_blank" rel="noopener noreferrer">💬 {t("nav.waBot")}</a>}
     </div>
   );
 }

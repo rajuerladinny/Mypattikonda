@@ -49,6 +49,12 @@ const TownPage = lazy(() => import("./pages/Community").then((m) => ({ default: 
 const Towns = lazy(() => import("./pages/Community").then((m) => ({ default: m.Towns })));
 const Wishes = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.Wishes })));
 const WishPage = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.WishPage })));
+const LocalNews = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.LocalNews })));
+const StoryPage = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.StoryPage })));
+const PostStory = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.PostStory })));
+const Sports = lazy(() => import("./pages/Sports").then((m) => ({ default: m.Sports })));
+const TournamentPage = lazy(() => import("./pages/Sports").then((m) => ({ default: m.TournamentPage })));
+const OrganiserScores = lazy(() => import("./pages/Sports").then((m) => ({ default: m.OrganiserScores })));
 const PostWish = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.PostWish })));
 const Posters = lazy(() => import("./pages/Posters").then((m) => ({ default: m.Posters })));
 const TodayCardPage = lazy(() => import("./pages/TodayCard").then((m) => ({ default: m.TodayCardPage })));
@@ -156,6 +162,12 @@ export function App() {
           <Route path="/wishes" element={<Lazy><Wishes /></Lazy>} />
           <Route path="/wishes/post" element={<Lazy><PostWish /></Lazy>} />
           <Route path="/wishes/:id" element={<Lazy><WishPage /></Lazy>} />
+          <Route path="/local-news" element={<Lazy><LocalNews /></Lazy>} />
+          <Route path="/local-news/post" element={<Lazy><PostStory /></Lazy>} />
+          <Route path="/local-news/:id" element={<Lazy><StoryPage /></Lazy>} />
+          <Route path="/sports" element={<Lazy><Sports /></Lazy>} />
+          <Route path="/sports/scores" element={<Lazy><OrganiserScores /></Lazy>} />
+          <Route path="/sports/:slug" element={<Lazy><TournamentPage /></Lazy>} />
           <Route path="/board" element={<Lazy><Board /></Lazy>} />
           <Route path="/board/post" element={<Lazy><PostBoard /></Lazy>} />
           <Route path="/board/manage" element={<Lazy><ManageBoard /></Lazy>} />

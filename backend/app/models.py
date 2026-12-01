@@ -285,6 +285,9 @@ class BusRoute(TimestampMixin, Base):
     last_checked: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
+    # Usual journey time to the destination, so the site can estimate arrival ("reaches Gooty ~10:15").
+    travel_minutes: Mapped[int | None] = mapped_column(Integer)
+
     departures: Mapped[list[BusDeparture]] = relationship(
         back_populates="route", order_by="BusDeparture.departs", cascade="all, delete-orphan")
 
@@ -695,7 +698,7 @@ class Doctor(TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("notices", "prices", "events", "exams")
+PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning")
 
 
 class PushSubscription(Base):
@@ -869,7 +872,7 @@ class ContentReport(Base):
     __tablename__ = "content_reports"
     __table_args__ = (
         UniqueConstraint("target_kind", "target_id", "reporter_hash", name="uq_content_report"),
-        CheckConstraint("target_kind IN ('board', 'job', 'wish')", name="content_report_kind"),
+        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news')", name="content_report_kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -930,3 +933,106 @@ class Greeting(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     editor_note: Mapped[str | None] = mapped_column(Text)
+
+
+BUS_STATUSES = ("left", "late", "cancelled", "crowded")
+
+
+class BusReport(Base):
+    """A passenger's report on today's run of a timetabled bus ("left", "late 20 min", "cancelled",
+    "crowded"). One report per person per bus per day (a later one replaces it). No identity is
+    stored: only a keyed hash of the internet address, to count each person once."""
+
+    __tablename__ = "bus_reports"
+    __table_args__ = (
+        UniqueConstraint("departure_id", "day", "reporter_hash", name="uq_bus_report"),
+        CheckConstraint(_in("status", BUS_STATUSES), name="bus_report_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    departure_id: Mapped[int] = mapped_column(ForeignKey("bus_departures.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    status: Mapped[str] = mapped_column(String(10))
+    late_minutes: Mapped[int | None] = mapped_column(Integer)
+    reporter_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+NEWS_CATEGORIES = ("town", "school", "sports", "health", "farming", "other")
+
+
+class LocalNews(TimestampMixin, Base):
+    """News sent in by residents (road works, school achievements, events). An editor checks and
+    publishes each item. The sender's phone stays private; their name is shown only if they want."""
+
+    __tablename__ = "local_news"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="local_news_status"),
+        CheckConstraint(_in("category", NEWS_CATEGORIES), name="local_news_category"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[str] = mapped_column(String(10), default="town")
+    title: Mapped[str] = mapped_column(String(160))
+    body: Mapped[str] = mapped_column(Text)
+    place: Mapped[str | None] = mapped_column(String(120))
+    reporter_name: Mapped[str | None] = mapped_column(String(80))  # shown as "Sent by", only if given
+    contact_phone: Mapped[str] = mapped_column(String(20))           # private
+    lang: Mapped[str] = mapped_column(String(2), default="te")
+    photo_key: Mapped[str | None] = mapped_column(String(255))
+    photo_variants: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    photo_width: Mapped[int | None] = mapped_column(Integer)
+    photo_height: Mapped[int | None] = mapped_column(Integer)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    editor_note: Mapped[str | None] = mapped_column(Text)
+
+
+SPORTS = ("cricket", "kabaddi", "volleyball", "kho-kho", "other")
+MATCH_STATUSES = ("upcoming", "live", "finished", "abandoned")
+
+
+class Tournament(TimestampMixin, Base):
+    """A local tournament. Editors create it; the organiser can get a private link to add matches and
+    update scores (like shop owner links, only a hash of the key is stored)."""
+
+    __tablename__ = "tournaments"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="tournament_status"),
+        CheckConstraint(_in("sport", SPORTS), name="tournament_sport"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    name: Mapped[str] = mapped_column(String(160))
+    name_te: Mapped[str | None] = mapped_column(String(160))
+    sport: Mapped[str] = mapped_column(String(15), default="cricket")
+    place: Mapped[str | None] = mapped_column(String(160))
+    organiser: Mapped[str | None] = mapped_column(String(160))
+    starts_on: Mapped[date | None] = mapped_column(Date)
+    ends_on: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+    organiser_key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    matches: Mapped[list[Match]] = relationship(back_populates="tournament", order_by="Match.starts_at", cascade="all, delete-orphan")
+
+
+class Match(TimestampMixin, Base):
+    __tablename__ = "matches"
+    __table_args__ = (CheckConstraint(_in("status", MATCH_STATUSES), name="match_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tournament_id: Mapped[int] = mapped_column(ForeignKey("tournaments.id", ondelete="CASCADE"), index=True)
+    team_a: Mapped[str] = mapped_column(String(80))
+    team_b: Mapped[str] = mapped_column(String(80))
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    stage: Mapped[str | None] = mapped_column(String(40))   # "League", "Semi-final", "Final"
+    score_a: Mapped[str | None] = mapped_column(String(40))  # "142/6 (15)" or "38"
+    score_b: Mapped[str | None] = mapped_column(String(40))
+    result: Mapped[str | None] = mapped_column(String(200))  # "Pattikonda XI won by 23 runs"
+    status: Mapped[str] = mapped_column(String(10), default="upcoming")
+
+    tournament: Mapped[Tournament] = relationship(back_populates="matches")

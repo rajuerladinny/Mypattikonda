@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (Article, Greeting, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+from ..models import (Article, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
@@ -63,6 +63,9 @@ def sections(db: Session = Depends(get_db)):
         "stories": count(select(func.count()).select_from(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section == "story")),
         "towns": count(select(func.count()).select_from(Town).where(Town.status == "published")),
         "wishes": _wish_count(db, today),
+        "local_news": count(select(func.count()).select_from(LocalNews).where(LocalNews.status == "published")),
+        "sports": count(select(func.count()).select_from(Tournament).where(Tournament.status == "published",
+                                                                          (Tournament.ends_on.is_(None)) | (Tournament.ends_on >= today - timedelta(days=30)))),
         "exams": count(select(func.count()).select_from(Notice).where(Notice.kind == "exam", Notice.status == "published",
                                                                        Notice.starts_at >= now - timedelta(days=60))),
         "prices": count(select(func.count()).select_from(MarketPrice).where(MarketPrice.price_date >= today - timedelta(days=7))),
@@ -99,11 +102,11 @@ def set_site_contact(data: ContactIn, db: Session = Depends(get_db)):
 
 # ---------- report a post ----------
 
-_TARGETS = {"board": Classified, "job": Job, "wish": Greeting}
+_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews}
 
 
 class ReportIn(BaseModel):
-    kind: str = Field(pattern=r"^(board|job|wish)$")
+    kind: str = Field(pattern=r"^(board|job|wish|news)$")
     id: int
     reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
     detail: str | None = Field(default=None, max_length=500)
@@ -128,7 +131,7 @@ def report_post(data: ReportIn, request: Request, db: Session = Depends(get_db))
     hidden = n >= AUTO_HIDE_AFTER
     if hidden:
         target.status = "draft"
-        if data.kind in ("board", "wish"):
+        if data.kind in ("board", "wish", "news"):
             target.editor_note = f"Hidden automatically after {n} reports. Check it, then publish again or delete."
         db.commit()
     return {"ok": True, "hidden": hidden}
@@ -203,6 +206,8 @@ def today(db: Session = Depends(get_db)):
          "tab": "Board"},
         {"key": "wishes", "label_en": "Approve wishes and condolences", "label_te": "శుభాకాంక్షలు, శ్రద్ధాంజలి ఆమోదించండి",
          "count": _wish_pending(db), "tab": "Wishes"},
+        {"key": "news", "label_en": "Check local news from residents", "label_te": "ప్రజలు పంపిన వార్తలు పరిశీలించండి",
+         "count": c(select(func.count()).select_from(LocalNews).where(LocalNews.status == "draft")), "tab": "Local news"},
         {"key": "card", "label_en": "Share the morning card on WhatsApp", "label_te": "ఉదయం కార్డును వాట్సాప్‌లో పంపండి",
          "done": None, "link": "/today", "tab": "Today"},
         {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",

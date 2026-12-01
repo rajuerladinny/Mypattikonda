@@ -4,7 +4,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { LangProvider } from "./i18n";
-import "./styles.css";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/noto-sans-telugu";
+import "./tailwind.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

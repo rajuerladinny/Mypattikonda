@@ -12,7 +12,7 @@ export interface LiveItem {
   id: string; kind: Kind; at: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null;
   url: string | null; external: boolean; source: string | null; pinned: boolean; upcoming: boolean; tag: string | null; lang: string | null;
 }
-type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "cricket" | "cinema";
+type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "cricket" | "cinema";
 type Filter = "all" | "town" | "cricket" | "cinema";
 
 const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
@@ -25,6 +25,9 @@ const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   job: { icon: "💼", en: "Job", te: "ఉద్యోగం" },
   wish: { icon: "🎂", en: "Wishes", te: "శుభాకాంక్షలు" },
   condolence: { icon: "🙏", en: "Condolence", te: "శ్రద్ధాంజలి" },
+  localnews: { icon: "📰", en: "Local news", te: "ఊరి వార్త" },
+  sport: { icon: "🏆", en: "Tournament", te: "టోర్నమెంట్" },
+  bus: { icon: "🚌", en: "Bus", te: "బస్సు" },
   cricket: { icon: "🏏", en: "Cricket", te: "క్రికెట్" },
   cinema: { icon: "🎬", en: "Cinema", te: "సినిమా" },
 };
@@ -77,24 +80,28 @@ export function LiveFeed() {
   const shown = showAll ? items : items.slice(0, 8);
 
   return (
-    <section className="live panel" aria-labelledby="live-h">
-      <div className="live-head">
-        <h2 id="live-h"><span className="live-dot" aria-hidden="true" /> {pick("Pattikonda live", "పత్తికొండ లైవ్")}</h2>
-        {q.data && <span className="small muted" aria-live="polite">{pick("Updated", "నవీకరణ")} {timeAgo(q.data.updated_at, locale)}</span>}
+    <section className="live rounded-3xl border border-clay bg-white p-5 shadow-card sm:p-6" aria-labelledby="live-h">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="live-h" className="m-0 flex items-center gap-2.5 text-[1.5rem]"><span className="live-dot" aria-hidden="true" /> {pick("Pattikonda live", "పత్తికొండ లైవ్")}</h2>
+        {q.data && <span className="text-sm text-ink-2" aria-live="polite">{pick("Updated", "నవీకరణ")} {timeAgo(q.data.updated_at, locale)}</span>}
       </div>
-      <div className="seg live-filters" role="group" aria-label={pick("Show", "చూపించు")}>
+      <div className="mt-4 mb-2 flex flex-wrap gap-2" role="group" aria-label={pick("Show", "చూపించు")}>
         {FILTERS.map((f) => (
-          <button key={f.k} type="button" aria-pressed={filter === f.k} onClick={() => { setFilter(f.k); setShowAll(false); }}>{pick(f.en, f.te)}</button>
+          <button key={f.k} type="button" aria-pressed={filter === f.k} onClick={() => { setFilter(f.k); setShowAll(false); }}
+            className={`min-h-10 cursor-pointer rounded-full border px-4 font-semibold transition ${filter === f.k
+              ? "border-leaf-700 bg-leaf-700 text-white shadow-sm" : "border-clay bg-cream text-ink hover:border-leaf-200 hover:bg-leaf-50"}`}>{pick(f.en, f.te)}</button>
         ))}
       </div>
       {q.isLoading && <div className="skeleton" style={{ height: 260, marginTop: 12 }} aria-hidden="true" />}
       {q.isError && <p className="muted">{pick("The live feed couldn't load. It will try again in a minute.", "లైవ్ ఫీడ్ లోడ్ కాలేదు. ఒక నిమిషంలో మళ్లీ ప్రయత్నిస్తుంది.")}</p>}
       {q.data && items.length === 0 && <p className="muted" style={{ marginTop: 12 }}>{pick("All quiet right now.", "ప్రస్తుతం కొత్తగా ఏమీ లేదు.")}</p>}
-      <ol className="live-list">
+      <ol className="m-0 mt-2 grid list-none gap-1 p-0">
         {shown.map((i) => <LiveRow key={i.id} i={i} fresh={fresh.has(i.id)} />)}
       </ol>
       {items.length > shown.length && (
-        <button type="button" className="btn btn-quiet live-more" onClick={() => setShowAll(true)}>{pick(`Show ${items.length - shown.length} more`, `మరో ${items.length - shown.length} చూపించు`)}</button>
+        <button type="button" onClick={() => setShowAll(true)}
+          className="mt-3 min-h-11 w-full cursor-pointer rounded-full border border-clay bg-cream font-semibold text-leaf-700 transition hover:bg-leaf-50">
+          {pick(`Show ${items.length - shown.length} more`, `మరో ${items.length - shown.length} చూపించు`)} ↓</button>
       )}
       {(filter === "cricket" || filter === "cinema") && (
         <p className="small muted" style={{ margin: "8px 0 0" }}>{pick("Headlines link to the original publisher.", "శీర్షికలు అసలు ప్రచురణకర్తకు లింక్ అవుతాయి.")} <Link to={`/news/${filter}`}>{pick("More", "మరిన్ని")} →</Link></p>
@@ -103,29 +110,37 @@ export function LiveFeed() {
   );
 }
 
+/** Icon tile colour for each kind of item. */
+const TINT: Partial<Record<Kind, string>> = {
+  notice: "bg-turmeric-100", weather: "bg-sky-100", price: "bg-tomato-100", exam: "bg-violet-100", event: "bg-pink-100",
+  board: "bg-leaf-100", job: "bg-leaf-100", wish: "bg-pink-100", condolence: "bg-stone-200", localnews: "bg-turmeric-50",
+  sport: "bg-leaf-50", bus: "bg-tomato-50", cricket: "bg-leaf-50", cinema: "bg-stone-100",
+};
+
 function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
   const { pick, locale } = useLang();
   const look = LOOK[i.kind] ?? LOOK.notice;
-  const icon = (i.kind === "notice" && i.tag && NOTICE_ICON[i.tag]) || look.icon;
+  const icon = (i.kind === "notice" && i.tag && NOTICE_ICON[i.tag]) || (i.kind === "bus" && i.tag === "cancelled" ? "⛔" : "") || (i.kind === "sport" && i.tag === "live" ? "🔴" : "") || look.icon;
   const title = pick(i.title_en, i.title_te);
   const body = pick(i.body_en ?? "", i.body_te);
   const when = i.upcoming ? pick("Coming up", "త్వరలో") : timeAgo(i.at, locale);
   const inner = (
     <>
-      <span className={`live-icon k-${i.kind}`} aria-hidden="true">{icon}</span>
-      <span className="live-text">
-        <span className="live-meta">
-          {i.pinned && <span className="live-pin">{pick("Now", "ఇప్పుడు")}</span>}
+      <span className={`grid size-11 shrink-0 place-items-center rounded-2xl text-xl ${TINT[i.kind] ?? "bg-sand"}`} aria-hidden="true">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-2">
+          {i.pinned && <span className="rounded-full bg-tomato-600 px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-white">{pick("Now", "ఇప్పుడు")}</span>}
           <span>{pick(look.en, look.te)}</span><span aria-hidden="true">·</span><time dateTime={i.at}>{when}</time>
           {i.source && <><span aria-hidden="true">·</span><span>{i.source}</span></>}
         </span>
-        <span className="live-title" lang={i.lang === "te" ? "te" : undefined}>{title}</span>
-        {body && <span className="live-body">{body}</span>}
+        <span className="font-bold leading-snug [overflow-wrap:anywhere]" lang={i.lang === "te" ? "te" : undefined}>{title}</span>
+        {body && <span className="text-[0.9375rem] leading-snug text-ink-2 [overflow-wrap:anywhere]">{body}</span>}
       </span>
-      {i.external && <span className="live-out" aria-hidden="true">↗</span>}
+      {i.external && <span className="shrink-0 text-ink-2" aria-hidden="true">↗</span>}
     </>
   );
-  const cls = `live-row${i.pinned ? " is-pinned" : ""}${fresh ? " is-fresh" : ""}`;
+  const cls = `flex items-start gap-3 rounded-2xl p-3 text-ink no-underline transition ${i.url ? "hover:bg-sand" : ""} ${
+    i.pinned ? "bg-turmeric-50 ring-1 ring-turmeric-200" : ""}${fresh ? " is-fresh" : ""}`;
   return (
     <li>
       {i.url && i.external ? <a className={cls} href={i.url} target="_blank" rel="noopener noreferrer">{inner}</a>

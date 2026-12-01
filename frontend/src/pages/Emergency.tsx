@@ -50,13 +50,13 @@ export function Emergency() {
       <section className="section" aria-labelledby="ph-h">
         <h2 id="ph-h">{t("emg.pharmacyOpen")}</h2>
         {pharmacies.data && (pharmacies.data.items.length > 0
-          ? <ul className="grid grid-3">{pharmacies.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
+          ? <ul className="cards-grid grid-3">{pharmacies.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
           : <p className="panel panel-mist">{t("emg.noPharmacy")}</p>)}
       </section>
       {local.data && local.data.items.length > 0 && (
         <section className="section" aria-labelledby="loc-h">
           <h2 id="loc-h">{t("emg.local")}</h2>
-          <ul className="grid grid-3">{local.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
+          <ul className="cards-grid grid-3">{local.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         </section>
       )}
       <p><Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link></p>
