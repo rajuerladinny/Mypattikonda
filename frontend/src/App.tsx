@@ -50,6 +50,7 @@ const Towns = lazy(() => import("./pages/Community").then((m) => ({ default: m.T
 const Wishes = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.Wishes })));
 const WishPage = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.WishPage })));
 const PostWish = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.PostWish })));
+const Posters = lazy(() => import("./pages/Posters").then((m) => ({ default: m.Posters })));
 const TodayCardPage = lazy(() => import("./pages/TodayCard").then((m) => ({ default: m.TodayCardPage })));
 const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 
@@ -150,6 +151,7 @@ export function App() {
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
           <Route path="/terms" element={<Terms />} />
+          <Route path="/posters" element={<Lazy><Posters /></Lazy>} />
           <Route path="/today" element={<Lazy><TodayCardPage /></Lazy>} />
           <Route path="/wishes" element={<Lazy><Wishes /></Lazy>} />
           <Route path="/wishes/post" element={<Lazy><PostWish /></Lazy>} />

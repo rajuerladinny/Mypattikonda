@@ -103,3 +103,10 @@ def test_wish_pages_exist_for_the_server(client):
         assert seo.build("/wishes/post", db, "en").found
         assert seo.build("/today", db, "te").found
         assert not seo.build("/wishes/99999", db, "en").found
+
+
+def test_qr_codes_only_for_this_site(client):
+    r = client.get("/api/qr.svg?path=/today")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg")
+    for bad in ("https://evil.example", "//evil.example", "/x y", "today"):
+        assert client.get("/api/qr.svg", params={"path": bad}).status_code == 422

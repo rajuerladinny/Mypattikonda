@@ -858,3 +858,30 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .wish-from { margin: 0; font-weight: 600; color: #9f1239; }
 .wish-card.is-sad .wish-from { color: #57534e; }
 .today-list li.reminder { border-color: #fdba74; background: #fff7ec; }
+
+/* ---------- printable posters (A4) ---------- */
+.poster-sheet { width: 100%; max-width: 560px; aspect-ratio: 210 / 297; margin: 0 auto 32px; padding: 6% 7%; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; color: #111;
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 32px rgba(20, 30, 60, .12); }
+.poster-top { width: 100%; padding: 4% 0 3%; border-radius: 14px; background: linear-gradient(135deg, #c2410c, #ea580c); color: #fff; }
+.poster-icon { font-size: 2.6rem; display: block; }
+.poster-te { margin: 4px 0 0; font-family: var(--font-te); font-size: clamp(1.4rem, 5vw, 2.2rem); color: #fff; }
+.poster-en { margin: 2px 0 0; font-size: clamp(1rem, 3vw, 1.3rem); font-weight: 700; opacity: .95; }
+.poster-qr { width: 62%; height: auto; margin: 6% 0 2%; image-rendering: pixelated; }
+.poster-scan { margin: 0; font-family: var(--font-te); font-weight: 800; font-size: clamp(1rem, 3.4vw, 1.4rem); }
+.poster-scan-en { margin: 0 0 4%; font-weight: 600; color: #444; }
+.poster-sub { margin: 0; font-family: var(--font-te); font-size: clamp(.95rem, 2.8vw, 1.15rem); }
+.poster-sub-en { margin: 2px 0 0; color: #444; font-size: .95rem; }
+.poster-url { margin: auto 0 0; font-weight: 800; font-size: clamp(1rem, 3vw, 1.35rem); color: #c2410c; word-break: break-all; }
+.poster-foot { margin: 4px 0 0; color: #666; font-size: .85rem; }
+@media print {
+  @page { size: A4; margin: 0; }
+  .site-header, .site-footer, .no-print, .install-bar, .consent, .offline-banner { display: none !important; }
+  body, main { background: #fff !important; }
+  .posters-page { padding: 0 !important; max-width: none !important; }
+  .poster-sheet { width: 210mm; height: 297mm; max-width: none; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; padding: 18mm 16mm;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .poster-te { font-size: 34pt; } .poster-en { font-size: 18pt; } .poster-icon { font-size: 44pt; }
+  .poster-scan { font-size: 20pt; } .poster-scan-en { font-size: 13pt; } .poster-sub { font-size: 15pt; } .poster-sub-en { font-size: 12pt; }
+  .poster-url { font-size: 20pt; } .poster-foot { font-size: 10pt; }
+}

@@ -292,3 +292,29 @@ def today_card(db: Session = Depends(get_db)):
             "buses": buses[:3], "exams": [{"title_en": n.title_en, "title_te": n.title_te} for n in exams],
             "wishes": {"wishes": sum(v for k, v in wishes.items() if k != "condolence"), "condolences": wishes.get("condolence", 0)},
             "mandi_market": mandi.MARKETS["Pattikonda"]}
+
+
+# ---------- QR codes for printed posters ----------
+
+import re as _re  # noqa: E402
+
+from fastapi import Response  # noqa: E402
+
+_SAFE_PATH = _re.compile(r"^/[A-Za-z0-9/_\-?=&.#]{0,120}$")
+
+
+@router.get("/qr.svg")
+def qr_svg(path: str = "/"):
+    """QR code for a page on this site (only this site's pages, never outside addresses)."""
+    import io
+
+    import segno
+
+    from ..config import get_settings
+
+    if not _SAFE_PATH.match(path) or "//" in path:
+        raise HTTPException(422, "Only pages on this site can have a QR code.")
+    url = get_settings().site_url.rstrip("/") + path
+    buf = io.BytesIO()
+    segno.make(url, error="q").save(buf, kind="svg", scale=10, border=2, dark="#111", light="#fff", xmldecl=False)
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})

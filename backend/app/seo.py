@@ -170,7 +170,7 @@ ROUTES: dict[str, set[int]] = {
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
-    "terms": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
+    "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -260,7 +260,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         page = Page(title=_pick(lang, t_en, t_te), description=_pick(lang, d_en, d_te))
     else:
         page = Page(title=SITE_TE if lang == "te" else SITE_EN, description=_pick(lang, PAGES[""][2], PAGES[""][3]))
-    page.noindex = head in ("search", "admin", "owner", "wishes") or (head == "list-your-shop" and rest > 0)
+    page.noindex = head in ("search", "admin", "owner", "wishes", "posters") or (head == "list-your-shop" and rest > 0)
     name = PAGES.get(head, ("", "", "", ""))[1 if lang == "te" else 0].split(":")[0] if head else ""
     if head:
         page.crumbs = [(SITE_TE if lang == "te" else SITE_EN, "/"), (name, "/" + head)]
