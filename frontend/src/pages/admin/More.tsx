@@ -6,6 +6,7 @@ import guideEn from "../../content/editor-guide.en.md?raw";
 import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { TownSelect } from "../../components/TownSelect";
 
 const IST = "+05:30";
 const toLocalInput = (iso: string | null) =>
@@ -66,19 +67,19 @@ export function NumbersAdmin() {
 
 /* ---------------- notices ---------------- */
 
-interface AdminNotice { id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null; status: string }
+interface AdminNotice { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null; status: string }
 
-export function NoticesAdmin() {
+export function NoticesAdmin({ townEditor = false }: { townEditor?: boolean }) {
   const q = useQuery({ queryKey: ["admin-notices"], queryFn: () => request<AdminNotice[]>("/admin/notices", auth) });
   const act = useAct([["admin-notices"], ["notices"]]);
-  const blank = { kind: "power", title_en: "", title_te: "", body_en: "", body_te: "", area: "", starts_at: "", ends_at: "", source: "" };
+  const blank = { kind: "power", title_en: "", title_te: "", body_en: "", body_te: "", area: "", starts_at: "", ends_at: "", source: "", town_slug: "" };
   const [f, setF] = useState(blank);
   const [editId, setEditId] = useState<number | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body = { ...f, title_te: f.title_te || null, body_en: f.body_en || null, body_te: f.body_te || null, area: f.area || null,
-      source: f.source || null, starts_at: fromLocalInput(f.starts_at), ends_at: fromLocalInput(f.ends_at) };
+      source: f.source || null, starts_at: fromLocalInput(f.starts_at), ends_at: fromLocalInput(f.ends_at), town_slug: f.town_slug || null };
     act.mutate(() => request(editId ? `/admin/notices/${editId}` : "/admin/notices", { ...auth, method: editId ? "PUT" : "POST", body }),
       { onSuccess: () => { setF(blank); setEditId(null); } });
   };
@@ -90,6 +91,7 @@ export function NoticesAdmin() {
           <div className="field"><label htmlFor="nt-kind">{ta("Type")}</label><select id="nt-kind" value={f.kind} onChange={set("kind")}>{["power", "water", "road", "health", "general", "exam"].map((k) => <option key={k}>{k}</option>)}</select></div>
           <div className="field"><label htmlFor="nt-start">{ta("Starts")}</label><input id="nt-start" className="input" type="datetime-local" value={f.starts_at} onChange={set("starts_at")} required /></div>
           <div className="field"><label htmlFor="nt-end">{ta("Ends")}</label><input id="nt-end" className="input" type="datetime-local" value={f.ends_at} onChange={set("ends_at")} /></div>
+          {!townEditor && <TownSelect id="nt-town" value={f.town_slug} onChange={(v) => setF({ ...f, town_slug: v })} label={ta("Town")} />}
           <div className="field" style={{ flex: 1 }}><label htmlFor="nt-area">{ta("Area")}</label><input id="nt-area" className="input" value={f.area} onChange={set("area")} placeholder="e.g. Ward 3, market area" /></div>
         </div>
         <div className="field"><label htmlFor="nt-ten">{ta("Title (English)")}</label><input id="nt-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
@@ -102,10 +104,10 @@ export function NoticesAdmin() {
       <ErrorLine error={act.error} />
       <table className="admin-table"><thead><tr><th>{ta("Notice")}</th><th>{ta("When")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((n) => (
-          <tr key={n.id}><td>{n.kind}: <strong>{n.title_en}</strong>{n.area && <div className="small muted">{n.area}</div>}</td>
+          <tr key={n.id}><td>{n.kind}: <strong>{n.title_en}</strong>{n.town_slug && <span className="tag" style={{ marginLeft: 6 }}>📍 {n.town_slug}</span>}{n.area && <div className="small muted">{n.area}</div>}</td>
             <td className="small">{fmt(n.starts_at)}{n.ends_at && <> → {fmt(n.ends_at)}</>}</td><td>{n.status}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ kind: n.kind, title_en: n.title_en, title_te: n.title_te ?? "", body_en: n.body_en ?? "", body_te: n.body_te ?? "", area: n.area ?? "", starts_at: toLocalInput(n.starts_at), ends_at: toLocalInput(n.ends_at), source: n.source ?? "" }); }}>{ta("Edit")}</button>
+              <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ kind: n.kind, title_en: n.title_en, title_te: n.title_te ?? "", body_en: n.body_en ?? "", body_te: n.body_te ?? "", area: n.area ?? "", starts_at: toLocalInput(n.starts_at), ends_at: toLocalInput(n.ends_at), source: n.source ?? "", town_slug: n.town_slug ?? "" }); }}>{ta("Edit")}</button>
               <StatusButton path={`/admin/notices/${n.id}`} status={n.status} onAct={(fn) => act.mutate(fn)} />
             </div></td></tr>
         ))}</tbody></table>
@@ -115,20 +117,20 @@ export function NoticesAdmin() {
 
 /* ---------------- events ---------------- */
 
-interface AdminEvent { id: number; kind: string; title_en: string; title_te: string | null; venue: string | null; starts_at: string; ends_at: string | null; weekly_weekday: number | null; status: string }
+interface AdminEvent { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; venue: string | null; starts_at: string; ends_at: string | null; weekly_weekday: number | null; status: string }
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-export function EventsAdmin() {
+export function EventsAdmin({ townEditor = false }: { townEditor?: boolean }) {
   const q = useQuery({ queryKey: ["admin-events"], queryFn: () => request<AdminEvent[]>("/admin/events", auth) });
   const act = useAct([["admin-events"], ["events"]]);
-  const blank = { kind: "festival", title_en: "", title_te: "", description_en: "", description_te: "", venue: "", place_slug: "", starts_at: "", ends_at: "", all_day: false, weekly: "" };
+  const blank = { kind: "festival", title_en: "", title_te: "", description_en: "", description_te: "", venue: "", place_slug: "", starts_at: "", ends_at: "", all_day: false, weekly: "", town_slug: "" };
   const [f, setF] = useState(blank);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const body = { kind: f.kind, title_en: f.title_en, title_te: f.title_te || null, description_en: f.description_en || null,
       description_te: f.description_te || null, venue: f.venue || null, place_slug: f.place_slug || null, all_day: f.all_day,
-      starts_at: fromLocalInput(f.starts_at), ends_at: fromLocalInput(f.ends_at), weekly_weekday: f.weekly === "" ? null : Number(f.weekly) };
+      starts_at: fromLocalInput(f.starts_at), ends_at: fromLocalInput(f.ends_at), weekly_weekday: f.weekly === "" ? null : Number(f.weekly), town_slug: f.town_slug || null };
     act.mutate(() => request("/admin/events", { ...auth, body }), { onSuccess: () => setF(blank) });
   };
   return (
@@ -145,6 +147,7 @@ export function EventsAdmin() {
         <div className="field"><label htmlFor="ev-ten">{ta("Title (English)")}</label><input id="ev-ten" className="input" value={f.title_en} onChange={set("title_en")} required /></div>
         <div className="field"><label htmlFor="ev-tte">{ta("Title (Telugu)")}</label><input id="ev-tte" className="input" lang="te" value={f.title_te} onChange={set("title_te")} /></div>
         <div className="btn-row">
+          {!townEditor && <TownSelect id="ev-town" value={f.town_slug} onChange={(v) => setF({ ...f, town_slug: v })} label={ta("Town")} />}
           <div className="field" style={{ flex: 1 }}><label htmlFor="ev-venue">{ta("Venue")}</label><input id="ev-venue" className="input" value={f.venue} onChange={set("venue")} /></div>
           <div className="field"><label htmlFor="ev-place">{ta("Listing slug (optional)")}</label><input id="ev-place" className="input" value={f.place_slug} onChange={set("place_slug")} /></div>
         </div>
@@ -155,7 +158,7 @@ export function EventsAdmin() {
       <ErrorLine error={act.error} />
       <table className="admin-table"><thead><tr><th>{ta("Event")}</th><th>{ta("When")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((e) => (
-          <tr key={e.id}><td>{e.kind}: <strong>{e.title_en}</strong>{e.venue && <div className="small muted">{e.venue}</div>}</td>
+          <tr key={e.id}><td>{e.kind}: <strong>{e.title_en}</strong>{e.town_slug && <span className="tag" style={{ marginLeft: 6 }}>📍 {e.town_slug}</span>}{e.venue && <div className="small muted">{e.venue}</div>}</td>
             <td className="small">{e.weekly_weekday != null ? `Every ${DAYS[e.weekly_weekday]} from ` : ""}{fmt(e.starts_at)}{e.ends_at && <> → {fmt(e.ends_at)}</>}</td>
             <td>{e.status}</td><td><StatusButton path={`/admin/events/${e.id}`} status={e.status} onAct={(fn) => act.mutate(fn)} /></td></tr>
         ))}</tbody></table>
@@ -259,34 +262,35 @@ export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
 
 /* ---------------- users ---------------- */
 
-interface User { id: number; email: string; name: string; role: string; is_active: boolean; two_step?: boolean }
+interface User { id: number; email: string; name: string; role: string; is_active: boolean; two_step?: boolean; town?: { slug: string; name_en: string } | null }
 
 export function UsersAdmin() {
   const q = useQuery({ queryKey: ["admin-users"], queryFn: () => request<User[]>("/admin/users", auth) });
   const act = useAct([["admin-users"]]);
-  const [f, setF] = useState({ email: "", name: "", password: "", role: "editor" });
+  const [f, setF] = useState({ email: "", name: "", password: "", role: "editor", town_slug: "" });
   const patch = (id: number, body: unknown) => act.mutate(() => request(`/admin/users/${id}`, { ...auth, method: "PATCH", body }));
   return (
     <>
       <p className="muted"><strong>{ta("Editors")}</strong> manage content. <strong>{ta("Admins")}</strong> can also add people, change roles and undo changes. Passwords must be at least 10 characters.</p>
-      <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/users", { ...auth, body: f }), { onSuccess: () => setF({ email: "", name: "", password: "", role: "editor" }) }); }}>
+      <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/users", { ...auth, body: { ...f, town_slug: f.role === "town" ? f.town_slug : null } }), { onSuccess: () => setF({ email: "", name: "", password: "", role: "editor", town_slug: "" }) }); }}>
         <div className="field"><label htmlFor="u-name">{ta("Name")}</label><input id="u-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
         <div className="field"><label htmlFor="u-email">{ta("Email")}</label><input id="u-email" className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></div>
         <div className="field"><label htmlFor="u-pw">{ta("Temporary password")}</label><input id="u-pw" className="input" type="text" minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required autoComplete="new-password" /></div>
-        <div className="field"><label htmlFor="u-role">{ta("Role")}</label><select id="u-role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="editor">{ta("Editor")}</option><option value="admin">{ta("Admin")}</option></select></div>
+        <div className="field"><label htmlFor="u-role">{ta("Role")}</label><select id="u-role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="editor">{ta("Editor")}</option><option value="town">{ta("Town editor")}</option><option value="admin">{ta("Admin")}</option></select></div>
+        {f.role === "town" && <TownSelect id="u-town" value={f.town_slug} onChange={(v) => setF({ ...f, town_slug: v })} label={ta("Town they look after")} emptyLabel={ta("Choose")} />}
         <button className="btn">{ta("Add person")}</button>
       </form>
       <ErrorLine error={act.error} />
-      <table className="admin-table"><thead><tr><th>{ta("Name")}</th><th>{ta("Email")}</th><th>{ta("Role")}</th><th>{ta("Active")}</th><th>{ta("Two-step")}</th><th /></tr></thead>
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Name")}</th><th>{ta("Email")}</th><th>{ta("Role")}</th><th>{ta("Active")}</th><th>{ta("Two-step")}</th><th /></tr></thead>
         <tbody>{q.data?.map((u) => (
-          <tr key={u.id} style={!u.is_active ? { opacity: 0.55 } : undefined}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.is_active ? "yes" : "no"}</td><td>{u.two_step ? "on" : "off"}</td>
+          <tr key={u.id} style={!u.is_active ? { opacity: 0.55 } : undefined}><td>{u.name}</td><td>{u.email}</td><td>{u.role}{u.town && <div className="small muted">📍 {u.town.name_en}</div>}</td><td>{u.is_active ? "yes" : "no"}</td><td>{u.two_step ? "on" : "off"}</td>
             <td><div className="btn-row">
-              <button className="btn btn-quiet" onClick={() => patch(u.id, { role: u.role === "admin" ? "editor" : "admin" })}>Make {u.role === "admin" ? "editor" : "admin"}</button>
+              {u.role !== "town" && <button className="btn btn-quiet" onClick={() => patch(u.id, { role: u.role === "admin" ? "editor" : "admin" })}>Make {u.role === "admin" ? "editor" : "admin"}</button>}
               <button className="btn btn-quiet" onClick={() => patch(u.id, { is_active: !u.is_active })}>{u.is_active ? "Deactivate" : "Reactivate"}</button>
               <button className="btn btn-quiet" onClick={() => { const pw = prompt("New password (10+ characters)"); if (pw) patch(u.id, { password: pw }); }}>{ta("Reset password")}</button>
               {u.two_step && <button className="btn btn-quiet" onClick={() => confirm(`Turn off two-step sign in for ${u.name}? Only do this after confirming in person or by phone that they lost their phone and recovery codes.`) && act.mutate(() => request(`/admin/users/${u.id}/reset-two-step`, { ...auth, method: "POST" }))}>{ta("Reset two-step")}</button>}
             </div></td></tr>
-        ))}</tbody></table>
+        ))}</tbody></table></div>
     </>
   );
 }

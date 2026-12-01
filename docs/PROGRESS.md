@@ -145,6 +145,18 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Milestone 5: grow beyond Pattikonda
+
+- **Nearby towns with their own editors:**
+  - Notices, events, local news and board posts can belong to a town (Tuggali, Maddikera, Devanakonda…); empty means Pattikonda.
+  - Each town page shows that town's notices, upcoming events, news and board posts, plus its listings.
+  - Items from other towns carry a 📍 town label in the live feed and lists. Only Pattikonda's own urgent notices are pinned at the top of the feed.
+  - Public forms (board, local news) have a "Town or village" choice.
+  - **Town editors:** in Editor → Users, an admin adds a person with the role *Town editor* and picks their town. A town editor only sees the Notices, Events, Local news, Board and Account tabs, and only their town's items. New items are tied to their town. The server enforces this on every request, not just the screens.
+- **Android app:** `/.well-known/assetlinks.json` (set `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256`), a better app manifest (warm colours, Telugu shortcuts to prices, buses, the morning card and the farmer corner), and a step-by-step Play Store guide: **docs/ANDROID_APP.md**.
+- **WhatsApp bot:** new replies for *bus* / *bus gooty* (next buses today), *spray* (farm advice), *offers*, *wishes* and *wedding*, in Telugu too. It still needs the Meta business number (docs/WHATSAPP.md).
+- **APSRTC:** a ready-to-send letter in English and Telugu asking for the official timetable and live bus locations, with the RTI fallback: **docs/APSRTC_REQUEST.md**.
+
 ### Milestone 4: big local needs
 
 - **Weddings** (`/weddings`):

@@ -48,8 +48,8 @@ def _notices(db: Session, now: datetime) -> list[dict]:
             continue
         out.append(_item(f"n{n.id}", "exam" if exam else "notice", n.starts_at if current else now - timedelta(minutes=1),
                          n.title_en, n.title_te, body_en=n.body_en or n.area, body_te=n.body_te or n.area,
-                         url="/exams" if exam else "/notices", pinned=current and n.kind in URGENT_KINDS,
-                         upcoming=not current, tag=n.kind))
+                         url="/exams" if exam else "/notices", pinned=current and n.kind in URGENT_KINDS and n.town_id is None,
+                         upcoming=not current, tag=n.kind, source=n.town.name_en if n.town else None))
     return out
 
 
@@ -117,7 +117,7 @@ def _community(db: Session, now: datetime) -> list[dict]:
                                                  Classified.published_at >= since, Classified.expires_on >= svc.local_today())
                         .order_by(Classified.published_at.desc()).limit(5)).all():
         out.append(_item(f"b{c.id}", "board", c.published_at, c.title, None, body_en=c.area, body_te=c.area,
-                         url=f"/board?kind={c.kind}", tag=c.kind))
+                         url=f"/board?kind={c.kind}", tag=c.kind, source=c.town.name_en if c.town else None))
     for j in db.scalars(select(Job).where(Job.status == "published", Job.published_at >= since,
                                           Job.expires_on >= svc.local_today()).order_by(Job.published_at.desc()).limit(3)).all():
         out.append(_item(f"j{j.id}", "job", j.published_at, f"{j.title} · {j.employer}", None, body_en=j.location,
@@ -168,7 +168,7 @@ def _local_news(db: Session, now: datetime) -> list[dict]:
     rows = db.scalars(select(LocalNews).where(LocalNews.status == "published", LocalNews.published_at >= now - timedelta(days=3))
                       .order_by(LocalNews.published_at.desc()).limit(5)).all()
     return [_item(f"ln{n.id}", "localnews", n.published_at, n.title, None, body_en=n.place, body_te=n.place,
-                  url=f"/local-news/{n.id}", tag=n.category, lang=n.lang) for n in rows]
+                  url=f"/local-news/{n.id}", tag=n.category, lang=n.lang, source=n.town.name_en if n.town else None) for n in rows]
 
 
 def _sports(db: Session, now: datetime) -> list[dict]:

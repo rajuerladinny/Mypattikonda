@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, PlainTextResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -175,6 +175,20 @@ def sitemap(db: Session = Depends(get_db)):
             body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
     body.append("</urlset>")
     return Response("\n".join(body), media_type="application/xml")
+
+
+@router.get("/.well-known/assetlinks.json")
+def assetlinks():
+    """Digital Asset Links: proves the Android app and this website belong together, so the app can
+    show the site without a browser bar. Empty until ANDROID_PACKAGE and ANDROID_CERT_SHA256 are set."""
+    s = get_settings()
+    prints = [p.strip().upper() for p in (s.android_cert_sha256 or "").split(",") if p.strip()]
+    if not s.android_package or not prints:
+        return JSONResponse([], headers={"Cache-Control": "public, max-age=300"})
+    return JSONResponse([{"relation": ["delegate_permission/common.handle_all_urls"],
+                          "target": {"namespace": "android_app", "package_name": s.android_package,
+                                     "sha256_cert_fingerprints": prints}}],
+                        headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/.well-known/security.txt")

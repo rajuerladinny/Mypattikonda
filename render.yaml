@@ -28,6 +28,10 @@ services:
         value: "true"
       - key: MORNING_PUSH
         value: "true"
+      - key: ANDROID_PACKAGE
+        sync: false          # Play Store app id, e.g. in.pattikonda.app (docs/ANDROID_APP.md)
+      - key: ANDROID_CERT_SHA256
+        sync: false          # app signing key fingerprint(s) from Play Console, comma separated
       - key: ADMIN_EMAIL
         sync: false          # first admin, created on first start
       - key: ADMIN_PASSWORD

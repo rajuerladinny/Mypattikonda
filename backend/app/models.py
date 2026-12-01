@@ -61,6 +61,9 @@ class AdminUser(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # "admin" can manage editors and undo changes; "editor" edits content.
     role: Mapped[str] = mapped_column(String(20), default="editor", server_default="editor")
+    # Town editors (role "town") can only manage notices, events, local news and board posts of this town.
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"))
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
     # Two-step sign-in (authenticator app). totp_secret is set once it's switched on.
     totp_secret: Mapped[str | None] = mapped_column(String(64))
     totp_pending: Mapped[str | None] = mapped_column(String(64))  # during setup, until the first code is confirmed
@@ -548,6 +551,9 @@ class Notice(TimestampMixin, Base):
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
 
 
 EVENT_KINDS = ("festival", "school", "market", "sports", "community", "other")
@@ -577,6 +583,9 @@ class Event(TimestampMixin, Base):
     weekly_weekday: Mapped[int | None] = mapped_column(Integer)
     source: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
 
     place: Mapped[Place | None] = relationship()
 
@@ -773,6 +782,9 @@ class Classified(TimestampMixin, Base):
     manage_hash: Mapped[str] = mapped_column(String(64))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     editor_note: Mapped[str | None] = mapped_column(Text)
 
@@ -994,6 +1006,9 @@ class LocalNews(TimestampMixin, Base):
     reference: Mapped[str] = mapped_column(String(20), unique=True)
     manage_hash: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     editor_note: Mapped[str | None] = mapped_column(Text)
 

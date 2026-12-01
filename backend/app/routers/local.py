@@ -23,6 +23,8 @@ from sqlalchemy.orm import Session, selectinload
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
+from ..models import AdminUser
+from ..towns import check, public_town_id, scope
 from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, HIRE_ITEMS, WORK_ITEMS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
                       Scheme, Town)
 from ..ratelimit import limit
@@ -56,6 +58,7 @@ class ClassifiedIn(BaseModel):
     kind: Literal["lost", "found", "sell", "buy", "rent", "notice", "hire", "work"]
     subtype: str | None = Field(default=None, max_length=20)   # hire: tractor…; work: available / needed
     price_unit: Literal["hour", "acre", "day", "trip"] | None = None
+    town_slug: str | None = Field(default=None, max_length=80)  # empty = Pattikonda
     title: str = Field(min_length=4, max_length=140)
     description: str = Field(min_length=10, max_length=1500)
     area: str | None = Field(default=None, max_length=120)
@@ -83,6 +86,13 @@ class ClassifiedIn(BaseModel):
 class ClassifiedOut(Out):
     id: int
     kind: str
+    town: dict | None = None
+
+    @field_validator("town", mode="before")
+    @classmethod
+    def _town(cls, v):
+        from ..towns import town_ref
+        return v if v is None or isinstance(v, dict) else town_ref(v)
     subtype: str | None = None
     price_unit: str | None = None
     title: str
@@ -135,7 +145,8 @@ def post_board(data: ClassifiedIn, db: Session = Depends(get_db)):
         data.price_rupees = None
     if data.kind not in ("hire", "work"):
         data.price_unit = None
-    c = Classified(**data.model_dump(exclude={"days_open", "website", "agree"}), reference=ref, manage_hash=key_hash(key),
+    c = Classified(**data.model_dump(exclude={"days_open", "website", "agree", "town_slug"}), town_id=public_town_id(db, data.town_slug),
+                   reference=ref, manage_hash=key_hash(key),
                    expires_on=svc.local_today() + timedelta(days=data.days_open), status="draft")
     db.add(c)
     db.commit()
@@ -162,19 +173,20 @@ def manage_board(data: ManageIn, db: Session = Depends(get_db)):
     return {"ok": True}
 
 
-@admin_router.get("/board", response_model=list[ClassifiedAdminOut], dependencies=[editor])
-def admin_board(status_filter: str | None = None, db: Session = Depends(get_db)):
-    q = select(Classified)
+@admin_router.get("/board", response_model=list[ClassifiedAdminOut])
+def admin_board(status_filter: str | None = None, user: AdminUser = editor, db: Session = Depends(get_db)):
+    q = scope(select(Classified), Classified, user)
     if status_filter:
         q = q.where(Classified.status == status_filter)
     return [ClassifiedAdminOut.model_validate(c) for c in db.scalars(q.order_by(Classified.created_at.desc()).limit(300)).all()]
 
 
-@admin_router.post("/board/{cid}/status/{value}", response_model=ClassifiedAdminOut, dependencies=[editor])
-def board_status(cid: int, value: str, db: Session = Depends(get_db)):
+@admin_router.post("/board/{cid}/status/{value}", response_model=ClassifiedAdminOut)
+def board_status(cid: int, value: str, user: AdminUser = editor, db: Session = Depends(get_db)):
     c = db.get(Classified, cid)
     if not c:
         raise HTTPException(404, "Post not found.")
+    check(user, c)
     if value not in ("draft", "published", "archived"):
         raise HTTPException(422, "Unknown status.")
     c.status = value
@@ -184,10 +196,11 @@ def board_status(cid: int, value: str, db: Session = Depends(get_db)):
     return ClassifiedAdminOut.model_validate(c)
 
 
-@admin_router.delete("/board/{cid}", status_code=204, dependencies=[editor])
-def board_delete(cid: int, db: Session = Depends(get_db)):
+@admin_router.delete("/board/{cid}", status_code=204)
+def board_delete(cid: int, user: AdminUser = editor, db: Session = Depends(get_db)):
     c = db.get(Classified, cid)
     if c:
+        check(user, c)
         db.delete(c)
         db.commit()
 
@@ -518,7 +531,39 @@ def town(slug: str, db: Session = Depends(get_db)):
                         .options(selectinload(Place.category)).order_by(Place.name_en)).all()
     return {"town": TownOut.model_validate(t),
             "places": [{"slug": p.slug, "name_en": p.name_en, "name_te": p.name_te, "path": svc.place_path(p),
-                        "category_en": p.category.name_en, "category_te": p.category.name_te} for p in places]}
+                        "category_en": p.category.name_en, "category_te": p.category.name_te} for p in places],
+            **town_feed(db, t.id)}
+
+
+def town_feed(db: Session, town_id: int) -> dict:
+    """The town's own notices, events, local news and board posts (its local editor keeps these)."""
+    from ..models import Event, LocalNews
+    from .community import expand_events
+    from .community2 import news_out
+
+    now, today = svc.local_now(), svc.local_today()
+    notices = db.scalars(select(Notice).where(Notice.town_id == town_id, Notice.status == "published",
+                                              (Notice.ends_at.is_(None)) | (Notice.ends_at > now))
+                         .order_by(Notice.starts_at.desc()).limit(10)).all()
+    evs = expand_events(list(db.scalars(select(Event).where(Event.town_id == town_id, Event.status == "published")).all()), now, 30)
+    news = db.scalars(select(LocalNews).where(LocalNews.town_id == town_id, LocalNews.status == "published")
+                      .order_by(LocalNews.published_at.desc()).limit(10)).all()
+    posts = db.scalars(select(Classified).where(Classified.town_id == town_id, Classified.status == "published",
+                                                Classified.expires_on >= today, Classified.resolved_at.is_(None))
+                       .order_by(Classified.published_at.desc()).limit(10)).all()
+    return {"notices": [{"id": n.id, "kind": n.kind, "title_en": n.title_en, "title_te": n.title_te, "area": n.area,
+                         "starts_at": n.starts_at, "ends_at": n.ends_at} for n in notices],
+            "events": [{"title_en": e.title_en, "title_te": e.title_te, "venue": e.venue, "starts_at": e.starts_at, "all_day": e.all_day}
+                       for e in evs[:8]],
+            "news": [news_out(n) for n in news],
+            "board": [ClassifiedOut.model_validate(c).model_dump(mode="json") for c in posts]}
+
+
+@admin_router.get("/towns/mine")
+def my_town(user: AdminUser = editor):
+    """For a town editor's screens: which town they look after."""
+    from ..towns import town_ref
+    return {"town": town_ref(user.town), "role": user.role}
 
 
 @admin_router.get("/towns", response_model=list[TownAdminOut], dependencies=[editor])

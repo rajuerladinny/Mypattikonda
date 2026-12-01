@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from .. import towns
 from .. import schemas_extra as x
 from .. import services as svc
 from ..audit import UndoError, undo
@@ -18,7 +19,7 @@ from ..security import check_password
 from ..db import get_db
 from .. import hours as hrs
 from .. import totp
-from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat
+from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat, Town
 from .community import doctor_out, expand_events
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -55,7 +56,7 @@ def list_users(db: Session = Depends(get_db)):
 def create_user(data: x.UserIn, db: Session = Depends(get_db)):
     _strong(data.password, data.email)
     u = AdminUser(email=data.email.strip().lower(), name=data.name, role=data.role,
-                  password_hash=hash_password(data.password))
+                  password_hash=hash_password(data.password), town_id=_user_town(db, data.role, data.town_slug))
     db.add(u)
     try:
         db.commit()
@@ -73,6 +74,8 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
     if data.role and data.role != u.role:
         u.role = data.role
         revoke_tokens(u)
+    if data.role or data.town_slug is not None:
+        u.town_id = _user_town(db, u.role, data.town_slug if data.town_slug is not None else (u.town.slug if u.town else None))
     if data.is_active is not None:
         u.is_active = data.is_active
         if not data.is_active:
@@ -84,6 +87,18 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
         revoke_tokens(u)
     db.commit()
     return x.UserOut.of(u)
+
+
+def _user_town(db: Session, role: str, slug: str | None) -> int | None:
+    """Town editors must have a town; other roles have none."""
+    if role != towns.TOWN_ROLE:
+        return None
+    if not slug:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose the town this editor looks after.")
+    t = db.scalar(select(Town).where(Town.slug == slug))
+    if not t:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown town.")
+    return t.id
 
 
 def _strong(password: str, email: str | None) -> None:
@@ -273,9 +288,16 @@ def number_status(nid: int, value: str, db: Session = Depends(get_db)):
 
 # ---------- notices ----------
 
-@router.get("/notices", response_model=list[x.NoticeAdminOut], dependencies=[editor])
-def admin_notices(db: Session = Depends(get_db)):
-    return [x.NoticeAdminOut.model_validate(n) for n in db.scalars(select(Notice).order_by(Notice.starts_at.desc()).limit(200)).all()]
+def _notice_admin(n: Notice) -> x.NoticeAdminOut:
+    out = x.NoticeAdminOut.model_validate(n)
+    out.town_slug = n.town.slug if n.town else None
+    return out
+
+
+@router.get("/notices", response_model=list[x.NoticeAdminOut])
+def admin_notices(user: AdminUser = editor, db: Session = Depends(get_db)):
+    q = towns.scope(select(Notice), Notice, user)
+    return [_notice_admin(n) for n in db.scalars(q.order_by(Notice.starts_at.desc()).limit(200)).all()]
 
 
 def _check_range(start, end):
@@ -283,48 +305,53 @@ def _check_range(start, end):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The end must be after the start.")
 
 
-@router.post("/notices", response_model=x.NoticeAdminOut, status_code=201, dependencies=[editor])
-def create_notice(data: x.NoticeIn, db: Session = Depends(get_db)):
+@router.post("/notices", response_model=x.NoticeAdminOut, status_code=201)
+def create_notice(data: x.NoticeIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     _check_range(data.starts_at, data.ends_at)
-    n = Notice(**data.model_dump(), status="draft")
+    n = Notice(**data.model_dump(exclude={"town_slug"}), town_id=towns.town_id_for(db, user, data.town_slug), status="draft")
     db.add(n)
     db.commit()
-    return x.NoticeAdminOut.model_validate(n)
+    return _notice_admin(n)
 
 
-@router.put("/notices/{nid}", response_model=x.NoticeAdminOut, dependencies=[editor])
-def update_notice(nid: int, data: x.NoticeIn, db: Session = Depends(get_db)):
+@router.put("/notices/{nid}", response_model=x.NoticeAdminOut)
+def update_notice(nid: int, data: x.NoticeIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     _check_range(data.starts_at, data.ends_at)
     n = _get(db, Notice, nid, "Notice")
-    for k, v in data.model_dump().items():
+    towns.check(user, n)
+    for k, v in data.model_dump(exclude={"town_slug"}).items():
         setattr(n, k, v)
+    n.town_id = towns.town_id_for(db, user, data.town_slug)
     db.commit()
-    return x.NoticeAdminOut.model_validate(n)
+    return _notice_admin(n)
 
 
-@router.post("/notices/{nid}/status/{value}", response_model=x.NoticeAdminOut, dependencies=[editor])
-def notice_status(nid: int, value: str, background: BackgroundTasks, db: Session = Depends(get_db)):
+@router.post("/notices/{nid}/status/{value}", response_model=x.NoticeAdminOut)
+def notice_status(nid: int, value: str, background: BackgroundTasks, user: AdminUser = editor, db: Session = Depends(get_db)):
     n = _get(db, Notice, nid, "Notice")
+    towns.check(user, n)
     was = n.status
     _status(n, value)
     db.commit()
     if value == "published" and was == "draft":
         from .push import notify_notice
         notify_notice(background, n)
-    return x.NoticeAdminOut.model_validate(n)
+    return _notice_admin(n)
 
 
 # ---------- events ----------
 
 def _event_admin(e: Event) -> x.EventAdminOut:
     return x.EventAdminOut(id=e.id, kind=e.kind, title_en=e.title_en, title_te=e.title_te, venue=e.venue,
-                           starts_at=e.starts_at, ends_at=e.ends_at, weekly_weekday=e.weekly_weekday, status=e.status)
+                           starts_at=e.starts_at, ends_at=e.ends_at, weekly_weekday=e.weekly_weekday, status=e.status,
+                           town_slug=e.town.slug if e.town else None)
 
 
-def _apply_event(db: Session, e: Event, data: x.EventIn):
+def _apply_event(db: Session, e: Event, data: x.EventIn, user: AdminUser):
     _check_range(data.starts_at, data.ends_at)
-    for k, v in data.model_dump(exclude={"place_slug"}).items():
+    for k, v in data.model_dump(exclude={"place_slug", "town_slug"}).items():
         setattr(e, k, v)
+    e.town_id = towns.town_id_for(db, user, data.town_slug)
     e.place = None
     if data.place_slug:
         e.place = db.scalar(select(Place).where(Place.slug == data.place_slug))
@@ -332,31 +359,34 @@ def _apply_event(db: Session, e: Event, data: x.EventIn):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No listing with that slug.")
 
 
-@router.get("/events", response_model=list[x.EventAdminOut], dependencies=[editor])
-def admin_events(db: Session = Depends(get_db)):
-    return [_event_admin(e) for e in db.scalars(select(Event).order_by(Event.starts_at.desc()).limit(300)).all()]
+@router.get("/events", response_model=list[x.EventAdminOut])
+def admin_events(user: AdminUser = editor, db: Session = Depends(get_db)):
+    q = towns.scope(select(Event), Event, user)
+    return [_event_admin(e) for e in db.scalars(q.order_by(Event.starts_at.desc()).limit(300)).all()]
 
 
-@router.post("/events", response_model=x.EventAdminOut, status_code=201, dependencies=[editor])
-def create_event(data: x.EventIn, db: Session = Depends(get_db)):
+@router.post("/events", response_model=x.EventAdminOut, status_code=201)
+def create_event(data: x.EventIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     e = Event(status="draft")
-    _apply_event(db, e, data)
+    _apply_event(db, e, data, user)
     db.add(e)
     db.commit()
     return _event_admin(e)
 
 
-@router.put("/events/{eid}", response_model=x.EventAdminOut, dependencies=[editor])
-def update_event(eid: int, data: x.EventIn, db: Session = Depends(get_db)):
+@router.put("/events/{eid}", response_model=x.EventAdminOut)
+def update_event(eid: int, data: x.EventIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     e = _get(db, Event, eid, "Event")
-    _apply_event(db, e, data)
+    towns.check(user, e)
+    _apply_event(db, e, data, user)
     db.commit()
     return _event_admin(e)
 
 
-@router.post("/events/{eid}/status/{value}", response_model=x.EventAdminOut, dependencies=[editor])
-def event_status(eid: int, value: str, db: Session = Depends(get_db)):
+@router.post("/events/{eid}/status/{value}", response_model=x.EventAdminOut)
+def event_status(eid: int, value: str, user: AdminUser = editor, db: Session = Depends(get_db)):
     e = _get(db, Event, eid, "Event")
+    towns.check(user, e)
     _status(e, value)
     db.commit()
     return _event_admin(e)

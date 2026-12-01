@@ -1,8 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { request } from "../api";
+import { request, type Notice } from "../api";
+import { NoticeItem } from "../components/NoticeList";
 import { OwnerOffers } from "./Business";
+import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
 import { useLang } from "../i18n";
 import { formatDate, telHref, todayIST, useTitle } from "../util";
@@ -26,7 +28,7 @@ const KINDS: { k: Kind; en: string; te: string; icon: string; farm?: boolean }[]
 interface Post {
   id: number; kind: Kind; title: string; description: string; area: string | null; price_rupees: number | null;
   contact_name: string; contact_phone: string; expires_on: string; published_at: string | null; resolved_at: string | null;
-  price_unit?: string | null;
+  price_unit?: string | null; town?: TownRef | null;
 }
 const PER: Record<string, [string, string]> = { hour: ["/hour", "/గంట"], acre: ["/acre", "/ఎకరా"], day: ["/day", "/రోజు"], trip: ["/trip", "/ట్రిప్"] };
 
@@ -67,6 +69,7 @@ export function Board() {
             <li key={p.id} className={`panel board-post${p.resolved_at ? " is-resolved" : ""}`}>
               <div className="btn-row" style={{ marginBottom: 6 }}>
                 <span className={`tag tag-${p.kind}`}>{k.icon} {pick(k.en, k.te)}</span>
+                <TownChip town={p.town} />
                 {p.resolved_at && <span className="tag">✅ {pick(p.kind === "lost" ? "Found" : p.kind === "found" ? "Returned" : "Closed",
                   p.kind === "lost" ? "దొరికింది" : p.kind === "found" ? "అప్పగించారు" : "ముగిసింది")}</span>}
                 {p.price_rupees !== null && <span className="tag">{inr(p.price_rupees)}{p.price_unit && PER[p.price_unit] && pick(...PER[p.price_unit])}</span>}
@@ -92,12 +95,12 @@ export function PostBoard() {
   const { pick, lang } = useLang();
   const title = pick("Post on the board", "బోర్డులో పెట్టండి");
   useTitle(title);
-  const [f, setF] = useState({ kind: "lost" as Kind, title: "", description: "", area: "", price: "", contact_name: "", contact_phone: "", days_open: "30", agree: false, website: "" });
+  const [f, setF] = useState({ kind: "lost" as Kind, title: "", description: "", area: "", price: "", contact_name: "", contact_phone: "", days_open: "30", agree: false, website: "", town_slug: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () => request<{ reference: string; manage_key: string }>("/board", { body: {
       kind: f.kind, title: f.title, description: f.description, area: f.area || null, contact_name: f.contact_name,
-      contact_phone: f.contact_phone, days_open: Number(f.days_open), agree: f.agree, website: f.website || null, lang,
+      contact_phone: f.contact_phone, days_open: Number(f.days_open), agree: f.agree, website: f.website || null, lang, town_slug: f.town_slug || null,
       price_rupees: f.price && ["sell", "buy", "rent"].includes(f.kind) ? Number(f.price) : null } }),
   });
   if (m.isSuccess) return (
@@ -129,6 +132,7 @@ export function PostBoard() {
             placeholder={pick("e.g. Lost black purse near bus stand", "ఉదా: బస్టాండ్ దగ్గర నల్ల పర్సు పోయింది")} /></div>
         <div className="field"><label htmlFor="b-desc">{pick("Details", "వివరాలు")}</label>
           <textarea id="b-desc" value={f.description} onChange={set("description")} required minLength={10} maxLength={1500} /></div>
+        <TownSelect id="b-town" value={f.town_slug} onChange={(v) => setF({ ...f, town_slug: v })} />
         <div className="field"><label htmlFor="b-area">{pick("Area or landmark", "ప్రాంతం లేదా గుర్తు")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>
           <input id="b-area" className="input" value={f.area} onChange={set("area")} maxLength={120} /></div>
         {priced && <div className="field"><label htmlFor="b-price">{pick("Price (₹)", "ధర (₹)")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>
@@ -425,7 +429,7 @@ export function Towns() {
 export function TownPage() {
   const { slug = "" } = useParams();
   const { pick } = useLang();
-  const q = useQuery({ queryKey: ["town", slug], queryFn: () => request<{ town: Town; places: { slug: string; name_en: string; name_te: string | null; path: string; category_en: string; category_te: string | null }[] }>(`/towns/${encodeURIComponent(slug)}`) });
+  const q = useQuery({ queryKey: ["town", slug], queryFn: () => request<TownData>(`/towns/${encodeURIComponent(slug)}`) });
   const tw = q.data?.town;
   useTitle(tw ? pick(tw.name_en, tw.name_te) : pick("Nearby towns", "చుట్టుపక్కల ఊళ్లు"));
   if (q.isError) return <div className="wrap"><p className="error-box">{q.error.message}</p></div>;
@@ -436,11 +440,41 @@ export function TownPage() {
       <h1>{pick(tw.name_en, tw.name_te)}</h1>
       <p className="muted">{tw.mandal && <>{pick("Mandal", "మండలం")}: {tw.mandal}</>}{tw.road_km && <> · {tw.road_km} km {pick("from Pattikonda", "పత్తికొండ నుండి")}</>}</p>
       {(tw.summary_en || tw.summary_te) && <p className="lead">{pick(tw.summary_en ?? "", tw.summary_te)}</p>}
+      <TownFeed d={q.data!} name={pick(tw.name_en, tw.name_te)} />
       <h2>{pick("Listings", "జాబితా")}</h2>
       {q.data!.places.length === 0 ? <p className="panel panel-mist">{pick("No listings here yet.", "ఇక్కడ ఇంకా జాబితాలు లేవు.")} <Link to="/list-your-shop">{pick("List your shop", "మీ దుకాణం చేర్చండి")}</Link></p> : (
         <ul className="link-list">{q.data!.places.map((p) => <li key={p.slug}><Link to={p.path}>{pick(p.name_en, p.name_te)}</Link> <span className="small muted">· {pick(p.category_en, p.category_te)}</span></li>)}</ul>
       )}
     </div>
+  );
+}
+
+interface TownData {
+  town: Town; places: { slug: string; name_en: string; name_te: string | null; path: string; category_en: string; category_te: string | null }[];
+  notices: Notice[]; events: { title_en: string; title_te: string | null; venue: string | null; starts_at: string; all_day: boolean }[];
+  news: { id: number; title: string; place: string | null; published_at: string | null }[];
+  board: { id: number; kind: string; title: string; area: string | null; contact_name: string; contact_phone: string }[];
+}
+
+/** A nearby town's own notices, events, news and board posts, kept by its local editor. */
+function TownFeed({ d, name }: { d: TownData; name: string }) {
+  const { pick, locale } = useLang();
+  const empty = !d.notices.length && !d.events.length && !d.news.length && !d.board.length;
+  const when = (iso: string) => new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  return (
+    <section className="my-6 grid gap-4" aria-label={pick(`What's happening in ${name}`, `${name}లో విశేషాలు`)}>
+      {empty && <p className="panel panel-mist" style={{ margin: 0 }}>{pick(`No notices or news from ${name} yet. Know something? Send local news or post on the board, and choose ${name}.`,
+        `${name} నుండి ఇంకా ప్రకటనలు, వార్తలు లేవు. మీకు తెలిస్తే వార్త పంపండి లేదా బోర్డులో పెట్టండి, ఊరుగా ${name} ఎంచుకోండి.`)}
+        {" "}<Link to="/local-news/post">{pick("Send news", "వార్త పంపండి")}</Link> · <Link to="/board/post">{pick("Post on the board", "బోర్డులో పెట్టండి")}</Link></p>}
+      {d.notices.length > 0 && <div className="panel"><h2 className="mt-0 text-xl">📢 {pick("Notices", "ప్రకటనలు")}</h2><ul className="notice-list">{d.notices.map((n) => <NoticeItem key={n.id} n={n} compact />)}</ul></div>}
+      {d.events.length > 0 && <div className="panel"><h2 className="mt-0 text-xl">🎉 {pick("Coming up", "రాబోయే కార్యక్రమాలు")}</h2>
+        <ul className="m-0 grid list-none gap-2 p-0">{d.events.map((e, i) => <li key={i}><strong>{pick(e.title_en, e.title_te)}</strong> <span className="text-sm text-ink-2">· {when(e.starts_at)}{e.venue && ` · ${e.venue}`}</span></li>)}</ul></div>}
+      {d.news.length > 0 && <div className="panel"><h2 className="mt-0 text-xl">📰 {pick("Local news", "స్థానిక వార్తలు")}</h2>
+        <ul className="m-0 grid list-none gap-2 p-0">{d.news.map((n) => <li key={n.id}><Link to={`/local-news/${n.id}`} className="font-semibold">{n.title}</Link>{n.place && <span className="text-sm text-ink-2"> · {n.place}</span>}</li>)}</ul></div>}
+      {d.board.length > 0 && <div className="panel"><h2 className="mt-0 text-xl">📌 {pick("Community board", "కమ్యూనిటీ బోర్డు")}</h2>
+        <ul className="m-0 grid list-none gap-2 p-0">{d.board.map((b) => <li key={b.id} className="flex flex-wrap items-center justify-between gap-2"><span><strong>{b.title}</strong>{b.area && <span className="text-sm text-ink-2"> · {b.area}</span>}</span>
+          <a className="btn btn-small" href={telHref(b.contact_phone)}>📞 {b.contact_name}</a></li>)}</ul></div>}
+    </section>
   );
 }
 
