@@ -69,6 +69,8 @@ photos uploaded through `/admin`.
 | `/shops/{slug}`, `/education/{slug}`, `/cinemas/{slug}`, `/places/{slug}` | One listing template |
 | `/shops/demo/` | Permanent fictional demo: *Malli Sarees and Dress Materials* |
 | `/education`, `/cinemas` | Directory sections |
+| `/today` | "Good morning Pattikonda": today's prices, weather, notices, events, buses and wishes in one picture to share on WhatsApp (English or Telugu) |
+| `/wishes`, `/wishes/post`, `/wishes/{id}` | Birthday, wedding, anniversary wishes, congratulations and condolences (శ్రద్ధాంజలి) with photo and a shareable poster; editors approve each post; optional paid highlight by UPI |
 | `/buses`, `/buses/{slug}` | Bus timetable from Pattikonda bus station: next buses with live countdowns, destination filter, full timetable per route (bus type, via, days, service number, free-for-women marks), and a "report a timing" form. Editors type times one per line in Editor → Bus routes → Timetable |
 | `/about` | Pattikonda's history: how the name came, a timeline and old photographs. Every entry is sourced and labelled *Recorded*, *Reported* or *Local tradition* |
 | `/news/cricket`, `/news/cinema`, `/news/trending` | Headlines from public RSS feeds, each linking to the original publisher, with an English/Telugu filter |

@@ -125,6 +125,28 @@ def _community(db: Session, now: datetime) -> list[dict]:
     return out
 
 
+def _greetings(db: Session, now: datetime) -> list[dict]:
+    from ..models import Greeting
+
+    rows = db.scalars(select(Greeting).where(Greeting.status == "published", Greeting.expires_on >= svc.local_today(),
+                                             Greeting.published_at >= now - timedelta(days=3))
+                      .order_by(Greeting.published_at.desc()).limit(6)).all()
+    out = []
+    for g in rows:
+        sad = g.kind == "condolence"
+        out.append(_item(f"g{g.id}", "condolence" if sad else "wish", g.published_at,
+                         f"Rest in peace, {g.person_name}" if sad else _WISH_TITLE.get(g.kind, "Best wishes, {n}").format(n=g.person_name),
+                         f"{g.person_name} గారికి శ్రద్ధాంజలి" if sad else _WISH_TITLE_TE.get(g.kind, "{n}కి శుభాకాంక్షలు").format(n=g.person_name),
+                         body_en=g.from_text, body_te=g.from_text, url=f"/wishes/{g.id}", tag=g.kind))
+    return out
+
+
+_WISH_TITLE = {"birthday": "Happy birthday, {n}!", "wedding": "Happy married life, {n}!",
+               "anniversary": "Happy anniversary, {n}!", "achievement": "Congratulations, {n}!"}
+_WISH_TITLE_TE = {"birthday": "{n}కి పుట్టినరోజు శుభాకాంక్షలు!", "wedding": "{n}కి వివాహ శుభాకాంక్షలు!",
+                  "anniversary": "{n}కి వివాహ వార్షికోత్సవ శుభాకాంక్షలు!", "achievement": "{n}కి అభినందనలు!"}
+
+
 def _news(db: Session, now: datetime) -> list[dict]:
     out = []
     for section, n in (("cricket", 6), ("cinema", 6)):
@@ -139,7 +161,7 @@ def _news(db: Session, now: datetime) -> list[dict]:
 @router.get("/live")
 def live(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
-    items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _news(db, now))
+    items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _greetings(db, now) + _news(db, now))
     future = now + timedelta(minutes=5)
     for i in items:  # nothing shows as "in the future"
         if i["at"] > future:

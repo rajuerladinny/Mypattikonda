@@ -8,6 +8,8 @@ export type Lang = "en" | "te";
 const STRINGS = {
   // header & footer
   "nav.home": ["Home", "హోమ్"],
+  "nav.wishes": ["Wishes and condolences", "శుభాకాంక్షలు, శ్రద్ధాంజలి"],
+  "nav.today": ["Good morning card", "శుభోదయం కార్డు"],
   "nav.board": ["Lost & found, buy & sell", "పోయినవి, కొనుగోలు-అమ్మకం"],
   "nav.blood": ["Blood donors", "రక్తదాతలు"],
   "nav.schemes": ["Government schemes", "ప్రభుత్వ పథకాలు"],

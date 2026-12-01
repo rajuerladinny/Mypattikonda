@@ -15,6 +15,7 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
   { to: "/shops", key: "cat.shops", icon: "🛍️" },
   { to: "/temples", key: "nav.temples", icon: "🛕" },
+  { to: "/wishes", key: "nav.wishes", icon: "🎂" },
   { to: "/board", key: "nav.board", icon: "📌" },
   { to: "/exams", key: "nav.exams", icon: "📝" },
   { to: "/visit", key: "visit.homeTitle", icon: "🧭" },
@@ -73,6 +74,12 @@ export function Home() {
               ))}
             </ul>
           </div>
+          <Link to="/today" className="panel side-card today-cta">
+            <span className="today-cta-icon" aria-hidden="true">☀️</span>
+            <span><strong>{pick("Good morning, Pattikonda", "శుభోదయం పత్తికొండ")}</strong>
+              <span className="small">{pick("Today's prices, weather, notices and buses in one picture to forward", "నేటి ధరలు, వాతావరణం, ప్రకటనలు, బస్సులు ఒకే చిత్రంలో")}</span></span>
+            <span aria-hidden="true" className="chev">›</span>
+          </Link>
           <div className="panel side-card side-cta">
             <h2>🔔 {pick("Never miss an update", "ఏ అప్‌డేట్‌నూ మిస్ అవ్వకండి")}</h2>
             <p className="small">{pick("Power cuts, prices, exam results and festivals, straight to your phone. Free, no sign-up.",

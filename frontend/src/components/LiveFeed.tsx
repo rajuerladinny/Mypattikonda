@@ -12,7 +12,7 @@ export interface LiveItem {
   id: string; kind: Kind; at: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null;
   url: string | null; external: boolean; source: string | null; pinned: boolean; upcoming: boolean; tag: string | null; lang: string | null;
 }
-type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "cricket" | "cinema";
+type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "cricket" | "cinema";
 type Filter = "all" | "town" | "cricket" | "cinema";
 
 const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
@@ -23,6 +23,8 @@ const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   event: { icon: "🎉", en: "Event", te: "కార్యక్రమం" },
   board: { icon: "📌", en: "Board", te: "బోర్డు" },
   job: { icon: "💼", en: "Job", te: "ఉద్యోగం" },
+  wish: { icon: "🎂", en: "Wishes", te: "శుభాకాంక్షలు" },
+  condolence: { icon: "🙏", en: "Condolence", te: "శ్రద్ధాంజలి" },
   cricket: { icon: "🏏", en: "Cricket", te: "క్రికెట్" },
   cinema: { icon: "🎬", en: "Cinema", te: "సినిమా" },
 };

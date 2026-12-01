@@ -869,7 +869,7 @@ class ContentReport(Base):
     __tablename__ = "content_reports"
     __table_args__ = (
         UniqueConstraint("target_kind", "target_id", "reporter_hash", name="uq_content_report"),
-        CheckConstraint("target_kind IN ('board', 'job')", name="content_report_kind"),
+        CheckConstraint("target_kind IN ('board', 'job', 'wish')", name="content_report_kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -891,3 +891,42 @@ class VisitStat(Base):
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     visitors: Mapped[int] = mapped_column(Integer, default=0)
     returning: Mapped[int] = mapped_column(Integer, default=0)
+
+
+GREETING_KINDS = ("birthday", "wedding", "anniversary", "achievement", "wish", "condolence")
+
+
+class Greeting(TimestampMixin, Base):
+    """Wishes (birthday, wedding, anniversary, achievement) and condolences (శ్రద్ధాంజలి), posted by
+    families and friends. An editor approves each one; it drops off after its end date. The poster's
+    phone stays private. "Featured" (highlighted at the top) is set by an editor, e.g. after a UPI payment."""
+
+    __tablename__ = "greetings"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="greeting_status"),
+        CheckConstraint(_in("kind", GREETING_KINDS), name="greeting_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(15))
+    person_name: Mapped[str] = mapped_column(String(120))
+    message: Mapped[str] = mapped_column(Text)
+    from_text: Mapped[str | None] = mapped_column(String(200))  # "With love from the Reddy family"
+    event_date: Mapped[date | None] = mapped_column(Date)       # birthday, wedding day, date of passing
+    age: Mapped[int | None] = mapped_column(Integer)            # condolences
+    place: Mapped[str | None] = mapped_column(String(120))
+    details: Mapped[str | None] = mapped_column(Text)           # e.g. dates of rituals, for condolences
+    photo_key: Mapped[str | None] = mapped_column(String(255))
+    photo_variants: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    photo_width: Mapped[int | None] = mapped_column(Integer)
+    photo_height: Mapped[int | None] = mapped_column(Integer)
+    contact_phone: Mapped[str] = mapped_column(String(20))      # private, for the editors
+    lang: Mapped[str] = mapped_column(String(2), default="te")
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    expires_on: Mapped[date] = mapped_column(Date)
+    featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    payment_ref: Mapped[str | None] = mapped_column(String(60))  # UPI reference the poster entered, for editors to check
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    editor_note: Mapped[str | None] = mapped_column(Text)
