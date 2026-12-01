@@ -125,6 +125,26 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Daily totals only; no cookies, IDs or IP addresses.
   - Returning visitors are counted from a first-visit date kept on the phone itself.
 
+### Milestone 2: daily habit
+
+- **"Where is my bus" (step 1):**
+  - On the bus board and route pages, people at the stop tap **Left on time / 10, 20, 30 min late / Didn't come / Crowded**.
+  - Each person counts once per bus per day; a new tap replaces their earlier one. Reports are accepted from 45 minutes before departure until 6 hours after.
+  - Each bus shows what passengers said and an estimated arrival time. To get the arrival time, an editor sets "usual travel time" on the route.
+  - A cancelled bus, or a bus that 2 or more people report as late, appears in the live feed.
+- **Local news from residents** (`/local-news`):
+  - Residents send a story, optionally with a photo, which waits for an editor (Editor → Local news).
+  - Editors can fix the headline and spelling before publishing.
+  - The sender's phone number is never shown. Readers can report a story, and the sender can remove it with their private code.
+- **Local tournaments** (`/sports`):
+  - Editors add cricket, kabaddi and volleyball tournaments, then send the organiser a private link (`/sports/scores#…`) on WhatsApp.
+  - The organiser adds matches and updates scores from the ground.
+  - Live matches and fresh results appear in the live feed.
+- **7 am "Good morning Pattikonda" alert:**
+  - People choose "morning" on the Alerts page, and their phone gets today's tomato price, the weather and the number of notices. Tapping it opens the morning card.
+  - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
+  - Editors can preview it or send it now (Editor → Alerts).
+
 ---
 
 ## 6. Security

@@ -12,7 +12,7 @@ export interface LiveItem {
   id: string; kind: Kind; at: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null;
   url: string | null; external: boolean; source: string | null; pinned: boolean; upcoming: boolean; tag: string | null; lang: string | null;
 }
-type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "cricket" | "cinema";
+type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "cricket" | "cinema";
 type Filter = "all" | "town" | "cricket" | "cinema";
 
 const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
@@ -25,6 +25,9 @@ const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   job: { icon: "💼", en: "Job", te: "ఉద్యోగం" },
   wish: { icon: "🎂", en: "Wishes", te: "శుభాకాంక్షలు" },
   condolence: { icon: "🙏", en: "Condolence", te: "శ్రద్ధాంజలి" },
+  localnews: { icon: "📰", en: "Local news", te: "ఊరి వార్త" },
+  sport: { icon: "🏆", en: "Tournament", te: "టోర్నమెంట్" },
+  bus: { icon: "🚌", en: "Bus", te: "బస్సు" },
   cricket: { icon: "🏏", en: "Cricket", te: "క్రికెట్" },
   cinema: { icon: "🎬", en: "Cinema", te: "సినిమా" },
 };
@@ -106,7 +109,7 @@ export function LiveFeed() {
 function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
   const { pick, locale } = useLang();
   const look = LOOK[i.kind] ?? LOOK.notice;
-  const icon = (i.kind === "notice" && i.tag && NOTICE_ICON[i.tag]) || look.icon;
+  const icon = (i.kind === "notice" && i.tag && NOTICE_ICON[i.tag]) || (i.kind === "bus" && i.tag === "cancelled" ? "⛔" : "") || (i.kind === "sport" && i.tag === "live" ? "🔴" : "") || look.icon;
   const title = pick(i.title_en, i.title_te);
   const body = pick(i.body_en ?? "", i.body_te);
   const when = i.upcoming ? pick("Coming up", "త్వరలో") : timeAgo(i.at, locale);

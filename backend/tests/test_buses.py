@@ -41,7 +41,7 @@ def test_editor_saves_timetable_and_board_shows_it(client, editor):
     gooty = next(r for r in board["routes"] if r["slug"] == "pattikonda-to-gooty")
     assert gooty["destination_te"] == "గుత్తి" and gooty["last_checked"]
     first = gooty["departures"][0]
-    assert first == {"time": "05:30", "type": "pv", "type_en": "Palle Velugu", "type_te": "పల్లె వెలుగు", "women_free": True,
+    assert {k: v for k, v in first.items() if k != "id"} == {"time": "05:30", "type": "pv", "type_en": "Palle Velugu", "type_te": "పల్లె వెలుగు", "women_free": True,
                      "via": "Tuggali", "service_no": "4521", "days": [0, 1, 2, 3, 4, 5], "note": "platform 2"}
     sl = next(d for d in gooty["departures"] if d["type"] == "sl")
     assert sl["women_free"] is False

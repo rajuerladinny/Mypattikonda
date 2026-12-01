@@ -12,7 +12,7 @@ from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
-from .routers import bot, buses, live, local, owner, site, wishes
+from .routers import bot, buses, community2, live, local, owner, site, wishes
 
 settings = get_settings()
 if settings.sentry_dsn:
@@ -30,6 +30,9 @@ async def lifespan(_: FastAPI):
         tasks.append(asyncio.create_task(news.refresh_loop(settings.news_refresh_minutes)))
     if settings.data_gov_api_key:
         tasks.append(asyncio.create_task(mandi.refresh_loop()))
+    if settings.morning_push:
+        from . import morning
+        tasks.append(asyncio.create_task(morning.loop()))
     yield
     for task in tasks:
         task.cancel()
@@ -92,6 +95,7 @@ app.include_router(live.router)
 app.include_router(buses.router)
 app.include_router(site.router)
 app.include_router(wishes.router)
+app.include_router(community2.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")

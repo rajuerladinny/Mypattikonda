@@ -26,6 +26,8 @@ export function Footer() {
             <li><Link to="/notices">{t("cat.notices")}</Link></li>
             <li><Link to="/today">{t("nav.today")}</Link></li>
             <li><Link to="/wishes">{t("nav.wishes")}</Link></li>
+            <li><Link to="/local-news">{t("nav.localNews")}</Link></li>
+            <li><Link to="/sports">{t("nav.sports")}</Link></li>
             <li><Link to="/board">{t("nav.board")}</Link></li>
             <li><Link to="/blood">{t("nav.blood")}</Link></li>
             <li><Link to="/schemes">{t("nav.schemes")}</Link></li>

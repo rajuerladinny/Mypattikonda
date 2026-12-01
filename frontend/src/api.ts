@@ -105,7 +105,8 @@ export interface BusRoute {
   booking_url: string | null;
   confirmed_departures: string[];
   last_checked: string | null;
-  departures?: { time: string; type: string; type_en: string; type_te: string; women_free: boolean | null; via: string | null; service_no: string | null; days: number[]; note: string | null }[];
+  travel_minutes?: number | null;
+  departures?: { id: number; time: string; type: string; type_en: string; type_te: string; women_free: boolean | null; via: string | null; service_no: string | null; days: number[]; note: string | null }[];
 }
 export interface MerchantDraft {
   preview_token: string;
@@ -224,9 +225,9 @@ export interface PushConfig {
 
 export async function request<T>(
   path: string,
-  opts: { method?: string; body?: unknown; params?: Params; auth?: boolean; form?: FormData } = {},
+  opts: { method?: string; body?: unknown; params?: Params; auth?: boolean; form?: FormData; headers?: Record<string, string> } = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.auth) {
     const t = editorToken.get();

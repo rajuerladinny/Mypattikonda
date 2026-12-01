@@ -147,6 +147,61 @@ _WISH_TITLE_TE = {"birthday": "{n}కి పుట్టినరోజు శ�
                   "anniversary": "{n}కి వివాహ వార్షికోత్సవ శుభాకాంక్షలు!", "achievement": "{n}కి అభినందనలు!"}
 
 
+def _local_news(db: Session, now: datetime) -> list[dict]:
+    from ..models import LocalNews
+
+    rows = db.scalars(select(LocalNews).where(LocalNews.status == "published", LocalNews.published_at >= now - timedelta(days=3))
+                      .order_by(LocalNews.published_at.desc()).limit(5)).all()
+    return [_item(f"ln{n.id}", "localnews", n.published_at, n.title, None, body_en=n.place, body_te=n.place,
+                  url=f"/local-news/{n.id}", tag=n.category, lang=n.lang) for n in rows]
+
+
+def _sports(db: Session, now: datetime) -> list[dict]:
+    from ..models import Match, Tournament
+
+    rows = db.execute(select(Match, Tournament).join(Tournament).where(
+        Tournament.status == "published",
+        (Match.status == "live") | ((Match.status == "finished") & (Match.updated_at >= now - timedelta(days=1))))
+        .order_by(Match.updated_at.desc()).limit(5)).all()
+    out = []
+    for m, t in rows:
+        live_ = m.status == "live"
+        score = " · ".join(x for x in (f"{m.team_a} {m.score_a or ''}".strip(), f"{m.team_b} {m.score_b or ''}".strip()))
+        out.append(_item(f"m{m.id}-{m.status}", "sport", m.updated_at, f"{m.team_a} vs {m.team_b}", f"{m.team_a} vs {m.team_b}",
+                         body_en=m.result or score, body_te=m.result or score, url=f"/sports/{t.slug}",
+                         pinned=False, tag="live" if live_ else t.sport, source=t.name))
+    return out
+
+
+def _bus_alerts(db: Session, now: datetime) -> list[dict]:
+    """Buses that passengers say are cancelled or running late today (2+ reports, or 1 cancellation)."""
+    from ..models import BusDeparture
+    from .buses import status_today
+
+    st = status_today(db)
+    out = []
+    for dep_id, s in st.items():
+        cancelled, late = s["cancelled"] >= 1, s["late"] >= 2
+        if not (cancelled or late):
+            continue
+        d = db.get(BusDeparture, int(dep_id))
+        if not d or d.route.status != "published":
+            continue
+        r, hm = d.route, d.departs.strftime("%H:%M")
+        if cancelled and s["cancelled"] >= s["left"]:
+            en, te = f"{hm} bus to {r.destination} may be cancelled", f"{hm} {r.destination_te or r.destination} బస్సు రద్దు కావచ్చు"
+        elif late:
+            mins = s["late_minutes"]
+            en = f"{hm} bus to {r.destination} running late" + (f" (~{mins} min)" if mins else "")
+            te = f"{hm} {r.destination_te or r.destination} బస్సు ఆలస్యం" + (f" (~{mins} ని.)" if mins else "")
+        else:
+            continue
+        out.append(_item(f"bus{dep_id}-{now:%Y%m%d}", "bus", s["last_at"], en, te,
+                         body_en=f"{s['reports']} passenger report(s)", body_te=f"{s['reports']} ప్రయాణికుల సమాచారం",
+                         url="/buses", tag="cancelled" if cancelled else "late"))
+    return out
+
+
 def _news(db: Session, now: datetime) -> list[dict]:
     out = []
     for section, n in (("cricket", 6), ("cinema", 6)):
@@ -161,7 +216,8 @@ def _news(db: Session, now: datetime) -> list[dict]:
 @router.get("/live")
 def live(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
-    items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _greetings(db, now) + _news(db, now))
+    items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _greetings(db, now)
+             + _local_news(db, now) + _sports(db, now) + _bus_alerts(db, now) + _news(db, now))
     future = now + timedelta(minutes=5)
     for i in items:  # nothing shows as "in the future"
         if i["at"] > future:

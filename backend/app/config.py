@@ -79,6 +79,8 @@ class Settings(BaseSettings):
 
     # Refresh news headlines inside the API process (or run `python -m app.news` from cron instead).
     news_auto_refresh: bool = False
+    # Send the 7 am "Good morning Pattikonda" phone alert to people who chose it.
+    morning_push: bool = False
 
     # Optional automatic mandi prices from data.gov.in (see app.mandi).
     data_gov_api_key: str | None = None

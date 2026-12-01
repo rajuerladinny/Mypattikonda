@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, request } from "../api";
@@ -11,14 +11,17 @@ import { ShareButton } from "../components/Share";
    destination. Times come from the bus station board and residents, checked by editors. */
 
 export interface Departure {
-  time: string; type: string; type_en: string; type_te: string; women_free: boolean | null;
+  id: number; time: string; type: string; type_en: string; type_te: string; women_free: boolean | null;
   via: string | null; service_no: string | null; days: number[]; note: string | null;
 }
 interface RouteRow {
   slug: string; origin: string; origin_te: string | null; destination: string; destination_te: string | null;
-  boarding_point: string; operator: string; last_checked: string | null; departures: Departure[];
+  boarding_point: string; operator: string; last_checked: string | null; travel_minutes: number | null; departures: Departure[];
 }
 interface Board { now: string; weekday: number; routes: RouteRow[] }
+
+interface BusStatus { left: number; late: number; cancelled: number; crowded: number; late_minutes: number | null; reports: number; last_at: string }
+type StatusMap = Record<string, BusStatus>;
 
 const LIVE_TRACK = "https://www.apsrtclivetrack.com/";
 const DAY_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -80,8 +83,11 @@ export function Buses() {
 
   const upcoming = useMemo(() => routes
     .filter((r) => !to || r.slug === to)
-    .flatMap((r) => r.departures.filter((d) => runsOn(d, clock.weekday) && mins(d.time) >= clock.minutes - 1).map((d) => ({ r, d })))
+    .flatMap((r) => r.departures.filter((d) => runsOn(d, clock.weekday) && mins(d.time) >= clock.minutes - 60).map((d) => ({ r, d })))
     .sort((a, b) => mins(a.d.time) - mins(b.d.time)), [routes, to, clock]);
+  const status = useBusStatus();
+  const justLeft = upcoming.filter(({ d }) => mins(d.time) < clock.minutes - 1);
+  const ahead = upcoming.filter(({ d }) => mins(d.time) >= clock.minutes - 1);
   const firstTomorrow = useMemo(() => {
     const tomorrow = (clock.weekday + 1) % 7;
     return routes.filter((r) => !to || r.slug === to)
@@ -89,7 +95,7 @@ export function Buses() {
       .sort((a, b) => mins(a.d.time) - mins(b.d.time))[0];
   }, [routes, to, clock]);
   const hasTimes = routes.some((r) => r.departures.length > 0);
-  const shown = showAll ? upcoming : upcoming.slice(0, 10);
+  const shown = showAll ? ahead : ahead.slice(0, 10);
   const selected = routes.find((r) => r.slug === to);
 
   return (
@@ -118,12 +124,28 @@ export function Buses() {
             <h2 id="next-h">{selected ? pick(`Next buses to ${selected.destination}`, `${selected.destination_te ?? selected.destination}కు తదుపరి బస్సులు`) : pick("Next buses", "తదుపరి బస్సులు")}</h2>
             {selected && <Link to={`/buses/${selected.slug}`} className="small">{pick("Full timetable", "పూర్తి టైమ్‌టేబుల్")} →</Link>}
           </div>
-          {upcoming.length > 0 ? (
+          {justLeft.length > 0 && (
+            <details className="bus-recent">
+              <summary>{pick(`Left in the last hour (${justLeft.length}) — on the bus? Tell others`, `గత గంటలో వెళ్లినవి (${justLeft.length}) — బస్సులో ఉన్నారా? ఇతరులకు చెప్పండి`)}</summary>
+              <ol className="bus-list">
+                {justLeft.map(({ r, d }) => (
+                  <li key={`${r.slug}-${d.id}`} className="gone">
+                    <span className="bus-time">{d.time}</span>
+                    <span className="bus-main">
+                      <Link to={`/buses/${r.slug}`} className="bus-dest-name">{pick(r.destination, r.destination_te)}</Link>
+                      <BusLive d={d} status={status.data?.[String(d.id)]} clock={clock.minutes} travel={r.travel_minutes} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+          {ahead.length > 0 ? (
             <ol className="bus-list">
               {shown.map(({ r, d }, i) => {
                 const left = mins(d.time) - clock.minutes;
                 return (
-                  <li key={`${r.slug}-${d.time}-${i}`} className={i === 0 ? "is-next" : undefined}>
+                  <li key={`${r.slug}-${d.id}-${i}`} className={i === 0 ? "is-next" : undefined}>
                     <span className="bus-time">{d.time}</span>
                     <span className="bus-main">
                       <Link to={`/buses/${r.slug}`} className="bus-dest-name">{pick(r.destination, r.destination_te)}</Link>
@@ -131,6 +153,7 @@ export function Buses() {
                       <TypeBadge d={d} />
                     </span>
                     <span className={`bus-left${left <= 15 ? " soon" : ""}`}>{inMins(left)}</span>
+                    <BusLive d={d} status={status.data?.[String(d.id)]} clock={clock.minutes} travel={r.travel_minutes} />
                   </li>
                 );
               })}
@@ -146,8 +169,8 @@ export function Buses() {
               {selected && <Link className="btn btn-secondary" to={`/buses/${selected.slug}#report`}>{pick("Report a bus time", "బస్సు సమయం తెలపండి")}</Link>}
             </div>
           )}
-          {upcoming.length > shown.length && (
-            <button type="button" className="btn btn-quiet live-more" onClick={() => setShowAll(true)}>{pick(`Show all ${upcoming.length} today`, `ఈరోజు మొత్తం ${upcoming.length} చూపించు`)}</button>
+          {ahead.length > shown.length && (
+            <button type="button" className="btn btn-quiet live-more" onClick={() => setShowAll(true)}>{pick(`Show all ${ahead.length} today`, `ఈరోజు మొత్తం ${ahead.length} చూపించు`)}</button>
           )}
         </section>
       )}
@@ -180,6 +203,80 @@ export function Buses() {
   );
 }
 
+/** Today's passenger reports, refreshed every minute. */
+function useBusStatus() {
+  return useQuery({ queryKey: ["bus-status"], queryFn: () => request<StatusMap>("/buses/status"), refetchInterval: 60_000 });
+}
+
+const hm = (m: number) => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((m % 60) + 60) % 60).padStart(2, "0")}`;
+const REPORTED_KEY = "ptk-bus-reported";
+
+/** What passengers say about this bus today, its likely arrival, and one-tap buttons to tell others.
+ *  Buttons show from 45 minutes before it leaves until 6 hours after (the same window the server accepts). */
+export function BusLive({ d, status, clock, travel }: { d: Departure; status?: BusStatus; clock: number; travel?: number | null }) {
+  const { pick } = useLang();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [mine, setMine] = useState<string | null>(() => {
+    try { return (JSON.parse(localStorage.getItem(REPORTED_KEY) ?? "{}") as Record<string, string>)[`${new Date().toDateString()}:${d.id}`] ?? null; } catch { return null; }
+  });
+  const m = useMutation({
+    mutationFn: (b: { status: string; late_minutes?: number }) => request<StatusMap>("/buses/status", { body: { departure_id: d.id, ...b } }),
+    onSuccess: (data, b) => {
+      qc.setQueryData(["bus-status"], data);
+      setOpen(false);
+      const label = b.status === "late" ? `late:${b.late_minutes}` : b.status;
+      setMine(label);
+      try {
+        const all = JSON.parse(localStorage.getItem(REPORTED_KEY) ?? "{}") as Record<string, string>;
+        const today = new Date().toDateString();
+        const kept = Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith(today)));
+        localStorage.setItem(REPORTED_KEY, JSON.stringify({ ...kept, [`${today}:${d.id}`]: label }));
+      } catch { /* private mode */ }
+    },
+  });
+  const delta = clock - mins(d.time);
+  const reportable = delta >= -45 && delta <= 360;
+  const s = status;
+  const delay = s && s.late >= 1 ? s.late_minutes ?? 0 : 0;
+  const cancelled = !!s && s.cancelled > 0 && s.cancelled >= s.left;
+  const arrive = travel && !cancelled ? hm(mins(d.time) + delay + travel) : null;
+
+  const chips: JSX.Element[] = [];
+  if (s) {
+    if (cancelled) chips.push(<span key="c" className="bus-chip bad">⛔ {pick(`May be cancelled (${s.cancelled})`, `రద్దు కావచ్చు (${s.cancelled})`)}</span>);
+    else if (s.late > 0) chips.push(<span key="l" className="bus-chip warn">⏱ {s.late_minutes ? pick(`~${s.late_minutes} min late`, `~${s.late_minutes} ని. ఆలస్యం`) : pick("Running late", "ఆలస్యం")} ({s.late})</span>);
+    if (!cancelled && s.left > 0) chips.push(<span key="g" className="bus-chip ok">✅ {pick(`Left (${s.left})`, `బయలుదేరింది (${s.left})`)}</span>);
+    if (s.crowded > 0) chips.push(<span key="r" className="bus-chip">👥 {pick("Crowded", "రద్దీ")}</span>);
+  }
+  if (!reportable && chips.length === 0 && !arrive) return null;
+  const opts: [string, string, string, { status: string; late_minutes?: number }][] = [
+    ["left", "✅ Left on time", "✅ సమయానికి బయలుదేరింది", { status: "left" }],
+    ["late:10", "⏱ 10 min late", "⏱ 10 ని. ఆలస్యం", { status: "late", late_minutes: 10 }],
+    ["late:20", "⏱ 20 min late", "⏱ 20 ని. ఆలస్యం", { status: "late", late_minutes: 20 }],
+    ["late:30", "⏱ 30+ min late", "⏱ 30+ ని. ఆలస్యం", { status: "late", late_minutes: 30 }],
+    ["cancelled", "⛔ Didn't come", "⛔ రాలేదు", { status: "cancelled" }],
+    ["crowded", "👥 Crowded", "👥 రద్దీగా ఉంది", { status: "crowded" }],
+  ];
+  return (
+    <span className="bus-live">
+      {chips}
+      {arrive && <span className="bus-chip soft">🏁 {pick(`Reaches ~${arrive}`, `~${arrive}కు చేరుతుంది`)}</span>}
+      {reportable && (mine
+        ? <span className="small muted">{pick("Thanks for telling others", "ఇతరులకు చెప్పినందుకు ధన్యవాదాలు")} · <button type="button" className="linkish" onClick={() => setOpen(!open)}>{pick("change", "మార్చు")}</button></span>
+        : <button type="button" className="bus-tell" aria-expanded={open} onClick={() => setOpen(!open)}>📣 {pick("At the stop? Tell others", "స్టాప్‌లో ఉన్నారా? చెప్పండి")}</button>)}
+      {open && (
+        <span className="bus-tell-opts" role="group" aria-label={pick("What's happening with this bus?", "ఈ బస్సు పరిస్థితి ఏమిటి?")}>
+          {opts.map(([k, en, te, b]) => (
+            <button key={k} type="button" aria-pressed={mine === k} disabled={m.isPending} onClick={() => m.mutate(b)}>{pick(en, te)}</button>
+          ))}
+          {m.isError && <span className="error small" role="alert">{m.error.message}</span>}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function BusNotes() {
   const { pick } = useLang();
   return (
@@ -204,6 +301,7 @@ export function BusRoutePage() {
   const { pick, inMins, days } = useBusText();
   const clock = useIndiaClock();
   const r = useQuery({ queryKey: ["bus-route", slug], queryFn: () => api.busRoute(slug!), retry: false });
+  const status = useBusStatus();
   const dest = r.data ? pick(r.data.destination, r.data.destination_te) : "";
   const origin = r.data ? pick(r.data.origin, r.data.origin_te) : "";
   useTitle(r.data ? t("bus.to", { a: origin, b: dest }) : t("cat.buses"));
@@ -212,6 +310,7 @@ export function BusRoutePage() {
   const route = r.data;
   const deps = (route.departures ?? []) as Departure[];
   const next = deps.find((d) => runsOn(d, clock.weekday) && mins(d.time) >= clock.minutes - 1);
+  const travel = (route as { travel_minutes?: number | null }).travel_minutes ?? null;
   return (
     <div className="wrap" style={{ maxWidth: 820 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/buses">{t("cat.buses")}</Link> / {dest}</nav>
@@ -225,6 +324,7 @@ export function BusRoutePage() {
           <span className="bus-left soon">{inMins(mins(next.time) - clock.minutes)}</span>
           <TypeBadge d={next} />
           {next.via && <span className="small">{pick("via", "మీదుగా")} {next.via}</span>}
+          {travel ? <span className="small">🏁 {pick(`Reaches ${dest} ~${hm(mins(next.time) + travel)}`, `${dest}కు ~${hm(mins(next.time) + travel)}కు`)}</span> : null}
         </div>
       )}
 
@@ -254,6 +354,7 @@ export function BusRoutePage() {
                         {d.via && <span className="small">{pick("via", "మీదుగా")} {d.via}</span>}
                         {days(d.days) && <span className="small muted">{days(d.days)}{!today && ` · ${pick("not today", "ఈరోజు లేదు")}`}</span>}
                         {d.note && <span className="small muted">{d.note}</span>}
+                        {today && <BusLive d={d} status={status.data?.[String(d.id)]} clock={clock.minutes} travel={travel} />}
                       </span>
                       {d.service_no && <span className="small muted bus-svc">#{d.service_no}</span>}
                     </li>

@@ -204,6 +204,7 @@ Nothing here is needed to run locally. Add a line only when you want that featur
 | Setting | What it does |
 | --- | --- |
 | `NEWS_AUTO_REFRESH=true` | Fetch cricket, cinema and trending headlines every 30 minutes |
+| `MORNING_PUSH=true` | Send the 7 am "Good morning Pattikonda" phone alert to people who chose it |
 | `DATA_GOV_API_KEY=...` | Fetch mandi prices automatically from data.gov.in |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | WhatsApp bot (see `docs/WHATSAPP.md`) |
 | `DATA_KEY=...` | Encryption key for blood donor details. Not needed locally; set it once on the live site (see `docs/SECURITY.md`) |

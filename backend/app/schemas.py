@@ -202,6 +202,7 @@ class BusRouteOut(Schema):
     booking_url: str | None
     confirmed_departures: list[str]
     last_checked: date | None
+    travel_minutes: int | None = None
     departures: list[dict] = []
 
 
@@ -453,6 +454,7 @@ class BusRouteIn(BaseModel):
     boarding_notes: str | None = None
     operator: str
     booking_url: HttpUrl | None = None
+    travel_minutes: int | None = Field(default=None, ge=5, le=24 * 60)
     confirmed_departures: list[str] = []
     last_checked: date | None = None
 

@@ -885,3 +885,47 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
   .poster-scan { font-size: 20pt; } .poster-scan-en { font-size: 13pt; } .poster-sub { font-size: 15pt; } .poster-sub-en { font-size: 12pt; }
   .poster-url { font-size: 20pt; } .poster-foot { font-size: 10pt; }
 }
+
+/* ---------- Milestone 2: bus reports, local news, tournaments ---------- */
+.bus-live { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; margin-top: 4px; }
+.bus-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8125rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--mist, #eef2f6); color: var(--ink-2); white-space: nowrap; }
+.bus-chip.ok { background: #e7f6ec; color: #1b6b3a; }
+.bus-chip.warn { background: #fff4e0; color: #8a5300; }
+.bus-chip.bad { background: #fde8e7; color: #b3261e; }
+.bus-chip.soft { background: transparent; border: 1px dashed var(--line, #d0d7de); font-weight: 500; }
+.bus-tell { font: inherit; font-size: 0.8125rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line, #d0d7de); background: var(--paper, #fff); color: var(--ink); cursor: pointer; min-height: 32px; }
+.bus-tell[aria-expanded="true"] { background: var(--ink); color: var(--paper, #fff); }
+.bus-tell-opts { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.bus-tell-opts button { font: inherit; font-size: 0.875rem; padding: 8px 12px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line, #d0d7de); background: var(--paper, #fff); color: var(--ink); cursor: pointer; }
+.bus-tell-opts button[aria-pressed="true"] { border-color: var(--accent, #0b6e4f); box-shadow: inset 0 0 0 1px var(--accent, #0b6e4f); }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--link, #0b57d0); text-decoration: underline; cursor: pointer; }
+.bus-recent { margin: 0 0 8px; }
+.bus-recent > summary { cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); padding: 6px 0; }
+.bus-list li.gone .bus-time { opacity: 0.6; }
+
+.news-cards { list-style: none; padding: 0; }
+.news-card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 0; overflow: hidden; text-decoration: none; color: inherit; }
+.news-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; height: auto; }
+.news-card-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; }
+.news-card-body strong { font-size: 1.0625rem; line-height: 1.35; }
+.news-card-text { color: var(--ink-2); }
+.story h1 { margin-top: 0; line-height: 1.25; }
+.story-photo { width: 100%; height: auto; border-radius: 12px; margin: 8px 0 16px; }
+.story p { line-height: 1.7; }
+
+.tournament { margin-bottom: 16px; }
+.matches { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.match { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--mist, #f4f6f8); }
+.match-teams { display: flex; flex-direction: column; gap: 2px; }
+.match-score { font-variant-numeric: tabular-nums; font-weight: 700; margin-left: 6px; }
+.match-meta { grid-column: 2; display: flex; gap: 8px; flex-wrap: wrap; }
+.match-result { grid-column: 2; font-weight: 600; color: #1b6b3a; }
+.match-tag { align-self: start; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--paper, #fff); border: 1px solid var(--line, #d0d7de); display: inline-flex; gap: 6px; align-items: center; min-width: 74px; justify-content: center; }
+.match-tag.t-live { background: #b3261e; color: #fff; border-color: #b3261e; }
+.match-tag.t-finished { background: #e7f6ec; color: #1b6b3a; border-color: #bfe3cb; }
+.match-tag .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; }
+.organiser-match { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.organiser-match > .matches { flex: 1 1 280px; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .match-tag .live-dot { animation: none; } }
+.bus-list li > .bus-live { grid-column: 2 / -1; margin-top: -4px; }
