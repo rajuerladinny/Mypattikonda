@@ -58,6 +58,7 @@ class NoticeIn(BaseModel):
     starts_at: datetime
     ends_at: datetime | None = None
     source: str | None = None
+    town_slug: str | None = Field(default=None, max_length=80)  # empty = Pattikonda
 
     @field_validator("starts_at", "ends_at")
     @classmethod
@@ -70,6 +71,13 @@ class NoticeIn(BaseModel):
 class NoticeOut(Schema):
     id: int
     kind: str
+    town: dict | None = None
+
+    @field_validator("town", mode="before")
+    @classmethod
+    def _town(cls, v):
+        from .towns import town_ref
+        return v if v is None or isinstance(v, dict) else town_ref(v)
     title_en: str
     title_te: str | None
     body_en: str | None
@@ -87,6 +95,7 @@ class NoticesOut(BaseModel):
 
 class NoticeAdminOut(NoticeOut):
     status: Status
+    town_slug: str | None = None
 
 
 # ---------- events ----------
@@ -107,6 +116,7 @@ class EventIn(BaseModel):
     all_day: bool = False
     weekly_weekday: int | None = Field(default=None, ge=0, le=6)
     source: str | None = None
+    town_slug: str | None = Field(default=None, max_length=80)
 
     @field_validator("starts_at", "ends_at")
     @classmethod
@@ -142,6 +152,7 @@ class EventAdminOut(BaseModel):
     ends_at: datetime | None
     weekly_weekday: int | None
     status: Status
+    town_slug: str | None = None
 
 
 # ---------- jobs ----------
@@ -220,11 +231,13 @@ class UserIn(BaseModel):
     email: str = Field(min_length=5, max_length=255)
     name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=10, max_length=200)
-    role: Literal["admin", "editor"] = "editor"
+    role: Literal["admin", "editor", "town"] = "editor"
+    town_slug: str | None = Field(default=None, max_length=80)  # required for role "town"
 
 
 class UserPatch(BaseModel):
-    role: Literal["admin", "editor"] | None = None
+    role: Literal["admin", "editor", "town"] | None = None
+    town_slug: str | None = Field(default=None, max_length=80)
     is_active: bool | None = None
     password: str | None = Field(default=None, min_length=10, max_length=200)
 
@@ -236,10 +249,13 @@ class UserOut(Schema):
     role: str
     is_active: bool
     two_step: bool = False
+    town: dict | None = None
 
     @classmethod
     def of(cls, u) -> "UserOut":
-        return cls(id=u.id, email=u.email, name=u.name, role=u.role, is_active=u.is_active, two_step=u.totp_secret is not None)
+        t = u.town
+        return cls(id=u.id, email=u.email, name=u.name, role=u.role, is_active=u.is_active, two_step=u.totp_secret is not None,
+                   town={"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te} if t else None)
 
 
 class ActivityOut(BaseModel):

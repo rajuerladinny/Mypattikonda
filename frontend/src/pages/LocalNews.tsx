@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, request } from "../api";
 import { ReportButton, ShareButton } from "../components/Share";
+import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { useLang } from "../i18n";
 import { timeAgo, useTitle } from "../util";
 import { NotFound } from "./NotFound";
@@ -13,7 +14,7 @@ import { NotFound } from "./NotFound";
 type Cat = "town" | "school" | "sports" | "health" | "farming" | "other";
 interface Photo { src: string; width: number | null; height: number | null; variants: { width: number; height: number; url: string }[] }
 export interface Story {
-  id: number; category: Cat; title: string; body: string; place: string | null; reporter_name: string | null;
+  id: number; town?: TownRef | null; category: Cat; title: string; body: string; place: string | null; reporter_name: string | null;
   lang: string; published_at: string | null; photo: Photo | null;
 }
 
@@ -36,6 +37,7 @@ function StoryCard({ s }: { s: Story }) {
       <Link to={`/local-news/${s.id}`} className="panel news-card">
         {s.photo && <img src={photoUrl(s.photo, 480)!} alt="" loading="lazy" width={s.photo.width ?? undefined} height={s.photo.height ?? undefined} />}
         <span className="news-card-body">
+          {s.town && <span><TownChip town={s.town} /></span>}
           <span className="small muted">{c.icon} {pick(c.en, c.te)}{s.place && ` · ${s.place}`}{s.published_at && ` · ${timeAgo(s.published_at, locale)}`}</span>
           <strong lang={s.lang}>{s.title}</strong>
           <span className="small news-card-text" lang={s.lang}>{s.body.slice(0, 160)}{s.body.length > 160 ? "…" : ""}</span>
@@ -111,7 +113,7 @@ export function PostStory() {
   const title = pick("Send local news", "వార్త పంపండి");
   useTitle(title);
   const [cat, setCat] = useState<Cat>("town");
-  const [f, setF] = useState({ title: "", body: "", place: "", reporter_name: "", contact_phone: "", website: "" });
+  const [f, setF] = useState({ title: "", body: "", place: "", reporter_name: "", contact_phone: "", website: "", town: "" });
   const [confirm, setConfirm] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -155,6 +157,7 @@ export function PostStory() {
         <div className="field"><label htmlFor="n-body">{pick("The story", "వార్త")}</label>
           <textarea id="n-body" value={f.body} onChange={set("body")} required minLength={30} maxLength={2500} rows={7} />
           <span className="small muted">{f.body.length}/2500</span></div>
+        <TownSelect id="n-town" value={f.town} onChange={(v) => setF({ ...f, town: v })} />
         <div className="field"><label htmlFor="n-place">{pick("Where", "ఎక్కడ")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>
           <input id="n-place" className="input" value={f.place} onChange={set("place")} maxLength={120} /></div>
         <div className="field"><label htmlFor="n-photo">{pick("Photo", "ఫోటో")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>

@@ -104,6 +104,11 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = None
 
     # WhatsApp bot (Meta WhatsApp Cloud API). Leave empty to switch the bot off.
+    # Android app (Trusted Web Activity from Bubblewrap): lets Android open the site full-screen as
+    # the app. The fingerprint is the SHA-256 of the app signing key from Play Console → App integrity
+    # (several may be separated by commas, e.g. the upload key and the Play signing key).
+    android_package: str | None = None
+    android_cert_sha256: str | None = None
     whatsapp_token: str | None = None
     whatsapp_phone_id: str | None = None
     whatsapp_verify_token: str | None = None  # any long random text; also typed into Meta's webhook settings

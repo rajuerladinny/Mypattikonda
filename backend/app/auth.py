@@ -7,7 +7,7 @@ import json
 import secrets
 import time
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -91,12 +91,17 @@ def revoke_tokens(user: AdminUser) -> None:
 
 
 def require_editor(
+    request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> AdminUser:
     user = user_for(db, creds.credentials) if creds else None
     if not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in as an editor.")
+    from .towns import TOWN_EDITOR_PATHS, is_town_editor
+
+    if is_town_editor(user) and not TOWN_EDITOR_PATHS.match(request.url.path):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Town editors can manage their town's notices, events, news and board posts only.")
     db.info["editor_id"] = user.id  # attributes this request's changes in the activity log
     return user
 

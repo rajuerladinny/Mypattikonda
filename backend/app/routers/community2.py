@@ -22,7 +22,8 @@ from .. import services as svc
 from ..auth import require_editor
 from ..config import get_settings
 from ..db import get_db
-from ..models import NEWS_CATEGORIES, LocalNews, Match, Tournament
+from ..models import NEWS_CATEGORIES, AdminUser, LocalNews, Match, Tournament
+from ..towns import check, public_town_id, scope, town_ref
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_upload
@@ -54,7 +55,7 @@ def _drop_photo(key, variants) -> None:
 # ======================= local news =======================
 
 def news_out(n: LocalNews) -> dict:
-    return {"id": n.id, "category": n.category, "title": n.title, "body": n.body, "place": n.place,
+    return {"id": n.id, "town": town_ref(n.town), "category": n.category, "title": n.title, "body": n.body, "place": n.place,
             "reporter_name": n.reporter_name, "lang": n.lang, "published_at": n.published_at,
             "photo": _photo(n.photo_key, n.photo_variants, n.photo_width, n.photo_height)}
 
@@ -86,6 +87,7 @@ async def post_news(
     reporter_name: str | None = Form(None, max_length=80),
     contact_phone: str = Form(..., max_length=20),
     lang: str = Form("te"),
+    town: str | None = Form(None, max_length=80),
     confirm: bool = Form(False),
     website: str | None = Form(None),
     photo: UploadFile | None = File(None),
@@ -106,7 +108,7 @@ async def post_news(
         raise HTTPException(422, "Links aren't allowed in stories.")
     n = LocalNews(category=category, title=title.strip(), body=body.strip(), place=(place or "").strip() or None,
                   reporter_name=(reporter_name or "").strip() or None, contact_phone=phone, lang="en" if lang == "en" else "te",
-                  reference=ref, manage_hash=key_hash(key), status="draft")
+                  reference=ref, manage_hash=key_hash(key), status="draft", town_id=public_town_id(db, town))
     if photo is not None and photo.filename:
         data = await photo.read(MAX_UPLOAD_BYTES + 1)
         try:
@@ -140,35 +142,37 @@ class NewsEdit(BaseModel):
     category: str | None = Field(default=None, pattern=r"^(town|school|sports|health|farming|other)$")
 
 
-@router.get("/admin/local-news", dependencies=[editor])
-def admin_news(status_filter: str | None = None, db: Session = Depends(get_db)):
-    q = select(LocalNews)
+@router.get("/admin/local-news")
+def admin_news(status_filter: str | None = None, user: AdminUser = editor, db: Session = Depends(get_db)):
+    q = scope(select(LocalNews), LocalNews, user)
     if status_filter:
         q = q.where(LocalNews.status == status_filter)
     return [{**news_out(n), "status": n.status, "reference": n.reference, "contact_phone": n.contact_phone,
              "created_at": n.created_at} for n in db.scalars(q.order_by(LocalNews.created_at.desc()).limit(300)).all()]
 
 
-def _news(db: Session, nid: int) -> LocalNews:
+def _news(db: Session, nid: int, user: AdminUser | None = None) -> LocalNews:
     n = db.get(LocalNews, nid)
     if not n:
         raise HTTPException(404, "Story not found.")
+    if user:
+        check(user, n)
     return n
 
 
-@router.patch("/admin/local-news/{nid}", dependencies=[editor])
-def edit_news(nid: int, data: NewsEdit, db: Session = Depends(get_db)):
+@router.patch("/admin/local-news/{nid}")
+def edit_news(nid: int, data: NewsEdit, user: AdminUser = editor, db: Session = Depends(get_db)):
     """Editors may tidy the wording (spelling, headline) before publishing."""
-    n = _news(db, nid)
+    n = _news(db, nid, user)
     for k, v in data.model_dump(exclude_none=True).items():
         setattr(n, k, v.strip() if isinstance(v, str) else v)
     db.commit()
     return news_out(n)
 
 
-@router.post("/admin/local-news/{nid}/status/{value}", dependencies=[editor])
-def news_status(nid: int, value: str, db: Session = Depends(get_db)):
-    n = _news(db, nid)
+@router.post("/admin/local-news/{nid}/status/{value}")
+def news_status(nid: int, value: str, user: AdminUser = editor, db: Session = Depends(get_db)):
+    n = _news(db, nid, user)
     if value not in ("draft", "published", "archived"):
         raise HTTPException(422, "Unknown status.")
     n.status = value
@@ -178,10 +182,11 @@ def news_status(nid: int, value: str, db: Session = Depends(get_db)):
     return {"status": n.status}
 
 
-@router.delete("/admin/local-news/{nid}", status_code=204, dependencies=[editor])
-def news_delete(nid: int, db: Session = Depends(get_db)):
+@router.delete("/admin/local-news/{nid}", status_code=204)
+def news_delete(nid: int, user: AdminUser = editor, db: Session = Depends(get_db)):
     n = db.get(LocalNews, nid)
     if n:
+        check(user, n)
         _drop_photo(n.photo_key, n.photo_variants)
         db.delete(n)
         db.commit()

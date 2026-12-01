@@ -1,13 +1,17 @@
 {
+  "id": "/",
   "name": "Pattikonda · పత్తికొండ",
   "short_name": "Pattikonda",
-  "description": "Shops, schools, cinemas, buses, tomato prices and the history of Pattikonda.",
+  "description": "Pattikonda in your pocket: tomato prices, buses, notices, doctors, shops, weddings and farm advice, in Telugu and English.",
   "lang": "en-IN",
-  "start_url": "/",
+  "dir": "ltr",
+  "start_url": "/?source=app",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#174AC6",
+  "orientation": "portrait",
+  "background_color": "#FBF6EE",
+  "theme_color": "#145A3E",
+  "categories": ["news", "lifestyle", "shopping", "travel"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
@@ -15,7 +19,9 @@
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Tomato prices", "url": "/market-prices" },
-    { "name": "Shop listings", "url": "/shops" }
+    { "name": "Tomato prices · టమాటా ధర", "short_name": "Prices", "url": "/market-prices", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Buses · బస్సులు", "short_name": "Buses", "url": "/buses", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Good morning card · శుభోదయం", "short_name": "Today", "url": "/today", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Farmer corner · రైతు మూల", "short_name": "Farmers", "url": "/farmers", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

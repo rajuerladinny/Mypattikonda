@@ -9,7 +9,8 @@
    picture to the channel, with today's notices.
 
 ## 2. WhatsApp bot (answers automatically)
-People send "price", "tomato", "price adoni", "weather", "notices", "exams" or "blood" (or the
+People send "price", "tomato", "price adoni", "bus", "bus gooty", "spray", "offers", "wishes", "wedding",
+"weather", "notices", "exams" or "blood" (or the
 Telugu words: ధర, టమాటా, వాతావరణం, ప్రకటనలు, పరీక్షలు, రక్తం) and get an instant answer.
 
 Needs a phone number that is **not** already on WhatsApp, and a Meta Business account.

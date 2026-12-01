@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
@@ -27,23 +27,29 @@ interface AdminCategory { slug: string; group: string; name_en: string; name_te:
 export const auth = { auth: true } as const;
 const TABS = ["Today", "Inbox", "Re-check", "Notices", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
+const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
+
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
   setAdminLang(lang);
   useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
   const [tab, setTab] = useState<(typeof TABS)[number]>("Today");
-  const me = useQuery({ queryKey: ["admin-me", token], queryFn: () => request<{ name: string; role: string }>("/admin/me", auth), enabled: !!token });
+  const me = useQuery({ queryKey: ["admin-me", token], queryFn: () => request<{ name: string; role: string; town: { name_en: string } | null }>("/admin/me", auth), enabled: !!token });
   const isAdmin = me.data?.role === "admin";
+  const isTown = me.data?.role === "town";
+  // Town editors look after one town's notices, events, news and board posts (the server enforces this too).
+  const visible = TABS.filter((t) => (isTown ? TOWN_TABS.includes(t) : t !== "Users" || isAdmin));
+  useEffect(() => { if (isTown && !TOWN_TABS.includes(tab)) setTab("Notices"); }, [isTown, tab]);
   if (!token) return <Login onDone={setToken} />;
   return (
     <div className="wrap">
       <div className="section-head" style={{ marginTop: 24 }}>
-        <h1 style={{ margin: 0 }}>{ta("Editor")}{me.data && <span className="small muted" style={{ fontWeight: 400, marginLeft: 12 }}>{me.data.name} · {me.data.role}</span>}</h1>
+        <h1 style={{ margin: 0 }}>{ta("Editor")}{me.data && <span className="small muted" style={{ fontWeight: 400, marginLeft: 12 }}>{me.data.name} · {isTown ? `${ta("Town editor")} · ${me.data.town?.name_en ?? ""}` : me.data.role}</span>}</h1>
         <button className="btn btn-quiet" onClick={() => { editorToken.set(null); setToken(null); }}>{ta("Sign out")}</button>
       </div>
       <div className="admin-tabs" role="tablist">
-        {TABS.filter((t) => t !== "Users" || isAdmin).map((t) => (
+        {visible.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`btn ${tab === t ? "" : "btn-quiet"}`} onClick={() => setTab(t)}>{ta(t)}</button>
         ))}
       </div>
@@ -67,9 +73,9 @@ export function Admin() {
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
         {tab === "Prices" && <PricesAdmin />}
-        {tab === "Notices" && <NoticesAdmin />}
+        {tab === "Notices" && <NoticesAdmin townEditor={isTown} />}
         {tab === "Alerts" && <><MorningPushAdmin /><PushAdmin /></>}
-        {tab === "Events" && <EventsAdmin />}
+        {tab === "Events" && <EventsAdmin townEditor={isTown} />}
         {tab === "Jobs" && <><ReportsAdmin /><JobsAdmin /></>}
         {tab === "Numbers" && <NumbersAdmin />}
         {tab === "Ads" && <AdsAdmin isAdmin={isAdmin} />}

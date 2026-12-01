@@ -2,6 +2,7 @@ import type { Notice } from "../api";
 import { useLang, type Key } from "../i18n";
 import { formatShow } from "../util";
 import { ShareButton } from "./Share";
+import { TownChip } from "./TownSelect";
 
 const ICON: Record<Notice["kind"], string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺", general: "📢", exam: "📝" };
 
@@ -12,7 +13,7 @@ export function NoticeItem({ n, compact = false }: { n: Notice; compact?: boolea
     <li className={`notice-item kind-${n.kind}`}>
       <span className="notice-icon" aria-hidden="true">{ICON[n.kind]}</span>
       <div>
-        <p className="notice-kind">{t(`ntc.k.${n.kind}` as Key)}</p>
+        <p className="notice-kind">{t(`ntc.k.${n.kind}` as Key)} {n.town && <TownChip town={n.town} />}</p>
         <strong>{pick(n.title_en, n.title_te)}</strong>
         <p className="small" style={{ margin: "2px 0 0" }}>
           {n.ends_at && new Date(n.starts_at) <= new Date()

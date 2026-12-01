@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from . import mandi
 from . import services as svc
 from .config import get_settings
-from .models import MarketPrice, Notice
+from .models import MarketPrice, Notice, SiteSetting
 
 log = logging.getLogger(__name__)
 GRAPH = "https://graph.facebook.com/v21.0"
@@ -108,9 +108,53 @@ def _notices(db: Session, te: bool, kind: str | None = None) -> str:
     return "\n".join(lines) + f"\n\n{_site()}{page}"
 
 
-HELP_EN = ("Pattikonda bot. Send:\n• *price* (or *price adoni*, *groundnut*)\n• *weather*\n• *notices*\n• *exams*\n"
-           "• *blood*\n• *telugu* for Telugu replies")
-HELP_TE = ("పత్తికొండ బాట్. ఇలా పంపండి:\n• *ధర* (లేదా *వేరుశనగ*)\n• *వాతావరణం*\n• *ప్రకటనలు*\n• *పరీక్షలు*\n• *రక్తం*")
+HELP_EN = ("Pattikonda bot. Send:\n• *price* (or *price adoni*, *groundnut*)\n• *bus* (or *bus gooty*)\n• *weather*\n• *spray* (farm advice)\n"
+           "• *notices*\n• *exams*\n• *offers*\n• *wishes*\n• *wedding*\n• *blood*\n• *telugu* for Telugu replies")
+HELP_TE = ("పత్తికొండ బాట్. ఇలా పంపండి:\n• *ధర* (లేదా *వేరుశనగ*)\n• *బస్సు* (లేదా *బస్సు గుత్తి*)\n• *వాతావరణం*\n• *పిచికారీ* (వ్యవసాయ సలహా)\n"
+           "• *ప్రకటనలు*\n• *పరీక్షలు*\n• *ఆఫర్లు*\n• *శుభాకాంక్షలు*\n• *పెళ్లి*\n• *రక్తం*")
+
+
+def _buses(db: Session, t: str, te: bool) -> str:
+    """Next departures today: for one destination if named, else the next bus on each route."""
+    from .models import BusRoute
+
+    now = svc.local_now()
+    mins = now.hour * 60 + now.minute
+    routes = db.scalars(select(BusRoute).where(BusRoute.status == "published").order_by(BusRoute.destination)).all()
+    wanted = [r for r in routes if r.destination.lower() in t or (r.destination_te and r.destination_te in t)]
+    lines = []
+    for r in wanted or routes:
+        times = [d.departs.strftime("%H:%M") for d in r.departures
+                 if (not d.days or now.weekday() in d.days) and d.departs.hour * 60 + d.departs.minute >= mins - 1]
+        if not times and not wanted:
+            continue
+        name = r.destination_te if te and r.destination_te else r.destination
+        shown = ", ".join(times[: 6 if wanted else 2]) or ("ఈరోజు ఇక లేవు" if te else "no more today")
+        lines.append(f"🚌 {name}: {shown}")
+    if not lines:
+        return ("ఈరోజు ఇక బస్సులు లేవు." if te else "No more buses today.") + f" {_site()}/buses"
+    return "\n".join(lines) + f"\n\n{_site()}/buses"
+
+
+def _spray(db: Session, te: bool) -> str:
+    from .routers.m4 import advice
+
+    row = db.get(SiteSetting, "weather_cache")
+    tips = advice(row.value if row else None)
+    if not tips:
+        return ("వాతావరణ సూచన ప్రస్తుతం అందుబాటులో లేదు." if te else "The forecast isn't available right now.") + f" {_site()}/farmers"
+    mark = {"go": "✅", "wait": "⚠️", "stop": "⛔"}
+    return "\n".join(f"{mark[a['level']]} {a['te'] if te else a['en']}" for a in tips) + f"\n\n{_site()}/farmers"
+
+
+def _offers(db: Session, te: bool) -> str:
+    from .routers.income import _current_offers
+
+    rows = db.scalars(_current_offers(db).limit(5)).all()
+    if not rows:
+        return ("ప్రస్తుతం ఆఫర్లు లేవు." if te else "No shop offers right now.") + f" {_site()}/offers"
+    return "\n".join(f"🏷️ {(o.place.name_te if te and o.place.name_te else o.place.name_en)}: {(o.title_te if te and o.title_te else o.title)}"
+                     for o in rows) + f"\n\n{_site()}/offers"
 
 
 def reply_for(db: Session, text: str) -> str:
@@ -120,8 +164,20 @@ def reply_for(db: Session, text: str) -> str:
     if any(w in t for w in ("price", "rate", "ధర", "mandi", "మార్కెట్")) or any(
             c in t or v[0].lower() in t or (v[1] and v[1] in t) for c, v in mandi.COMMODITIES.items()):
         return _prices(db, t, te)
+    if any(w in t for w in ("spray", "farm", "sowing", "పిచికారీ", "రైతు", "విత్తన")):
+        return _spray(db, te)
+    if any(w in t for w in ("bus", "బస్")):
+        return _buses(db, t, te)
     if any(w in t for w in ("weather", "rain", "వాతావరణ", "వర్ష")):
         return _weather(db, te)
+    if any(w in t for w in ("offer", "sale", "discount", "ఆఫర్", "తగ్గింపు")):
+        return _offers(db, te)
+    if any(w in t for w in ("wish", "birthday", "condolence", "శుభాకాంక్ష", "పుట్టినరోజు", "శ్రద్ధాంజలి")):
+        return (f"శుభాకాంక్షలు, శ్రద్ధాంజలి: {_site()}/wishes — మీది పెట్టడానికి: {_site()}/wishes/post" if te
+                else f"Wishes and condolences: {_site()}/wishes — post yours: {_site()}/wishes/post")
+    if any(w in t for w in ("wedding", "marriage", "function hall", "పెళ్లి", "కళ్యాణ", "ఫంక్షన్")):
+        return (f"ఫంక్షన్ హాళ్ల ఖాళీ తేదీలు, క్యాటరర్లు, ఫోటోగ్రాఫర్లు: {_site()}/weddings" if te
+                else f"Function halls with free dates, caterers, photographers and more: {_site()}/weddings")
     if any(w in t for w in ("exam", "result", "hall ticket", "పరీక్ష", "ఫలితా")):
         return _notices(db, te, "exam")
     if any(w in t for w in ("notice", "power", "current", "water", "ప్రకటన", "కరెంట్", "నీరు")):
