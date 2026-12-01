@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
-import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin } from "./Round8";
+import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
 import { setAdminLang } from "./adminLang";
 import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
@@ -22,7 +22,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Inbox", "Re-check", "Notices", "Board", "Blood", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Inbox", "Re-check", "Notices", "Wishes", "Board", "Blood", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
@@ -48,6 +48,7 @@ export function Admin() {
         {tab === "Today" && <TodayAdmin onGo={(t) => setTab(t as (typeof TABS)[number])} />}
         {tab === "Inbox" && <Inbox />}
         {tab === "Board" && <BoardAdmin />}
+        {tab === "Wishes" && <WishesAdmin />}
         {tab === "Blood" && <BloodAdmin isAdmin={isAdmin} />}
         {tab === "Shop owners" && <OwnersAdmin />}
         {tab === "Schemes" && <SchemesAdmin />}
@@ -70,7 +71,7 @@ export function Admin() {
         {tab === "Account" && <><AccountAdmin /><PasswordAdmin /></>}
         {tab === "Stats" && <><WeeklyAdmin /><StatsAdmin /></>}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
-        {tab === "Users" && isAdmin && <><UsersAdmin /><SiteContactAdmin /></>}
+        {tab === "Users" && isAdmin && <><UsersAdmin /><SiteContactAdmin /><WishPaymentsAdmin /></>}
         {tab === "News" && <NewsAdmin />}
         {tab === "Learn" && <LearnAdmin />}
         {tab === "History" && <HistoryAdmin />}

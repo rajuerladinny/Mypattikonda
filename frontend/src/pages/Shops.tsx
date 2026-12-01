@@ -1,12 +1,25 @@
 import { ShopSlider } from "../components/ShopSlider";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+
+/** The "Browse" dropdown: kinds of places people look for most. Schools and colleges live on the
+ *  Education page; the rest are categories of Shop Listings. Each kind has a fictional demo page. */
+const BROWSE: { key: string; en: string; te: string; icon: string; to: string; demo: string }[] = [
+  { key: "", en: "All shops", te: "అన్ని దుకాణాలు", icon: "🛍️", to: "/shops", demo: "/shops/demo/" },
+  { key: "mobile-shops", en: "Mobile shops", te: "మొబైల్ షాపులు", icon: "📱", to: "/shops?category=mobile-shops", demo: "/shops/demo-mobile-shop" },
+  { key: "kirana", en: "Kirana and general stores", te: "కిరాణా, జనరల్ స్టోర్లు", icon: "🛒", to: "/shops?category=kirana", demo: "/shops/demo-kirana" },
+  { key: "restaurants", en: "Restaurants and tiffin centres", te: "హోటళ్లు, టిఫిన్ సెంటర్లు", icon: "🍛", to: "/shops?category=restaurants", demo: "/shops/demo-restaurant" },
+  { key: "hotels-lodges", en: "Hotels and lodges (stay)", te: "లాడ్జీలు (బస)", icon: "🛏️", to: "/shops?category=hotels-lodges", demo: "/shops/demo-lodge" },
+  { key: "function-halls", en: "Function halls", te: "ఫంక్షన్ హాళ్లు", icon: "💒", to: "/shops?category=function-halls", demo: "/shops/demo-function-hall" },
+  { key: "schools", en: "Schools", te: "పాఠశాలలు", icon: "🏫", to: "/education#c-schools", demo: "/education/demo-school" },
+  { key: "colleges", en: "Colleges", te: "కళాశాలలు", icon: "🎓", to: "/education#c-colleges", demo: "/education/demo-college" },
+];
 
 /** Query and filters live in the URL so results can be shared, survive orientation
  *  changes and are restored when returning from a listing. */
@@ -18,6 +31,8 @@ export function Shops() {
   const selected = params.getAll("category");
   const openNow = params.get("open") === "1";
   const [draftQ, setDraftQ] = useState(q);
+  const navigate = useNavigate();
+  const browse = BROWSE.find((b) => selected.length === 1 && b.key === selected[0]) ?? (selected.length === 0 ? BROWSE[0] : null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
 
@@ -43,6 +58,17 @@ export function Shops() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.shops")}</nav>
       <h1>{t("shops.title")}</h1>
+      <div className="browse-bar">
+        <label htmlFor="browse-kind">{pick("Browse", "చూడండి")}</label>
+        <select id="browse-kind" value={browse?.key ?? "mixed"} onChange={(e) => {
+          const b = BROWSE.find((x) => x.key === e.target.value);
+          if (b) navigate(b.to);
+        }}>
+          {!browse && <option value="mixed">{pick("Your filters", "మీ ఎంపికలు")}</option>}
+          {BROWSE.map((b) => <option key={b.key} value={b.key}>{b.icon} {pick(b.en, b.te)}</option>)}
+        </select>
+        {browse && <Link className="small" to={browse.demo}>{pick("See a demo page", "డెమో పేజీ చూడండి")} →</Link>}
+      </div>
       <ShopSlider />
       <form
         role="search"

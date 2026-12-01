@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (Article, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+from ..models import (Article, Greeting, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
@@ -62,6 +62,7 @@ def sections(db: Session = Depends(get_db)):
         "learn": count(select(func.count()).select_from(Article).where(Article.status == "published")),
         "stories": count(select(func.count()).select_from(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section == "story")),
         "towns": count(select(func.count()).select_from(Town).where(Town.status == "published")),
+        "wishes": _wish_count(db, today),
         "exams": count(select(func.count()).select_from(Notice).where(Notice.kind == "exam", Notice.status == "published",
                                                                        Notice.starts_at >= now - timedelta(days=60))),
         "prices": count(select(func.count()).select_from(MarketPrice).where(MarketPrice.price_date >= today - timedelta(days=7))),
@@ -98,8 +99,11 @@ def set_site_contact(data: ContactIn, db: Session = Depends(get_db)):
 
 # ---------- report a post ----------
 
+_TARGETS = {"board": Classified, "job": Job, "wish": Greeting}
+
+
 class ReportIn(BaseModel):
-    kind: str = Field(pattern=r"^(board|job)$")
+    kind: str = Field(pattern=r"^(board|job|wish)$")
     id: int
     reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
     detail: str | None = Field(default=None, max_length=500)
@@ -108,7 +112,7 @@ class ReportIn(BaseModel):
 @router.post("/report", status_code=201, dependencies=[Depends(limit("report", 10, 3600))])
 def report_post(data: ReportIn, request: Request, db: Session = Depends(get_db)):
     """Flag a board post or job. After 3 different people report it, it is hidden until an editor checks."""
-    target = db.get(Classified if data.kind == "board" else Job, data.id)
+    target = db.get(_TARGETS[data.kind], data.id)
     if not target or target.status != "published":
         raise HTTPException(404, "That post isn't on the site.")
     who = lookup_hash(f"report:{client_ip(request)}")
@@ -124,7 +128,7 @@ def report_post(data: ReportIn, request: Request, db: Session = Depends(get_db))
     hidden = n >= AUTO_HIDE_AFTER
     if hidden:
         target.status = "draft"
-        if data.kind == "board":
+        if data.kind in ("board", "wish"):
             target.editor_note = f"Hidden automatically after {n} reports. Check it, then publish again or delete."
         db.commit()
     return {"ok": True, "hidden": hidden}
@@ -139,9 +143,10 @@ def list_reports(db: Session = Depends(get_db)):
                       .order_by(func.max(ContentReport.created_at).desc())).all()
     out = []
     for kind, tid, n, last, reasons, details in rows:
-        t = db.get(Classified if kind == "board" else Job, tid)
+        t = db.get(_TARGETS[kind], tid)
+        title = (t.person_name if kind == "wish" else t.title) if t else "(deleted)"
         out.append({"kind": kind, "id": tid, "reports": n, "last_at": last, "reasons": sorted(set(reasons)),
-                    "details": [d for d in details if d], "title": t.title if t else "(deleted)",
+                    "details": [d for d in details if d], "title": title,
                     "status": t.status if t else None})
     return out
 
@@ -196,6 +201,10 @@ def today(db: Session = Depends(get_db)):
          "count": c(select(func.count()).select_from(
              select(ContentReport.target_kind, ContentReport.target_id).where(ContentReport.resolved.is_(False)).distinct().subquery())),
          "tab": "Board"},
+        {"key": "wishes", "label_en": "Approve wishes and condolences", "label_te": "శుభాకాంక్షలు, శ్రద్ధాంజలి ఆమోదించండి",
+         "count": _wish_pending(db), "tab": "Wishes"},
+        {"key": "card", "label_en": "Share the morning card on WhatsApp", "label_te": "ఉదయం కార్డును వాట్సాప్‌లో పంపండి",
+         "done": None, "link": "/today", "tab": "Today"},
         {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",
          "count": c(select(func.count()).select_from(Job).where(Job.status == "draft", Job.published_at.is_(None))), "tab": "Jobs"},
         {"key": "blood", "label_en": "Help blood requests", "label_te": "రక్త అభ్యర్థనలకు సహాయం చేయండి",
@@ -254,3 +263,12 @@ def weekly(weeks: int = 8, db: Session = Depends(get_db)):
             "blood_requests": c(select(func.count()).select_from(BloodRequest).where(BloodRequest.created_at >= t0, BloodRequest.created_at < t1)),
         })
     return {"weeks": out}
+
+
+def _wish_count(db: Session, today) -> int:
+    return db.scalar(select(func.count()).select_from(Greeting).where(Greeting.status == "published", Greeting.expires_on >= today)) or 0
+
+
+def _wish_pending(db: Session) -> int:
+    from .wishes import count_pending
+    return count_pending(db)

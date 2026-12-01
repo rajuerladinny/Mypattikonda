@@ -6,20 +6,24 @@ from sqlalchemy import select
 from app import news
 from app.models import NewsFeed, NewsItem
 
-RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>Google News</title>
+# Sample items are dated yesterday, so they are always inside the 7-day window the site keeps.
+DAY = (datetime.now(timezone.utc) - timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+RFC = DAY.strftime("%a, %d %b %Y")
+
+RSS = f"""<?xml version="1.0"?><rss version="2.0"><channel><title>Google News</title>
 <item><title>India beat Australia by 5 wickets - The Hindu</title><link>https://example.org/a</link>
 <description>&lt;a href="x"&gt;India beat Australia by 5 wickets&lt;/a&gt;&amp;nbsp;The Hindu</description>
-<pubDate>Mon, 23 Nov 2026 10:00:00 GMT</pubDate><source url="https://thehindu.com">The Hindu</source></item>
+<pubDate>{RFC} 10:00:00 GMT</pubDate><source url="https://thehindu.com">The Hindu</source></item>
 <item><title>Second story</title><link>https://example.org/b</link>
 <description>&lt;p&gt;A longer summary that says something more than the headline does, with &lt;b&gt;tags&lt;/b&gt; removed.&lt;/p&gt;</description>
-<pubDate>Mon, 23 Nov 2026 09:00:00 GMT</pubDate></item>
+<pubDate>{RFC} 09:00:00 GMT</pubDate></item>
 <item><title>Bad link</title><link>javascript:alert(1)</link></item>
-</channel></rss>"""
+</channel></rss>""".encode()
 
-ATOM = b"""<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Film news</title>
+ATOM = f"""<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Film news</title>
 <entry><title>Trailer released</title><link rel="alternate" href="https://example.org/t"/>
-<summary>The trailer for the new Telugu film was released today.</summary><updated>2026-11-23T08:00:00Z</updated>
-<author><name>Film Desk</name></author></entry></feed>"""
+<summary>The trailer for the new Telugu film was released today.</summary><updated>{DAY:%Y-%m-%d}T08:00:00Z</updated>
+<author><name>Film Desk</name></author></entry></feed>""".encode()
 
 
 def test_parse_rss_strips_publisher_and_html():
@@ -27,7 +31,7 @@ def test_parse_rss_strips_publisher_and_html():
     assert [i["title"] for i in items] == ["India beat Australia by 5 wickets", "Second story"]  # bad link dropped
     assert items[0]["source_name"] == "The Hindu" and items[0]["summary"] is None  # summary only repeated title
     assert "<" not in items[1]["summary"] and items[1]["summary"].startswith("A longer summary")
-    assert items[0]["published_at"] == datetime(2026, 11, 23, 10, tzinfo=timezone.utc)
+    assert items[0]["published_at"] == DAY
 
 
 def test_parse_atom():

@@ -150,6 +150,13 @@ PAGES.update({
     "towns": ("Towns and villages near Pattikonda", "పత్తికొండ చుట్టుపక్కల ఊళ్లు",
               "Tuggali, Jonnagiri, Maddikera, Devanakonda, Aspari, Krishnagiri, Veldurthi and Adoni: shops and services near Pattikonda.",
               "తుగ్గలి, జొన్నగిరి, మద్దికెర, దేవనకొండ, ఆస్పరి, కృష్ణగిరి, వెల్దుర్తి, ఆదోని: పత్తికొండ దగ్గరి దుకాణాలు, సేవలు."),
+    "today": ("Good morning Pattikonda: today's prices, weather, power cuts and buses",
+              "శుభోదయం పత్తికొండ: నేటి ధరలు, వాతావరణం, కరెంట్ కోతలు, బస్సులు",
+              "Today in Pattikonda in one card: market prices, weather, power and water notices, events and buses. Share it on WhatsApp.",
+              "ఒకే కార్డులో నేటి పత్తికొండ: మార్కెట్ ధరలు, వాతావరణం, కరెంట్, నీటి ప్రకటనలు, కార్యక్రమాలు, బస్సులు. వాట్సాప్‌లో పంపండి."),
+    "wishes": ("Wishes and condolences · Pattikonda", "శుభాకాంక్షలు, శ్రద్ధాంజలి · పత్తికొండ",
+               "Birthday, wedding and anniversary wishes, congratulations and condolences from Pattikonda families.",
+               "పత్తికొండ కుటుంబాల పుట్టినరోజు, వివాహ, వార్షికోత్సవ శుభాకాంక్షలు, అభినందనలు, శ్రద్ధాంజలి."),
     "terms": ("Terms of use and grievances · Pattikonda", "వినియోగ నిబంధనలు, ఫిర్యాదులు · పత్తికొండ",
               "Rules for using the Pattikonda website and posting on it, and how to contact the grievance officer.",
               "పత్తికొండ వెబ్‌సైట్ వినియోగ నియమాలు, పోస్టింగ్ నియమాలు, గ్రీవెన్స్ అధికారిని సంప్రదించే విధానం."),
@@ -163,7 +170,7 @@ ROUTES: dict[str, set[int]] = {
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
-    "terms": {0}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
+    "terms": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -253,7 +260,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         page = Page(title=_pick(lang, t_en, t_te), description=_pick(lang, d_en, d_te))
     else:
         page = Page(title=SITE_TE if lang == "te" else SITE_EN, description=_pick(lang, PAGES[""][2], PAGES[""][3]))
-    page.noindex = head in ("search", "admin", "owner") or (head == "list-your-shop" and rest > 0)
+    page.noindex = head in ("search", "admin", "owner", "wishes") or (head == "list-your-shop" and rest > 0)
     name = PAGES.get(head, ("", "", "", ""))[1 if lang == "te" else 0].split(":")[0] if head else ""
     if head:
         page.crumbs = [(SITE_TE if lang == "te" else SITE_EN, "/"), (name, "/" + head)]
@@ -349,6 +356,32 @@ def build(path: str, db: Session, lang: str) -> Page:
         from .models import Town
         rows = db.scalars(select(Town).where(Town.status == "published").order_by(Town.sort_order)).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/towns/' + t.slug, _pick(lang, t.name_en, t.name_te), lang)}</li>" for t in rows) + "</ul>"
+    elif head == "wishes" and rest == 1 and parts[1] == "post":
+        page.title = _pick(lang, "Post a wish or condolence", "శుభాకాంక్ష / శ్రద్ధాంజలి పెట్టండి")
+        page.noindex = True
+    elif head == "wishes" and rest == 1:
+        from .models import Greeting
+        from .storage import get_storage, og_key
+        g = db.scalar(select(Greeting).where(Greeting.id == (int(parts[1]) if parts[1].isdigit() else -1),
+                                             Greeting.status == "published", Greeting.expires_on >= svc.local_today()))
+        if not g:
+            return _not_found(lang)
+        sad = g.kind == "condolence"
+        titles = {"birthday": ("Happy birthday, {n}!", "{n}కి పుట్టినరోజు శుభాకాంక్షలు!"),
+                  "wedding": ("Happy married life, {n}!", "{n}కి వివాహ శుభాకాంక్షలు!"),
+                  "anniversary": ("Happy anniversary, {n}!", "{n}కి వివాహ వార్షికోత్సవ శుభాకాంక్షలు!"),
+                  "achievement": ("Congratulations, {n}!", "{n}కి అభినందనలు!"),
+                  "condolence": ("Rest in peace: {n}", "శ్రద్ధాంజలి: {n}")}
+        en, te = titles.get(g.kind, ("Best wishes, {n}!", "{n}కి శుభాకాంక్షలు!"))
+        page.title = _pick(lang, en, te).format(n=g.person_name)
+        page.description = (g.message[:200] + (f" — {g.from_text}" if g.from_text else ""))
+        page.body = f"<p>{e(g.message)}</p>" + (f"<p>{e(g.from_text)}</p>" if g.from_text else "")
+        if g.photo_key:
+            st = get_storage()
+            k = og_key(g.photo_key)
+            page.image = st.url(k) if st.exists(k) else st.url(g.photo_key)
+        page.crumbs.append((g.person_name, "/" + path.strip("/")))
+        page.noindex = True
     elif head == "board" and rest == 1:
         if parts[1] not in ("post", "manage"):
             return _not_found(lang)

@@ -1,0 +1,205 @@
+# Pattikonda (పత్తికొండ) website: what we've built
+
+Summary as of **25 November 2026**: 13 pull requests merged into `main`, 150 automated tests passing.
+The site is ready to launch. What's left is mostly content and setup on your side (section 9).
+
+**Stack:** React + TypeScript (website), FastAPI + PostgreSQL (server), Docker / Render (hosting).
+**Languages:** every public page in English and Telugu; the editor screens too.
+
+---
+
+## 1. Timeline
+
+| PR | Date | What it added |
+| --- | --- | --- |
+| #1 | 24 Nov | First build: website and server; shops, schools, cinemas, buses; editor; site named Pattikonda with a logo; sourced history and old photos on About |
+| #2 | 24 Nov | Telugu switch, works offline as a phone app, WhatsApp/Facebook link previews, "Open now", tomato prices, old-photo drive; News (cricket, Telugu cinema, trending) and Learn |
+| #3 | 24 Nov | Launch readiness (roles, activity log with undo, stats, rate limits, backups, Docker, Render) and everyday features (emergency numbers, notices, events, jobs, map); sponsored ads and optional Google AdSense with consent; privacy policy |
+| #4 | 25 Nov | Places to visit nearby (Gooty Fort, Kasapuram, Adoni, Urukunda, Mantralayam, Yaganti, Alampur, Mahanandi, Ahobilam, Srisailam) with sourced timings and suggested temple trips; Temples tab; free test setup on Render; photos kept in the repository |
+| #5 | 25 Nov | Weather (7-day forecast and rain alerts), doctors and OPD timings, event submissions, editor tools, CI checks, roadmap |
+| #6 | 25 Nov | Mandi prices (Agmarknet CSV, data.gov.in, 12 crops), phone alerts (web push), read aloud in Telugu and English, then-and-now photos, two-step sign-in for editors |
+| #7 | 25 Nov | Stories of our area (Jonnagiri edicts, diamonds, gold), 17 licensed photos, modern Home with photo slider and tagline, SEO (server-rendered content, Telugu pages), shop slider, weather and news on Home |
+| #8 | 25 Nov | Prices from nearby markets (Adoni, Kurnool), price alerts, WhatsApp price sharing, voice search, event listings for Google |
+| #9 | 25 Nov | Round 8 (10 features, section 3) and security hardening (section 6) |
+| #10 | 25 Nov | Local setup guide for Windows, Mac and Linux; fixed a settings bug that crashed first start |
+| #11 | 25 Nov | Simpler Home with a live feed; weather in the header; About Pattikonda second in the menu |
+| #12 | 25 Nov | Bus timetable from Pattikonda bus station |
+| #13 | 25 Nov | MVP launch pack (section 5), sharing to Facebook and Instagram, weekly numbers |
+
+---
+
+## 2. What visitors get
+
+**Home**
+- Search first, with voice search in Telugu or English.
+- Photo slider and tagline.
+- A scrolling price ticker.
+- **Pattikonda live:**
+  - What it shows: notices, rain alerts, prices, exams, events, board posts, jobs, and cricket and cinema headlines.
+  - Refreshes every minute; urgent items are pinned.
+  - Filters: All, Town, Cricket, Cinema.
+- Quick help, an alerts sign-up and a short About.
+- 8 shortcuts.
+- **Weather in the header** on every page; it turns into a rain warning when rain is due.
+
+**Daily life**
+- **Market prices:**
+  - Pattikonda, Adoni and Kurnool markets, 12 crops, a 30-day chart.
+  - Price alerts on the phone.
+  - A **price card image for WhatsApp**.
+- **Bus timetable** (`/buses`):
+  - Next buses with live countdowns, a full timetable per destination, and "Free for women" marks (Stree Shakti).
+  - A "report a timing" form, and a link to APSRTC Live Track.
+- **Notices:** power cuts, water timings, road closures; they disappear when they end.
+- **Emergency numbers**, **doctors** with "in OPD now", **offices and services** with "open now".
+- **Weather:** 7-day forecast and rain alerts.
+- **Phone alerts:** notices, prices, events, exams and price thresholds.
+
+**Community**
+- **Community board:** lost and found, for sale, wanted, to rent, notices. Every post is checked by an editor; posts can be reported.
+- **Blood donors:** request blood or join the list. Donor details are encrypted and never shown publicly.
+- **Jobs:** anyone can post, editors approve.
+- **Events and festivals**, with event listings for Google.
+
+**Information**
+- **Government schemes:** 12 schemes (PM-Kisan, Annadata Sukhibhava, NTR Bharosa, Talliki Vandanam, Stree Shakti and more), each with official links and a "checked on" date.
+- **Exams and results**, with alerts.
+- **About Pattikonda:** sourced history, timeline, old photos, then-and-now photos.
+- **Stories of our area**, **Temples**, **Places to visit** and trips, **Nearby towns**.
+- **News** (cricket, Telugu cinema, trending) and **Learn** (beginner guides).
+
+**Shops**
+- Shop pages with photos, hours, call, WhatsApp, directions.
+- **Pay by UPI** button and QR code.
+- **Owner self-service** through a private link; every change needs an editor's approval.
+- List-your-shop form; sponsored banners.
+
+**Everywhere**
+- English and Telugu, and works offline.
+- "Add to home screen" prompt.
+- **Share to WhatsApp, Facebook, Instagram** or copy the link.
+- Read aloud.
+- Empty sections hide themselves until they have content.
+
+---
+
+## 3. Round 8: the 10 roadmap features
+
+1. Daily price card image for WhatsApp
+2. Editor screens in Telugu
+3. Government schemes guide
+4. Lost and found, residents' notices
+5. Blood donor list (encrypted, never public)
+6. Buy and sell, wanted, to rent
+7. UPI payments and shop owner self-service
+8. WhatsApp channel button and bot (the bot needs a Meta business number)
+9. Exams and results page and alerts
+10. Nearby towns
+
+---
+
+## 4. For editors (`/admin`)
+
+- **Today** (first tab):
+  - A daily to-do list: prices, messages, posts to approve, reported posts, blood requests, owner changes.
+  - Last 7 days' numbers and the site's health.
+- **Stats:** weekly numbers for 8 weeks (visitors, **returning visitors**, page views, searches, phones with alerts, messages, reports), searches with no results, top pages.
+- Tabs for every section:
+  - Listings and photos
+  - Prices (with CSV import)
+  - Notices, events, jobs, board, blood
+  - Schemes, towns, bus routes and **timetables** (one bus per line, with a Check button before saving)
+  - News, learn, history, trips, ads
+  - WhatsApp, users, account
+- Activity log with **undo**, roles (admin and editor), editor guide in English and Telugu.
+
+---
+
+## 5. Launch readiness (MVP pack)
+
+- Empty sections hide themselves automatically.
+- **Terms and complaints page** with a grievance officer, set in Editor → Users.
+- **Report this post:** 3 reports hide a post until an editor checks it.
+- Health check for uptime monitors; optional Sentry error alerts; visitors' browser errors are logged.
+- **Privacy-friendly analytics:**
+  - Daily totals only; no cookies, IDs or IP addresses.
+  - Returning visitors are counted from a first-visit date kept on the phone itself.
+
+---
+
+## 6. Security
+
+- Passwords: PBKDF2 hashing, at least 10 characters, common passwords refused.
+- Account lock-out after 5 wrong passwords.
+- Two-step sign-in with recovery codes.
+- "Sign out everywhere"; old sessions end when a password, role or two-step setting changes.
+- Strict Content-Security-Policy and safety headers; HSTS in production.
+- Upload size limit and checks for fake or oversized images; links that would run code are blocked.
+- Rate limits and bot traps on every public form.
+- Blood donor data encrypted at rest; owner links and post codes stored only as hashes; WhatsApp messages signature-checked.
+- `/.well-known/security.txt`. Details in `docs/SECURITY.md`.
+
+---
+
+## 7. Documents in the repository
+
+| File | What it covers |
+| --- | --- |
+| `README.md` | Overview, pages, rules the server enforces |
+| `docs/LOCAL_SETUP.md` | Running it on your own computer (Docker, or step by step) |
+| `DEPLOY.md` | Hosting on Render or Docker, storage, backups |
+| `docs/LAUNCH.md` | Launch checklist |
+| `docs/SECURITY.md` | Security measures and what to do when deploying |
+| `docs/SEO.md` | Getting found on Google |
+| `docs/SCHEMES.md` | Sources for each government scheme |
+| `docs/WHATSAPP.md` | WhatsApp channel and bot setup |
+| `docs/PHOTO_SOURCES.md` | Photo credits and licences |
+| `docs/ROADMAP.md` | Roadmap and decisions |
+
+---
+
+## 8. Decisions we made
+
+- **APSRTC Live Track has no public API**, so the bus timetable is kept by editors and links to the official Live Track for each bus.
+- **"Where is my bus"** waits until real timetables are in. Plan:
+  - Stage 1: "left", "late", "cancelled" and "crowded" reports, plus estimated arrival.
+  - Stage 2: "I'm on this bus" live location.
+  - Stage 3: ask APSRTC for official GPS data.
+  - Stages 1 and 2 add no running cost.
+- **Instagram** can't receive website links directly, so it uses the phone's share sheet or copy link.
+- **No tracking cookies:** visitors are counted in a privacy-friendly way.
+- The repository was made public briefly to prove the GitHub checks pass (they did), then made private again.
+
+---
+
+## 9. What's left (your side)
+
+**Before launch** (details in `docs/LAUNCH.md`):
+- [ ] Paid hosting and database, a `.in` domain, `ENVIRONMENT=production`, `SECRET_KEY`, `DATA_KEY`
+- [ ] Daily backups and one test restore; uptime monitor; optional Sentry
+- [ ] Two-step sign-in for every admin; grievance officer name and email
+- [ ] **Bus timetable photo** from Pattikonda bus station (Gooty, Anantapur, Kurnool, Adoni)
+- [ ] Real content: daily prices, emergency numbers, doctors, 20–30 shops, temple timings
+- [ ] 2–3 editors and a daily routine; Telugu review by a native speaker
+- [ ] A lawyer's glance at the Terms page
+- [ ] GitHub billing for Actions minutes, so checks run on the private repository
+
+**After launch:**
+- Soft launch with about 50 people, then WhatsApp groups and the channel.
+- Search Console.
+- "Where is my bus" stage 1.
+- Later: nearby towns, ads and paid shop pages, the WhatsApp bot, the APSRTC data request.
+
+---
+
+## 10. Running it locally
+
+```bash
+git clone https://github.com/rajuerladinny/Mypattikonda.git && cd Mypattikonda
+SECRET_KEY=local-test-key-change-me docker compose up --build
+docker compose exec app python -m app.seed --admin you@example.com "Your Name"   # second terminal
+# open http://localhost:8000 (editor: /admin)
+```
+
+There's no default login; you create the admin account with the command above (password: 10+ characters).
+Full steps: `docs/LOCAL_SETUP.md`.

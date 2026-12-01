@@ -47,14 +47,31 @@ const SchemePage = lazy(() => import("./pages/Community").then((m) => ({ default
 const Schemes = lazy(() => import("./pages/Community").then((m) => ({ default: m.Schemes })));
 const TownPage = lazy(() => import("./pages/Community").then((m) => ({ default: m.TownPage })));
 const Towns = lazy(() => import("./pages/Community").then((m) => ({ default: m.Towns })));
+const Wishes = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.Wishes })));
+const WishPage = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.WishPage })));
+const PostWish = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.PostWish })));
+const TodayCardPage = lazy(() => import("./pages/TodayCard").then((m) => ({ default: m.TodayCardPage })));
 const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
     countView(pathname);
   }, [pathname]);
+  useEffect(() => {
+    if (!hash || hash.length < 2) { window.scrollTo(0, 0); return; }
+    // A link to a section (e.g. /education#c-schools): wait for the page's data, then scroll to it.
+    let tries = 0;
+    const id = decodeURIComponent(hash.slice(1));
+    const timer = setInterval(() => {
+      const el = document.getElementById(id);
+      if (el || ++tries > 30) {
+        clearInterval(timer);
+        el?.scrollIntoView({ block: "start" });
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [pathname, hash]);
   return null;
 }
 
@@ -133,6 +150,10 @@ export function App() {
           <Route path="/list-your-shop" element={<ListYourShop />} />
           <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
           <Route path="/terms" element={<Terms />} />
+          <Route path="/today" element={<Lazy><TodayCardPage /></Lazy>} />
+          <Route path="/wishes" element={<Lazy><Wishes /></Lazy>} />
+          <Route path="/wishes/post" element={<Lazy><PostWish /></Lazy>} />
+          <Route path="/wishes/:id" element={<Lazy><WishPage /></Lazy>} />
           <Route path="/board" element={<Lazy><Board /></Lazy>} />
           <Route path="/board/post" element={<Lazy><PostBoard /></Lazy>} />
           <Route path="/board/manage" element={<Lazy><ManageBoard /></Lazy>} />

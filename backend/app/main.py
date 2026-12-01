@@ -12,7 +12,7 @@ from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
-from .routers import bot, buses, live, local, owner, site
+from .routers import bot, buses, live, local, owner, site, wishes
 
 settings = get_settings()
 if settings.sentry_dsn:
@@ -91,6 +91,7 @@ app.include_router(bot.router)
 app.include_router(live.router)
 app.include_router(buses.router)
 app.include_router(site.router)
+app.include_router(wishes.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")

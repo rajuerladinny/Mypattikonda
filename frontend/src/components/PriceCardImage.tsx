@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
+import { FONT, ensureFonts } from "../canvasUtil";
 
 /** "Today's prices" card: a square picture of every crop's price at a market, drawn on the phone
  *  (so Telugu uses the phone's own font) and shared straight to WhatsApp as an image. */
@@ -19,7 +20,7 @@ export function drawCard(s: Summary, lang: "en" | "te", site: string): HTMLCanva
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
-  const font = (w: number, px: number) => `${w} ${px}px "Noto Sans Telugu", "Noto Sans", system-ui, sans-serif`;
+  const font = FONT;
   // background
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, "#0f3a9e"); bg.addColorStop(1, "#174AC6");
@@ -71,7 +72,7 @@ export function PriceCardButton({ market }: { market: string }) {
   const make = async () => {
     setBusy(true);
     try {
-      await document.fonts?.ready;
+      await ensureFonts();
       const canvas = drawCard(q.data!, lang, window.location.origin);
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       if (!blob) return;

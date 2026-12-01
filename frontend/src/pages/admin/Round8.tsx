@@ -317,7 +317,7 @@ export function PasswordAdmin() {
 /* ---------------- today ---------------- */
 
 interface Today {
-  tasks: { key: string; label_en: string; label_te: string; done?: boolean; count?: number; detail?: string | null; tab: string }[];
+  tasks: { key: string; label_en: string; label_te: string; done?: boolean | null; count?: number; detail?: string | null; tab: string; link?: string }[];
   week: { visitors: number; returning: number; views: number; searches: number; alert_phones: number; board_posts: number; messages: number };
   health: { database: boolean; news_fetched_at: string | null; weather_fetched_at: string | null; last_price_date: string | null };
 }
@@ -335,6 +335,13 @@ export function TodayAdmin({ onGo }: { onGo: (tab: string) => void }) {
       {open.length === 0 && <p className="success">✓ {ta("All done. Thank you!")}</p>}
       <ul className="today-list">
         {d.tasks.map((t) => {
+          if (t.link) return (
+            <li key={t.key} className="reminder">
+              <span aria-hidden="true">☀️</span>
+              <span className="today-label">{te ? t.label_te : t.label_en}</span>
+              <a className="btn btn-small btn-whatsapp" href={t.link} target="_blank" rel="noopener noreferrer">{ta("Open")}</a>
+            </li>
+          );
           const pending = t.done === false || (t.count ?? 0) > 0;
           return (
             <li key={t.key} className={pending ? "pending" : "done"}>
@@ -467,6 +474,72 @@ export function WeeklyAdmin() {
           </tr>
         ))}</tbody>
       </table></div>
+    </section>
+  );
+}
+
+
+/* ---------------- wishes and condolences ---------------- */
+
+interface AdminWish {
+  id: number; kind: string; person_name: string; message: string; from_text: string | null; event_date: string | null; age: number | null;
+  place: string | null; details: string | null; photo: { src: string; variants: { width: number; url: string }[] } | null;
+  featured: boolean; status: string; reference: string; contact_phone: string; payment_ref: string | null; created_at: string; expires_on: string;
+}
+
+export function WishesAdmin() {
+  const [filter, setFilter] = useState("draft");
+  const q = useQuery({ queryKey: ["admin-wishes", filter], queryFn: () => request<AdminWish[]>("/admin/wishes", { ...auth, params: { status_filter: filter || undefined } }) });
+  const act = useAct([["admin-wishes"], ["wishes"], ["admin-today"], ["live"]]);
+  return (
+    <>
+      <ReportsAdmin />
+      <p className="muted">{ta("Check each post before publishing: is the name spelled right, is the photo the right person, and for condolences, call the number to confirm with the family. Never publish a post that mocks someone or uses a photo without permission.")}</p>
+      <div className="seg" style={{ marginBottom: 12 }}>
+        {[["draft", "Waiting"], ["published", "Published"], ["archived", "Removed"], ["", "All"]].map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{ta(l)}</button>))}
+      </div>
+      <ErrorLine error={act.error} />
+      {q.data?.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Photo")}</th><th>{ta("Post")}</th><th>{ta("Contact")}</th><th>{ta("Status")}</th><th /></tr></thead>
+        <tbody>{q.data?.map((w) => (
+          <tr key={w.id}>
+            <td>{w.photo ? <img src={(w.photo.variants[0] ?? { url: w.photo.src }).url} alt="" width={72} height={72} style={{ objectFit: "cover", borderRadius: 8 }} /> : "—"}</td>
+            <td><span className="tag">{w.kind}</span> <strong>{w.person_name}</strong>{w.age ? ` (${w.age})` : ""}
+              <div className="small" style={{ maxWidth: 420, whiteSpace: "pre-wrap" }}>{w.message}</div>
+              {w.from_text && <div className="small muted">— {w.from_text}</div>}
+              {w.details && <div className="small muted" style={{ whiteSpace: "pre-wrap" }}>{w.details}</div>}
+              <div className="small muted">{w.reference} · {fmt(w.created_at)} · {ta("Shown until")} {w.expires_on}</div>
+              {w.payment_ref && <div className="small"><strong>₹ {ta("Highlight paid, UPI ref")}:</strong> {w.payment_ref}</div>}</td>
+            <td><a href={`tel:${w.contact_phone}`}>{w.contact_phone}</a></td>
+            <td>{w.status}{w.featured && " ★"}</td>
+            <td><div className="btn-row">
+              <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/wishes/${w.id}/status/${w.status === "published" ? "draft" : "published"}`, { ...auth, method: "POST" }))}>{w.status === "published" ? ta("Unpublish") : ta("Publish")}</button>
+              <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/wishes/${w.id}/featured`, { ...auth, body: { featured: !w.featured } }))}>{w.featured ? ta("Remove highlight") : `★ ${ta("Highlight")}`}</button>
+              <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Delete this post for good?")) && act.mutate(() => request(`/admin/wishes/${w.id}`, { ...auth, method: "DELETE" }))}>{ta("Delete")}</button>
+            </div></td>
+          </tr>))}</tbody></table></div>
+    </>
+  );
+}
+
+export function WishPaymentsAdmin() {
+  const q = useQuery({ queryKey: ["site-payments"], queryFn: () => request<{ upi_id: string | null; payee: string | null; price_rupees: number }>("/site/payments") });
+  const act = useAct([["site-payments"]]);
+  const [f, setF] = useState<{ upi_id: string; payee: string; price_rupees: string } | null>(null);
+  const v = f ?? { upi_id: q.data?.upi_id ?? "", payee: q.data?.payee ?? "", price_rupees: String(q.data?.price_rupees ?? 99) };
+  return (
+    <section style={{ maxWidth: 640, marginTop: 32 }}>
+      <h2>{ta("Paid highlights for wishes")}</h2>
+      <p className="muted">{ta("When a UPI ID is set, the wish form offers a highlight (shown at the top with a star) for this price. People pay by UPI and type the reference; an editor checks the payment in the bank app, then presses Highlight. Leave the UPI ID empty to switch this off.")}</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/site/payments", { ...auth, method: "PUT", body: { upi_id: v.upi_id.trim() || null, payee: v.payee || null, price_rupees: Number(v.price_rupees) || 0 } })); }}>
+        <div className="field"><label htmlFor="wp-upi">{ta("UPI ID for payments")}</label><input id="wp-upi" className="input" value={v.upi_id} onChange={(e) => setF({ ...v, upi_id: e.target.value })} placeholder="name@okaxis" /></div>
+        <div className="field"><label htmlFor="wp-payee">{ta("Name shown to payers")}</label><input id="wp-payee" className="input" value={v.payee} onChange={(e) => setF({ ...v, payee: e.target.value })} /></div>
+        <div className="field"><label htmlFor="wp-price">{ta("Price (₹)")}</label><input id="wp-price" className="input" type="number" min={0} value={v.price_rupees} onChange={(e) => setF({ ...v, price_rupees: e.target.value })} style={{ maxWidth: 160 }} /></div>
+        <ErrorLine error={act.error} />
+        {act.isSuccess && <p className="success">{ta("Saved.")}</p>}
+        <div><button className="btn">{ta("Save")}</button></div>
+      </form>
     </section>
   );
 }
