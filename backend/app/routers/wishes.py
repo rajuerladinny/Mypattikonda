@@ -238,6 +238,7 @@ def today_card(db: Session = Depends(get_db)):
     from ..models import BusRoute, Notice
     from ..price_alerts import display, price_value
     from .community import expand_events
+    from .income import sponsor_today
     from .local import price_summary
 
     now, today = svc.local_now(), svc.local_today()
@@ -291,7 +292,7 @@ def today_card(db: Session = Depends(get_db)):
     return {"date": today, "weekday": wd, "weather": weather, "prices": prices, "notices": notices, "events": events,
             "buses": buses[:3], "exams": [{"title_en": n.title_en, "title_te": n.title_te} for n in exams],
             "wishes": {"wishes": sum(v for k, v in wishes.items() if k != "condolence"), "condolences": wishes.get("condolence", 0)},
-            "mandi_market": mandi.MARKETS["Pattikonda"]}
+            "mandi_market": mandi.MARKETS["Pattikonda"], "sponsor": sponsor_today(db)}
 
 
 # ---------- QR codes for printed posters ----------

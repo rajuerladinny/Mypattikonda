@@ -159,6 +159,8 @@ class Place(TimestampMixin, Base):
     owner_pending: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     owner_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"))
+    # Paid "featured" listing: shown first in Shop Listings with a star until this date.
+    featured_until: Mapped[date | None] = mapped_column(Date)
 
     category: Mapped[Category] = relationship(back_populates="places")
     owner: Mapped[Merchant | None] = relationship(back_populates="places")
@@ -1036,3 +1038,68 @@ class Match(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(10), default="upcoming")
 
     tournament: Mapped[Tournament] = relationship(back_populates="matches")
+
+
+# ---------- Milestone 3: first income ----------
+
+class ShopOffer(TimestampMixin, Base):
+    """An offer from a listed shop ("Diwali sale, 20% off"), sent from the owner's private link or
+    added by an editor. Shown in the live feed, on /offers and on the shop page once an editor
+    publishes it (normally after the small fee is paid)."""
+
+    __tablename__ = "shop_offers"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="offer_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    title_te: Mapped[str | None] = mapped_column(String(160))
+    details: Mapped[str | None] = mapped_column(Text)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    payment_ref: Mapped[str | None] = mapped_column(String(60))  # UPI reference the owner typed
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    editor_note: Mapped[str | None] = mapped_column(Text)
+
+    place: Mapped[Place] = relationship()
+
+
+class Sponsorship(TimestampMixin, Base):
+    """ "Sponsored by" line on the daily morning card, for a day or a week."""
+
+    __tablename__ = "sponsorships"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="sponsorship_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sponsor_name: Mapped[str] = mapped_column(String(80))
+    sponsor_name_te: Mapped[str | None] = mapped_column(String(120))
+    tagline: Mapped[str | None] = mapped_column(String(80))   # "Gold and silver since 1985"
+    tagline_te: Mapped[str | None] = mapped_column(String(120))
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+    place: Mapped[Place | None] = relationship()
+
+
+PAYMENT_KINDS = ("offer", "sponsor", "featured", "wish", "listing", "ad", "other")
+
+
+class Payment(Base):
+    """Money received, recorded by an editor (the site never handles money itself: people pay the
+    site's UPI ID and an editor checks the bank app). Powers Editor → Income."""
+
+    __tablename__ = "payments"
+    __table_args__ = (CheckConstraint(_in("kind", PAYMENT_KINDS), name="payment_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    amount_rupees: Mapped[int] = mapped_column(Integer)
+    payer: Mapped[str] = mapped_column(String(160))
+    reference: Mapped[str | None] = mapped_column(String(60))
+    note: Mapped[str | None] = mapped_column(String(300))
+    received_on: Mapped[date] = mapped_column(Date)
+    recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

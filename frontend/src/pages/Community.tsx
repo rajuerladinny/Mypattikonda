@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { request } from "../api";
+import { OwnerOffers } from "./Business";
 import { useLang } from "../i18n";
 import { formatDate, telHref, todayIST, useTitle } from "../util";
 import { ReportButton, ShareButton } from "../components/Share";
@@ -490,6 +491,7 @@ export function OwnerPortal() {
         {save.isSuccess && <p className="success" role="status">{pick("Sent! An editor will check and publish it.", "పంపాం! ఎడిటర్ పరిశీలించి ప్రచురిస్తారు.")}</p>}
         <div><button className="btn" disabled={save.isPending}>{pick("Send changes", "మార్పులు పంపండి")}</button></div>
       </form>
+      <OwnerOffers ownerKey={key} />
       <p className="small muted" style={{ marginTop: 16 }}>🔒 {pick("Keep this link private: anyone with it can suggest changes to your shop. Lost it or shared it by mistake? Ask the editors for a new one; the old one then stops working.",
         "ఈ లింక్‌ను గోప్యంగా ఉంచండి. పోయినా, పొరపాటున పంపినా ఎడిటర్లను కొత్తది అడగండి; పాతది పనిచేయదు.")}</p>
     </div>

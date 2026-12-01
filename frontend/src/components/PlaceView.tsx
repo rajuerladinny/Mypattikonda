@@ -5,6 +5,7 @@ import { useLang } from "../i18n";
 import { AdSlot } from "./AdSlot";
 import { HoursList, TimingsSource } from "./HoursList";
 import { OpenBadge } from "./OpenBadge";
+import { PlaceOffers } from "../pages/Business";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, telHref, waNumber } from "../util";
 
@@ -65,6 +66,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           {place.verified && <span className="tag tag-ok">{t("place.checked")}</span>}
           {place.is_fictional && <span className="tag tag-demo">{t("place.sampleListing")}</span>}
         </div>
+        {!preview && <PlaceOffers slug={place.slug} />}
       </header>
 
       <div className="place-layout">

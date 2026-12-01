@@ -166,6 +166,12 @@ PAGES.update({
     "sports": ("Local cricket and kabaddi tournaments · Pattikonda", "స్థానిక క్రికెట్, కబడ్డీ టోర్నమెంట్లు · పత్తికొండ",
                "Fixtures, live scores and results of cricket, kabaddi and volleyball tournaments in and around Pattikonda.",
                "పత్తికొండ చుట్టుపక్కల క్రికెట్, కబడ్డీ, వాలీబాల్ టోర్నమెంట్ల మ్యాచ్‌లు, లైవ్ స్కోర్లు, ఫలితాలు."),
+    "offers": ("Offers from Pattikonda shops", "పత్తికొండ దుకాణాల ఆఫర్లు",
+               "Current sales, discounts and festival offers from shops in Pattikonda.",
+               "పత్తికొండ దుకాణాల ప్రస్తుత సేల్స్, డిస్కౌంట్లు, పండుగ ఆఫర్లు."),
+    "advertise": ("Grow your business with Pattikonda", "పత్తికొండతో మీ వ్యాపారం పెంచుకోండి",
+                  "Offers in the live feed, a featured shop listing, and the morning card sponsor: prices and how to book.",
+                  "లైవ్ ఫీడ్‌లో ఆఫర్లు, ఫీచర్డ్ దుకాణం, ఉదయం కార్డు స్పాన్సర్: ధరలు, బుక్ చేసే విధానం."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
 })
 
@@ -177,7 +183,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "local-news": {0, 1}, "sports": {0, 1},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),

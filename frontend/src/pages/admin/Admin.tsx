@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
+import { IncomeAdmin, OffersAdmin } from "./Milestone3";
 import { LocalNewsAdmin, MorningPushAdmin, TournamentsAdmin } from "./Milestone2";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
 import { setAdminLang } from "./adminLang";
@@ -23,7 +24,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Inbox", "Re-check", "Notices", "Wishes", "Local news", "Sports", "Board", "Blood", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Inbox", "Re-check", "Notices", "Offers", "Wishes", "Local news", "Sports", "Board", "Blood", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
@@ -51,6 +52,8 @@ export function Admin() {
         {tab === "Board" && <BoardAdmin />}
         {tab === "Wishes" && <WishesAdmin />}
         {tab === "Local news" && <LocalNewsAdmin />}
+        {tab === "Offers" && <OffersAdmin />}
+        {tab === "Income" && <IncomeAdmin isAdmin={isAdmin} />}
         {tab === "Sports" && <TournamentsAdmin />}
         {tab === "Blood" && <BloodAdmin isAdmin={isAdmin} />}
         {tab === "Shop owners" && <OwnersAdmin />}

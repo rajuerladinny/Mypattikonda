@@ -145,6 +145,26 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Milestone 3: first income
+
+The goal is ₹1,200 a month, enough to pay for hosting. The site never handles money: people pay the site's UPI ID, an editor checks the bank app, then publishes. Editor → **Income** keeps the record.
+
+- **Shop offers** (`/offers`):
+  - A listed shop posts an offer ("Sankranti offer: 10% off") from its private shop link, with the UPI reference after paying.
+  - After an editor publishes it (Editor → Offers), it shows in the live feed marked "Sponsored", on the Offers page and on the shop's own page, with Call and WhatsApp buttons.
+  - An offer runs for up to 31 days; a shop can have at most 3 waiting.
+- **Morning card sponsor:** "Sponsored by …" at the bottom of the shareable morning card, plus a linked line on the card page. One sponsor at a time; overlapping bookings are refused.
+- **Featured listings:** a featured shop is shown first in Shop Listings with a ★ Featured badge until its end date. Featuring a shop again adds the months on.
+- **Grow your business** (`/advertise`): the public price list and how to book. Admins set the prices in Editor → Income → Prices. Default prices:
+  - offer ₹99 a week
+  - sponsor ₹149 a day or ₹699 a week
+  - featured ₹499 a year
+  - wish highlight ₹99
+- **Income** (Editor → Income):
+  - This month's total, with a bar towards the ₹1,200 hosting cost, and the last 6 months.
+  - Every payment is listed. Publishing an offer, sponsor or featured listing with an amount records it automatically; anything else can be recorded by hand.
+  - Only admins can delete a payment record.
+
 ### Design refresh with Tailwind CSS
 
 - **Look:** "warm and local": tomato red, turmeric yellow and leaf green from Pattikonda's market, on a cream background. Every page uses the new colours.

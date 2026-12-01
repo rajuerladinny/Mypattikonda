@@ -141,6 +141,7 @@ class PlaceCard(Schema):
     distance_km: float | None = None
     # Straight-line distance from the centre of Pattikonda (approximate).
     town_km: float | None = None
+    featured: bool = False
 
 
 class ScreeningOut(Schema):

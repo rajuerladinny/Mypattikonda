@@ -63,6 +63,7 @@ def sections(db: Session = Depends(get_db)):
         "stories": count(select(func.count()).select_from(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section == "story")),
         "towns": count(select(func.count()).select_from(Town).where(Town.status == "published")),
         "wishes": _wish_count(db, today),
+        "offers": _offers_live(db),
         "local_news": count(select(func.count()).select_from(LocalNews).where(LocalNews.status == "published")),
         "sports": count(select(func.count()).select_from(Tournament).where(Tournament.status == "published",
                                                                           (Tournament.ends_on.is_(None)) | (Tournament.ends_on >= today - timedelta(days=30)))),
@@ -208,6 +209,8 @@ def today(db: Session = Depends(get_db)):
          "count": _wish_pending(db), "tab": "Wishes"},
         {"key": "news", "label_en": "Check local news from residents", "label_te": "ప్రజలు పంపిన వార్తలు పరిశీలించండి",
          "count": c(select(func.count()).select_from(LocalNews).where(LocalNews.status == "draft")), "tab": "Local news"},
+        {"key": "offers", "label_en": "Check shop offers (and their payment)", "label_te": "దుకాణ ఆఫర్లు (చెల్లింపు) పరిశీలించండి",
+         "count": _offers_waiting(db), "tab": "Offers"},
         {"key": "card", "label_en": "Share the morning card on WhatsApp", "label_te": "ఉదయం కార్డును వాట్సాప్‌లో పంపండి",
          "done": None, "link": "/today", "tab": "Today"},
         {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",
@@ -272,6 +275,16 @@ def weekly(weeks: int = 8, db: Session = Depends(get_db)):
 
 def _wish_count(db: Session, today) -> int:
     return db.scalar(select(func.count()).select_from(Greeting).where(Greeting.status == "published", Greeting.expires_on >= today)) or 0
+
+
+def _offers_live(db: Session) -> int:
+    from .income import count_live_offers
+    return count_live_offers(db)
+
+
+def _offers_waiting(db: Session) -> int:
+    from .income import count_waiting_offers
+    return count_waiting_offers(db)
 
 
 def _wish_pending(db: Session) -> int:

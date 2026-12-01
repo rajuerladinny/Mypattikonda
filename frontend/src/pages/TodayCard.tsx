@@ -19,6 +19,7 @@ interface Today {
   buses: { destination: string; destination_te: string | null; count: number; first: string; times: string[] }[];
   exams: { title_en: string; title_te: string | null }[];
   wishes: { wishes: number; condolences: number };
+  sponsor: { name: string; name_te: string | null; tagline: string | null; tagline_te: string | null; link: string | null } | null;
 }
 
 const NOTICE_ICON: Record<string, string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺", general: "📢" };
@@ -113,6 +114,16 @@ export function drawTodayCard(d: Today, te: boolean, site: string): HTMLCanvasEl
   }
   g.font = FONT(600, 34); g.fillStyle = "#9a3412";
   g.fillText(t("Have a good day! 🙏", "మీకు శుభదినం! 🙏"), P + 8, y + 20); y += 70;
+  // sponsor line (paid): small, clearly labelled
+  if (d.sponsor) {
+    g.fillStyle = "#fff7e6"; g.strokeStyle = "#f2b632"; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(P, y - 10, W - 2 * P, 96, 20); g.fill(); g.stroke();
+    g.fillStyle = "#8a5a00"; g.font = FONT(600, 24);
+    g.fillText(t("SPONSORED BY", "సమర్పణ"), P + 24, y + 24);
+    g.fillStyle = "#241c15"; g.font = FONT(800, 32);
+    fitText(g, t(d.sponsor.name, d.sponsor.name_te) + (d.sponsor.tagline ? `  ·  ${t(d.sponsor.tagline, d.sponsor.tagline_te)}` : ""), P + 24, y + 64, W - 2 * P - 48);
+    y += 116;
+  }
   // trim to the content, then the footer
   H = Math.min(1350, Math.max(1080, y + 150));
   const out = document.createElement("canvas");
@@ -176,6 +187,15 @@ export function TodayCardPage() {
         {img && <a className="btn btn-secondary" href={download ?? img} download={`pattikonda-${q.data?.date}.png`}>{pick("Download", "డౌన్‌లోడ్")}</a>}
         <Link className="btn btn-quiet" to="/alerts">🔔 {pick("Get alerts", "అలర్ట్‌లు")}</Link>
       </div>
+      {q.data?.sponsor && (
+        <p className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-turmeric-200 bg-turmeric-50 px-4 py-3">
+          <span className="text-xs font-bold uppercase tracking-wide text-turmeric-800">{pick("Sponsored by", "సమర్పణ")}</span>
+          {q.data.sponsor.link ? <Link to={q.data.sponsor.link} className="font-bold">{pick(q.data.sponsor.name, q.data.sponsor.name_te)}</Link>
+            : <strong>{pick(q.data.sponsor.name, q.data.sponsor.name_te)}</strong>}
+          {q.data.sponsor.tagline && <span className="text-ink-2">· {pick(q.data.sponsor.tagline, q.data.sponsor.tagline_te)}</span>}
+          <Link to="/advertise" className="ml-auto text-sm">{pick("Sponsor this card", "ఈ కార్డును స్పాన్సర్ చేయండి")} →</Link>
+        </p>
+      )}
       <p className="small muted" style={{ marginTop: 16 }}>{pick("The card updates through the day. Prices are wholesale rates from the market and can change.",
         "కార్డు రోజంతా నవీకరించబడుతుంది. ధరలు మార్కెట్ టోకు ధరలు, మారవచ్చు.")}</p>
     </div>

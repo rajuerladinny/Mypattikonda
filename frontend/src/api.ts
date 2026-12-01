@@ -40,6 +40,7 @@ export interface Trip {
   notes_en: string | null; notes_te: string | null; stops: TripLeg[]; total_km: number | null; maps_url: string | null;
 }
 export interface PlaceCard extends PlaceCardGeo {
+  featured?: boolean;
   slug: string;
   name_en: string;
   name_te: string | null;

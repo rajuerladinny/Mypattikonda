@@ -127,3 +127,8 @@
 @layer components {
   .cards-grid.grid-2 { @apply grid-cols-1 sm:grid-cols-2; }
 }
+
+@layer components {
+  /* editor tables scroll sideways on phones instead of squashing columns */
+  .table-scroll > .admin-table { @apply min-w-[640px]; }
+}
