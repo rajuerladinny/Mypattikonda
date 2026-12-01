@@ -154,7 +154,8 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Tailwind's reset is off. The older hand-written styles (`styles.css`) still provide the basics, and a Tailwind class always wins over them.
   - The colour names are `tomato-*`, `turmeric-*`, `leaf-*`, `cream`, `sand`, `clay`, `ink` and `ink-2`, plus the shadows `shadow-card` and `shadow-lift`.
   - The old `.grid` class was renamed `.cards-grid`, so Tailwind's `grid` can be used freely.
-- **Next:** move the remaining pages over a few at a time (bus board, shops, local news, sports, wishes, the morning card, then the editor screens).
+- **Every other page** got the new look in one place: buttons, cards, panels, forms, filter chips, notices, tables, breadcrumbs and page titles are restyled in `tailwind.css` (the `@layer components` section). Changing a rule there changes it on every page, including the editor screens.
+- Page titles have a small tomato, turmeric and green bar under them, the tops of inner pages have a soft warm glow, and the emergency numbers are big red tiles.
 
 ---
 
