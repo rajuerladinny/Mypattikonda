@@ -43,6 +43,7 @@ export function Footer() {
             <li><Link to="/buses">{t("footer.buses")}</Link></li>
             <li><Link to="/share-photos">{t("footer.oldPhotos")}</Link></li>
             <li><Link to="/list-your-shop">{t("footer.listShop")}</Link></li>
+            <li><Link to="/posters">{t("footer.posters")}</Link></li>
             <li><Link to="/contact?type=correction">{t("footer.report")}</Link></li>
             <li><Link to="/contact?type=other">{t("ad.advertise")}</Link></li>
             <li><Link to="/privacy">{t("consent.more")}</Link></li>
