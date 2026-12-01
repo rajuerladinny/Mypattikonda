@@ -145,6 +145,22 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Milestone 4: big local needs
+
+- **Weddings** (`/weddings`):
+  - Function halls, plus the new categories caterers, tent houses and decorators, photographers, purohits, band/nadaswaram/DJ, and bridal makeup and mehendi.
+  - Each function hall's page shows **free dates** for the next 12 months. The hall owner keeps them up to date from their private shop link: one tap for booked, two for held, three to free the day again.
+  - **Send enquiry** works on every wedding service page. The phone number is stored encrypted, and only the business (on its private page) and editors can read it.
+  - Enquiries to businesses without a private link appear in Editor → Enquiries and on the Today checklist, with a button to send them on WhatsApp.
+- **Farm hire and work** (`/farm-hire`):
+  - Tractors, harvesters, sprayers, rotavators, spray drones and other machines for hire, with a rate per hour, acre, day or trip.
+  - "Workers needed" and "available for work" posts.
+  - These are moderated community board posts: editors approve them, they expire, they can be reported, and posters can remove their own.
+- **Farmer corner** (`/farmers`):
+  - Today's advice is worked out from the weather forecast: spray or don't, too windy, rain coming (cover the harvest), good sowing rain, dry week, heat and cool nights.
+  - It also shows a 5-day outlook, the MSP table, procurement centre dates, and links to prices, farm hire, schemes, seed shops and alerts.
+  - Editors keep the MSP and procurement dates in Editor → Farmers. It starts with the government's Kharif 2025-26 MSPs; replace them when the next season's prices are announced.
+
 ### Milestone 3: first income
 
 The goal is ₹1,200 a month, enough to pay for hosting. The site never handles money: people pay the site's UPI ID, an editor checks the bank app, then publishes. Editor → **Income** keeps the record.

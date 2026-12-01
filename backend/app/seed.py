@@ -52,6 +52,13 @@ CATEGORIES = [
     ("restaurants", "shops", "Restaurants and tiffin centres", "హోటళ్లు, టిఫిన్ సెంటర్లు, రెస్టారెంట్లు", 50),
     ("hotels-lodges", "shops", "Hotels and lodges (stay)", "లాడ్జీలు, బస హోటళ్లు", 60),
     ("function-halls", "shops", "Function halls", "ఫంక్షన్ హాళ్లు, కళ్యాణ మండపాలు", 70),
+    # wedding services (the Weddings page)
+    ("caterers", "services", "Caterers", "క్యాటరర్లు, వంట వారు", 80),
+    ("tent-houses", "services", "Tent houses and decorators", "టెంట్ హౌస్‌లు, డెకరేటర్లు", 81),
+    ("photographers", "services", "Photographers and videographers", "ఫోటోగ్రాఫర్లు, వీడియోగ్రాఫర్లు", 82),
+    ("purohits", "services", "Purohits and pandits", "పురోహితులు, పండితులు", 83),
+    ("band-dj", "services", "Band, nadaswaram and DJ", "బ్యాండ్, సన్నాయి, DJ", 84),
+    ("beauty-mehendi", "services", "Bridal makeup and mehendi", "పెళ్లి మేకప్, మెహందీ", 85),
 ]
 
 # Well-known national and state numbers. Local numbers (hospital, police station) are added by editors.

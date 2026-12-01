@@ -738,7 +738,11 @@ class PriceAlert(Base):
 
 # ---------- round 8: community board, blood donors, schemes, towns ----------
 
-CLASSIFIED_KINDS = ("lost", "found", "sell", "buy", "rent", "notice")
+CLASSIFIED_KINDS = ("lost", "found", "sell", "buy", "rent", "notice", "hire", "work")
+# Farm equipment for hire, and farm work (labour available / needed): the "Farm hire" page.
+HIRE_ITEMS = ("tractor", "harvester", "sprayer", "rotavator", "cultivator", "trolley", "jcb", "drone", "other")
+WORK_ITEMS = ("available", "needed")
+PRICE_UNITS = ("hour", "acre", "day", "trip")
 
 
 class Classified(TimestampMixin, Base):
@@ -757,6 +761,8 @@ class Classified(TimestampMixin, Base):
     description: Mapped[str] = mapped_column(Text)
     area: Mapped[str | None] = mapped_column(String(120))
     price_rupees: Mapped[int | None] = mapped_column(Integer)
+    subtype: Mapped[str | None] = mapped_column(String(20))  # hire: tractor…; work: available / needed
+    price_unit: Mapped[str | None] = mapped_column(String(10))  # "per hour", "per acre"…
     # Shown publicly once approved, because the poster asked for it to be shown.
     contact_name: Mapped[str] = mapped_column(String(80))
     contact_phone: Mapped[str] = mapped_column(String(20))
@@ -1103,3 +1109,46 @@ class Payment(Base):
     received_on: Mapped[date] = mapped_column(Date)
     recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------- Milestone 4: weddings and farmers ----------
+
+WEDDING_CATEGORIES = ("function-halls", "caterers", "tent-houses", "photographers", "purohits", "band-dj", "beauty-mehendi")
+HALL_DAY_STATUSES = ("booked", "tentative")
+
+
+class HallDate(Base):
+    """A function hall's booked (or provisionally held) day, kept by the hall owner from their private
+    link, or by an editor. Days not listed are shown as free."""
+
+    __tablename__ = "hall_dates"
+    __table_args__ = (UniqueConstraint("place_id", "day", name="uq_hall_day"),
+                      CheckConstraint(_in("status", HALL_DAY_STATUSES), name="hall_day_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10), default="booked")
+
+
+ENQUIRY_STATUSES = ("new", "seen", "forwarded", "closed")
+
+
+class Enquiry(Base):
+    """ "Send enquiry" to a wedding service (hall, caterer, photographer…). The phone number is sealed
+    (encrypted); only the business (from its private link) and editors can read it."""
+
+    __tablename__ = "enquiries"
+    __table_args__ = (CheckConstraint(_in("status", ENQUIRY_STATUSES), name="enquiry_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    event_date: Mapped[date | None] = mapped_column(Date)
+    guests: Mapped[int | None] = mapped_column(Integer)
+    message: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="new")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    place: Mapped[Place] = relationship()

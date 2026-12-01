@@ -64,6 +64,9 @@ def sections(db: Session = Depends(get_db)):
         "towns": count(select(func.count()).select_from(Town).where(Town.status == "published")),
         "wishes": _wish_count(db, today),
         "offers": _offers_live(db),
+        "weddings": _weddings(db),
+        "farm_hire": count(select(func.count()).select_from(Classified).where(Classified.kind.in_(("hire", "work")),
+                                                                               Classified.status == "published", Classified.expires_on >= today)),
         "local_news": count(select(func.count()).select_from(LocalNews).where(LocalNews.status == "published")),
         "sports": count(select(func.count()).select_from(Tournament).where(Tournament.status == "published",
                                                                           (Tournament.ends_on.is_(None)) | (Tournament.ends_on >= today - timedelta(days=30)))),
@@ -211,6 +214,8 @@ def today(db: Session = Depends(get_db)):
          "count": c(select(func.count()).select_from(LocalNews).where(LocalNews.status == "draft")), "tab": "Local news"},
         {"key": "offers", "label_en": "Check shop offers (and their payment)", "label_te": "దుకాణ ఆఫర్లు (చెల్లింపు) పరిశీలించండి",
          "count": _offers_waiting(db), "tab": "Offers"},
+        {"key": "enquiries", "label_en": "Pass on wedding enquiries (businesses without a private link)", "label_te": "పెళ్లి సేవల ఎంక్వైరీలను వ్యాపారులకు పంపండి",
+         "count": _enquiries_to_forward(db), "tab": "Enquiries"},
         {"key": "card", "label_en": "Share the morning card on WhatsApp", "label_te": "ఉదయం కార్డును వాట్సాప్‌లో పంపండి",
          "done": None, "link": "/today", "tab": "Today"},
         {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",
@@ -275,6 +280,16 @@ def weekly(weeks: int = 8, db: Session = Depends(get_db)):
 
 def _wish_count(db: Session, today) -> int:
     return db.scalar(select(func.count()).select_from(Greeting).where(Greeting.status == "published", Greeting.expires_on >= today)) or 0
+
+
+def _enquiries_to_forward(db: Session) -> int:
+    from .m4 import count_unforwarded
+    return count_unforwarded(db)
+
+
+def _weddings(db: Session) -> int:
+    from ..models import WEDDING_CATEGORIES
+    return db.scalar(select(func.count()).select_from(svc.public_places_query().where(Category.slug.in_(WEDDING_CATEGORIES)).subquery())) or 0
 
 
 def _offers_live(db: Session) -> int:

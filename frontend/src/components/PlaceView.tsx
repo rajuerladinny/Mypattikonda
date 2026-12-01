@@ -6,6 +6,7 @@ import { AdSlot } from "./AdSlot";
 import { HoursList, TimingsSource } from "./HoursList";
 import { OpenBadge } from "./OpenBadge";
 import { PlaceOffers } from "../pages/Business";
+import { EnquiryForm, HallAvailability, WEDDING_CATEGORIES } from "../pages/Weddings";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, telHref, waNumber } from "../util";
 
@@ -67,6 +68,8 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           {place.is_fictional && <span className="tag tag-demo">{t("place.sampleListing")}</span>}
         </div>
         {!preview && <PlaceOffers slug={place.slug} />}
+        {!preview && WEDDING_CATEGORIES.includes(place.category.slug) && <EnquiryForm slug={place.slug} name={pick(place.name_en, place.name_te)} />}
+        {!preview && place.category.slug === "function-halls" && <HallAvailability slug={place.slug} />}
       </header>
 
       <div className="place-layout">
