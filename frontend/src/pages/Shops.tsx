@@ -7,6 +7,7 @@ import { AdSlot } from "../components/AdSlot";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { AreaBar, useMyArea } from "../components/AreaBar";
 
 /** The "Browse" dropdown: kinds of places people look for most. Schools and colleges live on the
  *  Education page; the rest are categories of Shop Listings. Each kind has a fictional demo page. */
@@ -37,9 +38,10 @@ export function Shops() {
   const filtersId = useId();
 
   const cats = useQuery({ queryKey: ["categories", "shops"], queryFn: () => api.categories("shops") });
+  const [area] = useMyArea();
   const places = useQuery({
-    queryKey: ["places", { group: "shops", q, selected, openNow }],
-    queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, open_now: openNow ? "true" : undefined }),
+    queryKey: ["places", { group: "shops", q, selected, openNow, area }],
+    queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, open_now: openNow ? "true" : undefined, area: area || undefined }),
     placeholderData: keepPreviousData,
   });
 
@@ -69,6 +71,7 @@ export function Shops() {
         </select>
         {browse && <Link className="small" to={browse.demo}>{pick("See a demo page", "డెమో పేజీ చూడండి")} →</Link>}
       </div>
+      <AreaBar />
       <ShopSlider />
       <form
         role="search"

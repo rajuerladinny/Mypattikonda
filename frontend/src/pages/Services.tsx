@@ -4,6 +4,7 @@ import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { AreaBar, useMyArea } from "../components/AreaBar";
 
 export function Services() {
   const { t, pick } = useLang();
@@ -11,13 +12,15 @@ export function Services() {
   const [params, setParams] = useSearchParams();
   const openNow = params.get("open") === "1";
   const cats = useQuery({ queryKey: ["categories", "services"], queryFn: () => api.categories("services") });
-  const places = useQuery({ queryKey: ["places", { group: "services", openNow }],
-    queryFn: () => api.places({ group: "services", limit: 100, open_now: openNow ? "true" : undefined }) });
+  const [area] = useMyArea();
+  const places = useQuery({ queryKey: ["places", { group: "services", openNow, area }],
+    queryFn: () => api.places({ group: "services", limit: 100, open_now: openNow ? "true" : undefined, area: area || undefined }) });
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("svc.title")}</nav>
       <h1>{t("svc.title")}</h1>
       <p style={{ maxWidth: 720 }}>{t("svc.intro")}</p>
+      <AreaBar />
       <div className="btn-row" style={{ alignItems: "center" }}>
         <label className="check"><input type="checkbox" checked={openNow} onChange={() => setParams(openNow ? {} : { open: "1" }, { replace: true })} /> <strong>{t("shops.openNow")}</strong></label>
         <Link className="btn btn-secondary" to="/emergency">{t("emg.button")}</Link>

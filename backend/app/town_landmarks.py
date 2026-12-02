@@ -120,3 +120,50 @@ def seed(db: Session) -> None:
                 db.add(Place(category=category, status=status, **data))
             db.flush()
     db.commit()
+
+
+# Areas of a city (Town rows of kind "area"): shops, notices and board posts can belong to one, and
+# visitors can filter by area or let the phone find theirs. Names and centres are from each area's
+# English Wikipedia article; where the article gives no coordinates the centre is left empty (the
+# area still works as a filter, it just isn't suggested by "Find my area").
+_W = "Wikipedia: https://en.wikipedia.org/wiki/"
+AREAS: dict[str, list[tuple[str, str, str, float | None, float | None, str]]] = {
+    # slug, English, Kannada, latitude, longitude, Wikipedia page
+    "bengaluru": [
+        ("whitefield", "Whitefield", "ವೈಟ್‌ಫೀಲ್ಡ್", 12.97, 77.715, "Whitefield,_Bengaluru"),
+        ("koramangala", "Koramangala", "ಕೋರಮಂಗಲ", 12.9259, 77.6229, "Koramangala"),
+        ("hsr-layout", "HSR Layout", "ಎಚ್‌ಎಸ್‌ಆರ್ ಲೇಔಟ್", 12.91, 77.64, "HSR_Layout"),
+        ("electronic-city", "Electronic City", "ಎಲೆಕ್ಟ್ರಾನಿಕ್ ಸಿಟಿ", 12.85, 77.67, "Electronic_City"),
+        ("malleshwaram", "Malleshwaram", "ಮಲ್ಲೇಶ್ವರಂ", 13.0031, 77.5643, "Malleshwaram"),
+        ("basavanagudi", "Basavanagudi", "ಬಸವನಗುಡಿ", 12.94, 77.57, "Basavanagudi"),
+        ("rajajinagar", "Rajajinagar", "ರಾಜಾಜಿನಗರ", 12.97, 77.57, "Rajajinagar"),
+        ("vijayanagar", "Vijayanagar", "ವಿಜಯನಗರ", 12.96, 77.54, "Vijayanagar,_Bengaluru"),
+        ("yelahanka", "Yelahanka", "ಯಲಹಂಕ", 13.1139, 77.5983, "Yelahanka"),
+        ("kr-puram", "Krishnarajapuram (K R Puram)", "ಕೃಷ್ಣರಾಜಪುರ", 12.995, 77.68, "Krishnarajapuram"),
+        ("jayanagar", "Jayanagar", "ಜಯನಗರ", None, None, "Jayanagar"),
+        ("btm-layout", "BTM Layout", "ಬಿಟಿಎಂ ಲೇಔಟ್", None, None, "BTM_Layout"),
+        ("banashankari", "Banashankari", "ಬನಶಂಕರಿ", None, None, "Banashankari"),
+        ("bellandur", "Bellandur", "ಬೆಳ್ಳಂದೂರು", None, None, "Bellandur"),
+        ("hebbal", "Hebbal", "ಹೆಬ್ಬಾಳ", None, None, "Hebbal"),
+        ("marathahalli", "Marathahalli", "ಮಾರತ್ತಹಳ್ಳಿ", None, None, "Marathahalli"),
+    ],
+}
+
+
+def seed_areas(db: Session) -> None:
+    """Add each city's areas if they're missing (never overwrites editors' changes)."""
+    from . import locations
+    from .models import Town
+
+    for slug, rows in AREAS.items():
+        town = locations.get(slug)
+        if town is None:
+            continue
+        with locations.using(town):
+            for order, (area, en, local, lat, lng, page) in enumerate(rows):
+                if db.scalar(select(Town.id).where(Town.slug == area)):
+                    continue
+                db.add(Town(slug=area, name_en=en, name_te=local, kind="area", latitude=lat, longitude=lng,
+                            source=_W + page, sort_order=order, status="published"))
+            db.flush()  # while this city is selected, so the rows are saved as its own
+    db.commit()

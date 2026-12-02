@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations
+from .. import locations, towns
 from .. import services as svc
 from ..auth import hash_password, issue_token, require_admin, require_editor, verify_password
 from ..ratelimit import limit
@@ -170,6 +170,7 @@ def _place_admin(place: Place) -> s.PlaceAdminOut:
     return s.PlaceAdminOut(
         id=place.id,
         status=place.status,
+        town_slug=place.town.slug if place.town else None,
         verified_at=place.verified_at,
         owner=s.MerchantOut.model_validate(place.owner) if place.owner else None,
         contact_verified_at=place.contact_verified_at,
@@ -205,7 +206,9 @@ def admin_place(slug: str, db: Session = Depends(get_db)):
 
 def _apply_place(db: Session, place: Place, data: s.PlaceIn):
     category = _get_category(db, data.category_slug)
-    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec", "upi_id"})
+    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec", "upi_id", "town_slug"})
+    if "town_slug" in data.model_fields_set:
+        place.town_id = towns.area_id(db, data.town_slug)
     if "upi_id" in data.model_fields_set:
         place.upi_id = data.upi_id
     for k, v in fields.items():

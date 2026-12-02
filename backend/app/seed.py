@@ -532,6 +532,8 @@ def seed(db: Session) -> None:
         _seed_pattikonda(db)
     from .town_landmarks import seed as seed_landmarks
     seed_landmarks(db)  # every other town's own famous places
+    from .town_landmarks import seed_areas
+    seed_areas(db)  # cities' areas (Whitefield, Koramangala…)
 
 
 def _seed_pattikonda(db: Session) -> None:

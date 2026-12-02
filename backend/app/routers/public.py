@@ -16,7 +16,7 @@ from .. import mandi
 from ..config import get_settings
 from ..ratelimit import limit
 from ..db import get_db
-from ..models import TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
+from ..models import TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission, Town
 from ..storage import get_storage, process_upload
 
 router = APIRouter(prefix="/api", tags=["public"])
@@ -71,6 +71,7 @@ def list_places(
     near_lat: float | None = Query(default=None, ge=-90, le=90),
     near_lng: float | None = Query(default=None, ge=-180, le=180),
     mapped: bool = False,
+    area: str | None = Query(default=None, max_length=80, pattern=r"^[a-z0-9-]+$"),
     limit: int = Query(default=24, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -82,13 +83,15 @@ def list_places(
         query = query.where(Category.slug.in_(category))
     if group:
         query = query.where(Category.group_key == group)
+    if area:  # a village or city area (Whitefield…): only the listings there
+        query = query.where(Place.town.has(Town.slug == area))
     # Paid featured listings come first, then the chosen order.
     featured_first = func.coalesce(Place.featured_until >= svc.local_today(), False).desc()
     order = [featured_first, Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [featured_first, Place.name_en]
     if mapped or near_lat is not None:
         query = query.where(Place.latitude.is_not(None), Place.longitude.is_not(None))
     if sort == "distance" and near_lat is None:
-        # Nearest to Pattikonda first; places without a location go last.
+        # Nearest to the town centre first; places without a location go last.
         cards = sorted((svc.place_card(p) for p in db.scalars(query.order_by(Place.name_en)).all()),
                        key=lambda c: (c.town_km is None, c.town_km or 0))
         if open_now:

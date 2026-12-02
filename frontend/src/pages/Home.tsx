@@ -11,6 +11,7 @@ import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
+import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -194,6 +195,8 @@ function HomeHero() {
   const { town } = useOoru();
   const { has } = useSections();
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides, enabled: town.slug !== DEFAULT_OORU });
+  const [areaSlug] = useMyArea();
+  const myArea = useAreas().find((a) => a.slug === areaSlug); // a city's chosen area, e.g. Whitefield
   const photo = town.slug === DEFAULT_OORU ? null : slides.data?.[0]?.photo ?? null;
   const big = photo?.variants.find((v) => v.width >= 1200) ?? photo?.variants.at(-1);
   const art = town.slug === DEFAULT_OORU ? "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat" : photo ? "bg-cover bg-no-repeat" : "hidden";
@@ -205,7 +208,7 @@ function HomeHero() {
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
       <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
-          <span aria-hidden="true">📍</span>{districtLine(town, lang)}</p>
+          <span aria-hidden="true">📍</span>{myArea ? `${areaName(myArea, lang)} · ` : ""}{districtLine(town, lang)}</p>
         <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
           {lang === "en" ? town.name_en : town.name_te}{" "}
           <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
