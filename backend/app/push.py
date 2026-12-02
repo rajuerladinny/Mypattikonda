@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import SessionLocal
+from . import locations
 from .models import PUSH_TOPICS, PushSubscription, SiteSetting
 
 log = logging.getLogger(__name__)
@@ -97,7 +98,7 @@ def _deliver(sub: PushSubscription, vapid, subject: str, payload: dict) -> str:
 
 
 def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str) -> str:
-    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": url if url.startswith("/") else "/", "tag": tag})
+    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)), "tag": tag})
     if result == "gone":
         db.delete(sub)
     elif result == "sent":
@@ -121,7 +122,8 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
         payload = {
             "title": title.get(lang) or title.get("en") or "Mana Ooru",
             "body": body.get(lang) or body.get("en") or "",
-            "url": url if url.startswith("/") else "/",
+            # Each subscriber's own town (/adoni/today), since the phone may have joined from another town.
+            "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)),
             "tag": tag or topic,
         }
         result = _deliver(sub, vapid, subject, payload)

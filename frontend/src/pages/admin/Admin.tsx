@@ -14,6 +14,7 @@ import { setAdminLang } from "./adminLang";
 import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 import { ta } from "./adminLang";
+import { siteUrl } from "../../ooru";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -285,7 +286,7 @@ function ListingRow({ p, open, onToggle }: { p: AdminPlace; open: boolean; onTog
                   e.preventDefault();
                   act.mutate(async () => {
                     const r = await request<{ created: boolean; public_url: string; renewal_date: string }>(`/admin/places/${slug}/payments`, { ...auth, body: { payment_reference: payRef } });
-                    setPaid(`${r.created ? "Payment recorded" : "Already recorded"} — send the owner ${location.origin}${r.public_url} · renews ${formatDate(r.renewal_date)}`);
+                    setPaid(`${r.created ? "Payment recorded" : "Already recorded"} — send the owner ${siteUrl(r.public_url)} · renews ${formatDate(r.renewal_date)}`);
                   });
                 }}>
                   <div className="field"><label htmlFor={`pay-${slug}`}>{ta("Payment reference (UPI / receipt)")}</label><input id={`pay-${slug}`} className="input" value={payRef} onChange={(e) => setPayRef(e.target.value)} required minLength={3} /></div>

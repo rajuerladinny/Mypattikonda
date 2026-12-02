@@ -142,9 +142,9 @@ def test_links_and_beacons_carry_the_town(client, editor):
     body = {"slug": "adoni-shop", "category_slug": "pharmacies", "name_en": "Adoni Medicals"}
     client.post("/api/admin/places", headers={**editor, **ADONI}, json=body)
     url = client.post("/api/admin/places/adoni-shop/owner-link", headers={**editor, **ADONI}).json()["url"]
-    assert "/owner?ooru=adoni#" in url
+    assert "/adoni/owner#" in url
     key = url.split("#", 1)[1]
     assert client.get("/api/owner/me", headers={"X-Owner-Key": key, **ADONI}).status_code == 200
     assert client.get("/api/owner/me", headers={"X-Owner-Key": key}).status_code == 401  # not a Pattikonda shop
     # Pattikonda links stay as they were.
-    assert "?ooru=" not in client.post("/api/admin/places/demo/owner-link", headers=editor).json()["url"]
+    assert "/owner#" in client.post("/api/admin/places/demo/owner-link", headers=editor).json()["url"].replace("http://localhost:8000", "")

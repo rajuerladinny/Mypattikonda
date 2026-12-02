@@ -7,6 +7,7 @@ import { ReportButton, ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { formatDate, todayIST, useTitle } from "../util";
 import { NotFound } from "./NotFound";
+import { siteUrl } from "../ooru";
 
 /* Wishes (శుభాకాంక్షలు) and condolences (శ్రద్ధాంజలి) from Pattikonda families, each with a
    shareable poster. Posts are checked by an editor; the poster's phone number is never shown. */
@@ -153,7 +154,7 @@ export function WishPage() {
     let off = false;
     (async () => {
       await ensureFonts();
-      const c = await drawWishPoster(w, (w.lang || lang) === "te", window.location.origin);
+      const c = await drawWishPoster(w, (w.lang || lang) === "te", siteUrl("").replace(/\/$/, ""));
       if (off) return;
       canvas.current = c;
       try { setPoster(c.toDataURL("image/png")); } catch { setPoster(null); } // a photo without CORS can block this

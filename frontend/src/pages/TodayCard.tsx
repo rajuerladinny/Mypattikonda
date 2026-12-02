@@ -7,7 +7,7 @@ import { FONT, ensureFonts, fitText, shareCanvas, wrapText } from "../canvasUtil
 import { weatherLook } from "../components/Weather";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
-import { useOoru } from "../ooru";
+import { siteUrl, useOoru } from "../ooru";
 
 /* "Good morning Pattikonda" (శుభోదయం పత్తికొండ): today's prices, weather, notices, events,
    buses and wishes in one image, made to be forwarded on WhatsApp every morning. */
@@ -162,7 +162,7 @@ export function TodayCardPage() {
     (async () => {
       await ensureFonts();
       if (cancelled) return;
-      const c = drawTodayCard(q.data!, cardLang === "te", window.location.origin, town);
+      const c = drawTodayCard(q.data!, cardLang === "te", siteUrl("").replace(/\/$/, ""), town);
       canvasRef.current = c;
       setImg(c.toDataURL("image/png"));
     })();
@@ -171,7 +171,7 @@ export function TodayCardPage() {
   const [download, setDownload] = useState<string | null>(null);
   const share = async () => {
     if (!canvasRef.current || !q.data) return;
-    const url = await shareCanvas(canvasRef.current, `pattikonda-${q.data.date}.png`, `${title}: ${window.location.origin}/today`);
+    const url = await shareCanvas(canvasRef.current, `pattikonda-${q.data.date}.png`, `${title}: ${siteUrl("/today")}`);
     if (url) setDownload(url);
   };
   return (

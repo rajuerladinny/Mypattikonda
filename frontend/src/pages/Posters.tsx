@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
-import { useOoru, withOoru } from "../ooru";
+import { townPath, useOoru, withOoru } from "../ooru";
 
 /* Printable A4 posters with a QR code, to stick up at the market, bus station, shops and autos.
    Each poster is in Telugu and English and points to one page of the site. */
@@ -35,7 +35,7 @@ export function Posters() {
   const kind = KINDS.find((k) => k.key === key)!;
   const place = shops.data?.items.find((p) => p.slug === shop);
   const path = key === "shop" ? (place ? placePath(place.category.group, place.category.slug, place.slug) : "") : kind.path;
-  const site = window.location.host;
+  const site = window.location.host + townPath("").replace(/\/$/, "");
   return (
     <div className="wrap posters-page">
       <div className="no-print">

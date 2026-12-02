@@ -8,7 +8,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/noto-sans-telugu";
 import "./tailwind.css";
-import { OoruProvider, withOoru } from "./ooru";
+import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,12 +18,12 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById("root")!).render(
+if (!redirectToRememberedTown()) createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <OoruProvider>
         <LangProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={ooruBase()}>
             <App />
           </BrowserRouter>
         </LangProvider>

@@ -29,21 +29,73 @@ const KNOWN: Record<string, Ooru> = {
     state: "Andhra Pradesh", latitude: 15.4, longitude: 77.52, mandi_market: "Pattikonda" },
 };
 
-function readStored(): string {
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get("ooru");
-    const slug = (fromUrl ?? localStorage.getItem(STORE) ?? DEFAULT_OORU).toLowerCase();
-    return /^[a-z][a-z0-9-]{1,39}$/.test(slug) ? slug : DEFAULT_OORU;
-  } catch {
-    return DEFAULT_OORU;
-  }
+const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
+/** First parts of addresses that are pages, never towns (a town can't be named after one). */
+export const RESERVED = new Set(["about", "stories", "contact", "search", "shops", "places", "education", "cinemas",
+  "buses", "news", "learn", "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy",
+  "services", "notices", "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters",
+  "today", "wishes", "board", "blood", "schemes", "exams", "towns", "owner", "local-news", "sports", "offers",
+  "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "admin",
+  "api", "media", "assets", "icons"]);
+
+function stored(): string | null {
+  try { return localStorage.getItem(STORE); } catch { return null; }
 }
 
-let current = readStored();
+function remember(slug: string) {
+  try {
+    if (slug === DEFAULT_OORU) localStorage.removeItem(STORE); else localStorage.setItem(STORE, slug);
+  } catch { /* private mode: the choice lasts for this visit */ }
+}
+
+/** Which town this page is for. Other towns live under their own address (/adoni/buses); the default
+ *  town keeps the plain addresses (/buses), so existing links and search rankings stay as they are.
+ *  The server also writes the town into the page (<meta name="ooru">), which settles any doubt. */
+function detect(): string {
+  try {
+    const meta = document.querySelector('meta[name="ooru"]')?.getAttribute("content");
+    if (meta && SLUG.test(meta)) return meta;
+    const first = window.location.pathname.split("/")[1]?.toLowerCase() ?? "";
+    if (first && SLUG.test(first) && !RESERVED.has(first)) return first;
+    const old = new URLSearchParams(window.location.search).get("ooru")?.toLowerCase(); // phase 1 links
+    if (old && SLUG.test(old)) return old;
+  } catch { /* fall through */ }
+  return DEFAULT_OORU;
+}
+
+let current = detect();
+if (current !== DEFAULT_OORU) remember(current);
+
+/** Opening the plain home page on a phone that chose another town goes to that town's home, like
+ *  delivery apps remember your area. Deep links (/buses) are left alone: they are the default town's. */
+export function redirectToRememberedTown(): boolean {
+  const s = stored();
+  if (current === DEFAULT_OORU && window.location.pathname === "/" && s && s !== DEFAULT_OORU && SLUG.test(s)
+      && !new URLSearchParams(window.location.search).has("ooru")) {
+    window.location.replace(`/${s}/${window.location.search}`);
+    return true;
+  }
+  return false;
+}
 
 /** The town slug every API call is made for. */
 export function ooruSlug(): string {
   return current;
+}
+
+/** "" for the default town, "/adoni" for others: the router's basename. */
+export function ooruBase(slug = current): string {
+  return slug === DEFAULT_OORU ? "" : `/${slug}`;
+}
+
+/** A page address in this town, for plain <a> links and anything outside the router. */
+export function townPath(path: string): string {
+  return `${ooruBase()}${path === "/" && ooruBase() ? "/" : path}`;
+}
+
+/** Full address of a page in this town, for sharing. */
+export function siteUrl(path: string): string {
+  return `${window.location.origin}${townPath(path)}`;
 }
 
 /** For URLs the browser fetches by itself (images, beacons) where no header can be added. */
@@ -52,13 +104,11 @@ export function withOoru(url: string): string {
   return `${url}${url.includes("?") ? "&" : "?"}ooru=${encodeURIComponent(current)}`;
 }
 
-/** Switch town: remembered on this phone, then a fresh start so no other town's data stays on screen. */
+/** Switch town: remembered on this phone, then that town's home page, fresh, so no other town's data
+ *  stays on screen. */
 export function chooseOoru(slug: string) {
-  try {
-    if (slug === DEFAULT_OORU) localStorage.removeItem(STORE); else localStorage.setItem(STORE, slug);
-  } catch { /* private mode: the choice lasts for this page only */ }
-  current = slug;
-  window.location.assign("/");
+  remember(slug);
+  window.location.assign(slug === DEFAULT_OORU ? "/" : `/${slug}/`);
 }
 
 interface Ctx { town: Ooru; ready: boolean; towns: Ooru[]; choose: (slug: string) => void }

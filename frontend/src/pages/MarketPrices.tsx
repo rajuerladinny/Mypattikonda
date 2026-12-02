@@ -7,7 +7,7 @@ import { api, type MarketPrice } from "../api";
 import { PriceFigure } from "../components/PriceCard";
 import { useLang } from "../i18n";
 import { inr, shortDate, useTitle } from "../util";
-import { useOoru } from "../ooru";
+import { townPath, useOoru } from "../ooru";
 
 /** Prices arrive per kg; field crops are shown per quintal, as farmers quote them. */
 function inUnit(r: MarketPrice, unit: "kg" | "quintal"): MarketPrice {
@@ -61,7 +61,7 @@ export function MarketPrices() {
       {crops.data && crops.data.length > 1 && (
         <nav className="tabs" aria-label={t("price.crops")}>
           {crops.data.map((c) => (
-            <a key={c.slug} href={`/market-prices?crop=${c.slug}${market !== home ? `&market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
+            <a key={c.slug} href={`${townPath("/market-prices")}?crop=${c.slug}${market !== home ? `&market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
               onClick={(e) => { e.preventDefault(); go({ crop: c.slug }); }}>
               {pick(c.name_en, c.name_te)}
             </a>

@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, PlainTex
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import seo
+from .. import locations, seo
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -27,8 +27,6 @@ from ..storage import get_storage, og_key
 router = APIRouter(include_in_schema=False)
 e = html.escape
 
-SITE_NAME = "Pattikonda · పత్తికొండ"
-DEFAULT_DESC = "Shops, schools, cinemas, bus routes, tomato prices and the history of Pattikonda, Kurnool district."
 
 
 def _abs(url: str) -> str:
@@ -49,7 +47,7 @@ def place_jsonld(place: Place, url: str, image: str | None) -> dict | None:
         "@type": "HinduTemple" if place.category.slug in ("temples", "pattikonda-temples") else SCHEMA_TYPE.get(place.category.group_key, "LocalBusiness"),
         "name": place.name_en, "url": url,
         "address": {"@type": "PostalAddress", "streetAddress": place.address or place.landmark or None,
-                    "addressLocality": place.locality or "Pattikonda", "addressRegion": "Andhra Pradesh",
+                    "addressLocality": place.locality or locations.here().name_en, "addressRegion": "Andhra Pradesh",
                     "addressCountry": "IN"},
     }
     if place.name_te:
@@ -88,12 +86,16 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
     page = seo.build(path, db, lang)
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
-    full_title = page.title if "Pattikonda" in page.title or "పత్తికొండ" in page.title else f"{page.title} · Pattikonda"
+    town = locations.here()
+    full_title = page.title if town.name_en in page.title or town.name_te in page.title else f"{page.title} · {town.name_en}"
+    site_name = f"{town.name_en} · {town.name_te} · Mana Ooru"
     url = seo.url_for(canonical_path, lang)
     image = _abs(page.image or "/og-default.png")
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
-        f'<meta property="og:site_name" content="{e(SITE_NAME)}" />',
+        f'<meta property="og:site_name" content="{e(site_name)}" />',
+        # Tells the app which town this page is for (other towns' pages are under /<town>/).
+        f'<meta name="ooru" content="{e(town.slug)}" />',
         '<meta property="og:type" content="website" />',
         f'<meta property="og:title" content="{e(full_title)}" />',
         f'<meta property="og:description" content="{e(page.description)}" />',
@@ -129,6 +131,9 @@ def robots():
     return (
         "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\n"
         "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /owner\n"
+        # The same pages of the other towns (/adoni/admin…).
+        "Disallow: /*/admin\nDisallow: /*/search\nDisallow: /*/list-your-shop/preview/\nDisallow: /*/events/submit\n"
+        "Disallow: /*/jobs/post\nDisallow: /*/owner\n"
         f"\nSitemap: {site}/sitemap.xml\n"
     )
 
@@ -141,8 +146,30 @@ STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "
 
 @router.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
-    """Every public page, each with its English and Telugu address (hreflang)."""
+    """Every public page of every live town, each with its English and Telugu address (hreflang).
+    Towns still being prepared (drafts) are left out until they are published."""
     site = get_settings().site_url.rstrip("/")
+    body = ['<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for town in locations.published():
+        with locations.using(town):
+            for path, mod in _town_pages(db):
+                en = site + locations.path(path)
+                te = en + "?lang=te"
+                alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
+                        f'<xhtml:link rel="alternate" hreflang="te-IN" href="{html.escape(te)}"/>'
+                        f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
+                lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
+                for loc in (en, te):
+                    body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
+    body.append("</urlset>")
+    return Response("\n".join(body), media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
+def _town_pages(db: Session) -> list[tuple[str, str | None]]:
+    """(path, last modified) of the current town's public pages."""
+    from ..models import BankBranch, Guide, Scheme, Town, TripPlan
+
     today = svc.local_today().isoformat()
     urls: list[tuple[str, str | None]] = [("/" + p if p else "/", today if p in ("", "market-prices", "notices", "weather") else None)
                                           for p in STATIC_SITEMAP]
@@ -151,36 +178,19 @@ def sitemap(db: Session = Depends(get_db)):
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
     for r in db.scalars(select(BusRoute).where(BusRoute.status == "published")).all():
         urls.append((f"/buses/{r.slug}", r.updated_at.date().isoformat()))
-    from ..models import Guide
     for g in db.scalars(select(Guide).where(Guide.status == "published")).all():
         urls.append((f"/guides/{g.slug}", g.updated_at.date().isoformat()))
-    from ..models import BankBranch
     for b in db.scalars(select(BankBranch).where(BankBranch.status == "published")).all():
         urls.append((f"/banks/{b.ifsc}", b.updated_at.date().isoformat()))
-    from ..models import TripPlan
-
     for tp in db.scalars(select(TripPlan).where(TripPlan.status == "published")).all():
         urls.append((f"/visit/trips/{tp.slug}", tp.updated_at.date().isoformat()))
     for a in db.scalars(select(Article).where(Article.status == "published")).all():
         urls.append((f"/learn/{a.slug}", a.updated_at.date().isoformat()))
-    from ..models import Scheme, Town
-
     for sc in db.scalars(select(Scheme).where(Scheme.status == "published")).all():
         urls.append((f"/schemes/{sc.slug}", sc.updated_at.date().isoformat()))
     for t in db.scalars(select(Town).where(Town.status == "published")).all():
         urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
-    body = ['<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-    for path, mod in urls:
-        en, te = site + path, site + path + "?lang=te"
-        alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
-                f'<xhtml:link rel="alternate" hreflang="te-IN" href="{html.escape(te)}"/>'
-                f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
-        lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
-        for loc in (en, te):
-            body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
-    body.append("</urlset>")
-    return Response("\n".join(body), media_type="application/xml")
+    return urls
 
 
 @router.get("/.well-known/assetlinks.json")

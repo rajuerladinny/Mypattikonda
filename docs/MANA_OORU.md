@@ -54,18 +54,29 @@ Shop owner links and organiser links for other towns include `?ooru=<town>`, so 
 
 A draft town is reachable, so editors can prepare it. It isn't on the town picker.
 
-## Next phases
-- **Phase 2:**
-  - Town addresses (`/adoni/buses`) and a town picker.
-  - Per-town SEO: titles, sitemap and server-rendered pages. These still describe Pattikonda today.
-  - Per-town push topics.
-  - A per-town WhatsApp bot.
-- **Phase 3:** an admin "Add a town" form, and income totals per town.
-- **Phase 4:** the Adoni pilot.
-  - Adoni editors, checked facts (PIN, STD), bus timetable and shops.
-  - Then publish.
+## Phase 2 (done): town addresses, picker, search engines, alerts, bot
+
+### Addresses
+- Every town except the default lives under its own address: `/adoni/`, `/adoni/buses`, `/adoni/shops/<shop>`.
+- Pattikonda keeps its plain addresses (`/buses`), so existing links and search rankings don't change.
+- `/pattikonda/...` redirects (301) to the plain address.
+- The server removes the prefix and writes `<meta name="ooru">` into the page. The app uses that as its router base, so every link inside a town stays in that town.
+- Town names can never take a page's name (`locations.RESERVED`).
+
+### Town picker
+- "📍 Change town" appears in the header (inside the menu on phones). It is shown once two towns are live, or while viewing a draft town.
+- The choice is remembered on the phone: opening the plain home page goes to the remembered town's home.
+
+### Search engines
+Each town gets its own titles, descriptions, canonical and hreflang addresses, structured data (WebSite, City with the town's coordinates, events, places) and crawlable links. The sitemap lists every live town. Draft towns are `noindex` and stay out of the sitemap.
+
+### Alerts and links
+- Push alerts open the subscriber's own town (`/adoni/today`).
+- QR posters, private owner links and organiser links all use the town's address.
+
+### WhatsApp bot
+One number serves every town. Starting a message with a live town's name ("adoni bus", "ఆదోని ధర") answers for that town. The PIN code reply uses each town's checked facts, and says when a town has none yet.
 
 ## Known limits in phase 1
-- Search engines and server-rendered previews show Pattikonda only, until phase 2 adds town addresses.
 - One UPI ID, AdSense account and WhatsApp number serve all towns.
 - Pattikonda-specific copy stays as written: the About page history, the poster subtitles, and the search box example.

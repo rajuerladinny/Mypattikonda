@@ -6,7 +6,7 @@ import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { useLang } from "./i18n";
-import { withOoru } from "./ooru";
+import { townPath, withOoru } from "./ooru";
 import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { P, prefetchPath } from "./routes";
@@ -71,7 +71,7 @@ function PageShell({ children }: { children: ReactNode }) {
         <h1>{pick("Something went wrong on this page", "ఈ పేజీలో సమస్య వచ్చింది")}</h1>
         <p>{pick("Please try again. If it keeps happening, check your internet connection.", "మళ్ళీ ప్రయత్నించండి. మళ్ళీ వస్తే, ఇంటర్నెట్ కనెక్షన్ చూడండి.")}</p>
         <div className="btn-row"><button className="btn" onClick={retry}>{pick("Try again", "మళ్ళీ ప్రయత్నించండి")}</button>
-          <a className="btn btn-secondary" href="/">{pick("Home", "హోమ్")}</a></div>
+          <a className="btn btn-secondary" href={townPath("/")}>{pick("Home", "హోమ్")}</a></div>
       </div>)}>
       <Suspense fallback={<div className="wrap skeleton" aria-busy="true" style={{ height: 240, marginTop: 32 }} />}>{children}</Suspense>
     </ErrorBoundary>

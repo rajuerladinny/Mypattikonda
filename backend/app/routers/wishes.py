@@ -326,11 +326,11 @@ def qr_svg(path: str = "/"):
 
     import segno
 
-    from ..config import get_settings
+    from .. import locations
 
     if not _SAFE_PATH.match(path) or "//" in path:
         raise HTTPException(422, "Only pages on this site can have a QR code.")
-    url = get_settings().site_url.rstrip("/") + path
+    url = locations.link(path)  # this town's page (/adoni/... for towns other than the default)
     buf = io.BytesIO()
     segno.make(url, error="q").save(buf, kind="svg", scale=10, border=2, dark="#111", light="#fff", xmldecl=False)
     return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})

@@ -21,13 +21,24 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .db import Here, SessionLocal, current_location
 from .models import Location
 
 DEFAULT_SLUG = "pattikonda"
+# First parts of addresses that belong to pages or files, never to a town. A town can't take one of
+# these names (checked when a town is added).
+RESERVED = frozenset({
+    "about", "stories", "contact", "search", "shops", "places", "education", "cinemas", "buses", "news", "learn",
+    "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy", "services", "notices",
+    "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters", "today", "wishes",
+    "board", "blood", "schemes", "exams", "towns", "owner", "local-news", "sports", "offers", "advertise",
+    "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "admin", "api",
+    "media", "assets", "icons", "docs", "openapi.json", "robots.txt", "sitemap.xml", "sw.js", "manifest.webmanifest",
+    "favicon.svg", "og-default.png", "ads.txt", "health", "well-known", ".well-known",
+})
 HEADER = b"x-location"
 _TTL_SECONDS = 60
 
@@ -119,14 +130,24 @@ def here() -> Here:
     return h if h is not None else default()
 
 
-def link(path: str, fragment: str = "") -> str:
-    """Absolute link to a page of this town, e.g. a shop owner's private edit link. Links for other
-    towns carry ?ooru=<town>, so they open in the right town on any phone."""
+def prefix(town: Here | None = None) -> str:
+    """Start of every page address of a town: "" for the default town (its addresses never change),
+    "/adoni" for the others."""
+    h = town or here()
+    return "" if h.slug == DEFAULT_SLUG else f"/{h.slug}"
+
+
+def path(page: str, town: Here | None = None) -> str:
+    """"/buses" -> "/adoni/buses" (or "/buses" for the default town). Home is "/adoni/"."""
+    p = prefix(town)
+    return f"{p}/" if p and page in ("", "/") else f"{p}{page or '/'}"
+
+
+def link(page: str, fragment: str = "") -> str:
+    """Absolute link to a page of this town, e.g. a shop owner's private edit link."""
     from .config import get_settings
 
-    h = here()
-    query = "" if h.slug == DEFAULT_SLUG else f"?ooru={h.slug}"
-    return f"{get_settings().site_url.rstrip('/')}{path}{query}{'#' + fragment if fragment else ''}"
+    return f"{get_settings().site_url.rstrip('/')}{path(page)}{'#' + fragment if fragment else ''}"
 
 
 def key(name: str) -> str:
@@ -180,6 +201,21 @@ class LocationMiddleware:
         if h is None:
             await JSONResponse({"detail": "Unknown town."}, status_code=404)(scope, receive, send)
             return
+        # Pages of other towns live under their own address: /adoni/buses is the "buses" page of Adoni.
+        # The prefix is removed here, so everything after (page previews, the app) sees "/buses".
+        req_path: str = scope["path"]
+        if not req_path.startswith(("/api/", "/assets/", "/media/")):
+            first = req_path.split("/", 2)[1] if req_path.count("/") >= 1 else ""
+            town = get(first) if first and first not in RESERVED else None
+            if town is not None:
+                rest = req_path[len(first) + 1:] or "/"
+                if town.slug == DEFAULT_SLUG:  # the default town has no prefix: one address per page
+                    qs = scope.get("query_string", b"").decode("latin-1")
+                    await RedirectResponse(rest + (f"?{qs}" if qs else ""), status_code=301)(scope, receive, send)
+                    return
+                h = town
+                scope = {**scope, "path": rest, "raw_path": rest.encode("latin-1", "ignore")}
+
         async def send_varying(message) -> None:
             # Answers differ by town: shared caches (browsers, CDNs) must keep one copy per town.
             if message["type"] == "http.response.start":

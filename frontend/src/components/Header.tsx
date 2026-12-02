@@ -7,6 +7,7 @@ import { SearchBox } from "./SearchBox";
 import { WeatherChip } from "./WeatherChip";
 import { useSections } from "../sections";
 import { useOoru } from "../ooru";
+import { TownPicker } from "./TownPicker";
 
 const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/", key: "nav.home", end: true },
@@ -71,7 +72,8 @@ export function Header() {
             className={open
               ? "absolute inset-x-0 top-full border-b border-clay bg-white px-[var(--gutter)] pb-4 pt-2 shadow-lift xl:static xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none"
               : "hidden xl:block"}>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row">
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row xl:items-center">
+              <li className="order-first xl:order-last xl:ml-1"><TownPicker /></li>
               {links.map((l) => (
                 <li key={l.to}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
               ))}
