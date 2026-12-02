@@ -10,6 +10,7 @@ const STRINGS = {
   "nav.home": ["Home", "హోమ్"],
   "nav.wishes": ["Wishes and condolences", "శుభాకాంక్షలు, శ్రద్ధాంజలి"],
   "nav.localNews": ["Local news", "మన ఊరి వార్తలు"],
+  "nav.banks": ["Banks and IFSC codes", "బ్యాంకులు, IFSC కోడ్‌లు"],
   "nav.weddings": ["Weddings", "పెళ్లిళ్లు"],
   "nav.farmers": ["Farmer corner", "రైతు మూల"],
   "nav.farmHire": ["Farm hire and work", "అద్దె యంత్రాలు, పనులు"],

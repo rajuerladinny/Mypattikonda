@@ -12,7 +12,7 @@ const GROUPS: { en: string; te: string; links: L[] }[] = [
     ["/board", "nav.board"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
   { en: "Explore", te: "చూడండి", links: [["/temples", "tmp.title"], ["/visit", "visit.homeTitle"], ["/stories", "stories.title"],
     ["/towns", "nav.towns"], ["/map", "cat.map"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
-  { en: "Help & info", te: "సమాచారం", links: [["/schemes", "nav.schemes"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
+  { en: "Help & info", te: "సమాచారం", links: [["/schemes", "nav.schemes"], ["/banks", "nav.banks"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
     ["/list-your-shop", "footer.listShop"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/advertise", "ad.advertise"]] },
 ];
 

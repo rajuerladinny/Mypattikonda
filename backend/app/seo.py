@@ -181,6 +181,9 @@ PAGES.update({
     "farm-hire": ("Tractor and harvester hire, farm workers · Pattikonda", "ట్రాక్టర్, హార్వెస్టర్ అద్దెకు, వ్యవసాయ కూలీలు · పత్తికొండ",
                   "Hire a tractor, harvester, sprayer or rotavator near Pattikonda, and find farm workers or work.",
                   "పత్తికొండ దగ్గర ట్రాక్టర్, హార్వెస్టర్, స్ప్రేయర్, రోటవేటర్ అద్దెకు; వ్యవసాయ కూలీలు, పనులు."),
+    "banks": ("Banks in Pattikonda with IFSC codes", "పత్తికొండ బ్యాంకులు, IFSC కోడ్‌లు",
+              "Every bank branch in Pattikonda and nearby with its IFSC and MICR code, address and phone: SBI, Union Bank, HDFC, co-operative bank.",
+              "పత్తికొండ, చుట్టుపక్కల బ్యాంకు శాఖల IFSC, MICR కోడ్‌లు, చిరునామా, ఫోన్: ఎస్‌బీఐ, యూనియన్ బ్యాంక్, హెచ్‌డీఎఫ్‌సీ, సహకార బ్యాంక్."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
 })
 
@@ -192,7 +195,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -439,6 +442,20 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body = "<ul>" + "".join(f"<li>{e(m.team_a)} vs {e(m.team_b)}" + (f" — {e(m.result)}" if m.result else "") + "</li>"
                                      for m in t.matches) + "</ul>"
         page.crumbs.append((_pick(lang, t.name, t.name_te), "/" + path.strip("/")))
+    elif head == "banks" and rest == 1:
+        from .models import BankBranch
+        b = db.scalar(select(BankBranch).where(BankBranch.ifsc == parts[1].upper(), BankBranch.status == "published"))
+        if not b:
+            return _not_found(lang)
+        page.title = f"{b.bank}, {b.branch} branch IFSC: {b.ifsc}"
+        page.description = (f"IFSC {b.ifsc}" + (f", MICR {b.micr}" if b.micr else "") + f". {b.bank}, {b.branch} branch"
+                            + (f": {b.address}" if b.address else "") + (f". Phone {b.phone}" if b.phone else "") + ".")[:300]
+        page.body = f"<p>{e(page.description)}</p>"
+        page.crumbs.append((f"{b.bank}, {b.branch}", "/" + path.strip("/")))
+    elif head == "banks":
+        from .models import BankBranch
+        rows = db.scalars(select(BankBranch).where(BankBranch.status == "published").order_by(BankBranch.sort_order)).all()
+        page.body = "<ul>" + "".join(f"<li>{_link('/banks/' + b.ifsc, f'{b.bank}, {b.branch}', lang)}: IFSC {e(b.ifsc)}</li>" for b in rows) + "</ul>"
     elif head == "board" and rest == 1:
         if parts[1] not in ("post", "manage"):
             return _not_found(lang)

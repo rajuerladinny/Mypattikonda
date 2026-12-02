@@ -65,6 +65,7 @@ def sections(db: Session = Depends(get_db)):
         "wishes": _wish_count(db, today),
         "offers": _offers_live(db),
         "weddings": _weddings(db),
+        "banks": _banks(db),
         "farm_hire": count(select(func.count()).select_from(Classified).where(Classified.kind.in_(("hire", "work")),
                                                                                Classified.status == "published", Classified.expires_on >= today)),
         "local_news": count(select(func.count()).select_from(LocalNews).where(LocalNews.status == "published")),
@@ -285,6 +286,11 @@ def _wish_count(db: Session, today) -> int:
 def _enquiries_to_forward(db: Session) -> int:
     from .m4 import count_unforwarded
     return count_unforwarded(db)
+
+
+def _banks(db: Session) -> int:
+    from .banks import count_published
+    return count_published(db)
 
 
 def _weddings(db: Session) -> int:

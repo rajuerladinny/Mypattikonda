@@ -52,6 +52,8 @@ const WishPage = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.W
 const LocalNews = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.LocalNews })));
 const StoryPage = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.StoryPage })));
 const PostStory = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.PostStory })));
+const Banks = lazy(() => import("./pages/Banks").then((m) => ({ default: m.Banks })));
+const BankPage = lazy(() => import("./pages/Banks").then((m) => ({ default: m.BankPage })));
 const Weddings = lazy(() => import("./pages/Weddings").then((m) => ({ default: m.Weddings })));
 const Farmers = lazy(() => import("./pages/Farm").then((m) => ({ default: m.Farmers })));
 const FarmHire = lazy(() => import("./pages/Farm").then((m) => ({ default: m.FarmHire })));
@@ -170,6 +172,8 @@ export function App() {
           <Route path="/local-news" element={<Lazy><LocalNews /></Lazy>} />
           <Route path="/local-news/post" element={<Lazy><PostStory /></Lazy>} />
           <Route path="/local-news/:id" element={<Lazy><StoryPage /></Lazy>} />
+          <Route path="/banks" element={<Lazy><Banks /></Lazy>} />
+          <Route path="/banks/:ifsc" element={<Lazy><BankPage /></Lazy>} />
           <Route path="/weddings" element={<Lazy><Weddings /></Lazy>} />
           <Route path="/farmers" element={<Lazy><Farmers /></Lazy>} />
           <Route path="/farm-hire" element={<Lazy><FarmHire /></Lazy>} />

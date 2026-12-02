@@ -109,7 +109,7 @@ def _notices(db: Session, te: bool, kind: str | None = None) -> str:
 
 
 HELP_EN = ("Pattikonda bot. Send:\n• *price* (or *price adoni*, *groundnut*)\n• *bus* (or *bus gooty*)\n• *weather*\n• *spray* (farm advice)\n"
-           "• *notices*\n• *exams*\n• *offers*\n• *wishes*\n• *wedding*\n• *blood*\n• *telugu* for Telugu replies")
+           "• *ifsc* (or *sbi ifsc*)\n• *notices*\n• *exams*\n• *offers*\n• *wishes*\n• *wedding*\n• *blood*\n• *telugu* for Telugu replies")
 HELP_TE = ("పత్తికొండ బాట్. ఇలా పంపండి:\n• *ధర* (లేదా *వేరుశనగ*)\n• *బస్సు* (లేదా *బస్సు గుత్తి*)\n• *వాతావరణం*\n• *పిచికారీ* (వ్యవసాయ సలహా)\n"
            "• *ప్రకటనలు*\n• *పరీక్షలు*\n• *ఆఫర్లు*\n• *శుభాకాంక్షలు*\n• *పెళ్లి*\n• *రక్తం*")
 
@@ -147,6 +147,24 @@ def _spray(db: Session, te: bool) -> str:
     return "\n".join(f"{mark[a['level']]} {a['te'] if te else a['en']}" for a in tips) + f"\n\n{_site()}/farmers"
 
 
+def _banks(db: Session, t: str, te: bool) -> str:
+    from .models import BankBranch
+
+    rows = db.scalars(select(BankBranch).where(BankBranch.status == "published").order_by((BankBranch.area != "Pattikonda"),
+                                                                                          BankBranch.sort_order)).all()
+    # what people type -> words in the bank's name
+    alias = {"sbi": "state bank", "ఎస్బీఐ": "state bank", "ఎస్‌బీఐ": "state bank", "union": "union", "andhra": "union",
+             "hdfc": "hdfc", "canara": "canara", "apgb": "grameena", "grameena": "grameena", "coop": "co-operative",
+             "cooperative": "co-operative", "co-op": "co-operative", "dccb": "co-operative", "సహకార": "co-operative"}
+    words = [alias.get(w, w) for w in re.split(r"[^\w-]+", t) if len(w) >= 3 and w not in ("bank", "ifsc", "code", "branch", "pattikonda")]
+    pick = [b for b in rows if any(w in b.bank.lower() or w in b.branch.lower() for w in words)] or rows
+    lines = [f"🏦 {(b.bank_te if te and b.bank_te else b.bank)}, {b.branch}: *{b.ifsc}*" + (f" (MICR {b.micr})" if b.micr else "")
+             for b in pick[:8]]
+    if not lines:
+        return f"{_site()}/banks"
+    return "\n".join(lines) + f"\n\n{_site()}/banks"
+
+
 def _offers(db: Session, te: bool) -> str:
     from .routers.income import _current_offers
 
@@ -166,6 +184,8 @@ def reply_for(db: Session, text: str) -> str:
         return _prices(db, t, te)
     if any(w in t for w in ("spray", "farm", "sowing", "పిచికారీ", "రైతు", "విత్తన")):
         return _spray(db, te)
+    if any(w in t for w in ("ifsc", "bank", "micr", "బ్యాంక్", "బ్యాంకు")):
+        return _banks(db, t, te)
     if any(w in t for w in ("bus", "బస్")):
         return _buses(db, t, te)
     if any(w in t for w in ("weather", "rain", "వాతావరణ", "వర్ష")):

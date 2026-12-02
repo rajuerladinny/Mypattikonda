@@ -145,6 +145,16 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Banks and IFSC codes
+
+- **`/banks`**: "There are 4 bank branches in Pattikonda town, of 4 banks": State Bank of India, Union Bank of India, HDFC Bank and the AP State Co-operative Bank, plus nearby branches at Aspari and Devanabanda.
+  - Each branch shows its IFSC and MICR with a **Copy** button, the address, phone, transfer types, ATM (once checked) and a share button.
+  - Every branch has its own page (`/banks/SBIN0000981`), so searches like "SBI Pattikonda IFSC" find the site.
+- **Where the codes come from:** RBI's list of bank branch IFSC codes, taken from Razorpay's open copy on 2 Dec 2026 and copied exactly (`backend/app/bank_data.py`). The data loads with migration 0024.
+- The two Andhra Pragathi Grameena Bank codes are listed by RBI under Union Bank with no address, so they start **hidden** until an editor checks them at the branch.
+- **Editor → Banks:** check and publish codes, add missing branches (the IFSC format is validated), record ATMs.
+- **WhatsApp bot:** "ifsc", "sbi ifsc", "hdfc", "బ్యాంక్" and similar reply with the codes.
+
 ### Milestone 5: grow beyond Pattikonda
 
 - **Nearby towns with their own editors:**
