@@ -62,6 +62,20 @@ STARTER_LOCATIONS = (
      "district_te": "ಬೆಂಗಳೂರು ನಗರ", "state": "Karnataka", "latitude": 12.97, "longitude": 77.59,
      "mandi_market": "Bangalore", "mandi_district": "Bangalore", "kind": "city", "second_lang": "kn",
      "status": "draft", "sort_order": 2},
+    # Rayalaseema towns, drafts until each has local editors. Guntakal, Gooty and Anantapur are in
+    # Anantapur district (Anantapuramu); Agmarknet calls the district "Anantapur".
+    {"slug": "kurnool", "name_en": "Kurnool", "name_te": "కర్నూలు", "district": "Kurnool", "district_te": "కర్నూలు",
+     "state": "Andhra Pradesh", "latitude": 15.83, "longitude": 78.04, "mandi_market": "Kurnool",
+     "mandi_district": "Kurnool", "kind": "city", "status": "draft", "sort_order": 3},
+    {"slug": "guntakal", "name_en": "Guntakal", "name_te": "గుంతకల్లు", "district": "Anantapur", "district_te": "అనంతపురం",
+     "state": "Andhra Pradesh", "latitude": 15.17, "longitude": 77.38, "mandi_market": "Guntakal",
+     "mandi_district": "Anantapur", "status": "draft", "sort_order": 4},
+    {"slug": "gooty", "name_en": "Gooty", "name_te": "గుత్తి", "district": "Anantapur", "district_te": "అనంతపురం",
+     "state": "Andhra Pradesh", "latitude": 15.12, "longitude": 77.63, "mandi_market": "Gooty",
+     "mandi_district": "Anantapur", "status": "draft", "sort_order": 5},
+    {"slug": "anantapur", "name_en": "Anantapur", "name_te": "అనంతపురం", "district": "Anantapur", "district_te": "అనంతపురం",
+     "state": "Andhra Pradesh", "latitude": 14.68, "longitude": 77.60, "mandi_market": "Anantapur",
+     "mandi_district": "Anantapur", "kind": "city", "status": "draft", "sort_order": 6},
 )
 
 

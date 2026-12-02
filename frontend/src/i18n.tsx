@@ -1,4 +1,4 @@
-import { CITY, KN, SWITCH } from "./i18n_kn";
+import { CITY, KN, OTHER_TOWNS, SWITCH } from "./i18n_kn";
 import { useOoru } from "./ooru";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -740,8 +740,14 @@ export function LangProvider({ children }: { children: ReactNode }) {
     // Kannada letters only for Kannada towns, so Telugu towns never download the font.
     if (local === "kn") void import("@fontsource-variable/noto-sans-kannada");
   }, [local]);
-  const withTown = useCallback((text: string) => (text.includes("{town")
-    ? text.replaceAll("{townTe}", town.name_te || town.name_en).replaceAll("{town}", town.name_en) : text), [town]);
+  const kannadaTown = town.second_lang === "kn";
+  const withTown = useCallback((raw: string) => {
+    let text = raw.includes("{town")
+      ? raw.replaceAll("{townTe}", town.name_te || town.name_en).replaceAll("{town}", town.name_en) : raw;
+    // In a Kannada town the "other language" is Kannada: "in English and Telugu" reads "in English and Kannada".
+    if (kannadaTown) text = text.replace(/\bTelugu\b/g, "Kannada");
+    return text;
+  }, [town, kannadaTown]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -764,9 +770,11 @@ export function LangProvider({ children }: { children: ReactNode }) {
     t: (key, vars) => {
       let s: string;
       if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
+      else if (local === "kn" && key === "site.tagline") s = KN[key]; // bilingual line: Kannada half, never Telugu
       else if (key === "lang.switch") s = lang === "en" ? SWITCH[local].label : "English";
       else if (key === "lang.switchLabel") s = lang === "en" ? SWITCH[local].aria : "Read this site in English";
       else if (lang === "kn") s = KN[key] ?? STRINGS[key][0]; // missing Kannada falls back to English, never Telugu
+      else if (town.slug !== "pattikonda" && OTHER_TOWNS[key]) s = OTHER_TOWNS[key][lang === "te" ? 1 : 0];
       else s = STRINGS[key][lang === "te" ? 1 : 0];
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
       return withTown(s);
@@ -776,7 +784,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     // The second argument is the town's own language: Telugu interface text, or the database's local
     // field (Kannada for Bengaluru). In a Kannada town, Telugu text is skipped for English.
     pick: (en, te) => withTown(lang === "en" || !te || (lang === "kn" && TELUGU_SCRIPT.test(te)) ? en : te),
-  }), [lang, local, city, setLang, withTown]);
+  }), [lang, local, city, town.slug, setLang, withTown]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

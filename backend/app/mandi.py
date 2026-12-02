@@ -90,6 +90,9 @@ MARKETS: dict[str, tuple[str, str]] = {
     "Pattikonda": ("Pattikonda", "పత్తికొండ"),
     "Adoni": ("Adoni", "ఆదోని"),
     "Kurnool": ("Kurnool", "కర్నూలు"),
+    "Guntakal": ("Guntakal", "గుంతకల్లు"),
+    "Gooty": ("Gooty", "గుత్తి"),
+    "Anantapur": ("Anantapur", "అనంతపురం"),
     "Bangalore": ("Bengaluru", "ಬೆಂಗಳೂರು"),
 }
 

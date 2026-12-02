@@ -105,21 +105,21 @@ def test_weather_and_prices_follow_the_town(db, client):
 def test_database_filter_covers_reads_updates_and_counts(db):
     pattikonda_places = db.scalar(select(func.count()).select_from(Place))
     assert pattikonda_places > 0
-    with locations.using("adoni"):
+    with locations.using("anantapur"):
         assert db.scalar(select(func.count()).select_from(Place)) == 0
         assert db.scalars(select(Place)).all() == []
         assert db.get(Place, db.scalar(select(Place.id).execution_options(all_locations=True).limit(1))) is None
         # A bulk change made for Adoni can't touch Pattikonda's rows.
         assert db.execute(update(Place).values(summary="changed")).rowcount == 0
-        db.add(Notice(title_en="Adoni only", starts_at=local_now()))
+        db.add(Notice(title_en="Anantapur only", starts_at=local_now()))
         db.commit()
     db.expire_all()
     assert db.scalar(select(func.count()).select_from(Place).where(Place.summary == "changed")) == 0
-    assert db.scalar(select(Notice).where(Notice.title_en == "Adoni only")) is None
+    assert db.scalar(select(Notice).where(Notice.title_en == "Anantapur only")) is None
     # Shared tables (settings, categories, prices) are not filtered.
     db.add(SiteSetting(key="test", value={}))
     db.commit()
-    with locations.using("adoni"):
+    with locations.using("anantapur"):
         assert db.get(SiteSetting, "test") is not None
 
 

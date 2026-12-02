@@ -437,8 +437,9 @@ NEWS_SECTIONS = ("cricket", "cinema", "trending")
 ARTICLE_SECTIONS = ("learn",)
 
 
-class NewsFeed(TimestampMixin, Base):
-    """An RSS/Atom feed whose headlines are shown, linking back to the publisher."""
+class NewsFeed(StateScoped, TimestampMixin, Base):
+    """An RSS/Atom feed whose headlines are shown, linking back to the publisher. Its state limits where
+    the headlines show (Telugu cinema in Andhra towns, Kannada cinema in Bengaluru); empty = everywhere."""
 
     __tablename__ = "news_feeds"
     __table_args__ = (CheckConstraint(_in("section", NEWS_SECTIONS), name="feed_section"),)

@@ -87,7 +87,7 @@ export function Header() {
           <button type="button" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "en" ? "te" : "en")}
             aria-label={t("lang.switchLabel")} lang={lang === "te" ? "en" : "te"}>
             <span className="hidden sm:inline">{t("lang.switch")}</span>
-            <span className="sm:hidden" aria-hidden="true">{lang === "te" ? "EN" : "తె"}</span>
+            <span className="sm:hidden" aria-hidden="true">{lang !== "en" ? "EN" : town.second_lang === "kn" ? "ಕ" : "తె"}</span>
           </button>
           <button ref={btnRef} type="button" aria-expanded={open} aria-controls={navId} onClick={() => setOpen((o) => !o)}
             className={`${iconBtn} xl:hidden ${open ? "!border-leaf-700 !bg-leaf-700 !text-white" : ""}`}>

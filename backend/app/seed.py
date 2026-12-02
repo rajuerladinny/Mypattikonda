@@ -437,9 +437,9 @@ def _seed_learn_and_feeds(db: Session) -> None:
     for a in ARTICLES:
         if not db.scalar(select(Article.id).where(Article.slug == a["slug"])):
             db.add(Article(status="published", published_at=svc.local_now(), **a))
-    for section, name, url, lang in FEEDS:
-        if not db.scalar(select(NewsFeed.id).where(NewsFeed.url == url)):
-            db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True))
+    for section, name, url, lang, state in FEEDS:
+        if not db.scalar(select(NewsFeed.id).where(NewsFeed.url == url).execution_options(all_locations=True)):
+            db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True, state=state))
 
 
 def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
@@ -530,6 +530,8 @@ def seed(db: Session) -> None:
     locations.refresh(db)
     with locations.using(locations.DEFAULT_SLUG):
         _seed_pattikonda(db)
+    from .town_landmarks import seed as seed_landmarks
+    seed_landmarks(db)  # every other town's own famous places
 
 
 def _seed_pattikonda(db: Session) -> None:

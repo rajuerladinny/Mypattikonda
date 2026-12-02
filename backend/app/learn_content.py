@@ -204,11 +204,15 @@ AI ఇప్పుడు నిజమైనట్టు కనిపించే
 
 # Public RSS feeds (headline + link only). Editors can disable, remove or add feeds in /admin.
 # Check each publisher's terms for headline use before launch.
+# (section, name, url, language, state). State None = shown in every town; Telugu feeds and Telugu
+# cinema only in Andhra towns; Kannada cinema only in Karnataka (Bengaluru).
+AP, KA = "Andhra Pradesh", "Karnataka"
 FEEDS = [
-    ("cricket", "Google News · Cricket (English)", "https://news.google.com/rss/search?q=cricket+India&hl=en-IN&gl=IN&ceid=IN:en", "en"),
-    ("cricket", "Google News · క్రికెట్ (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%95%E0%B1%8D%E0%B0%B0%E0%B0%BF%E0%B0%95%E0%B1%86%E0%B0%9F%E0%B1%8D&hl=te&gl=IN&ceid=IN:te", "te"),
-    ("cinema", "Google News · Telugu cinema (English)", "https://news.google.com/rss/search?q=Tollywood+OR+%22Telugu+movie%22&hl=en-IN&gl=IN&ceid=IN:en", "en"),
-    ("cinema", "Google News · తెలుగు సినిమా (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%81%E0%B0%97%E0%B1%81+%E0%B0%B8%E0%B0%BF%E0%B0%A8%E0%B0%BF%E0%B0%AE%E0%B0%BE&hl=te&gl=IN&ceid=IN:te", "te"),
-    ("trending", "Google News · Top stories India (English)", "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en", "en"),
-    ("trending", "Google News · ముఖ్య వార్తలు (Telugu)", "https://news.google.com/rss?hl=te&gl=IN&ceid=IN:te", "te"),
+    ("cricket", "Google News · Cricket (English)", "https://news.google.com/rss/search?q=cricket+India&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
+    ("cricket", "Google News · క్రికెట్ (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%95%E0%B1%8D%E0%B0%B0%E0%B0%BF%E0%B0%95%E0%B1%86%E0%B0%9F%E0%B1%8D&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    ("cinema", "Google News · Telugu cinema (English)", "https://news.google.com/rss/search?q=Tollywood+OR+%22Telugu+movie%22&hl=en-IN&gl=IN&ceid=IN:en", "en", AP),
+    ("cinema", "Google News · తెలుగు సినిమా (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%81%E0%B0%97%E0%B1%81+%E0%B0%B8%E0%B0%BF%E0%B0%A8%E0%B0%BF%E0%B0%AE%E0%B0%BE&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    ("cinema", "Google News · Kannada cinema (English)", "https://news.google.com/rss/search?q=Sandalwood+OR+%22Kannada+film%22&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
+    ("trending", "Google News · Top stories India (English)", "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en", "en", None),
+    ("trending", "Google News · ముఖ్య వార్తలు (Telugu)", "https://news.google.com/rss?hl=te&gl=IN&ceid=IN:te", "te", AP),
 ]

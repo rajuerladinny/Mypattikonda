@@ -6,6 +6,7 @@ import { Headlines } from "../components/Headlines";
 import { useLang, type Key } from "../i18n";
 import { timeAgo, useTitle } from "../util";
 import { NotFound } from "./NotFound";
+import { useOoru } from "../ooru";
 
 export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
   { id: "cricket", key: "news.cricket" },
@@ -43,7 +44,8 @@ export function News() {
         <div className="seg" role="group" aria-label={t("news.language")}>
           <Link to={langLink()} aria-current={!lang}>{t("news.all")}</Link>
           <Link to={langLink("en")} aria-current={lang === "en"} lang="en">English</Link>
-          <Link to={langLink("te")} aria-current={lang === "te"} lang="te">తెలుగు</Link>
+          {/* Headlines come in English and Telugu; Kannada towns' feeds are English for now. */}
+          {useOoru().town.second_lang !== "kn" && <Link to={langLink("te")} aria-current={lang === "te"} lang="te">తెలుగు</Link>}
         </div>
         {q.data?.updated_at && <p className="small muted" style={{ margin: 0 }}>{t("news.updated", { t: timeAgo(q.data.updated_at, locale) })}</p>}
       </div>

@@ -249,7 +249,7 @@ def _bus_alerts(db: Session, now: datetime) -> list[dict]:
 def _news(db: Session, now: datetime) -> list[dict]:
     out = []
     for section, n in (("cricket", 6), ("cinema", 6)):
-        rows = db.scalars(select(NewsItem).where(NewsItem.section == section, NewsItem.hidden.is_(False),
+        rows = db.scalars(select(NewsItem).join(NewsItem.feed).where(NewsItem.section == section, NewsItem.hidden.is_(False),
                                                  NewsItem.published_at >= now - timedelta(days=2))
                           .order_by(NewsItem.published_at.desc()).limit(n)).all()
         out += [_item(f"x{r.id}", section, r.published_at, r.title, None, url=r.url, external=True,

@@ -47,7 +47,7 @@ def sections(db: Session = Depends(get_db)):
     today, now = svc.local_today(), svc.local_now()
     week = now - timedelta(days=7)
     count = lambda q: db.scalar(q) or 0  # noqa: E731
-    news = dict(db.execute(select(NewsItem.section, func.count()).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
+    news = dict(db.execute(select(NewsItem.section, func.count()).join(NewsItem.feed).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
                            .group_by(NewsItem.section)).all())
     return {
         "shops": _places(db, group="shops"),

@@ -137,6 +137,35 @@ Town changes are recorded in the activity log.
 - That Agmarknet's Bengaluru market name contains "Bangalore", once `DATA_GOV_API_KEY` is set.
 - The home page art shows the Pattikonda market. A Bengaluru picture (licensed) would be better before launch.
 
+## Phase 6 (done): every town shows only its own things
+
+Opening Bengaluru shows Bengaluru, never Adoni or Pattikonda (like a delivery app shows the restaurants
+of your city).
+
+**Slider and photos**
+- Each photo in `photos.json` names its `town`; its listing and slide belong to that town.
+- This also fixes a startup bug: since phase 1, registering the repository photos needed a town.
+- The home page background is the town's own first slider photo, with its credit. Pattikonda keeps its painting. A town with no photo shows a plain background, never another town's picture.
+
+**Landmarks (`backend/app/town_landmarks.py`)** come from each place's Wikipedia article, with the article linked as the source. Coordinates appear only where Wikipedia gives them.
+- **Bengaluru:** Vidhana Soudha, Lalbagh, Bengaluru Palace, Tipu Sultan's Summer Palace, Dodda Basavana Gudi and Cubbon Park. Three of them have Wikimedia Commons photos, credited and freely licensed.
+- **Gooty:** Gooty Fort, with its existing photos.
+- **Guntakal:** the Kasapuram Anjaneya temple (with photo) and Guntakal Junction.
+- **Kurnool:** Konda Reddy Fort (no photo yet).
+- **Adoni:** the fort, Sri Ranamandala Konda and Shahi Jamia Masjid, kept as **drafts**. Wikipedia only names them, so Adoni's editors must add the details before they show.
+
+**New draft towns:** Kurnool (city), Guntakal, Gooty and Anantapur (city), in migration 0030. Their market prices are imported from the Kurnool and Anantapur districts.
+
+**Other fixes**
+- **News:** news feeds belong to a state. Telugu feeds and Telugu cinema show in Andhra towns; Kannada cinema shows in Bengaluru.
+- **WhatsApp:** the channel and bot links are per town (migration 0031).
+- **Wording:** Pattikonda-only wording (the home intro card, the search example, poster subtitles) is replaced with plain wording in other towns.
+- **Language mentions:** Kannada towns say "English and Kannada", never Telugu. A page check finds no Telugu letters on Bengaluru's pages.
+
+**Still to do**
+- Photos for Adoni, Kurnool and Anantapur. Wikimedia Commons searches were rate-limited while this was built. Add them with `town` set and the Commons credit, using the same steps as in `frontend/public/assets/photos/README.md`.
+- Anantapur's landmarks are still to be chosen, from sources.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code. The readiness list in the admin tab tracks it.

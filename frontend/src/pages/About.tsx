@@ -26,7 +26,8 @@ export function About() {
       <header style={{ maxWidth: 760 }}>
         <p className="eyebrow">{t("about.eyebrow")}</p>
         <h1>{t("about.title")}</h1>
-        {lang === "en" && <p className="te" lang="te" style={{ fontSize: "1.25rem" }}>{town.name_te} — అప్పుడు, ఇప్పుడు</p>}
+        {lang === "en" && <p className="te" lang={town.second_lang ?? "te"} style={{ fontSize: "1.25rem" }}>
+          {town.name_te} — {town.second_lang === "kn" ? "ಅಂದು, ಇಂದು" : "అప్పుడు, ఇప్పుడు"}</p>}
         <p style={{ fontSize: "1.125rem" }}>{t("about.intro")}</p>
         <ReadAloud target={readRef} intro={t("about.title")} />
       </header>

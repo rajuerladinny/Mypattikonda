@@ -10,7 +10,7 @@ import { HeroSlides } from "../components/HeroSlides";
 import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
-import { districtLine, useOoru } from "../ooru";
+import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -54,6 +54,7 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
  *  the section pages; weather sits in the header on every page. */
 export function Home() {
   const { t, pick } = useLang();
+  const { town } = useOoru();
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
@@ -111,7 +112,9 @@ export function Home() {
           </div>
           <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
             <h2 className="mb-2 text-lg">{t("town.title")}</h2>
-            <p className="mb-3 text-sm text-ink-2">{t("town.intro")}</p>
+            {/* Pattikonda's intro carries its own checked facts; other towns get a plain line until theirs are written. */}
+            <p className="mb-3 text-sm text-ink-2">{town.slug === DEFAULT_OORU ? t("town.intro")
+              : pick("History, stories and photos of {town}, collected and checked by local editors.", "{townTe} చరిత్ర, కథలు, ఫోటోలు — స్థానిక ఎడిటర్లు సేకరించి పరిశీలించినవి.")}</p>
             <div className="flex flex-wrap gap-2">
               <Link className={chip} to="/about">{t("town.history")}</Link>
               <Link className={chip} to="/stories">{t("stories.title")}</Link>
@@ -183,16 +186,21 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
   { to: "/doctors", key: "doc.short", icon: "🩺" },
 ];
 
-/** First thing on the page: the town's name, what it is, and search. The market painting sits
- *  behind the text on wide screens and below it on phones. */
+/** First thing on the page: the town's name, what it is, and search. The town's own picture sits
+ *  behind the text on wide screens and below it on phones: Pattikonda's market painting, or another
+ *  town's first slider photo (credited). A town with no photo yet shows none, never another town's. */
 function HomeHero() {
   const { t, lang } = useLang();
   const { town } = useOoru();
   const { has } = useSections();
-  const art = "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat";
+  const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides, enabled: town.slug !== DEFAULT_OORU });
+  const photo = town.slug === DEFAULT_OORU ? null : slides.data?.[0]?.photo ?? null;
+  const big = photo?.variants.find((v) => v.width >= 1200) ?? photo?.variants.at(-1);
+  const art = town.slug === DEFAULT_OORU ? "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat" : photo ? "bg-cover bg-no-repeat" : "hidden";
+  const artStyle = photo ? { backgroundImage: `url(${big?.url ?? photo.src})` } : undefined;
   return (
     <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
-      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} />
+      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
       <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
@@ -215,7 +223,8 @@ function HomeHero() {
           ))}
         </ul>
       </div>
-      <div aria-hidden="true" className={`h-[clamp(160px,45vw,240px)] bg-[position:right_55%] md:hidden ${art}`} />
+      <div aria-hidden="true" className={`h-[clamp(160px,45vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />
+      {photo && <p className="absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">📷 {photo.credit}</p>}
     </section>
   );
 }

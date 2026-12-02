@@ -65,7 +65,8 @@ def test_city_pages_for_search_engines_are_english(client, db, tmp_path, monkeyp
 
 
 def test_prices_are_imported_for_every_towns_district():
-    assert mandi.districts() == ["Bangalore", "Kurnool"]
+    assert mandi.districts() == ["Anantapur", "Bangalore", "Kurnool"]
+    assert mandi.market_name("Gooty") == "Gooty" and mandi.market_name("Anantapur") == "Anantapur"
     assert mandi.market_name("Bangalore") == "Bangalore"
 
 
@@ -86,3 +87,51 @@ def test_admins_can_add_a_city(client, editor):
     assert r.status_code == 201 and (r.json()["kind"], r.json()["second_lang"]) == ("city", "kn")
     bad = client.post("/api/admin/locations", headers=editor, json={**r.json(), "slug": "x2", "second_lang": "hi"})
     assert bad.status_code == 422
+
+
+
+def test_each_town_has_only_its_own_slides(tmp_path, client, db):
+    """Bengaluru's slider shows Bengaluru's landmarks; Pattikonda's slider never shows them, and back."""
+    import json
+
+    from PIL import Image
+
+    from app import repo_photos
+    from app.db import current_location
+
+    root = tmp_path / "photos"
+    (root / "bengaluru").mkdir(parents=True)
+    (root / "srisailam").mkdir()
+    Image.new("RGB", (1600, 1000), "teal").save(root / "bengaluru" / "vidhana-soudha.jpg")
+    Image.new("RGB", (1600, 1000), "gray").save(root / "srisailam" / "gopuram.jpg")
+    ok = {"permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons", "credit": "A. Photographer", "kind": "landmark"}
+    (root / "photos.json").write_text(json.dumps({"photos": [
+        {**ok, "file": "bengaluru/vidhana-soudha.jpg", "town": "bengaluru", "place": "vidhana-soudha",
+         "slide": {"title_en": "Vidhana Soudha", "title_te": "ವಿಧಾನ ಸೌಧ", "order": 1}},
+        {**ok, "file": "srisailam/gopuram.jpg", "place": "srisailam", "slide": {"title_en": "Srisailam", "order": 1}},
+        {**ok, "file": "srisailam/gopuram.jpg", "town": "nowhere", "place": "srisailam"},
+    ]}))
+    token = current_location.set(None)  # as on server start: no town chosen
+    try:
+        out = repo_photos.sync(db, root)
+    finally:
+        current_location.reset(token)
+    assert "bengaluru/vidhana-soudha.jpg: shown" in out and any("unknown town 'nowhere'" in line for line in out)
+    blr = client.get("/api/slides", headers=BLR).json()
+    home = client.get("/api/slides").json()
+    assert [s["title_en"] for s in blr] == ["Vidhana Soudha"]
+    assert "Vidhana Soudha" not in [s["title_en"] for s in home] and "Srisailam" in [s["title_en"] for s in home]
+    # Bengaluru's landmarks are its own listings, with their source.
+    place = client.get("/api/places/vidhana-soudha", headers=BLR).json()
+    assert place["name_te"] == "ವಿಧಾನ ಸೌಧ"
+    assert client.get("/api/places/vidhana-soudha").status_code == 404
+
+
+def test_new_rayalaseema_towns_are_drafts_with_their_own_landmarks(client):
+    for slug, te in (("kurnool", "కర్నూలు"), ("guntakal", "గుంతకల్లు"), ("gooty", "గుత్తి"), ("anantapur", "అనంతపురం")):
+        t = client.get("/api/location", headers={"X-Location": slug}).json()
+        assert (t["name_te"], t["status"], t["second_lang"]) == (te, "draft", "te")
+    gooty = client.get("/api/places?group=visit", headers={"X-Location": "gooty"}).json()["items"]
+    assert [p["slug"] for p in gooty] == ["gooty-fort"]
+    # Adoni's landmarks wait for its editors (no details yet), so nothing half-checked is shown.
+    assert client.get("/api/places?limit=50", headers={"X-Location": "adoni"}).json()["items"] == []
