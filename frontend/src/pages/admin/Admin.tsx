@@ -17,6 +17,7 @@ import { ta } from "./adminLang";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
 import { TownSelect } from "../../components/TownSelect";
+import { BulkImport } from "./BulkImport";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -40,7 +41,11 @@ export function Admin() {
   setAdminLang(lang === "te" ? "te" : "en"); // editor screens: English or Telugu
   useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Today");
+  // ?tab=Numbers opens that tab (the launch checklist links straight to where each item is filled in).
+  const [tab, setTab] = useState<(typeof TABS)[number]>(() => {
+    const asked = new URLSearchParams(window.location.search).get("tab");
+    return (TABS as readonly string[]).includes(asked ?? "") ? (asked as (typeof TABS)[number]) : "Today";
+  });
   const me = useQuery({ queryKey: ["admin-me", token], queryFn: () => request<{ name: string; role: string; town: { name_en: string } | null }>("/admin/me", auth), enabled: !!token });
   const isAdmin = me.data?.role === "admin";
   const isTown = me.data?.role === "town";
@@ -82,7 +87,7 @@ export function Admin() {
         {tab === "Towns" && <TownsAdmin />}
         {tab === "Mana Ooru towns" && isAdmin && <OoruAdmin />}
         {tab === "WhatsApp" && <WhatsAppAdmin isAdmin={isAdmin} />}
-        {tab === "Listings" && <Listings />}
+        {tab === "Listings" && <><Listings /><BulkImport kind="places" /></>}
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
         {tab === "Prices" && <PricesAdmin />}
@@ -90,7 +95,7 @@ export function Admin() {
         {tab === "Alerts" && <><MorningPushAdmin /><PushAdmin /></>}
         {tab === "Events" && <EventsAdmin townEditor={isTown} />}
         {tab === "Jobs" && <><ReportsAdmin /><JobsAdmin /></>}
-        {tab === "Numbers" && <NumbersAdmin />}
+        {tab === "Numbers" && <><NumbersAdmin /><BulkImport kind="numbers" /></>}
         {tab === "Ads" && <AdsAdmin isAdmin={isAdmin} />}
         {tab === "Trips" && <TripsAdmin />}
         {tab === "Doctors" && <DoctorsAdmin />}

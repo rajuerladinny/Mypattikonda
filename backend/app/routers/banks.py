@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import locations
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
@@ -20,7 +21,11 @@ from ..models import BankBranch
 router = APIRouter(prefix="/api", tags=["banks"])
 editor = Depends(require_editor)
 IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
-HOME = "Pattikonda"
+
+
+def home() -> str:
+    """Branches "in town" are those whose area is the current town's name (others are nearby)."""
+    return locations.here().name_en
 
 
 def branch_out(b: BankBranch) -> dict:
@@ -33,9 +38,9 @@ def branch_out(b: BankBranch) -> dict:
 def banks(response: Response, db: Session = Depends(get_db)):
     """Every published branch: those in Pattikonda first, then nearby ones."""
     rows = db.scalars(select(BankBranch).where(BankBranch.status == "published")
-                      .order_by((BankBranch.area != HOME), BankBranch.sort_order, BankBranch.bank)).all()
+                      .order_by((BankBranch.area != home()), BankBranch.sort_order, BankBranch.bank)).all()
     response.headers["Cache-Control"] = "public, max-age=600"
-    in_town = [b for b in rows if b.area == HOME]
+    in_town = [b for b in rows if b.area == home()]
     return {"in_town": len(in_town), "banks_in_town": len({b.bank for b in in_town}), "branches": [branch_out(b) for b in rows]}
 
 
@@ -54,7 +59,7 @@ class BranchIn(BaseModel):
     bank: str = Field(min_length=2, max_length=120)
     bank_te: str | None = Field(default=None, max_length=160)
     branch: str = Field(min_length=2, max_length=120)
-    area: str = Field(default=HOME, min_length=2, max_length=80)
+    area: str | None = Field(default=None, min_length=2, max_length=80)  # empty = the current town
     address: str | None = Field(default=None, max_length=400)
     phone: str | None = Field(default=None, max_length=40)
     micr: str | None = Field(default=None, pattern=r"^$|^\d{9}$")
@@ -81,12 +86,13 @@ def _clean(data: BranchIn) -> dict:
     d = data.model_dump()
     for k in ("bank_te", "address", "phone", "micr", "swift", "note", "source"):
         d[k] = (d[k] or "").strip() or None
+    d["area"] = (d["area"] or "").strip() or home()
     return d
 
 
 @router.get("/admin/banks", dependencies=[editor])
 def admin_banks(db: Session = Depends(get_db)):
-    rows = db.scalars(select(BankBranch).order_by((BankBranch.area != HOME), BankBranch.sort_order)).all()
+    rows = db.scalars(select(BankBranch).order_by((BankBranch.area != home()), BankBranch.sort_order)).all()
     return [{**branch_out(b), "id": b.id, "status": b.status} for b in rows]
 
 

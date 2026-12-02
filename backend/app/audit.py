@@ -84,7 +84,7 @@ def _record(session: Session, _ctx) -> None:
                 before[attr.key] = _json(hist.deleted[0]) if hist.deleted else None
                 after[attr.key] = _json(hist.added[0]) if hist.added else None
         if after:
-            rows.append(dict(action="update", entity=obj.__tablename__, entity_id=obj.id, label=_label(obj),
+            rows.append(dict(action="update", entity=obj.__tablename__, entity_id=getattr(obj, "id", None), label=_label(obj),
                              before=before, after=after))
     for obj in session.deleted:
         if _audited(obj):

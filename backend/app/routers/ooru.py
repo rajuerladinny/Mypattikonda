@@ -99,7 +99,7 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     town = locations.get(row.slug)
     with locations.using(town):
         places = db.scalar(select(func.count()).select_from(Place).where(Place.status == "published")) or 0
-        numbers = db.scalar(select(func.count()).select_from(EssentialNumber)) or 0
+        numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(EssentialNumber.status == "published")) or 0
         routes = db.scalar(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")) or 0
         keys = {f["key"] for f in facts(db)}
     editors = db.scalar(select(func.count()).select_from(AdminUser)
@@ -107,7 +107,9 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     week = svc.local_today() - timedelta(days=7)
     prices = db.scalar(select(func.count()).select_from(MarketPrice)
                        .where(MarketPrice.market == row.mandi_market, MarketPrice.price_date >= week)) or 0
-    check = lambda key, ok, en, te, have: {"key": key, "ok": ok, "label_en": en, "label_te": te, "have": have}  # noqa: E731
+    # "tab": the editor tab where the item is filled in (the admin screen links straight to it).
+    tabs = {"editors": "Users", "numbers": "Numbers", "places": "Listings", "buses": "Bus routes", "pin": "Directory", "prices": "Prices"}
+    check = lambda key, ok, en, te, have: {"key": key, "ok": ok, "label_en": en, "label_te": te, "have": have, "tab": tabs[key]}  # noqa: E731
     return [
         check("editors", editors >= 1, "At least one local editor", "కనీసం ఒక స్థానిక ఎడిటర్", editors),
         check("numbers", numbers >= 5, "Emergency and helpline numbers (5 or more)", "అత్యవసర నంబర్లు (5 లేదా ఎక్కువ)", numbers),

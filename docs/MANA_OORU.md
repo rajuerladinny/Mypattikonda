@@ -184,9 +184,34 @@ Cities (Bengaluru, Kurnool, Anantapur) are organised in areas, like choosing you
 
 **For editors.** Notices, events, local news and board posts already take a village or area; in a city the field reads "Area".
 
+## Phase 8 (done): town launch kit, and Adoni's sourced facts
+
+**Adoni's banks and facts (`backend/app/town_data.py`)**
+- **Source:** RBI's list of bank branch IFSC codes, the same source as Pattikonda's.
+- **Published:** 28 branches of 21 banks.
+- **Kept hidden for checking:**
+  - two codes RBI lists with addresses outside Adoni (Hyderabad, Chhattisgarh)
+  - a co-operative bank whose name RBI cuts short
+  - the three APGB codes RBI lists under Union Bank
+- **Left out:** SBI's currency administration cell (not a customer branch) and head-office phone numbers.
+- **Facts:** Adoni's PIN 518301 and STD code 08512, from the same list's branch addresses and phone numbers.
+
+**Bulk import (Listings and Numbers tabs)**
+- Paste or upload a spreadsheet saved as CSV.
+- "Check" lists what would be added and every problem by line number: unknown category or area, bad phone number, half a location, unreadable opening hours, a number already listed. It saves nothing.
+- "Add as drafts" then adds the rows as drafts in the current town. Editors check each one and publish it.
+- Columns are matched by name, so a Google Sheet exported as CSV works as it is.
+
+**Launch checklist links.** Each missing item in the Mana Ooru towns tab links to that town's editor on the right tab (`/adoni/admin?tab=Numbers`). Only published emergency numbers count.
+
+**Fixes**
+- The activity log failed when an editor changed an existing setting, such as the town facts. That's fixed.
+- The bank search example no longer mentions Aspari outside Pattikonda.
+- Banks without their own badge now show their initials (BOB, BOI, CUB).
+
 ## Phase 4 (next): the Adoni pilot
 
-This is local work, not code. The readiness list in the admin tab tracks it.
+This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
 
 1. Find one or two Adoni editors, open `/adoni/admin`, and add them from the Users tab. They will then belong to Adoni.
 2. Add emergency numbers and checked shops and services. Add PIN and STD codes, each with a source (India Post / RBI lists).
