@@ -59,6 +59,13 @@ CATEGORIES = [
     ("purohits", "services", "Purohits and pandits", "పురోహితులు, పండితులు", 83),
     ("band-dj", "services", "Band, nadaswaram and DJ", "బ్యాండ్, సన్నాయి, DJ", 84),
     ("beauty-mehendi", "services", "Bridal makeup and mehendi", "పెళ్లి మేకప్, మెహందీ", 85),
+    # town directory (the Directory page)
+    ("post-offices", "services", "Post offices", "పోస్టాఫీసులు", 25),
+    ("sachivalayam", "services", "Village and ward secretariats (Sachivalayam)", "గ్రామ, వార్డు సచివాలయాలు", 35),
+    ("meeseva-aadhaar", "services", "MeeSeva and Aadhaar centres", "మీసేవ, ఆధార్ కేంద్రాలు", 36),
+    ("ration-shops", "services", "Ration shops (fair price shops)", "రేషన్ షాపులు", 45),
+    ("gas-agencies", "services", "Cooking gas agencies", "గ్యాస్ ఏజెన్సీలు", 55),
+    ("petrol-bunks", "services", "Petrol bunks", "పెట్రోల్ బంకులు", 56),
 ]
 
 # Well-known national and state numbers. Local numbers (hospital, police station) are added by editors.

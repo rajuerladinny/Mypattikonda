@@ -184,6 +184,11 @@ def reply_for(db: Session, text: str) -> str:
         return _prices(db, t, te)
     if any(w in t for w in ("spray", "farm", "sowing", "పిచికారీ", "రైతు", "విత్తన")):
         return _spray(db, te)
+    if any(w in t for w in ("pin code", "pincode", "std code", "పిన్ కోడ్")) or t.strip() == "pin":
+        return ("పత్తికొండ పిన్ కోడ్ 518380, STD కోడ్ 08520." if te else "Pattikonda PIN code 518380, STD code 08520.") + f" {_site()}/directory"
+    if any(w in t for w in ("certificate", "aadhaar", "aadhar", "adangal", "land record", "సర్టిఫికెట్", "ధృవీకరణ", "ఆధార్", "అడంగల్")):
+        return (f"సర్టిఫికెట్లు, ఆధార్, భూమి రికార్డులు ఎలా పొందాలి: {_site()}/guides" if te
+                else f"How to get certificates, update Aadhaar and see land records: {_site()}/guides")
     if any(w in t for w in ("ifsc", "bank", "micr", "బ్యాంక్", "బ్యాంకు")):
         return _banks(db, t, te)
     if any(w in t for w in ("bus", "బస్")):

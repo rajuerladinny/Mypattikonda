@@ -1198,3 +1198,34 @@ class BankBranch(TimestampMixin, Base):
     checked_on: Mapped[date | None] = mapped_column(Date)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+# ---------- Milestone 7: how-to guides for certificates and documents ----------
+
+class Guide(TimestampMixin, Base):
+    """ "How to get an income certificate" and similar: where to apply, what to bring, steps and the
+    official website. Kept short and checked by editors; rules change, so every guide says to confirm
+    at the village/ward secretariat."""
+
+    __tablename__ = "guides"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="guide_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    icon: Mapped[str] = mapped_column(String(8), default="📄")
+    title_en: Mapped[str] = mapped_column(String(160))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    summary_en: Mapped[str] = mapped_column(Text)
+    summary_te: Mapped[str | None] = mapped_column(Text)
+    where_en: Mapped[str] = mapped_column(Text)
+    where_te: Mapped[str | None] = mapped_column(Text)
+    documents: Mapped[list[dict]] = mapped_column(JSONB, default=list)  # [{"en": ..., "te": ...}]
+    steps: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    tips_en: Mapped[str | None] = mapped_column(Text)
+    tips_te: Mapped[str | None] = mapped_column(Text)
+    online_url: Mapped[str | None] = mapped_column(Text)
+    online_label: Mapped[str | None] = mapped_column(String(120))
+    directory_category: Mapped[str | None] = mapped_column(String(120))  # where to go, e.g. "sachivalayam"
+    checked_on: Mapped[date | None] = mapped_column(Date)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")

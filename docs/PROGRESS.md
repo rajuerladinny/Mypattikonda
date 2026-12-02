@@ -145,6 +145,25 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Milestone 6: town directory ("Pattikonda at a glance", `/directory`)
+
+- **Key facts** in large tiles: PIN 518380, STD code 08520, Kurnool district, Andhra Pradesh, and the number of bank branches (linked to `/banks`).
+  - Each fact shows where it comes from. The first four were taken from RBI's bank branch addresses and phone numbers.
+  - Editors add more in Editor → Directory (mandal, constituency…), and **every fact must have a source**.
+- **Every essential service in one place:** government offices, police, post offices, village/ward secretariats, MeeSeva and Aadhaar centres, hospitals, pharmacies, ration shops, gas agencies, petrol bunks, ATMs, agriculture offices and vets.
+  - Six new categories were added (post offices, Sachivalayam, MeeSeva/Aadhaar, ration shops, gas agencies, petrol bunks).
+  - Sections with nothing listed yet are grouped under "Still being collected" with a "tell us" link.
+- **docs/DIRECTORY_CHECKLIST.md**: what editors should collect for each office, and where to check it.
+
+### Milestone 7: how-to guides (`/guides`)
+
+- **Six guides:** income certificate, caste certificate, Aadhaar update, birth certificate, death certificate, and land records (1-B, Adangal).
+  - Each one covers where to apply, a tick-off list of documents to take, numbered steps, tips and the official `.gov.in` website, in English and Telugu.
+  - Each one warns that fees, timelines and documents change and should be confirmed at the Sachivalayam, and warns against agents who charge extra.
+  - Each one links to the right Directory section.
+- **Editor → Guides:** edit and publish guides (official https links only). The "Checked" date updates when an editor saves.
+- **WhatsApp bot:** "pin code" replies with PIN and STD; "income certificate", "aadhaar" and similar reply with the guides link.
+
 ### Banks and IFSC codes
 
 - **`/banks`**: "There are 4 bank branches in Pattikonda town, of 4 banks": State Bank of India, Union Bank of India, HDFC Bank and the AP State Co-operative Bank, plus nearby branches at Aspari and Devanabanda.

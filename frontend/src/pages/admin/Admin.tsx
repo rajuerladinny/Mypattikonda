@@ -6,6 +6,7 @@ import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
 import { IncomeAdmin, OffersAdmin } from "./Milestone3";
 import { EnquiriesAdmin, FarmersAdmin } from "./Milestone4";
 import { BanksAdmin } from "./BanksAdmin";
+import { DirectoryAdmin, GuidesAdmin } from "./DirectoryAdmin";
 import { LocalNewsAdmin, MorningPushAdmin, TournamentsAdmin } from "./Milestone2";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
 import { setAdminLang } from "./adminLang";
@@ -26,7 +27,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Inbox", "Re-check", "Notices", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Banks", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Inbox", "Re-check", "Notices", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Banks", "Directory", "Guides", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
@@ -64,6 +65,8 @@ export function Admin() {
         {tab === "Enquiries" && <EnquiriesAdmin />}
         {tab === "Farmers" && <FarmersAdmin />}
         {tab === "Banks" && <BanksAdmin />}
+        {tab === "Directory" && <DirectoryAdmin />}
+        {tab === "Guides" && <GuidesAdmin />}
         {tab === "Income" && <IncomeAdmin isAdmin={isAdmin} />}
         {tab === "Sports" && <TournamentsAdmin />}
         {tab === "Blood" && <BloodAdmin isAdmin={isAdmin} />}

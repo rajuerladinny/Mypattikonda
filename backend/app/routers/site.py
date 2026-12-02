@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (Article, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+from ..models import (Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
@@ -66,6 +66,7 @@ def sections(db: Session = Depends(get_db)):
         "offers": _offers_live(db),
         "weddings": _weddings(db),
         "banks": _banks(db),
+        "guides": count(select(func.count()).select_from(Guide).where(Guide.status == "published")),
         "farm_hire": count(select(func.count()).select_from(Classified).where(Classified.kind.in_(("hire", "work")),
                                                                                Classified.status == "published", Classified.expires_on >= today)),
         "local_news": count(select(func.count()).select_from(LocalNews).where(LocalNews.status == "published")),

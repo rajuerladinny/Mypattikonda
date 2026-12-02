@@ -21,6 +21,8 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/offers", key: "nav.offers", icon: "🏷️" },
   { to: "/weddings", key: "nav.weddings", icon: "💐" },
   { to: "/banks", key: "nav.banks", icon: "🏦" },
+  { to: "/directory", key: "nav.directory", icon: "🧭" },
+  { to: "/guides", key: "nav.guides", icon: "📄" },
   { to: "/farmers", key: "nav.farmers", icon: "👨‍🌾" },
   { to: "/farm-hire", key: "nav.farmHire", icon: "🚜" },
   { to: "/board", key: "nav.board", icon: "📌" },
@@ -166,6 +168,8 @@ const HELP = [
   { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు" },
   { to: "/schemes", icon: "📋", en: "Government schemes", te: "ప్రభుత్వ పథకాలు" },
   { to: "/banks", icon: "🏦", en: "Bank IFSC codes", te: "బ్యాంక్ IFSC కోడ్‌లు" },
+  { to: "/guides", icon: "📄", en: "Certificates: how to apply", te: "సర్టిఫికెట్లు: ఎలా దరఖాస్తు" },
+  { to: "/directory", icon: "🧭", en: "PIN code, offices, services", te: "పిన్ కోడ్, కార్యాలయాలు, సేవలు" },
 ];
 
 const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
