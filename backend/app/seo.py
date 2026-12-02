@@ -184,6 +184,12 @@ PAGES.update({
     "banks": ("Banks in Pattikonda with IFSC codes", "పత్తికొండ బ్యాంకులు, IFSC కోడ్‌లు",
               "Every bank branch in Pattikonda and nearby with its IFSC and MICR code, address and phone: SBI, Union Bank, HDFC, co-operative bank.",
               "పత్తికొండ, చుట్టుపక్కల బ్యాంకు శాఖల IFSC, MICR కోడ్‌లు, చిరునామా, ఫోన్: ఎస్‌బీఐ, యూనియన్ బ్యాంక్, హెచ్‌డీఎఫ్‌సీ, సహకార బ్యాంక్."),
+    "directory": ("Pattikonda at a glance: PIN code, offices and services", "పత్తికొండ ఒక్క చూపులో: పిన్ కోడ్, కార్యాలయాలు, సేవలు",
+                  "Pattikonda's PIN code (518380), STD code (08520), and its post office, government offices, Sachivalayams, MeeSeva and Aadhaar centres, ration shops, gas and petrol.",
+                  "పత్తికొండ పిన్ కోడ్ (518380), STD కోడ్ (08520), పోస్టాఫీస్, ప్రభుత్వ కార్యాలయాలు, సచివాలయాలు, మీసేవ, ఆధార్, రేషన్, గ్యాస్, పెట్రోల్."),
+    "guides": ("How to get certificates and documents in Pattikonda", "పత్తికొండలో సర్టిఫికెట్లు, పత్రాలు ఎలా పొందాలి",
+               "Step by step: income and caste certificates, Aadhaar update, birth and death certificates, land records. Where to go and what to bring.",
+               "దశలవారీగా: ఆదాయ, కుల సర్టిఫికెట్లు, ఆధార్ అప్‌డేట్, జనన, మరణ పత్రాలు, భూమి రికార్డులు. ఎక్కడికి వెళ్లాలి, ఏమి తీసుకెళ్లాలి."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
 })
 
@@ -195,7 +201,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -442,6 +448,20 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body = "<ul>" + "".join(f"<li>{e(m.team_a)} vs {e(m.team_b)}" + (f" — {e(m.result)}" if m.result else "") + "</li>"
                                      for m in t.matches) + "</ul>"
         page.crumbs.append((_pick(lang, t.name, t.name_te), "/" + path.strip("/")))
+    elif head == "guides" and rest == 1:
+        from .models import Guide
+        g = db.scalar(select(Guide).where(Guide.slug == parts[1], Guide.status == "published"))
+        if not g:
+            return _not_found(lang)
+        page.title = _pick(lang, f"How to get: {g.title_en}", f"ఎలా పొందాలి: {g.title_te or g.title_en}")
+        page.description = _pick(lang, g.summary_en, g.summary_te)
+        docs = "".join(f"<li>{e(_pick(lang, d['en'], d.get('te')))}</li>" for d in g.documents)
+        page.body = f"<p>{e(_pick(lang, g.where_en, g.where_te))}</p><ul>{docs}</ul>"
+        page.crumbs.append((_pick(lang, g.title_en, g.title_te), "/" + path.strip("/")))
+    elif head == "guides":
+        from .models import Guide
+        rows = db.scalars(select(Guide).where(Guide.status == "published").order_by(Guide.sort_order)).all()
+        page.body = "<ul>" + "".join(f"<li>{_link('/guides/' + g.slug, _pick(lang, g.title_en, g.title_te), lang)}</li>" for g in rows) + "</ul>"
     elif head == "banks" and rest == 1:
         from .models import BankBranch
         b = db.scalar(select(BankBranch).where(BankBranch.ifsc == parts[1].upper(), BankBranch.status == "published"))
