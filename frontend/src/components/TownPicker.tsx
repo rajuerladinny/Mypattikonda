@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n";
-import { useOoru } from "../ooru";
+import { districtLine, kmBetween, useOoru, type Ooru } from "../ooru";
 
-/** "📍 Adoni ▾": switch to another town. Hidden while only one town is live (unless you're viewing a
- *  draft town, so editors can get back). */
+/** Beyond this distance a town isn't "near you" (Bengaluru's limits reach about 25 km from its centre). */
+const NEAR_KM = 40;
+
+type Found = { state: "idle" | "finding" | "denied" | "far" } | { state: "near"; town: Ooru; km: number };
+
+/** "📍 Change town ▾": switch to another town, or "Find my town" from the phone's location. Hidden while
+ *  only one town is live (unless you're viewing a draft town, so editors can get back).
+ *  The location is asked for only when the visitor taps "Find my town", is compared with the town
+ *  centres on the phone, and is never sent anywhere or stored. It only suggests; the visitor decides. */
 export function TownPicker() {
   const { pick, lang } = useLang();
   const { town, towns, choose } = useOoru();
   const [open, setOpen] = useState(false);
+  const [found, setFound] = useState<Found>({ state: "idle" });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -21,7 +29,20 @@ export function TownPicker() {
   const listed = towns.some((t) => t.slug === town.slug);
   if (towns.length < 2 && listed) return null;
   const options = listed ? towns : [town, ...towns];
-  const name = (t: { name_en: string; name_te: string }) => (lang === "te" ? t.name_te : t.name_en);
+  const name = (t: Ooru) => (lang === "en" ? t.name_en : t.name_te);
+
+  const findMe = () => {
+    if (!("geolocation" in navigator)) { setFound({ state: "denied" }); return; }
+    setFound({ state: "finding" });
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const me = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      const best = towns.filter((t) => t.latitude != null && t.longitude != null)
+        .map((t) => ({ town: t, km: kmBetween(me, { latitude: t.latitude!, longitude: t.longitude! }) }))
+        .sort((a, b) => a.km - b.km)[0];
+      setFound(best && best.km <= NEAR_KM ? { state: "near", town: best.town, km: Math.round(best.km) } : { state: "far" });
+    }, () => setFound({ state: "denied" }), { enableHighAccuracy: false, timeout: 10_000, maximumAge: 600_000 });
+  };
+
   return (
     <div className="relative" ref={ref}>
       <button type="button" className="flex min-h-11 items-center gap-1 rounded-full border border-clay bg-white px-3 text-sm font-semibold text-ink hover:bg-sand"
@@ -30,15 +51,34 @@ export function TownPicker() {
         <span aria-hidden="true">📍</span><span>{pick("Change town", "ఊరు మార్చండి")}</span><span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-clay bg-white p-2 shadow-lift">
-          <p className="m-0 px-3 py-2 text-xs font-bold uppercase tracking-wide text-ink-2">{pick("Choose your town", "మీ ఊరు ఎంచుకోండి")}</p>
+        <div className="absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl border border-clay bg-white p-2 shadow-lift">
+          <div className="px-1 pb-2" aria-live="polite">
+            {found.state === "near" ? (
+              found.town.slug === town.slug
+                ? <p className="m-0 rounded-xl bg-leaf-50 px-3 py-2 text-sm">✓ {pick(`You're in ${town.name_en}.`, `మీరు ${town.name_te}లో ఉన్నారు.`)}</p>
+                : <div className="rounded-xl bg-turmeric-50 px-3 py-2 text-sm">
+                    <p className="m-0">{pick(`You seem to be near ${found.town.name_en} (${found.km} km).`, `మీరు ${found.town.name_te} దగ్గర ఉన్నట్లున్నారు (${found.km} కి.మీ).`)}</p>
+                    <button type="button" className="btn btn-small mt-2" onClick={() => choose(found.town.slug)}>
+                      {pick(`Switch to ${found.town.name_en}`, `${found.town.name_te}కి మారండి`)}</button>
+                  </div>
+            ) : (
+              <button type="button" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-leaf-700 hover:bg-sand"
+                onClick={findMe} disabled={found.state === "finding"}>
+                <span aria-hidden="true">🧭</span>{found.state === "finding" ? pick("Finding your town…", "మీ ఊరు వెతుకుతోంది…") : pick("Find my town", "నా ఊరు కనుగొను")}
+              </button>
+            )}
+            {found.state === "denied" && <p className="m-0 px-3 text-xs text-ink-2">{pick("Location is off or not allowed. Choose your town below.", "లొకేషన్ ఆఫ్‌లో ఉంది. కింద మీ ఊరు ఎంచుకోండి.")}</p>}
+            {found.state === "far" && <p className="m-0 px-3 text-xs text-ink-2">{pick("None of our towns is near you yet. Choose one below.", "మీ దగ్గర మా ఊరు ఇంకా లేదు. కింద ఒకటి ఎంచుకోండి.")}</p>}
+            {found.state === "idle" && <p className="m-0 px-3 text-xs text-ink-2">{pick("Your location stays on your phone.", "మీ లొకేషన్ మీ ఫోన్‌లోనే ఉంటుంది.")}</p>}
+          </div>
+          <p className="m-0 border-t border-clay px-3 pb-2 pt-3 text-xs font-bold uppercase tracking-wide text-ink-2">{pick("Choose your town", "మీ ఊరు ఎంచుకోండి")}</p>
           <ul className="m-0 list-none p-0">
             {options.map((t) => (
               <li key={t.slug}>
                 <button type="button" onClick={() => choose(t.slug)} aria-current={t.slug === town.slug ? "true" : undefined}
                   className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-sand ${t.slug === town.slug ? "bg-leaf-50 font-bold" : ""}`}>
                   <span><span className="block text-base">{name(t)}</span>
-                    <span className="block text-xs text-ink-2">{lang === "te" ? (t.district_te ?? t.district) + " జిల్లా" : `${t.district} district`}
+                    <span className="block text-xs text-ink-2">{districtLine(t, lang)}
                       {t.status === "draft" && ` · ${pick("being prepared", "సిద్ధమవుతోంది")}`}</span></span>
                   {t.slug === town.slug && <span aria-hidden="true">✓</span>}
                 </button>

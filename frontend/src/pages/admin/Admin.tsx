@@ -36,7 +36,7 @@ const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board"
 
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
-  setAdminLang(lang);
+  setAdminLang(lang === "te" ? "te" : "en"); // editor screens: English or Telugu
   useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
   const [tab, setTab] = useState<(typeof TABS)[number]>("Today");

@@ -10,7 +10,7 @@ import { HeroSlides } from "../components/HeroSlides";
 import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
-import { useOoru } from "../ooru";
+import { districtLine, useOoru } from "../ooru";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -197,10 +197,10 @@ function HomeHero() {
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
       <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
-          <span aria-hidden="true">📍</span>{lang === "te" ? `${town.district_te ?? town.district} జిల్లా · ${town.state === "Andhra Pradesh" ? "ఆంధ్రప్రదేశ్" : town.state}` : `${town.district} district · ${town.state}`}</p>
+          <span aria-hidden="true">📍</span>{districtLine(town, lang)}</p>
         <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
-          {lang === "te" ? town.name_te : town.name_en}{" "}
-          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? town.name_en : town.name_te}</span>
+          {lang === "en" ? town.name_en : town.name_te}{" "}
+          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
         </h1>
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
         <p className="mb-6 max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
@@ -219,3 +219,4 @@ function HomeHero() {
     </section>
   );
 }
+

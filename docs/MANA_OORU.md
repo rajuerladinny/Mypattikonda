@@ -95,6 +95,48 @@ Admins get a **Mana Ooru towns** tab:
 
 Town changes are recorded in the activity log.
 
+## Phase 5 (done): Find my town, and Bengaluru as a city
+
+### Find my town
+- "🧭 Find my town" in the town picker asks for the phone's location only when tapped.
+- The location is compared with the live towns' centres on the phone. It is never sent or stored.
+- If a town is within 40 km, the phone shows "You seem to be near Bengaluru (5 km). Switch?". It never switches by itself.
+
+### Bengaluru (draft city, `/bengaluru/`)
+
+**Town fields.** Towns now have:
+- `kind`: `town` (with nearby villages) or `city` (with areas). For a city, "Nearby towns" reads "Areas" (ಪ್ರದೇಶಗಳು).
+- `second_lang`: Telugu or Kannada. The visitor's choice is "English or the town's own language", so it carries over between towns.
+  - For a Kannada town, the `*_te` database fields hold Kannada.
+  - Interface text comes from `frontend/src/i18n_kn.ts`, which covers the header, footer, home page, search and map. The rest falls back to English, never Telugu.
+  - The Kannada font is a separate download, loaded only in Kannada towns.
+  - The brand reads "ನಮ್ಮ ಊರು · Mana Ooru".
+- `mandi_district`: the market-price import covers every town's Agmarknet district (Kurnool, Bangalore).
+
+**State-wide content.** Government schemes and how-to guides carry a state. Central schemes apply everywhere; Andhra Pradesh's schemes and MeeSeva guides never show in Bengaluru. A state scheme added while working on Bengaluru is Karnataka's.
+
+**Search engines and alerts.** Search engines get Bengaluru's pages in English (no Telugu alternates). Phone alerts in Kannada towns are sent in English until Kannada alert text exists.
+
+**Admin form.** The "Add a town" form has town or city, the town's language, and the price-data district.
+
+### Before Bengaluru launches (local work)
+
+**Language**
+- A native speaker reviews the Kannada interface text.
+- The less-used pages still show English in Kannada mode; translate them as needed (`i18n_kn.ts`).
+
+**People**
+- Editors for Bengaluru, ideally a few per zone.
+
+**Content**
+- Areas (e.g. Whitefield, HSR Layout, Koramangala) under the Towns tab while in Bengaluru, each with its centre.
+- Karnataka schemes and guides (Seva Sindhu, Bangalore One), each with an official .gov.in source.
+- BMTC/KSRTC routes, emergency numbers and checked shops.
+
+**Data to confirm**
+- That Agmarknet's Bengaluru market name contains "Bangalore", once `DATA_GOV_API_KEY` is set.
+- The home page art shows the Pattikonda market. A Bengaluru picture (licensed) would be better before launch.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code. The readiness list in the admin tab tracks it.
@@ -107,4 +149,5 @@ This is local work, not code. The readiness list in the admin tab tracks it.
 
 ## Known limits
 - One UPI ID, AdSense account and WhatsApp number serve all towns.
+- The editor screens are in English and Telugu (no Kannada yet).
 - Pattikonda-specific copy stays as written: the About page history, the poster subtitles, and the search box example.

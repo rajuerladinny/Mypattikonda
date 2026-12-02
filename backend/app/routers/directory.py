@@ -44,10 +44,16 @@ def default_facts() -> list[dict]:
     h = locations.here()
     if h.slug == "pattikonda":
         return DEFAULT_FACTS
-    return [{"key": "district", "label_en": "District", "label_te": "జిల్లా", "value": h.district, "value_te": h.district_te,
-             "source": "Town record"},
-            {"key": "state", "label_en": "State", "label_te": "రాష్ట్రం", "value": h.state,
-             "value_te": "ఆంధ్రప్రదేశ్" if h.state == "Andhra Pradesh" else None, "source": "Town record"}]
+    words = LOCAL_WORDS[h.second_lang]
+    return [{"key": "district", "label_en": "District", "label_te": words["district"], "value": h.district,
+             "value_te": h.district_te, "source": "Town record"},
+            {"key": "state", "label_en": "State", "label_te": words["state"], "value": h.state,
+             "value_te": STATE_NAMES.get(h.state, {}).get(h.second_lang), "source": "Town record"}]
+
+
+# Labels in each town's own language (the *_te fields hold Kannada for Bengaluru).
+LOCAL_WORDS = {"te": {"district": "జిల్లా", "state": "రాష్ట్రం"}, "kn": {"district": "ಜಿಲ್ಲೆ", "state": "ರಾಜ್ಯ"}}
+STATE_NAMES = {"Andhra Pradesh": {"te": "ఆంధ్రప్రదేశ్", "kn": "ಆಂಧ್ರ ಪ್ರದೇಶ"}, "Karnataka": {"te": "కర్ణాటక", "kn": "ಕರ್ನಾಟಕ"}}
 
 
 def facts(db: Session) -> list[dict]:
@@ -167,9 +173,9 @@ def _apply(g: Guide, data: GuideIn) -> None:
 
 @router.post("/admin/guides", status_code=201, dependencies=[editor])
 def add_guide(data: GuideIn, db: Session = Depends(get_db)):
-    if db.scalar(select(Guide).where(Guide.slug == data.slug)):
+    if db.scalar(select(Guide).where(Guide.slug == data.slug).execution_options(all_locations=True)):
         raise HTTPException(409, "That address (slug) is already used.")
-    g = Guide(status="draft")
+    g = Guide(status="draft")  # belongs to this town's state (offices and websites differ by state)
     _apply(g, data)
     db.add(g)
     db.commit()
@@ -181,7 +187,7 @@ def edit_guide(gid: int, data: GuideIn, db: Session = Depends(get_db)):
     g = db.get(Guide, gid)
     if not g:
         raise HTTPException(404, "Guide not found.")
-    if data.slug != g.slug and db.scalar(select(Guide).where(Guide.slug == data.slug)):
+    if data.slug != g.slug and db.scalar(select(Guide).where(Guide.slug == data.slug).execution_options(all_locations=True)):
         raise HTTPException(409, "That address (slug) is already used.")
     _apply(g, data)
     db.commit()

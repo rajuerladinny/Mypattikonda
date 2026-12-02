@@ -84,11 +84,13 @@ def _num(text: str | None) -> float | None:
         return None
 
 
-# Markets we show: stored name -> (English, Telugu). All are in Kurnool district.
+# Markets we show: stored name -> (English, the local language). Kurnool district's markets in Telugu;
+# Bengaluru's (Agmarknet calls the city's market and district "Bangalore") in Kannada.
 MARKETS: dict[str, tuple[str, str]] = {
     "Pattikonda": ("Pattikonda", "పత్తికొండ"),
     "Adoni": ("Adoni", "ఆదోని"),
     "Kurnool": ("Kurnool", "కర్నూలు"),
+    "Bangalore": ("Bengaluru", "ಬೆಂಗಳೂರು"),
 }
 
 
@@ -184,18 +186,28 @@ def save(db: Session, rows: list[dict], source: str, replace: bool = False, mark
     return {"added": added, "updated": updated, "kept": kept}
 
 
+def districts() -> list[str]:
+    """Agmarknet districts to import: every town's district (Kurnool, Bangalore…), else the setting."""
+    from . import locations
+
+    found = sorted({h.mandi_district for h in locations.everywhere() if h.mandi_district})
+    return found or [get_settings().mandi_district]
+
+
 def fetch_api(client: httpx.Client | None = None) -> list[dict]:
     s = get_settings()
     if not s.data_gov_api_key:
         raise RuntimeError("DATA_GOV_API_KEY is not set.")
-    params = {"api-key": s.data_gov_api_key, "format": "json", "limit": "500",
-              "filters[district]": s.mandi_district}  # all markets in the district; we keep the ones in MARKETS
     own = client is None
-    client = client or httpx.Client(timeout=15, headers={"User-Agent": "PattikondaWeb/1.0"})
+    client = client or httpx.Client(timeout=15, headers={"User-Agent": "ManaOoru/1.0"})
+    records: list[dict] = []
     try:
-        r = client.get(f"https://api.data.gov.in/resource/{s.data_gov_resource}", params=params)
-        r.raise_for_status()
-        return r.json().get("records", [])
+        for district in districts():  # all markets in each district; we keep the ones in MARKETS
+            params = {"api-key": s.data_gov_api_key, "format": "json", "limit": "500", "filters[district]": district}
+            r = client.get(f"https://api.data.gov.in/resource/{s.data_gov_resource}", params=params)
+            r.raise_for_status()
+            records += r.json().get("records", [])
+        return records
     finally:
         if own:
             client.close()

@@ -154,7 +154,7 @@ export function TodayCardPage() {
   useTitle(title);
   const q = useQuery({ queryKey: ["today-card"], queryFn: () => request<Today>("/today"), refetchInterval: 15 * 60_000 });
   const [img, setImg] = useState<string | null>(null);
-  const [cardLang, setCardLang] = useState<"en" | "te">(lang);
+  const [cardLang, setCardLang] = useState<"en" | "te">(lang === "te" ? "te" : "en");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     if (!q.data) return;

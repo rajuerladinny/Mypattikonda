@@ -721,9 +721,11 @@ def nav_html(lang: str) -> str:
 def snapshot(page: Page, lang: str, path: str) -> str:
     """Plain HTML of the page for crawlers and before JavaScript loads."""
     here_path = locations.path(path)
-    other, other_href = ("English", here_path) if lang == "te" else ("తెలుగు", here_path + "?lang=te")
-    return (f'<div class="wrap seo-snapshot">{nav_html(lang)}<main><h1>{e(page.title)}</h1>{page.body}</main>'
-            f'<p><a href="{e(other_href)}" hreflang="{"en" if lang == "te" else "te"}">{e(other)}</a></p></div>')
+    switch = ""
+    if locations.here().second_lang == "te":  # Kannada towns' pages are English for crawlers (see pages.py)
+        other, other_href = ("English", here_path) if lang == "te" else ("తెలుగు", here_path + "?lang=te")
+        switch = f'<p><a href="{e(other_href)}" hreflang="{"en" if lang == "te" else "te"}">{e(other)}</a></p>'
+    return f'<div class="wrap seo-snapshot">{nav_html(lang)}<main><h1>{e(page.title)}</h1>{page.body}</main>{switch}</div>'
 
 
 def today() -> date:

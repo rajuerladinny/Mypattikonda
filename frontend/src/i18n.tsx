@@ -1,7 +1,11 @@
+import { CITY, KN, SWITCH } from "./i18n_kn";
 import { useOoru } from "./ooru";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-export type Lang = "en" | "te";
+/** English, or the town's own language: Telugu (Andhra towns) or Kannada (Bengaluru). */
+export type Lang = "en" | "te" | "kn";
+type Pref = "en" | "local";
+const TELUGU_SCRIPT = /[\u0C00-\u0C7F]/;
 
 /** Interface text in English and Telugu. Content from the database (names, history) carries
  *  its own Telugu fields; `pick()` chooses between them. Telugu strings should be reviewed by
@@ -707,50 +711,72 @@ interface Ctx {
 const LangContext = createContext<Ctx | null>(null);
 const STORE = "ptk-lang";
 
-function initialLang(): Lang {
-  // A ?lang=te or ?lang=en address (used by search engines and shared links) wins.
+/** The visitor's choice is "English" or "the town's own language", so it carries over between a
+ *  Telugu town and a Kannada one. */
+function initialPref(): Pref {
+  const local = (v: string | null) => v === "te" || v === "kn" || v === "local";
+  // A ?lang= address (used by search engines and shared links) wins.
   try {
     const fromUrl = new URLSearchParams(window.location.search).get("lang");
-    if (fromUrl === "en" || fromUrl === "te") return fromUrl;
+    if (fromUrl === "en") return "en";
+    if (local(fromUrl)) return "local";
   } catch { /* no window */ }
   try {
     const saved = localStorage.getItem(STORE);
-    if (saved === "en" || saved === "te") return saved;
+    if (saved === "en") return "en";
+    if (local(saved)) return "local";
   } catch { /* storage unavailable */ }
-  return typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("te") ? "te" : "en";
+  const nav = typeof navigator !== "undefined" ? navigator.language?.toLowerCase() ?? "" : "";
+  return nav.startsWith("te") || nav.startsWith("kn") ? "local" : "en";
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  const [pref, setPref] = useState<Pref>(initialPref);
   const { town } = useOoru();
+  const local: "te" | "kn" = town.second_lang === "kn" ? "kn" : "te";
+  const lang: Lang = pref === "en" ? "en" : local;
+  const city = town.kind === "city";
+  useEffect(() => {
+    // Kannada letters only for Kannada towns, so Telugu towns never download the font.
+    if (local === "kn") void import("@fontsource-variable/noto-sans-kannada");
+  }, [local]);
   const withTown = useCallback((text: string) => (text.includes("{town")
     ? text.replaceAll("{townTe}", town.name_te || town.name_en).replaceAll("{town}", town.name_en) : text), [town]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  /** "en", or any local language ("te"/"kn") meaning the town's own language. */
   const setLang = useCallback((l: Lang) => {
-    setLangState(l);
-    try { localStorage.setItem(STORE, l); } catch { /* ignore */ }
+    const next: Pref = l === "en" ? "en" : "local";
+    setPref(next);
+    try { localStorage.setItem(STORE, next === "en" ? "en" : "local"); } catch { /* ignore */ }
     // Keep the address in step, so a shared link opens in the same language.
     try {
       const url = new URL(window.location.href);
-      if (l === "te") url.searchParams.set("lang", "te"); else url.searchParams.delete("lang");
+      if (next === "local") url.searchParams.set("lang", local); else url.searchParams.delete("lang");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     } catch { /* ignore */ }
-  }, []);
+  }, [local]);
   const value = useMemo<Ctx>(() => ({
     lang,
     setLang,
-    locale: lang === "te" ? "te-IN" : "en-IN",
+    locale: lang === "te" ? "te-IN" : lang === "kn" ? "kn-IN" : "en-IN",
     t: (key, vars) => {
-      let s: string = STRINGS[key][lang === "te" ? 1 : 0];
+      let s: string;
+      if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
+      else if (key === "lang.switch") s = lang === "en" ? SWITCH[local].label : "English";
+      else if (key === "lang.switchLabel") s = lang === "en" ? SWITCH[local].aria : "Read this site in English";
+      else if (lang === "kn") s = KN[key] ?? STRINGS[key][0]; // missing Kannada falls back to English, never Telugu
+      else s = STRINGS[key][lang === "te" ? 1 : 0];
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
       return withTown(s);
     },
     // Interface text written as "{town}" / "{townTe}" shows the current town's name. Only these
     // tokens are replaced, so names and text from the database are never changed.
-    pick: (en, te) => withTown(lang === "te" && te ? te : en),
-  }), [lang, setLang, withTown]);
+    // The second argument is the town's own language: Telugu interface text, or the database's local
+    // field (Kannada for Bengaluru). In a Kannada town, Telugu text is skipped for English.
+    pick: (en, te) => withTown(lang === "en" || !te || (lang === "kn" && TELUGU_SCRIPT.test(te)) ? en : te),
+  }), [lang, local, city, setLang, withTown]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

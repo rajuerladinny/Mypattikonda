@@ -26,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .db import Base, LocationScoped
+from .db import Base, LocationScoped, StateScoped
 
 PUBLICATION_STATUSES = ("draft", "published", "archived")
 CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services", "visit")
@@ -52,6 +52,8 @@ class TimestampMixin:
 
 
 LOCATION_STATUSES = ("draft", "published")
+LOCATION_KINDS = ("town", "city")
+SECOND_LANGUAGES = ("te", "kn")  # Telugu, Kannada
 
 
 class Location(TimestampMixin, Base):
@@ -63,6 +65,8 @@ class Location(TimestampMixin, Base):
 
     __tablename__ = "locations"
     __table_args__ = (CheckConstraint(_in("status", LOCATION_STATUSES), name="location_status"),
+                      CheckConstraint(_in("kind", LOCATION_KINDS), name="location_kind"),
+                      CheckConstraint(_in("second_lang", SECOND_LANGUAGES), name="location_second_lang"),
                       CheckConstraint("slug ~ '^[a-z][a-z0-9-]{1,39}$'", name="location_slug_format"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -75,6 +79,12 @@ class Location(TimestampMixin, Base):
     latitude: Mapped[float] = mapped_column(Float)  # town centre, for weather and distances
     longitude: Mapped[float] = mapped_column(Float)
     mandi_market: Mapped[str] = mapped_column(String(80))  # market name in the price data (see app.mandi)
+    mandi_district: Mapped[str | None] = mapped_column(String(80))  # district name in the Agmarknet data
+    # A city (Bengaluru) is organised in areas rather than nearby villages.
+    kind: Mapped[str] = mapped_column(String(10), default="town", server_default="town")
+    # The town's own language besides English. Text fields named *_te hold this language: Telugu for
+    # Andhra towns, Kannada for Bengaluru (one column per town, not one per language).
+    second_lang: Mapped[str] = mapped_column(String(2), default="te", server_default="te")
     status: Mapped[str] = mapped_column(String(20), default="draft", server_default="draft")
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
@@ -874,7 +884,7 @@ SCHEME_LEVELS = ("central", "state")
 SCHEME_TOPICS = ("farmers", "women", "students", "health", "housing", "pensions", "jobs", "other")
 
 
-class Scheme(TimestampMixin, Base):
+class Scheme(StateScoped, TimestampMixin, Base):
     """A government scheme explained in plain English and Telugu, with the official source."""
 
     __tablename__ = "schemes"
@@ -1245,7 +1255,7 @@ class BankBranch(LocationScoped, TimestampMixin, Base):
 
 # ---------- Milestone 7: how-to guides for certificates and documents ----------
 
-class Guide(TimestampMixin, Base):
+class Guide(StateScoped, TimestampMixin, Base):
     """ "How to get an income certificate" and similar: where to apply, what to bring, steps and the
     official website. Kept short and checked by editors; rules change, so every guide says to confirm
     at the village/ward secretariat."""

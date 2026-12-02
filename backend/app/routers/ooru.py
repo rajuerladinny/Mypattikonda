@@ -24,8 +24,11 @@ router = APIRouter(prefix="/api", tags=["towns"])
 
 
 def _public(h: Here) -> dict:
+    # name_te / district_te are in the town's own language (second_lang): Telugu, or Kannada for Bengaluru.
+    # Centres are public town coordinates, used on the phone to suggest the nearest town.
     return {"slug": h.slug, "name_en": h.name_en, "name_te": h.name_te, "district": h.district,
-            "district_te": h.district_te, "state": h.state}
+            "district_te": h.district_te, "state": h.state, "kind": h.kind, "second_lang": h.second_lang,
+            "latitude": h.latitude, "longitude": h.longitude}
 
 
 @router.get("/locations")
@@ -60,6 +63,9 @@ class LocationIn(BaseModel):
     latitude: float = Field(ge=6, le=37.5)
     longitude: float = Field(ge=68, le=97.5)
     mandi_market: str = Field(min_length=2, max_length=80)
+    mandi_district: str | None = Field(default=None, max_length=80)  # Agmarknet district, for automatic prices
+    kind: str = Field(default="town", pattern="^(town|city)$")
+    second_lang: str = Field(default="te", pattern="^(te|kn)$")
     sort_order: int = Field(default=0, ge=0, le=1000)
 
 
@@ -80,7 +86,8 @@ class LocationNew(LocationIn):
 def _admin_out(row: Location) -> dict:
     return {"slug": row.slug, "name_en": row.name_en, "name_te": row.name_te, "district": row.district,
             "district_te": row.district_te, "state": row.state, "latitude": row.latitude, "longitude": row.longitude,
-            "mandi_market": row.mandi_market, "status": row.status, "sort_order": row.sort_order,
+            "mandi_market": row.mandi_market, "mandi_district": row.mandi_district, "kind": row.kind,
+            "second_lang": row.second_lang, "status": row.status, "sort_order": row.sort_order,
             "is_default": row.slug == locations.DEFAULT_SLUG, "known_market": row.mandi_market in mandi.MARKETS,
             "address": locations.path("/", locations.get(row.slug))}
 

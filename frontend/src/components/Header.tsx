@@ -62,9 +62,10 @@ export function Header() {
         <NavLink to="/" className="flex min-h-11 items-center gap-2.5 py-1 leading-tight text-ink no-underline" aria-label={`${town.name_en}, Mana Ooru home`}>
           <Logo size={40} />
           <span className="flex flex-col whitespace-nowrap">
-            <b className="font-display text-[1.375rem] font-bold tracking-tight max-[379px]:text-lg">{lang === "te" ? town.name_te : town.name_en}</b>
+            <b className="font-display text-[1.375rem] font-bold tracking-tight max-[379px]:text-lg">{lang === "en" ? town.name_en : town.name_te}</b>
             <span className="text-sm font-medium text-ink-2">
-              <span lang="te" className="font-te">మన ఊరు</span> · <span lang="en">Mana Ooru</span></span>
+              {/* "Our town": Mana Ooru in Telugu, Namma Ooru in Kannada */}
+              <span lang={town.second_lang ?? "te"} className="font-te">{town.second_lang === "kn" ? "ನಮ್ಮ ಊರು" : "మన ఊరు"}</span> · <span lang="en">Mana Ooru</span></span>
           </span>
         </NavLink>
         <div className="flex items-center gap-1 sm:gap-2">
@@ -83,7 +84,7 @@ export function Header() {
           <button type="button" className={iconBtn} aria-expanded={searchOpen} aria-label={t("search.button")} onClick={() => setSearchOpen((o) => !o)}>
             <span aria-hidden="true">🔍</span>
           </button>
-          <button type="button" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "te" ? "en" : "te")}
+          <button type="button" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "en" ? "te" : "en")}
             aria-label={t("lang.switchLabel")} lang={lang === "te" ? "en" : "te"}>
             <span className="hidden sm:inline">{t("lang.switch")}</span>
             <span className="sm:hidden" aria-hidden="true">{lang === "te" ? "EN" : "తె"}</span>

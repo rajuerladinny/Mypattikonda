@@ -163,8 +163,10 @@ TOWNS: list[dict] = [
 
 def seed_round8(db: Session) -> None:
     for d in SCHEMES:
-        if not db.scalar(select(Scheme).where(Scheme.slug == d["slug"])):
-            db.add(Scheme(**d, checked_on=CHECKED, status="published"))
+        if not db.scalar(select(Scheme).where(Scheme.slug == d["slug"]).execution_options(all_locations=True)):
+            # Central schemes apply everywhere; state schemes are Andhra Pradesh's.
+            db.add(Scheme(**d, checked_on=CHECKED, status="published",
+                          state=None if d.get("level") == "central" else "Andhra Pradesh"))
     for d in TOWNS:
         if not db.scalar(select(Town).where(Town.slug == d["slug"])):
             db.add(Town(**d, source="Mandal names: Government of Andhra Pradesh, Kurnool district. Check details locally.",

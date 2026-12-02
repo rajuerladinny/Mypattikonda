@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from .. import locations
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
@@ -429,9 +430,10 @@ def admin_schemes(db: Session = Depends(get_db)):
 
 @admin_router.post("/schemes", response_model=SchemeAdminOut, status_code=201, dependencies=[editor])
 def create_scheme(data: SchemeIn, db: Session = Depends(get_db)):
-    if db.scalar(select(Scheme).where(Scheme.slug == data.slug)):
+    if db.scalar(select(Scheme).where(Scheme.slug == data.slug).execution_options(all_locations=True)):
         raise HTTPException(409, "That slug is already in use.")
-    r = Scheme(**data.model_dump(), status="draft")
+    # A central scheme applies in every state; a state scheme only in this town's state.
+    r = Scheme(**data.model_dump(), status="draft", state=None if data.level == "central" else locations.here().state)
     db.add(r)
     db.commit()
     return SchemeAdminOut.model_validate(r)
@@ -444,6 +446,7 @@ def update_scheme(sid: int, data: SchemeIn, db: Session = Depends(get_db)):
         raise HTTPException(404, "Scheme not found.")
     for k, v in data.model_dump().items():
         setattr(r, k, v)
+    r.state = None if r.level == "central" else (r.state or locations.here().state)
     db.commit()
     return SchemeAdminOut.model_validate(r)
 

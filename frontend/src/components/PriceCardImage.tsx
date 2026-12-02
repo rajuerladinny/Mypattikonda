@@ -74,7 +74,7 @@ export function PriceCardButton({ market }: { market: string }) {
     setBusy(true);
     try {
       await ensureFonts();
-      const canvas = drawCard(q.data!, lang, siteUrl("").replace(/\/$/, ""));
+      const canvas = drawCard(q.data!, lang === "te" ? "te" : "en", siteUrl("").replace(/\/$/, ""));
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       if (!blob) return;
       const file = new File([blob], `pattikonda-prices-${q.data!.items[0].date}.png`, { type: "image/png" });

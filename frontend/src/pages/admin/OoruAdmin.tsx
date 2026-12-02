@@ -11,19 +11,21 @@ import { ta } from "./adminLang";
 interface Check { key: string; ok: boolean; label_en: string; have: number }
 interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
-  latitude: number; longitude: number; mandi_market: string; status: "draft" | "published"; sort_order: number;
+  latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
+  second_lang: "te" | "kn"; status: "draft" | "published"; sort_order: number;
   is_default: boolean; known_market: boolean; address: string; readiness: Check[];
 }
 interface Income { month: string; towns: { slug: string; name_en: string; status: string; this_month: number; last_month: number }[]; total_this_month: number; total_last_month: number }
 
 const EMPTY = { slug: "", name_en: "", name_te: "", district: "Kurnool", district_te: "కర్నూలు", state: "Andhra Pradesh",
-  latitude: "", longitude: "", mandi_market: "", sort_order: "0" };
+  latitude: "", longitude: "", mandi_market: "", mandi_district: "Kurnool", kind: "town", second_lang: "te", sort_order: "0" };
 type Form = typeof EMPTY;
 
 function body(f: Form, withSlug: boolean) {
   return { ...(withSlug ? { slug: f.slug.trim().toLowerCase() } : {}), name_en: f.name_en.trim(), name_te: f.name_te.trim(),
     district: f.district.trim(), district_te: f.district_te.trim() || null, state: f.state.trim(),
-    latitude: Number(f.latitude), longitude: Number(f.longitude), mandi_market: f.mandi_market.trim(), sort_order: Number(f.sort_order) || 0 };
+    latitude: Number(f.latitude), longitude: Number(f.longitude), mandi_market: f.mandi_market.trim(),
+    mandi_district: f.mandi_district.trim() || null, kind: f.kind, second_lang: f.second_lang, sort_order: Number(f.sort_order) || 0 };
 }
 
 function TownForm({ initial, isNew, onDone }: { initial: Form; isNew: boolean; onDone: () => void }) {
@@ -41,13 +43,20 @@ function TownForm({ initial, isNew, onDone }: { initial: Form; isNew: boolean; o
       <div className="cards-grid grid-2">
         {isNew && field("slug", "Address (e.g. adoni)", { required: true, pattern: "[a-z][a-z0-9-]{1,39}", placeholder: "adoni" })}
         {field("name_en", "Name in English", { required: true })}
-        {field("name_te", "Name in Telugu", { required: true, lang: "te" })}
+        <div className="field"><label htmlFor="loc-second_lang">{ta("Town's own language")}</label>
+          <select id="loc-second_lang" value={f.second_lang} onChange={(e) => setF({ ...f, second_lang: e.target.value })}>
+            <option value="te">తెలుగు (Telugu)</option><option value="kn">ಕನ್ನಡ (Kannada)</option></select></div>
+        {field("name_te", "Name in the town's language", { required: true, lang: f.second_lang })}
         {field("district", "District", { required: true })}
-        {field("district_te", "District in Telugu", { lang: "te" })}
+        {field("district_te", "District in the town's language", { lang: f.second_lang })}
+        <div className="field"><label htmlFor="loc-kind">{ta("Town or city")}</label>
+          <select id="loc-kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+            <option value="town">{ta("Town (with nearby villages)")}</option><option value="city">{ta("City (with areas)")}</option></select></div>
         {field("state", "State", { required: true })}
         {field("latitude", "Latitude of the town centre", { required: true, type: "number", step: "0.0001", min: 6, max: 37.5 })}
         {field("longitude", "Longitude of the town centre", { required: true, type: "number", step: "0.0001", min: 68, max: 97.5 })}
         {field("mandi_market", "Market name in the price data", { required: true, placeholder: "Adoni" })}
+        {field("mandi_district", "District in the price data (Agmarknet)", { placeholder: "Kurnool" })}
         {field("sort_order", "Order in the town list", { type: "number", min: 0, max: 1000 })}
       </div>
       <p className="small muted">{ta("Take the centre from a map (long-press the main bus stand or market in Google Maps). It is used for the weather and distances. The address can't be changed later.")}</p>
@@ -78,7 +87,7 @@ export function OoruAdmin() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="m-0 text-xl">{t.name_en} <span lang="te" className="font-te text-base text-ink-2">{t.name_te}</span></h3>
-                  <p className="small muted m-0">{t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
+                  <p className="small muted m-0">{t.kind === "city" ? ta("City") : ta("Town")} · {t.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు"} · {t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
                     {!t.known_market && <> ({ta("no automatic prices for this market yet")})</>}</p>
                 </div>
                 <span className={`tag ${t.status === "published" ? "" : "!bg-turmeric-50 !text-ink"}`}>{t.status === "published" ? ta("Live") : ta("Draft")}</span>
@@ -97,7 +106,8 @@ export function OoruAdmin() {
               </div>
               {editing === t.slug && <div className="mt-4"><TownForm isNew={false} onDone={() => setEditing(null)} initial={{
                 slug: t.slug, name_en: t.name_en, name_te: t.name_te, district: t.district, district_te: t.district_te ?? "", state: t.state,
-                latitude: String(t.latitude), longitude: String(t.longitude), mandi_market: t.mandi_market, sort_order: String(t.sort_order) }} /></div>}
+                latitude: String(t.latitude), longitude: String(t.longitude), mandi_market: t.mandi_market,
+                mandi_district: t.mandi_district ?? "", kind: t.kind, second_lang: t.second_lang, sort_order: String(t.sort_order) }} /></div>}
             </li>
           );
         })}

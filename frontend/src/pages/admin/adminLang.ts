@@ -223,4 +223,12 @@ const TE: Record<string, string> = {
   "Last month": "గత నెల",
   "All towns": "అన్ని పట్టణాలు",
   "Each town's Income tab shows its own payments in detail.": "ప్రతి పట్టణం ఆదాయం ట్యాబ్‌లో దాని చెల్లింపుల వివరాలు ఉంటాయి.",
+  "Town's own language": "పట్టణ స్వంత భాష",
+  "Name in the town's language": "పట్టణ భాషలో పేరు",
+  "District in the town's language": "పట్టణ భాషలో జిల్లా",
+  "Town or city": "పట్టణం లేదా నగరం",
+  "Town (with nearby villages)": "పట్టణం (చుట్టుపక్కల గ్రామాలతో)",
+  "City (with areas)": "నగరం (ప్రాంతాలతో)",
+  "District in the price data (Agmarknet)": "ధరల సమాచారంలో జిల్లా (Agmarknet)",
+  "City": "నగరం",
 };

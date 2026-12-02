@@ -47,16 +47,21 @@ _cache: dict[str, Here] = {}
 _loaded_at = 0.0
 
 
-# The towns the app starts with. Pattikonda is live; Adoni is the pilot, a draft until editors have
-# filled it in. Coordinates are town centres (Wikipedia / OpenStreetMap), used only for the weather
+# The towns the app starts with. Pattikonda is live; Adoni (pilot) and Bengaluru are drafts until
+# editors have filled them in. Coordinates are town centres (Wikipedia / OpenStreetMap), used only for the weather
 # forecast and "km from town" distances. Both are in Kurnool district.
 STARTER_LOCATIONS = (
     {"slug": "pattikonda", "name_en": "Pattikonda", "name_te": "పత్తికొండ", "district": "Kurnool", "district_te": "కర్నూలు",
      "state": "Andhra Pradesh", "latitude": 15.40, "longitude": 77.52, "mandi_market": "Pattikonda",
-     "status": "published", "sort_order": 0},
+     "mandi_district": "Kurnool", "status": "published", "sort_order": 0},
     {"slug": "adoni", "name_en": "Adoni", "name_te": "ఆదోని", "district": "Kurnool", "district_te": "కర్నూలు",
      "state": "Andhra Pradesh", "latitude": 15.63, "longitude": 77.28, "mandi_market": "Adoni",
-     "status": "draft", "sort_order": 1},
+     "mandi_district": "Kurnool", "status": "draft", "sort_order": 1},
+    # A city, in Kannada and English, organised in areas. Draft until editors have filled it in.
+    {"slug": "bengaluru", "name_en": "Bengaluru", "name_te": "ಬೆಂಗಳೂರು", "district": "Bengaluru Urban",
+     "district_te": "ಬೆಂಗಳೂರು ನಗರ", "state": "Karnataka", "latitude": 12.97, "longitude": 77.59,
+     "mandi_market": "Bangalore", "mandi_district": "Bangalore", "kind": "city", "second_lang": "kn",
+     "status": "draft", "sort_order": 2},
 )
 
 
@@ -72,7 +77,7 @@ def ensure_starter_locations(db: Session) -> None:
 def _snapshot(row: Location) -> Here:
     return Here(id=row.id, slug=row.slug, name_en=row.name_en, name_te=row.name_te, district=row.district, district_te=row.district_te,
                 state=row.state, latitude=row.latitude, longitude=row.longitude, mandi_market=row.mandi_market,
-                status=row.status)
+                status=row.status, kind=row.kind, second_lang=row.second_lang, mandi_district=row.mandi_district)
 
 
 def refresh(db: Session | None = None) -> None:

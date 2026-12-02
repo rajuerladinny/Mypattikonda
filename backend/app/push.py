@@ -118,7 +118,9 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
     sent = removed = failed = 0
     now = datetime.now(timezone.utc)
     for sub in subs:
-        lang = sub.lang if sub.lang in ("en", "te") else "en"
+        town = locations.by_id(sub.location_id)
+        # Alerts are written in English and Telugu; Kannada towns get English until Kannada text exists.
+        lang = sub.lang if sub.lang in ("en", "te") and (town is None or town.second_lang == "te") else "en"
         payload = {
             "title": title.get(lang) or title.get("en") or "Mana Ooru",
             "body": body.get(lang) or body.get("en") or "",

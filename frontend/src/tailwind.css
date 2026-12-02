@@ -7,9 +7,9 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {
-  --font-sans: "DM Sans Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
-  --font-te: "Noto Sans Telugu Variable", "DM Sans Variable", sans-serif;
+  --font-sans: "DM Sans Variable", "Noto Sans Telugu Variable", "Noto Sans Kannada Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Noto Sans Telugu Variable", "Noto Sans Kannada Variable", system-ui, sans-serif;
+  --font-te: "Noto Sans Telugu Variable", "Noto Sans Kannada Variable", "DM Sans Variable", sans-serif;
 
   --color-cream: #fbf6ee;
   --color-sand: #f6efe3;

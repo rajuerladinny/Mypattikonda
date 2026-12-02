@@ -82,7 +82,10 @@ def place_image(place: Place) -> str | None:
 
 
 def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> tuple[str, int]:
-    lang = "te" if lang == "te" else "en"
+    # Telugu towns get Telugu pages for search engines too. Kannada towns (Bengaluru) are served in
+    # English here; the app itself switches to Kannada on the phone.
+    telugu_town = locations.here().second_lang == "te"
+    lang = "te" if lang == "te" and telugu_town else "en"
     page = seo.build(path, db, lang)
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
@@ -102,7 +105,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
         f'<meta property="og:url" content="{e(url)}" />',
         f'<meta property="og:image" content="{e(image)}" />',
         f'<meta property="og:locale" content="{"te_IN" if lang == "te" else "en_IN"}" />',
-        f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "te" else "te_IN"}" />',
+        *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "te" else "te_IN"}" />'] if telugu_town else []),
         '<meta name="twitter:card" content="summary_large_image" />',
     ]
     if page.noindex or not page.found:
@@ -110,10 +113,13 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
     else:
         tags += [
             f'<link rel="canonical" href="{e(url)}" />',
-            f'<link rel="alternate" hreflang="en-IN" href="{e(seo.url_for(canonical_path, "en"))}" />',
-            f'<link rel="alternate" hreflang="te-IN" href="{e(seo.url_for(canonical_path, "te"))}" />',
-            f'<link rel="alternate" hreflang="x-default" href="{e(seo.url_for(canonical_path, "en"))}" />',
         ]
+        if telugu_town:
+            tags += [
+                f'<link rel="alternate" hreflang="en-IN" href="{e(seo.url_for(canonical_path, "en"))}" />',
+                f'<link rel="alternate" hreflang="te-IN" href="{e(seo.url_for(canonical_path, "te"))}" />',
+                f'<link rel="alternate" hreflang="x-default" href="{e(seo.url_for(canonical_path, "en"))}" />',
+            ]
     for ld in page.jsonld:
         # Escape "<" so the JSON can never close the script tag.
         tags.append('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c") + "</script>")
@@ -155,11 +161,14 @@ def sitemap(db: Session = Depends(get_db)):
         with locations.using(town):
             for path, mod in _town_pages(db):
                 en = site + locations.path(path)
+                lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
+                if town.second_lang != "te":  # English pages only for crawlers (see render_index)
+                    body.append(f"<url><loc>{html.escape(en)}</loc>{lastmod}</url>")
+                    continue
                 te = en + "?lang=te"
                 alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
                         f'<xhtml:link rel="alternate" hreflang="te-IN" href="{html.escape(te)}"/>'
                         f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
-                lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
                 for loc in (en, te):
                     body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
     body.append("</urlset>")

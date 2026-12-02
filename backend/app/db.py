@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-from sqlalchemy import ForeignKey, create_engine, event
+from sqlalchemy import ForeignKey, String, create_engine, event, or_
 from sqlalchemy.orm import (DeclarativeBase, Mapped, ORMExecuteState, Session, declared_attr, mapped_column,
                             sessionmaker, with_loader_criteria)
 
@@ -45,6 +45,9 @@ class Here:
     longitude: float
     mandi_market: str
     status: str
+    kind: str = "town"  # "town", or "city" (organised in areas, e.g. Bengaluru)
+    second_lang: str = "te"  # the town's own language besides English: "te" Telugu, "kn" Kannada
+    mandi_district: str | None = None  # district name in the Agmarknet price data
 
 
 current_location: ContextVar[Here | None] = ContextVar("current_location", default=None)
@@ -73,6 +76,19 @@ class LocationScoped:
                              index=True, default=current_location_id)
 
 
+def current_state() -> str | None:
+    here = current_location.get()
+    return here.state if here is not None else None
+
+
+class StateScoped:
+    """Mixin for content that belongs to a state, not a town: government schemes and how-to guides.
+    Empty state = applies everywhere (central schemes). A town sees its own state's rows and the
+    everywhere rows, so Andhra Pradesh's MeeSeva guide never shows in Bengaluru."""
+
+    state: Mapped[str | None] = mapped_column(String(80), index=True, default=current_state)
+
+
 @event.listens_for(Session, "do_orm_execute")
 def _only_this_town(state: ORMExecuteState) -> None:
     if not (state.is_select or state.is_update or state.is_delete) or state.is_column_load:
@@ -82,9 +98,10 @@ def _only_this_town(state: ORMExecuteState) -> None:
     here = current_location.get()
     if here is None:
         return
-    loc_id = here.id
+    loc_id, home_state = here.id, here.state
     state.statement = state.statement.options(
-        with_loader_criteria(LocationScoped, lambda cls: cls.location_id == loc_id, include_aliases=True))
+        with_loader_criteria(LocationScoped, lambda cls: cls.location_id == loc_id, include_aliases=True),
+        with_loader_criteria(StateScoped, lambda cls: or_(cls.state.is_(None), cls.state == home_state), include_aliases=True))
 
 
 engine = create_engine(get_settings().database_url, pool_pre_ping=True)

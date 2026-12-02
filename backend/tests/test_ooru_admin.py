@@ -52,6 +52,6 @@ def test_income_per_town(client, editor, db):
         db.commit()
     d = client.get("/api/admin/locations/income", headers=editor).json()
     by = {t["slug"]: t["this_month"] for t in d["towns"]}
-    assert by == {"pattikonda": 500, "adoni": 99} and d["total_this_month"] == 599
+    assert by == {"pattikonda": 500, "adoni": 99, "bengaluru": 0} and d["total_this_month"] == 599
     # Each town's own Income tab still shows only its own money.
     assert client.get("/api/admin/income", headers=editor).json()["months"][0]["total"] == 500

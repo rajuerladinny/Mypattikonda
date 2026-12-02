@@ -16,6 +16,8 @@ export interface Ooru {
   district: string;
   district_te: string | null;
   state: string;
+  kind?: "town" | "city";
+  second_lang?: "te" | "kn";
   status?: "draft" | "published";
   is_default?: boolean;
   latitude?: number;
@@ -26,7 +28,7 @@ export interface Ooru {
 /** Shown until /api/location answers, so the default town never flashes a blank name. */
 const KNOWN: Record<string, Ooru> = {
   pattikonda: { slug: "pattikonda", name_en: "Pattikonda", name_te: "పత్తికొండ", district: "Kurnool", district_te: "కర్నూలు",
-    state: "Andhra Pradesh", latitude: 15.4, longitude: 77.52, mandi_market: "Pattikonda" },
+    state: "Andhra Pradesh", latitude: 15.4, longitude: 77.52, mandi_market: "Pattikonda", kind: "town", second_lang: "te" },
 };
 
 const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
@@ -145,4 +147,23 @@ export function useOoru(): Ctx {
   const ctx = useContext(OoruContext);
   if (!ctx) throw new Error("useOoru outside OoruProvider");
   return ctx;
+}
+
+const STATES: Record<string, Partial<Record<"te" | "kn", string>>> = {
+  "Andhra Pradesh": { te: "ఆంధ్రప్రదేశ్", kn: "ಆಂಧ್ರ ಪ್ರದೇಶ" }, Karnataka: { te: "కర్ణాటక", kn: "ಕರ್ನಾಟಕ" },
+};
+
+/** "Kurnool district · Andhra Pradesh", "కర్నూలు జిల్లా · ఆంధ్రప్రదేశ్", "ಬೆಂಗಳೂರು ನಗರ ಜಿಲ್ಲೆ · ಕರ್ನಾಟಕ". */
+export function districtLine(town: Ooru, lang: "en" | "te" | "kn"): string {
+  if (lang === "en") return `${town.district} district · ${town.state}`;
+  const word = lang === "kn" ? "ಜಿಲ್ಲೆ" : "జిల్లా";
+  return `${town.district_te ?? town.district} ${word} · ${STATES[town.state]?.[lang] ?? town.state}`;
+}
+
+
+/** Straight-line distance in km between two points (for "nearest town"). */
+export function kmBetween(a: { latitude?: number; longitude?: number }, b: { latitude: number; longitude: number }): number {
+  const rad = Math.PI / 180, lat1 = (a.latitude ?? 0) * rad, lat2 = b.latitude * rad;
+  const h = Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(((b.longitude - (a.longitude ?? 0)) * rad) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
