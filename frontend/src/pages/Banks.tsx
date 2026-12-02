@@ -21,7 +21,9 @@ const LOOK: [RegExp, string, string][] = [
   [/state bank/i, "SBI", "bg-[#1a5fb4] text-white"], [/union/i, "UBI", "bg-[#c8102e] text-white"], [/hdfc/i, "HDFC", "bg-[#004c8f] text-white"],
   [/canara/i, "CB", "bg-[#0093d0] text-white"], [/co-?operative/i, "CO-OP", "bg-leaf-700 text-white"], [/grameena/i, "APGB", "bg-turmeric-500 text-ink"],
 ];
-const look = (bank: string) => LOOK.find(([re]) => re.test(bank)) ?? [/./, bank.slice(0, 3).toUpperCase(), "bg-ink text-white"];
+/** Badge letters for banks without their own colours: initials, e.g. "Bank of Baroda" -> "BOB", "City Union Bank" -> "CUB". */
+const initials = (bank: string) => bank.replace(/\(.*?\)/g, "").split(/[\s-]+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0].toUpperCase()).join("").slice(0, 4) || bank.slice(0, 3).toUpperCase();
+const look = (bank: string) => LOOK.find(([re]) => re.test(bank)) ?? [/./, initials(bank), "bg-ink text-white"];
 
 function CopyCode({ label, code }: { label: string; code: string }) {
   const { pick } = useLang();
@@ -112,7 +114,7 @@ export function Banks() {
       )}
       <div className="field" style={{ maxWidth: 420, marginBottom: 16 }}>
         <label htmlFor="bk-find">{pick("Find a bank or code", "బ్యాంక్ లేదా కోడ్ వెతకండి")}</label>
-        <input id="bk-find" className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={pick("e.g. SBI, HDFC, Aspari", "ఉదా: SBI, HDFC, ఆస్పరి")} />
+        <input id="bk-find" className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={here === "Pattikonda" ? pick("e.g. SBI, HDFC, Aspari", "ఉదా: SBI, HDFC, ఆస్పరి") : pick("e.g. SBI, HDFC, IFSC code", "ఉదా: SBI, HDFC, IFSC కోడ్")} />
       </div>
       {q.isLoading && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
       {town.length > 0 && <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">{town.map((b) => <li key={b.ifsc}><BranchCard b={b} /></li>)}</ul>}

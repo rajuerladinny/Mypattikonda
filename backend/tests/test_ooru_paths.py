@@ -90,6 +90,10 @@ def test_whatsapp_bot_answers_for_the_town_named_first(db):
     assert "/adoni/" not in whatsapp.reply_for(db, "adoni pin code")  # draft towns aren't on the bot
     _publish_adoni(db)
     reply = whatsapp.reply_for(db, "adoni pin code")
-    assert "Adoni" in reply and "hasn't been added" in reply and "/adoni/directory" in reply
+    assert "Adoni PIN code 518301, STD code 08512." in reply and "/adoni/directory" in reply
+    db.execute(update(Location).where(Location.slug == "anantapur").values(status="published"))
+    db.commit()
+    locations.refresh(db)
+    assert "hasn't been added" in whatsapp.reply_for(db, "anantapur pin code")
     assert "Adoni weather" in whatsapp.reply_for(db, "adoni weather") or "/adoni/weather" in whatsapp.reply_for(db, "adoni weather")
     assert "Mana Ooru bot" in whatsapp.reply_for(db, "hello")

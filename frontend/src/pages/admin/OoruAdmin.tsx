@@ -8,7 +8,7 @@ import { request } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 
-interface Check { key: string; ok: boolean; label_en: string; have: number }
+interface Check { key: string; ok: boolean; label_en: string; have: number; tab: string }
 interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
   latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
@@ -94,7 +94,9 @@ export function OoruAdmin() {
               </div>
               <p className="mb-2 mt-4 font-semibold">{ta("Ready for launch")}: {ready}/{t.readiness.length}</p>
               <ul className="m-0 grid list-none gap-1 p-0 text-sm sm:grid-cols-2">
-                {t.readiness.map((c) => <li key={c.key}>{c.ok ? "✅" : "⬜"} {ta(c.label_en)} <span className="muted">({c.have})</span></li>)}
+                {t.readiness.map((c) => <li key={c.key}>{c.ok ? "✅" : "⬜"} {ta(c.label_en)} <span className="muted">({c.have})</span>
+                  {/* Opens this town's editor on the tab where the item is filled in. */}
+                  {!c.ok && <> · <a href={`${t.address}admin?tab=${encodeURIComponent(c.tab)}`}>{ta("Fill in")} →</a></>}</li>)}
               </ul>
               <div className="btn-row mt-4">
                 <button className="btn btn-quiet btn-small" onClick={() => setEditing(editing === t.slug ? null : t.slug)}>{ta("Edit")}</button>

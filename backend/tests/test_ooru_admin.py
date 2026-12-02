@@ -41,7 +41,8 @@ def test_edit_keeps_the_address_and_main_town_stays_live(client, editor):
 def test_readiness_counts_the_towns_own_content(client, editor):
     rows = {r["slug"]: {c["key"]: c for c in r["readiness"]} for r in client.get("/api/admin/locations", headers=editor).json()}
     assert rows["pattikonda"]["pin"]["ok"] is True and rows["pattikonda"]["editors"]["ok"] is True  # writer@ works there
-    assert rows["adoni"]["pin"]["ok"] is False and rows["adoni"]["places"]["have"] == 0
+    assert rows["adoni"]["pin"]["ok"] is True  # Adoni's PIN and STD codes come from RBI's list (app/town_data.py)
+    assert rows["anantapur"]["pin"]["ok"] is False and rows["anantapur"]["places"]["have"] == 0
 
 
 def test_income_per_town(client, editor, db):
