@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+from ..models import (Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
@@ -66,6 +66,7 @@ def sections(db: Session = Depends(get_db)):
         "offers": _offers_live(db),
         "weddings": _weddings(db),
         "banks": _banks(db),
+        "questions": count(select(func.count()).select_from(Question).where(Question.status == "published")),
         "guides": count(select(func.count()).select_from(Guide).where(Guide.status == "published")),
         "farm_hire": count(select(func.count()).select_from(Classified).where(Classified.kind.in_(("hire", "work")),
                                                                                Classified.status == "published", Classified.expires_on >= today)),
@@ -108,11 +109,11 @@ def set_site_contact(data: ContactIn, db: Session = Depends(get_db)):
 
 # ---------- report a post ----------
 
-_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews}
+_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews, "question": Question, "answer": Answer}
 
 
 class ReportIn(BaseModel):
-    kind: str = Field(pattern=r"^(board|job|wish|news)$")
+    kind: str = Field(pattern=r"^(board|job|wish|news|question|answer)$")
     id: int
     reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
     detail: str | None = Field(default=None, max_length=500)
@@ -153,7 +154,7 @@ def list_reports(db: Session = Depends(get_db)):
     out = []
     for kind, tid, n, last, reasons, details in rows:
         t = db.get(_TARGETS[kind], tid)
-        title = (t.person_name if kind == "wish" else t.title) if t else "(deleted)"
+        title = (t.person_name if kind == "wish" else t.body[:90] if kind == "answer" else t.title) if t else "(deleted)"
         out.append({"kind": kind, "id": tid, "reports": n, "last_at": last, "reasons": sorted(set(reasons)),
                     "details": [d for d in details if d], "title": title,
                     "status": t.status if t else None})
@@ -218,6 +219,10 @@ def today(db: Session = Depends(get_db)):
          "count": _offers_waiting(db), "tab": "Offers"},
         {"key": "enquiries", "label_en": "Pass on wedding enquiries (businesses without a private link)", "label_te": "పెళ్లి సేవల ఎంక్వైరీలను వ్యాపారులకు పంపండి",
          "count": _enquiries_to_forward(db), "tab": "Enquiries"},
+        {"key": "ask", "label_en": "Check questions and answers from residents", "label_te": "ప్రజల ప్రశ్నలు, జవాబులు పరిశీలించండి",
+         "count": _ask_waiting(db)["questions"] + _ask_waiting(db)["answers"], "tab": "Ask the town"},
+        {"key": "missing", "label_en": "Missing person/animal: call the family, then publish (sends phone alerts)", "label_te": "తప్పిపోయిన వ్యక్తి/పశువు: కుటుంబానికి ఫోన్ చేసి ప్రచురించండి",
+         "count": _ask_waiting(db)["missing"], "tab": "Missing"},
         {"key": "card", "label_en": "Share the morning card on WhatsApp", "label_te": "ఉదయం కార్డును వాట్సాప్‌లో పంపండి",
          "done": None, "link": "/today", "tab": "Today"},
         {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",
@@ -287,6 +292,11 @@ def _wish_count(db: Session, today) -> int:
 def _enquiries_to_forward(db: Session) -> int:
     from .m4 import count_unforwarded
     return count_unforwarded(db)
+
+
+def _ask_waiting(db: Session) -> dict:
+    from .ask import waiting
+    return waiting(db)
 
 
 def _banks(db: Session) -> int:

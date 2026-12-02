@@ -709,7 +709,7 @@ class Doctor(TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning")
+PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing")
 
 
 class PushSubscription(Base):
@@ -892,7 +892,7 @@ class ContentReport(Base):
     __tablename__ = "content_reports"
     __table_args__ = (
         UniqueConstraint("target_kind", "target_id", "reporter_hash", name="uq_content_report"),
-        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news')", name="content_report_kind"),
+        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news', 'question', 'answer')", name="content_report_kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -1229,3 +1229,119 @@ class Guide(TimestampMixin, Base):
     checked_on: Mapped[date | None] = mapped_column(Date)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+# ---------- Milestone 8: Ask the town ----------
+
+QUESTION_TOPICS = ("health", "education", "government", "farming", "shopping", "transport", "other")
+
+
+class Question(TimestampMixin, Base):
+    """A resident's question to the town ("Which doctor sees children on Sunday?"). Shown after an
+    editor checks it; anyone can answer, editors' answers are marked."""
+
+    __tablename__ = "questions"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="question_status"),
+                      CheckConstraint(_in("topic", QUESTION_TOPICS), name="question_topic"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    topic: Mapped[str] = mapped_column(String(12), default="other")
+    title: Mapped[str] = mapped_column(String(200))
+    details: Mapped[str | None] = mapped_column(Text)
+    asker_name: Mapped[str | None] = mapped_column(String(80))
+    lang: Mapped[str] = mapped_column(String(2), default="te")
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
+
+    answers: Mapped[list["Answer"]] = relationship(back_populates="question", order_by="Answer.id", cascade="all, delete-orphan")
+
+
+class Answer(Base):
+    __tablename__ = "answers"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="answer_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("questions.id", ondelete="CASCADE"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    name: Mapped[str | None] = mapped_column(String(80))
+    by_editor: Mapped[bool] = mapped_column(Boolean, default=False)
+    helpful: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    question: Mapped[Question] = relationship(back_populates="answers")
+
+
+class AnswerVote(Base):
+    """One "this helped" per person per answer."""
+
+    __tablename__ = "answer_votes"
+    __table_args__ = (UniqueConstraint("answer_id", "voter_hash", name="uq_answer_vote"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    answer_id: Mapped[int] = mapped_column(ForeignKey("answers.id", ondelete="CASCADE"))
+    voter_hash: Mapped[str] = mapped_column(String(64))
+
+
+MISSING_KINDS = ("person", "animal")
+
+
+class MissingAlert(TimestampMixin, Base):
+    """A missing person or animal. An editor calls the family before publishing (and, for a person,
+    asks whether the police have been told); published alerts go to phones that chose "missing"."""
+
+    __tablename__ = "missing_alerts"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="missing_status"),
+                      CheckConstraint(_in("kind", MISSING_KINDS), name="missing_kind"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10), default="person")
+    name: Mapped[str] = mapped_column(String(120))  # person's name, or "Brown buffalo" for an animal
+    age: Mapped[int | None] = mapped_column(Integer)
+    description: Mapped[str] = mapped_column(Text)  # what they look like, clothes, marks
+    last_seen_place: Mapped[str] = mapped_column(String(200))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    contact_name: Mapped[str] = mapped_column(String(80))
+    contact_phone: Mapped[str] = mapped_column(String(20))  # shown publicly, with the family's consent
+    police_station: Mapped[str | None] = mapped_column(String(160))
+    photo_key: Mapped[str | None] = mapped_column(String(255))
+    photo_variants: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    photo_width: Mapped[int | None] = mapped_column(Integer)
+    photo_height: Mapped[int | None] = mapped_column(Integer)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    found_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_on: Mapped[date] = mapped_column(Date)
+
+
+class Poll(TimestampMixin, Base):
+    """A simple town poll ("Which road needs repair first?"), made by editors. One vote per person."""
+
+    __tablename__ = "polls"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="poll_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question_en: Mapped[str] = mapped_column(String(200))
+    question_te: Mapped[str | None] = mapped_column(String(300))
+    options: Mapped[list[dict]] = mapped_column(JSONB, default=list)  # [{"en": .., "te": ..}]
+    closes_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PollVote(Base):
+    __tablename__ = "poll_votes"
+    __table_args__ = (UniqueConstraint("poll_id", "voter_hash", name="uq_poll_vote"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    poll_id: Mapped[int] = mapped_column(ForeignKey("polls.id", ondelete="CASCADE"), index=True)
+    option: Mapped[int] = mapped_column(Integer)
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

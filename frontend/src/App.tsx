@@ -52,6 +52,12 @@ const WishPage = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.W
 const LocalNews = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.LocalNews })));
 const StoryPage = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.StoryPage })));
 const PostStory = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.PostStory })));
+const Ask = lazy(() => import("./pages/Ask").then((m) => ({ default: m.Ask })));
+const AskNew = lazy(() => import("./pages/Ask").then((m) => ({ default: m.AskNew })));
+const QuestionPage = lazy(() => import("./pages/Ask").then((m) => ({ default: m.QuestionPage })));
+const MissingPage = lazy(() => import("./pages/Ask").then((m) => ({ default: m.MissingPage })));
+const ReportMissing = lazy(() => import("./pages/Ask").then((m) => ({ default: m.ReportMissing })));
+const Polls = lazy(() => import("./pages/Ask").then((m) => ({ default: m.Polls })));
 const Directory = lazy(() => import("./pages/Directory").then((m) => ({ default: m.Directory })));
 const Guides = lazy(() => import("./pages/Directory").then((m) => ({ default: m.Guides })));
 const GuidePage = lazy(() => import("./pages/Directory").then((m) => ({ default: m.GuidePage })));
@@ -175,6 +181,12 @@ export function App() {
           <Route path="/local-news" element={<Lazy><LocalNews /></Lazy>} />
           <Route path="/local-news/post" element={<Lazy><PostStory /></Lazy>} />
           <Route path="/local-news/:id" element={<Lazy><StoryPage /></Lazy>} />
+          <Route path="/ask" element={<Lazy><Ask /></Lazy>} />
+          <Route path="/ask/new" element={<Lazy><AskNew /></Lazy>} />
+          <Route path="/ask/:id" element={<Lazy><QuestionPage /></Lazy>} />
+          <Route path="/missing" element={<Lazy><MissingPage /></Lazy>} />
+          <Route path="/missing/report" element={<Lazy><ReportMissing /></Lazy>} />
+          <Route path="/polls" element={<Lazy><Polls /></Lazy>} />
           <Route path="/directory" element={<Lazy><Directory /></Lazy>} />
           <Route path="/guides" element={<Lazy><Guides /></Lazy>} />
           <Route path="/guides/:slug" element={<Lazy><GuidePage /></Lazy>} />

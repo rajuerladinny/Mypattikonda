@@ -147,6 +147,31 @@ _WISH_TITLE_TE = {"birthday": "{n}కి పుట్టినరోజు శ�
                   "anniversary": "{n}కి వివాహ వార్షికోత్సవ శుభాకాంక్షలు!", "achievement": "{n}కి అభినందనలు!"}
 
 
+def _ask(db: Session, now: datetime) -> list[dict]:
+    """Missing person/animal alerts (pinned while not found), newly answered questions and open polls."""
+    from ..models import MissingAlert, Poll, Question
+    from .ask import _public_missing
+
+    out = []
+    for m in db.scalars(_public_missing(db).order_by(MissingAlert.published_at.desc()).limit(3)).all():
+        found = m.found_at is not None
+        person = m.kind == "person"
+        out.append(_item(f"mis{m.id}{'f' if found else ''}", "missing", m.found_at or m.published_at,
+                         (f"Found: {m.name}" if found else f"Missing: {m.name}" + (f", {m.age}" if m.age else "")),
+                         (f"దొరికారు: {m.name}" if person else f"దొరికింది: {m.name}") if found
+                         else (f"తప్పిపోయారు: {m.name}" if person else f"తప్పిపోయింది: {m.name}"),
+                         body_en=None if found else f"Last seen: {m.last_seen_place}. Call {m.contact_phone}",
+                         body_te=None if found else f"చివరగా కనిపించింది: {m.last_seen_place}. ఫోన్ {m.contact_phone}",
+                         url=f"/missing#m{m.id}", pinned=not found, tag="found" if found else m.kind))
+    for q in db.scalars(select(Question).where(Question.status == "published", Question.answered_at >= now - timedelta(days=3))
+                        .order_by(Question.answered_at.desc()).limit(3)).all():
+        out.append(_item(f"q{q.id}", "question", q.answered_at, q.title, None, url=f"/ask/{q.id}", tag=q.topic, lang=q.lang))
+    for p in db.scalars(select(Poll).where(Poll.status == "published", Poll.closes_on >= svc.local_today())
+                        .order_by(Poll.published_at.desc()).limit(1)).all():
+        out.append(_item(f"poll{p.id}", "poll", p.published_at or now, p.question_en, p.question_te, url="/polls", tag="poll"))
+    return out
+
+
 def _offers(db: Session, now: datetime) -> list[dict]:
     from .income import _current_offers
 
@@ -232,7 +257,7 @@ def _news(db: Session, now: datetime) -> list[dict]:
 def live(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
     items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _greetings(db, now)
-             + _local_news(db, now) + _offers(db, now) + _sports(db, now) + _bus_alerts(db, now) + _news(db, now))
+             + _local_news(db, now) + _ask(db, now) + _offers(db, now) + _sports(db, now) + _bus_alerts(db, now) + _news(db, now))
     future = now + timedelta(minutes=5)
     for i in items:  # nothing shows as "in the future"
         if i["at"] > future:
