@@ -6,6 +6,7 @@ import { AdSlot } from "./AdSlot";
 import { HoursList, TimingsSource } from "./HoursList";
 import { OpenBadge } from "./OpenBadge";
 import { PlaceOffers } from "../pages/Business";
+import { trackTap } from "./Promo";
 import { EnquiryForm, HallAvailability, WEDDING_CATEGORIES } from "../pages/Weddings";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, telHref, waNumber } from "../util";
@@ -230,6 +231,7 @@ function ContactActions({ place }: { place: PlaceDetail }) {
       <div className="btn-row">
         {actions.map((a, i) => (
           <a key={a.label} className={`btn${i === 0 ? "" : " btn-secondary"}`} href={a.href}
+            onClick={() => trackTap("place", place.id)}
             {...(a.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
             {a.label}
           </a>

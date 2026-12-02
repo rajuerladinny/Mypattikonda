@@ -223,6 +223,8 @@ def today(db: Session = Depends(get_db)):
          "count": _ask_waiting(db)["questions"] + _ask_waiting(db)["answers"], "tab": "Ask the town"},
         {"key": "missing", "label_en": "Missing person/animal: call the family, then publish (sends phone alerts)", "label_te": "తప్పిపోయిన వ్యక్తి/పశువు: కుటుంబానికి ఫోన్ చేసి ప్రచురించండి",
          "count": _ask_waiting(db)["missing"], "tab": "Missing"},
+        {"key": "highlights", "label_en": "Confirm paid highlights (check the UPI payment)", "label_te": "హైలైట్ చెల్లింపులు నిర్ధారించండి",
+         "count": _highlight_requests(db), "tab": "Income"},
         {"key": "card", "label_en": "Share the morning card on WhatsApp", "label_te": "ఉదయం కార్డును వాట్సాప్‌లో పంపండి",
          "done": None, "link": "/today", "tab": "Today"},
         {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",
@@ -292,6 +294,11 @@ def _wish_count(db: Session, today) -> int:
 def _enquiries_to_forward(db: Session) -> int:
     from .m4 import count_unforwarded
     return count_unforwarded(db)
+
+
+def _highlight_requests(db: Session) -> int:
+    from .growth import count_highlight_requests
+    return count_highlight_requests(db)
 
 
 def _ask_waiting(db: Session) -> dict:

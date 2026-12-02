@@ -608,6 +608,10 @@ class Job(TimestampMixin, Base):
     expires_on: Mapped[date] = mapped_column(Date)
     reference: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # Paid highlight: shown first with a star until this date (the poster pays; an editor confirms).
+    boosted_until: Mapped[date | None] = mapped_column(Date)
+    boost_ref: Mapped[str | None] = mapped_column(String(60))  # UPI reference the poster typed
+    boost_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -782,6 +786,10 @@ class Classified(TimestampMixin, Base):
     manage_hash: Mapped[str] = mapped_column(String(64))
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # Paid highlight: shown first with a star until this date (the poster pays; an editor confirms).
+    boosted_until: Mapped[date | None] = mapped_column(Date)
+    boost_ref: Mapped[str | None] = mapped_column(String(60))  # UPI reference the poster typed
+    boost_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
@@ -1080,6 +1088,7 @@ class ShopOffer(TimestampMixin, Base):
     ends_on: Mapped[date] = mapped_column(Date)
     payment_ref: Mapped[str | None] = mapped_column(String(60))  # UPI reference the owner typed
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    in_plan: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # covered by the shop's monthly plan
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     editor_note: Mapped[str | None] = mapped_column(Text)
 
@@ -1105,7 +1114,7 @@ class Sponsorship(TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PAYMENT_KINDS = ("offer", "sponsor", "featured", "wish", "listing", "ad", "other")
+PAYMENT_KINDS = ("offer", "sponsor", "featured", "wish", "listing", "ad", "plan", "highlight", "other")
 
 
 class Payment(Base):
@@ -1345,3 +1354,48 @@ class PollVote(Base):
     option: Mapped[int] = mapped_column(Integer)
     voter_hash: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------- Milestone 9: steady income ----------
+
+SHOP_PLANS = ("plus", "premium")
+
+
+class ShopPlan(TimestampMixin, Base):
+    """A shop's monthly plan: featured in Shop Listings, plus a number of offers each month included
+    (and, for Premium, a morning card sponsor day each month, scheduled by editors)."""
+
+    __tablename__ = "shop_plans"
+    __table_args__ = (CheckConstraint(_in("plan", SHOP_PLANS), name="shop_plan_kind"),
+                      CheckConstraint(_in("status", PUBLICATION_STATUSES), name="shop_plan_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    plan: Mapped[str] = mapped_column(String(10))
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    offers_per_month: Mapped[int] = mapped_column(Integer)
+    monthly_rupees: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(20), default="published")
+
+    place: Mapped[Place] = relationship()
+
+
+PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job")
+
+
+class PromoStat(Base):
+    """Daily views and taps (call, WhatsApp, link) for paid placements and shop pages, for the
+    reports shown to sponsors and shop owners. Counts only: no visitor details are stored."""
+
+    __tablename__ = "promo_stats"
+    __table_args__ = (UniqueConstraint("kind", "target_id", "day", name="uq_promo_stat"),
+                      CheckConstraint(_in("kind", PROMO_KINDS), name="promo_kind"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    target_id: Mapped[int] = mapped_column(Integer)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    views: Mapped[int] = mapped_column(Integer, default=0)
+    clicks: Mapped[int] = mapped_column(Integer, default=0)

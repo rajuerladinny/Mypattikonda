@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
@@ -81,8 +81,12 @@ def events(days: int = 60, db: Session = Depends(get_db)):
 
 @router.get("/jobs", response_model=list[x.JobOut])
 def jobs(db: Session = Depends(get_db)):
-    rows = db.scalars(select(Job).where(Job.status == "published", Job.expires_on >= svc.local_today())
-                      .order_by(Job.published_at.desc())).all()
+    today = svc.local_today()
+    highlighted = func.coalesce(Job.boosted_until >= today, False)
+    rows = db.scalars(select(Job).where(Job.status == "published", Job.expires_on >= today)
+                      .order_by(highlighted.desc(), Job.published_at.desc())).all()
+    from .growth import bump
+    bump(db, "job", [j.id for j in rows if j.boosted_until and j.boosted_until >= today])
     return [x.JobOut.model_validate(j) for j in rows]
 
 

@@ -145,6 +145,23 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Milestone 9: steady income
+
+- **Monthly shop plans** (shown on `/advertise`):
+  - **Plus** (₹299 a month): featured first in Shop Listings with a star, plus 2 offers a month.
+  - **Premium** (₹599 a month): everything in Plus, 4 offers a month, and one morning card sponsor day each month (editors schedule it).
+  - Editors start or extend a plan in Editor → Income → Monthly shop plans; this also records the payment.
+  - Offers within the plan are marked "In plan" and need no payment. The owner's private page shows how many are left this month.
+- **Paid highlights:**
+  - Board posts cost ₹49 for 7 days and jobs ₹99 for 15 days. A highlighted post shows first with a ★.
+  - After posting, the poster sees the price and the site's UPI ID and types the UPI reference.
+  - The editor checks the bank app, then presses "Payment received: highlight" (Editor → Income). The Today checklist counts waiting requests.
+- **Reports:**
+  - The site counts views and taps (Call, WhatsApp, the sponsor link) for offers, the morning card sponsor, featured shops, shop pages and highlighted posts.
+  - Only daily totals are kept; nothing about visitors is stored.
+  - Editor → Income → "What paid placements got" shows 7, 30 or 90 days, to share with businesses when they renew. Shop owners see "Your shop in the last 30 days" on their private page.
+- Admins can change all prices in Editor → Income → Prices.
+
 ### Milestone 8: Ask the town
 
 - **Questions and answers** (`/ask`):

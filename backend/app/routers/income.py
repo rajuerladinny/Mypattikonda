@@ -32,7 +32,8 @@ router = APIRouter(prefix="/api", tags=["income"])
 editor = Depends(require_editor)
 
 PRICES_KEY = "prices"
-DEFAULT_PRICES = {"offer_week": 99, "sponsor_day": 149, "sponsor_week": 699, "featured_year": 499}
+DEFAULT_PRICES = {"offer_week": 99, "sponsor_day": 149, "sponsor_week": 699, "featured_year": 499,
+                  "plan_plus": 299, "plan_premium": 599, "highlight_board": 49, "highlight_job": 99}
 MAX_OFFER_DAYS = 31
 
 
@@ -43,6 +44,10 @@ class PricesIn(BaseModel):
     sponsor_day: int = Field(ge=0, le=100_000)
     sponsor_week: int = Field(ge=0, le=100_000)
     featured_year: int = Field(ge=0, le=100_000)
+    plan_plus: int = Field(default=299, ge=0, le=100_000)       # per month
+    plan_premium: int = Field(default=599, ge=0, le=100_000)    # per month
+    highlight_board: int = Field(default=49, ge=0, le=100_000)  # per board post, 7 days
+    highlight_job: int = Field(default=99, ge=0, le=100_000)    # per job, 15 days
 
 
 def prices(db: Session) -> dict:
@@ -159,7 +164,10 @@ def list_offers(place: str | None = None, db: Session = Depends(get_db)):
     q = _current_offers(db)
     if place:
         q = q.where(Place.slug == place)
-    return [offer_out(o) for o in db.scalars(q.order_by(ShopOffer.published_at.desc().nulls_last())).all()]
+    rows = db.scalars(q.order_by(ShopOffer.published_at.desc().nulls_last())).all()
+    from .growth import bump
+    bump(db, "offer", [o.id for o in rows])
+    return [offer_out(o) for o in rows]
 
 
 class OfferIn(BaseModel):
@@ -191,10 +199,13 @@ def _clean(data: OfferIn) -> dict:
 
 @router.get("/owner/offers", dependencies=[Depends(limit("owner", 60, 3600))])
 def owner_offers(x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+    from .growth import plan_info
+
     p = _place_for_key(db, x_owner_key)
     rows = db.scalars(select(ShopOffer).where(ShopOffer.place_id == p.id).order_by(ShopOffer.created_at.desc()).limit(20)).all()
     return {"offers": [{"id": o.id, "title": o.title, "starts_on": o.starts_on, "ends_on": o.ends_on, "status": o.status,
-                        "editor_note": o.editor_note} for o in rows], "prices": prices(db)}
+                        "editor_note": o.editor_note, "in_plan": o.in_plan} for o in rows], "prices": prices(db),
+            "plan": plan_info(db, p.id)}
 
 
 @router.post("/owner/offers", status_code=201, dependencies=[Depends(limit("owner-offer", 5, 3600))])
@@ -204,14 +215,16 @@ def owner_new_offer(data: OfferIn, x_owner_key: str | None = Header(default=None
     waiting = db.scalar(select(func.count()).select_from(ShopOffer).where(ShopOffer.place_id == p.id, ShopOffer.status == "draft"))
     if waiting and waiting >= 3:
         raise HTTPException(429, "You already have 3 offers waiting for the editors.")
-    o = ShopOffer(place_id=p.id, **_clean(data), status="draft")
+    from .growth import plan_info
+    plan = plan_info(db, p.id)
+    o = ShopOffer(place_id=p.id, **_clean(data), status="draft", in_plan=bool(plan and plan["offers_left"] > 0))
     db.add(o)
     db.commit()
-    return {"id": o.id, "status": o.status}
+    return {"id": o.id, "status": o.status, "in_plan": o.in_plan}
 
 
 def admin_offer_out(o: ShopOffer) -> dict:
-    return {**offer_out(o), "status": o.status, "payment_ref": o.payment_ref, "editor_note": o.editor_note,
+    return {**offer_out(o), "status": o.status, "payment_ref": o.payment_ref, "editor_note": o.editor_note, "in_plan": o.in_plan,
             "created_at": o.created_at}
 
 
@@ -286,7 +299,7 @@ def sponsor_today(db: Session, day: date | None = None) -> dict | None:
     if not s:
         return None
     link = svc.place_path(s.place) if s.place and s.place.status == "published" else None
-    return {"name": s.sponsor_name, "name_te": s.sponsor_name_te, "tagline": s.tagline, "tagline_te": s.tagline_te, "link": link}
+    return {"id": s.id, "name": s.sponsor_name, "name_te": s.sponsor_name_te, "tagline": s.tagline, "tagline_te": s.tagline_te, "link": link}
 
 
 class SponsorIn(BaseModel):

@@ -40,6 +40,7 @@ export interface Trip {
   notes_en: string | null; notes_te: string | null; stops: TripLeg[]; total_km: number | null; maps_url: string | null;
 }
 export interface PlaceCard extends PlaceCardGeo {
+  id?: number;
   featured?: boolean;
   slug: string;
   name_en: string;
@@ -166,7 +167,7 @@ export interface EventOccurrence {
   id: number; kind: EventKind; title_en: string; title_te: string | null; description_en: string | null; description_te: string | null;
   venue: string | null; place_slug: string | null; place_path: string | null; starts_at: string; ends_at: string | null; all_day: boolean; weekly: boolean;
 }
-export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null }
+export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null; boosted_until?: string | null }
 
 export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing" | "visit";
 export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }

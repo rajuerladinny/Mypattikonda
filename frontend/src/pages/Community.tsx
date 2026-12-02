@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { request, type Notice } from "../api";
 import { NoticeItem } from "../components/NoticeList";
 import { OwnerOffers } from "./Business";
+import { HighlightOffer, OwnerReport, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
 import { useLang } from "../i18n";
@@ -28,8 +29,9 @@ const KINDS: { k: Kind; en: string; te: string; icon: string; farm?: boolean }[]
 interface Post {
   id: number; kind: Kind; title: string; description: string; area: string | null; price_rupees: number | null;
   contact_name: string; contact_phone: string; expires_on: string; published_at: string | null; resolved_at: string | null;
-  price_unit?: string | null; town?: TownRef | null;
+  price_unit?: string | null; town?: TownRef | null; boosted_until?: string | null;
 }
+const hl = (p: { boosted_until?: string | null }) => !!p.boosted_until && p.boosted_until >= new Date().toISOString().slice(0, 10);
 const PER: Record<string, [string, string]> = { hour: ["/hour", "/గంట"], acre: ["/acre", "/ఎకరా"], day: ["/day", "/రోజు"], trip: ["/trip", "/ట్రిప్"] };
 
 function Crumbs({ children }: { children: ReactNode }) {
@@ -66,10 +68,11 @@ export function Board() {
         {q.data?.map((p) => {
           const k = KINDS.find((x) => x.k === p.kind)!;
           return (
-            <li key={p.id} className={`panel board-post${p.resolved_at ? " is-resolved" : ""}`}>
+            <li key={p.id} className={`panel board-post${p.resolved_at ? " is-resolved" : ""}${hl(p) ? " !border-turmeric-400 ring-2 ring-turmeric-200" : ""}`}>
               <div className="btn-row" style={{ marginBottom: 6 }}>
                 <span className={`tag tag-${p.kind}`}>{k.icon} {pick(k.en, k.te)}</span>
                 <TownChip town={p.town} />
+                {hl(p) && <span className="tag !bg-turmeric-400 !text-ink">★ {pick("Highlighted", "హైలైట్")}</span>}
                 {p.resolved_at && <span className="tag">✅ {pick(p.kind === "lost" ? "Found" : p.kind === "found" ? "Returned" : "Closed",
                   p.kind === "lost" ? "దొరికింది" : p.kind === "found" ? "అప్పగించారు" : "ముగిసింది")}</span>}
                 {p.price_rupees !== null && <span className="tag">{inr(p.price_rupees)}{p.price_unit && PER[p.price_unit] && pick(...PER[p.price_unit])}</span>}
@@ -78,8 +81,8 @@ export function Board() {
               {p.area && <p className="small muted" style={{ margin: "0 0 6px" }}>📍 {p.area}</p>}
               <p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p>
               {!p.resolved_at && <div className="btn-row" style={{ alignItems: "center" }}>
-                <a className="btn" href={telHref(p.contact_phone)}>📞 {p.contact_name}</a>
-                <a className="btn btn-whatsapp" href={`https://wa.me/91${p.contact_phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a className="btn" href={telHref(p.contact_phone)} onClick={() => hl(p) && trackTap("board", p.id)}>📞 {p.contact_name}</a>
+                <a className="btn btn-whatsapp" href={`https://wa.me/91${p.contact_phone}`} onClick={() => hl(p) && trackTap("board", p.id)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 <span className="small muted">{pick("Until", "వరకు")} {formatDate(p.expires_on, locale)}</span>
               </div>}
               <div className="post-actions"><ShareButton text={`${k.icon} ${p.title}${p.area ? ` · ${p.area}` : ""}`} path={`/board?kind=${p.kind}`} /><ReportButton kind="board" id={p.id} /></div>
@@ -112,6 +115,7 @@ export function PostBoard() {
         <p className="ref">{m.data.reference}</p>
         <p className="ref" style={{ fontSize: "1rem", wordBreak: "break-all" }}>{m.data.manage_key}</p>
         <Link className="btn" to="/board">{pick("Back to the board", "బోర్డుకు తిరిగి")}</Link>
+        <HighlightOffer kind="board" reference={m.data.reference} />
       </div>
     </div>
   );
@@ -531,6 +535,7 @@ export function OwnerPortal() {
         {save.isSuccess && <p className="success" role="status">{pick("Sent! An editor will check and publish it.", "పంపాం! ఎడిటర్ పరిశీలించి ప్రచురిస్తారు.")}</p>}
         <div><button className="btn" disabled={save.isPending}>{pick("Send changes", "మార్పులు పంపండి")}</button></div>
       </form>
+      <OwnerReport ownerKey={key} />
       <OwnerEnquiries ownerKey={key} />
       <OwnerHallCalendar ownerKey={key} />
       <OwnerOffers ownerKey={key} />

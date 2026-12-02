@@ -7,6 +7,7 @@ import { request } from "../../api";
 import type { Offer, Prices } from "../Business";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { HighlightsAdmin, PlansAdmin, PromoReport } from "./GrowthAdmin";
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -14,7 +15,7 @@ const plusDays = (d: string, n: number) => { const x = new Date(d + "T12:00:00Z"
 
 /* ---------- offers ---------- */
 
-interface AdminOffer extends Offer { status: string; payment_ref: string | null; editor_note: string | null; created_at: string }
+interface AdminOffer extends Offer { in_plan?: boolean; status: string; payment_ref: string | null; editor_note: string | null; created_at: string }
 
 export function OffersAdmin() {
   const [filter, setFilter] = useState("draft");
@@ -42,7 +43,7 @@ export function OffersAdmin() {
             <td><strong>{o.place.name_en}</strong><div>{o.title}</div>{o.title_te && <div className="small" lang="te">{o.title_te}</div>}
               {o.details && <div className="small muted">{o.details}</div>}</td>
             <td className="small">{o.starts_on} → {o.ends_on}</td>
-            <td className="small">{o.payment_ref ?? "—"}</td>
+            <td className="small">{o.in_plan ? <span className="tag tag-ok">{ta("In plan")}</span> : o.payment_ref ?? "—"}</td>
             <td>{o.status}</td>
             <td><div className="btn-row" style={{ alignItems: "center" }}>
               {o.status !== "published" && <>
@@ -89,7 +90,7 @@ interface Income {
   hosting_cost: number; covers_hosting: boolean;
 }
 const KINDS: [string, string][] = [["offer", "Shop offer"], ["sponsor", "Morning card sponsor"], ["featured", "Featured listing"], ["wish", "Wish highlight"],
-  ["listing", "Shop listing"], ["ad", "Banner ad"], ["other", "Other"]];
+  ["listing", "Shop listing"], ["ad", "Banner ad"], ["plan", "Monthly plan"], ["highlight", "Post highlight"], ["other", "Other"]];
 const kindLabel = (k: string) => ta(KINDS.find(([x]) => x === k)?.[1] ?? k);
 
 export function IncomeAdmin({ isAdmin }: { isAdmin: boolean }) {
@@ -152,8 +153,11 @@ export function IncomeAdmin({ isAdmin }: { isAdmin: boolean }) {
           </tbody></table></div>
       )}
 
+      <HighlightsAdmin />
+      <PlansAdmin />
       <SponsorsAdmin />
       <FeaturedAdmin />
+      <PromoReport />
       {isAdmin && <PricesAdmin />}
     </>
   );
@@ -238,9 +242,11 @@ function PricesAdmin() {
   const q = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices") });
   const act = useAct([["site-prices"]]);
   const [f, setF] = useState<Record<string, string> | null>(null);
-  const v = f ?? (q.data ? { offer_week: String(q.data.offer_week), sponsor_day: String(q.data.sponsor_day), sponsor_week: String(q.data.sponsor_week), featured_year: String(q.data.featured_year) } : null);
+  const v = f ?? (q.data ? { offer_week: String(q.data.offer_week), sponsor_day: String(q.data.sponsor_day), sponsor_week: String(q.data.sponsor_week), featured_year: String(q.data.featured_year),
+    plan_plus: String(q.data.plan_plus), plan_premium: String(q.data.plan_premium), highlight_board: String(q.data.highlight_board), highlight_job: String(q.data.highlight_job) } : null);
   if (!v) return null;
-  const rows: [string, string][] = [["offer_week", "Shop offer (per week)"], ["sponsor_day", "Morning card sponsor (per day)"], ["sponsor_week", "Morning card sponsor (per week)"], ["featured_year", "Featured listing (per year)"]];
+  const rows: [string, string][] = [["offer_week", "Shop offer (per week)"], ["sponsor_day", "Morning card sponsor (per day)"], ["sponsor_week", "Morning card sponsor (per week)"], ["featured_year", "Featured listing (per year)"],
+    ["plan_plus", "Plus plan (per month)"], ["plan_premium", "Premium plan (per month)"], ["highlight_board", "Board post highlight (7 days)"], ["highlight_job", "Job highlight (15 days)"]];
   return (
     <section style={{ marginTop: 40, maxWidth: 720 }}>
       <h2>{ta("Prices")}</h2>
