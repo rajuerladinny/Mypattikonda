@@ -29,7 +29,7 @@ function shopPath(p: Offer["place"]) {
 }
 
 const upiLink = (upi: string, payee: string | null, amount: number, note: string) =>
-  `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee ?? "Pattikonda")}&am=${amount}&cu=INR&tn=${encodeURIComponent(note)}`;
+  `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(payee ?? "Mana Ooru")}&am=${amount}&cu=INR&tn=${encodeURIComponent(note)}`;
 
 function OfferCard({ o, showShop = true }: { o: Offer; showShop?: boolean }) {
   const { pick, locale } = useLang();
@@ -46,7 +46,7 @@ function OfferCard({ o, showShop = true }: { o: Offer; showShop?: boolean }) {
       </p>
       <div className="btn-row">
         {o.place.phone && <a className="btn btn-small" href={`tel:${o.place.phone.replace(/\s/g, "")}`} onClick={() => trackTap("offer", o.id)}>📞 {pick("Call", "కాల్")}</a>}
-        {wa && <a className="btn btn-small btn-whatsapp" onClick={() => trackTap("offer", o.id)} href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}?text=${encodeURIComponent(`Hi, I saw your offer on Pattikonda: ${o.title}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+        {wa && <a className="btn btn-small btn-whatsapp" onClick={() => trackTap("offer", o.id)} href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}?text=${encodeURIComponent(`Hi, I saw your offer on Mana Ooru: ${o.title}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
         <ShareButton text={`🏷️ ${pick(o.place.name_en, o.place.name_te)}: ${pick(o.title, o.title_te)}`} />
       </div>
     </li>
@@ -55,7 +55,7 @@ function OfferCard({ o, showShop = true }: { o: Offer; showShop?: boolean }) {
 
 export function Offers() {
   const { pick } = useLang();
-  const title = pick("Offers from Pattikonda shops", "పత్తికొండ దుకాణాల ఆఫర్లు");
+  const title = pick("Offers from {town} shops", "{townTe} దుకాణాల ఆఫర్లు");
   useTitle(title);
   const q = useQuery({ queryKey: ["offers"], queryFn: () => request<Offer[]>("/offers") });
   return (
@@ -89,7 +89,7 @@ export function PlaceOffers({ slug }: { slug: string }) {
 
 export function Advertise() {
   const { pick } = useLang();
-  const title = pick("Grow your business with Pattikonda", "పత్తికొండతో మీ వ్యాపారం పెంచుకోండి");
+  const title = pick("Grow your business with {town}", "{townTe}తో మీ వ్యాపారం పెంచుకోండి");
   useTitle(title);
   const p = usePrices().data;
   const rs = (n?: number) => (n == null ? "…" : `₹${n.toLocaleString("en-IN")}`);
@@ -97,7 +97,7 @@ export function Advertise() {
     { icon: "🏷️", en: "Shop offer", te: "దుకాణ ఆఫర్", price: rs(p?.offer_week), per_en: "per offer, up to a week", per_te: "ఒక ఆఫర్‌కు, వారం వరకు",
       what_en: "Your sale or discount in the live feed on the home page, on the Offers page and on your shop page.", what_te: "మీ సేల్ / డిస్కౌంట్ హోమ్ పేజీ లైవ్ ఫీడ్‌లో, ఆఫర్ల పేజీలో, మీ దుకాణం పేజీలో." },
     { icon: "☀️", en: "Morning card sponsor", te: "ఉదయం కార్డు స్పాన్సర్", price: rs(p?.sponsor_week), per_en: `per week (${rs(p?.sponsor_day)} a day)`, per_te: `వారానికి (రోజుకు ${rs(p?.sponsor_day)})`,
-      what_en: "“Sponsored by your shop” on the Good Morning Pattikonda card that people forward to their WhatsApp groups every day.", what_te: "ప్రతి రోజు వాట్సాప్ గ్రూపులకు వెళ్లే శుభోదయం పత్తికొండ కార్డుపై “మీ దుకాణం సమర్పణ”.", best: true },
+      what_en: "“Sponsored by your shop” on the Good Morning card that people forward to their WhatsApp groups every day.", what_te: "ప్రతి రోజు వాట్సాప్ గ్రూపులకు వెళ్లే శుభోదయం పత్తికొండ కార్డుపై “మీ దుకాణం సమర్పణ”.", best: true },
     { icon: "⭐", en: "Featured shop", te: "ఫీచర్డ్ దుకాణం", price: rs(p?.featured_year), per_en: "per year", per_te: "సంవత్సరానికి",
       what_en: "Your shop shown first in Shop Listings with a star, so people find you before anyone else.", what_te: "షాప్ లిస్టింగ్స్‌లో మీ దుకాణం నక్షత్రంతో ముందుగా కనిపిస్తుంది." },
     { icon: "🎂", en: "Wish highlight", te: "శుభాకాంక్ష హైలైట్", price: rs(p?.wish_highlight), per_en: "per wish", per_te: "ఒక్కో శుభాకాంక్షకు",
@@ -107,8 +107,8 @@ export function Advertise() {
     <div className="wrap" style={{ maxWidth: 1040 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Advertise", "ప్రకటనలు")}</nav>
       <h1>📈 {title}</h1>
-      <p className="max-w-2xl text-lg text-ink-2">{pick("Thousands of Pattikonda people check prices, buses and news here. Simple, low-cost ways for local businesses to be seen.",
-        "పత్తికొండ ప్రజలు ఇక్కడ ధరలు, బస్సులు, వార్తలు చూస్తారు. స్థానిక వ్యాపారాలు కనిపించడానికి సులభమైన, తక్కువ ఖర్చు మార్గాలు.")}</p>
+      <p className="max-w-2xl text-lg text-ink-2">{pick("Thousands of {town} people check prices, buses and news here. Simple, low-cost ways for local businesses to be seen.",
+        "{townTe} ప్రజలు ఇక్కడ ధరలు, బస్సులు, వార్తలు చూస్తారు. స్థానిక వ్యాపారాలు కనిపించడానికి సులభమైన, తక్కువ ఖర్చు మార్గాలు.")}</p>
       <ul className="m-0 mt-6 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {plans.map((pl) => (
           <li key={pl.en} className={`relative flex flex-col rounded-3xl border bg-white p-5 shadow-card ${pl.best ? "border-turmeric-400 ring-2 ring-turmeric-200" : "border-clay"}`}>

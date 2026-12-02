@@ -17,6 +17,8 @@ from app.models import AdminUser  # noqa: E402
 from app import ratelimit  # noqa: E402
 from app.audit import current_editor_id  # noqa: E402
 from app.seed import seed  # noqa: E402
+from app import locations  # noqa: E402
+from app.db import current_location  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -35,11 +37,18 @@ def db():
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     with SessionLocal() as session:
-        seed(session)
+        seed(session)  # also adds the starter towns and reloads the town list
+        home = locations.default()
         session.add(AdminUser(email="ed@example.com", name="Ed", password_hash=hash_password("pw"), role="admin"))
-        session.add(AdminUser(email="writer@example.com", name="Writer", password_hash=hash_password("pw"), role="editor"))
+        session.add(AdminUser(email="writer@example.com", name="Writer", password_hash=hash_password("pw"), role="editor",
+                              location_id=home.id))
         session.commit()
-        yield session
+        # Code run directly from a test (not through the API) works on Pattikonda, like a request with no header.
+        token = current_location.set(home)
+        try:
+            yield session
+        finally:
+            current_location.reset(token)
 
 
 @pytest.fixture

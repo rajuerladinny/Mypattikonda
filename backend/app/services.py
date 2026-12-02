@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import schemas as s
 from . import hours as hrs
+from . import locations
 from .config import get_settings
 from .models import (
     BusRoute,
@@ -397,8 +398,8 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 def town_km(place) -> float | None:
     if place.latitude is None or place.longitude is None:
         return None
-    st = get_settings()
-    return round(haversine_km(st.town_lat, st.town_lng, place.latitude, place.longitude), 1)
+    h = locations.here()
+    return round(haversine_km(h.latitude, h.longitude, place.latitude, place.longitude), 1)
 
 
 def maps_point(place) -> str:
@@ -409,12 +410,15 @@ def maps_point(place) -> str:
     return ", ".join(dict.fromkeys(p for p in parts if p))
 
 
-def google_maps_route(points: list[str], origin: str = "Pattikonda, Andhra Pradesh") -> str | None:
-    """Google Maps directions URL from Pattikonda through the given stops."""
+def google_maps_route(points: list[str], origin: str | None = None) -> str | None:
+    """Google Maps directions URL from the town through the given stops."""
     from urllib.parse import urlencode
 
     if not points:
         return None
+    if origin is None:
+        h = locations.here()
+        origin = f"{h.name_en}, {h.state}"
     params = {"api": "1", "origin": origin, "destination": points[-1], "travelmode": "driving"}
     if len(points) > 1:
         params["waypoints"] = "|".join(points[:-1])
@@ -423,9 +427,9 @@ def google_maps_route(points: list[str], origin: str = "Pattikonda, Andhra Prade
 
 def trip_out(db, trip) -> s.TripOut:
     places = {p.slug: p for p in db.scalars(public_places_query().where(Place.slug.in_(trip.stops))).all()}
-    st = get_settings()
+    centre = locations.here()
     legs, points = [], []
-    prev: tuple[float, float] | None = (st.town_lat, st.town_lng)
+    prev: tuple[float, float] | None = (centre.latitude, centre.longitude)
     total, complete = 0.0, True
     for slug in trip.stops:
         p = places.get(slug)
@@ -442,7 +446,7 @@ def trip_out(db, trip) -> s.TripOut:
         prev = here
         legs.append(s.TripLeg(place=place_card(p), km_from_previous=km))
     if prev and complete:
-        total += haversine_km(prev[0], prev[1], st.town_lat, st.town_lng)
+        total += haversine_km(prev[0], prev[1], centre.latitude, centre.longitude)
     return s.TripOut(slug=trip.slug, title_en=trip.title_en, title_te=trip.title_te, summary_en=trip.summary_en,
                      summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
                      stops=legs, total_km=round(total) if legs and complete else None, maps_url=google_maps_route(points))

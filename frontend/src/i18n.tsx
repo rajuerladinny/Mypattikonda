@@ -1,6 +1,11 @@
+import { CITY, KN, OTHER_TOWNS, SWITCH } from "./i18n_kn";
+import { useOoru } from "./ooru";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-export type Lang = "en" | "te";
+/** English, or the town's own language: Telugu (Andhra towns) or Kannada (Bengaluru). */
+export type Lang = "en" | "te" | "kn";
+type Pref = "en" | "local";
+const TELUGU_SCRIPT = /[\u0C00-\u0C7F]/;
 
 /** Interface text in English and Telugu. Content from the database (names, history) carries
  *  its own Telugu fields; `pick()` chooses between them. Telugu strings should be reviewed by
@@ -13,7 +18,7 @@ const STRINGS = {
   "nav.ask": ["Ask the town", "ఊరిని అడగండి"],
   "nav.missing": ["Missing person or animal", "తప్పిపోయినవారు"],
   "nav.polls": ["Town polls", "అభిప్రాయ సేకరణ"],
-  "nav.directory": ["Pattikonda at a glance", "పత్తికొండ ఒక్క చూపులో"],
+  "nav.directory": ["{town} at a glance", "{townTe} ఒక్క చూపులో"],
   "nav.guides": ["Certificates and documents", "సర్టిఫికెట్లు, పత్రాలు"],
   "nav.banks": ["Banks and IFSC codes", "బ్యాంకులు, IFSC కోడ్‌లు"],
   "nav.weddings": ["Weddings", "పెళ్లిళ్లు"],
@@ -29,7 +34,7 @@ const STRINGS = {
   "nav.towns": ["Nearby towns", "చుట్టుపక్కల ఊళ్లు"],
   "nav.waChannel": ["Follow on WhatsApp", "వాట్సాప్‌లో ఫాలో అవ్వండి"],
   "nav.waBot": ["Ask our WhatsApp bot", "మా వాట్సాప్ బాట్‌ను అడగండి"],
-  "nav.about": ["About Pattikonda", "పత్తికొండ గురించి"],
+  "nav.about": ["About {town}", "{townTe} గురించి"],
   "nav.shops": ["Shop Listings", "దుకాణాలు"],
   "nav.contact": ["Contact Us", "సంప్రదించండి"],
   "nav.news": ["News", "వార్తలు"],
@@ -52,7 +57,7 @@ const STRINGS = {
 
   // search
   "search.label": ["Find a shop, place or bus route", "దుకాణం, ప్రదేశం లేదా బస్సు మార్గం వెతకండి"],
-  "search.placeholder": ["e.g. near Ambedkar Circle, పత్తికొండ, Kurnool bus", "ఉదా: అంబేద్కర్ సర్కిల్ దగ్గర, Kurnool bus"],
+  "search.placeholder": ["e.g. near Ambedkar Circle, {townTe}, Kurnool bus", "ఉదా: అంబేద్కర్ సర్కిల్ దగ్గర, Kurnool bus"],
   "search.button": ["Search", "వెతకండి"],
   "search.hint": ["Search in English or Telugu, by name or nearby landmark.", "తెలుగు లేదా ఇంగ్లీష్‌లో, పేరు లేదా దగ్గరి గుర్తుతో వెతకండి."],
   "search.places": ["{n} places for “{q}”", "“{q}” కోసం {n} ప్రదేశాలు"],
@@ -60,7 +65,7 @@ const STRINGS = {
   "search.suggest": ["Know a place we're missing? Suggest a listing.", "మాకు తెలియని ప్రదేశం ఉందా? తెలియజేయండి."],
 
   // home
-  "home.fallbackTitle": ["Find shops, schools, films and buses in Pattikonda", "పత్తికొండలో దుకాణాలు, పాఠశాలలు, సినిమాలు, బస్సులు"],
+  "home.fallbackTitle": ["Find shops, schools, films and buses in {town}", "{townTe}లో దుకాణాలు, పాఠశాలలు, సినిమాలు, బస్సులు"],
   "home.browse": ["Browse by category", "వర్గాల వారీగా చూడండి"],
   "cat.shops": ["Shops", "దుకాణాలు"],
   "cat.education": ["Education", "విద్య"],
@@ -70,7 +75,7 @@ const STRINGS = {
   "home.localShops": ["Local shops", "స్థానిక దుకాణాలు"],
   "home.allShops": ["All shop listings", "అన్ని దుకాణాలు"],
   "home.shopsEmpty": ["Shop listings are being checked. Check back soon.", "దుకాణాల వివరాలు పరిశీలనలో ఉన్నాయి."],
-  "home.ownShop": ["Own a shop in Pattikonda?", "పత్తికొండలో మీకు దుకాణం ఉందా?"],
+  "home.ownShop": ["Own a shop in {town}?", "{townTe}లో మీకు దుకాణం ఉందా?"],
   "home.ownShopText": ["Get a page you can share with customers.", "కస్టమర్లతో పంచుకునే మీ సొంత పేజీ పొందండి."],
   "home.listShop": ["List your shop", "మీ దుకాణం చేర్చండి"],
   "home.demoShop": ["View demo shop", "నమూనా దుకాణం చూడండి"],
@@ -84,7 +89,7 @@ const STRINGS = {
 
   // prices
   "price.title": ["Today's tomato price", "ఈరోజు టమాటా ధర"],
-  "price.market": ["Pattikonda market · wholesale", "పత్తికొండ మార్కెట్ · హోల్‌సేల్"],
+  "price.market": ["{town} market · wholesale", "{townTe} మార్కెట్ · హోల్‌సేల్"],
   "price.perKg": ["per kg", "కిలోకు"],
   "price.mostCommon": ["Most common price", "ఎక్కువగా పలికిన ధర"],
   "price.range": ["Range {min} – {max}", "కనిష్ఠం {min} – గరిష్ఠం {max}"],
@@ -102,7 +107,7 @@ const STRINGS = {
   "price.max": ["Max", "గరిష్ఠం"],
   "price.modal": ["Most common", "సాధారణ ధర"],
   "price.source": ["Source", "ఆధారం"],
-  "price.disclaimer": ["Wholesale prices at the Pattikonda market, entered by our editors from the market committee's daily rates. Retail prices are higher. Check at the market before selling.", "పత్తికొండ మార్కెట్ హోల్‌సేల్ ధరలు, మార్కెట్ కమిటీ రోజువారీ ధరల నుండి మా ఎడిటర్లు నమోదు చేస్తారు. అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
+  "price.disclaimer": ["Wholesale prices at the {town} market, entered by our editors from the market committee's daily rates. Retail prices are higher. Check at the market before selling.", "{townTe} మార్కెట్ హోల్‌సేల్ ధరలు, మార్కెట్ కమిటీ రోజువారీ ధరల నుండి మా ఎడిటర్లు నమోదు చేస్తారు. అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
   "price.seeAll": ["See price trend", "ధరల ట్రెండ్ చూడండి"],
   "price.perQuintal": ["per quintal", "క్వింటాల్‌కు"],
   "price.marketOf": ["{m} market · wholesale", "{m} మార్కెట్ · హోల్‌సేల్"],
@@ -112,7 +117,7 @@ const STRINGS = {
   "price.perKgShort": ["/kg", "/కిలో"],
   "price.perQuintalShort": ["/quintal", "/క్వింటాలు"],
   "price.shareText": ["{c} price at {m} market, {d}: {p} (range {r}).", "{m} మార్కెట్‌లో {c} ధర, {d}: {p} (పరిధి {r})."],
-  "price.pageTitle": ["Market prices at Pattikonda", "పత్తికొండ మార్కెట్ ధరలు"],
+  "price.pageTitle": ["Market prices at {town}", "{townTe} మార్కెట్ ధరలు"],
   "price.cropTitle": ["{c} price", "{c} ధర"],
   "price.crops": ["Crops", "పంటలు"],
   "price.disclaimerAll": ["Wholesale prices at the {m} market from the market committee's rates (Agmarknet). Tomato and onion are shown per kg, other crops per quintal (100 kg). Check at the market before selling.", "{m} మార్కెట్ హోల్‌సేల్ ధరలు, మార్కెట్ కమిటీ ధరల (Agmarknet) నుండి. టమాటా, ఉల్లి కిలోకు; ఇతర పంటలు క్వింటాల్‌కు (100 కిలోలు). అమ్మే ముందు మార్కెట్‌లో నిర్ధారించుకోండి."],
@@ -175,12 +180,12 @@ const STRINGS = {
   "err.load": ["Couldn't load this page. Check your connection and try again.", "పేజీ లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి."],
 
   // share photos
-  "photos.title": ["Share old photos of Pattikonda", "పత్తికొండ పాత ఫోటోలు పంపండి"],
+  "photos.title": ["Share old photos of {town}", "{townTe} పాత ఫోటోలు పంపండి"],
   "photos.intro": ["Do you have photos of the town from years ago — the market, the bus stand, temples, schools, festivals, family studio portraits? Send a photo or a phone picture of the print. We'll credit you by name.", "చాలా ఏళ్ళ క్రితం ఊరి ఫోటోలు — మార్కెట్, బస్టాండ్, గుడులు, బడులు, పండుగలు, కుటుంబ స్టూడియో ఫోటోలు — మీ దగ్గర ఉన్నాయా? ఫోటో లేదా ప్రింట్‌ను ఫోన్‌తో తీసి పంపండి. మీ పేరుతో క్రెడిట్ ఇస్తాం."],
   "photos.how": ["What happens next", "తర్వాత ఏమవుతుంది"],
   "photos.how1": ["Your photo is saved privately. It is not shown on the site yet.", "మీ ఫోటో ప్రైవేట్‌గా సేవ్ అవుతుంది. వెంటనే సైట్‌లో కనిపించదు."],
   "photos.how2": ["An editor may contact you to confirm the details and permission.", "వివరాలు, అనుమతి నిర్ధారించడానికి ఎడిటర్ మిమ్మల్ని సంప్రదించవచ్చు."],
-  "photos.how3": ["Once approved it appears on About Pattikonda with your name as credit.", "ఆమోదించాక మీ పేరుతో “పత్తికొండ గురించి” పేజీలో కనిపిస్తుంది."],
+  "photos.how3": ["Once approved it appears on About {town} with your name as credit.", "ఆమోదించాక మీ పేరుతో “{townTe} గురించి” పేజీలో కనిపిస్తుంది."],
   "photos.file": ["Photo", "ఫోటో"],
   "photos.fileHelp": ["JPG or PNG, up to 15 MB. A clear phone picture of a printed photo is fine.", "JPG లేదా PNG, 15 MB వరకు. ప్రింట్ ఫోటోను ఫోన్‌తో స్పష్టంగా తీసినా సరిపోతుంది."],
   "photos.tooBig": ["This file is larger than 15 MB. Please choose a smaller photo.", "ఈ ఫైల్ 15 MB కంటే పెద్దది. చిన్న ఫోటో ఎంచుకోండి."],
@@ -188,11 +193,11 @@ const STRINGS = {
   "photos.descriptionHelp": ["e.g. “Weekly market near the old bus stand”", "ఉదా: “పాత బస్టాండ్ దగ్గర వారపు సంత”"],
   "photos.when": ["Roughly when was it taken?", "సుమారు ఎప్పుడు తీశారు?"],
   "photos.whenHelp": ["e.g. 1975, or “1960s”", "ఉదా: 1975, లేదా “1960లలో”"],
-  "photos.where": ["Where in Pattikonda?", "పత్తికొండలో ఎక్కడ?"],
+  "photos.where": ["Where in {town}?", "{townTe}లో ఎక్కడ?"],
   "photos.name": ["Your name, for the photo credit", "ఫోటో క్రెడిట్ కోసం మీ పేరు"],
   "photos.contact": ["Phone or email, so an editor can reach you", "ఎడిటర్ సంప్రదించడానికి ఫోన్ లేదా ఈమెయిల్"],
   "photos.contactHelp": ["Only editors see this. It's never published.", "ఇది ఎడిటర్లకు మాత్రమే కనిపిస్తుంది. ఎప్పుడూ ప్రచురించం."],
-  "photos.consent": ["I took this photo or have the owner's permission, and I allow Pattikonda to publish it with the credit above.", "ఈ ఫోటో నేను తీశాను లేదా యజమాని అనుమతి ఉంది. పై క్రెడిట్‌తో పత్తికొండ సైట్‌లో ప్రచురించడానికి అంగీకరిస్తున్నాను."],
+  "photos.consent": ["I took this photo or have the owner's permission, and I allow {town} to publish it with the credit above.", "ఈ ఫోటో నేను తీశాను లేదా యజమాని అనుమతి ఉంది. పై క్రెడిట్‌తో {townTe} సైట్‌లో ప్రచురించడానికి అంగీకరిస్తున్నాను."],
   "photos.send": ["Send photo", "ఫోటో పంపండి"],
   "photos.sending": ["Sending…", "పంపుతోంది…"],
   "photos.thanks": ["Thank you — we've received your photo", "ధన్యవాదాలు — మీ ఫోటో అందింది"],
@@ -228,8 +233,8 @@ const STRINGS = {
   "contact.oldPhotoLink": ["Sharing an old photo? Use the photo upload form.", "పాత ఫోటో పంపుతున్నారా? ఫోటో అప్‌లోడ్ ఫారం వాడండి."],
 
   // about
-  "about.eyebrow": ["About Pattikonda", "పత్తికొండ గురించి"],
-  "about.title": ["Pattikonda, then and now", "పత్తికొండ — అప్పుడు, ఇప్పుడు"],
+  "about.eyebrow": ["About {town}", "{townTe} గురించి"],
+  "about.title": ["{town}, then and now", "{townTe} — అప్పుడు, ఇప్పుడు"],
   "about.intro": ["A town in Kurnool district, Andhra Pradesh, known today for its tomato market. Below is what we can document about its past. Every statement lists its sources and is labelled by how firmly it is supported.", "ఆంధ్రప్రదేశ్, కర్నూలు జిల్లాలోని పట్టణం — ఈరోజు టమాటా మార్కెట్‌కు ప్రసిద్ధి. దీని గతం గురించి ఆధారాలతో చెప్పగలిగినది కింద ఉంది. ప్రతి విషయానికి ఆధారాలు, అవి ఎంత బలమైనవో తెలిపే గుర్తు ఉన్నాయి."],
   "about.labels": ["How we label history", "చరిత్రను ఎలా గుర్తిస్తాం"],
   "about.name": ["How the name came", "పేరు ఎలా వచ్చింది"],
@@ -254,22 +259,22 @@ const STRINGS = {
   "hero.next": ["Next photo", "తర్వాతి ఫోటో"],
   "hero.pause": ["Pause photos", "ఫోటోలు ఆపండి"],
   "hero.play": ["Play photos", "ఫోటోలు చూపించండి"],
-  "town.where": ["Kurnool district · Andhra Pradesh", "కర్నూలు జిల్లా · ఆంధ్రప్రదేశ్"],
+  "town.leadGeneric": ["Shops, temples, market prices, buses, doctors and town news, in English and Telugu.", "దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ఊరి వార్తలు — తెలుగు, ఇంగ్లీషుల్లో."],
   "town.lead": ["A market town known for its tomatoes. Shops, temples, market prices, buses and doctors, in English and Telugu.", "టమాటా మార్కెట్‌కు పేరొందిన పట్టణం. దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు — తెలుగు, ఇంగ్లీషులో."],
-  "home.explore": ["Explore Pattikonda", "పత్తికొండను చూడండి"],
+  "home.explore": ["Explore {town}", "{townTe}ను చూడండి"],
   "town.eyebrow": ["Welcome", "స్వాగతం"],
-  "town.title": ["About Pattikonda", "పత్తికొండ గురించి"],
+  "town.title": ["About {town}", "{townTe} గురించి"],
   "town.intro": ["Pattikonda (పత్తికొండ) is a market town in Kurnool district, in the Rayalaseema region of Andhra Pradesh. It is best known for its tomato market, where farmers from the surrounding villages sell their crop, and it is the centre for the mandal's offices, schools and buses.", "పత్తికొండ ఆంధ్రప్రదేశ్‌లోని రాయలసీమ ప్రాంతం, కర్నూలు జిల్లాలోని మార్కెట్ పట్టణం. చుట్టుపక్కల గ్రామాల రైతులు పంట అమ్ముకునే టమాటా మార్కెట్‌కు ఈ ఊరు ప్రసిద్ధి. మండల కార్యాలయాలు, పాఠశాలలు, బస్సులకు ఇదే కేంద్రం."],
   "town.intro2": ["This site brings the town's everyday information together in English and Telugu: shops, temples, market prices, buses, doctors, notices and the stories of the area.", "ఊరి రోజువారీ సమాచారం — దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట."],
-  "town.factsLabel": ["Pattikonda at a glance", "పత్తికొండ ఒక్క చూపులో"],
+  "town.factsLabel": ["{town} at a glance", "{townTe} ఒక్క చూపులో"],
   "town.fact1": ["Headquarters of Pattikonda mandal and, since April 2022, of Pattikonda revenue division", "పత్తికొండ మండల కేంద్రం; 2022 ఏప్రిల్ నుండి పత్తికొండ రెవెన్యూ డివిజన్ కేంద్రం కూడా"],
   "town.fact2": ["About 29,000 people in Pattikonda and 69,000 in the mandal (Census 2011)", "పత్తికొండలో సుమారు 29,000, మండలంలో 69,000 జనాభా (2011 జనగణన)"],
   "town.fact3": ["One of Andhra Pradesh's biggest tomato markets, reported as second only to Madanapalle", "రాష్ట్రంలోని పెద్ద టమాటా మార్కెట్లలో ఒకటి; మదనపల్లె తర్వాత రెండోదని వార్తా కథనాలు"],
   "town.fact4": ["Settled by the Vijayanagara era, as Telugu Wikipedia records; Sir Thomas Munro, Governor of Madras, died here in 1827", "తెలుగు వికీపీడియా ప్రకారం విజయనగర కాలం నాటి ఊరు; మద్రాసు గవర్నర్ సర్ థామస్ మన్రో 1827లో ఇక్కడే మరణించారు"],
   "town.fact5": ["Nearby: Ashoka's 2,200-year-old rock edicts, diamonds in the fields after the rains, and the Jonnagiri gold mine", "దగ్గరలో: 2,200 ఏళ్ళ నాటి అశోకుని శిలా శాసనాలు, వానల తర్వాత పొలాల్లో వజ్రాలు, జొన్నగిరి బంగారు గని"],
-  "town.history": ["History of Pattikonda", "పత్తికొండ చరిత్ర"],
+  "town.history": ["History of {town}", "{townTe} చరిత్ర"],
   "stories.title": ["Stories of our area", "మన ప్రాంత కథలు"],
-  "stories.eyebrow": ["Pattikonda and around", "పత్తికొండ, చుట్టుపక్కల"],
+  "stories.eyebrow": ["{town} and around", "{townTe}, చుట్టుపక్కల"],
   "stories.intro": ["Emperors' inscriptions, diamonds in the fields after the rains, and gold from the hills. Each story is labelled by how well it is supported, with its sources.", "చక్రవర్తుల శాసనాలు, వానల తర్వాత పొలాల్లో వజ్రాలు, కొండల నుండి బంగారం. ప్రతి కథకు ఎంత ఆధారం ఉందో గుర్తు, ఆధారాలు ఇచ్చాం."],
   "stories.teaser": ["Ashoka's edicts at Jonnagiri, the monsoon diamond hunt, and more.", "జొన్నగిరి అశోకుని శాసనాలు, వర్షాకాలపు వజ్రాల వేట, ఇంకా మరెన్నో."],
   "stories.tellTitle": ["Know a story? Tell us", "మీకు ఏదైనా కథ తెలుసా? మాకు చెప్పండి"],
@@ -284,7 +289,7 @@ const STRINGS = {
   "tn.value": ["{n}% old photo", "{n}% పాత ఫోటో"],
   "about.oldPhotos": ["Old photographs", "పాత ఫోటోలు"],
   "about.noPhotos": ["We haven't published any old photographs yet. We only show real photos whose owners have given permission.", "ఇంకా పాత ఫోటోలు ప్రచురించలేదు. యజమానుల అనుమతి ఉన్న నిజమైన ఫోటోలు మాత్రమే చూపిస్తాం."],
-  "about.havePhotos": ["Do you have old photos of Pattikonda?", "పత్తికొండ పాత ఫోటోలు మీ దగ్గర ఉన్నాయా?"],
+  "about.havePhotos": ["Do you have old photos of {town}?", "{townTe} పాత ఫోటోలు మీ దగ్గర ఉన్నాయా?"],
   "about.havePhotosText": ["The market, bus stand, temples, schools, festivals, family studio portraits — anything from years ago. We'll credit you by name.", "మార్కెట్, బస్టాండ్, గుడులు, బడులు, పండుగలు, కుటుంబ స్టూడియో ఫోటోలు — పాతవి ఏవైనా. మీ పేరుతో క్రెడిట్ ఇస్తాం."],
   "about.sharePhoto": ["Share an old photo", "పాత ఫోటో పంపండి"],
   "about.help": ["Help us get the history right", "చరిత్రను సరిగ్గా చెప్పడానికి సహాయం చేయండి"],
@@ -357,7 +362,7 @@ const STRINGS = {
   "alerts.isOff": ["Alerts are off.", "అలర్ట్‌లు ఆఫ్‌లో ఉన్నాయి."],
   "alerts.saved": ["Saved.", "సేవ్ అయింది."],
   "alerts.unsupported": ["This browser can't show alerts. Try Chrome on Android.", "ఈ బ్రౌజర్ అలర్ట్‌లు చూపించలేదు. ఆండ్రాయిడ్‌లో Chrome ప్రయత్నించండి."],
-  "alerts.iphone": ["On iPhone: tap Share, then “Add to Home Screen”, open Pattikonda from the home screen and come back to this page.", "ఐఫోన్‌లో: షేర్ నొక్కి “Add to Home Screen” ఎంచుకోండి, హోమ్ స్క్రీన్ నుండి పత్తికొండ తెరిచి ఈ పేజీకి రండి."],
+  "alerts.iphone": ["On iPhone: tap Share, then “Add to Home Screen”, open {town} from the home screen and come back to this page.", "ఐఫోన్‌లో: షేర్ నొక్కి “Add to Home Screen” ఎంచుకోండి, హోమ్ స్క్రీన్ నుండి {townTe} తెరిచి ఈ పేజీకి రండి."],
   "alerts.denied": ["Notifications are blocked for this site. Allow them in your browser's site settings, then try again.", "ఈ సైట్‌కు నోటిఫికేషన్లు బ్లాక్ అయ్యాయి. బ్రౌజర్ సైట్ సెట్టింగ్స్‌లో అనుమతించి మళ్ళీ ప్రయత్నించండి."],
   "alerts.failed": ["Couldn't turn on alerts. Check your connection and try again.", "అలర్ట్‌లు ఆన్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి."],
   "alerts.pickOne": ["Choose at least one.", "కనీసం ఒకటి ఎంచుకోండి."],
@@ -384,7 +389,7 @@ const STRINGS = {
 
   // jobs
   "jobs.title": ["Local jobs", "స్థానిక ఉద్యోగాలు"],
-  "jobs.intro": ["Vacancies in and around Pattikonda, checked by editors before they appear.", "పత్తికొండ చుట్టుపక్కల ఖాళీలు — ఎడిటర్లు పరిశీలించాకే కనిపిస్తాయి."],
+  "jobs.intro": ["Vacancies in and around {town}, checked by editors before they appear.", "{townTe} చుట్టుపక్కల ఖాళీలు — ఎడిటర్లు పరిశీలించాకే కనిపిస్తాయి."],
   "jobs.none": ["No open vacancies right now.", "ప్రస్తుతం ఖాళీలు లేవు."],
   "jobs.post": ["Post a job", "ఉద్యోగం ప్రకటించండి"],
   "jobs.pay": ["Pay", "జీతం"],
@@ -432,12 +437,12 @@ const STRINGS = {
   // education, cinemas, buses
   "edu.title": ["Schools and colleges", "పాఠశాలలు, కళాశాలలు"],
   "edu.empty": ["Listings are being checked.", "వివరాలు పరిశీలనలో ఉన్నాయి."],
-  "cin.title": ["Movies in Pattikonda", "పత్తికొండలో సినిమాలు"],
+  "cin.title": ["Movies in {town}", "{townTe}లో సినిమాలు"],
   "cin.intro": ["Confirmed shows only. Past shows disappear automatically.", "నిర్ధారించిన షోలు మాత్రమే. అయిపోయిన షోలు ఆటోమేటిగ్గా తొలగిపోతాయి."],
   "cin.empty": ["Theatre listings are being checked.", "థియేటర్ల వివరాలు పరిశీలనలో ఉన్నాయి."],
   "cin.view": ["View theatre", "థియేటర్ చూడండి"],
   "cin.noShows": ["No confirmed shows listed.", "నిర్ధారించిన షోలు లేవు."],
-  "bus.title": ["Buses from Pattikonda", "పత్తికొండ నుండి బస్సులు"],
+  "bus.title": ["Buses from {town}", "{townTe} నుండి బస్సులు"],
   "bus.where": ["Where are you going?", "ఎక్కడికి వెళ్తున్నారు?"],
   "bus.placeholder": ["e.g. Kurnool, కర్నూలు", "ఉదా: కర్నూలు, Kurnool"],
   "bus.none": ["No routes found.", "మార్గాలు దొరకలేదు."],
@@ -500,7 +505,7 @@ const STRINGS = {
   "about.who": ["Who maintains it", "దీన్ని ఎవరు నడుపుతారు"],
   "about.whoText": ["A small team of local volunteers and editors. Editors review every listing and every suggestion before anything is published.", "స్థానిక వాలంటీర్లు, ఎడిటర్ల చిన్న బృందం. ప్రచురించే ముందు ప్రతి జాబితా, ప్రతి సూచనను ఎడిటర్లు పరిశీలిస్తారు."],
   "about.area": ["Area covered", "పరిధి"],
-  "about.areaText": ["Pattikonda town and the roads leading into it. Nearby villages are added when residents suggest places and an editor can check them.", "పత్తికొండ పట్టణం, దానికి వచ్చే రోడ్లు. నివాసులు సూచించి, ఎడిటర్ నిర్ధారించగలిగితే చుట్టుపక్కల గ్రామాలు చేరుస్తాం."],
+  "about.areaText": ["{town} town and the roads leading into it. Nearby villages are added when residents suggest places and an editor can check them.", "{townTe} పట్టణం, దానికి వచ్చే రోడ్లు. నివాసులు సూచించి, ఎడిటర్ నిర్ధారించగలిగితే చుట్టుపక్కల గ్రామాలు చేరుస్తాం."],
   "about.checked": ["How listings are checked", "జాబితాలను ఎలా పరిశీలిస్తాం"],
   "about.checked1": ["An editor confirms each listing against a local source — a visit, a phone call to the business, or a public notice.", "ప్రతి జాబితాను ఎడిటర్ స్థానిక ఆధారంతో నిర్ధారిస్తారు — సందర్శన, ఫోన్ కాల్ లేదా పబ్లిక్ నోటీసు."],
   "about.checked2": ["Each page shows a last-checked date. “Checked by editors” appears only after that review.", "ప్రతి పేజీలో చివరిగా పరిశీలించిన తేదీ ఉంటుంది. ఆ పరిశీలన తర్వాతే “ఎడిటర్లు పరిశీలించారు” కనిపిస్తుంది."],
@@ -521,7 +526,7 @@ const STRINGS = {
   "consent.more": ["Privacy policy", "గోప్యతా విధానం"],
   "privacy.title": ["Privacy policy", "గోప్యతా విధానం"],
   "privacy.updated": ["Last updated: {d}", "చివరి మార్పు: {d}"],
-  "privacy.intro": ["Pattikonda is a community guide. We collect as little as possible, and never sell personal information.", "పత్తికొండ ఒక సామాజిక గైడ్. వీలైనంత తక్కువ సమాచారం సేకరిస్తాం, వ్యక్తిగత సమాచారాన్ని ఎప్పుడూ అమ్మం."],
+  "privacy.intro": ["{town} is a community guide. We collect as little as possible, and never sell personal information.", "{townTe} ఒక సామాజిక గైడ్. వీలైనంత తక్కువ సమాచారం సేకరిస్తాం, వ్యక్తిగత సమాచారాన్ని ఎప్పుడూ అమ్మం."],
   "privacy.h1": ["What we count", "మేం ఏం లెక్కిస్తాం"],
   "privacy.p1": ["Daily totals of page views and searches, and views and clicks on sponsored ads. We don't use cookies for this and don't store IP addresses or anything that identifies you. To count how many people come back, your phone keeps the date of your first visit on the phone itself and tells us once a day only “new” or “returning”.", "పేజీ చూపులు, వెతుకులాటలు, ప్రాయోజిత ప్రకటనల చూపులు, క్లిక్‌ల రోజువారీ మొత్తాలు మాత్రమే. దీనికి కుకీలు వాడం, IP అడ్రస్ లేదా మిమ్మల్ని గుర్తించే వివరాలు నిల్వ చేయం. ఎంతమంది మళ్లీ వస్తున్నారో లెక్కించడానికి, మీ మొదటి సందర్శన తేదీని మీ ఫోన్‌లోనే ఉంచి, రోజుకు ఒకసారి “కొత్త” లేదా “మళ్లీ” అని మాత్రమే మాకు చెబుతుంది."],
   "privacy.h2": ["What you send us", "మీరు పంపేవి"],
@@ -540,7 +545,7 @@ const STRINGS = {
   // places to visit
   "nav.visit": ["Visit", "యాత్రలు"],
   "nav.temples": ["Temples", "దేవాలయాలు"],
-  "tmp.title": ["Temples in Pattikonda", "పత్తికొండలోని దేవాలయాలు"],
+  "tmp.title": ["Temples in {town}", "{townTe}లోని దేవాలయాలు"],
   "tmp.intro": ["Temples in town with their darshan hours, daily pujas and festivals. Hours are kept up to date by our editors; on festival days they can change.", "పట్టణంలోని ఆలయాలు — దర్శన సమయాలు, నిత్య పూజలు, పండుగలతో. సమయాలను మా ఎడిటర్లు నవీకరిస్తారు; పండుగ రోజుల్లో మారవచ్చు."],
   "tmp.empty": ["We're checking the temple list with local people before publishing it. Know a temple's timings? Tell us.", "ప్రచురించే ముందు ఆలయాల జాబితాను స్థానికులతో సరిచూస్తున్నాం. ఏదైనా ఆలయ సమయాలు తెలుసా? మాకు చెప్పండి."],
   "tmp.festivals": ["Upcoming festivals and jataras", "రాబోయే పండుగలు, జాతరలు"],
@@ -548,8 +553,8 @@ const STRINGS = {
   "tmp.nearby": ["Temples to visit nearby", "దగ్గరలో దర్శించదగిన ఆలయాలు"],
   "tmp.suggest": ["Suggest a temple or correct timings", "ఆలయాన్ని సూచించండి లేదా సమయాలు సరిచేయండి"],
   "tmp.rituals": ["Daily pujas and sevas", "నిత్య పూజలు, సేవలు"],
-  "visit.title": ["Places to visit near Pattikonda", "పత్తికొండ చుట్టూ దర్శనీయ స్థలాలు"],
-  "visit.intro": ["Temples, forts and pilgrimage places within a day's reach, with suggested trips. Distances are approximate straight-line figures from Pattikonda; the road is longer.", "ఒక్క రోజులో చేరగల ఆలయాలు, కోటలు, పుణ్యక్షేత్రాలు, సూచించిన యాత్రలతో. దూరాలు పత్తికొండ నుండి సుమారు సరళ రేఖ దూరాలు; రోడ్డు దూరం ఎక్కువ."],
+  "visit.title": ["Places to visit near {town}", "{townTe} చుట్టూ దర్శనీయ స్థలాలు"],
+  "visit.intro": ["Temples, forts and pilgrimage places within a day's reach, with suggested trips. Distances are approximate straight-line figures from {town}; the road is longer.", "ఒక్క రోజులో చేరగల ఆలయాలు, కోటలు, పుణ్యక్షేత్రాలు, సూచించిన యాత్రలతో. దూరాలు {townTe} నుండి సుమారు సరళ రేఖ దూరాలు; రోడ్డు దూరం ఎక్కువ."],
   "visit.homeTitle": ["Places to visit nearby", "దగ్గరలో దర్శనీయ స్థలాలు"],
   "visit.all": ["All places to visit", "అన్ని దర్శనీయ స్థలాలు"],
   "visit.about": ["about {k} km away", "సుమారు {k} కి.మీ దూరం"],
@@ -560,7 +565,7 @@ const STRINGS = {
   "visit.highlights": ["Why visit", "ఎందుకు దర్శించాలి"],
   "visit.festivals": ["Main festivals", "ముఖ్య పండుగలు"],
   "visit.tips": ["Before you go", "వెళ్ళే ముందు"],
-  "visit.directions": ["Directions from Pattikonda", "పత్తికొండ నుండి దారి"],
+  "visit.directions": ["Directions from {town}", "{townTe} నుండి దారి"],
   "visit.official": ["Official temple website", "ఆలయ అధికారిక వెబ్‌సైట్"],
   "visit.nearby": ["Also nearby", "దగ్గరలో ఇంకా"],
   "visit.fromHere": ["{k} km from here", "ఇక్కడి నుండి {k} కి.మీ"],
@@ -582,19 +587,19 @@ const STRINGS = {
   "visit.noLocation": ["Exact location being confirmed; directions open by name.", "కచ్చితమైన లొకేషన్ నిర్ధారణలో ఉంది; పేరుతో దారి చూపిస్తుంది."],
   "visit.route": ["Open route in Google Maps", "గూగుల్ మ్యాప్స్‌లో దారి చూడండి"],
   "visit.shareTrip": ["Share this trip on WhatsApp", "ఈ యాత్రను వాట్సాప్‌లో పంచుకోండి"],
-  "visit.totalKm": ["About {k} km in all, in straight lines from Pattikonda and back; the road distance is more.", "పత్తికొండ నుండి వెళ్ళి రావడానికి సరళ రేఖలో మొత్తం సుమారు {k} కి.మీ; రోడ్డు దూరం ఎక్కువ."],
+  "visit.totalKm": ["About {k} km in all, in straight lines from {town} and back; the road distance is more.", "{townTe} నుండి వెళ్ళి రావడానికి సరళ రేఖలో మొత్తం సుమారు {k} కి.మీ; రోడ్డు దూరం ఎక్కువ."],
   "visit.leg": ["{k} km from the previous stop", "ముందు క్షేత్రం నుండి {k} కి.మీ"],
-  "visit.legFirst": ["{k} km from Pattikonda", "పత్తికొండ నుండి {k} కి.మీ"],
+  "visit.legFirst": ["{k} km from {town}", "{townTe} నుండి {k} కి.మీ"],
   "visit.timingsNote": ["Timings, fees and darshan rules change; always confirm with the temple.", "సమయాలు, రుసుములు, దర్శన నియమాలు మారుతుంటాయి; ఆలయం వద్ద తప్పక నిర్ధారించుకోండి."],
   "visit.notChecked": ["Compiled from public sources and not yet checked locally. Spotted a mistake? Tell us.", "ప్రచురిత ఆధారాల నుండి సేకరించాం, ఇంకా స్థానికంగా సరిచూడలేదు. తప్పు కనిపిస్తే మాకు చెప్పండి."],
   "visit.sources": ["Sources", "ఆధారాలు"],
-  "visit.buses": ["Buses from Pattikonda", "పత్తికొండ నుండి బస్సులు"],
+  "visit.buses": ["Buses from {town}", "{townTe} నుండి బస్సులు"],
   "visit.events": ["Festivals and events calendar", "పండుగలు, కార్యక్రమాల క్యాలెండర్"],
   "visit.inTrip": ["Part of these trips", "ఈ యాత్రల్లో భాగం"],
   "visit.share": ["Share on WhatsApp", "వాట్సాప్‌లో పంచుకోండి"],
   "visit.state": ["{d} district, {s}", "{d} జిల్లా, {s}"],
   // weather
-  "wx.title": ["Weather in Pattikonda", "పత్తికొండ వాతావరణం"],
+  "wx.title": ["Weather in {town}", "{townTe} వాతావరణం"],
   "wx.short": ["Weather", "వాతావరణం"],
   "wx.now": ["Now", "ఇప్పుడు"],
   "wx.today": ["Today", "ఈరోజు"],
@@ -607,7 +612,7 @@ const STRINGS = {
   "wx.updated": ["Updated {t}", "{t} నవీకరించబడింది"],
   "wx.stale": ["Couldn't refresh just now; showing the last forecast.", "ఇప్పుడే నవీకరించలేకపోయాం; చివరి అంచనా చూపిస్తున్నాం."],
   "wx.unavailable": ["The forecast isn't available right now.", "ప్రస్తుతం వాతావరణ అంచనా అందుబాటులో లేదు."],
-  "wx.note": ["Forecasts are estimates for the Pattikonda area and can change. For official warnings, follow IMD and district announcements.", "ఇవి పత్తికొండ ప్రాంతానికి అంచనాలు మాత్రమే, మారవచ్చు. అధికారిక హెచ్చరికల కోసం IMD, జిల్లా ప్రకటనలు చూడండి."],
+  "wx.note": ["Forecasts are estimates for the {town} area and can change. For official warnings, follow IMD and district announcements.", "ఇవి {townTe} ప్రాంతానికి అంచనాలు మాత్రమే, మారవచ్చు. అధికారిక హెచ్చరికల కోసం IMD, జిల్లా ప్రకటనలు చూడండి."],
   "wx.full": ["7-day forecast", "7 రోజుల అంచనా"],
   "wx.clear": ["Clear", "నిర్మలం"],
   "wx.fair": ["Mostly clear", "ఎక్కువగా నిర్మలం"],
@@ -674,7 +679,7 @@ const STRINGS = {
   "news.english": ["English", "English"],
   "news.telugu": ["తెలుగు", "తెలుగు"],
   "news.language": ["Language", "భాష"],
-  "news.note": ["Headlines link to the original publishers. Pattikonda doesn't write or check these stories.", "శీర్షికలు అసలు ప్రచురణకర్తల సైట్లకు వెళ్తాయి. ఈ వార్తలను పత్తికొండ రాయదు, పరిశీలించదు."],
+  "news.note": ["Headlines link to the original publishers. {town} doesn't write or check these stories.", "శీర్షికలు అసలు ప్రచురణకర్తల సైట్లకు వెళ్తాయి. ఈ వార్తలను {townTe} రాయదు, పరిశీలించదు."],
   "news.updated": ["Updated {t}", "{t} నవీకరించబడింది"],
   "news.empty": ["No headlines right now. Check back soon.", "ప్రస్తుతం వార్తలు లేవు. కాసేపటి తర్వాత చూడండి."],
   "news.opens": ["opens the publisher's site", "ప్రచురణకర్త సైట్‌లో తెరుచుకుంటుంది"],
@@ -706,45 +711,80 @@ interface Ctx {
 const LangContext = createContext<Ctx | null>(null);
 const STORE = "ptk-lang";
 
-function initialLang(): Lang {
-  // A ?lang=te or ?lang=en address (used by search engines and shared links) wins.
+/** The visitor's choice is "English" or "the town's own language", so it carries over between a
+ *  Telugu town and a Kannada one. */
+function initialPref(): Pref {
+  const local = (v: string | null) => v === "te" || v === "kn" || v === "local";
+  // A ?lang= address (used by search engines and shared links) wins.
   try {
     const fromUrl = new URLSearchParams(window.location.search).get("lang");
-    if (fromUrl === "en" || fromUrl === "te") return fromUrl;
+    if (fromUrl === "en") return "en";
+    if (local(fromUrl)) return "local";
   } catch { /* no window */ }
   try {
     const saved = localStorage.getItem(STORE);
-    if (saved === "en" || saved === "te") return saved;
+    if (saved === "en") return "en";
+    if (local(saved)) return "local";
   } catch { /* storage unavailable */ }
-  return typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("te") ? "te" : "en";
+  const nav = typeof navigator !== "undefined" ? navigator.language?.toLowerCase() ?? "" : "";
+  return nav.startsWith("te") || nav.startsWith("kn") ? "local" : "en";
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  const [pref, setPref] = useState<Pref>(initialPref);
+  const { town } = useOoru();
+  const local: "te" | "kn" = town.second_lang === "kn" ? "kn" : "te";
+  const lang: Lang = pref === "en" ? "en" : local;
+  const city = town.kind === "city";
+  useEffect(() => {
+    // Kannada letters only for Kannada towns, so Telugu towns never download the font.
+    if (local === "kn") void import("@fontsource-variable/noto-sans-kannada");
+  }, [local]);
+  const kannadaTown = town.second_lang === "kn";
+  const withTown = useCallback((raw: string) => {
+    let text = raw.includes("{town")
+      ? raw.replaceAll("{townTe}", town.name_te || town.name_en).replaceAll("{town}", town.name_en) : raw;
+    // In a Kannada town the "other language" is Kannada: "in English and Telugu" reads "in English and Kannada".
+    if (kannadaTown) text = text.replace(/\bTelugu\b/g, "Kannada");
+    return text;
+  }, [town, kannadaTown]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  /** "en", or any local language ("te"/"kn") meaning the town's own language. */
   const setLang = useCallback((l: Lang) => {
-    setLangState(l);
-    try { localStorage.setItem(STORE, l); } catch { /* ignore */ }
+    const next: Pref = l === "en" ? "en" : "local";
+    setPref(next);
+    try { localStorage.setItem(STORE, next === "en" ? "en" : "local"); } catch { /* ignore */ }
     // Keep the address in step, so a shared link opens in the same language.
     try {
       const url = new URL(window.location.href);
-      if (l === "te") url.searchParams.set("lang", "te"); else url.searchParams.delete("lang");
+      if (next === "local") url.searchParams.set("lang", local); else url.searchParams.delete("lang");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     } catch { /* ignore */ }
-  }, []);
+  }, [local]);
   const value = useMemo<Ctx>(() => ({
     lang,
     setLang,
-    locale: lang === "te" ? "te-IN" : "en-IN",
+    locale: lang === "te" ? "te-IN" : lang === "kn" ? "kn-IN" : "en-IN",
     t: (key, vars) => {
-      let s: string = STRINGS[key][lang === "te" ? 1 : 0];
+      let s: string;
+      if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
+      else if (local === "kn" && key === "site.tagline") s = KN[key]; // bilingual line: Kannada half, never Telugu
+      else if (key === "lang.switch") s = lang === "en" ? SWITCH[local].label : "English";
+      else if (key === "lang.switchLabel") s = lang === "en" ? SWITCH[local].aria : "Read this site in English";
+      else if (lang === "kn") s = KN[key] ?? STRINGS[key][0]; // missing Kannada falls back to English, never Telugu
+      else if (town.slug !== "pattikonda" && OTHER_TOWNS[key]) s = OTHER_TOWNS[key][lang === "te" ? 1 : 0];
+      else s = STRINGS[key][lang === "te" ? 1 : 0];
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
-      return s;
+      return withTown(s);
     },
-    pick: (en, te) => (lang === "te" && te ? te : en),
-  }), [lang, setLang]);
+    // Interface text written as "{town}" / "{townTe}" shows the current town's name. Only these
+    // tokens are replaced, so names and text from the database are never changed.
+    // The second argument is the town's own language: Telugu interface text, or the database's local
+    // field (Kannada for Bengaluru). In a Kannada town, Telugu text is skipped for English.
+    pick: (en, te) => withTown(lang === "en" || !te || (lang === "kn" && TELUGU_SCRIPT.test(te)) ? en : te),
+  }), [lang, local, city, town.slug, setLang, withTown]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

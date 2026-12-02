@@ -4,18 +4,19 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { townPath, useOoru, withOoru } from "../ooru";
 
 /* Printable A4 posters with a QR code, to stick up at the market, bus station, shops and autos.
    Each poster is in Telugu and English and points to one page of the site. */
 
 interface Kind { key: string; path: string; icon: string; te: string; en: string; sub_te: string; sub_en: string }
 const KINDS: Kind[] = [
-  { key: "today", path: "/today", icon: "☀️", te: "శుభోదయం పత్తికొండ", en: "Good morning, Pattikonda",
+  { key: "today", path: "/today", icon: "☀️", te: "శుభోదయం {townTe}", en: "Good morning, {town}",
     sub_te: "నేటి ధరలు, వాతావరణం, కరెంట్ కోతలు, బస్సులు — ఒకే చోట", sub_en: "Today's prices, weather, power cuts and buses in one place" },
   { key: "prices", path: "/market-prices", icon: "🍅", te: "నేటి టమాటా ధర", en: "Today's tomato price",
-    sub_te: "పత్తికొండ, ఆదోని, కర్నూలు మార్కెట్ ధరలు రోజూ", sub_en: "Pattikonda, Adoni and Kurnool market prices, every day" },
+    sub_te: "{townTe}, చుట్టుపక్కల మార్కెట్ ధరలు రోజూ", sub_en: "{town} and nearby market prices, every day" },
   { key: "buses", path: "/buses", icon: "🚌", te: "బస్సు సమయాలు", en: "Bus timings",
-    sub_te: "పత్తికొండ నుండి గుత్తి, అనంతపురం, కర్నూలు, ఆదోని", sub_en: "From Pattikonda to Gooty, Anantapur, Kurnool, Adoni" },
+    sub_te: "{townTe} బస్ స్టేషన్ నుండి అన్ని మార్గాలు", sub_en: "Every route from the {town} bus station" },
   { key: "wishes", path: "/wishes", icon: "🎂", te: "శుభాకాంక్షలు, శ్రద్ధాంజలి", en: "Wishes and condolences",
     sub_te: "పుట్టినరోజు, వివాహ శుభాకాంక్షలు ఫోటోతో పెట్టండి", sub_en: "Post birthday and wedding wishes with a photo" },
   { key: "site", path: "/", icon: "📱", te: "మన ఊరి వెబ్‌సైట్", en: "Our town's website",
@@ -26,6 +27,8 @@ const KINDS: Kind[] = [
 
 export function Posters() {
   const { pick } = useLang();
+  const { town } = useOoru();
+  const fill = (text: string) => text.replaceAll("{townTe}", town.name_te).replaceAll("{town}", town.name_en);
   useTitle(pick("Posters to print", "ప్రింట్ చేయడానికి పోస్టర్లు"));
   const [key, setKey] = useState("today");
   const [shop, setShop] = useState("");
@@ -33,7 +36,7 @@ export function Posters() {
   const kind = KINDS.find((k) => k.key === key)!;
   const place = shops.data?.items.find((p) => p.slug === shop);
   const path = key === "shop" ? (place ? placePath(place.category.group, place.category.slug, place.slug) : "") : kind.path;
-  const site = window.location.host;
+  const site = window.location.host + townPath("").replace(/\/$/, "");
   return (
     <div className="wrap posters-page">
       <div className="no-print">
@@ -63,16 +66,17 @@ export function Posters() {
         <section className="poster-sheet" aria-label={pick("Poster preview", "పోస్టర్")}>
           <div className="poster-top">
             <span className="poster-icon" aria-hidden="true">{kind.icon}</span>
-            <h2 className="poster-te" lang="te">{key === "shop" && place ? (place.name_te ?? place.name_en) : kind.te}</h2>
-            <p className="poster-en">{key === "shop" && place ? place.name_en : kind.en}</p>
+            <h2 className="poster-te" lang="te">{key === "shop" && place ? (place.name_te ?? place.name_en) : fill(kind.te)}</h2>
+            <p className="poster-en">{key === "shop" && place ? place.name_en : fill(kind.en)}</p>
           </div>
-          <img className="poster-qr" src={`/api/qr.svg?path=${encodeURIComponent(path)}`} alt={pick("QR code", "QR కోడ్")} />
+          <img className="poster-qr" src={withOoru(`/api/qr.svg?path=${encodeURIComponent(path)}`)} alt={pick("QR code", "QR కోడ్")} />
           <p className="poster-scan" lang="te">📷 ఫోన్ కెమెరాతో స్కాన్ చేయండి</p>
           <p className="poster-scan-en">Scan with your phone camera</p>
-          <p className="poster-sub" lang="te">{kind.sub_te}</p>
-          <p className="poster-sub-en">{kind.sub_en}</p>
+          {/* The town's language (only for Telugu towns: these subtitles have no Kannada yet), then English. */}
+          {town.second_lang !== "kn" && <p className="poster-sub" lang="te">{fill(kind.sub_te)}</p>}
+          <p className="poster-sub-en">{fill(kind.sub_en)}</p>
           <p className="poster-url">{site}{path === "/" ? "" : path}</p>
-          <p className="poster-foot">Pattikonda · పత్తికొండ · {pick("in Telugu and English", "తెలుగు, ఇంగ్లీషులో")}</p>
+          <p className="poster-foot">{town.name_en} · {town.name_te} · {pick("in Telugu and English", "తెలుగు, ఇంగ్లీషులో")}</p>
         </section>
       ) : <p className="panel panel-mist no-print">{pick("Choose a listing to make its poster.", "పోస్టర్ కోసం దుకాణం ఎంచుకోండి.")}</p>}
     </div>

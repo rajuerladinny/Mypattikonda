@@ -26,6 +26,10 @@ photographs of Pattikonda. They ship with the website, so they're never lost on 
 }
 ```
 
+- `town`: which town the photo belongs to (`bengaluru`, `gooty`, …). Leave it out for Pattikonda.
+  A photo, its listing and its slide belong to that town only, so Bengaluru's slider never shows
+  another town. The same file may be listed twice, once per town, e.g. Gooty Fort for Gooty and for
+  Pattikonda's places to visit.
 - `place`: the listing's slug (the last part of its web address, e.g. `srisailam`, `mantralayam`).
   Leave it empty only for old photographs (`"kind": "archive"`).
 - `kind`: `landmark`, `storefront`, `product`, or `archive` (old photos shown on About Us).

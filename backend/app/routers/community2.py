@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import services as svc
 from ..auth import require_editor
-from ..config import get_settings
+from .. import locations
 from ..db import get_db
 from ..models import NEWS_CATEGORIES, AdminUser, LocalNews, Match, Tournament
 from ..towns import check, public_town_id, scope, town_ref
@@ -306,7 +306,7 @@ def organiser_link(slug: str, db: Session = Depends(get_db)):
     key = new_key()
     t.organiser_key_hash = key_hash(key)
     db.commit()
-    return {"url": f"{get_settings().site_url.rstrip('/')}/sports/scores#{key}"}
+    return {"url": locations.link("/sports/scores", key)}
 
 
 def _add_match(db: Session, t: Tournament, data: MatchIn) -> dict:
@@ -349,10 +349,10 @@ def admin_delete_match(slug: str, mid: int, db: Session = Depends(get_db)):
 
 def _organiser(db: Session, key: str | None) -> Tournament:
     if not key or len(key) > 100:
-        raise HTTPException(401, "This scores link isn't valid. Ask the Pattikonda editors for a new one.")
+        raise HTTPException(401, "This scores link isn't valid. Ask the editors for a new one.")
     t = db.scalar(select(Tournament).where(Tournament.organiser_key_hash == key_hash(key)).options(selectinload(Tournament.matches)))
     if not t or t.status == "archived":
-        raise HTTPException(401, "This scores link isn't valid. Ask the Pattikonda editors for a new one.")
+        raise HTTPException(401, "This scores link isn't valid. Ask the editors for a new one.")
     return t
 
 

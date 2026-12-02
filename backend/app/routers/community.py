@@ -119,7 +119,7 @@ def count_view(data: x.ViewIn, request: Request, db: Session = Depends(get_db)):
     if data.visit:
         back = 1 if data.visit == "returning" else 0
         stmt = insert(VisitStat).values(day=svc.local_today(), visitors=1, returning=back)
-        db.execute(stmt.on_conflict_do_update(index_elements=["day"], set_={"visitors": VisitStat.visitors + 1,
+        db.execute(stmt.on_conflict_do_update(constraint="uq_visit_stat", set_={"visitors": VisitStat.visitors + 1,
                                                                              "returning": VisitStat.returning + back}))
         db.commit()
     if not COUNTED.match(path):

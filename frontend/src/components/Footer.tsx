@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useLang, type Key } from "../i18n";
 import { Logo } from "./Logo";
+import { useOoru } from "../ooru";
 
 type L = [string, Key];
 const GROUPS: { en: string; te: string; links: L[] }[] = [
@@ -18,6 +19,7 @@ const GROUPS: { en: string; te: string; links: L[] }[] = [
 
 export function Footer() {
   const { t, pick } = useLang();
+  const { town } = useOoru();
   return (
     <footer className="site-footer !mt-16 !border-0 !bg-leaf-900 !p-0 text-white/85">
       <div aria-hidden="true" className="h-1 bg-gradient-to-r from-tomato-600 via-turmeric-400 to-leaf-500" />
@@ -25,7 +27,7 @@ export function Footer() {
         <div>
           <p className="mb-2 flex items-center gap-2.5 font-display text-xl text-white">
             <span className="grid size-11 place-items-center rounded-2xl bg-white"><Logo size={32} /></span>
-            <strong>Pattikonda</strong> <span lang="te" className="font-te text-base font-medium text-turmeric-200">పత్తికొండ</span>
+            <strong>{town.name_en}</strong> <span lang="te" className="font-te text-base font-medium text-turmeric-200">{town.name_te}</span>
           </p>
           <p className="m-0 max-w-xs text-sm text-white/75">{t("footer.tagline")}</p>
           <WhatsAppLinks />
@@ -45,7 +47,7 @@ export function Footer() {
       </div>
       <div className="border-t border-white/10">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 text-sm text-white/60">
-          <span>{pick("Made for Pattikonda, in English and Telugu", "పత్తికొండ కోసం, తెలుగు ఇంగ్లీషుల్లో")}</span>
+          <span>{pick("Made for {town}, in English and Telugu", "{townTe} కోసం, తెలుగు ఇంగ్లీషుల్లో")}</span>
           <span className="flex flex-wrap gap-x-5">
             <Link to="/contact" className="!text-white/70 hover:!text-white">{t("nav.contact")}</Link>
             <Link to="/privacy" className="!text-white/70 hover:!text-white">{t("consent.more")}</Link>

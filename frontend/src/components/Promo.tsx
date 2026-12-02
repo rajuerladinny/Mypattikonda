@@ -4,6 +4,7 @@ import { request } from "../api";
 import { useLang } from "../i18n";
 import { formatDate } from "../util";
 import type { Prices } from "../pages/Business";
+import { withOoru } from "../ooru";
 
 /* Milestone 9: counting taps for business reports, the "highlight your post" offer, and the shop
    owner's own numbers. */
@@ -15,9 +16,9 @@ export function trackTap(kind: PromoKind, id: number | null | undefined) {
   if (!id) return;
   const body = JSON.stringify({ kind, id });
   try {
-    if (navigator.sendBeacon?.("/api/promo/click", new Blob([body], { type: "application/json" }))) return;
+    if (navigator.sendBeacon?.(withOoru("/api/promo/click"), new Blob([body], { type: "application/json" }))) return;
   } catch { /* fall through */ }
-  fetch("/api/promo/click", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+  fetch(withOoru("/api/promo/click"), { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
 }
 
 /** Shown after posting on the board or a job: pay a small fee by UPI to keep the post at the top. */
@@ -29,7 +30,7 @@ export function HighlightOffer({ kind, reference }: { kind: "board" | "job"; ref
   if (!pr?.upi_id) return null;
   const price = kind === "board" ? pr.highlight_board : pr.highlight_job;
   const days = kind === "board" ? 7 : 15;
-  const upi = `upi://pay?pa=${encodeURIComponent(pr.upi_id)}&pn=${encodeURIComponent(pr.payee ?? "Pattikonda")}&am=${price}&cu=INR&tn=${encodeURIComponent(`Highlight ${reference}`)}`;
+  const upi = `upi://pay?pa=${encodeURIComponent(pr.upi_id)}&pn=${encodeURIComponent(pr.payee ?? "Mana Ooru")}&am=${price}&cu=INR&tn=${encodeURIComponent(`Highlight ${reference}`)}`;
   return (
     <section className="mt-6 rounded-3xl border-2 border-turmeric-400 bg-turmeric-50 p-5 text-left" aria-labelledby="hl-h">
       <h2 id="hl-h" className="mt-0 text-xl">★ {pick(`Get more replies: highlight it for ₹${price}`, `ఎక్కువ స్పందన కోసం: ₹${price}కి హైలైట్ చేయండి`)}</h2>

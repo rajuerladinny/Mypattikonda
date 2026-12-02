@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { useOoru } from "../ooru";
 
 type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on";
 
@@ -137,7 +138,8 @@ function PriceAlerts({ endpoint }: { endpoint: string }) {
   const { t, pick } = useLang();
   const qc = useQueryClient();
   const markets = useQuery({ queryKey: ["markets"], queryFn: api.markets });
-  const [market, setMarket] = useState("Pattikonda");
+  const { town } = useOoru();
+  const [market, setMarket] = useState(town.mandi_market ?? town.name_en);
   const crops = useQuery({ queryKey: ["commodities", market], queryFn: () => api.commodities(market) });
   const list = useQuery({ queryKey: ["price-alerts", endpoint], queryFn: () => api.priceAlerts(endpoint) });
   const [crop, setCrop] = useState("tomato");

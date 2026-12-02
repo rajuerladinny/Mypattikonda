@@ -3,6 +3,7 @@ import { useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { FONT, ensureFonts } from "../canvasUtil";
+import { siteUrl } from "../ooru";
 
 /** "Today's prices" card: a square picture of every crop's price at a market, drawn on the phone
  *  (so Telugu uses the phone's own font) and shared straight to WhatsApp as an image. */
@@ -73,11 +74,11 @@ export function PriceCardButton({ market }: { market: string }) {
     setBusy(true);
     try {
       await ensureFonts();
-      const canvas = drawCard(q.data!, lang, window.location.origin);
+      const canvas = drawCard(q.data!, lang === "te" ? "te" : "en", siteUrl("").replace(/\/$/, ""));
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       if (!blob) return;
       const file = new File([blob], `pattikonda-prices-${q.data!.items[0].date}.png`, { type: "image/png" });
-      const text = `${pick("Today's prices", "నేటి ధరలు")}: ${window.location.origin}/market-prices`;
+      const text = `${pick("Today's prices", "నేటి ధరలు")}: ${siteUrl("/market-prices")}`;
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text }).catch(() => undefined);
       } else {

@@ -18,14 +18,13 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import locations
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Place
 
 e = html.escape
 
-SITE_EN = "Pattikonda"
-SITE_TE = "పత్తికొండ"
 
 # section -> (title_en, title_te, description_en, description_te)
 PAGES: dict[str, tuple[str, str, str, str]] = {
@@ -232,12 +231,52 @@ class Page:
     crumbs: list[tuple[str, str]] = field(default_factory=list)  # (name, path)
 
 
+# For other towns, pages whose Pattikonda wording names specific places or facts get plain wording;
+# every other page simply uses the town's name.
+GENERIC = {
+    "": ("{town} ({te}): shops, temples, market prices and buses · {district}",
+         "{te} ({town}): దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు",
+         "{town} town guide in English and Telugu: market prices, temples, shops, doctors, buses, emergency numbers and town notices.",
+         "{te} పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: మార్కెట్ ధరలు, దేవాలయాలు, దుకాణాలు, వైద్యులు, బస్సులు, అత్యవసర నంబర్లు, ప్రకటనలు."),
+    "about": ("About {town}", "{te} గురించి", "About {town}, {district} district: its history, photos and facts.",
+              "{te} గురించి: చరిత్ర, ఫోటోలు, వివరాలు."),
+    "stories": ("Stories of {town} and around", "{te} కథలు", "Sourced stories from {town} and nearby.", "{te}, చుట్టుపక్కల కథలు."),
+    "visit": ("Places to visit near {town}", "{te} దగ్గర దర్శనీయ స్థలాలు",
+              "Temples, forts and pilgrimage places within a day's reach of {town}, with suggested trips.",
+              "{te} నుండి ఒక రోజులో చూడగలిగే దేవాలయాలు, కోటలు, పుణ్యక్షేత్రాలు."),
+    "buses": ("{town} bus timings: next buses", "{te} బస్సు సమయాలు",
+              "Bus timetable from {town} bus station: next departures and every route.",
+              "{te} బస్ స్టేషన్ నుండి బస్సు సమయాలు: తదుపరి బస్సులు, అన్ని మార్గాలు."),
+    "towns": ("Towns and villages near {town}", "{te} చుట్టుపక్కల ఊళ్లు",
+              "Shops and services in the villages and mandals near {town}.", "{te} చుట్టుపక్కల గ్రామాల దుకాణాలు, సేవలు."),
+    "directory": ("{town} at a glance: offices and services", "{te} ఒక్క చూపులో",
+                  "{town}'s key facts, government offices, MeeSeva and Aadhaar centres, hospitals, pharmacies and more.",
+                  "{te} ముఖ్య వివరాలు, ప్రభుత్వ కార్యాలయాలు, మీసేవ, ఆధార్ కేంద్రాలు, ఆసుపత్రులు."),
+}
+
+
+def page_text(head: str) -> tuple[str, str, str, str]:
+    """(title_en, title_te, description_en, description_te) of a page, for the current town."""
+    h = locations.here()
+    if h.slug == locations.DEFAULT_SLUG:
+        return PAGES[head]
+    if head in GENERIC:
+        return tuple(x.format(town=h.name_en, te=h.name_te, district=h.district) for x in GENERIC[head])  # type: ignore[return-value]
+    return tuple(x.replace("Pattikonda", h.name_en).replace("పత్తికొండ", h.name_te) for x in PAGES[head])  # type: ignore[return-value]
+
+
+def town_name(lang: str) -> str:
+    h = locations.here()
+    return h.name_te if lang == "te" else h.name_en
+
+
 def site() -> str:
     return get_settings().site_url.rstrip("/")
 
 
 def url_for(path: str, lang: str) -> str:
-    return site() + path + ("?lang=te" if lang == "te" else "")
+    """Absolute address of a page of the current town (/adoni/... for towns other than the default)."""
+    return site() + locations.path(path) + ("?lang=te" if lang == "te" else "")
 
 
 def _pick(lang: str, en: str | None, te: str | None) -> str:
@@ -245,7 +284,7 @@ def _pick(lang: str, en: str | None, te: str | None) -> str:
 
 
 def _link(path: str, text: str, lang: str) -> str:
-    return f'<a href="{e(path + ("?lang=te" if lang == "te" else ""))}">{e(text)}</a>'
+    return f'<a href="{e(locations.path(path) + ("?lang=te" if lang == "te" else ""))}">{e(text)}</a>'
 
 
 def _paras(text: str | None) -> str:
@@ -275,7 +314,7 @@ def _places(db: Session, *, group: str | None = None, category: str | None = Non
 
 
 def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
-    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == "Pattikonda")
+    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == locations.here().mandi_market)
                      .order_by(MarketPrice.price_date.desc()).limit(1))
 
 
@@ -283,9 +322,11 @@ def _price_sentence(p: MarketPrice, lang: str) -> str:
     when = p.price_date.strftime("%-d %b %Y")
     main = _rupees(p.modal_paise if p.modal_paise is not None else p.min_paise)
     rng = f"{_rupees(p.min_paise)}–{_rupees(p.max_paise)}"
+    from .mandi import MARKETS
+    market_en, market_te = MARKETS.get(p.market, (p.market, p.market))
     if lang == "te":
-        return f"పత్తికొండ మార్కెట్‌లో టమాటా ధర ({when}): కిలోకు {main} (పరిధి {rng})."
-    return f"Tomato price at Pattikonda market on {when}: {main} per kg (range {rng})."
+        return f"{market_te} మార్కెట్‌లో టమాటా ధర ({when}): కిలోకు {main} (పరిధి {rng})."
+    return f"Tomato price at {market_en} market on {when}: {main} per kg (range {rng})."
 
 
 def build(path: str, db: Session, lang: str) -> Page:
@@ -295,14 +336,17 @@ def build(path: str, db: Session, lang: str) -> Page:
     if head not in ROUTES or rest not in ROUTES[head]:
         return _not_found(lang)
     if head in PAGES and rest == 0:
-        t_en, t_te, d_en, d_te = PAGES[head]
+        t_en, t_te, d_en, d_te = page_text(head)
         page = Page(title=_pick(lang, t_en, t_te), description=_pick(lang, d_en, d_te))
     else:
-        page = Page(title=SITE_TE if lang == "te" else SITE_EN, description=_pick(lang, PAGES[""][2], PAGES[""][3]))
+        home = page_text("")
+        page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
     page.noindex = head in ("search", "admin", "owner", "wishes", "posters") or (head == "list-your-shop" and rest > 0)
-    name = PAGES.get(head, ("", "", "", ""))[1 if lang == "te" else 0].split(":")[0] if head else ""
+    # Towns still being prepared stay out of search engines until they are published.
+    page.noindex = page.noindex or locations.here().status != "published"
+    name = page_text(head)[1 if lang == "te" else 0].split(":")[0] if head in PAGES else ""
     if head:
-        page.crumbs = [(SITE_TE if lang == "te" else SITE_EN, "/"), (name, "/" + head)]
+        page.crumbs = [(town_name(lang), "/"), (name, "/" + head)]
 
     if not parts:
         _home(page, db, lang)
@@ -318,14 +362,14 @@ def build(path: str, db: Session, lang: str) -> Page:
             return _not_found(lang)
         from .buses import TYPES
         deps = r.departures
-        page.title = (f"Pattikonda to {r.destination} bus timings" if lang != "te"
-                      else f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సు సమయాలు")
+        page.title = (f"{locations.here().name_en} to {r.destination} bus timings" if lang != "te"
+                      else f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సు సమయాలు")
         times = ", ".join(d.departs.strftime("%H:%M") for d in deps[:12])
         if lang == "te":
-            page.description = (f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సులు: {times}. {r.boarding_point} లో ఎక్కండి."
-                                if deps else f"పత్తికొండ నుండి {r.destination_te or r.destination} బస్సు: {r.boarding_point} లో ఎక్కండి.")
+            page.description = (f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సులు: {times}. {r.boarding_point} లో ఎక్కండి."
+                                if deps else f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సు: {r.boarding_point} లో ఎక్కండి.")
         else:
-            page.description = (f"Buses from Pattikonda to {r.destination}: {times}. Board at {r.boarding_point}. Operator: {r.operator}."
+            page.description = (f"Buses from {locations.here().name_en} to {r.destination}: {times}. Board at {r.boarding_point}. Operator: {r.operator}."
                                 if deps else f"Bus from {r.origin} to {r.destination}: board at {r.boarding_point}. Operator: {r.operator}.")
         rows = "".join(f"<li>{d.departs:%H:%M} · {e(TYPES.get(d.bus_type, TYPES['other'])[1 if lang == 'te' else 0])}"
                        + (f" · via {e(d.via)}" if d.via else "") + "</li>" for d in deps)
@@ -388,7 +432,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         t = db.scalar(select(Town).where(Town.slug == parts[1], Town.status == "published"))
         if not t:
             return _not_found(lang)
-        page.title = _pick(lang, f"{t.name_en} near Pattikonda", f"{t.name_te or t.name_en} (పత్తికొండ దగ్గర)")
+        page.title = _pick(lang, f"{t.name_en} near {locations.here().name_en}", f"{t.name_te or t.name_en} ({locations.here().name_te} దగ్గర)")
         page.description = _pick(lang, t.summary_en, t.summary_te) or page.description
         page.crumbs.append((_pick(lang, t.name_en, t.name_te), "/" + path.strip("/")))
     elif head == "towns":
@@ -531,8 +575,8 @@ def _events(page: Page, db: Session, lang: str) -> None:
         ld = {"@context": "https://schema.org", "@type": "Event", "name": ev.title_en, "startDate": ev.starts_at.isoformat(),
               "eventStatus": "https://schema.org/EventScheduled",
               "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-              "location": {"@type": "Place", "name": ev.venue or "Pattikonda",
-                           "address": {"@type": "PostalAddress", "addressLocality": "Pattikonda",
+              "location": {"@type": "Place", "name": ev.venue or locations.here().name_en,
+                           "address": {"@type": "PostalAddress", "addressLocality": locations.here().name_en,
                                        "addressRegion": "Andhra Pradesh", "addressCountry": "IN"}},
               "url": url_for("/events", lang)}
         if ev.title_te:
@@ -546,23 +590,23 @@ def _events(page: Page, db: Session, lang: str) -> None:
 
 def _not_found(lang: str) -> Page:
     return Page(title="Page not found" if lang != "te" else "పేజీ దొరకలేదు",
-                description="This page doesn't exist on Pattikonda.", found=False, noindex=True,
-                body='<p><a href="/">Pattikonda home</a></p>')
+                description="This page doesn't exist on Mana Ooru.", found=False, noindex=True,
+                body=f'<p><a href="{e(locations.path("/"))}">{e(locations.here().name_en)} home</a></p>')
 
 
 def _home(page: Page, db: Session, lang: str) -> None:
-    st = get_settings()
+    h = locations.here()
     page.jsonld.append({
-        "@context": "https://schema.org", "@type": "WebSite", "name": "Pattikonda", "alternateName": "పత్తికొండ",
-        "url": site() + "/", "inLanguage": ["en", "te"],
-        "potentialAction": {"@type": "SearchAction", "target": f"{site()}/search?q={{query}}",
+        "@context": "https://schema.org", "@type": "WebSite", "name": h.name_en, "alternateName": h.name_te,
+        "url": url_for("/", "en"), "inLanguage": ["en", "te"],
+        "potentialAction": {"@type": "SearchAction", "target": f"{site()}{locations.prefix()}/search?q={{query}}",
                             "query-input": "required name=query"},
     })
     page.jsonld.append({
-        "@context": "https://schema.org", "@type": "City", "name": "Pattikonda", "alternateName": "పత్తికొండ",
-        "geo": {"@type": "GeoCoordinates", "latitude": st.town_lat, "longitude": st.town_lng},
-        "containedInPlace": {"@type": "AdministrativeArea", "name": "Kurnool district, Andhra Pradesh, India"},
-        "url": site() + "/about",
+        "@context": "https://schema.org", "@type": "City", "name": h.name_en, "alternateName": h.name_te,
+        "geo": {"@type": "GeoCoordinates", "latitude": h.latitude, "longitude": h.longitude},
+        "containedInPlace": {"@type": "AdministrativeArea", "name": f"{h.district} district, {h.state}, India"},
+        "url": url_for("/about", "en"),
     })
     bits = []
     p = latest_price(db)
@@ -573,10 +617,14 @@ def _home(page: Page, db: Session, lang: str) -> None:
              "in English and Telugu.") if lang != "te" else (
              "పత్తికొండ కర్నూలు జిల్లాలోని మార్కెట్ పట్టణం, టమాటా మార్కెట్‌కు ప్రసిద్ధి. దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, "
              "బస్సులు, వైద్యులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
+    if h.slug != locations.DEFAULT_SLUG:
+        intro = (f"{h.name_en}, {h.district} district, {h.state}: shops, temples, market prices, buses, doctors and notices, "
+                 "in English and Telugu.") if lang != "te" else (
+                 f"{h.name_te}: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
     bits.append(f"<p>{e(intro)}</p>")
     visit = _places(db, group="visit", limit=20)
     if visit:
-        bits.append(f"<h2>{e('Places to visit near Pattikonda' if lang != 'te' else 'పత్తికొండ దగ్గర దర్శనీయ స్థలాలు')}</h2>"
+        bits.append(f"<h2>{e(f'Places to visit near {h.name_en}' if lang != 'te' else f'{h.name_te} దగ్గర దర్శనీయ స్థలాలు')}</h2>"
                     + _place_list(visit, lang))
     page.body = "".join(bits)
 
@@ -589,12 +637,12 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
         return False
     path = svc.place_path(place)
     page.canonical_path = path
-    town = "Pattikonda"
+    town = locations.here().name_en
     name = _pick(lang, place.name_en, place.name_te)
     other = place.name_te if lang != "te" else place.name_en
     page.title = f"{name}" + (f" · {other}" if other and other != name else "")
     if place.category.group_key != "visit" and town.lower() not in place.name_en.lower():
-        page.title += f", {town}" if lang != "te" else ", పత్తికొండ"
+        page.title += f", {town}" if lang != "te" else f", {locations.here().name_te}"
     bits = [place.category.name_en if lang != "te" else (place.category.name_te or place.category.name_en)]
     if place.landmark:
         bits.append(f"Near {place.landmark}")
@@ -609,8 +657,8 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
     if ld:
         page.jsonld.insert(0, ld)
     section = path.split("/")[1]
-    page.crumbs = [(SITE_TE if lang == "te" else SITE_EN, "/"),
-                   (PAGES.get(section, ("", "", "", ""))[1 if lang == "te" else 0].split(":")[0] or section, "/" + section),
+    page.crumbs = [(town_name(lang), "/"),
+                   ((page_text(section)[1 if lang == "te" else 0].split(":")[0] if section in PAGES else "") or section, "/" + section),
                    (name, path)]
     body = [f"<p>{e(page.description)}</p>"]
     body.append(_paras(place.description))
@@ -650,7 +698,7 @@ def _article(page: Page, db: Session, slug: str, lang: str) -> bool:
           "inLanguage": ["en", "te"] if a.body_te else "en",
           "datePublished": a.published_at.isoformat() if a.published_at else None,
           "dateModified": a.updated_at.isoformat() if a.updated_at else None,
-          "publisher": {"@type": "Organization", "name": "Pattikonda"}}
+          "publisher": {"@type": "Organization", "name": f"{locations.here().name_en} · Mana Ooru"}}
     page.jsonld.insert(0, {k: v for k, v in ld.items() if v})
     body = _pick(lang, a.body_en, a.body_te)
     page.body = "".join(f"<h2>{e(b[3:].strip())}</h2>" if b.startswith("## ") else
@@ -672,9 +720,12 @@ def nav_html(lang: str) -> str:
 
 def snapshot(page: Page, lang: str, path: str) -> str:
     """Plain HTML of the page for crawlers and before JavaScript loads."""
-    other, other_href = ("English", path) if lang == "te" else ("తెలుగు", path + "?lang=te")
-    return (f'<div class="wrap seo-snapshot">{nav_html(lang)}<main><h1>{e(page.title)}</h1>{page.body}</main>'
-            f'<p><a href="{e(other_href)}" hreflang="{"en" if lang == "te" else "te"}">{e(other)}</a></p></div>')
+    here_path = locations.path(path)
+    switch = ""
+    if locations.here().second_lang == "te":  # Kannada towns' pages are English for crawlers (see pages.py)
+        other, other_href = ("English", here_path) if lang == "te" else ("తెలుగు", here_path + "?lang=te")
+        switch = f'<p><a href="{e(other_href)}" hreflang="{"en" if lang == "te" else "te"}">{e(other)}</a></p>'
+    return f'<div class="wrap seo-snapshot">{nav_html(lang)}<main><h1>{e(page.title)}</h1>{page.body}</main>{switch}</div>'
 
 
 def today() -> date:

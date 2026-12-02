@@ -10,6 +10,7 @@ import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
 import { useLang } from "../i18n";
 import { formatDate, telHref, todayIST, useTitle } from "../util";
 import { ReportButton, ShareButton } from "../components/Share";
+import { ooruSlug } from "../ooru";
 
 /* Round 8 pages: community board, blood donors, schemes, exams, towns and the shop owner page.
    Text is written inline in English and Telugu with pick(). */
@@ -417,8 +418,8 @@ export function Towns() {
     <div className="wrap" style={{ maxWidth: 900 }}>
       <Crumbs>{title}</Crumbs>
       <h1>{title}</h1>
-      <p>{pick("Shops, services and news from the mandals and villages around Pattikonda. More towns are added as local editors join.",
-        "పత్తికొండ చుట్టుపక్కల మండలాలు, గ్రామాల దుకాణాలు, సేవలు. స్థానిక ఎడిటర్లు చేరేకొద్దీ మరిన్ని ఊళ్లు చేరుస్తాం.")}</p>
+      <p>{pick("Shops, services and news from the mandals and villages around {town}. More towns are added as local editors join.",
+        "{townTe} చుట్టుపక్కల మండలాలు, గ్రామాల దుకాణాలు, సేవలు. స్థానిక ఎడిటర్లు చేరేకొద్దీ మరిన్ని ఊళ్లు చేరుస్తాం.")}</p>
       <ul className="tiles">
         {q.data?.map((tw) => (
           <li key={tw.slug}><Link className="tile" to={`/towns/${tw.slug}`}><span className="tile-icon" aria-hidden="true">🏘️</span>
@@ -442,7 +443,7 @@ export function TownPage() {
     <div className="wrap" style={{ maxWidth: 860 }}>
       <Crumbs><Link to="/towns">{pick("Nearby towns", "చుట్టుపక్కల ఊళ్లు")}</Link> / {pick(tw.name_en, tw.name_te)}</Crumbs>
       <h1>{pick(tw.name_en, tw.name_te)}</h1>
-      <p className="muted">{tw.mandal && <>{pick("Mandal", "మండలం")}: {tw.mandal}</>}{tw.road_km && <> · {tw.road_km} km {pick("from Pattikonda", "పత్తికొండ నుండి")}</>}</p>
+      <p className="muted">{tw.mandal && <>{pick("Mandal", "మండలం")}: {tw.mandal}</>}{tw.road_km && <> · {tw.road_km} km {pick("from {town}", "{townTe} నుండి")}</>}</p>
       {(tw.summary_en || tw.summary_te) && <p className="lead">{pick(tw.summary_en ?? "", tw.summary_te)}</p>}
       <TownFeed d={q.data!} name={pick(tw.name_en, tw.name_te)} />
       <h2>{pick("Listings", "జాబితా")}</h2>
@@ -496,7 +497,7 @@ export function OwnerPortal() {
     if (h) { sessionStorage.setItem("ptk-owner", h); history.replaceState(null, "", "/owner"); }
     setKey(h || sessionStorage.getItem("ptk-owner") || "");
   }, []);
-  const opts = { headers: { "X-Owner-Key": key } };
+  const opts = { headers: { "X-Owner-Key": key, "X-Location": ooruSlug() } };
   const q = useQuery({ queryKey: ["owner", key], enabled: !!key, retry: false,
     queryFn: async () => { const r = await fetch("/api/owner/me", opts); if (!r.ok) throw new Error((await r.json()).detail); return r.json() as Promise<OwnerData> } });
   const [f, setF] = useState<{ phone: string; whatsapp: string; summary: string; description: string; hours: string; upi_id: string; note: string } | null>(null);
@@ -511,15 +512,15 @@ export function OwnerPortal() {
     const d = await r.json(); if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : d.detail?.map((x: { msg: string }) => x.msg).join(" ")); return d;
   }, onSuccess: () => q.refetch() });
   if (!key || q.isError) return <div className="wrap" style={{ maxWidth: 560, paddingTop: 32 }}><h1>{pick("Update your shop", "మీ దుకాణం వివరాలు మార్చండి")}</h1>
-    <p className="panel panel-mist">{q.isError ? q.error.message : pick("Open the private link the Pattikonda editors sent you.", "పత్తికొండ ఎడిటర్లు పంపిన ప్రైవేట్ లింక్‌ను తెరవండి.")}</p></div>;
+    <p className="panel panel-mist">{q.isError ? q.error.message : pick("Open the private link the {town} editors sent you.", "{townTe} ఎడిటర్లు పంపిన ప్రైవేట్ లింక్‌ను తెరవండి.")}</p></div>;
   if (!q.data || !f) return <div className="wrap skeleton" style={{ height: 300, marginTop: 32 }} />;
   const inp = (k: keyof typeof f, label: string, type = "text") => (
     <div className="field"><label htmlFor={`o-${k}`}>{label}</label><input id={`o-${k}`} className="input" type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>);
   return (
     <div className="wrap" style={{ maxWidth: 640 }}>
       <h1>{q.data.name_en}</h1>
-      <p className="muted">{pick("Change your shop's details below. The Pattikonda editors check every change before it goes live, usually within a day.",
-        "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును పత్తికొండ ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p>
+      <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
+        "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p>
       {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note").join(", ")}</p>}
       <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {inp("phone", pick("Phone", "ఫోన్"), "tel")}

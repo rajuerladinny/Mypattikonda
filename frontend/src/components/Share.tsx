@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
+import { siteUrl } from "../ooru";
 
 /** Share a page: WhatsApp first (how most people here share), then Facebook, Instagram and more.
  *  Instagram has no "share a link" address for websites, so on phones "Instagram & more" opens the
@@ -11,7 +12,7 @@ export function ShareButton({ text, path, small = true }: { text: string; path?:
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const url = `${window.location.origin}${path ?? window.location.pathname}`;
+  const url = path ? siteUrl(path) : `${window.location.origin}${window.location.pathname}`;
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
   useEffect(() => {
     if (!open) return;

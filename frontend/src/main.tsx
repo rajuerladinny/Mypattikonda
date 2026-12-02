@@ -8,6 +8,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/noto-sans-telugu";
 import "./tailwind.css";
+import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -17,14 +18,16 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById("root")!).render(
+if (!redirectToRememberedTown()) createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <LangProvider>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </LangProvider>
+      <OoruProvider>
+        <LangProvider>
+          <BrowserRouter basename={ooruBase()}>
+            <App />
+          </BrowserRouter>
+        </LangProvider>
+      </OoruProvider>
     </QueryClientProvider>
   </StrictMode>,
 );
@@ -36,7 +39,7 @@ if (import.meta.env.PROD) {
     if (sent >= 5 || (file && !file.startsWith(location.origin))) return; // ignore browser extensions
     sent += 1;
     const body = JSON.stringify({ message: message.slice(0, 500), path: location.pathname.slice(0, 200), stack: stack?.slice(0, 2000) });
-    try { navigator.sendBeacon?.("/api/client-errors", new Blob([body], { type: "application/json" })); } catch { /* ignore */ }
+    try { navigator.sendBeacon?.(withOoru("/api/client-errors"), new Blob([body], { type: "application/json" })); } catch { /* ignore */ }
   };
   window.addEventListener("error", (e) => report(String(e.message), e.error?.stack, e.filename));
   window.addEventListener("unhandledrejection", (e) => report(String(e.reason?.message ?? e.reason), e.reason?.stack));

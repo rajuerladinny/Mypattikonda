@@ -14,7 +14,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import locations
 from .. import services as svc
+from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import (Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
@@ -45,7 +47,7 @@ def sections(db: Session = Depends(get_db)):
     today, now = svc.local_today(), svc.local_now()
     week = now - timedelta(days=7)
     count = lambda q: db.scalar(q) or 0  # noqa: E731
-    news = dict(db.execute(select(NewsItem.section, func.count()).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
+    news = dict(db.execute(select(NewsItem.section, func.count()).join(NewsItem.feed).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
                            .group_by(NewsItem.section)).all())
     return {
         "shops": _places(db, group="shops"),
@@ -197,8 +199,8 @@ def today(db: Session = Depends(get_db)):
     """What needs doing today, and this week's numbers."""
     t, now = svc.local_today(), svc.local_now()
     c = lambda q: db.scalar(q) or 0  # noqa: E731
-    last_price = db.scalar(select(func.max(MarketPrice.price_date)).where(MarketPrice.market == "Pattikonda"))
-    weather = db.get(SiteSetting, "weather_cache")
+    last_price = db.scalar(select(func.max(MarketPrice.price_date)).where(MarketPrice.market == locations.here().mandi_market))
+    weather = db.get(SiteSetting, weather_key())
     last_news = db.scalar(select(func.max(NewsItem.fetched_at)))
     tasks = [
         {"key": "price", "label_en": "Enter today's market prices", "label_te": "నేటి మార్కెట్ ధరలు నమోదు చేయండి",

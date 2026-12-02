@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from .. import whatsapp
 from ..auth import require_admin
 from ..config import get_settings
+from .. import locations
 from ..db import SessionLocal, get_db
 from ..models import SiteSetting
 from ..ratelimit import limit
@@ -77,13 +78,13 @@ class LinksIn(BaseModel):
 
 @router.get("/whatsapp/links")
 def links(db: Session = Depends(get_db)):
-    row = db.get(SiteSetting, KEY)
+    row = db.get(SiteSetting, locations.key(KEY))  # each town has its own channel and number
     v = row.value if row else {}
     return {"channel_url": v.get("channel_url"), "bot_number": v.get("bot_number"), "bot_on": whatsapp.enabled()}
 
 
 @router.put("/admin/whatsapp/links", dependencies=[Depends(require_admin)])
 def set_links(data: LinksIn, db: Session = Depends(get_db)):
-    db.merge(SiteSetting(key=KEY, value=data.model_dump()))
+    db.merge(SiteSetting(key=locations.key(KEY), value=data.model_dump()))
     db.commit()
     return links(db)

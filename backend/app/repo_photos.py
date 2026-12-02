@@ -17,10 +17,11 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import locations
 from .config import get_settings
 from .models import HistoryEntry, Photo, Place, Slide
 
-log = logging.getLogger("pattikonda.photos")
+log = logging.getLogger("manaooru.photos")
 URL_PREFIX = "assets/photos/"
 KINDS = {"landmark", "storefront", "product", "archive"}
 
@@ -45,10 +46,31 @@ def _size(path: Path) -> tuple[int, int] | None:
 
 
 def sync(db: Session, folder: Path | None = None) -> list[str]:
+    """Register every town's repository photos. Each entry names its town ("town": "bengaluru");
+    entries without one are Pattikonda's. A photo, its listing and its slide all belong to that town,
+    so Bengaluru's slider only ever shows Bengaluru."""
+
     folder = folder or photos_dir()
     if folder is None:
         return ["no photos.json found; repository photos skipped"]
     entries = json.loads((folder / "photos.json").read_text(encoding="utf-8")).get("photos", [])
+    locations.ensure_starter_locations(db)
+    db.commit()
+    locations.refresh(db)
+    out: list[str] = []
+    known = {h.slug for h in locations.everywhere()}
+    for e in entries:
+        if (e.get("town") or locations.DEFAULT_SLUG) not in known:
+            out.append(f"{e.get('file')}: unknown town {e.get('town')!r}; skipped")
+    for town in locations.everywhere():
+        mine = [e for e in entries if (e.get("town") or locations.DEFAULT_SLUG) == town.slug]
+        with locations.using(town):
+            out += _sync_town(db, folder, mine)
+    return out
+
+
+def _sync_town(db: Session, folder: Path, entries: list[dict]) -> list[str]:
+    """One town's photos (runs with that town selected, so every lookup and new row is that town's)."""
     out, seen = [], set()
     # Files named as another entry's "now" photo may stand alone without a listing.
     now_files = {(e.get("now") or "").strip().lstrip("/") for e in entries if e.get("now")}
@@ -91,7 +113,7 @@ def sync(db: Session, folder: Path | None = None) -> list[str]:
         photo.place = place
         photo.kind = kind
         photo.width, photo.height, photo.variants = width, height, variants
-        photo.alt_text = (e.get("alt") or "").strip() or (place.name_en if place else "Photograph of Pattikonda")
+        photo.alt_text = (e.get("alt") or "").strip() or (place.name_en if place else f"Photograph of {locations.here().name_en}")
         photo.caption = e.get("caption")
         photo.credit = (e.get("credit") or "").strip() or "Unknown"
         photo.permission_note = permission or None

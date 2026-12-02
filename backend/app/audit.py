@@ -25,7 +25,7 @@ AUDITED_TABLES = {
     "categories", "places", "photos", "slides", "history_entries", "bus_routes", "screenings",
     "market_prices", "news_feeds", "articles", "essential_numbers", "notices", "events", "jobs",
     "submissions", "listing_terms", "ads", "site_settings", "trip_plans", "doctors",
-    "classifieds", "schemes", "towns", "bus_departures",
+    "classifieds", "schemes", "towns", "bus_departures", "locations",
 }
 SKIP_COLUMNS = {"created_at", "updated_at"}
 # Settings that hold secrets or machine-written caches: never copied into the activity log.
@@ -34,7 +34,7 @@ PRIVATE_SETTINGS = {"vapid", "weather_cache"}
 
 def _audited(obj) -> bool:
     table = getattr(obj, "__tablename__", None)
-    if table == "site_settings" and getattr(obj, "key", None) in PRIVATE_SETTINGS:
+    if table == "site_settings" and (getattr(obj, "key", None) or "").split("@")[0] in PRIVATE_SETTINGS:
         return False
     return table in AUDITED_TABLES
 LABEL_FIELDS = ("name_en", "title_en", "title", "label_en", "name", "reference", "slug", "film_title", "price_date", "key")

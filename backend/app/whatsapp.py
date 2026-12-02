@@ -1,7 +1,8 @@
 """WhatsApp bot on the Meta WhatsApp Cloud API.
 
 People message the site's WhatsApp number and get instant answers, in English or Telugu:
-  price / ధర          today's prices at Pattikonda (also "price adoni", "groundnut")
+  price / ధర          today's prices at the town's market (also "price adoni", "groundnut")
+  <town> <command>    answer for another live town, e.g. "adoni bus"
   weather / వాతావరణం   today's and tomorrow's forecast
   notices / ప్రకటనలు   current power cut, water and town notices
   exams / పరీక్షలు      latest exam and result notices
@@ -25,8 +26,9 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import mandi
+from . import locations, mandi
 from . import services as svc
+from .weather import cache_key as weather_key
 from .config import get_settings
 from .models import MarketPrice, Notice, SiteSetting
 
@@ -49,11 +51,13 @@ def valid_signature(body: bytes, header: str | None) -> bool:
 
 
 def _site() -> str:
-    return get_settings().site_url.rstrip("/")
+    """This town's address: the default town's site, or /adoni for Adoni."""
+    return get_settings().site_url.rstrip("/") + locations.prefix()
 
 
 def _prices(db: Session, text: str, te: bool) -> str:
-    market = next((m for m in mandi.MARKETS if m.lower() in text or (mandi.MARKETS[m][1] or "") in text), "Pattikonda")
+    market = next((m for m in mandi.MARKETS if m.lower() in text or (mandi.MARKETS[m][1] or "") in text),
+                  locations.here().mandi_market)
     crop = next((c for c, v in mandi.COMMODITIES.items() if c in text or v[0].lower() in text or (v[1] and v[1] in text)), None)
     since = svc.local_today() - timedelta(days=3)
     q = select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date >= since)
@@ -91,7 +95,8 @@ def _weather(db: Session, te: bool) -> str:
             out.append(f"• {d.get('date')}: {lo}°–{hi}°C, వర్షం {rain} మి.మీ")
         else:
             out.append(f"• {d.get('date')}: {lo}°–{hi}°C, rain {rain} mm")
-    head = "*పత్తికొండ వాతావరణం*" if te else "*Pattikonda weather*"
+    h = locations.here()
+    head = f"*{h.name_te} వాతావరణం*" if te else f"*{h.name_en} weather*"
     return head + "\n" + "\n".join(out) + f"\n\n{_site()}/weather"
 
 
@@ -108,10 +113,12 @@ def _notices(db: Session, te: bool, kind: str | None = None) -> str:
     return "\n".join(lines) + f"\n\n{_site()}{page}"
 
 
-HELP_EN = ("Pattikonda bot. Send:\n• *price* (or *price adoni*, *groundnut*)\n• *bus* (or *bus gooty*)\n• *weather*\n• *spray* (farm advice)\n"
-           "• *ifsc* (or *sbi ifsc*)\n• *notices*\n• *exams*\n• *offers*\n• *wishes*\n• *wedding*\n• *blood*\n• *telugu* for Telugu replies")
-HELP_TE = ("పత్తికొండ బాట్. ఇలా పంపండి:\n• *ధర* (లేదా *వేరుశనగ*)\n• *బస్సు* (లేదా *బస్సు గుత్తి*)\n• *వాతావరణం*\n• *పిచికారీ* (వ్యవసాయ సలహా)\n"
-           "• *ప్రకటనలు*\n• *పరీక్షలు*\n• *ఆఫర్లు*\n• *శుభాకాంక్షలు*\n• *పెళ్లి*\n• *రక్తం*")
+HELP_EN = ("Mana Ooru bot. Send:\n• *price* (or *price adoni*, *groundnut*)\n• *bus* (or *bus gooty*)\n• *weather*\n• *spray* (farm advice)\n"
+           "• *ifsc* (or *sbi ifsc*)\n• *notices*\n• *exams*\n• *offers*\n• *wishes*\n• *wedding*\n• *blood*\n• *telugu* for Telugu replies\n"
+           "Another town? Start with its name: *adoni bus*")
+HELP_TE = ("మన ఊరు బాట్. ఇలా పంపండి:\n• *ధర* (లేదా *వేరుశనగ*)\n• *బస్సు* (లేదా *బస్సు గుత్తి*)\n• *వాతావరణం*\n• *పిచికారీ* (వ్యవసాయ సలహా)\n"
+           "• *ప్రకటనలు*\n• *పరీక్షలు*\n• *ఆఫర్లు*\n• *శుభాకాంక్షలు*\n• *పెళ్లి*\n• *రక్తం*\n"
+           "వేరే ఊరు? ఊరి పేరుతో మొదలుపెట్టండి: *ఆదోని బస్సు*")
 
 
 def _buses(db: Session, t: str, te: bool) -> str:
@@ -139,7 +146,7 @@ def _buses(db: Session, t: str, te: bool) -> str:
 def _spray(db: Session, te: bool) -> str:
     from .routers.m4 import advice
 
-    row = db.get(SiteSetting, "weather_cache")
+    row = db.get(SiteSetting, weather_key())
     tips = advice(row.value if row else None)
     if not tips:
         return ("వాతావరణ సూచన ప్రస్తుతం అందుబాటులో లేదు." if te else "The forecast isn't available right now.") + f" {_site()}/farmers"
@@ -150,13 +157,13 @@ def _spray(db: Session, te: bool) -> str:
 def _banks(db: Session, t: str, te: bool) -> str:
     from .models import BankBranch
 
-    rows = db.scalars(select(BankBranch).where(BankBranch.status == "published").order_by((BankBranch.area != "Pattikonda"),
+    rows = db.scalars(select(BankBranch).where(BankBranch.status == "published").order_by((BankBranch.area != locations.here().name_en),
                                                                                           BankBranch.sort_order)).all()
     # what people type -> words in the bank's name
     alias = {"sbi": "state bank", "ఎస్బీఐ": "state bank", "ఎస్‌బీఐ": "state bank", "union": "union", "andhra": "union",
              "hdfc": "hdfc", "canara": "canara", "apgb": "grameena", "grameena": "grameena", "coop": "co-operative",
              "cooperative": "co-operative", "co-op": "co-operative", "dccb": "co-operative", "సహకార": "co-operative"}
-    words = [alias.get(w, w) for w in re.split(r"[^\w-]+", t) if len(w) >= 3 and w not in ("bank", "ifsc", "code", "branch", "pattikonda")]
+    words = [alias.get(w, w) for w in re.split(r"[^\w-]+", t) if len(w) >= 3 and w not in ("bank", "ifsc", "code", "branch", locations.here().slug)]
     pick = [b for b in rows if any(w in b.bank.lower() or w in b.branch.lower() for w in words)] or rows
     lines = [f"🏦 {(b.bank_te if te and b.bank_te else b.bank)}, {b.branch}: *{b.ifsc}*" + (f" (MICR {b.micr})" if b.micr else "")
              for b in pick[:8]]
@@ -176,8 +183,20 @@ def _offers(db: Session, te: bool) -> str:
 
 
 def reply_for(db: Session, text: str) -> str:
-    """The answer to one incoming message. Pure apart from reading the database."""
+    """The answer to one incoming message. Pure apart from reading the database.
+
+    One WhatsApp number serves every town: a message that starts with a live town's name ("adoni bus",
+    "ఆదోని ధర") is answered for that town; anything else for the default town."""
     t = (text or "").strip().lower()[:200]
+    first, _, rest = t.partition(" ")
+    town = next((h for h in locations.published() if first in (h.slug, h.name_en.lower(), h.name_te)), None)
+    if town is not None and rest.strip():
+        with locations.using(town):
+            return _reply(db, rest.strip())
+    return _reply(db, t)
+
+
+def _reply(db: Session, t: str) -> str:
     te = bool(TELUGU.search(t)) or t.startswith("telugu")
     if any(w in t for w in ("price", "rate", "ధర", "mandi", "మార్కెట్")) or any(
             c in t or v[0].lower() in t or (v[1] and v[1] in t) for c, v in mandi.COMMODITIES.items()):
@@ -192,7 +211,15 @@ def reply_for(db: Session, text: str) -> str:
             return ("ప్రస్తుతం తప్పిపోయిన వారి హెచ్చరికలు లేవు." if te else "No missing person or animal alerts right now.") + f" {_site()}/missing"
         return "\n".join(f"🔎 {m.name}{f', {m.age}' if m.age else ''}: {m.last_seen_place} · ☎ {m.contact_phone}" for m in rows) + f"\n\n{_site()}/missing"
     if any(w in t for w in ("pin code", "pincode", "std code", "పిన్ కోడ్")) or t.strip() == "pin":
-        return ("పత్తికొండ పిన్ కోడ్ 518380, STD కోడ్ 08520." if te else "Pattikonda PIN code 518380, STD code 08520.") + f" {_site()}/directory"
+        from .routers.directory import facts
+
+        h = locations.here()
+        known = {f["key"]: f["value"] for f in facts(db)}
+        if "pin" not in known:
+            return (f"{h.name_te} పిన్ కోడ్ ఇంకా చేర్చలేదు." if te else f"{h.name_en}'s PIN code hasn't been added yet.") + f" {_site()}/directory"
+        std = known.get("std")
+        return ((f"{h.name_te} పిన్ కోడ్ {known['pin']}" + (f", STD కోడ్ {std}." if std else ".")) if te else
+                (f"{h.name_en} PIN code {known['pin']}" + (f", STD code {std}." if std else "."))) + f" {_site()}/directory"
     if any(w in t for w in ("certificate", "aadhaar", "aadhar", "adangal", "land record", "సర్టిఫికెట్", "ధృవీకరణ", "ఆధార్", "అడంగల్")):
         return (f"సర్టిఫికెట్లు, ఆధార్, భూమి రికార్డులు ఎలా పొందాలి: {_site()}/guides" if te
                 else f"How to get certificates, update Aadhaar and see land records: {_site()}/guides")

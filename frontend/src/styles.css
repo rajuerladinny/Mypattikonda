@@ -15,8 +15,8 @@
   --leaf: #1f6b4c;
   --focus: #f0b400;
 
-  --font-display: "Bricolage Grotesque Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
-  --font-body: "DM Sans Variable", "Noto Sans Telugu Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Noto Sans Telugu Variable", "Noto Sans Kannada Variable", system-ui, sans-serif;
+  --font-body: "DM Sans Variable", "Noto Sans Telugu Variable", "Noto Sans Kannada Variable", system-ui, sans-serif;
   --font-te: "Noto Sans Telugu Variable", "DM Sans Variable", sans-serif;
 
   /* 8px scale */

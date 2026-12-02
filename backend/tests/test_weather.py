@@ -60,4 +60,4 @@ def test_weather_endpoint(client, monkeypatch):
 
 def test_user_agent_identifies_site_without_personal_data():
     ua = weather._user_agent()
-    assert ua.startswith("PattikondaWeb/1.0 (+http") and "@" not in ua
+    assert ua.startswith("ManaOoru/1.0 (+http") and "@" not in ua

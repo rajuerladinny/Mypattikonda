@@ -1,0 +1,182 @@
+# Mana Ooru: one app, many towns
+
+Mana Ooru (మన ఊరు, "our town") is the same app serving several towns. Each town has its own content, editors and settings. Pattikonda is live. Adoni is the pilot, kept as a draft until it has been filled in.
+
+## Phase 1 (done): the foundation
+
+### How a request knows its town
+- The web app sends `X-Location: <town>` on every API call.
+- Images and beacons can't send headers, so they use `?ooru=<town>` instead.
+- With neither, the request is for Pattikonda. Old links, the WhatsApp bot and search engines keep working.
+- An unknown town returns 404. It never falls back to another town's data.
+- Responses carry `Vary: X-Location`, so browsers, CDNs and the service worker keep one copy per town.
+
+### How towns stay apart (`backend/app/db.py`)
+- Town-owned tables (47 of them) have `location_id`.
+- New rows get the current town automatically.
+- A SQLAlchemy hook adds `location_id = <current town>` to every ORM SELECT, UPDATE and DELETE. That includes joins, relationship loads and `Session.get`.
+- Router code doesn't have to remember to filter, so it can't forget.
+- Creating town content with no town set fails with an error instead of guessing.
+- Shared tables are not filtered: categories, government schemes, how-to guides, mandi prices, national headlines, settings and accounts.
+- Addresses (slugs), IFSC codes and similar values are unique per town. Both towns can have `/shops/sri-lakshmi-medicals`.
+
+### Background jobs and scripts
+Run them with `with locations.using("adoni"):`. The 7 am morning alert loops over every published town. Price alerts look across all towns, because one market serves several towns.
+
+### Editors
+- Admins work on every town.
+- Editors and town editors belong to the town they were added in, and are refused anywhere else.
+
+### Per-town settings
+Weather (from the town's own coordinates), the "at a glance" facts, farm advice and the morning alert are stored as `key@town`. A new town shows only its district and state until editors add checked facts.
+
+### Private links
+Shop owner links and organiser links for other towns include `?ooru=<town>`, so they open correctly on any phone.
+
+### Frontend
+- `src/ooru.tsx` (`useOoru()`) provides the town's name and details.
+- Interface text writes `{town}` / `{townTe}`, filled in by `t()` and `pick()`. Text from the database is never changed.
+
+### Performance
+- **Splitting the download:** every page except Home is its own file, loaded on first visit (`src/routes.tsx`).
+- **Prefetching:** a page's file starts downloading when a link to it is touched, hovered or focused. This is skipped in data-saver mode.
+- **Library files:** React, the router and TanStack Query are separate files cached across deploys.
+- **First download:** 500 KB fell to 327 KB, or 160 KB to about 112 KB compressed.
+- **Error boundary:** a broken page shows a message instead of a blank screen. After a deploy, stale page files trigger one automatic reload.
+- **Server responses:** gzip compression is on, and fingerprinted build files are cached for a year (`immutable`).
+
+### Starter towns
+
+| slug | status | market | centre |
+|---|---|---|---|
+| pattikonda | published | Pattikonda | 15.40, 77.52 |
+| adoni | draft (pilot) | Adoni | 15.63, 77.28 (approximate) |
+
+A draft town is reachable, so editors can prepare it. It isn't on the town picker.
+
+## Phase 2 (done): town addresses, picker, search engines, alerts, bot
+
+### Addresses
+- Every town except the default lives under its own address: `/adoni/`, `/adoni/buses`, `/adoni/shops/<shop>`.
+- Pattikonda keeps its plain addresses (`/buses`), so existing links and search rankings don't change.
+- `/pattikonda/...` redirects (301) to the plain address.
+- The server removes the prefix and writes `<meta name="ooru">` into the page. The app uses that as its router base, so every link inside a town stays in that town.
+- Town names can never take a page's name (`locations.RESERVED`).
+
+### Town picker
+- "📍 Change town" appears in the header (inside the menu on phones). It is shown once two towns are live, or while viewing a draft town.
+- The choice is remembered on the phone: opening the plain home page goes to the remembered town's home.
+
+### Search engines
+Each town gets its own titles, descriptions, canonical and hreflang addresses, structured data (WebSite, City with the town's coordinates, events, places) and crawlable links. The sitemap lists every live town. Draft towns are `noindex` and stay out of the sitemap.
+
+### Alerts and links
+- Push alerts open the subscriber's own town (`/adoni/today`).
+- QR posters, private owner links and organiser links all use the town's address.
+
+### WhatsApp bot
+One number serves every town. Starting a message with a live town's name ("adoni bus", "ఆదోని ధర") answers for that town. The PIN code reply uses each town's checked facts, and says when a town has none yet.
+
+## Phase 3 (done): adding towns without code
+
+Admins get a **Mana Ooru towns** tab:
+- **Add a town:** address, English and Telugu names, district, state, the town centre (for weather and distances) and its market name. The town starts as a draft at `/<address>/`.
+- **Launch readiness**, counted from the town's own content:
+  - a local editor
+  - 5 or more emergency numbers
+  - 10 or more checked shops and services
+  - bus routes
+  - PIN and STD codes with a source
+  - market prices from the last week
+- **Publishing:** possible with items still missing, after a confirmation. Publishing adds the town to the picker, the sitemap and the WhatsApp bot. "Back to draft" hides it again.
+- **Main town:** Pattikonda is always live.
+- **Edits:** details can be changed, but not the address, so shared links keep working. Moving the centre clears the cached forecast.
+- **Income by town:** this month and last month for each town, plus the total. Each town's Income tab keeps its own detailed list.
+
+Town changes are recorded in the activity log.
+
+## Phase 5 (done): Find my town, and Bengaluru as a city
+
+### Find my town
+- "🧭 Find my town" in the town picker asks for the phone's location only when tapped.
+- The location is compared with the live towns' centres on the phone. It is never sent or stored.
+- If a town is within 40 km, the phone shows "You seem to be near Bengaluru (5 km). Switch?". It never switches by itself.
+
+### Bengaluru (draft city, `/bengaluru/`)
+
+**Town fields.** Towns now have:
+- `kind`: `town` (with nearby villages) or `city` (with areas). For a city, "Nearby towns" reads "Areas" (ಪ್ರದೇಶಗಳು).
+- `second_lang`: Telugu or Kannada. The visitor's choice is "English or the town's own language", so it carries over between towns.
+  - For a Kannada town, the `*_te` database fields hold Kannada.
+  - Interface text comes from `frontend/src/i18n_kn.ts`, which covers the header, footer, home page, search and map. The rest falls back to English, never Telugu.
+  - The Kannada font is a separate download, loaded only in Kannada towns.
+  - The brand reads "ನಮ್ಮ ಊರು · Mana Ooru".
+- `mandi_district`: the market-price import covers every town's Agmarknet district (Kurnool, Bangalore).
+
+**State-wide content.** Government schemes and how-to guides carry a state. Central schemes apply everywhere; Andhra Pradesh's schemes and MeeSeva guides never show in Bengaluru. A state scheme added while working on Bengaluru is Karnataka's.
+
+**Search engines and alerts.** Search engines get Bengaluru's pages in English (no Telugu alternates). Phone alerts in Kannada towns are sent in English until Kannada alert text exists.
+
+**Admin form.** The "Add a town" form has town or city, the town's language, and the price-data district.
+
+### Before Bengaluru launches (local work)
+
+**Language**
+- A native speaker reviews the Kannada interface text.
+- The less-used pages still show English in Kannada mode; translate them as needed (`i18n_kn.ts`).
+
+**People**
+- Editors for Bengaluru, ideally a few per zone.
+
+**Content**
+- Areas (e.g. Whitefield, HSR Layout, Koramangala) under the Towns tab while in Bengaluru, each with its centre.
+- Karnataka schemes and guides (Seva Sindhu, Bangalore One), each with an official .gov.in source.
+- BMTC/KSRTC routes, emergency numbers and checked shops.
+
+**Data to confirm**
+- That Agmarknet's Bengaluru market name contains "Bangalore", once `DATA_GOV_API_KEY` is set.
+- The home page art shows the Pattikonda market. A Bengaluru picture (licensed) would be better before launch.
+
+## Phase 6 (done): every town shows only its own things
+
+Opening Bengaluru shows Bengaluru, never Adoni or Pattikonda (like a delivery app shows the restaurants
+of your city).
+
+**Slider and photos**
+- Each photo in `photos.json` names its `town`; its listing and slide belong to that town.
+- This also fixes a startup bug: since phase 1, registering the repository photos needed a town.
+- The home page background is the town's own first slider photo, with its credit. Pattikonda keeps its painting. A town with no photo shows a plain background, never another town's picture.
+
+**Landmarks (`backend/app/town_landmarks.py`)** come from each place's Wikipedia article, with the article linked as the source. Coordinates appear only where Wikipedia gives them.
+- **Bengaluru:** Vidhana Soudha, Lalbagh, Bengaluru Palace, Tipu Sultan's Summer Palace, Dodda Basavana Gudi and Cubbon Park. Three of them have Wikimedia Commons photos, credited and freely licensed.
+- **Gooty:** Gooty Fort, with its existing photos.
+- **Guntakal:** the Kasapuram Anjaneya temple (with photo) and Guntakal Junction.
+- **Kurnool:** Konda Reddy Fort (no photo yet).
+- **Adoni:** the fort, Sri Ranamandala Konda and Shahi Jamia Masjid, kept as **drafts**. Wikipedia only names them, so Adoni's editors must add the details before they show.
+
+**New draft towns:** Kurnool (city), Guntakal, Gooty and Anantapur (city), in migration 0030. Their market prices are imported from the Kurnool and Anantapur districts.
+
+**Other fixes**
+- **News:** news feeds belong to a state. Telugu feeds and Telugu cinema show in Andhra towns; Kannada cinema shows in Bengaluru.
+- **WhatsApp:** the channel and bot links are per town (migration 0031).
+- **Wording:** Pattikonda-only wording (the home intro card, the search example, poster subtitles) is replaced with plain wording in other towns.
+- **Language mentions:** Kannada towns say "English and Kannada", never Telugu. A page check finds no Telugu letters on Bengaluru's pages.
+
+**Still to do**
+- Photos for Adoni, Kurnool and Anantapur. Wikimedia Commons searches were rate-limited while this was built. Add them with `town` set and the Commons credit, using the same steps as in `frontend/public/assets/photos/README.md`.
+- Anantapur's landmarks are still to be chosen, from sources.
+
+## Phase 4 (next): the Adoni pilot
+
+This is local work, not code. The readiness list in the admin tab tracks it.
+
+1. Find one or two Adoni editors, open `/adoni/admin`, and add them from the Users tab. They will then belong to Adoni.
+2. Add emergency numbers and checked shops and services. Add PIN and STD codes, each with a source (India Post / RBI lists).
+3. Photograph the Adoni bus station timetable and enter the routes.
+4. Prices: the Adoni market is already in the automatic mandi import, once `DATA_GOV_API_KEY` is set.
+5. Publish from the Mana Ooru towns tab, then share `/adoni/` in local WhatsApp groups.
+
+## Known limits
+- One UPI ID, AdSense account and WhatsApp number serve all towns.
+- The editor screens are in English and Telugu (no Kannada yet).
+- Pattikonda-specific copy stays as written: the About page history, the poster subtitles, and the search box example.

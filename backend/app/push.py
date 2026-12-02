@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import SessionLocal
+from . import locations
 from .models import PUSH_TOPICS, PushSubscription, SiteSetting
 
 log = logging.getLogger(__name__)
@@ -36,7 +37,7 @@ TOPIC_LABELS = {
     "events": ("Festivals and events", "పండుగలు, కార్యక్రమాలు"),
     "exams": ("Exam dates, hall tickets and results", "పరీక్ష తేదీలు, హాల్ టికెట్లు, ఫలితాలు"),
     "morning": ("Good morning card at 7 am: prices, weather, notices", "ఉదయం 7 గంటలకు శుభోదయం కార్డు: ధరలు, వాతావరణం, ప్రకటనలు"),
-    "missing": ("Missing person or animal near Pattikonda", "పత్తికొండ దగ్గర తప్పిపోయిన వ్యక్తి లేదా పశువు"),
+    "missing": ("Missing person or animal near your town", "మీ ఊరి దగ్గర తప్పిపోయిన వ్యక్తి లేదా పశువు"),
 }
 assert set(TOPIC_LABELS) == set(PUSH_TOPICS)
 
@@ -97,7 +98,7 @@ def _deliver(sub: PushSubscription, vapid, subject: str, payload: dict) -> str:
 
 
 def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str) -> str:
-    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": url if url.startswith("/") else "/", "tag": tag})
+    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)), "tag": tag})
     if result == "gone":
         db.delete(sub)
     elif result == "sent":
@@ -117,11 +118,14 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
     sent = removed = failed = 0
     now = datetime.now(timezone.utc)
     for sub in subs:
-        lang = sub.lang if sub.lang in ("en", "te") else "en"
+        town = locations.by_id(sub.location_id)
+        # Alerts are written in English and Telugu; Kannada towns get English until Kannada text exists.
+        lang = sub.lang if sub.lang in ("en", "te") and (town is None or town.second_lang == "te") else "en"
         payload = {
-            "title": title.get(lang) or title.get("en") or "Pattikonda",
+            "title": title.get(lang) or title.get("en") or "Mana Ooru",
             "body": body.get(lang) or body.get("en") or "",
-            "url": url if url.startswith("/") else "/",
+            # Each subscriber's own town (/adoni/today), since the phone may have joined from another town.
+            "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)),
             "tag": tag or topic,
         }
         result = _deliver(sub, vapid, subject, payload)

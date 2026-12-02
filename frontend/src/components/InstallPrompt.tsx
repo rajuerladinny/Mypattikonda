@@ -42,8 +42,8 @@ export function InstallPrompt() {
     <div className="install-bar" role="region" aria-label={pick("Install the app", "యాప్‌గా పెట్టుకోండి")}>
       <img src="/icons/apple-touch-icon.png" alt="" width={40} height={40} />
       <p>{ios
-        ? pick("Add Pattikonda to your home screen: tap Share, then “Add to Home Screen”.", "హోమ్ స్క్రీన్‌పై పెట్టుకోండి: షేర్ నొక్కి, “Add to Home Screen” ఎంచుకోండి.")
-        : pick("Open Pattikonda like an app, even with weak signal.", "బలహీన సిగ్నల్‌లో కూడా పత్తికొండను యాప్‌లా తెరవండి.")}</p>
+        ? pick("Add {town} to your home screen: tap Share, then “Add to Home Screen”.", "హోమ్ స్క్రీన్‌పై పెట్టుకోండి: షేర్ నొక్కి, “Add to Home Screen” ఎంచుకోండి.")
+        : pick("Open {town} like an app, even with weak signal.", "బలహీన సిగ్నల్‌లో కూడా {townTe}ను యాప్‌లా తెరవండి.")}</p>
       <div className="btn-row">
         {evt && <button type="button" className="btn btn-small" onClick={async () => { await evt.prompt(); await evt.userChoice.catch(() => undefined); setHidden(true); }}>{pick("Install", "ఇన్‌స్టాల్")}</button>}
         <button type="button" className="btn btn-quiet btn-small" onClick={snooze}>{pick("Not now", "ఇప్పుడు కాదు")}</button>

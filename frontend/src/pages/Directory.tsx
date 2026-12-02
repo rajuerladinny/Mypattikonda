@@ -33,7 +33,7 @@ function GuideTile({ g }: { g: GuideCard }) {
 
 export function Directory() {
   const { pick } = useLang();
-  const title = pick("Pattikonda at a glance", "పత్తికొండ ఒక్క చూపులో");
+  const title = pick("{town} at a glance", "{townTe} ఒక్క చూపులో");
   useTitle(title);
   const q = useQuery({ queryKey: ["directory"], queryFn: () => request<Directory>("/directory") });
   const d = q.data;

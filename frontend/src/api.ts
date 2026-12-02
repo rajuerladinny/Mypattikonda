@@ -1,3 +1,4 @@
+import { ooruSlug } from "./ooru";
 export type Group = "shops" | "education" | "movies" | "landmarks" | "services" | "visit";
 
 export interface PhotoVariant { width: number; height: number; url: string }
@@ -230,7 +231,7 @@ export async function request<T>(
   path: string,
   opts: { method?: string; body?: unknown; params?: Params; auth?: boolean; form?: FormData; headers?: Record<string, string> } = {},
 ): Promise<T> {
-  const headers: Record<string, string> = { ...opts.headers };
+  const headers: Record<string, string> = { "X-Location": ooruSlug(), ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.auth) {
     const t = editorToken.get();
@@ -278,8 +279,9 @@ export const api = {
   pushSubscribe: (sub: PushSubscriptionJSON, topics: string[], lang: string) =>
     request<void>("/push/subscribe", { body: { endpoint: sub.endpoint, keys: sub.keys, topics, lang } }),
   pushUnsubscribe: (endpoint: string) => request<void>("/push/unsubscribe", { body: { endpoint } }),
-  marketPrices: (days = 30, commodity = "tomato", market = "Pattikonda") => request<MarketPrices>("/market-prices", { params: { days, commodity, market } }),
-  commodities: (market = "Pattikonda") => request<Commodity[]>("/commodities", { params: { market } }),
+  /** Without a market: the town's own market. */
+  marketPrices: (days = 30, commodity = "tomato", market?: string) => request<MarketPrices>("/market-prices", { params: { days, commodity, market } }),
+  commodities: (market?: string) => request<Commodity[]>("/commodities", { params: { market } }),
   markets: () => request<Market[]>("/markets"),
   priceAlerts: (endpoint: string) => request<PriceAlert[]>("/push/price-alerts/list", { body: { endpoint } }),
   addPriceAlert: (body: { endpoint: string; commodity: string; market: string; direction: "above" | "below"; amount: number }) =>

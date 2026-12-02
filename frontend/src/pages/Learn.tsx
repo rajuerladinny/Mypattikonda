@@ -58,7 +58,7 @@ export function LearnArticle() {
         <h1>{useTe ? a.title_te : a.title_en}</h1>
         <p className="small muted" data-noread>
           {t("learn.minutes", { n: a.reading_minutes })}{a.published_at && <> · {formatDate(a.published_at.slice(0, 10), locale)}</>}
-          {hasOther && <> · <button type="button" className="linklike" onClick={() => setLang(lang === "te" ? "en" : "te")} lang={lang === "te" ? "en" : "te"}>{t("learn.otherLang")}</button></>}
+          {hasOther && <> · <button type="button" className="linklike" onClick={() => setLang(lang === "en" ? "te" : "en")} lang={lang === "te" ? "en" : "te"}>{t("learn.otherLang")}</button></>}
         </p>
         <ReadAloud target={readRef} />
         <Body text={useTe ? a.body_te! : a.body_en} />

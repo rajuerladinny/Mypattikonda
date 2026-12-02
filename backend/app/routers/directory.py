@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import locations
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
@@ -37,9 +38,27 @@ DEFAULT_FACTS = [
 ]
 
 
+def default_facts() -> list[dict]:
+    """Until editors add checked facts, a town shows only its district and state (from its town record).
+    Pattikonda's PIN and STD codes were checked against RBI's list, so it starts with those."""
+    h = locations.here()
+    if h.slug == "pattikonda":
+        return DEFAULT_FACTS
+    words = LOCAL_WORDS[h.second_lang]
+    return [{"key": "district", "label_en": "District", "label_te": words["district"], "value": h.district,
+             "value_te": h.district_te, "source": "Town record"},
+            {"key": "state", "label_en": "State", "label_te": words["state"], "value": h.state,
+             "value_te": STATE_NAMES.get(h.state, {}).get(h.second_lang), "source": "Town record"}]
+
+
+# Labels in each town's own language (the *_te fields hold Kannada for Bengaluru).
+LOCAL_WORDS = {"te": {"district": "జిల్లా", "state": "రాష్ట్రం"}, "kn": {"district": "ಜಿಲ್ಲೆ", "state": "ರಾಜ್ಯ"}}
+STATE_NAMES = {"Andhra Pradesh": {"te": "ఆంధ్రప్రదేశ్", "kn": "ಆಂಧ್ರ ಪ್ರದೇಶ"}, "Karnataka": {"te": "కర్ణాటక", "kn": "ಕರ್ನಾಟಕ"}}
+
+
 def facts(db: Session) -> list[dict]:
-    row = db.get(SiteSetting, FACTS_KEY)
-    return (row.value or {}).get("facts", DEFAULT_FACTS) if row else DEFAULT_FACTS
+    row = db.get(SiteSetting, locations.key(FACTS_KEY))
+    return (row.value or {}).get("facts") or default_facts() if row else default_facts()
 
 
 @router.get("/directory")
@@ -82,7 +101,7 @@ def get_facts(db: Session = Depends(get_db)):
 def set_facts(data: FactsIn, db: Session = Depends(get_db)):
     if len({f.key for f in data.facts}) != len(data.facts):
         raise HTTPException(422, "Two facts have the same key.")
-    db.merge(SiteSetting(key=FACTS_KEY, value={"facts": [f.model_dump() for f in data.facts]}))
+    db.merge(SiteSetting(key=locations.key(FACTS_KEY), value={"facts": [f.model_dump() for f in data.facts]}))
     db.commit()
     return {"facts": facts(db)}
 
@@ -154,9 +173,9 @@ def _apply(g: Guide, data: GuideIn) -> None:
 
 @router.post("/admin/guides", status_code=201, dependencies=[editor])
 def add_guide(data: GuideIn, db: Session = Depends(get_db)):
-    if db.scalar(select(Guide).where(Guide.slug == data.slug)):
+    if db.scalar(select(Guide).where(Guide.slug == data.slug).execution_options(all_locations=True)):
         raise HTTPException(409, "That address (slug) is already used.")
-    g = Guide(status="draft")
+    g = Guide(status="draft")  # belongs to this town's state (offices and websites differ by state)
     _apply(g, data)
     db.add(g)
     db.commit()
@@ -168,7 +187,7 @@ def edit_guide(gid: int, data: GuideIn, db: Session = Depends(get_db)):
     g = db.get(Guide, gid)
     if not g:
         raise HTTPException(404, "Guide not found.")
-    if data.slug != g.slug and db.scalar(select(Guide).where(Guide.slug == data.slug)):
+    if data.slug != g.slug and db.scalar(select(Guide).where(Guide.slug == data.slug).execution_options(all_locations=True)):
         raise HTTPException(409, "That address (slug) is already used.")
     _apply(g, data)
     db.commit()

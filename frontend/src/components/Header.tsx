@@ -6,6 +6,8 @@ import { OfflineBanner } from "./OfflineBanner";
 import { SearchBox } from "./SearchBox";
 import { WeatherChip } from "./WeatherChip";
 import { useSections } from "../sections";
+import { useOoru } from "../ooru";
+import { TownPicker } from "./TownPicker";
 
 const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/", key: "nav.home", end: true },
@@ -24,6 +26,7 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
 
 export function Header() {
   const { t, lang, setLang } = useLang();
+  const { town } = useOoru();
   const { has } = useSections();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -56,11 +59,13 @@ export function Header() {
       <a className="skip-link" href="#main">{t("nav.skip")}</a>
       <OfflineBanner />
       <div className="wrap flex min-h-16 items-center justify-between gap-3">
-        <NavLink to="/" className="flex min-h-11 items-center gap-2.5 py-1 leading-tight text-ink no-underline" aria-label="Pattikonda, home">
+        <NavLink to="/" className="flex min-h-11 items-center gap-2.5 py-1 leading-tight text-ink no-underline" aria-label={`${town.name_en}, Mana Ooru home`}>
           <Logo size={40} />
           <span className="flex flex-col whitespace-nowrap">
-            <b className="font-display text-[1.375rem] font-bold tracking-tight max-[379px]:text-lg">{lang === "te" ? "పత్తికొండ" : "Pattikonda"}</b>
-            <span className="font-te text-sm font-medium text-ink-2" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+            <b className="font-display text-[1.375rem] font-bold tracking-tight max-[379px]:text-lg">{lang === "en" ? town.name_en : town.name_te}</b>
+            <span className="text-sm font-medium text-ink-2">
+              {/* "Our town": Mana Ooru in Telugu, Namma Ooru in Kannada */}
+              <span lang={town.second_lang ?? "te"} className="font-te">{town.second_lang === "kn" ? "ನಮ್ಮ ಊರು" : "మన ఊరు"}</span> · <span lang="en">Mana Ooru</span></span>
           </span>
         </NavLink>
         <div className="flex items-center gap-1 sm:gap-2">
@@ -68,7 +73,8 @@ export function Header() {
             className={open
               ? "absolute inset-x-0 top-full border-b border-clay bg-white px-[var(--gutter)] pb-4 pt-2 shadow-lift xl:static xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none"
               : "hidden xl:block"}>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row">
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row xl:items-center">
+              <li className="order-first xl:order-last xl:ml-1"><TownPicker /></li>
               {links.map((l) => (
                 <li key={l.to}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
               ))}
@@ -78,10 +84,10 @@ export function Header() {
           <button type="button" className={iconBtn} aria-expanded={searchOpen} aria-label={t("search.button")} onClick={() => setSearchOpen((o) => !o)}>
             <span aria-hidden="true">🔍</span>
           </button>
-          <button type="button" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "te" ? "en" : "te")}
+          <button type="button" className={`${iconBtn} font-te`} onClick={() => setLang(lang === "en" ? "te" : "en")}
             aria-label={t("lang.switchLabel")} lang={lang === "te" ? "en" : "te"}>
             <span className="hidden sm:inline">{t("lang.switch")}</span>
-            <span className="sm:hidden" aria-hidden="true">{lang === "te" ? "EN" : "తె"}</span>
+            <span className="sm:hidden" aria-hidden="true">{lang !== "en" ? "EN" : town.second_lang === "kn" ? "ಕ" : "తె"}</span>
           </button>
           <button ref={btnRef} type="button" aria-expanded={open} aria-controls={navId} onClick={() => setOpen((o) => !o)}
             className={`${iconBtn} xl:hidden ${open ? "!border-leaf-700 !bg-leaf-700 !text-white" : ""}`}>

@@ -618,6 +618,288 @@
       "history": "An Ashokan edict right next door: Rajula Mandagiri",
       "source_url": "https://commons.wikimedia.org/wiki/File:King_Ashoka_Minor_Edict_at_Rajulamandagiri,_Near_Pattikonda,_Kurnool_dist,_Andhra_Pradesh..jpg",
       "order": 1
+    },
+    {
+      "file": "bengaluru/vidhana-soudha.jpg",
+      "town": "bengaluru",
+      "place": "vidhana-soudha",
+      "kind": "landmark",
+      "alt": "Front of the Vidhana Soudha, a large granite building with a central dome",
+      "caption": "Vidhana Soudha, Bengaluru",
+      "credit": "Moheen Reeyad / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.45
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Vidhana_Soudha,_front_(01).jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Vidhana Soudha",
+        "title_te": "ವಿಧಾನ ಸೌಧ",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 1920,
+      "height": 1276,
+      "variants": [
+        {
+          "width": 480,
+          "height": 319,
+          "file": "_sized/bengaluru/vidhana-soudha-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 638,
+          "file": "_sized/bengaluru/vidhana-soudha-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1063,
+          "file": "_sized/bengaluru/vidhana-soudha-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "bengaluru/lalbagh-glass-house.jpg",
+      "town": "bengaluru",
+      "place": "lalbagh",
+      "kind": "landmark",
+      "alt": "The glass house in Lalbagh Botanical Garden",
+      "caption": "Glass house, Lalbagh Botanical Garden",
+      "credit": "Jyothi Sundar / Wikimedia Commons (CC BY 4.0)",
+      "permission": "Free licence: CC BY 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Glass_house_Lalbagh.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Lalbagh Botanical Garden",
+        "title_te": "ಲಾಲ್‌ಬಾಗ್ ಸಸ್ಯೋದ್ಯಾನ",
+        "action_label": "View place",
+        "order": 2
+      },
+      "width": 1920,
+      "height": 1962,
+      "variants": [
+        {
+          "width": 480,
+          "height": 490,
+          "file": "_sized/bengaluru/lalbagh-glass-house-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 981,
+          "file": "_sized/bengaluru/lalbagh-glass-house-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1635,
+          "file": "_sized/bengaluru/lalbagh-glass-house-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "bengaluru/tipu-sultan-summer-palace.jpg",
+      "town": "bengaluru",
+      "place": "tipu-sultan-summer-palace",
+      "kind": "landmark",
+      "alt": "Front of Tipu Sultan's Summer Palace, a two-storey building with wooden arches, seen across a garden",
+      "caption": "Tipu Sultan's Summer Palace",
+      "credit": "युकेश at hi.wikipedia / Wikimedia Commons (Public domain)",
+      "permission": "Free licence: Public domain, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Tipu-sultan-palace_bangalore.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Tipu Sultan's Summer Palace",
+        "title_te": "ಟಿಪ್ಪು ಸುಲ್ತಾನರ ಬೇಸಿಗೆ ಅರಮನೆ",
+        "action_label": "View place",
+        "order": 3
+      },
+      "width": 1920,
+      "height": 1440,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/bengaluru/tipu-sultan-summer-palace-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/bengaluru/tipu-sultan-summer-palace-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1200,
+          "file": "_sized/bengaluru/tipu-sultan-summer-palace-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "gooty-fort/fort-hill.jpg",
+      "kind": "landmark",
+      "alt": "Gooty Fort's walls along the rocky hilltop",
+      "caption": "Gooty Fort on its hill",
+      "credit": "Imrx100 / Wikimedia Commons (CC BY-SA 3.0)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gooty-fort/fort-hill-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gooty-fort/fort-hill-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/gooty-fort/fort-hill-1280.webp"
+        }
+      ],
+      "place": "gooty-fort",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Gooty_Fort.JPG",
+      "order": 1,
+      "slide": {
+        "title_en": "Gooty Fort",
+        "title_te": "గుత్తి కోట",
+        "action_label": "View place",
+        "order": 1
+      },
+      "town": "gooty"
+    },
+    {
+      "file": "gooty-fort/view-from-top.jpg",
+      "kind": "landmark",
+      "alt": "View of Gooty town and the plains from the top of the fort",
+      "caption": "View from the top of Gooty Fort",
+      "credit": "Sudheendrasp1 / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gooty-fort/view-from-top-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gooty-fort/view-from-top-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/gooty-fort/view-from-top-1280.webp"
+        }
+      ],
+      "place": "gooty-fort",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Top_view_from_Gooty_fort.jpg",
+      "order": 2,
+      "town": "gooty"
+    },
+    {
+      "file": "gooty-fort/fort-ruins.jpg",
+      "kind": "landmark",
+      "alt": "Stone path and gateway among the ruins of Gooty Fort",
+      "caption": "Ruins inside Gooty Fort",
+      "credit": "Microrao / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gooty-fort/fort-ruins-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gooty-fort/fort-ruins-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/gooty-fort/fort-ruins-1280.webp"
+        }
+      ],
+      "place": "gooty-fort",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Gooty_fort_ruins.jpg",
+      "order": 3,
+      "town": "gooty"
+    },
+    {
+      "file": "kasapuram/anjaneya-temple.jpg",
+      "kind": "landmark",
+      "alt": "Street leading to the gopuram of the Kasapuram Anjaneya Swamy temple",
+      "caption": "Kasapuram Anjaneya Swamy temple",
+      "credit": "Mukesh721 / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/kasapuram/anjaneya-temple-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/kasapuram/anjaneya-temple-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/kasapuram/anjaneya-temple-1280.webp"
+        }
+      ],
+      "place": "kasapuram",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Kasapuram_anjaneya_swamy_temple.jpg",
+      "order": 1,
+      "town": "guntakal",
+      "slide": {
+        "title_en": "Kasapuram Nettikanti Anjaneya Swamy temple",
+        "title_te": "కసాపురం శ్రీ నెట్టికంటి ఆంజనేయ స్వామి",
+        "action_label": "View temple",
+        "order": 1
+      }
     }
   ]
 }

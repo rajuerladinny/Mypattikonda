@@ -74,8 +74,8 @@ export function Sports() {
     <div className="wrap" style={{ maxWidth: 960 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {title}</nav>
       <h1>🏆 {title}</h1>
-      <p className="muted">{pick("Cricket, kabaddi and volleyball tournaments in and around Pattikonda. Scores are updated by the organisers from the ground.",
-        "పత్తికొండ చుట్టుపక్కల క్రికెట్, కబడ్డీ, వాలీబాల్ టోర్నమెంట్లు. స్కోర్లను నిర్వాహకులు మైదానం నుంచే నవీకరిస్తారు.")}</p>
+      <p className="muted">{pick("Cricket, kabaddi and volleyball tournaments in and around {town}. Scores are updated by the organisers from the ground.",
+        "{townTe} చుట్టుపక్కల క్రికెట్, కబడ్డీ, వాలీబాల్ టోర్నమెంట్లు. స్కోర్లను నిర్వాహకులు మైదానం నుంచే నవీకరిస్తారు.")}</p>
       {q.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
       {q.data?.map((t) => {
         const s = SPORTS[t.sport] ?? SPORTS.other;
@@ -155,7 +155,7 @@ export function OrganiserScores() {
   if (!key || q.isError) return (
     <div className="wrap" style={{ maxWidth: 640, paddingTop: 48 }}>
       <h1>{pick("Update scores", "స్కోర్లు నవీకరించండి")}</h1>
-      <p className="error-box">{q.error?.message ?? pick("Open the private link the Pattikonda editors sent you.", "పత్తికొండ ఎడిటర్లు పంపిన ప్రైవేట్ లింక్‌ను తెరవండి.")}</p>
+      <p className="error-box">{q.error?.message ?? pick("Open the private link the {town} editors sent you.", "{townTe} ఎడిటర్లు పంపిన ప్రైవేట్ లింక్‌ను తెరవండి.")}</p>
     </div>
   );
   const t = q.data;
@@ -174,7 +174,7 @@ export function OrganiserScores() {
       <div className="seg" role="group" aria-label={pick("Status", "స్థితి")} style={{ flexWrap: "wrap" }}>
         {(Object.keys(STATUS) as Match["status"][]).map((k) => <button key={k} type="button" aria-pressed={d.status === k} onClick={() => setD({ ...d, status: k })}>{pick(...STATUS[k])}</button>)}
       </div>
-      <div className="field"><label htmlFor="o-r">{pick("Result", "ఫలితం")}</label><input id="o-r" className="input" value={d.result} onChange={set("result")} maxLength={200} placeholder={pick("e.g. Pattikonda XI won by 4 runs", "ఉదా: పత్తికొండ XI 4 పరుగుల తేడాతో గెలిచింది")} /></div>
+      <div className="field"><label htmlFor="o-r">{pick("Result", "ఫలితం")}</label><input id="o-r" className="input" value={d.result} onChange={set("result")} maxLength={200} placeholder={pick("e.g. {town} XI won by 4 runs", "ఉదా: {townTe} XI 4 పరుగుల తేడాతో గెలిచింది")} /></div>
       {save.isError && <p className="error-box" role="alert">{save.error.message}</p>}
       <div className="btn-row"><button className="btn" disabled={save.isPending}>{pick("Save", "సేవ్")}</button>
         <button type="button" className="btn btn-quiet" onClick={() => setEditing(null)}>{pick("Cancel", "రద్దు")}</button></div>

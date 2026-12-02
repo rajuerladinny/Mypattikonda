@@ -5,12 +5,13 @@ import { useLang } from "../i18n";
 
 interface Item { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; price: number; previous: number | null }
 
-/** A thin, slowly scrolling strip of today's Pattikonda market prices. Pauses on hover/focus and
+/** A thin, slowly scrolling strip of today's market prices for the town. Pauses on hover/focus and
  *  stands still for people who prefer reduced motion. Hidden when there are no recent prices. */
 export function PriceTicker() {
   const { pick } = useLang();
-  const q = useQuery({ queryKey: ["price-summary", "Pattikonda"], staleTime: 5 * 60_000,
-    queryFn: () => request<{ items: Item[] }>("/market-prices/summary", { params: { market: "Pattikonda" } }) });
+  // No market given: the server uses the town's own market.
+  const q = useQuery({ queryKey: ["price-summary"], staleTime: 5 * 60_000,
+    queryFn: () => request<{ items: Item[] }>("/market-prices/summary") });
   const items = q.data?.items ?? [];
   if (items.length === 0) return null;
   const cell = (it: Item, k: string) => {

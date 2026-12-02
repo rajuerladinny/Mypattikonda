@@ -24,8 +24,8 @@ export function Terms() {
       <p className="muted">{pick("Last updated", "చివరి మార్పు")}: {UPDATED}</p>
 
       <S h={["About this website", "ఈ వెబ్‌సైట్ గురించి"]}
-        en={["Pattikonda (this website) is a free community guide to Pattikonda town: shops, temples, market prices, bus times, notices, schemes and local news. It is run by local volunteers and is not a government website."]}
-        te={["పత్తికొండ (ఈ వెబ్‌సైట్) పత్తికొండ పట్టణం గురించి ఉచిత సమాచార వేదిక: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సు సమయాలు, ప్రకటనలు, పథకాలు, స్థానిక వార్తలు. దీన్ని స్థానిక వాలంటీర్లు నడుపుతారు; ఇది ప్రభుత్వ వెబ్‌సైట్ కాదు."]} />
+        en={["Mana Ooru (this website) is a free community guide to local towns, starting with Pattikonda: shops, temples, market prices, bus times, notices, schemes and local news. It is run by local volunteers and is not a government website."]}
+        te={["మన ఊరు (ఈ వెబ్‌సైట్) పత్తికొండతో మొదలుకొని స్థానిక పట్టణాల గురించి ఉచిత సమాచార వేదిక: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సు సమయాలు, ప్రకటనలు, పథకాలు, స్థానిక వార్తలు. దీన్ని స్థానిక వాలంటీర్లు నడుపుతారు; ఇది ప్రభుత్వ వెబ్‌సైట్ కాదు."]} />
 
       <S h={["Please check before you rely on it", "ఆధారపడే ముందు నిర్ధారించుకోండి"]}
         en={["We check information carefully, but timings, prices, bus times and scheme rules change. Always confirm important things with the shop, the bus station, the hospital or the government office before you travel, buy or apply. Market prices are wholesale rates and are for information only.",

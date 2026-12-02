@@ -10,6 +10,7 @@ import { HeroSlides } from "../components/HeroSlides";
 import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
+import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -53,6 +54,7 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
  *  the section pages; weather sits in the header on every page. */
 export function Home() {
   const { t, pick } = useLang();
+  const { town } = useOoru();
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
@@ -95,7 +97,7 @@ export function Home() {
           <Link to="/today" className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-turmeric-100 via-turmeric-50 to-tomato-50 p-5 text-ink no-underline shadow-card ring-1 ring-turmeric-200 transition hover:-translate-y-0.5 hover:shadow-lift">
             <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-sm">☀️</span>
             <span className="flex flex-col gap-1">
-              <strong className="font-display text-lg leading-tight">{pick("Good morning, Pattikonda", "శుభోదయం పత్తికొండ")}</strong>
+              <strong className="font-display text-lg leading-tight">{pick("Good morning, {town}", "శుభోదయం {townTe}")}</strong>
               <span className="text-sm text-ink-2">{pick("Today's prices, weather, notices and buses in one picture to forward", "నేటి ధరలు, వాతావరణం, ప్రకటనలు, బస్సులు ఒకే చిత్రంలో")}</span>
             </span>
             <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
@@ -110,7 +112,9 @@ export function Home() {
           </div>
           <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
             <h2 className="mb-2 text-lg">{t("town.title")}</h2>
-            <p className="mb-3 text-sm text-ink-2">{t("town.intro")}</p>
+            {/* Pattikonda's intro carries its own checked facts; other towns get a plain line until theirs are written. */}
+            <p className="mb-3 text-sm text-ink-2">{town.slug === DEFAULT_OORU ? t("town.intro")
+              : pick("History, stories and photos of {town}, collected and checked by local editors.", "{townTe} చరిత్ర, కథలు, ఫోటోలు — స్థానిక ఎడిటర్లు సేకరించి పరిశీలించినవి.")}</p>
             <div className="flex flex-wrap gap-2">
               <Link className={chip} to="/about">{t("town.history")}</Link>
               <Link className={chip} to="/stories">{t("stories.title")}</Link>
@@ -121,7 +125,7 @@ export function Home() {
 
       {gallery.length > 0 && (
         <section className="wrap pt-14" aria-labelledby="places-gallery">
-          <SectionHead id="places-gallery" eyebrow={pick("Photos", "ఫోటోలు")} title={pick("Around Pattikonda", "పత్తికొండ పరిసరాలు")} />
+          <SectionHead id="places-gallery" eyebrow={pick("Photos", "ఫోటోలు")} title={pick("Around {town}", "{townTe} పరిసరాలు")} />
           <div className="town-gallery shadow-card"><HeroSlides slides={gallery} /></div>
         </section>
       )}
@@ -182,26 +186,32 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
   { to: "/doctors", key: "doc.short", icon: "🩺" },
 ];
 
-/** First thing on the page: the town's name, what it is, and search. The market painting sits
- *  behind the text on wide screens and below it on phones. */
+/** First thing on the page: the town's name, what it is, and search. The town's own picture sits
+ *  behind the text on wide screens and below it on phones: Pattikonda's market painting, or another
+ *  town's first slider photo (credited). A town with no photo yet shows none, never another town's. */
 function HomeHero() {
   const { t, lang } = useLang();
+  const { town } = useOoru();
   const { has } = useSections();
-  const art = "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat";
+  const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides, enabled: town.slug !== DEFAULT_OORU });
+  const photo = town.slug === DEFAULT_OORU ? null : slides.data?.[0]?.photo ?? null;
+  const big = photo?.variants.find((v) => v.width >= 1200) ?? photo?.variants.at(-1);
+  const art = town.slug === DEFAULT_OORU ? "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat" : photo ? "bg-cover bg-no-repeat" : "hidden";
+  const artStyle = photo ? { backgroundImage: `url(${big?.url ?? photo.src})` } : undefined;
   return (
     <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
-      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} />
+      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
       <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
-          <span aria-hidden="true">📍</span>{t("town.where")}</p>
+          <span aria-hidden="true">📍</span>{districtLine(town, lang)}</p>
         <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
-          {lang === "te" ? "పత్తికొండ" : "Pattikonda"}{" "}
-          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+          {lang === "en" ? town.name_en : town.name_te}{" "}
+          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
         </h1>
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
-        <p className="mb-6 max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85">{t("town.lead")}</p>
+        <p className="mb-6 max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
         <div className="max-w-2xl"><SearchBox variant="hero" /></div>
         <ul className="m-0 mt-5 flex list-none flex-wrap gap-2.5 p-0" aria-label={t("home.browse")}>
           {HERO_LINKS.filter((l) => has(l.to)).map((l) => (
@@ -213,7 +223,9 @@ function HomeHero() {
           ))}
         </ul>
       </div>
-      <div aria-hidden="true" className={`h-[clamp(160px,45vw,240px)] bg-[position:right_55%] md:hidden ${art}`} />
+      <div aria-hidden="true" className={`h-[clamp(160px,45vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />
+      {photo && <p className="absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">📷 {photo.credit}</p>}
     </section>
   );
 }
+

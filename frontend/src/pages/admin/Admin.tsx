@@ -14,6 +14,8 @@ import { setAdminLang } from "./adminLang";
 import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 import { ta } from "./adminLang";
+import { siteUrl } from "../../ooru";
+import { OoruAdmin } from "./OoruAdmin";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -28,13 +30,13 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Inbox", "Re-check", "Notices", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Inbox", "Re-check", "Notices", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
-  setAdminLang(lang);
+  setAdminLang(lang === "te" ? "te" : "en"); // editor screens: English or Telugu
   useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
   const [tab, setTab] = useState<(typeof TABS)[number]>("Today");
@@ -42,7 +44,7 @@ export function Admin() {
   const isAdmin = me.data?.role === "admin";
   const isTown = me.data?.role === "town";
   // Town editors look after one town's notices, events, news and board posts (the server enforces this too).
-  const visible = TABS.filter((t) => (isTown ? TOWN_TABS.includes(t) : t !== "Users" || isAdmin));
+  const visible = TABS.filter((t) => (isTown ? TOWN_TABS.includes(t) : (t !== "Users" && t !== "Mana Ooru towns") || isAdmin));
   useEffect(() => { if (isTown && !TOWN_TABS.includes(tab)) setTab("Notices"); }, [isTown, tab]);
   if (!token) return <Login onDone={setToken} />;
   return (
@@ -77,6 +79,7 @@ export function Admin() {
         {tab === "Shop owners" && <OwnersAdmin />}
         {tab === "Schemes" && <SchemesAdmin />}
         {tab === "Towns" && <TownsAdmin />}
+        {tab === "Mana Ooru towns" && isAdmin && <OoruAdmin />}
         {tab === "WhatsApp" && <WhatsAppAdmin isAdmin={isAdmin} />}
         {tab === "Listings" && <Listings />}
         {tab === "Categories" && <Categories />}
@@ -285,7 +288,7 @@ function ListingRow({ p, open, onToggle }: { p: AdminPlace; open: boolean; onTog
                   e.preventDefault();
                   act.mutate(async () => {
                     const r = await request<{ created: boolean; public_url: string; renewal_date: string }>(`/admin/places/${slug}/payments`, { ...auth, body: { payment_reference: payRef } });
-                    setPaid(`${r.created ? "Payment recorded" : "Already recorded"} — send the owner ${location.origin}${r.public_url} · renews ${formatDate(r.renewal_date)}`);
+                    setPaid(`${r.created ? "Payment recorded" : "Already recorded"} — send the owner ${siteUrl(r.public_url)} · renews ${formatDate(r.renewal_date)}`);
                   });
                 }}>
                   <div className="field"><label htmlFor={`pay-${slug}`}>{ta("Payment reference (UPI / receipt)")}</label><input id={`pay-${slug}`} className="input" value={payRef} onChange={(e) => setPayRef(e.target.value)} required minLength={3} /></div>

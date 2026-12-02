@@ -437,9 +437,9 @@ def _seed_learn_and_feeds(db: Session) -> None:
     for a in ARTICLES:
         if not db.scalar(select(Article.id).where(Article.slug == a["slug"])):
             db.add(Article(status="published", published_at=svc.local_now(), **a))
-    for section, name, url, lang in FEEDS:
-        if not db.scalar(select(NewsFeed.id).where(NewsFeed.url == url)):
-            db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True))
+    for section, name, url, lang, state in FEEDS:
+        if not db.scalar(select(NewsFeed.id).where(NewsFeed.url == url).execution_options(all_locations=True)):
+            db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True, state=state))
 
 
 def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
@@ -522,6 +522,19 @@ def _upsert_place(db: Session, cats: dict[str, Category], data: dict, status: st
 
 
 def seed(db: Session) -> None:
+    """Built-in content. Everything town-specific here is Pattikonda's."""
+    from . import locations
+
+    locations.ensure_starter_locations(db)
+    db.commit()
+    locations.refresh(db)
+    with locations.using(locations.DEFAULT_SLUG):
+        _seed_pattikonda(db)
+    from .town_landmarks import seed as seed_landmarks
+    seed_landmarks(db)  # every other town's own famous places
+
+
+def _seed_pattikonda(db: Session) -> None:
     cats = _upsert_categories(db)
     _seed_visit(db, cats)
     _upsert_place(db, cats, DEMO_SHOP, "published")
@@ -580,6 +593,13 @@ def _add_photo(db: Session, place: Place, label: str, sub: str, colors, kind: st
 
 
 def dev_sample(db: Session) -> None:
+    from . import locations
+
+    with locations.using(locations.DEFAULT_SLUG):
+        _dev_sample(db)
+
+
+def _dev_sample(db: Session) -> None:
     cats = _upsert_categories(db)
     today = svc.local_today()
     if db.scalar(select(Slide.id)):

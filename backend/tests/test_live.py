@@ -23,7 +23,7 @@ def test_live_feed_orders_pinned_first_and_mixes_town_and_news(client, db):
     db.flush()
     db.add(NewsItem(feed_id=feed.id, section="cricket", title="India win the series", url="https://example.com/a",
                     source_name="Example", published_at=now - timedelta(minutes=10)))
-    db.add(SiteSetting(key="weather_cache", value={"rain_alert": local_today().isoformat(),
+    db.add(SiteSetting(key="weather_cache@pattikonda", value={"rain_alert": local_today().isoformat(),
                                                    "days": [{"date": local_today().isoformat(), "rain_mm": 12.5, "rain_prob": 80}]}))
     db.commit()
     items = client.get("/api/live").json()["items"]

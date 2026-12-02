@@ -91,7 +91,7 @@ def test_farm_advice_rules():
 
 
 def test_farmer_corner_info(client, editor, writer, db):
-    db.merge(SiteSetting(key="weather_cache", value={"current": {"wind_kmh": 4}, "days": [{"date": str(local_today()), "rain_mm": 0, "rain_prob": 0, "max_c": 31, "min_c": 20}]}))
+    db.merge(SiteSetting(key="weather_cache@pattikonda", value={"current": {"wind_kmh": 4}, "days": [{"date": str(local_today()), "rain_mm": 0, "rain_prob": 0, "max_c": 31, "min_c": 20}]}))
     db.commit()
     d = client.get("/api/farmers").json()
     assert d["advice"][0]["key"] == "spray" and any(m["crop_en"] == "Groundnut" for m in d["msp"])

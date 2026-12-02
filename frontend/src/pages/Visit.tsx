@@ -10,6 +10,7 @@ import { Picture } from "../components/Picture";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { NotFound } from "./NotFound";
+import { useOoru, type Ooru } from "../ooru";
 
 const TOWN = { lat: 15.4, lng: 77.52 };
 const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
@@ -20,11 +21,11 @@ function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-function directionsUrl(p: PlaceDetail) {
+function directionsUrl(p: PlaceDetail, origin: Ooru) {
   // Coordinates when known; otherwise let Google Maps find the place by name.
   const dest = p.latitude != null && p.longitude != null ? `${p.latitude},${p.longitude}`
     : [p.name_en, p.locality, p.travel?.district, "Andhra Pradesh"].filter(Boolean).join(", ");
-  const q = new URLSearchParams({ api: "1", origin: "Pattikonda, Andhra Pradesh", destination: dest, travelmode: "driving" });
+  const q = new URLSearchParams({ api: "1", origin: `${origin.name_en}, ${origin.state}`, destination: dest, travelmode: "driving" });
   return `https://www.google.com/maps/dir/?${q}`;
 }
 
@@ -98,6 +99,7 @@ export function VisitPlace() {
   const readRef = useRef<HTMLDivElement>(null);
   const { slug } = useParams();
   const { t, pick, lang } = useLang();
+  const { town } = useOoru();
   const q = useQuery({ queryKey: ["place", slug], queryFn: () => api.place(slug!), retry: false });
   const others = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
   const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
@@ -112,7 +114,7 @@ export function VisitPlace() {
   const highlights = lang === "te" && tr.highlights_te?.length ? tr.highlights_te : tr.highlights_en ?? [];
   const tips = lang === "te" && tr.tips_te?.length ? tr.tips_te : tr.tips_en ?? [];
   const rituals = lang === "te" && tr.rituals_te?.length ? tr.rituals_te : tr.rituals_en ?? [];
-  const dir = directionsUrl(p);
+  const dir = directionsUrl(p, town);
   const here = p.latitude != null && p.longitude != null ? { lat: p.latitude, lng: p.longitude } : null;
   const nearby = (others.data?.items ?? []).filter((o) => o.slug !== p.slug && o.latitude != null && here)
     .map((o) => ({ o, km: kmBetween(here!, { lat: o.latitude!, lng: o.longitude! }) })).sort((a, b) => a.km - b.km).slice(0, 3);
@@ -213,6 +215,7 @@ export function VisitPlace() {
 export function TripPage() {
   const { slug } = useParams();
   const { t, pick } = useLang();
+  const { town } = useOoru();
   const q = useQuery({ queryKey: ["trip", slug], queryFn: () => api.trip(slug!), retry: false });
   const trip = q.data;
   useTitle(trip ? pick(trip.title_en, trip.title_te) : t("visit.trips"));
@@ -233,7 +236,7 @@ export function TripPage() {
         <a className="btn btn-secondary" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">{t("visit.shareTrip")}</a>
       </div>
       <ol className="trip-steps">
-        <li className="trip-start"><strong>Pattikonda</strong> <span className="te" lang="te">పత్తికొండ</span></li>
+        <li className="trip-start"><strong>{town.name_en}</strong> <span className="te" lang="te">{town.name_te}</span></li>
         {trip.stops.map((s, i) => (
           <li key={s.place.slug}>
             {s.km_from_previous != null && <p className="trip-leg">{t(i === 0 ? "visit.legFirst" : "visit.leg", { k: roundKm(s.km_from_previous) })}</p>}
