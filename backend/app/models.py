@@ -1167,3 +1167,34 @@ class Enquiry(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     place: Mapped[Place] = relationship()
+
+
+# ---------- Banks and IFSC codes ----------
+
+class BankBranch(TimestampMixin, Base):
+    """A bank branch in or near Pattikonda with its IFSC and MICR codes, from RBI's IFSC list and
+    checked by editors. Shown on /banks (people often need the IFSC for a money transfer)."""
+
+    __tablename__ = "bank_branches"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bank_branch_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ifsc: Mapped[str] = mapped_column(String(11), unique=True)
+    bank: Mapped[str] = mapped_column(String(120))
+    bank_te: Mapped[str | None] = mapped_column(String(160))
+    branch: Mapped[str] = mapped_column(String(120))
+    area: Mapped[str] = mapped_column(String(80), default="Pattikonda")  # town the branch is in
+    address: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(String(40))
+    micr: Mapped[str | None] = mapped_column(String(9))
+    swift: Mapped[str | None] = mapped_column(String(11))
+    neft: Mapped[bool] = mapped_column(Boolean, default=True)
+    rtgs: Mapped[bool] = mapped_column(Boolean, default=True)
+    imps: Mapped[bool] = mapped_column(Boolean, default=True)
+    upi: Mapped[bool] = mapped_column(Boolean, default=True)
+    has_atm: Mapped[bool | None] = mapped_column(Boolean)  # None = not checked yet
+    note: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str | None] = mapped_column(Text)
+    checked_on: Mapped[date | None] = mapped_column(Date)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")

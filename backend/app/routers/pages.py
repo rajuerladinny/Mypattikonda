@@ -136,7 +136,7 @@ def robots():
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
                   "buses", "notices", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
                   "news/cinema", "news/trending", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
-                  "board", "blood", "schemes", "exams", "towns", "terms", "today", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire"]
+                  "board", "blood", "schemes", "exams", "towns", "terms", "today", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks"]
 
 
 @router.get("/sitemap.xml")
@@ -151,6 +151,9 @@ def sitemap(db: Session = Depends(get_db)):
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
     for r in db.scalars(select(BusRoute).where(BusRoute.status == "published")).all():
         urls.append((f"/buses/{r.slug}", r.updated_at.date().isoformat()))
+    from ..models import BankBranch
+    for b in db.scalars(select(BankBranch).where(BankBranch.status == "published")).all():
+        urls.append((f"/banks/{b.ifsc}", b.updated_at.date().isoformat()))
     from ..models import TripPlan
 
     for tp in db.scalars(select(TripPlan).where(TripPlan.status == "published")).all():

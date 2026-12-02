@@ -20,6 +20,7 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/sports", key: "nav.sports", icon: "🏆" },
   { to: "/offers", key: "nav.offers", icon: "🏷️" },
   { to: "/weddings", key: "nav.weddings", icon: "💐" },
+  { to: "/banks", key: "nav.banks", icon: "🏦" },
   { to: "/farmers", key: "nav.farmers", icon: "👨‍🌾" },
   { to: "/farm-hire", key: "nav.farmHire", icon: "🚜" },
   { to: "/board", key: "nav.board", icon: "📌" },
@@ -164,6 +165,7 @@ const HELP = [
   { to: "/blood", icon: "🩸", en: "Need blood", te: "రక్తం కావాలి" },
   { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు" },
   { to: "/schemes", icon: "📋", en: "Government schemes", te: "ప్రభుత్వ పథకాలు" },
+  { to: "/banks", icon: "🏦", en: "Bank IFSC codes", te: "బ్యాంక్ IFSC కోడ్‌లు" },
 ];
 
 const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
