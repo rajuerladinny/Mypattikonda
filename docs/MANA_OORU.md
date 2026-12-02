@@ -77,6 +77,34 @@ Each town gets its own titles, descriptions, canonical and hreflang addresses, s
 ### WhatsApp bot
 One number serves every town. Starting a message with a live town's name ("adoni bus", "ఆదోని ధర") answers for that town. The PIN code reply uses each town's checked facts, and says when a town has none yet.
 
-## Known limits in phase 1
+## Phase 3 (done): adding towns without code
+
+Admins get a **Mana Ooru towns** tab:
+- **Add a town:** address, English and Telugu names, district, state, the town centre (for weather and distances) and its market name. The town starts as a draft at `/<address>/`.
+- **Launch readiness**, counted from the town's own content:
+  - a local editor
+  - 5 or more emergency numbers
+  - 10 or more checked shops and services
+  - bus routes
+  - PIN and STD codes with a source
+  - market prices from the last week
+- **Publishing:** possible with items still missing, after a confirmation. Publishing adds the town to the picker, the sitemap and the WhatsApp bot. "Back to draft" hides it again.
+- **Main town:** Pattikonda is always live.
+- **Edits:** details can be changed, but not the address, so shared links keep working. Moving the centre clears the cached forecast.
+- **Income by town:** this month and last month for each town, plus the total. Each town's Income tab keeps its own detailed list.
+
+Town changes are recorded in the activity log.
+
+## Phase 4 (next): the Adoni pilot
+
+This is local work, not code. The readiness list in the admin tab tracks it.
+
+1. Find one or two Adoni editors, open `/adoni/admin`, and add them from the Users tab. They will then belong to Adoni.
+2. Add emergency numbers and checked shops and services. Add PIN and STD codes, each with a source (India Post / RBI lists).
+3. Photograph the Adoni bus station timetable and enter the routes.
+4. Prices: the Adoni market is already in the automatic mandi import, once `DATA_GOV_API_KEY` is set.
+5. Publish from the Mana Ooru towns tab, then share `/adoni/` in local WhatsApp groups.
+
+## Known limits
 - One UPI ID, AdSense account and WhatsApp number serve all towns.
 - Pattikonda-specific copy stays as written: the About page history, the poster subtitles, and the search box example.

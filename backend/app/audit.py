@@ -25,7 +25,7 @@ AUDITED_TABLES = {
     "categories", "places", "photos", "slides", "history_entries", "bus_routes", "screenings",
     "market_prices", "news_feeds", "articles", "essential_numbers", "notices", "events", "jobs",
     "submissions", "listing_terms", "ads", "site_settings", "trip_plans", "doctors",
-    "classifieds", "schemes", "towns", "bus_departures",
+    "classifieds", "schemes", "towns", "bus_departures", "locations",
 }
 SKIP_COLUMNS = {"created_at", "updated_at"}
 # Settings that hold secrets or machine-written caches: never copied into the activity log.

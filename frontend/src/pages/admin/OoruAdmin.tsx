@@ -1,0 +1,119 @@
+/* Mana Ooru phase 3 (admins only): add a town, check it's ready, publish it, and see money per town.
+   Editors fill in a draft town by opening it (its address, or "Change town" in the header) and using the
+   usual tabs; everything they add belongs to that town. */
+
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { request } from "../../api";
+import { auth, ErrorLine, useAct } from "./Admin";
+import { ta } from "./adminLang";
+
+interface Check { key: string; ok: boolean; label_en: string; have: number }
+interface Town {
+  slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
+  latitude: number; longitude: number; mandi_market: string; status: "draft" | "published"; sort_order: number;
+  is_default: boolean; known_market: boolean; address: string; readiness: Check[];
+}
+interface Income { month: string; towns: { slug: string; name_en: string; status: string; this_month: number; last_month: number }[]; total_this_month: number; total_last_month: number }
+
+const EMPTY = { slug: "", name_en: "", name_te: "", district: "Kurnool", district_te: "కర్నూలు", state: "Andhra Pradesh",
+  latitude: "", longitude: "", mandi_market: "", sort_order: "0" };
+type Form = typeof EMPTY;
+
+function body(f: Form, withSlug: boolean) {
+  return { ...(withSlug ? { slug: f.slug.trim().toLowerCase() } : {}), name_en: f.name_en.trim(), name_te: f.name_te.trim(),
+    district: f.district.trim(), district_te: f.district_te.trim() || null, state: f.state.trim(),
+    latitude: Number(f.latitude), longitude: Number(f.longitude), mandi_market: f.mandi_market.trim(), sort_order: Number(f.sort_order) || 0 };
+}
+
+function TownForm({ initial, isNew, onDone }: { initial: Form; isNew: boolean; onDone: () => void }) {
+  const [f, setF] = useState(initial);
+  const act = useAct([["admin-locations"], ["ooru-list"]]);
+  const field = (k: keyof Form, label: string, extra: Record<string, unknown> = {}) => (
+    <div className="field"><label htmlFor={`loc-${k}`}>{ta(label)}</label>
+      <input id={`loc-${k}`} className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></div>);
+  return (
+    <form className="form panel" style={{ maxWidth: 760 }} onSubmit={(e) => {
+      e.preventDefault();
+      act.mutate(() => (isNew ? request("/admin/locations", { ...auth, body: body(f, true) })
+        : request(`/admin/locations/${f.slug}`, { ...auth, method: "PUT", body: body(f, false) })), { onSuccess: onDone });
+    }}>
+      <div className="cards-grid grid-2">
+        {isNew && field("slug", "Address (e.g. adoni)", { required: true, pattern: "[a-z][a-z0-9-]{1,39}", placeholder: "adoni" })}
+        {field("name_en", "Name in English", { required: true })}
+        {field("name_te", "Name in Telugu", { required: true, lang: "te" })}
+        {field("district", "District", { required: true })}
+        {field("district_te", "District in Telugu", { lang: "te" })}
+        {field("state", "State", { required: true })}
+        {field("latitude", "Latitude of the town centre", { required: true, type: "number", step: "0.0001", min: 6, max: 37.5 })}
+        {field("longitude", "Longitude of the town centre", { required: true, type: "number", step: "0.0001", min: 68, max: 97.5 })}
+        {field("mandi_market", "Market name in the price data", { required: true, placeholder: "Adoni" })}
+        {field("sort_order", "Order in the town list", { type: "number", min: 0, max: 1000 })}
+      </div>
+      <p className="small muted">{ta("Take the centre from a map (long-press the main bus stand or market in Google Maps). It is used for the weather and distances. The address can't be changed later.")}</p>
+      <ErrorLine error={act.error} />
+      <div className="btn-row"><button className="btn" disabled={act.isPending}>{isNew ? ta("Add town as a draft") : ta("Save")}</button>
+        <button type="button" className="btn btn-quiet" onClick={onDone}>{ta("Cancel")}</button></div>
+    </form>
+  );
+}
+
+export function OoruAdmin() {
+  const q = useQuery({ queryKey: ["admin-locations"], queryFn: () => request<Town[]>("/admin/locations", auth) });
+  const money = useQuery({ queryKey: ["admin-locations-income"], queryFn: () => request<Income>("/admin/locations/income", auth) });
+  const act = useAct([["admin-locations"], ["ooru-list"]]);
+  const [editing, setEditing] = useState<string | null>(null);
+  return (
+    <section>
+      <h2>🏘️ {ta("Mana Ooru towns")}</h2>
+      <p className="muted">{ta("Each town has its own address, content, editors and settings. A new town starts as a draft: editors can open it and fill it in, but visitors and search engines don't see it until you publish it. Add its editors from the Users tab while you are in that town.")}</p>
+      {editing === "" ? <TownForm initial={EMPTY} isNew onDone={() => setEditing(null)} />
+        : <button className="btn" onClick={() => setEditing("")}>+ {ta("Add a town")}</button>}
+      <ErrorLine error={act.error} />
+      <ul className="m-0 mt-6 grid list-none gap-4 p-0">
+        {q.data?.map((t) => {
+          const ready = t.readiness.filter((c) => c.ok).length;
+          return (
+            <li key={t.slug} className="rounded-3xl border border-clay bg-white p-5 shadow-card">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="m-0 text-xl">{t.name_en} <span lang="te" className="font-te text-base text-ink-2">{t.name_te}</span></h3>
+                  <p className="small muted m-0">{t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
+                    {!t.known_market && <> ({ta("no automatic prices for this market yet")})</>}</p>
+                </div>
+                <span className={`tag ${t.status === "published" ? "" : "!bg-turmeric-50 !text-ink"}`}>{t.status === "published" ? ta("Live") : ta("Draft")}</span>
+              </div>
+              <p className="mb-2 mt-4 font-semibold">{ta("Ready for launch")}: {ready}/{t.readiness.length}</p>
+              <ul className="m-0 grid list-none gap-1 p-0 text-sm sm:grid-cols-2">
+                {t.readiness.map((c) => <li key={c.key}>{c.ok ? "✅" : "⬜"} {ta(c.label_en)} <span className="muted">({c.have})</span></li>)}
+              </ul>
+              <div className="btn-row mt-4">
+                <button className="btn btn-quiet btn-small" onClick={() => setEditing(editing === t.slug ? null : t.slug)}>{ta("Edit")}</button>
+                {!t.is_default && (t.status === "draft"
+                  ? <button className="btn btn-small" onClick={() => (ready === t.readiness.length || confirm(ta("Some launch items are still missing. Publish anyway?")))
+                      && act.mutate(() => request(`/admin/locations/${t.slug}/status/published`, { ...auth, method: "POST" }))}>{ta("Publish")}</button>
+                  : <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Hide this town from visitors?"))
+                      && act.mutate(() => request(`/admin/locations/${t.slug}/status/draft`, { ...auth, method: "POST" }))}>{ta("Back to draft")}</button>)}
+              </div>
+              {editing === t.slug && <div className="mt-4"><TownForm isNew={false} onDone={() => setEditing(null)} initial={{
+                slug: t.slug, name_en: t.name_en, name_te: t.name_te, district: t.district, district_te: t.district_te ?? "", state: t.state,
+                latitude: String(t.latitude), longitude: String(t.longitude), mandi_market: t.mandi_market, sort_order: String(t.sort_order) }} /></div>}
+            </li>
+          );
+        })}
+      </ul>
+      {money.data && (
+        <section style={{ marginTop: 40 }}>
+          <h2>💰 {ta("Income by town")} · {money.data.month}</h2>
+          <div className="table-scroll"><table className="admin-table">
+            <thead><tr><th>{ta("Town")}</th><th>{ta("This month")}</th><th>{ta("Last month")}</th></tr></thead>
+            <tbody>
+              {money.data.towns.map((t) => <tr key={t.slug}><td>{t.name_en}{t.status !== "published" && ` (${ta("Draft")})`}</td><td>₹{t.this_month}</td><td>₹{t.last_month}</td></tr>)}
+              <tr><td><strong>{ta("All towns")}</strong></td><td><strong>₹{money.data.total_this_month}</strong></td><td><strong>₹{money.data.total_last_month}</strong></td></tr>
+            </tbody></table></div>
+          <p className="small muted">{ta("Each town's Income tab shows its own payments in detail.")}</p>
+        </section>
+      )}
+    </section>
+  );
+}
