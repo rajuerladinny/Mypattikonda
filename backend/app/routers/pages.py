@@ -136,7 +136,7 @@ def robots():
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
                   "buses", "notices", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
                   "news/cinema", "news/trending", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
-                  "board", "blood", "schemes", "exams", "towns", "terms", "today", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides"]
+                  "board", "blood", "schemes", "exams", "towns", "terms", "today", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls"]
 
 
 @router.get("/sitemap.xml")

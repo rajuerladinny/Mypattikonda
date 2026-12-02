@@ -190,6 +190,14 @@ PAGES.update({
     "guides": ("How to get certificates and documents in Pattikonda", "పత్తికొండలో సర్టిఫికెట్లు, పత్రాలు ఎలా పొందాలి",
                "Step by step: income and caste certificates, Aadhaar update, birth and death certificates, land records. Where to go and what to bring.",
                "దశలవారీగా: ఆదాయ, కుల సర్టిఫికెట్లు, ఆధార్ అప్‌డేట్, జనన, మరణ పత్రాలు, భూమి రికార్డులు. ఎక్కడికి వెళ్లాలి, ఏమి తీసుకెళ్లాలి."),
+    "ask": ("Ask the town · Pattikonda questions and answers", "ఊరిని అడగండి · పత్తికొండ ప్రశ్నలు, జవాబులు",
+            "Ask Pattikonda: which doctor, which office, which bus. Answers from residents and our editors.",
+            "పత్తికొండను అడగండి: ఏ డాక్టర్, ఏ కార్యాలయం, ఏ బస్సు. ప్రజలు, ఎడిటర్ల జవాబులు."),
+    "missing": ("Missing person or animal · Pattikonda", "తప్పిపోయిన వ్యక్తి లేదా పశువు · పత్తికొండ",
+                "Help find a missing person or animal near Pattikonda. Call the family if you have seen them.",
+                "పత్తికొండ దగ్గర తప్పిపోయిన వ్యక్తి లేదా పశువును కనుగొనడంలో సహాయం చేయండి."),
+    "polls": ("Town polls · Pattikonda", "ఊరి అభిప్రాయ సేకరణ · పత్తికొండ",
+              "Have your say on questions about Pattikonda. One vote each.", "పత్తికొండ విషయాలపై మీ అభిప్రాయం చెప్పండి. ఒక్కరికి ఒక ఓటు."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
 })
 
@@ -201,7 +209,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -448,6 +456,22 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body = "<ul>" + "".join(f"<li>{e(m.team_a)} vs {e(m.team_b)}" + (f" — {e(m.result)}" if m.result else "") + "</li>"
                                      for m in t.matches) + "</ul>"
         page.crumbs.append((_pick(lang, t.name, t.name_te), "/" + path.strip("/")))
+    elif head == "ask" and rest == 1 and parts[1] == "new":
+        page.title = _pick(lang, "Ask a question", "ప్రశ్న అడగండి")
+        page.noindex = True
+    elif head == "ask" and rest == 1:
+        from .models import Question
+        q = db.scalar(select(Question).where(Question.id == (int(parts[1]) if parts[1].isdigit() else -1), Question.status == "published"))
+        if not q:
+            return _not_found(lang)
+        page.title = q.title
+        page.description = (q.details or q.title)[:200]
+        page.body = f"<p>{e(q.details or q.title)}</p>"
+        page.crumbs.append((q.title[:60], "/" + path.strip("/")))
+    elif head == "missing":
+        page.noindex = True  # people's details: shared on WhatsApp, not kept in search engines
+        if rest == 1 and parts[1] != "report":
+            return _not_found(lang)
     elif head == "guides" and rest == 1:
         from .models import Guide
         g = db.scalar(select(Guide).where(Guide.slug == parts[1], Guide.status == "published"))

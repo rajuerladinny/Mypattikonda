@@ -184,6 +184,13 @@ def reply_for(db: Session, text: str) -> str:
         return _prices(db, t, te)
     if any(w in t for w in ("spray", "farm", "sowing", "పిచికారీ", "రైతు", "విత్తన")):
         return _spray(db, te)
+    if any(w in t for w in ("missing", "lost child", "తప్పిపోయ")):
+        from .models import MissingAlert
+        from .routers.ask import _public_missing
+        rows = [m for m in db.scalars(_public_missing(db).order_by(MissingAlert.published_at.desc()).limit(5)).all() if not m.found_at]
+        if not rows:
+            return ("ప్రస్తుతం తప్పిపోయిన వారి హెచ్చరికలు లేవు." if te else "No missing person or animal alerts right now.") + f" {_site()}/missing"
+        return "\n".join(f"🔎 {m.name}{f', {m.age}' if m.age else ''}: {m.last_seen_place} · ☎ {m.contact_phone}" for m in rows) + f"\n\n{_site()}/missing"
     if any(w in t for w in ("pin code", "pincode", "std code", "పిన్ కోడ్")) or t.strip() == "pin":
         return ("పత్తికొండ పిన్ కోడ్ 518380, STD కోడ్ 08520." if te else "Pattikonda PIN code 518380, STD code 08520.") + f" {_site()}/directory"
     if any(w in t for w in ("certificate", "aadhaar", "aadhar", "adangal", "land record", "సర్టిఫికెట్", "ధృవీకరణ", "ఆధార్", "అడంగల్")):

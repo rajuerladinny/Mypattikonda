@@ -145,6 +145,22 @@ The site is ready to launch. What's left is mostly content and setup on your sid
   - Turn it on with `MORNING_PUSH=true`. It is sent once a day, even with several servers.
   - Editors can preview it or send it now (Editor → Alerts).
 
+### Milestone 8: Ask the town
+
+- **Questions and answers** (`/ask`):
+  - Residents ask questions by topic (health, education, government offices, farming, shops, buses, other), optionally for a nearby town. Questions and residents' answers appear after an editor checks them.
+  - Editors can answer straight from Editor → Ask the town; their answer is published at once and marked **✔ Editor**.
+  - "This helped" counts once per person, and helpful answers rise. "Not answered yet" lists questions still needing an answer.
+  - Questions and answers can be reported, and askers can remove their question with their private code.
+- **Missing person or animal** (`/missing`):
+  - The family posts a photo, description, where they were last seen, a phone number, and the police station if one was told. This needs their consent.
+  - An editor **calls the family before publishing**; for a person, they also ask whether the police have been told.
+  - Publishing sends **one phone alert** to everyone who chose the new "Missing person or animal" alert, and pins the alert at the top of the live feed.
+  - The family (or an editor) marks it found. "Found" shows for 2 days, then it disappears; alerts end after 30 days.
+  - These pages are kept out of search engines, since they hold personal details.
+- **Town polls** (`/polls`): editors ask a neutral question with 2–6 choices. One vote per person. Results show after you vote or when the poll closes, and the open poll appears in the live feed.
+- The editor's Today list counts questions, answers and missing alerts waiting. The WhatsApp bot's "missing" command lists current alerts.
+
 ### Milestone 6: town directory ("Pattikonda at a glance", `/directory`)
 
 - **Key facts** in large tiles: PIN 518380, STD code 08520, Kurnool district, Andhra Pradesh, and the number of bank branches (linked to `/banks`).

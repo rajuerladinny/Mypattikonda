@@ -12,7 +12,7 @@ export interface LiveItem {
   id: string; kind: Kind; at: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null;
   url: string | null; external: boolean; source: string | null; pinned: boolean; upcoming: boolean; tag: string | null; lang: string | null;
 }
-type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "offer" | "cricket" | "cinema";
+type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "offer" | "missing" | "question" | "poll" | "cricket" | "cinema";
 type Filter = "all" | "town" | "cricket" | "cinema";
 
 const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
@@ -29,6 +29,9 @@ const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   sport: { icon: "🏆", en: "Tournament", te: "టోర్నమెంట్" },
   bus: { icon: "🚌", en: "Bus", te: "బస్సు" },
   offer: { icon: "🏷️", en: "Offer", te: "ఆఫర్" },
+  missing: { icon: "🔎", en: "Missing", te: "తప్పిపోయారు" },
+  question: { icon: "🙋", en: "Answered", te: "జవాబు వచ్చింది" },
+  poll: { icon: "🗳️", en: "Poll", te: "అభిప్రాయ సేకరణ" },
   cricket: { icon: "🏏", en: "Cricket", te: "క్రికెట్" },
   cinema: { icon: "🎬", en: "Cinema", te: "సినిమా" },
 };
@@ -115,7 +118,7 @@ export function LiveFeed() {
 const TINT: Partial<Record<Kind, string>> = {
   notice: "bg-turmeric-100", weather: "bg-sky-100", price: "bg-tomato-100", exam: "bg-violet-100", event: "bg-pink-100",
   board: "bg-leaf-100", job: "bg-leaf-100", wish: "bg-pink-100", condolence: "bg-stone-200", localnews: "bg-turmeric-50",
-  sport: "bg-leaf-50", bus: "bg-tomato-50", offer: "bg-turmeric-100", cricket: "bg-leaf-50", cinema: "bg-stone-100",
+  sport: "bg-leaf-50", bus: "bg-tomato-50", offer: "bg-turmeric-100", missing: "bg-tomato-100", question: "bg-leaf-50", poll: "bg-sand", cricket: "bg-leaf-50", cinema: "bg-stone-100",
 };
 
 function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
