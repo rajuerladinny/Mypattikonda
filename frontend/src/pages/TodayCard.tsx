@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { trackTap } from "../components/Promo";
 import { request } from "../api";
 import { FONT, ensureFonts, fitText, shareCanvas, wrapText } from "../canvasUtil";
 import { weatherLook } from "../components/Weather";
@@ -19,7 +20,7 @@ interface Today {
   buses: { destination: string; destination_te: string | null; count: number; first: string; times: string[] }[];
   exams: { title_en: string; title_te: string | null }[];
   wishes: { wishes: number; condolences: number };
-  sponsor: { name: string; name_te: string | null; tagline: string | null; tagline_te: string | null; link: string | null } | null;
+  sponsor: { id: number; name: string; name_te: string | null; tagline: string | null; tagline_te: string | null; link: string | null } | null;
 }
 
 const NOTICE_ICON: Record<string, string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺", general: "📢" };
@@ -190,7 +191,7 @@ export function TodayCardPage() {
       {q.data?.sponsor && (
         <p className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-turmeric-200 bg-turmeric-50 px-4 py-3">
           <span className="text-xs font-bold uppercase tracking-wide text-turmeric-800">{pick("Sponsored by", "సమర్పణ")}</span>
-          {q.data.sponsor.link ? <Link to={q.data.sponsor.link} className="font-bold">{pick(q.data.sponsor.name, q.data.sponsor.name_te)}</Link>
+          {q.data.sponsor.link ? <Link to={q.data.sponsor.link} className="font-bold" onClick={() => trackTap("sponsor", q.data!.sponsor!.id)}>{pick(q.data.sponsor.name, q.data.sponsor.name_te)}</Link>
             : <strong>{pick(q.data.sponsor.name, q.data.sponsor.name_te)}</strong>}
           {q.data.sponsor.tagline && <span className="text-ink-2">· {pick(q.data.sponsor.tagline, q.data.sponsor.tagline_te)}</span>}
           <Link to="/advertise" className="ml-auto text-sm">{pick("Sponsor this card", "ఈ కార్డును స్పాన్సర్ చేయండి")} →</Link>

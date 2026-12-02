@@ -107,6 +107,12 @@ def list_places(
         total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
         places = db.scalars(query.order_by(*order).limit(limit).offset(offset)).all()
         result = s.PlaceList(items=[svc.place_card(p) for p in places], total=total or 0)
+    if offset == 0:
+        from .growth import bump
+        feats = [c for c in result.items if c.featured]
+        if feats:
+            ids = db.scalars(select(Place.id).where(Place.slug.in_([c.slug for c in feats]))).all()
+            bump(db, "featured", ids)
     if q and offset == 0:
         from .community import record_search
 

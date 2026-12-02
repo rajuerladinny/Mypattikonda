@@ -86,6 +86,7 @@ class ClassifiedIn(BaseModel):
 class ClassifiedOut(Out):
     id: int
     kind: str
+    boosted_until: date | None = None
     town: dict | None = None
 
     @field_validator("town", mode="before")
@@ -123,7 +124,11 @@ def board(kind: str | None = None, subtype: str | None = None, db: Session = Dep
         q = q.where(Classified.kind == kind)
     if subtype:
         q = q.where(Classified.subtype == subtype)
-    rows = db.scalars(q.order_by(Classified.resolved_at.is_not(None), Classified.published_at.desc()).limit(200)).all()
+    today = svc.local_today()
+    highlighted = func.coalesce(Classified.boosted_until >= today, False)
+    rows = db.scalars(q.order_by(Classified.resolved_at.is_not(None), highlighted.desc(), Classified.published_at.desc()).limit(200)).all()
+    from .growth import bump
+    bump(db, "board", [r.id for r in rows if r.boosted_until and r.boosted_until >= today])
     return [ClassifiedOut.model_validate(r) for r in rows]
 
 

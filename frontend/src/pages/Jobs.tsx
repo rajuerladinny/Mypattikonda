@@ -4,12 +4,15 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang, type Key } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
+import { HighlightOffer, trackTap } from "../components/Promo";
 import { ReportButton, ShareButton } from "../components/Share";
 
 const TYPES = ["full-time", "part-time", "daily-wage", "contract", "internship"] as const;
 
+const boosted = (j: { boosted_until?: string | null }) => !!j.boosted_until && j.boosted_until >= new Date().toISOString().slice(0, 10);
+
 export function Jobs() {
-  const { t, locale } = useLang();
+  const { t, locale, pick } = useLang();
   useTitle(t("jobs.title"));
   const q = useQuery({ queryKey: ["jobs"], queryFn: api.jobs });
   return (
@@ -22,7 +25,8 @@ export function Jobs() {
       {q.data?.length === 0 && <p className="panel panel-mist">{t("jobs.none")}</p>}
       <ul className="job-list">
         {q.data?.map((j) => (
-          <li key={j.id} className="panel">
+          <li key={j.id} className={`panel${boosted(j) ? " !border-turmeric-400 ring-2 ring-turmeric-200" : ""}`}>
+            {boosted(j) && <span className="tag !bg-turmeric-400 !text-ink" style={{ marginBottom: 6 }}>★ {pick("Highlighted", "హైలైట్")}</span>}
             <h2 style={{ fontSize: "1.1875rem", margin: 0 }}>{j.title}</h2>
             <p style={{ margin: "2px 0 8px" }}><strong>{j.employer}</strong>{j.location && <> · 📍 {j.location}</>}</p>
             <div className="btn-row" style={{ marginBottom: 8 }}>
@@ -31,7 +35,7 @@ export function Jobs() {
             </div>
             <p style={{ whiteSpace: "pre-wrap" }}>{j.description}</p>
             <div className="btn-row" style={{ alignItems: "center" }}>
-              <a className="btn" href={telHref(j.contact_phone)}>{t("jobs.call", { n: j.contact_phone })}</a>
+              <a className="btn" href={telHref(j.contact_phone)} onClick={() => boosted(j) && trackTap("job", j.id)}>{t("jobs.call", { n: j.contact_phone })}</a>
               <span className="small muted">{t("jobs.until", { d: formatDate(j.expires_on, locale) })}</span>
             </div>
             <div className="post-actions"><ShareButton text={`💼 ${j.title} · ${j.employer}`} path="/jobs" /><ReportButton kind="job" id={j.id} /></div>
@@ -60,6 +64,7 @@ export function PostJob() {
           <h1 style={{ fontSize: "1.75rem" }}>{t("jobs.thanks")}</h1>
           <p>{t("jobs.thanksText")}</p><p className="ref">{m.data.reference}</p>
           <Link className="btn" to="/jobs">{t("jobs.title")}</Link>
+          <HighlightOffer kind="job" reference={m.data.reference} />
         </div>
       </div>
     );

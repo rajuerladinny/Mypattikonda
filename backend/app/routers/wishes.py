@@ -292,7 +292,18 @@ def today_card(db: Session = Depends(get_db)):
     return {"date": today, "weekday": wd, "weather": weather, "prices": prices, "notices": notices, "events": events,
             "buses": buses[:3], "exams": [{"title_en": n.title_en, "title_te": n.title_te} for n in exams],
             "wishes": {"wishes": sum(v for k, v in wishes.items() if k != "condolence"), "condolences": wishes.get("condolence", 0)},
-            "mandi_market": mandi.MARKETS["Pattikonda"], "sponsor": sponsor_today(db)}
+            "mandi_market": mandi.MARKETS["Pattikonda"], "sponsor": _sponsor_seen(db)}
+
+
+def _sponsor_seen(db: Session) -> dict | None:
+    """Today's sponsor, counted as one view of the morning card for the sponsor's report."""
+    from .growth import bump
+    from .income import sponsor_today
+
+    s = sponsor_today(db)
+    if s:
+        bump(db, "sponsor", [s["id"]])
+    return s
 
 
 # ---------- QR codes for printed posters ----------

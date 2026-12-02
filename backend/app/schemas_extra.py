@@ -180,6 +180,7 @@ class JobOut(Schema):
     contact_phone: str
     expires_on: date
     published_at: datetime | None
+    boosted_until: date | None = None
 
 
 class JobAdminOut(JobOut):

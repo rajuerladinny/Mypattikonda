@@ -161,6 +161,7 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         longitude=place.longitude,
         town_km=town_km(place),
         featured=bool(place.featured_until and place.featured_until >= local_today()),
+        id=place.id,
     )
 
 

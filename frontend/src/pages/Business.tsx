@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
+import { trackTap } from "../components/Promo";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { formatDate, todayIST, useTitle } from "../util";
@@ -11,6 +12,7 @@ import { formatDate, todayIST, useTitle } from "../util";
 
 export interface Prices {
   offer_week: number; sponsor_day: number; sponsor_week: number; featured_year: number; wish_highlight: number;
+  plan_plus: number; plan_premium: number; highlight_board: number; highlight_job: number;
   upi_id: string | null; payee: string | null;
 }
 export interface Offer {
@@ -43,8 +45,8 @@ function OfferCard({ o, showShop = true }: { o: Offer; showShop?: boolean }) {
         {showShop && o.place.landmark && <> · 📍 {o.place.landmark}</>}
       </p>
       <div className="btn-row">
-        {o.place.phone && <a className="btn btn-small" href={`tel:${o.place.phone.replace(/\s/g, "")}`}>📞 {pick("Call", "కాల్")}</a>}
-        {wa && <a className="btn btn-small btn-whatsapp" href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}?text=${encodeURIComponent(`Hi, I saw your offer on Pattikonda: ${o.title}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+        {o.place.phone && <a className="btn btn-small" href={`tel:${o.place.phone.replace(/\s/g, "")}`} onClick={() => trackTap("offer", o.id)}>📞 {pick("Call", "కాల్")}</a>}
+        {wa && <a className="btn btn-small btn-whatsapp" onClick={() => trackTap("offer", o.id)} href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}?text=${encodeURIComponent(`Hi, I saw your offer on Pattikonda: ${o.title}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
         <ShareButton text={`🏷️ ${pick(o.place.name_en, o.place.name_te)}: ${pick(o.title, o.title_te)}`} />
       </div>
     </li>
@@ -119,6 +121,22 @@ export function Advertise() {
           </li>
         ))}
       </ul>
+      <section className="mt-10" aria-labelledby="plans-h">
+        <h2 id="plans-h">{pick("Monthly plans for shops", "దుకాణాలకు నెలవారీ ప్లాన్లు")}</h2>
+        <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
+          {([["plus", p?.plan_plus, ["Featured first in Shop Listings with a star", "2 offers a month included", "Your own monthly report: page views and calls"],
+             ["షాప్ లిస్టింగ్స్‌లో నక్షత్రంతో ముందుగా", "నెలకు 2 ఆఫర్లు కలిపి", "మీ నెలవారీ నివేదిక: పేజీ వీక్షణలు, కాల్స్"]],
+            ["premium", p?.plan_premium, ["Everything in Plus", "4 offers a month included", "Sponsor the morning card one day every month"],
+             ["ప్లస్‌లోని అన్నీ", "నెలకు 4 ఆఫర్లు కలిపి", "ప్రతి నెల ఒక రోజు ఉదయం కార్డు స్పాన్సర్"]]] as const).map(([k, price, en, te]) => (
+            <li key={k} className={`flex flex-col rounded-3xl border bg-white p-6 shadow-card ${k === "premium" ? "border-leaf-700 ring-2 ring-leaf-100" : "border-clay"}`}>
+              <h3 className="m-0 text-xl">{k === "plus" ? pick("Plus", "ప్లస్") : pick("Premium", "ప్రీమియం")}</h3>
+              <p className="my-2 font-display text-4xl font-extrabold text-leaf-700">{rs(price)}<span className="text-base font-medium text-ink-2"> / {pick("month", "నెల")}</span></p>
+              <ul className="m-0 grid gap-1.5 pl-5">{en.map((x, i) => <li key={x}>{pick(x, te[i])}</li>)}</ul>
+            </li>))}
+        </ul>
+        <p className="mt-4 text-ink-2">★ {pick(`Selling something on the board or hiring? Highlight a board post for ${rs(p?.highlight_board)} (7 days) or a job for ${rs(p?.highlight_job)} (15 days): it stays at the top with a star.`,
+          `బోర్డులో అమ్ముతున్నారా, ఉద్యోగులు కావాలా? బోర్డు పోస్టును ${rs(p?.highlight_board)}కి (7 రోజులు), ఉద్యోగ ప్రకటనను ${rs(p?.highlight_job)}కి (15 రోజులు) హైలైట్ చేయండి: నక్షత్రంతో పైన ఉంటుంది.`)}</p>
+      </section>
       <section className="panel mt-8" aria-labelledby="how-h">
         <h2 id="how-h">{pick("How to book", "ఎలా బుక్ చేయాలి")}</h2>
         <ol className="m-0 grid gap-2 pl-5">
@@ -145,7 +163,8 @@ export function OwnerOffers({ ownerKey }: { ownerKey: string }) {
   const { pick, locale } = useLang();
   const headers = { "X-Owner-Key": ownerKey };
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["owner-offers", ownerKey], queryFn: () => request<{ offers: OwnerOffer[]; prices: Prices }>("/owner/offers", { headers }) });
+  const q = useQuery({ queryKey: ["owner-offers", ownerKey], queryFn: () => request<{ offers: OwnerOffer[]; prices: Prices;
+    plan: { plan: string; offers_per_month: number; offers_left: number } | null }>("/owner/offers", { headers }) });
   const today = todayIST();
   const week = new Date(Date.now() + 6 * 86400_000 + 5.5 * 3600_000).toISOString().slice(0, 10);
   const [f, setF] = useState({ title: "", title_te: "", details: "", starts_on: today, ends_on: week, payment_ref: "" });
@@ -161,7 +180,11 @@ export function OwnerOffers({ ownerKey }: { ownerKey: string }) {
       <h2 id="oo-h">🏷️ {pick("Post an offer", "ఆఫర్ పెట్టండి")}</h2>
       <p className="text-ink-2">{pick("A sale, discount or festival offer. It shows in the live feed on the home page, on the Offers page and on your shop page.",
         "సేల్, డిస్కౌంట్ లేదా పండుగ ఆఫర్. ఇది హోమ్ పేజీ లైవ్ ఫీడ్‌లో, ఆఫర్ల పేజీలో, మీ దుకాణం పేజీలో కనిపిస్తుంది.")}</p>
-      {pr && (
+      {q.data?.plan && (
+        <p className="success">✅ {pick(`Your ${q.data.plan.plan === "premium" ? "Premium" : "Plus"} plan includes ${q.data.plan.offers_per_month} offers a month: ${q.data.plan.offers_left} left this month, no payment needed.`,
+          `మీ ప్లాన్‌లో నెలకు ${q.data.plan.offers_per_month} ఆఫర్లు: ఈ నెల ఇంకా ${q.data.plan.offers_left} మిగిలాయి, చెల్లింపు అవసరం లేదు.`)}</p>
+      )}
+      {pr && !(q.data?.plan && q.data.plan.offers_left > 0) && (
         <p className="notice">
           {pick(`Price: ₹${pr.offer_week} per offer (up to a week).`, `ధర: ఒక ఆఫర్‌కు ₹${pr.offer_week} (వారం వరకు).`)}{" "}
           {pr.upi_id && <>{pick("Pay by UPI to", "UPI తో చెల్లించండి:")} <strong>{pr.upi_id}</strong> · <a href={upiLink(pr.upi_id, pr.payee, pr.offer_week, "Shop offer")}>{pick("Open UPI app", "UPI యాప్ తెరవండి")}</a>, {pick("then type the reference number below.", "తర్వాత రిఫరెన్స్ నంబర్ క్రింద రాయండి.")}</>}

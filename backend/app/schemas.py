@@ -142,6 +142,7 @@ class PlaceCard(Schema):
     # Straight-line distance from the centre of Pattikonda (approximate).
     town_km: float | None = None
     featured: bool = False
+    id: int | None = None  # used to count taps on Call / WhatsApp for the shop's report
 
 
 class ScreeningOut(Schema):

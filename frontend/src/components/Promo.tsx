@@ -1,0 +1,89 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { request } from "../api";
+import { useLang } from "../i18n";
+import { formatDate } from "../util";
+import type { Prices } from "../pages/Business";
+
+/* Milestone 9: counting taps for business reports, the "highlight your post" offer, and the shop
+   owner's own numbers. */
+
+export type PromoKind = "offer" | "sponsor" | "featured" | "place" | "board" | "job";
+
+/** Count a tap (call, WhatsApp, link) for the business's report. Fire-and-forget; never blocks the tap. */
+export function trackTap(kind: PromoKind, id: number | null | undefined) {
+  if (!id) return;
+  const body = JSON.stringify({ kind, id });
+  try {
+    if (navigator.sendBeacon?.("/api/promo/click", new Blob([body], { type: "application/json" }))) return;
+  } catch { /* fall through */ }
+  fetch("/api/promo/click", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+}
+
+/** Shown after posting on the board or a job: pay a small fee by UPI to keep the post at the top. */
+export function HighlightOffer({ kind, reference }: { kind: "board" | "job"; reference: string }) {
+  const { pick } = useLang();
+  const pr = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices"), staleTime: 600_000 }).data;
+  const [ref, setRef] = useState("");
+  const m = useMutation({ mutationFn: () => request("/highlight", { body: { kind, reference, payment_ref: ref } }) });
+  if (!pr?.upi_id) return null;
+  const price = kind === "board" ? pr.highlight_board : pr.highlight_job;
+  const days = kind === "board" ? 7 : 15;
+  const upi = `upi://pay?pa=${encodeURIComponent(pr.upi_id)}&pn=${encodeURIComponent(pr.payee ?? "Pattikonda")}&am=${price}&cu=INR&tn=${encodeURIComponent(`Highlight ${reference}`)}`;
+  return (
+    <section className="mt-6 rounded-3xl border-2 border-turmeric-400 bg-turmeric-50 p-5 text-left" aria-labelledby="hl-h">
+      <h2 id="hl-h" className="mt-0 text-xl">★ {pick(`Get more replies: highlight it for ₹${price}`, `ఎక్కువ స్పందన కోసం: ₹${price}కి హైలైట్ చేయండి`)}</h2>
+      <p>{pick(`Your ${kind === "board" ? "post" : "job"} stays at the top with a star for ${days} days, once it's approved.`,
+        `ఆమోదించిన తర్వాత మీ ${kind === "board" ? "పోస్టు" : "ఉద్యోగ ప్రకటన"} ${days} రోజులు నక్షత్రంతో పైన ఉంటుంది.`)}</p>
+      {m.isSuccess ? <p className="success m-0">{pick("Thank you! An editor will check the payment and highlight it.", "ధన్యవాదాలు! ఎడిటర్ చెల్లింపు చూసి హైలైట్ చేస్తారు.")}</p> : (
+        <>
+          <p className="text-sm">1. {pick("Pay by any UPI app to", "ఏదైనా UPI యాప్‌తో చెల్లించండి:")} <strong>{pr.upi_id}</strong> · <a href={upi}>{pick("Open UPI app", "UPI యాప్ తెరవండి")}</a></p>
+          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+            <div className="field m-0 min-w-56 flex-1"><label htmlFor="hl-ref">2. {pick("UPI reference number", "UPI రిఫరెన్స్ నంబర్")}</label>
+              <input id="hl-ref" className="input" required minLength={4} maxLength={60} value={ref} onChange={(e) => setRef(e.target.value)} /></div>
+            <button className="btn" disabled={m.isPending}>{pick("Send", "పంపండి")}</button>
+          </form>
+          {m.isError && <p className="error-box mt-2" role="alert">{m.error.message}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+interface Report {
+  days: number; page_views: number; taps: number; featured_views: number; featured_until: string | null;
+  plan: { plan: string; ends_on: string; offers_per_month: number; offers_left: number } | null;
+  offers: { title: string; views: number; clicks: number }[];
+}
+
+/** On the shop owner's private page: how the shop did in the last 30 days. */
+export function OwnerReport({ ownerKey }: { ownerKey: string }) {
+  const { pick, locale } = useLang();
+  const q = useQuery({ queryKey: ["owner-report", ownerKey], retry: false, queryFn: () => request<Report>("/owner/report", { headers: { "X-Owner-Key": ownerKey } }) });
+  const r = q.data;
+  if (!r) return null;
+  const tile = (label: string, value: number | string) => (
+    <li className="rounded-2xl border border-clay bg-white p-4 text-center shadow-sm">
+      <span className="block font-display text-3xl font-extrabold text-leaf-700">{value}</span><span className="text-sm text-ink-2">{label}</span></li>);
+  return (
+    <section className="panel mt-8" aria-labelledby="or-h">
+      <h2 id="or-h">📊 {pick("Your shop in the last 30 days", "గత 30 రోజుల్లో మీ దుకాణం")}</h2>
+      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+        {tile(pick("page views", "పేజీ వీక్షణలు"), r.page_views)}
+        {tile(pick("taps on Call / WhatsApp", "కాల్ / వాట్సాప్ నొక్కినవారు"), r.taps)}
+        {r.featured_until && tile(pick("times shown at the top of Shop Listings", "షాప్ లిస్టింగ్స్ పైన కనిపించిన సార్లు"), r.featured_views)}
+      </ul>
+      {r.offers.length > 0 && (
+        <ul className="mt-4 grid list-none gap-1 p-0 text-sm">
+          {r.offers.map((o, i) => <li key={i}>🏷️ {o.title}: {pick(`seen ${o.views} times, ${o.clicks} taps`, `${o.views} సార్లు చూశారు, ${o.clicks} సార్లు నొక్కారు`)}</li>)}
+        </ul>
+      )}
+      <p className="small muted mb-0 mt-3">
+        {r.plan ? pick(`Your ${r.plan.plan === "premium" ? "Premium" : "Plus"} plan runs until ${formatDate(r.plan.ends_on, locale)}.`, `మీ ${r.plan.plan === "premium" ? "ప్రీమియం" : "ప్లస్"} ప్లాన్ ${formatDate(r.plan.ends_on, locale)} వరకు.`)
+          : r.featured_until ? pick(`Featured until ${formatDate(r.featured_until, locale)}.`, `${formatDate(r.featured_until, locale)} వరకు ఫీచర్డ్.`)
+            : pick("Want more customers? See plans on the Grow your business page.", "ఎక్కువ కస్టమర్లు కావాలా? 'మీ వ్యాపారం పెంచుకోండి' పేజీలో ప్లాన్లు చూడండి.")}
+        {" "}{pick("Counts only; we don't record who visited.", "లెక్కలు మాత్రమే; ఎవరు చూశారో నమోదు చేయము.")}
+      </p>
+    </section>
+  );
+}
