@@ -50,6 +50,17 @@ def town_id_for(db: Session, user: AdminUser, slug: str | None) -> int | None:
     return t.id
 
 
+def area_id(db: Session, slug: str | None) -> int | None:
+    """The village or city area a listing is in (empty = the main town). Drafts allowed: editors may
+    place shops in an area before the area itself is published."""
+    if not slug:
+        return None
+    t = db.scalar(select(Town).where(Town.slug == slug))
+    if not t:
+        raise HTTPException(422, "Unknown area or village.")
+    return t.id
+
+
 def public_town_id(db: Session, slug: str | None) -> int | None:
     """Town chosen on a public form (board post, local news). Only published towns."""
     if not slug:

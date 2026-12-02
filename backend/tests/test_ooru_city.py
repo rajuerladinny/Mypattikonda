@@ -135,3 +135,23 @@ def test_new_rayalaseema_towns_are_drafts_with_their_own_landmarks(client):
     assert [p["slug"] for p in gooty] == ["gooty-fort"]
     # Adoni's landmarks wait for its editors (no details yet), so nothing half-checked is shown.
     assert client.get("/api/places?limit=50", headers={"X-Location": "adoni"}).json()["items"] == []
+
+
+def test_city_areas_filter_listings(client, editor):
+    areas = client.get("/api/towns", headers=BLR).json()
+    by = {a["slug"]: a for a in areas}
+    assert by["whitefield"]["kind"] == "area" and by["whitefield"]["name_te"] == "ವೈಟ್‌ಫೀಲ್ಡ್"
+    assert by["whitefield"]["latitude"] == 12.97 and by["jayanagar"]["latitude"] is None  # no guessed centres
+    assert "whitefield" not in [t["slug"] for t in client.get("/api/towns").json()]  # Pattikonda's villages only
+    # A shop placed in Whitefield shows under that area, with its area on the card.
+    hdr = {**editor, **BLR}
+    body = {"slug": "itpl-medicals", "category_slug": "pharmacies", "name_en": "ITPL Medicals", "town_slug": "whitefield"}
+    r = client.post("/api/admin/places", headers=hdr, json=body)
+    assert r.status_code == 201 and r.json()["town_slug"] == "whitefield"
+    client.post("/api/admin/places/itpl-medicals/status/published", headers=hdr)
+    wf = client.get("/api/places?area=whitefield", headers=BLR).json()["items"]
+    assert [p["slug"] for p in wf] == ["itpl-medicals"] and wf[0]["area"]["name_en"] == "Whitefield"
+    assert client.get("/api/places?area=koramangala", headers=BLR).json()["items"] == []
+    # An area of another town is unknown here.
+    bad = client.post("/api/admin/places", headers=editor, json={**body, "slug": "x-shop"})
+    assert bad.status_code == 422

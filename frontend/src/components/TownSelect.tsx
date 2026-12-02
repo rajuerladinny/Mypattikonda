@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api";
 import { useLang } from "../i18n";
+import { useOoru } from "../ooru";
 
 /** Which town a notice, event, news story or board post belongs to. Empty = Pattikonda itself. */
 export interface TownRef { slug: string; name_en: string; name_te: string | null }
@@ -9,11 +10,12 @@ export const useTowns = () => useQuery({ queryKey: ["towns"], queryFn: () => req
 
 export function TownSelect({ id, value, onChange, label, emptyLabel }: { id: string; value: string; onChange: (slug: string) => void; label?: string; emptyLabel?: string }) {
   const { pick } = useLang();
+  const city = useOoru().town.kind === "city";
   const towns = useTowns().data ?? [];
-  if (towns.length === 0) return null; // no nearby towns opened yet
+  if (towns.length === 0) return null; // no nearby towns or areas opened yet
   return (
     <div className="field">
-      <label htmlFor={id}>{label ?? pick("Town or village", "ఊరు")}</label>
+      <label htmlFor={id}>{label ?? (city ? pick("Area", "ప్రాంతం") : pick("Town or village", "ఊరు"))}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{emptyLabel ?? pick("{town}", "{townTe}")}</option>
         {towns.map((t) => <option key={t.slug} value={t.slug}>{pick(t.name_en, t.name_te)}</option>)}

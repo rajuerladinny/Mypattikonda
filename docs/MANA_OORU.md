@@ -163,8 +163,26 @@ of your city).
 - **Language mentions:** Kannada towns say "English and Kannada", never Telugu. A page check finds no Telugu letters on Bengaluru's pages.
 
 **Still to do**
-- Photos for Adoni, Kurnool and Anantapur. Wikimedia Commons searches were rate-limited while this was built. Add them with `town` set and the Commons credit, using the same steps as in `frontend/public/assets/photos/README.md`.
+- Photos for Adoni, Kurnool and Anantapur (Commons was still rate-limiting during phase 7 too). Wikimedia Commons searches were rate-limited while this was built. Add them with `town` set and the Commons credit, using the same steps as in `frontend/public/assets/photos/README.md`.
 - Anantapur's landmarks are still to be chosen, from sources.
+
+## Phase 7 (done): areas in cities
+
+Cities (Bengaluru, Kurnool, Anantapur) are organised in areas, like choosing your area in a delivery app.
+
+**Areas.** An area is a "nearby town" record of kind `area`, with English and local names and a centre.
+- Bengaluru starts with 16 areas from Wikipedia (`AREAS` in `backend/app/town_landmarks.py`).
+- 10 have Wikipedia's coordinates: Whitefield, Koramangala, HSR Layout, Electronic City, Malleshwaram, Basavanagudi, Rajajinagar, Vijayanagar, Yelahanka and K R Puram.
+- 6 have no coordinates there, so their centre is left empty: Jayanagar, BTM Layout, Banashankari, Bellandur, Hebbal and Marathahalli. They work as filters but aren't suggested by "Find my area".
+
+**Listings.** Shops and services can belong to an area: the admin listing form has an Area field, and shop cards show the area. `GET /api/places?area=whitefield` filters by area.
+
+**For visitors**
+- Shops and Services have a "📍 Your area" picker and "🧭 Find my area". The phone finds the nearest area within 6 km, and the location never leaves it.
+- The choice is remembered per city, and the home page shows it ("📍 Koramangala · Bengaluru Urban district").
+- Towns (not cities) show no area picker. Their nearby villages work as before.
+
+**For editors.** Notices, events, local news and board posts already take a village or area; in a city the field reads "Area".
 
 ## Phase 4 (next): the Adoni pilot
 

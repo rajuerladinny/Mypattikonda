@@ -16,10 +16,11 @@ import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsA
 import { ta } from "./adminLang";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
+import { TownSelect } from "../../components/TownSelect";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
-  id: number; status: string; verified_at: string | null;
+  id: number; status: string; verified_at: string | null; town_slug?: string | null;
   owner: { name: string; phone: string; email: string | null } | null;
   contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
   preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
@@ -318,6 +319,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     directions_url: pub?.directions_url ?? "", source: pub?.source ?? "",
     opening_hours_spec: pub?.opening_hours_spec ?? "",
     latitude: pub?.latitude != null ? String(pub.latitude) : "", longitude: pub?.longitude != null ? String(pub.longitude) : "",
+    town_slug: existing?.town_slug ?? "",
   });
   const act = useAct([["admin-places"]]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -327,6 +329,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
       ...(pub ? { description: pub.description, hours: existing?.raw_hours ?? [], offerings: pub.offerings, website: pub.website, is_fictional: pub.is_fictional } : {}),
       ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
       latitude: f.latitude ? Number(f.latitude) : null, longitude: f.longitude ? Number(f.longitude) : null,
+      town_slug: f.town_slug || null,
       alt_names: f.alt_names.split(",").map((s) => s.trim()).filter(Boolean),
     };
     act.mutate(() => request(pub ? `/admin/places/${pub.slug}` : "/admin/places", { ...auth, method: pub ? "PUT" : "POST", body }), { onSuccess: onDone });
@@ -346,6 +349,8 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
           <option value="">Choose…</option>{cats.data?.map((c) => <option key={c.slug} value={c.slug}>{c.name_en} ({c.status})</option>)}
         </select>
       </div>
+      {/* The village (towns) or area (cities, e.g. Whitefield) it is in; empty = the main town. */}
+      <TownSelect id="pf-town" value={f.town_slug} onChange={(v) => setF({ ...f, town_slug: v })} />
       {fields.map(([k, label]) => (
         <div className="field" key={k}><label htmlFor={`pf-${k}`}>{label}</label><input id={`pf-${k}`} className="input" value={f[k]} onChange={set(k)} lang={k === "name_te" ? "te" : undefined} required={k === "slug" || k === "name_en"} /></div>
       ))}

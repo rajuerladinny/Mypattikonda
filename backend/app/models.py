@@ -202,7 +202,9 @@ class Place(LocationScoped, TimestampMixin, Base):
     # Changes the owner asked for, waiting for an editor: {"phone": "...", "upi_id": "...", ...}
     owner_pending: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     owner_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"))
+    # The village (towns) or area (cities, e.g. Whitefield) the place is in; empty = the main town.
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="selectin")
     # Paid "featured" listing: shown first in Shop Listings with a star until this date.
     featured_until: Mapped[date | None] = mapped_column(Date)
 
@@ -924,7 +926,7 @@ class Town(LocationScoped, TimestampMixin, Base):
     slug: Mapped[str] = mapped_column(String(80))
     name_en: Mapped[str] = mapped_column(String(120))
     name_te: Mapped[str | None] = mapped_column(String(120))
-    kind: Mapped[str] = mapped_column(String(20), default="mandal")  # mandal centre, village, town
+    kind: Mapped[str] = mapped_column(String(20), default="mandal")  # mandal centre, village, town; "area" in a city
     mandal: Mapped[str | None] = mapped_column(String(120))
     summary_en: Mapped[str | None] = mapped_column(Text)
     summary_te: Mapped[str | None] = mapped_column(Text)

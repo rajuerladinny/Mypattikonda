@@ -163,6 +163,8 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         town_km=town_km(place),
         featured=bool(place.featured_until and place.featured_until >= local_today()),
         id=place.id,
+        area={"slug": place.town.slug, "name_en": place.town.name_en, "name_te": place.town.name_te}
+        if place.town is not None and place.town.status == "published" else None,
     )
 
 
