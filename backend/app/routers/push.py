@@ -115,7 +115,7 @@ def notify_notice(background: BackgroundTasks, notice) -> None:
 class PriceAlertIn(BaseModel):
     endpoint: str = Field(max_length=1000)
     commodity: str
-    market: str = "Pattikonda"
+    market: str | None = None  # empty = the town's own market
     direction: str
     amount: float = Field(gt=0, le=100_000)  # rupees, in the crop's own unit (per kg or per quintal)
 
@@ -146,6 +146,9 @@ def list_price_alerts(data: EndpointIn, db: Session = Depends(get_db)):
 
 @router.post("/push/price-alerts", status_code=201, dependencies=[Depends(limit("price-alert", 30, 3600))])
 def add_price_alert(data: PriceAlertIn, db: Session = Depends(get_db)):
+    from .. import locations
+
+    data.market = data.market or locations.here().mandi_market
     sub = _sub_for(db, data.endpoint)
     if data.commodity not in mandi.COMMODITIES or data.market not in mandi.MARKETS or data.direction not in ("above", "below"):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Choose a crop, market and above or below.")

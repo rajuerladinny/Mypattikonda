@@ -7,12 +7,14 @@ import { api, type Confidence, type HistoryEntry } from "../api";
 import { Picture } from "../components/Picture";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { useOoru } from "../ooru";
 
 const CONFIDENCE: Confidence[] = ["recorded", "reported", "tradition"];
 
 export function About() {
   const readRef = useRef<HTMLDivElement>(null);
   const { t, lang, pick } = useLang();
+  const { town } = useOoru();
   useTitle(t("nav.about"));
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
   const h = history.data;
@@ -24,7 +26,7 @@ export function About() {
       <header style={{ maxWidth: 760 }}>
         <p className="eyebrow">{t("about.eyebrow")}</p>
         <h1>{t("about.title")}</h1>
-        {lang === "en" && <p className="te" lang="te" style={{ fontSize: "1.25rem" }}>పత్తికొండ — అప్పుడు, ఇప్పుడు</p>}
+        {lang === "en" && <p className="te" lang="te" style={{ fontSize: "1.25rem" }}>{town.name_te} — అప్పుడు, ఇప్పుడు</p>}
         <p style={{ fontSize: "1.125rem" }}>{t("about.intro")}</p>
         <ReadAloud target={readRef} intro={t("about.title")} />
       </header>

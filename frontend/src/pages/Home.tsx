@@ -10,6 +10,7 @@ import { HeroSlides } from "../components/HeroSlides";
 import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
+import { useOoru } from "../ooru";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -95,7 +96,7 @@ export function Home() {
           <Link to="/today" className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-turmeric-100 via-turmeric-50 to-tomato-50 p-5 text-ink no-underline shadow-card ring-1 ring-turmeric-200 transition hover:-translate-y-0.5 hover:shadow-lift">
             <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-sm">☀️</span>
             <span className="flex flex-col gap-1">
-              <strong className="font-display text-lg leading-tight">{pick("Good morning, Pattikonda", "శుభోదయం పత్తికొండ")}</strong>
+              <strong className="font-display text-lg leading-tight">{pick("Good morning, {town}", "శుభోదయం {townTe}")}</strong>
               <span className="text-sm text-ink-2">{pick("Today's prices, weather, notices and buses in one picture to forward", "నేటి ధరలు, వాతావరణం, ప్రకటనలు, బస్సులు ఒకే చిత్రంలో")}</span>
             </span>
             <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
@@ -121,7 +122,7 @@ export function Home() {
 
       {gallery.length > 0 && (
         <section className="wrap pt-14" aria-labelledby="places-gallery">
-          <SectionHead id="places-gallery" eyebrow={pick("Photos", "ఫోటోలు")} title={pick("Around Pattikonda", "పత్తికొండ పరిసరాలు")} />
+          <SectionHead id="places-gallery" eyebrow={pick("Photos", "ఫోటోలు")} title={pick("Around {town}", "{townTe} పరిసరాలు")} />
           <div className="town-gallery shadow-card"><HeroSlides slides={gallery} /></div>
         </section>
       )}
@@ -186,6 +187,7 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
  *  behind the text on wide screens and below it on phones. */
 function HomeHero() {
   const { t, lang } = useLang();
+  const { town } = useOoru();
   const { has } = useSections();
   const art = "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat";
   return (
@@ -195,13 +197,13 @@ function HomeHero() {
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
       <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
-          <span aria-hidden="true">📍</span>{t("town.where")}</p>
+          <span aria-hidden="true">📍</span>{lang === "te" ? `${town.district_te ?? town.district} జిల్లా · ${town.state === "Andhra Pradesh" ? "ఆంధ్రప్రదేశ్" : town.state}` : `${town.district} district · ${town.state}`}</p>
         <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
-          {lang === "te" ? "పత్తికొండ" : "Pattikonda"}{" "}
-          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+          {lang === "te" ? town.name_te : town.name_en}{" "}
+          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? town.name_en : town.name_te}</span>
         </h1>
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
-        <p className="mb-6 max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85">{t("town.lead")}</p>
+        <p className="mb-6 max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
         <div className="max-w-2xl"><SearchBox variant="hero" /></div>
         <ul className="m-0 mt-5 flex list-none flex-wrap gap-2.5 p-0" aria-label={t("home.browse")}>
           {HERO_LINKS.filter((l) => has(l.to)).map((l) => (

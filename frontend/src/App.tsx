@@ -1,80 +1,18 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
-import { InstallPrompt } from "./components/InstallPrompt";
-import { Terms } from "./pages/Terms";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
-import { Stories } from "./pages/Stories";
-import { About } from "./pages/About";
-import { BusRoutePage, Buses } from "./pages/Buses";
-import { Cinemas } from "./pages/Cinemas";
-import { Contact } from "./pages/Contact";
-import { DraftPreview } from "./pages/DraftPreview";
-import { Education } from "./pages/Education";
+import { InstallPrompt } from "./components/InstallPrompt";
+import { useLang } from "./i18n";
+import { withOoru } from "./ooru";
 import { Home } from "./pages/Home";
-import { ListYourShop } from "./pages/ListYourShop";
-import { WeatherPage } from "./components/Weather";
-import { Doctors } from "./pages/Doctors";
-import { Emergency } from "./pages/Emergency";
-import { SubmitEvent } from "./pages/SubmitEvent";
-import { Events } from "./pages/Events";
-import { Jobs, PostJob } from "./pages/Jobs";
-import { Learn, LearnArticle } from "./pages/Learn";
-import { Notices } from "./pages/Notices";
-import { Alerts } from "./pages/Alerts";
-import { Services } from "./pages/Services";
-import { Temples } from "./pages/Temples";
-import { TripPage, Visit, VisitPlace } from "./pages/Visit";
-import { MarketPrices } from "./pages/MarketPrices";
-import { News } from "./pages/News";
 import { NotFound } from "./pages/NotFound";
-import { PlacePage } from "./pages/PlacePage";
-import { Privacy } from "./pages/Privacy";
-import { Search } from "./pages/Search";
-import { SharePhotos } from "./pages/SharePhotos";
-import { Shops } from "./pages/Shops";
+import { P, prefetchPath } from "./routes";
 
-// Loaded only when visited: keeps the editor tools and the map library out of everyone else's download.
-const Admin = lazy(() => import("./pages/admin/Admin").then((m) => ({ default: m.Admin })));
-const Blood = lazy(() => import("./pages/Community").then((m) => ({ default: m.Blood })));
-const Board = lazy(() => import("./pages/Community").then((m) => ({ default: m.Board })));
-const Exams = lazy(() => import("./pages/Community").then((m) => ({ default: m.Exams })));
-const ManageBoard = lazy(() => import("./pages/Community").then((m) => ({ default: m.ManageBoard })));
-const OwnerPortal = lazy(() => import("./pages/Community").then((m) => ({ default: m.OwnerPortal })));
-const PostBoard = lazy(() => import("./pages/Community").then((m) => ({ default: m.PostBoard })));
-const SchemePage = lazy(() => import("./pages/Community").then((m) => ({ default: m.SchemePage })));
-const Schemes = lazy(() => import("./pages/Community").then((m) => ({ default: m.Schemes })));
-const TownPage = lazy(() => import("./pages/Community").then((m) => ({ default: m.TownPage })));
-const Towns = lazy(() => import("./pages/Community").then((m) => ({ default: m.Towns })));
-const Wishes = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.Wishes })));
-const WishPage = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.WishPage })));
-const LocalNews = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.LocalNews })));
-const StoryPage = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.StoryPage })));
-const PostStory = lazy(() => import("./pages/LocalNews").then((m) => ({ default: m.PostStory })));
-const Ask = lazy(() => import("./pages/Ask").then((m) => ({ default: m.Ask })));
-const AskNew = lazy(() => import("./pages/Ask").then((m) => ({ default: m.AskNew })));
-const QuestionPage = lazy(() => import("./pages/Ask").then((m) => ({ default: m.QuestionPage })));
-const MissingPage = lazy(() => import("./pages/Ask").then((m) => ({ default: m.MissingPage })));
-const ReportMissing = lazy(() => import("./pages/Ask").then((m) => ({ default: m.ReportMissing })));
-const Polls = lazy(() => import("./pages/Ask").then((m) => ({ default: m.Polls })));
-const Directory = lazy(() => import("./pages/Directory").then((m) => ({ default: m.Directory })));
-const Guides = lazy(() => import("./pages/Directory").then((m) => ({ default: m.Guides })));
-const GuidePage = lazy(() => import("./pages/Directory").then((m) => ({ default: m.GuidePage })));
-const Banks = lazy(() => import("./pages/Banks").then((m) => ({ default: m.Banks })));
-const BankPage = lazy(() => import("./pages/Banks").then((m) => ({ default: m.BankPage })));
-const Weddings = lazy(() => import("./pages/Weddings").then((m) => ({ default: m.Weddings })));
-const Farmers = lazy(() => import("./pages/Farm").then((m) => ({ default: m.Farmers })));
-const FarmHire = lazy(() => import("./pages/Farm").then((m) => ({ default: m.FarmHire })));
-const Offers = lazy(() => import("./pages/Business").then((m) => ({ default: m.Offers })));
-const Advertise = lazy(() => import("./pages/Business").then((m) => ({ default: m.Advertise })));
-const Sports = lazy(() => import("./pages/Sports").then((m) => ({ default: m.Sports })));
-const TournamentPage = lazy(() => import("./pages/Sports").then((m) => ({ default: m.TournamentPage })));
-const OrganiserScores = lazy(() => import("./pages/Sports").then((m) => ({ default: m.OrganiserScores })));
-const PostWish = lazy(() => import("./pages/Wishes").then((m) => ({ default: m.PostWish })));
-const Posters = lazy(() => import("./pages/Posters").then((m) => ({ default: m.Posters })));
-const TodayCardPage = lazy(() => import("./pages/TodayCard").then((m) => ({ default: m.TodayCardPage })));
-const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
+// Home and Not found ship with the first download; every other page is fetched when first opened
+// (see routes.tsx), which keeps the first load small on rural mobile data.
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -116,103 +54,134 @@ function countView(path: string) {
   const visit = dailyVisit();
   const body = JSON.stringify(visit ? { path, visit } : { path });
   try {
-    if (!navigator.sendBeacon?.("/api/stats/view", new Blob([body], { type: "application/json" }))) {
-      fetch("/api/stats/view", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
+    if (!navigator.sendBeacon?.(withOoru("/api/stats/view"), new Blob([body], { type: "application/json" }))) {
+      fetch(withOoru("/api/stats/view"), { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
     }
   } catch { /* never block the page */ }
 }
 
-function Lazy({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<div className="wrap skeleton" style={{ height: 240, marginTop: 32 }} />}>{children}</Suspense>;
+/** Around every page: a placeholder while its code downloads, and an error message (not a blank
+ *  screen) if it breaks. */
+function PageShell({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const { pick } = useLang();
+  return (
+    <ErrorBoundary resetKey={pathname} fallback={(retry) => (
+      <div className="wrap" role="alert" style={{ marginTop: 32 }}>
+        <h1>{pick("Something went wrong on this page", "ఈ పేజీలో సమస్య వచ్చింది")}</h1>
+        <p>{pick("Please try again. If it keeps happening, check your internet connection.", "మళ్ళీ ప్రయత్నించండి. మళ్ళీ వస్తే, ఇంటర్నెట్ కనెక్షన్ చూడండి.")}</p>
+        <div className="btn-row"><button className="btn" onClick={retry}>{pick("Try again", "మళ్ళీ ప్రయత్నించండి")}</button>
+          <a className="btn btn-secondary" href="/">{pick("Home", "హోమ్")}</a></div>
+      </div>)}>
+      <Suspense fallback={<div className="wrap skeleton" aria-busy="true" style={{ height: 240, marginTop: 32 }} />}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+}
+
+/** Prefetch a page's code as soon as the visitor shows intent (touch, hover, keyboard focus) on any
+ *  link to it, anywhere on the site. One listener instead of wiring every link. */
+function usePrefetchOnIntent() {
+  useEffect(() => {
+    const onIntent = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.("a[href^='/']");
+      if (a) prefetchPath(a.getAttribute("href")!);
+    };
+    const opts = { passive: true, capture: true } as const;
+    for (const type of ["pointerover", "touchstart", "focusin"]) document.addEventListener(type, onIntent, opts);
+    return () => { for (const type of ["pointerover", "touchstart", "focusin"]) document.removeEventListener(type, onIntent, opts); };
+  }, []);
 }
 
 export function App() {
+  usePrefetchOnIntent();
   return (
     <>
       <ScrollToTop />
       <Header />
       <main id="main" tabIndex={-1}>
+        <PageShell>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/stories" element={<Stories />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/search" element={<Search />} />
-          <Route path="/shops" element={<Shops />} />
-          <Route path="/shops/:slug" element={<PlacePage />} />
-          <Route path="/education" element={<Education />} />
-          <Route path="/education/:slug" element={<PlacePage />} />
-          <Route path="/cinemas" element={<Cinemas />} />
-          <Route path="/cinemas/:slug" element={<PlacePage />} />
-          <Route path="/places/:slug" element={<PlacePage />} />
-          <Route path="/buses" element={<Buses />} />
-          <Route path="/buses/:slug" element={<BusRoutePage />} />
-          <Route path="/news" element={<News />} />
-          <Route path="/news/:section" element={<News />} />
-          <Route path="/learn" element={<Learn />} />
-          <Route path="/learn/:slug" element={<LearnArticle />} />
-          <Route path="/market-prices" element={<MarketPrices />} />
-          <Route path="/temples" element={<Temples />} />
-          <Route path="/temples/:slug" element={<PlacePage />} />
-          <Route path="/visit" element={<Visit />} />
-          <Route path="/visit/trips/:slug" element={<TripPage />} />
-          <Route path="/visit/:slug" element={<VisitPlace />} />
-          <Route path="/emergency" element={<Emergency />} />
-          <Route path="/weather" element={<WeatherPage />} />
-          <Route path="/doctors" element={<Doctors />} />
-          <Route path="/events/submit" element={<SubmitEvent />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/notices" element={<Notices />} />
-          <Route path="/alerts" element={<Alerts />} />
-          <Route path="/events" element={<Events />} />
-          <Route path="/jobs" element={<Jobs />} />
-          <Route path="/jobs/post" element={<PostJob />} />
-          <Route path="/map" element={<Suspense fallback={<div className="wrap skeleton" style={{ height: 400, marginTop: 32 }} />}><MapPage /></Suspense>} />
-          <Route path="/share-photos" element={<SharePhotos />} />
-          <Route path="/list-your-shop" element={<ListYourShop />} />
-          <Route path="/list-your-shop/preview/:token" element={<DraftPreview />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/posters" element={<Lazy><Posters /></Lazy>} />
-          <Route path="/today" element={<Lazy><TodayCardPage /></Lazy>} />
-          <Route path="/wishes" element={<Lazy><Wishes /></Lazy>} />
-          <Route path="/wishes/post" element={<Lazy><PostWish /></Lazy>} />
-          <Route path="/wishes/:id" element={<Lazy><WishPage /></Lazy>} />
-          <Route path="/local-news" element={<Lazy><LocalNews /></Lazy>} />
-          <Route path="/local-news/post" element={<Lazy><PostStory /></Lazy>} />
-          <Route path="/local-news/:id" element={<Lazy><StoryPage /></Lazy>} />
-          <Route path="/ask" element={<Lazy><Ask /></Lazy>} />
-          <Route path="/ask/new" element={<Lazy><AskNew /></Lazy>} />
-          <Route path="/ask/:id" element={<Lazy><QuestionPage /></Lazy>} />
-          <Route path="/missing" element={<Lazy><MissingPage /></Lazy>} />
-          <Route path="/missing/report" element={<Lazy><ReportMissing /></Lazy>} />
-          <Route path="/polls" element={<Lazy><Polls /></Lazy>} />
-          <Route path="/directory" element={<Lazy><Directory /></Lazy>} />
-          <Route path="/guides" element={<Lazy><Guides /></Lazy>} />
-          <Route path="/guides/:slug" element={<Lazy><GuidePage /></Lazy>} />
-          <Route path="/banks" element={<Lazy><Banks /></Lazy>} />
-          <Route path="/banks/:ifsc" element={<Lazy><BankPage /></Lazy>} />
-          <Route path="/weddings" element={<Lazy><Weddings /></Lazy>} />
-          <Route path="/farmers" element={<Lazy><Farmers /></Lazy>} />
-          <Route path="/farm-hire" element={<Lazy><FarmHire /></Lazy>} />
-          <Route path="/offers" element={<Lazy><Offers /></Lazy>} />
-          <Route path="/advertise" element={<Lazy><Advertise /></Lazy>} />
-          <Route path="/sports" element={<Lazy><Sports /></Lazy>} />
-          <Route path="/sports/scores" element={<Lazy><OrganiserScores /></Lazy>} />
-          <Route path="/sports/:slug" element={<Lazy><TournamentPage /></Lazy>} />
-          <Route path="/board" element={<Lazy><Board /></Lazy>} />
-          <Route path="/board/post" element={<Lazy><PostBoard /></Lazy>} />
-          <Route path="/board/manage" element={<Lazy><ManageBoard /></Lazy>} />
-          <Route path="/blood" element={<Lazy><Blood /></Lazy>} />
-          <Route path="/schemes" element={<Lazy><Schemes /></Lazy>} />
-          <Route path="/schemes/:slug" element={<Lazy><SchemePage /></Lazy>} />
-          <Route path="/exams" element={<Lazy><Exams /></Lazy>} />
-          <Route path="/towns" element={<Lazy><Towns /></Lazy>} />
-          <Route path="/towns/:slug" element={<Lazy><TownPage /></Lazy>} />
-          <Route path="/owner" element={<Lazy><OwnerPortal /></Lazy>} />
-          <Route path="/admin" element={<Suspense fallback={<div className="wrap skeleton" style={{ height: 240, marginTop: 32 }} />}><Admin /></Suspense>} />
+          <Route path="/about" element={<P.About />} />
+          <Route path="/stories" element={<P.Stories />} />
+          <Route path="/contact" element={<P.Contact />} />
+          <Route path="/search" element={<P.Search />} />
+          <Route path="/shops" element={<P.Shops />} />
+          <Route path="/shops/:slug" element={<P.PlacePage />} />
+          <Route path="/education" element={<P.Education />} />
+          <Route path="/education/:slug" element={<P.PlacePage />} />
+          <Route path="/cinemas" element={<P.Cinemas />} />
+          <Route path="/cinemas/:slug" element={<P.PlacePage />} />
+          <Route path="/places/:slug" element={<P.PlacePage />} />
+          <Route path="/buses" element={<P.Buses />} />
+          <Route path="/buses/:slug" element={<P.BusRoutePage />} />
+          <Route path="/news" element={<P.News />} />
+          <Route path="/news/:section" element={<P.News />} />
+          <Route path="/learn" element={<P.Learn />} />
+          <Route path="/learn/:slug" element={<P.LearnArticle />} />
+          <Route path="/market-prices" element={<P.MarketPrices />} />
+          <Route path="/temples" element={<P.Temples />} />
+          <Route path="/temples/:slug" element={<P.PlacePage />} />
+          <Route path="/visit" element={<P.Visit />} />
+          <Route path="/visit/trips/:slug" element={<P.TripPage />} />
+          <Route path="/visit/:slug" element={<P.VisitPlace />} />
+          <Route path="/emergency" element={<P.Emergency />} />
+          <Route path="/weather" element={<P.WeatherPage />} />
+          <Route path="/doctors" element={<P.Doctors />} />
+          <Route path="/events/submit" element={<P.SubmitEvent />} />
+          <Route path="/privacy" element={<P.Privacy />} />
+          <Route path="/services" element={<P.Services />} />
+          <Route path="/notices" element={<P.Notices />} />
+          <Route path="/alerts" element={<P.Alerts />} />
+          <Route path="/events" element={<P.Events />} />
+          <Route path="/jobs" element={<P.Jobs />} />
+          <Route path="/jobs/post" element={<P.PostJob />} />
+          <Route path="/map" element={<P.MapPage />} />
+          <Route path="/share-photos" element={<P.SharePhotos />} />
+          <Route path="/list-your-shop" element={<P.ListYourShop />} />
+          <Route path="/list-your-shop/preview/:token" element={<P.DraftPreview />} />
+          <Route path="/terms" element={<P.Terms />} />
+          <Route path="/posters" element={<P.Posters />} />
+          <Route path="/today" element={<P.TodayCardPage />} />
+          <Route path="/wishes" element={<P.Wishes />} />
+          <Route path="/wishes/post" element={<P.PostWish />} />
+          <Route path="/wishes/:id" element={<P.WishPage />} />
+          <Route path="/local-news" element={<P.LocalNews />} />
+          <Route path="/local-news/post" element={<P.PostStory />} />
+          <Route path="/local-news/:id" element={<P.StoryPage />} />
+          <Route path="/ask" element={<P.Ask />} />
+          <Route path="/ask/new" element={<P.AskNew />} />
+          <Route path="/ask/:id" element={<P.QuestionPage />} />
+          <Route path="/missing" element={<P.MissingPage />} />
+          <Route path="/missing/report" element={<P.ReportMissing />} />
+          <Route path="/polls" element={<P.Polls />} />
+          <Route path="/directory" element={<P.Directory />} />
+          <Route path="/guides" element={<P.Guides />} />
+          <Route path="/guides/:slug" element={<P.GuidePage />} />
+          <Route path="/banks" element={<P.Banks />} />
+          <Route path="/banks/:ifsc" element={<P.BankPage />} />
+          <Route path="/weddings" element={<P.Weddings />} />
+          <Route path="/farmers" element={<P.Farmers />} />
+          <Route path="/farm-hire" element={<P.FarmHire />} />
+          <Route path="/offers" element={<P.Offers />} />
+          <Route path="/advertise" element={<P.Advertise />} />
+          <Route path="/sports" element={<P.Sports />} />
+          <Route path="/sports/scores" element={<P.OrganiserScores />} />
+          <Route path="/sports/:slug" element={<P.TournamentPage />} />
+          <Route path="/board" element={<P.Board />} />
+          <Route path="/board/post" element={<P.PostBoard />} />
+          <Route path="/board/manage" element={<P.ManageBoard />} />
+          <Route path="/blood" element={<P.Blood />} />
+          <Route path="/schemes" element={<P.Schemes />} />
+          <Route path="/schemes/:slug" element={<P.SchemePage />} />
+          <Route path="/exams" element={<P.Exams />} />
+          <Route path="/towns" element={<P.Towns />} />
+          <Route path="/towns/:slug" element={<P.TownPage />} />
+          <Route path="/owner" element={<P.OwnerPortal />} />
+          <Route path="/admin" element={<P.Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </PageShell>
       </main>
       <Footer />
       <ConsentBanner />

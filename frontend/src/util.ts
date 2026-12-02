@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { PlaceCard } from "./api";
+import { useOoru } from "./ooru";
 
 export function placePath(p: Pick<PlaceCard, "slug" | "category">): string {
   if (p.slug === "demo") return "/shops/demo/";
@@ -44,9 +45,10 @@ export function waNumber(n: string): string {
   return d.length === 10 ? `91${d}` : d;
 }
 export function useTitle(title: string) {
+  const { town } = useOoru();
   useEffect(() => {
-    document.title = title ? `${title} · Pattikonda` : "Pattikonda · పత్తికొండ";
-  }, [title]);
+    document.title = title ? `${title} · ${town.name_en}` : `${town.name_en} · ${town.name_te} · Mana Ooru`;
+  }, [title, town]);
 }
 
 export function timeAgo(iso: string, locale = "en-IN"): string {

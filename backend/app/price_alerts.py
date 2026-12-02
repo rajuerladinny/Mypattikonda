@@ -42,7 +42,17 @@ def matches(alert: PriceAlert, value: int) -> bool:
 
 
 def check_rows(db: Session, rows: list[MarketPrice]) -> int:
-    """Send alerts for newly saved prices. Returns how many were sent. Never raises."""
+    """Send alerts for newly saved prices. Returns how many were sent. Never raises.
+
+    Markets are shared between towns (Adoni's market serves people in several towns), so this looks at
+    every town's subscribers, not only the town of the editor who saved the price."""
+    from . import locations
+
+    with locations.all_towns():
+        return _check_rows(db, rows)
+
+
+def _check_rows(db: Session, rows: list[MarketPrice]) -> int:
     from . import push
 
     sent = 0

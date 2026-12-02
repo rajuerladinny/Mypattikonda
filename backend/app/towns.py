@@ -34,7 +34,7 @@ def scope(query, model, user: AdminUser):
 def check(user: AdminUser, row) -> None:
     """Refuse to touch an item from another town."""
     if is_town_editor(user) and row.town_id != user.town_id:
-        raise HTTPException(403, "This belongs to another town. Ask the Pattikonda editors.")
+        raise HTTPException(403, "This belongs to another town. Ask the main editors.")
 
 
 def town_id_for(db: Session, user: AdminUser, slug: str | None) -> int | None:

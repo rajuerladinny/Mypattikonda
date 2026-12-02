@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
+from .. import locations
 from .. import services as svc
 from .. import mandi
 from ..config import get_settings
@@ -300,9 +301,10 @@ def get_history(db: Session = Depends(get_db)):
 
 @router.get("/market-prices", response_model=s.MarketPricesOut)
 def market_prices(
-    commodity: str = "tomato", market: str = "Pattikonda", days: int = Query(default=30, ge=1, le=366),
+    commodity: str = "tomato", market: str | None = None, days: int = Query(default=30, ge=1, le=366),
     db: Session = Depends(get_db),
 ):
+    market = market or locations.here().mandi_market
     since = svc.local_today().toordinal() - days + 1
     rows = db.scalars(
         select(MarketPrice)
@@ -438,15 +440,18 @@ def trip(slug: str, db: Session = Depends(get_db)):
 
 @router.get("/markets")
 def markets(db: Session = Depends(get_db)):
-    """Markets with at least one price (Pattikonda first)."""
+    """Markets with at least one price (this town's own market first)."""
     have = dict(db.execute(select(MarketPrice.market, func.max(MarketPrice.price_date)).group_by(MarketPrice.market)).all())
+    home = locations.here().mandi_market
+    order = sorted(mandi.MARKETS.items(), key=lambda kv: kv[0] != home)
     return [{"name": m, "name_en": en, "name_te": te, "latest": have[m].isoformat()}
-            for m, (en, te) in mandi.MARKETS.items() if m in have]
+            for m, (en, te) in order if m in have]
 
 
 @router.get("/commodities")
-def commodities(market: str = "Pattikonda", db: Session = Depends(get_db)):
+def commodities(market: str | None = None, db: Session = Depends(get_db)):
     """Crops with at least one price at this market, and the date of their latest price."""
+    market = market or locations.here().mandi_market
     latest = dict(db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
                              .where(MarketPrice.market == market).group_by(MarketPrice.commodity)).all())
     return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat()}

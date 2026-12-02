@@ -15,7 +15,7 @@ interface Group { slug: string; name_en: string; name_te: string | null; places:
 
 export function Weddings() {
   const { pick } = useLang();
-  const title = pick("Weddings in Pattikonda", "పత్తికొండలో పెళ్లిళ్లు");
+  const title = pick("Weddings in {town}", "{townTe}లో పెళ్లిళ్లు");
   useTitle(title);
   const q = useQuery({ queryKey: ["weddings"], queryFn: () => request<{ groups: Group[] }>("/weddings") });
   const groups = q.data?.groups ?? [];

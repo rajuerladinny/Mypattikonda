@@ -29,7 +29,7 @@ export function Slider({ slides }: { slides: Slide[] }) {
     <section
       className="slider"
       aria-roledescription="carousel"
-      aria-label="Pattikonda landmarks"
+      aria-label="Town landmarks"
       onKeyDown={onKeyDown}
     >
       <div

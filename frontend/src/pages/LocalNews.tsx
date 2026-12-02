@@ -61,8 +61,8 @@ export function LocalNews() {
         <h1 style={{ margin: 0 }}>📰 {title}</h1>
         <Link className="btn" to="/local-news/post">✍️ {pick("Send news", "వార్త పంపండి")}</Link>
       </div>
-      <p className="muted">{pick("News from Pattikonda, sent in by residents and checked by our editors before it appears.",
-        "పత్తికొండ ప్రజలు పంపిన వార్తలు. ఎడిటర్లు పరిశీలించిన తర్వాతే కనిపిస్తాయి.")}</p>
+      <p className="muted">{pick("News from {town}, sent in by residents and checked by our editors before it appears.",
+        "{townTe} ప్రజలు పంపిన వార్తలు. ఎడిటర్లు పరిశీలించిన తర్వాతే కనిపిస్తాయి.")}</p>
       <div className="seg" role="group" style={{ flexWrap: "wrap", marginBottom: 16 }}>
         <button type="button" aria-pressed={!cat} onClick={() => setSp({})}>{pick("All", "అన్నీ")}</button>
         {NEWS_CATS.map((c) => <button key={c.k} type="button" aria-pressed={cat === c.k} onClick={() => setSp({ c: c.k })}>{c.icon} {pick(c.en, c.te)}</button>)}
@@ -71,8 +71,8 @@ export function LocalNews() {
       {q.data && q.data.length > 0 && <ul className="cards-grid grid-2 news-cards">{q.data.map((s) => <StoryCard key={s.id} s={s} />)}</ul>}
       {q.data && q.data.length === 0 && (
         <div className="panel panel-mist">
-          <p style={{ marginTop: 0 }}>{pick("No stories here yet. Did something happen in Pattikonda? A school prize, a health camp, a match, a new road? Tell everyone.",
-            "ఇంకా వార్తలు లేవు. పత్తికొండలో ఏదైనా జరిగిందా? పాఠశాల బహుమతి, ఆరోగ్య శిబిరం, మ్యాచ్, కొత్త రోడ్డు? అందరికీ చెప్పండి.")}</p>
+          <p style={{ marginTop: 0 }}>{pick("No stories here yet. Did something happen in {town}? A school prize, a health camp, a match, a new road? Tell everyone.",
+            "ఇంకా వార్తలు లేవు. {townTe}లో ఏదైనా జరిగిందా? పాఠశాల బహుమతి, ఆరోగ్య శిబిరం, మ్యాచ్, కొత్త రోడ్డు? అందరికీ చెప్పండి.")}</p>
           <Link className="btn" to="/local-news/post">{pick("Send the first story", "మొదటి వార్త పంపండి")}</Link>
         </div>
       )}
@@ -97,7 +97,7 @@ export function StoryPage() {
         <h1 lang={s.lang}>{s.title}</h1>
         {s.photo && <img className="story-photo" src={photoUrl(s.photo)!} alt="" width={s.photo.width ?? undefined} height={s.photo.height ?? undefined} />}
         {s.body.split(/\n{2,}/).map((para, i) => <p key={i} lang={s.lang}>{para}</p>)}
-        <p className="small muted">{s.reporter_name ? pick(`Sent by ${s.reporter_name}`, `పంపినవారు: ${s.reporter_name}`) : pick("Sent by a resident", "ఒక పౌరుడు పంపారు")} · {pick("checked by Pattikonda editors", "పత్తికొండ ఎడిటర్లు పరిశీలించారు")}</p>
+        <p className="small muted">{s.reporter_name ? pick(`Sent by ${s.reporter_name}`, `పంపినవారు: ${s.reporter_name}`) : pick("Sent by a resident", "ఒక పౌరుడు పంపారు")} · {pick("checked by {town} editors", "{townTe} ఎడిటర్లు పరిశీలించారు")}</p>
       </article>
       <div className="btn-row" style={{ alignItems: "center" }}>
         <ShareButton small={false} text={`📰 ${s.title}`} />
@@ -142,8 +142,8 @@ export function PostStory() {
     <div className="wrap" style={{ maxWidth: 720 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / <Link to="/local-news">{pick("Local news", "మన ఊరి వార్తలు")}</Link> / {title}</nav>
       <h1>✍️ {title}</h1>
-      <p className="muted">{pick("Write what happened, where and when, in Telugu or English. Only true news about Pattikonda and nearby villages. No politics or personal attacks.",
-        "ఏమి జరిగింది, ఎక్కడ, ఎప్పుడు — తెలుగులో లేదా ఇంగ్లీషులో రాయండి. పత్తికొండ, చుట్టుపక్కల గ్రామాల నిజమైన వార్తలు మాత్రమే. రాజకీయాలు, వ్యక్తిగత విమర్శలు వద్దు.")}</p>
+      <p className="muted">{pick("Write what happened, where and when, in Telugu or English. Only true news about {town} and nearby villages. No politics or personal attacks.",
+        "ఏమి జరిగింది, ఎక్కడ, ఎప్పుడు — తెలుగులో లేదా ఇంగ్లీషులో రాయండి. {townTe}, చుట్టుపక్కల గ్రామాల నిజమైన వార్తలు మాత్రమే. రాజకీయాలు, వ్యక్తిగత విమర్శలు వద్దు.")}</p>
       <form className="form" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
         <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend style={{ fontWeight: 600, marginBottom: 8 }}>{pick("Topic", "విషయం")}</legend>

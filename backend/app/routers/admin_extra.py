@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from .. import towns
+from .. import locations, towns
 from .. import schemas_extra as x
 from .. import services as svc
 from ..audit import UndoError, undo
@@ -56,7 +56,8 @@ def list_users(db: Session = Depends(get_db)):
 def create_user(data: x.UserIn, db: Session = Depends(get_db)):
     _strong(data.password, data.email)
     u = AdminUser(email=data.email.strip().lower(), name=data.name, role=data.role,
-                  password_hash=hash_password(data.password), town_id=_user_town(db, data.role, data.town_slug))
+                  password_hash=hash_password(data.password), town_id=_user_town(db, data.role, data.town_slug),
+                  location_id=_user_location(data.role))
     db.add(u)
     try:
         db.commit()
@@ -73,6 +74,7 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
         raise HTTPException(status.HTTP_409_CONFLICT, "You can't remove your own admin access.")
     if data.role and data.role != u.role:
         u.role = data.role
+        u.location_id = _user_location(u.role)
         revoke_tokens(u)
     if data.role or data.town_slug is not None:
         u.town_id = _user_town(db, u.role, data.town_slug if data.town_slug is not None else (u.town.slug if u.town else None))
@@ -87,6 +89,11 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
         revoke_tokens(u)
     db.commit()
     return x.UserOut.of(u)
+
+
+def _user_location(role: str) -> int | None:
+    """Admins work on every town; editors and town editors only on the town they were added in."""
+    return None if role == "admin" else locations.here().id
 
 
 def _user_town(db: Session, role: str, slug: str | None) -> int | None:

@@ -86,7 +86,7 @@ export function LiveFeed() {
   return (
     <section className="live rounded-3xl border border-clay bg-white p-5 shadow-card sm:p-6" aria-labelledby="live-h">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="live-h" className="m-0 flex items-center gap-2.5 text-[1.5rem]"><span className="live-dot" aria-hidden="true" /> {pick("Pattikonda live", "పత్తికొండ లైవ్")}</h2>
+        <h2 id="live-h" className="m-0 flex items-center gap-2.5 text-[1.5rem]"><span className="live-dot" aria-hidden="true" /> {pick("{town} live", "{townTe} లైవ్")}</h2>
         {q.data && <span className="text-sm text-ink-2" aria-live="polite">{pick("Updated", "నవీకరణ")} {timeAgo(q.data.updated_at, locale)}</span>}
       </div>
       <div className="mt-4 mb-2 flex flex-wrap gap-2" role="group" aria-label={pick("Show", "చూపించు")}>

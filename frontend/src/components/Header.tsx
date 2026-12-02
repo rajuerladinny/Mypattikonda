@@ -6,6 +6,7 @@ import { OfflineBanner } from "./OfflineBanner";
 import { SearchBox } from "./SearchBox";
 import { WeatherChip } from "./WeatherChip";
 import { useSections } from "../sections";
+import { useOoru } from "../ooru";
 
 const LINKS: { to: string; key: Key; end?: boolean }[] = [
   { to: "/", key: "nav.home", end: true },
@@ -24,6 +25,7 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
 
 export function Header() {
   const { t, lang, setLang } = useLang();
+  const { town } = useOoru();
   const { has } = useSections();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -56,11 +58,12 @@ export function Header() {
       <a className="skip-link" href="#main">{t("nav.skip")}</a>
       <OfflineBanner />
       <div className="wrap flex min-h-16 items-center justify-between gap-3">
-        <NavLink to="/" className="flex min-h-11 items-center gap-2.5 py-1 leading-tight text-ink no-underline" aria-label="Pattikonda, home">
+        <NavLink to="/" className="flex min-h-11 items-center gap-2.5 py-1 leading-tight text-ink no-underline" aria-label={`${town.name_en}, Mana Ooru home`}>
           <Logo size={40} />
           <span className="flex flex-col whitespace-nowrap">
-            <b className="font-display text-[1.375rem] font-bold tracking-tight max-[379px]:text-lg">{lang === "te" ? "పత్తికొండ" : "Pattikonda"}</b>
-            <span className="font-te text-sm font-medium text-ink-2" lang={lang === "te" ? "en" : "te"}>{lang === "te" ? "Pattikonda" : "పత్తికొండ"}</span>
+            <b className="font-display text-[1.375rem] font-bold tracking-tight max-[379px]:text-lg">{lang === "te" ? town.name_te : town.name_en}</b>
+            <span className="text-sm font-medium text-ink-2">
+              <span lang="te" className="font-te">మన ఊరు</span> · <span lang="en">Mana Ooru</span></span>
           </span>
         </NavLink>
         <div className="flex items-center gap-1 sm:gap-2">

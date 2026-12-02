@@ -1,0 +1,196 @@
+"""Mana Ooru: which town a request is for, and helpers for per-town code.
+
+Every API request names its town in the ``X-Location`` header (the web app sends it on every call).
+Without the header the request is for the default town (Pattikonda), so old links, the WhatsApp bot and
+anything written before towns existed keep working. An unknown town is a clean 404, never a fallback,
+so a typo can't show one town's data as another's.
+
+The town list is tiny and read on every request, so it is kept in memory and reloaded every minute
+(or at once with ``refresh()`` after an admin edits a town).
+"""
+
+from __future__ import annotations
+
+import threading
+from urllib.parse import parse_qs
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import MutableHeaders
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from .db import Here, SessionLocal, current_location
+from .models import Location
+
+DEFAULT_SLUG = "pattikonda"
+HEADER = b"x-location"
+_TTL_SECONDS = 60
+
+_lock = threading.Lock()
+_cache: dict[str, Here] = {}
+_loaded_at = 0.0
+
+
+# The towns the app starts with. Pattikonda is live; Adoni is the pilot, a draft until editors have
+# filled it in. Coordinates are town centres (Wikipedia / OpenStreetMap), used only for the weather
+# forecast and "km from town" distances. Both are in Kurnool district.
+STARTER_LOCATIONS = (
+    {"slug": "pattikonda", "name_en": "Pattikonda", "name_te": "పత్తికొండ", "district": "Kurnool", "district_te": "కర్నూలు",
+     "state": "Andhra Pradesh", "latitude": 15.40, "longitude": 77.52, "mandi_market": "Pattikonda",
+     "status": "published", "sort_order": 0},
+    {"slug": "adoni", "name_en": "Adoni", "name_te": "ఆదోని", "district": "Kurnool", "district_te": "కర్నూలు",
+     "state": "Andhra Pradesh", "latitude": 15.63, "longitude": 77.28, "mandi_market": "Adoni",
+     "status": "draft", "sort_order": 1},
+)
+
+
+def ensure_starter_locations(db: Session) -> None:
+    """Add the starter towns if they're missing (fresh databases and tests). Never edits existing ones."""
+    have = set(db.scalars(select(Location.slug)).all())
+    for data in STARTER_LOCATIONS:
+        if data["slug"] not in have:
+            db.add(Location(**data))
+    db.flush()
+
+
+def _snapshot(row: Location) -> Here:
+    return Here(id=row.id, slug=row.slug, name_en=row.name_en, name_te=row.name_te, district=row.district, district_te=row.district_te,
+                state=row.state, latitude=row.latitude, longitude=row.longitude, mandi_market=row.mandi_market,
+                status=row.status)
+
+
+def refresh(db: Session | None = None) -> None:
+    """Reload the town list now (after an admin adds or edits a town, and in tests)."""
+    global _cache, _loaded_at
+    own = db is None
+    db = db or SessionLocal()
+    try:
+        rows = db.scalars(select(Location).order_by(Location.sort_order, Location.name_en)).all()
+        fresh = {r.slug: _snapshot(r) for r in rows}
+    finally:
+        if own:
+            db.close()
+    with _lock:
+        _cache, _loaded_at = fresh, time.monotonic()
+
+
+def _stale() -> bool:
+    return not _cache or time.monotonic() - _loaded_at > _TTL_SECONDS
+
+
+def _all() -> dict[str, Here]:
+    if _stale():
+        refresh()
+    return _cache
+
+
+def get(slug: str) -> Here | None:
+    return _all().get(slug.strip().lower())
+
+
+def by_id(location_id: int | None) -> Here | None:
+    return next((h for h in _all().values() if h.id == location_id), None) if location_id is not None else None
+
+
+def published() -> list[Here]:
+    return [h for h in _all().values() if h.status == "published"]
+
+
+def everywhere() -> list[Here]:
+    """Every town, drafts included (for background jobs that prepare data)."""
+    return list(_all().values())
+
+
+def default() -> Here:
+    here = get(DEFAULT_SLUG)
+    if here is None:  # a fresh database before migrations/seed: fail clearly
+        raise RuntimeError(f"The default town '{DEFAULT_SLUG}' is missing. Run the database migrations.")
+    return here
+
+
+def here() -> Here:
+    """The town of the running request or job."""
+    h = current_location.get()
+    return h if h is not None else default()
+
+
+def link(path: str, fragment: str = "") -> str:
+    """Absolute link to a page of this town, e.g. a shop owner's private edit link. Links for other
+    towns carry ?ooru=<town>, so they open in the right town on any phone."""
+    from .config import get_settings
+
+    h = here()
+    query = "" if h.slug == DEFAULT_SLUG else f"?ooru={h.slug}"
+    return f"{get_settings().site_url.rstrip('/')}{path}{query}{'#' + fragment if fragment else ''}"
+
+
+def key(name: str) -> str:
+    """Site-setting key for something that differs per town (weather, facts, contact person…)."""
+    return f"{name}@{here().slug}"
+
+
+@contextmanager
+def using(town: Here | str) -> Iterator[Here]:
+    """Run a block of code for one town: ``with using("adoni"): ...`` (background jobs, scripts, tests)."""
+    h = get(town) if isinstance(town, str) else town
+    if h is None:
+        raise LookupError(f"Unknown town: {town}")
+    token = current_location.set(h)
+    try:
+        yield h
+    finally:
+        current_location.reset(token)
+
+
+@contextmanager
+def all_towns() -> Iterator[None]:
+    """Run a block of code across every town, unfiltered (e.g. price alerts: one market serves many towns)."""
+    token = current_location.set(None)
+    try:
+        yield
+    finally:
+        current_location.reset(token)
+
+
+class LocationMiddleware:
+    """Sets the request's town from the X-Location header (default: Pattikonda) for everything after it.
+
+    Pure ASGI rather than BaseHTTPMiddleware, so the context variable reaches the endpoint (and the
+    thread pool that runs sync endpoints) unchanged, and streaming responses aren't buffered."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        if _stale():  # reload off the event loop, so a slow database never blocks other requests
+            await run_in_threadpool(refresh)
+        # The header normally; ?ooru= for what the browser fetches by itself (images, beacons, shared links).
+        asked = next((v.decode("latin-1") for k, v in scope["headers"] if k == HEADER), "").strip()
+        if not asked and b"ooru=" in scope.get("query_string", b""):
+            asked = (parse_qs(scope["query_string"].decode("latin-1")).get("ooru") or [""])[0].strip()
+        h = get(asked) if asked else default()
+        if h is None:
+            await JSONResponse({"detail": "Unknown town."}, status_code=404)(scope, receive, send)
+            return
+        async def send_varying(message) -> None:
+            # Answers differ by town: shared caches (browsers, CDNs) must keep one copy per town.
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                vary = headers.get("vary")
+                if not vary or "x-location" not in vary.lower():
+                    headers["Vary"] = f"{vary}, X-Location" if vary else "X-Location"
+            await send(message)
+
+        token = current_location.set(h)
+        try:
+            await self.app(scope, receive, send_varying)
+        finally:
+            current_location.reset(token)

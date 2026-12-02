@@ -124,8 +124,8 @@ export function Wishes() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {title}</nav>
       <div className="section-head"><h1 style={{ margin: 0 }}>{title}</h1>
         <Link className="btn" to="/wishes/post">{pick("Post a wish or condolence", "శుభాకాంక్ష / శ్రద్ధాంజలి పెట్టండి")}</Link></div>
-      <p>{pick("Birthday, wedding and anniversary wishes, congratulations, and condolences from Pattikonda families. Every post is checked by our editors.",
-        "పత్తికొండ కుటుంబాల పుట్టినరోజు, వివాహ, వార్షికోత్సవ శుభాకాంక్షలు, అభినందనలు, శ్రద్ధాంజలి. ప్రతి పోస్టును ఎడిటర్లు పరిశీలిస్తారు.")}</p>
+      <p>{pick("Birthday, wedding and anniversary wishes, congratulations, and condolences from {town} families. Every post is checked by our editors.",
+        "{townTe} కుటుంబాల పుట్టినరోజు, వివాహ, వార్షికోత్సవ శుభాకాంక్షలు, అభినందనలు, శ్రద్ధాంజలి. ప్రతి పోస్టును ఎడిటర్లు పరిశీలిస్తారు.")}</p>
       <div className="seg" role="group" style={{ marginBottom: 16 }}>
         <button type="button" aria-pressed={!tab} onClick={() => setSp({})}>{pick("All", "అన్నీ")}</button>
         <button type="button" aria-pressed={tab === "wishes"} onClick={() => setSp({ kind: "wishes" })}>🎉 {pick("Wishes", "శుభాకాంక్షలు")}</button>
@@ -262,7 +262,7 @@ export function PostWish() {
             </label>
             {wantFeatured && <>
               <p className="small">{pick("Pay by any UPI app to", "ఏదైనా UPI యాప్‌తో ఈ ID కి చెల్లించండి")}: <strong>{upi}</strong>{pay.data!.payee && ` (${pay.data!.payee})`}.
-                {" "}<a href={`upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(pay.data!.payee ?? "Pattikonda")}&am=${pay.data!.price_rupees}&cu=INR&tn=${encodeURIComponent("Wish highlight")}`}>{pick("Open UPI app", "UPI యాప్ తెరవండి")}</a></p>
+                {" "}<a href={`upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(pay.data!.payee ?? "Mana Ooru")}&am=${pay.data!.price_rupees}&cu=INR&tn=${encodeURIComponent("Wish highlight")}`}>{pick("Open UPI app", "UPI యాప్ తెరవండి")}</a></p>
               <div className="field"><label htmlFor="w-pay">{pick("UPI reference number (from your payment)", "UPI రిఫరెన్స్ నంబర్ (మీ చెల్లింపు నుండి)")}</label>
                 <input id="w-pay" className="input" value={f.payment_ref} onChange={set("payment_ref")} maxLength={60} /></div>
               <p className="small muted" style={{ margin: 0 }}>{pick("Our editors check the payment and highlight your post. If the post can't be published, we refund it.", "ఎడిటర్లు చెల్లింపు చూసి పోస్టును ప్రత్యేకంగా చూపిస్తారు. పోస్టు ప్రచురించలేకపోతే డబ్బు తిరిగి ఇస్తాం.")}</p>

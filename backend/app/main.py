@@ -1,18 +1,21 @@
 import asyncio
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
+from .locations import LocationMiddleware
 from .security import content_security_policy
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
-from .routers import ask, banks, growth, bot, directory, buses, community2, income, live, m4, local, owner, site, wishes
+from .routers import ask, banks, growth, ooru, bot, directory, buses, community2, income, live, m4, local, owner, site, wishes
 
 settings = get_settings()
 if settings.sentry_dsn:
@@ -39,15 +42,21 @@ async def lifespan(_: FastAPI):
 
 
 _docs = settings.api_docs and settings.environment != "production"
-app = FastAPI(title="Pattikonda API", version="0.1.0", lifespan=lifespan,
+app = FastAPI(title="Mana Ooru API", version="0.1.0", lifespan=lifespan,
               docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None)
+# Innermost first: the town is chosen for every request; responses over 1 KB are compressed (JSON lists
+# and server-rendered pages shrink 70-85%, which matters on rural mobile data); CORS wraps both so even an
+# "unknown town" error carries the CORS headers the browser needs to read it.
+app.add_middleware(LocationMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Location", "X-Owner-Key", "X-Organiser-Key"],
 )
 
+_FINGERPRINTED = re.compile(r"^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?)$")
 _MAX_BODY = settings.max_body_mb * 1024 * 1024
 _CSP = content_security_policy(https=settings.site_url.startswith("https://"))
 
@@ -65,7 +74,10 @@ async def security_headers(request: Request, call_next):
             return JSONResponse({"detail": "That upload is too large."}, status_code=413)
     response = await call_next(request)
     path = request.url.path
-    if path.startswith("/api/"):
+    if _FINGERPRINTED.match(path) and response.status_code == 200:
+        # Vite names build files by their content hash, so a name never changes meaning: cache for a year.
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/api/"):
         if path.startswith("/api/admin") or path.startswith("/api/owner") or path.startswith("/api/push"):
             response.headers.setdefault("Cache-Control", "no-store")
     elif "text/html" in response.headers.get("content-type", ""):
@@ -102,6 +114,7 @@ app.include_router(banks.router)
 app.include_router(directory.router)
 app.include_router(ask.router)
 app.include_router(growth.router)
+app.include_router(ooru.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
 app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="media")

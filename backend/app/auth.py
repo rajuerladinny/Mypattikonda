@@ -100,6 +100,11 @@ def require_editor(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in as an editor.")
     from .towns import TOWN_EDITOR_PATHS, is_town_editor
 
+    from .locations import here
+
+    town = here()
+    if user.location_id is not None and user.location_id != town.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"Your editor account is for another town, not {town.name_en}.")
     if is_town_editor(user) and not TOWN_EDITOR_PATHS.match(request.url.path):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Town editors can manage their town's notices, events, news and board posts only.")
     db.info["editor_id"] = user.id  # attributes this request's changes in the activity log

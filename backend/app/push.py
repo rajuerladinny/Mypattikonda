@@ -36,7 +36,7 @@ TOPIC_LABELS = {
     "events": ("Festivals and events", "పండుగలు, కార్యక్రమాలు"),
     "exams": ("Exam dates, hall tickets and results", "పరీక్ష తేదీలు, హాల్ టికెట్లు, ఫలితాలు"),
     "morning": ("Good morning card at 7 am: prices, weather, notices", "ఉదయం 7 గంటలకు శుభోదయం కార్డు: ధరలు, వాతావరణం, ప్రకటనలు"),
-    "missing": ("Missing person or animal near Pattikonda", "పత్తికొండ దగ్గర తప్పిపోయిన వ్యక్తి లేదా పశువు"),
+    "missing": ("Missing person or animal near your town", "మీ ఊరి దగ్గర తప్పిపోయిన వ్యక్తి లేదా పశువు"),
 }
 assert set(TOPIC_LABELS) == set(PUSH_TOPICS)
 
@@ -119,7 +119,7 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
     for sub in subs:
         lang = sub.lang if sub.lang in ("en", "te") else "en"
         payload = {
-            "title": title.get(lang) or title.get("en") or "Pattikonda",
+            "title": title.get(lang) or title.get("en") or "Mana Ooru",
             "body": body.get(lang) or body.get("en") or "",
             "url": url if url.startswith("/") else "/",
             "tag": tag or topic,

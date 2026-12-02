@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import locations
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
@@ -37,9 +38,21 @@ DEFAULT_FACTS = [
 ]
 
 
+def default_facts() -> list[dict]:
+    """Until editors add checked facts, a town shows only its district and state (from its town record).
+    Pattikonda's PIN and STD codes were checked against RBI's list, so it starts with those."""
+    h = locations.here()
+    if h.slug == "pattikonda":
+        return DEFAULT_FACTS
+    return [{"key": "district", "label_en": "District", "label_te": "జిల్లా", "value": h.district, "value_te": h.district_te,
+             "source": "Town record"},
+            {"key": "state", "label_en": "State", "label_te": "రాష్ట్రం", "value": h.state,
+             "value_te": "ఆంధ్రప్రదేశ్" if h.state == "Andhra Pradesh" else None, "source": "Town record"}]
+
+
 def facts(db: Session) -> list[dict]:
-    row = db.get(SiteSetting, FACTS_KEY)
-    return (row.value or {}).get("facts", DEFAULT_FACTS) if row else DEFAULT_FACTS
+    row = db.get(SiteSetting, locations.key(FACTS_KEY))
+    return (row.value or {}).get("facts") or default_facts() if row else default_facts()
 
 
 @router.get("/directory")
@@ -82,7 +95,7 @@ def get_facts(db: Session = Depends(get_db)):
 def set_facts(data: FactsIn, db: Session = Depends(get_db)):
     if len({f.key for f in data.facts}) != len(data.facts):
         raise HTTPException(422, "Two facts have the same key.")
-    db.merge(SiteSetting(key=FACTS_KEY, value={"facts": [f.model_dump() for f in data.facts]}))
+    db.merge(SiteSetting(key=locations.key(FACTS_KEY), value={"facts": [f.model_dump() for f in data.facts]}))
     db.commit()
     return {"facts": facts(db)}
 

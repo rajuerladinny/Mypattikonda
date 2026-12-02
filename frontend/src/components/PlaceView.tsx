@@ -10,6 +10,7 @@ import { trackTap } from "./Promo";
 import { EnquiryForm, HallAvailability, WEDDING_CATEGORIES } from "../pages/Weddings";
 import { Picture } from "./Picture";
 import { formatDate, formatShow, telHref, waNumber } from "../util";
+import { withOoru } from "../ooru";
 
 const SECTION = {
   shops: { key: "nav.shops", to: "/shops" },
@@ -251,7 +252,7 @@ function UpiPay({ place }: { place: PlaceDetail }) {
       <summary>₹ {pick("Pay by UPI", "UPI తో చెల్లించండి")}</summary>
       <div className="upi-body">
         <a className="btn" href={place.upi_link}>{pick("Open UPI app", "UPI యాప్ తెరవండి")}</a>
-        <img src={`/api/places/${encodeURIComponent(place.slug)}/upi.svg`} width={180} height={180} loading="lazy"
+        <img src={withOoru(`/api/places/${encodeURIComponent(place.slug)}/upi.svg`)} width={180} height={180} loading="lazy"
           alt={pick(`UPI QR code for ${place.name_en}`, `${place.name_te ?? place.name_en} UPI QR కోడ్`)} />
         <p className="small">UPI ID: <strong>{place.upi_id}</strong></p>
         <p className="small muted">{pick("Check the shop's name in your UPI app before you pay. The site doesn't handle the money; it goes straight to the shop.",

@@ -629,8 +629,11 @@ def set_place_town(slug: str, data: PlaceTownIn, db: Session = Depends(get_db)):
 # ======================= daily price card =======================
 
 @router.get("/market-prices/summary")
-def price_summary(market: str = "Pattikonda", db: Session = Depends(get_db)):
+def price_summary(market: str | None = None, db: Session = Depends(get_db)):
     """Newest price of every crop at a market (last 3 days), for the shareable daily price card."""
+    from .. import locations
+
+    market = market or locations.here().mandi_market
     from .. import mandi
     from ..models import MarketPrice
     from ..price_alerts import price_value

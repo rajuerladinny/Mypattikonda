@@ -105,7 +105,7 @@ export function Buses() {
         <h1 style={{ margin: 0 }}>🚌 {t("bus.title")}</h1>
         <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
       </div>
-      <p className="muted" style={{ marginTop: 0 }}>{pick("Departures from Pattikonda bus station. Pick where you're going.", "పత్తికొండ బస్ స్టేషన్ నుండి బయలుదేరే బస్సులు. ఎక్కడికి వెళ్తున్నారో ఎంచుకోండి.")}</p>
+      <p className="muted" style={{ marginTop: 0 }}>{pick("Departures from {town} bus station. Pick where you're going.", "{townTe} బస్ స్టేషన్ నుండి బయలుదేరే బస్సులు. ఎక్కడికి వెళ్తున్నారో ఎంచుకోండి.")}</p>
 
       {routes.length > 0 && (
         <div className="seg bus-dest" role="group" aria-label={t("bus.where")}>
@@ -375,7 +375,7 @@ export function BusRoutePage() {
       </div>
 
       <div className="btn-row" style={{ marginTop: 16 }}>
-        <ShareButton small={false} text={pick(`🚌 Pattikonda → ${route.destination} bus timings`, `🚌 పత్తికొండ → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)} />
+        <ShareButton small={false} text={pick(`🚌 {town} → ${route.destination} bus timings`, `🚌 {townTe} → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)} />
       </div>
       <ReportTiming slug={route.slug} />
       <BusNotes />

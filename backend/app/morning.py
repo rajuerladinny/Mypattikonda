@@ -1,7 +1,7 @@
-"""The 7 am "Good morning Pattikonda" phone alert, for people who chose the "morning" alert topic.
+"""The 7 am "Good morning <town>" phone alert, for people who chose the "morning" alert topic.
 
 Sent once a day (a row in site_settings records the day it went out, so several app processes or
-restarts never send it twice). Uses today's tomato price, the weather and the number of notices,
+restarts never send it twice; each town has its own row). Uses today's tomato price, the weather and the number of notices,
 and opens the morning card at /today.
 """
 
@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from . import locations
 from . import services as svc
 from .db import SessionLocal
 from .models import SiteSetting
@@ -41,17 +42,19 @@ def build(db: Session) -> tuple[dict, dict]:
     if n:
         en.append(f"{n} notice{'s' if n > 1 else ''} today")
         te.append(f"ఈరోజు {n} ప్రకటనలు")
-    title = {"en": "☀️ Good morning, Pattikonda", "te": "☀️ శుభోదయం పత్తికొండ"}
+    h = locations.here()
+    title = {"en": f"☀️ Good morning, {h.name_en}", "te": f"☀️ శుభోదయం {h.name_te}"}
     body = {"en": " · ".join(en) or "Today's prices, weather and buses", "te": " · ".join(te) or "నేటి ధరలు, వాతావరణం, బస్సులు"}
     return title, body
 
 
 def claim_today(db: Session, today: str) -> bool:
     """Atomically mark today as sent. True only for the one process that made the change."""
-    db.execute(insert(SiteSetting).values(key=KEY, value={}).on_conflict_do_nothing(index_elements=["key"]))
+    key = locations.key(KEY)
+    db.execute(insert(SiteSetting).values(key=key, value={}).on_conflict_do_nothing(index_elements=["key"]))
     claimed = db.execute(text(
         "UPDATE site_settings SET value = jsonb_build_object('sent_on', CAST(:today AS text)) "
-        "WHERE key = :key AND coalesce(value->>'sent_on', '') <> :today"), {"key": KEY, "today": today}).rowcount
+        "WHERE key = :key AND coalesce(value->>'sent_on', '') <> :today"), {"key": key, "today": today}).rowcount
     db.commit()
     return bool(claimed)
 
@@ -71,14 +74,21 @@ def send_if_due(db: Session, force: bool = False) -> dict | None:
     return send_topic(db, "morning", title, body, url="/today", tag=f"morning-{today}")
 
 
-async def loop(every_seconds: int = 300) -> None:
-    """Checks every few minutes; sends once a day after 7 am."""
-    while True:
+def run_all_towns() -> None:
+    """One pass over every published town; one town failing never stops the others."""
+    for town in locations.published():
         try:
-            with SessionLocal() as db:
+            with locations.using(town), SessionLocal() as db:
                 result = send_if_due(db)
                 if result:
-                    log.info("morning alert sent: %s", result)
+                    log.info("morning alert sent for %s: %s", town.slug, result)
         except Exception:  # noqa: BLE001
-            log.exception("morning alert failed")
+            log.exception("morning alert failed for %s", town.slug)
+
+
+async def loop(every_seconds: int = 300) -> None:
+    """Checks every few minutes; sends once a day after 7 am. Database work runs in a worker thread so
+    the web server keeps answering meanwhile."""
+    while True:
+        await asyncio.to_thread(run_all_towns)
         await asyncio.sleep(every_seconds)

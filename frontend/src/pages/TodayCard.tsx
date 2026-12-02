@@ -7,6 +7,7 @@ import { FONT, ensureFonts, fitText, shareCanvas, wrapText } from "../canvasUtil
 import { weatherLook } from "../components/Weather";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { useOoru } from "../ooru";
 
 /* "Good morning Pattikonda" (శుభోదయం పత్తికొండ): today's prices, weather, notices, events,
    buses and wishes in one image, made to be forwarded on WhatsApp every morning. */
@@ -20,13 +21,14 @@ interface Today {
   buses: { destination: string; destination_te: string | null; count: number; first: string; times: string[] }[];
   exams: { title_en: string; title_te: string | null }[];
   wishes: { wishes: number; condolences: number };
+  mandi_market?: [string, string];
   sponsor: { id: number; name: string; name_te: string | null; tagline: string | null; tagline_te: string | null; link: string | null } | null;
 }
 
 const NOTICE_ICON: Record<string, string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺", general: "📢" };
 const hhmm = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 
-export function drawTodayCard(d: Today, te: boolean, site: string): HTMLCanvasElement {
+export function drawTodayCard(d: Today, te: boolean, site: string, town: { name_en: string; name_te: string }): HTMLCanvasElement {
   const W = 1080, P = 64;
   let H = 1600; // drawn tall, then trimmed to the content (square at least, 4:5 at most)
   const c = document.createElement("canvas");
@@ -43,7 +45,7 @@ export function drawTodayCard(d: Today, te: boolean, site: string): HTMLCanvasEl
   g.fillStyle = hb; g.fillRect(0, 0, W, 230);
   g.fillStyle = "#fff";
   g.font = FONT(800, 66);
-  g.fillText(te ? "☀️ శుభోదయం పత్తికొండ" : "☀️ Good morning, Pattikonda", P, 110);
+  g.fillText(te ? `☀️ శుభోదయం ${town.name_te}` : `☀️ Good morning, ${town.name_en}`, P, 110);
   g.font = FONT(500, 36);
   const day = new Date(`${d.date}T12:00:00+05:30`).toLocaleDateString(te ? "te-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
   g.globalAlpha = 0.92; g.fillText(day, P, 172); g.globalAlpha = 1;
@@ -64,7 +66,7 @@ export function drawTodayCard(d: Today, te: boolean, site: string): HTMLCanvasEl
   }
   // prices
   if (d.prices.length) {
-    section(t("Market prices · Pattikonda", "మార్కెట్ ధరలు · పత్తికొండ"));
+    section(t(`Market prices · ${d.mandi_market?.[0] ?? town.name_en}`, `మార్కెట్ ధరలు · ${d.mandi_market?.[1] ?? town.name_te}`));
     g.font = FONT(600, 38);
     d.prices.slice(0, 4).forEach((p) => {
       g.fillStyle = "#1f2937"; g.textAlign = "left";
@@ -96,7 +98,7 @@ export function drawTodayCard(d: Today, te: boolean, site: string): HTMLCanvasEl
   }
   // buses
   if (d.buses.length && y < 1060) {
-    section(t("Buses from Pattikonda", "పత్తికొండ నుండి బస్సులు"));
+    section(t(`Buses from ${town.name_en}`, `${town.name_te} నుండి బస్సులు`));
     g.font = FONT(500, 34);
     d.buses.slice(0, 2).forEach((b) => {
       fitText(g, `🚌 ${t(b.destination, b.destination_te)}: ${b.times.slice(0, 5).join(", ")}${b.count > 5 ? " …" : ""}`, P + 8, y, W - 2 * P - 16);
@@ -147,7 +149,8 @@ function footer(g: CanvasRenderingContext2D, W: number, H: number, P: number, si
 
 export function TodayCardPage() {
   const { pick, lang } = useLang();
-  const title = pick("Good morning, Pattikonda", "శుభోదయం పత్తికొండ");
+  const title = pick("Good morning, {town}", "శుభోదయం {townTe}");
+  const { town } = useOoru();
   useTitle(title);
   const q = useQuery({ queryKey: ["today-card"], queryFn: () => request<Today>("/today"), refetchInterval: 15 * 60_000 });
   const [img, setImg] = useState<string | null>(null);
@@ -159,12 +162,12 @@ export function TodayCardPage() {
     (async () => {
       await ensureFonts();
       if (cancelled) return;
-      const c = drawTodayCard(q.data!, cardLang === "te", window.location.origin);
+      const c = drawTodayCard(q.data!, cardLang === "te", window.location.origin, town);
       canvasRef.current = c;
       setImg(c.toDataURL("image/png"));
     })();
     return () => { cancelled = true; };
-  }, [q.data, cardLang]);
+  }, [q.data, cardLang, town]);
   const [download, setDownload] = useState<string | null>(null);
   const share = async () => {
     if (!canvasRef.current || !q.data) return;
@@ -175,14 +178,14 @@ export function TodayCardPage() {
     <div className="wrap" style={{ maxWidth: 760 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {title}</nav>
       <h1>☀️ {title}</h1>
-      <p className="lead">{pick("Today in Pattikonda in one picture: prices, weather, power cuts, events and buses. Forward it to your family and groups.",
-        "ఒకే చిత్రంలో నేటి పత్తికొండ: ధరలు, వాతావరణం, కరెంట్ కోతలు, కార్యక్రమాలు, బస్సులు. మీ కుటుంబం, గ్రూపులకు పంపండి.")}</p>
+      <p className="lead">{pick("Today in {town} in one picture: prices, weather, power cuts, events and buses. Forward it to your family and groups.",
+        "ఒకే చిత్రంలో నేటి {townTe}: ధరలు, వాతావరణం, కరెంట్ కోతలు, కార్యక్రమాలు, బస్సులు. మీ కుటుంబం, గ్రూపులకు పంపండి.")}</p>
       <div className="seg" role="group" aria-label={pick("Card language", "కార్డు భాష")} style={{ marginBottom: 12 }}>
         <button type="button" aria-pressed={cardLang === "te"} onClick={() => setCardLang("te")}>తెలుగు</button>
         <button type="button" aria-pressed={cardLang === "en"} onClick={() => setCardLang("en")}>English</button>
       </div>
       {!img && <div className="skeleton" style={{ aspectRatio: "4 / 5", maxWidth: 480 }} aria-hidden="true" />}
-      {img && <img className="today-card-img" src={img} alt={pick("Today's card for Pattikonda", "నేటి పత్తికొండ కార్డు")} />}
+      {img && <img className="today-card-img" src={img} alt={pick("Today's card for {town}", "నేటి {townTe} కార్డు")} />}
       <div className="btn-row" style={{ marginTop: 16 }}>
         <button type="button" className="btn btn-whatsapp" onClick={share} disabled={!img}>{pick("Share the picture", "చిత్రాన్ని పంపండి")}</button>
         {img && <a className="btn btn-secondary" href={download ?? img} download={`pattikonda-${q.data?.date}.png`}>{pick("Download", "డౌన్‌లోడ్")}</a>}

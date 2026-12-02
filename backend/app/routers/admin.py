@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
+from .. import locations
 from .. import services as svc
 from ..auth import hash_password, issue_token, require_admin, require_editor, verify_password
 from ..ratelimit import limit
@@ -645,7 +646,8 @@ def delete_history(entry_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/market-prices", response_model=list[s.MarketPriceOut], dependencies=[editor])
-def admin_prices(commodity: str = "tomato", market: str = "Pattikonda", db: Session = Depends(get_db)):
+def admin_prices(commodity: str = "tomato", market: str | None = None, db: Session = Depends(get_db)):
+    market = market or locations.here().mandi_market
     rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == market)
                       .order_by(MarketPrice.price_date.desc()).limit(120)).all()
     return [svc.price_out(r) for r in rows]
@@ -677,7 +679,7 @@ def upsert_price(price_date: date, data: s.MarketPriceIn, background: Background
     row.min_paise, row.max_paise, row.modal_paise = _paise(data.min_rupees), _paise(data.max_rupees), _paise(data.modal_rupees)
     row.note, row.source, row.entered_by_id = data.note, data.source, user.id
     db.commit()
-    if is_new and data.commodity == "tomato" and data.market == "Pattikonda" and price_date == svc.local_today():
+    if is_new and data.commodity == "tomato" and data.market == locations.here().mandi_market and price_date == svc.local_today():
         _notify_price(background, data)
     background.add_task(check_rows_by_id, row.id)
     return svc.price_out(row)
@@ -699,14 +701,16 @@ def _notify_price(background: BackgroundTasks, data: s.MarketPriceIn) -> None:
     fmt = lambda v: f"{v:g}"  # noqa: E731
     main = data.modal_rupees if data.modal_rupees is not None else data.min_rupees
     rng = f"₹{fmt(data.min_rupees)}–₹{fmt(data.max_rupees)}"
+    en, te = mandi.MARKETS.get(data.market, (data.market, data.market))
     background.add_task(push.send_in_background, "prices",
                         {"en": f"Tomato today: ₹{fmt(main)}/kg", "te": f"నేటి టమాటా ధర: ₹{fmt(main)}/కిలో"},
-                        {"en": f"Pattikonda market, range {rng} per kg", "te": f"పత్తికొండ మార్కెట్, కిలోకు {rng}"},
+                        {"en": f"{en} market, range {rng} per kg", "te": f"{te} మార్కెట్, కిలోకు {rng}"},
                         "/market-prices", "price-today")
 
 
 @router.delete("/market-prices/{price_date}", status_code=204, dependencies=[editor])
-def delete_price(price_date: date, commodity: str = "tomato", market: str = "Pattikonda", db: Session = Depends(get_db)):
+def delete_price(price_date: date, commodity: str = "tomato", market: str | None = None, db: Session = Depends(get_db)):
+    market = market or locations.here().mandi_market
     row = db.scalar(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.commodity == commodity,
                                               MarketPrice.price_date == price_date))
     if row:

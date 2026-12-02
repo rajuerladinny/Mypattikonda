@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { useOoru, withOoru } from "../ooru";
 
 /* Printable A4 posters with a QR code, to stick up at the market, bus station, shops and autos.
    Each poster is in Telugu and English and points to one page of the site. */
@@ -26,6 +27,7 @@ const KINDS: Kind[] = [
 
 export function Posters() {
   const { pick } = useLang();
+  const { town } = useOoru();
   useTitle(pick("Posters to print", "ప్రింట్ చేయడానికి పోస్టర్లు"));
   const [key, setKey] = useState("today");
   const [shop, setShop] = useState("");
@@ -66,13 +68,13 @@ export function Posters() {
             <h2 className="poster-te" lang="te">{key === "shop" && place ? (place.name_te ?? place.name_en) : kind.te}</h2>
             <p className="poster-en">{key === "shop" && place ? place.name_en : kind.en}</p>
           </div>
-          <img className="poster-qr" src={`/api/qr.svg?path=${encodeURIComponent(path)}`} alt={pick("QR code", "QR కోడ్")} />
+          <img className="poster-qr" src={withOoru(`/api/qr.svg?path=${encodeURIComponent(path)}`)} alt={pick("QR code", "QR కోడ్")} />
           <p className="poster-scan" lang="te">📷 ఫోన్ కెమెరాతో స్కాన్ చేయండి</p>
           <p className="poster-scan-en">Scan with your phone camera</p>
           <p className="poster-sub" lang="te">{kind.sub_te}</p>
           <p className="poster-sub-en">{kind.sub_en}</p>
           <p className="poster-url">{site}{path === "/" ? "" : path}</p>
-          <p className="poster-foot">Pattikonda · పత్తికొండ · {pick("in Telugu and English", "తెలుగు, ఇంగ్లీషులో")}</p>
+          <p className="poster-foot">{town.name_en} · {town.name_te} · {pick("in Telugu and English", "తెలుగు, ఇంగ్లీషులో")}</p>
         </section>
       ) : <p className="panel panel-mist no-print">{pick("Choose a listing to make its poster.", "పోస్టర్ కోసం దుకాణం ఎంచుకోండి.")}</p>}
     </div>

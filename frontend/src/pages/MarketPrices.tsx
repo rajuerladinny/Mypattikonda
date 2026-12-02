@@ -7,6 +7,7 @@ import { api, type MarketPrice } from "../api";
 import { PriceFigure } from "../components/PriceCard";
 import { useLang } from "../i18n";
 import { inr, shortDate, useTitle } from "../util";
+import { useOoru } from "../ooru";
 
 /** Prices arrive per kg; field crops are shown per quintal, as farmers quote them. */
 function inUnit(r: MarketPrice, unit: "kg" | "quintal"): MarketPrice {
@@ -18,7 +19,9 @@ export function MarketPrices() {
   const { t, locale, pick } = useLang();
   const [params, setParams] = useSearchParams();
   const crop = params.get("crop") ?? "tomato";
-  const market = params.get("market") ?? "Pattikonda";
+  const { town } = useOoru();
+  const home = town.mandi_market ?? town.name_en;
+  const market = params.get("market") ?? home;
   const markets = useQuery({ queryKey: ["markets"], queryFn: api.markets });
   const crops = useQuery({ queryKey: ["commodities", market], queryFn: () => api.commodities(market) });
   const marketInfo = markets.data?.find((m) => m.name === market);
@@ -27,7 +30,7 @@ export function MarketPrices() {
     const c = next.crop ?? crop, m = next.market ?? market;
     const p: Record<string, string> = {};
     if (c !== "tomato") p.crop = c;
-    if (m !== "Pattikonda") p.market = m;
+    if (m !== home) p.market = m;
     if (params.get("lang")) p.lang = params.get("lang")!;
     setParams(p, { replace: true });
   };
@@ -58,7 +61,7 @@ export function MarketPrices() {
       {crops.data && crops.data.length > 1 && (
         <nav className="tabs" aria-label={t("price.crops")}>
           {crops.data.map((c) => (
-            <a key={c.slug} href={`/market-prices?crop=${c.slug}${market !== "Pattikonda" ? `&market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
+            <a key={c.slug} href={`/market-prices?crop=${c.slug}${market !== home ? `&market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
               onClick={(e) => { e.preventDefault(); go({ crop: c.slug }); }}>
               {pick(c.name_en, c.name_te)}
             </a>
@@ -99,7 +102,7 @@ export function MarketPrices() {
           </div>
         </details>
       )}
-      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== "Pattikonda" ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>
+      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>
     </div>
   );
 }

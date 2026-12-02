@@ -18,6 +18,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import locations
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Place
@@ -275,7 +276,7 @@ def _places(db: Session, *, group: str | None = None, category: str | None = Non
 
 
 def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
-    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == "Pattikonda")
+    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == locations.here().mandi_market)
                      .order_by(MarketPrice.price_date.desc()).limit(1))
 
 

@@ -522,6 +522,17 @@ def _upsert_place(db: Session, cats: dict[str, Category], data: dict, status: st
 
 
 def seed(db: Session) -> None:
+    """Built-in content. Everything town-specific here is Pattikonda's."""
+    from . import locations
+
+    locations.ensure_starter_locations(db)
+    db.commit()
+    locations.refresh(db)
+    with locations.using(locations.DEFAULT_SLUG):
+        _seed_pattikonda(db)
+
+
+def _seed_pattikonda(db: Session) -> None:
     cats = _upsert_categories(db)
     _seed_visit(db, cats)
     _upsert_place(db, cats, DEMO_SHOP, "published")
@@ -580,6 +591,13 @@ def _add_photo(db: Session, place: Place, label: str, sub: str, colors, kind: st
 
 
 def dev_sample(db: Session) -> None:
+    from . import locations
+
+    with locations.using(locations.DEFAULT_SLUG):
+        _dev_sample(db)
+
+
+def _dev_sample(db: Session) -> None:
     cats = _upsert_categories(db)
     today = svc.local_today()
     if db.scalar(select(Slide.id)):

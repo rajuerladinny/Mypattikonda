@@ -26,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .db import Base
+from .db import Base, LocationScoped
 
 PUBLICATION_STATUSES = ("draft", "published", "archived")
 CATEGORY_GROUPS = ("shops", "education", "movies", "landmarks", "services", "visit")
@@ -51,6 +51,34 @@ class TimestampMixin:
     )
 
 
+LOCATION_STATUSES = ("draft", "published")
+
+
+class Location(TimestampMixin, Base):
+    """A town served by the Mana Ooru app (Pattikonda, Adoni…), each with its own content, editors and
+    settings. Not to be confused with Town: the villages and mandal centres listed inside one location.
+
+    A draft location is reachable (editors fill it in) but not listed on the town picker or in search
+    engines until an admin publishes it."""
+
+    __tablename__ = "locations"
+    __table_args__ = (CheckConstraint(_in("status", LOCATION_STATUSES), name="location_status"),
+                      CheckConstraint("slug ~ '^[a-z][a-z0-9-]{1,39}$'", name="location_slug_format"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(40), unique=True)  # used in addresses: /adoni/...
+    name_en: Mapped[str] = mapped_column(String(80))
+    name_te: Mapped[str] = mapped_column(String(80))
+    district: Mapped[str] = mapped_column(String(80))
+    district_te: Mapped[str | None] = mapped_column(String(80))
+    state: Mapped[str] = mapped_column(String(80), default="Andhra Pradesh")
+    latitude: Mapped[float] = mapped_column(Float)  # town centre, for weather and distances
+    longitude: Mapped[float] = mapped_column(Float)
+    mandi_market: Mapped[str] = mapped_column(String(80))  # market name in the price data (see app.mandi)
+    status: Mapped[str] = mapped_column(String(20), default="draft", server_default="draft")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
 class AdminUser(TimestampMixin, Base):
     __tablename__ = "admin_users"
 
@@ -64,6 +92,9 @@ class AdminUser(TimestampMixin, Base):
     # Town editors (role "town") can only manage notices, events, local news and board posts of this town.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"))
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
+    # Mana Ooru: the town (location) an editor works for. Empty for admins, who can work on every town.
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="RESTRICT", name="fk_admin_users_location"),
+                                                    index=True)
     # Two-step sign-in (authenticator app). totp_secret is set once it's switched on.
     totp_secret: Mapped[str | None] = mapped_column(String(64))
     totp_pending: Mapped[str | None] = mapped_column(String(64))  # during setup, until the first code is confirmed
@@ -94,7 +125,7 @@ class Category(TimestampMixin, Base):
     places: Mapped[list[Place]] = relationship(back_populates="category")
 
 
-class Merchant(TimestampMixin, Base):
+class Merchant(LocationScoped, TimestampMixin, Base):
     """Shop owner. Owner-only contact details — never exposed publicly."""
 
     __tablename__ = "merchants"
@@ -107,12 +138,12 @@ class Merchant(TimestampMixin, Base):
     places: Mapped[list[Place]] = relationship(back_populates="owner")
 
 
-class Place(TimestampMixin, Base):
+class Place(LocationScoped, TimestampMixin, Base):
     __tablename__ = "places"
-    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="place_status"),)
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_places_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="place_status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    slug: Mapped[str] = mapped_column(String(160))
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
 
     name_en: Mapped[str] = mapped_column(String(200))
@@ -178,7 +209,7 @@ class Place(TimestampMixin, Base):
     )
 
 
-class ListingTerm(Base):
+class ListingTerm(LocationScoped, Base):
     """A paid period for a merchant page. Billing data — never exposed publicly."""
 
     __tablename__ = "listing_terms"
@@ -201,7 +232,7 @@ class ListingTerm(Base):
     place: Mapped[Place] = relationship(back_populates="terms")
 
 
-class Photo(TimestampMixin, Base):
+class Photo(LocationScoped, TimestampMixin, Base):
     __tablename__ = "photos"
     __table_args__ = (
         CheckConstraint(_in("status", PUBLICATION_STATUSES), name="photo_status"),
@@ -239,7 +270,7 @@ class Photo(TimestampMixin, Base):
     now_photo: Mapped["Photo | None"] = relationship(remote_side=[id], foreign_keys=[now_photo_id])
 
 
-class Slide(TimestampMixin, Base):
+class Slide(LocationScoped, TimestampMixin, Base):
     __tablename__ = "slides"
     __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="slide_status"),)
 
@@ -257,7 +288,7 @@ class Slide(TimestampMixin, Base):
     place: Mapped[Place] = relationship()
 
 
-class Screening(TimestampMixin, Base):
+class Screening(LocationScoped, TimestampMixin, Base):
     __tablename__ = "screenings"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -270,12 +301,12 @@ class Screening(TimestampMixin, Base):
     theatre: Mapped[Place] = relationship(back_populates="screenings")
 
 
-class BusRoute(TimestampMixin, Base):
+class BusRoute(LocationScoped, TimestampMixin, Base):
     __tablename__ = "bus_routes"
-    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bus_route_status"),)
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_bus_routes_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bus_route_status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    slug: Mapped[str] = mapped_column(String(160))
     origin: Mapped[str] = mapped_column(String(120))
     origin_te: Mapped[str | None] = mapped_column(String(120), server_default="పత్తికొండ")
     destination: Mapped[str] = mapped_column(String(120))
@@ -300,7 +331,7 @@ class BusRoute(TimestampMixin, Base):
 BUS_TYPES = ("pv", "upv", "exp", "dlx", "sl", "ac", "nonstop", "other")
 
 
-class BusDeparture(Base):
+class BusDeparture(LocationScoped, Base):
     """One timetabled departure from Pattikonda bus station on a route (e.g. 05:30 Palle Velugu to
     Gooty via Tuggali). `days` lists weekdays (Monday = 0); empty means every day."""
 
@@ -319,7 +350,7 @@ class BusDeparture(Base):
     route: Mapped[BusRoute] = relationship(back_populates="departures")
 
 
-class Submission(TimestampMixin, Base):
+class Submission(LocationScoped, TimestampMixin, Base):
     """Private review item. Never changes a listing by itself."""
 
     __tablename__ = "submissions"
@@ -343,7 +374,7 @@ class Submission(TimestampMixin, Base):
     photo: Mapped[Photo | None] = relationship()
 
 
-class HistoryEntry(TimestampMixin, Base):
+class HistoryEntry(LocationScoped, TimestampMixin, Base):
     """A sourced statement about Pattikonda's history, shown on About Us."""
 
     __tablename__ = "history_entries"
@@ -432,18 +463,18 @@ class NewsItem(Base):
     feed: Mapped[NewsFeed] = relationship()
 
 
-class Article(TimestampMixin, Base):
+class Article(LocationScoped, TimestampMixin, Base):
     """Original editor-written article (the Learn section)."""
 
     __tablename__ = "articles"
-    __table_args__ = (
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_articles_location_slug"), 
         CheckConstraint(_in("status", PUBLICATION_STATUSES), name="article_status"),
         CheckConstraint(_in("section", ARTICLE_SECTIONS), name="article_section"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     section: Mapped[str] = mapped_column(String(20), default="learn")
-    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    slug: Mapped[str] = mapped_column(String(160))
     topic: Mapped[str | None] = mapped_column(String(60))  # e.g. "AI", "Online safety"
     title_en: Mapped[str] = mapped_column(String(200))
     title_te: Mapped[str | None] = mapped_column(String(200))
@@ -481,11 +512,11 @@ class AuditLog(Base):
     user: Mapped[AdminUser | None] = relationship()
 
 
-class PageStat(Base):
+class PageStat(LocationScoped, Base):
     """Daily page-view counts. No IP addresses, cookies or user identifiers are stored."""
 
     __tablename__ = "page_stats"
-    __table_args__ = (UniqueConstraint("day", "path", name="uq_page_stat"),)
+    __table_args__ = (UniqueConstraint("location_id", "day", "path", name="uq_page_stat"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     day: Mapped[date] = mapped_column(Date, index=True)
@@ -493,11 +524,11 @@ class PageStat(Base):
     views: Mapped[int] = mapped_column(Integer, default=0)
 
 
-class SearchStat(Base):
+class SearchStat(LocationScoped, Base):
     """Daily search counts, to show editors what residents look for (and don't find)."""
 
     __tablename__ = "search_stats"
-    __table_args__ = (UniqueConstraint("day", "query", name="uq_search_stat"),)
+    __table_args__ = (UniqueConstraint("location_id", "day", "query", name="uq_search_stat"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     day: Mapped[date] = mapped_column(Date, index=True)
@@ -509,7 +540,7 @@ class SearchStat(Base):
 # ---------- Phase 2: everyday information ----------
 
 
-class EssentialNumber(TimestampMixin, Base):
+class EssentialNumber(LocationScoped, TimestampMixin, Base):
     """Emergency and helpline numbers shown as tap-to-call buttons."""
 
     __tablename__ = "essential_numbers"
@@ -530,7 +561,7 @@ class EssentialNumber(TimestampMixin, Base):
 NOTICE_KINDS = ("power", "water", "road", "health", "general", "exam")
 
 
-class Notice(TimestampMixin, Base):
+class Notice(LocationScoped, TimestampMixin, Base):
     """Town notice (power cut, water timing, road closure). Disappears after it ends."""
 
     __tablename__ = "notices"
@@ -559,7 +590,7 @@ class Notice(TimestampMixin, Base):
 EVENT_KINDS = ("festival", "school", "market", "sports", "community", "other")
 
 
-class Event(TimestampMixin, Base):
+class Event(LocationScoped, TimestampMixin, Base):
     """Dated event, or a weekly one (weekly_weekday set, Monday = 0)."""
 
     __tablename__ = "events"
@@ -590,7 +621,7 @@ class Event(TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-class Job(TimestampMixin, Base):
+class Job(LocationScoped, TimestampMixin, Base):
     """Local job post. Anyone can submit; editors approve before it is shown."""
 
     __tablename__ = "jobs"
@@ -620,7 +651,7 @@ class Job(TimestampMixin, Base):
 AD_PLACEMENTS = ("home", "news", "shops", "learn", "listing", "visit")
 
 
-class Ad(TimestampMixin, Base):
+class Ad(LocationScoped, TimestampMixin, Base):
     """A sponsored banner sold directly to a local business. Always labelled "Sponsored"."""
 
     __tablename__ = "ads"
@@ -645,7 +676,7 @@ class Ad(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
 
-class AdStat(Base):
+class AdStat(LocationScoped, Base):
     """Daily view and click counts per ad. No visitor data is stored."""
 
     __tablename__ = "ad_stats"
@@ -668,14 +699,14 @@ class SiteSetting(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
-class TripPlan(TimestampMixin, Base):
+class TripPlan(LocationScoped, TimestampMixin, Base):
     """A suggested trip (e.g. a temple circuit): an ordered list of places to visit."""
 
     __tablename__ = "trip_plans"
-    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="trip_status"),)
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_trip_plans_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="trip_status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(160), unique=True)
+    slug: Mapped[str] = mapped_column(String(160))
     title_en: Mapped[str] = mapped_column(String(200))
     title_te: Mapped[str | None] = mapped_column(String(200))
     summary_en: Mapped[str] = mapped_column(Text)
@@ -688,7 +719,7 @@ class TripPlan(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
 
-class Doctor(TimestampMixin, Base):
+class Doctor(LocationScoped, TimestampMixin, Base):
     """A doctor and their OPD (outpatient) timings. Only public practice details are stored."""
 
     __tablename__ = "doctors"
@@ -716,13 +747,14 @@ class Doctor(TimestampMixin, Base):
 PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing")
 
 
-class PushSubscription(Base):
+class PushSubscription(LocationScoped, Base):
     """A browser that asked for notifications. Holds no personal data, only the push service address."""
 
     __tablename__ = "push_subscriptions"
+    __table_args__ = (UniqueConstraint("location_id", "endpoint", name="uq_push_subscriptions_location_endpoint"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    endpoint: Mapped[str] = mapped_column(Text)
     p256dh: Mapped[str] = mapped_column(String(200))
     auth: Mapped[str] = mapped_column(String(100))
     topics: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
@@ -758,7 +790,7 @@ WORK_ITEMS = ("available", "needed")
 PRICE_UNITS = ("hour", "acre", "day", "trip")
 
 
-class Classified(TimestampMixin, Base):
+class Classified(LocationScoped, TimestampMixin, Base):
     """Lost and found, buy and sell, and residents' notices. Editors approve every post first."""
 
     __tablename__ = "classifieds"
@@ -800,18 +832,18 @@ class Classified(TimestampMixin, Base):
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
 
 
-class BloodDonor(TimestampMixin, Base):
+class BloodDonor(LocationScoped, TimestampMixin, Base):
     """Volunteer blood donor. NEVER shown publicly: only editors see this, to call donors when a
     patient needs blood. Name and phone are encrypted at rest (app.security.seal)."""
 
     __tablename__ = "blood_donors"
-    __table_args__ = (CheckConstraint(_in("blood_group", BLOOD_GROUPS), name="donor_group"),)
+    __table_args__ = (UniqueConstraint("location_id", "phone_hash", name="uq_blood_donors_location_phone_hash"), CheckConstraint(_in("blood_group", BLOOD_GROUPS), name="donor_group"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     blood_group: Mapped[str] = mapped_column(String(3), index=True)
     name_sealed: Mapped[str] = mapped_column(Text)
     phone_sealed: Mapped[str] = mapped_column(Text)
-    phone_hash: Mapped[str] = mapped_column(String(64), unique=True)  # finds a donor who wants to leave, without decrypting
+    phone_hash: Mapped[str] = mapped_column(String(64))  # finds a donor who wants to leave, without decrypting
     area: Mapped[str | None] = mapped_column(String(120))
     last_donated_on: Mapped[date | None] = mapped_column(Date)
     available: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -819,7 +851,7 @@ class BloodDonor(TimestampMixin, Base):
     last_contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class BloodRequest(TimestampMixin, Base):
+class BloodRequest(LocationScoped, TimestampMixin, Base):
     """Someone needs blood. Private: editors call matching donors and pass on the number."""
 
     __tablename__ = "blood_requests"
@@ -871,14 +903,14 @@ class Scheme(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
 
-class Town(TimestampMixin, Base):
+class Town(LocationScoped, TimestampMixin, Base):
     """A nearby town or mandal centre the site covers, besides Pattikonda itself."""
 
     __tablename__ = "towns"
-    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="town_status"),)
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_towns_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="town_status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(80), unique=True)
+    slug: Mapped[str] = mapped_column(String(80))
     name_en: Mapped[str] = mapped_column(String(120))
     name_te: Mapped[str | None] = mapped_column(String(120))
     kind: Mapped[str] = mapped_column(String(20), default="mandal")  # mandal centre, village, town
@@ -893,7 +925,7 @@ class Town(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
 
-class ContentReport(Base):
+class ContentReport(LocationScoped, Base):
     """A visitor flagged a community board post or job as a scam or unsuitable. Stores only a keyed hash
     of the visitor's address (to stop one person reporting many times), never the address itself."""
 
@@ -913,13 +945,15 @@ class ContentReport(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class VisitStat(Base):
+class VisitStat(LocationScoped, Base):
     """Daily visitor totals. Each browser keeps only its own first-visit date (on the phone) and says
     once a day whether it is new or returning; no identifiers, cookies or IP addresses are stored."""
 
     __tablename__ = "visit_stats"
+    __table_args__ = (UniqueConstraint("location_id", "day", name="uq_visit_stat"),)
 
-    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
     visitors: Mapped[int] = mapped_column(Integer, default=0)
     returning: Mapped[int] = mapped_column(Integer, default=0)
 
@@ -927,7 +961,7 @@ class VisitStat(Base):
 GREETING_KINDS = ("birthday", "wedding", "anniversary", "achievement", "wish", "condolence")
 
 
-class Greeting(TimestampMixin, Base):
+class Greeting(LocationScoped, TimestampMixin, Base):
     """Wishes (birthday, wedding, anniversary, achievement) and condolences (శ్రద్ధాంజలి), posted by
     families and friends. An editor approves each one; it drops off after its end date. The poster's
     phone stays private. "Featured" (highlighted at the top) is set by an editor, e.g. after a UPI payment."""
@@ -966,7 +1000,7 @@ class Greeting(TimestampMixin, Base):
 BUS_STATUSES = ("left", "late", "cancelled", "crowded")
 
 
-class BusReport(Base):
+class BusReport(LocationScoped, Base):
     """A passenger's report on today's run of a timetabled bus ("left", "late 20 min", "cancelled",
     "crowded"). One report per person per bus per day (a later one replaces it). No identity is
     stored: only a keyed hash of the internet address, to count each person once."""
@@ -989,7 +1023,7 @@ class BusReport(Base):
 NEWS_CATEGORIES = ("town", "school", "sports", "health", "farming", "other")
 
 
-class LocalNews(TimestampMixin, Base):
+class LocalNews(LocationScoped, TimestampMixin, Base):
     """News sent in by residents (road works, school achievements, events). An editor checks and
     publishes each item. The sender's phone stays private; their name is shown only if they want."""
 
@@ -1025,18 +1059,18 @@ SPORTS = ("cricket", "kabaddi", "volleyball", "kho-kho", "other")
 MATCH_STATUSES = ("upcoming", "live", "finished", "abandoned")
 
 
-class Tournament(TimestampMixin, Base):
+class Tournament(LocationScoped, TimestampMixin, Base):
     """A local tournament. Editors create it; the organiser can get a private link to add matches and
     update scores (like shop owner links, only a hash of the key is stored)."""
 
     __tablename__ = "tournaments"
-    __table_args__ = (
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_tournaments_location_slug"), 
         CheckConstraint(_in("status", PUBLICATION_STATUSES), name="tournament_status"),
         CheckConstraint(_in("sport", SPORTS), name="tournament_sport"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    slug: Mapped[str] = mapped_column(String(120))
     name: Mapped[str] = mapped_column(String(160))
     name_te: Mapped[str | None] = mapped_column(String(160))
     sport: Mapped[str] = mapped_column(String(15), default="cricket")
@@ -1051,7 +1085,7 @@ class Tournament(TimestampMixin, Base):
     matches: Mapped[list[Match]] = relationship(back_populates="tournament", order_by="Match.starts_at", cascade="all, delete-orphan")
 
 
-class Match(TimestampMixin, Base):
+class Match(LocationScoped, TimestampMixin, Base):
     __tablename__ = "matches"
     __table_args__ = (CheckConstraint(_in("status", MATCH_STATUSES), name="match_status"),)
 
@@ -1071,7 +1105,7 @@ class Match(TimestampMixin, Base):
 
 # ---------- Milestone 3: first income ----------
 
-class ShopOffer(TimestampMixin, Base):
+class ShopOffer(LocationScoped, TimestampMixin, Base):
     """An offer from a listed shop ("Diwali sale, 20% off"), sent from the owner's private link or
     added by an editor. Shown in the live feed, on /offers and on the shop page once an editor
     publishes it (normally after the small fee is paid)."""
@@ -1095,7 +1129,7 @@ class ShopOffer(TimestampMixin, Base):
     place: Mapped[Place] = relationship()
 
 
-class Sponsorship(TimestampMixin, Base):
+class Sponsorship(LocationScoped, TimestampMixin, Base):
     """ "Sponsored by" line on the daily morning card, for a day or a week."""
 
     __tablename__ = "sponsorships"
@@ -1117,7 +1151,7 @@ class Sponsorship(TimestampMixin, Base):
 PAYMENT_KINDS = ("offer", "sponsor", "featured", "wish", "listing", "ad", "plan", "highlight", "other")
 
 
-class Payment(Base):
+class Payment(LocationScoped, Base):
     """Money received, recorded by an editor (the site never handles money itself: people pay the
     site's UPI ID and an editor checks the bank app). Powers Editor → Income."""
 
@@ -1141,7 +1175,7 @@ WEDDING_CATEGORIES = ("function-halls", "caterers", "tent-houses", "photographer
 HALL_DAY_STATUSES = ("booked", "tentative")
 
 
-class HallDate(Base):
+class HallDate(LocationScoped, Base):
     """A function hall's booked (or provisionally held) day, kept by the hall owner from their private
     link, or by an editor. Days not listed are shown as free."""
 
@@ -1158,7 +1192,7 @@ class HallDate(Base):
 ENQUIRY_STATUSES = ("new", "seen", "forwarded", "closed")
 
 
-class Enquiry(Base):
+class Enquiry(LocationScoped, Base):
     """ "Send enquiry" to a wedding service (hall, caterer, photographer…). The phone number is sealed
     (encrypted); only the business (from its private link) and editors can read it."""
 
@@ -1180,15 +1214,15 @@ class Enquiry(Base):
 
 # ---------- Banks and IFSC codes ----------
 
-class BankBranch(TimestampMixin, Base):
+class BankBranch(LocationScoped, TimestampMixin, Base):
     """A bank branch in or near Pattikonda with its IFSC and MICR codes, from RBI's IFSC list and
     checked by editors. Shown on /banks (people often need the IFSC for a money transfer)."""
 
     __tablename__ = "bank_branches"
-    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bank_branch_status"),)
+    __table_args__ = (UniqueConstraint("location_id", "ifsc", name="uq_bank_branches_location_ifsc"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bank_branch_status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    ifsc: Mapped[str] = mapped_column(String(11), unique=True)
+    ifsc: Mapped[str] = mapped_column(String(11))
     bank: Mapped[str] = mapped_column(String(120))
     bank_te: Mapped[str | None] = mapped_column(String(160))
     branch: Mapped[str] = mapped_column(String(120))
@@ -1245,7 +1279,7 @@ class Guide(TimestampMixin, Base):
 QUESTION_TOPICS = ("health", "education", "government", "farming", "shopping", "transport", "other")
 
 
-class Question(TimestampMixin, Base):
+class Question(LocationScoped, TimestampMixin, Base):
     """A resident's question to the town ("Which doctor sees children on Sunday?"). Shown after an
     editor checks it; anyone can answer, editors' answers are marked."""
 
@@ -1270,7 +1304,7 @@ class Question(TimestampMixin, Base):
     answers: Mapped[list["Answer"]] = relationship(back_populates="question", order_by="Answer.id", cascade="all, delete-orphan")
 
 
-class Answer(Base):
+class Answer(LocationScoped, Base):
     __tablename__ = "answers"
     __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="answer_status"),)
 
@@ -1286,7 +1320,7 @@ class Answer(Base):
     question: Mapped[Question] = relationship(back_populates="answers")
 
 
-class AnswerVote(Base):
+class AnswerVote(LocationScoped, Base):
     """One "this helped" per person per answer."""
 
     __tablename__ = "answer_votes"
@@ -1300,7 +1334,7 @@ class AnswerVote(Base):
 MISSING_KINDS = ("person", "animal")
 
 
-class MissingAlert(TimestampMixin, Base):
+class MissingAlert(LocationScoped, TimestampMixin, Base):
     """A missing person or animal. An editor calls the family before publishing (and, for a person,
     asks whether the police have been told); published alerts go to phones that chose "missing"."""
 
@@ -1330,7 +1364,7 @@ class MissingAlert(TimestampMixin, Base):
     expires_on: Mapped[date] = mapped_column(Date)
 
 
-class Poll(TimestampMixin, Base):
+class Poll(LocationScoped, TimestampMixin, Base):
     """A simple town poll ("Which road needs repair first?"), made by editors. One vote per person."""
 
     __tablename__ = "polls"
@@ -1345,7 +1379,7 @@ class Poll(TimestampMixin, Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class PollVote(Base):
+class PollVote(LocationScoped, Base):
     __tablename__ = "poll_votes"
     __table_args__ = (UniqueConstraint("poll_id", "voter_hash", name="uq_poll_vote"),)
 
@@ -1361,7 +1395,7 @@ class PollVote(Base):
 SHOP_PLANS = ("plus", "premium")
 
 
-class ShopPlan(TimestampMixin, Base):
+class ShopPlan(LocationScoped, TimestampMixin, Base):
     """A shop's monthly plan: featured in Shop Listings, plus a number of offers each month included
     (and, for Premium, a morning card sponsor day each month, scheduled by editors)."""
 
@@ -1385,7 +1419,7 @@ class ShopPlan(TimestampMixin, Base):
 PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job")
 
 
-class PromoStat(Base):
+class PromoStat(LocationScoped, Base):
     """Daily views and taps (call, WhatsApp, link) for paid placements and shop pages, for the
     reports shown to sponsors and shop owners. Counts only: no visitor details are stored."""
 

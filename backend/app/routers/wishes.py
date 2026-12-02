@@ -19,7 +19,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import locations
 from .. import services as svc
+from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import GREETING_KINDS, Greeting, SiteSetting
@@ -233,7 +235,7 @@ def count_pending(db: Session) -> int:
 
 @router.get("/today")
 def today_card(db: Session = Depends(get_db)):
-    """Everything for the "Good morning Pattikonda" card: weather, prices, notices, events, buses, wishes."""
+    """Everything for the "Good morning <town>" card: weather, prices, notices, events, buses, wishes."""
     from .. import mandi
     from ..models import BusRoute, Notice
     from ..price_alerts import display, price_value
@@ -241,8 +243,10 @@ def today_card(db: Session = Depends(get_db)):
     from .income import sponsor_today
     from .local import price_summary
 
+    market = locations.here().mandi_market
+
     now, today = svc.local_now(), svc.local_today()
-    w = db.get(SiteSetting, "weather_cache")
+    w = db.get(SiteSetting, weather_key())
     weather = None
     if w and w.value:
         day = next((d for d in w.value.get("days", []) if d.get("date") == today.isoformat()), None)
@@ -253,7 +257,7 @@ def today_card(db: Session = Depends(get_db)):
                    "rain_alert": w.value.get("rain_alert") == today.isoformat()}
 
     prices = []
-    for it in price_summary("Pattikonda", db)["items"][:5]:
+    for it in price_summary(market, db)["items"][:5]:
         paise = int(round(it["price"] * 100)) if it["unit"] == "kg" else int(it["price"])
         en, te = display(paise, it["slug"])
         prev = it["previous"]
@@ -292,7 +296,7 @@ def today_card(db: Session = Depends(get_db)):
     return {"date": today, "weekday": wd, "weather": weather, "prices": prices, "notices": notices, "events": events,
             "buses": buses[:3], "exams": [{"title_en": n.title_en, "title_te": n.title_te} for n in exams],
             "wishes": {"wishes": sum(v for k, v in wishes.items() if k != "condolence"), "condolences": wishes.get("condolence", 0)},
-            "mandi_market": mandi.MARKETS["Pattikonda"], "sponsor": _sponsor_seen(db)}
+            "mandi_market": mandi.MARKETS.get(market, (market, market)), "sponsor": _sponsor_seen(db)}
 
 
 def _sponsor_seen(db: Session) -> dict | None:

@@ -1,4 +1,4 @@
-"""7-day weather and rain forecast for Pattikonda from MET Norway (api.met.no).
+"""7-day weather and rain forecast for each town from MET Norway (api.met.no).
 
 MET Norway's data is free, including commercial use, under CC BY 4.0 with attribution. Their
 terms require a User-Agent that identifies the site, and that someone running the site has read
@@ -19,6 +19,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from .config import get_settings
+from . import locations
 from .models import SiteSetting
 
 log = logging.getLogger("pattikonda.weather")
@@ -30,13 +31,18 @@ RAIN_ALERT_PROB = 70.0
 ATTRIBUTION = "Weather data from MET Norway (api.met.no), CC BY 4.0"
 
 
+def cache_key() -> str:
+    """Each town keeps its own forecast."""
+    return locations.key(CACHE_KEY)
+
+
 def _user_agent() -> str:
-    return f"PattikondaWeb/1.0 (+{get_settings().site_url})"
+    return f"ManaOoru/1.0 (+{get_settings().site_url})"
 
 
 def fetch_raw(client: httpx.Client | None = None) -> dict:
-    s = get_settings()
-    params = {"lat": round(s.town_lat, 4), "lon": round(s.town_lng, 4)}
+    h = locations.here()
+    params = {"lat": round(h.latitude, 4), "lon": round(h.longitude, 4)}
     own = client is None
     client = client or httpx.Client(timeout=8, headers={"User-Agent": _user_agent()})
     try:
@@ -105,7 +111,7 @@ def summarise(raw: dict, tz: str = "Asia/Kolkata") -> dict:
 def get_forecast(db: Session, now: datetime | None = None, fetch=fetch_raw) -> dict | None:
     """Cached forecast; refreshes when older than 30 minutes, falls back to the last good copy."""
     now = now or datetime.now(timezone.utc)
-    row = db.get(SiteSetting, CACHE_KEY)
+    row = db.get(SiteSetting, cache_key())
     cached = row.value if row else None
     if cached:
         fetched = datetime.fromisoformat(cached["fetched_at"])
@@ -118,7 +124,7 @@ def get_forecast(db: Session, now: datetime | None = None, fetch=fetch_raw) -> d
         return {**cached, "stale": True} if cached else None
     value = {**summary, "fetched_at": now.isoformat(), "attribution": ATTRIBUTION}
     if row is None:
-        row = SiteSetting(key=CACHE_KEY, value=value)
+        row = SiteSetting(key=cache_key(), value=value)
         db.add(row)
     else:
         row.value = value

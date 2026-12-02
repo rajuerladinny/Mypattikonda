@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { api, type AdPlacement, type SponsoredAd } from "../api";
 import { loadAdSense, useConsent } from "../ads";
 import { useLang } from "../i18n";
+import { withOoru } from "../ooru";
 
 /** One ad position. Shows a local sponsored ad if one is booked for this placement; otherwise a
  *  Google AdSense unit, but only when an admin has turned AdSense on and the visitor allowed it.
@@ -30,7 +31,7 @@ function Sponsored({ ad }: { ad: SponsoredAd }) {
       if (entries.some((e) => e.isIntersecting)) {
         io.disconnect();
         const body = JSON.stringify({ ids: [ad.id] });
-        fetch("/api/ads/views", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
+        fetch(withOoru("/api/ads/views"), { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
       }
     }, { threshold: 0.5 });
     io.observe(el);

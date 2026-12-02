@@ -170,7 +170,7 @@ def test_morning_alert_sends_once_a_day(client, db, at, monkeypatch):
     assert morning.send_if_due(db)["sent"] == 1
     assert "శుభోదయం" in calls[0]
     assert morning.send_if_due(db) is None and len(calls) == 1  # not twice
-    assert db.get(SiteSetting, "morning_push").value["sent_on"] == svc.local_today().isoformat()
+    assert db.get(SiteSetting, "morning_push@pattikonda").value["sent_on"] == svc.local_today().isoformat()
 
 
 def test_morning_admin_preview_and_send(client, editor, monkeypatch):

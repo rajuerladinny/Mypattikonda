@@ -6,6 +6,7 @@ import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
 import { NotFound } from "./NotFound";
+import { useOoru } from "../ooru";
 
 /* Banks in and near Pattikonda with IFSC and MICR codes, from RBI's IFSC list, checked by editors. */
 
@@ -91,21 +92,22 @@ function HowTo() {
 
 export function Banks() {
   const { pick } = useLang();
-  const title = pick("Banks in Pattikonda and IFSC codes", "పత్తికొండ బ్యాంకులు, IFSC కోడ్‌లు");
+  const title = pick("Banks in {town} and IFSC codes", "{townTe} బ్యాంకులు, IFSC కోడ్‌లు");
   useTitle(title);
   const q = useQuery({ queryKey: ["banks"], queryFn: () => request<BankList>("/banks") });
   const [find, setFind] = useState("");
   const all = q.data?.branches ?? [];
   const f = find.trim().toLowerCase();
   const shown = f ? all.filter((b) => [b.bank, b.bank_te ?? "", b.branch, b.ifsc, b.micr ?? "", b.area].some((x) => x.toLowerCase().includes(f))) : all;
-  const town = shown.filter((b) => b.area === "Pattikonda"), near = shown.filter((b) => b.area !== "Pattikonda");
+  const here = useOoru().town.name_en;
+  const town = shown.filter((b) => b.area === here), near = shown.filter((b) => b.area !== here);
   return (
     <div className="wrap" style={{ maxWidth: 1000 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Banks", "బ్యాంకులు")}</nav>
       <h1>🏦 {title}</h1>
       {q.data && (
-        <p className="text-lg">{pick(`There are ${q.data.in_town} bank branches in Pattikonda town, of ${q.data.banks_in_town} banks.`,
-          `పత్తికొండ పట్టణంలో ${q.data.banks_in_town} బ్యాంకులకు చెందిన ${q.data.in_town} శాఖలు ఉన్నాయి.`)}
+        <p className="text-lg">{pick(`There are ${q.data.in_town} bank branches in {town} town, of ${q.data.banks_in_town} banks.`,
+          `{townTe} పట్టణంలో ${q.data.banks_in_town} బ్యాంకులకు చెందిన ${q.data.in_town} శాఖలు ఉన్నాయి.`)}
           <span className="text-ink-2"> {pick("Tap Copy to copy a code.", "కోడ్ కాపీ చేయడానికి కాపీ నొక్కండి.")}</span></p>
       )}
       <div className="field" style={{ maxWidth: 420, marginBottom: 16 }}>
@@ -142,7 +144,7 @@ export function BankPage() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / <Link to="/banks">{pick("Banks", "బ్యాంకులు")}</Link> / {b.ifsc}</nav>
       <BranchCard b={b} full />
       <div className="mt-4"><HowTo /></div>
-      <p style={{ marginTop: 16 }}><Link to="/banks">← {pick("All banks in Pattikonda", "పత్తికొండలోని అన్ని బ్యాంకులు")}</Link></p>
+      <p style={{ marginTop: 16 }}><Link to="/banks">← {pick("All banks in {town}", "{townTe}లోని అన్ని బ్యాంకులు")}</Link></p>
     </div>
   );
 }

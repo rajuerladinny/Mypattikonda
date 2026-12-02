@@ -21,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..auth import require_editor
-from ..config import get_settings
+from .. import locations
 from ..db import get_db
 from ..models import Place
 from ..ratelimit import limit
@@ -72,10 +72,10 @@ class OwnerChanges(BaseModel):
 
 def _place_for_key(db: Session, key: str | None) -> Place:
     if not key or len(key) > 100:
-        raise HTTPException(401, "This edit link isn't valid. Ask the Pattikonda editors for a new one.")
+        raise HTTPException(401, "This edit link isn't valid. Ask the editors for a new one.")
     p = db.scalar(select(Place).where(Place.owner_key_hash == key_hash(key)))
     if not p or p.status == "archived":
-        raise HTTPException(401, "This edit link isn't valid. Ask the Pattikonda editors for a new one.")
+        raise HTTPException(401, "This edit link isn't valid. Ask the editors for a new one.")
     return p
 
 
@@ -135,7 +135,7 @@ def make_owner_link(slug: str, db: Session = Depends(get_db)):
     key = new_key()
     p.owner_key_hash = key_hash(key)
     db.commit()
-    return {"url": f"{get_settings().site_url.rstrip('/')}/owner#{key}"}
+    return {"url": locations.link("/owner", key)}
 
 
 @router.delete("/admin/places/{slug}/owner-link", status_code=204, dependencies=[editor])

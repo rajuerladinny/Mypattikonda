@@ -16,7 +16,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import mandi
+from .. import locations
 from .. import services as svc
+from ..weather import cache_key as weather_key
 from ..db import get_db
 from ..models import Classified, Event, Job, MarketPrice, NewsItem, Notice, ShopOffer, SiteSetting
 
@@ -54,7 +56,7 @@ def _notices(db: Session, now: datetime) -> list[dict]:
 
 
 def _rain(db: Session, now: datetime) -> list[dict]:
-    row = db.get(SiteSetting, "weather_cache")
+    row = db.get(SiteSetting, weather_key())
     alert = (row.value or {}).get("rain_alert") if row else None
     if not alert or alert < svc.local_today().isoformat():
         return []
@@ -72,7 +74,8 @@ def _prices(db: Session) -> list[dict]:
     from ..price_alerts import display, price_value
 
     since = svc.local_today() - timedelta(days=2)
-    rows = db.scalars(select(MarketPrice).where(MarketPrice.market == "Pattikonda", MarketPrice.price_date >= since - timedelta(days=7))
+    market = locations.here().mandi_market
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.price_date >= since - timedelta(days=7))
                       .order_by(MarketPrice.price_date.desc())).all()
     by_crop: dict[str, list[MarketPrice]] = {}
     for r in rows:
@@ -92,8 +95,9 @@ def _prices(db: Session) -> list[dict]:
         newest = max(newest or rs[0].updated_at, rs[0].updated_at)
     if not parts_en:
         return []
-    return [_item(f"price{newest:%Y%m%d%H%M}", "price", newest, "Today's market prices at Pattikonda",
-                  "పత్తికొండ మార్కెట్ నేటి ధరలు", body_en=" · ".join(parts_en), body_te=" · ".join(parts_te),
+    m_en, m_te = mandi.MARKETS.get(market, (market, market))
+    return [_item(f"price{newest:%Y%m%d%H%M}", "price", newest, f"Today's market prices at {m_en}",
+                  f"{m_te} మార్కెట్ నేటి ధరలు", body_en=" · ".join(parts_en), body_te=" · ".join(parts_te),
                   url="/market-prices", tag="prices")]
 
 

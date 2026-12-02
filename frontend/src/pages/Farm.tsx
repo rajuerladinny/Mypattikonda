@@ -39,8 +39,8 @@ export function FarmHire() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / <Link to="/farmers">{pick("Farmer corner", "రైతు మూల")}</Link> / {pick("Farm hire", "అద్దె యంత్రాలు")}</nav>
       <div className="section-head"><h1 style={{ margin: 0 }}>🚜 {title}</h1>
         <button type="button" className="btn" onClick={() => setPosting(!posting)}>＋ {pick("Post", "పోస్ట్ చేయండి")}</button></div>
-      <p className="muted">{pick("Hire a tractor, harvester or sprayer near Pattikonda, or find workers and work. Call the owner directly; every post is checked by our editors.",
-        "పత్తికొండ దగ్గర ట్రాక్టర్, హార్వెస్టర్, స్ప్రేయర్ అద్దెకు; కూలీలు, పనులు. నేరుగా ఫోన్ చేయండి; ప్రతి పోస్టును ఎడిటర్లు పరిశీలిస్తారు.")}</p>
+      <p className="muted">{pick("Hire a tractor, harvester or sprayer near {town}, or find workers and work. Call the owner directly; every post is checked by our editors.",
+        "{townTe} దగ్గర ట్రాక్టర్, హార్వెస్టర్, స్ప్రేయర్ అద్దెకు; కూలీలు, పనులు. నేరుగా ఫోన్ చేయండి; ప్రతి పోస్టును ఎడిటర్లు పరిశీలిస్తారు.")}</p>
       {posting && <FarmPostForm kind={tab} onDone={() => setPosting(false)} />}
       <div className="seg" role="group" style={{ marginBottom: 10 }}>
         <button type="button" aria-pressed={tab === "hire"} onClick={() => setSp({ tab: "hire" })}>🚜 {pick("Machines on hire", "అద్దె యంత్రాలు")}</button>
@@ -157,8 +157,8 @@ export function Farmers() {
     <div className="wrap" style={{ maxWidth: 1000 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {title}</nav>
       <h1>👨‍🌾 {title}</h1>
-      <p className="muted">{pick("Today's farm advice from the Pattikonda weather forecast, support prices and procurement dates, and where to get help.",
-        "పత్తికొండ వాతావరణ సూచన ఆధారంగా నేటి వ్యవసాయ సలహాలు, మద్దతు ధరలు, కొనుగోలు తేదీలు, సహాయం ఎక్కడ దొరుకుతుందో.")}</p>
+      <p className="muted">{pick("Today's farm advice from the {town} weather forecast, support prices and procurement dates, and where to get help.",
+        "{townTe} వాతావరణ సూచన ఆధారంగా నేటి వ్యవసాయ సలహాలు, మద్దతు ధరలు, కొనుగోలు తేదీలు, సహాయం ఎక్కడ దొరుకుతుందో.")}</p>
       {q.isLoading && <div className="skeleton" style={{ height: 260 }} aria-hidden="true" />}
       {d && (
         <>

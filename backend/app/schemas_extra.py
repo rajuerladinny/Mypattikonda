@@ -251,12 +251,16 @@ class UserOut(Schema):
     is_active: bool
     two_step: bool = False
     town: dict | None = None
+    location: dict | None = None  # Mana Ooru town the account works for; empty for admins (every town)
 
     @classmethod
     def of(cls, u) -> "UserOut":
-        t = u.town
+        from .locations import by_id
+
+        t, loc = u.town, by_id(u.location_id)
         return cls(id=u.id, email=u.email, name=u.name, role=u.role, is_active=u.is_active, two_step=u.totp_secret is not None,
-                   town={"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te} if t else None)
+                   town={"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te} if t else None,
+                   location={"slug": loc.slug, "name_en": loc.name_en, "name_te": loc.name_te} if loc else None)
 
 
 class ActivityOut(BaseModel):

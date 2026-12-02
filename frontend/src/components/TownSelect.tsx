@@ -15,7 +15,7 @@ export function TownSelect({ id, value, onChange, label, emptyLabel }: { id: str
     <div className="field">
       <label htmlFor={id}>{label ?? pick("Town or village", "ఊరు")}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{emptyLabel ?? pick("Pattikonda", "పత్తికొండ")}</option>
+        <option value="">{emptyLabel ?? pick("{town}", "{townTe}")}</option>
         {towns.map((t) => <option key={t.slug} value={t.slug}>{pick(t.name_en, t.name_te)}</option>)}
       </select>
     </div>

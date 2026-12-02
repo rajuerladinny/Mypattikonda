@@ -19,7 +19,9 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
+from .. import locations
 from .. import services as svc
+from ..weather import cache_key as weather_key
 from ..auth import require_editor
 from ..db import get_db
 from ..models import WEDDING_CATEGORIES, Category, Enquiry, HallDate, Place, SiteSetting
@@ -266,13 +268,13 @@ def advice(weather: dict | None) -> list[dict]:
 
 
 def farm_info(db: Session) -> dict:
-    row = db.get(SiteSetting, FARM_KEY)
+    row = db.get(SiteSetting, locations.key(FARM_KEY))
     return {**DEFAULT_MSP, **((row.value if row else {}) or {})}
 
 
 @router.get("/farmers")
 def farmers(db: Session = Depends(get_db)):
-    row = db.get(SiteSetting, "weather_cache")
+    row = db.get(SiteSetting, weather_key())
     weather = row.value if row else None
     today = svc.local_today()
     info = farm_info(db)
@@ -304,7 +306,7 @@ class FarmInfoIn(BaseModel):
 
 @router.put("/admin/farmers", dependencies=[editor])
 def set_farm_info(data: FarmInfoIn, db: Session = Depends(get_db)):
-    db.merge(SiteSetting(key=FARM_KEY, value=data.model_dump(mode="json")))
+    db.merge(SiteSetting(key=locations.key(FARM_KEY), value=data.model_dump(mode="json")))
     db.commit()
     return farm_info(db)
 

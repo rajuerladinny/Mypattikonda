@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from . import mandi
 from . import services as svc
+from .weather import cache_key as weather_key
 from .config import get_settings
 from .models import MarketPrice, Notice, SiteSetting
 
@@ -139,7 +140,7 @@ def _buses(db: Session, t: str, te: bool) -> str:
 def _spray(db: Session, te: bool) -> str:
     from .routers.m4 import advice
 
-    row = db.get(SiteSetting, "weather_cache")
+    row = db.get(SiteSetting, weather_key())
     tips = advice(row.value if row else None)
     if not tips:
         return ("వాతావరణ సూచన ప్రస్తుతం అందుబాటులో లేదు." if te else "The forecast isn't available right now.") + f" {_site()}/farmers"

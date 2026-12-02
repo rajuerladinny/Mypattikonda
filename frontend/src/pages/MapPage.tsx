@@ -7,8 +7,8 @@ import { api, type Group, type PlaceCard as Place } from "../api";
 import { OpenBadge } from "../components/OpenBadge";
 import { useLang, type Key } from "../i18n";
 import { placePath, useTitle } from "../util";
+import { useOoru } from "../ooru";
 
-const TOWN: L.LatLngExpression = [15.4, 77.52]; // approximate centre of Pattikonda
 const GROUP_COLOR: Record<Group, string> = { shops: "#174AC6", services: "#C23B22", education: "#3C7A4A", movies: "#7A1F4B", landmarks: "#B07A12", visit: "#E0782B" };
 const FILTERS: { id: Group | ""; key: Key }[] = [
   { id: "", key: "map.all" }, { id: "shops", key: "cat.shops" }, { id: "services", key: "cat.services" },
@@ -19,6 +19,7 @@ type Geo = { state: "idle" | "locating" | "ok" | "denied"; lat?: number; lng?: n
 
 export function MapPage() {
   const { t, pick } = useLang();
+  const { town } = useOoru();
   useTitle(t("map.title"));
   const [params, setParams] = useSearchParams();
   const group = (params.get("group") ?? "") as Group | "";
@@ -37,7 +38,7 @@ export function MapPage() {
 
   useEffect(() => {
     if (!mapEl.current || map.current) return;
-    map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView(TOWN, 15);
+    map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView([town.latitude ?? 15.4, town.longitude ?? 77.52], 15);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map.current);
