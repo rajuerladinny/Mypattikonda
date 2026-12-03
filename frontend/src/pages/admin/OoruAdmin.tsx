@@ -7,6 +7,7 @@ import { useState } from "react";
 import { request } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { CampaignsOverview } from "./Campaigns";
 
 interface Check { key: string; ok: boolean; label_en: string; have: number; tab: string }
 interface Town {
@@ -126,6 +127,7 @@ export function OoruAdmin() {
           <p className="small muted">{ta("Each town's Income tab shows its own payments in detail.")}</p>
         </section>
       )}
+      <CampaignsOverview />
     </section>
   );
 }

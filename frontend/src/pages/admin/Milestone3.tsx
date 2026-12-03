@@ -9,6 +9,7 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { HighlightsAdmin, PlansAdmin, PromoReport } from "./GrowthAdmin";
 import { TownScope } from "./TownScope";
+import { CopyToTowns } from "./Campaigns";
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -156,7 +157,7 @@ export function IncomeAdmin({ isAdmin }: { isAdmin: boolean }) {
 
       <HighlightsAdmin />
       <PlansAdmin />
-      <SponsorsAdmin />
+      <SponsorsAdmin isAdmin={isAdmin} />
       <FeaturedAdmin />
       <PromoReport />
       {isAdmin && <PricesAdmin />}
@@ -166,7 +167,7 @@ export function IncomeAdmin({ isAdmin }: { isAdmin: boolean }) {
 
 interface Sponsor { id: number; sponsor_name: string; sponsor_name_te: string | null; tagline: string | null; place_slug: string | null; starts_on: string; ends_on: string; status: string }
 
-function SponsorsAdmin() {
+function SponsorsAdmin({ isAdmin }: { isAdmin: boolean }) {
   const q = useQuery({ queryKey: ["admin-sponsors"], queryFn: () => request<Sponsor[]>("/admin/sponsors", auth) });
   const prices = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices") });
   const act = useAct([["admin-sponsors"], ["admin-income"], ["today"]]);
@@ -201,6 +202,7 @@ function SponsorsAdmin() {
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-clay bg-white px-4 py-3">
             <span><strong>{s.sponsor_name}</strong>{s.tagline && ` · ${s.tagline}`} <span className="small muted">· {s.starts_on} → {s.ends_on} · {s.status}</span></span>
             {s.status === "published" && <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/sponsors/${s.id}/archive`, { ...auth, method: "POST" }))}>{ta("Stop")}</button>}
+            {isAdmin && s.status !== "archived" && <div className="w-full"><CopyToTowns kind="sponsor" id={s.id} /></div>}
           </li>))}</ul>
       )}
     </section>

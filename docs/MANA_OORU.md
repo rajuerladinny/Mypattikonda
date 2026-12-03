@@ -225,6 +225,25 @@ Telugu text never reaches a Kannada phone; English is the fallback.
 - Towns without their own keep using the shared settings.
 - Admins choose "All towns (shared)" or "Only <town>" when saving, and "Use the shared one again" removes a town's own.
 
+## Phase 10 (done): one advertiser in several towns
+
+A shop with branches in several towns (a jeweller in Adoni and Kurnool, a chain of mobile shops) can
+pay once and appear in each of them.
+
+- **Copy, don't share.** An admin opens the banner (Ads tab) or morning-card sponsor (Income tab) in its
+  first town and uses **Show in other towns**. Each chosen town gets its own copy, with the same dates and
+  status. Each town still shows only its own rows, and counts its own views and clicks. The copies share
+  a `campaign` key (migration 0033), and banner copies share the uploaded image files. Deleting one copy
+  keeps the image files until the last copy is deleted.
+- **One sponsor a day per town.** A published sponsor copy that would clash with another sponsor already on
+  that town's card is added as a draft, and the reply says why.
+- **One payment.** The amount entered while copying is recorded once, in the first town, with a note
+  naming every town.
+- **Overview.** "Advertisers in several towns" on the Mana Ooru towns tab lists each campaign with its
+  towns, status and clicks. It also has Show / Pause / Stop buttons that act on every copy.
+- **Fix:** the click link of a banner in any town other than Pattikonda now names its town
+  (`?ooru=adoni`). Before, a click from Adoni opened the Pattikonda lookup and failed.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from .. import locations
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
@@ -117,8 +118,10 @@ def _image(ad: Ad) -> AdImage:
 
 
 def _out(ad: Ad) -> AdOut:
-    return AdOut(id=ad.id, advertiser=ad.advertiser, title=ad.title, alt_text=ad.alt_text,
-                 click_url=f"/api/ads/{ad.id}/click", image=_image(ad))
+    # A plain link sends no X-Location header, so other towns' ads name their town in the address.
+    town = locations.prefix().lstrip("/")
+    click = f"/api/ads/{ad.id}/click" + (f"?ooru={town}" if town else "")
+    return AdOut(id=ad.id, advertiser=ad.advertiser, title=ad.title, alt_text=ad.alt_text, click_url=click, image=_image(ad))
 
 
 def _bump(db: Session, ad_ids: list[int], field: str) -> None:
@@ -266,8 +269,13 @@ def ad_status(ad_id: int, value: Literal["draft", "published", "archived"], db: 
 def delete_ad(ad_id: int, db: Session = Depends(get_db)):
     ad = _get_ad(db, ad_id)
     keys = {v["key"] for v in ad.variants} | {ad.storage_key, og_key(ad.storage_key)}
+    # Copies of a campaign in other towns share the banner files: keep them while any copy remains.
+    shared = db.scalar(select(func.count()).select_from(Ad).where(Ad.storage_key == ad.storage_key, Ad.id != ad.id)
+                       .execution_options(all_locations=True))
     db.delete(ad)
     db.commit()
+    if shared:
+        return Response(status_code=204)
     st = get_storage()
     for k in keys:
         st.delete(k)
