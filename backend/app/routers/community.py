@@ -7,7 +7,7 @@ import re
 import secrets
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -22,7 +22,7 @@ from .. import weather as weather_svc
 from ..auth import require_admin
 from ..config import get_settings
 from ..db import get_db
-from ..models import Doctor, EssentialNumber, SiteSetting, Event, Job, Notice, PageStat, Place, SearchStat, VisitStat
+from ..models import Doctor, EssentialNumber, SiteSetting, Event, Job, Notice, PageStat, Place, SearchStat, Town, VisitStat
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["community"])
@@ -199,12 +199,19 @@ def doctor_out(d: Doctor) -> x.DoctorOut:
 
 
 @router.get("/doctors", response_model=list[x.DoctorOut])
-def doctors(specialty: str | None = None, db: Session = Depends(get_db)):
-    """Published doctors; those in OPD right now come first."""
+def doctors(specialty: str | None = None, open_now: bool = False,
+            area: str | None = Query(default=None, max_length=80, pattern=r"^[a-z0-9-]+$"), db: Session = Depends(get_db)):
+    """Published doctors; those in OPD right now come first. ``open_now`` keeps only those in OPD now
+    (doctors with no OPD hours are left out, never shown as available). ``area`` (a city area) keeps
+    doctors whose clinic listing is in that area."""
     q = select(Doctor).where(Doctor.status == "published").options(selectinload(Doctor.place).selectinload(Place.category))
     if specialty:
         q = q.where(Doctor.specialty == specialty)
+    if area:
+        q = q.where(Doctor.place.has(Place.town.has(Town.slug == area)))
     out = [doctor_out(d) for d in db.scalars(q.order_by(Doctor.name)).all()]
+    if open_now:
+        out = [d for d in out if (d.open_status or {}).get("is_open")]
     return sorted(out, key=lambda d: not (d.open_status or {}).get("is_open", False))
 
 

@@ -54,7 +54,10 @@ export interface PlaceCard extends PlaceCardGeo {
   is_fictional: boolean;
   verified: boolean;
   open_status?: OpenStatus | null;
+  area?: AreaRef | null; // the village or city area it is in
+  delivers_to?: AreaRef[]; // other villages or areas it delivers to
 }
+export interface AreaRef { slug: string; name_en: string; name_te: string | null }
 export interface Screening {
   id: number;
   film_title: string;
@@ -265,7 +268,8 @@ export const api = {
   history: () => request<History>("/history"),
   weather: () => request<Weather>("/weather"),
   air: () => request<Air>("/air"),
-  doctors: (specialty?: string) => request<Doctor[]>("/doctors", { params: { specialty } }),
+  doctors: (specialty?: string, openNow?: boolean, area?: string) =>
+    request<Doctor[]>("/doctors", { params: { specialty, open_now: openNow ? "true" : undefined, area: area || undefined } }),
   submitEvent: (body: unknown) => request<{ reference: string }>("/events/submit", { body }),
   trips: () => request<Trip[]>("/trips"),
   trip: (slug: string) => request<Trip>(`/trips/${encodeURIComponent(slug)}`),

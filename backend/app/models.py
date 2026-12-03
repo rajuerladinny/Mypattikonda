@@ -12,6 +12,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Column,
     Date,
     DateTime,
     Float,
@@ -19,6 +20,7 @@ from sqlalchemy import (
     Integer,
     SmallInteger,
     String,
+    Table,
     Text,
     Time,
     UniqueConstraint,
@@ -149,6 +151,14 @@ class Merchant(LocationScoped, TimestampMixin, Base):
     places: Mapped[list[Place]] = relationship(back_populates="owner")
 
 
+# The villages or city areas a shop delivers to, besides the one it is in (editors set these).
+place_delivery_areas = Table(
+    "place_delivery_areas", Base.metadata,
+    Column("place_id", ForeignKey("places.id", ondelete="CASCADE"), primary_key=True),
+    Column("town_id", ForeignKey("towns.id", ondelete="CASCADE"), primary_key=True, index=True),
+)
+
+
 class Place(LocationScoped, TimestampMixin, Base):
     __tablename__ = "places"
     __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_places_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="place_status"),)
@@ -206,6 +216,8 @@ class Place(LocationScoped, TimestampMixin, Base):
     # The village (towns) or area (cities, e.g. Whitefield) the place is in; empty = the main town.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="selectin")
+    delivery_areas: Mapped[list["Town"]] = relationship(secondary=place_delivery_areas, lazy="selectin",
+                                                         order_by="Town.name_en")
     # Paid "featured" listing: shown first in Shop Listings with a star until this date.
     featured_until: Mapped[date | None] = mapped_column(Date)
 

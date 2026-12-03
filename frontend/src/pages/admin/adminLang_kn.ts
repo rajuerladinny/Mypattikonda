@@ -42,5 +42,7 @@ export const KN: Record<string, string> = {
   "Show in other towns": "ಇತರ ಊರುಗಳಲ್ಲೂ ತೋರಿಸಿ", "Extra paid (₹)": "ಹೆಚ್ಚುವರಿ ಪಾವತಿ (₹)",
   "Only phones in this area": "ಈ ಪ್ರದೇಶದ ಫೋನ್‌ಗಳಿಗೆ ಮಾತ್ರ", "Whole city": "ಇಡೀ ನಗರ",
   "Bulk import": "ಒಟ್ಟಿಗೆ ಆಮದು", "Check": "ಪರಿಶೀಲಿಸಿ", "Add as drafts": "ಕರಡುಗಳಾಗಿ ಸೇರಿಸಿ", "Line": "ಸಾಲು", "Problems": "ಸಮಸ್ಯೆಗಳು",
-  "Fill in": "ಭರ್ತಿ ಮಾಡಿ", "Ready for launch": "ಆರಂಭಕ್ಕೆ ಸಿದ್ಧ", "City": "ನಗರ",
+  "Also delivers to": "ಇಲ್ಲಿಗೂ ಡೆಲಿವರಿ ಮಾಡುತ್ತಾರೆ",
+  "(only what the shop told you; leave empty if it doesn't deliver)": "(ಅಂಗಡಿಯವರು ಹೇಳಿದ್ದನ್ನು ಮಾತ್ರ; ಡೆಲಿವರಿ ಇಲ್ಲದಿದ್ದರೆ ಖಾಲಿ ಬಿಡಿ)",
+  "Rental": "ಬಾಡಿಗೆ", "Fill in": "ಭರ್ತಿ ಮಾಡಿ", "Ready for launch": "ಆರಂಭಕ್ಕೆ ಸಿದ್ಧ", "City": "ನಗರ",
 };

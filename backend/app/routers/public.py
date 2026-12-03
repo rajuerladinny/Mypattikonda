@@ -83,8 +83,8 @@ def list_places(
         query = query.where(Category.slug.in_(category))
     if group:
         query = query.where(Category.group_key == group)
-    if area:  # a village or city area (Whitefield…): only the listings there
-        query = query.where(Place.town.has(Town.slug == area))
+    if area:  # a village or city area (Whitefield…): the listings there, and shops that deliver there
+        query = query.where(Place.town.has(Town.slug == area) | Place.delivery_areas.any(Town.slug == area))
     # Paid featured listings come first, then the chosen order.
     featured_first = func.coalesce(Place.featured_until >= svc.local_today(), False).desc()
     order = [featured_first, Place.verified_at.desc().nulls_last(), Place.name_en] if sort == "recent" else [featured_first, Place.name_en]

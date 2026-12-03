@@ -129,7 +129,7 @@ export function PostRental() {
         <p className="ref">{m.data.reference}</p>
         <p className="ref" style={{ fontSize: "1rem", wordBreak: "break-all" }}>{m.data.manage_key}</p>
         <Link className="btn" to="/rentals">{tr(["Back to rentals", "అద్దెల పేజీకి", "ಬಾಡಿಗೆ ಪುಟಕ್ಕೆ"])}</Link>
-        <HighlightOffer kind="board" reference={m.data.reference} />
+        <HighlightOffer kind="board" reference={m.data.reference} rental />
       </div>
     </div>
   );

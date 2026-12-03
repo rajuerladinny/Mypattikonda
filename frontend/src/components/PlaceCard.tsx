@@ -33,11 +33,14 @@ export function PlaceCard({ place }: { place: Place }) {
 }
 
 function CardMeta({ place }: { place: Place }) {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
+  const dl = place.delivers_to ?? [];
+  const name = (a: { name_en: string; name_te: string | null }) => (lang === "en" ? a.name_en : a.name_te ?? a.name_en);
   return (
     <div className="meta">
       <span>{pick(place.category.name_en, place.category.name_te)}</span>
       {place.landmark && <span>📍 {place.landmark}</span>}
+      {dl.length > 0 && <span>🛵 {t("place.deliversTo")} {dl.slice(0, 3).map(name).join(", ")}{dl.length > 3 && ` +${dl.length - 3}`}</span>}
       {place.is_fictional && <span className="tag tag-demo">{t("sample")}</span>}
     </div>
   );

@@ -19,7 +19,7 @@ from ..db import get_db
 from ..hours import HoursError, parse_spec
 from .. import mandi
 from .. import news as news_svc
-from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission
+from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission, Town
 from ..storage import get_storage, og_key, process_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -171,6 +171,7 @@ def _place_admin(place: Place) -> s.PlaceAdminOut:
         id=place.id,
         status=place.status,
         town_slug=place.town.slug if place.town else None,
+        delivery_area_slugs=[t.slug for t in place.delivery_areas],
         verified_at=place.verified_at,
         owner=s.MerchantOut.model_validate(place.owner) if place.owner else None,
         contact_verified_at=place.contact_verified_at,
@@ -206,9 +207,12 @@ def admin_place(slug: str, db: Session = Depends(get_db)):
 
 def _apply_place(db: Session, place: Place, data: s.PlaceIn):
     category = _get_category(db, data.category_slug)
-    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec", "upi_id", "town_slug"})
+    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec", "upi_id", "town_slug", "delivery_area_slugs"})
     if "town_slug" in data.model_fields_set:
         place.town_id = towns.area_id(db, data.town_slug)
+    if "delivery_area_slugs" in data.model_fields_set:
+        ids = {towns.area_id(db, slug) for slug in data.delivery_area_slugs if slug} - {None, place.town_id}
+        place.delivery_areas = list(db.scalars(select(Town).where(Town.id.in_(ids)))) if ids else []
     if "upi_id" in data.model_fields_set:
         place.upi_id = data.upi_id
     for k, v in fields.items():

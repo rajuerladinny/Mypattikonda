@@ -165,6 +165,8 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         id=place.id,
         area={"slug": place.town.slug, "name_en": place.town.name_en, "name_te": place.town.name_te}
         if place.town is not None and place.town.status == "published" else None,
+        delivers_to=[{"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te}
+                     for t in place.delivery_areas if t.status == "published" and t.id != place.town_id],
     )
 
 

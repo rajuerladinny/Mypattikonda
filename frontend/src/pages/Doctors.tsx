@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, type Doctor } from "../api";
+import { AreaBar, useMyArea } from "../components/AreaBar";
 import { HoursList } from "../components/HoursList";
 import { useLang, type Key } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
@@ -12,20 +13,35 @@ export function Doctors() {
   useTitle(t("doc.title"));
   const [params, setParams] = useSearchParams();
   const sp = params.get("s") ?? "";
-  const q = useQuery({ queryKey: ["doctors", sp], queryFn: () => api.doctors(sp || undefined) });
+  const now = params.get("now") === "1";
+  const [area] = useMyArea();
+  const q = useQuery({ queryKey: ["doctors", sp, now, area], queryFn: () => api.doctors(sp || undefined, now, area) });
+  const set = (next: { s?: string; now?: boolean }) => {
+    const p = new URLSearchParams();
+    const s = next.s ?? sp;
+    if (s) p.set("s", s);
+    if (next.now ?? now) p.set("now", "1");
+    setParams(p, { replace: true });
+  };
   return (
     <div className="wrap" style={{ maxWidth: 960 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("doc.short")}</nav>
       <h1>{t("doc.title")}</h1>
       <p style={{ maxWidth: 720 }}>{t("doc.intro")} <Link to="/emergency">{t("emg.button")}</Link></p>
-      <ul className="chips" aria-label={t("shops.filters")} style={{ marginBottom: 16 }}>
-        <li><button type="button" className={`chip${!sp ? " chip-on" : ""}`} aria-pressed={!sp} onClick={() => setParams({}, { replace: true })}>{t("doc.all")}</button></li>
+      <AreaBar />
+      <ul className="chips" aria-label={t("shops.filters")} style={{ marginBottom: 12 }}>
+        <li><button type="button" className={`chip${!sp ? " chip-on" : ""}`} aria-pressed={!sp} onClick={() => set({ s: "" })}>{t("doc.all")}</button></li>
         {SPECIALTIES.map((s) => (
-          <li key={s}><button type="button" className={`chip${sp === s ? " chip-on" : ""}`} aria-pressed={sp === s} onClick={() => setParams({ s }, { replace: true })}>{t(`sp.${s}` as Key)}</button></li>
+          <li key={s}><button type="button" className={`chip${sp === s ? " chip-on" : ""}`} aria-pressed={sp === s} onClick={() => set({ s })}>{t(`sp.${s}` as Key)}</button></li>
         ))}
       </ul>
+      <label className="check" style={{ marginBottom: 16 }}>
+        <input type="checkbox" checked={now} onChange={() => set({ now: !now })} />
+        <span><strong>{t("doc.nowOnly")}</strong> <span className="muted small">{t("doc.nowNote")}</span></span>
+      </label>
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
-      {q.data?.length === 0 && <p className="panel panel-mist">{t("doc.none")} <Link to="/contact?type=new_listing">{t("doc.suggest")}</Link></p>}
+      {q.data?.length === 0 && (now || area) && <p className="panel panel-mist">{t(now ? "doc.noneNow" : "doc.noneArea")}</p>}
+      {q.data?.length === 0 && !now && !area && <p className="panel panel-mist">{t("doc.none")} <Link to="/contact?type=new_listing">{t("doc.suggest")}</Link></p>}
       <ul className="cards-grid">{q.data?.map((d) => <li key={d.id}><DoctorCard d={d} /></li>)}</ul>
       <p style={{ marginTop: 24 }}><Link to="/contact?type=correction">{t("doc.suggest")}</Link></p>
     </div>

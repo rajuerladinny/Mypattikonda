@@ -223,7 +223,8 @@ def request_highlight(data: HighlightIn, db: Session = Depends(get_db)):
 
 def _hl(kind: str, r) -> dict:
     return {"kind": kind, "id": r.id, "reference": r.reference, "title": r.title, "status": r.status, "boost_ref": r.boost_ref,
-            "requested_at": r.boost_requested_at, "boosted_until": r.boosted_until}
+            "requested_at": r.boost_requested_at, "boosted_until": r.boosted_until,
+            "rental": kind == "board" and r.kind == "rent"}
 
 
 @router.get("/admin/highlights", dependencies=[editor])

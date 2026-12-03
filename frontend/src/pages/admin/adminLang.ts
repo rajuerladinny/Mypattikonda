@@ -21,7 +21,7 @@ const TE: Record<string, string> = {
   "Alerts": "అలర్ట్‌లు", "Listings": "జాబితాలు", "Doctors": "వైద్యులు", "Events": "కార్యక్రమాలు", "Jobs": "ఉద్యోగాలు", "Numbers": "నంబర్లు",
   "News": "వార్తలు", "Learn": "నేర్చుకోండి", "Categories": "విభాగాలు", "Photos & slides": "ఫోటోలు, స్లైడ్‌లు", "History": "చరిత్ర",
   "Bus routes": "బస్సు మార్గాలు", "Trips": "యాత్రలు", "Ads": "ప్రకటనలు (యాడ్స్)", "Stats": "గణాంకాలు", "Activity": "కార్యకలాపాలు", "Users": "వినియోగదారులు",
-  "Account": "ఖాతా", "Help": "సహాయం", "Board": "బోర్డు", "Blood": "రక్తదాతలు", "Schemes": "పథకాలు", "Towns": "ఊళ్లు", "Shop owners": "దుకాణ యజమానులు",
+  "Account": "ఖాతా", "Help": "సహాయం", "Board": "బోర్డు", "Rental": "అద్దె", "Also delivers to": "ఇక్కడికి కూడా డెలివరీ చేస్తారు", "(only what the shop told you; leave empty if it doesn't deliver)": "(దుకాణం వారు చెప్పినవి మాత్రమే; డెలివరీ లేకపోతే ఖాళీగా వదలండి)", "Blood": "రక్తదాతలు", "Schemes": "పథకాలు", "Towns": "ఊళ్లు", "Shop owners": "దుకాణ యజమానులు",
   "WhatsApp": "వాట్సాప్",
   // short words
   "by": "లోగా", "Ad": "యాడ్", "Who": "ఎవరు", "Job": "ఉద్యోగం", "Now": "ఇప్పుడు", "Max": "గరిష్ఠ", "Ref": "రిఫ.", "All": "అన్నీ", "Min": "కనిష్ఠ",
