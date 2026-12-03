@@ -8,6 +8,7 @@ import type { Offer, Prices } from "../Business";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { HighlightsAdmin, PlansAdmin, PromoReport } from "./GrowthAdmin";
+import { TownScope } from "./TownScope";
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -239,9 +240,10 @@ function FeaturedAdmin() {
 }
 
 function PricesAdmin() {
-  const q = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices") });
+  const q = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices & { town_own_prices?: boolean }>("/site/prices") });
   const act = useAct([["site-prices"]]);
   const [f, setF] = useState<Record<string, string> | null>(null);
+  const [scope, setScope] = useState<"all" | "town">("all");
   const v = f ?? (q.data ? { offer_week: String(q.data.offer_week), sponsor_day: String(q.data.sponsor_day), sponsor_week: String(q.data.sponsor_week), featured_year: String(q.data.featured_year),
     plan_plus: String(q.data.plan_plus), plan_premium: String(q.data.plan_premium), highlight_board: String(q.data.highlight_board), highlight_job: String(q.data.highlight_job) } : null);
   if (!v) return null;
@@ -251,10 +253,12 @@ function PricesAdmin() {
     <section style={{ marginTop: 40, maxWidth: 720 }}>
       <h2>{ta("Prices")}</h2>
       <p className="muted">{ta("Shown on the public \"Grow your business\" page and the offer form. The UPI ID for payments is set under Users → Paid highlights for wishes.")}</p>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/site/prices", { ...auth, method: "PUT", body: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Number(x) || 0])) })); }}>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/site/prices", { ...auth, method: "PUT", params: { scope }, body: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, Number(x) || 0])) })); }}>
         <div className="cards-grid grid-2">{rows.map(([k, l]) => (
           <div key={k} className="field"><label htmlFor={`pr-${k}`}>{ta(l)} (₹)</label><input id={`pr-${k}`} className="input" type="number" min={0} value={v[k]} onChange={(e) => setF({ ...v, [k]: e.target.value })} /></div>))}
         </div>
+        <TownScope id="pr-scope" scope={scope} setScope={setScope} townOwn={!!q.data?.town_own_prices}
+          onReset={() => act.mutate(() => request("/admin/site/prices/town", { ...auth, method: "DELETE" }).then(() => setF(null)))} />
         <ErrorLine error={act.error} />
         {act.isSuccess && <p className="success">{ta("Saved.")}</p>}
         <div><button className="btn">{ta("Save prices")}</button></div>

@@ -55,7 +55,7 @@ def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
     if not push.allowed_endpoint(data.endpoint):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "This browser's push service isn't supported.")
     topics = sorted({t for t in data.topics if t in PUSH_TOPICS})
-    lang = data.lang if data.lang in ("en", "te") else "en"
+    lang = data.lang if data.lang in ("en", "te", "kn") else "en"  # kn: Kannada (Bengaluru)
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     if not topics:
         if sub:

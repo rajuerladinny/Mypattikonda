@@ -29,22 +29,26 @@ def build(db: Session) -> tuple[dict, dict]:
     from .routers.wishes import today_card
 
     d = today_card(db)
-    en, te = [], []
+    en, te, kn = [], [], []  # kn: Kannada, for Kannada towns (crop prices stay in English there for now)
     if d["prices"]:
         p = d["prices"][0]
         en.append(f"{p['name_en']} {p['en']}")
         te.append(f"{p['name_te']} {p['te']}")
+        kn.append(f"{p['name_en']} {p['en']}")
     w = d["weather"]
     if w and w.get("min_c") is not None and w.get("max_c") is not None:
         en.append(f"{round(w['min_c'])}–{round(w['max_c'])}°C" + (", rain likely" if w.get("rain_alert") else ""))
         te.append(f"{round(w['min_c'])}–{round(w['max_c'])}°C" + (", వర్షం అవకాశం" if w.get("rain_alert") else ""))
+        kn.append(f"{round(w['min_c'])}–{round(w['max_c'])}°C" + (", ಮಳೆ ಸಾಧ್ಯತೆ" if w.get("rain_alert") else ""))
     n = len(d["notices"])
     if n:
         en.append(f"{n} notice{'s' if n > 1 else ''} today")
         te.append(f"ఈరోజు {n} ప్రకటనలు")
+        kn.append(f"ಇಂದು {n} ಪ್ರಕಟಣೆಗಳು")
     h = locations.here()
-    title = {"en": f"☀️ Good morning, {h.name_en}", "te": f"☀️ శుభోదయం {h.name_te}"}
-    body = {"en": " · ".join(en) or "Today's prices, weather and buses", "te": " · ".join(te) or "నేటి ధరలు, వాతావరణం, బస్సులు"}
+    title = {"en": f"☀️ Good morning, {h.name_en}", "te": f"☀️ శుభోదయం {h.name_te}", "kn": f"☀️ ಶುಭೋದಯ {h.name_te}"}
+    body = {"en": " · ".join(en) or "Today's prices, weather and buses", "te": " · ".join(te) or "నేటి ధరలు, వాతావరణం, బస్సులు",
+            "kn": " · ".join(kn) or "ಇಂದಿನ ಬೆಲೆಗಳು, ಹವಾಮಾನ, ಬಸ್ಸುಗಳು"}
     return title, body
 
 

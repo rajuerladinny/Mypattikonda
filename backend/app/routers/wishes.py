@@ -14,7 +14,7 @@ from __future__ import annotations
 import secrets
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import Query, APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -154,17 +154,48 @@ class PaymentsIn(BaseModel):
     price_rupees: int = Field(default=99, ge=0, le=10_000)
 
 
+def town_or_shared(db: Session, key: str) -> tuple[dict, bool]:
+    """A setting that each town may override: the shared value, with the current town's own fields on top.
+    Returns (value, whether this town has its own)."""
+    from .. import locations
+
+    shared = db.get(SiteSetting, key)
+    own = db.get(SiteSetting, locations.key(key))
+    mine = {k: v for k, v in ((own.value if own else {}) or {}).items() if v not in (None, "")}
+    return {**((shared.value if shared else {}) or {}), **mine}, own is not None
+
+
+def save_town_or_shared(db: Session, key: str, value: dict, scope: str) -> None:
+    from .. import locations
+
+    db.merge(SiteSetting(key=locations.key(key) if scope == "town" else key, value=value))
+    db.commit()
+
+
 @router.get("/site/payments")
 def site_payments(db: Session = Depends(get_db)):
-    row = db.get(SiteSetting, PAY_KEY)
-    v = row.value if row else {}
-    return {"upi_id": v.get("upi_id") or None, "payee": v.get("payee") or None, "price_rupees": v.get("price_rupees", 99)}
+    """The UPI account people pay into. A town can have its own; otherwise the shared one is used."""
+    v, own = town_or_shared(db, PAY_KEY)
+    return {"upi_id": v.get("upi_id") or None, "payee": v.get("payee") or None, "price_rupees": v.get("price_rupees", 99),
+            "town_own": own}
 
 
 @router.put("/admin/site/payments", dependencies=[Depends(require_admin)])
-def set_site_payments(data: PaymentsIn, db: Session = Depends(get_db)):
-    db.merge(SiteSetting(key=PAY_KEY, value=data.model_dump()))
-    db.commit()
+def set_site_payments(data: PaymentsIn, scope: str = Query("all", pattern="^(all|town)$"), db: Session = Depends(get_db)):
+    """scope=all: the shared account (every town without its own); scope=town: this town only."""
+    save_town_or_shared(db, PAY_KEY, data.model_dump(), scope)
+    return site_payments(db)
+
+
+@router.delete("/admin/site/payments/town", dependencies=[Depends(require_admin)])
+def reset_town_payments(db: Session = Depends(get_db)):
+    """This town goes back to the shared account."""
+    from .. import locations
+
+    row = db.get(SiteSetting, locations.key(PAY_KEY))
+    if row is not None:
+        db.delete(row)
+        db.commit()
     return site_payments(db)
 
 

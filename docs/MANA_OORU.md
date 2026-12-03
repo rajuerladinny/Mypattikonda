@@ -209,6 +209,22 @@ Cities (Bengaluru, Kurnool, Anantapur) are organised in areas, like choosing you
 - The bank search example no longer mentions Aspari outside Pattikonda.
 - Banks without their own badge now show their initials (BOB, BOI, CUB).
 
+## Phase 9 (done): Bengaluru in Kannada, and money per town
+
+**Kannada phone alerts.** Phones that chose Kannada in a Kannada town get Kannada alerts:
+- Notices, from the local-language field, which holds Kannada for Bengaluru.
+- The 7 am morning alert ("☀️ ಶುಭೋದಯ ಬೆಂಗಳೂರು").
+- The daily tomato-price alert.
+
+Telugu text never reaches a Kannada phone; English is the fallback.
+
+**More Kannada interface text** (`frontend/src/i18n_kn.ts`) covers prices, shops, opening hours, listing pages, services, alerts, buses, weather and doctors. Long explanatory notes are still in English. All of it needs a native speaker's review before launch.
+
+**Prices and UPI account per town**
+- A town can have its own prices (a big city may charge more) and its own UPI account, overriding the shared ones field by field.
+- Towns without their own keep using the shared settings.
+- Admins choose "All towns (shared)" or "Only <town>" when saving, and "Use the shared one again" removes a town's own.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
