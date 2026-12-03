@@ -774,6 +774,8 @@ class PushSubscription(LocationScoped, Base):
     auth: Mapped[str] = mapped_column(String(100))
     topics: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list)
     lang: Mapped[str] = mapped_column(String(2), default="en")
+    # In a city: the area this phone chose (Whitefield…). Notices for an area reach only that area's phones.
+    area_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

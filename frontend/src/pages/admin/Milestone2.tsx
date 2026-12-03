@@ -9,6 +9,7 @@ import type { Match, Tournament } from "../Sports";
 import { MatchRow } from "../Sports";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { useOoru } from "../../ooru";
 import { ReportsAdmin } from "./Round8";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
@@ -176,6 +177,7 @@ function QuickMatch({ slug, onDone }: { slug: string; onDone: () => void }) {
 /* ---------- 7 am alert ---------- */
 
 export function MorningPushAdmin() {
+  const local = useOoru().town.second_lang ?? "te";
   const q = useQuery({ queryKey: ["morning-preview"], queryFn: () => request<{ title: Record<string, string>; body: Record<string, string>; subscribers: number }>("/admin/morning-push/preview", auth) });
   const act = useAct([["morning-preview"]]);
   const [result, setResult] = useState<{ sent: number } | null>(null);
@@ -184,7 +186,8 @@ export function MorningPushAdmin() {
       <h2 style={{ marginTop: 0 }}>☀️ {ta("7 am morning alert")}</h2>
       <p className="muted">{ta("Every day at 7 am the site sends this to phones that chose the morning alert (when MORNING_PUSH is on in the server settings). It opens the morning card.")}</p>
       {q.data && <>
-        <p><strong>{q.data.title.te}</strong><br />{q.data.body.te}</p>
+        {/* The town's own language: Kannada in Bengaluru, Telugu elsewhere. */}
+        <p><strong>{q.data.title[local] ?? q.data.title.te}</strong><br />{q.data.body[local] ?? q.data.body.te}</p>
         <p><strong>{q.data.title.en}</strong><br />{q.data.body.en}</p>
         <p className="small muted">{ta("Phones that chose it")}: <strong>{q.data.subscribers}</strong></p>
       </>}

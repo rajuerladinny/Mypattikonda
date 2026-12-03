@@ -1,0 +1,46 @@
+/** Kannada for the editor screens in Kannada towns (Bengaluru): the tabs, buttons and common labels.
+ *  Longer help text not listed here stays in English. Needs a native speaker's review before launch. */
+
+export const KN: Record<string, string> = {
+  // tabs and header
+  "Editor": "ಸಂಪಾದಕ", "Sign out": "ಸೈನ್ ಔಟ್", "Today": "ಇಂದು", "Inbox": "ಇನ್‌ಬಾಕ್ಸ್", "Re-check": "ಮರುಪರಿಶೀಲನೆ", "Notices": "ಸೂಚನೆಗಳು",
+  "Missing": "ಕಾಣೆಯಾದವರು", "Ask the town": "ಊರನ್ನು ಕೇಳಿ", "Offers": "ಆಫರ್‌ಗಳು", "Enquiries": "ವಿಚಾರಣೆಗಳು", "Wishes": "ಶುಭಾಶಯಗಳು",
+  "Local news": "ಸ್ಥಳೀಯ ಸುದ್ದಿ", "Sports": "ಕ್ರೀಡೆ", "Board": "ಫಲಕ", "Blood": "ರಕ್ತದಾನಿಗಳು", "Farmers": "ರೈತರು", "Prices": "ಬೆಲೆಗಳು",
+  "Alerts": "ಎಚ್ಚರಿಕೆಗಳು", "Listings": "ಪಟ್ಟಿಗಳು", "Shop owners": "ಅಂಗಡಿ ಮಾಲೀಕರು", "Doctors": "ವೈದ್ಯರು", "Events": "ಕಾರ್ಯಕ್ರಮಗಳು",
+  "Jobs": "ಉದ್ಯೋಗಗಳು", "Numbers": "ಸಂಖ್ಯೆಗಳು", "News": "ಸುದ್ದಿ", "Learn": "ಕಲಿಯಿರಿ", "Categories": "ವಿಭಾಗಗಳು",
+  "Photos & slides": "ಫೋಟೋಗಳು, ಸ್ಲೈಡ್‌ಗಳು", "History": "ಇತಿಹಾಸ", "Bus routes": "ಬಸ್ ಮಾರ್ಗಗಳು", "Banks": "ಬ್ಯಾಂಕ್‌ಗಳು",
+  "Directory": "ಮಾಹಿತಿ ಕೋಶ", "Guides": "ಮಾರ್ಗದರ್ಶಿಗಳು", "Polls": "ಸಮೀಕ್ಷೆಗಳು", "Trips": "ಪ್ರವಾಸಗಳು", "Schemes": "ಯೋಜನೆಗಳು",
+  "Towns": "ಪ್ರದೇಶಗಳು", "Mana Ooru towns": "ಮನ ಊರು ಊರುಗಳು", "WhatsApp": "ವಾಟ್ಸಾಪ್", "Ads": "ಜಾಹೀರಾತುಗಳು", "Income": "ಆದಾಯ",
+  "Stats": "ಅಂಕಿಅಂಶಗಳು", "Activity": "ಚಟುವಟಿಕೆ", "Users": "ಬಳಕೆದಾರರು", "Account": "ಖಾತೆ", "Help": "ಸಹಾಯ",
+  // short words
+  "Ad": "ಜಾಹೀರಾತು", "Who": "ಯಾರು", "Job": "ಉದ್ಯೋಗ", "Now": "ಈಗ", "All": "ಎಲ್ಲಾ", "New": "ಹೊಸ", "Role": "ಪಾತ್ರ", "Code": "ಕೋಡ್",
+  "Kind": "ಬಗೆ", "Copy": "ನಕಲಿಸಿ", "Town": "ಊರು", "Post": "ಪೋಸ್ಟ್", "Ends": "ಮುಕ್ತಾಯ", "Type": "ಬಗೆ", "Area": "ಪ್ರದೇಶ",
+  "Edit": "ಬದಲಿಸಿ", "Note": "ಟಿಪ್ಪಣಿ", "Back": "ಹಿಂದೆ", "Save": "ಉಳಿಸಿ", "Slug": "ವಿಳಾಸ (ಸ್ಲಗ್)", "When": "ಯಾವಾಗ", "Date": "ದಿನಾಂಕ",
+  "Show": "ತೋರಿಸು", "Days": "ದಿನಗಳು", "Undo": "ರದ್ದುಮಾಡಿ", "Name": "ಹೆಸರು", "What": "ಏನು", "Where": "ಎಲ್ಲಿ", "Label": "ಲೇಬಲ್",
+  "Print": "ಮುದ್ರಿಸಿ", "Views": "ವೀಕ್ಷಣೆಗಳು", "Order": "ಕ್ರಮ", "Title": "ಶೀರ್ಷಿಕೆ", "Event": "ಕಾರ್ಯಕ್ರಮ", "Draft": "ಕರಡು",
+  "Dates": "ದಿನಾಂಕಗಳು", "Local": "ಸ್ಥಳೀಯ", "Venue": "ಸ್ಥಳ", "State": "ರಾಜ್ಯ", "Route": "ಮಾರ್ಗ", "Image": "ಚಿತ್ರ", "Email": "ಇಮೇಲ್",
+  "Admin": "ಆಡ್ಮಿನ್", "Stops": "ನಿಲ್ದಾಣಗಳು", "Saved.": "ಉಳಿಸಲಾಗಿದೆ.", "Verify": "ಪರಿಶೀಲಿಸಿ", "Reject": "ತಿರಸ್ಕರಿಸಿ", "Starts": "ಆರಂಭ",
+  "Market": "ಮಾರುಕಟ್ಟೆ", "Remove": "ತೆಗೆದುಹಾಕಿ", "Clicks": "ಕ್ಲಿಕ್‌ಗಳು", "Notice": "ಸೂಚನೆ", "Active": "ಸಕ್ರಿಯ", "Source": "ಮೂಲ",
+  "Photos": "ಫೋಟೋಗಳು", "Status": "ಸ್ಥಿತಿ", "Delete": "ಅಳಿಸಿ", "Number": "ಸಂಖ್ಯೆ", "Review": "ಪರಿಶೀಲನೆ", "Cancel": "ರದ್ದು",
+  "Change": "ಬದಲಿಸಿ", "Checked": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ", "Sources": "ಮೂಲಗಳು", "Turn on": "ಆನ್ ಮಾಡಿ", "Turn off": "ಆಫ್ ಮಾಡಿ",
+  "Details": "ವಿವರಗಳು", "Archive": "ಆರ್ಕೈವ್", "Editors": "ಸಂಪಾದಕರು", "Listing": "ಪಟ್ಟಿ", "Preview": "ಮುನ್ನೋಟ", "English": "ಇಂಗ್ಲಿಷ್",
+  "Publish": "ಪ್ರಕಟಿಸಿ", "Message": "ಸಂದೇಶ", "Sign in": "ಸೈನ್ ಇನ್", "Contact": "ಸಂಪರ್ಕ", "Language": "ಭಾಷೆ", "District": "ಜಿಲ್ಲೆ",
+  "Hospital": "ಆಸ್ಪತ್ರೆ", "Category": "ವಿಭಾಗ", "Password": "ಪಾಸ್‌ವರ್ಡ್", "Published": "ಪ್ರಕಟಿತ", "Unpublish": "ಪ್ರಕಟಣೆ ಹಿಂಪಡೆ",
+  "Sponsored": "ಪ್ರಾಯೋಜಿತ", "First day": "ಮೊದಲ ದಿನ", "Last day": "ಕೊನೆಯ ದಿನ", "In review": "ಪರಿಶೀಲನೆಯಲ್ಲಿ", "Archived": "ಆರ್ಕೈವ್ ಆಗಿದೆ",
+  "Nothing here.": "ಇಲ್ಲಿ ಏನೂ ಇಲ್ಲ.", "Nothing waiting.": "ಯಾವುದೂ ಕಾಯುತ್ತಿಲ್ಲ.", "Send alert": "ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸಿ", "Opens page": "ತೆರೆಯುವ ಪುಟ",
+  "Advertiser": "ಜಾಹೀರಾತುದಾರ", "Banner image": "ಬ್ಯಾನರ್ ಚಿತ್ರ", "New listing": "ಹೊಸ ಪಟ್ಟಿ", "Refresh now": "ಈಗ ನವೀಕರಿಸಿ",
+  "Change password": "ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ", "New password": "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್", "Current password": "ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್",
+  "Sign out everywhere": "ಎಲ್ಲೆಡೆ ಸೈನ್ ಔಟ್", "Editor sign in": "ಸಂಪಾದಕ ಸೈನ್ ಇನ್", "Upload a photo": "ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+  "Title (English)": "ಶೀರ್ಷಿಕೆ (ಇಂಗ್ಲಿಷ್)", "Message (English)": "ಸಂದೇಶ (ಇಂಗ್ಲಿಷ್)", "Name (English)": "ಹೆಸರು (ಇಂಗ್ಲಿಷ್)",
+  "Add event (draft)": "ಕಾರ್ಯಕ್ರಮ ಸೇರಿಸಿ (ಕರಡು)", "Add ad (draft)": "ಜಾಹೀರಾತು ಸೇರಿಸಿ (ಕರಡು)", "Where to show it": "ಎಲ್ಲಿ ತೋರಿಸಬೇಕು",
+  "Send to people who chose": "ಇದನ್ನು ಆರಿಸಿದವರಿಗೆ ಕಳುಹಿಸಿ", "Price note (private)": "ಬೆಲೆ ಟಿಪ್ಪಣಿ (ಖಾಸಗಿ)",
+  "Line shown under the banner": "ಬ್ಯಾನರ್ ಕೆಳಗೆ ತೋರುವ ಸಾಲು", "Listing slug (optional)": "ಪಟ್ಟಿಯ ಸ್ಲಗ್ (ಐಚ್ಛಿಕ)",
+  // money, towns and campaigns
+  "This month": "ಈ ತಿಂಗಳು", "Last month": "ಕಳೆದ ತಿಂಗಳು", "Amount (₹)": "ಮೊತ್ತ (₹)", "Paid by": "ಪಾವತಿಸಿದವರು",
+  "UPI reference": "UPI ಉಲ್ಲೇಖ", "Amount": "ಮೊತ್ತ", "Record payment": "ಪಾವತಿ ದಾಖಲಿಸಿ", "Stop": "ನಿಲ್ಲಿಸಿ", "From": "ಇಂದ",
+  "Morning card sponsors": "ಬೆಳಗಿನ ಕಾರ್ಡ್ ಪ್ರಾಯೋಜಕರು", "Add sponsor": "ಪ್ರಾಯೋಜಕರನ್ನು ಸೇರಿಸಿ", "Live": "ಪ್ರಕಟಿತ",
+  "Show in other towns": "ಇತರ ಊರುಗಳಲ್ಲೂ ತೋರಿಸಿ", "Extra paid (₹)": "ಹೆಚ್ಚುವರಿ ಪಾವತಿ (₹)",
+  "Only phones in this area": "ಈ ಪ್ರದೇಶದ ಫೋನ್‌ಗಳಿಗೆ ಮಾತ್ರ", "Whole city": "ಇಡೀ ನಗರ",
+  "Bulk import": "ಒಟ್ಟಿಗೆ ಆಮದು", "Check": "ಪರಿಶೀಲಿಸಿ", "Add as drafts": "ಕರಡುಗಳಾಗಿ ಸೇರಿಸಿ", "Line": "ಸಾಲು", "Problems": "ಸಮಸ್ಯೆಗಳು",
+  "Fill in": "ಭರ್ತಿ ಮಾಡಿ", "Ready for launch": "ಆರಂಭಕ್ಕೆ ಸಿದ್ಧ", "City": "ನಗರ",
+};

@@ -129,13 +129,19 @@ def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str
 
 
 def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict[str, str | None],
-               url: str = "/", tag: str | None = None) -> dict:
-    """Send to every subscriber of `topic`, in their language. Gone subscriptions are deleted."""
+               url: str = "/", tag: str | None = None, area_id: int | None = None) -> dict:
+    """Send to every subscriber of `topic`, in their language. Gone subscriptions are deleted.
+
+    In a city, something for one area (`area_id`) goes only to phones that chose that area: a water cut
+    in Whitefield is noise in Jayanagar. In a town every phone gets everything, villages included."""
     if topic not in PUSH_TOPICS:
         raise ValueError("Unknown topic")
     vapid = _vapid(db)
     subject = _subject()
-    subs = db.scalars(select(PushSubscription).where(PushSubscription.topics.contains([topic]))).all()
+    q = select(PushSubscription).where(PushSubscription.topics.contains([topic]))
+    if area_id is not None and locations.here().kind == "city":
+        q = q.where(PushSubscription.area_id == area_id)
+    subs = db.scalars(q).all()
     sent = removed = failed = 0
     now = datetime.now(timezone.utc)
     for sub in subs:
@@ -160,10 +166,11 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
     return {"sent": sent, "removed": removed, "failed": failed}
 
 
-def send_in_background(topic: str, title: dict, body: dict, url: str = "/", tag: str | None = None) -> None:
+def send_in_background(topic: str, title: dict, body: dict, url: str = "/", tag: str | None = None,
+                       area_id: int | None = None) -> None:
     """For FastAPI BackgroundTasks: uses its own database session."""
     with SessionLocal() as db:
         try:
-            send_topic(db, topic, title, body, url, tag)
+            send_topic(db, topic, title, body, url, tag, area_id)
         except Exception:  # noqa: BLE001
             log.exception("push send failed")

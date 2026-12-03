@@ -39,7 +39,7 @@ def test_subscribe_update_status_unsubscribe(client, db):
     r = client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["notices", "bogus"], "lang": "te"})
     assert r.status_code == 204
     st = client.post("/api/push/status", json={"endpoint": FCM}).json()
-    assert st == {"subscribed": True, "topics": ["notices"], "lang": "te"}
+    assert st == {"subscribed": True, "topics": ["notices"], "lang": "te", "area": None}
     client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["prices", "events"]})
     assert client.post("/api/push/status", json={"endpoint": FCM}).json()["topics"] == ["events", "prices"]
     # No topics = unsubscribe
@@ -63,7 +63,8 @@ def test_admin_send_in_each_language_and_cleanup(client, editor, writer, sent, d
     client.post("/api/push/subscribe", json={"endpoint": MOZ + "gone", "keys": KEYS, "topics": ["events"]})
     assert client.get("/api/admin/push").status_code == 401
     stats = client.get("/api/admin/push", headers=writer).json()
-    assert stats == {"subscribers": 3, "by_topic": {"notices": 1, "prices": 0, "events": 3, "exams": 0, "morning": 0, "missing": 0}}
+    assert stats == {"subscribers": 3, "by_topic": {"notices": 1, "prices": 0, "events": 3, "exams": 0, "morning": 0, "missing": 0},
+                     "by_area": {}}
     body = {"topic": "events", "title_en": "Ugadi tomorrow", "title_te": "రేపు ఉగాది", "body_en": "Fair at 6 pm", "url": "/events"}
     r = client.post("/api/admin/push/send", headers=editor, json=body).json()
     assert r == {"sent": 2, "removed": 1, "failed": 0}
@@ -111,3 +112,37 @@ def test_push_key_never_in_activity_log(client, editor, db):
     finally:
         current_editor_id.set(None)
     assert not [a for a in db.query(AuditLog).all() if a.entity == "site_settings"]
+
+
+BLR = {"X-Location": "bengaluru"}
+
+
+def test_city_area_notices_reach_only_that_area(client, editor, sent):
+    """Bengaluru: a water cut in Whitefield goes to Whitefield phones; a city-wide notice goes to all."""
+    for end, area in ((FCM, "whitefield"), (MOZ, "jayanagar"), (MOZ + "2", None), (MOZ + "3", "no-such-area")):
+        client.post("/api/push/subscribe", headers=BLR, json={"endpoint": end, "keys": KEYS, "topics": ["notices"], "area": area})
+    assert client.post("/api/push/status", headers=BLR, json={"endpoint": FCM}).json()["area"] == "whitefield"
+    assert client.post("/api/push/status", headers=BLR, json={"endpoint": MOZ + "3"}).json()["area"] is None
+    assert client.get("/api/admin/push", headers={**editor, **BLR}).json()["by_area"] == {"whitefield": 1, "jayanagar": 1}
+    base = {"topic": "notices", "title_en": "Water supply off", "url": "/notices"}
+    r = client.post("/api/admin/push/send", headers={**editor, **BLR}, json={**base, "area": "whitefield"}).json()
+    assert r["sent"] == 1 and sent[-1][0] == FCM and sent[-1][1]["url"] == "/bengaluru/notices"
+    sent.clear()
+    assert client.post("/api/admin/push/send", headers={**editor, **BLR}, json=base).json()["sent"] == 4
+    assert client.post("/api/admin/push/send", headers={**editor, **BLR}, json={**base, "area": "nowhere"}).status_code == 422
+
+
+def test_area_ignored_in_a_town(client, editor, sent):
+    """In a town (Pattikonda and its villages) every phone still gets every notice."""
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["notices"], "area": "whitefield"})
+    assert client.post("/api/push/status", json={"endpoint": FCM}).json()["area"] is None
+
+
+def test_publishing_an_area_notice_in_a_city(client, editor, sent):
+    for end, area in ((FCM, "whitefield"), (MOZ, "jayanagar")):
+        client.post("/api/push/subscribe", headers=BLR, json={"endpoint": end, "keys": KEYS, "topics": ["notices"], "area": area})
+    now = datetime.now(timezone.utc)
+    n = client.post("/api/admin/notices", headers={**editor, **BLR}, json={
+        "kind": "water", "title_en": "No water supply today", "town_slug": "whitefield", "starts_at": now.isoformat()}).json()
+    client.post(f"/api/admin/notices/{n['id']}/status/published", headers={**editor, **BLR})
+    assert [e for e, _, _ in sent] == [FCM]

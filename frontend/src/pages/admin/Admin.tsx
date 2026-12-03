@@ -11,6 +11,7 @@ import { DirectoryAdmin, GuidesAdmin } from "./DirectoryAdmin";
 import { LocalNewsAdmin, MorningPushAdmin, TournamentsAdmin } from "./Milestone2";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
 import { setAdminLang } from "./adminLang";
+import { useOoru } from "../../ooru";
 import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 import { ta } from "./adminLang";
@@ -38,7 +39,8 @@ const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board"
 
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
-  setAdminLang(lang === "te" ? "te" : "en"); // editor screens: English or Telugu
+  const { town } = useOoru();
+  setAdminLang(lang === "te" || lang === "kn" ? lang : "en", town.second_lang); // editor screens: English, Telugu or (Bengaluru) Kannada
   useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
   // ?tab=Numbers opens that tab (the launch checklist links straight to where each item is filled in).

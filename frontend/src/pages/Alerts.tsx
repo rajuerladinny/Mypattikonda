@@ -5,6 +5,7 @@ import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { useOoru } from "../ooru";
+import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
 type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on";
 
@@ -30,6 +31,8 @@ export function Alerts() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [endpoint, setEndpoint] = useState<string | null>(null);
+  const [area, setArea] = useMyArea();
+  const inCity = useAreas().length > 0;
 
   useEffect(() => {
     (async () => {
@@ -43,6 +46,7 @@ export function Alerts() {
         const st = await api.pushStatus(sub.endpoint);
         if (st.subscribed) {
           setTopics(st.topics);
+          if (st.area) setArea(st.area);
           setState("on");
         } else setState("off");
       } catch {
@@ -65,7 +69,7 @@ export function Alerts() {
       const reg = await swRegistration();
       const sub = (await reg.pushManager.getSubscription())
         ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.data.public_key) as BufferSource }));
-      await api.pushSubscribe(sub.toJSON(), next, lang);
+      await api.pushSubscribe(sub.toJSON(), next, lang, area);
       setEndpoint(sub.endpoint);
       setState("on");
       setMsg({ ok: true, text: state === "on" ? t("alerts.saved") : t("alerts.isOn") });
@@ -119,6 +123,7 @@ export function Alerts() {
               </label>
             ))}
           </fieldset>
+          {inCity && <><AreaBar /><p className="small muted" style={{ marginTop: -8 }}>{t("alerts.areaNote")}</p></>}
           <div className="btn-row">
             <button className="btn" disabled={busy}>{state === "on" ? t("alerts.save") : t("alerts.on")}</button>
             {state === "on" && <button type="button" className="btn btn-quiet" disabled={busy} onClick={turnOff}>{t("alerts.off")}</button>}

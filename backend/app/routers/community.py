@@ -8,6 +8,7 @@ import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
@@ -16,9 +17,12 @@ from .. import hours as hrs
 from .. import schemas as s
 from .. import schemas_extra as x
 from .. import services as svc
+from .. import air as air_svc
 from .. import weather as weather_svc
+from ..auth import require_admin
+from ..config import get_settings
 from ..db import get_db
-from ..models import Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat, VisitStat
+from ..models import Doctor, EssentialNumber, SiteSetting, Event, Job, Notice, PageStat, Place, SearchStat, VisitStat
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["community"])
@@ -147,6 +151,34 @@ def weather(db: Session = Depends(get_db)):
     if data is None:
         raise HTTPException(503, "Weather forecast is not available right now.")
     return data
+
+
+@router.get("/air")
+def air_quality(db: Session = Depends(get_db)):
+    """CPCB stations near this town, nearest first. {"available": false} when it's off or none is near."""
+    data = air_svc.for_town(db)
+    return {"available": True, **data} if data else {"available": False}
+
+
+class AirSettingIn(BaseModel):
+    enabled: bool
+
+
+@router.get("/admin/settings/air-quality", dependencies=[Depends(require_admin)])
+def read_air_setting(db: Session = Depends(get_db)):
+    row = db.get(SiteSetting, air_svc.SETTING_KEY)
+    return {"enabled": bool(row and row.value.get("enabled")), "key_set": bool(get_settings().data_gov_api_key)}
+
+
+@router.put("/admin/settings/air-quality", dependencies=[Depends(require_admin)])
+def save_air_setting(data: AirSettingIn, db: Session = Depends(get_db)):
+    if data.enabled and not get_settings().data_gov_api_key:
+        raise HTTPException(422, "Set DATA_GOV_API_KEY on the server first (the same key as market prices).")
+    row = db.get(SiteSetting, air_svc.SETTING_KEY) or SiteSetting(key=air_svc.SETTING_KEY)
+    row.value = {"enabled": data.enabled}
+    db.add(row)
+    db.commit()
+    return read_air_setting(db)
 
 
 # ---------- doctors ----------

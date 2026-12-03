@@ -161,6 +161,10 @@ export interface Article extends ArticleCard { body_en: string; body_te: string 
 
 export interface EssentialNumber { id: number; label_en: string; label_te: string | null; number: string; note_en: string | null; note_te: string | null; scope: string; is_emergency: boolean }
 export type NoticeKind = "power" | "water" | "road" | "health" | "general" | "exam";
+export interface AirStation { station: string; city: string; aqi: number; main: string; km: number; updated: string | null;
+  band: { level: number; en: string; te: string; kn: string } }
+export type Air = { available: false } | { available: true; stations: AirStation[]; fetched_at: string; stale: boolean; attribution: string };
+
 export interface Notice {
   town?: { slug: string; name_en: string; name_te: string | null } | null; id: number; kind: NoticeKind; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null }
 export type EventKind = "festival" | "school" | "market" | "sports" | "community" | "other";
@@ -260,6 +264,7 @@ export const api = {
   slides: () => request<Slide[]>("/slides"),
   history: () => request<History>("/history"),
   weather: () => request<Weather>("/weather"),
+  air: () => request<Air>("/air"),
   doctors: (specialty?: string) => request<Doctor[]>("/doctors", { params: { specialty } }),
   submitEvent: (body: unknown) => request<{ reference: string }>("/events/submit", { body }),
   trips: () => request<Trip[]>("/trips"),
@@ -275,9 +280,10 @@ export const api = {
   articles: () => request<ArticleCard[]>("/articles"),
   article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
   pushConfig: () => request<PushConfig>("/push/config"),
-  pushStatus: (endpoint: string) => request<{ subscribed: boolean; topics: string[]; lang: string | null }>("/push/status", { body: { endpoint } }),
-  pushSubscribe: (sub: PushSubscriptionJSON, topics: string[], lang: string) =>
-    request<void>("/push/subscribe", { body: { endpoint: sub.endpoint, keys: sub.keys, topics, lang } }),
+  pushStatus: (endpoint: string) => request<{ subscribed: boolean; topics: string[]; lang: string | null; area: string | null }>("/push/status", { body: { endpoint } }),
+  /** `area`: in a city, the area this phone chose; notices for other areas are not sent to it. */
+  pushSubscribe: (sub: PushSubscriptionJSON, topics: string[], lang: string, area?: string) =>
+    request<void>("/push/subscribe", { body: { endpoint: sub.endpoint, keys: sub.keys, topics, lang, area: area || null } }),
   pushUnsubscribe: (endpoint: string) => request<void>("/push/unsubscribe", { body: { endpoint } }),
   /** Without a market: the town's own market. */
   marketPrices: (days = 30, commodity = "tomato", market?: string) => request<MarketPrices>("/market-prices", { params: { days, commodity, market } }),

@@ -244,6 +244,39 @@ pay once and appear in each of them.
 - **Fix:** the click link of a banner in any town other than Pattikonda now names its town
   (`?ooru=adoni`). Before, a click from Adoni opened the Pattikonda lookup and failed.
 
+## Phase 11 (done): city features for Bengaluru
+
+### Notices and alerts by area
+- **Notices page:** in a city, the Notices page has the area picker. With an area chosen, it shows that
+  area's notices and city-wide ones. Other areas' notices are folded under "Notices for other areas".
+- **Phone alerts:** a phone can choose its area on the Alerts page. In a city, a notice for one area
+  (`town_slug: whitefield`) is pushed only to phones that chose that area; city-wide notices go to
+  everyone. Migration 0034 adds `push_subscriptions.area_id`.
+- **Towns are unchanged:** in towns like Pattikonda, every phone still gets every notice, villages
+  included.
+- **Editors:** in a city, the editor's Alerts tab can send to "Only phones in this area" and shows the
+  count per area.
+
+### Air quality (off by default)
+- **Source:** CPCB's monitoring stations, from data.gov.in ("Real time Air Quality Index from various
+  locations"). It is published under the Government Open Data License, which allows commercial use with
+  credit. It uses the same `DATA_GOV_API_KEY` as market prices.
+- **Not Open-Meteo:** Open-Meteo's free API is for non-commercial use only, and this site sells ads.
+- **Where it shows:** the weather page shows the nearest station within 25 km with its index and band
+  (Good to Severe), plus other nearby stations. Towns with no station that close show nothing.
+- **Before turning it on:** the feed's field names come from developer write-ups, and the sandbox
+  couldn't reach data.gov.in to test them. An admin switches it on in the Mana Ooru towns tab, after
+  comparing one Bengaluru reading with the same station on airquality.cpcb.gov.in.
+
+### Kannada editor screens
+- **Language:** in a Kannada town, the editor follows the site's language switch into Kannada. The tabs,
+  buttons and common labels are translated (`adminLang_kn.ts`); longer help text stays English and is
+  never shown in Telugu.
+- **Field labels:** "Title (Telugu)" reads "Title (Kannada)" there.
+- **Morning-alert preview:** shows the Kannada greeting.
+- **Review:** a native speaker should review the Kannada before launch.
+- **City wording:** Bengaluru's footer and alerts intro no longer mention tomato prices.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

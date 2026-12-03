@@ -2,9 +2,18 @@
  *  Telugu, otherwise the English. Text missing from TE stays in English. The editor root sets the
  *  language on every render, so the whole editor follows the site's language switch. */
 
-let current: "en" | "te" = "en";
-export function setAdminLang(l: "en" | "te") { current = l; }
-export function ta(en: string): string { return current === "te" ? TE[en] ?? en : en; }
+import { KN } from "./adminLang_kn";
+
+let current: "en" | "te" | "kn" = "en";
+let kannadaTown = false;
+/** `local`: the town's own language. In a Kannada town, "Title (Telugu)" fields hold Kannada, so say so. */
+export function setAdminLang(l: "en" | "te" | "kn", local: "te" | "kn" = "te") { current = l; kannadaTown = local === "kn"; }
+/** Kannada towns use KN; anything not in it stays English (never Telugu). */
+export function ta(en: string): string {
+  if (current === "te") return TE[en] ?? en;
+  const out = current === "kn" ? KN[en] ?? en : en;
+  return kannadaTown ? out.replace(/\bTelugu\b/g, "Kannada") : out;
+}
 
 const TE: Record<string, string> = {
   // tabs and header
@@ -261,6 +270,13 @@ const TE: Record<string, string> = {
   "Pause in all": "అన్నింటిలో ఆపివేయి",
   "Stop in all": "అన్నింటిలో ముగించు",
   "Stop this advertiser in every town?": "ఈ ప్రకటనదారుని అన్ని ఊళ్లలో ముగించాలా?",
+  "Only phones in this area": "ఈ ప్రాంతంలోని ఫోన్లకు మాత్రమే",
+  "Whole city": "నగరం మొత్తం",
+  "Air quality on the weather page": "వాతావరణ పేజీలో గాలి నాణ్యత",
+  "Shows the National Air Quality Index from the nearest pollution-board station (CPCB, via data.gov.in), only in towns with a station within 25 km. Before turning it on, open the weather page of a city and compare the number with the same station on CPCB's own site (airquality.cpcb.gov.in).":
+    "దగ్గరి కాలుష్య నియంత్రణ మండలి కేంద్రం (CPCB, data.gov.in ద్వారా) జాతీయ గాలి నాణ్యత సూచీని చూపుతుంది; 25 కి.మీ. లోపు కేంద్రం ఉన్న ఊళ్లలో మాత్రమే. ఆన్ చేసే ముందు, ఒక నగరం వాతావరణ పేజీలోని సంఖ్యను CPCB సైట్‌లో (airquality.cpcb.gov.in) అదే కేంద్రంతో పోల్చి చూడండి.",
+  "Needs DATA_GOV_API_KEY on the server (the same key as market prices).": "సర్వర్‌లో DATA_GOV_API_KEY కావాలి (మార్కెట్ ధరలకు వాడే అదే కీ).",
+  "Show air quality": "గాలి నాణ్యత చూపించు",
   "has its own; the shared one is not used here.": "కి సొంతది ఉంది; ఇక్కడ ఉమ్మడిది వాడరు.",
   "Use the shared one again": "మళ్లీ ఉమ్మడిది వాడండి",
   "uses the shared one.": "ఉమ్మడిదే వాడుతోంది.",
