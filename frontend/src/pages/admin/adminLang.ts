@@ -247,6 +247,20 @@ const TE: Record<string, string> = {
   "Save for": "దేనికి సేవ్ చేయాలి",
   "All towns (shared)": "అన్ని పట్టణాలు (ఉమ్మడి)",
   "Only": "కేవలం",
+  // advertisers in several towns
+  "Show in other towns": "ఇతర ఊళ్లలోనూ చూపించు",
+  "Extra paid (₹)": "అదనంగా చెల్లించింది (₹)",
+  "Extra amount received for the other towns (₹)": "ఇతర ఊళ్ల కోసం అదనంగా అందిన మొత్తం (₹)",
+  "Each town gets its own copy with the same dates and status, and its own view and click counts. A payment entered here is recorded in this town.":
+    "ప్రతి ఊరికీ అవే తేదీలు, అదే స్థితితో సొంత కాపీ వస్తుంది; వీక్షణలు, క్లిక్‌లు ఊరికి విడిగా లెక్కిస్తారు. ఇక్కడ నమోదు చేసిన చెల్లింపు ఈ ఊరి ఆదాయంలో చేరుతుంది.",
+  "Advertisers in several towns": "పలు ఊళ్లలో ప్రకటనదారులు",
+  "To start one, open a banner (Ads tab) or a morning card sponsor (Income tab) in its first town and use “Show in other towns”.":
+    "మొదలుపెట్టాలంటే, మొదటి ఊరిలో బ్యానర్ (యాడ్స్ ట్యాబ్) లేదా ఉదయం కార్డు స్పాన్సర్ (ఆదాయం ట్యాబ్) తెరిచి “ఇతర ఊళ్లలోనూ చూపించు” వాడండి.",
+  "None yet.": "ఇంకా ఏవీ లేవు.",
+  "Show in all": "అన్నింటిలో చూపించు",
+  "Pause in all": "అన్నింటిలో ఆపివేయి",
+  "Stop in all": "అన్నింటిలో ముగించు",
+  "Stop this advertiser in every town?": "ఈ ప్రకటనదారుని అన్ని ఊళ్లలో ముగించాలా?",
   "has its own; the shared one is not used here.": "కి సొంతది ఉంది; ఇక్కడ ఉమ్మడిది వాడరు.",
   "Use the shared one again": "మళ్లీ ఉమ్మడిది వాడండి",
   "uses the shared one.": "ఉమ్మడిదే వాడుతోంది.",

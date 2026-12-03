@@ -687,6 +687,8 @@ class Ad(LocationScoped, TimestampMixin, Base):
     ends_on: Mapped[date] = mapped_column(Date)
     price_note: Mapped[str | None] = mapped_column(String(200))  # private: what the advertiser paid
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # Same value on every town's copy when one advertiser runs in several towns (see routers/campaigns.py).
+    campaign: Mapped[str | None] = mapped_column(String(32), index=True)
 
 
 class AdStat(LocationScoped, Base):
@@ -1157,6 +1159,7 @@ class Sponsorship(LocationScoped, TimestampMixin, Base):
     starts_on: Mapped[date] = mapped_column(Date)
     ends_on: Mapped[date] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    campaign: Mapped[str | None] = mapped_column(String(32), index=True)
 
     place: Mapped[Place | None] = relationship()
 
