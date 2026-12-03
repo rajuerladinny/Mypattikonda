@@ -57,3 +57,39 @@ def test_readiness_items_link_to_their_tab(client, editor):
     adoni = next(t for t in client.get("/api/admin/locations", headers=editor).json() if t["slug"] == "adoni")
     by = {c["key"]: c for c in adoni["readiness"]}
     assert by["pin"]["ok"] is True and by["numbers"]["tab"] == "Numbers" and by["places"]["tab"] == "Listings"
+
+
+def test_kannada_alerts_for_kannada_phones(db, monkeypatch):
+    from app import locations, morning, push
+
+    got = []
+    monkeypatch.setattr(push, "_deliver", lambda sub, vapid, subject, payload: got.append(payload["title"]) or "sent")
+    with locations.using("bengaluru"):
+        for lang, end in (("kn", "a"), ("te", "b"), ("en", "c")):
+            db.add(push.PushSubscription(endpoint=f"https://fcm.googleapis.com/{end}", p256dh="k", auth="a", topics=["notices"], lang=lang))
+        db.commit()
+        # A Bengaluru notice: its local field holds Kannada.
+        push.send_topic(db, "notices", {"en": "Water cut", "te": "ನೀರು ಸರಬರಾಜು ಸ್ಥಗಿತ"}, {"en": "10-2"})
+        # Telugu text never reaches a Kannada phone.
+        push.send_topic(db, "notices", {"en": "Power cut", "te": "కరెంట్ కోత"}, {"en": "x"})
+        title, _ = morning.build(db)
+    assert got == ["ನೀರು ಸರಬರಾಜು ಸ್ಥಗಿತ", "ನೀರು ಸರಬರಾಜು ಸ್ಥಗಿತ", "Water cut", "Power cut", "Power cut", "Power cut"]
+    assert push.text_for(title, "kn") == "☀️ ಶುಭೋದಯ ಬೆಂಗಳೂರು"
+
+
+def test_prices_and_upi_per_town_fall_back_to_shared(client, editor):
+    prices = {"offer_week": 99, "sponsor_day": 149, "sponsor_week": 699, "featured_year": 499}
+    client.put("/api/admin/site/payments", headers=editor, json={"upi_id": "shared@okaxis", "payee": "Mana Ooru", "price_rupees": 99})
+    assert client.get("/api/site/prices", headers=ADONI).json()["upi_id"] == "shared@okaxis"  # shared until Adoni has its own
+    blr = {**editor, "X-Location": "bengaluru"}
+    client.put("/api/admin/site/payments?scope=town", headers=blr, json={"upi_id": "blr@okhdfc", "payee": "Mana Ooru Bengaluru", "price_rupees": 149})
+    r = client.put("/api/admin/site/prices?scope=town", headers=blr, json={**prices, "featured_year": 1999})
+    assert r.json()["featured_year"] == 1999 and r.json()["upi_id"] == "blr@okhdfc" and r.json()["town_own_prices"] is True
+    pattikonda = client.get("/api/site/prices").json()
+    assert pattikonda["featured_year"] == 499 and pattikonda["upi_id"] == "shared@okaxis" and pattikonda["town_own_prices"] is False
+    # Back to the shared ones.
+    client.delete("/api/admin/site/prices/town", headers=blr)
+    client.delete("/api/admin/site/payments/town", headers=blr)
+    back = client.get("/api/site/prices", headers={"X-Location": "bengaluru"}).json()
+    assert back["featured_year"] == 499 and back["upi_id"] == "shared@okaxis"
+    assert client.put("/api/admin/site/prices?scope=town", headers={"X-Location": "bengaluru"}, json=prices).status_code == 401

@@ -16,7 +16,7 @@ from __future__ import annotations
 import calendar
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import Query, APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -53,10 +53,13 @@ class PricesIn(BaseModel):
 def prices(db: Session) -> dict:
     from .wishes import site_payments
 
-    row = db.get(SiteSetting, PRICES_KEY)
-    out = {**DEFAULT_PRICES, **((row.value if row else {}) or {})}
+    from .wishes import town_or_shared
+
+    value, own = town_or_shared(db, PRICES_KEY)  # a town may set its own prices; else the shared ones
+    out = {**DEFAULT_PRICES, **value}
     pay = site_payments(db)
-    return {**out, "upi_id": pay["upi_id"], "payee": pay["payee"], "wish_highlight": pay["price_rupees"]}
+    return {**out, "upi_id": pay["upi_id"], "payee": pay["payee"], "wish_highlight": pay["price_rupees"],
+            "town_own_prices": own, "town_own_payments": pay["town_own"]}
 
 
 @router.get("/site/prices")
@@ -66,9 +69,23 @@ def get_prices(db: Session = Depends(get_db)):
 
 
 @router.put("/admin/site/prices", dependencies=[Depends(require_admin)])
-def set_prices(data: PricesIn, db: Session = Depends(get_db)):
-    db.merge(SiteSetting(key=PRICES_KEY, value=data.model_dump()))
-    db.commit()
+def set_prices(data: PricesIn, scope: str = Query("all", pattern="^(all|town)$"), db: Session = Depends(get_db)):
+    """scope=all: the shared prices; scope=town: this town's own (a big city may charge more)."""
+    from .wishes import save_town_or_shared
+
+    save_town_or_shared(db, PRICES_KEY, data.model_dump(), scope)
+    return prices(db)
+
+
+@router.delete("/admin/site/prices/town", dependencies=[Depends(require_admin)])
+def reset_town_prices(db: Session = Depends(get_db)):
+    """This town goes back to the shared prices."""
+    from .. import locations
+
+    row = db.get(SiteSetting, locations.key(PRICES_KEY))
+    if row is not None:
+        db.delete(row)
+        db.commit()
     return prices(db)
 
 

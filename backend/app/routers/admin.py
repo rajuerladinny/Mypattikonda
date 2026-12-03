@@ -706,8 +706,10 @@ def _notify_price(background: BackgroundTasks, data: s.MarketPriceIn) -> None:
     rng = f"₹{fmt(data.min_rupees)}–₹{fmt(data.max_rupees)}"
     en, te = mandi.MARKETS.get(data.market, (data.market, data.market))
     background.add_task(push.send_in_background, "prices",
-                        {"en": f"Tomato today: ₹{fmt(main)}/kg", "te": f"నేటి టమాటా ధర: ₹{fmt(main)}/కిలో"},
-                        {"en": f"{en} market, range {rng} per kg", "te": f"{te} మార్కెట్, కిలోకు {rng}"},
+                        {"en": f"Tomato today: ₹{fmt(main)}/kg", "te": f"నేటి టమాటా ధర: ₹{fmt(main)}/కిలో",
+                         "kn": f"ಇಂದಿನ ಟೊಮೆಟೊ ಬೆಲೆ: ₹{fmt(main)}/ಕೆಜಿ"},
+                        {"en": f"{en} market, range {rng} per kg", "te": f"{te} మార్కెట్, కిలోకు {rng}",
+                         "kn": f"{te} ಮಾರುಕಟ್ಟೆ, ಕೆಜಿಗೆ {rng}"},
                         "/market-prices", "price-today")
 
 

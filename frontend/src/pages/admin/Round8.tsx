@@ -6,6 +6,7 @@ import { editorToken, request } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { useLang } from "../../i18n";
+import { TownScope } from "./TownScope";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
@@ -524,18 +525,21 @@ export function WishesAdmin() {
 }
 
 export function WishPaymentsAdmin() {
-  const q = useQuery({ queryKey: ["site-payments"], queryFn: () => request<{ upi_id: string | null; payee: string | null; price_rupees: number }>("/site/payments") });
-  const act = useAct([["site-payments"]]);
+  const q = useQuery({ queryKey: ["site-payments"], queryFn: () => request<{ upi_id: string | null; payee: string | null; price_rupees: number; town_own: boolean }>("/site/payments") });
+  const act = useAct([["site-payments"], ["site-prices"]]);
+  const [scope, setScope] = useState<"all" | "town">("all");
   const [f, setF] = useState<{ upi_id: string; payee: string; price_rupees: string } | null>(null);
   const v = f ?? { upi_id: q.data?.upi_id ?? "", payee: q.data?.payee ?? "", price_rupees: String(q.data?.price_rupees ?? 99) };
   return (
     <section style={{ maxWidth: 640, marginTop: 32 }}>
       <h2>{ta("Paid highlights for wishes")}</h2>
       <p className="muted">{ta("When a UPI ID is set, the wish form offers a highlight (shown at the top with a star) for this price. People pay by UPI and type the reference; an editor checks the payment in the bank app, then presses Highlight. Leave the UPI ID empty to switch this off.")}</p>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/site/payments", { ...auth, method: "PUT", body: { upi_id: v.upi_id.trim() || null, payee: v.payee || null, price_rupees: Number(v.price_rupees) || 0 } })); }}>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/site/payments", { ...auth, method: "PUT", params: { scope }, body: { upi_id: v.upi_id.trim() || null, payee: v.payee || null, price_rupees: Number(v.price_rupees) || 0 } })); }}>
         <div className="field"><label htmlFor="wp-upi">{ta("UPI ID for payments")}</label><input id="wp-upi" className="input" value={v.upi_id} onChange={(e) => setF({ ...v, upi_id: e.target.value })} placeholder="name@okaxis" /></div>
         <div className="field"><label htmlFor="wp-payee">{ta("Name shown to payers")}</label><input id="wp-payee" className="input" value={v.payee} onChange={(e) => setF({ ...v, payee: e.target.value })} /></div>
         <div className="field"><label htmlFor="wp-price">{ta("Price (₹)")}</label><input id="wp-price" className="input" type="number" min={0} value={v.price_rupees} onChange={(e) => setF({ ...v, price_rupees: e.target.value })} style={{ maxWidth: 160 }} /></div>
+        <TownScope id="wp-scope" scope={scope} setScope={setScope} townOwn={!!q.data?.town_own}
+          onReset={() => act.mutate(() => request("/admin/site/payments/town", { ...auth, method: "DELETE" }).then(() => setF(null)))} />
         <ErrorLine error={act.error} />
         {act.isSuccess && <p className="success">{ta("Saved.")}</p>}
         <div><button className="btn">{ta("Save")}</button></div>

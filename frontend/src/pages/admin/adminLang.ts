@@ -244,4 +244,10 @@ const TE: Record<string, string> = {
   "Added as drafts": "డ్రాఫ్ట్‌లుగా చేర్చాం",
   "Line": "లైన్",
   "Fill in": "నింపండి",
+  "Save for": "దేనికి సేవ్ చేయాలి",
+  "All towns (shared)": "అన్ని పట్టణాలు (ఉమ్మడి)",
+  "Only": "కేవలం",
+  "has its own; the shared one is not used here.": "కి సొంతది ఉంది; ఇక్కడ ఉమ్మడిది వాడరు.",
+  "Use the shared one again": "మళ్లీ ఉమ్మడిది వాడండి",
+  "uses the shared one.": "ఉమ్మడిదే వాడుతోంది.",
 };

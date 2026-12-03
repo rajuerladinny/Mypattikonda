@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
@@ -97,6 +98,26 @@ def _deliver(sub: PushSubscription, vapid, subject: str, payload: dict) -> str:
         return "failed"
 
 
+_TELUGU = re.compile(r"[\u0C00-\u0C7F]")
+
+
+def text_for(texts: dict[str, str | None], lang: str) -> str | None:
+    """A message in the subscriber's language. "te" holds the town's own language (Telugu, or Kannada in
+    Bengaluru, as in the database); a Kannada phone never gets Telugu text, falling back to English."""
+    if lang == "kn":
+        local = texts.get("kn") or texts.get("te")
+        return local if local and not _TELUGU.search(local) else texts.get("en")
+    return texts.get(lang) or texts.get("en")
+
+
+def phone_lang(sub: PushSubscription) -> str:
+    """"en", or the subscriber's town language ("te"/"kn") if they chose it."""
+    if sub.lang not in ("te", "kn"):
+        return "en"
+    town = locations.by_id(sub.location_id)
+    return town.second_lang if town is not None else sub.lang
+
+
 def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str) -> str:
     result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)), "tag": tag})
     if result == "gone":
@@ -118,12 +139,10 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
     sent = removed = failed = 0
     now = datetime.now(timezone.utc)
     for sub in subs:
-        town = locations.by_id(sub.location_id)
-        # Alerts are written in English and Telugu; Kannada towns get English until Kannada text exists.
-        lang = sub.lang if sub.lang in ("en", "te") and (town is None or town.second_lang == "te") else "en"
+        lang = phone_lang(sub)
         payload = {
-            "title": title.get(lang) or title.get("en") or "Mana Ooru",
-            "body": body.get(lang) or body.get("en") or "",
+            "title": text_for(title, lang) or "Mana Ooru",
+            "body": text_for(body, lang) or "",
             # Each subscriber's own town (/adoni/today), since the phone may have joined from another town.
             "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)),
             "tag": tag or topic,
