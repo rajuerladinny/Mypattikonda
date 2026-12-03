@@ -160,6 +160,17 @@ export const KN: Record<string, string> = {
   "alerts.title": "ಫೋನ್ ಎಚ್ಚರಿಕೆಗಳು",
   "alerts.short": "ಎಚ್ಚರಿಕೆಗಳು",
   "alerts.choose": "ನನಗೆ ಕಳುಹಿಸಿ",
+  "nav.rentals": "ಬಾಡಿಗೆಗೆ ಮನೆ, ಕೊಠಡಿ",
+  "alerts.unsupported": "ಈ ಬ್ರೌಸರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ತೋರಿಸಲಾರದು. ಆಂಡ್ರಾಯ್ಡ್‌ನಲ್ಲಿ Chrome ಬಳಸಿ ನೋಡಿ.",
+  "alerts.iphone": "ಐಫೋನ್‌ನಲ್ಲಿ: Share ಒತ್ತಿ, “Add to Home Screen” ಆರಿಸಿ, ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದ {townTe} ತೆರೆದು ಈ ಪುಟಕ್ಕೆ ಮರಳಿ ಬನ್ನಿ.",
+  "alerts.denied": "ಈ ಸೈಟ್‌ಗೆ ಸೂಚನೆಗಳನ್ನು ತಡೆಯಲಾಗಿದೆ. ಬ್ರೌಸರ್‌ನ ಸೈಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅನುಮತಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "air.title": "ಗಾಳಿಯ ಗುಣಮಟ್ಟ",
+  "air.nearest": "ಹತ್ತಿರದ ಕೇಂದ್ರ: {s}, {km} ಕಿ.ಮೀ. ದೂರ",
+  "air.main": "ಮುಖ್ಯ ಮಾಲಿನ್ಯಕಾರಕ: {p}",
+  "air.others": "ಹತ್ತಿರದ ಇತರ ಕೇಂದ್ರಗಳು",
+  "air.note": "ಮಾಲಿನ್ಯ ನಿಯಂತ್ರಣ ಮಂಡಳಿಯ ನಿಗಾ ಕೇಂದ್ರದ ರಾಷ್ಟ್ರೀಯ ಗಾಳಿ ಗುಣಮಟ್ಟ ಸೂಚ್ಯಂಕ, ಪ್ರತಿ ಗಂಟೆಗೆ. ಕೇಂದ್ರದ ಸುತ್ತಲಿನ ಗಾಳಿಯನ್ನು ತೋರಿಸುತ್ತದೆ; ನಿಮ್ಮ ಬೀದಿಯಲ್ಲಿ ಬೇರೆ ಇರಬಹುದು.",
+  "alerts.areaNote": "ಪ್ರದೇಶವನ್ನು ಆರಿಸಿದರೆ, ಬೇರೆ ಪ್ರದೇಶಗಳ ಸೂಚನೆಗಳು (ಬೇರೆಡೆ ನೀರು ಸರಬರಾಜು ಸ್ಥಗಿತ) ನಿಮಗೆ ಬರುವುದಿಲ್ಲ. ಇಡೀ ನಗರದ ಸೂಚನೆಗಳು ಯಾವಾಗಲೂ ಬರುತ್ತವೆ. ಬದಲಿಸಿದ ನಂತರ ಉಳಿಸಿ ಒತ್ತಿ.",
+  "ntc.otherAreas": "ಇತರ ಪ್ರದೇಶಗಳ ಸೂಚನೆಗಳು",
   "alerts.on": "ಎಚ್ಚರಿಕೆಗಳನ್ನು ಆನ್ ಮಾಡಿ",
   "alerts.save": "ಆಯ್ಕೆಗಳನ್ನು ಉಳಿಸಿ",
   "alerts.off": "ಎಚ್ಚರಿಕೆಗಳನ್ನು ಆಫ್ ಮಾಡಿ",
@@ -222,6 +233,11 @@ export const KN: Record<string, string> = {
 export const CITY: Record<string, [string, string, string]> = {
   // key: [English, Telugu, Kannada]
   "nav.towns": ["Areas", "ప్రాంతాలు", "ಪ್ರದೇಶಗಳು"],
+  "footer.tagline": ["Shops, services, buses, notices for your area and the city's history.",
+    "దుకాణాలు, సేవలు, బస్సులు, మీ ప్రాంత ప్రకటనలు, నగర చరిత్ర.", "ಅಂಗಡಿಗಳು, ಸೇವೆಗಳು, ಬಸ್ಸುಗಳು, ನಿಮ್ಮ ಪ್ರದೇಶದ ಸೂಚನೆಗಳು, ನಗರದ ಇತಿಹಾಸ."],
+  "alerts.intro": ["Get a notification on this phone for power cuts and water supply in your area, market prices and events. No sign-up and no phone number needed. You can turn it off any time.",
+    "మీ ప్రాంతంలో కరెంట్ కోతలు, నీటి సరఫరా, మార్కెట్ ధరలు, కార్యక్రమాల గురించి ఈ ఫోన్‌కు నోటిఫికేషన్ పొందండి. పేరు నమోదు, ఫోన్ నంబర్ అవసరం లేదు. ఎప్పుడైనా ఆపేయవచ్చు.",
+    "ನಿಮ್ಮ ಪ್ರದೇಶದ ವಿದ್ಯುತ್ ಕಡಿತ, ನೀರು ಸರಬರಾಜು, ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು ಮತ್ತು ಕಾರ್ಯಕ್ರಮಗಳ ಬಗ್ಗೆ ಈ ಫೋನ್‌ಗೆ ಸೂಚನೆ ಪಡೆಯಿರಿ. ನೋಂದಣಿ, ಫೋನ್ ಸಂಖ್ಯೆ ಬೇಕಿಲ್ಲ. ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು."],
 };
 
 /** The language switch button, by the town's second language. */

@@ -67,10 +67,28 @@ FACTS: dict[str, list[dict]] = {
 }
 
 
+# City helplines, added as DRAFTS: numbers as the agencies publish them on their own sites, but an editor
+# must call each one and publish it only once it answers. label_te holds the town's own language (Kannada).
+NUMBERS = {
+    "bengaluru": [
+        {"label_en": "BBMP helpline (garbage, roads, streetlights)", "label_te": "ಬಿಬಿಎಂಪಿ ಸಹಾಯವಾಣಿ (ಕಸ, ರಸ್ತೆ, ಬೀದಿ ದೀಪ)", "number": "1533",
+         "note_en": "Draft: call to confirm before publishing. Source: bbmp.gov.in"},
+        {"label_en": "BESCOM power complaints", "label_te": "ಬೆಸ್ಕಾಂ ವಿದ್ಯುತ್ ದೂರು", "number": "1912",
+         "note_en": "Draft: call to confirm before publishing. Source: bescom.karnataka.gov.in"},
+        {"label_en": "BWSSB water and sewage complaints", "label_te": "ಜಲಮಂಡಳಿ ನೀರು, ಒಳಚರಂಡಿ ದೂರು", "number": "1916",
+         "note_en": "Draft: call to confirm before publishing. Source: bwssb.karnataka.gov.in"},
+        {"label_en": "BMTC bus helpline", "label_te": "ಬಿಎಂಟಿಸಿ ಬಸ್ ಸಹಾಯವಾಣಿ", "number": "1800 425 1663",
+         "note_en": "Draft: call to confirm before publishing. Source: mybmtc.karnataka.gov.in"},
+        {"label_en": "Namma Metro (BMRCL) helpline", "label_te": "ನಮ್ಮ ಮೆಟ್ರೋ ಸಹಾಯವಾಣಿ", "number": "1800 425 12345",
+         "note_en": "Draft: call to confirm before publishing. Source: english.bmrc.co.in"},
+    ],
+}
+
+
 def seed(db: Session) -> None:
-    """Add these towns' bank branches and facts if missing (never overwrites editors' changes)."""
+    """Add these towns' bank branches, draft helplines and facts if missing (never overwrites editors' changes)."""
     from . import locations
-    from .models import BankBranch, SiteSetting
+    from .models import BankBranch, EssentialNumber, SiteSetting
 
     for slug, rows in BANKS.items():
         town = locations.get(slug)
@@ -81,6 +99,16 @@ def seed(db: Session) -> None:
             for data in rows:
                 if data["ifsc"] not in have:
                     db.add(BankBranch(**data))
+            db.flush()
+    for slug, rows in NUMBERS.items():
+        town = locations.get(slug)
+        if town is None:
+            continue
+        with locations.using(town):
+            have = set(db.scalars(select(EssentialNumber.number)).all())
+            for i, data in enumerate(rows):
+                if data["number"] not in have:
+                    db.add(EssentialNumber(**data, scope="local", is_emergency=False, sort_order=100 + i, status="draft"))
             db.flush()
     for slug, facts in FACTS.items():
         key = f"town_facts@{slug}"

@@ -8,6 +8,7 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { TownSelect } from "../../components/TownSelect";
 import { CopyToTowns } from "./Campaigns";
+import { useAreas } from "../../components/AreaBar";
 
 const IST = "+05:30";
 const toLocalInput = (iso: string | null) =>
@@ -657,19 +658,20 @@ export function HelpAdmin() {
 /* ---------------- phone alerts (web push) ---------------- */
 
 export function PushAdmin() {
-  const q = useQuery({ queryKey: ["admin-push"], queryFn: () => request<{ subscribers: number; by_topic: Record<string, number> }>("/admin/push", auth) });
+  const q = useQuery({ queryKey: ["admin-push"], queryFn: () => request<{ subscribers: number; by_topic: Record<string, number>; by_area: Record<string, number> }>("/admin/push", auth) });
   const act = useAct([["admin-push"]]);
-  const blank = { topic: "events", title_en: "", title_te: "", body_en: "", body_te: "", url: "/" };
+  const areas = useAreas();
+  const blank = { topic: "events", title_en: "", title_te: "", body_en: "", body_te: "", url: "/", area: "" };
   const [f, setF] = useState(blank);
   const [result, setResult] = useState<string | null>(null);
   const names: Record<string, string> = { notices: "Town notices", prices: "Tomato price", events: "Festivals and events" };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const n = q.data?.by_topic[f.topic] ?? 0;
+    const n = f.area ? (q.data?.by_area[f.area] ?? 0) : (q.data?.by_topic[f.topic] ?? 0);
     if (!confirm(`Send this alert to ${n} phone${n === 1 ? "" : "s"} now? It can't be taken back.`)) return;
     setResult(null);
     act.mutate(async () => {
-      const r = await request<{ sent: number; removed: number; failed: number }>("/admin/push/send", { ...auth, body: { ...f, title_te: f.title_te || null, body_te: f.body_te || null } });
+      const r = await request<{ sent: number; removed: number; failed: number }>("/admin/push/send", { ...auth, body: { ...f, title_te: f.title_te || null, body_te: f.body_te || null, area: f.area || null } });
       setResult(`Sent to ${r.sent} phone${r.sent === 1 ? "" : "s"}.${r.removed ? ` ${r.removed} old subscription${r.removed === 1 ? "" : "s"} removed.` : ""}${r.failed ? ` ${r.failed} failed; try again later.` : ""}`);
       setF(blank);
     });
@@ -685,6 +687,9 @@ export function PushAdmin() {
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
         <div className="field"><label htmlFor="pu-topic">{ta("Send to people who chose")}</label>
           <select id="pu-topic" value={f.topic} onChange={set("topic")}>{Object.entries(names).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+        {areas.length > 0 && <div className="field"><label htmlFor="pu-area">{ta("Only phones in this area")}</label>
+          <select id="pu-area" value={f.area} onChange={set("area")}><option value="">{ta("Whole city")}</option>
+            {areas.map((a) => <option key={a.slug} value={a.slug}>{a.name_en} ({q.data?.by_area[a.slug] ?? 0})</option>)}</select></div>}
         <div className="field"><label htmlFor="pu-url">{ta("Opens page")}</label><input id="pu-url" type="text" value={f.url} onChange={set("url")} placeholder="/events" required pattern="/.*" /></div>
         <div className="field"><label htmlFor="pu-ten">{ta("Title (English)")}</label><input id="pu-ten" type="text" value={f.title_en} onChange={set("title_en")} maxLength={120} required /></div>
         <div className="field"><label htmlFor="pu-tte">{ta("Title (Telugu)")}</label><input id="pu-tte" type="text" value={f.title_te} onChange={set("title_te")} maxLength={120} lang="te" /></div>

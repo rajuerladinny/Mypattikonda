@@ -66,6 +66,30 @@ function DayCell({ d }: { d: WeatherDay }) {
   );
 }
 
+/* CPCB index colours: good → severe. */
+const AIR_COLOURS = ["#2e7d32", "#7cb342", "#f9a825", "#ef6c00", "#c62828", "#6a1b1b"];
+
+/** Air quality from the nearest pollution-board station. Renders nothing where none is near. */
+export function AirCard() {
+  const { t, lang, locale } = useLang();
+  const q = useQuery({ queryKey: ["air"], queryFn: api.air, staleTime: 15 * 60_000 });
+  if (!q.data?.available) return null;
+  const [s, ...rest] = q.data.stations;
+  const name = (b: typeof s.band) => (lang === "kn" ? b.kn : lang === "te" ? b.te : b.en);
+  return (
+    <section className="stat" style={{ marginBottom: 24 }} aria-labelledby="air-h">
+      <h2 id="air-h" style={{ marginTop: 0 }}>🌬️ {t("air.title")}</h2>
+      <p style={{ margin: 0 }}><span className="big" style={{ color: AIR_COLOURS[s.band.level] }}>{s.aqi}</span>{" "}
+        <strong style={{ color: AIR_COLOURS[s.band.level] }}>{name(s.band)}</strong></p>
+      <p className="small" style={{ margin: "4px 0" }}>{t("air.nearest", { s: s.station, km: s.km })} · {t("air.main", { p: s.main })}</p>
+      {rest.length > 0 && <details><summary className="small">{t("air.others")}</summary>
+        <ul className="small">{rest.map((r) => <li key={r.station}>{r.station} ({r.km} km): <strong>{r.aqi}</strong> {name(r.band)}</li>)}</ul></details>}
+      <p className="small muted" style={{ marginBottom: 0 }}>{q.data.stale && "⚠️ "}{t("wx.updated", { t: timeAgo(q.data.fetched_at, locale) })} · {q.data.attribution}</p>
+      <p className="small muted" style={{ margin: 0 }}>{t("air.note")}</p>
+    </section>
+  );
+}
+
 export function WeatherPage() {
   const { t, locale } = useLang();
   const q = useWeather();
@@ -89,6 +113,7 @@ export function WeatherPage() {
                 {w.current.humidity != null && <> · {t("wx.humidity", { h: Math.round(w.current.humidity) })}</>} · {t("wx.wind", { w: w.current.wind_kmh })}</p>
             </div>
           </div>
+          <AirCard />
           <h2>{t("wx.week")}</h2>
           <table className="admin-table wx-table">
             <tbody>

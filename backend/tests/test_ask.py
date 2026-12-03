@@ -48,7 +48,7 @@ def test_question_flow(client, editor):
 def test_missing_alert_checked_then_sent_and_found(client, editor, db, monkeypatch):
     from app import push
     sent = []
-    monkeypatch.setattr(push, "send_topic", lambda db, topic, title, body, url="/", tag=None: sent.append((topic, title, url)))
+    monkeypatch.setattr(push, "send_topic", lambda db, topic, title, body, url="/", tag=None, area_id=None: sent.append((topic, title, url)))
     form = {"kind": "person", "name": "Ramaiah", "age": "72", "description": "White shirt, grey dhoti, walks with a stick. Hard of hearing.",
             "last_seen_place": "Pattikonda bus stand", "contact_name": "Suresh (son)", "contact_phone": "98480 77777",
             "police_station": "Pattikonda police station", "consent": "true"}

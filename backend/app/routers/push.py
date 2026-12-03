@@ -7,11 +7,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import push
+from .. import locations, push
 from ..auth import require_editor
 from ..db import get_db
 from .. import mandi, price_alerts
-from ..models import PUSH_TOPICS, PriceAlert, PushSubscription
+from ..models import PUSH_TOPICS, PriceAlert, PushSubscription, Town
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["push"])
@@ -27,6 +27,7 @@ class SubscribeIn(BaseModel):
     keys: Keys
     topics: list[str] = Field(default_factory=lambda: list(PUSH_TOPICS))
     lang: str = "en"
+    area: str | None = Field(default=None, max_length=80)  # a city area's slug; empty = the whole city
 
 
 class EndpointIn(BaseModel):
@@ -40,6 +41,7 @@ class SendIn(BaseModel):
     body_en: str = Field(default="", max_length=300)
     body_te: str | None = Field(default=None, max_length=300)
     url: str = Field(default="/", max_length=300)
+    area: str | None = Field(default=None, max_length=80)  # a city's area: send only to phones there
 
 
 @router.get("/push/config")
@@ -66,13 +68,23 @@ def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
         sub = PushSubscription(endpoint=data.endpoint)
         db.add(sub)
     sub.p256dh, sub.auth, sub.topics, sub.lang = data.keys.p256dh, data.keys.auth, topics, lang
+    sub.area_id = _area_id(db, data.area)
     db.commit()
+
+
+def _area_id(db: Session, slug: str | None) -> int | None:
+    """Only a city's areas count; an unknown or stale area just means "the whole city"."""
+    if not slug or locations.here().kind != "city":
+        return None
+    return db.scalar(select(Town.id).where(Town.slug == slug.strip(), Town.kind == "area"))
 
 
 @router.post("/push/status")
 def subscription_status(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
-    return {"subscribed": bool(sub), "topics": sub.topics if sub else [], "lang": sub.lang if sub else None}
+    area = db.get(Town, sub.area_id) if sub and sub.area_id else None
+    return {"subscribed": bool(sub), "topics": sub.topics if sub else [], "lang": sub.lang if sub else None,
+            "area": area.slug if area else None}
 
 
 @router.post("/push/unsubscribe", status_code=204)
@@ -88,7 +100,9 @@ def push_stats(db: Session = Depends(get_db)):
     total = db.scalar(select(func.count()).select_from(PushSubscription)) or 0
     by_topic = {t: db.scalar(select(func.count()).select_from(PushSubscription).where(PushSubscription.topics.contains([t]))) or 0
                 for t in PUSH_TOPICS}
-    return {"subscribers": total, "by_topic": by_topic}
+    by_area = dict(db.execute(select(Town.slug, func.count()).join(PushSubscription, PushSubscription.area_id == Town.id)
+                              .group_by(Town.slug)).all())
+    return {"subscribers": total, "by_topic": by_topic, "by_area": by_area}
 
 
 @router.post("/admin/push/send", dependencies=[Depends(require_editor), Depends(limit("push-send", 20, 3600))])
@@ -97,8 +111,11 @@ def push_send(data: SendIn, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown topic.")
     if not data.url.startswith("/"):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The link must be a page on this site, starting with /.")
+    area_id = _area_id(db, data.area)
+    if data.area and area_id is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No such area in this city.")
     return push.send_topic(db, data.topic, {"en": data.title_en, "te": data.title_te},
-                           {"en": data.body_en, "te": data.body_te}, data.url)
+                           {"en": data.body_en, "te": data.body_te}, data.url, area_id=area_id)
 
 
 def notify_notice(background: BackgroundTasks, notice) -> None:
@@ -107,7 +124,7 @@ def notify_notice(background: BackgroundTasks, notice) -> None:
     background.add_task(push.send_in_background, "exams" if exam else "notices",
                         {"en": notice.title_en, "te": notice.title_te},
                         {"en": (notice.body_en or notice.area or "")[:300], "te": (notice.body_te or notice.area or "")[:300] or None},
-                        "/exams" if exam else "/notices", f"notice-{notice.id}")
+                        "/exams" if exam else "/notices", f"notice-{notice.id}", area_id=notice.town_id)
 
 
 # ---------- price alerts ----------

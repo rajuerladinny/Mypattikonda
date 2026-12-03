@@ -128,6 +128,25 @@ export function OoruAdmin() {
         </section>
       )}
       <CampaignsOverview />
+      <AirSetting />
+    </section>
+  );
+}
+
+/** Air quality from CPCB stations (via data.gov.in): off until an admin has compared it with CPCB's own site. */
+function AirSetting() {
+  const q = useQuery({ queryKey: ["admin-air"], queryFn: () => request<{ enabled: boolean; key_set: boolean }>("/admin/settings/air-quality", auth) });
+  const act = useAct([["admin-air"], ["air"]]);
+  if (!q.data) return null;
+  return (
+    <section className="panel" style={{ marginTop: 40, maxWidth: 760 }}>
+      <h2 style={{ marginTop: 0 }}>🌬️ {ta("Air quality on the weather page")}</h2>
+      <p className="small muted">{ta("Shows the National Air Quality Index from the nearest pollution-board station (CPCB, via data.gov.in), only in towns with a station within 25 km. Before turning it on, open the weather page of a city and compare the number with the same station on CPCB's own site (airquality.cpcb.gov.in).")}</p>
+      {!q.data.key_set && <p className="small">{ta("Needs DATA_GOV_API_KEY on the server (the same key as market prices).")}</p>}
+      <label className="check"><input type="checkbox" checked={q.data.enabled} disabled={!q.data.key_set || act.isPending}
+        onChange={(e) => act.mutate(() => request("/admin/settings/air-quality", { ...auth, method: "PUT", body: { enabled: e.target.checked } }))} />
+        {" "}<strong>{ta("Show air quality")}</strong></label>
+      <ErrorLine error={act.error} />
     </section>
   );
 }

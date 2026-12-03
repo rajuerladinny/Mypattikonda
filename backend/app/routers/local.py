@@ -26,7 +26,7 @@ from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import AdminUser
 from ..towns import check, public_town_id, scope
-from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, HIRE_ITEMS, WORK_ITEMS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
+from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, HIRE_ITEMS, RENT_ITEMS, WORK_ITEMS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
                       Scheme, Town)
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
@@ -60,6 +60,11 @@ class ClassifiedIn(BaseModel):
     subtype: str | None = Field(default=None, max_length=20)   # hire: tractor…; work: available / needed
     price_unit: Literal["hour", "acre", "day", "trip"] | None = None
     town_slug: str | None = Field(default=None, max_length=80)  # empty = Pattikonda
+    # "To rent" only: price_rupees is the monthly rent.
+    deposit_rupees: int | None = Field(default=None, ge=0, le=10_000_000)
+    bedrooms: int | None = Field(default=None, ge=1, le=10)
+    for_whom: Literal["family", "men", "women", "any"] | None = None
+    by_owner: bool | None = None
     title: str = Field(min_length=4, max_length=140)
     description: str = Field(min_length=10, max_length=1500)
     area: str | None = Field(default=None, max_length=120)
@@ -67,7 +72,7 @@ class ClassifiedIn(BaseModel):
     contact_name: str = Field(min_length=2, max_length=80)
     contact_phone: str = Field(max_length=20)
     days_open: int = Field(default=30, ge=1, le=60)
-    lang: Literal["en", "te"] = "en"
+    lang: Literal["en", "te", "kn"] = "en"
     agree: bool = False  # "Show my name and phone on the post"
     website: str | None = None  # honeypot: people never fill it, bots do
 
@@ -97,6 +102,10 @@ class ClassifiedOut(Out):
         return v if v is None or isinstance(v, dict) else town_ref(v)
     subtype: str | None = None
     price_unit: str | None = None
+    deposit_rupees: int | None = None
+    bedrooms: int | None = None
+    for_whom: str | None = None
+    by_owner: bool | None = None
     title: str
     description: str
     area: str | None
@@ -117,8 +126,11 @@ class ClassifiedAdminOut(ClassifiedOut):
 
 
 @router.get("/board", response_model=list[ClassifiedOut])
-def board(kind: str | None = None, subtype: str | None = None, db: Session = Depends(get_db)):
+def board(kind: str | None = None, subtype: str | None = None, area: str | None = None, db: Session = Depends(get_db)):
+    """`area`: one village or city area (its slug), e.g. rentals in Whitefield."""
     q = select(Classified).where(Classified.status == "published", Classified.expires_on >= svc.local_today())
+    if area:
+        q = q.join(Town, Classified.town_id == Town.id).where(Town.slug == area)
     if kind:
         if kind not in CLASSIFIED_KINDS:
             raise HTTPException(422, "Unknown kind.")
@@ -145,7 +157,16 @@ def post_board(data: ClassifiedIn, db: Session = Depends(get_db)):
         raise HTTPException(422, "Choose the machine you hire out.")
     if data.kind == "work" and data.subtype not in WORK_ITEMS:
         raise HTTPException(422, "Say whether you need workers or are available for work.")
-    if data.kind not in ("hire", "work"):
+    if data.kind == "rent":
+        if data.subtype is not None and data.subtype not in RENT_ITEMS:
+            raise HTTPException(422, "Choose what you are renting out.")
+        if data.subtype != "house":
+            data.bedrooms = None
+        if data.subtype not in ("room", "pg"):
+            data.for_whom = None
+    else:
+        data.deposit_rupees = data.bedrooms = data.for_whom = data.by_owner = None
+    if data.kind not in ("hire", "work", "rent"):
         data.subtype = None
     if data.kind not in ("sell", "buy", "rent", "hire", "work"):
         data.price_rupees = None

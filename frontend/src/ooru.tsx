@@ -36,7 +36,7 @@ const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
 export const RESERVED = new Set(["about", "stories", "contact", "search", "shops", "places", "education", "cinemas",
   "buses", "news", "learn", "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy",
   "services", "notices", "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters",
-  "today", "wishes", "board", "blood", "schemes", "exams", "towns", "owner", "local-news", "sports", "offers",
+  "today", "wishes", "board", "rentals", "blood", "schemes", "exams", "towns", "owner", "local-news", "sports", "offers",
   "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "admin",
   "api", "media", "assets", "icons"]);
 
