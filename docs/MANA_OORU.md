@@ -319,7 +319,7 @@ Size is how much work one feature is in a single working session.
 | # | Feature | Size | Notes |
 |---|---------|------|-------|
 | 1 | Shop delivery areas | Small | A shop lists the city areas it delivers to; the area filter also shows shops that deliver there. |
-| 2 | "Open now" filter for shops | Small | Uses the opening hours shops already have; marks shops with no hours as unknown, never as open. |
+| 2 | "Seeing patients now" filter for doctors | Small | Shops already have "Open now"; this does the same for doctors from their OPD hours. A doctor with no hours is shown as unknown, never as available. |
 | 3 | Paid highlight for rentals | Small | Owners pay to pin a listing for 7 days, like the board highlight; payment recorded through Income. |
 | 4 | Events by area | Small | The events calendar gets the area bar, as notices did. |
 | 5 | Lost and found matching | Small | When a "found" post matches a "lost" post by type and area, editors get a suggestion to connect them. |
@@ -344,7 +344,7 @@ Size is how much work one feature is in a single working session.
 | 20 | Photos for Adoni, Kurnool and Anantapur | Wikimedia Commons photos, or local photographers' photos with permission. |
 
 ### Suggested order
-1. **Next PR:** 1 + 2 + 3 (delivery areas, "Open now", rental highlights).
+1. **Next PR:** 1 + 2 + 3 (delivery areas, doctors seeing patients now, rental highlights).
 2. **Then:** 4 + 5 + 6.
 3. **Then:** 7 + 8.
 4. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.
