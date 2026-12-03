@@ -277,6 +277,22 @@ pay once and appear in each of them.
 - **Review:** a native speaker should review the Kannada before launch.
 - **City wording:** Bengaluru's footer and alerts intro no longer mention tomato prices.
 
+### Houses, rooms and PGs to rent (`/rentals`)
+- **Posts:** "to rent" board posts gain the type of place (house/flat, room, PG/hostel, shop/office),
+  monthly rent, deposit, bedrooms (houses), who it's for (rooms and PGs), and whether the poster is the
+  owner or a broker. Migration 0035 adds these columns.
+- **Rules:** editors approve every post, as on the board. Rent fields are cleared on any other kind of
+  post.
+- **Page:** in a city it is filtered by the chosen area (`/api/board?kind=rent&area=whitefield`), with a
+  warning never to pay a token advance before seeing the place. It works in every town, in English,
+  Telugu and Kannada.
+
+### Bengaluru civic helplines (drafts)
+- **Numbers:** BBMP 1533, BESCOM 1912, BWSSB 1916, BMTC 1800 425 1663 and Namma Metro 1800 425 12345,
+  as the agencies publish them.
+- **Drafts:** they are seeded as drafts. An editor calls each one and publishes it only once it
+  answers.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

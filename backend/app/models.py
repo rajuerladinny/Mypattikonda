@@ -17,6 +17,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    SmallInteger,
     String,
     Text,
     Time,
@@ -804,6 +805,8 @@ CLASSIFIED_KINDS = ("lost", "found", "sell", "buy", "rent", "notice", "hire", "w
 # Farm equipment for hire, and farm work (labour available / needed): the "Farm hire" page.
 HIRE_ITEMS = ("tractor", "harvester", "sprayer", "rotavator", "cultivator", "trolley", "jcb", "drone", "other")
 WORK_ITEMS = ("available", "needed")
+RENT_ITEMS = ("house", "room", "pg", "shop", "other")  # "to rent" posts: what is offered
+RENT_FOR = ("family", "men", "women", "any")
 PRICE_UNITS = ("hour", "acre", "day", "trip")
 
 
@@ -815,6 +818,7 @@ class Classified(LocationScoped, TimestampMixin, Base):
         CheckConstraint(_in("status", PUBLICATION_STATUSES), name="classified_status"),
         CheckConstraint(_in("kind", CLASSIFIED_KINDS), name="classified_kind"),
         CheckConstraint("price_rupees IS NULL OR price_rupees >= 0", name="classified_price"),
+        CheckConstraint("deposit_rupees IS NULL OR deposit_rupees >= 0", name="classified_deposit"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -825,6 +829,11 @@ class Classified(LocationScoped, TimestampMixin, Base):
     price_rupees: Mapped[int | None] = mapped_column(Integer)
     subtype: Mapped[str | None] = mapped_column(String(20))  # hire: tractor…; work: available / needed
     price_unit: Mapped[str | None] = mapped_column(String(10))  # "per hour", "per acre"…
+    # "To rent" posts (price_rupees is the monthly rent): deposit, bedrooms, who it's for, owner or broker.
+    deposit_rupees: Mapped[int | None] = mapped_column(Integer)
+    bedrooms: Mapped[int | None] = mapped_column(SmallInteger)
+    for_whom: Mapped[str | None] = mapped_column(String(10))
+    by_owner: Mapped[bool | None] = mapped_column(Boolean)
     # Shown publicly once approved, because the poster asked for it to be shown.
     contact_name: Mapped[str] = mapped_column(String(80))
     contact_phone: Mapped[str] = mapped_column(String(20))

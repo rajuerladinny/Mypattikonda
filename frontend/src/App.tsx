@@ -171,6 +171,8 @@ export function App() {
           <Route path="/board" element={<P.Board />} />
           <Route path="/board/post" element={<P.PostBoard />} />
           <Route path="/board/manage" element={<P.ManageBoard />} />
+          <Route path="/rentals" element={<P.Rentals />} />
+          <Route path="/rentals/post" element={<P.PostRental />} />
           <Route path="/blood" element={<P.Blood />} />
           <Route path="/schemes" element={<P.Schemes />} />
           <Route path="/schemes/:slug" element={<P.SchemePage />} />

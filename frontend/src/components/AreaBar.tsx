@@ -45,7 +45,15 @@ export function areaName(a: Pick<Area, "name_en" | "name_te">, lang: string) {
 
 /** "📍 Area: [All of Bengaluru ▾]  🧭 Find my area". Renders nothing outside cities. */
 export function AreaBar() {
-  const { pick, lang } = useLang();
+  const { pick: pick2, lang } = useLang();
+  // English, Telugu, and Kannada for Kannada cities (pick() alone would fall back to English there).
+  const KN: Record<string, string> = {
+    "Your area": "ನಿಮ್ಮ ಪ್ರದೇಶ", "Find my area": "ನನ್ನ ಪ್ರದೇಶ", "Finding…": "ಹುಡುಕುತ್ತಿದೆ…",
+    "Location isn't available on this phone.": "ಈ ಫೋನ್‌ನಲ್ಲಿ ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ.",
+    "You don't seem to be near any area we list yet. Choose one from the list.": "ನಾವು ತೋರಿಸುವ ಯಾವುದೇ ಪ್ರದೇಶದ ಬಳಿ ನೀವು ಇಲ್ಲ. ಪಟ್ಟಿಯಿಂದ ಆರಿಸಿ.",
+    "Location is off or not allowed. Choose your area from the list.": "ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ ಅಥವಾ ಅನುಮತಿ ಇಲ್ಲ. ಪಟ್ಟಿಯಿಂದ ನಿಮ್ಮ ಪ್ರದೇಶ ಆರಿಸಿ.",
+  };
+  const pick = (en: string, te: string) => (lang === "kn" ? KN[en] ?? en : pick2(en, te));
   const { town } = useOoru();
   const areas = useAreas();
   const [area, setArea] = useMyArea();
@@ -71,7 +79,7 @@ export function AreaBar() {
       <div className="field m-0 min-w-52 flex-1">
         <label htmlFor="area-pick">📍 {pick("Your area", "మీ ప్రాంతం")}</label>
         <select id="area-pick" value={area} onChange={(e) => { setArea(e.target.value); setNote(null); }}>
-          <option value="">{pick(`All of ${town.name_en}`, `${town.name_te} అంతా`)}</option>
+          <option value="">{lang === "kn" ? `${town.name_te} ಪೂರ್ತಿ` : pick(`All of ${town.name_en}`, `${town.name_te} అంతా`)}</option>
           {areas.map((a) => <option key={a.slug} value={a.slug}>{areaName(a, lang)}</option>)}
         </select>
       </div>
