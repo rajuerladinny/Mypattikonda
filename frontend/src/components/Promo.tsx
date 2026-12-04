@@ -21,9 +21,11 @@ export function trackTap(kind: PromoKind, id: number | null | undefined) {
   fetch(withOoru("/api/promo/click"), { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
 }
 
-/** Shown after posting on the board or a job: pay a small fee by UPI to keep the post at the top. */
-export function HighlightOffer({ kind, reference }: { kind: "board" | "job"; reference: string }) {
-  const { pick } = useLang();
+/** After posting a board post, job or rental: pay by UPI to keep it at the top with a star.
+ *  A rental is a board post (same price and days), worded as a "listing", with Kannada in Kannada towns. */
+export function HighlightOffer({ kind, reference, rental = false }: { kind: "board" | "job"; reference: string; rental?: boolean }) {
+  const { pick: pick2, lang } = useLang();
+  const pick = (en: string, te: string, kn?: string) => (lang === "kn" ? kn ?? en : pick2(en, te));
   const pr = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices"), staleTime: 600_000 }).data;
   const [ref, setRef] = useState("");
   const m = useMutation({ mutationFn: () => request("/highlight", { body: { kind, reference, payment_ref: ref } }) });
@@ -31,18 +33,22 @@ export function HighlightOffer({ kind, reference }: { kind: "board" | "job"; ref
   const price = kind === "board" ? pr.highlight_board : pr.highlight_job;
   const days = kind === "board" ? 7 : 15;
   const upi = `upi://pay?pa=${encodeURIComponent(pr.upi_id)}&pn=${encodeURIComponent(pr.payee ?? "Mana Ooru")}&am=${price}&cu=INR&tn=${encodeURIComponent(`Highlight ${reference}`)}`;
+  const what = rental ? pick("listing", "ప్రకటన", "ಜಾಹೀರಾತು") : kind === "board" ? pick("post", "పోస్టు", "ಪೋಸ್ಟ್") : pick("job", "ఉద్యోగ ప్రకటన", "ಉದ್ಯೋಗ ಜಾಹೀರಾತು");
   return (
     <section className="mt-6 rounded-3xl border-2 border-turmeric-400 bg-turmeric-50 p-5 text-left" aria-labelledby="hl-h">
-      <h2 id="hl-h" className="mt-0 text-xl">★ {pick(`Get more replies: highlight it for ₹${price}`, `ఎక్కువ స్పందన కోసం: ₹${price}కి హైలైట్ చేయండి`)}</h2>
-      <p>{pick(`Your ${kind === "board" ? "post" : "job"} stays at the top with a star for ${days} days, once it's approved.`,
-        `ఆమోదించిన తర్వాత మీ ${kind === "board" ? "పోస్టు" : "ఉద్యోగ ప్రకటన"} ${days} రోజులు నక్షత్రంతో పైన ఉంటుంది.`)}</p>
-      {m.isSuccess ? <p className="success m-0">{pick("Thank you! An editor will check the payment and highlight it.", "ధన్యవాదాలు! ఎడిటర్ చెల్లింపు చూసి హైలైట్ చేస్తారు.")}</p> : (
+      <h2 id="hl-h" className="mt-0 text-xl">★ {rental
+        ? pick(`Find a tenant sooner: highlight it for ₹${price}`, `త్వరగా అద్దెకు: ₹${price}కి హైలైట్ చేయండి`, `ಬೇಗ ಬಾಡಿಗೆದಾರರು ಸಿಗಲು: ₹${price}ಕ್ಕೆ ಹೈಲೈಟ್ ಮಾಡಿ`)
+        : pick(`Get more replies: highlight it for ₹${price}`, `ఎక్కువ స్పందన కోసం: ₹${price}కి హైలైట్ చేయండి`, `ಹೆಚ್ಚು ಪ್ರತಿಕ್ರಿಯೆಗೆ: ₹${price}ಕ್ಕೆ ಹೈಲೈಟ್ ಮಾಡಿ`)}</h2>
+      <p>{pick(`Your ${what} stays at the top with a star for ${days} days, once it's approved.`,
+        `ఆమోదించిన తర్వాత మీ ${what} ${days} రోజులు నక్షత్రంతో పైన ఉంటుంది.`,
+        `ಅನುಮೋದನೆಯ ನಂತರ ನಿಮ್ಮ ${what} ${days} ದಿನ ನಕ್ಷತ್ರದೊಂದಿಗೆ ಮೇಲೆ ಇರುತ್ತದೆ.`)}</p>
+      {m.isSuccess ? <p className="success m-0">{pick("Thank you! An editor will check the payment and highlight it.", "ధన్యవాదాలు! ఎడిటర్ చెల్లింపు చూసి హైలైట్ చేస్తారు.", "ಧನ್ಯವಾದ! ಸಂಪಾದಕರು ಪಾವತಿ ಪರಿಶೀಲಿಸಿ ಹೈಲೈಟ್ ಮಾಡುತ್ತಾರೆ.")}</p> : (
         <>
-          <p className="text-sm">1. {pick("Pay by any UPI app to", "ఏదైనా UPI యాప్‌తో చెల్లించండి:")} <strong>{pr.upi_id}</strong> · <a href={upi}>{pick("Open UPI app", "UPI యాప్ తెరవండి")}</a></p>
+          <p className="text-sm">1. {pick("Pay by any UPI app to", "ఏదైనా UPI యాప్‌తో చెల్లించండి:", "ಯಾವುದೇ UPI ಆ್ಯಪ್‌ನಿಂದ ಪಾವತಿಸಿ:")} <strong>{pr.upi_id}</strong> · <a href={upi}>{pick("Open UPI app", "UPI యాప్ తెరవండి", "UPI ಆ್ಯಪ್ ತೆರೆಯಿರಿ")}</a></p>
           <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
-            <div className="field m-0 min-w-56 flex-1"><label htmlFor="hl-ref">2. {pick("UPI reference number", "UPI రిఫరెన్స్ నంబర్")}</label>
+            <div className="field m-0 min-w-56 flex-1"><label htmlFor="hl-ref">2. {pick("UPI reference number", "UPI రిఫరెన్స్ నంబర్", "UPI ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ")}</label>
               <input id="hl-ref" className="input" required minLength={4} maxLength={60} value={ref} onChange={(e) => setRef(e.target.value)} /></div>
-            <button className="btn" disabled={m.isPending}>{pick("Send", "పంపండి")}</button>
+            <button className="btn" disabled={m.isPending}>{pick("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button>
           </form>
           {m.isError && <p className="error-box mt-2" role="alert">{m.error.message}</p>}
         </>

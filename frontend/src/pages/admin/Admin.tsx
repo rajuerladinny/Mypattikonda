@@ -17,12 +17,12 @@ import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsA
 import { ta } from "./adminLang";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
-import { TownSelect } from "../../components/TownSelect";
+import { TownSelect, useTowns } from "../../components/TownSelect";
 import { BulkImport } from "./BulkImport";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
-  id: number; status: string; verified_at: string | null; town_slug?: string | null;
+  id: number; status: string; verified_at: string | null; town_slug?: string | null; delivery_area_slugs?: string[];
   owner: { name: string; phone: string; email: string | null } | null;
   contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
   preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
@@ -328,6 +328,8 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     latitude: pub?.latitude != null ? String(pub.latitude) : "", longitude: pub?.longitude != null ? String(pub.longitude) : "",
     town_slug: existing?.town_slug ?? "",
   });
+  const [delivers, setDelivers] = useState<string[]>(existing?.delivery_area_slugs ?? []);
+  const towns = useTowns().data ?? [];
   const act = useAct([["admin-places"]]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = (e: FormEvent) => {
@@ -337,6 +339,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
       ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
       latitude: f.latitude ? Number(f.latitude) : null, longitude: f.longitude ? Number(f.longitude) : null,
       town_slug: f.town_slug || null,
+      delivery_area_slugs: delivers.filter((d) => d !== f.town_slug),
       alt_names: f.alt_names.split(",").map((s) => s.trim()).filter(Boolean),
     };
     act.mutate(() => request(pub ? `/admin/places/${pub.slug}` : "/admin/places", { ...auth, method: pub ? "PUT" : "POST", body }), { onSuccess: onDone });
@@ -358,6 +361,14 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
       </div>
       {/* The village (towns) or area (cities, e.g. Whitefield) it is in; empty = the main town. */}
       <TownSelect id="pf-town" value={f.town_slug} onChange={(v) => setF({ ...f, town_slug: v })} />
+      {towns.length > 0 && (
+        <fieldset className="field" style={{ gridColumn: "1 / -1", border: 0, padding: 0, margin: 0 }}>
+          <legend className="small"><strong>🛵 {ta("Also delivers to")}</strong> <span className="muted">{ta("(only what the shop told you; leave empty if it doesn't deliver)")}</span></legend>
+          <div className="btn-row">{towns.filter((t) => t.slug !== f.town_slug).map((t) => (
+            <label key={t.slug} className="check small"><input type="checkbox" checked={delivers.includes(t.slug)}
+              onChange={() => setDelivers((d) => (d.includes(t.slug) ? d.filter((x) => x !== t.slug) : [...d, t.slug]))} /> {t.name_en}</label>))}</div>
+        </fieldset>
+      )}
       {fields.map(([k, label]) => (
         <div className="field" key={k}><label htmlFor={`pf-${k}`}>{label}</label><input id={`pf-${k}`} className="input" value={f[k]} onChange={set(k)} lang={k === "name_te" ? "te" : undefined} required={k === "slug" || k === "name_en"} /></div>
       ))}

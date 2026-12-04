@@ -293,6 +293,28 @@ pay once and appear in each of them.
 - **Drafts:** they are seeded as drafts. An editor calls each one and publishes it only once it
   answers.
 
+## Phase 12 (done): delivery areas, doctors seeing patients now, rental highlights
+
+### Shop delivery areas
+- **Editor form:** a listing has "Also delivers to" checkboxes for the town's villages or city areas.
+  Editors tick only what the shop told them.
+- **Area filter:** choosing an area (Koramangala) shows the shops there and the shops that deliver
+  there. Each card says "🛵 Delivers to …".
+- **Data:** the table `place_delivery_areas` (migration 0036). Only published areas are shown publicly.
+
+### Doctors seeing patients now
+- **Filter:** the Doctors page has an "Only doctors seeing patients now" box (`?now=1`, API
+  `open_now=true`). It works from OPD timings. A doctor with no timings is left out; nobody is shown
+  as available without them.
+- **By area:** in a city the Doctors page has the area bar. It shows doctors whose linked clinic
+  listing is in that area. Doctors without a linked clinic appear only under the whole city.
+
+### Rental highlights
+- **Already working:** rentals are board posts, so the highlight offer worked before this phase:
+  ₹49 for 7 days, confirmed by an editor in the Income tab.
+- **New:** the offer now talks about a "listing" and finding a tenant, with Kannada in Kannada
+  towns. Editors see rentals marked "Rental" in the highlight list.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -305,5 +327,46 @@ This is local work, not code; the readiness list in the admin tab tracks it. Don
 
 ## Known limits
 - One UPI ID, AdSense account and WhatsApp number serve all towns.
-- The editor screens are in English and Telugu (no Kannada yet).
+- The editor screens are in English, Telugu and Kannada; in Kannada, the longer help text is still in English.
 - Pattikonda-specific copy stays as written: the About page history, the poster subtitles, and the search box example.
+
+## Still to build
+
+Size is how much work one feature is in a single working session.
+- **Small:** a few hours, one PR.
+- **Medium:** about a day, one PR.
+- **Large:** several PRs, or it needs outside data first.
+
+### Can be built now (no outside data needed)
+| # | Feature | Size | Notes |
+|---|---------|------|-------|
+| 1 | ~~Shop delivery areas~~ (done, Phase 12) | Small | A shop lists the city areas it delivers to; the area filter also shows shops that deliver there. |
+| 2 | ~~"Seeing patients now" filter for doctors~~ (done, Phase 12) | Small | Shops already have "Open now"; this does the same for doctors from their OPD hours. A doctor with no hours is shown as unknown, never as available. |
+| 3 | ~~Paid highlight for rentals~~ (done, Phase 12) | Small | Owners pay to pin a listing for 7 days, like the board highlight; payment recorded through Income. |
+| 4 | Events by area | Small | The events calendar gets the area bar, as notices did. |
+| 5 | Lost and found matching | Small | When a "found" post matches a "lost" post by type and area, editors get a suggestion to connect them. |
+| 6 | Advertiser report page | Small | A private link per advertiser with views and clicks per town and month, to help renewals. |
+| 7 | "Last confirmed" badges | Medium | Numbers, doctors and shops show when they were last phoned; overdue ones go into the Re-check list. |
+| 8 | Report-a-problem follow-up | Medium | The person who reported a wrong detail can see when it was fixed. |
+| 9 | Weekly WhatsApp digest | Medium | An editor-reviewed summary of the week's notices, prices and events, ready to forward. |
+| 10 | Apartment and society notices | Medium | A residents' association posts notices for its own building or area; an editor approves the association first. |
+| 11 | Shop subscription plans | Medium | Monthly plan per town: featured spot, offers and an enquiry inbox; payments recorded by hand, as now. |
+| 12 | Clinic token display | Medium | A clinic updates today's token number from a phone; patients see it live. |
+| 13 | Kannada for the remaining editor help text | Medium | Code is ready; the text needs translation and a native speaker's review. |
+
+### Needs outside data or people first
+| # | Feature | What it needs |
+|---|---------|---------------|
+| 14 | Namma Metro guide | A station and line list checked against BMRCL's own site. |
+| 15 | School admissions and exam dates by area | Dates from the boards and schools each year, entered by editors. |
+| 16 | WhatsApp bot in Kannada | Kannada replies reviewed by a native speaker. |
+| 17 | Air quality switched on | An admin compares one reading with airquality.cpcb.gov.in, then turns it on. |
+| 18 | Bengaluru helplines published | An editor calls each of the five draft numbers. |
+| 19 | Adoni launch | A local editor, emergency numbers, about 10 shops and bus timings (see Phase 4). |
+| 20 | Photos for Adoni, Kurnool and Anantapur | Wikimedia Commons photos, or local photographers' photos with permission. |
+
+### Suggested order
+1. ~~1 + 2 + 3~~ (done, Phase 12).
+2. **Next PR:** 4 + 5 + 6 (events by area, lost-and-found matching, advertiser report).
+3. **Then:** 7 + 8.
+4. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

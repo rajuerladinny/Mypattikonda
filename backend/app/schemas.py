@@ -144,6 +144,7 @@ class PlaceCard(Schema):
     featured: bool = False
     id: int | None = None  # used to count taps on Call / WhatsApp for the shop's report
     area: dict | None = None  # {slug, name_en, name_te}: the village or city area it's in
+    delivers_to: list[dict] = []  # other published villages or areas it delivers to, same shape
 
 
 class ScreeningOut(Schema):
@@ -299,6 +300,7 @@ class PlaceIn(BaseModel):
     slug: str
     category_slug: str
     town_slug: str | None = None  # village or city area (Whitefield…); empty = the main town
+    delivery_area_slugs: list[str] = Field(default=[], max_length=80)  # only changed when sent
     name_en: str
     name_te: str | None = None
     alt_names: list[str] = []
@@ -365,6 +367,7 @@ class PlaceAdminOut(BaseModel):
     id: int
     status: Status
     town_slug: str | None = None  # its village or city area, even while that area is a draft
+    delivery_area_slugs: list[str] = []  # drafts included
     verified_at: date | None
     owner: MerchantOut | None
     contact_verified_at: datetime | None
