@@ -434,6 +434,51 @@ is widely known for.
 - **Admins:** in the Mana Ooru towns tab, "🎨 Logo" chooses another picture (temple tower, fort,
   tree…) or colour, with a preview. "Back to the built-in logo" undoes it (migration 0042).
 
+## Phase 18 (done): train timings, and apartment and society notices
+
+### Train timings (`/trains`)
+- **Editors (Trains tab):** name the town's station, or the nearest one with its distance (Pattikonda
+  has no station of its own). Paste trains one per line from the Indian Railways timetable (NTES app or
+  indianrail.gov.in): `number | name | from | to | arrives | departs | days | platform`. Days can be
+  `daily`, `Mon-Sat`, `Tue,Fri` or `except Sun`. Every line names its source and is added as a draft;
+  publishing records the day it was checked, and "Checked today" updates it later.
+- **Visitors:** the next trains from now (today and tomorrow, in India time), then every train with a
+  search box and a "Running today" filter. The page shows the oldest check date and asks people to
+  confirm live running with the railway (NTES app or 139) before they travel. It is in the sitemap and
+  the footer (migration 0043).
+- **No timetable is entered yet.** The page says so until an editor adds one.
+
+### Apartment and society notices (`/society`)
+1. A residents' association asks to join from the notices page: name, area, building, number of homes,
+   and a contact person with a phone number. Only editors see the phone number.
+2. The request arrives in the Inbox and in the new **Societies** tab. An editor calls the contact,
+   then presses Approve; the site shows a private link once, to send on WhatsApp.
+3. From that link the association posts short notices: water, power, road or parking, health camp,
+   meeting. They go live at once on the notices page in its area, marked "🏢 association name".
+   Limits: 5 live at a time, 6 a day, each for at most 14 days, starting within 30 days.
+4. The association can remove its own notices. Editors can remove any notice, give a new link (the old
+   one stops working), suspend the association (its live notices come down) or delete it
+   (migration 0044). The page is not indexed by search engines.
+
+## Phase 19 (done): Tirumala darshan and TTD news (`/tirumala`)
+
+Many people ask how to book Tirumala darshan and when tickets open. The page is the same in every town.
+
+- **Ways to get darshan:** free SSD tokens at the Tirupati counters, ₹300 Special Entry (online only),
+  seniors and the differently-abled, SRIVANI Trust, sevas (lucky dip or direct) and rooms, each with
+  how it is booked. Then "Before you go": official site only (TTD warns about fake sites), dress code,
+  no phones inside, and the TTD call centre 155257. In English, Telugu and Kannada.
+- **We never sell or book tickets.** Every booking goes to TTD's official site, ttdevasthanams.ap.gov.in.
+- **When TTD opens bookings:** editors copy each date from TTD's own press note on news.tirumala.org
+  (Editor → Tirumala), naming it as the source. Each is a draft until checked and published.
+- **Phone alert:** people who choose "Tirumala" on the alerts page (the page links to `/alerts?topic=tirumala`,
+  which ticks it) get one message about 16 hours before booking opens: 6 pm the evening before a 10 am
+  opening. Each town sends it once (migration 0045).
+- **TTD news:** headlines from TTD's official news site and Google News (English everywhere, Telugu in
+  Andhra towns), linking to the publisher. Editors can hide any headline in the News tab.
+- **Checking the guide:** rules change often. "Guide checked today" in the Tirumala tab records when an
+  editor last read the text against TTD's site; the page shows that date.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -468,8 +513,8 @@ Size is how much work one feature is in a single working session.
 | 7 | ~~"Last confirmed" badges~~ (done, Phase 15) | Medium | Numbers, doctors and shops show when they were last phoned; overdue ones go into the Re-check list. |
 | 8 | ~~Report-a-problem follow-up~~ (done, Phase 15) | Medium | The person who reported a wrong detail can see when it was fixed. |
 | 9 | ~~Weekly WhatsApp digest~~ (done, Phase 16) | Medium | An editor-reviewed summary of the week's notices, prices and events, ready to forward. |
-| 10 | Apartment and society notices | Medium | A residents' association posts notices for its own building or area; an editor approves the association first. |
-| 11 | Shop subscription plans | Medium | Monthly plan per town: featured spot, offers and an enquiry inbox; payments recorded by hand, as now. |
+| 10 | ~~Apartment and society notices~~ (done, Phase 18) | Medium | A residents' association posts notices for its own building or area; an editor approves the association first. |
+| 11 | ~~Shop subscription plans~~ (already built in Milestone 9: the Plus and Premium plans) | Medium | Monthly plan per town: featured spot, offers and an enquiry inbox; payments recorded by hand, as now. |
 | 12 | ~~Clinic token display~~ (done, Phase 16) | Medium | A clinic updates today's token number from a phone; patients see it live. |
 | 13 | Kannada for the remaining editor help text | Medium | Code is ready; the text needs translation and a native speaker's review. |
 
@@ -483,7 +528,8 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 | 23 | Telugu / Kannada calendar day (tithi, nakshatra) | Needs an accurate astronomical calculation, checked against a printed panchangam before it is shown. |
 | 24 | Petrol and diesel price today | Oil company price lists. Only if a source that allows reuse is found. |
 | 25 | ~~Exam results and hall tickets alerts~~ (already built: exam notices go to phones that chose "Exams") | Official board sites. |
-| 26 | Train timings at the nearest station | Indian Railways timetable, entered by editors for the few trains that stop. |
+| 26 | ~~Train timings at the nearest station~~ (done, Phase 18; editors enter the timetable) | Indian Railways timetable, entered by editors for the few trains that stop. |
+| 27 | ~~Tirumala darshan guide, booking dates and TTD news~~ (done, Phase 19; editors enter the dates) | TTD press notes on news.tirumala.org; headlines from TTD and Google News. |
 
 ### Needs outside data or people first
 | # | Feature | What it needs |
@@ -501,5 +547,8 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 2. ~~4 + 5 + 6~~ (done, Phase 13).
 3. ~~7 + 8~~ (done, Phase 15).
 4. ~~9 + 12~~ (done, Phase 16).
-5. **Next PR:** 10 (apartment and society notices) + 11 (shop subscription plans).
-6. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.
+5. ~~10 + 26~~ (done, Phase 18; 11 was already built in Milestone 9).
+6. ~~27~~ (done, Phase 19).
+7. **Next PR:** 23 (Telugu / Kannada calendar day), checked against a printed panchangam before it is shown,
+   or 14 (Namma Metro guide) once its station list is checked.
+8. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

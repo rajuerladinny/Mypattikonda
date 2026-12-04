@@ -452,7 +452,7 @@ class MarketPrice(TimestampMixin, Base):
     entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
 
 
-NEWS_SECTIONS = ("cricket", "cinema", "trending")
+NEWS_SECTIONS = ("cricket", "cinema", "trending", "tirumala")
 ARTICLE_SECTIONS = ("learn",)
 
 
@@ -617,6 +617,9 @@ class Notice(LocationScoped, TimestampMixin, Base):
     # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
+    # Posted by an approved residents' association from its private page (see app.routers.societies).
+    society_id: Mapped[int | None] = mapped_column(ForeignKey("societies.id", ondelete="CASCADE"), index=True)
+    society: Mapped["Society | None"] = relationship(lazy="joined")
 
 
 EVENT_KINDS = ("festival", "school", "market", "sports", "community", "other")
@@ -786,7 +789,7 @@ class Doctor(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing")
+PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing", "tirumala")
 
 
 class PushSubscription(LocationScoped, Base):
@@ -1528,3 +1531,80 @@ class WeeklyDigest(LocationScoped, TimestampMixin, Base):
     text_te: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Train(LocationScoped, TimestampMixin, Base):
+    """A train that stops at the town's railway station, entered by an editor from the Indian Railways
+    timetable (the source is named). `days` are the weekdays it is at THIS station (Monday = 0; empty
+    means daily). `arrives` is empty where the train starts here, `departs` where it ends here."""
+
+    __tablename__ = "trains"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="train_status"),
+                      CheckConstraint("arrives IS NOT NULL OR departs IS NOT NULL", name="train_time"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[str] = mapped_column(String(10))
+    name: Mapped[str] = mapped_column(String(120))
+    name_te: Mapped[str | None] = mapped_column(String(160))
+    origin: Mapped[str] = mapped_column(String(80))
+    destination: Mapped[str] = mapped_column(String(80))
+    arrives: Mapped[time | None] = mapped_column(Time)
+    departs: Mapped[time | None] = mapped_column(Time)
+    days: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    platform: Mapped[str | None] = mapped_column(String(10))
+    note: Mapped[str | None] = mapped_column(String(200))
+    source: Mapped[str] = mapped_column(String(300))
+    verified_at: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+SOCIETY_STATUSES = ("pending", "approved", "suspended")
+
+
+class Society(LocationScoped, TimestampMixin, Base):
+    """An apartment or residents' association that posts notices for its own building or area (water
+    tanker, power shutdown, AGM). It asks to join; an editor calls the contact, approves it and sends a
+    private link. Its notices then go live at once, marked with its name; editors can remove any of them
+    or suspend the association. The contact's phone is sealed (encrypted)."""
+
+    __tablename__ = "societies"
+    __table_args__ = (CheckConstraint(_in("status", SOCIETY_STATUSES), name="society_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    area_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    address: Mapped[str | None] = mapped_column(String(200))
+    homes: Mapped[int | None] = mapped_column(Integer)
+    contact_name: Mapped[str] = mapped_column(String(80))
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    message: Mapped[str | None] = mapped_column(Text)
+    key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    editor_note: Mapped[str | None] = mapped_column(String(300))
+
+    area: Mapped["Town | None"] = relationship(lazy="joined")
+
+
+# ---------- Tirumala: when TTD opens ticket bookings ----------
+
+TTD_KINDS = ("special_entry", "srivani", "seniors", "seva_dip", "seva", "angapradakshinam", "rooms", "other")
+
+
+class TtdRelease(TimestampMixin, Base):
+    """When TTD opens online booking for a month (₹300 darshan, sevas, rooms…), copied by an editor from
+    TTD's own announcement. The same for every town. Drafts until an editor has checked the source."""
+
+    __tablename__ = "ttd_releases"
+    __table_args__ = (CheckConstraint(_in("kind", TTD_KINDS), name="ttd_kind"),
+                      CheckConstraint(_in("status", PUBLICATION_STATUSES), name="ttd_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    title_en: Mapped[str] = mapped_column(String(160))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    for_month: Mapped[date | None] = mapped_column(Date)  # the month of darshan, as its first day
+    opens_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    note: Mapped[str | None] = mapped_column(String(300))
+    source: Mapped[str] = mapped_column(String(300))  # e.g. the news.tirumala.org press note
+    status: Mapped[str] = mapped_column(String(10), default="draft")

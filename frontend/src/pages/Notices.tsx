@@ -42,6 +42,7 @@ export function Notices() {
         <details className="section"><summary><strong>{t("ntc.otherAreas")} ({others.length})</strong></summary>
           <ul className="notice-list">{others.map((n) => <NoticeItem key={n.id} n={n} />)}</ul></details>
       )}
+      <p className="small" style={{ marginTop: 24 }}>🏢 {t("ntc.societyAsk")} <Link to="/society">{t("ntc.societyJoin")}</Link></p>
     </div>
   );
 }

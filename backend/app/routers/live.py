@@ -50,7 +50,7 @@ def _notices(db: Session, now: datetime) -> list[dict]:
             continue
         out.append(_item(f"n{n.id}", "exam" if exam else "notice", n.starts_at if current else now - timedelta(minutes=1),
                          n.title_en, n.title_te, body_en=n.body_en or n.area, body_te=n.body_te or n.area,
-                         url="/exams" if exam else "/notices", pinned=current and n.kind in URGENT_KINDS and n.town_id is None,
+                         url="/exams" if exam else "/notices", pinned=current and n.kind in URGENT_KINDS and n.town_id is None and n.society_id is None,
                          upcoming=not current, tag=n.kind, source=n.town.name_en if n.town else None))
     return out
 

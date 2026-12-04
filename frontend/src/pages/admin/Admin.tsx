@@ -11,6 +11,9 @@ import { DirectoryAdmin, GuidesAdmin } from "./DirectoryAdmin";
 import { LocalNewsAdmin, MorningPushAdmin, TournamentsAdmin } from "./Milestone2";
 import { HolidaysAdmin } from "./HolidaysAdmin";
 import { DigestAdmin } from "./DigestAdmin";
+import { SocietiesAdmin } from "./SocietiesAdmin";
+import { TirumalaAdmin } from "./TirumalaAdmin";
+import { TrainsAdmin } from "./TrainsAdmin";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
 import { setAdminLang } from "./adminLang";
 import { useOoru } from "../../ooru";
@@ -35,7 +38,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
@@ -90,6 +93,9 @@ export function Admin() {
         {tab === "Schemes" && <SchemesAdmin />}
         {tab === "Holidays" && <HolidaysAdmin />}
         {tab === "Weekly digest" && <DigestAdmin />}
+        {tab === "Trains" && <TrainsAdmin />}
+        {tab === "Tirumala" && <TirumalaAdmin />}
+        {tab === "Societies" && <SocietiesAdmin />}
         {tab === "Towns" && <TownsAdmin />}
         {tab === "Mana Ooru towns" && isAdmin && <OoruAdmin />}
         {tab === "WhatsApp" && <WhatsAppAdmin isAdmin={isAdmin} />}
@@ -862,7 +868,7 @@ function NewsAdmin() {
         </table>
       </div>
       <form className="panel btn-row" style={{ alignItems: "end", marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/news/feeds", { ...auth, body: f })); }}>
-        <div className="field"><label htmlFor="nf-sec">{ta("Section")}</label><select id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })}><option value="cricket">{ta("Cricket")}</option><option value="cinema">{ta("Telugu cinema")}</option><option value="trending">{ta("Trending")}</option></select></div>
+        <div className="field"><label htmlFor="nf-sec">{ta("Section")}</label><select id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })}><option value="cricket">{ta("Cricket")}</option><option value="cinema">{ta("Telugu cinema")}</option><option value="trending">{ta("Trending")}</option><option value="tirumala">{ta("Tirumala")}</option></select></div>
         <div className="field"><label htmlFor="nf-name">{ta("Name")}</label><input id="nf-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
         <div className="field" style={{ flex: 1, minWidth: 240 }}><label htmlFor="nf-url">{ta("RSS feed URL")}</label><input id="nf-url" className="input" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} required /></div>
         <div className="field"><label htmlFor="nf-lang">{ta("Language")}</label><select id="nf-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}><option value="en">{ta("English")}</option><option value="te">{ta("Telugu")}</option></select></div>
