@@ -927,3 +927,10 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .match-tag .live-dot { animation: none; } }
 .bus-list li > .bus-live { grid-column: 2 / -1; margin-top: -4px; }
+
+/* Search suggestions (worked out on the phone by the Rust search engine) */
+.search-suggest { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% - 4px); margin: 0; padding: 6px; list-style: none;
+  background: #fff; color: var(--color-ink, #1f2a1f); border: 1px solid rgba(0,0,0,.08); border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.18); text-align: left; }
+.search-suggest li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 12px; cursor: pointer; }
+.search-suggest li[aria-selected="true"], .search-suggest li:hover { background: var(--color-sand, #f4efe6); }
+.search-suggest .small { font-size: .8125rem; }

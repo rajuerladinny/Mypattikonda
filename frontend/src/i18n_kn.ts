@@ -24,6 +24,7 @@ export const KN: Record<string, string> = {
   "nav.schemes": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
   "nav.exams": "ಪರೀಕ್ಷೆಗಳು, ಫಲಿತಾಂಶಗಳು",
   "nav.deadlines": "ಅರ್ಜಿಯ ಕೊನೆಯ ದಿನಾಂಕಗಳು",
+  "search.didYouMean": "ನೀವು ಹುಡುಕಿದ್ದು ಇದೇನಾ:",
   "nav.metro": "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ",
   "nav.towns": "ಸುತ್ತಮುತ್ತಲಿನ ಊರುಗಳು",
   "nav.waChannel": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಫಾಲೋ ಮಾಡಿ",

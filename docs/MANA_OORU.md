@@ -606,6 +606,25 @@ last date for each, checked on the official website, and reminds phones before i
   `wasm/metro/src/data.rs`, run `scripts/build-wasm.sh`, and switch it on again.
 - Tests: `cargo test` (10 Rust tests, in CI) and `tests/test_metro.py`.
 
+## Phase 26 (done): search that forgives spelling and understands Telugu typed in English (Rust)
+
+- **Suggestions as you type** in every search box, worked out on the phone by a second Rust engine
+  (`wasm/search`, ~70 KB WebAssembly, loaded the first time someone taps a search box):
+  - spelling mistakes: "srisailm" → Srisailam, "doctr" → Doctors, "kurnol" → the Kurnool bus;
+  - Telugu and Kannada typed in English letters, and the other way round: "tamata" → Pattikonda Tomato
+    Market and Market prices; "మంత్రాలయం" → Mantralayam; "ಮೆಟ್ರೋ" → Namma Metro;
+  - several words: "kasapuram temple";
+  - the site's own pages by the words people use ("rahu" → Rahu kalam, "ifsc", "pension", "108").
+- **Works with no signal** once loaded: the town's index (`/api/search-index`, public entries only, about
+  10 KB for Pattikonda) and the engine are cached, so every key press is answered on the phone.
+- **"Did you mean"** on the search page when the server finds nothing spelled exactly that way.
+- **Shared Rust text code** (`wasm/fuzzy`): Telugu and Kannada letters to English letters, a sound-alike
+  spelling (aspirates, long vowels, doubled letters and the Telugu final "-u" folded together), edit
+  distance and scoring. The metro planner now uses it too.
+- Nothing to enter: the index is built from shops, places, bus routes and doctors already published.
+- Tests: `cargo test` in `wasm/fuzzy`, `wasm/metro` and `wasm/search` (CI job `rust-wasm`), and
+  `tests/test_search_index.py`.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

@@ -3,17 +3,23 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
 import { SearchBox } from "../components/SearchBox";
+import { useSmartSearch } from "../components/smartSearch";
+import { useSections } from "../sections";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 
 export function Search() {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   const [params] = useSearchParams();
   const q = params.get("q") ?? "";
   useTitle(q ? `${t("search.button")}: ${q}` : t("search.button"));
   const places = useQuery({ queryKey: ["places", { q }], queryFn: () => api.places({ q, limit: 48 }), enabled: !!q });
   const routes = useQuery({ queryKey: ["bus-routes", q], queryFn: () => api.busRoutes(q), enabled: !!q });
   const none = places.data?.total === 0 && routes.data?.length === 0;
+  // Nothing spelled exactly like that: close matches, worked out on the phone (spelling, Telugu/English letters).
+  const { has } = useSections();
+  const smart = useSmartSearch(none, has, lang);
+  const close = none ? smart.suggest(q, 8) : [];
 
   return (
     <div className="wrap">
@@ -37,6 +43,13 @@ export function Search() {
       {none && (
         <div className="panel panel-mist" style={{ marginTop: 16 }}>
           <p>{t("search.none")}</p>
+          {close.length > 0 && (
+            <>
+              <p className="mb-1"><strong>{t("search.didYouMean")}</strong></p>
+              <ul className="m-0 mb-3 grid list-none gap-1 p-0">
+                {close.map((h) => <li key={h.url + h.name}><Link to={h.url}>{h.icon} {h.name}</Link>{h.sub && <span className="small muted"> · {h.sub}</span>}</li>)}
+              </ul>
+            </>)}
           <Link to="/contact?type=new_listing">{t("search.suggest")}</Link>
         </div>
       )}
