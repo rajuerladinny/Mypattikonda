@@ -827,7 +827,9 @@ export function formatTime(hhmm: string, lang: Lang): string {
   const h12 = h % 12 === 0 ? 12 : h % 12;
   const clock = `${h12}:${String(m).padStart(2, "0")}`;
   if (lang === "en") return `${clock} ${h < 12 ? "am" : "pm"}`;
-  const part = h < 5 ? "తెల్లవారుజాము" : h < 12 ? "ఉదయం" : h < 16 ? "మధ్యాహ్నం" : h < 19 ? "సాయంత్రం" : "రాత్రి";
+  const part = lang === "kn"
+    ? (h < 5 ? "ಮುಂಜಾನೆ" : h < 12 ? "ಬೆಳಿಗ್ಗೆ" : h < 16 ? "ಮಧ್ಯಾಹ್ನ" : h < 19 ? "ಸಂಜೆ" : "ರಾತ್ರಿ")
+    : (h < 5 ? "తెల్లవారుజాము" : h < 12 ? "ఉదయం" : h < 16 ? "మధ్యాహ్నం" : h < 19 ? "సాయంత్రం" : "రాత్రి");
   return `${part} ${clock}`;
 }
 
