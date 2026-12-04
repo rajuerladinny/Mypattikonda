@@ -8,6 +8,7 @@ import { request } from "../../api";
 import { formatDate, formatShow } from "../../util";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { TtdFeesAdmin } from "./TtdFeesAdmin";
 
 interface Row { id: number; kind: string; title_en: string; title_te: string | null; for_month: string | null; opens_at: string; note: string | null; source: string; status: string }
 const KINDS: [string, string][] = [["special_entry", "₹300 Special Entry Darshan"], ["seniors", "Seniors and differently-abled"], ["srivani", "SRIVANI Trust"],
@@ -71,6 +72,7 @@ export function TirumalaAdmin() {
           </tr>))}</tbody>
       </table></div>
       <p className="small muted" style={{ marginTop: 12 }}>{ta("TTD news headlines come from the news feeds (section Tirumala) in the News tab, where you can hide any headline.")}</p>
+      <TtdFeesAdmin />
     </>
   );
 }

@@ -479,6 +479,28 @@ Many people ask how to book Tirumala darshan and when tickets open. The page is 
 - **Checking the guide:** rules change often. "Guide checked today" in the Tirumala tab records when an
   editor last read the text against TTD's site; the page shows that date.
 
+## Phase 20 (done): TTD fees, checked against TTD's official pages every day
+
+The site never copies prices from TTD's pages on its own: a wrong read would show a wrong price.
+Instead:
+
+- **Editors enter each fee** (Editor → Tirumala → TTD fees) with the address of the official TTD page it
+  was read from. Only pages on ttdevasthanams.ap.gov.in or tirumala.org (including news.tirumala.org)
+  are accepted. A fee is a draft until published; publishing records that it was checked today.
+- **Every day the server re-reads those pages** and records the rupee amounts on each one. It ignores
+  scripts and ASP.NET view state, so only a real change in prices counts.
+- **A fee is flagged** on the public page ("TTD's page has changed since; confirm the fee there") when:
+  the amounts on its page changed after it was last checked, its own amount is no longer on the page,
+  or nobody has checked it for 4 months. "Checked today" (or a corrected amount) clears it.
+- **Editors see** for each page when it was read, the amounts found on it, and any error.
+  "Read the TTD pages now" runs the check at once. A page that shows no amounts (TTD's booking site
+  draws its prices with JavaScript) cannot be watched: link a page or press note that lists the fee in
+  its text.
+- **Starting fees (drafts, not shown):** ₹300 Special Entry Darshan, ₹50 laddu, SRIVANI ₹10,000 donation
+  and ₹500 ticket. An editor checks each on TTD's site and links the exact page before publishing.
+  Seva fees are not added: sources disagree and TTD may have raised them.
+- The daily check runs where outbound fetching is on (`NEWS_AUTO_REFRESH`). Migration 0046.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -548,7 +570,7 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 3. ~~7 + 8~~ (done, Phase 15).
 4. ~~9 + 12~~ (done, Phase 16).
 5. ~~10 + 26~~ (done, Phase 18; 11 was already built in Milestone 9).
-6. ~~27~~ (done, Phase 19).
+6. ~~27~~ (done, Phase 19), with TTD fees checked daily against TTD's pages (Phase 20).
 7. **Next PR:** 23 (Telugu / Kannada calendar day), checked against a printed panchangam before it is shown,
    or 14 (Namma Metro guide) once its station list is checked.
 8. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

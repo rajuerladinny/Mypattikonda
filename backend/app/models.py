@@ -1608,3 +1608,43 @@ class TtdRelease(TimestampMixin, Base):
     note: Mapped[str | None] = mapped_column(String(300))
     source: Mapped[str] = mapped_column(String(300))  # e.g. the news.tirumala.org press note
     status: Mapped[str] = mapped_column(String(10), default="draft")
+
+
+# ---------- Tirumala: fees, each tied to an official TTD page that is re-read every day ----------
+
+TTD_FEE_CATEGORIES = ("darshan", "seva", "prasadam", "donation", "rooms", "other")
+
+
+class TtdFee(TimestampMixin, Base):
+    """A TTD fee (₹300 darshan, ₹50 laddu…) as an editor read it on an official TTD page. The page is
+    re-read daily (see TtdPage); if the prices on it change, the fee is flagged until checked again."""
+
+    __tablename__ = "ttd_fees"
+    __table_args__ = (CheckConstraint(_in("category", TTD_FEE_CATEGORIES), name="ttd_fee_category"),
+                      CheckConstraint(_in("status", PUBLICATION_STATUSES), name="ttd_fee_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[str] = mapped_column(String(20))
+    name_en: Mapped[str] = mapped_column(String(160))
+    name_te: Mapped[str | None] = mapped_column(String(200))
+    amount: Mapped[int] = mapped_column(Integer)  # rupees
+    unit_en: Mapped[str | None] = mapped_column(String(80))  # "per person"
+    unit_te: Mapped[str | None] = mapped_column(String(100))
+    note: Mapped[str | None] = mapped_column(String(300))
+    source_url: Mapped[str] = mapped_column(Text)  # an official TTD page
+    verified_at: Mapped[date | None] = mapped_column(Date)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(10), default="draft")
+
+
+class TtdPage(Base):
+    """What the daily check last saw on an official TTD page: the rupee amounts on it, and when they changed."""
+
+    __tablename__ = "ttd_pages"
+
+    url: Mapped[str] = mapped_column(Text, primary_key=True)
+    amounts: Mapped[list[int]] = mapped_column(JSONB, default=list)
+    text_hash: Mapped[str | None] = mapped_column(String(64))
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(Text)

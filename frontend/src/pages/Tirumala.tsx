@@ -12,7 +12,9 @@ import { formatDate, formatShow, useTitle } from "../util";
 
 type T3 = [string, string, string];
 interface Release { id: number; kind: string; title_en: string; title_te: string | null; for_month: string | null; opens_at: string; note: string | null; source: string }
-interface Data { releases: Release[]; guide_checked: string | null; official: string }
+interface Fee { id: number; category: string; name_en: string; name_te: string | null; amount: number; unit_en: string | null; unit_te: string | null;
+  note: string | null; source_url: string; verified_at: string | null; check: "never" | "old" | "page_changed" | "not_on_page" | null }
+interface Data { releases: Release[]; guide_checked: string | null; official: string; fees: Fee[] }
 
 const ICON: Record<string, string> = { special_entry: "🎟️", srivani: "🙏", seniors: "👴", seva_dip: "🪔", seva: "🪔", angapradakshinam: "🛐", rooms: "🏨", other: "📢" };
 
@@ -110,6 +112,28 @@ export function Tirumala() {
           </li>))}</ul>
         <p className="small" style={{ marginBottom: 0 }}>🔔 <Link to="/alerts?topic=tirumala">{T(["Get a phone alert the evening before booking opens", "బుకింగ్ తెరిచే ముందు రోజు సాయంత్రం ఫోన్‌కు అలర్ట్ పొందండి", "ಬುಕಿಂಗ್ ತೆರೆಯುವ ಹಿಂದಿನ ಸಂಜೆ ಫೋನ್‌ಗೆ ಅಲರ್ಟ್ ಪಡೆಯಿರಿ"])}</Link></p>
       </section>
+
+      {(q.data?.fees.length ?? 0) > 0 && (
+        <section aria-labelledby="fees-h" style={{ marginBottom: 24 }}>
+          <h2 id="fees-h">💰 {T(["TTD fees", "టీటీడీ రుసుములు", "ಟಿಟಿಡಿ ಶುಲ್ಕಗಳು"])}</h2>
+          <ul className="panel m-0 list-none" style={{ padding: "4px 20px" }}>{q.data!.fees.map((f) => (
+            <li key={f.id} className="border-b border-clay py-3 last:border-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <span>{lang !== "en" && f.name_te ? f.name_te : f.name_en}</span>
+                <span style={{ whiteSpace: "nowrap", textAlign: "right" }}><strong style={{ fontSize: "1.15rem" }}>₹{f.amount.toLocaleString("en-IN")}</strong>
+                  {(f.unit_en || f.unit_te) && <span className="small muted"> {lang !== "en" && f.unit_te ? f.unit_te : f.unit_en}</span>}</span>
+              </div>
+              {f.note && <div className="small muted">{f.note}</div>}
+              {f.verified_at && <div className="small muted">{T(["Checked on TTD's site", "టీటీడీ సైట్‌లో సరిచూసింది", "ಟಿಟಿಡಿ ಸೈಟ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿದ್ದು"])}: <a href={f.source_url} target="_blank" rel="noopener noreferrer">{formatDate(f.verified_at, locale)} ↗</a></div>}
+              {f.check && <div className="small" role="note" style={{ color: "#9a3412" }}>⚠️ {f.check === "page_changed"
+                ? T(["TTD's page has changed since; confirm the fee there", "ఆ తర్వాత టీటీడీ పేజీ మారింది; అక్కడ రుసుము సరిచూసుకోండి", "ನಂತರ ಟಿಟಿಡಿ ಪುಟ ಬದಲಾಗಿದೆ; ಅಲ್ಲಿ ಶುಲ್ಕ ಪರಿಶೀಲಿಸಿ"])
+                : T(["Not checked recently; confirm on TTD's site", "ఇటీవల సరిచూడలేదు; టీటీడీ సైట్‌లో సరిచూసుకోండి", "ಇತ್ತೀಚೆಗೆ ಪರಿಶೀಲಿಸಿಲ್ಲ; ಟಿಟಿಡಿ ಸೈಟ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ"])}</div>}
+            </li>))}</ul>
+          <p className="small muted">{T(["Each fee links to the official TTD page it was read from. Our site re-reads those pages every day, and marks a fee when the prices on the page change, until an editor checks it again. Always pay only on TTD's own site.",
+            "ప్రతి రుసుము అది చదివిన అధికారిక టీటీడీ పేజీకి లింక్ చేసి ఉంది. మా సైట్ ఆ పేజీలను ప్రతిరోజూ మళ్లీ చదువుతుంది; పేజీలో ధరలు మారితే, ఎడిటర్ మళ్లీ సరిచూసేవరకు ఆ రుసుముకు గుర్తు పెడుతుంది. డబ్బు టీటీడీ సైట్‌లోనే చెల్లించండి.",
+            "ಪ್ರತಿ ಶುಲ್ಕ ಅದನ್ನು ಓದಿದ ಅಧಿಕೃತ ಟಿಟಿಡಿ ಪುಟಕ್ಕೆ ಲಿಂಕ್ ಆಗಿದೆ. ನಮ್ಮ ಸೈಟ್ ಆ ಪುಟಗಳನ್ನು ಪ್ರತಿದಿನ ಮತ್ತೆ ಓದುತ್ತದೆ; ಪುಟದಲ್ಲಿ ಬೆಲೆ ಬದಲಾದರೆ, ಸಂಪಾದಕರು ಮತ್ತೆ ಪರಿಶೀಲಿಸುವವರೆಗೆ ಆ ಶುಲ್ಕಕ್ಕೆ ಗುರುತು ಹಾಕುತ್ತದೆ. ಹಣವನ್ನು ಟಿಟಿಡಿ ಸೈಟ್‌ನಲ್ಲೇ ಪಾವತಿಸಿ."])}</p>
+        </section>
+      )}
 
       <section aria-labelledby="ways-h">
         <h2 id="ways-h">{T(["Ways to get darshan", "దర్శనం పొందే మార్గాలు", "ದರ್ಶನ ಪಡೆಯುವ ಮಾರ್ಗಗಳು"])}</h2>

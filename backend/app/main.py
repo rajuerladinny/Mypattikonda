@@ -31,6 +31,7 @@ async def lifespan(_: FastAPI):
     tasks = []
     if settings.news_auto_refresh:
         tasks.append(asyncio.create_task(news.refresh_loop(settings.news_refresh_minutes)))
+        tasks.append(asyncio.create_task(tirumala.watch_loop()))
     if settings.data_gov_api_key:
         tasks.append(asyncio.create_task(mandi.refresh_loop()))
     if settings.morning_push:
