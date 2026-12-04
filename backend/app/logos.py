@@ -1,0 +1,245 @@
+"""Each town's own emblem: a coloured disc with a white picture of what the town is known for.
+
+One definition per emblem (simple shapes on a 64×64 grid) is drawn two ways: as SVG for the page
+header, footer and browser tab, and with Pillow as PNG for phone app icons and the WhatsApp share image.
+
+The built-in emblems use only well-known facts about each town. A town with none (or a new town)
+gets its initial on a colour of its own; an admin can pick another emblem or colour for any town.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import io
+import math
+from functools import lru_cache
+
+from PIL import Image, ImageDraw, ImageFont
+
+WHITE = "#FFFFFF"
+CREAM = "#FBF6EE"
+GREEN_DARK = "#145A3E"
+
+# motif -> (English label, why). Shown to admins when choosing.
+MOTIFS: dict[str, tuple[str, str]] = {
+    "tomato": ("Tomato and hill", "A tomato market town by a hill (konda)."),
+    "cotton": ("Cotton boll", "A cotton market town."),
+    "tree": ("Tree", "A green city of gardens and parks."),
+    "tower": ("Fort tower", "A town known for its old fort tower."),
+    "railway": ("Railway track", "A railway junction town."),
+    "hillfort": ("Hill fort", "A fort on a hill above the town."),
+    "groundnut": ("Groundnut", "Groundnut farming country."),
+    "temple": ("Temple tower", "A temple town."),
+    "letter": ("First letter", "The town's initial, when no picture fits yet."),
+}
+
+# The starter towns' emblems: (motif, colour).
+BUILT_IN: dict[str, tuple[str, str]] = {
+    "pattikonda": ("tomato", "#C23B22"),
+    "adoni": ("cotton", "#2F6690"),
+    "bengaluru": ("tree", "#2F7D4A"),
+    "kurnool": ("tower", "#8C2F39"),
+    "guntakal": ("railway", "#22456E"),
+    "gooty": ("hillfort", "#9A5B1E"),
+    "anantapur": ("groundnut", "#A66A0B"),
+}
+PALETTE = ("#145A3E", "#2F6690", "#8C2F39", "#6B4C9A", "#9A5B1E", "#1F6F78", "#A13D63", "#4F6D1F")
+
+
+def choice(slug: str, logo: tuple[str, str] | None) -> tuple[str, str]:
+    """(motif, colour) for a town: the admin's choice, else the built-in one, else its initial."""
+    if logo and logo[0] in MOTIFS:
+        return logo
+    if slug in BUILT_IN:
+        return BUILT_IN[slug]
+    return "letter", PALETTE[int(hashlib.sha256(slug.encode()).hexdigest(), 16) % len(PALETTE)]
+
+
+def version(slug: str, logo: tuple[str, str] | None, name: str) -> str:
+    """Changes whenever the picture would, so browsers fetch the new one."""
+    motif, colour = choice(slug, logo)
+    return hashlib.sha256(f"{motif}|{colour}|{name}|3".encode()).hexdigest()[:8]
+
+
+# ---------- shapes ----------
+# ("circle", cx, cy, r, fill) · ("rect", x, y, w, h, fill) · ("ellipse", cx, cy, rx, ry, fill)
+# ("poly", [(x, y), ...], fill) · ("letter", text, fill). Fill "bg" is the town colour.
+
+def _arc(a0: float, a1: float, r: float = 30, n: int = 24) -> list[tuple[float, float]]:
+    return [(32 + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), 32 + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)))
+            for i in range(n + 1)]
+
+
+def _ground(skyline: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """A landscape filling the disc below a skyline that starts and ends on the disc's edge."""
+    (x0, y0), (x1, y1) = skyline[0], skyline[-1]
+    a_right = math.degrees(math.atan2(y1 - 32, x1 - 32))
+    a_left = math.degrees(math.atan2(y0 - 32, x0 - 32))
+    return skyline + _arc(a_right, a_left if a_left > a_right else a_left + 360)[1:-1]
+
+
+def _edge_x(y: float, side: int) -> float:
+    return 32 + side * math.sqrt(max(0.0, 30 ** 2 - (y - 32) ** 2))
+
+
+def body_bottom() -> list[tuple[float, float]]:
+    """Points along the bottom of the tomato (ellipse centre 32,37, 25×23) from right (53.5,46.2) to left (10.5,46.5)."""
+    a0 = math.degrees(math.atan2((46.2 - 37) / 23, (53.5 - 32) / 25))
+    a1 = math.degrees(math.atan2((46.5 - 37) / 23, (10.5 - 32) / 25))
+    return [(32 + 25 * math.cos(math.radians(a0 + (a1 - a0) * i / 24)), 37 + 23 * math.sin(math.radians(a0 + (a1 - a0) * i / 24)))
+            for i in range(1, 24)]
+
+
+def shapes(motif: str, letter: str = "") -> list[tuple]:
+    if motif == "tomato":  # Pattikonda's original mark: a tomato with a hill (konda) inside it
+        leaf = [(32, 18), (29.5, 13), (22.4, 9.6), (26.5, 12.5), (28.2, 16.9), (23, 15.6), (17, 16.9), (22.5, 17.8), (27.6, 21.3), (32, 18.4)]
+        return [("ellipse", 32, 37, 25, 23, "bg"),
+                ("poly", [(10.5, 46.5), (22, 34), (29, 41), (38, 30), (53.5, 46.2)] + body_bottom(), WHITE),
+                ("poly", leaf, "#3C7A4A"), ("poly", [(64 - x, y) for x, y in leaf], "#3C7A4A"),
+                ("rect", 30.6, 7.5, 2.8, 11, "#2F6B3C")]
+    s: list[tuple] = [("circle", 32, 32, 30, "bg")]
+    if motif == "cotton":
+        s += [("poly", [(18, 40), (32, 47), (24, 54)], "#5B3A1E"), ("poly", [(46, 40), (32, 47), (40, 54)], "#5B3A1E"),
+              ("poly", [(28.5, 46), (35.5, 46), (32, 56)], "#5B3A1E"), ("rect", 31, 52, 2.4, 9, "#5B3A1E")]
+        s += [("circle", 22, 31, 9.5, WHITE), ("circle", 42, 31, 9.5, WHITE), ("circle", 32, 22, 10, WHITE),
+              ("circle", 32, 37, 10.5, WHITE)]
+    elif motif == "tree":
+        s += [("rect", 28.5, 34, 7, 18, WHITE), ("rect", 15, 50, 34, 3.5, WHITE),
+              ("circle", 32, 19, 10, WHITE), ("circle", 22, 28, 9, WHITE), ("circle", 42, 28, 9, WHITE),
+              ("circle", 32, 30, 10, WHITE)]
+    elif motif == "tower":
+        s += [("rect", 20, 25, 24, 30, WHITE), ("rect", 17.5, 21, 29, 5, WHITE),
+              ("rect", 17.5, 14, 6, 8, WHITE), ("rect", 29, 14, 6, 8, WHITE), ("rect", 40.5, 14, 6, 8, WHITE),
+              ("rect", 28, 42, 8, 13, "bg"), ("circle", 32, 42, 4, "bg"), ("rect", 30, 29, 4, 6, "bg")]
+    elif motif == "railway":
+        def x_at(y: float, x_bottom: float) -> float:  # rails meet at (32, 8)
+            return 32 + (x_bottom - 32) * (y - 8) / (56 - 8)
+        for y, h in ((51, 3.2), (43.5, 2.8), (37, 2.4), (31.5, 2), (27, 1.7), (23, 1.4)):
+            s.append(("rect", x_at(y, 13), y, x_at(y, 51) - x_at(y, 13), h, WHITE))
+        s.append(("poly", [(16, 56), (20.5, 56), (x_at(12, 20.5), 12), (x_at(12, 16), 12)], WHITE))
+        s.append(("poly", [(43.5, 56), (48, 56), (x_at(12, 48), 12), (x_at(12, 43.5), 12)], WHITE))
+    elif motif == "hillfort":
+        s.append(("poly", _ground([(_edge_x(46, -1), 46), (16, 36), (24, 25), (40, 25), (48, 36), (_edge_x(46, 1), 46)]), WHITE))
+        s += [("rect", 24, 15, 16, 11, WHITE), ("rect", 23, 10, 4.5, 6, WHITE), ("rect", 29.75, 10, 4.5, 6, WHITE),
+              ("rect", 36.5, 10, 4.5, 6, WHITE), ("rect", 30, 19, 4, 7, "bg")]
+    elif motif == "groundnut":
+        s += [("ellipse", 32, 21, 10.5, 12, WHITE), ("ellipse", 32, 43, 11.5, 13, WHITE), ("ellipse", 32, 32, 8, 7, WHITE)]
+        s += [("circle", x, y, 1.4, "bg") for x, y in ((28, 17), (36, 17), (32, 22), (28, 26), (36, 26),
+                                                        (28, 39), (36, 39), (32, 44), (28, 49), (36, 49))]
+    elif motif == "temple":
+        s += [("poly", [(20, 52), (44, 52), (40, 40), (24, 40)], WHITE), ("poly", [(23, 41), (41, 41), (37.5, 30), (26.5, 30)], WHITE),
+              ("poly", [(26, 31), (38, 31), (35, 21), (29, 21)], WHITE), ("poly", [(28.5, 22), (35.5, 22), (32, 12)], WHITE),
+              ("rect", 14, 52, 36, 3.5, WHITE), ("rect", 29, 44, 6, 8, "bg")]
+    else:
+        s.append(("letter", (letter or "?")[:1].upper(), WHITE))
+    return s
+
+
+# ---------- SVG ----------
+
+def _f(v: float) -> str:
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def svg(motif: str, colour: str, letter: str = "") -> str:
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">']
+    for sh in shapes(motif, letter):
+        kind, fill = sh[0], (colour if sh[-1] == "bg" else sh[-1])
+        if kind == "circle":
+            out.append(f'<circle cx="{_f(sh[1])}" cy="{_f(sh[2])}" r="{_f(sh[3])}" fill="{fill}"/>')
+        elif kind == "ellipse":
+            out.append(f'<ellipse cx="{_f(sh[1])}" cy="{_f(sh[2])}" rx="{_f(sh[3])}" ry="{_f(sh[4])}" fill="{fill}"/>')
+        elif kind == "rect":
+            out.append(f'<rect x="{_f(sh[1])}" y="{_f(sh[2])}" width="{_f(sh[3])}" height="{_f(sh[4])}" fill="{fill}"/>')
+        elif kind == "poly":
+            out.append(f'<polygon points="{" ".join(f"{_f(x)},{_f(y)}" for x, y in sh[1])}" fill="{fill}"/>')
+        elif kind == "letter":
+            out.append(f'<text x="32" y="43.5" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" '
+                       f'font-size="32" font-weight="700" fill="{fill}">{html.escape(sh[1])}</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+# ---------- PNG (Pillow) ----------
+
+def _font(size: int, bold: bool = True) -> ImageFont.ImageFont:
+    names = ("DejaVuSans-Bold.ttf", "Arial Bold.ttf", "arialbd.ttf") if bold else ("DejaVuSans.ttf", "Arial.ttf", "arial.ttf")
+    for name in names:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
+def _draw(img: Image.Image, motif: str, colour: str, letter: str, x0: float, y0: float, size: float) -> None:
+    """Draw the emblem with its 64-unit grid scaled to `size` pixels at (x0, y0)."""
+    k = size / 64
+    d = ImageDraw.Draw(img)
+    P = lambda x, y: (x0 + x * k, y0 + y * k)  # noqa: E731
+    for sh in shapes(motif, letter):
+        kind, fill = sh[0], (colour if sh[-1] == "bg" else sh[-1])
+        if kind == "circle":
+            (a, b), (c, e) = P(sh[1] - sh[3], sh[2] - sh[3]), P(sh[1] + sh[3], sh[2] + sh[3])
+            d.ellipse((a, b, c, e), fill=fill)
+        elif kind == "ellipse":
+            (a, b), (c, e) = P(sh[1] - sh[3], sh[2] - sh[4]), P(sh[1] + sh[3], sh[2] + sh[4])
+            d.ellipse((a, b, c, e), fill=fill)
+        elif kind == "rect":
+            (a, b), (c, e) = P(sh[1], sh[2]), P(sh[1] + sh[3], sh[2] + sh[4])
+            d.rectangle((a, b, c, e), fill=fill)
+        elif kind == "poly":
+            d.polygon([P(x, y) for x, y in sh[1]], fill=fill)
+        elif kind == "letter":
+            font = _font(int(34 * k))
+            cx, cy = P(32, 32.5)
+            d.text((cx, cy), sh[1], font=font, fill=fill, anchor="mm")
+
+
+def _png(img: Image.Image, out_size: tuple[int, int]) -> bytes:
+    buf = io.BytesIO()
+    img.resize(out_size, Image.LANCZOS).save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+@lru_cache(maxsize=64)
+def icon_png(motif: str, colour: str, letter: str, size: int, kind: str = "any") -> bytes:
+    """App icons. "any": the disc on transparent; "maskable": full-bleed colour with the picture in the
+    safe zone (Android crops it to its own shape); "apple": cream square (iOS adds its own corners)."""
+    S = size * 4  # drawn 4× larger, then reduced, for smooth edges
+    if kind == "maskable":
+        img = Image.new("RGBA", (S, S), colour)
+        _draw(img, motif, colour, letter, S * 0.14, S * 0.14, S * 0.72)
+    elif kind == "apple":
+        img = Image.new("RGBA", (S, S), CREAM)
+        _draw(img, motif, colour, letter, S * 0.08, S * 0.08, S * 0.84)
+    else:
+        img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        _draw(img, motif, colour, letter, 0, 0, S)
+    return _png(img, (size, size))
+
+
+@lru_cache(maxsize=32)
+def share_png(motif: str, colour: str, letter: str, name: str, tagline: str) -> bytes:
+    """1200×630 share picture (WhatsApp, Facebook): the emblem, the town's name and a line about the site."""
+    W, H, k = 1200, 630, 2
+    img = Image.new("RGBA", (W * k, H * k), CREAM)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W * k, 14 * k), fill=colour)
+    d.rectangle((0, (H - 14) * k, W * k, H * k), fill=GREEN_DARK)
+    _draw(img, motif, colour, letter, 90 * k, 165 * k, 300 * k)
+    title = _font(int(96 * k if len(name) <= 11 else 72 * k))
+    d.text((450 * k, 270 * k), name, font=title, fill="#1E2A24", anchor="ls")
+    d.text((452 * k, 345 * k), "Mana Ooru", font=_font(44 * k), fill=GREEN_DARK, anchor="ls")
+    words, lines, line = tagline.split(), [], ""
+    for w in words:  # wrap to the space on the right
+        if len(line) + len(w) + 1 > 34 and line:
+            lines.append(line)
+            line = w
+        else:
+            line = f"{line} {w}".strip()
+    lines.append(line)
+    for i, ln in enumerate(lines[:3]):
+        d.text((452 * k, (410 + i * 48) * k), ln, font=_font(34 * k, bold=False), fill="#4A564F", anchor="ls")
+    return _png(img, (W, H))

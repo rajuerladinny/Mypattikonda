@@ -91,7 +91,8 @@ def ensure_starter_locations(db: Session) -> None:
 def _snapshot(row: Location) -> Here:
     return Here(id=row.id, slug=row.slug, name_en=row.name_en, name_te=row.name_te, district=row.district, district_te=row.district_te,
                 state=row.state, latitude=row.latitude, longitude=row.longitude, mandi_market=row.mandi_market,
-                status=row.status, kind=row.kind, second_lang=row.second_lang, mandi_district=row.mandi_district)
+                status=row.status, kind=row.kind, second_lang=row.second_lang, mandi_district=row.mandi_district,
+                logo=(row.logo["motif"], row.logo["colour"]) if row.logo else None)
 
 
 def refresh(db: Session | None = None) -> None:

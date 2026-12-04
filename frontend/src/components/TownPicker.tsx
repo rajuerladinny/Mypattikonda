@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n";
+import { logoUrl } from "./Logo";
 import { districtLine, kmBetween, useOoru, type Ooru } from "../ooru";
 
 /** Beyond this distance a town isn't "near you" (Bengaluru's limits reach about 25 km from its centre). */
@@ -77,9 +78,10 @@ export function TownPicker() {
               <li key={t.slug}>
                 <button type="button" onClick={() => choose(t.slug)} aria-current={t.slug === town.slug ? "true" : undefined}
                   className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-sand ${t.slug === town.slug ? "bg-leaf-50 font-bold" : ""}`}>
+                  <span className="flex items-center gap-2.5"><img src={logoUrl(t.slug, t.logo_v)} width={28} height={28} alt="" aria-hidden="true" loading="lazy" />
                   <span><span className="block text-base">{name(t)}</span>
                     <span className="block text-xs text-ink-2">{districtLine(t, lang)}
-                      {t.status === "draft" && ` · ${pick("being prepared", "సిద్ధమవుతోంది")}`}</span></span>
+                      {t.status === "draft" && ` · ${pick("being prepared", "సిద్ధమవుతోంది")}`}</span></span></span>
                   {t.slug === town.slug && <span aria-hidden="true">✓</span>}
                 </button>
               </li>

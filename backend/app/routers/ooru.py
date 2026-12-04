@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import locations, mandi
+from .. import locations, logos, mandi
 from .. import services as svc
 from ..auth import require_admin
 from ..db import Here, get_db
@@ -28,7 +28,7 @@ def _public(h: Here) -> dict:
     # Centres are public town coordinates, used on the phone to suggest the nearest town.
     return {"slug": h.slug, "name_en": h.name_en, "name_te": h.name_te, "district": h.district,
             "district_te": h.district_te, "state": h.state, "kind": h.kind, "second_lang": h.second_lang,
-            "latitude": h.latitude, "longitude": h.longitude}
+            "latitude": h.latitude, "longitude": h.longitude, "logo_v": logos.version(h.slug, h.logo, h.name_en)}
 
 
 @router.get("/locations")
@@ -89,7 +89,14 @@ def _admin_out(row: Location) -> dict:
             "mandi_market": row.mandi_market, "mandi_district": row.mandi_district, "kind": row.kind,
             "second_lang": row.second_lang, "status": row.status, "sort_order": row.sort_order,
             "is_default": row.slug == locations.DEFAULT_SLUG, "known_market": row.mandi_market in mandi.MARKETS,
-            "address": locations.path("/", locations.get(row.slug))}
+            "address": locations.path("/", locations.get(row.slug)),
+            "logo": _logo(row)}
+
+
+def _logo(row: Location) -> dict:
+    motif, colour = logos.choice(row.slug, (row.logo["motif"], row.logo["colour"]) if row.logo else None)
+    return {"motif": motif, "colour": colour, "custom": row.logo is not None,
+            "v": logos.version(row.slug, (motif, colour) if row.logo else None, row.name_en)}
 
 
 def _readiness(db: Session, row: Location) -> list[dict]:

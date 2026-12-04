@@ -48,6 +48,7 @@ class Here:
     kind: str = "town"  # "town", or "city" (organised in areas, e.g. Bengaluru)
     second_lang: str = "te"  # the town's own language besides English: "te" Telugu, "kn" Kannada
     mandi_district: str | None = None  # district name in the Agmarknet price data
+    logo: tuple[str, str] | None = None  # (motif, colour) an admin chose; None: the built-in emblem
 
 
 current_location: ContextVar[Here | None] = ContextVar("current_location", default=None)

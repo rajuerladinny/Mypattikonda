@@ -407,6 +407,33 @@ pay once and appear in each of them.
   language switch, and earlier weeks. It is in the sitemap and the footer.
 - **Each town** has its own digest (migration 0041).
 
+## Phase 17 (done): each town its own logo
+
+Before this, every town showed Pattikonda's tomato, and installed apps and alerts were all named
+"Pattikonda". Now each town has its own emblem: a coloured disc with a white picture of what the town
+is widely known for.
+
+| Town | Emblem | Why |
+|------|--------|-----|
+| Pattikonda | Tomato with a hill | The original mark: tomato market, konda (hill) |
+| Adoni | Cotton boll | A major cotton market |
+| Bengaluru | Tree | The Garden City |
+| Kurnool | Fort tower | Konda Reddy Buruju |
+| Guntakal | Railway track | A railway junction and division headquarters |
+| Gooty | Hill fort | Gooty Fort above the town |
+| Anantapur | Groundnut | Known for groundnut farming |
+| Any new town | Its first letter | On a colour of its own, until an admin picks a picture |
+
+- **Where it shows:** the header, footer, town picker, browser tab, home-screen app icon, phone alerts
+  and the WhatsApp/Facebook share picture.
+- **One drawing, two outputs:** `app/logos.py` draws each emblem once as SVG for pages and once as PNG
+  for icons and the share picture, served from `/api/brand/<town>/…`. Addresses carry a version, so a
+  new choice shows at once.
+- **Installed app per town:** each town has its own app manifest, with its name, icons, start page
+  (`/adoni/`) and shortcuts. Adoni installs as "Adoni", not "Pattikonda".
+- **Admins:** in the Mana Ooru towns tab, "🎨 Logo" chooses another picture (temple tower, fort,
+  tree…) or colour, with a preview. "Back to the built-in logo" undoes it (migration 0042).
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
