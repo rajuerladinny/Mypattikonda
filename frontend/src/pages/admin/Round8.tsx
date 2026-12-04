@@ -22,6 +22,32 @@ function Toggle({ path, status, onAct }: { path: string; status: string; onAct: 
 
 interface AdminPost { id: number; kind: string; title: string; description: string; area: string | null; price_rupees: number | null; contact_name: string; contact_phone: string; expires_on: string; reference: string; status: string; created_at: string; resolved_at: string | null }
 
+interface Match { lost: AdminPost; found: AdminPost; words: string[]; pair: string }
+
+/** A "found" post that may answer a "lost" one. Only a suggestion: call both before connecting them. */
+function LostFoundMatches() {
+  const q = useQuery({ queryKey: ["admin-board-matches"], queryFn: () => request<Match[]>("/admin/board/matches", auth) });
+  const act = useAct([["admin-board-matches"]]);
+  if (!q.data?.length) return null;
+  const side = (p: AdminPost, label: string) => (
+    <div className="min-w-56 flex-1"><span className="tag">{ta(label)}</span> <strong>{p.title}</strong>
+      <div className="small muted">{p.reference} · {fmt(p.created_at)} {p.area && `· ${p.area}`} · {p.status}</div>
+      <div className="small">{p.contact_name} · <a href={`tel:${p.contact_phone}`}>{p.contact_phone}</a></div></div>
+  );
+  return (
+    <section className="panel" style={{ marginBottom: 16 }} aria-labelledby="lf-h">
+      <h3 id="lf-h" style={{ marginTop: 0 }}>🔎 {ta("Possible lost and found matches")}</h3>
+      <p className="small muted">{ta("Same place, posted within 30 days, with words in common. Call both people and check the details (colour, marks, what was inside) before giving either one the other's number.")}</p>
+      <ul className="m-0 grid list-none gap-3 p-0">{q.data.map((m) => (
+        <li key={m.pair} className="rounded-2xl border border-clay bg-white p-3">
+          <div className="flex flex-wrap gap-4">{side(m.lost, "Lost")}{side(m.found, "Found")}</div>
+          <div className="small" style={{ marginTop: 6 }}>{ta("Words in common")}: {m.words.join(", ")}</div>
+          <button className="btn btn-quiet btn-small" style={{ marginTop: 6 }} onClick={() => act.mutate(() => request(`/admin/board/matches/${m.pair}/dismiss`, { ...auth, method: "POST" }))}>{ta("Not the same item")}</button>
+        </li>))}</ul>
+    </section>
+  );
+}
+
 export function BoardAdmin() {
   const [filter, setFilter] = useState("draft");
   const q = useQuery({ queryKey: ["admin-board", filter], queryFn: () => request<AdminPost[]>("/admin/board", { ...auth, params: { status_filter: filter || undefined } }) });
@@ -29,6 +55,7 @@ export function BoardAdmin() {
   return (
     <>
       <ReportsAdmin />
+      <LostFoundMatches />
       <p className="muted">{ta("Posts appear only after you publish them. Reject anything that asks for money in advance, sells animals, medicines or weapons, or names a private person. For 'found' posts with ID cards or phones, ask the finder to hand them to the police station instead.")}</p>
       <div className="seg" style={{ marginBottom: 12 }}>
         {[["draft", "Waiting"], ["published", "Published"], ["archived", "Removed"], ["", "All"]].map(([k, l]) => (

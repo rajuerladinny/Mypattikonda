@@ -57,8 +57,10 @@ def expand_events(events: list[Event], start: datetime, days: int) -> list[x.Eve
     for e in events:
         place = {"place_slug": e.place.slug if e.place else None,
                  "place_path": svc.place_path(e.place) if e.place and e.place.status == "published" else None}
+        area = ({"slug": e.town.slug, "name_en": e.town.name_en, "name_te": e.town.name_te}
+                if e.town is not None and e.town.status == "published" else None)
         base = dict(id=e.id, kind=e.kind, title_en=e.title_en, title_te=e.title_te, description_en=e.description_en,
-                    description_te=e.description_te, venue=e.venue, all_day=e.all_day, **place)
+                    description_te=e.description_te, venue=e.venue, all_day=e.all_day, area=area, **place)
         if e.weekly_weekday is None:
             finish = e.ends_at or e.starts_at + (timedelta(days=1) if e.all_day else timedelta(hours=3))
             if finish >= start and e.starts_at <= end:
@@ -77,9 +79,16 @@ def expand_events(events: list[Event], start: datetime, days: int) -> list[x.Eve
 
 
 @router.get("/events", response_model=list[x.EventOccurrence])
-def events(days: int = 60, db: Session = Depends(get_db)):
-    rows = db.scalars(select(Event).where(Event.status == "published")
-                      .options(selectinload(Event.place).selectinload(svc.Place.category))).all()
+def events(days: int = 60, area: str | None = Query(default=None, max_length=80, pattern=r"^[a-z0-9-]+$"),
+           db: Session = Depends(get_db)):
+    """Upcoming events. With ``area`` (a city area or village): the events there, at a listing there, and the
+    events for the whole town, which have no area."""
+    q = select(Event).where(Event.status == "published").options(selectinload(Event.place).selectinload(svc.Place.category))
+    if area:
+        here = Town.slug == area
+        q = q.where(Event.town.has(here) | Event.place.has(Place.town.has(here))
+                    | (Event.town_id.is_(None) & ~Event.place.has(Place.town_id.is_not(None))))
+    rows = db.scalars(q).all()
     return expand_events(list(rows), svc.local_now(), max(1, min(days, 180)))
 
 
@@ -112,7 +121,7 @@ def submit_job(data: x.JobIn, db: Session = Depends(get_db)):
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless", re.I)
 COUNTED = re.compile(r"^/(|about|shops(/[a-z0-9-]+)?|education(/[a-z0-9-]+)?|cinemas(/[a-z0-9-]+)?|places/[a-z0-9-]+|"
                      r"buses(/[a-z0-9-]+)?|contact|search|market-prices|share-photos|news(/[a-z]+)?|learn(/[a-z0-9-]+)?|"
-                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|blood|exams|terms|today|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls)/?$")
+                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|blood|exams|terms|today|timings|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls)/?$")
 
 
 @router.post("/stats/view", status_code=204, dependencies=[Depends(limit("views", 240, 60))])
@@ -151,6 +160,16 @@ def weather(db: Session = Depends(get_db)):
     if data is None:
         raise HTTPException(503, "Weather forecast is not available right now.")
     return data
+
+
+@router.get("/timings")
+def timings(days: int = Query(default=7, ge=1, le=31)):
+    """Sunrise, sunset, Rahu kalam, Yamagandam and Gulika for the town centre, from today."""
+    from .. import locations, suntimes
+
+    h = locations.here()
+    return {"town": h.name_en, "latitude": h.latitude, "longitude": h.longitude,
+            "days": suntimes.week(svc.local_today(), h.latitude, h.longitude, days)}
 
 
 @router.get("/air")

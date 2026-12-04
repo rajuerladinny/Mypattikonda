@@ -162,6 +162,7 @@ export const KN: Record<string, string> = {
   "alerts.short": "ಎಚ್ಚರಿಕೆಗಳು",
   "alerts.choose": "ನನಗೆ ಕಳುಹಿಸಿ",
   "nav.rentals": "ಬಾಡಿಗೆಗೆ ಮನೆ, ಕೊಠಡಿ",
+  "nav.timings": "ಇಂದಿನ ರಾಹುಕಾಲ",
   "alerts.unsupported": "ಈ ಬ್ರೌಸರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ತೋರಿಸಲಾರದು. ಆಂಡ್ರಾಯ್ಡ್‌ನಲ್ಲಿ Chrome ಬಳಸಿ ನೋಡಿ.",
   "alerts.iphone": "ಐಫೋನ್‌ನಲ್ಲಿ: Share ಒತ್ತಿ, “Add to Home Screen” ಆರಿಸಿ, ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದ {townTe} ತೆರೆದು ಈ ಪುಟಕ್ಕೆ ಮರಳಿ ಬನ್ನಿ.",
   "alerts.denied": "ಈ ಸೈಟ್‌ಗೆ ಸೂಚನೆಗಳನ್ನು ತಡೆಯಲಾಗಿದೆ. ಬ್ರೌಸರ್‌ನ ಸೈಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅನುಮತಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",

@@ -315,6 +315,37 @@ pay once and appear in each of them.
 - **New:** the offer now talks about a "listing" and finding a tenant, with Kannada in Kannada
   towns. Editors see rentals marked "Rental" in the highlight list.
 
+## Phase 13 (done): events by area, lost and found matches, advertiser reports, Rahu kalam
+
+### Events by area
+- **Filter:** the Events page has the area bar in cities. Choosing an area shows its events, events at
+  listings in that area, and events for the whole city.
+
+### Lost and found matches (editors)
+- **Where:** the Board tab shows "Possible lost and found matches".
+- **Rule:** an open "lost" post and an open "found" post match when they are in the same village or
+  area, were posted within 30 days of each other, and share at least two words about the item.
+- **Only a suggestion:** the editor calls both people and checks the details before passing on a
+  number. "Not the same item" hides a pair for good.
+
+### Advertiser report
+- **Making a link:** under each banner in the Ads tab, "Report link for the advertiser" makes a
+  private link. Send it on WhatsApp.
+- **What it shows:** views, taps and tap rate per town and month. A campaign in several towns shows
+  every town.
+- **Privacy:** only a hash of the link is stored. Making a new link stops the old one. The page is
+  `noindex` and blocked in robots.txt.
+
+### Rahu kalam, sunrise and sunset (`/timings`)
+- **What it shows:** today's Rahu kalam, Yamagandam and Gulika kalam, with sunrise, sunset and a
+  7-day table. It has a share button for WhatsApp.
+- **Search:** it is in the sitemap, with titles such as "Rahu kalam today in Adoni".
+- **How it is worked out:** calculated from the town centre (`app/suntimes.py`, NOAA solar
+  equations) and checked against published sunrise tables. Daytime is split into eight parts, with a
+  fixed part for each weekday, as in printed calendars. The page says that local panchangams can
+  differ by a few minutes.
+- **No outside data:** nothing to verify or keep up to date.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -343,9 +374,9 @@ Size is how much work one feature is in a single working session.
 | 1 | ~~Shop delivery areas~~ (done, Phase 12) | Small | A shop lists the city areas it delivers to; the area filter also shows shops that deliver there. |
 | 2 | ~~"Seeing patients now" filter for doctors~~ (done, Phase 12) | Small | Shops already have "Open now"; this does the same for doctors from their OPD hours. A doctor with no hours is shown as unknown, never as available. |
 | 3 | ~~Paid highlight for rentals~~ (done, Phase 12) | Small | Owners pay to pin a listing for 7 days, like the board highlight; payment recorded through Income. |
-| 4 | Events by area | Small | The events calendar gets the area bar, as notices did. |
-| 5 | Lost and found matching | Small | When a "found" post matches a "lost" post by type and area, editors get a suggestion to connect them. |
-| 6 | Advertiser report page | Small | A private link per advertiser with views and clicks per town and month, to help renewals. |
+| 4 | ~~Events by area~~ (done, Phase 13) | Small | The events calendar gets the area bar, as notices did. |
+| 5 | ~~Lost and found matching~~ (done, Phase 13) | Small | When a "found" post matches a "lost" post by type and area, editors get a suggestion to connect them. |
+| 6 | ~~Advertiser report page~~ (done, Phase 13) | Small | A private link per advertiser with views and clicks per town and month, to help renewals. |
 | 7 | "Last confirmed" badges | Medium | Numbers, doctors and shops show when they were last phoned; overdue ones go into the Re-check list. |
 | 8 | Report-a-problem follow-up | Medium | The person who reported a wrong detail can see when it was fixed. |
 | 9 | Weekly WhatsApp digest | Medium | An editor-reviewed summary of the week's notices, prices and events, ready to forward. |
@@ -353,6 +384,18 @@ Size is how much work one feature is in a single working session.
 | 11 | Shop subscription plans | Medium | Monthly plan per town: featured spot, offers and an enquiry inbox; payments recorded by hand, as now. |
 | 12 | Clinic token display | Medium | A clinic updates today's token number from a phone; patients see it live. |
 | 13 | Kannada for the remaining editor help text | Medium | Code is ready; the text needs translation and a native speaker's review. |
+
+### For more visitors (pages people search for every day)
+Each needs a source we can name, or an editor to keep it up to date. Nothing is guessed.
+
+| # | Feature | Source |
+|---|---------|--------|
+| 21 | Rahu kalam on the home page and the morning card | Already calculated (Phase 13). |
+| 22 | Festival and holiday list for the year | Government holiday lists (AP, Karnataka, RBI bank holidays), entered by editors. |
+| 23 | Telugu / Kannada calendar day (tithi, nakshatra) | Needs an accurate astronomical calculation, checked against a printed panchangam before it is shown. |
+| 24 | Petrol and diesel price today | Oil company price lists. Only if a source that allows reuse is found. |
+| 25 | Exam results and hall tickets alerts | Official board sites; the Exams page already links them. Add phone alerts. |
+| 26 | Train timings at the nearest station | Indian Railways timetable, entered by editors for the few trains that stop. |
 
 ### Needs outside data or people first
 | # | Feature | What it needs |
@@ -367,6 +410,6 @@ Size is how much work one feature is in a single working session.
 
 ### Suggested order
 1. ~~1 + 2 + 3~~ (done, Phase 12).
-2. **Next PR:** 4 + 5 + 6 (events by area, lost-and-found matching, advertiser report).
-3. **Then:** 7 + 8.
+2. ~~4 + 5 + 6~~ (done, Phase 13).
+3. **Next PR:** 7 + 8.
 4. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

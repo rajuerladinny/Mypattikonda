@@ -44,5 +44,8 @@ export const KN: Record<string, string> = {
   "Bulk import": "ಒಟ್ಟಿಗೆ ಆಮದು", "Check": "ಪರಿಶೀಲಿಸಿ", "Add as drafts": "ಕರಡುಗಳಾಗಿ ಸೇರಿಸಿ", "Line": "ಸಾಲು", "Problems": "ಸಮಸ್ಯೆಗಳು",
   "Also delivers to": "ಇಲ್ಲಿಗೂ ಡೆಲಿವರಿ ಮಾಡುತ್ತಾರೆ",
   "(only what the shop told you; leave empty if it doesn't deliver)": "(ಅಂಗಡಿಯವರು ಹೇಳಿದ್ದನ್ನು ಮಾತ್ರ; ಡೆಲಿವರಿ ಇಲ್ಲದಿದ್ದರೆ ಖಾಲಿ ಬಿಡಿ)",
-  "Rental": "ಬಾಡಿಗೆ", "Fill in": "ಭರ್ತಿ ಮಾಡಿ", "Ready for launch": "ಆರಂಭಕ್ಕೆ ಸಿದ್ಧ", "City": "ನಗರ",
+  "Rental": "ಬಾಡಿಗೆ", "Report link for the advertiser": "ಜಾಹೀರಾತುದಾರರಿಗೆ ವರದಿ ಲಿಂಕ್", "Report link": "ವರದಿ ಲಿಂಕ್",
+  "Send this to the advertiser on WhatsApp. It is shown only once; an older link stops working.": "ಇದನ್ನು ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಜಾಹೀರಾತುದಾರರಿಗೆ ಕಳುಹಿಸಿ. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ತೋರುತ್ತದೆ; ಹಳೆಯ ಲಿಂಕ್ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.", "Lost": "ಕಳೆದುಹೋದದ್ದು", "Found": "ಸಿಕ್ಕಿದ್ದು", "Words in common": "ಸಾಮಾನ್ಯ ಪದಗಳು",
+  "Not the same item": "ಇದೇ ವಸ್ತು ಅಲ್ಲ", "Possible lost and found matches": "ಕಳೆದುಹೋದ-ಸಿಕ್ಕಿದ ಹೊಂದಾಣಿಕೆಗಳು",
+  "Same place, posted within 30 days, with words in common. Call both people and check the details (colour, marks, what was inside) before giving either one the other's number.": "ಒಂದೇ ಸ್ಥಳ, 30 ದಿನಗಳೊಳಗೆ, ಸಾಮಾನ್ಯ ಪದಗಳೊಂದಿಗೆ. ಒಬ್ಬರ ಸಂಖ್ಯೆಯನ್ನು ಇನ್ನೊಬ್ಬರಿಗೆ ಕೊಡುವ ಮೊದಲು ಇಬ್ಬರಿಗೂ ಕರೆ ಮಾಡಿ ವಿವರಗಳನ್ನು (ಬಣ್ಣ, ಗುರುತು, ಒಳಗೆ ಏನಿತ್ತು) ಪರಿಶೀಲಿಸಿ.", "Fill in": "ಭರ್ತಿ ಮಾಡಿ", "Ready for launch": "ಆರಂಭಕ್ಕೆ ಸಿದ್ಧ", "City": "ನಗರ",
 };

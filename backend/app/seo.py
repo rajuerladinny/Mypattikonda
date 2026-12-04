@@ -201,6 +201,10 @@ PAGES.update({
     "polls": ("Town polls · Pattikonda", "ఊరి అభిప్రాయ సేకరణ · పత్తికొండ",
               "Have your say on questions about Pattikonda. One vote each.", "పత్తికొండ విషయాలపై మీ అభిప్రాయం చెప్పండి. ఒక్కరికి ఒక ఓటు."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
+    "ad-report": ("Advertiser report", "ప్రకటనదారుల నివేదిక", "Private page for advertisers.", "ప్రకటనదారుల కోసం ప్రైవేట్ పేజీ."),
+    "timings": ("Rahu kalam today in Pattikonda, sunrise and sunset", "నేటి రాహుకాలం పత్తికొండ, సూర్యోదయం, సూర్యాస్తమయం",
+                "Today's Rahu kalam, Yamagandam and Gulika kalam in Pattikonda, with sunrise and sunset times for the week.",
+                "పత్తికొండలో నేటి రాహుకాలం, యమగండం, గుళిక కాలం, ఈ వారం సూర్యోదయ సూర్యాస్తమయ సమయాలు."),
 })
 
 # Every route the app serves (first path segment -> allowed number of further segments).
@@ -211,6 +215,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
+    "ad-report": {0}, "timings": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
 }
 
@@ -250,6 +255,9 @@ GENERIC = {
     "buses": ("{town} bus timings: next buses", "{te} బస్సు సమయాలు",
               "Bus timetable from {town} bus station: next departures and every route.",
               "{te} బస్ స్టేషన్ నుండి బస్సు సమయాలు: తదుపరి బస్సులు, అన్ని మార్గాలు."),
+    "timings": ("Rahu kalam today in {town}, sunrise and sunset", "నేటి రాహుకాలం {te}, సూర్యోదయం, సూర్యాస్తమయం",
+                "Today's Rahu kalam, Yamagandam and Gulika kalam in {town}, with sunrise and sunset times for the week.",
+                "{te}లో నేటి రాహుకాలం, యమగండం, గుళిక కాలం, ఈ వారం సూర్యోదయ సూర్యాస్తమయ సమయాలు."),
     "rentals": ("Houses, rooms and PGs to rent in {town}", "{te}లో అద్దెకు ఇళ్లు, గదులు",
                 "Houses, rooms, PGs and shops to rent in {town}, by area: rent, deposit and the owner's number. Every post is checked by an editor.",
                 "{te}లో అద్దెకు ఇళ్లు, గదులు, పీజీలు, దుకాణాలు: అద్దె, అడ్వాన్స్, యజమాని నంబర్."),
@@ -347,7 +355,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     else:
         home = page_text("")
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
-    page.noindex = head in ("search", "admin", "owner", "wishes", "posters") or (head == "list-your-shop" and rest > 0)
+    page.noindex = head in ("search", "admin", "owner", "ad-report", "wishes", "posters") or (head == "list-your-shop" and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
     name = page_text(head)[1 if lang == "te" else 0].split(":")[0] if head in PAGES else ""

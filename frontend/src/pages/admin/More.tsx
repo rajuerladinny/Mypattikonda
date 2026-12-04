@@ -7,7 +7,7 @@ import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { TownSelect } from "../../components/TownSelect";
-import { CopyToTowns } from "./Campaigns";
+import { CopyToTowns, ReportLink } from "./Campaigns";
 import { useAreas } from "../../components/AreaBar";
 
 const IST = "+05:30";
@@ -350,7 +350,7 @@ export function AdsAdmin({ isAdmin }: { isAdmin: boolean }) {
           <tr key={a.id}>
             <td><img src={a.image.src} alt="" width={160} style={{ borderRadius: 6, display: "block", marginBottom: 6 }} /><strong>{a.advertiser}</strong><div className="small">{a.title}</div>
               <div className="small muted" style={{ wordBreak: "break-all" }}>{a.link_url}</div>{a.price_note && <div className="small muted">{a.price_note}</div>}
-              {isAdmin && <CopyToTowns kind="ad" id={a.id} />}</td>
+              {isAdmin && <CopyToTowns kind="ad" id={a.id} />}<ReportLink id={a.id} /></td>
             <td className="small">{a.placements.join(", ")}</td>
             <td className="small">{a.starts_on} → {a.ends_on}</td>
             <td>{a.views}</td>

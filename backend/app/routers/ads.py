@@ -15,7 +15,7 @@ import re
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, Response, UploadFile, status
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 from sqlalchemy import func, select
@@ -28,6 +28,7 @@ from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import AD_PLACEMENTS, Ad, AdStat, SiteSetting
 from ..ratelimit import limit
+from ..security import key_hash, new_key
 from ..storage import get_storage, og_key, process_upload
 from .community import BOT_RE
 
@@ -263,6 +264,48 @@ def ad_status(ad_id: int, value: Literal["draft", "published", "archived"], db: 
     ad.status = value
     db.commit()
     return _admin_out(db, ad)
+
+
+# ---------- advertiser report: a private link the advertiser can open any time ----------
+
+@router.post("/api/admin/ads/{ad_id}/report-link", dependencies=[editor])
+def make_report_link(ad_id: int, db: Session = Depends(get_db)):
+    """A new private link for the advertiser (an older one stops working). For an advertiser in several
+    towns the report covers every town's copy. Only a hash is stored, so the link is shown just once."""
+    ad = _get_ad(db, ad_id)
+    k = new_key()
+    ad.report_hash = key_hash(k)
+    db.commit()
+    return {"link": locations.link("/ad-report", k)}
+
+
+@router.get("/api/ad-report", dependencies=[Depends(limit("ad-report", 30, 3600))])
+def ad_report(x_report_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    """Views and clicks per town and month for the advertiser holding the link. Counts only."""
+    ad = db.scalar(select(Ad).where(Ad.report_hash == key_hash(x_report_key)).execution_options(all_locations=True)) \
+        if x_report_key else None
+    if not ad:
+        raise HTTPException(404, "This report link is not valid. Ask us for a new one.")
+    ads = db.scalars(select(Ad).where(Ad.campaign == ad.campaign).execution_options(all_locations=True)).all() \
+        if ad.campaign else [ad]
+    town_of = {a.id: locations.by_id(a.location_id) for a in ads}
+    month = func.to_char(AdStat.day, "YYYY-MM")
+    rows = db.execute(select(AdStat.ad_id, month, func.sum(AdStat.views), func.sum(AdStat.clicks))
+                      .where(AdStat.ad_id.in_([a.id for a in ads])).group_by(AdStat.ad_id, month)
+                      .execution_options(all_locations=True)).all()
+    months: dict[str, list] = {}
+    for ad_id, m, v, c in rows:
+        t = town_of[ad_id]
+        months.setdefault(m, []).append({"town": t.name_en if t else "?", "views": int(v or 0), "clicks": int(c or 0)})
+    today = svc.local_today()
+    return {
+        "advertiser": ad.advertiser, "title": ad.title, "starts_on": ad.starts_on, "ends_on": ad.ends_on,
+        "towns": [{"town": t.name_en if t else "?", "running": a.status == "published" and a.starts_on <= today <= a.ends_on}
+                  for a, t in ((a, town_of[a.id]) for a in ads)],
+        "months": [{"month": m, "towns": sorted(v, key=lambda r: r["town"]),
+                    "views": sum(r["views"] for r in v), "clicks": sum(r["clicks"] for r in v)} for m, v in sorted(months.items(), reverse=True)],
+        "views": sum(int(r[2] or 0) for r in rows), "clicks": sum(int(r[3] or 0) for r in rows),
+    }
 
 
 @router.delete("/api/admin/ads/{ad_id}", status_code=204, dependencies=[editor])

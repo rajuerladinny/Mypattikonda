@@ -140,6 +140,7 @@ class EventOccurrence(BaseModel):
     ends_at: datetime | None
     all_day: bool
     weekly: bool
+    area: dict | None = None  # {slug, name_en, name_te}: the village or city area, when it has one
 
 
 class EventAdminOut(BaseModel):

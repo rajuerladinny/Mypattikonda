@@ -5,6 +5,8 @@ import { useLang, type Key } from "../i18n";
 import { formatTime } from "../i18n";
 import { useTitle } from "../util";
 import { ShareButton } from "../components/Share";
+import { AreaBar, useMyArea } from "../components/AreaBar";
+import { TownChip } from "../components/TownSelect";
 
 const TZ = "Asia/Kolkata";
 const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
@@ -17,7 +19,7 @@ export function EventRow({ e }: { e: EventOccurrence }) {
     <li className="event-row">
       <div className="event-time">{time}</div>
       <div>
-        <p className="notice-kind">{t(`evt.k.${e.kind}` as Key)}{e.weekly && <> · {t("evt.weekly")}</>}</p>
+        <p className="notice-kind">{t(`evt.k.${e.kind}` as Key)}{e.weekly && <> · {t("evt.weekly")}</>} <TownChip town={e.area} /></p>
         <strong>{pick(e.title_en, e.title_te)}</strong>
         {(e.venue || e.place_path) && (
           <p className="small muted" style={{ margin: "2px 0 0" }}>
@@ -34,7 +36,8 @@ export function EventRow({ e }: { e: EventOccurrence }) {
 export function Events() {
   const { t, locale } = useLang();
   useTitle(t("evt.title"));
-  const q = useQuery({ queryKey: ["events", 60], queryFn: () => api.events(60) });
+  const [area] = useMyArea();
+  const q = useQuery({ queryKey: ["events", 60, area], queryFn: () => api.events(60, area) });
   const today = dayKey(new Date().toISOString());
   const tomorrow = dayKey(new Date(Date.now() + 86_400_000).toISOString());
   const groups = new Map<string, EventOccurrence[]>();
@@ -46,6 +49,7 @@ export function Events() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("evt.title")}</nav>
       <h1>{t("evt.title")}</h1>
       <p>{t("evt.intro")}</p>
+      <AreaBar />
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {q.data?.length === 0 && <p className="panel panel-mist">{t("evt.none")}</p>}
       {[...groups.entries()].map(([d, list]) => (
