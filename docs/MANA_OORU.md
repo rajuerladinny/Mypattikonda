@@ -546,6 +546,30 @@ last date for each, checked on the official website, and reminds phones before i
   weather chip is now hidden there (weather stays on the home page).
 - Migration 0047. No last dates are added by the migration: editors enter each from the official page.
 
+## Phase 23 (done): alerts the site works out by itself (no editor work)
+
+- **Heat and heavy-rain warnings** from the MET Norway forecast the site already fetches:
+  very hot (42 °C or more), extreme heat (45 °C or more, IMD's heatwave mark) and heavy rain
+  (30 mm or more in a day), for today and the next two days. Each comes with what to do (water, shade,
+  field work early; no crossing flooded roads or low bridges, crop covered, away from poles in lightning),
+  in English, Telugu and Kannada.
+  - Shown under the price ticker at the top of the home page and on `/weather`, which says it is worked
+    out from a forecast that can change.
+  - Phones that chose the new "Weather warnings" alert get it the evening before (from 6 pm), or in the
+    morning (6 to 10 am) if it first appears the same day. Once per town per day; a heat warning is not
+    repeated when it turns into extreme heat.
+- **Ekadashi, Purnima and Amavasya** from the calculated panchangam, each on the day it is current at
+  sunrise, as printed calendars list them (a tithi that falls between two sunrises goes to the day it
+  falls in; one that spans two sunrises goes to the first). Checked against Rama Ekadashi and Deepavali
+  Amavasya 2025, Kartika Purnima 2025, Vaikuntha Ekadashi 2025 and Pushya Purnima 2026; a year has
+  23 to 26 Ekadashis and 12 or 13 of each of the others.
+  - Listed on `/timings` (next six), and "Tomorrow: Margashira Shukla Ekadashi" on the home page.
+  - Phones that chose "Ekadashi, Purnima and Amavasya" are told the evening before, with a short line on
+    the custom (fasting broken on Dwadashi; Satyanarayana vratam; tarpanam).
+  - Only while the panchangam is switched on (Phase 21): the one check an admin does once. The alert is not
+    even offered until then. The page notes that some temples observe Ekadashi a day apart.
+- No migration. Runs where morning alerts are on (`MORNING_PUSH`).
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

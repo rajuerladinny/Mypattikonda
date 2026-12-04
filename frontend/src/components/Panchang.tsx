@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { request } from "../api";
 import { formatTime, useLang, type Lang } from "../i18n";
 
@@ -19,6 +20,49 @@ export function usePanchang(days = 1) {
 }
 
 export const nm = (n: Name, lang: Lang) => n[lang] || n.en;
+
+export interface SpecialDay { date: string; kind: "ekadashi" | "purnima" | "amavasya"; name: Name; vara: Name; ends: Ends | null; in_days: number }
+export const SPECIAL_ICON = { ekadashi: "🪔", purnima: "🌕", amavasya: "🌑" } as const;
+
+/** The next Ekadashis, Purnimas and Amavasyas (empty until the panchangam is switched on). */
+export function useSpecialDays(days = 45) {
+  return useQuery({ queryKey: ["panchang", "special", days], queryFn: () => request<{ enabled: boolean; days: SpecialDay[] }>("/panchang/special", { params: { days } }), staleTime: 3_600_000 });
+}
+
+/** "Today", "Tomorrow", or "in 5 days". */
+export function inDays(n: number, lang: Lang): string {
+  const i = lang === "en" ? 0 : lang === "te" ? 1 : 2;
+  return n === 0 ? ["Today", "ఈరోజు", "ಇಂದು"][i] : n === 1 ? ["Tomorrow", "రేపు", "ನಾಳೆ"][i] : [`in ${n} days`, `${n} రోజుల్లో`, `${n} ದಿನಗಳಲ್ಲಿ`][i];
+}
+
+/** A list of the coming Ekadashi, Purnima and Amavasya days, with a link to get them on the phone. */
+export function SpecialDays() {
+  const { lang, locale } = useLang();
+  const q = useSpecialDays(45);
+  if (!q.data?.enabled || !q.data.days.length) return null;
+  const i = lang === "en" ? 0 : lang === "te" ? 1 : 2;
+  const fmt = (d: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(`${d}T12:00:00+05:30`));
+  return (
+    <section className="panel" aria-labelledby="sd-h" style={{ marginBottom: 20 }}>
+      <h2 id="sd-h" style={{ marginTop: 0 }}>🪔 {["Ekadashi, Purnima and Amavasya", "ఏకాదశి, పౌర్ణమి, అమావాస్య", "ಏಕಾದಶಿ, ಹುಣ್ಣಿಮೆ, ಅಮಾವಾಸ್ಯೆ"][i]}</h2>
+      <ul className="m-0 grid list-none gap-2 p-0">
+        {q.data.days.slice(0, 6).map((d) => (
+          <li key={d.date + d.kind} className="flex flex-wrap items-baseline gap-x-3 gap-y-0 border-b border-clay pb-2 last:border-0">
+            <span aria-hidden="true">{SPECIAL_ICON[d.kind]}</span>
+            <strong className="min-w-[4.5rem]">{fmt(d.date)}</strong>
+            <span className="small muted min-w-[5.5rem]">{nm(d.vara, lang)}</span>
+            <span>{nm(d.name, lang)}</span>
+            {d.in_days <= 1 && <span className="rounded-full bg-turmeric-100 px-2 text-xs font-bold">{inDays(d.in_days, lang)}</span>}
+          </li>))}
+      </ul>
+      <p className="small muted" style={{ marginBottom: 0 }}>{[
+        "Each is on the day it is current at sunrise, as printed calendars list them. Some temples and families observe Ekadashi a day apart; follow your temple. ",
+        "ప్రతిదీ సూర్యోదయానికి ఉన్న తిథి ప్రకారం, ముద్రిత క్యాలెండర్లలాగే. కొన్ని ఆలయాలు, కుటుంబాలు ఏకాదశిని ఒక రోజు తేడాతో పాటిస్తాయి; మీ ఆలయాన్ని అనుసరించండి. ",
+        "ಪ್ರತಿಯೊಂದೂ ಸೂರ್ಯೋದಯಕ್ಕೆ ಇರುವ ತಿಥಿಯಂತೆ, ಮುದ್ರಿತ ಕ್ಯಾಲೆಂಡರ್‌ಗಳಂತೆ. ಕೆಲವು ದೇವಾಲಯಗಳು, ಕುಟುಂಬಗಳು ಏಕಾದಶಿಯನ್ನು ಒಂದು ದಿನದ ಅಂತರದಲ್ಲಿ ಆಚರಿಸುತ್ತವೆ; ನಿಮ್ಮ ದೇವಾಲಯವನ್ನು ಅನುಸರಿಸಿ. "][i]}
+        <Link to="/alerts?topic=tithi">{["Remind me the evening before", "ముందు రోజు సాయంత్రం గుర్తు చేయండి", "ಹಿಂದಿನ ದಿನ ಸಂಜೆ ನೆನಪಿಸಿ"][i]}</Link></p>
+    </section>
+  );
+}
 
 /** "till 11:45 pm", or "till 4:05 am (tomorrow)", or "all day and night" when it ends after the next sunrise. */
 export function until(e: Ends, lang: Lang): string {

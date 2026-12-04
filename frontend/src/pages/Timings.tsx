@@ -6,7 +6,7 @@ import { formatTime } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 import { ShareButton } from "../components/Share";
-import { dayTitle, nm, PanchangCard, usePanchang } from "../components/Panchang";
+import { dayTitle, nm, PanchangCard, SpecialDays, usePanchang } from "../components/Panchang";
 
 /* Sunrise, sunset and today's Rahu kalam, Yamagandam and Gulika for this town. Calculated from the town
    centre's position (see backend app/suntimes.py), the way printed calendars do it; local panchangams can
@@ -66,6 +66,7 @@ export function Timings() {
           ][i]}</p>
         </section>
       )}
+      <SpecialDays />
       {d && (
         <section className="panel" aria-labelledby="tm-today">
           <h2 id="tm-today" style={{ marginTop: 0 }}>{tr("today")}, {WEEKDAYS[d.weekday][i]}</h2>

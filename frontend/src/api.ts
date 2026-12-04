@@ -188,7 +188,11 @@ export interface WeatherDay { date: string; min_c: number; max_c: number; rain_m
 export interface Weather {
   current: { temp_c: number | null; humidity: number | null; wind_kmh: number; symbol: string | null };
   days: WeatherDay[]; rain_alert: string | null; fetched_at: string; attribution: string; stale: boolean;
+  warnings?: WeatherWarning[];
 }
+type L3 = { en: string; te: string; kn: string };
+/** Heat or heavy rain, worked out by the server from the forecast. */
+export interface WeatherWarning { date: string; kind: "heat" | "severe_heat" | "heavy_rain"; value: number; title: L3; tips: L3 }
 export interface Doctor {
   id: number; name: string; name_te: string | null; qualification: string | null; specialty: string;
   clinic: { slug: string; name_en: string; name_te: string | null; path: string } | null; clinic_text: string | null;

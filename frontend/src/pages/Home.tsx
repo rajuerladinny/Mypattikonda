@@ -1,4 +1,5 @@
-import { dayTitle, nm, usePanchang } from "../components/Panchang";
+import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
+import { WeatherWarnings } from "../components/Weather";
 import { dTitle, left, urgency, type Deadline } from "../components/Deadline";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -64,6 +65,8 @@ function DayStrip() {
   const dl = useQuery({ queryKey: ["deadlines", "soon"], queryFn: () => request<Deadline[]>("/deadlines/soon"), staleTime: 3_600_000 });
   const ld = dl.data?.find((x) => x.days_left <= 7);
   const pd = pq.data?.enabled ? pq.data.days[0] : undefined;
+  const sq = useSpecialDays(3);
+  const sd = sq.data?.enabled ? sq.data.days.find((x) => x.in_days <= 1) : undefined;
   const d = tm.data?.days[0];
   const nx = hol.data?.next && hol.data.next_in_days != null && hol.data.next_in_days <= 14 ? hol.data : null;
   if (!d) return null;
@@ -76,7 +79,8 @@ function DayStrip() {
         <span><span className="small muted block">{t("nav.timings")}</span>
           <strong>{formatTime(d.rahu.start, lang)} – {formatTime(d.rahu.end, lang)}</strong>
           <span className="small muted"> · {T("Sunrise", "సూర్యోదయం", "ಸೂರ್ಯೋದಯ")} {formatTime(d.sunrise, lang)}</span>
-          {pd && <span className="small block">📿 {dayTitle(pd, lang)} · {nm(pd.nakshatra.name, lang)}</span>}</span>
+          {pd && <span className="small block">📿 {dayTitle(pd, lang)} · {nm(pd.nakshatra.name, lang)}</span>}
+          {sd && <span className="small block font-semibold">{SPECIAL_ICON[sd.kind]} {inDays(sd.in_days, lang)}: {nm(sd.name, lang)}</span>}</span>
         <span aria-hidden="true" className="ml-auto text-xl text-ink-2">›</span>
       </Link>
       {nx?.next && (
@@ -122,6 +126,7 @@ export function Home() {
     <>
       <HomeHero />
       <div className="wrap -mt-6 relative z-10"><PriceTicker /></div>
+      <WeatherWarnings compact className="wrap mt-4" />
 
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />

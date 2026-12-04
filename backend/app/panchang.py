@@ -304,3 +304,43 @@ def for_day(day: date, lat: float, lon: float) -> dict | None:
 
 def week(start: date, lat: float, lon: float, days: int = 7) -> list[dict]:
     return [d for i in range(days) if (d := for_day(start + timedelta(days=i), lat, lon))]
+
+
+# ---------- Ekadashi, Purnima and Amavasya ----------
+
+SPECIAL = {10: "ekadashi", 25: "ekadashi", 14: "purnima", 29: "amavasya"}
+
+
+def _sunrise_tithi(day: date, lat: float, lon: float) -> int | None:
+    rise = suntimes._sun_event(day, lat, lon, True)
+    return int(_elong(rise) // 12) if rise else None
+
+
+def special_days(start: date, days: int, lat: float, lon: float) -> list[dict]:
+    """Ekadashi (both pakshas), Purnima and Amavasya from `start` for `days` days, each on the day it
+    prevails at local sunrise, as printed calendars list them. When it spans two sunrises, the first day;
+    when it begins and ends between two sunrises (a lost tithi), the day it falls in."""
+    idx = [_sunrise_tithi(start + timedelta(days=i), lat, lon) for i in range(-1, days + 1)]
+    out = []
+    for i in range(days):
+        prev, a, b = idx[i], idx[i + 1], idx[i + 2]
+        if a is None or b is None:
+            continue
+        owned = [] if a == prev else [a]
+        if (b - a) % 30 == 2:
+            owned.append((a + 1) % 30)  # begins after this sunrise and ends before the next
+        for t in owned:
+            kind = SPECIAL.get(t)
+            if not kind:
+                continue
+            day = start + timedelta(days=i)
+            p = for_day(day, lat, lon)
+            masa = p["masa"]["name"]
+            if kind == "ekadashi":
+                paksha = _name(PAKSHA[0 if t < 15 else 1])
+                name = {k: f"{masa[k]} {paksha[k]} {_tithi_name(t)[k]}" for k in ("en", "te", "kn")}
+            else:
+                name = {k: f"{masa[k]} {_tithi_name(t)[k]}" for k in ("en", "te", "kn")}
+            out.append({"date": day.isoformat(), "kind": kind, "name": name, "vara": p["vara"],
+                        "ends": p["tithi"]["ends"] if t == a else None})
+    return out

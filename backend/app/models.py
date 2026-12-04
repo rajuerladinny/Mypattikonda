@@ -789,7 +789,7 @@ class Doctor(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing", "tirumala", "deadlines")
+PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing", "tirumala", "deadlines", "weather", "tithi")
 
 
 class PushSubscription(LocationScoped, Base):

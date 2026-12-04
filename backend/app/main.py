@@ -39,6 +39,8 @@ async def lifespan(_: FastAPI):
         tasks.append(asyncio.create_task(morning.loop()))
         tasks.append(asyncio.create_task(tirumala.loop()))
         tasks.append(asyncio.create_task(deadlines.loop()))
+        from . import auto_alerts
+        tasks.append(asyncio.create_task(auto_alerts.loop()))
     yield
     for task in tasks:
         task.cancel()

@@ -41,6 +41,8 @@ TOPIC_LABELS = {
     "missing": ("Missing person or animal near your town", "మీ ఊరి దగ్గర తప్పిపోయిన వ్యక్తి లేదా పశువు"),
     "tirumala": ("Tirumala: the evening before TTD opens ticket booking", "తిరుమల: టీటీడీ టికెట్ బుకింగ్ తెరిచే ముందు రోజు సాయంత్రం"),
     "deadlines": ("Last dates: 3 days and 1 day before an application closes", "చివరి తేదీలు: దరఖాస్తు ముగియడానికి 3 రోజులు, 1 రోజు ముందు"),
+    "weather": ("Heat and heavy rain warnings, the evening before", "ఎండ, భారీ వర్షం హెచ్చరికలు, ముందు రోజు సాయంత్రం"),
+    "tithi": ("Ekadashi, Purnima and Amavasya, the evening before", "ఏకాదశి, పౌర్ణమి, అమావాస్య, ముందు రోజు సాయంత్రం"),
 }
 assert set(TOPIC_LABELS) == set(PUSH_TOPICS)
 

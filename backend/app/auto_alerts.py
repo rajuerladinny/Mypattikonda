@@ -1,0 +1,152 @@
+"""Phone alerts that need no editor: worked out by the site itself, once per town.
+
+- Weather: heat and heavy-rain warnings from MET Norway's forecast (app/weather.py), the evening before
+  (from 6 pm), or in the morning (6 to 10 am) when a warning first appears for the same day.
+- Tithi: Ekadashi, Purnima and Amavasya from the calculated panchangam (app/panchang.py), the evening
+  before. Only while an admin has the panchangam switched on (it was compared with a printed one).
+
+Each alert is claimed in the database before it is sent, so two server processes never both send it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from . import locations, panchang, weather
+from . import services as svc
+from .db import SessionLocal
+from .models import SiteSetting
+
+log = logging.getLogger(__name__)
+EVENING = range(18, 23)  # 6 pm to 10:59 pm: about tomorrow
+MORNING = range(6, 11)  # 6 am to 10:59 am: about today, if it was not sent the evening before
+KEY = "auto_alerts_sent"
+
+
+def claim(db: Session, mark: str) -> bool:
+    """Mark this alert as sent in the current town. True only for the one process that did it."""
+    key = locations.key(KEY)
+    db.execute(insert(SiteSetting).values(key=key, value={"sent": []}).on_conflict_do_nothing(index_elements=["key"]))
+    done = db.execute(text(
+        "UPDATE site_settings SET value = jsonb_build_object('sent', (coalesce(value->'sent', '[]'::jsonb) || jsonb_build_array(CAST(:m AS text)))) "
+        "WHERE key = :key AND NOT coalesce(value->'sent', '[]'::jsonb) @> jsonb_build_array(CAST(:m AS text))"), {"key": key, "m": mark}).rowcount
+    db.commit()
+    return bool(done)
+
+
+def _when(day: date, today: date) -> tuple[str, str, str]:
+    return ("Today", "ఈరోజు", "ಇಂದು") if day == today else ("Tomorrow", "రేపు", "ನಾಳೆ")
+
+
+# ---------- weather ----------
+
+def weather_due(db: Session, now: datetime, forecast: dict | None) -> list[dict]:
+    today = now.date()
+    want = []
+    if now.hour in EVENING:
+        want.append(today + timedelta(days=1))
+    if now.hour in MORNING:
+        want.append(today)
+    days = {d.isoformat() for d in want}
+    return [w for w in weather.warnings(forecast, today.isoformat()) if w["date"] in days]
+
+
+def weather_message(w: dict, today: date) -> tuple[dict, dict]:
+    when = _when(date.fromisoformat(w["date"]), today)
+    unit = "°C" if w["kind"] != "heavy_rain" else " mm"
+    icon = "🌧️" if w["kind"] == "heavy_rain" else "🥵"
+    value = f"{round(w['value'])}{unit}"
+    title = {k: f"{icon} {when[i]}: {w['title'][k]} ({value})" for i, k in enumerate(("en", "te", "kn"))}
+    return title, dict(w["tips"])
+
+
+def send_weather(db: Session, now: datetime, forecast: dict | None) -> int:
+    from .push import send_topic
+
+    sent = 0
+    for w in weather_due(db, now, forecast):
+        kind = "rain" if w["kind"] == "heavy_rain" else "heat"  # extreme heat after a heat alert is not sent twice
+        if claim(db, f"weather:{w['date']}:{kind}"):
+            title, body = weather_message(w, now.date())
+            send_topic(db, "weather", title, body, url="/weather", tag=f"wx-{w['date']}-{kind}")
+            sent += 1
+    return sent
+
+
+# ---------- Ekadashi, Purnima, Amavasya ----------
+
+def tithi_due(now: datetime) -> list[dict]:
+    if now.hour not in EVENING:
+        return []
+    h = locations.here()
+    tomorrow = now.date() + timedelta(days=1)
+    return panchang.special_days(tomorrow, 1, h.latitude, h.longitude)
+
+
+TITHI_TIP = {
+    "ekadashi": ("Those who fast break it the next morning (Dwadashi). Your temple may observe it a day apart.",
+                 "ఉపవాసం ఉండేవారు మరుసటి రోజు (ద్వాదశి) ఉదయం విరమిస్తారు. మీ ఆలయం ఒక రోజు తేడాతో పాటించవచ్చు.",
+                 "ಉಪವಾಸ ಮಾಡುವವರು ಮರುದಿನ (ದ್ವಾದಶಿ) ಬೆಳಿಗ್ಗೆ ಮುಗಿಸುತ್ತಾರೆ. ನಿಮ್ಮ ದೇವಾಲಯ ಒಂದು ದಿನದ ಅಂತರದಲ್ಲಿ ಆಚರಿಸಬಹುದು."),
+    "purnima": ("Full moon day. Satyanarayana vratam and temple visits are common.",
+                "పౌర్ణమి. సత్యనారాయణ వ్రతం, ఆలయ దర్శనాలు చేస్తారు.",
+                "ಹುಣ್ಣಿಮೆ. ಸತ್ಯನಾರಾಯಣ ವ್ರತ, ದೇವಾಲಯ ದರ್ಶನ ಮಾಡುತ್ತಾರೆ."),
+    "amavasya": ("New moon day. Many offer tarpanam to their elders.",
+                 "అమావాస్య. చాలామంది పెద్దలకు తర్పణం విడుస్తారు.",
+                 "ಅಮಾವಾಸ್ಯೆ. ಅನೇಕರು ಹಿರಿಯರಿಗೆ ತರ್ಪಣ ಬಿಡುತ್ತಾರೆ."),
+}
+
+
+def tithi_message(s: dict, today: date) -> tuple[dict, dict]:
+    when = _when(date.fromisoformat(s["date"]), today)
+    icon = {"ekadashi": "🪔", "purnima": "🌕", "amavasya": "🌑"}[s["kind"]]
+    title = {k: f"{icon} {when[i]}: {s['name'][k]}" for i, k in enumerate(("en", "te", "kn"))}
+    body = dict(zip(("en", "te", "kn"), TITHI_TIP[s["kind"]]))
+    return title, body
+
+
+def send_tithi(db: Session, now: datetime) -> int:
+    from .push import send_topic
+    from .routers.panchang import state
+
+    if not state(db)["on"]:
+        return 0
+    sent = 0
+    for s in tithi_due(now):
+        if claim(db, f"tithi:{s['date']}:{s['kind']}"):
+            title, body = tithi_message(s, now.date())
+            send_topic(db, "tithi", title, body, url="/timings", tag=f"tithi-{s['date']}")
+            sent += 1
+    return sent
+
+
+# ---------- loop ----------
+
+def run_town(db: Session, now: datetime | None = None) -> int:
+    now = now or svc.local_now()
+    n = send_tithi(db, now)
+    if now.hour in EVENING or now.hour in MORNING:
+        n += send_weather(db, now, weather.get_forecast(db))
+    return n
+
+
+def run_all_towns() -> None:
+    for town in locations.published():
+        try:
+            with locations.using(town), SessionLocal() as db:
+                n = run_town(db)
+                if n:
+                    log.info("automatic alerts sent for %s: %s", town.slug, n)
+        except Exception:  # noqa: BLE001
+            log.exception("automatic alerts failed for %s", town.slug)
+
+
+async def loop(every_seconds: int = 900) -> None:
+    while True:
+        await asyncio.to_thread(run_all_towns)
+        await asyncio.sleep(every_seconds)

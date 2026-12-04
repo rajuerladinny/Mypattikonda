@@ -46,9 +46,13 @@ class SendIn(BaseModel):
 
 @router.get("/push/config")
 def push_config(db: Session = Depends(get_db)):
+    from .panchang import state
+
+    # Ekadashi/Purnima/Amavasya alerts are offered only once the panchangam has been checked and switched on
+    shown = [t for t in PUSH_TOPICS if t != "tithi" or state(db)["on"]]
     return {
         "public_key": push.public_key(db),
-        "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in PUSH_TOPICS],
+        "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in shown],
     }
 
 
