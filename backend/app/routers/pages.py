@@ -14,11 +14,11 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, PlainTextResponse, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
-from .. import locations, seo
+from .. import locations, mandi, seo
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -206,6 +206,14 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
         urls.append((f"/schemes/{sc.slug}", sc.updated_at.date().isoformat()))
     for t in db.scalars(select(Town).where(Town.status == "published")).all():
         urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
+    # a page per crop that has had a price at the town's market in the last 30 days
+    from ..models import MarketPrice
+    since = svc.local_today() - timedelta(days=30)
+    for slug, last in db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
+                                 .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since)
+                                 .group_by(MarketPrice.commodity)).all():
+        if slug in mandi.COMMODITIES and slug != "tomato":  # tomato is /market-prices itself
+            urls.append((f"/market-prices/{slug}", last.isoformat()))
     return urls
 
 

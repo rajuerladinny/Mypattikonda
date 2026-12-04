@@ -570,6 +570,22 @@ last date for each, checked on the official website, and reminds phones before i
     even offered until then. The page notes that some temples observe Ekadashi a day apart.
 - No migration. Runs where morning alerts are on (`MORNING_PUSH`).
 
+## Phase 24 (done): prices this week, and a search page for every crop (automatic)
+
+- **This week vs last week** on the market prices page (`#week`): for every crop at the town's market,
+  the average of the last 7 days against the 7 days before, the week's low and high, and the number of
+  market days. Worked out only from the saved daily prices; a change is shown only when both weeks have at
+  least two market days, so nothing is guessed. Tapping a crop opens it.
+- **Every Sunday evening** (6 to 11 pm), phones that chose prices get the week's three biggest moves, e.g.
+  "Groundnut ₹6,400/quintal ▼9% · Tomato ₹21/kg ▲5% (vs last week)". Once a week per town; nothing is
+  sent when there are not enough market days.
+- **A page per crop**: `/market-prices/groundnut`, `/market-prices/onion` and so on (old `?crop=` links still
+  work). The server writes each page's title ("Groundnut price today at Pattikonda market (₹ per
+  quintal)"), a description with the latest price and the week's change, and a table of the last market
+  days, so search engines can list "<crop> price today <town>". Crops with a price in the last 30 days go
+  in the sitemap; tomato stays at `/market-prices`.
+- No migration, no editor work: it uses the prices that are already imported or entered each day.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

@@ -227,7 +227,7 @@ PAGES.update({
 # Every route the app serves (first path segment -> allowed number of further segments).
 ROUTES: dict[str, set[int]] = {
     "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
-    "cinemas": {0, 1}, "places": {1}, "buses": {0, 1}, "news": {0, 1}, "learn": {0, 1}, "market-prices": {0},
+    "cinemas": {0, 1}, "places": {1}, "buses": {0, 1}, "news": {0, 1}, "learn": {0, 1}, "market-prices": {0, 1},
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
@@ -359,14 +359,53 @@ def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
 
 
 def _price_sentence(p: MarketPrice, lang: str) -> str:
+    from .mandi import COMMODITIES, MARKETS
+
     when = p.price_date.strftime("%-d %b %Y")
-    main = _rupees(p.modal_paise if p.modal_paise is not None else p.min_paise)
-    rng = f"{_rupees(p.min_paise)}–{_rupees(p.max_paise)}"
-    from .mandi import MARKETS
+    crop_en, crop_te, unit, _ = COMMODITIES.get(p.commodity, (p.commodity, p.commodity, "kg", ()))
+    money = _rupees if unit == "kg" else (lambda v: f"₹{v:,}")  # paise per kg = rupees per quintal
+    main = money(p.modal_paise if p.modal_paise is not None else p.min_paise)
+    rng = f"{money(p.min_paise)}–{money(p.max_paise)}"
     market_en, market_te = MARKETS.get(p.market, (p.market, p.market))
     if lang == "te":
-        return f"{market_te} మార్కెట్‌లో టమాటా ధర ({when}): కిలోకు {main} (పరిధి {rng})."
-    return f"Tomato price at {market_en} market on {when}: {main} per kg (range {rng})."
+        per = "కిలోకు" if unit == "kg" else "క్వింటాలుకు"
+        return f"{market_te} మార్కెట్‌లో {crop_te} ధర ({when}): {per} {main} (పరిధి {rng})."
+    return f"{crop_en} price at {market_en} market on {when}: {main} per {unit} (range {rng})."
+
+
+def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
+    """/market-prices/<crop>: today's price, the week's change and the last few market days."""
+    from . import mandi, price_trends
+
+    if slug not in mandi.COMMODITIES:
+        return False
+    market = locations.here().mandi_market
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == slug, MarketPrice.market == market)
+                      .order_by(MarketPrice.price_date.desc()).limit(10)).all()
+    if not rows or (today() - rows[0].price_date).days > 60:
+        return False
+    en, te, unit, _ = mandi.COMMODITIES[slug]
+    m_en, m_te = mandi.MARKETS.get(market, (market, market))
+    page.title = (f"{te} ధర ఈరోజు · {m_te} మార్కెట్ (₹ {'కిలోకు' if unit == 'kg' else 'క్వింటాలుకు'})" if lang == "te"
+                  else f"{en} price today at {m_en} market (₹ per {unit})")
+    sentence = _price_sentence(rows[0], lang)
+    wk = next((x for x in price_trends.week(db, market, today()) if x["slug"] == slug), None)
+    change = ""
+    if wk and wk["change_pct"] is not None:
+        pct = wk["change_pct"]
+        change = (f" ఈ వారం సగటు గత వారం కంటే {abs(pct)}% {'ఎక్కువ' if pct > 0 else 'తక్కువ'}." if lang == "te"
+                  else f" This week's average is {abs(pct)}% {'higher' if pct > 0 else 'lower'} than last week's." if pct else
+                  (" ఈ వారం సగటు గత వారం లాగే ఉంది." if lang == "te" else " This week's average is the same as last week's."))
+    page.description = sentence + change
+    money = _rupees if unit == "kg" else (lambda v: f"₹{v:,}")
+    trs = "".join(f"<tr><td>{r.price_date:%-d %b %Y}</td><td>{money(r.min_paise)}–{money(r.max_paise)}</td>"
+                  f"<td>{money(r.modal_paise) if r.modal_paise is not None else '—'}</td></tr>" for r in rows)
+    head = ("<tr><th>తేదీ</th><th>పరిధి</th><th>సాధారణ ధర</th></tr>" if lang == "te"
+            else "<tr><th>Date</th><th>Range</th><th>Most common</th></tr>")
+    page.body = f"<p><strong>{e(page.description)}</strong></p><table>{head}{trs}</table>"
+    page.canonical_path = "/market-prices" if slug == "tomato" else f"/market-prices/{slug}"  # tomato is the main page
+    page.crumbs.append((te if lang == "te" else en, f"/market-prices/{slug}"))
+    return True
 
 
 def build(path: str, db: Session, lang: str) -> Page:
@@ -429,6 +468,9 @@ def build(path: str, db: Session, lang: str) -> Page:
         if parts[1] not in ("submit", "post"):
             return _not_found(lang)
         page.noindex = True
+    elif head == "market-prices" and rest == 1:
+        if not _crop_page(page, db, parts[1], lang):
+            return _not_found(lang)
     elif head == "market-prices":
         p = latest_price(db)
         if p:

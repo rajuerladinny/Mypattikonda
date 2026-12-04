@@ -34,7 +34,7 @@ PUSH_HOSTS = ("fcm.googleapis.com", "updates.push.services.mozilla.com", "push.s
 
 TOPIC_LABELS = {
     "notices": ("Power cuts, water timings and town notices", "కరెంట్ కోతలు, నీటి సమయాలు, పట్టణ ప్రకటనలు"),
-    "prices": ("Today's tomato price", "నేటి టమాటా ధర"),
+    "prices": ("Today's tomato price, and the week's prices every Sunday evening", "నేటి టమాటా ధర, ప్రతి ఆదివారం సాయంత్రం వారపు ధరలు"),
     "events": ("Festivals and events", "పండుగలు, కార్యక్రమాలు"),
     "exams": ("Exam dates, hall tickets and results", "పరీక్ష తేదీలు, హాల్ టికెట్లు, ఫలితాలు"),
     "morning": ("Good morning card at 7 am: prices, weather, notices", "ఉదయం 7 గంటలకు శుభోదయం కార్డు: ధరలు, వాతావరణం, ప్రకటనలు"),
