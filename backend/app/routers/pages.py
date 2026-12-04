@@ -193,6 +193,10 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
 
     if metro_state(db)["on"]:
         urls.append(("/metro", None))
+    from .games import state as games_state
+
+    if games_state(db)["on"]:
+        urls.append(("/play", today))
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))

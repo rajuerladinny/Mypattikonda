@@ -15,6 +15,7 @@ import { SocietiesAdmin } from "./SocietiesAdmin";
 import { TirumalaAdmin } from "./TirumalaAdmin";
 import { PanchangAdmin } from "./PanchangAdmin";
 import { MetroAdmin } from "./MetroAdmin";
+import { GamesAdmin } from "./GamesAdmin";
 import { DeadlinesAdmin } from "./DeadlinesAdmin";
 import { TrainsAdmin } from "./TrainsAdmin";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
@@ -41,7 +42,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
@@ -99,6 +100,7 @@ export function Admin() {
         {tab === "Last dates" && <DeadlinesAdmin />}
         {tab === "Panchangam" && <PanchangAdmin isAdmin={isAdmin} />}
         {tab === "Metro" && <MetroAdmin isAdmin={isAdmin} />}
+        {tab === "Games" && <GamesAdmin isAdmin={isAdmin} />}
         {tab === "Weekly digest" && <DigestAdmin />}
         {tab === "Trains" && <TrainsAdmin />}
         {tab === "Tirumala" && <TirumalaAdmin />}

@@ -103,7 +103,7 @@ function DayStrip() {
 }
 
 export function Home() {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   const { town } = useOoru();
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
@@ -131,6 +131,13 @@ export function Home() {
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />
         <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
+          {has("/play") && (
+            <Link to="/play" className="pd-teaser">
+              <span aria-hidden="true" className="pd-teaser-icon">🧩</span>
+              <span><strong>{lang === "kn" ? "ಇಂದಿನ ಪದ ಬಂದಿದೆ" : pick("Today's word just dropped", "నేటి పదం వచ్చేసింది")}</strong>
+                <span className="pd-teaser-sub">{lang === "kn" ? "ಪದ · ಸರಣಿ ಉಳಿಸಿ 🔥" : pick("Padham · keep your streak 🔥", "పదం · మీ వరుస కొనసాగించండి 🔥")}</span></span>
+              <span aria-hidden="true">→</span>
+            </Link>)}
           <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
             <h2 className="mb-3 text-lg">{pick("Quick help", "త్వరిత సహాయం")}</h2>
             <ul className="m-0 grid list-none gap-1 p-0">

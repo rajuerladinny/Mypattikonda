@@ -42,6 +42,7 @@ const STRINGS = {
   "nav.deadlines": ["Last dates to apply", "దరఖాస్తు చివరి తేదీలు"],
   "search.didYouMean": ["Did you mean:", "మీరు వెతికింది ఇదేనా:"],
   "nav.metro": ["Namma Metro route", "నమ్మ మెట్రో మార్గం"],
+  "nav.play": ["🧩 Padham: daily word game", "🧩 పదం: రోజుకో పదం ఆట"],
   "nav.towns": ["Nearby towns", "చుట్టుపక్కల ఊళ్లు"],
   "nav.waChannel": ["Follow on WhatsApp", "వాట్సాప్‌లో ఫాలో అవ్వండి"],
   "nav.waBot": ["Ask our WhatsApp bot", "మా వాట్సాప్ బాట్‌ను అడగండి"],

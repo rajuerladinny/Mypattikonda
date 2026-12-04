@@ -700,6 +700,28 @@ Tests: `cargo test` in `wasm/textkit`; `backend/tests/test_textkit.py`.
 - **To add a section later:** add the stations (and positions) in `data.rs`, set `VERSION` and `NETWORK` to the
   opening date, run `scripts/build-wasm.sh`, then an admin re-checks in the Metro tab.
 
+## Phase 31 (done): Padham, the daily word game (Rust)
+
+Something fun to come back to every day, aimed at young people as much as anyone (`/play`):
+- **One word a day for the whole town**, in the town's language (Telugu, or Kannada in Bengaluru): an emoji
+  clue and the word's letters shuffled with two decoys. Tap the letters in order against the clock; a wrong
+  order shakes and counts as a try. Hints fill in a letter (fewer hints, more ⭐). "Type it" accepts the answer
+  in either script or as it sounds (`nimmakaya`). An **Aa** switch shows the tiles in English letters
+  (`ni · mma · kaa · ya`) for those who speak the language better than they read it.
+- **Reasons to come back and share:** a 🔥 streak and best streak (kept on the phone), a WhatsApp share card
+  that shows the score without the answer (`🧩 Padham #4 · Pattikonda / 🟩🟩🟨🟩 ⭐⭐ 0:42 🔥3`), "faster than 67%
+  of Pattikonda today", how many played, a countdown to the next word, and unlimited practice rounds.
+  The home page shows a "Today's word just dropped" card while the game is on.
+- **Rust** (`wasm/game`, 66 KB): cuts words into the letters people read (క్యా · రె · ట్, not code points),
+  shuffles the same way on every phone for the day, picks decoys, and checks typed answers with the shared
+  sound-alike matching. Runs on the phone, so the game is instant and works on a weak signal.
+- **Privacy:** only a time and a hint count are sent (no name, number or device id), kept 90 days.
+- **Editors** (Games tab): read the starter list (58 Telugu, 52 Kannada everyday words with emoji clues),
+  hide any word that is wrong, add local words; an admin switches the game on. After that nothing needs
+  doing: the word of the day is fixed the first time someone opens it and does not repeat within 45 days,
+  and the tab shows the last week's words, players and typical time.
+- Tests: `cargo test` in `wasm/game`; `backend/tests/test_games.py`.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
