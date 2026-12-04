@@ -201,6 +201,9 @@ PAGES.update({
     "polls": ("Town polls · Pattikonda", "ఊరి అభిప్రాయ సేకరణ · పత్తికొండ",
               "Have your say on questions about Pattikonda. One vote each.", "పత్తికొండ విషయాలపై మీ అభిప్రాయం చెప్పండి. ఒక్కరికి ఒక ఓటు."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
+    "holidays": ("Holidays and festivals in Pattikonda this year", "పత్తికొండ సెలవులు, పండుగలు",
+                 "Andhra Pradesh government holidays, optional holidays, bank holidays and festival days for the year, with the next holiday.",
+                 "ఈ ఏడాది ఆంధ్రప్రదేశ్ ప్రభుత్వ సెలవులు, ఐచ్ఛిక సెలవులు, బ్యాంకు సెలవులు, పండుగ రోజులు."),
     "ad-report": ("Advertiser report", "ప్రకటనదారుల నివేదిక", "Private page for advertisers.", "ప్రకటనదారుల కోసం ప్రైవేట్ పేజీ."),
     "timings": ("Rahu kalam today in Pattikonda, sunrise and sunset", "నేటి రాహుకాలం పత్తికొండ, సూర్యోదయం, సూర్యాస్తమయం",
                 "Today's Rahu kalam, Yamagandam and Gulika kalam in Pattikonda, with sunrise and sunset times for the week.",
@@ -215,7 +218,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
 }
 
@@ -255,6 +258,9 @@ GENERIC = {
     "buses": ("{town} bus timings: next buses", "{te} బస్సు సమయాలు",
               "Bus timetable from {town} bus station: next departures and every route.",
               "{te} బస్ స్టేషన్ నుండి బస్సు సమయాలు: తదుపరి బస్సులు, అన్ని మార్గాలు."),
+    "holidays": ("Holidays and festivals in {town} this year", "{te} సెలవులు, పండుగలు",
+                 "Government holidays, optional holidays, bank holidays and festival days in {town} for the year, with the next holiday.",
+                 "ఈ ఏడాది {te} ప్రభుత్వ సెలవులు, బ్యాంకు సెలవులు, పండుగ రోజులు."),
     "timings": ("Rahu kalam today in {town}, sunrise and sunset", "నేటి రాహుకాలం {te}, సూర్యోదయం, సూర్యాస్తమయం",
                 "Today's Rahu kalam, Yamagandam and Gulika kalam in {town}, with sunrise and sunset times for the week.",
                 "{te}లో నేటి రాహుకాలం, యమగండం, గుళిక కాలం, ఈ వారం సూర్యోదయ సూర్యాస్తమయ సమయాలు."),

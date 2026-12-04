@@ -943,6 +943,29 @@ class Scheme(StateScoped, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
 
+HOLIDAY_KINDS = ("public", "optional", "bank", "festival")
+
+
+class Holiday(StateScoped, TimestampMixin, Base):
+    """A public holiday, optional holiday, bank holiday or festival day, from a list an editor names
+    (state government order, RBI bank holiday list). Each row belongs to one state; name_te is in that
+    state's language."""
+
+    __tablename__ = "holidays"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="holiday_status"),
+        CheckConstraint(_in("kind", HOLIDAY_KINDS), name="holiday_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    name_en: Mapped[str] = mapped_column(String(160))
+    name_te: Mapped[str | None] = mapped_column(String(160))  # the state's own language (Telugu, Kannada)
+    kind: Mapped[str] = mapped_column(String(10), default="public")
+    source: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
 class Town(LocationScoped, TimestampMixin, Base):
     """A nearby town or mandal centre the site covers, besides Pattikonda itself."""
 

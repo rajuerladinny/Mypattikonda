@@ -346,6 +346,26 @@ pay once and appear in each of them.
   differ by a few minutes.
 - **No outside data:** nothing to verify or keep up to date.
 
+## Phase 14 (done): holidays and festivals, Rahu kalam every morning
+
+### Holidays and festivals (`/holidays`)
+- **What it covers:** government, optional and bank holidays, and festival days. The top of the page
+  shows the next holiday ("in 3 days"), with a share button.
+- **Search:** it is in the sitemap, with titles such as "Holidays and festivals in Adoni this year".
+- **Adding a year (editors):** in the Holidays tab, paste the year's list, one line per day:
+  `2027-01-14 | Sankranti | సంక్రాంతి | public`. Name the source (the G.O. number or RBI page).
+  Everything is added as a draft; editors check it against the order, then publish all.
+- **Per state:** each row belongs to the town's state, so Karnataka's list and its Kannada names never
+  show in Andhra Pradesh. State orders already include the national holidays.
+- **Before launch:** an editor in each state adds the 2027 list from the government order.
+
+### Rahu kalam and holidays on the home page and morning card
+- **Home page:** a small card shows today's Rahu kalam and sunrise. When a holiday is within two
+  weeks, it shows that too.
+- **Morning card image:** shows the Rahu kalam, sunrise and sunset, and today's festival if there is
+  one.
+- **7 am alert:** now ends with "Rahu kalam 10:45–12:10" and names today's holiday.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -390,8 +410,8 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 
 | # | Feature | Source |
 |---|---------|--------|
-| 21 | Rahu kalam on the home page and the morning card | Already calculated (Phase 13). |
-| 22 | Festival and holiday list for the year | Government holiday lists (AP, Karnataka, RBI bank holidays), entered by editors. |
+| 21 | ~~Rahu kalam on the home page and the morning card~~ (done, Phase 14) | Already calculated (Phase 13). |
+| 22 | ~~Festival and holiday list for the year~~ (done, Phase 14; editors add the lists) | Government holiday lists (AP, Karnataka, RBI bank holidays), entered by editors. |
 | 23 | Telugu / Kannada calendar day (tithi, nakshatra) | Needs an accurate astronomical calculation, checked against a printed panchangam before it is shown. |
 | 24 | Petrol and diesel price today | Oil company price lists. Only if a source that allows reuse is found. |
 | 25 | Exam results and hall tickets alerts | Official board sites; the Exams page already links them. Add phone alerts. |

@@ -324,7 +324,14 @@ def today_card(db: Session = Depends(get_db)):
         Greeting.status == "published", Greeting.expires_on >= today,
         Greeting.published_at >= datetime.combine(today - timedelta(days=1), datetime.min.time(), now.tzinfo))
         .group_by(Greeting.kind)).all())
+    from .. import suntimes
+    from .holidays import next_holiday
+
+    h = locations.here()
+    sun = suntimes.for_day(today, h.latitude, h.longitude)
+    timings = {k: sun[k] for k in ("sunrise", "sunset", "rahu")} if sun else None
     return {"date": today, "weekday": wd, "weather": weather, "prices": prices, "notices": notices, "events": events,
+            "timings": timings, "holiday": next_holiday(db),
             "buses": buses[:3], "exams": [{"title_en": n.title_en, "title_te": n.title_te} for n in exams],
             "wishes": {"wishes": sum(v for k, v in wishes.items() if k != "condolence"), "condolences": wishes.get("condolence", 0)},
             "mandi_market": mandi.MARKETS.get(market, (market, market)), "sponsor": _sponsor_seen(db)}

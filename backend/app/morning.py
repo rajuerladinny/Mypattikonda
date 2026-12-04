@@ -45,6 +45,17 @@ def build(db: Session) -> tuple[dict, dict]:
         en.append(f"{n} notice{'s' if n > 1 else ''} today")
         te.append(f"ఈరోజు {n} ప్రకటనలు")
         kn.append(f"ಇಂದು {n} ಪ್ರಕಟಣೆಗಳು")
+    hol = d.get("holiday")
+    if hol and hol["in_days"] == 0:
+        en.append(f"🎉 {hol['name_en']}")
+        te.append(f"🎉 {hol['name_te'] or hol['name_en']}")
+        kn.append(f"🎉 {hol['name_te'] or hol['name_en']}")
+    tm = d.get("timings")
+    if tm:
+        r = f"{tm['rahu']['start']}–{tm['rahu']['end']}"
+        en.append(f"Rahu kalam {r}")
+        te.append(f"రాహుకాలం {r}")
+        kn.append(f"ರಾಹುಕಾಲ {r}")
     h = locations.here()
     title = {"en": f"☀️ Good morning, {h.name_en}", "te": f"☀️ శుభోదయం {h.name_te}", "kn": f"☀️ ಶುಭೋದಯ {h.name_te}"}
     body = {"en": " · ".join(en) or "Today's prices, weather and buses", "te": " · ".join(te) or "నేటి ధరలు, వాతావరణం, బస్సులు",
