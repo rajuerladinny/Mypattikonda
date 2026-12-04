@@ -625,6 +625,24 @@ last date for each, checked on the official website, and reminds phones before i
 - Tests: `cargo test` in `wasm/fuzzy`, `wasm/metro` and `wasm/search` (CI job `rust-wasm`), and
   `tests/test_search_index.py`.
 
+## Phase 27 (done): metro from where you are (Rust)
+
+- **"📍 Nearest station to me"** on `/metro`: the phone's location goes into the Rust engine, which returns
+  the three nearest stations with the straight-line distance. Tap one to start from it. The location stays
+  on the phone (never sent).
+- **Type your area instead of a station**: "Koramangala" offers "nearest station: Central Silk Board
+  (1.07 km)", using the city's areas (already on the site) and the station positions. A note under the box
+  says which station was picked and why.
+- **Station positions** (81 of 83) come from each station's English Wikipedia article (credited on the
+  page), in `wasm/metro/src/data.rs`. Attiguppe and Banashankari have no position there and are left out
+  rather than guessed.
+- **An automatic check for wrong positions**: next stations on a line should be 0.3 to 4.5 km apart.
+  It finds Wikipedia's mistakes (South End Circle given Jayanagar's exact position; Konanakunte Cross and
+  Doddakallasandra 10 m apart; Mysuru Road and Nayandahalli 170 m apart). Those stations are not offered as
+  "nearest" until fixed, and the Metro editor tab lists them for the admin's one-time check against BMRCL's
+  map. Fix a position in `data.rs`, run `scripts/build-wasm.sh`, and the warning goes away.
+- Tests: 13 Rust tests in `wasm/metro` (nearest station, distance, the checks).
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

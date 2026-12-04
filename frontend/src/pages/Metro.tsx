@@ -3,7 +3,8 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { pickT, type T3 } from "../components/Deadline";
-import { loadPlanner, type Journey, type Match, type Planner } from "../components/metro";
+import { useAreas } from "../components/AreaBar";
+import { loadPlanner, type Journey, type Match, type Near, type Planner } from "../components/metro";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -24,17 +25,36 @@ export function usePlanner(enabled: boolean) {
 
 const LAST = "ptk-metro-last";
 
-function StationBox({ label, value, onChange, planner, T }: {
-  label: string; value: string; onChange: (v: string) => void; planner: Planner; T: (x: T3) => string;
+type Place = { name: string; lat: number; lon: number };
+const fold = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0c00-\u0cff]/g, "");
+
+/** Stations, and the city's areas (Koramangala…): picking an area picks the station nearest to it. */
+function StationBox({ label, value, onChange, planner, areas, T }: {
+  label: string; value: string; onChange: (v: string, note?: string) => void; planner: Planner; areas: Place[]; T: (x: T3) => string;
 }) {
   const id = useId();
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   useEffect(() => setText(value), [value]);
-  const matches: Match[] = useMemo(() => (open && text.trim() && text !== value ? planner.search(text, 6) : []), [open, text, value, planner]);
+  type Opt = { name: string; lines: string[]; area?: { name: string; near: Near } };
+  const matches: Opt[] = useMemo(() => {
+    if (!open || !text.trim() || text === value) return [];
+    const stations: Opt[] = planner.search(text, 6);
+    const t = fold(text);
+    const nearAreas: Opt[] = t.length < 3 ? [] : areas.filter((a) => fold(a.name).includes(t)).slice(0, 3).flatMap((a) => {
+      const near = planner.nearest(a.lat, a.lon, 1)[0];
+      return near ? [{ name: near.name, lines: near.lines, area: { name: a.name, near } }] : [];
+    });
+    return [...nearAreas, ...stations.filter((s) => !nearAreas.some((a) => a.name === s.name && fold(a.area!.name) === fold(s.name)))].slice(0, 7);
+  }, [open, text, value, planner, areas]);
   const colour = (l: string) => planner.network.lines.find((x) => x.id === l)?.colour ?? "#888";
-  const choose = (m: Match) => { onChange(m.name); setText(m.name); setOpen(false); };
+  const choose = (m: Match | Opt) => {
+    const a = (m as Opt).area;
+    onChange(m.name, a ? `${a.name} → ${m.name} (${a.near.km} km)` : undefined);
+    setText(m.name);
+    setOpen(false);
+  };
   return (
     <div style={{ position: "relative" }}>
       <label htmlFor={id} className="small" style={{ fontWeight: 700 }}>{label}</label>
@@ -57,13 +77,15 @@ function StationBox({ label, value, onChange, planner, T }: {
       {matches.length > 0 && (
         <ul id={`${id}-list`} role="listbox" className="panel" style={{ position: "absolute", zIndex: 20, left: 0, right: 0, margin: "4px 0 0", padding: 4, listStyle: "none", boxShadow: "0 8px 24px rgba(0,0,0,.15)" }}>
           {matches.map((m, i) => (
-            <li key={m.name} role="option" aria-selected={i === active}
+            <li key={(m.area?.name ?? "") + m.name} role="option" aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); choose(m); }}
               style={{ padding: "10px 8px", borderRadius: 10, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, background: i === active ? "var(--color-sand, #f4efe6)" : undefined }}>
               <span aria-hidden="true" style={{ display: "inline-flex", gap: 3 }}>
                 {m.lines.map((l) => <span key={l} style={{ width: 10, height: 10, borderRadius: 99, background: colour(l) }} />)}
               </span>
-              {m.name}
+              {m.area
+                ? <span>🏘️ {m.area.name} <span className="small muted">· {T(["nearest station", "దగ్గరి స్టేషన్", "ಹತ್ತಿರದ ನಿಲ್ದಾಣ"])}: {m.name} ({m.area.near.km} km)</span></span>
+                : m.name}
             </li>))}
         </ul>)}
     </div>
@@ -98,7 +120,7 @@ export function JourneyView({ j, T }: { j: Extract<Journey, { found: true }>; T:
 }
 
 export function Metro() {
-  const { lang } = useLang();
+  const { lang, pick } = useLang();
   const T = (x: T3) => pickT(lang, x);
   const title = T(["Namma Metro route planner", "నమ్మ మెట్రో మార్గం", "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ"]);
   useTitle(title);
@@ -108,6 +130,19 @@ export function Metro() {
   const saved = (() => { try { return JSON.parse(localStorage.getItem(LAST) ?? "null") as [string, string] | null; } catch { return null; } })();
   const from = sp.get("from") ?? saved?.[0] ?? "";
   const to = sp.get("to") ?? saved?.[1] ?? "";
+  const areas: Place[] = useAreas().flatMap((a) => (a.latitude != null && a.longitude != null ? [{ name: pick(a.name_en, a.name_te), lat: a.latitude, lon: a.longitude }] : []));
+  const [notes, setNotes] = useState<{ from?: string; to?: string }>({});
+  const [near, setNear] = useState<Near[] | null>(null);
+  const [locating, setLocating] = useState<"" | "busy" | "denied">("");
+  const findMe = () => {
+    if (!navigator.geolocation || !planner.data) { setLocating("denied"); return; }
+    setLocating("busy");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setNear(planner.data!.nearest(pos.coords.latitude, pos.coords.longitude, 3)); setLocating(""); },
+      () => setLocating("denied"),
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
+    );
+  };
   const set = (f: string, t: string) => {
     setSp(f || t ? { ...(f && { from: f }), ...(t && { to: t }) } : {}, { replace: true });
     try { localStorage.setItem(LAST, JSON.stringify([f, t])); } catch { /* private window */ }
@@ -135,17 +170,33 @@ export function Metro() {
   return (
     <div className="wrap" style={{ maxWidth: 760 }}>
       {head}
-      <p>{T(["Type where you start and where you are going. Spelling mistakes and other names are fine (KR Puram, Silk Board, Kempegowda). Works even on a weak signal once the page has opened.",
-        "ఎక్కడ ఎక్కుతారో, ఎక్కడికి వెళ్తారో టైప్ చేయండి. స్పెల్లింగ్ తప్పులు, ఇతర పేర్లు పర్వాలేదు (KR Puram, Silk Board, Kempegowda). పేజీ తెరిచాక సిగ్నల్ బలహీనంగా ఉన్నా పనిచేస్తుంది.",
-        "ಎಲ್ಲಿಂದ ಹೊರಡುತ್ತೀರಿ, ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತೀರಿ ಎಂದು ಟೈಪ್ ಮಾಡಿ. ಕಾಗುಣಿತ ತಪ್ಪುಗಳು, ಬೇರೆ ಹೆಸರುಗಳು ಪರವಾಗಿಲ್ಲ (KR Puram, Silk Board, Kempegowda). ಪುಟ ತೆರೆದ ನಂತರ ದುರ್ಬಲ ಸಿಗ್ನಲ್‌ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ."])}</p>
+      <p>{T(["Type a station or your area (Koramangala, Marathahalli) for where you start and where you are going. Spelling mistakes and other names are fine (KR Puram, Silk Board, Kempegowda). Works even on a weak signal once the page has opened.",
+        "ఎక్కడ ఎక్కుతారో, ఎక్కడికి వెళ్తారో స్టేషన్ లేదా మీ ఏరియా పేరు (Koramangala) టైప్ చేయండి. స్పెల్లింగ్ తప్పులు, ఇతర పేర్లు పర్వాలేదు (KR Puram, Silk Board, Kempegowda). పేజీ తెరిచాక సిగ్నల్ బలహీనంగా ఉన్నా పనిచేస్తుంది.",
+        "ಎಲ್ಲಿಂದ ಹೊರಡುತ್ತೀರಿ, ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತೀರಿ — ನಿಲ್ದಾಣ ಅಥವಾ ನಿಮ್ಮ ಏರಿಯಾ (Koramangala) ಟೈಪ್ ಮಾಡಿ. ಕಾಗುಣಿತ ತಪ್ಪುಗಳು, ಬೇರೆ ಹೆಸರುಗಳು ಪರವಾಗಿಲ್ಲ (KR Puram, Silk Board, Kempegowda). ಪುಟ ತೆರೆದ ನಂತರ ದುರ್ಬಲ ಸಿಗ್ನಲ್‌ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ."])}</p>
       {planner.isError && <p className="panel" role="alert">{T(["The planner could not load. Please refresh the page.", "మార్గదర్శి లోడ్ కాలేదు. పేజీని రిఫ్రెష్ చేయండి.", "ಮಾರ್ಗದರ್ಶಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ."])}</p>}
       {p && (
         <div className="panel" style={{ display: "grid", gap: 12, marginBottom: 16 }}>
-          <StationBox label={T(["From", "ఎక్కడ నుంచి", "ಎಲ್ಲಿಂದ"])} value={from} onChange={(v) => set(v, to)} planner={p} T={T} />
-          <div className="btn-row" style={{ justifyContent: "center" }}>
-            <button type="button" className="btn btn-quiet btn-small" onClick={() => set(to, from)} disabled={!from && !to}>⇅ {T(["Swap", "మార్చు", "ಅದಲು ಬದಲು"])}</button>
+          <StationBox label={T(["From", "ఎక్కడ నుంచి", "ಎಲ್ಲಿಂದ"])} value={from} onChange={(v, n) => { set(v, to); setNotes({ ...notes, from: n }); }} planner={p} areas={areas} T={T} />
+          {notes.from && <p className="small muted m-0">🏘️ {notes.from}</p>}
+          <div>
+            <button type="button" className="btn btn-quiet btn-small" onClick={findMe} disabled={locating === "busy"}>
+              📍 {locating === "busy" ? T(["Finding you…", "మీ స్థానం వెతుకుతోంది…", "ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕುತ್ತಿದೆ…"]) : T(["Nearest station to me", "నాకు దగ్గరి స్టేషన్", "ನನಗೆ ಹತ್ತಿರದ ನಿಲ್ದಾಣ"])}
+            </button>
+            {locating === "denied" && <p className="small muted m-0">{T(["Could not get your location. Type your area instead (e.g. Koramangala).", "మీ స్థానం దొరకలేదు. మీ ఏరియా పేరు టైప్ చేయండి (ఉదా. Koramangala).", "ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಏರಿಯಾ ಹೆಸರು ಟೈಪ್ ಮಾಡಿ (ಉದಾ. Koramangala)."])}</p>}
+            {near && near.length > 0 && (
+              <ul className="m-0 p-0" style={{ listStyle: "none", display: "grid", gap: 6, marginTop: 8 }} aria-label={T(["Nearest stations", "దగ్గరి స్టేషన్లు", "ಹತ್ತಿರದ ನಿಲ್ದಾಣಗಳು"])}>
+                {near.map((n) => (
+                  <li key={n.name}><button type="button" className="btn btn-secondary btn-small" style={{ width: "100%", justifyContent: "space-between" }}
+                    onClick={() => { set(n.name, to); setNotes({ ...notes, from: undefined }); setNear(null); }}>
+                    <span>🚇 {n.name}</span><span className="small">{n.km} km</span></button></li>))}
+                <li className="small muted">{T(["Straight-line distance; the walk is usually a little longer. Your location stays on your phone.", "సరళ రేఖ దూరం; నడక కొంచెం ఎక్కువ ఉంటుంది. మీ స్థానం మీ ఫోన్‌లోనే ఉంటుంది.", "ನೇರ ರೇಖೆಯ ದೂರ; ನಡಿಗೆ ಸ್ವಲ್ಪ ಹೆಚ್ಚು. ನಿಮ್ಮ ಸ್ಥಳ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ."])} {T(["Station positions:", "స్టేషన్ స్థానాలు:", "ನಿಲ್ದಾಣ ಸ್ಥಾನಗಳು:"])} <a href="https://en.wikipedia.org/wiki/List_of_Namma_Metro_stations" target="_blank" rel="noopener noreferrer">Wikipedia</a>.</li>
+              </ul>)}
           </div>
-          <StationBox label={T(["To", "ఎక్కడికి", "ಎಲ್ಲಿಗೆ"])} value={to} onChange={(v) => set(from, v)} planner={p} T={T} />
+          <div className="btn-row" style={{ justifyContent: "center" }}>
+            <button type="button" className="btn btn-quiet btn-small" onClick={() => { set(to, from); setNotes({ from: notes.to, to: notes.from }); }} disabled={!from && !to}>⇅ {T(["Swap", "మార్చు", "ಅದಲು ಬದಲು"])}</button>
+          </div>
+          <StationBox label={T(["To", "ఎక్కడికి", "ಎಲ್ಲಿಗೆ"])} value={to} onChange={(v, n) => { set(from, v); setNotes({ ...notes, to: n }); }} planner={p} areas={areas} T={T} />
+          {notes.to && <p className="small muted m-0">🏘️ {notes.to}</p>}
         </div>)}
       {journey?.found && (
         <>

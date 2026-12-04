@@ -96,3 +96,50 @@ fn json_is_well_formed() {
     assert_eq!(esc("a\"b\\c\n"), "\"a\\\"b\\\\c\\u000a\"");
     assert!(search_json("rv road", 1).contains("[\"green\",\"yellow\"]"));
 }
+
+#[test]
+fn nearest_station_to_a_point() {
+    // a point a few hundred metres from Indiranagar station
+    let near = nearest(12.9780, 77.6410, 3);
+    assert_eq!(near[0].0, "Indiranagar");
+    assert!(near[0].1 < 0.5);
+    assert!(near[1].1 >= near[0].1 && near[2].1 >= near[1].1);
+    assert!(km(12.9716, 77.5946, 12.9716, 77.5946) < 1e-9);
+    assert!((km(12.0, 77.0, 13.0, 77.0) - 111.2).abs() < 0.5);
+}
+
+#[test]
+fn suspicious_positions_are_flagged_for_an_admin() {
+    let w = position_warnings();
+    assert!(w.contains(&Warning::NoPosition("Attiguppe")));
+    assert!(w.contains(&Warning::NoPosition("Banashankari")));
+    // Wikipedia gives South End Circle exactly Jayanagar's position: flagged
+    assert!(w.iter().any(|x| matches!(
+        x,
+        Warning::Spacing {
+            a: "South End Circle",
+            b: "Jayanagar",
+            ..
+        }
+    )));
+    assert!(w.iter().any(|x| matches!(
+        x,
+        Warning::Spacing {
+            a: "Konanakunte Cross",
+            b: "Doddakallasandra",
+            ..
+        }
+    )));
+    assert!(warnings_json().contains("\"kind\":\"no_position\""));
+    assert!(nearest_json(12.978, 77.641, 1).starts_with("[{\"name\":\"Indiranagar\",\"km\":"));
+}
+
+#[test]
+fn doubtful_positions_are_not_offered_as_nearest() {
+    let near: Vec<&str> = nearest(12.938237, 77.580076, 3)
+        .into_iter()
+        .map(|(s, _)| s)
+        .collect();
+    assert!(!near.contains(&"South End Circle") && !near.contains(&"Jayanagar"));
+    assert_eq!(near[0], "Lalbagh");
+}
