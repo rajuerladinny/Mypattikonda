@@ -10,8 +10,10 @@
 
 ## 2. WhatsApp bot (answers automatically)
 People send "price", "tomato", "price adoni", "bus", "bus gooty", "spray", "offers", "wishes", "wedding",
-"weather", "notices", "exams" or "blood" (or the
-Telugu words: ధర, టమాటా, వాతావరణం, ప్రకటనలు, పరీక్షలు, రక్తం) and get an instant answer.
+"weather", "notices", "exams", "blood" or "doctor" (or the
+Telugu words: ధర, టమాటా, వాతావరణం, ప్రకటనలు, పరీక్షలు, రక్తం, డాక్టర్) and get an instant answer.
+Spelling mistakes and Telugu typed in English letters are understood: "bus kurnol", "wether", "doctr",
+"tamata dhara", "pathi dhara" (the server's text engine, wasm/textkit; built into the Docker image).
 
 Needs a phone number that is **not** already on WhatsApp, and a Meta Business account.
 1. Go to developers.facebook.com → My Apps → Create app → "Business" → add **WhatsApp**.

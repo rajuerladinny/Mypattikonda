@@ -9,7 +9,7 @@
 
 mod data;
 
-use data::{Line, ALIASES, LINES, POSITIONS};
+use data::{Line, ALIASES, LINES, POSITIONS, VERSION};
 use std::cmp::Reverse;
 
 pub use fuzzy::distance;
@@ -320,7 +320,8 @@ pub fn stations_json() -> String {
         })
         .collect();
     format!(
-        "{{\"lines\":[{}],\"minutes_per_stop\":{},\"minutes_to_change\":{}}}",
+        "{{\"version\":{},\"lines\":[{}],\"minutes_per_stop\":{},\"minutes_to_change\":{}}}",
+        esc(VERSION),
         lines.join(","),
         MINUTES_PER_STOP,
         MINUTES_TO_CHANGE

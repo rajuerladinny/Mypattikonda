@@ -35,7 +35,7 @@ interface AdminPlace {
   contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
   preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
 }
-interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string; public_reply?: string | null; editor_note?: string | null }
+interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string; public_reply?: string | null; editor_note?: string | null; possibly_listed?: { slug: string; name_en: string; name_te: string | null; status: string }[] }
 interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number; is_static?: boolean; now_photo_id?: number | null }
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
@@ -235,6 +235,11 @@ function Inbox() {
                 <td style={{ whiteSpace: "pre-wrap", maxWidth: 360 }}>
                   {s.photo && <a href={s.photo.src} target="_blank" rel="noreferrer"><img src={s.photo.variants[0]?.url ?? s.photo.src} alt="Contributed photo" width={120} style={{ borderRadius: 8, marginBottom: 8 }} /></a>}
                   {s.message}
+                  {!!s.possibly_listed?.length && (
+                    <div className="small" role="note" style={{ marginTop: 8, padding: "6px 8px", borderRadius: 8, background: "#fff4e0", color: "#8a5300" }}>
+                      ⚠️ {ta("Already listed? This message names:")}{" "}
+                      {s.possibly_listed.map((p, i) => <span key={p.slug}>{i > 0 && ", "}<Link to={`/shops/${p.slug}`}>{p.name_en}{p.name_te ? ` (${p.name_te})` : ""}</Link>{p.status !== "published" && ` · ${ta("draft")}`}</span>)}
+                    </div>)}
                   {s.photo && <div className="small muted">Photo #{s.photo.id}: confirm permission and publish it in Photos &amp; slides.</div>}
                 </td>
                 <td>{s.reply_contact ?? "—"}<ReplyBox s={s} onSave={(reply) => act.mutate(() => request(`/admin/submissions/${s.reference}`, { ...auth, method: "PATCH", body: { status: s.status, editor_note: s.editor_note, public_reply: reply } }))} /></td>

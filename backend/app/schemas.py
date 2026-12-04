@@ -479,8 +479,17 @@ class BusRouteAdminOut(BusRouteOut):
     status: Status
 
 
+class ListingRef(BaseModel):
+    slug: str
+    name_en: str
+    name_te: str | None = None
+    status: str
+
+
 class SubmissionAdminOut(Schema):
     photo: PhotoOut | None = None
+    # "Suggest a listing" messages that name a listing already on the site, in any spelling or script.
+    possibly_listed: list[ListingRef] = []
     id: int
     reference: str
     kind: str

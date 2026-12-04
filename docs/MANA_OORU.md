@@ -660,6 +660,46 @@ last date for each, checked on the official website, and reminds phones before i
   someone switches it on; nothing typed leaves the phone.
 - Tests: `cargo test` in `wasm/fuzzy` and `wasm/typing`.
 
+## Phase 29 (done): the same text engine on the server (Rust)
+
+The matching behind site search (`wasm/fuzzy`) now also runs on the server, as a small native program
+(`wasm/textkit`, ~370 KB) that the backend calls through `backend/app/textkit.py`. Three places use it:
+
+- **WhatsApp bot**: each word of a message is matched against what the bot knows (its commands, crops,
+  markets, the town's bus destinations, town names), so `bus kurnol` → buses to Kurnool, `wether` → the
+  forecast, `doctr` → doctors, and Telugu typed in English letters works: `tamata dhara`, `pathi dhara`,
+  `vaatavaranam`. The reply stays in the language the message was written in. New command: **doctor** /
+  డాక్టర్ (link to the doctors page). Careful by design: a word is only changed when its first letter agrees
+  and, across scripts, short words must sound exactly the same (so `very` is not read as వరి, `fine` not as
+  పిన్); ordinary words (hello, thanks, when, where) stay as sent.
+- **Duplicate warnings** in the editors' inbox: a "Suggest a listing" message that names a listing already on
+  the site, in any spelling or script ("Sree Sai Medical" or "శ్రీ సాయి మెడికల్స్" for *Sri Sai Medicals*),
+  shows "⚠️ Already listed?" with a link, before anyone adds it twice. Single short names ("Sai") never
+  count.
+- **Lost and found matches** now meet across spellings and scripts: "purse" and "పర్సు", "mobail" and
+  "mobile". Common Telugu words (దగ్గర, పోయింది, దొరికింది…) are ignored like the English ones.
+
+If the program is missing (a local setup without Rust), everything falls back to the old plain matching.
+The Docker image builds it (a Rust stage, tested during the build); CI builds it before the backend tests.
+The shared sound-alike key also learnt two folds, which search in the browser gets too: the silent final
+e of English spelling ("purse", "temple") and Telugu "ayi" for "ai" (సాయి = Sai).
+Tests: `cargo test` in `wasm/textkit`; `backend/tests/test_textkit.py`.
+
+## Phase 30 (done): metro Pink Line, and automatic re-check when the network changes
+
+- **Pink Line, first section** (opened 14 Nov 2026): Kalena Agrahara, Hulimavu, Bilekahalli IIMB,
+  NS Palya - JP Nagar 4th Phase, Jayadeva Hospital, SG Palya (Suddagunte Palya). Jayadeva Hospital is the
+  change to the Yellow Line, so `Kalena Agrahara → Electronic City` is one change. Station list and positions
+  from Wikipedia (read 4 Dec 2026); searchable as `iimb`, `ns palya`, `suddagunte`, `bannerghatta road`.
+  The underground section on to Nagawara (expected 2027) and the Blue (Airport) Line are not open yet.
+- **A changed list is never shown unchecked.** The station list carries a version (`VERSION` in
+  `wasm/metro/src/data.rs`, the date the newest section opened; `NETWORK` in `backend/app/routers/metro.py`
+  must match, a test checks). Switching the planner on records which list was compared. When the list
+  changes, the planner hides itself and the Metro tab says "The station list has changed … compare with
+  BMRCL's map again"; an admin compares and switches it on, as the first time.
+- **To add a section later:** add the stations (and positions) in `data.rs`, set `VERSION` and `NETWORK` to the
+  opening date, run `scripts/build-wasm.sh`, then an admin re-checks in the Metro tab.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

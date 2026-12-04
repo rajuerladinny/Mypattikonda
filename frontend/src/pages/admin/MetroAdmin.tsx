@@ -1,7 +1,7 @@
 /* Namma Metro (Bengaluru; editors look, admins switch on). One check, then nothing to keep up: compare each
    line's stations below, in order, with BMRCL's network map. If every station matches, an admin switches the
-   planner on, naming what they compared with. When BMRCL opens a new section, hide it until the list in
-   wasm/metro/src/data.rs is updated. Nothing here needs entering by hand. */
+   planner on, naming what they compared with. When BMRCL opens a new section, update the list in
+   wasm/metro/src/data.rs and its VERSION; the planner then hides itself until compared again. */
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { request } from "../../api";
@@ -11,7 +11,7 @@ import { useLang } from "../../i18n";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 
-interface Data { available: boolean; on: boolean; compared_with: string | null; on_since: string | null; official: string }
+interface Data { available: boolean; on: boolean; compared_with: string | null; on_since: string | null; official: string; network: string; needs_recheck: boolean; checked_network: string | null }
 
 export function MetroAdmin({ isAdmin }: { isAdmin: boolean }) {
   const { lang } = useLang();
@@ -27,10 +27,15 @@ export function MetroAdmin({ isAdmin }: { isAdmin: boolean }) {
   const j = p && trip.from && trip.to ? p.plan(trip.from, trip.to) : null;
   return (
     <>
-      <p className="muted">{ta("The metro planner works out routes in the visitor's phone. Before it is shown, compare each line's stations below, in order, with BMRCL's network map. If every station matches, an admin switches it on. When a new section opens, hide it until the list is updated.")}</p>
+      <p className="muted">{ta("The metro planner works out routes in the visitor's phone. Before it is shown, compare each line's stations below, in order, with BMRCL's network map. If every station matches, an admin switches it on. When a new section opens and the list is updated, the planner hides itself until it is compared again.")}</p>
       <div className="panel" style={{ marginBottom: 16 }}>
+        {d?.needs_recheck && (
+          <p role="alert" style={{ marginTop: 0, padding: "8px 10px", borderRadius: 8, background: "#fff4e0", color: "#8a5300" }}>
+            ⚠️ {ta("The station list has changed (a new section opened). The planner is hidden until it is compared with BMRCL's map again.")}
+            {" "}<span className="small">({ta("Station list")}: {d.network}; {ta("last compared")}: {d.checked_network ?? "—"})</span>
+          </p>)}
         <p style={{ marginTop: 0 }}><strong>{d?.on ? `✅ ${ta("Shown on the site")}` : `⏸️ ${ta("Not shown yet")}`}</strong>
-          {d?.on && d.compared_with && <span className="small muted"> · {ta("Compared with")}: {d.compared_with} ({d.on_since})</span>}</p>
+          {d?.on && d.compared_with && <span className="small muted"> · {ta("Compared with")}: {d.compared_with} ({d.on_since}) · {ta("Station list")}: {d.network}</span>}</p>
         <p><a href={d?.official ?? "https://english.bmrc.co.in/"} target="_blank" rel="noopener noreferrer">BMRCL ↗</a></p>
         {isAdmin && (d?.on
           ? <button type="button" className="btn btn-quiet btn-small" onClick={() => confirm(ta("Hide the metro planner from the site?")) && act.mutate(() => request("/admin/metro", { ...auth, method: "PUT", body: { on: false } }))}>{ta("Hide it")}</button>

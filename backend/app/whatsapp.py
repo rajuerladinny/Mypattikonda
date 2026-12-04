@@ -26,7 +26,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import locations, mandi
+from . import locations, mandi, textkit
 from . import services as svc
 from .weather import cache_key as weather_key
 from .config import get_settings
@@ -114,10 +114,10 @@ def _notices(db: Session, te: bool, kind: str | None = None) -> str:
 
 
 HELP_EN = ("Mana Ooru bot. Send:\n• *price* (or *price adoni*, *groundnut*)\n• *bus* (or *bus gooty*)\n• *weather*\n• *spray* (farm advice)\n"
-           "• *ifsc* (or *sbi ifsc*)\n• *notices*\n• *exams*\n• *offers*\n• *wishes*\n• *wedding*\n• *blood*\n• *telugu* for Telugu replies\n"
+           "• *ifsc* (or *sbi ifsc*)\n• *doctor*\n• *notices*\n• *exams*\n• *offers*\n• *wishes*\n• *wedding*\n• *blood*\n• *telugu* for Telugu replies\n"
            "Another town? Start with its name: *adoni bus*")
 HELP_TE = ("మన ఊరు బాట్. ఇలా పంపండి:\n• *ధర* (లేదా *వేరుశనగ*)\n• *బస్సు* (లేదా *బస్సు గుత్తి*)\n• *వాతావరణం*\n• *పిచికారీ* (వ్యవసాయ సలహా)\n"
-           "• *ప్రకటనలు*\n• *పరీక్షలు*\n• *ఆఫర్లు*\n• *శుభాకాంక్షలు*\n• *పెళ్లి*\n• *రక్తం*\n"
+           "• *డాక్టర్*\n• *ప్రకటనలు*\n• *పరీక్షలు*\n• *ఆఫర్లు*\n• *శుభాకాంక్షలు*\n• *పెళ్లి*\n• *రక్తం*\n"
            "వేరే ఊరు? ఊరి పేరుతో మొదలుపెట్టండి: *ఆదోని బస్సు*")
 
 
@@ -187,30 +187,73 @@ def reply_for(db: Session, text: str) -> str:
 
     One WhatsApp number serves every town: a message that starts with a live town's name ("adoni bus",
     "ఆదోని ధర") is answered for that town; anything else for the default town."""
-    t = (text or "").strip().lower()[:200]
+    sent = (text or "").strip().lower()[:200]
+    te = bool(TELUGU.search(sent)) or sent.startswith("telugu")  # as sent, before spelling is put right
+    # "bus kurnol", "tamata dhara", "wether": each word is matched against what the bot knows, in any
+    # spelling or script (app/textkit.py), so the answer is the one that was meant.
+    t = textkit.understood(sent, _vocabulary(db))
     first, _, rest = t.partition(" ")
     town = next((h for h in locations.published() if first in (h.slug, h.name_en.lower(), h.name_te)), None)
     if town is not None and rest.strip():
-        with locations.using(town):
-            return _reply(db, rest.strip())
-    return _reply(db, t)
+        with locations.using(town):  # that town's bus destinations
+            return _reply(db, textkit.understood(sent.partition(" ")[2].strip(), _vocabulary(db)), te)
+    return _reply(db, t, te)
 
 
-def _reply(db: Session, t: str) -> str:
-    te = bool(TELUGU.search(t)) or t.startswith("telugu")
-    if any(w in t for w in ("price", "rate", "ధర", "mandi", "మార్కెట్")) or any(
+# What each answer listens for (also the vocabulary that misspelt words are matched against).
+KEYWORDS: dict[str, tuple[str, ...]] = {
+    "price": ("price", "rate", "ధర", "mandi", "మార్కెట్"),
+    "spray": ("spray", "farm", "sowing", "పిచికారీ", "రైతు", "విత్తన"),
+    "missing": ("missing", "lost child", "తప్పిపోయ"),
+    "pin_code": ("pin code", "pincode", "std code", "పిన్ కోడ్"),
+    "certificate": ("certificate", "aadhaar", "aadhar", "adangal", "land record", "సర్టిఫికెట్", "ధృవీకరణ", "ఆధార్", "అడంగల్"),
+    "ifsc": ("ifsc", "bank", "micr", "బ్యాంక్", "బ్యాంకు"),
+    "bus": ("bus", "బస్"),
+    "weather": ("weather", "rain", "వాతావరణ", "వర్ష"),
+    "offer": ("offer", "sale", "discount", "ఆఫర్", "తగ్గింపు"),
+    "wish": ("wish", "birthday", "condolence", "శుభాకాంక్ష", "పుట్టినరోజు", "శ్రద్ధాంజలి"),
+    "wedding": ("wedding", "marriage", "function hall", "పెళ్లి", "కళ్యాణ", "ఫంక్షన్"),
+    "exam": ("exam", "result", "hall ticket", "పరీక్ష", "ఫలితా"),
+    "notice": ("notice", "power", "current", "water", "ప్రకటన", "కరెంట్", "నీరు"),
+    "blood": ("blood", "donor", "రక్త"),
+    "doctor": ("doctor", "hospital", "clinic", "opd", "డాక్టర్", "వైద్య", "ఆసుపత్రి", "హాస్పిటల్"),
+}
+
+
+def _vocabulary(db: Session) -> list[str]:
+    """Words the bot knows, for matching misspelt ones: commands, crops, markets, bus destinations, towns."""
+    from .models import BusRoute
+
+    out: list[str] = []
+    for group in KEYWORDS.values():
+        for phrase in group:
+            out += phrase.split()  # "pin code": "pin" is a word the bot knows, not a misspelt "పిన్"
+    for slug, (en, te, _, keys) in mandi.COMMODITIES.items():
+        out += [slug, en, *(k for k in keys if " " not in k)] + ([te] if te else [])
+    for en, te in mandi.MARKETS.values():
+        out += [en, te]
+    for r in db.scalars(select(BusRoute).where(BusRoute.status == "published")).all():
+        out += [r.destination] + ([r.destination_te] if r.destination_te else [])
+    for h in locations.published():
+        out += [h.slug, h.name_en, h.name_te]
+    out += ["telugu", "notices", "exams", "offers", "wishes"]
+    return list(dict.fromkeys(w.lower() for w in out if w))
+
+
+def _reply(db: Session, t: str, te: bool) -> str:
+    if any(w in t for w in KEYWORDS["price"]) or any(
             c in t or v[0].lower() in t or (v[1] and v[1] in t) for c, v in mandi.COMMODITIES.items()):
         return _prices(db, t, te)
-    if any(w in t for w in ("spray", "farm", "sowing", "పిచికారీ", "రైతు", "విత్తన")):
+    if any(w in t for w in KEYWORDS["spray"]):
         return _spray(db, te)
-    if any(w in t for w in ("missing", "lost child", "తప్పిపోయ")):
+    if any(w in t for w in KEYWORDS["missing"]):
         from .models import MissingAlert
         from .routers.ask import _public_missing
         rows = [m for m in db.scalars(_public_missing(db).order_by(MissingAlert.published_at.desc()).limit(5)).all() if not m.found_at]
         if not rows:
             return ("ప్రస్తుతం తప్పిపోయిన వారి హెచ్చరికలు లేవు." if te else "No missing person or animal alerts right now.") + f" {_site()}/missing"
         return "\n".join(f"🔎 {m.name}{f', {m.age}' if m.age else ''}: {m.last_seen_place} · ☎ {m.contact_phone}" for m in rows) + f"\n\n{_site()}/missing"
-    if any(w in t for w in ("pin code", "pincode", "std code", "పిన్ కోడ్")) or t.strip() == "pin":
+    if any(w in t for w in KEYWORDS["pin_code"]) or t.strip() == "pin":
         from .routers.directory import facts
 
         h = locations.here()
@@ -220,30 +263,33 @@ def _reply(db: Session, t: str) -> str:
         std = known.get("std")
         return ((f"{h.name_te} పిన్ కోడ్ {known['pin']}" + (f", STD కోడ్ {std}." if std else ".")) if te else
                 (f"{h.name_en} PIN code {known['pin']}" + (f", STD code {std}." if std else "."))) + f" {_site()}/directory"
-    if any(w in t for w in ("certificate", "aadhaar", "aadhar", "adangal", "land record", "సర్టిఫికెట్", "ధృవీకరణ", "ఆధార్", "అడంగల్")):
+    if any(w in t for w in KEYWORDS["certificate"]):
         return (f"సర్టిఫికెట్లు, ఆధార్, భూమి రికార్డులు ఎలా పొందాలి: {_site()}/guides" if te
                 else f"How to get certificates, update Aadhaar and see land records: {_site()}/guides")
-    if any(w in t for w in ("ifsc", "bank", "micr", "బ్యాంక్", "బ్యాంకు")):
+    if any(w in t for w in KEYWORDS["ifsc"]):
         return _banks(db, t, te)
-    if any(w in t for w in ("bus", "బస్")):
+    if any(w in t for w in KEYWORDS["bus"]):
         return _buses(db, t, te)
-    if any(w in t for w in ("weather", "rain", "వాతావరణ", "వర్ష")):
+    if any(w in t for w in KEYWORDS["weather"]):
         return _weather(db, te)
-    if any(w in t for w in ("offer", "sale", "discount", "ఆఫర్", "తగ్గింపు")):
+    if any(w in t for w in KEYWORDS["offer"]):
         return _offers(db, te)
-    if any(w in t for w in ("wish", "birthday", "condolence", "శుభాకాంక్ష", "పుట్టినరోజు", "శ్రద్ధాంజలి")):
+    if any(w in t for w in KEYWORDS["wish"]):
         return (f"శుభాకాంక్షలు, శ్రద్ధాంజలి: {_site()}/wishes — మీది పెట్టడానికి: {_site()}/wishes/post" if te
                 else f"Wishes and condolences: {_site()}/wishes — post yours: {_site()}/wishes/post")
-    if any(w in t for w in ("wedding", "marriage", "function hall", "పెళ్లి", "కళ్యాణ", "ఫంక్షన్")):
+    if any(w in t for w in KEYWORDS["wedding"]):
         return (f"ఫంక్షన్ హాళ్ల ఖాళీ తేదీలు, క్యాటరర్లు, ఫోటోగ్రాఫర్లు: {_site()}/weddings" if te
                 else f"Function halls with free dates, caterers, photographers and more: {_site()}/weddings")
-    if any(w in t for w in ("exam", "result", "hall ticket", "పరీక్ష", "ఫలితా")):
+    if any(w in t for w in KEYWORDS["exam"]):
         return _notices(db, te, "exam")
-    if any(w in t for w in ("notice", "power", "current", "water", "ప్రకటన", "కరెంట్", "నీరు")):
+    if any(w in t for w in KEYWORDS["notice"]):
         return _notices(db, te)
-    if any(w in t for w in ("blood", "donor", "రక్త")):
+    if any(w in t for w in KEYWORDS["blood"]):
         return (f"రక్తం కావాలా? ఇక్కడ అభ్యర్థించండి: {_site()}/blood — దాతగా చేరడానికి కూడా అదే పేజీ." if te
                 else f"Need blood? Ask here and our volunteers will call matching donors: {_site()}/blood")
+    if any(w in t for w in KEYWORDS["doctor"]):
+        return (f"డాక్టర్లు, ఓపీ సమయాలు: {_site()}/doctors" if te
+                else f"Doctors and OPD timings: {_site()}/doctors")
     return HELP_TE if te else HELP_EN
 
 

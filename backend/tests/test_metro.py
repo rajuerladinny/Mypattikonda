@@ -23,6 +23,29 @@ def test_off_until_an_admin_compares_it(client, db, editor, writer):
     assert client.get("/api/metro", headers=BLR).json()["enabled"] is False
 
 
+def test_a_new_station_list_hides_the_planner_until_compared_again(client, db, editor):
+    import re
+    from pathlib import Path
+
+    from app.models import SiteSetting
+    from app.routers import metro
+
+    data = (Path(__file__).resolve().parents[2] / "wasm" / "metro" / "src" / "data.rs").read_text()
+    assert re.search(r'pub const VERSION: &str = "([^"]+)"', data).group(1) == metro.NETWORK
+    # switched on for the list before the Pink Line opened
+    with locations.using("bengaluru"):
+        db.add(SiteSetting(key=locations.key(metro.KEY), value={"on": True, "compared_with": "BMRCL map, Oct 2026",
+                                                               "on_since": "2026-10-01", "network": "2025-08-10"}))
+        db.commit()
+    assert client.get("/api/metro", headers=BLR).json()["enabled"] is False
+    assert client.get("/api/sections", headers=BLR).json()["metro"] == 0
+    a = client.get("/api/admin/metro", headers={**BLR, **editor}).json()
+    assert a["needs_recheck"] is True and a["on"] is False and a["network"] == metro.NETWORK
+    client.put("/api/admin/metro", json={"on": True, "compared_with": "BMRCL map with Pink Line, 4 Dec 2026"}, headers={**BLR, **editor})
+    a = client.get("/api/admin/metro", headers={**BLR, **editor}).json()
+    assert a["on"] is True and a["needs_recheck"] is False and a["checked_network"] == metro.NETWORK
+
+
 def test_other_towns_have_no_metro(client, db, editor):
     assert client.get("/api/metro").json()["available"] is False
     assert client.put("/api/admin/metro", json={"on": True, "compared_with": "x"}, headers=editor).status_code == 404

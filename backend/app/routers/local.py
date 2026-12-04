@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import locations
+from .. import locations, textkit
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
@@ -213,13 +213,14 @@ def admin_board(status_filter: str | None = None, user: AdminUser = editor, db: 
 # Words that say nothing about the item itself.
 _STOP = set("""a an the and or of in on at to near by for from with my our your his her their is was were has have
 lost found missing missed someone somebody please contact call if anyone any one today yesterday morning evening
-night road street bus stand stop area colony market""".split())
+night road street bus stand stop area colony market
+దగ్గర పోయింది పోయినది దొరికింది దొరికినది ఉంది ఉన్న ఎవరైనా దయచేసి ఫోన్ చేయండి రోడ్డు బస్టాండ్ మార్కెట్""".split())
 MATCH_DAYS = 30
 
 
 def _words(c: Classified) -> set[str]:
     text = f"{c.title} {c.description} {c.area or ''}".lower()
-    return {w for w in re.findall(r"\w+", text) if len(w) >= 3 and not w.isdigit() and w not in _STOP}
+    return {w for w in re.findall(r"[\w\u0C00-\u0C7F]+", text) if len(w) >= 3 and not w.isdigit() and w not in _STOP}
 
 
 def _dismiss_key() -> str:
@@ -243,14 +244,16 @@ def board_matches(user: AdminUser = editor, db: Session = Depends(get_db)):
     lost = [c for c in rows if c.kind == "lost"]
     found = [c for c in rows if c.kind == "found"]
     skip = _dismissed(db)
+    # Shared words in any spelling or script ("purse" and "పర్సు", "mobail" and "mobile"): app/textkit.py
+    shared = {(a, b): w for a, b, w in textkit.pairs([(str(c.id), sorted(_words(c))) for c in lost],
+                                                     [(str(c.id), sorted(_words(c))) for c in found])}
     out = []
     for lo in lost:
-        lw = _words(lo)
         for fo in found:
             if lo.town_id != fo.town_id or abs((lo.created_at - fo.created_at).days) > MATCH_DAYS or f"{lo.id}-{fo.id}" in skip:
                 continue
-            common = sorted(lw & _words(fo))
-            if len(common) >= 2:
+            common = shared.get((str(lo.id), str(fo.id)))
+            if common:
                 out.append({"lost": ClassifiedAdminOut.model_validate(lo), "found": ClassifiedAdminOut.model_validate(fo),
                             "words": common, "pair": f"{lo.id}-{fo.id}"})
     return sorted(out, key=lambda m: -len(m["words"]))
