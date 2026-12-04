@@ -41,6 +41,8 @@ const load = {
   rentals: () => import("./pages/Rentals"),
   timings: () => import("./pages/Timings"),
   holidays: () => import("./pages/Holidays"),
+  clinicToken: () => import("./pages/ClinicToken"),
+  thisWeek: () => import("./pages/ThisWeek"),
   adReport: () => import("./pages/AdReport"),
   wishes: () => import("./pages/Wishes"),
   localNews: () => import("./pages/LocalNews"),
@@ -101,6 +103,8 @@ export const P = {
   PostRental: page(load.rentals, "PostRental"),
   Timings: page(load.timings, "Timings"),
   Holidays: page(load.holidays, "Holidays"),
+  ClinicToken: page(load.clinicToken, "ClinicToken"),
+  ThisWeek: page(load.thisWeek, "ThisWeek"),
   AdReport: page(load.adReport, "AdReport"),
   Exams: page(load.community, "Exams"),
   ManageBoard: page(load.community, "ManageBoard"),
@@ -153,7 +157,7 @@ const BY_SECTION: Record<string, Loader> = {
   owner: load.community, wishes: load.wishes, "local-news": load.localNews, ask: load.ask, missing: load.ask,
   polls: load.ask, directory: load.directory, guides: load.directory, banks: load.banks,
   weddings: load.weddings, farmers: load.farm, "farm-hire": load.farm, offers: load.business,
-  rentals: load.rentals, timings: load.timings, holidays: load.holidays, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
+  rentals: load.rentals, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
 };
 const started = new Set<Loader>();
 

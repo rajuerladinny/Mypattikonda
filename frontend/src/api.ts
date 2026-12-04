@@ -192,7 +192,11 @@ export interface Doctor {
   clinic: { slug: string; name_en: string; name_te: string | null; path: string } | null; clinic_text: string | null;
   opd_rows: HoursRow[]; opd_hours_spec: string | null; open_status: OpenStatus | null; phone: string | null;
   languages: string | null; notes_en: string | null; notes_te: string | null; verified_at: string | null; is_fictional: boolean;
+  token?: ClinicTokenNow | null;
 }
+
+/** Today's clinic token, updated by the clinic itself. */
+export interface ClinicTokenNow { now: number | null; state: "running" | "paused" | "closed"; at: string | null }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {

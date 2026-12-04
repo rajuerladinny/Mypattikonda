@@ -386,6 +386,27 @@ pay once and appear in each of them.
 - **Stale warning:** listings and doctors last checked over a year ago show "Last checked over a
   year ago: call before you go."
 
+## Phase 16 (done): clinic token display and the weekly digest
+
+### Clinic token ("Now seeing token 14")
+- **Editors:** in the Doctors tab, "🎫 Token link for the clinic" makes a private link. Send it to the
+  clinic on WhatsApp, only with the doctor's agreement. A new link replaces the old one, and "Turn off
+  token" stops it. Only a hash of the key is stored (migration 0040).
+- **Clinic (`/clinic-token`):** the assistant taps **Next** as each patient goes in. There is also −1,
+  "set a number", "Doctor away" and "Close for today". The phone remembers the link. No sign-in is
+  needed, and nothing about patients is stored.
+- **Patients:** the Doctors page shows "🎫 Now seeing token 14 · updated by the clinic 3 min ago" and
+  refreshes every minute. Yesterday's number is never shown; each day starts again from 0.
+
+### Weekly digest (`/this-week`)
+- **Editors:** a "Weekly digest" tab builds a draft for the week (Monday to Sunday). It uses only what
+  is already published: holidays, events (a weekly market appears once), notices, today's market
+  prices and the number of new jobs. Editors correct it, save it and publish it. Two texts are
+  kept: English, and Telugu (Kannada for Karnataka towns). From Saturday on, the draft is for next week.
+- **Visitors:** `/this-week` shows the latest digest with "Send on WhatsApp" and "Copy text", a
+  language switch, and earlier weeks. It is in the sitemap and the footer.
+- **Each town** has its own digest (migration 0041).
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -419,10 +440,10 @@ Size is how much work one feature is in a single working session.
 | 6 | ~~Advertiser report page~~ (done, Phase 13) | Small | A private link per advertiser with views and clicks per town and month, to help renewals. |
 | 7 | ~~"Last confirmed" badges~~ (done, Phase 15) | Medium | Numbers, doctors and shops show when they were last phoned; overdue ones go into the Re-check list. |
 | 8 | ~~Report-a-problem follow-up~~ (done, Phase 15) | Medium | The person who reported a wrong detail can see when it was fixed. |
-| 9 | Weekly WhatsApp digest | Medium | An editor-reviewed summary of the week's notices, prices and events, ready to forward. |
+| 9 | ~~Weekly WhatsApp digest~~ (done, Phase 16) | Medium | An editor-reviewed summary of the week's notices, prices and events, ready to forward. |
 | 10 | Apartment and society notices | Medium | A residents' association posts notices for its own building or area; an editor approves the association first. |
 | 11 | Shop subscription plans | Medium | Monthly plan per town: featured spot, offers and an enquiry inbox; payments recorded by hand, as now. |
-| 12 | Clinic token display | Medium | A clinic updates today's token number from a phone; patients see it live. |
+| 12 | ~~Clinic token display~~ (done, Phase 16) | Medium | A clinic updates today's token number from a phone; patients see it live. |
 | 13 | Kannada for the remaining editor help text | Medium | Code is ready; the text needs translation and a native speaker's review. |
 
 ### For more visitors (pages people search for every day)
@@ -452,5 +473,6 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 1. ~~1 + 2 + 3~~ (done, Phase 12).
 2. ~~4 + 5 + 6~~ (done, Phase 13).
 3. ~~7 + 8~~ (done, Phase 15).
-4. **Next PR:** 9 (weekly WhatsApp digest) + 12 (clinic token display).
-5. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.
+4. ~~9 + 12~~ (done, Phase 16).
+5. **Next PR:** 10 (apartment and society notices) + 11 (shop subscription plans).
+6. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

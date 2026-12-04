@@ -535,7 +535,7 @@ export function TripsAdmin() {
 interface AdminDoctor {
   id: number; name: string; name_te: string | null; qualification: string | null; specialty: string; clinic: { slug: string; name_en: string } | null;
   clinic_text: string | null; opd_hours_spec: string | null; phone: string | null; languages: string | null; notes_en: string | null; notes_te: string | null;
-  verified_at: string | null; status: string;
+  verified_at: string | null; status: string; has_token_link: boolean;
 }
 const SPECIALTY_OPTIONS = ["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin", "cardiology", "surgery", "psychiatry", "ayush"];
 
@@ -579,9 +579,31 @@ export function DoctorsAdmin() {
               <button className="btn btn-quiet" onClick={() => { setEditId(d.id); setF({ name: d.name, name_te: d.name_te ?? "", qualification: d.qualification ?? "", specialty: d.specialty, place_slug: d.clinic?.slug ?? "", clinic_text: d.clinic_text ?? "", opd_hours_spec: d.opd_hours_spec ?? "", phone: d.phone ?? "", languages: d.languages ?? "", notes_en: d.notes_en ?? "", notes_te: d.notes_te ?? "" }); }}>{ta("Edit")}</button>
               <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${d.id}/verify`, { ...auth, method: "POST" }))}>{ta("Verify")}</button>
               <StatusButton path={`/admin/doctors/${d.id}`} status={d.status} onAct={(fn) => act.mutate(fn)} />
-            </div></td></tr>
+            </div><TokenLink d={d} /></td></tr>
         ))}</tbody></table></div>
     </>
+  );
+}
+
+/** A private link for the clinic's assistant to update today's token from a phone. */
+function TokenLink({ d }: { d: AdminDoctor }) {
+  const act = useAct([["admin-doctors"]]);
+  const [link, setLink] = useState("");
+  return (
+    <div className="mt-2">
+      <div className="btn-row">
+        <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => {
+          if (d.has_token_link && !confirm(ta("Make a new link? The clinic's current link stops working."))) return;
+          act.mutate(() => request<{ link: string }>(`/admin/doctors/${d.id}/token-link`, { ...auth, method: "POST" }).then((r) => setLink(r.link)));
+        }}>🎫 {ta(d.has_token_link ? "New token link" : "Token link for the clinic")}</button>
+        {d.has_token_link && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => {
+          if (confirm(ta("Turn off the clinic's token link?"))) act.mutate(() => request(`/admin/doctors/${d.id}/token-link`, { ...auth, method: "DELETE" }).then(() => setLink("")));
+        }}>{ta("Turn off token")}</button>}
+      </div>
+      {link && <div className="small" role="status"><input className="input" readOnly value={link} onFocus={(e) => e.target.select()} aria-label={ta("Token link")} />
+        <span className="muted">{ta("Send this to the clinic on WhatsApp, only with the doctor's agreement. It is shown only once; an older link stops working.")}</span></div>}
+      <ErrorLine error={act.error} />
+    </div>
   );
 }
 
