@@ -118,8 +118,17 @@ def phone_lang(sub: PushSubscription) -> str:
     return town.second_lang if town is not None else sub.lang
 
 
+def town_icon(location_id: int | None) -> str:
+    """The subscriber's own town's app icon, so an Adoni alert shows Adoni's emblem."""
+    from .routers.brand import version
+
+    town = locations.by_id(location_id) or locations.default()
+    return f"/api/brand/{town.slug}/icon-192.png?v={version(town)}"
+
+
 def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str) -> str:
-    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)), "tag": tag})
+    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)), "tag": tag,
+                                                    "icon": town_icon(sub.location_id)})
     if result == "gone":
         db.delete(sub)
     elif result == "sent":
@@ -152,6 +161,7 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
             # Each subscriber's own town (/adoni/today), since the phone may have joined from another town.
             "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)),
             "tag": tag or topic,
+            "icon": town_icon(sub.location_id),
         }
         result = _deliver(sub, vapid, subject, payload)
         if result == "sent":

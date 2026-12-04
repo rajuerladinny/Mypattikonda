@@ -1,3 +1,4 @@
+import { Logo } from "./Logo";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -40,7 +41,7 @@ export function InstallPrompt() {
   const snooze = () => { store.set(SNOOZE, String(Date.now() + 30 * 86_400_000)); setHidden(true); };
   return (
     <div className="install-bar" role="region" aria-label={pick("Install the app", "యాప్‌గా పెట్టుకోండి")}>
-      <img src="/icons/apple-touch-icon.png" alt="" width={40} height={40} />
+      <Logo size={40} />
       <p>{ios
         ? pick("Add {town} to your home screen: tap Share, then “Add to Home Screen”.", "హోమ్ స్క్రీన్‌పై పెట్టుకోండి: షేర్ నొక్కి, “Add to Home Screen” ఎంచుకోండి.")
         : pick("Open {town} like an app, even with weak signal.", "బలహీన సిగ్నల్‌లో కూడా {townTe}ను యాప్‌లా తెరవండి.")}</p>

@@ -3,7 +3,7 @@
  * - Public API (GET /api/..., not /api/admin): network first, falling back to the last response.
  * - Built assets and photos: cache first.
  * Bump VERSION when this file changes. */
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = `ptk-shell-${VERSION}`;
 const DATA = `ptk-data-${VERSION}`;
 const MEDIA = `ptk-media-${VERSION}`;
@@ -83,10 +83,12 @@ self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
   const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
-  event.waitUntil(self.registration.showNotification(data.title || "Pattikonda", {
+  // The alert's own town's icon (sent with it); the built-in icon for older messages.
+  const icon = typeof data.icon === "string" && data.icon.startsWith("/api/brand/") ? data.icon : "/icons/icon-192.png";
+  event.waitUntil(self.registration.showNotification(data.title || "Mana Ooru", {
     body: data.body || "",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon,
+    badge: icon,
     tag: data.tag || undefined,
     data: { url },
   }));

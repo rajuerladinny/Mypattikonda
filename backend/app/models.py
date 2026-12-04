@@ -90,6 +90,8 @@ class Location(TimestampMixin, Base):
     second_lang: Mapped[str] = mapped_column(String(2), default="te", server_default="te")
     status: Mapped[str] = mapped_column(String(20), default="draft", server_default="draft")
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # The town's emblem, when an admin chose one: {"motif": "cotton", "colour": "#2F6690"} (see app.logos).
+    logo: Mapped[dict | None] = mapped_column(JSONB)
 
 
 class AdminUser(TimestampMixin, Base):

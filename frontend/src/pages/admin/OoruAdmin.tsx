@@ -8,6 +8,7 @@ import { request } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { CampaignsOverview } from "./Campaigns";
+import { logoUrl } from "../../components/Logo";
 
 interface Check { key: string; ok: boolean; label_en: string; have: number; tab: string }
 interface Town {
@@ -15,7 +16,9 @@ interface Town {
   latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
   second_lang: "te" | "kn"; status: "draft" | "published"; sort_order: number;
   is_default: boolean; known_market: boolean; address: string; readiness: Check[];
+  logo: { motif: string; colour: string; custom: boolean; v: string };
 }
+interface Motif { motif: string; label: string; why: string }
 interface Income { month: string; towns: { slug: string; name_en: string; status: string; this_month: number; last_month: number }[]; total_this_month: number; total_last_month: number }
 
 const EMPTY = { slug: "", name_en: "", name_te: "", district: "Kurnool", district_te: "కర్నూలు", state: "Andhra Pradesh",
@@ -86,10 +89,14 @@ export function OoruAdmin() {
           return (
             <li key={t.slug} className="rounded-3xl border border-clay bg-white p-5 shadow-card">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <div className="flex items-start gap-3">
+                  <img src={logoUrl(t.slug, t.logo.v)} width={48} height={48} alt="" />
+                  <div>
                   <h3 className="m-0 text-xl">{t.name_en} <span lang="te" className="font-te text-base text-ink-2">{t.name_te}</span></h3>
                   <p className="small muted m-0">{t.kind === "city" ? ta("City") : ta("Town")} · {t.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు"} · {t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
                     {!t.known_market && <> ({ta("no automatic prices for this market yet")})</>}</p>
+                  <LogoPicker t={t} />
+                  </div>
                 </div>
                 <span className={`tag ${t.status === "published" ? "" : "!bg-turmeric-50 !text-ink"}`}>{t.status === "published" ? ta("Live") : ta("Draft")}</span>
               </div>
@@ -148,5 +155,36 @@ function AirSetting() {
         {" "}<strong>{ta("Show air quality")}</strong></label>
       <ErrorLine error={act.error} />
     </section>
+  );
+}
+
+/** Choose the town's emblem (picture and colour). It is used for the header, browser tab, phone app
+ *  icon, alerts and the WhatsApp share picture. */
+function LogoPicker({ t }: { t: Town }) {
+  const [open, setOpen] = useState(false);
+  const [motif, setMotif] = useState(t.logo.motif);
+  const [colour, setColour] = useState(t.logo.colour);
+  const motifs = useQuery({ queryKey: ["logo-motifs"], enabled: open, staleTime: Infinity, queryFn: () => request<Motif[]>("/admin/logo-motifs", auth) });
+  const act = useAct([["admin-locations"], ["ooru"], ["ooru-list"]]);
+  if (!open) return <button type="button" className="btn btn-quiet btn-small mt-2" onClick={() => setOpen(true)}>🎨 {ta("Logo")}</button>;
+  const why = motifs.data?.find((m) => m.motif === motif)?.why;
+  return (
+    <div className="panel mt-2" style={{ maxWidth: 520 }}>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="field" style={{ margin: 0 }}><label htmlFor={`lg-m-${t.slug}`}>{ta("Picture")}</label>
+          <select id={`lg-m-${t.slug}`} value={motif} onChange={(e) => setMotif(e.target.value)}>
+            {motifs.data?.map((m) => <option key={m.motif} value={m.motif}>{ta(m.label)}</option>)}</select></div>
+        <div className="field" style={{ margin: 0 }}><label htmlFor={`lg-c-${t.slug}`}>{ta("Colour")}</label>
+          <input id={`lg-c-${t.slug}`} type="color" value={colour} onChange={(e) => setColour(e.target.value.toUpperCase())} style={{ width: 56, height: 40 }} /></div>
+        {/^#[0-9A-F]{6}$/i.test(colour) && <img src={`/api/brand-preview.svg?${new URLSearchParams({ motif, colour, name: t.name_en })}`} width={64} height={64} alt={ta("Preview")} />}
+      </div>
+      {why && <p className="small muted" style={{ margin: "8px 0" }}>{ta(why)}</p>}
+      <div className="btn-row">
+        <button type="button" className="btn btn-small" disabled={act.isPending} onClick={() => act.mutate(() => request(`/admin/locations/${t.slug}/logo`, { ...auth, method: "PUT", body: { motif, colour } }), { onSuccess: () => setOpen(false) })}>{ta("Save")}</button>
+        {t.logo.custom && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => act.mutate(() => request(`/admin/locations/${t.slug}/logo`, { ...auth, method: "PUT" }), { onSuccess: () => setOpen(false) })}>{ta("Back to the built-in logo")}</button>}
+        <button type="button" className="btn btn-quiet btn-small" onClick={() => setOpen(false)}>{ta("Cancel")}</button>
+      </div>
+      <ErrorLine error={act.error} />
+    </div>
   );
 }

@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, PlainTex
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .brand import urls as brand_urls
 from .. import locations, seo
 from .. import services as svc
 from ..config import get_settings
@@ -93,7 +94,8 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
     full_title = page.title if town.name_en in page.title or town.name_te in page.title else f"{page.title} · {town.name_en}"
     site_name = f"{town.name_en} · {town.name_te} · Mana Ooru"
     url = seo.url_for(canonical_path, lang)
-    image = _abs(page.image or "/og-default.png")
+    brand = brand_urls(town)
+    image = _abs(page.image or brand["share"])
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
         f'<meta property="og:site_name" content="{e(site_name)}" />',
@@ -124,6 +126,11 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
         # Escape "<" so the JSON can never close the script tag.
         tags.append('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c") + "</script>")
     out = re.sub(r"<title>.*?</title>", f"<title>{e(full_title)}</title>", index_html, count=1, flags=re.S)
+    # This town's own icon, home-screen app and app name (the built file has Pattikonda's).
+    out = re.sub(r'<link rel="icon"[^>]*>', f'<link rel="icon" href="{brand["logo"]}" type="image/svg+xml" />', out, count=1)
+    out = re.sub(r'<link rel="manifest"[^>]*>', f'<link rel="manifest" href="{brand["manifest"]}" />', out, count=1)
+    out = re.sub(r'<link rel="apple-touch-icon"[^>]*>', f'<link rel="apple-touch-icon" href="{brand["apple"]}" />', out, count=1)
+    out = re.sub(r'<meta name="apple-mobile-web-app-title"[^>]*>', f'<meta name="apple-mobile-web-app-title" content="{e(town.name_en)}" />', out, count=1)
     out = re.sub(r'<meta name="description"[^>]*>\s*', "", out, count=1)
     out = re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"', out, count=1)
     out = out.replace("</head>", "\n".join(tags) + "\n</head>", 1)

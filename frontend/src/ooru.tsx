@@ -23,6 +23,8 @@ export interface Ooru {
   latitude?: number;
   longitude?: number;
   mandi_market?: string;
+  /** Changes when the town's emblem changes (see components/Logo). */
+  logo_v?: string;
 }
 
 /** Shown until /api/location answers, so the default town never flashes a blank name. */
