@@ -54,6 +54,22 @@ export function CopyToTowns({ kind, id }: { kind: "ad" | "sponsor"; id: number }
   );
 }
 
+/** A private link for the advertiser: views and clicks per town and month. Making a new one stops the old. */
+export function ReportLink({ id }: { id: number }) {
+  const act = useAct([]);
+  const [link, setLink] = useState("");
+  return (
+    <div className="mt-2">
+      <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => act.mutate(
+        () => request<{ link: string }>(`/admin/ads/${id}/report-link`, { ...auth, method: "POST" }).then((r) => setLink(r.link)))}>
+        📊 {ta("Report link for the advertiser")}</button>
+      {link && <div className="small" role="status"><input className="input" readOnly value={link} onFocus={(e) => e.target.select()} aria-label={ta("Report link")} />
+        <span className="muted">{ta("Send this to the advertiser on WhatsApp. It is shown only once; an older link stops working.")}</span></div>}
+      <ErrorLine error={act.error} />
+    </div>
+  );
+}
+
 /** Every campaign that runs in more than one town, with a switch for all its copies. */
 export function CampaignsOverview() {
   const q = useQuery({ queryKey: ["admin-campaigns"], queryFn: () => request<Campaign[]>("/admin/campaigns", auth) });

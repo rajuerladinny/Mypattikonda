@@ -174,6 +174,7 @@ export type EventKind = "festival" | "school" | "market" | "sports" | "community
 export interface EventOccurrence {
   id: number; kind: EventKind; title_en: string; title_te: string | null; description_en: string | null; description_te: string | null;
   venue: string | null; place_slug: string | null; place_path: string | null; starts_at: string; ends_at: string | null; all_day: boolean; weekly: boolean;
+  area?: AreaRef | null;
 }
 export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null; boosted_until?: string | null }
 
@@ -277,7 +278,7 @@ export const api = {
   siteConfig: () => request<{ adsense: AdSenseConfig }>("/site-config"),
   numbers: () => request<EssentialNumber[]>("/essential-numbers"),
   notices: () => request<{ current: Notice[]; upcoming: Notice[] }>("/notices"),
-  events: (days = 60) => request<EventOccurrence[]>("/events", { params: { days } }),
+  events: (days = 60, area?: string) => request<EventOccurrence[]>("/events", { params: { days, area: area || undefined } }),
   jobs: () => request<Job[]>("/jobs"),
   postJob: (body: unknown) => request<{ reference: string }>("/jobs", { body }),
   news: (section: NewsSection, lang?: string, limit = 30) => request<News>("/news", { params: { section, lang, limit } }),

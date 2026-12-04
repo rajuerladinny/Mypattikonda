@@ -27,7 +27,7 @@ from ..db import get_db
 from ..models import AdminUser
 from ..towns import check, public_town_id, scope
 from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, HIRE_ITEMS, RENT_ITEMS, WORK_ITEMS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
-                      Scheme, Town)
+                      Scheme, SiteSetting, Town)
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
 
@@ -206,6 +206,69 @@ def admin_board(status_filter: str | None = None, user: AdminUser = editor, db: 
     if status_filter:
         q = q.where(Classified.status == status_filter)
     return [ClassifiedAdminOut.model_validate(c) for c in db.scalars(q.order_by(Classified.created_at.desc()).limit(300)).all()]
+
+
+# ---------- lost and found: possible matches for editors ----------
+
+# Words that say nothing about the item itself.
+_STOP = set("""a an the and or of in on at to near by for from with my our your his her their is was were has have
+lost found missing missed someone somebody please contact call if anyone any one today yesterday morning evening
+night road street bus stand stop area colony market""".split())
+MATCH_DAYS = 30
+
+
+def _words(c: Classified) -> set[str]:
+    text = f"{c.title} {c.description} {c.area or ''}".lower()
+    return {w for w in re.findall(r"\w+", text) if len(w) >= 3 and not w.isdigit() and w not in _STOP}
+
+
+def _dismiss_key() -> str:
+    return f"board_matches_dismissed:{locations.here().slug}"
+
+
+def _dismissed(db: Session) -> set[str]:
+    row = db.get(SiteSetting, _dismiss_key())
+    return set(row.value.get("pairs", [])) if row else set()
+
+
+@admin_router.get("/board/matches")
+def board_matches(user: AdminUser = editor, db: Session = Depends(get_db)):
+    """A "found" post that may answer a "lost" one: both open (not resolved, not removed), in the same
+    village or area, posted within MATCH_DAYS of each other, and sharing at least two words about the item
+    ("black", "purse"). Only a suggestion: the editor calls both people before connecting them."""
+    since = datetime.now(timezone.utc) - timedelta(days=MATCH_DAYS * 2)
+    rows = db.scalars(scope(select(Classified), Classified, user).where(
+        Classified.kind.in_(("lost", "found")), Classified.status != "archived", Classified.resolved_at.is_(None),
+        Classified.created_at >= since)).all()
+    lost = [c for c in rows if c.kind == "lost"]
+    found = [c for c in rows if c.kind == "found"]
+    skip = _dismissed(db)
+    out = []
+    for lo in lost:
+        lw = _words(lo)
+        for fo in found:
+            if lo.town_id != fo.town_id or abs((lo.created_at - fo.created_at).days) > MATCH_DAYS or f"{lo.id}-{fo.id}" in skip:
+                continue
+            common = sorted(lw & _words(fo))
+            if len(common) >= 2:
+                out.append({"lost": ClassifiedAdminOut.model_validate(lo), "found": ClassifiedAdminOut.model_validate(fo),
+                            "words": common, "pair": f"{lo.id}-{fo.id}"})
+    return sorted(out, key=lambda m: -len(m["words"]))
+
+
+@admin_router.post("/board/matches/{pair}/dismiss", dependencies=[editor])
+def dismiss_match(pair: str, db: Session = Depends(get_db)):
+    """Not the same item: stop suggesting this pair."""
+    if not re.fullmatch(r"\d{1,10}-\d{1,10}", pair):
+        raise HTTPException(422, "Bad pair.")
+    row = db.get(SiteSetting, _dismiss_key())
+    pairs = sorted(_dismissed(db) | {pair})[-500:]
+    if row is None:
+        db.add(SiteSetting(key=_dismiss_key(), value={"pairs": pairs}))
+    else:
+        row.value = {"pairs": pairs}
+    db.commit()
+    return {"ok": True}
 
 
 @admin_router.post("/board/{cid}/status/{value}", response_model=ClassifiedAdminOut)

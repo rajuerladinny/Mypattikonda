@@ -702,6 +702,8 @@ class Ad(LocationScoped, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
     # Same value on every town's copy when one advertiser runs in several towns (see routers/campaigns.py).
     campaign: Mapped[str | None] = mapped_column(String(32), index=True)
+    # SHA-256 of the advertiser's private report link (the link itself is shown once to the admin).
+    report_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
 
 
 class AdStat(LocationScoped, Base):
