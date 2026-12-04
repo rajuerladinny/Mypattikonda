@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, type Doctor } from "../api";
+import { api, type ClinicTokenNow, type Doctor } from "../api";
 import { AreaBar, useMyArea } from "../components/AreaBar";
 import { HoursList } from "../components/HoursList";
 import { useLang, type Key } from "../i18n";
@@ -15,7 +15,9 @@ export function Doctors() {
   const sp = params.get("s") ?? "";
   const now = params.get("now") === "1";
   const [area] = useMyArea();
-  const q = useQuery({ queryKey: ["doctors", sp, now, area], queryFn: () => api.doctors(sp || undefined, now, area) });
+  const q = useQuery({ queryKey: ["doctors", sp, now, area], queryFn: () => api.doctors(sp || undefined, now, area),
+    // While any clinic shows a live token, refresh every minute.
+    refetchInterval: (query) => (query.state.data?.some((d) => d.token && d.token.state !== "closed") ? 60_000 : false) });
   const set = (next: { s?: string; now?: boolean }) => {
     const p = new URLSearchParams();
     const s = next.s ?? sp;
@@ -62,6 +64,7 @@ function DoctorCard({ d }: { d: Doctor }) {
         {d.open_status && (
           <span className={`open-badge ${open ? "is-open" : "is-closed"}`}><span className="dot" aria-hidden="true" /><strong>{open ? t("doc.inOpd") : t("doc.notOpd")}</strong></span>
         )}
+        {d.token && <TokenNow t={d.token} />}
         {d.opd_rows.length > 0 && <HoursList rows={d.opd_rows} />}
         {d.languages && <p className="small muted" style={{ margin: 0 }}>{t("doc.languages")}: {d.languages}</p>}
         {pick(d.notes_en ?? "", d.notes_te) && <p className="small" style={{ margin: 0 }}>{pick(d.notes_en ?? "", d.notes_te)}</p>}
@@ -71,5 +74,29 @@ function DoctorCard({ d }: { d: Doctor }) {
         {d.phone && <div style={{ marginTop: "auto", paddingTop: 8 }}><a className="btn" href={telHref(d.phone)}>{t("doc.call")}</a></div>}
       </div>
     </article>
+  );
+}
+
+type T3 = [string, string, string];
+
+/** "Now seeing token 14", with how long ago the clinic updated it. */
+function TokenNow({ t }: { t: ClinicTokenNow }) {
+  const { lang, locale } = useLang();
+  const T = (x: T3) => x[lang === "en" ? 0 : lang === "te" ? 1 : 2];
+  const at = t.at ? new Date(t.at) : null;
+  const mins = at ? Math.max(0, Math.round((Date.now() - at.getTime()) / 60000)) : null;
+  const time = at ? new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at) : "";
+  const ago = mins === null ? "" : mins < 1 ? T(["just now", "ఇప్పుడే", "ಈಗಷ್ಟೇ"])
+    : mins < 60 ? T([`${mins} min ago`, `${mins} నిమి. క్రితం`, `${mins} ನಿಮಿಷ ಹಿಂದೆ`]) : T([`at ${time}`, `${time}కి`, `${time}ಕ್ಕೆ`]);
+  const label = t.state === "closed" ? T(["OPD closed for today", "ఈరోజు ఓపీడీ ముగిసింది", "ಇಂದು ಒಪಿಡಿ ಮುಗಿದಿದೆ"])
+    : t.state === "paused" ? T(["Doctor away for now", "డాక్టర్ ప్రస్తుతం లేరు", "ವೈದ್ಯರು ಈಗ ಇಲ್ಲ"])
+    : T(["Now seeing token", "ఇప్పుడు టోకెన్", "ಈಗ ಟೋಕನ್"]);
+  return (
+    <div className="panel panel-mist" role="status" style={{ padding: "8px 12px", display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+      <span aria-hidden="true">🎫</span>
+      <strong>{label}</strong>
+      {t.state !== "closed" && t.now !== null && <strong style={{ fontSize: "1.5rem", lineHeight: 1 }}>{t.now}</strong>}
+      <span className="small muted">· {T(["updated by the clinic", "క్లినిక్ తెలిపింది", "ಕ್ಲಿನಿಕ್ ತಿಳಿಸಿದೆ"])} {ago}</span>
+    </div>
   );
 }

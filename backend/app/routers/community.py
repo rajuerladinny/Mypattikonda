@@ -121,7 +121,7 @@ def submit_job(data: x.JobIn, db: Session = Depends(get_db)):
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless", re.I)
 COUNTED = re.compile(r"^/(|about|shops(/[a-z0-9-]+)?|education(/[a-z0-9-]+)?|cinemas(/[a-z0-9-]+)?|places/[a-z0-9-]+|"
                      r"buses(/[a-z0-9-]+)?|contact|search|market-prices|share-photos|news(/[a-z]+)?|learn(/[a-z0-9-]+)?|"
-                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|blood|exams|terms|today|timings|holidays|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls)/?$")
+                     r"emergency|services|notices|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|blood|exams|terms|today|timings|holidays|this-week|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls)/?$")
 
 
 @router.post("/stats/view", status_code=204, dependencies=[Depends(limit("views", 240, 60))])
@@ -214,7 +214,15 @@ def doctor_out(d: Doctor) -> x.DoctorOut:
         opd_hours_spec=hrs.to_spec(d.opd_hours or []) or None,
         open_status=hrs.open_status(d.opd_hours or [], svc.local_now()), phone=d.phone, languages=d.languages,
         notes_en=d.notes_en, notes_te=d.notes_te, verified_at=d.verified_at, is_fictional=d.is_fictional,
+        token=token_today(d),
     )
+
+
+def token_today(d: Doctor) -> dict | None:
+    """Today's token, or None: yesterday's number is never shown as today's."""
+    if d.token_day != svc.local_today() or not d.token_state:
+        return None
+    return {"now": d.token_now, "state": d.token_state, "at": d.token_at.isoformat() if d.token_at else None}
 
 
 @router.get("/doctors", response_model=list[x.DoctorOut])

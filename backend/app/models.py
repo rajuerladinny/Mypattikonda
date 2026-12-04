@@ -774,6 +774,12 @@ class Doctor(LocationScoped, TimestampMixin, Base):
     verified_at: Mapped[date | None] = mapped_column(Date)
     is_fictional: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # Today's clinic token, updated by the clinic from a private link (only its hash is stored here).
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    token_day: Mapped[date | None] = mapped_column(Date)
+    token_now: Mapped[int | None] = mapped_column(Integer)
+    token_state: Mapped[str | None] = mapped_column(String(10))  # running / paused / closed
+    token_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     place: Mapped[Place | None] = relationship()
 
@@ -1501,3 +1507,22 @@ class PromoStat(LocationScoped, Base):
     day: Mapped[date] = mapped_column(Date, index=True)
     views: Mapped[int] = mapped_column(Integer, default=0)
     clicks: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class WeeklyDigest(LocationScoped, TimestampMixin, Base):
+    """"This week in <town>": one message an editor prepares from the week's published notices, events,
+    holidays and prices, edits, and publishes at /this-week, ready to forward on WhatsApp. text_te is in
+    the town's local language (Kannada for Karnataka towns)."""
+
+    __tablename__ = "weekly_digests"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="digest_status"),
+        UniqueConstraint("location_id", "week_start", name="digest_week"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week_start: Mapped[date] = mapped_column(Date)  # a Monday
+    text_en: Mapped[str] = mapped_column(Text)
+    text_te: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

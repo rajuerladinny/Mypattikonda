@@ -322,10 +322,12 @@ class DoctorOut(BaseModel):
     notes_te: str | None
     verified_at: date | None
     is_fictional: bool
+    token: dict | None = None  # today's clinic token: {now, state, at}; None when the clinic hasn't updated today
 
 
 class DoctorAdminOut(DoctorOut):
     status: Status
+    has_token_link: bool = False
 
 
 # ---------- re-check list ----------

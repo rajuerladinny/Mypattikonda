@@ -440,7 +440,7 @@ def delete_job(jid: int, db: Session = Depends(get_db)):
 # ---------- doctors ----------
 
 def _doctor_admin(d: Doctor) -> x.DoctorAdminOut:
-    return x.DoctorAdminOut(**doctor_out(d).model_dump(), status=d.status)
+    return x.DoctorAdminOut(**doctor_out(d).model_dump(), status=d.status, has_token_link=bool(d.token_hash))
 
 
 def _apply_doctor(db: Session, d: Doctor, data: x.DoctorIn):
