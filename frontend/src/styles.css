@@ -1042,3 +1042,12 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .studio-teaser:hover { filter: brightness(1.06); color: #fff; }
 .studio-teaser-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.8; }
 .studio-teaser strong { font-size: 1.05rem; }
+.studio-freelance { border-radius: 28px; padding: 24px; margin: 8px 0 28px; color: #fff; background: linear-gradient(135deg, #1b1b3a 0%, #3a2a6b 55%, #6a2c91 100%); box-shadow: 0 14px 30px rgba(27, 27, 58, 0.25); }
+.studio-freelance h2 { color: #fff; margin: 4px 0 16px; }
+.studio-freelance .studio-grid { margin-bottom: 16px; }
+.studio-freelance .studio-grid li { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); box-shadow: none; }
+.studio-freelance .studio-grid h3 { color: #fff; }
+.studio-freelance .studio-grid p { color: rgba(255, 255, 255, 0.82); }
+.studio-freelance .btn-quiet { background: rgba(255, 255, 255, 0.95); }
+.studio-freelance .studio-soon { background: rgba(255, 255, 255, 0.92); color: #1b1b3a; }
+.studio-proof { display: inline-block; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); margin: 0 0 4px; }

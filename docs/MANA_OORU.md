@@ -730,6 +730,8 @@ Something fun to come back to every day, aimed at young people as much as anyone
   the sitemap, until an admin fills in an email or WhatsApp number under **Admin → Ads** (shown publicly).
   The name shown defaults to "Websites & apps by Mana Ooru" and can be changed there.
 - The WhatsApp button opens a chat with a ready-made message; a 10-digit number gets +91 added.
+- A "Freelance" section for companies anywhere: full-stack web apps, AI features, WhatsApp/chat bots,
+  automation, Rust, and fixing existing apps, with its own enquiry buttons and message.
 
 ## Phase 4 (next): the Adoni pilot
 
