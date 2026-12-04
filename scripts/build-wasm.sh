@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Builds the Namma Metro planner (Rust) to WebAssembly and copies it where the site serves it.
-# Needs: rustup target add wasm32-unknown-unknown
+# Builds the site's Rust engines to WebAssembly and copies them where the frontend imports them:
+#   wasm/metro  -> frontend/src/wasm/metro.wasm   (Namma Metro planner)
+#   wasm/search -> frontend/src/wasm/search.wasm  (search that forgives spelling, across scripts)
+# Both use wasm/fuzzy (shared text matching). Needs: rustup target add wasm32-unknown-unknown
 set -euo pipefail
-cd "$(dirname "$0")/../wasm/metro"
-cargo test --quiet
-cargo build --release --target wasm32-unknown-unknown --quiet
-mkdir -p ../../frontend/src/wasm
-cp target/wasm32-unknown-unknown/release/metro.wasm ../../frontend/src/wasm/metro.wasm
-ls -l ../../frontend/src/wasm/metro.wasm
+root="$(cd "$(dirname "$0")/.." && pwd)"
+(cd "$root/wasm/fuzzy" && cargo test --quiet)
+mkdir -p "$root/frontend/src/wasm"
+for name in metro search; do
+  (cd "$root/wasm/$name" && cargo test --quiet && cargo build --release --target wasm32-unknown-unknown --quiet)
+  cp "$root/wasm/$name/target/wasm32-unknown-unknown/release/$name.wasm" "$root/frontend/src/wasm/$name.wasm"
+done
+ls -l "$root/frontend/src/wasm"

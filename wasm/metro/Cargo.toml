@@ -5,6 +5,9 @@ edition = "2021"
 description = "Namma Metro journey planner and station search, compiled to WebAssembly for the Mana Ooru site"
 publish = false
 
+[dependencies]
+fuzzy = { path = "../fuzzy" }
+
 [lib]
 crate-type = ["cdylib", "rlib"]
 

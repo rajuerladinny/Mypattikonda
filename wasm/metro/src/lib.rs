@@ -11,6 +11,9 @@ mod data;
 
 use data::{Line, ALIASES, LINES};
 use std::cmp::Reverse;
+
+pub use fuzzy::distance;
+use fuzzy::{normalise, score};
 use std::collections::BinaryHeap;
 
 pub const MINUTES_PER_STOP: f64 = 2.2;
@@ -33,104 +36,6 @@ pub fn stations() -> Vec<(&'static str, Vec<&'static Line>)> {
 }
 
 // ---------- search ----------
-
-fn normalise(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut space = true;
-    for c in s.chars().flat_map(|c| c.to_lowercase()) {
-        if c.is_alphanumeric() {
-            out.push(c);
-            space = false;
-        } else if !space {
-            out.push(' ');
-            space = true;
-        }
-    }
-    out.trim_end().to_string()
-}
-
-/// Edit distance that also counts two swapped letters as one mistake (Damerau–Levenshtein, restricted).
-pub fn distance(a: &str, b: &str) -> usize {
-    let a: Vec<char> = a.chars().collect();
-    let b: Vec<char> = b.chars().collect();
-    let (n, m) = (a.len(), b.len());
-    let mut d = vec![vec![0usize; m + 1]; n + 1];
-    for (i, row) in d.iter_mut().enumerate() {
-        row[0] = i;
-    }
-    for (j, cell) in d[0].iter_mut().enumerate() {
-        *cell = j;
-    }
-    for i in 1..=n {
-        for j in 1..=m {
-            let cost = usize::from(a[i - 1] != b[j - 1]);
-            d[i][j] = (d[i - 1][j] + 1)
-                .min(d[i][j - 1] + 1)
-                .min(d[i - 1][j - 1] + cost);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1);
-            }
-        }
-    }
-    d[n][m]
-}
-
-fn allowed_mistakes(len: usize) -> usize {
-    match len {
-        0..=3 => 0,
-        4..=5 => 1,
-        6..=9 => 2,
-        _ => 3,
-    }
-}
-
-/// How well `query` (normalised) matches `name` (normalised): 0 for no match, higher is better.
-fn score(query: &str, name: &str) -> u32 {
-    if query.is_empty() {
-        return 0;
-    }
-    let compact_q: String = query.split(' ').collect();
-    let compact_n: String = name.split(' ').collect();
-    if name == query || compact_n == compact_q {
-        return 100;
-    }
-    if name.starts_with(query) || compact_n.starts_with(&compact_q) {
-        return 90;
-    }
-    let words: Vec<&str> = name.split(' ').collect();
-    if words.iter().any(|w| w.starts_with(query)) {
-        return 80;
-    }
-    if name.contains(query) || compact_n.contains(&compact_q) {
-        return 70;
-    }
-    // typos: against each run of words with about as many letters as the query, and against its start
-    let qlen = compact_q.chars().count();
-    let max = allowed_mistakes(qlen);
-    if max == 0 {
-        return 0;
-    }
-    let mut best = usize::MAX;
-    for i in 0..words.len() {
-        let mut run = String::new();
-        for w in &words[i..] {
-            run.push_str(w);
-            best = best.min(distance(&compact_q, &run));
-            let prefix: String = run.chars().take(qlen).collect();
-            if prefix.chars().count() == qlen {
-                best = best.min(distance(&compact_q, &prefix) + 1);
-            }
-            if run.chars().count() > qlen + max {
-                break;
-            }
-        }
-    }
-    if best <= max {
-        60 - 10 * best as u32
-    } else {
-        0
-    }
-}
 
 /// The stations that best match what was typed, best first.
 pub fn search(query: &str, limit: usize) -> Vec<&'static str> {

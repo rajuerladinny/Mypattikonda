@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n";
+import { useSections } from "../sections";
+import { useSmartSearch } from "./smartSearch";
 
 // Browser speech recognition (Chrome on Android supports Telugu). Not in TypeScript's DOM types.
 type Recognition = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; abort(): void;
@@ -15,6 +17,13 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
   const [q, setQ] = useState(initial);
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  // Suggestions as you type, worked out on the phone (Rust/WebAssembly); loaded the first time the box is used.
+  const [used, setUsed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const { has } = useSections();
+  const smart = useSmartSearch(used, has, lang);
+  const hits = open ? smart.suggest(q, 6) : [];
   const rec = useRef<Recognition | null>(null);
   useEffect(() => () => rec.current?.abort(), []);
 
@@ -45,18 +54,32 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     setQ(initial);
   }, [initial]);
 
+  const go = (url: string) => { setOpen(false); setActive(-1); navigate(url); };
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (active >= 0 && hits[active]) { go(hits[active].url); return; }
+    setOpen(false);
     const term = q.trim();
     navigate(term ? `/search?q=${encodeURIComponent(term)}` : "/search");
   };
 
   return (
-    <form role="search" className={`search search-${variant}`} onSubmit={submit}>
+    <form role="search" className={`search search-${variant}`} onSubmit={submit} style={{ position: "relative" }}>
       <label htmlFor={id} className={variant === "default" ? undefined : "visually-hidden"}>{t("search.label")}</label>
       <div className="search-row">
         {variant !== "default" && <span className="search-icon" aria-hidden="true">🔍</span>}
-        <input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search.placeholder")}
+        <input id={id} type="search" value={q} placeholder={t("search.placeholder")}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(-1); }}
+          onFocus={() => { setUsed(true); setOpen(true); }}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(e) => {
+            if (!hits.length) return;
+            if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % hits.length); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a <= 0 ? hits.length - 1 : a - 1)); }
+            else if (e.key === "Escape") setOpen(false);
+          }}
+          role="combobox" aria-expanded={hits.length > 0} aria-controls={`${id}-sugg`} aria-autocomplete="list"
+          aria-activedescendant={active >= 0 ? `${id}-s${active}` : undefined}
           autoComplete="off" enterKeyHint="search" autoFocus={autoFocus} aria-describedby={`${id}-hint`} />
         {SpeechRec && (
           <button type="button" className={`mic-btn${listening ? " on" : ""}`} onClick={listen} aria-pressed={listening}
@@ -66,6 +89,15 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
         )}
         <button className="btn" type="submit">{t("search.button")}</button>
       </div>
+      {hits.length > 0 && (
+        <ul id={`${id}-sugg`} role="listbox" aria-label={t("search.label")} className="search-suggest">
+          {hits.map((h, i) => (
+            <li key={h.url + h.name} id={`${id}-s${i}`} role="option" aria-selected={i === active}
+              onMouseDown={(e) => { e.preventDefault(); go(h.url); }}>
+              <span aria-hidden="true">{h.icon}</span>
+              <span className="min-w-0"><span className="block truncate">{h.name}</span>{h.sub && <span className="block truncate small muted">{h.sub}</span>}</span>
+            </li>))}
+        </ul>)}
       <p className={variant === "compact" ? "visually-hidden" : "hint"} id={`${id}-hint`}>{listening ? t("voice.listening") : voiceNote ?? t("search.hint")}</p>
     </form>
   );
