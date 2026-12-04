@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
+import { ScriptTyping } from "./components/ScriptTyping";
 import { Header } from "./components/Header";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { useLang } from "./i18n";
@@ -197,6 +198,7 @@ export function App() {
         </PageShell>
       </main>
       <Footer />
+      <ScriptTyping />
       <ConsentBanner />
       <InstallPrompt />
     </>

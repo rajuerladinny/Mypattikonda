@@ -643,6 +643,23 @@ last date for each, checked on the official website, and reminds phones before i
   map. Fix a position in `data.rs`, run `scripts/build-wasm.sh`, and the warning goes away.
 - Tests: 13 Rust tests in `wasm/metro` (nearest station, distance, the checks).
 
+## Phase 28 (done): type Telugu or Kannada with English letters, anywhere on the site (Rust)
+
+- **One switch for every text box** (asking the town, wishes, board posts, lost and found, contact, and the
+  editors' Telugu fields): while a box is focused, "అ తెలుగు typing" shows at the bottom of the screen
+  (ಕನ್ನಡ in Kannada towns). When on, each word becomes Telugu letters as it is finished (space, full stop,
+  comma, new line): `namaskaaram` → నమస్కారం, `sundaram` → సుందరం, `ammaku` → అమ్మకు.
+  Backspace straight after a word brings the English letters back (and leaves that word in English).
+  The choice is remembered on the phone. Phone, e-mail, number and search boxes are never changed;
+  all-capital words (ATM, SBI) stay as typed.
+- **The scheme** (shown on the switch: "type as it sounds"): long vowels aa, ee/ii, oo/uu, E, O;
+  capitals inside a word for ట డ ణ ళ ష (`konDa` → కొండ, `ganTalu` → గంటలు); n before a consonant and a
+  final m are written ం. It is a typing aid without a dictionary, so English words typed with English
+  spelling come out as they sound letter by letter (`bus` → బుస్; type `bas`).
+- **Rust**: `fuzzy::from_latin` (shared with search), compiled into `wasm/typing` (~34 KB), loaded only when
+  someone switches it on; nothing typed leaves the phone.
+- Tests: `cargo test` in `wasm/fuzzy` and `wasm/typing`.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

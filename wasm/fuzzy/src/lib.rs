@@ -113,29 +113,71 @@ pub fn score(query: &str, name: &str) -> u32 {
 
 fn consonant(off: u32) -> Option<&'static str> {
     Some(match off {
-        0x15 => "k", 0x16 => "kh", 0x17 => "g", 0x18 => "gh", 0x19 => "n",
-        0x1A => "ch", 0x1B => "chh", 0x1C => "j", 0x1D => "jh", 0x1E => "n",
-        0x1F => "t", 0x20 => "th", 0x21 => "d", 0x22 => "dh", 0x23 => "n",
-        0x24 => "t", 0x25 => "th", 0x26 => "d", 0x27 => "dh", 0x28 => "n",
-        0x2A => "p", 0x2B => "ph", 0x2C => "b", 0x2D => "bh", 0x2E => "m",
-        0x2F => "y", 0x30 | 0x31 => "r", 0x32 | 0x33 | 0x34 | 0x5E => "l", 0x35 => "v",
-        0x36 | 0x37 => "sh", 0x38 => "s", 0x39 => "h",
+        0x15 => "k",
+        0x16 => "kh",
+        0x17 => "g",
+        0x18 => "gh",
+        0x19 => "n",
+        0x1A => "ch",
+        0x1B => "chh",
+        0x1C => "j",
+        0x1D => "jh",
+        0x1E => "n",
+        0x1F => "t",
+        0x20 => "th",
+        0x21 => "d",
+        0x22 => "dh",
+        0x23 => "n",
+        0x24 => "t",
+        0x25 => "th",
+        0x26 => "d",
+        0x27 => "dh",
+        0x28 => "n",
+        0x2A => "p",
+        0x2B => "ph",
+        0x2C => "b",
+        0x2D => "bh",
+        0x2E => "m",
+        0x2F => "y",
+        0x30 | 0x31 => "r",
+        0x32 | 0x33 | 0x34 | 0x5E => "l",
+        0x35 => "v",
+        0x36 | 0x37 => "sh",
+        0x38 => "s",
+        0x39 => "h",
         _ => return None,
     })
 }
 
 fn vowel(off: u32) -> Option<&'static str> {
     Some(match off {
-        0x05 => "a", 0x06 => "aa", 0x07 => "i", 0x08 => "ii", 0x09 => "u", 0x0A => "uu",
-        0x0B => "ru", 0x0E | 0x0F => "e", 0x10 => "ai", 0x12 | 0x13 => "o", 0x14 => "au",
+        0x05 => "a",
+        0x06 => "aa",
+        0x07 => "i",
+        0x08 => "ii",
+        0x09 => "u",
+        0x0A => "uu",
+        0x0B => "ru",
+        0x0E | 0x0F => "e",
+        0x10 => "ai",
+        0x12 | 0x13 => "o",
+        0x14 => "au",
         _ => return None,
     })
 }
 
 fn vowel_sign(off: u32) -> Option<&'static str> {
     Some(match off {
-        0x3E => "aa", 0x3F => "i", 0x40 => "ii", 0x41 => "u", 0x42 => "uu", 0x43 | 0x44 => "ru",
-        0x46 | 0x47 => "e", 0x48 => "ai", 0x4A | 0x4B => "o", 0x4C => "au",
+        0x3E => "aa",
+        0x3F => "i",
+        0x40 => "ii",
+        0x41 => "u",
+        0x42 => "uu",
+        0x43 | 0x44 => "ru",
+        0x46 | 0x47 => "e",
+        0x48 => "ai",
+        0x4A | 0x4B => "o",
+        0x4C => "au",
         _ => return None,
     })
 }
@@ -186,7 +228,10 @@ pub fn to_latin(s: &str) -> String {
             out.push_str(v);
         } else if off == 0x02 || off == 0x01 {
             // anusvara: "m" before p, ph, b, bh, m; otherwise "n"
-            let lip = chars.get(i + 1).and_then(|&n| block(n)).is_some_and(|n| (0x2A..=0x2E).contains(&n));
+            let lip = chars
+                .get(i + 1)
+                .and_then(|&n| block(n))
+                .is_some_and(|n| (0x2A..=0x2E).contains(&n));
             out.push(if lip { 'm' } else { 'n' });
         } else if off == 0x03 {
             out.push('h');
@@ -197,6 +242,195 @@ pub fn to_latin(s: &str) -> String {
     if inherent {
         out.push('a');
     }
+    out
+}
+
+// ---------- English letters to Telugu or Kannada (typing help) ----------
+// A casual, predictable scheme for people without a Telugu or Kannada keyboard: "namaskaram" → నమస్కారం,
+// "sundaram" → సుందరం, "pattikonda" → పత్తికొంద. Long vowels: aa, ee/ii, oo/uu, E, O. Capitals inside a
+// word choose the other letter: T D N L (ట డ ణ ళ), Sh (ష); so "konDa" → కొండ. The result is shown as it is
+// typed, and the writer can always correct it: it is a typing aid, not a dictionary.
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Script {
+    Telugu,
+    Kannada,
+}
+
+impl Script {
+    fn base(self) -> u32 {
+        match self {
+            Script::Telugu => 0x0C00,
+            Script::Kannada => 0x0C80,
+        }
+    }
+}
+
+const CONSONANTS: &[(&str, u32)] = &[
+    ("chh", 0x1B),
+    ("Th", 0x20),
+    ("Dh", 0x22),
+    ("Sh", 0x37),
+    ("kh", 0x16),
+    ("gh", 0x18),
+    ("ch", 0x1A),
+    ("jh", 0x1D),
+    ("th", 0x24),
+    ("dh", 0x27),
+    ("ph", 0x2B),
+    ("bh", 0x2D),
+    ("sh", 0x36),
+    ("k", 0x15),
+    ("g", 0x17),
+    ("c", 0x15),
+    ("j", 0x1C),
+    ("z", 0x1C),
+    ("T", 0x1F),
+    ("D", 0x21),
+    ("N", 0x23),
+    ("t", 0x24),
+    ("d", 0x26),
+    ("n", 0x28),
+    ("p", 0x2A),
+    ("f", 0x2B),
+    ("b", 0x2C),
+    ("m", 0x2E),
+    ("y", 0x2F),
+    ("r", 0x30),
+    ("L", 0x33),
+    ("l", 0x32),
+    ("v", 0x35),
+    ("w", 0x35),
+    ("s", 0x38),
+    ("h", 0x39),
+    ("q", 0x15),
+];
+
+/// (letters, independent vowel, vowel sign after a consonant; None = the consonant's own "a")
+const VOWELS: &[(&str, u32, Option<u32>)] = &[
+    ("aa", 0x06, Some(0x3E)),
+    ("ai", 0x10, Some(0x48)),
+    ("au", 0x14, Some(0x4C)),
+    ("ou", 0x14, Some(0x4C)),
+    ("ee", 0x08, Some(0x40)),
+    ("ii", 0x08, Some(0x40)),
+    ("oo", 0x0A, Some(0x42)),
+    ("uu", 0x0A, Some(0x42)),
+    ("A", 0x06, Some(0x3E)),
+    ("I", 0x08, Some(0x40)),
+    ("U", 0x0A, Some(0x42)),
+    ("E", 0x0F, Some(0x47)),
+    ("O", 0x13, Some(0x4B)),
+    ("a", 0x05, None),
+    ("i", 0x07, Some(0x3F)),
+    ("u", 0x09, Some(0x41)),
+    ("e", 0x0E, Some(0x46)),
+    ("o", 0x12, Some(0x4A)),
+];
+
+const VIRAMA: u32 = 0x4D;
+const ANUSVARA: u32 = 0x02;
+
+/// One word of English letters in Telugu or Kannada letters. All-capital words (ATM, MG) stay as typed.
+pub fn word_from_latin(word: &str, script: Script) -> String {
+    if word.is_empty() || !word.chars().all(|c| c.is_ascii_alphabetic()) {
+        return word.to_string();
+    }
+    if word.len() > 1 && word.chars().all(|c| c.is_ascii_uppercase()) {
+        return word.to_string(); // an abbreviation
+    }
+    let base = script.base();
+    let ch = |off: u32| char::from_u32(base + off).unwrap();
+    let lower = word.to_ascii_lowercase();
+    if lower == "sri" || lower == "shri" || lower == "sree" {
+        return [ch(0x36), ch(VIRAMA), ch(0x30), ch(0x40)].iter().collect(); // శ్రీ
+    }
+    // the first letter's capital is just a capital; inside the word capitals choose letters
+    let mut w: Vec<char> = word.chars().collect();
+    w[0] = w[0].to_ascii_lowercase();
+    let w: String = w.iter().collect();
+    let mut out: Vec<char> = Vec::new();
+    let mut pending: Option<u32> = None; // the last consonant, still waiting for its vowel
+    let mut i = 0;
+    let bytes = w.as_str();
+    while i < bytes.len() {
+        let rest = &bytes[i..];
+        if let Some(&(pat, ind, sign)) = VOWELS.iter().find(|(p, _, _)| rest.starts_with(p)) {
+            match pending.take() {
+                Some(_) => {
+                    if let Some(s) = sign {
+                        out.push(ch(s));
+                    }
+                }
+                None => out.push(ch(ind)),
+            }
+            i += pat.len();
+            continue;
+        }
+        let found = CONSONANTS
+            .iter()
+            .find(|(p, _)| rest.starts_with(p))
+            .or_else(|| {
+                // a capital we have no special letter for: read it as small
+                let low = rest[..1].to_ascii_lowercase();
+                CONSONANTS.iter().find(|(p, _)| *p == low)
+            });
+        let Some(&(pat, off)) = found else {
+            if rest.starts_with('x') {
+                // x: k + s
+                if pending.take().is_some() {
+                    out.push(ch(VIRAMA));
+                }
+                out.extend([ch(0x15), ch(VIRAMA), ch(0x38)]);
+                pending = Some(0x38);
+            }
+            i += 1;
+            continue;
+        };
+        if let Some(prev) = pending.take() {
+            // n before k, g, c, j, T, D, t, d, p, b, m (and m before p, b) is written as the round "ం"
+            let nasal_n = prev == 0x28
+                && matches!(off, 0x15..=0x18 | 0x1A..=0x1D | 0x1F..=0x22 | 0x24..=0x27 | 0x2A..=0x2E);
+            let nasal_m = prev == 0x2E && matches!(off, 0x2A..=0x2D);
+            if nasal_n || nasal_m {
+                out.pop();
+                out.push(ch(ANUSVARA));
+            } else {
+                out.push(ch(VIRAMA));
+            }
+        }
+        out.push(ch(off));
+        pending = Some(off);
+        i += pat.len();
+    }
+    if let Some(last) = pending {
+        if last == 0x2E {
+            out.pop();
+            out.push(ch(ANUSVARA)); // "-am" at the end: సుందరం
+        } else {
+            out.push(ch(VIRAMA)); // a word ending in a consonant: మెడికల్స్
+        }
+    }
+    out.into_iter().collect()
+}
+
+/// Every run of English letters in the text, converted; everything else (digits, punctuation,
+/// Telugu already typed) stays as it is.
+pub fn from_latin(text: &str, script: Script) -> String {
+    let mut out = String::with_capacity(text.len() * 3);
+    let mut word = String::new();
+    for c in text.chars() {
+        if c.is_ascii_alphabetic() {
+            word.push(c);
+        } else {
+            if !word.is_empty() {
+                out.push_str(&word_from_latin(&word, script));
+                word.clear();
+            }
+            out.push(c);
+        }
+    }
+    out.push_str(&word_from_latin(&word, script));
     out
 }
 
@@ -240,7 +474,7 @@ fn key_word(w: &str) -> String {
     // 3. doubled letters once
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if out.chars().last() != Some(c) {
+        if !out.ends_with(c) {
             out.push(c);
         }
     }
@@ -258,7 +492,12 @@ fn key_word(w: &str) -> String {
 /// Loose sound-alike spelling of any text (English letters, Telugu or Kannada), word by word.
 pub fn key(s: &str) -> String {
     let latin = normalise(&to_latin(&normalise(s)));
-    latin.split(' ').filter(|w| !w.is_empty()).map(key_word).collect::<Vec<_>>().join(" ")
+    latin
+        .split(' ')
+        .filter(|w| !w.is_empty())
+        .map(key_word)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[cfg(test)]
@@ -287,6 +526,33 @@ mod tests {
         assert_eq!(key("Whitefield"), key("vhitefield"));
         assert!(distance(&key("tomato"), &key("టమాటా")) <= 2);
         assert!(distance(&key("hospital"), &key("హాస్పిటల్")) <= 1);
+    }
+
+    #[test]
+    fn typing_telugu_with_english_letters() {
+        let te = |s| from_latin(s, Script::Telugu);
+        assert_eq!(te("namaskaram"), "నమస్కరం"); // short a, as typed
+        assert_eq!(te("namaskaaram"), "నమస్కారం");
+        assert_eq!(te("sundaram"), "సుందరం");
+        assert_eq!(te("pattikonDa"), "పత్తికొండ");
+        assert_eq!(te("Sri Sai meDikals"), "శ్రీ సై మెడికల్స్"); // capital D: డ
+        assert_eq!(te("Saayi"), "సాయి");
+        assert_eq!(te("ammaku"), "అమ్మకు");
+        assert_eq!(te("Kurnool"), "కుర్నూల్");
+        assert_eq!(te("telugu"), "తెలుగు");
+        assert_eq!(te("raamuDu"), "రాముడు");
+        assert_eq!(te("ATM 24 ganTalu!"), "ATM 24 గంటలు!");
+        assert_eq!(te("పత్తికొండ bas"), "పత్తికొండ బస్");
+    }
+
+    #[test]
+    fn typing_kannada_with_english_letters() {
+        let kn = |s| from_latin(s, Script::Kannada);
+        assert_eq!(kn("namaskaara"), "ನಮಸ್ಕಾರ");
+        assert_eq!(kn("kannaDa"), "ಕನ್ನಡ");
+        assert_eq!(kn("bengaLooru"), "ಬೆಂಗಳೂರು");
+        // round trip: what we write reads back the same
+        assert_eq!(key(&kn("bengaLooru")), key("Bengaluru"));
     }
 
     #[test]
