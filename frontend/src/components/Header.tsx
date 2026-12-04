@@ -80,7 +80,8 @@ export function Header() {
               ))}
             </ul>
           </nav>
-          <WeatherChip />
+          {/* on narrow phones the menu button matters more; weather is on the home page */}
+          <span className="contents max-[419px]:hidden"><WeatherChip /></span>
           <button type="button" className={iconBtn} aria-expanded={searchOpen} aria-label={t("search.button")} onClick={() => setSearchOpen((o) => !o)}>
             <span aria-hidden="true">🔍</span>
           </button>

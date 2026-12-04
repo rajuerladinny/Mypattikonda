@@ -1,4 +1,5 @@
 import { dayTitle, nm, usePanchang } from "../components/Panchang";
+import { dTitle, left, urgency, type Deadline } from "../components/Deadline";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -60,6 +61,8 @@ function DayStrip() {
   const tm = useQuery({ queryKey: ["timings", 1], queryFn: () => request<{ days: { rahu: { start: string; end: string }; sunrise: string; sunset: string }[] }>("/timings", { params: { days: 1 } }), staleTime: 3_600_000 });
   const hol = useQuery({ queryKey: ["holidays", "next"], queryFn: () => request<{ next: { name_en: string; name_te: string | null } | null; next_in_days: number | null }>("/holidays"), staleTime: 3_600_000 });
   const pq = usePanchang(1);
+  const dl = useQuery({ queryKey: ["deadlines", "soon"], queryFn: () => request<Deadline[]>("/deadlines/soon"), staleTime: 3_600_000 });
+  const ld = dl.data?.find((x) => x.days_left <= 7);
   const pd = pq.data?.enabled ? pq.data.days[0] : undefined;
   const d = tm.data?.days[0];
   const nx = hol.data?.next && hol.data.next_in_days != null && hol.data.next_in_days <= 14 ? hol.data : null;
@@ -81,6 +84,14 @@ function DayStrip() {
           <span aria-hidden="true" className="text-2xl">🎉</span>
           <span><span className="small muted block">{T("Next holiday", "తదుపరి సెలవు", "ಮುಂದಿನ ರಜೆ")}</span>
             <strong>{lang === "en" ? nx.next.name_en : nx.next.name_te || nx.next.name_en}</strong> <span className="small muted">· {when(nx.next_in_days!)}</span></span>
+          <span aria-hidden="true" className="ml-auto text-xl text-ink-2">›</span>
+        </Link>)}
+      {ld && (
+        <Link to="/deadlines" className="flex items-center gap-3 border-t border-clay pt-2 text-ink no-underline">
+          <span aria-hidden="true" className="text-2xl">⏳</span>
+          <span><span className="small muted block">{T("Last date to apply", "దరఖాస్తు చివరి తేదీ", "ಅರ್ಜಿಯ ಕೊನೆಯ ದಿನಾಂಕ")}</span>
+            <strong>{dTitle(ld, lang)}</strong> <span className={`ml-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${urgency(ld.days_left)}`}>{left(ld.days_left, lang)}</span>
+            {dl.data!.length > 1 && <span className="small muted block">+{dl.data!.length - 1} {T("more", "ఇంకా", "ಇನ್ನೂ")}</span>}</span>
           <span aria-hidden="true" className="ml-auto text-xl text-ink-2">›</span>
         </Link>)}
     </div>
@@ -213,6 +224,7 @@ const HELP = [
   { to: "/banks", icon: "🏦", en: "Bank IFSC codes", te: "బ్యాంక్ IFSC కోడ్‌లు" },
   { to: "/guides", icon: "📄", en: "Certificates: how to apply", te: "సర్టిఫికెట్లు: ఎలా దరఖాస్తు" },
   { to: "/tirumala", icon: "🛕", en: "Tirumala darshan: how to book", te: "తిరుమల దర్శనం: ఎలా బుక్ చేయాలి" },
+  { to: "/deadlines", icon: "⏳", en: "Last dates to apply", te: "దరఖాస్తు చివరి తేదీలు" },
   { to: "/directory", icon: "🧭", en: "PIN code, offices, services", te: "పిన్ కోడ్, కార్యాలయాలు, సేవలు" },
 ];
 

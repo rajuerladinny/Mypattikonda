@@ -519,6 +519,33 @@ Instead:
 - Also fixed: in Kannada, times said Telugu day-part words; they now use Kannada ones.
 - No migration (the switch is a site setting).
 
+## Phase 22 (done): Last dates to apply (`/deadlines`), with phone reminders
+
+People miss exam fee dates, admissions, scheme applications and card updates (ration e-KYC, Aadhaar
+linking) because the date reaches them late, or wrongly, through forwarded messages. This page lists the
+last date for each, checked on the official website, and reminds phones before it passes.
+
+- **Editors add each last date** (Editor → Last dates): kind (exam and jobs, admission, scheme, cards and
+  documents, tax and bills, other), title in English and the local language, who it is for and the fee,
+  the opening date (optional), the last date and the official page.
+- **Only official pages can be published:** https sites ending in gov.in, nic.in, ac.in, edu.in, res.in or
+  .gov, and a few exam bodies on their own domains (ibps.in, sbi.co.in, rbi.org.in). Anything else stays a
+  draft with a warning. Publishing records the day it was checked ("Checked again today" renews it);
+  changing the link puts it back to draft.
+- **State or all India:** a last date belongs to the town's state, so Andhra Pradesh's ration e-KYC never
+  shows in Bengaluru. Tick "For all of India" for NEET, income tax and similar.
+- **Public page:** open ones first, soonest first, with a coloured "3 days left / Last day tomorrow /
+  Last day today" label, the official link, **Add to calendar** (an .ics file with an alarm the day
+  before) and Share. Ones that closed in the last week stay at the bottom, greyed, with a note that dates
+  are sometimes extended.
+- **Reminders:** phones that chose the new "Last dates" alert get one 3 days before and one the day before,
+  from 9 am, once per town (in English, Telugu or Kannada).
+- **Also shown** on the home page (the nearest last date within a week, under Rahu kalam) and on the good
+  morning card (last dates within 3 days).
+- Also fixed: on phones narrower than 420px the header's Menu button was pushed off the screen; the
+  weather chip is now hidden there (weather stays on the home page).
+- Migration 0047. No last dates are added by the migration: editors enter each from the official page.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -575,7 +602,7 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 | # | Feature | What it needs |
 |---|---------|---------------|
 | 14 | Namma Metro guide | A station and line list checked against BMRCL's own site. |
-| 15 | School admissions and exam dates by area | Dates from the boards and schools each year, entered by editors. |
+| 15 | ~~School admissions and exam dates~~ (done as Last dates, Phase 22; editors enter the dates) | Dates from the boards and schools each year, entered by editors. |
 | 16 | WhatsApp bot in Kannada | Kannada replies reviewed by a native speaker. |
 | 17 | Air quality switched on | An admin compares one reading with airquality.cpcb.gov.in, then turns it on. |
 | 18 | Bengaluru helplines published | An editor calls each of the five draft numbers. |
@@ -590,5 +617,6 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 5. ~~10 + 26~~ (done, Phase 18; 11 was already built in Milestone 9).
 6. ~~27~~ (done, Phase 19), with TTD fees checked daily against TTD's pages (Phase 20).
 7. ~~23~~ (done, Phase 21; an admin switches it on after comparing a week with a printed panchangam).
-8. **Next PR:** 14 (Namma Metro guide) once its station list is checked.
-9. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.
+8. ~~15~~ (done, Phase 22: Last dates to apply, with reminders).
+9. **Next PR:** 14 (Namma Metro guide) once its station list is checked, or 24 (petrol price) if a reusable source is found.
+10. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

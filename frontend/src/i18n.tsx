@@ -39,6 +39,7 @@ const STRINGS = {
   "nav.blood": ["Blood donors", "రక్తదాతలు"],
   "nav.schemes": ["Government schemes", "ప్రభుత్వ పథకాలు"],
   "nav.exams": ["Exams & results", "పరీక్షలు, ఫలితాలు"],
+  "nav.deadlines": ["Last dates to apply", "దరఖాస్తు చివరి తేదీలు"],
   "nav.towns": ["Nearby towns", "చుట్టుపక్కల ఊళ్లు"],
   "nav.waChannel": ["Follow on WhatsApp", "వాట్సాప్‌లో ఫాలో అవ్వండి"],
   "nav.waBot": ["Ask our WhatsApp bot", "మా వాట్సాప్ బాట్‌ను అడగండి"],

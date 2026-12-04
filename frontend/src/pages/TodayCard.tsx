@@ -23,6 +23,7 @@ interface Today {
   wishes: { wishes: number; condolences: number };
   timings?: { sunrise: string; sunset: string; rahu: { start: string; end: string } } | null;
   holiday?: { name_en: string; name_te: string | null; in_days: number } | null;
+  last_dates?: { title_en: string; title_te: string | null; days_left: number }[];
   mandi_market?: [string, string];
   sponsor: { id: number; name: string; name_te: string | null; tagline: string | null; tagline_te: string | null; link: string | null } | null;
 }
@@ -92,7 +93,8 @@ export function drawTodayCard(d: Today, te: boolean, site: string, town: { name_
   }
   // notices and exams
   const notes = [...d.notices.map((n) => `${NOTICE_ICON[n.kind] ?? "📢"} ${t(n.title_en, n.title_te)}${n.area ? ` · ${n.area}` : ""}`),
-    ...d.exams.map((x) => `📝 ${t(x.title_en, x.title_te)}`)];
+    ...d.exams.map((x) => `📝 ${t(x.title_en, x.title_te)}`),
+    ...(d.last_dates ?? []).map((x) => `⏳ ${x.days_left === 0 ? t("Last date today", "ఈరోజే చివరి తేదీ") : x.days_left === 1 ? t("Last date tomorrow", "రేపే చివరి తేదీ") : t(`Last date in ${x.days_left} days`, `${x.days_left} రోజుల్లో చివరి తేదీ`)}: ${t(x.title_en, x.title_te)}`)];
   if (notes.length) {
     section(t("Notices", "ప్రకటనలు"));
     g.font = FONT(500, 34);
