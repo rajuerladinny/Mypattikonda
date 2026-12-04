@@ -4,11 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
+import { ReportStatus } from "../components/ReportStatus";
 
 const KINDS = ["new_listing", "correction", "photo", "other"].map((value) => ({ value, key: `contact.k.${value}` as Key }));
 
 export function Contact() {
-  const { t } = useLang();
+  const { t, pick } = useLang();
   useTitle(t("nav.contact"));
   const [params] = useSearchParams();
   const initialKind = KINDS.some((k) => k.value === params.get("type")) ? params.get("type")! : "new_listing";
@@ -37,6 +38,7 @@ export function Contact() {
           <p>{t("contact.ref")}</p>
           <p className="ref">{m.data.reference}</p>
           <p>{t("contact.next")}</p>
+          <p><Link to={`/contact?ref=${m.data.reference}`}>{pick("Check what happened to it later", "తర్వాత ఏమైందో ఇక్కడ చూడండి")} →</Link></p>
           <Link className="btn" to="/">{t("back.home")}</Link>
         </div>
       </div>
@@ -81,6 +83,7 @@ export function Contact() {
         {m.isError && <p className="error-box" role="alert">{t("contact.error")} {m.error.message}</p>}
         <div><button className="btn" type="submit" disabled={m.isPending}>{m.isPending ? t("contact.sending") : t("contact.send")}</button></div>
       </form>
+      <ReportStatus key={params.get("ref") ?? ""} initial={params.get("ref") ?? ""} />
     </div>
   );
 }

@@ -285,6 +285,20 @@ def update_number(nid: int, data: x.NumberIn, db: Session = Depends(get_db)):
     return _num_admin(n)
 
 
+NUMBER_DAYS = 90
+
+
+@router.post("/essential-numbers/{nid}/checked", response_model=x.NumberAdminOut, dependencies=[editor])
+def number_checked(nid: int, db: Session = Depends(get_db)):
+    """The editor called the number today and it answered (local and state helplines only)."""
+    n = _get(db, EssentialNumber, nid, "Number")
+    if n.is_emergency or n.scope == "national":
+        raise HTTPException(422, "Emergency and national numbers aren't test-called.")
+    n.checked_on = svc.local_today()
+    db.commit()
+    return _num_admin(n)
+
+
 @router.post("/essential-numbers/{nid}/status/{value}", response_model=x.NumberAdminOut, dependencies=[editor])
 def number_status(nid: int, value: str, db: Session = Depends(get_db)):
     n = _get(db, EssentialNumber, nid, "Number")
@@ -511,4 +525,12 @@ def recheck(days: int = 180, db: Session = Depends(get_db)):
         if d.verified_at is None or d.verified_at < cutoff:
             items.append(x.RecheckItem(kind="doctor", id=d.id, slug=None, name=d.name, path="/doctors",
                                        last_checked=d.verified_at, days_since=since(d.verified_at)))
+    # Local and state helplines matter most when they're wrong, so they're due every NUMBER_DAYS. Emergency
+    # lines (100, 108…) and national numbers are never test-called: that would tie up the line.
+    num_cutoff = today - timedelta(days=min(days, NUMBER_DAYS))
+    for n in db.scalars(select(EssentialNumber).where(EssentialNumber.status == "published", EssentialNumber.is_emergency.is_(False),
+                                                      EssentialNumber.scope != "national")).all():
+        if n.checked_on is None or n.checked_on < num_cutoff:
+            items.append(x.RecheckItem(kind="number", id=n.id, slug=None, name=f"{n.label_en} ({n.number})", path="/emergency",
+                                       last_checked=n.checked_on, days_since=since(n.checked_on)))
     return sorted(items, key=lambda i: (i.last_checked is not None, i.last_checked or today))

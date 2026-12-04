@@ -26,7 +26,7 @@ function StatusButton({ path, status, onAct }: { path: string; status: string; o
 
 /* ---------------- essential numbers ---------------- */
 
-interface Num { id: number; label_en: string; label_te: string | null; number: string; note_en: string | null; note_te: string | null; scope: string; is_emergency: boolean; status: string; sort_order: number }
+interface Num { id: number; label_en: string; label_te: string | null; number: string; note_en: string | null; note_te: string | null; scope: string; is_emergency: boolean; status: string; sort_order: number; checked_on: string | null }
 
 export function NumbersAdmin() {
   const q = useQuery({ queryKey: ["admin-numbers"], queryFn: () => request<Num[]>("/admin/essential-numbers", auth) });
@@ -57,8 +57,9 @@ export function NumbersAdmin() {
       <ErrorLine error={act.error} />
       <table className="admin-table"><thead><tr><th>{ta("Label")}</th><th>{ta("Number")}</th><th>{ta("Scope")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((n) => (
-          <tr key={n.id}><td>{n.is_emergency && "🆘 "}{n.label_en}{n.label_te && <div className="te small" lang="te">{n.label_te}</div>}</td><td><strong>{n.number}</strong></td><td>{n.scope}</td><td>{n.status}</td>
+          <tr key={n.id}><td>{n.is_emergency && "🆘 "}{n.label_en}{n.label_te && <div className="te small" lang="te">{n.label_te}</div>}</td><td><strong>{n.number}</strong><div className="small muted">{ta("Last checked")}: {n.checked_on ?? ta("never")}</div></td><td>{n.scope}</td><td>{n.status}</td>
             <td><div className="btn-row">
+              {!n.is_emergency && n.scope !== "national" && <button className="btn btn-quiet" title={ta("You called it today and it answered")} onClick={() => act.mutate(() => request(`/admin/essential-numbers/${n.id}/checked`, { ...auth, method: "POST" }))}>📞 {ta("Called, it works")}</button>}
               <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ label_en: n.label_en, label_te: n.label_te ?? "", number: n.number, note_en: n.note_en ?? "", note_te: n.note_te ?? "", scope: n.scope, is_emergency: n.is_emergency, sort_order: String(n.sort_order) }); }}>{ta("Edit")}</button>
               <StatusButton path={`/admin/essential-numbers/${n.id}`} status={n.status} onAct={(fn) => act.mutate(fn)} />
             </div></td></tr>
@@ -586,12 +587,12 @@ export function DoctorsAdmin() {
 
 /* ---------------- re-check ---------------- */
 
-interface RecheckItem { kind: "listing" | "doctor" | "timings"; id: number; slug: string | null; name: string; path: string | null; last_checked: string | null; days_since: number | null }
+interface RecheckItem { kind: "listing" | "doctor" | "timings" | "number"; id: number; slug: string | null; name: string; path: string | null; last_checked: string | null; days_since: number | null }
 
 export function RecheckAdmin() {
   const q = useQuery({ queryKey: ["admin-recheck"], queryFn: () => request<RecheckItem[]>("/admin/recheck", auth), staleTime: 0 });
   const act = useAct([["admin-recheck"]]);
-  const label = { listing: "Listing details", timings: "Timings", doctor: "Doctor's OPD" } as const;
+  const label = { listing: "Listing details", timings: "Timings", doctor: "Doctor's OPD", number: "Helpline number (every 3 months)" } as const;
   return (
     <>
       <p className="muted">{ta("Published information not checked for 6 months or more (or never), oldest first. Confirm it by phone or a visit, correct anything that changed, then press")} <strong>{ta("Checked today")}</strong>. For timings, update them and their "checked on" date under Listings → Manage.</p>
@@ -599,10 +600,11 @@ export function RecheckAdmin() {
       <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("What")}</th><th>{ta("Last checked")}</th><th /></tr></thead>
         <tbody>{q.data?.map((i) => (
           <tr key={`${i.kind}-${i.id}`}>
-            <td><strong>{i.name}</strong><div className="small muted">{label[i.kind]}{i.path && <> · <a href={i.path} target="_blank" rel="noreferrer">{i.path}</a></>}</div></td>
+            <td><strong>{i.name}</strong><div className="small muted">{ta(label[i.kind])}{i.path && <> · <a href={i.path} target="_blank" rel="noreferrer">{i.path}</a></>}</div></td>
             <td className="small">{i.last_checked ? `${i.last_checked} (${i.days_since} days ago)` : "never"}</td>
             <td>{i.kind === "listing" && i.slug && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/places/${i.slug}/verify`, { ...auth, method: "POST" }))}>{ta("Checked today")}</button>}
               {i.kind === "doctor" && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/doctors/${i.id}/verify`, { ...auth, method: "POST" }))}>{ta("Checked today")}</button>}
+              {i.kind === "number" && <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/essential-numbers/${i.id}/checked`, { ...auth, method: "POST" }))}>📞 {ta("Called, it works")}</button>}
               {i.kind === "timings" && <span className="small muted">{ta("Update in Listings → Manage")}</span>}</td>
           </tr>
         ))}</tbody></table></div>

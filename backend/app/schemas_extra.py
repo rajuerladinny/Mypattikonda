@@ -36,6 +36,7 @@ class NumberOut(Schema):
     note_te: str | None
     scope: str
     is_emergency: bool
+    checked_on: date | None = None
 
 
 class NumberAdminOut(NumberOut):
@@ -330,7 +331,7 @@ class DoctorAdminOut(DoctorOut):
 # ---------- re-check list ----------
 
 class RecheckItem(BaseModel):
-    kind: Literal["listing", "doctor", "timings"]
+    kind: Literal["listing", "doctor", "timings", "number"]
     id: int
     slug: str | None
     name: str

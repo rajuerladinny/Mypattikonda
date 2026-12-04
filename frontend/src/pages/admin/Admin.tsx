@@ -28,7 +28,7 @@ interface AdminPlace {
   contact_verified_at: string | null; images_verified_at: string | null; owner_approved_at: string | null;
   preview_token: string | null; terms: Term[]; raw_hours: { label: string; value: string }[]; public: PlaceDetail;
 }
-interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string }
+interface Sub { photo: Photo | null; reference: string; kind: string; place_slug: string | null; message: string; reply_contact: string | null; status: string; created_at: string; public_reply?: string | null; editor_note?: string | null }
 interface AdminPhoto extends Photo { place_slug: string | null; permission_recorded: boolean; permission_note: string | null; status: string; sort_order: number; is_static?: boolean; now_photo_id?: number | null }
 interface AdminSlide extends Slide { status: string; permission_recorded: boolean }
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
@@ -183,6 +183,18 @@ export function ErrorLine({ error }: { error: Error | null }) {
 
 /* ---------------- inbox ---------------- */
 
+/** What the sender sees when they look up their reference ("Phone number corrected on the listing"). */
+function ReplyBox({ s, onSave }: { s: Sub; onSave: (reply: string) => void }) {
+  const [v, setV] = useState(s.public_reply ?? "");
+  return (
+    <form className="mt-2" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
+      <input className="input" style={{ minWidth: 180 }} maxLength={300} value={v} onChange={(e) => setV(e.target.value)}
+        placeholder={ta("Reply shown to the sender (optional)")} aria-label={ta("Reply shown to the sender (optional)")} />
+      {v !== (s.public_reply ?? "") && <button className="btn btn-quiet btn-small">{ta("Save")}</button>}
+    </form>
+  );
+}
+
 function Inbox() {
   const [filter, setFilter] = useState("new");
   const q = useQuery({ queryKey: ["admin-subs", filter], queryFn: () => request<Sub[]>("/admin/submissions", { ...auth, params: { status_filter: filter || undefined } }) });
@@ -210,7 +222,7 @@ function Inbox() {
                   {s.message}
                   {s.photo && <div className="small muted">Photo #{s.photo.id}: confirm permission and publish it in Photos &amp; slides.</div>}
                 </td>
-                <td>{s.reply_contact ?? "—"}</td>
+                <td>{s.reply_contact ?? "—"}<ReplyBox s={s} onSave={(reply) => act.mutate(() => request(`/admin/submissions/${s.reference}`, { ...auth, method: "PATCH", body: { status: s.status, editor_note: s.editor_note, public_reply: reply } }))} /></td>
                 <td>{new Date(s.created_at).toLocaleString("en-IN")}</td>
                 <td><div className="btn-row">
                   {s.status !== "in_review" && <button className="btn btn-quiet" onClick={() => setStatus(s.reference, "in_review")}>{ta("Review")}</button>}

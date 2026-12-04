@@ -124,6 +124,8 @@ export const KN: Record<string, string> = {
   "shops.type": "ಅಂಗಡಿಯ ವಿಧ",
   "shops.openNow": "ಈಗ ತೆರೆದಿದೆ",
   "place.deliversTo": "ಡೆಲಿವರಿ:",
+  "place.stale": "ಒಂದು ವರ್ಷದ ಹಿಂದೆ ಪರಿಶೀಲಿಸಲಾಗಿದೆ: ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ.",
+  "emg.checked": "{d} ರಂದು ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
   "shops.clear": "ಫಿಲ್ಟರ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ",
   "shops.count": "{n} ಅಂಗಡಿಗಳು",
   "shops.count1": "1 ಅಂಗಡಿ",

@@ -489,6 +489,7 @@ class SubmissionAdminOut(Schema):
     reply_contact: str | None
     status: str
     editor_note: str | None
+    public_reply: str | None = None
     created_at: datetime
     reviewed_at: datetime | None
 
@@ -496,6 +497,7 @@ class SubmissionAdminOut(Schema):
 class SubmissionPatch(BaseModel):
     status: Literal["new", "in_review", "resolved", "rejected"]
     editor_note: str | None = None
+    public_reply: str | None = Field(default=None, max_length=300)  # only changed when sent
 
 
 # ---------- history ----------

@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
-import { telHref, useTitle } from "../util";
+import { formatDate, telHref, useTitle } from "../util";
 
 export function Emergency() {
-  const { t, pick, lang } = useLang();
+  const { t, pick, lang, locale } = useLang();
   useTitle(t("emg.title"));
   const numbers = useQuery({ queryKey: ["numbers"], queryFn: api.numbers });
   const pharmacies = useQuery({ queryKey: ["places", { category: ["pharmacies"], open: true }],
@@ -40,6 +40,7 @@ export function Emergency() {
                 <div>
                   <strong>{pick(n.label_en, n.label_te)}</strong>
                   {(n.note_en || n.note_te) && <p className="small muted" style={{ margin: 0 }}>{pick(n.note_en ?? "", n.note_te)}</p>}
+                  {n.checked_on && <p className="small muted" style={{ margin: 0 }}>✓ {t("emg.checked", { d: formatDate(n.checked_on, locale) })}</p>}
                 </div>
                 <a className="btn" href={telHref(n.number)} aria-label={t("emg.call", { n: n.number })}>{n.number}</a>
               </li>

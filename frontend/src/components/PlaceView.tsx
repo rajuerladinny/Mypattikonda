@@ -9,7 +9,7 @@ import { PlaceOffers } from "../pages/Business";
 import { trackTap } from "./Promo";
 import { EnquiryForm, HallAvailability, WEDDING_CATEGORIES } from "../pages/Weddings";
 import { Picture } from "./Picture";
-import { formatDate, formatShow, telHref, waNumber } from "../util";
+import { formatDate, formatShow, isStale, telHref, waNumber } from "../util";
 import { withOoru } from "../ooru";
 
 const SECTION = {
@@ -178,7 +178,8 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               </div>
             )}
             {place.phone && (<div><dt>{t("place.phone")}</dt><dd>{place.phone}</dd></div>)}
-            {place.last_checked && (<div><dt>{t("place.lastChecked")}</dt><dd>{formatDate(place.last_checked, locale)}</dd></div>)}
+            {place.last_checked && (<div><dt>{t("place.lastChecked")}</dt><dd>{formatDate(place.last_checked, locale)}
+              {isStale(place.last_checked) && <span className="small block" style={{ color: "var(--color-tomato-700, #b91c1c)" }}>⚠️ {t("place.stale")}</span>}</dd></div>)}
           </dl>
           <ContactActions place={place} />
           <div style={{ marginTop: 16 }}>

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date as _date
 
+import re
 import secrets
 from typing import Literal
 
@@ -183,6 +184,22 @@ def create_submission(data: s.SubmissionIn, db: Session = Depends(get_db)):
         place = db.scalar(select(Place).where(Place.slug == data.place_slug))
     sub = svc.create_submission(db, data, place)
     return s.SubmissionReceipt(reference=sub.reference)
+
+
+@router.get("/submissions/{reference}", dependencies=[Depends(limit("submission-status", 30, 3600))])
+def submission_status(reference: str, db: Session = Depends(get_db)):
+    """What happened to a report someone sent: its status, dates and the editor's public reply. Never the
+    message itself or the sender's contact, so a guessed reference reveals nothing private."""
+    ref = reference.strip().upper()
+    sub = db.scalar(select(Submission).where(Submission.reference == ref)) if re.fullmatch(r"PTK-[A-Z0-9]{6}", ref) else None
+    if not sub:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No report with that reference.")
+    place = sub.place if sub.place is not None and sub.place.status == "published" else None
+    return {"reference": sub.reference, "kind": sub.kind, "status": sub.status,
+            "received_on": sub.created_at.astimezone(svc.local_now().tzinfo).date(),
+            "closed_on": sub.reviewed_at.astimezone(svc.local_now().tzinfo).date() if sub.reviewed_at else None,
+            "reply": sub.public_reply, "place": {"name_en": place.name_en, "name_te": place.name_te,
+                                                  "path": svc.place_path(place)} if place else None}
 
 
 # ---------- merchant self-service ----------

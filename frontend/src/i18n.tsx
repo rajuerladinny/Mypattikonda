@@ -133,6 +133,8 @@ const STRINGS = {
   "shops.type": ["Shop type", "దుకాణం రకం"],
   "shops.openNow": ["Open now", "ఇప్పుడు తెరిచి ఉన్నవి"],
   "place.deliversTo": ["Delivers to", "డెలివరీ:"],
+  "place.stale": ["Last checked over a year ago: call before you go.", "ఏడాది క్రితం సరిచూశాం: వెళ్ళే ముందు ఫోన్ చేయండి."],
+  "emg.checked": ["Checked {d}", "{d}న సరిచూశాం"],
   "shops.clear": ["Clear filters", "ఫిల్టర్లు తీసేయండి"],
   "shops.count": ["{n} shops", "{n} దుకాణాలు"],
   "shops.count1": ["1 shop", "1 దుకాణం"],
