@@ -685,6 +685,21 @@ The shared sound-alike key also learnt two folds, which search in the browser ge
 e of English spelling ("purse", "temple") and Telugu "ayi" for "ai" (సాయి = Sai).
 Tests: `cargo test` in `wasm/textkit`; `backend/tests/test_textkit.py`.
 
+## Phase 30 (done): metro Pink Line, and automatic re-check when the network changes
+
+- **Pink Line, first section** (opened 14 Nov 2026): Kalena Agrahara, Hulimavu, Bilekahalli IIMB,
+  NS Palya - JP Nagar 4th Phase, Jayadeva Hospital, SG Palya (Suddagunte Palya). Jayadeva Hospital is the
+  change to the Yellow Line, so `Kalena Agrahara → Electronic City` is one change. Station list and positions
+  from Wikipedia (read 4 Dec 2026); searchable as `iimb`, `ns palya`, `suddagunte`, `bannerghatta road`.
+  The underground section on to Nagawara (expected 2027) and the Blue (Airport) Line are not open yet.
+- **A changed list is never shown unchecked.** The station list carries a version (`VERSION` in
+  `wasm/metro/src/data.rs`, the date the newest section opened; `NETWORK` in `backend/app/routers/metro.py`
+  must match, a test checks). Switching the planner on records which list was compared. When the list
+  changes, the planner hides itself and the Metro tab says "The station list has changed … compare with
+  BMRCL's map again"; an admin compares and switches it on, as the first time.
+- **To add a section later:** add the stations (and positions) in `data.rs`, set `VERSION` and `NETWORK` to the
+  opening date, run `scripts/build-wasm.sh`, then an admin re-checks in the Metro tab.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

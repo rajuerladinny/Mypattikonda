@@ -6,7 +6,7 @@
 import wasmUrl from "../wasm/metro.wasm?url";
 
 export type MetroLine = { id: string; name: string; colour: string; stations: string[] };
-export type Network = { lines: MetroLine[]; minutes_per_stop: number; minutes_to_change: number };
+export type Network = { version: string; lines: MetroLine[]; minutes_per_stop: number; minutes_to_change: number };
 export type Match = { name: string; lines: string[] };
 export type Leg = { line: string; line_name: string; colour: string; from: string; to: string; towards: string; stops: number; stations: string[] };
 export type Near = { name: string; km: number; lines: string[] };

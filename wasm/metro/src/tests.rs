@@ -1,13 +1,26 @@
 use super::*;
 
+const PINK_STATIONS: &[&str] = data::PINK.stations;
+
 #[test]
 fn every_station_is_listed_once_and_interchanges_have_two_lines() {
     let all = stations();
-    assert_eq!(all.len(), 37 + 32 + 16 - 2);
+    assert_eq!(all.len(), 37 + 32 + 16 + 6 - 3);
     let lines_at = |n: &str| all.iter().find(|(s, _)| *s == n).unwrap().1.len();
     assert_eq!(lines_at("Majestic (Kempegowda)"), 2);
     assert_eq!(lines_at("Rashtreeya Vidyalaya Road"), 2);
     assert_eq!(lines_at("Indiranagar"), 1);
+    assert_eq!(lines_at("Jayadeva Hospital"), 2); // Yellow and Pink
+}
+
+#[test]
+fn pink_line_changes_to_yellow_at_jayadeva() {
+    let j = plan("Kalena Agrahara", "Electronic City").expect("route");
+    assert_eq!(j.changes(), 1);
+    assert_eq!(j.legs[0].to, "Jayadeva Hospital");
+    assert_eq!(search("iimb", 1), vec!["Bilekahalli IIMB"]);
+    assert_eq!(search("suddagunte", 1), vec!["SG Palya (Suddagunte Palya)"]);
+    assert!(stations_json().starts_with("{\"version\":\"2026-11-14\""));
 }
 
 #[test]
@@ -111,6 +124,12 @@ fn nearest_station_to_a_point() {
 #[test]
 fn suspicious_positions_are_flagged_for_an_admin() {
     let w = position_warnings();
+    // the Pink Line's positions are all plausible: nothing flagged there
+    let pink = |n: &str| PINK_STATIONS.contains(&n);
+    assert!(!w.iter().any(|x| match x {
+        Warning::NoPosition(s) => pink(s),
+        Warning::Spacing { a, b, .. } => pink(a) && pink(b),
+    }));
     assert!(w.contains(&Warning::NoPosition("Attiguppe")));
     assert!(w.contains(&Warning::NoPosition("Banashankari")));
     // Wikipedia gives South End Circle exactly Jayanagar's position: flagged

@@ -4,6 +4,11 @@
 //! switched on for the public, and again when a new section opens. Stations shared by two lines (Majestic,
 //! RV Road) appear in both lines under the same name: that is where people change trains.
 
+/// Which station list this is: the date the newest section in it opened. Change it whenever a line or
+/// station changes; backend/app/routers/metro.py keeps the same value (a test checks), and the planner is
+/// hidden from the public until an admin has compared this list with BMRCL's map again.
+pub const VERSION: &str = "2026-11-14";
+
 #[derive(Debug, PartialEq)]
 pub struct Line {
     pub id: &'static str,
@@ -121,7 +126,23 @@ pub const YELLOW: Line = Line {
     ],
 };
 
-pub const LINES: [&Line; 3] = [&PURPLE, &GREEN, &YELLOW];
+/// Phase 1, opened 14 Nov 2026 (Wikipedia, "Pink Line (Namma Metro)", read 4 Dec 2026). The underground
+/// section on to Nagawara (Dairy Circle onwards) is not open yet: add it, and change VERSION, when it is.
+pub const PINK: Line = Line {
+    id: "pink",
+    name: "Pink Line",
+    colour: "#e0457b",
+    stations: &[
+        "Kalena Agrahara",
+        "Hulimavu",
+        "Bilekahalli IIMB",
+        "NS Palya - JP Nagar 4th Phase",
+        "Jayadeva Hospital",
+        "SG Palya (Suddagunte Palya)",
+    ],
+};
+
+pub const LINES: [&Line; 4] = [&PURPLE, &GREEN, &YELLOW, &PINK];
 
 /// Other names people search with: (alias, station).
 pub const ALIASES: &[(&str, &str)] = &[
@@ -160,6 +181,14 @@ pub const ALIASES: &[(&str, &str)] = &[
     ("itpl", "Whitefield (Kadugodi)"),
     ("yeshwantpur", "Yeshwanthpur"),
     ("btm", "BTM Layout"),
+    ("iimb", "Bilekahalli IIMB"),
+    ("iim bangalore", "Bilekahalli IIMB"),
+    ("bilekahalli", "Bilekahalli IIMB"),
+    ("ns palya", "NS Palya - JP Nagar 4th Phase"),
+    ("jp nagar 4th phase", "NS Palya - JP Nagar 4th Phase"),
+    ("suddagunte palya", "SG Palya (Suddagunte Palya)"),
+    ("sg palya", "SG Palya (Suddagunte Palya)"),
+    ("bannerghatta road", "Hulimavu"),
 ];
 
 /// Where each station is (latitude, longitude), from the station's English Wikipedia article (fetched
@@ -236,6 +265,12 @@ pub const POSITIONS: &[(&str, f64, f64)] = &[
     ("Silk Institute", 12.8618582, 77.53000671),
     ("Ragigudda", 12.917, 77.5884),
     ("Jayadeva Hospital", 12.916744, 77.600117),
+    // Pink Line (station articles, fetched 4 Dec 2026)
+    ("Kalena Agrahara", 12.87158, 77.59363),
+    ("Hulimavu", 12.88108, 77.59579),
+    ("Bilekahalli IIMB", 12.8956378, 77.5996666),
+    ("NS Palya - JP Nagar 4th Phase", 12.909841, 77.600237),
+    ("SG Palya (Suddagunte Palya)", 12.92942, 77.60049),
     ("BTM Layout", 12.91656, 77.60825),
     ("Central Silk Board", 12.91652, 77.62056),
     ("Bommanahalli", 12.91066, 77.62657),
