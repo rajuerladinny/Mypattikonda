@@ -346,6 +346,46 @@ pay once and appear in each of them.
   differ by a few minutes.
 - **No outside data:** nothing to verify or keep up to date.
 
+## Phase 14 (done): holidays and festivals, Rahu kalam every morning
+
+### Holidays and festivals (`/holidays`)
+- **What it covers:** government, optional and bank holidays, and festival days. The top of the page
+  shows the next holiday ("in 3 days"), with a share button.
+- **Search:** it is in the sitemap, with titles such as "Holidays and festivals in Adoni this year".
+- **Adding a year (editors):** in the Holidays tab, paste the year's list, one line per day:
+  `2027-01-14 | Sankranti | సంక్రాంతి | public`. Name the source (the G.O. number or RBI page).
+  Everything is added as a draft; editors check it against the order, then publish all.
+- **Per state:** each row belongs to the town's state, so Karnataka's list and its Kannada names never
+  show in Andhra Pradesh. State orders already include the national holidays.
+- **Before launch:** an editor in each state adds the 2027 list from the government order.
+
+### Rahu kalam and holidays on the home page and morning card
+- **Home page:** a small card shows today's Rahu kalam and sunrise. When a holiday is within two
+  weeks, it shows that too.
+- **Morning card image:** shows the Rahu kalam, sunrise and sunset, and today's festival if there is
+  one.
+- **7 am alert:** now ends with "Rahu kalam 10:45–12:10" and names today's holiday.
+
+## Phase 15 (done): what happened to my report, and last-checked helplines
+
+### "What happened to my report?"
+- **For the sender:** after sending a correction or suggestion, they get a link. On the Contact page
+  they can type their reference (PTK-…) and see its status: received, being checked, done, or closed
+  without a change.
+- **Editor's reply:** in the Inbox, each report has a "Reply shown to the sender" box, for example
+  "Phone number corrected."
+- **Privacy:** the lookup never shows the message, the sender's contact or the editor's private
+  note. It only works in the town where the report was sent.
+
+### Helplines: last checked
+- **Editors:** each number in the Numbers tab has a "📞 Called, it works" button.
+- **Visitors:** the Emergency page shows "Checked 4 Dec 2026" under each helpline.
+- **Re-check list:** local and state helplines are due every 3 months.
+- **Never test-called:** emergency lines (100, 108…) and national numbers stay out of the list, so
+  nobody ties up the line.
+- **Stale warning:** listings and doctors last checked over a year ago show "Last checked over a
+  year ago: call before you go."
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -377,8 +417,8 @@ Size is how much work one feature is in a single working session.
 | 4 | ~~Events by area~~ (done, Phase 13) | Small | The events calendar gets the area bar, as notices did. |
 | 5 | ~~Lost and found matching~~ (done, Phase 13) | Small | When a "found" post matches a "lost" post by type and area, editors get a suggestion to connect them. |
 | 6 | ~~Advertiser report page~~ (done, Phase 13) | Small | A private link per advertiser with views and clicks per town and month, to help renewals. |
-| 7 | "Last confirmed" badges | Medium | Numbers, doctors and shops show when they were last phoned; overdue ones go into the Re-check list. |
-| 8 | Report-a-problem follow-up | Medium | The person who reported a wrong detail can see when it was fixed. |
+| 7 | ~~"Last confirmed" badges~~ (done, Phase 15) | Medium | Numbers, doctors and shops show when they were last phoned; overdue ones go into the Re-check list. |
+| 8 | ~~Report-a-problem follow-up~~ (done, Phase 15) | Medium | The person who reported a wrong detail can see when it was fixed. |
 | 9 | Weekly WhatsApp digest | Medium | An editor-reviewed summary of the week's notices, prices and events, ready to forward. |
 | 10 | Apartment and society notices | Medium | A residents' association posts notices for its own building or area; an editor approves the association first. |
 | 11 | Shop subscription plans | Medium | Monthly plan per town: featured spot, offers and an enquiry inbox; payments recorded by hand, as now. |
@@ -390,11 +430,11 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 
 | # | Feature | Source |
 |---|---------|--------|
-| 21 | Rahu kalam on the home page and the morning card | Already calculated (Phase 13). |
-| 22 | Festival and holiday list for the year | Government holiday lists (AP, Karnataka, RBI bank holidays), entered by editors. |
+| 21 | ~~Rahu kalam on the home page and the morning card~~ (done, Phase 14) | Already calculated (Phase 13). |
+| 22 | ~~Festival and holiday list for the year~~ (done, Phase 14; editors add the lists) | Government holiday lists (AP, Karnataka, RBI bank holidays), entered by editors. |
 | 23 | Telugu / Kannada calendar day (tithi, nakshatra) | Needs an accurate astronomical calculation, checked against a printed panchangam before it is shown. |
 | 24 | Petrol and diesel price today | Oil company price lists. Only if a source that allows reuse is found. |
-| 25 | Exam results and hall tickets alerts | Official board sites; the Exams page already links them. Add phone alerts. |
+| 25 | ~~Exam results and hall tickets alerts~~ (already built: exam notices go to phones that chose "Exams") | Official board sites. |
 | 26 | Train timings at the nearest station | Indian Railways timetable, entered by editors for the few trains that stop. |
 
 ### Needs outside data or people first
@@ -411,5 +451,6 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 ### Suggested order
 1. ~~1 + 2 + 3~~ (done, Phase 12).
 2. ~~4 + 5 + 6~~ (done, Phase 13).
-3. **Next PR:** 7 + 8.
-4. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.
+3. ~~7 + 8~~ (done, Phase 15).
+4. **Next PR:** 9 (weekly WhatsApp digest) + 12 (clinic token display).
+5. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

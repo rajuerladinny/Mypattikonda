@@ -560,6 +560,7 @@ def _submission_admin(sub: Submission) -> s.SubmissionAdminOut:
         photo=svc.photo_out(sub.photo) if sub.photo else None,
         id=sub.id, reference=sub.reference, kind=sub.kind, place_slug=sub.place.slug if sub.place else None,
         message=sub.message, reply_contact=sub.reply_contact, status=sub.status, editor_note=sub.editor_note,
+        public_reply=sub.public_reply,
         created_at=sub.created_at, reviewed_at=sub.reviewed_at,
     )
 
@@ -579,6 +580,8 @@ def update_submission(reference: str, data: s.SubmissionPatch, db: Session = Dep
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Submission not found.")
     sub.status = data.status
     sub.editor_note = data.editor_note
+    if "public_reply" in data.model_fields_set:
+        sub.public_reply = (data.public_reply or "").strip() or None
     if data.status in ("resolved", "rejected"):
         sub.reviewed_at = svc.local_now()
     db.commit()

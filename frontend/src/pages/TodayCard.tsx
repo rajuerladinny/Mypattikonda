@@ -21,6 +21,8 @@ interface Today {
   buses: { destination: string; destination_te: string | null; count: number; first: string; times: string[] }[];
   exams: { title_en: string; title_te: string | null }[];
   wishes: { wishes: number; condolences: number };
+  timings?: { sunrise: string; sunset: string; rahu: { start: string; end: string } } | null;
+  holiday?: { name_en: string; name_te: string | null; in_days: number } | null;
   mandi_market?: [string, string];
   sponsor: { id: number; name: string; name_te: string | null; tagline: string | null; tagline_te: string | null; link: string | null } | null;
 }
@@ -63,6 +65,16 @@ export function drawTodayCard(d: Today, te: boolean, site: string, town: { name_
     const range = d.weather.min_c != null && d.weather.max_c != null ? `${Math.round(d.weather.min_c)}°–${Math.round(d.weather.max_c)}°C` : d.weather.temp_c != null ? `${Math.round(d.weather.temp_c)}°C` : "";
     const rain = d.weather.rain_alert ? t(" · Rain expected today ☔", " · ఈరోజు వర్షం అవకాశం ☔") : d.weather.rain_prob ? t(` · rain chance ${d.weather.rain_prob}%`, ` · వర్షం ${d.weather.rain_prob}%`) : "";
     fitText(g, `${look.icon}  ${range}${rain}`, P, y, W - 2 * P); y += 74;
+  }
+  // holiday today, and Rahu kalam
+  if (d.holiday && d.holiday.in_days === 0) {
+    g.font = FONT(800, 40); g.fillStyle = "#9d174d";
+    fitText(g, `🎉 ${t(d.holiday.name_en, d.holiday.name_te)}`, P, y, W - 2 * P); y += 64;
+  }
+  if (d.timings) {
+    g.font = FONT(600, 34); g.fillStyle = "#1f2937";
+    fitText(g, `🕉️ ${t("Rahu kalam", "రాహుకాలం")} ${d.timings.rahu.start}–${d.timings.rahu.end}  ·  🌅 ${d.timings.sunrise}  ·  🌇 ${d.timings.sunset}`, P, y, W - 2 * P);
+    y += 64;
   }
   // prices
   if (d.prices.length) {

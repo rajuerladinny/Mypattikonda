@@ -4,7 +4,7 @@ import { api, type Doctor } from "../api";
 import { AreaBar, useMyArea } from "../components/AreaBar";
 import { HoursList } from "../components/HoursList";
 import { useLang, type Key } from "../i18n";
-import { formatDate, telHref, useTitle } from "../util";
+import { formatDate, isStale, telHref, useTitle } from "../util";
 
 const SPECIALTIES = ["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin", "cardiology", "surgery", "psychiatry", "ayush"];
 
@@ -66,6 +66,7 @@ function DoctorCard({ d }: { d: Doctor }) {
         {d.languages && <p className="small muted" style={{ margin: 0 }}>{t("doc.languages")}: {d.languages}</p>}
         {pick(d.notes_en ?? "", d.notes_te) && <p className="small" style={{ margin: 0 }}>{pick(d.notes_en ?? "", d.notes_te)}</p>}
         {d.verified_at && <p className="small muted" style={{ margin: 0 }}>{t("doc.checked", { d: formatDate(d.verified_at, locale) })}</p>}
+        {d.verified_at && isStale(d.verified_at) && <p className="small" style={{ margin: 0, color: "var(--color-tomato-700, #b91c1c)" }}>⚠️ {t("place.stale")}</p>}
         {d.is_fictional && <span className="tag tag-demo">{t("sample")}</span>}
         {d.phone && <div style={{ marginTop: "auto", paddingTop: 8 }}><a className="btn" href={telHref(d.phone)}>{t("doc.call")}</a></div>}
       </div>

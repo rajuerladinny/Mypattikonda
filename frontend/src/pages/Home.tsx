@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, request } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
 import { PriceTicker } from "../components/PriceTicker";
 import { SearchBox } from "../components/SearchBox";
 import { HeroSlides } from "../components/HeroSlides";
-import { useLang, type Key } from "../i18n";
+import { formatTime, useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
@@ -53,6 +53,36 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
 
 /** Home: search first, then what's happening now, then the way to everything else. Detail lives on
  *  the section pages; weather sits in the header on every page. */
+/** "🕉️ Rahu kalam today 10:45 am – 12:10 pm" and, within two weeks, the next holiday. */
+function DayStrip() {
+  const { lang, t } = useLang();
+  const tm = useQuery({ queryKey: ["timings", 1], queryFn: () => request<{ days: { rahu: { start: string; end: string }; sunrise: string; sunset: string }[] }>("/timings", { params: { days: 1 } }), staleTime: 3_600_000 });
+  const hol = useQuery({ queryKey: ["holidays", "next"], queryFn: () => request<{ next: { name_en: string; name_te: string | null } | null; next_in_days: number | null }>("/holidays"), staleTime: 3_600_000 });
+  const d = tm.data?.days[0];
+  const nx = hol.data?.next && hol.data.next_in_days != null && hol.data.next_in_days <= 14 ? hol.data : null;
+  if (!d) return null;
+  const T = (en: string, te: string, kn: string) => (lang === "en" ? en : lang === "te" ? te : kn);
+  const when = (n: number) => (n === 0 ? T("today", "ఈరోజు", "ಇಂದು") : n === 1 ? T("tomorrow", "రేపు", "ನಾಳೆ") : T(`in ${n} days`, `${n} రోజుల్లో`, `${n} ದಿನಗಳಲ್ಲಿ`));
+  return (
+    <div className="flex flex-col gap-2 rounded-3xl border border-clay bg-white p-4 shadow-card">
+      <Link to="/timings" className="flex items-center gap-3 text-ink no-underline">
+        <span aria-hidden="true" className="text-2xl">🕉️</span>
+        <span><span className="small muted block">{t("nav.timings")}</span>
+          <strong>{formatTime(d.rahu.start, lang)} – {formatTime(d.rahu.end, lang)}</strong>
+          <span className="small muted"> · {T("Sunrise", "సూర్యోదయం", "ಸೂರ್ಯೋದಯ")} {formatTime(d.sunrise, lang)}</span></span>
+        <span aria-hidden="true" className="ml-auto text-xl text-ink-2">›</span>
+      </Link>
+      {nx?.next && (
+        <Link to="/holidays" className="flex items-center gap-3 border-t border-clay pt-2 text-ink no-underline">
+          <span aria-hidden="true" className="text-2xl">🎉</span>
+          <span><span className="small muted block">{T("Next holiday", "తదుపరి సెలవు", "ಮುಂದಿನ ರಜೆ")}</span>
+            <strong>{lang === "en" ? nx.next.name_en : nx.next.name_te || nx.next.name_en}</strong> <span className="small muted">· {when(nx.next_in_days!)}</span></span>
+          <span aria-hidden="true" className="ml-auto text-xl text-ink-2">›</span>
+        </Link>)}
+    </div>
+  );
+}
+
 export function Home() {
   const { t, pick } = useLang();
   const { town } = useOoru();
@@ -103,6 +133,7 @@ export function Home() {
             </span>
             <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
           </Link>
+          <DayStrip />
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card">
             <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 size-28 rounded-full bg-turmeric-400/20" />
             <span aria-hidden="true" className="pointer-events-none absolute -bottom-10 right-10 size-24 rounded-full bg-tomato-500/25" />

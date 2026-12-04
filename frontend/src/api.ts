@@ -162,7 +162,7 @@ export interface ArticleCard {
 }
 export interface Article extends ArticleCard { body_en: string; body_te: string | null; sources: HistorySource[] }
 
-export interface EssentialNumber { id: number; label_en: string; label_te: string | null; number: string; note_en: string | null; note_te: string | null; scope: string; is_emergency: boolean }
+export interface EssentialNumber { id: number; label_en: string; label_te: string | null; number: string; note_en: string | null; note_te: string | null; scope: string; is_emergency: boolean; checked_on?: string | null }
 export type NoticeKind = "power" | "water" | "road" | "health" | "general" | "exam";
 export interface AirStation { station: string; city: string; aqi: number; main: string; km: number; updated: string | null;
   band: { level: number; en: string; te: string; kn: string } }

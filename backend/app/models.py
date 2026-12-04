@@ -392,7 +392,9 @@ class Submission(LocationScoped, TimestampMixin, Base):
     reply_contact: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(20), default="new")
     photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"))
-    editor_note: Mapped[str | None] = mapped_column(Text)
+    editor_note: Mapped[str | None] = mapped_column(Text)  # private, for editors
+    # Shown to the person who sent it when they look up their reference ("Phone number corrected").
+    public_reply: Mapped[str | None] = mapped_column(String(300))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     place: Mapped[Place | None] = relationship()
@@ -582,6 +584,8 @@ class EssentialNumber(LocationScoped, TimestampMixin, Base):
     is_emergency: Mapped[bool] = mapped_column(Boolean, default=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # The day an editor last called the number and it answered.
+    checked_on: Mapped[date | None] = mapped_column(Date)
 
 
 NOTICE_KINDS = ("power", "water", "road", "health", "general", "exam")
@@ -940,6 +944,29 @@ class Scheme(StateScoped, TimestampMixin, Base):
     official_url: Mapped[str] = mapped_column(Text)
     checked_on: Mapped[date] = mapped_column(Date)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+HOLIDAY_KINDS = ("public", "optional", "bank", "festival")
+
+
+class Holiday(StateScoped, TimestampMixin, Base):
+    """A public holiday, optional holiday, bank holiday or festival day, from a list an editor names
+    (state government order, RBI bank holiday list). Each row belongs to one state; name_te is in that
+    state's language."""
+
+    __tablename__ = "holidays"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="holiday_status"),
+        CheckConstraint(_in("kind", HOLIDAY_KINDS), name="holiday_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    name_en: Mapped[str] = mapped_column(String(160))
+    name_te: Mapped[str | None] = mapped_column(String(160))  # the state's own language (Telugu, Kannada)
+    kind: Mapped[str] = mapped_column(String(10), default="public")
+    source: Mapped[str] = mapped_column(String(300))
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
 

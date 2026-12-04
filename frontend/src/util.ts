@@ -59,3 +59,8 @@ export function timeAgo(iso: string, locale = "en-IN"): string {
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
   return rtf.format(Math.round(diff / 86400), "day");
 }
+
+/** Checked more than a year ago (date as YYYY-MM-DD): the page asks people to call before they go. */
+export function isStale(day: string, now: Date = new Date()): boolean {
+  return now.getTime() - new Date(`${day}T12:00:00+05:30`).getTime() > 365 * 86_400_000;
+}
