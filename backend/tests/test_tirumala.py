@@ -63,3 +63,62 @@ def test_news_section_and_alert_topic(client, db):
     assert {f.url for f in feeds} >= {"https://news.tirumala.org/feed/"}
     assert client.get("/api/news?section=tirumala").status_code == 200
     assert "tirumala" in [t["slug"] for t in client.get("/api/push/config").json()["topics"]]
+
+
+# ---------- fees tied to official pages ----------
+
+PAGE = "https://tirumala.org/ArjithaSevas.aspx"
+HTML_A = '<html><input name="__VIEWSTATE" value="abc"><script>var p="Rs 9";</script><td>Thomala Seva</td><td>Rs. 220</td><td>Special Entry ₹300</td></html>'
+HTML_B = HTML_A.replace("Rs. 220", "Rs. 500")
+
+
+def _fee(client, editor, **kw):
+    body = {"category": "seva", "name_en": "Thomala Seva", "amount": 220, "unit_en": "per person", "source_url": PAGE} | kw
+    return client.post("/api/admin/ttd-fees", headers=editor, json=body)
+
+
+def test_read_page_ignores_scripts_and_view_state():
+    amounts, h = tirumala.read_page(HTML_A)
+    assert amounts == [220, 300]
+    assert tirumala.read_page(HTML_A.replace("abc", "xyz"))[1] == h  # view state changes every load
+    assert tirumala.read_page("Rs 1,500 and INR 25")[0] == [25, 1500]
+
+
+def test_fee_must_come_from_an_official_page(client, editor):
+    assert _fee(client, editor, source_url="https://example.com/ttd-fees").status_code == 422
+    assert _fee(client, editor, source_url="http://tirumala.org/x").status_code == 422
+    assert _fee(client, editor, source_url="https://news.tirumala.org/some-note/").status_code == 201
+
+
+def test_fee_flagged_when_the_official_page_changes(client, editor, db):
+    f = _fee(client, editor).json()
+    assert f["status"] == "draft" and client.get("/api/tirumala").json()["fees"] == []
+    pub = client.post(f"/api/admin/ttd-fees/{f['id']}/status/published", headers=editor).json()
+    assert pub["verified_at"] == svc.local_today().isoformat()
+    pages = {PAGE: HTML_A}
+    assert tirumala.check_pages(db, get=lambda u: pages[u]) == {"pages": 1, "changed": 0}
+    fee = client.get("/api/tirumala").json()["fees"][0]
+    assert (fee["amount"], fee["check"], fee["source_url"]) == (220, None, PAGE)
+    assert tirumala.check_pages(db, get=lambda u: pages[u])["changed"] == 0  # same prices, nothing flagged
+    pages[PAGE] = HTML_B  # TTD changed a price
+    assert tirumala.check_pages(db, get=lambda u: pages[u])["changed"] == 1
+    db.expire_all()
+    assert client.get("/api/tirumala").json()["fees"][0]["check"] == "page_changed"
+    # the editor fixes the amount and confirms it
+    client.put(f"/api/admin/ttd-fees/{f['id']}", headers=editor, json={"category": "seva", "name_en": "Thomala Seva", "amount": 500, "source_url": PAGE})
+    client.post(f"/api/admin/ttd-fees/{f['id']}/checked", headers=editor)
+    fee = client.get("/api/tirumala").json()["fees"][0]
+    assert (fee["amount"], fee["check"]) == (500, None)
+
+
+def test_amount_missing_from_page_and_fetch_errors(client, editor, db):
+    f = _fee(client, editor, amount=999).json()
+    client.post(f"/api/admin/ttd-fees/{f['id']}/status/published", headers=editor)
+    tirumala.check_pages(db, get=lambda u: HTML_A)
+    assert client.get("/api/tirumala").json()["fees"][0]["check"] == "not_on_page"
+
+    def down(u):
+        raise RuntimeError("connection refused")
+    tirumala.check_pages(db, get=down)
+    row = client.get("/api/admin/ttd-fees", headers=editor).json()[0]
+    assert row["page"]["error"] == "connection refused" and row["page"]["amounts"] == [220, 300]  # keeps what it had
