@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations, towns
+from .. import locations, textkit, towns
 from .. import services as svc
 from ..auth import hash_password, issue_token, require_admin, require_editor, verify_password
 from ..ratelimit import limit
@@ -570,7 +570,22 @@ def inbox(status_filter: str | None = None, db: Session = Depends(get_db)):
     q = select(Submission).options(selectinload(Submission.place), selectinload(Submission.photo)).order_by(Submission.created_at.desc())
     if status_filter:
         q = q.where(Submission.status == status_filter)
-    return [_submission_admin(x) for x in db.scalars(q).all()]
+    out = [_submission_admin(x) for x in db.scalars(q).all()]
+    _possibly_listed(db, [x for x in out if x.kind == "new_listing" and x.status in ("new", "in_review")])
+    return out
+
+
+def _possibly_listed(db: Session, subs: list[s.SubmissionAdminOut]) -> None:
+    """Warn before a duplicate is added: "Sree Sai Medical, near the bus stand" when "Sri Sai Medicals" is
+    already listed (or draft). Matched by the site's text engine across spellings and scripts (app/textkit.py)."""
+    if not subs:
+        return
+    places = db.scalars(select(Place).where(Place.status != "archived")).all()
+    by_id = {str(p.id): p for p in places}
+    hits = textkit.mentions([x.message for x in subs], [(str(p.id), [p.name_en, p.name_te or ""]) for p in places])
+    for sub, ids in zip(subs, hits):
+        sub.possibly_listed = [s.ListingRef(slug=by_id[i].slug, name_en=by_id[i].name_en, name_te=by_id[i].name_te,
+                                            status=by_id[i].status) for i in ids[:5]]
 
 
 @router.patch("/submissions/{reference}", response_model=s.SubmissionAdminOut, dependencies=[editor])

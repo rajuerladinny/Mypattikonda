@@ -478,9 +478,10 @@ fn key_word(w: &str) -> String {
             out.push(c);
         }
     }
-    let out = out.replace('C', "c");
-    // 4. the "-u" Telugu and Kannada add at the end of a word ("roddu", "kurnoolu")
-    if out.chars().count() > 3 && out.ends_with('u') {
+    // "ayi" is how Telugu writes the "ai" of "Sai" (సాయి)
+    let out = out.replace('C', "c").replace("ayi", "ai");
+    // 4. the silent "e" of English spelling ("purse", "temple") and the "-u" Telugu and Kannada add at the end of a word ("roddu", "kurnoolu")
+    if out.chars().count() > 3 && (out.ends_with('u') || out.ends_with('e')) {
         let prev = out.chars().rev().nth(1).unwrap();
         if !is_vowel(prev) {
             return out[..out.len() - 1].to_string();
@@ -522,6 +523,8 @@ mod tests {
         assert_eq!(key("Bengaluru"), key("ಬೆಂಗಳೂರು"));
         assert!(distance(&key("Kurnool"), &key("కర్నూలు")) <= 1);
         assert_eq!(key("Chennai"), key("చెన్నై"));
+        assert_eq!(key("Sai"), key("సాయి"));
+        assert!(distance(&key("purse"), &key("పర్సు")) <= 1);
         assert_eq!(key("clinic"), key("క్లినిక్"));
         assert_eq!(key("Whitefield"), key("vhitefield"));
         assert!(distance(&key("tomato"), &key("టమాటా")) <= 2);

@@ -34,6 +34,8 @@ jobs:
       - name: Install
         working-directory: backend
         run: pip install -r requirements-dev.txt
+      - name: Text engine (wasm/textkit, used by the bot, duplicate warnings, lost and found)
+        run: cd wasm/textkit && cargo build --release
       - name: Migrations apply cleanly
         working-directory: backend
         run: alembic upgrade head
@@ -61,9 +63,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Rust tests (shared matching, metro planner, search)
+      - name: Rust tests (shared matching, metro planner, search, typing, server text engine)
         run: |
-          for c in fuzzy metro search typing; do (cd wasm/$c && cargo test); done
+          for c in fuzzy metro search typing textkit; do (cd wasm/$c && cargo test); done
       - name: Builds to WebAssembly
         run: |
           rustup target add wasm32-unknown-unknown

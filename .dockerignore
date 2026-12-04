@@ -7,3 +7,4 @@ backend/backups
 backend/.env
 frontend/dist
 .git
+wasm/*/target

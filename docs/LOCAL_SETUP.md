@@ -87,6 +87,10 @@ python3 --version     # Windows: python --version
 node --version        # v20 or higher
 psql --version
 ```
+Optional: [Rust](https://rustup.rs) (`cargo --version`). With it, build the server's text engine once with
+`cd wasm/textkit && cargo build --release`: the WhatsApp bot then forgives spelling mistakes, and editors
+get duplicate warnings and cross-script lost-and-found matches. Without it the site works with plain matching.
+
 On Windows, if `psql` isn't found, add `C:\Program Files\PostgreSQL\16\bin` to your PATH, or use
 the "SQL Shell (psql)" app from the Start menu for step 3.
 

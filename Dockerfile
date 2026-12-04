@@ -7,6 +7,14 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
+# The server's text engine (wasm/textkit, Rust): spelling-tolerant matching for the WhatsApp bot,
+# duplicate warnings and lost-and-found matching. See backend/app/textkit.py.
+FROM rust:1.85-slim-bookworm AS textkit
+WORKDIR /src
+COPY wasm/fuzzy wasm/fuzzy
+COPY wasm/textkit wasm/textkit
+RUN cd wasm/textkit && cargo test --release --quiet && cargo build --release --quiet
+
 # Debian trixie ships a pg_dump new enough for PostgreSQL 16/17 servers (used by app.backup).
 FROM python:3.12-slim-trixie
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
@@ -18,6 +26,7 @@ COPY backend/requirements.txt .
 RUN pip install -r requirements.txt
 COPY backend/ .
 COPY --from=web /web/dist /app/frontend-dist
+COPY --from=textkit /src/wasm/textkit/target/release/textkit /usr/local/bin/textkit
 RUN useradd --create-home app && mkdir -p /app/media /app/backups && chown -R app /app/media /app/backups
 USER app
 ENV FRONTEND_DIST=/app/frontend-dist ENVIRONMENT=production TRUST_PROXY_HEADERS=true PORT=8000
