@@ -789,7 +789,7 @@ class Doctor(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing", "tirumala")
+PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing", "tirumala", "deadlines")
 
 
 class PushSubscription(LocationScoped, Base):
@@ -1648,3 +1648,31 @@ class TtdPage(Base):
     checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error: Mapped[str | None] = mapped_column(Text)
+
+
+DEADLINE_KINDS = ("exam", "admission", "scheme", "documents", "tax", "other")
+
+
+class Deadline(StateScoped, TimestampMixin, Base):
+    """A last date people must not miss: an exam application, a school or college admission, a scheme
+    application, a document drive (ration card e-KYC, Aadhaar linking) or a tax filing. Each names the
+    official page it was read from and stays a draft until an editor has checked it there. Empty state =
+    applies in every state (central exams such as NEET, income tax)."""
+
+    __tablename__ = "deadlines"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="deadline_status"),
+        CheckConstraint(_in("kind", DEADLINE_KINDS), name="deadline_kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(12), default="exam")
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_te: Mapped[str | None] = mapped_column(String(240))  # the state's own language (Telugu, Kannada)
+    body_en: Mapped[str | None] = mapped_column(Text)  # who it is for, what to keep ready, fee
+    body_te: Mapped[str | None] = mapped_column(Text)
+    opens_on: Mapped[date | None] = mapped_column(Date)
+    last_day: Mapped[date] = mapped_column(Date, index=True)
+    source_url: Mapped[str] = mapped_column(Text)
+    checked_on: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
