@@ -6,6 +6,7 @@ import { pickT, type T3 } from "../components/Deadline";
 import { loadEngine, type Engine, type Puzzle } from "../components/padham";
 import { useLang } from "../i18n";
 import { siteUrl, useOoru } from "../ooru";
+import { useSections } from "../sections";
 import { useTitle } from "../util";
 
 /* Padham (పదం / ಪದ): one word a day for the whole town. An emoji clue, the word's letters shuffled with a
@@ -166,6 +167,7 @@ export function Play() {
   const { lang } = useLang();
   const T = (x: T3) => pickT(lang, x);
   const { town } = useOoru();
+  const { has } = useSections();
   const title = T(["Padham: the daily word drop", "పదం: రోజుకో పదం", "ಪದ: ದಿನಕ್ಕೊಂದು ಪದ"]);
   useTitle(title);
   const q = useQuery({ queryKey: ["padham", town.slug], queryFn: () => request<Game>("/games/padham"), staleTime: 60_000 });
@@ -185,6 +187,7 @@ export function Play() {
   const head = (
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{T(["Home", "హోమ్", "ಮುಖಪುಟ"])}</Link> / {title}</nav>
+      {has("/quiz") && <Link to="/quiz" className="qz-chip">🧠 {T(["Also: this week's town quiz", "ఇంకా: ఈ వారం ఊరి క్విజ్", "ಜೊತೆಗೆ: ಈ ವಾರದ ಊರಿನ ಕ್ವಿಜ್"])} →</Link>}
     </>);
   if (q.isLoading) return <div className="wrap" style={{ maxWidth: 560 }}>{head}<p className="muted">…</p></div>;
   if (!g) return (

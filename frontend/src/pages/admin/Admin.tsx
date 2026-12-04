@@ -18,6 +18,7 @@ import { MetroAdmin } from "./MetroAdmin";
 import { GamesAdmin } from "./GamesAdmin";
 import { StudioAdmin } from "./StudioAdmin";
 import { ContestAdmin } from "./ContestAdmin";
+import { QuizAdmin } from "./QuizAdmin";
 import { DeadlinesAdmin } from "./DeadlinesAdmin";
 import { TrainsAdmin } from "./TrainsAdmin";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
@@ -102,7 +103,7 @@ export function Admin() {
         {tab === "Last dates" && <DeadlinesAdmin />}
         {tab === "Panchangam" && <PanchangAdmin isAdmin={isAdmin} />}
         {tab === "Metro" && <MetroAdmin isAdmin={isAdmin} />}
-        {tab === "Games" && <GamesAdmin isAdmin={isAdmin} />}
+        {tab === "Games" && <><GamesAdmin isAdmin={isAdmin} /><QuizAdmin isAdmin={isAdmin} /></>}
         {tab === "Photo contest" && <ContestAdmin isAdmin={isAdmin} />}
         {tab === "Weekly digest" && <DigestAdmin />}
         {tab === "Trains" && <TrainsAdmin />}

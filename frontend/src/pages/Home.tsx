@@ -15,6 +15,7 @@ import { useTitle } from "../util";
 import { useSections } from "../sections";
 import { StudioTeaser } from "../components/studio";
 import { ContestTeaser } from "../components/contest";
+import { QuizTeaser } from "../components/quizTeaser";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 
@@ -140,6 +141,7 @@ export function Home() {
                 <span className="pd-teaser-sub">{lang === "kn" ? "ಪದ · ಸರಣಿ ಉಳಿಸಿ 🔥" : pick("Padham · keep your streak 🔥", "పదం · మీ వరుస కొనసాగించండి 🔥")}</span></span>
               <span aria-hidden="true">→</span>
             </Link>)}
+          {has("/quiz") && <QuizTeaser />}
           {has("/photo-contest") && <ContestTeaser />}
           <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
             <h2 className="mb-3 text-lg">{pick("Quick help", "త్వరిత సహాయం")}</h2>
