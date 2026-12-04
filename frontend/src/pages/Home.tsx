@@ -13,6 +13,7 @@ import { HeroSlides } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
+import { StudioTeaser } from "../components/studio";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 
@@ -161,6 +162,7 @@ export function Home() {
             <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
           </Link>
           <DayStrip />
+          <StudioTeaser />
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card">
             <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 size-28 rounded-full bg-turmeric-400/20" />
             <span aria-hidden="true" className="pointer-events-none absolute -bottom-10 right-10 size-24 rounded-full bg-tomato-500/25" />

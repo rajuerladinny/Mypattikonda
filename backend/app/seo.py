@@ -225,6 +225,9 @@ PAGES.update({
     "play": ("Padham: the daily word game", "పదం: రోజువారీ పదాల ఆట",
              "One word a day for the whole town: an emoji clue and shuffled letters. Beat the clock, keep your streak and share your score.",
              "ఊరంతటికీ రోజుకో పదం: ఎమోజీ సూచన, కలిపిన అక్షరాలు. సమయంతో పోటీ పడండి, మీ వరుసను కొనసాగించండి, స్కోరు షేర్ చేయండి."),
+    "get-a-website": ("A website or app for your shop", "మీ షాపుకు వెబ్‌సైట్ లేదా యాప్",
+                      "Websites and mobile apps for shops, clinics, schools and businesses: in Telugu and English, quick on any phone, with WhatsApp orders and Google Maps.",
+                      "షాపులు, క్లినిక్‌లు, స్కూళ్లు, వ్యాపారాల కోసం వెబ్‌సైట్లు, మొబైల్ యాప్‌లు: తెలుగు, ఇంగ్లీష్‌లో, ఏ ఫోన్‌లోనైనా వేగంగా, వాట్సాప్ ఆర్డర్లు, గూగుల్ మ్యాప్స్‌తో."),
     "timings": ("Rahu kalam today in Pattikonda, sunrise and sunset", "నేటి రాహుకాలం పత్తికొండ, సూర్యోదయం, సూర్యాస్తమయం",
                 "Today's Rahu kalam, Yamagandam and Gulika kalam in Pattikonda, with sunrise and sunset times for the week.",
                 "పత్తికొండలో నేటి రాహుకాలం, యమగండం, గుళిక కాలం, ఈ వారం సూర్యోదయ సూర్యాస్తమయ సమయాలు."),
@@ -238,7 +241,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
 }
 

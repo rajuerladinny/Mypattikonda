@@ -16,6 +16,7 @@ import { TirumalaAdmin } from "./TirumalaAdmin";
 import { PanchangAdmin } from "./PanchangAdmin";
 import { MetroAdmin } from "./MetroAdmin";
 import { GamesAdmin } from "./GamesAdmin";
+import { StudioAdmin } from "./StudioAdmin";
 import { DeadlinesAdmin } from "./DeadlinesAdmin";
 import { TrainsAdmin } from "./TrainsAdmin";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
@@ -117,7 +118,7 @@ export function Admin() {
         {tab === "Events" && <EventsAdmin townEditor={isTown} />}
         {tab === "Jobs" && <><ReportsAdmin /><JobsAdmin /></>}
         {tab === "Numbers" && <><NumbersAdmin /><BulkImport kind="numbers" /></>}
-        {tab === "Ads" && <AdsAdmin isAdmin={isAdmin} />}
+        {tab === "Ads" && <><StudioAdmin isAdmin={isAdmin} /><AdsAdmin isAdmin={isAdmin} /></>}
         {tab === "Trips" && <TripsAdmin />}
         {tab === "Doctors" && <DoctorsAdmin />}
         {tab === "Re-check" && <RecheckAdmin />}

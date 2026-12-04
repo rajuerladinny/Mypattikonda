@@ -722,6 +722,15 @@ Something fun to come back to every day, aimed at young people as much as anyone
   and the tab shows the last week's words, players and typical time.
 - Tests: `cargo test` in `wasm/game`; `backend/tests/test_games.py`.
 
+## Phase 32 (done): our own ad, "A website or app for your shop"
+
+- A page at `/get-a-website` (all towns, English, Telugu and Kannada) offering websites and apps for local
+  shops, clinics, schools and businesses: what we make, why us, how it works, and "price on request".
+- A "From Mana Ooru" card on the home page and a footer link. Both stay hidden, and the page is left out of
+  the sitemap, until an admin fills in an email or WhatsApp number under **Admin → Ads** (shown publicly).
+  The name shown defaults to "Websites & apps by Mana Ooru" and can be changed there.
+- The WhatsApp button opens a chat with a ready-made message; a 10-digit number gets +91 added.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

@@ -1015,3 +1015,30 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .pd-teaser-icon { font-size: 1.9rem; animation: pd-float 2.6s ease-in-out infinite; }
 .pd-teaser-sub { font-weight: 500; font-size: 0.85rem; opacity: 0.9; }
 @media (prefers-reduced-motion: reduce) { .pd-teaser-icon { animation: none; } }
+
+/* Our own offer: websites and apps for local businesses (/get-a-website and the home page card). */
+.studio { padding-top: 24px; padding-bottom: 40px; }
+.studio-hero { border-radius: 28px; padding: 28px 24px; color: #fff; margin-bottom: 28px;
+  background: radial-gradient(circle at 85% 15%, rgba(255, 199, 0, 0.35), transparent 40%), linear-gradient(135deg, #12355b 0%, #1f6f8b 55%, #2a9d8f 100%);
+  box-shadow: 0 14px 30px rgba(18, 53, 91, 0.25); }
+.studio-hero h1 { color: #fff; margin: 4px 0 10px; font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.15; }
+.studio-kicker { margin: 0; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.8rem; opacity: 0.9; }
+.studio-lead { max-width: 46rem; font-size: 1.08rem; opacity: 0.95; }
+.studio-hero .btn-quiet { background: rgba(255, 255, 255, 0.95); }
+.studio-soon { display: inline-block; margin: 8px 0 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.92); color: #12355b; font-weight: 600; }
+.studio-grid { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.studio-grid li { background: #fff; border: 1px solid var(--color-clay, #eadfcd); border-radius: 22px; padding: 18px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05); }
+.studio-grid h3 { margin: 8px 0 4px; font-size: 1.1rem; }
+.studio-grid p { margin: 0; color: var(--color-ink-2, #555); font-size: 0.95rem; }
+.studio-icon { font-size: 1.8rem; }
+.studio-two { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 24px; }
+.studio-ticks { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.studio-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: 8px; }
+.studio-price { border-radius: 24px; padding: 20px; background: #fff8e6; border: 1px solid #f3dca0; }
+.studio-price h2 { margin-top: 0; }
+.studio-price .studio-soon { background: #fff; }
+.studio-teaser { display: grid; gap: 4px; padding: 16px 18px; border-radius: 24px; color: #fff; text-decoration: none;
+  background: linear-gradient(135deg, #12355b 0%, #1f6f8b 60%, #2a9d8f 100%); box-shadow: 0 10px 24px rgba(18, 53, 91, 0.25); }
+.studio-teaser:hover { filter: brightness(1.06); color: #fff; }
+.studio-teaser-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.8; }
+.studio-teaser strong { font-size: 1.05rem; }
