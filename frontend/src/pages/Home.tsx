@@ -208,6 +208,7 @@ const HELP = [
   { to: "/schemes", icon: "📋", en: "Government schemes", te: "ప్రభుత్వ పథకాలు" },
   { to: "/banks", icon: "🏦", en: "Bank IFSC codes", te: "బ్యాంక్ IFSC కోడ్‌లు" },
   { to: "/guides", icon: "📄", en: "Certificates: how to apply", te: "సర్టిఫికెట్లు: ఎలా దరఖాస్తు" },
+  { to: "/tirumala", icon: "🛕", en: "Tirumala darshan: how to book", te: "తిరుమల దర్శనం: ఎలా బుక్ చేయాలి" },
   { to: "/directory", icon: "🧭", en: "PIN code, offices, services", te: "పిన్ కోడ్, కార్యాలయాలు, సేవలు" },
 ];
 

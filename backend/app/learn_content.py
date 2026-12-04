@@ -215,4 +215,8 @@ FEEDS = [
     ("cinema", "Google News · Kannada cinema (English)", "https://news.google.com/rss/search?q=Sandalwood+OR+%22Kannada+film%22&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
     ("trending", "Google News · Top stories India (English)", "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en", "en", None),
     ("trending", "Google News · ముఖ్య వార్తలు (Telugu)", "https://news.google.com/rss?hl=te&gl=IN&ceid=IN:te", "te", AP),
+    # Tirumala (also added by migration 0045 on existing sites)
+    ("tirumala", "TTD official news (news.tirumala.org)", "https://news.tirumala.org/feed/", "en", None),
+    ("tirumala", "Google News · TTD Tirumala (English)", "https://news.google.com/rss/search?q=TTD+Tirumala&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
+    ("tirumala", "Google News · తిరుమల (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A4%E0%B0%BF%E0%B0%B0%E0%B1%81%E0%B0%AE%E0%B0%B2+%E0%B0%9F%E0%B1%80%E0%B0%9F%E0%B1%80%E0%B0%A1%E0%B1%80&hl=te&gl=IN&ceid=IN:te", "te", AP),
 ]

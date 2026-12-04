@@ -592,7 +592,7 @@ class PhotoContributionReceipt(BaseModel):
 
 # ---------- news & learn ----------
 
-NewsSection = Literal["cricket", "cinema", "trending"]
+NewsSection = Literal["cricket", "cinema", "trending", "tirumala"]
 
 
 class NewsItemOut(Schema):

@@ -452,7 +452,7 @@ class MarketPrice(TimestampMixin, Base):
     entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
 
 
-NEWS_SECTIONS = ("cricket", "cinema", "trending")
+NEWS_SECTIONS = ("cricket", "cinema", "trending", "tirumala")
 ARTICLE_SECTIONS = ("learn",)
 
 
@@ -789,7 +789,7 @@ class Doctor(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place | None] = relationship()
 
 
-PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing")
+PUSH_TOPICS = ("notices", "prices", "events", "exams", "morning", "missing", "tirumala")
 
 
 class PushSubscription(LocationScoped, Base):
@@ -1584,3 +1584,27 @@ class Society(LocationScoped, TimestampMixin, Base):
     editor_note: Mapped[str | None] = mapped_column(String(300))
 
     area: Mapped["Town | None"] = relationship(lazy="joined")
+
+
+# ---------- Tirumala: when TTD opens ticket bookings ----------
+
+TTD_KINDS = ("special_entry", "srivani", "seniors", "seva_dip", "seva", "angapradakshinam", "rooms", "other")
+
+
+class TtdRelease(TimestampMixin, Base):
+    """When TTD opens online booking for a month (₹300 darshan, sevas, rooms…), copied by an editor from
+    TTD's own announcement. The same for every town. Drafts until an editor has checked the source."""
+
+    __tablename__ = "ttd_releases"
+    __table_args__ = (CheckConstraint(_in("kind", TTD_KINDS), name="ttd_kind"),
+                      CheckConstraint(_in("status", PUBLICATION_STATUSES), name="ttd_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    title_en: Mapped[str] = mapped_column(String(160))
+    title_te: Mapped[str | None] = mapped_column(String(200))
+    for_month: Mapped[date | None] = mapped_column(Date)  # the month of darshan, as its first day
+    opens_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    note: Mapped[str | None] = mapped_column(String(300))
+    source: Mapped[str] = mapped_column(String(300))  # e.g. the news.tirumala.org press note
+    status: Mapped[str] = mapped_column(String(10), default="draft")

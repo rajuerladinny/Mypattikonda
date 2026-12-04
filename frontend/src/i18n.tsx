@@ -33,6 +33,7 @@ const STRINGS = {
   "nav.holidays": ["Holidays and festivals", "సెలవులు, పండుగలు"],
   "nav.thisWeek": ["This week", "ఈ వారం"],
   "nav.trains": ["Trains", "రైళ్లు"],
+  "nav.tirumala": ["Tirumala darshan and TTD news", "తిరుమల దర్శనం, టీటీడీ వార్తలు"],
   "ntc.societyAsk": ["Apartment or residents' association? Post water, power and meeting notices for your area.", "అపార్ట్‌మెంట్ లేదా నివాసితుల సంఘమా? మీ ప్రాంతానికి నీరు, కరెంటు, సమావేశ ప్రకటనలు పెట్టండి."],
   "ntc.societyJoin": ["Ask to join", "చేరడానికి అడగండి"],
   "nav.blood": ["Blood donors", "రక్తదాతలు"],

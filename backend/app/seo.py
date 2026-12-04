@@ -207,6 +207,9 @@ PAGES.update({
     "trains": ("Train timings at Pattikonda's nearest station", "పత్తికొండ దగ్గరి స్టేషన్ రైళ్ల సమయాలు",
                "Trains stopping at the station: arrival and departure times, days and platform, from the railway timetable.",
                "స్టేషన్‌లో ఆగే రైళ్లు: రాక, బయలుదేరే సమయాలు, రోజులు, ప్లాట్‌ఫాం."),
+    "tirumala": ("Tirumala darshan: how to book TTD tickets, and TTD news", "తిరుమల దర్శనం: టీటీడీ టికెట్లు ఎలా బుక్ చేయాలి, టీటీడీ వార్తలు",
+                 "How to get Tirumala darshan: free SSD tokens, ₹300 special entry, seniors, sevas and rooms; when TTD opens bookings; and the latest TTD news.",
+                 "తిరుమల దర్శనం ఎలా: ఉచిత ఎస్ఎస్‌డీ టోకెన్లు, ₹300 ప్రత్యేక ప్రవేశం, వృద్ధులు, సేవలు, గదులు; టీటీడీ బుకింగ్ తేదీలు; తాజా టీటీడీ వార్తలు."),
     "society": ("Apartment and society notices", "అపార్ట్‌మెంట్, సొసైటీ ప్రకటనలు", "Private page for residents' associations.", "నివాసితుల సంఘాల కోసం ప్రైవేట్ పేజీ."),
     "clinic-token": ("Clinic token", "క్లినిక్ టోకెన్", "Private page for clinics.", "క్లినిక్‌ల కోసం ప్రైవేట్ పేజీ."),
     "this-week": ("This week in Pattikonda", "ఈ వారం పత్తికొండ",
@@ -226,7 +229,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "society": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "society": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
 }
 

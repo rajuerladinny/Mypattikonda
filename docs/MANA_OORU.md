@@ -460,6 +460,25 @@ is widely known for.
    one stops working), suspend the association (its live notices come down) or delete it
    (migration 0044). The page is not indexed by search engines.
 
+## Phase 19 (done): Tirumala darshan and TTD news (`/tirumala`)
+
+Many people ask how to book Tirumala darshan and when tickets open. The page is the same in every town.
+
+- **Ways to get darshan:** free SSD tokens at the Tirupati counters, ₹300 Special Entry (online only),
+  seniors and the differently-abled, SRIVANI Trust, sevas (lucky dip or direct) and rooms, each with
+  how it is booked. Then "Before you go": official site only (TTD warns about fake sites), dress code,
+  no phones inside, and the TTD call centre 155257. In English, Telugu and Kannada.
+- **We never sell or book tickets.** Every booking goes to TTD's official site, ttdevasthanams.ap.gov.in.
+- **When TTD opens bookings:** editors copy each date from TTD's own press note on news.tirumala.org
+  (Editor → Tirumala), naming it as the source. Each is a draft until checked and published.
+- **Phone alert:** people who choose "Tirumala" on the alerts page (the page links to `/alerts?topic=tirumala`,
+  which ticks it) get one message about 16 hours before booking opens: 6 pm the evening before a 10 am
+  opening. Each town sends it once (migration 0045).
+- **TTD news:** headlines from TTD's official news site and Google News (English everywhere, Telugu in
+  Andhra towns), linking to the publisher. Editors can hide any headline in the News tab.
+- **Checking the guide:** rules change often. "Guide checked today" in the Tirumala tab records when an
+  editor last read the text against TTD's site; the page shows that date.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -510,6 +529,7 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 | 24 | Petrol and diesel price today | Oil company price lists. Only if a source that allows reuse is found. |
 | 25 | ~~Exam results and hall tickets alerts~~ (already built: exam notices go to phones that chose "Exams") | Official board sites. |
 | 26 | ~~Train timings at the nearest station~~ (done, Phase 18; editors enter the timetable) | Indian Railways timetable, entered by editors for the few trains that stop. |
+| 27 | ~~Tirumala darshan guide, booking dates and TTD news~~ (done, Phase 19; editors enter the dates) | TTD press notes on news.tirumala.org; headlines from TTD and Google News. |
 
 ### Needs outside data or people first
 | # | Feature | What it needs |
@@ -528,6 +548,7 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 3. ~~7 + 8~~ (done, Phase 15).
 4. ~~9 + 12~~ (done, Phase 16).
 5. ~~10 + 26~~ (done, Phase 18; 11 was already built in Milestone 9).
-6. **Next PR:** 23 (Telugu / Kannada calendar day), checked against a printed panchangam before it is shown,
+6. ~~27~~ (done, Phase 19).
+7. **Next PR:** 23 (Telugu / Kannada calendar day), checked against a printed panchangam before it is shown,
    or 14 (Namma Metro guide) once its station list is checked.
-7. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.
+8. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

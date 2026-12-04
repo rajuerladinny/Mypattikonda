@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -27,7 +27,11 @@ export function Alerts() {
   useTitle(t("alerts.title"));
   const cfg = useQuery({ queryKey: ["push-config"], queryFn: api.pushConfig, staleTime: Infinity });
   const [state, setState] = useState<State>("loading");
-  const [topics, setTopics] = useState<string[]>(["notices", "prices", "events"]);
+  // /alerts?topic=tirumala (from the Tirumala page) ticks that alert as well
+  const [params] = useSearchParams();
+  const wanted = params.get("topic");
+  const withWanted = (list: string[]) => (wanted && !list.includes(wanted) ? [...list, wanted] : list);
+  const [topics, setTopics] = useState<string[]>(() => withWanted(["notices", "prices", "events"]));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [endpoint, setEndpoint] = useState<string | null>(null);
@@ -45,7 +49,7 @@ export function Alerts() {
       try {
         const st = await api.pushStatus(sub.endpoint);
         if (st.subscribed) {
-          setTopics(st.topics);
+          setTopics(withWanted(st.topics));
           if (st.area) setArea(st.area);
           setState("on");
         } else setState("off");

@@ -168,6 +168,7 @@ export const KN: Record<string, string> = {
   "nav.holidays": "ರಜಾದಿನಗಳು, ಹಬ್ಬಗಳು",
   "nav.thisWeek": "ಈ ವಾರ",
   "nav.trains": "ರೈಲುಗಳು",
+  "nav.tirumala": "ತಿರುಮಲ ದರ್ಶನ, ಟಿಟಿಡಿ ಸುದ್ದಿ",
   "ntc.societyAsk": "ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಅಥವಾ ನಿವಾಸಿಗಳ ಸಂಘವೇ? ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ನೀರು, ವಿದ್ಯುತ್, ಸಭೆಯ ಪ್ರಕಟಣೆಗಳನ್ನು ಹಾಕಿ.",
   "ntc.societyJoin": "ಸೇರಲು ಕೇಳಿ",
   "alerts.unsupported": "ಈ ಬ್ರೌಸರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ತೋರಿಸಲಾರದು. ಆಂಡ್ರಾಯ್ಡ್‌ನಲ್ಲಿ Chrome ಬಳಸಿ ನೋಡಿ.",
