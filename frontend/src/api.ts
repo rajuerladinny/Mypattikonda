@@ -169,7 +169,9 @@ export interface AirStation { station: string; city: string; aqi: number; main: 
 export type Air = { available: false } | { available: true; stations: AirStation[]; fetched_at: string; stale: boolean; attribution: string };
 
 export interface Notice {
-  town?: { slug: string; name_en: string; name_te: string | null } | null; id: number; kind: NoticeKind; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null }
+  town?: { slug: string; name_en: string; name_te: string | null } | null; id: number; kind: NoticeKind; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null;
+  /** Posted by this residents' association (approved by editors). */
+  society?: string | null }
 export type EventKind = "festival" | "school" | "market" | "sports" | "community" | "other";
 export interface EventOccurrence {
   id: number; kind: EventKind; title_en: string; title_te: string | null; description_en: string | null; description_te: string | null;

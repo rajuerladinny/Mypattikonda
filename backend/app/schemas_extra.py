@@ -87,6 +87,12 @@ class NoticeOut(Schema):
     starts_at: datetime
     ends_at: datetime | None
     source: str | None
+    society: str | None = None  # the residents' association that posted it
+
+    @field_validator("society", mode="before")
+    @classmethod
+    def _society(cls, v):
+        return v if v is None or isinstance(v, str) else v.name
 
 
 class NoticesOut(BaseModel):
