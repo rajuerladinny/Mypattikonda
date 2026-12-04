@@ -130,3 +130,47 @@ def get_forecast(db: Session, now: datetime | None = None, fetch=fetch_raw) -> d
         row.value = value
     db.commit()
     return {**value, "stale": False}
+
+
+# ---------- warnings worked out from the forecast (no editor needed) ----------
+
+HEAT_C = 42  # very hot: in Rayalaseema IMD's heatwave days usually reach this
+SEVERE_HEAT_C = 45  # IMD calls 45 °C and above a heatwave whatever the normal is
+HEAVY_RAIN_MM = 30.0
+
+WARNING_TEXT = {
+    "severe_heat": (("Extreme heat", "తీవ్రమైన ఎండ", "ತೀವ್ರ ಬಿಸಿಲು"),
+                    ("Stay indoors from 11 am to 4 pm. Drink water often, even if not thirsty. Check on elderly people and children; never leave anyone in a parked vehicle.",
+                     "ఉదయం 11 నుండి సాయంత్రం 4 వరకు బయటకు వెళ్లకండి. దాహం లేకపోయినా తరచుగా నీళ్లు తాగండి. వృద్ధులు, పిల్లలను గమనించండి; ఆగి ఉన్న వాహనంలో ఎవరినీ వదలకండి.",
+                     "ಬೆಳಿಗ್ಗೆ 11ರಿಂದ ಸಂಜೆ 4ರವರೆಗೆ ಹೊರಗೆ ಹೋಗಬೇಡಿ. ಬಾಯಾರಿಕೆ ಇಲ್ಲದಿದ್ದರೂ ಆಗಾಗ ನೀರು ಕುಡಿಯಿರಿ. ವೃದ್ಧರು, ಮಕ್ಕಳನ್ನು ಗಮನಿಸಿ; ನಿಲ್ಲಿಸಿದ ವಾಹನದಲ್ಲಿ ಯಾರನ್ನೂ ಬಿಡಬೇಡಿ.")),
+    "heat": (("Very hot day", "చాలా వేడి రోజు", "ತುಂಬಾ ಬಿಸಿಯ ದಿನ"),
+             ("Avoid the sun from noon to 3 pm, drink plenty of water or buttermilk, and wear a cap or towel on your head. Field work is best done early morning.",
+              "మధ్యాహ్నం 12 నుండి 3 వరకు ఎండలో ఉండకండి, నీళ్లు లేదా మజ్జిగ ఎక్కువగా తాగండి, తలపై టోపీ లేదా తువ్వాలు పెట్టుకోండి. పొలం పనులు తెల్లవారుజామునే చేయడం మంచిది.",
+              "ಮಧ್ಯಾಹ್ನ 12ರಿಂದ 3ರವರೆಗೆ ಬಿಸಿಲಿನಲ್ಲಿ ಇರಬೇಡಿ, ನೀರು ಅಥವಾ ಮಜ್ಜಿಗೆ ಹೆಚ್ಚು ಕುಡಿಯಿರಿ, ತಲೆಗೆ ಟೋಪಿ ಅಥವಾ ಟವೆಲ್ ಹಾಕಿ. ಹೊಲದ ಕೆಲಸ ಬೆಳಿಗ್ಗೆ ಬೇಗ ಮಾಡುವುದು ಉತ್ತಮ.")),
+    "heavy_rain": (("Heavy rain likely", "భారీ వర్షం అవకాశం", "ಭಾರೀ ಮಳೆ ಸಾಧ್ಯತೆ"),
+                   ("Do not cross flooded roads, streams or low bridges. Keep harvested crop covered. Stay away from electric poles and wires, and from trees during lightning.",
+                    "నీళ్లు ప్రవహిస్తున్న రోడ్లు, వాగులు, కాజ్‌వేలు దాటకండి. కోసిన పంటను కప్పి ఉంచండి. కరెంట్ స్తంభాలు, తీగలకు దూరంగా ఉండండి; పిడుగుల సమయంలో చెట్ల కింద నిలబడకండి.",
+                    "ನೀರು ಹರಿಯುತ್ತಿರುವ ರಸ್ತೆ, ಹಳ್ಳ, ಕೆಳ ಸೇತುವೆಗಳನ್ನು ದಾಟಬೇಡಿ. ಕಟಾವು ಮಾಡಿದ ಬೆಳೆಯನ್ನು ಮುಚ್ಚಿಡಿ. ವಿದ್ಯುತ್ ಕಂಬ, ತಂತಿಗಳಿಂದ ದೂರವಿರಿ; ಸಿಡಿಲಿನ ವೇಳೆ ಮರಗಳ ಕೆಳಗೆ ನಿಲ್ಲಬೇಡಿ.")),
+}
+
+
+def warnings(forecast: dict | None, today: str | None = None, days: int = 3) -> list[dict]:
+    """Heat and heavy-rain warnings for today and the next two days, from MET Norway's forecast.
+    Forecasts can be wrong, so the page says it is a forecast and where it comes from."""
+    if not forecast:
+        return []
+    out = []
+    rows = [d for d in forecast.get("days", []) if not today or d["date"] >= today][:days]
+    for d in rows:
+        kinds = []
+        if d.get("max_c") is not None and d["max_c"] >= SEVERE_HEAT_C:
+            kinds.append(("severe_heat", d["max_c"]))
+        elif d.get("max_c") is not None and d["max_c"] >= HEAT_C:
+            kinds.append(("heat", d["max_c"]))
+        if (d.get("rain_mm") or 0) >= HEAVY_RAIN_MM:
+            kinds.append(("heavy_rain", d["rain_mm"]))
+        for kind, value in kinds:
+            title, tips = WARNING_TEXT[kind]
+            out.append({"date": d["date"], "kind": kind, "value": value,
+                        "title": dict(zip(("en", "te", "kn"), title)), "tips": dict(zip(("en", "te", "kn"), tips))})
+    return out

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, type WeatherDay } from "../api";
+import { api, type WeatherDay, type WeatherWarning } from "../api";
 import { useLang, type Key } from "../i18n";
 import { timeAgo } from "../util";
 
@@ -27,6 +27,40 @@ export function dayLabel(date: string, locale: string, todayLabel: string) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   if (date === today) return todayLabel;
   return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(`${date}T12:00:00+05:30`));
+}
+
+const warnIcon = (k: WeatherWarning["kind"]) => (k === "heavy_rain" ? "🌧️" : "🥵");
+
+/** Heat and heavy-rain warnings for today and the next two days, each with what to do. */
+export function WeatherWarnings({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const { lang, locale, t } = useLang();
+  const w = useWeather().data;
+  const list = w?.warnings ?? [];
+  if (!list.length) return null;
+  const L = (x: { en: string; te: string; kn: string }) => x[lang] || x.en;
+  const unit = (x: WeatherWarning) => (x.kind === "heavy_rain" ? `${Math.round(x.value)} mm` : `${Math.round(x.value)}°C`);
+  if (compact) {
+    const x = list[0];
+    return (
+      <div className={className}><Link to="/weather" role="note" className={`flex items-center gap-3 rounded-3xl p-4 font-semibold no-underline shadow-card ${x.kind === "heavy_rain" ? "bg-sky-50 text-sky-900 ring-1 ring-sky-200" : "bg-tomato-50 text-tomato-700 ring-1 ring-tomato-200"}`}>
+        <span aria-hidden="true" className="text-2xl">{warnIcon(x.kind)}</span>
+        <span>{dayLabel(x.date, locale, t("wx.today"))}: {L(x.title)} ({unit(x)})
+          {list.length > 1 && <span className="small block font-normal">+{list.length - 1} {lang === "en" ? "more warnings" : lang === "te" ? "మరిన్ని హెచ్చరికలు" : "ಇನ್ನಷ್ಟು ಎಚ್ಚರಿಕೆಗಳು"}</span>}</span>
+        <span aria-hidden="true" className="ml-auto text-xl">›</span>
+      </Link></div>
+    );
+  }
+  return (
+    <div className="grid gap-3" style={{ marginBottom: 24 }}>
+      {list.map((x) => (
+        <div key={x.date + x.kind} role="note" className={`rounded-2xl p-4 ring-1 ${x.kind === "heavy_rain" ? "bg-sky-50 ring-sky-200" : "bg-tomato-50 ring-tomato-200"}`}>
+          <p className="m-0 font-bold">{warnIcon(x.kind)} {dayLabel(x.date, locale, t("wx.today"))}: {L(x.title)} · {unit(x)}</p>
+          <p className="m-0 mt-1">{L(x.tips)}</p>
+        </div>))}
+      <p className="small muted m-0">{lang === "en" ? "Worked out from the forecast, which can change. Get these on your phone:" : lang === "te" ? "వాతావరణ అంచనా నుండి లెక్కించినది, మారవచ్చు. మీ ఫోన్‌లో పొందండి:" : "ಹವಾಮಾನ ಮುನ್ಸೂಚನೆಯಿಂದ ಲೆಕ್ಕಹಾಕಿದ್ದು, ಬದಲಾಗಬಹುದು. ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಪಡೆಯಿರಿ:"}{" "}
+        <Link to="/alerts?topic=weather">{t("alerts.short")}</Link></p>
+    </div>
+  );
 }
 
 /** Compact Home card: now, the next days, and a rain alert. Hidden if no forecast is available. */
@@ -103,7 +137,9 @@ export function WeatherPage() {
       {w && (
         <>
           {w.stale && <p className="notice">{t("wx.stale")}</p>}
-          {w.rain_alert && <p className="wx-alert" role="note">🌧️ {t("wx.rainAlert", { d: dayLabel(w.rain_alert, locale, t("wx.today")) })}</p>}
+          <WeatherWarnings />
+          {w.rain_alert && !w.warnings?.some((x) => x.kind === "heavy_rain" && x.date === w.rain_alert) &&
+            <p className="wx-alert" role="note">🌧️ {t("wx.rainAlert", { d: dayLabel(w.rain_alert, locale, t("wx.today")) })}</p>}
           <div className="stat weather-now" style={{ marginBottom: 24 }}>
             <span className="wx-icon" aria-hidden="true">{weatherLook(w.current.symbol).icon}</span>
             <div>

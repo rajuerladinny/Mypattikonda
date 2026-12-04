@@ -42,6 +42,16 @@ def public_panchang(days: int = Query(default=1, ge=1, le=7), db: Session = Depe
     return {"enabled": True, "days": _days(svc.local_today(), days)}
 
 
+@router.get("/panchang/special")
+def special(days: int = Query(default=45, ge=1, le=120), db: Session = Depends(get_db)):
+    """The next Ekadashis, Purnimas and Amavasyas, once the panchangam is switched on."""
+    if not state(db)["on"]:
+        return {"enabled": False, "days": []}
+    h, today = locations.here(), svc.local_today()
+    rows = panchang.special_days(today, days, h.latitude, h.longitude)
+    return {"enabled": True, "days": [{**r, "in_days": (date.fromisoformat(r["date"]) - today).days} for r in rows]}
+
+
 @router.get("/admin/panchang", dependencies=[Depends(require_editor)])
 def admin_panchang(start: date | None = None, db: Session = Depends(get_db)):
     """A week to compare with a printed panchangam."""
