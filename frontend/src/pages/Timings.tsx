@@ -71,7 +71,7 @@ export function Timings() {
           <div className="table-scroll"><table className="admin-table"><thead><tr>
             <th>{tr("day")}</th><th>{tr("rahu")}</th><th>{tr("yamagandam")}</th><th>{tr("gulika")}</th><th>{tr("sunrise")}</th><th>{tr("sunset")}</th></tr></thead>
             <tbody>{q.data.days.map((w) => (
-              <tr key={w.date}><td><strong>{WEEKDAYS[w.weekday][i]}</strong><div className="small muted">{w.date}</div></td>
+              <tr key={w.date}><td style={{ whiteSpace: "nowrap" }}><strong>{WEEKDAYS[w.weekday][i]}</strong><div className="small muted">{w.date}</div></td>
                 <td>{range(w.rahu)}</td><td>{range(w.yamagandam)}</td><td>{range(w.gulika)}</td><td>{tm(w.sunrise)}</td><td>{tm(w.sunset)}</td></tr>))}</tbody>
           </table></div>
         </section>
