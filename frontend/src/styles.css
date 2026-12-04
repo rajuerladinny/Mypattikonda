@@ -934,3 +934,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .search-suggest li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 12px; cursor: pointer; }
 .search-suggest li[aria-selected="true"], .search-suggest li:hover { background: var(--color-sand, #f4efe6); }
 .search-suggest .small { font-size: .8125rem; }
+
+/* Telugu / Kannada typing switch (shown while a text box is focused) */
+.script-typing { position: fixed; z-index: 60; right: 12px; bottom: 12px; display: grid; justify-items: end; gap: 4px; max-width: calc(100vw - 24px); pointer-events: none; }
+.script-typing button { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 6px; border-radius: 999px;
+  border: 1px solid rgba(0,0,0,.1); background: #fff; color: var(--color-ink, #1f2a1f); box-shadow: 0 6px 20px rgba(0,0,0,.18); font: inherit; font-size: .875rem; cursor: pointer; }
+.script-typing button[aria-pressed="true"] { background: var(--color-leaf-900, #143d2b); color: #fff; }
+.script-typing-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--color-sand, #f4efe6); color: var(--color-ink, #1f2a1f); font-size: 1.1rem; }
+.script-typing-hint { pointer-events: none; padding: 4px 10px; border-radius: 10px; background: rgba(20,61,43,.92); color: #fff; font-size: .75rem; }
