@@ -24,6 +24,7 @@ from ..models import (Answer, Question, Article, Guide, Greeting, LocalNews, Tou
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
+from .games import state as games_state
 from .metro import state as metro_state
 
 router = APIRouter(prefix="/api", tags=["site"])
@@ -82,7 +83,9 @@ def sections(db: Session = Depends(get_db)):
         "cricket": news.get("cricket", 0),
         "cinema": news.get("cinema", 0),
         "news": sum(news.values()),
-        "metro": int(metro_state(db)["on"]),  # the metro planner, where the town has one and an admin switched it on
+        "metro": int(metro_state(db)["on"]),
+        "play": int(games_state(db)["on"]),  # Padham, the daily word game, once an admin switched it on
+        "studio": int(studio_ready(db)),  # our own "website & app for your shop" offer, once a contact is filled in
     }
 
 
@@ -109,6 +112,49 @@ def set_site_contact(data: ContactIn, db: Session = Depends(get_db)):
     db.merge(SiteSetting(key=CONTACT_KEY, value=data.model_dump()))
     db.commit()
     return data.model_dump()
+
+
+# ---------- our own offer: websites and apps for local shops ----------
+# One setting for every town: the email and WhatsApp number people use to ask for a website or app. Until
+# at least one is filled in, the page says the details are coming and nothing links to it.
+
+STUDIO_KEY = "studio_contact"
+STUDIO_NAME = "Websites & apps by Mana Ooru"
+
+
+class StudioIn(BaseModel):
+    name: str = Field(default=STUDIO_NAME, min_length=2, max_length=80)
+    email: str | None = Field(default=None, max_length=200, pattern=r"^([^@\s]+@[^@\s]+\.[^@\s]+)?$")
+    whatsapp: str | None = Field(default=None, max_length=20, pattern=r"^(\+?[0-9 ]{10,16})?$")
+
+
+def studio_contact(db: Session) -> dict:
+    row = db.get(SiteSetting, STUDIO_KEY)
+    v = dict(row.value) if row else {}
+    return {"name": v.get("name") or STUDIO_NAME, "email": v.get("email") or None, "whatsapp": v.get("whatsapp") or None}
+
+
+def studio_ready(db: Session) -> bool:
+    c = studio_contact(db)
+    return bool(c["email"] or c["whatsapp"])
+
+
+@router.get("/studio")
+def studio(db: Session = Depends(get_db)):
+    c = studio_contact(db)
+    digits = re.sub(r"\D", "", c["whatsapp"] or "")
+    if len(digits) == 10:
+        digits = "91" + digits  # an Indian mobile number typed without the country code
+    return {**c, "ready": bool(c["email"] or c["whatsapp"]), "wa": digits or None}
+
+
+@router.put("/admin/studio", dependencies=[Depends(require_admin)])
+def set_studio(data: StudioIn, db: Session = Depends(get_db)):
+    value = {"name": data.name.strip(), "email": (data.email or "").strip() or None,
+             "whatsapp": re.sub(r"\s+", " ", (data.whatsapp or "").strip()) or None}
+    db.merge(SiteSetting(key=STUDIO_KEY, value=value))
+    db.commit()
+    return studio(db)
 
 
 # ---------- report a post ----------

@@ -13,6 +13,7 @@ import { HeroSlides } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { useSections } from "../sections";
+import { StudioTeaser } from "../components/studio";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 
@@ -103,7 +104,7 @@ function DayStrip() {
 }
 
 export function Home() {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   const { town } = useOoru();
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
@@ -131,6 +132,13 @@ export function Home() {
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />
         <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
+          {has("/play") && (
+            <Link to="/play" className="pd-teaser">
+              <span aria-hidden="true" className="pd-teaser-icon">🧩</span>
+              <span><strong>{lang === "kn" ? "ಇಂದಿನ ಪದ ಬಂದಿದೆ" : pick("Today's word just dropped", "నేటి పదం వచ్చేసింది")}</strong>
+                <span className="pd-teaser-sub">{lang === "kn" ? "ಪದ · ಸರಣಿ ಉಳಿಸಿ 🔥" : pick("Padham · keep your streak 🔥", "పదం · మీ వరుస కొనసాగించండి 🔥")}</span></span>
+              <span aria-hidden="true">→</span>
+            </Link>)}
           <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
             <h2 className="mb-3 text-lg">{pick("Quick help", "త్వరిత సహాయం")}</h2>
             <ul className="m-0 grid list-none gap-1 p-0">
@@ -154,6 +162,7 @@ export function Home() {
             <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
           </Link>
           <DayStrip />
+          <StudioTeaser />
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card">
             <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 size-28 rounded-full bg-turmeric-400/20" />
             <span aria-hidden="true" className="pointer-events-none absolute -bottom-10 right-10 size-24 rounded-full bg-tomato-500/25" />

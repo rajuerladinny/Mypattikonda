@@ -9,11 +9,11 @@ const KEY_FOR: Record<string, string> = {
   "/shops": "shops", "/temples": "temples", "/visit": "visit", "/education": "education", "/cinemas": "cinemas",
   "/services": "services", "/doctors": "doctors", "/events": "events", "/jobs": "jobs", "/learn": "learn",
   "/stories": "stories", "/towns": "towns", "/exams": "exams", "/market-prices": "prices", "/news": "news",
-  "/news/cricket": "cricket", "/news/cinema": "cinema", "/buses": "bus_times", "/sports": "sports", "/offers": "offers", "/weddings": "weddings", "/banks": "banks", "/guides": "guides", "/metro": "metro",
+  "/news/cricket": "cricket", "/news/cinema": "cinema", "/buses": "bus_times", "/sports": "sports", "/offers": "offers", "/weddings": "weddings", "/banks": "banks", "/guides": "guides", "/metro": "metro", "/play": "play", "/get-a-website": "studio",
 };
 
-/** Pages that exist only in some towns (the metro, in Bengaluru once an admin switches it on). */
-const ONLY_SOME_TOWNS = new Set(["metro"]);
+/** Pages that exist only in some towns (the metro, in Bengaluru), or once an admin switches them on (Padham). */
+const ONLY_SOME_TOWNS = new Set(["metro", "play", "studio"]);
 
 export function useSections() {
   const q = useQuery({ queryKey: ["sections"], queryFn: () => request<Sections>("/sections"), staleTime: 5 * 60_000 });

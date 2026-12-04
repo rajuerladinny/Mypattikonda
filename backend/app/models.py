@@ -1676,3 +1676,17 @@ class Deadline(StateScoped, TimestampMixin, Base):
     source_url: Mapped[str] = mapped_column(Text)
     checked_on: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+
+
+class GameResult(LocationScoped, Base):
+    """One anonymous finish of a daily game (no name, phone or device id): only for "312 played today" and
+    "faster than 68% of the town". Kept 90 days (see app/routers/games.py)."""
+
+    __tablename__ = "game_results"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game: Mapped[str] = mapped_column(String(20))
+    day: Mapped[date] = mapped_column(Date)
+    seconds: Mapped[int] = mapped_column(Integer)
+    hints: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
