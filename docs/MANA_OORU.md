@@ -586,6 +586,26 @@ last date for each, checked on the official website, and reminds phones before i
   in the sitemap; tomato stays at `/market-prices`.
 - No migration, no editor work: it uses the prices that are already imported or entered each day.
 
+## Phase 25 (done): Namma Metro route planner for Bengaluru (Rust, in the browser)
+
+- **`/metro`** (Bengaluru only): type two stations and see the line, which way ("towards Challaghatta"),
+  where to change trains, the number of stops and a rough time (about 2.2 minutes a station, 5 to change;
+  waiting time not included, and the page says so). Spelling mistakes and other names work: "majestc",
+  "whitefeild", "silk board", "kr puram", "kempegowda", "ecity". Each trip has a shareable link
+  (`/metro?from=…&to=…`), and the last trip is remembered on the phone.
+- **Written in Rust** (`wasm/metro`), compiled to WebAssembly (~96 KB) and run in the visitor's browser:
+  typo-tolerant search (edit distance) and the quickest route (Dijkstra over every station on every line,
+  with a cost for changing). No server call per search, so it is instant, and after the first visit it works
+  offline (the file is cached for a year under a content-hashed name). The page's security policy allows
+  WebAssembly only (`'wasm-unsafe-eval'`), not JavaScript eval.
+- **Fares and first/last trains are not guessed**: the page links to BMRCL's official site.
+- **One admin check, no editor upkeep**: the "Metro" editor tab (Bengaluru only) lists every line's stations
+  in order, with a trip preview. An admin compares them with BMRCL's network map and switches the planner on,
+  naming what they compared with. Until then the page says it is being checked and no link to it shows
+  (home, footer, sitemap). When BMRCL opens a new section (e.g. the Pink line), hide it, update
+  `wasm/metro/src/data.rs`, run `scripts/build-wasm.sh`, and switch it on again.
+- Tests: `cargo test` (10 Rust tests, in CI) and `tests/test_metro.py`.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

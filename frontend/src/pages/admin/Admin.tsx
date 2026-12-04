@@ -14,6 +14,7 @@ import { DigestAdmin } from "./DigestAdmin";
 import { SocietiesAdmin } from "./SocietiesAdmin";
 import { TirumalaAdmin } from "./TirumalaAdmin";
 import { PanchangAdmin } from "./PanchangAdmin";
+import { MetroAdmin } from "./MetroAdmin";
 import { DeadlinesAdmin } from "./DeadlinesAdmin";
 import { TrainsAdmin } from "./TrainsAdmin";
 import { BloodAdmin, BoardAdmin, OwnersAdmin, PasswordAdmin, ReportsAdmin, SchemesAdmin, SiteContactAdmin, TodayAdmin, TownsAdmin, WeeklyAdmin, WhatsAppAdmin, WishesAdmin, WishPaymentsAdmin } from "./Round8";
@@ -40,7 +41,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
@@ -59,7 +60,8 @@ export function Admin() {
   const isAdmin = me.data?.role === "admin";
   const isTown = me.data?.role === "town";
   // Town editors look after one town's notices, events, news and board posts (the server enforces this too).
-  const visible = TABS.filter((t) => (isTown ? TOWN_TABS.includes(t) : (t !== "Users" && t !== "Mana Ooru towns") || isAdmin));
+  const visible = TABS.filter((t) => (isTown ? TOWN_TABS.includes(t) : (t !== "Users" && t !== "Mana Ooru towns") || isAdmin))
+    .filter((t) => t !== "Metro" || town.slug === "bengaluru"); // the only town with a metro in the planner
   useEffect(() => { if (isTown && !TOWN_TABS.includes(tab)) setTab("Notices"); }, [isTown, tab]);
   if (!token) return <Login onDone={setToken} />;
   return (
@@ -96,6 +98,7 @@ export function Admin() {
         {tab === "Holidays" && <HolidaysAdmin />}
         {tab === "Last dates" && <DeadlinesAdmin />}
         {tab === "Panchangam" && <PanchangAdmin isAdmin={isAdmin} />}
+        {tab === "Metro" && <MetroAdmin isAdmin={isAdmin} />}
         {tab === "Weekly digest" && <DigestAdmin />}
         {tab === "Trains" && <TrainsAdmin />}
         {tab === "Tirumala" && <TirumalaAdmin />}

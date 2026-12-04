@@ -179,6 +179,7 @@ export function App() {
           <Route path="/trains" element={<P.Trains />} />
           <Route path="/tirumala" element={<P.Tirumala />} />
           <Route path="/deadlines" element={<P.Deadlines />} />
+          <Route path="/metro" element={<P.Metro />} />
           <Route path="/society" element={<P.Society />} />
           <Route path="/clinic-token" element={<P.ClinicToken />} />
           <Route path="/ad-report" element={<P.AdReport />} />

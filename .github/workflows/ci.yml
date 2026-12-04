@@ -56,3 +56,16 @@ jobs:
       - name: Typecheck and build
         working-directory: frontend
         run: npm run build
+
+  metro-wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust tests (Namma Metro planner)
+        working-directory: wasm/metro
+        run: cargo test
+      - name: Builds to WebAssembly
+        working-directory: wasm/metro
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --release --target wasm32-unknown-unknown
