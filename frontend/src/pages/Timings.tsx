@@ -6,6 +6,7 @@ import { formatTime } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 import { ShareButton } from "../components/Share";
+import { dayTitle, nm, PanchangCard, usePanchang } from "../components/Panchang";
 
 /* Sunrise, sunset and today's Rahu kalam, Yamagandam and Gulika for this town. Calculated from the town
    centre's position (see backend app/suntimes.py), the way printed calendars do it; local panchangams can
@@ -46,11 +47,25 @@ export function Timings() {
   useTitle(`${tr("short")} · ${townName}`);
   const q = useTimings(7);
   const d = q.data?.days[0];
+  const pq = usePanchang(1);
+  const pd = pq.data?.enabled ? pq.data.days[0] : undefined;
   return (
     <div className="wrap" style={{ maxWidth: 820 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {tr("short")}</nav>
       <h1>{tr("title")} · {townName}</h1>
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
+      {pd && (
+        <section className="panel" aria-labelledby="pc-h" style={{ marginBottom: 20 }}>
+          <h2 id="pc-h" style={{ marginTop: 0 }}>📿 {["Panchangam today", "నేటి పంచాంగం", "ಇಂದಿನ ಪಂಚಾಂಗ"][i]}</h2>
+          <p className="text-lg" style={{ marginTop: 0 }}><strong>{dayTitle(pd, lang)}</strong> · {nm(pd.nakshatra.name, lang)}</p>
+          <PanchangCard d={pd} />
+          <p className="small muted" style={{ marginBottom: 0 }}>{[
+            "Worked out for the town centre from the positions of the sun and moon (Lahiri ayanamsa), each as it is at sunrise, and checked by our editors against a printed panchangam. Times can differ by a few minutes from your local panchangam; for rituals and muhurtham, follow your priest.",
+            "సూర్య, చంద్రుల స్థానాల నుండి (లాహిరి అయనాంశ) ఊరి మధ్య భాగానికి, సూర్యోదయ సమయానికి లెక్కించాం; మా ఎడిటర్లు ముద్రిత పంచాంగంతో సరిచూశారు. మీ పంచాంగంతో కొన్ని నిమిషాలు తేడా ఉండవచ్చు; పూజలు, ముహూర్తాలకు మీ పురోహితులను అనుసరించండి.",
+            "ಸೂರ್ಯ, ಚಂದ್ರರ ಸ್ಥಾನಗಳಿಂದ (ಲಾಹಿರಿ ಅಯನಾಂಶ) ಊರಿನ ಕೇಂದ್ರಕ್ಕೆ, ಸೂರ್ಯೋದಯದ ಸಮಯಕ್ಕೆ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ; ನಮ್ಮ ಸಂಪಾದಕರು ಮುದ್ರಿತ ಪಂಚಾಂಗದೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿದ್ದಾರೆ. ನಿಮ್ಮ ಪಂಚಾಂಗದೊಂದಿಗೆ ಕೆಲವು ನಿಮಿಷ ವ್ಯತ್ಯಾಸ ಇರಬಹುದು; ಪೂಜೆ, ಮುಹೂರ್ತಗಳಿಗೆ ನಿಮ್ಮ ಪುರೋಹಿತರನ್ನು ಅನುಸರಿಸಿ.",
+          ][i]}</p>
+        </section>
+      )}
       {d && (
         <section className="panel" aria-labelledby="tm-today">
           <h2 id="tm-today" style={{ marginTop: 0 }}>{tr("today")}, {WEEKDAYS[d.weekday][i]}</h2>

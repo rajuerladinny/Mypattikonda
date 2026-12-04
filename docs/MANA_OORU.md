@@ -501,6 +501,24 @@ Instead:
   Seva fees are not added: sources disagree and TTD may have raised them.
 - The daily check runs where outbound fetching is on (`NEWS_AUTO_REFRESH`). Migration 0046.
 
+## Phase 21 (done): the Telugu / Kannada calendar day (panchangam), hidden until checked
+
+- **Calculated on the server** (`backend/app/panchang.py`, plain Python, no extra package): the sun and
+  moon positions follow Meeus, *Astronomical Algorithms* (chapters 25 and 47), with the Lahiri ayanamsa.
+  New and full moons come out within 2 minutes of published times; tithi end times within a few minutes
+  of printed panchangams. Tests check Ugadi 2025 (Vishvavasu), Ugadi 2026 (Parabhava), Deepavali 2025
+  and the Adhika Jyeshtha of 2026.
+- **For each day, at sunrise in the town:** samvatsara, masa (amanta, with adhika months), paksha,
+  weekday, tithi, nakshatra, yoga and karana, each with the time it ends and what comes next.
+  Names are in English, Telugu and Kannada.
+- **Hidden until an admin switches it on.** Editor → Panchangam shows a week (any start date) to compare
+  with a printed Telugu or Kannada panchangam. Only an admin can switch it on, and must name the
+  panchangam and days compared; that is recorded with the date. "Hide it" turns it off again.
+- **Where it shows once on:** a "Panchangam today" panel on `/timings` (with a note to follow your priest
+  for muhurtams), and one line under Rahu kalam on the home page.
+- Also fixed: in Kannada, times said Telugu day-part words; they now use Kannada ones.
+- No migration (the switch is a site setting).
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
@@ -571,6 +589,6 @@ Each needs a source we can name, or an editor to keep it up to date. Nothing is 
 4. ~~9 + 12~~ (done, Phase 16).
 5. ~~10 + 26~~ (done, Phase 18; 11 was already built in Milestone 9).
 6. ~~27~~ (done, Phase 19), with TTD fees checked daily against TTD's pages (Phase 20).
-7. **Next PR:** 23 (Telugu / Kannada calendar day), checked against a printed panchangam before it is shown,
-   or 14 (Namma Metro guide) once its station list is checked.
-8. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.
+7. ~~23~~ (done, Phase 21; an admin switches it on after comparing a week with a printed panchangam).
+8. **Next PR:** 14 (Namma Metro guide) once its station list is checked.
+9. **Later:** the rest of the medium features, and the data-dependent ones as the data arrives.

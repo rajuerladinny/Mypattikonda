@@ -15,7 +15,7 @@ from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
-from .routers import ask, banks, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, owner, site, societies, tirumala, trains, wishes
+from .routers import ask, banks, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, owner, panchang, site, societies, tirumala, trains, wishes
 
 settings = get_settings()
 if settings.sentry_dsn:
@@ -125,6 +125,7 @@ app.include_router(clinic.router)
 app.include_router(digest.router)
 app.include_router(trains.router)
 app.include_router(tirumala.router)
+app.include_router(panchang.router)
 app.include_router(societies.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)
