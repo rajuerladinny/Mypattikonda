@@ -9,7 +9,7 @@
 
 mod data;
 
-use data::{Line, ALIASES, LINES};
+use data::{Line, ALIASES, LINES, POSITIONS};
 use std::cmp::Reverse;
 
 pub use fuzzy::distance;
@@ -209,6 +209,85 @@ pub fn plan(from: &str, to: &str) -> Option<Journey> {
     Some(Journey { legs })
 }
 
+// ---------- where the stations are ----------
+
+/// Distance in km between two points (haversine; the earth as a ball, close enough in a city).
+pub fn km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    let r = 6371.0_f64;
+    let (p1, p2) = (lat1.to_radians(), lat2.to_radians());
+    let dp = (lat2 - lat1).to_radians();
+    let dl = (lon2 - lon1).to_radians();
+    let a = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
+    2.0 * r * a.sqrt().asin()
+}
+
+pub fn position(station: &str) -> Option<(f64, f64)> {
+    POSITIONS
+        .iter()
+        .find(|(n, _, _)| *n == station)
+        .map(|&(_, la, lo)| (la, lo))
+}
+
+/// The stations nearest a point, nearest first, with the distance in km (as the crow flies). Stations
+/// whose position looks wrong (see `position_warnings`) are not offered until it is fixed.
+pub fn nearest(lat: f64, lon: f64, n: usize) -> Vec<(&'static str, f64)> {
+    let doubtful: Vec<&str> = position_warnings()
+        .into_iter()
+        .flat_map(|w| match w {
+            Warning::Spacing { a, b, .. } => vec![a, b],
+            Warning::NoPosition(_) => vec![],
+        })
+        .collect();
+    let mut all: Vec<(&'static str, f64)> = POSITIONS
+        .iter()
+        .filter(|(s, _, _)| !doubtful.contains(s))
+        .map(|&(s, la, lo)| (s, km(lat, lon, la, lo)))
+        .collect();
+    all.sort_by(|a, b| a.1.total_cmp(&b.1));
+    all.truncate(n);
+    all
+}
+
+/// Next stations on a line are normally 0.6 to 3 km apart. Outside 0.3 to 4.5 km, a position is probably
+/// wrong (or a station is missing): the editor tab lists these for an admin to check.
+pub const TOO_CLOSE_KM: f64 = 0.3;
+pub const TOO_FAR_KM: f64 = 4.5;
+
+#[derive(Debug, PartialEq)]
+pub enum Warning {
+    NoPosition(&'static str),
+    Spacing {
+        line: &'static str,
+        a: &'static str,
+        b: &'static str,
+        km: f64,
+    },
+}
+
+pub fn position_warnings() -> Vec<Warning> {
+    let mut out: Vec<Warning> = stations()
+        .into_iter()
+        .filter(|(s, _)| position(s).is_none())
+        .map(|(s, _)| Warning::NoPosition(s))
+        .collect();
+    for line in LINES {
+        for pair in line.stations.windows(2) {
+            if let (Some(a), Some(b)) = (position(pair[0]), position(pair[1])) {
+                let d = km(a.0, a.1, b.0, b.1);
+                if !(TOO_CLOSE_KM..=TOO_FAR_KM).contains(&d) {
+                    out.push(Warning::Spacing {
+                        line: line.id,
+                        a: pair[0],
+                        b: pair[1],
+                        km: (d * 100.0).round() / 100.0,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
 // ---------- JSON for the page ----------
 
 fn esc(s: &str) -> String {
@@ -279,6 +358,46 @@ pub fn plan_json(from: &str, to: &str) -> String {
     }
 }
 
+pub fn nearest_json(lat: f64, lon: f64, n: usize) -> String {
+    let all = stations();
+    let items: Vec<String> = nearest(lat, lon, n)
+        .into_iter()
+        .map(|(s, d)| {
+            let lines: Vec<String> = all
+                .iter()
+                .find(|(x, _)| *x == s)
+                .map(|(_, ls)| ls.iter().map(|l| esc(l.id)).collect())
+                .unwrap_or_default();
+            format!(
+                "{{\"name\":{},\"km\":{},\"lines\":[{}]}}",
+                esc(s),
+                (d * 100.0).round() / 100.0,
+                lines.join(",")
+            )
+        })
+        .collect();
+    format!("[{}]", items.join(","))
+}
+
+pub fn warnings_json() -> String {
+    let items: Vec<String> = position_warnings()
+        .into_iter()
+        .map(|w| match w {
+            Warning::NoPosition(s) => {
+                format!("{{\"kind\":\"no_position\",\"station\":{}}}", esc(s))
+            }
+            Warning::Spacing { line, a, b, km } => format!(
+                "{{\"kind\":\"spacing\",\"line\":{},\"a\":{},\"b\":{},\"km\":{}}}",
+                esc(line),
+                esc(a),
+                esc(b),
+                km
+            ),
+        })
+        .collect();
+    format!("[{}]", items.join(","))
+}
+
 // ---------- WebAssembly interface ----------
 // Strings go in as (pointer, length) of UTF-8 the page wrote into memory from `alloc`; results come back
 // as one number, pointer << 32 | length, which the page reads and then frees with `dealloc`.
@@ -331,6 +450,16 @@ pub unsafe extern "C" fn metro_plan(
     to_len: usize,
 ) -> u64 {
     give(plan_json(&read(from, from_len), &read(to, to_len)))
+}
+
+#[no_mangle]
+pub extern "C" fn metro_nearest(lat: f64, lon: f64, n: usize) -> u64 {
+    give(nearest_json(lat, lon, n))
+}
+
+#[no_mangle]
+pub extern "C" fn metro_warnings() -> u64 {
+    give(warnings_json())
 }
 
 #[cfg(test)]

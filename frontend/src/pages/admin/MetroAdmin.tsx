@@ -52,6 +52,15 @@ export function MetroAdmin({ isAdmin }: { isAdmin: boolean }) {
                 <input id={`mt-${k}`} className="input" value={trip[k]} onChange={(e) => setTrip({ ...trip, [k]: e.target.value })} /></div>))}
           </div>
           {j?.found ? <JourneyView j={j} T={T} /> : <p className="muted">{ta("No route for these stations.")}</p>}
+          <h3>{ta("Station positions to check")}</h3>
+          <p className="small muted">{ta("Positions come from Wikipedia and are used only to suggest the nearest station. These look wrong (stations too close together or far apart) or are missing; until they are fixed in the station list, these stations are not suggested as nearest.")}</p>
+          {(() => {
+            const w = p.warnings();
+            return w.length === 0 ? <p>✅ {ta("No problems found.")}</p> : (
+              <ul>{w.map((x, i) => <li key={i}>{x.kind === "no_position"
+                ? <>⚠️ {x.station}: {ta("no position")}</>
+                : <>⚠️ {x.a} – {x.b}: {x.km} km {ta("apart")}</>}</li>)}</ul>);
+          })()}
           <h3>{ta("Stations by line")}</h3>
           <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
             {p.network.lines.map((l) => (
