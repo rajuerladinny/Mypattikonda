@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { PriceCardButton } from "../components/PriceCardImage";
 import { ShareButton } from "../components/Share";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { api, type MarketPrice } from "../api";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { api, request, type MarketPrice } from "../api";
 import { PriceFigure } from "../components/PriceCard";
 import { useLang } from "../i18n";
 import { inr, shortDate, useTitle } from "../util";
@@ -17,8 +17,10 @@ function inUnit(r: MarketPrice, unit: "kg" | "quintal"): MarketPrice {
 
 export function MarketPrices() {
   const { t, locale, pick } = useLang();
-  const [params, setParams] = useSearchParams();
-  const crop = params.get("crop") ?? "tomato";
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const { crop: pathCrop } = useParams();
+  const crop = pathCrop ?? params.get("crop") ?? "tomato";
   const { town } = useOoru();
   const home = town.mandi_market ?? town.name_en;
   const market = params.get("market") ?? home;
@@ -28,12 +30,14 @@ export function MarketPrices() {
   const marketName = marketInfo ? pick(marketInfo.name_en, marketInfo.name_te) : market;
   const go = (next: { crop?: string; market?: string }) => {
     const c = next.crop ?? crop, m = next.market ?? market;
-    const p: Record<string, string> = {};
-    if (c !== "tomato") p.crop = c;
-    if (m !== home) p.market = m;
-    if (params.get("lang")) p.lang = params.get("lang")!;
-    setParams(p, { replace: true });
+    const p = new URLSearchParams();
+    if (m !== home) p.set("market", m);
+    if (params.get("lang")) p.set("lang", params.get("lang")!);
+    const qs = p.toString();
+    // each crop has its own address (/market-prices/groundnut), which search engines can list
+    navigate(`${c === "tomato" ? "/market-prices" : `/market-prices/${c}`}${qs ? `?${qs}` : ""}`, { replace: true });
   };
+  const cropPath = (c: string) => (c === "tomato" ? "/market-prices" : `/market-prices/${c}`);
   const current = crops.data?.find((c) => c.slug === crop);
   const cropName = current ? pick(current.name_en, current.name_te) : t("price.title");
   useTitle(current ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle"));
@@ -61,7 +65,7 @@ export function MarketPrices() {
       {crops.data && crops.data.length > 1 && (
         <nav className="tabs" aria-label={t("price.crops")}>
           {crops.data.map((c) => (
-            <a key={c.slug} href={`${townPath("/market-prices")}?crop=${c.slug}${market !== home ? `&market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
+            <a key={c.slug} href={`${townPath(cropPath(c.slug))}${market !== home ? `?market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
               onClick={(e) => { e.preventDefault(); go({ crop: c.slug }); }}>
               {pick(c.name_en, c.name_te)}
             </a>
@@ -74,7 +78,7 @@ export function MarketPrices() {
         <div className="price-hero">
           <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big unit={d.unit} />
             <div className="btn-row" style={{ marginTop: 16 }}>
-              <ShareButton small={false} text={shareText(t, cropName, marketName, d.latest, d.unit, locale).split("\n")[0]} path={`/market-prices${location.search}`} />
+              <ShareButton small={false} text={shareText(t, cropName, marketName, d.latest, d.unit, locale).split("\n")[0]} path={`${cropPath(crop)}${location.search}`} />
               <PriceCardButton market={market} />
               <Link className="btn btn-quiet" to="/alerts#price-alerts">🔔 {t("price.alertMe")}</Link>
             </div>
@@ -102,8 +106,55 @@ export function MarketPrices() {
           </div>
         </details>
       )}
+      <WeekTable market={market} crop={crop} onPick={(c) => { go({ crop: c }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
       <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>
     </div>
+  );
+}
+
+interface WeekItem {
+  slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; average: number; last_average: number | null; change_pct: number | null;
+  days: number; last_days: number; high: { price: number; date: string }; low: { price: number; date: string };
+}
+
+/** Every crop: this week's average against last week's, with the week's high and low. Only real market days. */
+function WeekTable({ market, crop, onPick }: { market: string; crop: string; onPick: (c: string) => void }) {
+  const { lang, pick } = useLang();
+  const q = useQuery({ queryKey: ["market-prices", "week", market], queryFn: () => request<{ items: WeekItem[] }>("/market-prices/week", { params: { market } }), staleTime: 30 * 60_000 });
+  const items = q.data?.items ?? [];
+  if (!items.length) return null;
+  const T = (en: string, te: string, kn: string) => (lang === "en" ? en : lang === "te" ? te : kn);
+  const per = (u: string) => (u === "kg" ? T("/kg", "/కిలో", "/ಕೆಜಿ") : T("/qtl", "/క్వి", "/ಕ್ವಿಂ"));
+  return (
+    <section id="week" aria-labelledby="week-h" style={{ marginTop: 32 }}>
+      <h2 id="week-h" style={{ fontSize: "1.25rem" }}>📊 {T("This week vs last week", "ఈ వారం vs గత వారం", "ಈ ವಾರ vs ಕಳೆದ ವಾರ")}</h2>
+      <ul className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
+        {items.map((x) => {
+          const c = x.change_pct;
+          return (
+            <li key={x.slug}>
+              <a href={x.slug === "tomato" ? "/market-prices" : `/market-prices/${x.slug}`} onClick={(e) => { e.preventDefault(); onPick(x.slug); }}
+                aria-current={x.slug === crop ? "true" : undefined}
+                className={`flex items-center gap-3 rounded-2xl border p-3 text-ink no-underline shadow-sm ${x.slug === crop ? "border-turmeric-400 bg-turmeric-50" : "border-clay bg-white"}`}>
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-leaf-700 underline">{pick(x.name_en, x.name_te)}</strong>
+                  <span className="small muted block">{inr(x.low.price)} – {inr(x.high.price)} · {x.days} {T("market days", "మార్కెట్ రోజులు", "ಮಾರುಕಟ್ಟೆ ದಿನಗಳು")}</span>
+                </span>
+                <span className="text-right">
+                  <strong className="block whitespace-nowrap">{inr(x.average)}<span className="small font-normal">{per(x.unit)}</span></strong>
+                  {c === null ? <span className="small muted">{T("not enough days", "తగినన్ని రోజులు లేవు", "ಸಾಕಷ್ಟು ದಿನಗಳಿಲ್ಲ")}</span>
+                    : <span className={`whitespace-nowrap rounded-full px-2 text-sm font-bold ${c > 0 ? "bg-leaf-50 text-leaf-700" : c < 0 ? "bg-tomato-50 text-tomato-700" : "bg-sand text-ink-2"}`}>
+                      {c > 0 ? "▲" : c < 0 ? "▼" : "="} {Math.abs(c)}%</span>}
+                </span>
+              </a>
+            </li>);
+        })}
+      </ul>
+      <p className="small muted">{T("Last 7 days against the 7 days before, from the market's own daily prices. A change is shown only when both weeks have at least two market days.",
+        "గత 7 రోజులు, అంతకు ముందు 7 రోజులతో పోలిక, మార్కెట్ రోజువారీ ధరల నుండి. రెండు వారాల్లోనూ కనీసం రెండు మార్కెట్ రోజులు ఉంటేనే మార్పు చూపిస్తాం.",
+        "ಕಳೆದ 7 ದಿನಗಳನ್ನು ಅದಕ್ಕೂ ಹಿಂದಿನ 7 ದಿನಗಳೊಂದಿಗೆ, ಮಾರುಕಟ್ಟೆಯ ದೈನಂದಿನ ಬೆಲೆಗಳಿಂದ. ಎರಡೂ ವಾರಗಳಲ್ಲಿ ಕನಿಷ್ಠ ಎರಡು ಮಾರುಕಟ್ಟೆ ದಿನಗಳಿದ್ದರೆ ಮಾತ್ರ ಬದಲಾವಣೆ ತೋರಿಸುತ್ತೇವೆ.")}{" "}
+        <Link to="/alerts?topic=prices">{T("Get it every Sunday evening", "ప్రతి ఆదివారం సాయంత్రం పొందండి", "ಪ್ರತಿ ಭಾನುವಾರ ಸಂಜೆ ಪಡೆಯಿರಿ")}</Link></p>
+    </section>
   );
 }
 

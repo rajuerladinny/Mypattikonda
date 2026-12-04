@@ -120,6 +120,7 @@ export function App() {
           <Route path="/learn" element={<P.Learn />} />
           <Route path="/learn/:slug" element={<P.LearnArticle />} />
           <Route path="/market-prices" element={<P.MarketPrices />} />
+          <Route path="/market-prices/:crop" element={<P.MarketPrices />} />
           <Route path="/temples" element={<P.Temples />} />
           <Route path="/temples/:slug" element={<P.PlacePage />} />
           <Route path="/visit" element={<P.Visit />} />

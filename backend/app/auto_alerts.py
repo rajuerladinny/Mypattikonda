@@ -125,11 +125,37 @@ def send_tithi(db: Session, now: datetime) -> int:
     return sent
 
 
+# ---------- Sunday evening: prices this week ----------
+
+def send_price_week(db: Session, now: datetime) -> int:
+    """Every Sunday evening, the week's biggest price moves at the town's market, to phones that chose prices."""
+    from . import mandi, price_trends
+    from .push import send_topic
+
+    if now.weekday() != 6 or now.hour not in EVENING:
+        return 0
+    market = locations.here().mandi_market
+    if market not in mandi.MARKETS:
+        return 0
+    lines = price_trends.summary_lines(price_trends.week(db, market, now.date()))
+    if not lines["en"]:
+        return 0  # not enough market days to compare: say nothing rather than guess
+    year, wk, _ = now.date().isocalendar()
+    if not claim(db, f"prices-week:{year}-{wk}"):
+        return 0
+    en, te = mandi.MARKETS[market]
+    title = {"en": f"📊 Prices this week · {en} market", "te": f"📊 ఈ వారం ధరలు · {te} మార్కెట్", "kn": f"📊 ಈ ವಾರದ ಬೆಲೆಗಳು · {en}"}
+    body = {k: f"{v} (vs last week)" if k == "en" else f"{v} (గత వారంతో పోలిస్తే)" if k == "te" else f"{v} (ಕಳೆದ ವಾರಕ್ಕೆ ಹೋಲಿಸಿದರೆ)"
+            for k, v in lines.items()}
+    send_topic(db, "prices", title, body, url="/market-prices#week", tag=f"prices-week-{year}-{wk}")
+    return 1
+
+
 # ---------- loop ----------
 
 def run_town(db: Session, now: datetime | None = None) -> int:
     now = now or svc.local_now()
-    n = send_tithi(db, now)
+    n = send_tithi(db, now) + send_price_week(db, now)
     if now.hour in EVENING or now.hour in MORNING:
         n += send_weather(db, now, weather.get_forecast(db))
     return n

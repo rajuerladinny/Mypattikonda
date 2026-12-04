@@ -715,6 +715,18 @@ def set_place_town(slug: str, data: PlaceTownIn, db: Session = Depends(get_db)):
 
 # ======================= daily price card =======================
 
+@router.get("/market-prices/week")
+def price_week(market: str | None = None, db: Session = Depends(get_db)):
+    """Every crop's average this week (last 7 days) against the 7 days before, with the week's high and low."""
+    from .. import locations, mandi, price_trends
+
+    market = market or locations.here().mandi_market
+    if market not in mandi.MARKETS:
+        raise HTTPException(404, "Unknown market.")
+    en, te = mandi.MARKETS[market]
+    return {"market": market, "market_en": en, "market_te": te, "items": price_trends.week(db, market, svc.local_today())}
+
+
 @router.get("/market-prices/summary")
 def price_summary(market: str | None = None, db: Session = Depends(get_db)):
     """Newest price of every crop at a market (last 3 days), for the shareable daily price card."""
