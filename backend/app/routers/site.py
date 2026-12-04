@@ -24,6 +24,7 @@ from ..models import (Answer, Question, Article, Guide, Greeting, LocalNews, Tou
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
+from .contest import state as contest_state
 from .games import state as games_state
 from .metro import state as metro_state
 
@@ -85,6 +86,7 @@ def sections(db: Session = Depends(get_db)):
         "news": sum(news.values()),
         "metro": int(metro_state(db)["on"]),
         "play": int(games_state(db)["on"]),  # Padham, the daily word game, once an admin switched it on
+        "contest": int(contest_state(db)["on"]),  # the weekly photo contest, once an admin switched it on
         "studio": int(studio_ready(db)),  # our own "website & app for your shop" offer, once a contact is filled in
     }
 

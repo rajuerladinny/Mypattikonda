@@ -733,6 +733,18 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - A "Freelance" section for companies anywhere: full-stack web apps, AI features, WhatsApp/chat bots,
   automation, Rust, and fixing existing apps, with its own enquiry buttons and message.
 
+## Phase 33 (done): the weekly photo contest
+
+- `/photo-contest` in each town where an admin switches it on (Admin → Photo contest). A new theme every
+  Monday from a list of 14 (sunrise, market day, fields, food, animals, temples, rain, colours…), picked
+  automatically; next week's theme is shown so people can plan.
+- Anyone can send a photo (two a week per phone, with a "I took it and everyone in it agreed" box). A photo is
+  shown only after an editor approves it; rejected photos are deleted with their files.
+- One vote per phone per week, which can move to another photo; at most 25 votes a week from one connection.
+  Only keyed hashes of the phone's random id and the IP address are stored.
+- When the week ends, the photo with the most votes wins: it is shown at the top of the page and on the home
+  page card all next week, and stays in the winners' list. Photos that did not win are deleted after 8 weeks.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

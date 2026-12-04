@@ -1690,3 +1690,37 @@ class GameResult(LocationScoped, Base):
     seconds: Mapped[int] = mapped_column(Integer)
     hints: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ContestEntry(LocationScoped, Base):
+    """A photo sent for the town's weekly photo contest (see app/routers/contest.py). Shown only after an
+    editor approves it; rejected entries are deleted with their files."""
+
+    __tablename__ = "contest_entries"
+    __table_args__ = (CheckConstraint("status in ('pending', 'approved')", name="contest_entry_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week: Mapped[date] = mapped_column(Date, index=True)  # the Monday the contest week starts
+    name: Mapped[str] = mapped_column(String(60))
+    caption: Mapped[str | None] = mapped_column(String(200))
+    storage_key: Mapped[str] = mapped_column(String(255))
+    variants: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    sender_hash: Mapped[str] = mapped_column(String(64))  # keyed hash of the phone's random id, to allow 2 a week
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ContestVote(LocationScoped, Base):
+    """One phone's vote in one contest week (it can move its vote). Only keyed hashes are kept."""
+
+    __tablename__ = "contest_votes"
+    __table_args__ = (UniqueConstraint("location_id", "week", "voter_hash", name="uq_contest_votes_voter"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week: Mapped[date] = mapped_column(Date)
+    entry_id: Mapped[int] = mapped_column(ForeignKey("contest_entries.id", ondelete="CASCADE"), index=True)
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

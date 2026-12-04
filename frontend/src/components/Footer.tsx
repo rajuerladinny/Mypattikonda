@@ -8,7 +8,7 @@ import { useSections } from "../sections";
 
 type L = [string, Key];
 const GROUPS: { en: string; te: string; links: L[] }[] = [
-  { en: "Everyday", te: "రోజువారీ", links: [["/market-prices", "footer.prices"], ["/farmers", "nav.farmers"], ["/buses", "footer.buses"], ["/trains", "nav.trains"], ["/metro", "nav.metro"], ["/play", "nav.play"], ["/today", "nav.today"], ["/timings", "nav.timings"], ["/holidays", "nav.holidays"], ["/this-week", "nav.thisWeek"],
+  { en: "Everyday", te: "రోజువారీ", links: [["/market-prices", "footer.prices"], ["/farmers", "nav.farmers"], ["/buses", "footer.buses"], ["/trains", "nav.trains"], ["/metro", "nav.metro"], ["/play", "nav.play"], ["/photo-contest", "nav.contest"], ["/today", "nav.today"], ["/timings", "nav.timings"], ["/holidays", "nav.holidays"], ["/this-week", "nav.thisWeek"],
     ["/weather", "wx.short"], ["/notices", "cat.notices"], ["/doctors", "doc.short"], ["/emergency", "nav.emergency"], ["/alerts", "alerts.short"]] },
   { en: "Community", te: "సమాజం", links: [["/ask", "nav.ask"], ["/missing", "nav.missing"], ["/polls", "nav.polls"], ["/local-news", "nav.localNews"], ["/offers", "nav.offers"], ["/weddings", "nav.weddings"], ["/farm-hire", "nav.farmHire"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
     ["/board", "nav.board"], ["/rentals", "nav.rentals"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
@@ -39,7 +39,7 @@ export function Footer() {
             <div key={g.en}>
               <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-turmeric-200">{pick(g.en, g.te)}</h2>
               <ul className="!m-0 !grid !gap-0 !p-0 list-none">
-                {g.links.filter(([to]) => !["/metro", "/play", "/get-a-website"].includes(to) || has(to)).map(([to, key]) => (
+                {g.links.filter(([to]) => !["/metro", "/play", "/photo-contest", "/get-a-website"].includes(to) || has(to)).map(([to, key]) => (
                   <li key={to}><Link to={to} className="!inline-flex !min-h-10 items-center !text-white/85 no-underline transition hover:!text-white hover:underline">{t(key)}</Link></li>
                 ))}
               </ul>

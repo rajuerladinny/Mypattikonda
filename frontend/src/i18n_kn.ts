@@ -27,6 +27,7 @@ export const KN: Record<string, string> = {
   "search.didYouMean": "ನೀವು ಹುಡುಕಿದ್ದು ಇದೇನಾ:",
   "nav.metro": "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ",
   "nav.studio": "💻 ವೆಬ್‌ಸೈಟ್, ಆಪ್, AI ಪ್ರಾಜೆಕ್ಟ್‌ಗಳು",
+  "nav.contest": "📸 ಫೋಟೋ ಸ್ಪರ್ಧೆ",
   "nav.play": "🧩 ಪದ: ದಿನಕ್ಕೊಂದು ಪದದ ಆಟ",
   "nav.towns": "ಸುತ್ತಮುತ್ತಲಿನ ಊರುಗಳು",
   "nav.waChannel": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಫಾಲೋ ಮಾಡಿ",
