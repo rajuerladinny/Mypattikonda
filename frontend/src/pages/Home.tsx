@@ -224,6 +224,7 @@ const HELP = [
   { to: "/emergency", icon: "🆘", en: "Emergency numbers", te: "అత్యవసర నంబర్లు", urgent: true },
   { to: "/doctors", icon: "🩺", en: "Doctors open now", te: "ఇప్పుడు అందుబాటులో వైద్యులు" },
   { to: "/blood", icon: "🩸", en: "Need blood", te: "రక్తం కావాలి" },
+  { to: "/metro", icon: "🚇", en: "Metro: route and changes", te: "మెట్రో: మార్గం, ఎక్కడ మారాలి" },
   { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు" },
   { to: "/schemes", icon: "📋", en: "Government schemes", te: "ప్రభుత్వ పథకాలు" },
   { to: "/banks", icon: "🏦", en: "Bank IFSC codes", te: "బ్యాంక్ IFSC కోడ్‌లు" },

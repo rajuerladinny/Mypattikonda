@@ -24,6 +24,7 @@ from ..models import (Answer, Question, Article, Guide, Greeting, LocalNews, Tou
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
+from .metro import state as metro_state
 
 router = APIRouter(prefix="/api", tags=["site"])
 log = logging.getLogger("pattikonda.client")
@@ -81,6 +82,7 @@ def sections(db: Session = Depends(get_db)):
         "cricket": news.get("cricket", 0),
         "cinema": news.get("cinema", 0),
         "news": sum(news.values()),
+        "metro": int(metro_state(db)["on"]),  # the metro planner, where the town has one and an admin switched it on
     }
 
 

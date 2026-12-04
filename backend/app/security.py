@@ -110,7 +110,7 @@ def content_security_policy(ads: bool = True, https: bool = True) -> str:
     ad = f" {AD_SOURCES}" if ads else ""
     return "; ".join([
         "default-src 'self'",
-        f"script-src 'self'{ad}",
+        f"script-src 'self' 'wasm-unsafe-eval'{ad}",  # compiling WebAssembly only (the metro planner), not eval
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",

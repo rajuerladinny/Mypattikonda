@@ -15,7 +15,7 @@ from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
-from .routers import ask, banks, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, owner, panchang, site, societies, tirumala, trains, wishes
+from .routers import ask, banks, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, metro, owner, panchang, site, societies, tirumala, trains, wishes
 
 settings = get_settings()
 if settings.sentry_dsn:
@@ -61,7 +61,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-Location", "X-Owner-Key", "X-Organiser-Key"],
 )
 
-_FINGERPRINTED = re.compile(r"^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?)$")
+_FINGERPRINTED = re.compile(r"^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?|wasm)$")
 _MAX_BODY = settings.max_body_mb * 1024 * 1024
 _CSP = content_security_policy(https=settings.site_url.startswith("https://"))
 
@@ -130,6 +130,7 @@ app.include_router(trains.router)
 app.include_router(tirumala.router)
 app.include_router(deadlines.router)
 app.include_router(panchang.router)
+app.include_router(metro.router)
 app.include_router(societies.router)
 
 settings.media_root.mkdir(parents=True, exist_ok=True)

@@ -189,6 +189,10 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     today = svc.local_today().isoformat()
     urls: list[tuple[str, str | None]] = [("/" + p if p else "/", today if p in ("", "market-prices", "notices", "weather") else None)
                                           for p in STATIC_SITEMAP]
+    from .metro import state as metro_state
+
+    if metro_state(db)["on"]:
+        urls.append(("/metro", None))
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
