@@ -63,7 +63,7 @@ def test_admin_send_in_each_language_and_cleanup(client, editor, writer, sent, d
     client.post("/api/push/subscribe", json={"endpoint": MOZ + "gone", "keys": KEYS, "topics": ["events"]})
     assert client.get("/api/admin/push").status_code == 401
     stats = client.get("/api/admin/push", headers=writer).json()
-    assert stats == {"subscribers": 3, "by_topic": {"notices": 1, "prices": 0, "events": 3, "exams": 0, "morning": 0, "missing": 0, "tirumala": 0, "deadlines": 0, "weather": 0, "tithi": 0},
+    assert stats == {"subscribers": 3, "by_topic": {"notices": 1, "prices": 0, "events": 3, "exams": 0, "morning": 0, "missing": 0, "tirumala": 0, "deadlines": 0, "weather": 0, "tithi": 0, "games": 0},
                      "by_area": {}}
     body = {"topic": "events", "title_en": "Ugadi tomorrow", "title_te": "రేపు ఉగాది", "body_en": "Fair at 6 pm", "url": "/events"}
     r = client.post("/api/admin/push/send", headers=editor, json=body).json()
