@@ -3,7 +3,8 @@
 Once a week, each town's named places from OpenStreetMap are added as drafts (app/osm_import.py; places
 already listed, published, hidden or turned down are never added again). Residents then answer "Is it
 there?" on the Help check page; three different phones from two connections agreeing publish the place,
-or hide it (app/routers/autofill.py). Switched on with TOWN_AUTOFILL=true.
+or hide it (app/routers/autofill.py). Landmarks without a photo also get one from Wikimedia Commons (app/commons_photos.py).
+Switched on with TOWN_AUTOFILL=true.
 """
 
 from __future__ import annotations
@@ -43,14 +44,17 @@ def run_town(db, today: date | None = None, fetch=osm_import.fetch) -> int:
 
 
 def run_all_towns() -> None:
+    from . import commons_photos
+
     for town in locations.everywhere():
-        with locations.using(town), SessionLocal() as db:
-            try:
-                n = run_town(db)
-                if n:
-                    log.info("autofill: %s new draft places for %s", n, town.slug)
-            except Exception as exc:  # noqa: BLE001 - Overpass busy or down: try again tomorrow
-                log.warning("autofill for %s failed: %s", town.slug, exc)
+        for name, job in (("map places", run_town), ("Commons photos", commons_photos.run_town)):
+            with locations.using(town), SessionLocal() as db:
+                try:
+                    n = job(db)
+                    if n:
+                        log.info("autofill: %s %s for %s", n, name, town.slug)
+                except Exception as exc:  # noqa: BLE001 - Overpass or Commons busy or down: try again tomorrow
+                    log.warning("autofill (%s) for %s failed: %s", name, town.slug, exc)
 
 
 async def loop(every_seconds: int = 24 * 3600) -> None:

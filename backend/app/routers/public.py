@@ -138,6 +138,9 @@ def get_place(slug: str, db: Session = Depends(get_db)):
 
     out = svc.place_detail(place)
     out.confirmed_by_residents = confirmed_by_residents(db, place)
+    from .autofill import phone_fixable
+
+    out.residents_fix_phone = phone_fixable(place)
     return out
 
 

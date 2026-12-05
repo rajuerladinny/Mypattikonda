@@ -12,6 +12,8 @@ import { Picture } from "./Picture";
 import { formatDate, formatShow, isStale, telHref, waNumber } from "../util";
 import { withOoru } from "../ooru";
 import { ConfirmedByResidents, StillRight } from "./stillRight";
+import { request } from "../api";
+import { contestDevice } from "./contest";
 
 const SECTION = {
   shops: { key: "nav.shops", to: "/shops" },
@@ -178,7 +180,8 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
                   <TimingsSource travel={tr} temple={place.category.slug === "pattikonda-temples"} /></dd>
               </div>
             )}
-            {place.phone && (<div><dt>{t("place.phone")}</dt><dd>{place.phone}</dd></div>)}
+            {(place.phone || place.residents_fix_phone) && (<div><dt>{t("place.phone")}</dt><dd>{place.phone ?? "—"}
+              {!preview && place.residents_fix_phone && <PhoneFix slug={place.slug} hasPhone={!!place.phone} />}</dd></div>)}
             {place.last_checked && (<div><dt>{t("place.lastChecked")}</dt><dd>{formatDate(place.last_checked, locale)}
               {place.confirmed_by_residents && <span className="small block muted"><ConfirmedByResidents /></span>}
               {isStale(place.last_checked) && <span className="small block" style={{ color: "var(--color-tomato-700, #b91c1c)" }}>⚠️ {t("place.stale")}</span>}</dd></div>)}
@@ -271,6 +274,43 @@ function UpiPay({ place }: { place: PlaceDetail }) {
 
 /* "Is this still right?": shown on listings not checked for 90 days. Three phones confirming renew the
    last-checked date (server rules in app/routers/confirm.py); "No" leads to the correction form. */
+/** "Number wrong?" Three residents giving the same right number change it (shops and ordinary services only). */
+function PhoneFix({ slug, hasPhone }: { slug: string; hasPhone: boolean }) {
+  const { lang, pick } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const send = async (value: string | null) => {
+    setBusy(true);
+    try {
+      const r = await request<{ changed: boolean; phone: string | null; needed: number }>(`/places/${encodeURIComponent(slug)}/phone`,
+        { body: { device: contestDevice(), phone: value } });
+      setMsg(r.changed ? say("Thanks! Enough people agreed, so the number is updated. Reload to see it.", "ధన్యవాదాలు! తగినంత మంది ఒప్పుకున్నారు, నంబర్ మారింది. చూడటానికి రీలోడ్ చేయండి.", "ಧನ್ಯವಾದ! ಸಾಕಷ್ಟು ಜನ ಒಪ್ಪಿದರು, ಸಂಖ್ಯೆ ಬದಲಾಗಿದೆ. ನೋಡಲು ರೀಲೋಡ್ ಮಾಡಿ.")
+        : say(`Thanks! It changes when ${r.needed} more ${r.needed === 1 ? "person says" : "people say"} the same.`, `ధన్యవాదాలు! మరో ${r.needed} మంది ఇదే చెబితే మారుతుంది.`, `ಧನ್ಯವಾದ! ಇನ್ನೂ ${r.needed} ಜನ ಇದನ್ನೇ ಹೇಳಿದರೆ ಬದಲಾಗುತ್ತದೆ.`));
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (msg) return <p className="small" role="status" style={{ margin: "6px 0 0" }}>{msg}</p>;
+  if (!open) return <button type="button" className="linkish small" style={{ display: "block", marginTop: 4 }} onClick={() => setOpen(true)}>
+    {hasPhone ? say("Number wrong?", "నంబర్ తప్పా?", "ಸಂಖ್ಯೆ ತಪ್ಪೇ?") : say("Know their number?", "వారి నంబర్ తెలుసా?", "ಅವರ ಸಂಖ್ಯೆ ಗೊತ್ತೇ?")}</button>;
+  return (
+    <form className="phone-fix" onSubmit={(e) => { e.preventDefault(); if (phone.trim()) send(phone); }}>
+      <label htmlFor={`pf-${slug}`} className="small">{say("The right number", "సరైన నంబర్", "ಸರಿಯಾದ ಸಂಖ್ಯೆ")}</label>
+      <input id={`pf-${slug}`} className="input" type="tel" inputMode="tel" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <div className="btn-row" style={{ marginTop: 8 }}>
+        <button className="btn btn-small" disabled={busy || !phone.trim()}>{say("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button>
+        {hasPhone && <button type="button" className="btn btn-quiet btn-small" disabled={busy} onClick={() => send(null)}>{say("It doesn't work, and I don't know the new one", "పని చేయడం లేదు, కొత్తది తెలియదు", "ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ, ಹೊಸದು ಗೊತ್ತಿಲ್ಲ")}</button>}
+      </div>
+      <p className="small muted" style={{ margin: "6px 0 0" }}>{say("When 3 people give the same number, it changes by itself.", "ముగ్గురు ఒకే నంబర్ ఇస్తే, అది తనంతట తానే మారుతుంది.", "ಮೂವರು ಒಂದೇ ಸಂಖ್ಯೆ ಕೊಟ್ಟರೆ, ಅದು ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತದೆ.")}</p>
+    </form>
+  );
+}
+
 function PlaceStillRight({ place }: { place: PlaceDetail }) {
   const { lang, pick } = useLang();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
