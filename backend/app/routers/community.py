@@ -32,7 +32,19 @@ router = APIRouter(prefix="/api", tags=["community"])
 def essential_numbers(db: Session = Depends(get_db)):
     rows = db.scalars(select(EssentialNumber).where(EssentialNumber.status == "published")
                       .order_by(EssentialNumber.is_emergency.desc(), EssentialNumber.sort_order, EssentialNumber.id)).all()
-    return [x.NumberOut.model_validate(r) for r in rows]
+    from .confirm import confirmed_flags, due
+
+    local = [r for r in rows if r.scope != "national"]
+    flags = confirmed_flags(db, "number", local)
+    today = svc.local_today()
+    out = []
+    for r in rows:
+        n = x.NumberOut.model_validate(r)
+        if r.scope != "national":
+            n.confirmed_by_residents = flags[r.id]
+            n.ask_confirm = due("number", r.checked_on, today)
+        out.append(n)
+    return out
 
 
 @router.get("/notices", response_model=x.NoticesOut)

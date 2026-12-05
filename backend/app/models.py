@@ -1739,3 +1739,24 @@ class PlaceConfirm(LocationScoped, Base):
     voter_hash: Mapped[str] = mapped_column(String(64))
     ip_hash: Mapped[str] = mapped_column(String(64))
     day: Mapped[date] = mapped_column(Date)
+
+
+CONFIRM_KINDS = ("bus", "number")
+
+
+class RecordConfirm(LocationScoped, Base):
+    """A resident tapped "✅ Still right" on a bus route's timings or a local phone number. Same rule as
+    PlaceConfirm: three different phones (from at least two connections) since the last check renew the
+    record's last-checked date. `record_id` is the route's or number's id (no foreign key, so one table
+    serves both; rows for a deleted record are simply never read)."""
+
+    __tablename__ = "record_confirms"
+    __table_args__ = (UniqueConstraint("kind", "record_id", "voter_hash", name="uq_record_confirms_voter"),
+                      CheckConstraint(_in("kind", CONFIRM_KINDS), name="record_confirm_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    record_id: Mapped[int] = mapped_column(Integer, index=True)
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)

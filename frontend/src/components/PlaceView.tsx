@@ -11,8 +11,7 @@ import { EnquiryForm, HallAvailability, WEDDING_CATEGORIES } from "../pages/Wedd
 import { Picture } from "./Picture";
 import { formatDate, formatShow, isStale, telHref, waNumber } from "../util";
 import { withOoru } from "../ooru";
-import { request } from "../api";
-import { contestDevice } from "./contest";
+import { ConfirmedByResidents, StillRight } from "./stillRight";
 
 const SECTION = {
   shops: { key: "nav.shops", to: "/shops" },
@@ -181,7 +180,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
             )}
             {place.phone && (<div><dt>{t("place.phone")}</dt><dd>{place.phone}</dd></div>)}
             {place.last_checked && (<div><dt>{t("place.lastChecked")}</dt><dd>{formatDate(place.last_checked, locale)}
-              {place.confirmed_by_residents && <span className="small block muted">✅ {lang === "kn" ? "ನಿವಾಸಿಗಳು ದೃಢಪಡಿಸಿದ್ದಾರೆ" : pick("Confirmed by residents", "నివాసితులు ధృవీకరించారు")}</span>}
+              {place.confirmed_by_residents && <span className="small block muted"><ConfirmedByResidents /></span>}
               {isStale(place.last_checked) && <span className="small block" style={{ color: "var(--color-tomato-700, #b91c1c)" }}>⚠️ {t("place.stale")}</span>}</dd></div>)}
           </dl>
           {place.source?.includes("openstreetmap.org/") && (
@@ -199,7 +198,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               {t("place.share")}
             </a>
           </div>
-          {!preview && <StillRight place={place} />}
+          {!preview && <PlaceStillRight place={place} />}
           {!preview && (
             <p className="small" style={{ marginTop: 16, marginBottom: 0 }}>
               {t("place.wrong")} <Link to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>{t("footer.report")}</Link>
@@ -272,31 +271,12 @@ function UpiPay({ place }: { place: PlaceDetail }) {
 
 /* "Is this still right?": shown on listings not checked for 90 days. Three phones confirming renew the
    last-checked date (server rules in app/routers/confirm.py); "No" leads to the correction form. */
-function StillRight({ place }: { place: PlaceDetail }) {
+function PlaceStillRight({ place }: { place: PlaceDetail }) {
   const { lang, pick } = useLang();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
-  const key = `mana-ooru-confirmed:${place.slug}`;
-  const [done, setDone] = useState<null | "thanks" | "renewed">(() => { try { return localStorage.getItem(key) ? "thanks" : null; } catch { return null; } });
   const old = !place.last_checked || Date.now() - new Date(`${place.last_checked}T12:00:00+05:30`).getTime() > 90 * 86_400_000;
-  if (!old && done !== "renewed") return null;
-  if (done) return (
-    <p className="small still-right done" role="status">✅ {done === "renewed"
-      ? say("Thank you! Enough neighbours confirmed it: marked as checked today.", "ధన్యవాదాలు! సరిపడా మంది ధృవీకరించారు: ఈరోజు సరిచూసినట్లు గుర్తించాం.", "ಧನ್ಯವಾದ! ಸಾಕಷ್ಟು ಜನ ದೃಢಪಡಿಸಿದರು: ಇಂದು ಪರಿಶೀಲಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ.")
-      : say("Thank you for checking.", "సరిచూసినందుకు ధన్యవాదాలు.", "ಪರಿಶೀಲಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದ.")}</p>);
-  const yes = async () => {
-    try {
-      const r = await request<{ renewed: boolean }>(`/places/${encodeURIComponent(place.slug)}/confirm`, { body: { device: contestDevice() } });
-      try { localStorage.setItem(key, "1"); } catch { /* private mode */ }
-      setDone(r.renewed ? "renewed" : "thanks");
-    } catch { setDone("thanks"); }
-  };
   return (
-    <div className="still-right">
-      <p className="small"><strong>{say("Is this still right?", "ఇది ఇంకా సరైనదేనా?", "ಇದು ಇನ್ನೂ ಸರಿಯೇ?")}</strong>{" "}
-        {say("Phone, timings and place: tell your neighbours it's correct.", "ఫోన్, సమయాలు, స్థలం: సరైనదేనని పొరుగువారికి చెప్పండి.", "ಫೋನ್, ಸಮಯ, ಸ್ಥಳ: ಸರಿಯಿದೆ ಎಂದು ನೆರೆಹೊರೆಯವರಿಗೆ ತಿಳಿಸಿ.")}</p>
-      <div className="btn-row">
-        <button type="button" className="btn btn-quiet" onClick={yes}>✅ {say("Yes, still right", "అవును, సరైనదే", "ಹೌದು, ಸರಿಯಿದೆ")}</button>
-        <Link className="btn btn-quiet" to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>✏️ {say("Something changed", "ఏదో మారింది", "ಏನೋ ಬದಲಾಗಿದೆ")}</Link>
-      </div>
-    </div>);
+    <StillRight path={`/places/${encodeURIComponent(place.slug)}/confirm`} storeKey={place.slug} show={old}
+      hint={say("Phone, timings and place: tell your neighbours it's correct.", "ఫోన్, సమయాలు, స్థలం: సరైనదేనని పొరుగువారికి చెప్పండి.", "ಫೋನ್, ಸಮಯ, ಸ್ಥಳ: ಸರಿಯಿದೆ ಎಂದು ನೆರೆಹೊರೆಯವರಿಗೆ ತಿಳಿಸಿ.")}
+      wrong={<Link className="btn btn-quiet" to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>✏️ {say("Something changed", "ఏదో మారింది", "ಏನೋ ಬದಲಾಗಿದೆ")}</Link>} />);
 }
