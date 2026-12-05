@@ -6,6 +6,7 @@ import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
 import { NotFound } from "./NotFound";
 import { ShareButton } from "../components/Share";
+import { ConfirmedByResidents, StillRight } from "../components/stillRight";
 
 /* Buses from Pattikonda: a "next buses" board with live countdowns, and a full timetable per
    destination. Times come from the bus station board and residents, checked by editors. */
@@ -299,6 +300,7 @@ export function BusRoutePage() {
   const { slug } = useParams();
   const { t, lang, locale } = useLang();
   const { pick, inMins, days } = useBusText();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const clock = useIndiaClock();
   const r = useQuery({ queryKey: ["bus-route", slug], queryFn: () => api.busRoute(slug!), retry: false });
   const status = useBusStatus();
@@ -331,7 +333,8 @@ export function BusRoutePage() {
       <section className="panel" aria-labelledby="tt-h">
         <div className="live-head">
           <h2 id="tt-h">{pick("Timetable", "టైమ్‌టేబుల్")}</h2>
-          {route.last_checked && <span className="small muted">{t("bus.lastChecked", { d: formatDate(route.last_checked, locale) })}</span>}
+          {route.last_checked && <span className="small muted">{t("bus.lastChecked", { d: formatDate(route.last_checked, locale) })}
+            {route.confirmed_by_residents && <> · <ConfirmedByResidents /></>}</span>}
         </div>
         {deps.length === 0 ? (
           <p>{pick("We're still collecting the timings for this route. If you take this bus, tell us the time below — it helps everyone.",
@@ -377,6 +380,12 @@ export function BusRoutePage() {
       <div className="btn-row" style={{ marginTop: 16 }}>
         <ShareButton small={false} text={pick(`🚌 {town} → ${route.destination} bus timings`, `🚌 {townTe} → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)} />
       </div>
+      {deps.length > 0 && (
+        <StillRight path={`/buses/${encodeURIComponent(route.slug)}/confirm`} storeKey={`bus:${route.slug}`} show={!!route.ask_confirm}
+          question={say("Are these bus times still right?", "ఈ బస్సు సమయాలు ఇంకా సరైనవేనా?", "ಈ ಬಸ್ ಸಮಯಗಳು ಇನ್ನೂ ಸರಿಯೇ?")}
+          hint={say("If you took this bus recently, tell your neighbours.", "ఈమధ్య ఈ బస్సు ఎక్కితే, పొరుగువారికి చెప్పండి.", "ಇತ್ತೀಚೆಗೆ ಈ ಬಸ್ ಹತ್ತಿದ್ದರೆ, ನೆರೆಹೊರೆಯವರಿಗೆ ತಿಳಿಸಿ.")}
+          wrong={<a className="btn btn-quiet" href="#report">✏️ {say("A time changed", "ఒక సమయం మారింది", "ಒಂದು ಸಮಯ ಬದಲಾಗಿದೆ")}</a>} />
+      )}
       <ReportTiming slug={route.slug} />
       <BusNotes />
     </div>

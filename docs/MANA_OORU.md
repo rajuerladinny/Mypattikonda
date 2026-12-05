@@ -838,6 +838,17 @@ Something fun to come back to every day, aimed at young people as much as anyone
   number of searches that found nothing this week (the Stats tab lists them).
 - From numbers already counted (visits, searches, listings); nothing new is stored about visitors.
 
+## Phase 41 (done): residents confirm bus times and local numbers
+
+- Bus route page: when the timetable hasn't been checked for 30 days, "Are these bus times still right?
+  ✅ Yes / ✏️ A time changed" (the second jumps to the existing "Know a bus time?" form).
+- Emergency page: local and state helplines not checked for 90 days ask "Called this number recently?".
+  National numbers (100, 108, 1098…) are never asked about.
+- Same rule as listings: three different phones from at least two connections since the last check renew
+  the date (`record_confirms` table, migration 0051), and the page shows "✅ Confirmed by residents" until
+  an editor checks it again. Only keyed hashes of the phone's random id and the connection are kept.
+- One shared prompt component (`components/stillRight.tsx`) now serves listings, buses and numbers.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
@@ -849,7 +860,7 @@ from here is not features but **towns, trust and time**:
    score" per town (numbers checked, buses entered, 50 shops published) → recruit one volunteer editor per
    town through the site itself ("Become your town's editor"), with the Kannada/Telugu editor screens.
 2. **Residents keep the data fresh, editors only approve.** "Is this still right? ✅ / ✏️" on listings
-   (done, Phase 39); next for bus times and numbers; three residents confirming a fact renews its last-checked date automatically, and
+   (done, Phase 39), bus times and local numbers (done, Phase 41); three residents confirming a fact renews its last-checked date automatically, and
    a correction becomes a one-tap review for editors. This keeps quality up without more editor hours.
 3. **Measure what matters weekly** (town health, done in Phase 40). The admin's weekly view already counts visitors, returning visitors,
    searches and alerts. Next: one "town health" line per town (returning share, searches with no result,

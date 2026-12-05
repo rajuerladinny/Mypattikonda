@@ -175,7 +175,12 @@ def get_bus_route(slug: str, db: Session = Depends(get_db)):
     r = db.scalar(select(BusRoute).where(BusRoute.slug == slug, BusRoute.status == "published"))
     if not r:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Route not found.")
-    return svc.bus_route_out(r)
+    from .confirm import confirmed_flags, due
+
+    out = svc.bus_route_out(r)
+    out.confirmed_by_residents = confirmed_flags(db, "bus", [r])[r.id]
+    out.ask_confirm = due("bus", r.last_checked, svc.local_today())
+    return out
 
 
 @router.post("/submissions", response_model=s.SubmissionReceipt, status_code=201,

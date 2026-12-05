@@ -209,6 +209,8 @@ class BusRouteOut(Schema):
     last_checked: date | None
     travel_minutes: int | None = None
     departures: list[dict] = []
+    confirmed_by_residents: bool = False
+    ask_confirm: bool = False
 
 
 class SubmissionIn(BaseModel):

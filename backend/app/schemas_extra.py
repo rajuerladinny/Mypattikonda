@@ -37,6 +37,9 @@ class NumberOut(Schema):
     scope: str
     is_emergency: bool
     checked_on: date | None = None
+    # Residents can confirm local numbers ("Still right"); see app/routers/confirm.py.
+    confirmed_by_residents: bool = False
+    ask_confirm: bool = False
 
 
 class NumberAdminOut(NumberOut):

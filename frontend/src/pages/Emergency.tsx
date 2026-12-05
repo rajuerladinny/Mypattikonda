@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
+import { ConfirmedByResidents, StillRight } from "../components/stillRight";
 import { useLang } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
 
@@ -40,7 +41,11 @@ export function Emergency() {
                 <div>
                   <strong>{pick(n.label_en, n.label_te)}</strong>
                   {(n.note_en || n.note_te) && <p className="small muted" style={{ margin: 0 }}>{pick(n.note_en ?? "", n.note_te)}</p>}
-                  {n.checked_on && <p className="small muted" style={{ margin: 0 }}>✓ {t("emg.checked", { d: formatDate(n.checked_on, locale) })}</p>}
+                  {n.checked_on && <p className="small muted" style={{ margin: 0 }}>✓ {t("emg.checked", { d: formatDate(n.checked_on, locale) })}
+                    {n.confirmed_by_residents && <> · <ConfirmedByResidents /></>}</p>}
+                  <StillRight compact path={`/essential-numbers/${n.id}/confirm`} storeKey={`number:${n.id}`} show={!!n.ask_confirm}
+                    question={lang === "kn" ? "ಈ ಸಂಖ್ಯೆಗೆ ಇತ್ತೀಚೆಗೆ ಕರೆ ಮಾಡಿದಿರಾ?" : pick("Called this number recently?", "ఈమధ్య ఈ నంబర్‌కు ఫోన్ చేశారా?")}
+                    wrong={<Link className="btn btn-quiet" to={`/contact?type=correction`}>✏️ {lang === "kn" ? "ಸಂಖ್ಯೆ ಬದಲಾಗಿದೆ" : pick("Number changed", "నంబర్ మారింది")}</Link>} />
                 </div>
                 <a className="btn" href={telHref(n.number)} aria-label={t("emg.call", { n: n.number })}>{n.number}</a>
               </li>

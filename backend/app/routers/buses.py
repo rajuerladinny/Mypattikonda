@@ -42,7 +42,12 @@ def board(response: Response, db: Session = Depends(get_db)):
                       .order_by(BusRoute.destination)).all()
     response.headers["Cache-Control"] = "public, max-age=300"
     now = svc.local_now()
-    return {"now": now.isoformat(), "weekday": now.weekday(), "routes": [_route_summary(r) for r in rows],
+    from .confirm import confirmed_flags, due
+
+    flags = confirmed_flags(db, "bus", list(rows))
+    routes = [_route_summary(r) | {"confirmed_by_residents": flags[r.id], "ask_confirm": due("bus", r.last_checked, now.date())}
+              for r in rows]
+    return {"now": now.isoformat(), "weekday": now.weekday(), "routes": routes,
             "types": {k: {"en": v[0], "te": v[1], "women_free": v[2]} for k, v in buses.TYPES.items()}}
 
 
