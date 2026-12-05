@@ -1,5 +1,6 @@
 import { RemindMe } from "../components/remind";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TownLeague } from "../components/league";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
@@ -46,8 +47,10 @@ export function Quiz() {
   const [chosen, setChosen] = useState<number | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const started = useRef(0);
+  const qc = useQueryClient();
   const result = useMutation({
     mutationFn: (b: { week: string; score: number; seconds: number }) => request<Stats>("/games/quiz/result", { body: b }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["league"] }),
   });
   const data = q.data && q.data.enabled ? q.data : null;
   useEffect(() => { if (data) setSaved(playedThisWeek(town.slug, data.week)); }, [data, town.slug]);
@@ -115,6 +118,7 @@ export function Quiz() {
           </div>
           <p className="small" style={{ opacity: 0.85 }}>⏳ {say(`New questions in ${days} day${days === 1 ? "" : "s"} (Monday)`, `${days} రోజుల్లో కొత్త ప్రశ్నలు (సోమవారం)`, `${days} ದಿನಗಳಲ್ಲಿ ಹೊಸ ಪ್ರಶ್ನೆಗಳು (ಸೋಮವಾರ)`)}</p>
           <RemindMe className="on-dark" />
+          <TownLeague dark />
         </section>
         <h2>{say("The answers", "జవాబులు", "ಉತ್ತರಗಳು")}</h2>
         <ol className="qz-review">

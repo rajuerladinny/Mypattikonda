@@ -1,5 +1,6 @@
 import { RemindMe } from "../components/remind";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { TownLeague } from "../components/league";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
@@ -168,6 +169,7 @@ export function Play() {
   const { lang } = useLang();
   const T = (x: T3) => pickT(lang, x);
   const { town } = useOoru();
+  const qc = useQueryClient();
   const { has } = useSections();
   const title = T(["Padham: the daily word drop", "పదం: రోజుకో పదం", "ಪದ: ದಿನಕ್ಕೊಂದು ಪದ"]);
   useTitle(title);
@@ -207,6 +209,7 @@ export function Play() {
       const stats = await request<Stats>("/games/padham/result", { method: "POST", body: { day: g.day, seconds: d.seconds, hints: d.hints } });
       const withStats: Saved = { ...next, days: { ...next.days, [g.day]: { ...d, stats } } };
       save(town.slug, withStats); setSaved(withStats);
+      qc.invalidateQueries({ queryKey: ["league"] });
     } catch { /* offline: the result stays on the phone */ }
   };
   const newPractice = () => {
@@ -268,6 +271,7 @@ export function Play() {
             {players > 0 && <p className="small pd-dim">👥 {players} {T(["played today", "మంది ఈరోజు ఆడారు", "ಜನ ಇಂದು ಆಡಿದ್ದಾರೆ"])}</p>}
             <button type="button" className="pd-play" onClick={share}>📲 {T(["Share your score", "మీ స్కోరు షేర్ చేయండి", "ನಿಮ್ಮ ಸ್ಕೋರ್ ಹಂಚಿ"])}</button>
             <RemindMe />
+            <TownLeague />
             <Link to="/me" className="pd-badges">🏅 {T(["My badges", "నా బ్యాడ్జ్‌లు", "ನನ್ನ ಬ್ಯಾಡ್ಜ್‌ಗಳು"])} →</Link>
             <button type="button" className="pd-ghost" onClick={newPractice}>⚡ {T(["Practice round", "ప్రాక్టీస్ రౌండ్", "ಅಭ್ಯಾಸ ಸುತ್ತು"])}</button>
             <p className="pd-next">⏳ {T(["Next word in", "తర్వాతి పదం", "ಮುಂದಿನ ಪದ"])} <b>{countdown}</b></p>
