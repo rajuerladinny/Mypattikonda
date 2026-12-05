@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { siteUrl, useOoru } from "../ooru";
+import { trackShare } from "./shareCount";
 
 /* The weekly town goal ("beat last week") and, once two or more towns are ranked, the town league.
    All numbers are anonymous finishes counted by the server; no names anywhere. */
@@ -70,6 +71,7 @@ export function TownLeague({ dark = false }: { dark?: boolean }) {
             {lg.last_week.sharpest && <> · ⚡ {nm(lg.last_week.sharpest)}</>}</p>}
         </>)}
       <button type="button" className="lg-share" onClick={() => {
+        trackShare("league");
         if (navigator.share) navigator.share({ text: share }).catch(() => {});
         else window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank", "noopener");
       }}>📤 {say("Bring more players", "ఇంకా మందిని పిలవండి", "ಇನ್ನಷ್ಟು ಆಟಗಾರರನ್ನು ಕರೆಯಿರಿ")}</button>

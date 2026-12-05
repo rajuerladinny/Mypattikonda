@@ -109,13 +109,15 @@ def _readiness(db: Session, row: Location) -> list[dict]:
         numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(EssentialNumber.status == "published")) or 0
         routes = db.scalar(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")) or 0
         keys = {f["key"] for f in facts(db)}
+        wa = db.get(SiteSetting, locations.key("whatsapp_links"))
+        channel = bool(wa and (wa.value or {}).get("channel_url"))
     editors = db.scalar(select(func.count()).select_from(AdminUser)
                         .where(AdminUser.location_id == row.id, AdminUser.is_active.is_(True))) or 0
     week = svc.local_today() - timedelta(days=7)
     prices = db.scalar(select(func.count()).select_from(MarketPrice)
                        .where(MarketPrice.market == row.mandi_market, MarketPrice.price_date >= week)) or 0
     # "tab": the editor tab where the item is filled in (the admin screen links straight to it).
-    tabs = {"editors": "Users", "numbers": "Numbers", "places": "Listings", "buses": "Bus routes", "pin": "Directory", "prices": "Prices"}
+    tabs = {"editors": "Users", "numbers": "Numbers", "places": "Listings", "buses": "Bus routes", "pin": "Directory", "prices": "Prices", "channel": "WhatsApp"}
     check = lambda key, ok, en, te, have: {"key": key, "ok": ok, "label_en": en, "label_te": te, "have": have, "tab": tabs[key]}  # noqa: E731
     return [
         check("editors", editors >= 1, "At least one local editor", "కనీసం ఒక స్థానిక ఎడిటర్", editors),
@@ -124,6 +126,7 @@ def _readiness(db: Session, row: Location) -> list[dict]:
         check("buses", routes >= 1, "Bus routes from the town's bus station", "ఊరి బస్ స్టేషన్ నుండి బస్సు మార్గాలు", routes),
         check("pin", {"pin", "std"} <= keys, "PIN and STD codes, with a source", "పిన్, STD కోడ్‌లు (ఆధారంతో)", len({"pin", "std"} & keys)),
         check("prices", prices >= 1, "Market prices from the last week", "గత వారం మార్కెట్ ధరలు", prices),
+        check("channel", channel, "The town's WhatsApp channel link", "ఊరి వాట్సాప్ ఛానల్ లింక్", int(channel)),
     ]
 
 
@@ -149,7 +152,7 @@ def health(db: Session, town: Here) -> dict:
                             .order_by(func.sum(SearchStat.searches).desc()).limit(5)).all()
     v, r = int(v), int(r)
     return {"visitors": v, "returning_pct": round(100 * r / v) if v else None, "alert_phones": phones,
-            "drafts": drafts, "stale": stale, "shares": sum(shared.values()), "shares_by_card": shared, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
+            "drafts": drafts, "stale": stale, "shares": sum(v for k, v in shared.items() if k != "channel"), "channel_taps": shared.pop("channel", 0), "shares_by_card": shared, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
 
 
 @router.get("/admin/locations", dependencies=admin)

@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useLang, type Key } from "../i18n";
 import { Logo } from "./Logo";
 import { useOoru } from "../ooru";
 import { useSections } from "../sections";
+import { trackShare } from "./shareCount";
 
 type L = [string, Key];
 const GROUPS: { en: string; te: string; links: L[] }[] = [
@@ -70,8 +72,33 @@ function WhatsAppLinks() {
   if (!d || (!d.channel_url && !(d.bot_on && d.bot_number))) return null;
   return (
     <div className="btn-row" style={{ marginTop: 12 }}>
-      {d.channel_url && <a className="btn btn-whatsapp btn-small" href={d.channel_url} target="_blank" rel="noopener noreferrer">{t("nav.waChannel")}</a>}
+      {d.channel_url && <a className="btn btn-whatsapp btn-small" href={d.channel_url} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("channel")}>{t("nav.waChannel")}</a>}
       {d.bot_on && d.bot_number && <a className="btn btn-quiet btn-small !border-white/40 !text-white hover:!bg-white/10" href={`https://wa.me/${d.bot_number}?text=price`} target="_blank" rel="noopener noreferrer">💬 {t("nav.waBot")}</a>}
     </div>
   );
+}
+
+/** Home page nudge to follow the town's WhatsApp channel. Hidden until an admin sets the link, and
+ *  for good on this phone once it was tapped or closed. */
+export function ChannelNudge() {
+  const { t, lang, pick } = useLang();
+  const { town } = useOoru();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
+  const key = `mana-ooru-channel:${town.slug}`;
+  const [gone, setGone] = useState(() => { try { return !!localStorage.getItem(key); } catch { return false; } });
+  const q = useQuery({ queryKey: ["wa-links"], staleTime: 3600_000,
+    queryFn: () => request<{ channel_url: string | null; bot_number: string | null; bot_on: boolean }>("/whatsapp/links") });
+  const url = q.data?.channel_url;
+  if (!url || gone) return null;
+  const hide = () => { try { localStorage.setItem(key, "1"); } catch { /* private mode */ } setGone(true); };
+  const name = lang === "en" ? town.name_en : town.name_te || town.name_en;
+  return (
+    <div className="channel-nudge" role="complementary">
+      <button type="button" className="channel-x" aria-label={say("Close", "మూసివేయండి", "ಮುಚ್ಚಿ")} onClick={hide}>×</button>
+      <p className="m-0 font-semibold">📢 {say(`${name} on WhatsApp`, `వాట్సాప్‌లో ${name}`, `ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ${name}`)}</p>
+      <p className="small m-0">{say("Prices, notices and alerts every day, in your WhatsApp Updates. Nobody sees your number.",
+        "ధరలు, నోటీసులు, అలర్ట్‌లు రోజూ మీ వాట్సాప్ అప్‌డేట్స్‌లో. మీ నంబర్ ఎవరికీ కనిపించదు.",
+        "ಬೆಲೆ, ಸೂಚನೆ, ಎಚ್ಚರಿಕೆಗಳು ಪ್ರತಿದಿನ ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ಅಪ್‌ಡೇಟ್ಸ್‌ನಲ್ಲಿ. ನಿಮ್ಮ ಸಂಖ್ಯೆ ಯಾರಿಗೂ ಕಾಣುವುದಿಲ್ಲ.")}</p>
+      <a className="btn btn-whatsapp btn-small" href={url} target="_blank" rel="noopener noreferrer" onClick={() => { trackShare("channel"); hide(); }}>{t("nav.waChannel")}</a>
+    </div>);
 }

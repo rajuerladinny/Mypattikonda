@@ -859,6 +859,16 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Shares are counted per card per day per town (no visitor details) and shown in town health as
   "cards shared". The daily-count key of `promo_stats` now includes the town (migration 0052).
 
+## Phase 43 (done): every share counted, WhatsApp channel on the home page
+
+- Every share button now counts (per card, per day, per town; nothing about the person): Padham and
+  quiz results, "My badges", the town league, the morning card, wishes, bus routes, holidays and the
+  price card. Town health shows "cards shared" and taps on the WhatsApp channel.
+- Home page: "📢 <town> on WhatsApp" with a Follow button, under "For you". Hidden until an admin sets
+  the channel link (WhatsApp tab), and for good on a phone once it was tapped or closed.
+- The launch checklist for a town gains "The town's WhatsApp channel link".
+- The morning card's file name uses the town (was always "pattikonda").
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
@@ -876,7 +886,7 @@ from here is not features but **towns, trust and time**:
    searches and alerts. Next: one "town health" line per town (returning share, searches with no result,
    stale facts) so the owner sees where to act, and the no-result searches turned into an editor to-do list.
 4. **Reach people where they are.** WhatsApp is the main channel: the weekly digest and the bot exist; the daily price card is
-   shared from the site itself (Phase 42); next are game and bus cards, and a WhatsApp channel per town.
+   shared from the site itself (Phase 42), every share is counted and the town's channel is on the home page (Phase 43).
 5. **Steady income that scales with towns.** Shop plans and sponsors per town, sold by the local editor with
    a share of the revenue, so each new town pays its own editor.
 

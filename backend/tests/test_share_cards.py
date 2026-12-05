@@ -21,3 +21,18 @@ def test_summary_names_the_town(client):
     d = client.get("/api/market-prices/summary").json()
     assert d["town_en"] == "Pattikonda" and d["town_te"]
     assert client.get("/api/market-prices/summary?ooru=adoni").json()["town_en"] == "Adoni"
+
+
+def test_channel_taps_and_readiness(client, editor):
+    for card in ("padham", "bus", "channel", "channel"):
+        assert client.post("/api/share", json={"card": card}).status_code == 204
+    h = _health(client, editor, "pattikonda")
+    assert h["shares"] == 2 and h["channel_taps"] == 2 and "channel" not in h["shares_by_card"]
+
+    def ready():
+        rows = client.get("/api/admin/locations", headers=editor).json()
+        return {c["key"]: c for c in next(t for t in rows if t["slug"] == "pattikonda")["readiness"]}["channel"]
+    assert ready()["ok"] is False and ready()["tab"] == "WhatsApp"
+    r = client.put("/api/admin/whatsapp/links", headers=editor, json={"channel_url": "https://whatsapp.com/channel/0029VaTest123", "bot_number": None})
+    assert r.status_code == 200
+    assert ready()["ok"] is True

@@ -1225,3 +1225,5 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .price-share.compact .btn-row { gap: 8px; }
 .price-share { display: contents; }
 .price-share.compact { display: block; }
+.channel-nudge { position: relative; display: grid; gap: 6px; justify-items: start; padding: 14px 16px; border-radius: 18px; background: #e7f8ee; border: 1px solid #bfe8cf; }
+.channel-x { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; font-size: 1.25rem; line-height: 1; padding: 4px 8px; cursor: pointer; color: #335; }

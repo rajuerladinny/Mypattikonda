@@ -378,7 +378,7 @@ export function BusRoutePage() {
       </div>
 
       <div className="btn-row" style={{ marginTop: 16 }}>
-        <ShareButton small={false} text={pick(`🚌 {town} → ${route.destination} bus timings`, `🚌 {townTe} → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)} />
+        <ShareButton small={false} card="bus" text={pick(`🚌 {town} → ${route.destination} bus timings`, `🚌 {townTe} → ${route.destination_te ?? route.destination} బస్సు సమయాలు`)} />
       </div>
       {deps.length > 0 && (
         <StillRight path={`/buses/${encodeURIComponent(route.slug)}/confirm`} storeKey={`bus:${route.slug}`} show={!!route.ask_confirm}
