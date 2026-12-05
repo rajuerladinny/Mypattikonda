@@ -86,6 +86,13 @@ LANDMARKS: dict[str, list[dict]] = {
              summary="The Shahi Jamia Masjid of Adoni.", locality="Adoni", draft=True,
              source=WP + "https://en.wikipedia.org/wiki/Adoni (Landmarks); details to be checked locally"),
     ],
+    # Known from its Wikimedia Commons category (photos below); a draft until Anantapur's editors add the details.
+    "anantapur": [
+        dict(category="landmarks", slug="anantapur-clock-tower", name_en="Clock Tower", name_te="క్లాక్ టవర్",
+             alt_names=["Tower Clock", "Anantapur Clock Tower"], summary="The clock tower in the middle of Anantapur.",
+             locality="Anantapur", draft=True,
+             source="Wikimedia Commons: https://commons.wikimedia.org/wiki/Category:Anantapur_clock_tower; details to be checked locally"),
+    ],
     "gooty": [{**_from(FORTS, "gooty-fort"), "category": "forts-heritage"}],
     "guntakal": [
         {**_from(DESTINATIONS, "kasapuram"), "category": "temples"},
