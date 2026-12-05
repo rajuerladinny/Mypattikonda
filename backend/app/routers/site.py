@@ -285,6 +285,11 @@ def today(db: Session = Depends(get_db)):
          "count": c(select(func.count()).select_from(Job).where(Job.status == "draft", Job.published_at.is_(None))), "tab": "Jobs"},
         {"key": "blood", "label_en": "Help blood requests", "label_te": "రక్త అభ్యర్థనలకు సహాయం చేయండి",
          "count": c(select(func.count()).select_from(BloodRequest).where(BloodRequest.status.in_(("new", "helping")))), "tab": "Blood"},
+        {"key": "drafts", "label_en": "Check draft listings (call the number, then publish)", "label_te": "డ్రాఫ్ట్ జాబితాలు సరిచూడండి (ఫోన్ చేసి ప్రచురించండి)",
+         "count": c(select(func.count()).select_from(Place).where(Place.status == "draft")), "tab": "Listings"},
+        {"key": "missed", "label_en": "Searches that found nothing this week: add what people looked for", "label_te": "ఈ వారం ఫలితం రాని శోధనలు: ప్రజలు వెతికినవి చేర్చండి",
+         "count": c(select(func.count()).select_from(select(SearchStat.query).where(SearchStat.day > t - timedelta(days=7))
+                    .group_by(SearchStat.query).having(func.max(SearchStat.results) == 0).subquery())), "tab": "Stats"},
         {"key": "owners", "label_en": "Review shop owners' changes", "label_te": "దుకాణ యజమానుల మార్పులు పరిశీలించండి",
          "count": c(select(func.count()).select_from(Place).where(Place.owner_pending_at.is_not(None))), "tab": "Shop owners"},
     ]

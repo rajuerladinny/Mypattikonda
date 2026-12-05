@@ -127,10 +127,32 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     ]
 
 
+def health(db: Session, town: Here) -> dict:
+    """One town's last 7 days at a glance, for the owner: who comes back, and where editors should act."""
+    from ..models import PushSubscription, SearchStat, VisitStat
+
+    today = svc.local_today()
+    week = today - timedelta(days=7)
+    stale_before = today - timedelta(days=365)
+    with locations.using(town):
+        v, r = db.execute(select(func.coalesce(func.sum(VisitStat.visitors), 0), func.coalesce(func.sum(VisitStat.returning), 0))
+                          .where(VisitStat.day > week)).one()
+        drafts = db.scalar(select(func.count()).select_from(Place).where(Place.status == "draft")) or 0
+        stale = db.scalar(select(func.count()).select_from(Place).where(
+            Place.status == "published", (Place.verified_at.is_(None)) | (Place.verified_at < stale_before))) or 0
+        phones = db.scalar(select(func.count()).select_from(PushSubscription)) or 0
+        missed = db.execute(select(SearchStat.query, func.sum(SearchStat.searches).label("n")).where(SearchStat.day > week)
+                            .group_by(SearchStat.query).having(func.max(SearchStat.results) == 0)
+                            .order_by(func.sum(SearchStat.searches).desc()).limit(5)).all()
+    v, r = int(v), int(r)
+    return {"visitors": v, "returning_pct": round(100 * r / v) if v else None, "alert_phones": phones,
+            "drafts": drafts, "stale": stale, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
+
+
 @router.get("/admin/locations", dependencies=admin)
 def admin_locations(db: Session = Depends(get_db)):
     rows = db.scalars(select(Location).order_by(Location.sort_order, Location.name_en)).all()
-    return [{**_admin_out(r), "readiness": _readiness(db, r)} for r in rows]
+    return [{**_admin_out(r), "readiness": _readiness(db, r), "health": health(db, locations.get(r.slug))} for r in rows]
 
 
 @router.post("/admin/locations", status_code=201, dependencies=admin)
