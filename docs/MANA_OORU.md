@@ -829,6 +829,15 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Only keyed hashes of the phone's random id and of the connection are kept. Rate-limited.
 - This takes listings off the editors' re-check list without more editor hours (roadmap item 2).
 
+## Phase 40 (done): town health for the owner
+
+- Mana Ooru towns tab: each town shows its last 7 days: visitors, the share who came back, phones with
+  alerts, drafts waiting to be checked, listings not checked for a year, and the top searches that found
+  nothing. Drafts and stale listings link straight to that town's editor tab.
+- Today's list for editors gains two items: draft listings to check (e.g. from the town starter) and the
+  number of searches that found nothing this week (the Stats tab lists them).
+- From numbers already counted (visits, searches, listings); nothing new is stored about visitors.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
@@ -842,7 +851,7 @@ from here is not features but **towns, trust and time**:
 2. **Residents keep the data fresh, editors only approve.** "Is this still right? ✅ / ✏️" on listings
    (done, Phase 39); next for bus times and numbers; three residents confirming a fact renews its last-checked date automatically, and
    a correction becomes a one-tap review for editors. This keeps quality up without more editor hours.
-3. **Measure what matters weekly.** The admin's weekly view already counts visitors, returning visitors,
+3. **Measure what matters weekly** (town health, done in Phase 40). The admin's weekly view already counts visitors, returning visitors,
    searches and alerts. Next: one "town health" line per town (returning share, searches with no result,
    stale facts) so the owner sees where to act, and the no-result searches turned into an editor to-do list.
 4. **Reach people where they are.** WhatsApp is the main channel: the weekly digest and the bot exist; next

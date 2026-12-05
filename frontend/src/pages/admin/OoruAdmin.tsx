@@ -10,12 +10,13 @@ import { ta } from "./adminLang";
 import { CampaignsOverview } from "./Campaigns";
 import { logoUrl } from "../../components/Logo";
 
+interface Health { visitors: number; returning_pct: number | null; alert_phones: number; drafts: number; stale: number; missed_searches: { query: string; searches: number }[] }
 interface Check { key: string; ok: boolean; label_en: string; have: number; tab: string }
 interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
   latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
   second_lang: "te" | "kn"; status: "draft" | "published"; sort_order: number;
-  is_default: boolean; known_market: boolean; address: string; readiness: Check[];
+  is_default: boolean; known_market: boolean; address: string; readiness: Check[]; health?: Health;
   logo: { motif: string; colour: string; custom: boolean; v: string };
 }
 interface Motif { motif: string; label: string; why: string }
@@ -100,6 +101,16 @@ export function OoruAdmin() {
                 </div>
                 <span className={`tag ${t.status === "published" ? "" : "!bg-turmeric-50 !text-ink"}`}>{t.status === "published" ? ta("Live") : ta("Draft")}</span>
               </div>
+              {t.health && (
+                <div className="mt-4 rounded-2xl bg-sand p-3 text-sm">
+                  <p className="m-0 font-semibold">📈 {ta("Last 7 days")}</p>
+                  <p className="m-0">👥 {t.health.visitors} {ta("visitors")}{t.health.returning_pct != null && <> · 🔁 {t.health.returning_pct}% {ta("came back")}</>} · 🔔 {t.health.alert_phones} {ta("phones with alerts")}</p>
+                  <p className="m-0">
+                    {t.health.drafts > 0 ? <a href={`${t.address}admin?tab=Listings`}>📝 {t.health.drafts} {ta("drafts to check")}</a> : <>📝 0 {ta("drafts to check")}</>}
+                    {" · "}{t.health.stale > 0 ? <a href={`${t.address}admin?tab=Re-check`}>⏳ {t.health.stale} {ta("listings not checked for a year")}</a> : <>⏳ 0 {ta("listings not checked for a year")}</>}</p>
+                  {t.health.missed_searches.length > 0 && (
+                    <p className="m-0">🔍 {ta("Searched for, not found")}: {t.health.missed_searches.map((m) => `${m.query} (${m.searches})`).join(", ")}</p>)}
+                </div>)}
               <p className="mb-2 mt-4 font-semibold">{ta("Ready for launch")}: {ready}/{t.readiness.length}</p>
               <ul className="m-0 grid list-none gap-1 p-0 text-sm sm:grid-cols-2">
                 {t.readiness.map((c) => <li key={c.key}>{c.ok ? "✅" : "⬜"} {ta(c.label_en)} <span className="muted">({c.have})</span>
