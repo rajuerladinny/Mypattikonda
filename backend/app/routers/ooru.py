@@ -18,7 +18,7 @@ from .. import locations, logos, mandi
 from .. import services as svc
 from ..auth import require_admin
 from ..db import Here, get_db
-from ..models import AdminUser, BusRoute, EssentialNumber, Location, MarketPrice, Payment, Place, SiteSetting
+from ..models import AdminUser, BusRoute, Category, EssentialNumber, Location, MarketPrice, Payment, Place, SiteSetting
 
 router = APIRouter(prefix="/api", tags=["towns"])
 
@@ -105,7 +105,9 @@ def _readiness(db: Session, row: Location) -> list[dict]:
 
     town = locations.get(row.slug)
     with locations.using(town):
-        places = db.scalar(select(func.count()).select_from(Place).where(Place.status == "published")) or 0
+        # Shops and services only: places to visit (temples on the circuits, forts) are seeded from public sources.
+        places = db.scalar(select(func.count()).select_from(Place).join(Category, Place.category_id == Category.id)
+                           .where(Place.status == "published", Category.group_key != "visit")) or 0
         numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(EssentialNumber.status == "published")) or 0
         routes = db.scalar(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")) or 0
         keys = {f["key"] for f in facts(db)}
@@ -144,7 +146,10 @@ def health(db: Session, town: Here) -> dict:
         stale = db.scalar(select(func.count()).select_from(Place).where(
             Place.status == "published", (Place.verified_at.is_(None)) | (Place.verified_at < stale_before))) or 0
         phones = db.scalar(select(func.count()).select_from(PushSubscription)) or 0
+        from .earnings import month_income
         from .growth import shares
+
+        income = month_income(db)
 
         shared = shares(db, week + timedelta(days=1))
         missed = db.execute(select(SearchStat.query, func.sum(SearchStat.searches).label("n")).where(SearchStat.day > week)
@@ -152,7 +157,7 @@ def health(db: Session, town: Here) -> dict:
                             .order_by(func.sum(SearchStat.searches).desc()).limit(5)).all()
     v, r = int(v), int(r)
     return {"visitors": v, "returning_pct": round(100 * r / v) if v else None, "alert_phones": phones,
-            "drafts": drafts, "stale": stale, "shares": sum(v for k, v in shared.items() if k != "channel"), "channel_taps": shared.pop("channel", 0), "shares_by_card": shared, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
+            "drafts": drafts, "stale": stale, "income_month": income, "shares": sum(v for k, v in shared.items() if k != "channel"), "channel_taps": shared.pop("channel", 0), "shares_by_card": shared, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
 
 
 @router.get("/admin/locations", dependencies=admin)
@@ -171,6 +176,9 @@ def add_location(data: LocationNew, db: Session = Depends(get_db)):
     db.add(row)
     db.commit()
     locations.refresh(db)
+    from ..temple_circuits import seed as seed_circuits
+
+    seed_circuits(db)  # a new town gets its nearby temple circuits straight away
     return {**_admin_out(row), "readiness": _readiness(db, row)}
 
 

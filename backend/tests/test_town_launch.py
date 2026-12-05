@@ -37,7 +37,7 @@ def test_bulk_import_of_shops_checks_first_then_adds_drafts(client, editor):
     done = client.post("/api/admin/import/places", headers=hdr, json={"csv": SHOPS, "dry_run": False}).json()
     assert len(done["added"]) == 2
     # Drafts: not public until an editor checks and publishes them; and only in Adoni.
-    assert client.get("/api/places?limit=50", headers=ADONI).json()["items"] == []
+    assert [p for p in client.get("/api/places?limit=50", headers=ADONI).json()["items"] if p["category"]["group"] != "visit"] == []
     admin = client.get("/api/admin/places/sri-venkateswara-medicals", headers=hdr).json()
     assert admin["status"] == "draft" and admin["public"]["opening_hours_spec"]
     assert client.get("/api/admin/places/sri-venkateswara-medicals", headers=editor).status_code == 404

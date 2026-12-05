@@ -869,6 +869,33 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - The launch checklist for a town gains "The town's WhatsApp channel link".
 - The morning card's file name uses the town (was always "pattikonda").
 
+## Phase 44 (done): income per town, with the local editor's share
+
+- Each town can give its local editors a share (0–60%, set by an admin under Income) of what they sell:
+  shop plans, featured listings, offers, sponsor days, highlights, listing fees. Default 0%.
+- The rate is fixed on each payment when it is recorded (`payments.share_pct`), so changing it later
+  never rewrites past deals. Only an editor who works for that town earns; admins' sales don't.
+- Income → "Local editor's share": the month's town income and, per editor, sold / share / paid / still
+  due. An editor sees only their own line. Admins record payouts with the UPI reference
+  (`editor_payouts`, migration 0053); a payout can't exceed what is due.
+- Listing fees confirmed on a shop listing now also go into the income ledger (they were only in the
+  listing's terms before), once per payment reference.
+- Town health shows the town's income this month.
+
+## Phase 45 (done): temple circuits for every town
+
+- The Temples tab has a "Temple circuits" section: trips where at least half the stops are temples, with
+  days, stops and the order to visit them. English, Telugu and Kannada.
+- `app/temple_circuits.py` holds ten circuits (Mantralayam, Kasapuram, Adoni–Urukunda–Mantralayam,
+  Nandyal, Srisailam, Mantralayam–Alampur, Lepakshi, Tadipatri, Nandi Hills–Ghati Subramanya,
+  Srirangapatna–Melukote) and the seven extra temples they need, checked against public references
+  (Wikipedia) and marked "not yet checked locally".
+- Each town automatically gets the circuits whose farthest temple is within 220 km (straight line), with
+  stops ordered nearest-first from that town and 2 days when the round trip is long. Kannada towns get
+  Kannada names. Existing trips (Pattikonda's hand-written ones) are never overwritten; seeding twice adds
+  nothing. A town added from the admin screen gets its circuits straight away.
+- The town readiness count "Checked shops and services" no longer counts places to visit.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
@@ -888,7 +915,7 @@ from here is not features but **towns, trust and time**:
 4. **Reach people where they are.** WhatsApp is the main channel: the weekly digest and the bot exist; the daily price card is
    shared from the site itself (Phase 42), every share is counted and the town's channel is on the home page (Phase 43).
 5. **Steady income that scales with towns.** Shop plans and sponsors per town, sold by the local editor with
-   a share of the revenue, so each new town pays its own editor.
+   a share of the revenue, so each new town pays its own editor (done, Phase 44).
 
 ## Phase 4 (next): the Adoni pilot
 

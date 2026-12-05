@@ -1246,6 +1246,24 @@ class Payment(LocationScoped, Base):
     received_on: Mapped[date] = mapped_column(Date)
     recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # The local editor's share of this sale, in percent, fixed when it was recorded (the town's rate that
+    # day). Empty when an admin recorded it or the town has no revenue share. See app/routers/earnings.py.
+    share_pct: Mapped[int | None] = mapped_column(Integer)
+
+
+class EditorPayout(LocationScoped, Base):
+    """Money paid to a local editor for their share of a month's sales, with the UPI reference."""
+
+    __tablename__ = "editor_payouts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    editor_id: Mapped[int] = mapped_column(ForeignKey("admin_users.id", ondelete="RESTRICT"), index=True)
+    month: Mapped[str] = mapped_column(String(7))  # "2026-12"
+    amount_rupees: Mapped[int] = mapped_column(Integer)
+    reference: Mapped[str] = mapped_column(String(60))
+    paid_on: Mapped[date] = mapped_column(Date)
+    paid_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 # ---------- Milestone 4: weddings and farmers ----------

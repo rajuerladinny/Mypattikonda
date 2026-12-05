@@ -55,7 +55,7 @@ export function VisitCard({ place }: { place: Place }) {
   );
 }
 
-function TripCard({ trip }: { trip: Trip }) {
+export function TripCard({ trip }: { trip: Trip }) {
   const { t, pick } = useLang();
   return (
     <article className="card">
