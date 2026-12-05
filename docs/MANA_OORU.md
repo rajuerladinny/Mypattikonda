@@ -926,6 +926,22 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Editors are still needed for money (payments, the editor share) and for things where a fake post could
   hurt someone (societies, missing-person alerts), and to correct anything residents flag.
 
+## Phase 48 (done): residents fix phone numbers; photos from Wikimedia Commons
+
+- **"Number wrong?"** on a shop's page: a resident gives the right number (mobile, or a landline with its STD
+  code), or says "it doesn't work". Three different phones (two connections) giving the same answer within
+  60 days change the listing (or remove a dead number); the old number is kept (`phone_tips`, migration 0055).
+  Only shops and ordinary services (caterers, photographers, tent houses, petrol bunks…). Hospitals, police,
+  banks, gas agencies, government offices and listings an owner manages stay with editors and owners.
+- **Photos from Wikimedia Commons** (`app/commons_photos.py`, weekly with `TOWN_AUTOFILL`): temples, forts and
+  landmarks without a photo get one when a Commons photo was taken within 300 m, its file name contains a
+  distinctive word of the place's name (not "temple", "sri"…), and its licence is CC0, public domain, CC BY or
+  CC BY-SA. The author and licence are the credit; the Commons page is the source. Each place is looked up at
+  most once every 90 days. Not yet tried live from the build environment (Commons rate-limits it); it runs
+  from the server.
+- **Changed without an editor** (top of the Re-check tab): every phone change, map place published or hidden,
+  bus time added and Commons photo from the last 30 days, with a link to correct it.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

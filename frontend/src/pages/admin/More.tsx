@@ -611,12 +611,34 @@ function TokenLink({ d }: { d: AdminDoctor }) {
 
 interface RecheckItem { kind: "listing" | "doctor" | "timings" | "number"; id: number; slug: string | null; name: string; path: string | null; last_checked: string | null; days_since: number | null }
 
+interface ResidentChange { kind: "phone" | "published" | "hidden" | "bus" | "photo"; on: string; slug: string; name: string; before: string | null; after: string | null }
+
+/** What residents changed on their own (map places, phone numbers, bus times), to look over and correct if needed. */
+function ResidentChanges() {
+  const q = useQuery({ queryKey: ["resident-changes"], queryFn: () => request<ResidentChange[]>("/admin/resident-changes", auth), staleTime: 0 });
+  if (!q.data?.length) return null;
+  const what = (c: ResidentChange) => c.kind === "phone" ? `Phone: ${c.before ?? "(none)"} → ${c.after ?? "(removed: residents said it doesn't work)"}`
+    : c.kind === "bus" ? `Bus time added: ${c.after}` : c.kind === "photo" ? `Photo added from Wikimedia Commons (${c.after}). Wrong place? Archive it under Photos & slides.` : c.kind === "published" ? "Map place published (residents said it's there)" : "Map place hidden (residents said it isn't there)";
+  const link = (c: ResidentChange) => (c.kind === "bus" ? `/buses/${c.slug}` : c.kind === "photo" ? `/visit/${c.slug}` : `/shops/${c.slug}`);
+  return (
+    <section style={{ marginBottom: 32 }} aria-labelledby="rc-h">
+      <h2 id="rc-h">{ta("Changed without an editor (last 30 days)")}</h2>
+      <p className="muted small">{ta("Three residents from two connections agreed on each of these (photos come from Wikimedia Commons with a free licence). If one looks wrong, fix it in Listings, Bus routes or Photos & slides.")}</p>
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("What")}</th><th>{ta("Date")}</th></tr></thead>
+        <tbody>{q.data.map((c, i) => (
+          <tr key={i}><td><strong>{c.name}</strong><div className="small muted">{what(c)} · <a href={link(c)} target="_blank" rel="noreferrer">{link(c)}</a></div></td><td>{c.on}</td></tr>
+        ))}</tbody></table></div>
+    </section>
+  );
+}
+
 export function RecheckAdmin() {
   const q = useQuery({ queryKey: ["admin-recheck"], queryFn: () => request<RecheckItem[]>("/admin/recheck", auth), staleTime: 0 });
   const act = useAct([["admin-recheck"]]);
   const label = { listing: "Listing details", timings: "Timings", doctor: "Doctor's OPD", number: "Helpline number (every 3 months)" } as const;
   return (
     <>
+      <ResidentChanges />
       <p className="muted">{ta("Published information not checked for 6 months or more (or never), oldest first. Confirm it by phone or a visit, correct anything that changed, then press")} <strong>{ta("Checked today")}</strong>. For timings, update them and their "checked on" date under Listings → Manage.</p>
       {q.data?.length === 0 && <p className="success">{ta("Everything has been checked in the last 6 months.")}</p>}
       <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("What")}</th><th>{ta("Last checked")}</th><th /></tr></thead>

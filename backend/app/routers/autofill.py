@@ -24,7 +24,9 @@ from sqlalchemy.orm import Session, selectinload
 from .. import locations, osm_import
 from .. import services as svc
 from ..db import get_db
-from ..models import BusDeparture, BusRoute, BusTimeTip, Location, Place, PlaceCheck, PlaceConfirm, Town
+from ..auth import require_editor
+from ..models import BusDeparture, BusRoute, BusTimeTip, Location, PhoneTip, Place, PlaceCheck, PlaceConfirm, Town
+from ..security import normalise_phone
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
 
@@ -203,3 +205,91 @@ def add_bus_tip(data: TipIn, request: Request, db: Session = Depends(get_db)):
         added = {"route": route.slug, "time": departs.strftime("%H:%M"), "new": not near}
     db.commit()
     return {"reported": phones, "needed": max(0, NEEDED - phones), "added": added}
+
+
+# ---------- shop phone numbers ----------
+
+# Ordinary shops and services only. Hospitals, police, banks, government offices, gas agencies and the like
+# stay with editors: a fake number there could cost someone money or a life.
+PHONE_FIX_SERVICES = {"agri-services", "band-dj", "beauty-mehendi", "caterers", "photographers", "purohits", "tent-houses", "petrol-bunks"}
+PHONE_WINDOW_DAYS = 60
+
+
+def phone_fixable(place: Place) -> bool:
+    cat = place.category
+    return (place.status == "published" and place.owner_id is None and cat is not None
+            and (cat.group_key == "shops" or cat.slug in PHONE_FIX_SERVICES))
+
+
+def _display(digits: str, typed: str) -> str:
+    """Landlines keep their 0 and STD code (08514 ... looks like a mobile number without it)."""
+    raw = "".join(c for c in typed if c.isdigit())
+    landline = raw.startswith("0") and len(raw) == 11
+    return f"0{digits}" if landline or digits[0] not in "6789" else f"{digits[:5]} {digits[5:]}"
+
+
+class PhoneIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    phone: str | None = Field(default=None, max_length=20)  # empty: "this number doesn't work"
+
+
+@router.post("/places/{slug}/phone", dependencies=[Depends(limit("phone-tip", 10, 3600))])
+def fix_phone(slug: str, data: PhoneIn, request: Request, db: Session = Depends(get_db)):
+    place = db.scalar(svc.public_places_query().where(Place.slug == slug))
+    if not place or not phone_fixable(place):
+        raise HTTPException(404, "Residents can't change this listing's number; use Report a problem.")
+    digits = None
+    if data.phone and data.phone.strip():
+        digits = normalise_phone(data.phone)
+        if len(digits) != 10 or digits[0] in "01":
+            raise HTTPException(422, "Enter a 10-digit mobile number, or a landline with its STD code.")
+        if place.phone and normalise_phone(place.phone) == digits:
+            raise HTTPException(422, "That's the number already shown.")
+    today = svc.local_today()
+    db.execute(insert(PhoneTip).values(place_id=place.id, phone=digits, voter_hash=_voter(data.device), ip_hash=_net(request),
+                                       day=today, location_id=place.location_id)
+               .on_conflict_do_update(constraint="uq_phone_tips_voter", set_={"phone": digits, "day": today, "applied_on": None}))
+    db.flush()
+    # Tips already used for a change are marked applied, so each change starts a fresh count.
+    open_tips = (PhoneTip.place_id == place.id, PhoneTip.applied_on.is_(None), PhoneTip.day >= today - timedelta(days=PHONE_WINDOW_DAYS))
+    same = (*open_tips, PhoneTip.phone.is_(None) if digits is None else PhoneTip.phone == digits)
+    phones, nets = db.execute(select(func.count(func.distinct(PhoneTip.voter_hash)), func.count(func.distinct(PhoneTip.ip_hash))).where(*same)).one()
+    changed = False
+    if phones >= NEEDED and nets >= 2:
+        previous = place.phone
+        place.phone = _display(digits, data.phone or "") if digits else None
+        place.verified_at = today
+        db.query(PhoneTip).filter(*open_tips).update({"applied_on": today, "previous_phone": previous}, synchronize_session=False)
+        changed = True
+    db.commit()
+    return {"changed": changed, "phone": place.phone, "needed": 0 if changed else max(0, NEEDED - phones)}
+
+
+# ---------- what residents changed (for editors to look over, and undo if needed) ----------
+
+@router.get("/admin/resident-changes", dependencies=[Depends(require_editor)])
+def resident_changes(days: int = Query(default=30, ge=1, le=180), db: Session = Depends(get_db)):
+    since = svc.local_today() - timedelta(days=days)
+    out = []
+    for p, previous, on in db.execute(select(Place, PhoneTip.previous_phone, PhoneTip.applied_on).join(PhoneTip, PhoneTip.place_id == Place.id)
+                                      .where(PhoneTip.applied_on >= since).distinct(Place.id, PhoneTip.applied_on)
+                                      .order_by(Place.id, PhoneTip.applied_on.desc())).all():
+        out.append({"kind": "phone", "on": on, "slug": p.slug, "name": p.name_en, "before": previous, "after": p.phone})
+    for p in db.scalars(select(Place).where(Place.source.like(f"{osm_import.SOURCE}%"), Place.status.in_(("published", "archived")),
+                                            Place.updated_at >= since)).all():
+        if db.scalar(select(func.count()).select_from(PlaceCheck).where(PlaceCheck.place_id == p.id)):
+            out.append({"kind": "published" if p.status == "published" else "hidden", "on": p.updated_at.date(), "slug": p.slug,
+                        "name": p.name_en, "before": None, "after": None})
+    for d, r in db.execute(select(BusDeparture, BusRoute).join(BusRoute, BusRoute.id == BusDeparture.route_id)
+                           .where(BusDeparture.note == RESIDENTS)).all():
+        on = db.scalar(select(func.max(BusTimeTip.day)).where(BusTimeTip.added_departure_id == d.id))
+        if on and on >= since:
+            out.append({"kind": "bus", "on": on, "slug": r.slug, "name": f"{r.origin} → {r.destination}", "before": None,
+                        "after": d.departs.strftime("%H:%M")})
+    from .. import commons_photos
+
+    for ph in commons_photos.recent(db, since):
+        if ph.place is not None:
+            out.append({"kind": "photo", "on": ph.created_at.date(), "slug": ph.place.slug, "name": ph.place.name_en,
+                        "before": None, "after": ph.credit, "photo_id": ph.id})
+    return sorted(out, key=lambda x: str(x["on"]), reverse=True)

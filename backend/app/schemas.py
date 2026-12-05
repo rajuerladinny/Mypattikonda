@@ -170,6 +170,7 @@ class PlaceDetail(PlaceCard):
     offerings: list[Offering]
     travel: TravelInfo | None = None
     photos: list[PhotoOut]
+    residents_fix_phone: bool = False  # residents can correct the number (app/routers/autofill.py)
     source: str | None
     last_checked: date | None
     upcoming_screenings: list[ScreeningOut] = []

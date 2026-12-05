@@ -1817,3 +1817,21 @@ class BusTimeTip(LocationScoped, Base):
     ip_hash: Mapped[str] = mapped_column(String(64))
     day: Mapped[date] = mapped_column(Date)
     added_departure_id: Mapped[int | None] = mapped_column(ForeignKey("bus_departures.id", ondelete="SET NULL"))
+
+
+class PhoneTip(LocationScoped, Base):
+    """A resident says a shop's phone number is wrong: here is the right one (or, phone empty: it doesn't work).
+    Three different phones (two connections) giving the same answer within 60 days change the listing;
+    the number it replaced is kept on the tips (previous_phone) so an editor can put it back."""
+
+    __tablename__ = "phone_tips"
+    __table_args__ = (UniqueConstraint("place_id", "voter_hash", name="uq_phone_tips_voter"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    phone: Mapped[str | None] = mapped_column(String(15))  # 10 digits; None = "this number doesn't work"
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)
+    applied_on: Mapped[date | None] = mapped_column(Date)
+    previous_phone: Mapped[str | None] = mapped_column(String(40))
