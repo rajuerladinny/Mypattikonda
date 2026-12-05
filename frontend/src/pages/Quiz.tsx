@@ -23,6 +23,15 @@ export function playedThisWeek(slug: string, week: string): Saved | null {
   } catch { return null; }
 }
 
+/** Every week's score on this phone, for the badges page. */
+function recordQuiz(slug: string, week: string, score: number) {
+  try {
+    const key = `${QUIZ_KEY}-history:${slug}`;
+    const all = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, number>;
+    if (all[week] == null) { all[week] = score; localStorage.setItem(key, JSON.stringify(all)); }
+  } catch { /* private mode */ }
+}
+
 const ICON: Record<string, string> = { "price-high": "💰", "price-up": "📈", "bus-first": "🚌", train: "🚆", holiday: "🎉", history: "📜", "place-kind": "📍", "place-name": "🔤" };
 
 export function Quiz() {
@@ -52,6 +61,7 @@ export function Quiz() {
     const seconds = Math.max(1, Math.round((Date.now() - started.current) / 1000));
     const score = all.filter((p, i) => p === qs[i].answer).length;
     const s: Saved = { week: data.week, picks: all, seconds };
+    recordQuiz(town.slug, data.week, score);
     result.mutate({ week: data.week, score, seconds }, {
       onSuccess: (stats) => {
         const full = { ...s, stats };
@@ -100,7 +110,7 @@ export function Quiz() {
               if (navigator.share) navigator.share({ text: share }).catch(() => {});
               else window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank", "noopener");
             }}>📤 {say("Challenge your friends", "స్నేహితులకు సవాలు", "ಸ್ನೇಹಿತರಿಗೆ ಸವಾಲು")}</button>
-            <Link className="btn btn-quiet" to="/play">🧩 {say("Play Padham", "పదం ఆడండి", "ಪದ ಆಡಿ")}</Link>
+            <Link className="btn btn-quiet" to="/me">🏅 {say("My badges", "నా బ్యాడ్జ్‌లు", "ನನ್ನ ಬ್ಯಾಡ್ಜ್‌ಗಳು")}</Link>
           </div>
           <p className="small" style={{ opacity: 0.85 }}>⏳ {say(`New questions in ${days} day${days === 1 ? "" : "s"} (Monday)`, `${days} రోజుల్లో కొత్త ప్రశ్నలు (సోమవారం)`, `${days} ದಿನಗಳಲ್ಲಿ ಹೊಸ ಪ್ರಶ್ನೆಗಳು (ಸೋಮವಾರ)`)}</p>
         </section>

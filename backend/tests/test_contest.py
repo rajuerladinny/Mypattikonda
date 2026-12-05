@@ -10,6 +10,7 @@ from app import locations
 from app.models import ContestEntry, ContestVote
 from app.routers import contest
 from app.routers.pages import _town_pages
+from app.security import lookup_hash
 from app.services import local_today
 
 
@@ -90,3 +91,23 @@ def test_last_weeks_winner_and_clean_up(client, db, editor):
     _send(client)  # sending a photo also clears entries older than 8 weeks, except winners
     db.expire_all()
     assert db.get(ContestEntry, o1_id) is not None and db.get(ContestEntry, o2_id) is None
+
+
+def test_my_badges_counts(client, db, editor):
+    client.put("/api/admin/contest", json={"on": True}, headers=editor)
+    _send(client, device="badge-phone-1")
+    a = client.get("/api/admin/contest", headers=editor).json()
+    client.put(f"/api/admin/contest/entries/{a['pending'][0]['id']}", json={"approve": True}, headers=editor)
+    client.post("/api/contest/vote", json={"entry_id": a["pending"][0]["id"], "device": "badge-phone-1"})
+    me = client.get("/api/contest/me", params={"device": "badge-phone-1"}).json()
+    assert me == {"enabled": True, "sent": 1, "shown": 1, "wins": [], "voted_weeks": 1}
+    assert client.get("/api/contest/me", params={"device": "someone-else"}).json()["sent"] == 0
+    with locations.using("pattikonda"):  # last week's winner from this phone
+        last = contest.week_of(local_today()) - timedelta(weeks=1)
+        e = ContestEntry(week=last, name="Me", storage_key="k", variants=[], width=1, height=1, status="approved",
+                         sender_hash=lookup_hash("contest:badge-phone-1"))
+        db.add(e)
+        db.flush()
+        db.add(ContestVote(week=last, entry_id=e.id, voter_hash="x", ip_hash="y"))
+        db.commit()
+    assert client.get("/api/contest/me", params={"device": "badge-phone-1"}).json()["wins"][0]["week"] == last.isoformat()

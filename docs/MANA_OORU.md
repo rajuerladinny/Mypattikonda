@@ -758,6 +758,18 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Admin → Games shows this week's questions with the answers marked; an admin switches it on (only possible
   once the site holds enough checked information for 5 questions).
 
+## Phase 35 (done): My badges
+
+- `/me`: a level (New in town → Regular → Local hero → Town legend), points, stats (streak, best streak, words
+  solved, quiz average, sections explored, contest wins) and 14 badges with progress bars: Padham streaks of
+  3/7/30 days, no-hint and under-30-second solves, quiz starter / 5 out of 5 / 4 weeks, photo contest voter /
+  photographer / champion, and explorer badges for opening 10 and 25 sections.
+- Kept on the phone only: worked out from what the games already store in the browser plus the sections the
+  phone has opened. The contest part asks `/api/contest/me` with the phone's own random id (only keyed hashes
+  are stored). No account; a "Clear" button removes it. Badges of games that are off in a town are hidden.
+- Linked from the Padham result, the quiz score card, the photo contest and the footer; a share card for WhatsApp.
+  Not indexed by search engines.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

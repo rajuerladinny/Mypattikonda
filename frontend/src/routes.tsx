@@ -51,6 +51,7 @@ const load = {
   studio: () => import("./pages/Studio"),
   photoContest: () => import("./pages/PhotoContest"),
   quiz: () => import("./pages/Quiz"),
+  me: () => import("./pages/Me"),
   society: () => import("./pages/Society"),
   adReport: () => import("./pages/AdReport"),
   wishes: () => import("./pages/Wishes"),
@@ -122,6 +123,7 @@ export const P = {
   Studio: page(load.studio, "Studio"),
   PhotoContest: page(load.photoContest, "PhotoContest"),
   Quiz: page(load.quiz, "Quiz"),
+  Me: page(load.me, "Me"),
   Society: page(load.society, "Society"),
   AdReport: page(load.adReport, "AdReport"),
   Exams: page(load.community, "Exams"),
@@ -175,7 +177,7 @@ const BY_SECTION: Record<string, Loader> = {
   owner: load.community, wishes: load.wishes, "local-news": load.localNews, ask: load.ask, missing: load.ask,
   polls: load.ask, directory: load.directory, guides: load.directory, banks: load.banks,
   weddings: load.weddings, farmers: load.farm, "farm-hire": load.farm, offers: load.business,
-  rentals: load.rentals, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, society: load.society, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
+  rentals: load.rentals, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, me: load.me, society: load.society, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
 };
 const started = new Set<Loader>();
 

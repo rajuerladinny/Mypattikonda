@@ -266,6 +266,7 @@ export function Play() {
               <p className="pd-social">🚀 {T(["Faster than", "వీరికంటే వేగం:", "ಇವರಿಗಿಂತ ವೇಗ:"])} <b>{today.stats.faster_than_pct}%</b> {T([`of ${town.name_en} today`, `ఈరోజు ${town.name_te || town.name_en}లో`, `ಇಂದು ${town.name_en}ನಲ್ಲಿ`])}</p>)}
             {players > 0 && <p className="small pd-dim">👥 {players} {T(["played today", "మంది ఈరోజు ఆడారు", "ಜನ ಇಂದು ಆಡಿದ್ದಾರೆ"])}</p>}
             <button type="button" className="pd-play" onClick={share}>📲 {T(["Share your score", "మీ స్కోరు షేర్ చేయండి", "ನಿಮ್ಮ ಸ್ಕೋರ್ ಹಂಚಿ"])}</button>
+            <Link to="/me" className="pd-badges">🏅 {T(["My badges", "నా బ్యాడ్జ్‌లు", "ನನ್ನ ಬ್ಯಾಡ್ಜ್‌ಗಳು"])} →</Link>
             <button type="button" className="pd-ghost" onClick={newPractice}>⚡ {T(["Practice round", "ప్రాక్టీస్ రౌండ్", "ಅಭ್ಯಾಸ ಸುತ್ತು"])}</button>
             <p className="pd-next">⏳ {T(["Next word in", "తర్వాతి పదం", "ಮುಂದಿನ ಪದ"])} <b>{countdown}</b></p>
           </div>)}

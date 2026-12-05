@@ -43,6 +43,7 @@ const STRINGS = {
   "search.didYouMean": ["Did you mean:", "మీరు వెతికింది ఇదేనా:"],
   "nav.metro": ["Namma Metro route", "నమ్మ మెట్రో మార్గం"],
   "nav.studio": ["💻 Websites, apps & AI projects", "💻 వెబ్‌సైట్లు, యాప్‌లు, AI ప్రాజెక్టులు"],
+  "nav.me": ["🏅 My badges", "🏅 నా బ్యాడ్జ్‌లు"],
   "nav.quiz": ["🧠 Town quiz", "🧠 ఊరి క్విజ్"],
   "nav.contest": ["📸 Photo contest", "📸 ఫోటో పోటీ"],
   "nav.play": ["🧩 Padham: daily word game", "🧩 పదం: రోజుకో పదం ఆట"],
