@@ -343,6 +343,11 @@ def confirm_payment(
         expires_on=add_months(starts, settings.pilot_term_months),
     )
     db.add(term)
+    if term.price_paise and term.price_paise >= 100 and term.currency == "INR":
+        # Listing fees go into the income ledger too (and earn the local editor's share, if any).
+        from .models import Payment
+        db.add(Payment(kind="listing", amount_rupees=term.price_paise // 100, payer=place.name_en[:160], reference=ref[:60],
+                       note=f"Listing until {term.expires_on}", received_on=today, recorded_by_id=recorded_by_id))
     place.status = "published"
     try:
         db.commit()

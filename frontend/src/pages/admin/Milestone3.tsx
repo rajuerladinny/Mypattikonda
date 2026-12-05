@@ -9,6 +9,7 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { HighlightsAdmin, PlansAdmin, PromoReport } from "./GrowthAdmin";
 import { TownScope } from "./TownScope";
+import { EarningsAdmin } from "./Earnings";
 import { CopyToTowns } from "./Campaigns";
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -131,7 +132,7 @@ export function IncomeAdmin({ isAdmin }: { isAdmin: boolean }) {
       )}
 
       <h2>{ta("Record a payment")}</h2>
-      <p className="muted">{ta("Offers, sponsors and featured listings are recorded automatically when you publish them with an amount. Record anything else here (wish highlights, banner ads, shop listings).")}</p>
+      <p className="muted">{ta("Offers, sponsors, featured listings and shop listing fees (confirmed on the listing) are recorded automatically. Record anything else here (wish highlights, banner ads).")}</p>
       <form className="form" style={{ maxWidth: 720 }} onSubmit={(e) => { e.preventDefault(); act.mutate(async () => {
         await request("/admin/payments", { ...auth, body: { ...f, amount_rupees: Number(f.amount_rupees), reference: f.reference || null, note: f.note || null } });
         setF({ ...f, amount_rupees: "", payer: "", reference: "", note: "" }); }); }}>
@@ -155,6 +156,7 @@ export function IncomeAdmin({ isAdmin }: { isAdmin: boolean }) {
           </tbody></table></div>
       )}
 
+      <EarningsAdmin />
       <HighlightsAdmin />
       <PlansAdmin />
       <SponsorsAdmin isAdmin={isAdmin} />

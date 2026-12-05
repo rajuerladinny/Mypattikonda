@@ -10,7 +10,7 @@ import { ta } from "./adminLang";
 import { CampaignsOverview } from "./Campaigns";
 import { logoUrl } from "../../components/Logo";
 
-interface Health { visitors: number; returning_pct: number | null; alert_phones: number; drafts: number; stale: number; shares?: number; channel_taps?: number; missed_searches: { query: string; searches: number }[] }
+interface Health { visitors: number; returning_pct: number | null; alert_phones: number; drafts: number; stale: number; shares?: number; channel_taps?: number; income_month?: number; missed_searches: { query: string; searches: number }[] }
 interface Check { key: string; ok: boolean; label_en: string; have: number; tab: string }
 interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
@@ -104,7 +104,7 @@ export function OoruAdmin() {
               {t.health && (
                 <div className="mt-4 rounded-2xl bg-sand p-3 text-sm">
                   <p className="m-0 font-semibold">📈 {ta("Last 7 days")}</p>
-                  <p className="m-0">👥 {t.health.visitors} {ta("visitors")}{t.health.returning_pct != null && <> · 🔁 {t.health.returning_pct}% {ta("came back")}</>} · 🔔 {t.health.alert_phones} {ta("phones with alerts")} · 📤 {t.health.shares ?? 0} {ta("cards shared")}{(t.health.channel_taps ?? 0) > 0 && <> · 📢 {t.health.channel_taps} {ta("taps on the WhatsApp channel")}</>}</p>
+                  <p className="m-0">👥 {t.health.visitors} {ta("visitors")}{t.health.returning_pct != null && <> · 🔁 {t.health.returning_pct}% {ta("came back")}</>} · 🔔 {t.health.alert_phones} {ta("phones with alerts")} · 💰 ₹{(t.health.income_month ?? 0).toLocaleString("en-IN")} {ta("income this month")} · 📤 {t.health.shares ?? 0} {ta("cards shared")}{(t.health.channel_taps ?? 0) > 0 && <> · 📢 {t.health.channel_taps} {ta("taps on the WhatsApp channel")}</>}</p>
                   <p className="m-0">
                     {t.health.drafts > 0 ? <a href={`${t.address}admin?tab=Listings`}>📝 {t.health.drafts} {ta("drafts to check")}</a> : <>📝 0 {ta("drafts to check")}</>}
                     {" · "}{t.health.stale > 0 ? <a href={`${t.address}admin?tab=Re-check`}>⏳ {t.health.stale} {ta("listings not checked for a year")}</a> : <>⏳ 0 {ta("listings not checked for a year")}</>}</p>
