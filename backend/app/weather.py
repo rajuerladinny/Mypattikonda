@@ -40,9 +40,9 @@ def _user_agent() -> str:
     return f"ManaOoru/1.0 (+{get_settings().site_url})"
 
 
-def fetch_raw(client: httpx.Client | None = None) -> dict:
+def fetch_raw(client: httpx.Client | None = None, lat: float | None = None, lng: float | None = None) -> dict:
     h = locations.here()
-    params = {"lat": round(h.latitude, 4), "lon": round(h.longitude, 4)}
+    params = {"lat": round(h.latitude if lat is None else lat, 4), "lon": round(h.longitude if lng is None else lng, 4)}
     own = client is None
     client = client or httpx.Client(timeout=8, headers={"User-Agent": _user_agent()})
     try:
@@ -108,10 +108,26 @@ def summarise(raw: dict, tz: str = "Asia/Kolkata") -> dict:
     return {"current": current, "days": out_days, "rain_alert": alert["date"] if alert else None}
 
 
+def point_key(lat: float, lng: float) -> str:
+    """A temple or other place away from town: one cached forecast per spot (about 1 km), shared by all towns."""
+    return f"weather_pt:{lat:.2f},{lng:.2f}"
+
+
+def point_forecast(db: Session, lat: float, lng: float, now: datetime | None = None, fetch=None) -> dict | None:
+    """The forecast at a point (e.g. a temple on a trip), cached like the town's own."""
+    lat, lng = round(lat, 2), round(lng, 2)
+    getter = fetch or (lambda: fetch_raw(lat=lat, lng=lng))
+    return _cached(db, point_key(lat, lng), now, getter)
+
+
 def get_forecast(db: Session, now: datetime | None = None, fetch=fetch_raw) -> dict | None:
     """Cached forecast; refreshes when older than 30 minutes, falls back to the last good copy."""
+    return _cached(db, cache_key(), now, fetch)
+
+
+def _cached(db: Session, key: str, now: datetime | None, fetch) -> dict | None:
     now = now or datetime.now(timezone.utc)
-    row = db.get(SiteSetting, cache_key())
+    row = db.get(SiteSetting, key)
     cached = row.value if row else None
     if cached:
         fetched = datetime.fromisoformat(cached["fetched_at"])
@@ -124,7 +140,7 @@ def get_forecast(db: Session, now: datetime | None = None, fetch=fetch_raw) -> d
         return {**cached, "stale": True} if cached else None
     value = {**summary, "fetched_at": now.isoformat(), "attribution": ATTRIBUTION}
     if row is None:
-        row = SiteSetting(key=cache_key(), value=value)
+        row = SiteSetting(key=key, value=value)
         db.add(row)
     else:
         row.value = value

@@ -434,12 +434,49 @@ def google_maps_route(points: list[str], origin: str | None = None) -> str | Non
     return "https://www.google.com/maps/dir/?" + urlencode(params)
 
 
+BUS_NEAR_KM = 25  # a bus that ends this close to a temple still gets you there (then an auto or a local bus)
+
+
+def _bus_ends(db) -> list[tuple]:
+    """This town's published bus routes with where they end, when that place is known: a town on the site,
+    a nearby town with a location, or (for a route straight to a temple town) matched by name later."""
+    from .models import BusRoute, Location, Town
+
+    known: dict[str, tuple[float, float]] = {}
+    for name, lat, lng in db.execute(select(Location.name_en, Location.latitude, Location.longitude)).all():
+        if lat is not None and lng is not None:
+            known[name.strip().lower()] = (lat, lng)
+    for name, lat, lng in db.execute(select(Town.name_en, Town.latitude, Town.longitude).where(Town.latitude.is_not(None))).all():
+        known.setdefault(name.strip().lower(), (lat, lng))
+    rows = db.scalars(select(BusRoute).where(BusRoute.status == "published").order_by(BusRoute.destination)).all()
+    return [(r, known.get(r.destination.strip().lower())) for r in rows]
+
+
+def buses_to(place, ends: list[tuple]) -> list[s.TripBus]:
+    """Routes that go to the stop's own town (named in the stop's name) or end within BUS_NEAR_KM of it."""
+    name = f"{place.name_en} {place.slug.replace('-', ' ')}".lower()
+    out = []
+    for r, at in ends:
+        dest = r.destination.strip().lower()
+        if dest and dest in name:
+            km = None
+        elif at and place.latitude is not None and place.longitude is not None:
+            km = round(haversine_km(at[0], at[1], place.latitude, place.longitude), 1)
+            if km > BUS_NEAR_KM:
+                continue
+        else:
+            continue
+        out.append(s.TripBus(slug=r.slug, destination=r.destination, destination_te=r.destination_te, km_to_stop=km))
+    return sorted(out, key=lambda b: b.km_to_stop or 0)[:2]
+
+
 def trip_out(db, trip) -> s.TripOut:
     places = {p.slug: p for p in db.scalars(public_places_query().where(Place.slug.in_(trip.stops))).all()}
     centre = locations.here()
     legs, points = [], []
     prev: tuple[float, float] | None = (centre.latitude, centre.longitude)
     total, complete = 0.0, True
+    ends = _bus_ends(db)
     for slug in trip.stops:
         p = places.get(slug)
         if p is None:
@@ -453,7 +490,7 @@ def trip_out(db, trip) -> s.TripOut:
         else:
             total += km
         prev = here
-        legs.append(s.TripLeg(place=place_card(p), km_from_previous=km))
+        legs.append(s.TripLeg(place=place_card(p), km_from_previous=km, buses=buses_to(p, ends)))
     if prev and complete:
         total += haversine_km(prev[0], prev[1], centre.latitude, centre.longitude)
     return s.TripOut(slug=trip.slug, title_en=trip.title_en, title_te=trip.title_te, summary_en=trip.summary_en,

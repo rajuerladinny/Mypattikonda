@@ -35,7 +35,12 @@ export interface TravelInfo {
   timings_note_en?: string | null; timings_note_te?: string | null;
   official_url?: string | null; road_km?: number | null; sources?: { title: string; url?: string | null }[];
 }
-export interface TripLeg { place: PlaceCard; km_from_previous: number | null }
+export interface TripBus { slug: string; destination: string; destination_te: string | null; km_to_stop: number | null }
+export interface TripLeg { place: PlaceCard; km_from_previous: number | null; buses?: TripBus[] }
+export interface TripWeather {
+  stops: { slug: string; name_en: string; name_te: string | null; days: WeatherDay[]; warnings: WeatherWarning[] }[];
+  stale: boolean; attribution: string;
+}
 export interface Trip {
   slug: string; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null; days: number;
   notes_en: string | null; notes_te: string | null; stops: TripLeg[]; total_km: number | null; maps_url: string | null;
@@ -287,6 +292,7 @@ export const api = {
   submitEvent: (body: unknown) => request<{ reference: string }>("/events/submit", { body }),
   trips: () => request<Trip[]>("/trips"),
   trip: (slug: string) => request<Trip>(`/trips/${encodeURIComponent(slug)}`),
+  tripWeather: (slug: string) => request<TripWeather>(`/trips/${encodeURIComponent(slug)}/weather`),
   ads: (placement: AdPlacement) => request<SponsoredAd[]>("/ads", { params: { placement } }),
   siteConfig: () => request<{ adsense: AdSenseConfig }>("/site-config"),
   numbers: () => request<EssentialNumber[]>("/essential-numbers"),

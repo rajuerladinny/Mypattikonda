@@ -6,7 +6,7 @@ import re
 import secrets
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -465,6 +465,32 @@ def trip(slug: str, db: Session = Depends(get_db)):
     if not r:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
     return svc.trip_out(db, r)
+
+
+@router.get("/trips/{slug}/weather")
+def trip_weather(slug: str, response: Response, db: Session = Depends(get_db)):
+    """MET Norway's forecast at each stop of the trip for the next 3 days, with heat and heavy-rain warnings."""
+    from .. import weather
+
+    r = db.scalar(select(TripPlan).where(TripPlan.slug == slug, TripPlan.status == "published"))
+    if not r:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
+    today = svc.local_today().isoformat()
+    places = {p.slug: p for p in db.scalars(svc.public_places_query().where(Place.slug.in_(r.stops))).all()}
+    stops, stale = [], False
+    for slug_ in r.stops:
+        p = places.get(slug_)
+        if p is None or p.latitude is None or p.longitude is None:
+            continue
+        f = weather.point_forecast(db, p.latitude, p.longitude)
+        if not f:
+            continue
+        stale = stale or bool(f.get("stale"))
+        days = [d for d in f.get("days", []) if d["date"] >= today][:3]
+        stops.append({"slug": p.slug, "name_en": p.name_en, "name_te": p.name_te, "days": days,
+                      "warnings": weather.warnings(f, today)})
+    response.headers["Cache-Control"] = "public, max-age=900"
+    return {"stops": stops, "stale": stale, "attribution": weather.ATTRIBUTION}
 
 
 @router.get("/markets")
