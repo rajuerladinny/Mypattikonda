@@ -1,4 +1,5 @@
 import { RemindMe } from "../components/remind";
+import { TownLeague } from "../components/league";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -83,6 +84,7 @@ export function Me() {
         {has("/play") && <Link className="btn btn-quiet" to="/play">🧩 {say("Today's word", "నేటి పదం", "ಇಂದಿನ ಪದ")}</Link>}
         {has("/quiz") && <Link className="btn btn-quiet" to="/quiz">🧠 {say("Town quiz", "ఊరి క్విజ్", "ಊರಿನ ಕ್ವಿಜ್")}</Link>}
       </div>
+      <TownLeague />
       <RemindMe />
       <p className="small muted" style={{ marginTop: 20 }}>🔒 {say("Kept on this phone only: no account, nothing sent to us. Clearing the browser's data, or a new phone, starts again.",
         "ఇది ఈ ఫోన్‌లో మాత్రమే ఉంటుంది: ఖాతా లేదు, మాకు ఏమీ పంపబడదు. బ్రౌజర్ డేటా తొలగిస్తే లేదా కొత్త ఫోన్‌లో మళ్లీ మొదలవుతుంది.",

@@ -1195,3 +1195,22 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .remind-btn { background: linear-gradient(135deg, #ff8c42, #d63384); color: #fff; border: 0; }
 .remind-on { margin-top: 14px; text-align: center; font-weight: 700; color: #1d6b3a; }
 .remind.on-dark .small, .remind-on.on-dark { color: #fff; opacity: 0.9; }
+
+/* Town goal and league (Padham, quiz, My badges). */
+.lg { margin-top: 18px; padding: 16px; border-radius: 22px; background: #fff; border: 1px solid #eadfcf; text-align: left; }
+.lg h2 { margin: 0 0 6px; font-size: 1.1rem; }
+.lg-goal { margin: 0 0 8px; font-weight: 700; }
+.lg-bar { height: 12px; border-radius: 999px; background: #f1ece4; overflow: hidden; }
+.lg-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff8c42, #d63384); transition: width 0.6s ease; }
+.lg-tabs { display: flex; gap: 6px; margin: 14px 0 8px; }
+.lg-tabs button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #e2d6c3; background: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.lg-tabs button[aria-selected="true"] { background: #1f2937; border-color: #1f2937; color: #fff; font-weight: 700; }
+.lg-table { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lg-table li { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border-radius: 12px; background: #faf6ef; }
+.lg-table li.me { background: #fff1d6; outline: 2px solid #f0b54a; font-weight: 700; }
+.lg-rank { width: 28px; text-align: center; }
+.lg-town { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-last { margin: 8px 0 0; }
+.lg-share { margin-top: 12px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: #25d366; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.lg-dark { color: #1f2937; }
+@media (prefers-reduced-motion: reduce) { .lg-bar span { transition: none; } }

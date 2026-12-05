@@ -786,6 +786,19 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - **🔔 Remind me daily** button on the Padham result, the quiz score card and My badges: one tap asks for
   notification permission and adds `games` to whatever alerts the phone already has.
 
+## Phase 37 (done): the town goal and the town league
+
+- `/api/games/league` (`app/routers/league.py`), worked out from the anonymous game results each town
+  already keeps; no names anywhere, nothing for editors to do.
+- **Town goal** (works with one town): this week's finishes (Padham plus quiz) against last week's, as
+  a progress bar: "Beat last week: 87 of 120 plays", then "🎉 We beat last week!". Shown once either week
+  has 5 finishes.
+- **Town league** (from two published towns with a game on): "Most played" and "Sharpest" (median Padham
+  solving time) boards. A town needs 5 finishes in the week to be ranked, so one person can't put a town on
+  top. Your town is highlighted, last week's winners are named, and a WhatsApp button reads "Help
+  Pattikonda climb the town league!".
+- Shown under the Padham result, on the quiz score card and on My badges, and refreshed right after a finish.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.
