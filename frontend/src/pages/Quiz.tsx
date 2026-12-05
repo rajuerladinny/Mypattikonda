@@ -7,6 +7,7 @@ import { request } from "../api";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
+import { trackShare } from "../components/shareCount";
 
 /* The weekly town quiz: five questions made from the site's own checked information (prices, buses,
    holidays, history, places), the same for everyone, new every Monday. Each answer links to its page. */
@@ -111,6 +112,7 @@ export function Quiz() {
               {stats.better_than_pct != null && <> · 🏅 {say(`better than ${stats.better_than_pct}% of the town`, `ఊరిలో ${stats.better_than_pct}% కంటే మెరుగు`, `ಊರಿನ ${stats.better_than_pct}% ಗಿಂತ ಉತ್ತಮ`)}</>}</p>)}
           <div className="btn-row" style={{ justifyContent: "center" }}>
             <button type="button" className="btn qz-share" onClick={() => {
+              trackShare("quiz");
               if (navigator.share) navigator.share({ text: share }).catch(() => {});
               else window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank", "noopener");
             }}>📤 {say("Challenge your friends", "స్నేహితులకు సవాలు", "ಸ್ನೇಹಿತರಿಗೆ ಸವಾಲು")}</button>

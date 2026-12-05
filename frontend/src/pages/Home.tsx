@@ -8,6 +8,7 @@ import { api, request } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
 import { PriceTicker } from "../components/PriceTicker";
+import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
 import { HeroSlides } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
@@ -17,6 +18,7 @@ import { StudioTeaser } from "../components/studio";
 import { ContestTeaser } from "../components/contest";
 import { QuizTeaser } from "../components/quizTeaser";
 import { ForYou } from "../components/forYou";
+import { ChannelNudge } from "../components/Footer";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 
@@ -129,13 +131,14 @@ export function Home() {
   return (
     <>
       <HomeHero />
-      <div className="wrap -mt-6 relative z-10"><PriceTicker /></div>
+      <div className="wrap -mt-6 relative z-10"><PriceTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
 
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />
         <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
           <ForYou />
+          <ChannelNudge />
           {has("/play") && (
             <Link to="/play" className="pd-teaser">
               <span aria-hidden="true" className="pd-teaser-icon">🧩</span>

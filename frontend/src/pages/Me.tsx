@@ -10,6 +10,7 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useSections } from "../sections";
 import { useTitle } from "../util";
+import { trackShare } from "../components/shareCount";
 
 /* "My badges": streaks, scores and badges from the games, kept on this phone only (no account). */
 
@@ -78,6 +79,7 @@ export function Me() {
 
       <div className="btn-row" style={{ marginTop: 20 }}>
         <button type="button" className="btn me-share" onClick={() => {
+          trackShare("padham");
           if (navigator.share) navigator.share({ text: share }).catch(() => {});
           else window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, "_blank", "noopener");
         }}>📤 {say("Show off", "షేర్ చేయండి", "ಹಂಚಿಕೊಳ್ಳಿ")}</button>

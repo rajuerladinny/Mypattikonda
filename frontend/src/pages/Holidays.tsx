@@ -55,7 +55,7 @@ export function Holidays() {
           <p id="hol-next" className="small muted m-0">{tr("next")}</p>
           <p className="m-0 text-2xl font-bold">{KIND[nx.kind].icon} {name(nx)}</p>
           <p className="m-0">{fmt(nx.day, { weekday: "long", day: "numeric", month: "long" })} · <strong>{when(q.data.next_in_days)}</strong></p>
-          <div className="post-actions"><ShareButton text={`${KIND[nx.kind].icon} ${tr("next")}: ${name(nx)} · ${fmt(nx.day, { weekday: "long", day: "numeric", month: "long" })}`} path="/holidays" /></div>
+          <div className="post-actions"><ShareButton text={`${KIND[nx.kind].icon} ${tr("next")}: ${name(nx)} · ${fmt(nx.day, { weekday: "long", day: "numeric", month: "long" })}`} path="/holidays" card="holidays" /></div>
         </section>
       )}
       <div className="btn-row" style={{ margin: "16px 0" }}>

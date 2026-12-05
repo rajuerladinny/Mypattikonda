@@ -8,6 +8,7 @@ import { useLang } from "../i18n";
 import { formatDate, todayIST, useTitle } from "../util";
 import { NotFound } from "./NotFound";
 import { siteUrl } from "../ooru";
+import { trackShare } from "../components/shareCount";
 
 /* Wishes (శుభాకాంక్షలు) and condolences (శ్రద్ధాంజలి) from Pattikonda families, each with a
    shareable poster. Posts are checked by an editor; the poster's phone number is never shown. */
@@ -169,9 +170,10 @@ export function WishPage() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / <Link to="/wishes">{pick("Wishes", "శుభాకాంక్షలు")}</Link> / {w.person_name}</nav>
       <WishCard w={w} full />
       <div className="btn-row" style={{ marginTop: 16, alignItems: "center" }}>
-        <ShareButton small={false} text={shareText} />
+        <ShareButton small={false} text={shareText} card="wish" />
         {poster && <button type="button" className="btn btn-secondary" onClick={async () => {
           if (!canvas.current) return;
+          trackShare("wish");
           const url = await shareCanvas(canvas.current, `wish-${w.id}.png`, shareText);
           if (url) setDownload(url);
         }}>🖼️ {pick("Share as a poster", "పోస్టర్‌గా పంపండి")}</button>}

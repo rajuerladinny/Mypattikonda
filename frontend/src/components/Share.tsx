@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { siteUrl } from "../ooru";
+import { trackShare, type ShareCard } from "./shareCount";
 
 /** Share a page: WhatsApp first (how most people here share), then Facebook, Instagram and more.
  *  Instagram has no "share a link" address for websites, so on phones "Instagram & more" opens the
  *  phone's own share sheet (Instagram Stories and Direct are there); elsewhere it copies the link. */
-export function ShareButton({ text, path, small = true }: { text: string; path?: string; small?: boolean }) {
+export function ShareButton({ text, path, small = true, card }: { text: string; path?: string; small?: boolean; card?: ShareCard }) {
+  const counted = () => { if (card) trackShare(card); };
   const { pick } = useLang();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -24,12 +26,12 @@ export function ShareButton({ text, path, small = true }: { text: string; path?:
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(`${text}\n${url}`); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* old browser */ }
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); counted(); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* old browser */ }
   };
   const sz = small ? " btn-small" : "";
   return (
     <div className="share" ref={ref}>
-      <a className={`btn btn-whatsapp${sz}`} href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a className={`btn btn-whatsapp${sz}`} href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={counted}>WhatsApp</a>
       <button type="button" className={`btn btn-quiet${sz}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
         {pick("Share", "షేర్")} ▾
       </button>
@@ -38,7 +40,7 @@ export function ShareButton({ text, path, small = true }: { text: string; path?:
           <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
             <span className="share-ico fb" aria-hidden="true">f</span> Facebook</a>
           {canShare ? (
-            <button role="menuitem" type="button" onClick={() => { setOpen(false); navigator.share({ text, url }).catch(() => undefined); }}>
+            <button role="menuitem" type="button" onClick={() => { setOpen(false); counted(); navigator.share({ text, url }).catch(() => undefined); }}>
               <span className="share-ico ig" aria-hidden="true">◎</span> {pick("Instagram & more apps", "ఇన్‌స్టాగ్రామ్, ఇతర యాప్‌లు")}</button>
           ) : (
             <button role="menuitem" type="button" onClick={copy}>

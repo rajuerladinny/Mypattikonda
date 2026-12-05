@@ -3,17 +3,57 @@ import { useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { FONT, ensureFonts } from "../canvasUtil";
-import { siteUrl } from "../ooru";
+import { ooruSlug, siteUrl } from "../ooru";
+import { trackShare } from "./shareCount";
 
-/** "Today's prices" card: a square picture of every crop's price at a market, drawn on the phone
- *  (so Telugu uses the phone's own font) and shared straight to WhatsApp as an image. */
+/** "Today's prices" card: a picture of every crop's price at the town's market, drawn on the phone
+ *  (so Telugu and Kannada use the phone's own fonts) and shared straight to WhatsApp as an image, or
+ *  as plain text for phones that can't share pictures. Crops this phone pinned come first. */
 
 interface Item { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; date: string; price: number; min: number; max: number; previous: number | null }
-interface Summary { market: string; market_en: string; market_te: string; items: Item[] }
+export interface Summary { market: string; market_en: string; market_te: string; town_en?: string; town_te?: string; items: Item[] }
+type Lang = "en" | "te" | "kn";
 
 const fmt = (n: number) => "₹" + (Math.round(n * 100) / 100).toLocaleString("en-IN");
 
-export function drawCard(s: Summary, lang: "en" | "te", site: string): HTMLCanvasElement {
+const WORDS = {
+  en: { title: (t: string, m: string) => (t && t !== m ? `${t} · ${m} market` : `${m} market prices`), kg: "/kg", qtl: "/qtl",
+    since: "since last", foot: "Daily prices and alerts on the site · Wholesale prices; they can change", today: "Today's prices", locale: "en-IN" },
+  te: { title: (t: string, m: string) => (t && t !== m ? `${t} · ${m} మార్కెట్` : `${m} మార్కెట్ ధరలు`), kg: "/కిలో", qtl: "/క్వింటాల్",
+    since: "గతసారి కంటే", foot: "రోజూ ధరలు, అలర్ట్‌ల కోసం సైట్ చూడండి · టోకు ధరలు, మారవచ్చు", today: "నేటి ధరలు", locale: "te-IN" },
+  kn: { title: (t: string, m: string) => (t && t !== m ? `${t} · ${m} ಮಾರುಕಟ್ಟೆ` : `${m} ಮಾರುಕಟ್ಟೆ ಬೆಲೆ`), kg: "/ಕೆಜಿ", qtl: "/ಕ್ವಿಂಟಲ್",
+    since: "ಹಿಂದಿನದಕ್ಕಿಂತ", foot: "ದಿನದ ಬೆಲೆ ಮತ್ತು ಸೂಚನೆಗಳಿಗೆ ಸೈಟ್ ನೋಡಿ · ಸಗಟು ಬೆಲೆ; ಬದಲಾಗಬಹುದು", today: "ಇಂದಿನ ಬೆಲೆ", locale: "kn-IN" },
+};
+
+/** Crop names exist in English and Telugu; Kannada towns show the English name. */
+const cropName = (it: Item, lang: Lang) => (lang === "te" ? it.name_te : it.name_en);
+const townName = (s: Summary, lang: Lang) => (lang === "en" ? s.town_en : s.town_te || s.town_en) ?? "";
+const marketName = (s: Summary, lang: Lang) => (lang === "te" ? s.market_te : s.market_en);
+const change = (it: Item) => (it.previous === null ? 0 : Math.round((it.price - it.previous) * 100) / 100);
+
+/** Pinned crops (from the "For you" card on this phone) first, the rest in the server's order. */
+export function orderByPins(items: Item[], slug = ooruSlug()): Item[] {
+  let pins: string[] = [];
+  try { pins = (JSON.parse(localStorage.getItem(`mana-ooru-pins:${slug}`) ?? "null")?.crops as string[]) ?? []; } catch { /* none */ }
+  const rank = (i: Item) => (pins.includes(i.slug) ? pins.indexOf(i.slug) : pins.length);
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+export function priceText(s: Summary, lang: Lang, url: string): string {
+  const w = WORDS[lang];
+  const day = s.items[0] ? new Date(s.items[0].date + "T00:00:00+05:30") : new Date();
+  const lines = s.items.map((it) => {
+    const c = change(it);
+    const arrow = c > 0 ? ` ▲ +${fmt(c)}` : c < 0 ? ` ▼ −${fmt(-c)}` : "";
+    return `• ${cropName(it, lang)}: ${fmt(it.price)}${it.unit === "kg" ? w.kg : w.qtl}${arrow}`;
+  });
+  return [`🍅 *${w.title(townName(s, lang), marketName(s, lang))}*`,
+    day.toLocaleDateString(w.locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }),
+    "", ...lines, "", `${w.today}: ${url}`].join("\n");
+}
+
+export function drawCard(s: Summary, lang: Lang, site: string): HTMLCanvasElement {
+  const w = WORDS[lang];
   // Square when it fits (best for WhatsApp); rows get taller when there are only a few crops.
   const W = 1080, top = 300, n = Math.max(1, s.items.length);
   const rowH = Math.max(104, Math.min(150, Math.floor((1080 - top - 220) / n)));
@@ -22,65 +62,73 @@ export function drawCard(s: Summary, lang: "en" | "te", site: string): HTMLCanva
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
   const font = FONT;
-  // background
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, "#0f3a9e"); bg.addColorStop(1, "#174AC6");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = "#fff"; g.textBaseline = "alphabetic";
-  const te = lang === "te";
-  g.font = font(800, 64);
-  g.fillText(te ? `${s.market_te} మార్కెట్ ధరలు` : `${s.market_en} market prices`, 64, 120);
+  let size = 64;
+  const title = w.title(townName(s, lang), marketName(s, lang));
+  do { g.font = font(800, size); size -= 4; } while (g.measureText(title).width > W - 128 && size > 36);
+  g.fillText(title, 64, 120);
   const day = s.items[0] ? new Date(s.items[0].date + "T00:00:00+05:30") : new Date();
   g.font = font(500, 38); g.globalAlpha = 0.85;
-  g.fillText(day.toLocaleDateString(te ? "te-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }), 64, 182);
+  g.fillText(day.toLocaleDateString(w.locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }), 64, 182);
   g.globalAlpha = 1;
-  // table panel
   g.fillStyle = "#fff";
-  const panelH = s.items.length * rowH + 60;
-  g.beginPath(); g.roundRect(40, top - 70, W - 80, panelH, 28); g.fill();
+  g.beginPath(); g.roundRect(40, top - 70, W - 80, s.items.length * rowH + 60, 28); g.fill();
   s.items.forEach((it, i) => {
     const y = top + i * rowH;
     if (i) { g.fillStyle = "#e6e9f2"; g.fillRect(72, y - 62, W - 144, 2); }
     g.fillStyle = "#14213d"; g.font = font(700, 46); g.textAlign = "left";
-    g.fillText(te ? it.name_te : it.name_en, 80, y);
+    g.fillText(cropName(it, lang), 80, y);
+    const ch = change(it);
     g.font = font(400, 28); g.fillStyle = "#5b6475";
     g.fillText(`${fmt(it.min)} – ${fmt(it.max)}`, 80, y + 34);
+    if (ch) {
+      const x = 80 + g.measureText(`${fmt(it.min)} – ${fmt(it.max)}   `).width;
+      g.fillStyle = ch > 0 ? "#1a7f37" : "#c23b22"; g.font = font(700, 28);
+      g.fillText(`${ch > 0 ? "+" : "−"}${fmt(Math.abs(ch))} ${w.since}`, x, y + 34);
+    }
     g.textAlign = "right"; g.font = font(800, 50); g.fillStyle = "#14213d";
-    const unit = it.unit === "kg" ? (te ? "/కిలో" : "/kg") : (te ? "/క్వింటాల్" : "/qtl");
-    g.fillText(fmt(it.price) + unit, W - 150, y + 8);
-    if (it.previous !== null && it.previous !== it.price) {
-      const up = it.price > it.previous;
-      g.fillStyle = up ? "#1a7f37" : "#c23b22"; g.font = font(800, 46);
-      g.fillText(up ? "▲" : "▼", W - 80, y + 8);
+    g.fillText(fmt(it.price) + (it.unit === "kg" ? w.kg : w.qtl), W - 150, y + 8);
+    if (ch) {
+      g.fillStyle = ch > 0 ? "#1a7f37" : "#c23b22"; g.font = font(800, 46);
+      g.fillText(ch > 0 ? "▲" : "▼", W - 80, y + 8);
     }
     g.textAlign = "left";
   });
-  // footer
   g.fillStyle = "#fff"; g.font = font(700, 40);
   g.fillText(site.replace(/^https?:\/\//, ""), 64, H - 96);
   g.font = font(400, 28); g.globalAlpha = 0.85;
-  g.fillText(te ? "రోజూ ధరలు, అలర్ట్‌ల కోసం సైట్ చూడండి · టోకు ధరలు, మారవచ్చు" : "Daily prices and alerts on the site · Wholesale prices; they can change", 64, H - 50);
+  g.fillText(w.foot, 64, H - 50);
   g.globalAlpha = 1;
   return c;
 }
 
-export function PriceCardButton({ market }: { market: string }) {
+/** Image card and "send as text" buttons. `compact` is the home page version, under the price strip. */
+export function PriceCardButton({ market, compact }: { market?: string; compact?: boolean }) {
   const { pick, lang } = useLang();
-  const q = useQuery({ queryKey: ["price-summary", market], queryFn: () => request<Summary>("/market-prices/summary", { params: { market } }) });
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
+  const q = useQuery({ queryKey: ["price-summary", market ?? ""], staleTime: 5 * 60_000,
+    queryFn: () => request<Summary>("/market-prices/summary", { params: { market } }) });
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   if (!q.data || q.data.items.length === 0) return null;
+  const s: Summary = { ...q.data, items: orderByPins(q.data.items) };
+  const l: Lang = lang === "te" ? "te" : lang === "kn" ? "kn" : "en";
+  const file = `${ooruSlug()}-prices-${s.items[0].date}.png`;
   const make = async () => {
     setBusy(true);
     try {
       await ensureFonts();
-      const canvas = drawCard(q.data!, lang === "te" ? "te" : "en", siteUrl("").replace(/\/$/, ""));
+      const canvas = drawCard(s, l, siteUrl("").replace(/\/$/, ""));
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       if (!blob) return;
-      const file = new File([blob], `pattikonda-prices-${q.data!.items[0].date}.png`, { type: "image/png" });
-      const text = `${pick("Today's prices", "నేటి ధరలు")}: ${siteUrl("/market-prices")}`;
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text }).catch(() => undefined);
+      const f = new File([blob], file, { type: "image/png" });
+      const text = `${WORDS[l].today}: ${siteUrl("/market-prices")}`;
+      if (navigator.canShare?.({ files: [f] })) {
+        const shared = await navigator.share({ files: [f], text }).then(() => true, () => false);
+        if (shared) trackShare("prices");
       } else {
         setPreview(URL.createObjectURL(blob));
       }
@@ -88,18 +136,24 @@ export function PriceCardButton({ market }: { market: string }) {
       setBusy(false);
     }
   };
+  const wa = `https://wa.me/?text=${encodeURIComponent(priceText(s, l, siteUrl("/market-prices")))}`;
   return (
-    <>
-      <button type="button" className="btn btn-secondary" onClick={make} disabled={busy}>🖼️ {pick("Price card for WhatsApp", "వాట్సాప్ కోసం ధరల కార్డు")}</button>
+    <div className={compact ? "price-share compact" : "price-share"}>
+      <div className="btn-row">
+        <button type="button" className={`btn btn-secondary${compact ? " btn-small" : ""}`} onClick={make} disabled={busy}>
+          🖼️ {compact ? say("Share today's prices", "నేటి ధరలు షేర్ చేయండి", "ಇಂದಿನ ಬೆಲೆ ಹಂಚಿಕೊಳ್ಳಿ") : say("Price card for WhatsApp", "వాట్సాప్ కోసం ధరల కార్డు", "ವಾಟ್ಸಾಪ್‌ಗೆ ಬೆಲೆ ಕಾರ್ಡ್")}</button>
+        <a className={`btn btn-quiet${compact ? " btn-small" : ""}`} href={wa} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("prices_text")}>
+          💬 {say("Send as text", "టెక్స్ట్‌గా పంపండి", "ಪಠ್ಯವಾಗಿ ಕಳುಹಿಸಿ")}</a>
+      </div>
       {preview && (
         <div className="panel" style={{ marginTop: 12, width: "100%" }}>
-          <img src={preview} alt={pick("Today's price card", "నేటి ధరల కార్డు")} style={{ width: "100%", maxWidth: 420, borderRadius: 12 }} />
+          <img src={preview} alt={say("Today's price card", "నేటి ధరల కార్డు", "ಇಂದಿನ ಬೆಲೆ ಕಾರ್ಡ್")} style={{ width: "100%", maxWidth: 420, borderRadius: 12 }} />
           <div className="btn-row" style={{ marginTop: 8 }}>
-            <a className="btn" href={preview} download={`pattikonda-prices-${q.data.items[0].date}.png`}>{pick("Download image", "చిత్రం డౌన్‌లోడ్")}</a>
-            <button type="button" className="btn btn-quiet" onClick={() => setPreview(null)}>{pick("Close", "మూసివేయండి")}</button>
+            <a className="btn" href={preview} download={file} onClick={() => trackShare("prices")}>{say("Download image", "చిత్రం డౌన్‌లోడ్", "ಚಿತ್ರ ಡೌನ್‌ಲೋಡ್")}</a>
+            <button type="button" className="btn btn-quiet" onClick={() => setPreview(null)}>{say("Close", "మూసివేయండి", "ಮುಚ್ಚಿ")}</button>
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
