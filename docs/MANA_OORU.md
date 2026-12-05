@@ -909,6 +909,23 @@ Something fun to come back to every day, aimed at young people as much as anyone
   schema.org `TouristTrip` data (stops with their locations).
 - **Shares.** "Share this trip on WhatsApp" is counted in town health as the `trip` card.
 
+## Phase 47 (done): towns that fill themselves in (no editor needed)
+
+- **Places from the map, checked by residents.** With `TOWN_AUTOFILL=true` (on in `render.yaml`), each town's
+  named places from OpenStreetMap are added once a week as drafts (`app/autofill.py`). Places already
+  listed, published, hidden or turned down are never added again.
+- **Help check** (`/help-check`, and a card on Home while places are waiting): residents answer "Is it really
+  there, and still open?" Three different phones from at least two connections saying yes publish the place,
+  marked "confirmed by residents". Three saying no hide it for good. Only drafts that came from
+  OpenStreetMap are offered; editors' own drafts and paid listings never are. (`place_checks`, migration 0054)
+- **Bus times from residents.** On Buses, "Know a bus time? Add it": pick where the bus goes (a place the site
+  knows) and the time. When three different phones (two connections) report the same place and time (to
+  5 minutes) within 30 days, the departure is added with the note "Reported by residents". A route to a new
+  place is created too, with the boarding point "Not reported yet". (`bus_time_tips`, migration 0054)
+- Only keyed hashes of the phone's random id and of the connection are stored, as for "Still right?".
+- Editors are still needed for money (payments, the editor share) and for things where a fake post could
+  hurt someone (societies, missing-person alerts), and to correct anything residents flag.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

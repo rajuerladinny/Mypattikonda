@@ -7,6 +7,7 @@ import { formatDate, useTitle } from "../util";
 import { NotFound } from "./NotFound";
 import { ShareButton } from "../components/Share";
 import { ConfirmedByResidents, StillRight } from "../components/stillRight";
+import { contestDevice } from "../components/contest";
 
 /* Buses from Pattikonda: a "next buses" board with live countdowns, and a full timetable per
    destination. Times come from the bus station board and residents, checked by editors. */
@@ -68,6 +69,51 @@ function TypeBadge({ d }: { d: Departure }) {
       <span className={`bus-type t-${d.type}`}>{pick(d.type_en, d.type_te)}</span>
       {d.women_free && <span className="bus-free" title={pick("Free travel for women, girls and transgender persons (Stree Shakti)", "మహిళలు, బాలికలు, ట్రాన్స్‌జెండర్లకు ఉచిత ప్రయాణం (స్త్రీ శక్తి)")}>{pick("Free for women", "మహిళలకు ఉచితం")}</span>}
     </span>
+  );
+}
+
+interface TipOptions { destinations: { key: string; name_en: string; name_te: string | null }[]; needed: number }
+
+/** "Know a bus time?" When three different people report the same place and time, it goes on the timetable by itself. */
+function BusTip() {
+  const { lang, pick } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
+  const qc = useQueryClient();
+  const opts = useQuery({ queryKey: ["bus-tips"], queryFn: () => request<TipOptions>("/buses/tips"), staleTime: 30 * 60_000 });
+  const [dest, setDest] = useState("");
+  const [time, setTime] = useState("");
+  const m = useMutation({
+    mutationFn: () => request<{ reported: number; needed: number; added: { route: string; time: string } | null }>("/buses/tips",
+      { body: { device: contestDevice(), destination: dest, time } }),
+    onSuccess: (r) => { if (r.added) qc.invalidateQueries({ queryKey: ["bus-board"] }); },
+  });
+  const list = opts.data?.destinations ?? [];
+  if (!list.length) return null;
+  const r = m.data;
+  return (
+    <section className="panel" style={{ marginTop: 32 }} aria-labelledby="tip-h">
+      <h2 id="tip-h" style={{ marginTop: 0 }}>{say("Know a bus time? Add it", "బస్సు సమయం తెలుసా? చేర్చండి", "ಬಸ್ ಸಮಯ ಗೊತ್ತೇ? ಸೇರಿಸಿ")}</h2>
+      <p className="small muted">{say(`When ${opts.data?.needed ?? 3} different people report the same bus, it goes on the timetable by itself, marked "reported by residents".`,
+        `${opts.data?.needed ?? 3} మంది వేర్వేరుగా ఒకే బస్సు గురించి చెబితే, అది "నివాసితులు తెలిపినది" అని గుర్తుతో టైమ్‌టేబుల్‌లో తనంతట తానే చేరుతుంది.`,
+        `${opts.data?.needed ?? 3} ಜನ ಬೇರೆ ಬೇರೆಯಾಗಿ ಒಂದೇ ಬಸ್ ಬಗ್ಗೆ ತಿಳಿಸಿದರೆ, ಅದು "ನಿವಾಸಿಗಳು ತಿಳಿಸಿದ್ದು" ಎಂಬ ಗುರುತಿನೊಂದಿಗೆ ವೇಳಾಪಟ್ಟಿಗೆ ತಾನಾಗಿಯೇ ಸೇರುತ್ತದೆ.`)}</p>
+      <form className="bus-tip-form" onSubmit={(e) => { e.preventDefault(); if (dest && time) m.mutate(); }}>
+        <div><label htmlFor="tip-d">{say("Bus to", "ఎక్కడికి", "ಎಲ್ಲಿಗೆ")}</label>
+          <select id="tip-d" className="input" required value={dest} onChange={(e) => setDest(e.target.value)}>
+            <option value="">{say("Choose a place", "స్థలం ఎంచుకోండి", "ಸ್ಥಳ ಆಯ್ಕೆಮಾಡಿ")}</option>
+            {list.map((d) => <option key={d.key} value={d.key}>{pick(d.name_en, d.name_te)}</option>)}
+          </select></div>
+        <div><label htmlFor="tip-t">{say("Leaves at", "బయలుదేరే సమయం", "ಹೊರಡುವ ಸಮಯ")}</label>
+          <input id="tip-t" className="input" type="time" required value={time} onChange={(e) => setTime(e.target.value)} /></div>
+        <div><button className="btn" disabled={m.isPending}>{say("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button></div>
+      </form>
+      {r && (
+        <p className="notice notice-info" role="status" style={{ marginTop: 12 }}>
+          {r.added ? say(`Added to the timetable: ${r.added.time}. Thank you!`, `టైమ్‌టేబుల్‌లో చేరింది: ${r.added.time}. ధన్యవాదాలు!`, `ವೇಳಾಪಟ್ಟಿಗೆ ಸೇರಿದೆ: ${r.added.time}. ಧನ್ಯವಾದ!`)
+            : say(`Thank you! ${r.reported} of ${r.reported + r.needed} reports so far.`, `ధన్యవాదాలు! ఇప్పటివరకు ${r.reported + r.needed}లో ${r.reported} మంది తెలిపారు.`, `ಧನ್ಯವಾದ! ಇದುವರೆಗೆ ${r.reported + r.needed}ರಲ್ಲಿ ${r.reported} ಜನ ತಿಳಿಸಿದ್ದಾರೆ.`)}
+        </p>
+      )}
+      {m.isError && <p className="small" role="alert">{(m.error as Error).message}</p>}
+    </section>
   );
 }
 
@@ -198,6 +244,7 @@ export function Buses() {
         </section>
       )}
 
+      <BusTip />
       <BusNotes />
       {q.data && routes.length === 0 && <p className="muted">{t("bus.none")}</p>}
     </div>
@@ -282,8 +329,8 @@ function BusNotes() {
   const { pick } = useLang();
   return (
     <div className="panel panel-mist small" style={{ marginTop: 24 }}>
-      <p style={{ marginTop: 0 }}>ℹ️ {pick("Timings come from the bus station timetable and residents, and are checked by our editors. Buses can run late or be cancelled — when in doubt, ask at the enquiry counter.",
-        "సమయాలు బస్ స్టేషన్ టైమ్‌టేబుల్, ప్రజల నుంచి సేకరించి ఎడిటర్లు పరిశీలించినవి. బస్సులు ఆలస్యం కావచ్చు, రద్దు కావచ్చు — సందేహం ఉంటే ఎంక్వైరీ కౌంటర్‌లో అడగండి.")}</p>
+      <p style={{ marginTop: 0 }}>ℹ️ {pick("Timings come from the bus station timetable and from residents (three people must report the same bus before it is added). Buses can run late or be cancelled — when in doubt, ask at the enquiry counter.",
+        "సమయాలు బస్ స్టేషన్ టైమ్‌టేబుల్ నుండి, ప్రజల నుండి వచ్చినవి (ఒకే బస్సు గురించి ముగ్గురు చెప్పిన తర్వాతే చేరుస్తాం). బస్సులు ఆలస్యం కావచ్చు, రద్దు కావచ్చు — సందేహం ఉంటే ఎంక్వైరీ కౌంటర్‌లో అడగండి.")}</p>
       <p>👩 {pick("Free for women: Palle Velugu, Ultra Palle Velugu and Express buses are free for girls, women and transgender persons living in Andhra Pradesh (Stree Shakti). Show a photo ID.",
         "మహిళలకు ఉచితం: పల్లె వెలుగు, అల్ట్రా పల్లె వెలుగు, ఎక్స్‌ప్రెస్ బస్సుల్లో ఆంధ్రప్రదేశ్ బాలికలు, మహిళలు, ట్రాన్స్‌జెండర్లకు ఉచితం (స్త్రీ శక్తి). ఫోటో గుర్తింపు కార్డు చూపించండి.")} <Link to="/schemes/stree-shakti-free-bus">{pick("Details", "వివరాలు")}</Link></p>
       <p style={{ marginBottom: 0 }}>📍 {pick("Where is my bus? Use APSRTC's official Live Track with the bus service number.", "నా బస్సు ఎక్కడుంది? సర్వీస్ నంబర్‌తో APSRTC అధికారిక లైవ్ ట్రాక్ వాడండి.")} <a href={LIVE_TRACK} target="_blank" rel="noopener noreferrer">APSRTC Live Track ↗</a></p>

@@ -227,6 +227,10 @@ textarea { min-height: 140px; resize: vertical; }
 @media (min-width: 900px) { .split { grid-template-columns: 1fr 1fr; } }
 .panel { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); background: var(--paper); box-shadow: var(--shadow-sm); }
 .panel-mist { background: var(--mist); }
+.help-check-card { display: flex; align-items: center; gap: 12px; margin: 16px 0; text-decoration: none; color: inherit; }
+.help-check-card .ml-auto { margin-left: auto; font-size: 1.25rem; }
+.bus-tip-form { display: grid; gap: 12px; grid-template-columns: 1fr; max-width: 520px; }
+@media (min-width: 640px) { .bus-tip-form { grid-template-columns: 2fr 1fr auto; align-items: end; } }
 .show-list { list-style: none; padding: 0; margin: 0 0 var(--s2); display: grid; gap: var(--s1); }
 .show-list li { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s1) 0; border-bottom: 1px solid var(--line); }
 .show-list time { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
