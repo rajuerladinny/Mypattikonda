@@ -51,3 +51,44 @@ export function BulkImport({ kind }: { kind: "places" | "numbers" }) {
     </details>
   );
 }
+
+/* Town starter: named places from OpenStreetMap around the town centre, added as drafts to check. */
+interface OsmResult { radius_km: number; found: number; would_add: number; added: number; by_category: Record<string, number>;
+  skipped: { already_listed: number; no_category: number; no_location: number };
+  sample: { ref: string; name_en: string; name_te: string | null; category: string; phone: string | null }[]; credit: string }
+
+export function OsmStarter() {
+  const { town } = useOoru();
+  const [radius, setRadius] = useState("");
+  const [result, setResult] = useState<OsmResult | null>(null);
+  const act = useAct([["admin-places"]]);
+  const run = (dry_run: boolean) => act.mutate(() => request<OsmResult>("/admin/import/osm", { ...auth, body: { dry_run, radius_km: radius ? Number(radius) : null } })
+    .then(setResult));
+  return (
+    <details className="panel" style={{ marginTop: 24 }}>
+      <summary><strong>🗺️ {ta("Town starter from OpenStreetMap")}</strong> · {town.name_en}</summary>
+      <p className="muted">{ta("Brings in named hospitals, banks, schools, shops, temples and more around the town centre from OpenStreetMap, as drafts. Check each one (call the phone number, look at the location) before publishing. Places already listed are skipped, so it is safe to run again.")}</p>
+      <div className="btn-row" style={{ alignItems: "end" }}>
+        <div className="field" style={{ margin: 0 }}><label htmlFor="osm-r">{ta("Distance from the centre (km)")}</label>
+          <input id="osm-r" className="input" type="number" min={0.5} max={10} step={0.5} placeholder={ta("automatic")} value={radius}
+            onChange={(e) => { setRadius(e.target.value); setResult(null); }} style={{ width: 140 }} /></div>
+        <button type="button" className="btn btn-quiet" disabled={act.isPending} onClick={() => run(true)}>{act.isPending ? "…" : ta("Check")}</button>
+        <button type="button" className="btn" disabled={!result || result.added > 0 || result.would_add === 0 || act.isPending} onClick={() => run(false)}>
+          {ta("Add as drafts")}{result && result.added === 0 ? ` (${result.would_add})` : ""}</button>
+      </div>
+      <ErrorLine error={act.error} />
+      {result && (
+        <div style={{ marginTop: 12 }} role="status">
+          <p className={result.added ? "success" : ""}>{result.added
+            ? `${ta("Added as drafts")}: ${result.added}. ${ta("Find them in the list above, marked draft.")}`
+            : `${ta("Found on the map")}: ${result.found} · ${ta("Ready to add")}: ${result.would_add} · ${ta("Already listed")}: ${result.skipped.already_listed} (${result.radius_km} km)`}</p>
+          {Object.keys(result.by_category).length > 0 && (
+            <p className="small">{Object.entries(result.by_category).map(([c, n]) => `${c} ${n}`).join(" · ")}</p>)}
+          {result.added === 0 && result.sample.length > 0 && (
+            <ul className="small">{result.sample.slice(0, 15).map((s) => (
+              <li key={s.ref}>{s.name_en}{s.name_te ? ` · ${s.name_te}` : ""} <span className="muted">({s.category}{s.phone ? ` · ${s.phone}` : ""})</span></li>))}</ul>)}
+          <p className="small muted">{result.credit}</p>
+        </div>)}
+    </details>
+  );
+}

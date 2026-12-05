@@ -30,7 +30,7 @@ import { ta } from "./adminLang";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
 import { TownSelect, useTowns } from "../../components/TownSelect";
-import { BulkImport } from "./BulkImport";
+import { BulkImport, OsmStarter } from "./BulkImport";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -112,7 +112,7 @@ export function Admin() {
         {tab === "Towns" && <TownsAdmin />}
         {tab === "Mana Ooru towns" && isAdmin && <OoruAdmin />}
         {tab === "WhatsApp" && <WhatsAppAdmin isAdmin={isAdmin} />}
-        {tab === "Listings" && <><Listings /><BulkImport kind="places" /></>}
+        {tab === "Listings" && <><Listings /><OsmStarter /><BulkImport kind="places" /></>}
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
         {tab === "Prices" && <PricesAdmin />}

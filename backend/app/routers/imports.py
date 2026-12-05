@@ -143,3 +143,31 @@ def import_numbers(data: ImportIn, db: Session = Depends(get_db)):
     if not data.dry_run and added:
         db.commit()
     return {"dry_run": data.dry_run, "added": added, "problems": problems}
+
+
+class OsmIn(BaseModel):
+    radius_km: float | None = Field(default=None, ge=0.5, le=10)
+    dry_run: bool = True
+
+
+@router.post("/osm")
+def import_osm(data: OsmIn, db: Session = Depends(get_db)):
+    """Town starter: named places from OpenStreetMap around the town centre, as drafts (see app/osm_import.py).
+    "Check first" shows the counts by category and a sample; nothing is saved until dry_run is false."""
+    import httpx
+
+    from .. import locations, osm_import
+
+    here = locations.here()
+    if here.latitude is None or here.longitude is None:
+        raise HTTPException(422, "This town has no centre point yet; add its latitude and longitude first.")
+    radius = data.radius_km or (6 if here.kind == "city" else 3)
+    try:
+        elements = osm_import.fetch(here.latitude, here.longitude, int(radius * 1000))
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(502, "OpenStreetMap didn't answer. Try again in a few minutes.") from exc
+    p = osm_import.plan(db, elements)
+    added = 0 if data.dry_run else osm_import.save(db, p["add"])
+    return {"radius_km": radius, "found": len(elements), "would_add": len(p["add"]), "added": added,
+            "by_category": p["by_category"], "skipped": p["skipped"], "sample": p["add"][:40],
+            "credit": "Map data © OpenStreetMap contributors (ODbL)"}

@@ -802,6 +802,44 @@ Something fun to come back to every day, aimed at young people as much as anyone
   120 plays, up from 95 🎉 · 🏅 2nd of 3 towns." Only real counts, only once last week had 5 finishes, and
   the league place only when two or more towns were ranked.
 
+## Phase 38 (done): town starter from OpenStreetMap
+
+- Listings tab → "🗺️ Town starter from OpenStreetMap": named hospitals, clinics, pharmacies, banks and ATMs,
+  schools, colleges, police, post offices, petrol bunks, cinemas, restaurants, lodges, government offices,
+  markets, places of worship, forts and shops within 3 km of a town's centre (6 km for a city; editors can
+  change it), from the public Overpass API (`app/osm_import.py`, `POST /api/admin/import/osm`).
+- "Check" shows counts by category and a sample; "Add as drafts" saves them as **drafts**. Nothing is public
+  until an editor checks it (calls the number, looks at the location) and publishes it.
+- Telugu/Kannada names come from OSM's `name:te` / `name:kn` where mappers added them; phone numbers only
+  when they look like a number. Places already listed (same OSM id, or the same name within 150 m) are
+  skipped, so it can be run again as OSM improves.
+- Licence: OSM data is © OpenStreetMap contributors, ODbL. Each listing keeps its OSM link as its source,
+  and its page shows "Map data © OpenStreetMap contributors" with that link.
+- `OVERPASS_URL` setting: a mirror can be used if the public server is busy. It could not be reached from
+  the build environment, so the first real run will be on the live server; the logic is tested with
+  recorded OSM-shaped data.
+
+## Long-term roadmap: what makes Mana Ooru last
+
+The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
+trains, numbers, last dates, Ask the town) and income (shop plans, sponsors, ads, the studio). What limits it
+from here is not features but **towns, trust and time**:
+
+1. **More towns, faster (biggest lever).** Every town multiplies everything else: the league, ad inventory,
+   shop plans, the reach of the WhatsApp digest. Steps: the OSM town starter (done) → a "launch checklist
+   score" per town (numbers checked, buses entered, 50 shops published) → recruit one volunteer editor per
+   town through the site itself ("Become your town's editor"), with the Kannada/Telugu editor screens.
+2. **Residents keep the data fresh, editors only approve.** "Is this still right? ✅ / ✏️" on listings,
+   bus times and numbers; three residents confirming a fact renews its last-checked date automatically, and
+   a correction becomes a one-tap review for editors. This keeps quality up without more editor hours.
+3. **Measure what matters weekly.** The admin's weekly view already counts visitors, returning visitors,
+   searches and alerts. Next: one "town health" line per town (returning share, searches with no result,
+   stale facts) so the owner sees where to act, and the no-result searches turned into an editor to-do list.
+4. **Reach people where they are.** WhatsApp is the main channel: the weekly digest and the bot exist; next
+   are daily price and game cards shared from the site itself, and a WhatsApp channel per town.
+5. **Steady income that scales with towns.** Shop plans and sponsors per town, sold by the local editor with
+   a share of the revenue, so each new town pays its own editor.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

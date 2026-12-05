@@ -181,6 +181,9 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
             {place.last_checked && (<div><dt>{t("place.lastChecked")}</dt><dd>{formatDate(place.last_checked, locale)}
               {isStale(place.last_checked) && <span className="small block" style={{ color: "var(--color-tomato-700, #b91c1c)" }}>⚠️ {t("place.stale")}</span>}</dd></div>)}
           </dl>
+          {place.source?.includes("openstreetmap.org/") && (
+            <p className="small muted" style={{ marginTop: 8 }}>🗺️ <a href={place.source.slice(place.source.indexOf("https://"))} target="_blank" rel="noopener noreferrer">
+              Map data © OpenStreetMap contributors</a></p>)}
           <ContactActions place={place} />
           <div style={{ marginTop: 16 }}>
             <a
