@@ -184,6 +184,7 @@ export function App() {
           <Route path="/play" element={<P.Play />} />
           <Route path="/get-a-website" element={<P.Studio />} />
           <Route path="/photo-contest" element={<P.PhotoContest />} />
+          <Route path="/quiz" element={<P.Quiz />} />
           <Route path="/society" element={<P.Society />} />
           <Route path="/clinic-token" element={<P.ClinicToken />} />
           <Route path="/ad-report" element={<P.AdReport />} />

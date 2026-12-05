@@ -745,6 +745,19 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - When the week ends, the photo with the most votes wins: it is shown at the top of the page and on the home
   page card all next week, and stays in the winners' list. Photos that did not win are deleted after 8 weeks.
 
+## Phase 34 (done): the weekly town quiz
+
+- `/quiz`: five multiple-choice questions every Monday, the same for the whole town, made automatically from
+  what the site already publishes and editors have checked: this week's market prices (costliest per kg,
+  biggest rise), the first daily bus to a destination, train times, upcoming holidays, history dates, and the
+  town's places (which is a temple, how a name is written locally). Wrong options are other real values of
+  the same kind, so nothing is invented. Ties and part-week buses are left out.
+- The week's questions are stored the first time anyone opens the quiz, so later edits never change them.
+- Each answer links to the page it came from. Scores are anonymous (score and time) for "better than 70% of
+  the town"; a share card (🟩🟥) for WhatsApp; a home page nudge until this phone has played.
+- Admin → Games shows this week's questions with the answers marked; an admin switches it on (only possible
+  once the site holds enough checked information for 5 questions).
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

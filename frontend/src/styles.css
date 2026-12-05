@@ -1095,3 +1095,45 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .pc-teaser-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.9; }
 @media (max-width: 640px) { .pc-hero { flex-direction: column; align-items: flex-start; } .pc-champ { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pc-hero-emoji, .pc-vote.on { animation: none; } }
+
+/* Weekly town quiz (/quiz). */
+.qz { max-width: 720px; padding-top: 24px; padding-bottom: 40px; }
+.qz-card { border-radius: 28px; padding: 24px; color: #fff; text-align: left;
+  background: linear-gradient(140deg, #0f2027 0%, #203a43 45%, #2c5364 100%); box-shadow: 0 14px 30px rgba(15, 32, 39, 0.3); }
+.qz-card h1 { color: #fff; margin: 6px 0 10px; font-size: clamp(1.5rem, 4.5vw, 2.2rem); line-height: 1.2; }
+.qz-kicker { margin: 0; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: #7ee8fa; }
+.qz-big { font-size: 4rem; display: block; animation: pd-float 3s ease-in-out infinite; }
+.qz-stats { font-weight: 600; color: #c9f3ff; }
+.qz-start, .qz-next, .qz-share { background: linear-gradient(90deg, #7ee8fa, #80ff72); color: #0f2027; font-weight: 800; border: 0; }
+.qz-start { font-size: 1.15rem; padding: 12px 28px; margin-top: 6px; }
+.qz-progress { display: flex; gap: 6px; margin-bottom: 14px; }
+.qz-progress span { flex: 1; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); }
+.qz-progress span.now { background: #7ee8fa; } .qz-progress span.ok { background: #80ff72; } .qz-progress span.no { background: #ff6b6b; }
+.qz-question { font-size: clamp(1.25rem, 4vw, 1.7rem) !important; }
+.qz-options { display: grid; gap: 10px; margin-top: 16px; }
+.qz-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 18px; text-align: left;
+  border: 2px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: transform 0.1s, background 0.2s; }
+.qz-option:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); transform: translateY(-1px); }
+.qz-option.right { background: #2fbf71; border-color: #80ff72; animation: pc-pop 0.3s ease-out; }
+.qz-option.wrong { background: #d64545; border-color: #ff6b6b; animation: pd-shake 0.35s; }
+.qz-option.dim { opacity: 0.45; }
+.qz-letter { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.18); font-weight: 800; }
+.qz-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; font-size: 1.1rem; }
+.qz-done { text-align: center; }
+.qz-score { font-size: 4.5rem; font-weight: 900; margin: 6px 0 0; line-height: 1; }
+.qz-score span { font-size: 2rem; opacity: 0.7; }
+.qz-grid { font-size: 1.8rem; letter-spacing: 4px; margin: 8px 0; }
+.qz-verdict { font-size: 1.15rem; font-weight: 700; }
+.qz-review { padding-left: 1.2rem; display: grid; gap: 12px; }
+.qz-done + h2 { margin-top: 28px; }
+.qz-review li { background: #fff; border-radius: 18px; padding: 12px 16px; border-left: 5px solid #2fbf71; }
+.qz-review li.no { border-left-color: #d64545; }
+.qz-review p { margin: 0 0 4px; } .qz-q { font-weight: 700; }
+.qz-chip { display: inline-block; margin: 4px 0 8px; padding: 6px 14px; border-radius: 999px; background: #e8f9fd; color: #203a43; font-weight: 700; text-decoration: none; }
+.qz-teaser { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 24px; color: #fff; text-decoration: none; font-weight: 700;
+  background: linear-gradient(140deg, #0f2027 0%, #203a43 45%, #2c5364 100%); box-shadow: 0 10px 24px rgba(15, 32, 39, 0.3); }
+.qz-teaser:hover { filter: brightness(1.1); color: #fff; }
+.qz-teaser > span:nth-child(2) { flex: 1; display: grid; }
+.qz-teaser-icon { font-size: 1.9rem; }
+.qz-teaser-sub { font-weight: 500; font-size: 0.85rem; color: #c9f3ff; }
+@media (prefers-reduced-motion: reduce) { .qz-big, .qz-option.right, .qz-option.wrong { animation: none; } }

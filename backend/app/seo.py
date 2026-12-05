@@ -225,6 +225,9 @@ PAGES.update({
     "play": ("Padham: the daily word game", "పదం: రోజువారీ పదాల ఆట",
              "One word a day for the whole town: an emoji clue and shuffled letters. Beat the clock, keep your streak and share your score.",
              "ఊరంతటికీ రోజుకో పదం: ఎమోజీ సూచన, కలిపిన అక్షరాలు. సమయంతో పోటీ పడండి, మీ వరుసను కొనసాగించండి, స్కోరు షేర్ చేయండి."),
+    "quiz": ("Town quiz: 5 questions about Pattikonda, new every Monday", "ఊరి క్విజ్: పత్తికొండ గురించి 5 ప్రశ్నలు, ప్రతి సోమవారం కొత్తవి",
+             "How well do you know Pattikonda? Five questions about this week's prices, buses, holidays and places. Beat the town and share your score.",
+             "పత్తికొండ మీకెంత తెలుసు? ఈ వారం ధరలు, బస్సులు, సెలవులు, ప్రదేశాల గురించి ఐదు ప్రశ్నలు. ఊరిని ఓడించి మీ స్కోరు షేర్ చేయండి."),
     "photo-contest": ("Photo contest: this week's theme, vote for your favourite", "ఫోటో పోటీ: ఈ వారం అంశం, మీకు నచ్చిన ఫోటోకు ఓటు వేయండి",
                       "A new theme every week: send your best photo of Pattikonda, vote for your favourite, and see the winners.",
                       "ప్రతి వారం కొత్త అంశం: పత్తికొండ మీ ఉత్తమ ఫోటో పంపండి, నచ్చిన ఫోటోకు ఓటు వేయండి, విజేతలను చూడండి."),
@@ -244,7 +247,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "photo-contest": {0}, "get-a-website": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
 }
 

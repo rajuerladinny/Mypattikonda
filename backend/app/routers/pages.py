@@ -197,6 +197,10 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
 
     if games_state(db)["on"]:
         urls.append(("/play", today))
+    from .quiz import state as quiz_state
+
+    if quiz_state(db)["on"]:
+        urls.append(("/quiz", None))
     from .contest import state as contest_state
 
     if contest_state(db)["on"]:
