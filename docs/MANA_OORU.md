@@ -163,7 +163,7 @@ of your city).
 - **Language mentions:** Kannada towns say "English and Kannada", never Telugu. A page check finds no Telugu letters on Bengaluru's pages.
 
 **Still to do**
-- Photos for Kurnool (Konda Reddy Fort, day and night) from Wikimedia Commons, with credit and licence in `photos.json`. Still to add, as Commons kept rate-limiting downloads: Adoni (`File:West Entrance to the Fort.JPG`, CC BY-SA 3.0, for `adoni-fort`; `File:Adoni From Ranamandala Hills.jpg`, CC0, for `ranamandala-konda`) and Anantapur (`File:ANANTAPUR TOWER CLOCK.jpg`, CC BY-SA 3.0, for the new draft listing `anantapur-clock-tower`, whose source is its Commons category). Slides for draft listings stay hidden until the listing is published.
+- Photos from Wikimedia Commons, with credit and licence in `photos.json`: Kurnool (Konda Reddy Fort, day and night) and Adoni (the fort's west entrance, a protected monument; the town seen from Ranamandala hill). Still to add, as Commons kept rate-limiting downloads: Anantapur (`File:ANANTAPUR TOWER CLOCK.jpg`, CC BY-SA 3.0) for the new draft listing `anantapur-clock-tower`, whose source is its Commons category. Slides for draft listings (Adoni's, Anantapur's) stay hidden until the listing is published.
 - Anantapur's landmarks are still to be chosen, from sources.
 
 ## Phase 7 (done): areas in cities

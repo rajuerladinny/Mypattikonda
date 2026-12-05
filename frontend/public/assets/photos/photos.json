@@ -978,6 +978,84 @@
           "file": "_sized/kurnool/konda-reddy-fort-night-1280.webp"
         }
       ]
+    },
+    {
+      "file": "adoni/fort-west-entrance.jpg",
+      "town": "adoni",
+      "place": "adoni-fort",
+      "kind": "landmark",
+      "alt": "Stone pillars of the west entrance of Adoni Fort, framing the hillside beyond",
+      "caption": "West entrance of Adoni Fort, a protected monument",
+      "credit": "S. Praveen Bharadhwaj / Wikimedia Commons (CC BY-SA 3.0)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:West_Entrance_to_the_Fort.JPG",
+      "order": 1,
+      "slide": {
+        "title_en": "Adoni Fort",
+        "title_te": "ఆదోని కోట",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 1280,
+      "height": 848,
+      "variants": [
+        {
+          "width": 480,
+          "height": 318,
+          "file": "_sized/adoni/fort-west-entrance-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 636,
+          "file": "_sized/adoni/fort-west-entrance-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 848,
+          "file": "_sized/adoni/fort-west-entrance-1280.webp"
+        }
+      ]
+    },
+    {
+      "file": "adoni/view-from-ranamandala.jpg",
+      "town": "adoni",
+      "place": "ranamandala-konda",
+      "kind": "landmark",
+      "alt": "Adoni town spread out below, seen from the rocks of Ranamandala hill",
+      "caption": "Adoni seen from Ranamandala hill",
+      "credit": "Golla Krishna / Wikimedia Commons (CC0)",
+      "permission": "Free licence: CC0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.3
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Adoni_From_Ranamandala_Hills.jpg",
+      "order": 1,
+      "width": 1280,
+      "height": 2836,
+      "variants": [
+        {
+          "width": 480,
+          "height": 1064,
+          "file": "_sized/adoni/view-from-ranamandala-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 2127,
+          "file": "_sized/adoni/view-from-ranamandala-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 2836,
+          "file": "_sized/adoni/view-from-ranamandala-1280.webp"
+        }
+      ]
     }
   ]
 }
