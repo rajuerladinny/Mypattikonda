@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     news_auto_refresh: bool = False
     # Send the 7 am "Good morning Pattikonda" phone alert to people who chose it.
     morning_push: bool = False
+    # Town starter (OpenStreetMap): the public Overpass API, or a mirror if it is busy.
+    overpass_url: str = "https://overpass-api.de/api/interpreter"
 
     # Optional automatic mandi prices from data.gov.in (see app.mandi).
     data_gov_api_key: str | None = None

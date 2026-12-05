@@ -134,7 +134,11 @@ def get_place(slug: str, db: Session = Depends(get_db)):
     )
     if not place:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Listing not found.")
-    return svc.place_detail(place)
+    from .confirm import confirmed_by_residents
+
+    out = svc.place_detail(place)
+    out.confirmed_by_residents = confirmed_by_residents(db, place)
+    return out
 
 
 @router.get("/screenings", response_model=list[s.ScreeningOut])
