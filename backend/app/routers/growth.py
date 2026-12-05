@@ -64,6 +64,27 @@ def click(data: ClickIn, db: Session = Depends(get_db)):
     bump(db, data.kind, [data.id], "clicks")
 
 
+# Shareable cards. Each one's daily share count is kept under PromoStat kind "share", target_id = its number.
+SHARE_CARDS = {"prices": 1, "prices_text": 2, "morning": 3, "padham": 4, "quiz": 5, "bus": 6, "holidays": 7}
+
+
+class ShareIn(BaseModel):
+    card: Literal["prices", "prices_text", "morning", "padham", "quiz", "bus", "holidays"]
+
+
+@router.post("/share", status_code=204, dependencies=[Depends(limit("share-count", 60, 3600))])
+def count_share(data: ShareIn, db: Session = Depends(get_db)):
+    """Someone shared one of the town's cards (to WhatsApp or elsewhere). A count per card per day, nothing else."""
+    bump(db, "share", [SHARE_CARDS[data.card]], "clicks")
+
+
+def shares(db: Session, since: date) -> dict[str, int]:
+    """Shares per card since a day, in the current town."""
+    rows = dict(db.execute(select(PromoStat.target_id, func.sum(PromoStat.clicks)).where(PromoStat.kind == "share", PromoStat.day >= since)
+                           .group_by(PromoStat.target_id)).all())
+    return {card: int(rows[n]) for card, n in SHARE_CARDS.items() if rows.get(n)}
+
+
 def _totals(db: Session, kind: str, ids: list[int], since: date) -> dict[int, tuple[int, int]]:
     if not ids:
         return {}

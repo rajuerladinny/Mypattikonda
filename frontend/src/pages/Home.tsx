@@ -8,6 +8,7 @@ import { api, request } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
 import { PriceTicker } from "../components/PriceTicker";
+import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
 import { HeroSlides } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
@@ -129,7 +130,7 @@ export function Home() {
   return (
     <>
       <HomeHero />
-      <div className="wrap -mt-6 relative z-10"><PriceTicker /></div>
+      <div className="wrap -mt-6 relative z-10"><PriceTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
 
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">

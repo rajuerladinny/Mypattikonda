@@ -141,12 +141,15 @@ def health(db: Session, town: Here) -> dict:
         stale = db.scalar(select(func.count()).select_from(Place).where(
             Place.status == "published", (Place.verified_at.is_(None)) | (Place.verified_at < stale_before))) or 0
         phones = db.scalar(select(func.count()).select_from(PushSubscription)) or 0
+        from .growth import shares
+
+        shared = shares(db, week + timedelta(days=1))
         missed = db.execute(select(SearchStat.query, func.sum(SearchStat.searches).label("n")).where(SearchStat.day > week)
                             .group_by(SearchStat.query).having(func.max(SearchStat.results) == 0)
                             .order_by(func.sum(SearchStat.searches).desc()).limit(5)).all()
     v, r = int(v), int(r)
     return {"visitors": v, "returning_pct": round(100 * r / v) if v else None, "alert_phones": phones,
-            "drafts": drafts, "stale": stale, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
+            "drafts": drafts, "stale": stale, "shares": sum(shared.values()), "shares_by_card": shared, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
 
 
 @router.get("/admin/locations", dependencies=admin)

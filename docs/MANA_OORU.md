@@ -849,6 +849,16 @@ Something fun to come back to every day, aimed at young people as much as anyone
   an editor checks it again. Only keyed hashes of the phone's random id and the connection are kept.
 - One shared prompt component (`components/stillRight.tsx`) now serves listings, buses and numbers.
 
+## Phase 42 (done): today's price card, shared from the site
+
+- The daily price card now carries the town's name, the change since the last price under each crop
+  (+₹3 / −₹2), and puts the crops this phone pinned in "For you" first. Telugu, Kannada and English.
+- "💬 Send as text" opens WhatsApp with the prices written out (works on any phone, no picture needed).
+- On the home page, right under the price strip, as well as on the market prices page. Fully automatic:
+  editors do nothing.
+- Shares are counted per card per day per town (no visitor details) and shown in town health as
+  "cards shared". The daily-count key of `promo_stats` now includes the town (migration 0052).
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
@@ -865,8 +875,8 @@ from here is not features but **towns, trust and time**:
 3. **Measure what matters weekly** (town health, done in Phase 40). The admin's weekly view already counts visitors, returning visitors,
    searches and alerts. Next: one "town health" line per town (returning share, searches with no result,
    stale facts) so the owner sees where to act, and the no-result searches turned into an editor to-do list.
-4. **Reach people where they are.** WhatsApp is the main channel: the weekly digest and the bot exist; next
-   are daily price and game cards shared from the site itself, and a WhatsApp channel per town.
+4. **Reach people where they are.** WhatsApp is the main channel: the weekly digest and the bot exist; the daily price card is
+   shared from the site itself (Phase 42); next are game and bus cards, and a WhatsApp channel per town.
 5. **Steady income that scales with towns.** Shop plans and sponsors per town, sold by the local editor with
    a share of the revenue, so each new town pays its own editor.
 

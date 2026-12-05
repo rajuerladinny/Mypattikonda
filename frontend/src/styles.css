@@ -1221,3 +1221,7 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .still-right.done { background: #e3f6e8; border: 0; color: #1d6b3a; font-weight: 600; margin-top: 16px; padding: 10px 14px; border-radius: 14px; }
 .still-right.compact { margin-top: 8px; padding: 8px 10px; }
 .still-right.compact .btn { padding: 4px 10px; font-size: .875rem; }
+.price-share.compact { margin-top: 8px; }
+.price-share.compact .btn-row { gap: 8px; }
+.price-share { display: contents; }
+.price-share.compact { display: block; }

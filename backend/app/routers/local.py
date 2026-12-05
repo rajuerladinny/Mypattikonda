@@ -759,4 +759,5 @@ def price_summary(market: str | None = None, db: Session = Depends(get_db)):
                       "price": conv(price_value(rs[0])), "min": conv(rs[0].min_paise), "max": conv(rs[0].max_paise),
                       "previous": conv(price_value(prev)) if prev else None})
     en, te = mandi.MARKETS[market]
-    return {"market": market, "market_en": en, "market_te": te, "items": items}
+    h = locations.here()
+    return {"market": market, "market_en": en, "market_te": te, "town_en": h.name_en, "town_te": h.name_te, "items": items}

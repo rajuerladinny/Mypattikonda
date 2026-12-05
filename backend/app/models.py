@@ -1495,7 +1495,7 @@ class ShopPlan(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place] = relationship()
 
 
-PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job")
+PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job", "share")
 
 
 class PromoStat(LocationScoped, Base):
@@ -1503,7 +1503,7 @@ class PromoStat(LocationScoped, Base):
     reports shown to sponsors and shop owners. Counts only: no visitor details are stored."""
 
     __tablename__ = "promo_stats"
-    __table_args__ = (UniqueConstraint("kind", "target_id", "day", name="uq_promo_stat"),
+    __table_args__ = (UniqueConstraint("location_id", "kind", "target_id", "day", name="uq_promo_stat"),
                       CheckConstraint(_in("kind", PROMO_KINDS), name="promo_kind"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
