@@ -900,6 +900,84 @@
         "action_label": "View temple",
         "order": 1
       }
+    },
+    {
+      "file": "kurnool/konda-reddy-fort.jpg",
+      "town": "kurnool",
+      "place": "konda-reddy-fort",
+      "kind": "landmark",
+      "alt": "The round stone tower of Konda Reddy Fort with battlements, a slim turret rising behind",
+      "caption": "Konda Reddy Fort (Kondareddy Buruju), Kurnool",
+      "credit": "Nehareddy17 / Wikimedia Commons (CC0)",
+      "permission": "Free licence: CC0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.45
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Konda_Reddy_Fort_Kurnool.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Konda Reddy Fort",
+        "title_te": "కొండారెడ్డి బురుజు",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 1280,
+      "height": 807,
+      "variants": [
+        {
+          "width": 480,
+          "height": 303,
+          "file": "_sized/kurnool/konda-reddy-fort-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 605,
+          "file": "_sized/kurnool/konda-reddy-fort-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 807,
+          "file": "_sized/kurnool/konda-reddy-fort-1280.webp"
+        }
+      ]
+    },
+    {
+      "file": "kurnool/konda-reddy-fort-night.jpg",
+      "town": "kurnool",
+      "place": "konda-reddy-fort",
+      "kind": "landmark",
+      "alt": "Konda Reddy Fort lit up at night, with auto-rickshaws on the road in front",
+      "caption": "Konda Reddy Fort lit up at night (July 2025)",
+      "credit": "Bkmahesh12 / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Konda_Reddy_Fort_from_Kurnool_City,_July_2025.jpg",
+      "order": 2,
+      "width": 1280,
+      "height": 964,
+      "variants": [
+        {
+          "width": 480,
+          "height": 362,
+          "file": "_sized/kurnool/konda-reddy-fort-night-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 723,
+          "file": "_sized/kurnool/konda-reddy-fort-night-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 964,
+          "file": "_sized/kurnool/konda-reddy-fort-night-1280.webp"
+        }
+      ]
     }
   ]
 }

@@ -8,6 +8,7 @@ says a new town quiz is out. Nothing is sent in a town where neither game is swi
 from __future__ import annotations
 
 import asyncio
+from datetime import date, timedelta
 import logging
 
 from sqlalchemy import func, select, text
@@ -22,6 +23,38 @@ from .models import GameResult, SiteSetting
 log = logging.getLogger(__name__)
 SEND_AT = (18, 30)  # India time: after school and work, with time left to keep a streak
 KEY = "games_reminder"
+
+
+ORDINAL = {1: ("1st", "1వ", "1ನೇ"), 2: ("2nd", "2వ", "2ನೇ"), 3: ("3rd", "3వ", "3ನೇ")}
+
+
+def last_week_line(db: Session, today: date) -> dict | None:
+    """Monday's look back: last week's finishes against the week before, and the town's league place when
+    two or more towns were ranked. Only real numbers, and only once last week had enough finishes."""
+    from .routers import league
+
+    last_monday = today - timedelta(days=7)
+    last = league._town_week(db, last_monday)
+    if not last or last["plays"] < league.MIN_PLAYS:
+        return None
+    before = league._town_week(db, last_monday - timedelta(days=7))
+    n, b = last["plays"], before["plays"] if before else 0
+    if b >= league.MIN_PLAYS and n > b:
+        line = {"en": f"Last week {n} plays, up from {b} 🎉", "te": f"గత వారం {n} ఆటలు, అంతకు ముందు {b} 🎉",
+                "kn": f"ಕಳೆದ ವಾರ {n} ಆಟ, ಹಿಂದಿನ ವಾರ {b} 🎉"}
+    else:
+        line = {"en": f"Last week {n} plays", "te": f"గత వారం {n} ఆటలు", "kn": f"ಕಳೆದ ವಾರ {n} ಆಟ"}
+    rows = league.table(db, last_monday)
+    if len(rows) >= 2:
+        order = [r["slug"] for r in sorted(rows, key=lambda r: (-r["plays"], r["slug"]))]
+        place = order.index(last["slug"]) + 1 if last["slug"] in order else None
+        if place:
+            en, te, kn = ORDINAL.get(place, (f"{place}th", f"{place}వ", f"{place}ನೇ"))
+            medal = "🏆" if place == 1 else "🏅"
+            line = {"en": f"{line['en']} · {medal} {en} of {len(order)} towns",
+                    "te": f"{line['te']} · {medal} {len(order)} ఊళ్లలో {te} స్థానం",
+                    "kn": f"{line['kn']} · {medal} {len(order)} ಊರುಗಳಲ್ಲಿ {kn} ಸ್ಥಾನ"}
+    return line
 
 
 def build(db: Session) -> tuple[dict, dict, str] | None:
@@ -53,6 +86,10 @@ def build(db: Session) -> tuple[dict, dict, str] | None:
         body = {"en": f"5 questions. How well do you know {h.name_en}?", "te": f"5 ప్రశ్నలు. {h.name_te} మీకెంత తెలుసు?",
                 "kn": f"5 ಪ್ರಶ್ನೆ. {h.name_te} ನಿಮಗೆಷ್ಟು ಗೊತ್ತು?"}
         url = "/quiz"
+    if monday:
+        line = last_week_line(db, today)
+        if line:
+            body = {k: f"{line[k]}. {v}" for k, v in body.items()}
     return title, body, url
 
 

@@ -163,7 +163,7 @@ of your city).
 - **Language mentions:** Kannada towns say "English and Kannada", never Telugu. A page check finds no Telugu letters on Bengaluru's pages.
 
 **Still to do**
-- Photos for Adoni, Kurnool and Anantapur (Commons was still rate-limiting during phase 7 too). Wikimedia Commons searches were rate-limited while this was built. Add them with `town` set and the Commons credit, using the same steps as in `frontend/public/assets/photos/README.md`.
+- Photos for Kurnool (Konda Reddy Fort, day and night) from Wikimedia Commons, with credit and licence in `photos.json`. Still to add, as Commons kept rate-limiting downloads: Adoni (`File:West Entrance to the Fort.JPG`, CC BY-SA 3.0, for `adoni-fort`; `File:Adoni From Ranamandala Hills.jpg`, CC0, for `ranamandala-konda`) and Anantapur (`File:ANANTAPUR TOWER CLOCK.jpg`, CC BY-SA 3.0, for the new draft listing `anantapur-clock-tower`, whose source is its Commons category). Slides for draft listings stay hidden until the listing is published.
 - Anantapur's landmarks are still to be chosen, from sources.
 
 ## Phase 7 (done): areas in cities
@@ -798,6 +798,9 @@ Something fun to come back to every day, aimed at young people as much as anyone
   top. Your town is highlighted, last week's winners are named, and a WhatsApp button reads "Help
   Pattikonda climb the town league!".
 - Shown under the Padham result, on the quiz score card and on My badges, and refreshed right after a finish.
+- **Monday look back**: on Mondays the 6:30 pm game reminder starts with last week's numbers, e.g. "Last week
+  120 plays, up from 95 🎉 · 🏅 2nd of 3 towns." Only real counts, only once last week had 5 finishes, and
+  the league place only when two or more towns were ranked.
 
 ## Phase 4 (next): the Adoni pilot
 
