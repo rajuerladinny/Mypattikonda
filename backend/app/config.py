@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     morning_push: bool = False
     # Town starter (OpenStreetMap): the public Overpass API, or a mirror if it is busy.
     overpass_url: str = "https://overpass-api.de/api/interpreter"
+    # Towns fill themselves in: OpenStreetMap places are imported weekly for each town as drafts, and
+    # residents' "Help check" votes publish them (app/autofill.py).
+    town_autofill: bool = False
 
     # Optional automatic mandi prices from data.gov.in (see app.mandi).
     data_gov_api_key: str | None = None

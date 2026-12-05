@@ -19,6 +19,7 @@ import { ContestTeaser } from "../components/contest";
 import { QuizTeaser } from "../components/quizTeaser";
 import { ForYou } from "../components/forYou";
 import { ChannelNudge } from "../components/Footer";
+import { HelpCheckCard } from "./HelpCheck";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 
@@ -139,6 +140,7 @@ export function Home() {
         <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
           <ForYou />
           <ChannelNudge />
+          <HelpCheckCard />
           {has("/play") && (
             <Link to="/play" className="pd-teaser">
               <span aria-hidden="true" className="pd-teaser-icon">🧩</span>

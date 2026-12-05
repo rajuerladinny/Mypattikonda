@@ -1,0 +1,205 @@
+"""Residents fill in their town: check places imported from OpenStreetMap, and report bus times.
+
+Places: a draft that came from OpenStreetMap is shown on the Help check page. Three different phones
+(from at least two connections) saying "yes, it's there" publish it, marked as confirmed by residents;
+three saying "no" hide it for good. Editors' own drafts and paid listings never appear here.
+
+Buses: a resident picks where the bus goes (a place the site knows) and the time. When three different
+phones (two connections) report the same place and time (to 5 minutes) within 30 days, the departure is
+added to the timetable with the note "Reported by residents". A route to a new place is created too.
+
+Only keyed hashes of the phone's random id and of the connection are kept.
+"""
+
+from __future__ import annotations
+
+from datetime import date, time, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session, selectinload
+
+from .. import locations, osm_import
+from .. import services as svc
+from ..db import get_db
+from ..models import BusDeparture, BusRoute, BusTimeTip, Location, Place, PlaceCheck, PlaceConfirm, Town
+from ..ratelimit import client_ip, limit
+from ..security import lookup_hash
+
+router = APIRouter(prefix="/api", tags=["residents"])
+NEEDED = 3
+WINDOW_DAYS = 30
+RESIDENTS = "Reported by residents"
+DEVICE = r"^[A-Za-z0-9_-]+$"
+
+
+def _voter(device: str) -> str:
+    # The same hash as "Still right?" so one phone counts once across both.
+    return lookup_hash(f"confirm:{device}")
+
+
+def _net(request: Request) -> str:
+    return lookup_hash(f"confirm:{client_ip(request)}")
+
+
+# ---------- places ----------
+
+def _checkable():
+    return select(Place).where(Place.status == "draft", Place.source.like(f"{osm_import.SOURCE}%"))
+
+
+def _tally(db: Session, place_id: int) -> dict[str, tuple[int, int]]:
+    rows = db.execute(select(PlaceCheck.answer, func.count(func.distinct(PlaceCheck.voter_hash)), func.count(func.distinct(PlaceCheck.ip_hash)))
+                      .where(PlaceCheck.place_id == place_id).group_by(PlaceCheck.answer)).all()
+    out = {"yes": (0, 0), "no": (0, 0)}
+    out.update({a: (p, n) for a, p, n in rows})
+    return out
+
+
+def _decide(db: Session, place: Place, today: date) -> str | None:
+    t = _tally(db, place.id)
+    (yes, yes_nets), (no, no_nets) = t["yes"], t["no"]
+    if yes >= NEEDED and yes_nets >= 2 and yes > no:
+        place.status, place.verified_at = "published", today
+        # The yes-voters also count as "Still right?" confirmations, so the page says "confirmed by residents".
+        voters = db.execute(select(PlaceCheck.voter_hash, PlaceCheck.ip_hash).where(PlaceCheck.place_id == place.id, PlaceCheck.answer == "yes")).all()
+        for v, ip in voters:
+            db.execute(insert(PlaceConfirm).values(place_id=place.id, voter_hash=v, ip_hash=ip, day=today, location_id=place.location_id)
+                       .on_conflict_do_update(constraint="uq_place_confirms_voter", set_={"day": today}))
+        return "published"
+    if no >= NEEDED and no_nets >= 2 and no > yes:
+        place.status = "archived"  # stays in the database, so the weekly import never adds it again
+        return "hidden"
+    return None
+
+
+def _card(p: Place, t: dict) -> dict:
+    return {"id": p.id, "name_en": p.name_en, "name_te": p.name_te, "address": p.address, "locality": p.locality,
+            "category": {"slug": p.category.slug, "name_en": p.category.name_en, "name_te": p.category.name_te},
+            "latitude": p.latitude, "longitude": p.longitude,
+            "map_url": f"https://www.openstreetmap.org/?mlat={p.latitude}&mlon={p.longitude}#map=18/{p.latitude}/{p.longitude}",
+            "yes": t["yes"][0], "no": t["no"][0]}
+
+
+@router.get("/help-check")
+def help_check(device: str = Query(min_length=8, max_length=64, pattern=DEVICE), db: Session = Depends(get_db)):
+    """Up to five places this phone hasn't answered yet, the nearly-decided ones first."""
+    voter = _voter(device)
+    answered = select(PlaceCheck.place_id).where(PlaceCheck.voter_hash == voter)
+    votes = (select(PlaceCheck.place_id, func.count().label("n")).group_by(PlaceCheck.place_id).subquery())
+    rows = db.execute(_checkable().options(selectinload(Place.category)).add_columns(func.coalesce(votes.c.n, 0))
+                      .outerjoin(votes, votes.c.place_id == Place.id).where(Place.id.not_in(answered))
+                      .order_by(func.coalesce(votes.c.n, 0).desc(), Place.id).limit(5)).all()
+    waiting = db.scalar(select(func.count()).select_from(_checkable().subquery())) or 0
+    week = svc.local_today() - timedelta(days=7)
+    published = db.scalar(select(func.count(func.distinct(PlaceConfirm.place_id))).join(Place, Place.id == PlaceConfirm.place_id)
+                          .where(Place.source.like(f"{osm_import.SOURCE}%"), Place.verified_at >= week,
+                                 PlaceConfirm.day == Place.verified_at)) or 0
+    return {"places": [_card(p, _tally(db, p.id)) for p, _n in rows], "waiting": waiting, "confirmed_this_week": published,
+            "needed": NEEDED, "credit": "Map data © OpenStreetMap contributors (ODbL)"}
+
+
+class CheckIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    answer: str = Field(pattern=r"^(yes|no)$")
+
+
+@router.post("/help-check/{place_id}", dependencies=[Depends(limit("help-check", 60, 3600))])
+def answer_check(place_id: int, data: CheckIn, request: Request, db: Session = Depends(get_db)):
+    place = db.scalar(_checkable().where(Place.id == place_id))
+    if not place:
+        raise HTTPException(404, "This place has already been checked.")
+    today = svc.local_today()
+    db.execute(insert(PlaceCheck).values(place_id=place.id, answer=data.answer, voter_hash=_voter(data.device), ip_hash=_net(request),
+                                         day=today, location_id=place.location_id)
+               .on_conflict_do_update(constraint="uq_place_checks_voter", set_={"answer": data.answer, "day": today}))
+    db.flush()
+    result = _decide(db, place, today)
+    db.commit()
+    return {"result": result, "slug": place.slug if result == "published" else None}
+
+
+# ---------- bus times ----------
+
+def _key(name: str) -> str:
+    return " ".join(name.lower().split())
+
+
+def tip_options(db: Session) -> dict[str, dict]:
+    """Where a bus from here can be reported to: existing routes, the other towns on the site, nearby towns."""
+    here = locations.here()
+    out: dict[str, dict] = {}
+    for r in db.scalars(select(BusRoute).where(BusRoute.status == "published")).all():
+        out.setdefault(_key(r.destination), {"name_en": r.destination, "name_te": r.destination_te})
+    for name, te, slug in db.execute(select(Location.name_en, Location.name_te, Location.slug)).all():
+        if slug != here.slug:
+            out.setdefault(_key(name), {"name_en": name, "name_te": te})
+    for name, te in db.execute(select(Town.name_en, Town.name_te).where(Town.kind != "area", Town.status == "published")).all():
+        out.setdefault(_key(name), {"name_en": name, "name_te": te})
+    return out
+
+
+@router.get("/buses/tips")
+def bus_tip_options(db: Session = Depends(get_db)):
+    opts = tip_options(db)
+    return {"destinations": [{"key": k, **v} for k, v in sorted(opts.items(), key=lambda kv: kv[1]["name_en"])], "needed": NEEDED}
+
+
+class TipIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    destination: str = Field(min_length=2, max_length=120)
+    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def _round5(hhmm: str) -> time:
+    h, m = map(int, hhmm.split(":"))
+    total = (h * 60 + int(5 * round(m / 5))) % (24 * 60)
+    return time(total // 60, total % 60)
+
+
+def _route_for(db: Session, key: str, opt: dict, today: date) -> BusRoute:
+    route = db.scalar(select(BusRoute).where(func.lower(BusRoute.destination) == key, BusRoute.status == "published"))
+    if route:
+        return route
+    here = locations.here()
+    base = svc.slugify(f"{here.slug}-to-{opt['name_en']}") or "bus-route"
+    slug, i = base, 2
+    while db.scalar(select(BusRoute.id).where(BusRoute.slug == slug)):
+        slug, i = f"{base}-{i}", i + 1
+    route = BusRoute(slug=slug, origin=here.name_en, origin_te=here.name_te, destination=opt["name_en"], destination_te=opt["name_te"],
+                     boarding_point="Not reported yet; ask at the bus stand", operator=RESIDENTS, status="published", last_checked=today)
+    db.add(route)
+    db.flush()
+    return route
+
+
+@router.post("/buses/tips", status_code=201, dependencies=[Depends(limit("bus-tip", 20, 3600))])
+def add_bus_tip(data: TipIn, request: Request, db: Session = Depends(get_db)):
+    opts = tip_options(db)
+    key = _key(data.destination)
+    if key not in opts:
+        raise HTTPException(422, "Pick a place from the list.")
+    departs, today = _round5(data.time), svc.local_today()
+    db.execute(insert(BusTimeTip).values(destination_key=key, departs=departs, voter_hash=_voter(data.device), ip_hash=_net(request),
+                                         day=today, location_id=locations.here().id)
+               .on_conflict_do_update(constraint="uq_bus_time_tip", set_={"day": today}))
+    db.flush()
+    same = (BusTimeTip.destination_key == key, BusTimeTip.departs == departs, BusTimeTip.day >= today - timedelta(days=WINDOW_DAYS))
+    phones, nets = db.execute(select(func.count(func.distinct(BusTimeTip.voter_hash)), func.count(func.distinct(BusTimeTip.ip_hash))).where(*same)).one()
+    done = db.scalar(select(BusTimeTip.added_departure_id).where(BusTimeTip.destination_key == key, BusTimeTip.departs == departs,
+                                                                 BusTimeTip.added_departure_id.is_not(None)).limit(1))
+    added = None
+    if done is None and phones >= NEEDED and nets >= 2:
+        route = _route_for(db, key, opts[key], today)
+        near = [d for d in db.scalars(select(BusDeparture).where(BusDeparture.route_id == route.id)).all()
+                if abs((d.departs.hour * 60 + d.departs.minute) - (departs.hour * 60 + departs.minute)) <= 5]
+        dep = near[0] if near else BusDeparture(route_id=route.id, departs=departs, bus_type="other", days=[], note=RESIDENTS)
+        if not near:
+            db.add(dep)
+            db.flush()
+        db.query(BusTimeTip).filter(*same).update({"added_departure_id": dep.id}, synchronize_session=False)
+        added = {"route": route.slug, "time": departs.strftime("%H:%M"), "new": not near}
+    db.commit()
+    return {"reported": phones, "needed": max(0, NEEDED - phones), "added": added}

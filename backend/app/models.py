@@ -1778,3 +1778,42 @@ class RecordConfirm(LocationScoped, Base):
     voter_hash: Mapped[str] = mapped_column(String(64))
     ip_hash: Mapped[str] = mapped_column(String(64))
     day: Mapped[date] = mapped_column(Date)
+
+
+# ---------- Towns that fill themselves in (residents check, no editor needed) ----------
+
+PLACE_CHECK_ANSWERS = ("yes", "no")
+
+
+class PlaceCheck(LocationScoped, Base):
+    """A resident's answer on a draft place imported from OpenStreetMap: is it really there and open?
+    Three different phones from at least two connections agreeing publish it (or hide it); see
+    app/routers/autofill.py. Only keyed hashes of the phone's random id and of the connection are kept."""
+
+    __tablename__ = "place_checks"
+    __table_args__ = (UniqueConstraint("place_id", "voter_hash", name="uq_place_checks_voter"),
+                      CheckConstraint(_in("answer", PLACE_CHECK_ANSWERS), name="place_check_answer"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    answer: Mapped[str] = mapped_column(String(3))
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)
+
+
+class BusTimeTip(LocationScoped, Base):
+    """A resident says a bus leaves for a place at a time. When three different phones (two connections)
+    give the same place and time (to 5 minutes) within 30 days, the departure is added to the timetable,
+    marked as reported by residents."""
+
+    __tablename__ = "bus_time_tips"
+    __table_args__ = (UniqueConstraint("location_id", "destination_key", "departs", "voter_hash", name="uq_bus_time_tip"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    destination_key: Mapped[str] = mapped_column(String(120), index=True)
+    departs: Mapped[time] = mapped_column(Time)
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)
+    added_departure_id: Mapped[int | None] = mapped_column(ForeignKey("bus_departures.id", ondelete="SET NULL"))

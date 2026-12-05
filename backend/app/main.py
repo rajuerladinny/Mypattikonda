@@ -15,6 +15,7 @@ from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, pages, public
 from .routers import push as push_routes
+from .routers import autofill as autofill_routes
 from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
 
 settings = get_settings()
@@ -42,6 +43,9 @@ async def lifespan(_: FastAPI):
         from . import auto_alerts, game_reminder
         tasks.append(asyncio.create_task(auto_alerts.loop()))
         tasks.append(asyncio.create_task(game_reminder.loop()))
+    if settings.town_autofill:
+        from . import autofill
+        tasks.append(asyncio.create_task(autofill.loop()))
     yield
     for task in tasks:
         task.cancel()
@@ -99,6 +103,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+app.include_router(autofill_routes.router)  # before public: /api/buses/tips is not a route slug
 app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(community.router)
