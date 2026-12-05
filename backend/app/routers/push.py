@@ -49,7 +49,11 @@ def push_config(db: Session = Depends(get_db)):
     from .panchang import state
 
     # Ekadashi/Purnima/Amavasya alerts are offered only once the panchangam has been checked and switched on
-    shown = [t for t in PUSH_TOPICS if t != "tithi" or state(db)["on"]]
+    from .games import state as games_state
+    from .quiz import state as quiz_state
+
+    games_on = games_state(db)["on"] or quiz_state(db)["on"]
+    shown = [t for t in PUSH_TOPICS if (t != "tithi" or state(db)["on"]) and (t != "games" or games_on)]
     return {
         "public_key": push.public_key(db),
         "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in shown],

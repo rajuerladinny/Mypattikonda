@@ -16,6 +16,7 @@ import { useSections } from "../sections";
 import { StudioTeaser } from "../components/studio";
 import { ContestTeaser } from "../components/contest";
 import { QuizTeaser } from "../components/quizTeaser";
+import { ForYou } from "../components/forYou";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 
@@ -134,6 +135,7 @@ export function Home() {
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />
         <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
+          <ForYou />
           {has("/play") && (
             <Link to="/play" className="pd-teaser">
               <span aria-hidden="true" className="pd-teaser-icon">🧩</span>

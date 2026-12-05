@@ -1,3 +1,4 @@
+import { RemindMe } from "../components/remind";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -113,6 +114,7 @@ export function Quiz() {
             <Link className="btn btn-quiet" to="/me">🏅 {say("My badges", "నా బ్యాడ్జ్‌లు", "ನನ್ನ ಬ್ಯಾಡ್ಜ್‌ಗಳು")}</Link>
           </div>
           <p className="small" style={{ opacity: 0.85 }}>⏳ {say(`New questions in ${days} day${days === 1 ? "" : "s"} (Monday)`, `${days} రోజుల్లో కొత్త ప్రశ్నలు (సోమవారం)`, `${days} ದಿನಗಳಲ್ಲಿ ಹೊಸ ಪ್ರಶ್ನೆಗಳು (ಸೋಮವಾರ)`)}</p>
+          <RemindMe className="on-dark" />
         </section>
         <h2>{say("The answers", "జవాబులు", "ಉತ್ತರಗಳು")}</h2>
         <ol className="qz-review">

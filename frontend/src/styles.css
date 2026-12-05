@@ -1164,3 +1164,34 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .pd-badges { display: inline-block; margin-top: 10px; color: inherit; font-weight: 700; }
 @media (max-width: 560px) { .me-hero { flex-direction: column; align-items: flex-start; } }
 @media (prefers-reduced-motion: reduce) { .me-level-emoji, .me-badges li.on .me-badge-emoji { animation: none; } }
+
+/* For you (home): pinned crops and buses, and today's games. Kept on the phone. */
+.fy { border-radius: 24px; background: #fff; border: 1px solid var(--color-clay, #eadfcf); padding: 16px; box-shadow: 0 8px 22px rgba(60, 40, 20, 0.08); }
+.fy-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.fy-head h2 { margin: 0; font-size: 1.15rem; }
+.fy-day { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.fy-day a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem; text-decoration: none; }
+.fy-day a.todo { background: #fff4d6; color: #7a4b00; }
+.fy-day a.done { background: #e3f6e8; color: #1d6b3a; }
+.fy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fy-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 14px; color: inherit; text-decoration: none; }
+.fy-list a:hover { background: #f7f1e8; }
+.fy-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.fy-list strong { white-space: nowrap; }
+.fy-when { color: #0b6e4f; font-size: 0.9rem; }
+.fy-chg { font-size: 0.75rem; font-weight: 700; border-radius: 6px; padding: 1px 5px; background: #f1ece4; white-space: nowrap; }
+.fy-chg.up { background: #e3f6e8; color: #1d6b3a; }
+.fy-chg.down { background: #fde8e4; color: #b42318; }
+.fy-empty { display: grid; gap: 4px; width: 100%; text-align: left; padding: 14px; border-radius: 16px; border: 2px dashed #e7c98a; background: #fffaf0; cursor: pointer; font: inherit; color: inherit; }
+.fy-empty:hover { background: #fff4d6; }
+.fy-edit { margin-top: 10px; border-top: 1px solid #f0e6d8; padding-top: 6px; }
+.fy-edit p { margin: 8px 0 6px; font-weight: 700; }
+.fy-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fy-chips button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #e2d6c3; background: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.fy-chips button[aria-pressed="true"] { background: #0b6e4f; border-color: #0b6e4f; color: #fff; font-weight: 700; }
+
+/* Remind me daily (games). */
+.remind { display: grid; justify-items: center; gap: 6px; margin-top: 14px; text-align: center; }
+.remind-btn { background: linear-gradient(135deg, #ff8c42, #d63384); color: #fff; border: 0; }
+.remind-on { margin-top: 14px; text-align: center; font-weight: 700; color: #1d6b3a; }
+.remind.on-dark .small, .remind-on.on-dark { color: #fff; opacity: 0.9; }
