@@ -86,6 +86,7 @@ export interface PlaceDetail extends PlaceCard {
   last_checked: string | null;
   upi_id?: string | null;
   upi_link?: string | null;
+  confirmed_by_residents?: boolean;
   upcoming_screenings: Screening[];
 }
 export interface Slide {

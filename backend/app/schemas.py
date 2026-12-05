@@ -175,6 +175,7 @@ class PlaceDetail(PlaceCard):
     upcoming_screenings: list[ScreeningOut] = []
     upi_id: str | None = None
     upi_link: str | None = None
+    confirmed_by_residents: bool = False
 
 
 class PlaceList(Schema):

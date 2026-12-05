@@ -1724,3 +1724,18 @@ class ContestVote(LocationScoped, Base):
     voter_hash: Mapped[str] = mapped_column(String(64))
     ip_hash: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PlaceConfirm(LocationScoped, Base):
+    """A resident tapped "✅ Still right" on a listing. Three different phones (from at least two
+    connections) since the last check renew its last-checked date; see app/routers/confirm.py.
+    Only keyed hashes of the phone's random id and of the connection are kept."""
+
+    __tablename__ = "place_confirms"
+    __table_args__ = (UniqueConstraint("place_id", "voter_hash", name="uq_place_confirms_voter"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)

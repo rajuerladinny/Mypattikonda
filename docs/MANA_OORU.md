@@ -819,6 +819,16 @@ Something fun to come back to every day, aimed at young people as much as anyone
   the build environment, so the first real run will be on the live server; the logic is tested with
   recorded OSM-shaped data.
 
+## Phase 39 (done): residents keep listings fresh
+
+- Listings not checked for 90 days ask "Is this still right? ✅ Yes, still right / ✏️ Something changed".
+  "Something changed" opens the existing correction form (editors' inbox).
+- When 3 different phones, from at least 2 different connections, confirm a listing within 60 days after
+  its last check, its last-checked date becomes today (`app/routers/confirm.py`, table `place_confirms`,
+  migration 0050). The page then says "✅ Confirmed by residents" under the date, until an editor checks it.
+- Only keyed hashes of the phone's random id and of the connection are kept. Rate-limited.
+- This takes listings off the editors' re-check list without more editor hours (roadmap item 2).
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
@@ -829,8 +839,8 @@ from here is not features but **towns, trust and time**:
    shop plans, the reach of the WhatsApp digest. Steps: the OSM town starter (done) → a "launch checklist
    score" per town (numbers checked, buses entered, 50 shops published) → recruit one volunteer editor per
    town through the site itself ("Become your town's editor"), with the Kannada/Telugu editor screens.
-2. **Residents keep the data fresh, editors only approve.** "Is this still right? ✅ / ✏️" on listings,
-   bus times and numbers; three residents confirming a fact renews its last-checked date automatically, and
+2. **Residents keep the data fresh, editors only approve.** "Is this still right? ✅ / ✏️" on listings
+   (done, Phase 39); next for bus times and numbers; three residents confirming a fact renews its last-checked date automatically, and
    a correction becomes a one-tap review for editors. This keeps quality up without more editor hours.
 3. **Measure what matters weekly.** The admin's weekly view already counts visitors, returning visitors,
    searches and alerts. Next: one "town health" line per town (returning share, searches with no result,

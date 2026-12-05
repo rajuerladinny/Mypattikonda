@@ -1214,3 +1214,8 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .lg-share { margin-top: 12px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: #25d366; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .lg-dark { color: #1f2937; }
 @media (prefers-reduced-motion: reduce) { .lg-bar span { transition: none; } }
+
+/* "Is this still right?" on listings not checked for 90 days. */
+.still-right { margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: #fffaf0; border: 1px dashed #e7c98a; }
+.still-right p { margin: 0 0 8px; }
+.still-right.done { background: #e3f6e8; border: 0; color: #1d6b3a; font-weight: 600; margin-top: 16px; padding: 10px 14px; border-radius: 14px; }
