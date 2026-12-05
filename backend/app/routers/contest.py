@@ -179,6 +179,25 @@ def contest(device: str | None = Query(default=None, max_length=64), db: Session
             "voters": sum(votes.values()), "winners": winners}
 
 
+@router.get("/contest/me")
+def my_contest(device: str = Query(min_length=8, max_length=64), db: Session = Depends(get_db)):
+    """For the phone's own badges page: how many photos this phone sent and had shown, and the weeks it won.
+    Only works with the phone's own random id; nothing here identifies the person."""
+    if not state(db)["on"]:
+        return {"enabled": False}
+    sender = lookup_hash(f"contest:{device}")
+    mine = db.scalars(select(ContestEntry).where(ContestEntry.sender_hash == sender)).all()
+    this = week_of(svc.local_today())
+    wins = []
+    for week in sorted({e.week for e in mine if e.week < this}):
+        w = winner(db, week)
+        if w and any(e.id == w["id"] for e in mine):
+            wins.append({"week": week.isoformat(), "number": number(week), "theme": theme(week)})
+    voted = db.scalar(select(func.count()).select_from(ContestVote).where(ContestVote.voter_hash == sender)) or 0
+    return {"enabled": True, "sent": len(mine), "shown": sum(e.status == "approved" for e in mine), "wins": wins,
+            "voted_weeks": voted}
+
+
 @router.post("/contest/entries", status_code=201, dependencies=[Depends(limit("contest-entry", 6, 86400))])
 async def send_entry(request: Request, file: UploadFile = File(...),
                      name: str = Form(..., min_length=2, max_length=60), caption: str | None = Form(None, max_length=200),

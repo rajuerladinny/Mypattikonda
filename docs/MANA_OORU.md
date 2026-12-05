@@ -758,6 +758,34 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Admin → Games shows this week's questions with the answers marked; an admin switches it on (only possible
   once the site holds enough checked information for 5 questions).
 
+## Phase 35 (done): My badges
+
+- `/me`: a level (New in town → Regular → Local hero → Town legend), points, stats (streak, best streak, words
+  solved, quiz average, sections explored, contest wins) and 14 badges with progress bars: Padham streaks of
+  3/7/30 days, no-hint and under-30-second solves, quiz starter / 5 out of 5 / 4 weeks, photo contest voter /
+  photographer / champion, and explorer badges for opening 10 and 25 sections.
+- Kept on the phone only: worked out from what the games already store in the browser plus the sections the
+  phone has opened. The contest part asks `/api/contest/me` with the phone's own random id (only keyed hashes
+  are stored). No account; a "Clear" button removes it. Badges of games that are off in a town are hidden.
+- Linked from the Padham result, the quiz score card, the photo contest and the footer; a share card for WhatsApp.
+  Not indexed by search engines.
+
+## Phase 36 (done): For you, and the evening game reminder
+
+- **For you** (top of the home page's side column): a phone pins up to 4 crops and 4 bus routes. The card
+  shows each crop's latest price with this week's change (from `/api/market-prices/week`) and each route's
+  next departure in India time ("in 25 min · 4:30 pm", "tomorrow 5:30 am"), from the bus timetable,
+  soonest first. A "your day" row shows whether today's word is done, the 🔥 streak and the quiz, but only
+  once the phone has played. Nothing pinned: a "Make this page yours" prompt. Pins stay in the browser
+  (`mana-ooru-pins:{town}`); nothing is sent to us. Hidden in towns with no prices and no bus timings.
+- **Evening game reminder**: push topic `games`, chosen by the person. At 6:30 pm India time, once a day per
+  town (`app/game_reminder.py`, same claim-once pattern as the morning push), "🧩 Today's word is live" with
+  the real number of people from the town who already played (said only from 3 players up). On Mondays it
+  adds that a new quiz is out; in a town with only the quiz on, it is sent on Mondays only. Never sent, and not
+  offered in Alerts, where both games are off. Runs with the other loops when `MORNING_PUSH` is on.
+- **🔔 Remind me daily** button on the Padham result, the quiz score card and My badges: one tap asks for
+  notification permission and adds `games` to whatever alerts the phone already has.
+
 ## Phase 4 (next): the Adoni pilot
 
 This is local work, not code; the readiness list in the admin tab tracks it. Done so far: PIN and STD codes, and 28 bank branches.

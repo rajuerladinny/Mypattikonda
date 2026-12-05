@@ -113,6 +113,7 @@ export function PhotoContest() {
               </li>);
           })}
         </ul>}
+      {c.my_vote != null && <p className="small"><Link to="/me">🏅 {say("Your vote counts towards your badges →", "మీ ఓటు మీ బ్యాడ్జ్‌లకు లెక్కలోకి →", "ನಿಮ್ಮ ಮತ ನಿಮ್ಮ ಬ್ಯಾಡ್ಜ್‌ಗೆ ಸೇರುತ್ತದೆ →")}</Link></p>}
       {vote.error && <p className="error" role="alert">{(vote.error as Error).message}</p>}
 
       <SendPhoto theme={c.theme} next={c.next_theme} say={say} device={device} />

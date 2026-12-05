@@ -11,6 +11,7 @@ import { townPath, withOoru } from "./ooru";
 import { Home } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
 import { P, prefetchPath } from "./routes";
+import { markSeen } from "./components/badges";
 
 // Home and Not found ship with the first download; every other page is fetched when first opened
 // (see routes.tsx), which keeps the first load small on rural mobile data.
@@ -19,6 +20,7 @@ function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     countView(pathname);
+    markSeen(pathname);
   }, [pathname]);
   useEffect(() => {
     if (!hash || hash.length < 2) { window.scrollTo(0, 0); return; }
@@ -185,6 +187,7 @@ export function App() {
           <Route path="/get-a-website" element={<P.Studio />} />
           <Route path="/photo-contest" element={<P.PhotoContest />} />
           <Route path="/quiz" element={<P.Quiz />} />
+          <Route path="/me" element={<P.Me />} />
           <Route path="/society" element={<P.Society />} />
           <Route path="/clinic-token" element={<P.ClinicToken />} />
           <Route path="/ad-report" element={<P.AdReport />} />

@@ -1137,3 +1137,61 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .qz-teaser-icon { font-size: 1.9rem; }
 .qz-teaser-sub { font-weight: 500; font-size: 0.85rem; color: #c9f3ff; }
 @media (prefers-reduced-motion: reduce) { .qz-big, .qz-option.right, .qz-option.wrong { animation: none; } }
+
+/* My badges (/me): kept on the phone. */
+.me { max-width: 860px; padding-top: 24px; padding-bottom: 40px; }
+.me-hero { display: flex; align-items: center; gap: 20px; padding: 24px; border-radius: 28px; color: #fff; margin-bottom: 18px;
+  background: linear-gradient(125deg, #6a2c91 0%, #d63384 55%, #ff8c42 100%); box-shadow: 0 14px 30px rgba(106, 44, 145, 0.3); }
+.me-hero h1 { color: #fff; margin: 2px 0 10px; font-size: clamp(1.8rem, 5vw, 2.6rem); }
+.me-hero-text { flex: 1; }
+.me-level-emoji { font-size: clamp(3.5rem, 10vw, 5.5rem); animation: pd-float 3s ease-in-out infinite; }
+.me-kicker { margin: 0; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.9; }
+.me-bar { height: 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
+.me-bar span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffe259, #ffa751); transition: width 0.6s; }
+.me-stats { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.me-stats li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06); }
+.me-stats strong { font-size: 1.4rem; } .me-stats span { font-size: 0.85rem; color: var(--color-ink-2, #555); }
+.me-badges { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.me-badges li > * { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; height: 100%; padding: 16px 10px; border-radius: 20px;
+  background: #f1ede6; color: inherit; text-decoration: none; filter: grayscale(0.6); opacity: 0.8; }
+.me-badges li.on > * { background: linear-gradient(160deg, #fff7d6, #ffe0ef); filter: none; opacity: 1; box-shadow: 0 6px 16px rgba(214, 51, 132, 0.15); border: 2px solid #ffc6de; }
+.me-badge-emoji { font-size: 2.4rem; }
+.me-badges li.on .me-badge-emoji { animation: pc-pop 0.5s ease-out; }
+.me-mini { width: 80%; height: 6px; border-radius: 99px; background: #ddd4c7; overflow: hidden; }
+.me-mini span { display: block; height: 100%; background: #d63384; }
+.me-pts { position: absolute; top: 8px; right: 10px; font-size: 0.75rem; font-weight: 800; color: #d63384; }
+.me-share { background: linear-gradient(90deg, #d63384, #ff8c42); color: #fff; border: 0; }
+.pd-badges { display: inline-block; margin-top: 10px; color: inherit; font-weight: 700; }
+@media (max-width: 560px) { .me-hero { flex-direction: column; align-items: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .me-level-emoji, .me-badges li.on .me-badge-emoji { animation: none; } }
+
+/* For you (home): pinned crops and buses, and today's games. Kept on the phone. */
+.fy { border-radius: 24px; background: #fff; border: 1px solid var(--color-clay, #eadfcf); padding: 16px; box-shadow: 0 8px 22px rgba(60, 40, 20, 0.08); }
+.fy-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.fy-head h2 { margin: 0; font-size: 1.15rem; }
+.fy-day { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.fy-day a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-weight: 700; font-size: 0.85rem; text-decoration: none; }
+.fy-day a.todo { background: #fff4d6; color: #7a4b00; }
+.fy-day a.done { background: #e3f6e8; color: #1d6b3a; }
+.fy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fy-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 14px; color: inherit; text-decoration: none; }
+.fy-list a:hover { background: #f7f1e8; }
+.fy-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.fy-list strong { white-space: nowrap; }
+.fy-when { color: #0b6e4f; font-size: 0.9rem; }
+.fy-chg { font-size: 0.75rem; font-weight: 700; border-radius: 6px; padding: 1px 5px; background: #f1ece4; white-space: nowrap; }
+.fy-chg.up { background: #e3f6e8; color: #1d6b3a; }
+.fy-chg.down { background: #fde8e4; color: #b42318; }
+.fy-empty { display: grid; gap: 4px; width: 100%; text-align: left; padding: 14px; border-radius: 16px; border: 2px dashed #e7c98a; background: #fffaf0; cursor: pointer; font: inherit; color: inherit; }
+.fy-empty:hover { background: #fff4d6; }
+.fy-edit { margin-top: 10px; border-top: 1px solid #f0e6d8; padding-top: 6px; }
+.fy-edit p { margin: 8px 0 6px; font-weight: 700; }
+.fy-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fy-chips button { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #e2d6c3; background: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.fy-chips button[aria-pressed="true"] { background: #0b6e4f; border-color: #0b6e4f; color: #fff; font-weight: 700; }
+
+/* Remind me daily (games). */
+.remind { display: grid; justify-items: center; gap: 6px; margin-top: 14px; text-align: center; }
+.remind-btn { background: linear-gradient(135deg, #ff8c42, #d63384); color: #fff; border: 0; }
+.remind-on { margin-top: 14px; text-align: center; font-weight: 700; color: #1d6b3a; }
+.remind.on-dark .small, .remind-on.on-dark { color: #fff; opacity: 0.9; }

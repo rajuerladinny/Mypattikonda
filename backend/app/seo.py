@@ -225,6 +225,7 @@ PAGES.update({
     "play": ("Padham: the daily word game", "పదం: రోజువారీ పదాల ఆట",
              "One word a day for the whole town: an emoji clue and shuffled letters. Beat the clock, keep your streak and share your score.",
              "ఊరంతటికీ రోజుకో పదం: ఎమోజీ సూచన, కలిపిన అక్షరాలు. సమయంతో పోటీ పడండి, మీ వరుసను కొనసాగించండి, స్కోరు షేర్ చేయండి."),
+    "me": ("My badges", "నా బ్యాడ్జ్‌లు", "Your streaks, scores and badges, kept on your phone.", "మీ వరుసలు, స్కోర్లు, బ్యాడ్జ్‌లు, మీ ఫోన్‌లోనే."),
     "quiz": ("Town quiz: 5 questions about Pattikonda, new every Monday", "ఊరి క్విజ్: పత్తికొండ గురించి 5 ప్రశ్నలు, ప్రతి సోమవారం కొత్తవి",
              "How well do you know Pattikonda? Five questions about this week's prices, buses, holidays and places. Beat the town and share your score.",
              "పత్తికొండ మీకెంత తెలుసు? ఈ వారం ధరలు, బస్సులు, సెలవులు, ప్రదేశాల గురించి ఐదు ప్రశ్నలు. ఊరిని ఓడించి మీ స్కోరు షేర్ చేయండి."),
@@ -247,7 +248,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "photo-contest": {0}, "get-a-website": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
 }
 
@@ -435,7 +436,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     else:
         home = page_text("")
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
-    page.noindex = head in ("search", "admin", "owner", "ad-report", "clinic-token", "society", "wishes", "posters") or (head == "list-your-shop" and rest > 0)
+    page.noindex = head in ("search", "admin", "owner", "ad-report", "clinic-token", "society", "wishes", "posters", "me") or (head == "list-your-shop" and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
     name = page_text(head)[1 if lang == "te" else 0].split(":")[0] if head in PAGES else ""
