@@ -942,6 +942,25 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - **Changed without an editor** (top of the Re-check tab): every phone change, map place published or hidden,
   bus time added and Commons photo from the last 30 days, with a link to correct it.
 
+## Phase 49 (done): journey planner and smaller photos, both in Rust
+
+- **Plan a journey** (`/journey`, `wasm/journey`): "Pattikonda → Srisailam leaving after 4:30" gives the
+  earliest arrivals, with where to change. The network (`GET /api/journeys/network`, cached 10 minutes) is
+  every published town's published bus routes and trains, plus the town being viewed. A bus leg uses the
+  route's travel time, or an estimate from the straight-line distance (× 1.3 at 35 km/h, shown as "about" and
+  "estimated"); routes with neither are left out. A train leg is the same train number in two towns' station
+  timetables, under 16 hours apart. Rust does the planning on the phone (a round-based connection scan, up to
+  4 legs, 10 minutes to change buses and 15 for a train), so it is instant and works with no signal once
+  loaded. Place names are found in English, Telugu or Kannada with the shared `fuzzy` matching. When nothing
+  connects, the page asks for a bus time (Phase 47: three residents agreeing add it).
+- **Photos made smaller before upload** (`wasm/photo`, `components/photoShrink.ts`): the browser decodes the
+  picture (including the camera's rotation), Rust resizes it with an area average and writes a fresh baseline
+  JPEG, lowering the quality and then the size until it fits: 1600 px and 300 KB for wishes, news and missing
+  reports; 2800 px and 1.2 MB for old photos and contest entries. Nothing else from the file is kept, so no
+  camera details or location go up. If the phone can't decode it, the original is sent as before. In the
+  browser check, an 8.7 MB camera photo went up as 1.2 MB in about 1.5 seconds.
+- `/journey` and `/help-check` are now known pages (title and description, status 200, reserved names).
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

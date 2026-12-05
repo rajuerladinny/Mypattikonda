@@ -49,6 +49,7 @@ export function Trains() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.trains")}</nav>
       <h1>🚆 {st ? `${lang !== "en" && st.name_te ? st.name_te : st.name}${st.code ? ` (${st.code})` : ""}` : T(["Trains", "రైళ్లు", "ರೈಲುಗಳು"])}</h1>
       {st && (st.km_from_town || st.note) && <p className="muted">{st.km_from_town ? T([`${st.km_from_town} km from ${name}. `, `${name} నుండి ${st.km_from_town} కి.మీ. `, `${name} ನಿಂದ ${st.km_from_town} ಕಿ.ಮೀ. `]) : ""}{st.note}</p>}
+      <p><Link to="/journey" className="btn btn-secondary">🧭 {T(["Plan a journey with bus and train changes", "బస్సు, రైలు మార్పులతో ప్రయాణం ప్లాన్", "ಬಸ್, ರೈಲು ಬದಲಾವಣೆಗಳೊಂದಿಗೆ ಪ್ರಯಾಣ ಯೋಜನೆ"])}</Link></p>
       {q.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
       {q.data && q.data.trains.length === 0 && (
         <p className="panel panel-mist">{T(["Train timings for this town haven't been added yet. Our editors enter them from the railway timetable and check them before they appear.",

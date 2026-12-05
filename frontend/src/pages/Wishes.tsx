@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, request } from "../api";
 import { FONT, drawCircleImage, ensureFonts, loadImage, shareCanvas, wrapText } from "../canvasUtil";
 import { ReportButton, ShareButton } from "../components/Share";
+import { useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { formatDate, todayIST, useTitle } from "../util";
 import { NotFound } from "./NotFound";
@@ -199,7 +200,7 @@ export function PostWish() {
   const [kind, setKind] = useState<Kind>("birthday");
   const [f, setF] = useState({ person_name: "", message: "", from_text: "", event_date: "", age: "", place: "", details: "", contact_phone: "", payment_ref: "", website: "" });
   const [consent, setConsent] = useState(false);
-  const [photo, setPhoto] = useState<File | null>(null);
+  const { file: photo, choose: setPhoto, busy: photoBusy } = useShrunkPhoto();
   const [wantFeatured, setWantFeatured] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const sad = kind === "condolence";
@@ -279,7 +280,7 @@ export function PostWish() {
         </label>
         <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
         {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
-        <div><button className="btn" disabled={m.isPending}>{pick("Send for checking", "పరిశీలనకు పంపండి")}</button></div>
+        <div><button className="btn" disabled={m.isPending || photoBusy}>{pick("Send for checking", "పరిశీలనకు పంపండి")}</button></div>
       </form>
       <RemoveWish />
     </div>
