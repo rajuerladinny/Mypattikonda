@@ -6,10 +6,11 @@ import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { EventRow } from "./Events";
-import { VisitCard } from "./Visit";
+import { TripCard, VisitCard } from "./Visit";
 
 export function Temples() {
-  const { t } = useLang();
+  const { t, lang, pick } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   useTitle(t("tmp.title"));
   const [params, setParams] = useSearchParams();
   const openNow = params.get("open") === "1";
@@ -17,6 +18,10 @@ export function Temples() {
     queryFn: () => api.places({ category: ["pattikonda-temples"], limit: 100, open_now: openNow ? "true" : undefined }) });
   const events = useQuery({ queryKey: ["events", 60], queryFn: () => api.events(60) });
   const nearby = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
+  const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
+  // A circuit is a trip where at least half the stops are temples.
+  const isTemple = (slug: string) => slug === "temples" || slug === "pattikonda-temples";
+  const circuits = (trips.data ?? []).filter((tr) => tr.stops.length > 0 && tr.stops.filter((s) => isTemple(s.place.category.slug)).length * 2 >= tr.stops.length);
   const festivals = (events.data ?? []).filter((e) => e.kind === "festival").slice(0, 6);
   const nearTemples = (nearby.data?.items ?? []).filter((p) => p.category.slug === "temples").slice(0, 3);
   return (
@@ -29,6 +34,17 @@ export function Temples() {
       {temples.data && (temples.data.items.length > 0
         ? <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>{temples.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         : <p className="panel panel-mist" style={{ marginTop: 16 }}>{t("tmp.empty")} <Link to="/contact?type=new_listing">{t("tmp.suggest")}</Link></p>)}
+
+      {circuits.length > 0 && (
+        <section className="section" aria-labelledby="circ-h">
+          <div className="section-head"><h2 id="circ-h">{say("Temple circuits", "ఆలయ యాత్రలు", "ದೇವಾಲಯ ಯಾತ್ರೆಗಳು")}</h2><Link to="/visit">{t("visit.trips")}</Link></div>
+          <p className="small muted" style={{ maxWidth: 760 }}>{say(
+            "Temple trips you can make from here, nearest stop first. Distances are straight lines; check darshan hours on each temple's page before you go.",
+            "ఇక్కడి నుండి చేయగల ఆలయ యాత్రలు, దగ్గరి ఆలయం ముందు. దూరాలు సరళ రేఖలో; బయలుదేరే ముందు ప్రతి ఆలయ పేజీలో దర్శన సమయాలు చూడండి.",
+            "ಇಲ್ಲಿಂದ ಮಾಡಬಹುದಾದ ದೇವಾಲಯ ಯಾತ್ರೆಗಳು, ಹತ್ತಿರದ ದೇವಾಲಯ ಮೊದಲು. ದೂರಗಳು ನೇರ ರೇಖೆಯಲ್ಲಿ; ಹೊರಡುವ ಮೊದಲು ಪ್ರತಿ ದೇವಾಲಯದ ಪುಟದಲ್ಲಿ ದರ್ಶನ ಸಮಯ ನೋಡಿ.")}</p>
+          <ul className="cards-grid grid-3">{circuits.map((tr) => <li key={tr.slug}><TripCard trip={tr} /></li>)}</ul>
+        </section>
+      )}
 
       <section className="section" aria-labelledby="fest-h">
         <div className="section-head"><h2 id="fest-h">{t("tmp.festivals")}</h2><Link to="/events">{t("evt.title")}</Link></div>

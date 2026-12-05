@@ -882,6 +882,20 @@ Something fun to come back to every day, aimed at young people as much as anyone
   listing's terms before), once per payment reference.
 - Town health shows the town's income this month.
 
+## Phase 45 (done): temple circuits for every town
+
+- The Temples tab has a "Temple circuits" section: trips where at least half the stops are temples, with
+  days, stops and the order to visit them. English, Telugu and Kannada.
+- `app/temple_circuits.py` holds ten circuits (Mantralayam, Kasapuram, Adoni–Urukunda–Mantralayam,
+  Nandyal, Srisailam, Mantralayam–Alampur, Lepakshi, Tadipatri, Nandi Hills–Ghati Subramanya,
+  Srirangapatna–Melukote) and the seven extra temples they need, checked against public references
+  (Wikipedia) and marked "not yet checked locally".
+- Each town automatically gets the circuits whose farthest temple is within 220 km (straight line), with
+  stops ordered nearest-first from that town and 2 days when the round trip is long. Kannada towns get
+  Kannada names. Existing trips (Pattikonda's hand-written ones) are never overwritten; seeding twice adds
+  nothing. A town added from the admin screen gets its circuits straight away.
+- The town readiness count "Checked shops and services" no longer counts places to visit.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

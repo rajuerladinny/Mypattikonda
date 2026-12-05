@@ -18,7 +18,7 @@ from .. import locations, logos, mandi
 from .. import services as svc
 from ..auth import require_admin
 from ..db import Here, get_db
-from ..models import AdminUser, BusRoute, EssentialNumber, Location, MarketPrice, Payment, Place, SiteSetting
+from ..models import AdminUser, BusRoute, Category, EssentialNumber, Location, MarketPrice, Payment, Place, SiteSetting
 
 router = APIRouter(prefix="/api", tags=["towns"])
 
@@ -105,7 +105,9 @@ def _readiness(db: Session, row: Location) -> list[dict]:
 
     town = locations.get(row.slug)
     with locations.using(town):
-        places = db.scalar(select(func.count()).select_from(Place).where(Place.status == "published")) or 0
+        # Shops and services only: places to visit (temples on the circuits, forts) are seeded from public sources.
+        places = db.scalar(select(func.count()).select_from(Place).join(Category, Place.category_id == Category.id)
+                           .where(Place.status == "published", Category.group_key != "visit")) or 0
         numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(EssentialNumber.status == "published")) or 0
         routes = db.scalar(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")) or 0
         keys = {f["key"] for f in facts(db)}
@@ -174,6 +176,9 @@ def add_location(data: LocationNew, db: Session = Depends(get_db)):
     db.add(row)
     db.commit()
     locations.refresh(db)
+    from ..temple_circuits import seed as seed_circuits
+
+    seed_circuits(db)  # a new town gets its nearby temple circuits straight away
     return {**_admin_out(row), "readiness": _readiness(db, row)}
 
 

@@ -132,9 +132,11 @@ def test_new_rayalaseema_towns_are_drafts_with_their_own_landmarks(client):
         t = client.get("/api/location", headers={"X-Location": slug}).json()
         assert (t["name_te"], t["status"], t["second_lang"]) == (te, "draft", "te")
     gooty = client.get("/api/places?group=visit", headers={"X-Location": "gooty"}).json()["items"]
-    assert [p["slug"] for p in gooty] == ["gooty-fort"]
+    # Gooty's own landmark, plus only temples from the circuits (app/temple_circuits.py), never another town's landmarks.
+    assert "gooty-fort" in [p["slug"] for p in gooty]
+    assert all(p["category"]["slug"] == "temples" for p in gooty if p["slug"] != "gooty-fort")
     # Adoni's landmarks wait for its editors (no details yet), so nothing half-checked is shown.
-    assert client.get("/api/places?limit=50", headers={"X-Location": "adoni"}).json()["items"] == []
+    assert [p for p in client.get("/api/places?limit=50", headers={"X-Location": "adoni"}).json()["items"] if p["category"]["group"] != "visit"] == []
 
 
 def test_city_areas_filter_listings(client, editor):
