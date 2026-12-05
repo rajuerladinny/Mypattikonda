@@ -783,6 +783,29 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
     page.title = tp.title_en + (f" · {tp.title_te}" if tp.title_te else "") if lang != "te" else (tp.title_te or tp.title_en)
     page.description = _pick(lang, tp.summary_en, getattr(tp, "summary_te", None))
     page.crumbs.append((page.title, f"/visit/trips/{slug}"))
+    # The stops in order, as text and as schema.org TouristTrip, so search engines can show the itinerary.
+    from . import services as svc
+
+    trip = svc.trip_out(db, tp)
+    if not trip.stops:
+        return True
+    e = html.escape
+    base = get_settings().site_url.rstrip("/")
+    names = [(_pick(lang, leg.place.name_en, leg.place.name_te), leg.place.slug) for leg in trip.stops]
+    days = f"{tp.days} day" + ("s" if tp.days > 1 else "") if lang != "te" else f"{tp.days} రోజు" + ("లు" if tp.days > 1 else "")
+    page.body = (f"<p>{e(page.description or '')}</p><p>{e(days)}</p><ol>"
+                 + "".join(f'<li><a href="{e(locations.path(f"/visit/{slug_}"))}">{e(n)}</a></li>' for n, slug_ in names)
+                 + "</ol>")
+    page.jsonld.insert(0, {
+        "@context": "https://schema.org", "@type": "TouristTrip", "name": tp.title_en, "description": tp.summary_en,
+       
+        "itinerary": {"@type": "ItemList", "numberOfItems": len(names), "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "item": {
+                "@type": "TouristAttraction", "name": leg.place.name_en, "url": base + locations.path(f"/visit/{leg.place.slug}"),
+                **({"geo": {"@type": "GeoCoordinates", "latitude": leg.place.latitude, "longitude": leg.place.longitude}}
+                   if getattr(leg.place, "latitude", None) is not None else {})}}
+            for i, leg in enumerate(trip.stops)]},
+    })
     return True
 
 

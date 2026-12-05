@@ -696,9 +696,18 @@ class ArticleAdminOut(ArticleOut):
 # ---------- trips ----------
 
 
+class TripBus(BaseModel):
+    """A published bus route from this town that gets you to (or near) a stop."""
+    slug: str
+    destination: str
+    destination_te: str | None
+    km_to_stop: float | None  # straight line from where the bus ends to the stop; None when the bus goes to the stop itself
+
+
 class TripLeg(BaseModel):
     place: PlaceCard
     km_from_previous: float | None  # straight line; the first stop is measured from Pattikonda
+    buses: list[TripBus] = []
 
 
 class TripOut(BaseModel):

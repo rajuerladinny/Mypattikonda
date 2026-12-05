@@ -896,6 +896,19 @@ Something fun to come back to every day, aimed at young people as much as anyone
   nothing. A town added from the admin screen gets its circuits straight away.
 - The town readiness count "Checked shops and services" no longer counts places to visit.
 
+## Phase 46 (done): trip planner — buses and weather for each stop
+
+- **Bus to each stop.** Under each stop of a trip, the town's published bus routes that get you there: a route
+  to the stop's own town (named in the stop), or one that ends within 25 km of it (e.g. Pattikonda → Guntakal
+  for Kasapuram, "then about 5 km to get there"). Matched automatically from where each route ends (a town on
+  the site, or a nearby town with a location); draft routes are never suggested. Up to two per stop.
+- **Weather on the way.** `GET /api/trips/{slug}/weather`: MET Norway's forecast at each stop for the next
+  3 days, with the same heat and heavy-rain warnings as the town's own weather. Cached 30 minutes per spot
+  (about 1 km), shared by all towns; if MET can't be reached the section is simply not shown.
+- **Search pages.** Each trip's page for search engines lists its stops in order with links, and carries
+  schema.org `TouristTrip` data (stops with their locations).
+- **Shares.** "Share this trip on WhatsApp" is counted in town health as the `trip` card.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
