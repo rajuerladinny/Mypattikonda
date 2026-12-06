@@ -12,7 +12,7 @@ import { NotFound } from "./NotFound";
 /* Local news (మన ఊరి వార్తలు) sent in by residents: school results, sports, health camps, farming,
    town happenings. An editor checks every story before it appears. The sender's phone is never shown. */
 
-type Cat = "town" | "school" | "sports" | "health" | "farming" | "other";
+type Cat = "town" | "school" | "sports" | "health" | "farming" | "heritage" | "other";
 interface Photo { src: string; width: number | null; height: number | null; variants: { width: number; height: number; url: string }[] }
 export interface Story {
   id: number; town?: TownRef | null; category: Cat; title: string; body: string; place: string | null; reporter_name: string | null;
@@ -25,9 +25,10 @@ export const NEWS_CATS: { k: Cat; icon: string; en: string; te: string }[] = [
   { k: "sports", icon: "🏏", en: "Sports", te: "క్రీడలు" },
   { k: "health", icon: "🩺", en: "Health", te: "ఆరోగ్యం" },
   { k: "farming", icon: "🌾", en: "Farming", te: "వ్యవసాయం" },
+  { k: "heritage", icon: "🪔", en: "Town stories", te: "ఊరి కథలు" },
   { k: "other", icon: "📰", en: "Other", te: "ఇతరాలు" },
 ];
-const catOf = (k: Cat) => NEWS_CATS.find((c) => c.k === k) ?? NEWS_CATS[5];
+const catOf = (k: Cat) => NEWS_CATS.find((c) => c.k === k) ?? NEWS_CATS[NEWS_CATS.length - 1];
 const photoUrl = (p: Photo | null, want = 960) => (p ? (p.variants.find((v) => v.width >= want) ?? p.variants[p.variants.length - 1])?.url ?? p.src : null);
 
 function StoryCard({ s }: { s: Story }) {
@@ -111,9 +112,12 @@ export function StoryPage() {
 
 export function PostStory() {
   const { pick, lang } = useLang();
-  const title = pick("Send local news", "వార్త పంపండి");
+  const [sp] = useSearchParams();
+  const [cat, setCat] = useState<Cat>(() => (NEWS_CATS.some((c) => c.k === sp.get("c")) ? sp.get("c") as Cat : "town"));
+  const heritage = cat === "heritage";
+  const title = heritage ? pick("Tell your town's story", "మీ ఊరి కథ చెప్పండి") : pick("Send local news", "వార్త పంపండి");
   useTitle(title);
-  const [cat, setCat] = useState<Cat>("town");
+  const maxBody = heritage ? 5000 : 2500;
   const [f, setF] = useState({ title: "", body: "", place: "", reporter_name: "", contact_phone: "", website: "", town: "" });
   const [confirm, setConfirm] = useState(false);
   const { file: photo, choose: setPhoto, busy: photoBusy } = useShrunkPhoto();
@@ -135,7 +139,8 @@ export function PostStory() {
         <h1 style={{ fontSize: "1.75rem" }}>{pick("Thank you! An editor will check your story soon.", "ధన్యవాదాలు! ఎడిటర్ త్వరలో మీ వార్తను పరిశీలిస్తారు.")}</h1>
         <p>{pick("Keep these two codes if you may want to remove the story later.", "తర్వాత వార్తను తీసేయాలనుకుంటే ఈ రెండు కోడ్‌లు దాచుకోండి.")}</p>
         <p className="ref">{m.data.reference}</p><p className="ref" style={{ fontSize: "1rem", wordBreak: "break-all" }}>{m.data.manage_key}</p>
-        <Link className="btn" to="/local-news">{pick("See local news", "స్థానిక వార్తలు చూడండి")}</Link>
+        {heritage ? <Link className="btn" to="/stories">{pick("See town stories", "ఊరి కథలు చూడండి")}</Link>
+          : <Link className="btn" to="/local-news">{pick("See local news", "స్థానిక వార్తలు చూడండి")}</Link>}
       </div>
     </div>
   );
@@ -143,8 +148,8 @@ export function PostStory() {
     <div className="wrap" style={{ maxWidth: 720 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / <Link to="/local-news">{pick("Local news", "మన ఊరి వార్తలు")}</Link> / {title}</nav>
       <h1>✍️ {title}</h1>
-      <p className="muted">{pick("Write what happened, where and when, in Telugu or English. Only true news about {town} and nearby villages. No politics or personal attacks.",
-        "ఏమి జరిగింది, ఎక్కడ, ఎప్పుడు — తెలుగులో లేదా ఇంగ్లీషులో రాయండి. {townTe}, చుట్టుపక్కల గ్రామాల నిజమైన వార్తలు మాత్రమే. రాజకీయాలు, వ్యక్తిగత విమర్శలు వద్దు.")}</p>
+      {heritage ? <StoryPrompts /> : <p className="muted">{pick("Write what happened, where and when, in Telugu or English. Only true news about {town} and nearby villages. No politics or personal attacks.",
+        "ఏమి జరిగింది, ఎక్కడ, ఎప్పుడు — తెలుగులో లేదా ఇంగ్లీషులో రాయండి. {townTe}, చుట్టుపక్కల గ్రామాల నిజమైన వార్తలు మాత్రమే. రాజకీయాలు, వ్యక్తిగత విమర్శలు వద్దు.")}</p>}
       <form className="form" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
         <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend style={{ fontWeight: 600, marginBottom: 8 }}>{pick("Topic", "విషయం")}</legend>
@@ -152,30 +157,54 @@ export function PostStory() {
             {NEWS_CATS.map((c) => <button key={c.k} type="button" aria-pressed={cat === c.k} onClick={() => setCat(c.k)}>{c.icon} {pick(c.en, c.te)}</button>)}
           </div>
         </fieldset>
-        <div className="field"><label htmlFor="n-title">{pick("Headline", "శీర్షిక")}</label>
+        <div className="field"><label htmlFor="n-title">{heritage ? pick("Title of the story", "కథ పేరు") : pick("Headline", "శీర్షిక")}</label>
           <input id="n-title" className="input" value={f.title} onChange={set("title")} required minLength={8} maxLength={160}
-            placeholder={pick("e.g. ZPHS students win district science fair", "ఉదా: జిల్లా సైన్స్ ఫెయిర్‌లో జడ్పీ హైస్కూల్ విద్యార్థుల విజయం")} /></div>
-        <div className="field"><label htmlFor="n-body">{pick("The story", "వార్త")}</label>
-          <textarea id="n-body" value={f.body} onChange={set("body")} required minLength={30} maxLength={2500} rows={7} />
-          <span className="small muted">{f.body.length}/2500</span></div>
+            placeholder={heritage ? pick("e.g. How our village celebrates the Jatara", "ఉదా: మా ఊరి జాతర ఎలా జరుపుకుంటాం")
+              : pick("e.g. ZPHS students win district science fair", "ఉదా: జిల్లా సైన్స్ ఫెయిర్‌లో జడ్పీ హైస్కూల్ విద్యార్థుల విజయం")} /></div>
+        <div className="field"><label htmlFor="n-body">{heritage ? pick("The story, as you know it or as an elder told it", "మీకు తెలిసినట్లు లేదా పెద్దలు చెప్పినట్లు కథ") : pick("The story", "వార్త")}</label>
+          <textarea id="n-body" value={f.body} onChange={set("body")} required minLength={30} maxLength={maxBody} rows={heritage ? 12 : 7} />
+          <span className="small muted">{f.body.length}/{maxBody}</span></div>
         <TownSelect id="n-town" value={f.town} onChange={(v) => setF({ ...f, town: v })} />
         <div className="field"><label htmlFor="n-place">{pick("Where", "ఎక్కడ")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>
           <input id="n-place" className="input" value={f.place} onChange={set("place")} maxLength={120} /></div>
         <div className="field"><label htmlFor="n-photo">{pick("Photo", "ఫోటో")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>
           <input id="n-photo" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></div>
-        <div className="field"><label htmlFor="n-name">{pick("Your name, to show with the story", "వార్తతో చూపించే మీ పేరు")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>
+        <div className="field"><label htmlFor="n-name">{heritage ? pick("Name to show: yours, or the elder who told it (with their permission)", "చూపించే పేరు: మీది, లేదా కథ చెప్పిన పెద్దలది (వారి అనుమతితో)")
+          : pick("Your name, to show with the story", "వార్తతో చూపించే మీ పేరు")} <span className="muted">{pick("optional", "ఐచ్ఛికం")}</span></label>
           <input id="n-name" className="input" value={f.reporter_name} onChange={set("reporter_name")} maxLength={80} /></div>
         <div className="field"><label htmlFor="n-phone">{pick("Your mobile (only for our editors to check, never shown)", "మీ మొబైల్ (ఎడిటర్లు నిర్ధారించడానికి మాత్రమే, ఎప్పుడూ చూపించం)")}</label>
           <input id="n-phone" className="input" type="tel" value={f.contact_phone} onChange={set("contact_phone")} required autoComplete="tel" /></div>
         <label className="check" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
           <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} style={{ width: 22, height: 22 }} required />
-          <span>{pick("This is true, and I took the photo or have permission to share it.", "ఇది నిజం. ఫోటో నేనే తీశాను / పంచుకోవడానికి అనుమతి ఉంది.")}</span>
+          <span>{heritage ? pick("This is how I know it or was told it, and I took the photo or have permission to share it.", "ఇది నాకు తెలిసినది / నాకు చెప్పినది. ఫోటో నేనే తీశాను / పంచుకోవడానికి అనుమతి ఉంది.")
+            : pick("This is true, and I took the photo or have permission to share it.", "ఇది నిజం. ఫోటో నేనే తీశాను / పంచుకోవడానికి అనుమతి ఉంది.")}</span>
         </label>
         <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
         {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
         <div><button className="btn" disabled={m.isPending || photoBusy}>{pick("Send for checking", "పరిశీలనకు పంపండి")}</button></div>
       </form>
       <RemoveStory />
+    </div>
+  );
+}
+
+/** Questions that help someone write down a festival, a custom or an elder's memory. */
+function StoryPrompts() {
+  const { pick } = useLang();
+  const qs: [string, string][] = [
+    ["Which festival, temple, custom or place is it about?", "ఏ పండుగ, గుడి, ఆచారం లేదా ప్రదేశం గురించి?"],
+    ["When does it happen, and for how many days?", "ఎప్పుడు జరుగుతుంది, ఎన్ని రోజులు?"],
+    ["What happens on each day: procession, rathotsavam, bulls, music, food?", "ప్రతి రోజు ఏమి జరుగుతుంది: ఊరేగింపు, రథోత్సవం, ఎద్దులు, సంగీతం, వంటలు?"],
+    ["How old is it, and how did it start, as elders tell it?", "ఎంత పాతది, ఎలా మొదలైంది, పెద్దలు చెప్పినట్లు?"],
+    ["What do you remember from your childhood?", "మీ చిన్నప్పటి జ్ఞాపకాలు ఏమిటి?"],
+  ];
+  return (
+    <div className="panel panel-mist" style={{ marginBottom: 16 }}>
+      <p style={{ marginTop: 0 }}>{pick("Stories of {town}'s festivals, temples and old days live with its people. Write one down in Telugu or English, and an editor will put it on the Stories page with your name.",
+        "{townTe} పండుగలు, గుడులు, పాత రోజుల కథలు ఊరి ప్రజల దగ్గరే ఉన్నాయి. తెలుగులో లేదా ఇంగ్లీషులో రాయండి; ఎడిటర్ పరిశీలించి మీ పేరుతో కథల పేజీలో ఉంచుతారు.")}</p>
+      <p className="small" style={{ fontWeight: 700, marginBottom: 4 }}>{pick("Some questions to help:", "సహాయానికి కొన్ని ప్రశ్నలు:")}</p>
+      <ul className="small" style={{ margin: 0 }}>{qs.map(([en, te]) => <li key={en}>{pick(en, te)}</li>)}</ul>
+      <p className="small muted" style={{ marginBottom: 0 }}>{pick("Old photos are welcome. Please write only what you know or were told, and say which.", "పాత ఫోటోలు పంపండి. మీకు తెలిసినది లేదా ఇతరులు చెప్పినది మాత్రమే రాయండి, ఏది ఏదో తెలపండి.")}</p>
     </div>
   );
 }

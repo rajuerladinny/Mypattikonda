@@ -19,6 +19,7 @@ from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from ..models import Event, Holiday, Job, Notice, WeeklyDigest
+from ..scam_alerts import alert_for
 
 router = APIRouter(tags=["digest"])
 editor = Depends(require_editor)
@@ -36,6 +37,7 @@ L = {
     "jobs": ("💼 {n} new job{s} posted this week", "💼 ఈ వారం {n} కొత్త ఉద్యోగాలు", "💼 ಈ ವಾರ {n} ಹೊಸ ಉದ್ಯೋಗಗಳು"),
     "weekly": ("every {d}", "ప్రతి {d}", "ಪ್ರತಿ {d}"),
     "more": ("More, and every day's update:", "మరిన్ని, రోజువారీ సమాచారం:", "ಇನ್ನಷ್ಟು, ಪ್ರತಿದಿನದ ಮಾಹಿತಿ:"),
+    "scam": ("⚠️ *Scam alert of the week*", "⚠️ *ఈ వారం మోసం హెచ్చరిక*", "⚠️ *ಈ ವಾರದ ಮೋಸ ಎಚ್ಚರಿಕೆ*"),
     "quiet": ("A quiet week: nothing new on the site yet.", "ప్రశాంత వారం: సైట్‌లో ఇంకా కొత్తవి లేవు.", "ಶಾಂತ ವಾರ: ಸೈಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ಹೊಸದೇನೂ ಇಲ್ಲ."),
 }
 MAX_ITEMS = 6
@@ -111,6 +113,9 @@ def build(db: Session, week_start: date) -> dict[str, str]:
             lines += ["", L["jobs"][i].format(n=jobs, s="" if jobs == 1 else "s")]
         if len(lines) == 1:
             lines += ["", L["quiet"][i]]
+        # Scam alert of the week (turns over by itself each Monday).
+        al, lg = alert_for(week_start), ("en", "te", "kn")[i]
+        lines += ["", f"{L['scam'][i]}: {al['icon']} {al['title_' + lg]}", al["body_" + lg], al["help_" + lg]]
         lines += ["", L["more"][i], locations.link("/this-week")]
         out[lang] = "\n".join(lines)
     return out

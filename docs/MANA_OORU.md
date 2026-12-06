@@ -1159,6 +1159,27 @@ One page for everything property, replacing the old "rent" option on the communi
 - The site does not read anyone's mandates; it only explains where people can see their own.
 - The Links page (`/links`) gets a button to the guide. Migration 0059 adds it to existing sites.
 
+## Phase 62: Town stories, scam alert of the week, festival countdown
+
+**1. Tell your town's story**
+- Local news gets a new topic, "Town stories" (`heritage`, migration 0060). The form opens on it from `/local-news/post?c=heritage`.
+- The form shows questions that help residents write it down: which festival or temple, when, what happens each day, how it started, and childhood memories.
+- Town stories may run to 5000 letters; ordinary news stays at 2500.
+- An editor checks each story first, as with all local news. Published ones show on the Stories page under "As told by residents", labelled as memories and local accounts, not sourced history.
+- The Stories page's "Send a story" button now opens this form.
+
+**2. Scam alert of the week**
+- Lives in `app/scam_alerts.py`: 10 common tricks in English, Telugu and Kannada. Examples: "enter PIN to receive money", a strange Autopay request, KYC links, screen-sharing apps, fake customer care, "digital arrest", jobs that charge fees, power-cut SMS, prize fees, "sent by mistake".
+- It turns over by itself each week, with nothing for an editor to write.
+- Each alert ends with the helpline (1930, cybercrime.gov.in) and a link to more on the site.
+- Shown on the home page (`GET /api/scam-alert`) and at the end of the weekly WhatsApp digest.
+
+**3. Festival countdown**
+- `GET /api/countdown` gives the next three festivals within 21 days. It draws on the town's published festival events and on the state's published festival and public holidays; a town's own event comes first on the same day.
+- The home card shows "In 5 days", "Tomorrow", "Today" or, while an event is on, "Happening now" with a button asking people to share their photos.
+- Before the festival, the card has an Instagram Story button that makes the countdown picture, plus a link asking people to tell how the town celebrates.
+- It shows only when something is coming, and needs no editor work beyond the events and holidays already on the site.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

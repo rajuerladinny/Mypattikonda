@@ -82,7 +82,7 @@ def get_news(nid: int, db: Session = Depends(get_db)):
 async def post_news(
     category: str = Form("town"),
     title: str = Form(..., min_length=8, max_length=160),
-    body: str = Form(..., min_length=30, max_length=2500),
+    body: str = Form(..., min_length=30, max_length=5000),
     place: str | None = Form(None, max_length=120),
     reporter_name: str | None = Form(None, max_length=80),
     contact_phone: str = Form(..., max_length=20),
@@ -99,6 +99,8 @@ async def post_news(
         return {"reference": ref, "manage_key": key}
     if category not in NEWS_CATEGORIES:
         raise HTTPException(422, "Choose a category.")
+    if len(body) > 2500 and category != "heritage":  # town stories (Jatara, elders' memories) may run longer
+        raise HTTPException(422, "Keep the story under 2500 letters.")
     if not confirm:
         raise HTTPException(422, "Please confirm the story is true and you have the right to share the photo.")
     phone = normalise_phone(contact_phone)
