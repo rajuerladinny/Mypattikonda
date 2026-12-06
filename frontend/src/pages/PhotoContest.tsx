@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { request } from "../api";
 import { ShareButton } from "../components/Share";
 import { contestDevice } from "../components/contest";
+import { KEEP_DETAIL, useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 
@@ -133,7 +134,7 @@ export function PhotoContest() {
 
 function SendPhoto({ theme, next, say, device }: { theme: Theme; next: Theme; say: Say; device: string }) {
   const qc = useQueryClient();
-  const [file, setFile] = useState<File | null>(null);
+  const { file, choose: setFile, busy } = useShrunkPhoto(KEEP_DETAIL);
   const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
     if (!file) { setPreview(null); return; }
@@ -150,6 +151,7 @@ function SendPhoto({ theme, next, say, device }: { theme: Theme; next: Theme; sa
     const form = new FormData(e.currentTarget);
     form.set("consent", form.get("consent") ? "true" : "false");
     form.set("device", device);
+    if (file) form.set("file", file);
     if (!form.get("website")) form.delete("website");
     m.mutate(form);
   };
@@ -179,7 +181,7 @@ function SendPhoto({ theme, next, say, device }: { theme: Theme; next: Theme; sa
             "I took this photo myself, and everyone in it agreed to be in it.",
             "ఈ ఫోటో నేనే తీశాను, ఇందులో ఉన్నవారందరూ ఒప్పుకున్నారు.",
             "ಈ ಫೋಟೋ ನಾನೇ ತೆಗೆದಿದ್ದೇನೆ, ಇದರಲ್ಲಿರುವ ಎಲ್ಲರೂ ಒಪ್ಪಿದ್ದಾರೆ.")}</label>
-          <button className="btn" disabled={m.isPending || !file}>{m.isPending ? "…" : say("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button>
+          <button className="btn" disabled={m.isPending || !file || busy}>{m.isPending ? "…" : say("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button>
           {m.error && <p className="error" role="alert">{(m.error as Error).message}</p>}
           <p className="small muted">{say("Two photos a week per phone. Next week's theme:", "ఒక్కో ఫోన్ నుంచి వారానికి రెండు ఫోటోలు. వచ్చే వారం అంశం:", "ಒಂದು ಫೋನ್‌ನಿಂದ ವಾರಕ್ಕೆ ಎರಡು ಫೋಟೋ. ಮುಂದಿನ ವಾರದ ವಿಷಯ:")} {next.emoji} {themeName(say, next)}.
             {" "}<Link to="/privacy">{say("Privacy", "గోప్యత", "ಗೌಪ್ಯತೆ")}</Link></p>

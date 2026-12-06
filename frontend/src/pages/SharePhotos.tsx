@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { KEEP_DETAIL, useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 
@@ -10,9 +11,10 @@ const MAX_BYTES = 15 * 1024 * 1024;
 export function SharePhotos() {
   const { t } = useLang();
   useTitle(t("photos.title"));
-  const [file, setFile] = useState<File | null>(null);
+  const { file, choose: setFile, busy } = useShrunkPhoto(KEEP_DETAIL);
   const [preview, setPreview] = useState<string | null>(null);
-  const [tooBig, setTooBig] = useState(false);
+  // Checked after the photo has been made smaller on the phone.
+  const tooBig = !busy && !!file && file.size > MAX_BYTES;
   const m = useMutation({ mutationFn: api.contributePhoto });
 
   useEffect(() => {
@@ -24,8 +26,9 @@ export function SharePhotos() {
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!file || tooBig) return;
+    if (!file || tooBig || busy) return;
     const form = new FormData(e.currentTarget);
+    form.set("file", file);
     form.set("consent", form.get("consent") ? "true" : "false");
     for (const k of ["taken_label", "place_text", "reply_contact", "website"]) if (!form.get(k)) form.delete(k);
     m.mutate(form);
@@ -60,7 +63,7 @@ export function SharePhotos() {
             <div className="file-drop">
               {preview && <img src={preview} alt="" />}
               <input id="ph-file" name="file" type="file" accept="image/*" required aria-describedby="ph-file-help"
-                onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); setTooBig(!!f && f.size > MAX_BYTES); }} />
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               <p className="help" id="ph-file-help">{t("photos.fileHelp")}</p>
               {tooBig && <p className="field-error" role="alert">{t("photos.tooBig")}</p>}
             </div>
@@ -94,7 +97,7 @@ export function SharePhotos() {
           </label>
           <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} name="website" autoComplete="off" /></label></div>
           {m.isError && <p className="error-box" role="alert">{t("photos.error")} {m.error.message}</p>}
-          <div><button className="btn" type="submit" disabled={m.isPending || tooBig}>{m.isPending ? t("photos.sending") : t("photos.send")}</button></div>
+          <div><button className="btn" type="submit" disabled={m.isPending || tooBig || busy}>{m.isPending ? t("photos.sending") : t("photos.send")}</button></div>
         </form>
         <aside className="panel panel-mist">
           <h2 style={{ fontSize: "1.25rem" }}>{t("photos.how")}</h2>

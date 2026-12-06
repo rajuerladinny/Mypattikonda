@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, request } from "../api";
 import { ReportButton, ShareButton } from "../components/Share";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
+import { useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { timeAgo, useTitle } from "../util";
 import { NotFound } from "./NotFound";
@@ -115,7 +116,7 @@ export function PostStory() {
   const [cat, setCat] = useState<Cat>("town");
   const [f, setF] = useState({ title: "", body: "", place: "", reporter_name: "", contact_phone: "", website: "", town: "" });
   const [confirm, setConfirm] = useState(false);
-  const [photo, setPhoto] = useState<File | null>(null);
+  const { file: photo, choose: setPhoto, busy: photoBusy } = useShrunkPhoto();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () => {
@@ -172,7 +173,7 @@ export function PostStory() {
         </label>
         <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
         {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
-        <div><button className="btn" disabled={m.isPending}>{pick("Send for checking", "పరిశీలనకు పంపండి")}</button></div>
+        <div><button className="btn" disabled={m.isPending || photoBusy}>{pick("Send for checking", "పరిశీలనకు పంపండి")}</button></div>
       </form>
       <RemoveStory />
     </div>

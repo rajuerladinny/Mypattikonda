@@ -153,6 +153,7 @@ export function Buses() {
         <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
       </div>
       <p className="muted" style={{ marginTop: 0 }}>{pick("Departures from {town} bus station. Pick where you're going.", "{townTe} బస్ స్టేషన్ నుండి బయలుదేరే బస్సులు. ఎక్కడికి వెళ్తున్నారో ఎంచుకోండి.")}</p>
+      <p><Link to="/journey" className="btn btn-secondary">🧭 {pick("Plan a journey with changes (bus and train)", "మార్పులతో ప్రయాణం ప్లాన్ (బస్సు, రైలు)")}</Link></p>
 
       {routes.length > 0 && (
         <div className="seg bus-dest" role="group" aria-label={t("bus.where")}>

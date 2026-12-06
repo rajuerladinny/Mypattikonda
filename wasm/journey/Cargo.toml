@@ -1,0 +1,19 @@
+[package]
+name = "journey"
+version = "0.1.0"
+edition = "2021"
+description = "Bus and train journey planner across the Mana Ooru towns, compiled to WebAssembly"
+publish = false
+
+[dependencies]
+fuzzy = { path = "../fuzzy" }
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

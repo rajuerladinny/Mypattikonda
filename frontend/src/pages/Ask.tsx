@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, request } from "../api";
 import { ReportButton, ShareButton } from "../components/Share";
 import { TownSelect, type TownRef } from "../components/TownSelect";
+import { useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { formatDate, telHref, timeAgo, useTitle } from "../util";
 import { NotFound } from "./NotFound";
@@ -211,7 +212,7 @@ export function ReportMissing() {
   useTitle(title);
   const [f, setF] = useState({ kind: "person", name: "", age: "", description: "", last_seen_place: "", last_seen_at: "", contact_name: "", contact_phone: "", police_station: "", website: "" });
   const [consent, setConsent] = useState(false);
-  const [photo, setPhoto] = useState<File | null>(null);
+  const { file: photo, choose: setPhoto, busy: photoBusy } = useShrunkPhoto();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({ mutationFn: () => {
     const form = new FormData();
@@ -259,7 +260,7 @@ export function ReportMissing() {
           <span>{pick("I am family (or the owner) and agree to show this photo, description and phone number publicly until they are found.", "నేను కుటుంబ సభ్యుడిని (లేదా యజమానిని); దొరికే వరకు ఈ ఫోటో, వివరాలు, ఫోన్ నంబర్ బహిరంగంగా చూపించడానికి అంగీకరిస్తున్నాను.")}</span></label>
         <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
         {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
-        <div><button className="btn" disabled={m.isPending}>{pick("Send", "పంపండి")}</button></div>
+        <div><button className="btn" disabled={m.isPending || photoBusy}>{pick("Send", "పంపండి")}</button></div>
       </form>
       <details className="panel mt-8" style={{ maxWidth: 560 }}>
         <summary className="cursor-pointer font-semibold">✅ {pick("They have been found", "దొరికారు")}</summary>

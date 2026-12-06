@@ -200,6 +200,12 @@ PAGES.update({
                 "పత్తికొండ దగ్గర తప్పిపోయిన వ్యక్తి లేదా పశువును కనుగొనడంలో సహాయం చేయండి."),
     "polls": ("Town polls · Pattikonda", "ఊరి అభిప్రాయ సేకరణ · పత్తికొండ",
               "Have your say on questions about Pattikonda. One vote each.", "పత్తికొండ విషయాలపై మీ అభిప్రాయం చెప్పండి. ఒక్కరికి ఒక ఓటు."),
+    "journey": ("Plan a journey by bus and train from Pattikonda", "పత్తికొండ నుండి బస్సు, రైలు ప్రయాణ ప్రణాళిక",
+                "How to get there by bus and train, with where to change: departures from every town on the site, worked out on your phone.",
+                "బస్సు, రైలులో ఎలా వెళ్ళాలి, ఎక్కడ మారాలి: సైట్‌లోని అన్ని ఊళ్ల బయలుదేరే సమయాలతో, మీ ఫోన్‌లోనే."),
+    "help-check": ("Help check · Pattikonda", "సరిచూడటంలో సహాయం · పత్తికొండ",
+                   "Is this shop or place still there? Residents' answers put places on the site.",
+                   "ఈ దుకాణం, ప్రదేశం ఇంకా ఉందా? ప్రజల జవాబులతో ప్రదేశాలు సైట్‌లోకి వస్తాయి."),
     "owner": ("Update your shop", "మీ దుకాణం వివరాలు మార్చండి", "Private page for shop owners.", "దుకాణ యజమానుల కోసం ప్రైవేట్ పేజీ."),
     "holidays": ("Holidays and festivals in Pattikonda this year", "పత్తికొండ సెలవులు, పండుగలు",
                  "Andhra Pradesh government holidays, optional holidays, bank holidays and festival days for the year, with the next holiday.",
@@ -249,7 +255,7 @@ ROUTES: dict[str, set[int]] = {
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),

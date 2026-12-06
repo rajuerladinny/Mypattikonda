@@ -22,6 +22,7 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/market-prices", icon: "🍅", en: "Market prices", te: "మార్కెట్ ధరలు", kn: "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು", words: "mandi price rate tomato onion groundnut cotton dharalu ధర టమాటా ఉల్లి వేరుశనగ పత్తి ಬೆಲೆ ಟೊಮೆಟೊ" },
   { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు", kn: "ಬಸ್‌ಗಳು", words: "bus timings apsrtc ksrtc rtc బస్సు సమయాలు ಬಸ್ ಸಮಯ" },
   { to: "/trains", icon: "🚆", en: "Trains", te: "రైళ్లు", kn: "ರೈಲುಗಳು", words: "train railway station రైలు స్టేషన్ ರೈಲು ನಿಲ್ದಾಣ" },
+  { to: "/journey", icon: "🧭", en: "Plan a journey", te: "ప్రయాణం ప్లాన్", kn: "ಪ್ರಯಾಣ ಯೋಜನೆ", words: "journey route how to reach travel planner change bus train ప్రయాణం ఎలా వెళ్ళాలి ಪ್ರಯಾಣ ಹೇಗೆ ಹೋಗುವುದು" },
   { to: "/metro", icon: "🚇", en: "Namma Metro route", te: "నమ్మ మెట్రో మార్గం", kn: "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ", words: "metro bmrcl purple green yellow line మెట్రో ಮೆಟ್ರೋ" },
   { to: "/doctors", icon: "🩺", en: "Doctors", te: "వైద్యులు", kn: "ವೈದ್ಯರು", words: "doctor hospital clinic opd వైద్యుడు ఆసుపత్రి డాక్టర్ ಆಸ್ಪತ್ರೆ ಡಾಕ್ಟರ್" },
   { to: "/emergency", icon: "🆘", en: "Emergency numbers", te: "అత్యవసర నంబర్లు", kn: "ತುರ್ತು ಸಂಖ್ಯೆಗಳು", words: "police ambulance 108 100 fire emergency పోలీస్ అంబులెన్స్ ಪೊಲೀಸ್ ಆಂಬುಲೆನ್ಸ್" },
