@@ -208,6 +208,7 @@ export function StatsAdmin() {
       <div className="seg" role="group" aria-label="Period" style={{ marginBottom: 16 }}>
         {[7, 30, 90].map((n) => <a key={n} href="#" aria-current={days === n} onClick={(e) => { e.preventDefault(); setDays(n); }}>Last {n} days</a>)}
       </div>
+      <UsagePanel />
       {d && (
         <>
           <div className="stat" style={{ maxWidth: 320 }}><p className="muted small" style={{ margin: 0 }}>{ta("Page views")}</p><p className="big" style={{ margin: 0, fontSize: "2.5rem" }}>{d.total_views.toLocaleString("en-IN")}</p></div>
@@ -232,6 +233,41 @@ export function StatsAdmin() {
         </>
       )}
     </>
+  );
+}
+
+/** "What's used": the sections that carry this town's visits, and the quiet ones the home page moves
+ *  behind "All sections" (worked out from the visit counts; see app/usage.py). */
+interface Usage { days: number; total: number; enough: boolean; core: number; pages: { path: string; views: number; share: number }[]; quiet: string[] }
+
+function UsagePanel() {
+  const q = useQuery({ queryKey: ["admin-usage"], queryFn: () => request<Usage>("/admin/usage", { ...auth, params: { days: 60 } }) });
+  const d = q.data;
+  if (!d) return null;
+  const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+  return (
+    <section className="panel" style={{ marginBottom: 16 }} aria-labelledby="usage-h">
+      <h3 id="usage-h" style={{ marginTop: 0 }}>📊 {ta("What's used (last 60 days)")}</h3>
+      {!d.enough ? (
+        <p className="muted" style={{ margin: 0 }}>{ta("Not enough visits yet to tell")} ({d.total.toLocaleString("en-IN")} / 500). {ta("The home page keeps its usual order until then.")}</p>
+      ) : (
+        <>
+          <p style={{ marginTop: 0 }}><strong>{d.core}</strong> {ta("sections carry 80% of visits")} ({d.total.toLocaleString("en-IN")} {ta("views")}).</p>
+          <div className="split">
+            <div>
+              <h4>{ta("Most used")}</h4>
+              <table className="admin-table"><tbody>{d.pages.slice(0, 10).map((p) => (
+                <tr key={p.path}><td>{p.path}</td><td style={{ textAlign: "right" }}>{p.views.toLocaleString("en-IN")}</td><td style={{ textAlign: "right" }} className="muted">{pct(p.share)}</td></tr>))}</tbody></table>
+            </div>
+            <div>
+              <h4>{ta("Quiet")} ({d.quiet.length})</h4>
+              <p className="small muted">{ta("Under 0.5% of visits. The home page shows these after the others, behind \"All sections\". Nothing is removed. Worth checking: is the section empty, out of date, or not needed in this town?")}</p>
+              {d.quiet.length === 0 ? <p className="muted">None. 🎉</p> : <p>{d.quiet.join(" · ")}</p>}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

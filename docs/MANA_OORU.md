@@ -1038,6 +1038,28 @@ Measured in the browser on a phone-sized screen with "Slow 4G" (150 ms, 1.6 Mbps
   downloading before the app has started. The photo still shows at about 3.1 s on this profile (was 3.3 s),
   because it appears once the app has drawn the page; drawing the top of the page on the server would be the next step.
 
+## Phase 55 (done): what's used, and a home page that tidies itself
+
+- `app/usage.py` works out, from the page-view counts only, which sections carry each town's visits and
+  which are **quiet**: known sections under 0.5% of the town's views in the last 60 days. A town needs
+  500 views in that time before anything is called quiet. Emergency, About, Alerts, Contact, Privacy and Terms are never quiet.
+- **Home page:** the "Everything in one place" grid shows the town's most-visited sections first (once it
+  has 100 views in 30 days) and its quiet sections last, behind "All sections". Nothing is removed. The
+  footer keeps its fixed order, and every page stays in the sitemap.
+- **Editors' Stats tab:** "What's used (last 60 days)": how many sections carry 80% of visits, the
+  10 most used with their share, and the quiet list ("is it empty, out of date, or not needed here?").
+  `GET /api/admin/usage`; `/api/site/popular-pages` now also returns the quiet list.
+
+## Phase 56 (done): today's WhatsApp channel post, ready-written
+
+- WhatsApp has no way for a website to post to a channel by itself, so the site does everything but the
+  last tap. Every morning it writes the post (`morning.channel_post`) from the same facts as the 7 am alert:
+  tomato price, weather, holiday, Rahu kalam and notices, one per line, in the town's language and English,
+  with a link to the morning card. Facts that are missing are left out.
+- Editors' Alerts tab → "Today's WhatsApp channel post": Share on WhatsApp (choose the channel), Copy, and
+  "Posted". The Today list's WhatsApp item is ticked once it's posted (per town, per day).
+- `GET /api/admin/channel-post`, `POST /api/admin/channel-post/posted`.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

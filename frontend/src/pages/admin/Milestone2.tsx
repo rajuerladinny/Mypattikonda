@@ -174,6 +174,35 @@ function QuickMatch({ slug, onDone }: { slug: string; onDone: () => void }) {
   );
 }
 
+/* ---------- today's WhatsApp channel post ---------- */
+
+/** Written by the site every morning from today's facts; the editor shares it to the channel (WhatsApp has
+ *  no way for a site to post to a channel by itself) and marks it posted for the Today list. */
+export function ChannelPostAdmin() {
+  const local = useOoru().town.second_lang ?? "te";
+  const q = useQuery({ queryKey: ["channel-post"], queryFn: () => request<{ text: Record<string, string>; posted_today: boolean; posted_on: string | null }>("/admin/channel-post", auth) });
+  const act = useAct([["channel-post"], ["admin-today"]]);
+  const [copied, setCopied] = useState(false);
+  const d = q.data;
+  const post = d ? `${d.text[local] ?? d.text.te}\n\n${d.text.en}` : "";
+  return (
+    <section className="panel" style={{ maxWidth: 720, marginBottom: 24 }}>
+      <h2 style={{ marginTop: 0 }}>📢 {ta("Today's WhatsApp channel post")}</h2>
+      <p className="muted">{ta("Written by the site every morning from today's price, weather, Rahu kalam and notices. Tap Share, choose your town's channel, and send. Then tap \"Posted\".")}</p>
+      {d && <>
+        <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", background: "var(--mist)", padding: 12, borderRadius: 12, margin: "0 0 12px" }}>{post}</pre>
+        <div className="btn-row">
+          <a className="btn btn-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(post)}`} target="_blank" rel="noopener noreferrer">{ta("Share on WhatsApp")}</a>
+          <button type="button" className="btn btn-secondary" onClick={() => navigator.clipboard?.writeText(post).then(() => setCopied(true)).catch(() => {})}>{copied ? `✓ ${ta("Copied")}` : ta("Copy")}</button>
+          <button type="button" className="btn btn-quiet" disabled={d.posted_today} onClick={() => act.mutate(() => request("/admin/channel-post/posted", { ...auth, method: "POST" }))}>
+            {d.posted_today ? `✅ ${ta("Posted today")}` : ta("Posted")}</button>
+        </div>
+        <ErrorLine error={act.error} />
+      </>}
+    </section>
+  );
+}
+
 /* ---------- 7 am alert ---------- */
 
 export function MorningPushAdmin() {
