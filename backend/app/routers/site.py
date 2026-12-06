@@ -8,7 +8,7 @@ import logging
 import re
 from datetime import datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -388,3 +388,19 @@ def _offers_waiting(db: Session) -> int:
 def _wish_pending(db: Session) -> int:
     from .wishes import count_pending
     return count_pending(db)
+
+
+@router.get("/site/popular-pages")
+def popular_pages(response: Response, db: Session = Depends(get_db)):
+    """This town's most opened sections in the last 30 days (counts only, as in the Stats tab), for the
+    footer's quick tiles. "/buses/pattikonda-to-kurnool" counts for "/buses"."""
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    since = svc.local_today() - timedelta(days=30)
+    totals: dict[str, int] = {}
+    for path, views in db.execute(select(PageStat.path, func.sum(PageStat.views)).where(PageStat.day >= since)
+                                  .group_by(PageStat.path)).all():
+        head = "/" + path.strip("/").split("/")[0] if path.strip("/") else "/"
+        if head != "/":
+            totals[head] = totals.get(head, 0) + int(views)
+    top = sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))[:16]
+    return {"pages": [{"path": p, "views": v} for p, v in top], "total": sum(totals.values())}

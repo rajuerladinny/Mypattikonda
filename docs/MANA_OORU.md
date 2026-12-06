@@ -986,6 +986,23 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Fixed: the form agreement checkbox (`.consent`) shared its name with the cookie banner, so on the old
   photos form it was pinned to the bottom of the screen. The banner is now `.consent-bar`.
 
+## Phase 52 (done): a compact, modern footer
+
+- The footer was a long list of links (1,632 px tall on a phone). It now has a bento-style layout:
+  - **Brand card** with the town's name, a "↑ Top" button and **Today**: the current temperature, the latest
+    tomato price (with its date when it isn't today's) and today's Rahu kalam. Each one links to its page. They
+    come from data the site already has (weather, market prices, timings); a missing or stale reading is left out.
+  - **8 quick tiles.** They are the town's most-visited pages in the last 30 days, from `/api/site/popular-pages`.
+    Until a town has 100 views, a default set is shown: market prices, buses, journey, weather, doctors,
+    Ask the town and Add a missing shop. Emergency is always the last tile, in red.
+  - **4 groups** (Everyday, Community, Explore, Help & info). On phones they fold, with a link count. On
+    desktop they are tabs, with one group's links shown below as chips. All 53 links stay in the page (folded ones
+    are inert), so search engines still see them.
+  - **A one-line base**: ©, "Made for {town}", Contact, Privacy and Terms.
+- On desktop the brand card sits on the left and the tiles in a 4×2 grid on the right.
+- Height: desktop 809 → 527 px. Phone 1,632 → 806 px with all groups folded, including the Today card.
+  Respects reduced motion, and the footer is still hidden in print.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
