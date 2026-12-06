@@ -1,49 +1,38 @@
-"""Houses, rooms and PGs to rent: board posts with rent details, filtered by area."""
+"""Houses, rooms and PGs to rent: now property listings (see test_property.py); the board sends people there."""
 
 BLR = {"X-Location": "bengaluru"}
 POST = {"kind": "rent", "title": "2BHK near Whitefield bus stop", "description": "Second floor, water all day, two-wheeler parking.",
         "contact_name": "Owner", "contact_phone": "9876543210", "agree": True}
 
 
-def _publish(client, editor, headers, body):
-    r = client.post("/api/board", headers=headers, json=body)
-    assert r.status_code == 201, r.text
-    ref = r.json()["reference"]
-    row = next(p for p in client.get("/api/admin/board", headers={**editor, **headers}).json() if p["reference"] == ref)
-    client.post(f"/api/admin/board/{row['id']}/status/published", headers={**editor, **headers})
-    return row
-
-
-def test_rent_details_and_area_filter(client, editor):
-    _publish(client, editor, BLR, {**POST, "subtype": "house", "town_slug": "whitefield", "price_rupees": 25000,
-                                   "deposit_rupees": 150000, "bedrooms": 2, "for_whom": "men", "by_owner": True})
-    _publish(client, editor, BLR, {**POST, "title": "PG for women, Jayanagar", "subtype": "pg", "town_slug": "jayanagar",
-                                   "price_rupees": 9000, "for_whom": "women", "bedrooms": 3, "by_owner": False})
-    wf = client.get("/api/board", headers=BLR, params={"kind": "rent", "area": "whitefield"}).json()
-    assert [(p["subtype"], p["price_rupees"], p["deposit_rupees"], p["bedrooms"], p["for_whom"], p["by_owner"]) for p in wf] \
-        == [("house", 25000, 150000, 2, None, True)]  # a whole house has no "men only"
-    pg = client.get("/api/board", headers=BLR, params={"kind": "rent", "subtype": "pg"}).json()
-    assert [(p["title"], p["bedrooms"], p["for_whom"], p["by_owner"]) for p in pg] == [("PG for women, Jayanagar", None, "women", False)]
-    assert len(client.get("/api/board", headers=BLR, params={"kind": "rent"}).json()) == 2
-    assert client.get("/api/board", headers=BLR, params={"kind": "rent", "area": "koramangala"}).json() == []
+def test_board_sends_rentals_to_the_property_page(client):
+    r = client.post("/api/board", json={**POST, "subtype": "house", "price_rupees": 8000})
+    assert r.status_code == 422 and "Property page" in r.json()["detail"]
 
 
 def test_rent_fields_only_on_rent_posts(client, editor):
-    assert client.post("/api/board", json={**POST, "subtype": "castle"}).status_code == 422
-    row = _publish(client, editor, {}, {**POST, "kind": "sell", "title": "Old cot for sale", "deposit_rupees": 500, "bedrooms": 2, "by_owner": True})
+    r = client.post("/api/board", json={**POST, "kind": "sell", "title": "Old cot for sale", "deposit_rupees": 500, "bedrooms": 2, "by_owner": True})
+    assert r.status_code == 201, r.text
+    ref = r.json()["reference"]
+    row = next(p for p in client.get("/api/admin/board", headers=editor).json() if p["reference"] == ref)
     assert (row["deposit_rupees"], row["bedrooms"], row["by_owner"], row["subtype"]) == (None, None, None, None)
 
 
-def test_rentals_page_is_served_and_listed(client, tmp_path, monkeypatch):
+def test_rentals_and_property_pages_are_served_and_listed(client, tmp_path, monkeypatch):
     from app.config import get_settings
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
     monkeypatch.setattr(get_settings(), "frontend_dist", tmp_path)
     assert "Houses, rooms and PGs to rent in Pattikonda" in client.get("/rentals").text
     assert "to rent in Bengaluru" in client.get("/bengaluru/rentals").text
+    assert "Plots for sale in Pattikonda" in client.get("/plots").text
+    assert "Property in Pattikonda" in client.get("/property").text
     assert client.get("/rentals/post").status_code == 200 and client.get("/rentals/nope").status_code == 404
-    assert "Disallow: /rentals/post" in client.get("/robots.txt").text
-    assert "/rentals</loc>" in client.get("/sitemap.xml").text
+    assert client.get("/property/post").status_code == 200 and client.get("/property/12345").status_code == 404
+    robots = client.get("/robots.txt").text
+    assert "Disallow: /rentals/post" in robots and "Disallow: /property/manage" in robots
+    xml = client.get("/sitemap.xml").text
+    assert "/rentals</loc>" in xml and "/plots</loc>" in xml and "/property</loc>" in xml
 
 
 def test_bengaluru_helplines_start_as_drafts(client, editor):

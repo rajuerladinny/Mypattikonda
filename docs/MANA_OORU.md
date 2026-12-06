@@ -1094,6 +1094,38 @@ Kurnool, at a relative's in Gooty) usually still want their own town.
   the first day, and only when there are at least two towns). Tapping it opens the town picker (and the
   phone menu it sits in) and asks for location only then.
 
+## Phase 59 (done): Property: houses, plots, land and shops to buy, sell or rent
+
+One page for everything property, replacing the old "rent" option on the community board.
+
+- **Pages:** `/property` (Buy / Rent tabs, kind chips, area, sort by newest or price), `/plots` (plots
+  only), `/rentals` (to rent only), `/property/{id}` (photos, price in lakh/crore, size, ₹ per sq yd for
+  sales, facing, approval "as given by the seller", call and WhatsApp, a safety note about token
+  advances and documents, share and report).
+- **Posting is free and live at once** (`/property/post`): up to 5 photos (shrunk on the phone),
+  automatic checks instead of an editor: a 10-digit mobile number, a sensible price for that kind,
+  plots and land must give a size, no links, no repeats, and 2 free live listings per mobile number.
+  Listings show for 30 days. The poster gets a private link (`/property/manage#REF.KEY`) with views,
+  calls, renew, "sold / rented" (kept on the site 7 more days, marked) and remove.
+- **Reports:** three reports from different people hide a listing; it waits in Editor → Property.
+- **Money:**
+  - *Highlight:* ₹49 for a rental, ₹99 for a sale, for 7 days: shown first with a star, paid by UPI
+    and confirmed in Editor → Growth like other highlights.
+  - *Dealer plan* (brokers and layout builders): ₹699 a month for up to 15 listings at once with the
+    firm's name, through one private link (`/property/dealer#key`). Started or extended in
+    Editor → Property; the payment is recorded with the others.
+  - *Layout banners:* a new ad placement "Property (new layouts)" at the top of the property pages,
+    sold through the Ads tab.
+  Prices can be changed in Editor → Income.
+- **Home page:** "🏠 Property in Pattikonda" with counts (plots, houses for sale, land, to rent) and a
+  row of the newest listings, highlighted first. Before anything is listed it shows one "Selling a plot
+  or a house?" invitation instead.
+- **Moved across:** migration 0058 copies live rentals from the community board into `properties`
+  (same reference and manage link) and archives them on the board; the board now points to Property.
+- API: `GET /api/property`, `/api/property/summary`, `/api/property/{id}`, `POST /api/property`
+  (multipart), `POST /api/property/manage`, `/api/property/dealer/*`, `/api/admin/property*`,
+  `/api/admin/property-dealers*`. Tables `properties` and `property_dealers`.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

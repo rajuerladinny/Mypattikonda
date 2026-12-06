@@ -60,7 +60,8 @@ export function Board() {
         "ఏదైనా పోయిందా? దొరికిందా? బైక్ అమ్మాలా, గది కావాలా? ఇక్కడ పెట్టండి. ప్రతి పోస్టును ఎడిటర్లు చూసిన తర్వాతే చూపిస్తాం.")}</p>
       <div className="seg" role="group" aria-label={pick("Filter", "వడపోత")} style={{ marginBottom: 16, flexWrap: "wrap" }}>
         <button type="button" aria-pressed={!kind} onClick={() => setSp({})}>{pick("All", "అన్నీ")}</button>
-        {KINDS.map((k) => <button key={k.k} type="button" aria-pressed={kind === k.k} onClick={() => setSp({ kind: k.k })}>{k.icon} {pick(k.en, k.te)}</button>)}
+        {KINDS.filter((k) => k.k !== "rent").map((k) => <button key={k.k} type="button" aria-pressed={kind === k.k} onClick={() => setSp({ kind: k.k })}>{k.icon} {pick(k.en, k.te)}</button>)}
+        <Link to="/property" className="btn btn-quiet btn-small">🏡 {pick("Houses, plots, rent →", "ఇళ్లు, స్థలాలు, అద్దె →")}</Link>
       </div>
       <p className="notice" role="note">{pick("Never pay in advance to someone you haven't met. Meet in a public place, check the item, then pay.",
         "కలవని వ్యక్తికి ముందుగా డబ్బు పంపకండి. బహిరంగ ప్రదేశంలో కలిసి, వస్తువు చూసి, తర్వాతే చెల్లించండి.")}</p>
@@ -130,8 +131,10 @@ export function PostBoard() {
         <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend style={{ fontWeight: 600, marginBottom: 8 }}>{pick("What kind of post?", "ఏ రకమైన పోస్ట్?")}</legend>
           <div className="seg" style={{ flexWrap: "wrap" }}>
-            {KINDS.filter((k) => !k.farm).map((k) => <button key={k.k} type="button" aria-pressed={f.kind === k.k} onClick={() => setF({ ...f, kind: k.k })}>{k.icon} {pick(k.en, k.te)}</button>)}
+            {KINDS.filter((k) => !k.farm && k.k !== "rent").map((k) => <button key={k.k} type="button" aria-pressed={f.kind === k.k} onClick={() => setF({ ...f, kind: k.k })}>{k.icon} {pick(k.en, k.te)}</button>)}
           </div>
+          <p className="small muted" style={{ margin: "6px 0 0" }}>{pick("A house, plot, land or room to sell or rent out?", "ఇల్లు, స్థలం, భూమి, గది అమ్మాలా, అద్దెకు ఇవ్వాలా?")}{" "}
+            <Link to="/property/post">{pick("Post it on the Property page, with photos", "ఫోటోలతో ఆస్తుల పేజీలో పెట్టండి")}</Link></p>
         </fieldset>
         <div className="field"><label htmlFor="b-title">{pick("Short title", "చిన్న శీర్షిక")}</label>
           <input id="b-title" className="input" value={f.title} onChange={set("title")} required minLength={4} maxLength={140}

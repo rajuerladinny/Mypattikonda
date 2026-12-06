@@ -13,6 +13,7 @@ import { formatDate, todayIST, useTitle } from "../util";
 export interface Prices {
   offer_week: number; sponsor_day: number; sponsor_week: number; featured_year: number; wish_highlight: number;
   plan_plus: number; plan_premium: number; highlight_board: number; highlight_job: number;
+  highlight_rent?: number; highlight_sale?: number; property_dealer?: number;
   upi_id: string | null; payee: string | null;
 }
 export interface Offer {

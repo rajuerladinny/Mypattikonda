@@ -131,8 +131,14 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
 
 PAGES.update({
     "rentals": ("Houses, rooms and PGs to rent in Pattikonda", "పత్తికొండలో అద్దెకు ఇళ్లు, గదులు",
-                "Houses, rooms, PGs and shops to rent in Pattikonda: rent, deposit and the owner's number. Every post is checked by an editor.",
-                "పత్తికొండలో అద్దెకు ఇళ్లు, గదులు, పీజీలు, దుకాణాలు: అద్దె, అడ్వాన్స్, యజమాని నంబర్. ప్రతి పోస్టును ఎడిటర్ పరిశీలిస్తారు."),
+                "Houses, rooms, PGs and shops to rent in Pattikonda: rent, deposit, photos and the owner's number.",
+                "పత్తికొండలో అద్దెకు ఇళ్లు, గదులు, పీజీలు, దుకాణాలు: అద్దె, అడ్వాన్స్, ఫోటోలు, యజమాని నంబర్."),
+    "property": ("Property in Pattikonda: houses, plots and land for sale or rent", "పత్తికొండలో ఇళ్లు, స్థలాలు, భూములు: అమ్మకానికి, అద్దెకు",
+                 "Houses, plots, agricultural land and shops for sale, and houses and rooms to rent in Pattikonda, with price, size, photos and the owner's number. Post free.",
+                 "పత్తికొండలో అమ్మకానికి ఇళ్లు, ఇంటి స్థలాలు, వ్యవసాయ భూములు, దుకాణాలు; అద్దెకు ఇళ్లు, గదులు. ధర, కొలత, ఫోటోలు, యజమాని నంబర్. ఉచితంగా పెట్టండి."),
+    "plots": ("Plots for sale in Pattikonda: house sites and layouts", "పత్తికొండలో అమ్మకానికి ఇంటి స్థలాలు",
+              "House plots and new layouts for sale in Pattikonda: price, size in square yards, facing and the seller's number.",
+              "పత్తికొండలో అమ్మకానికి ఇంటి స్థలాలు, కొత్త లేఅవుట్లు: ధర, గజాలు, ఫేసింగ్, అమ్మేవారి నంబర్."),
     "board": ("Pattikonda community board: lost and found, buy and sell",
               "పత్తికొండ కమ్యూనిటీ బోర్డు: పోయినవి-దొరికినవి, కొనుగోలు-అమ్మకం",
               "Lost and found, things for sale, wanted and to rent, and residents' notices in Pattikonda. Every post is checked by an editor.",
@@ -262,7 +268,7 @@ ROUTES: dict[str, set[int]] = {
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
-    "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
+    "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "gold": {0},
 }
@@ -316,8 +322,14 @@ GENERIC = {
                 "Today's Rahu kalam, Yamagandam and Gulika kalam in {town}, with sunrise and sunset times for the week.",
                 "{te}లో నేటి రాహుకాలం, యమగండం, గుళిక కాలం, ఈ వారం సూర్యోదయ సూర్యాస్తమయ సమయాలు."),
     "rentals": ("Houses, rooms and PGs to rent in {town}", "{te}లో అద్దెకు ఇళ్లు, గదులు",
-                "Houses, rooms, PGs and shops to rent in {town}, by area: rent, deposit and the owner's number. Every post is checked by an editor.",
+                "Houses, rooms, PGs and shops to rent in {town}, by area: rent, deposit, photos and the owner's number.",
                 "{te}లో అద్దెకు ఇళ్లు, గదులు, పీజీలు, దుకాణాలు: అద్దె, అడ్వాన్స్, యజమాని నంబర్."),
+    "property": ("Property in {town}: houses, plots and land for sale or rent", "{te}లో ఇళ్లు, స్థలాలు, భూములు: అమ్మకానికి, అద్దెకు",
+                 "Houses, plots, land and shops for sale, and houses and rooms to rent in {town}, with price, size, photos and the owner's number.",
+                 "{te}లో అమ్మకానికి ఇళ్లు, స్థలాలు, భూములు; అద్దెకు ఇళ్లు, గదులు."),
+    "plots": ("Plots for sale in {town}: house sites and layouts", "{te}లో అమ్మకానికి ఇంటి స్థలాలు",
+              "House plots and new layouts for sale in {town}: price, size, facing and the seller's number.",
+              "{te}లో అమ్మకానికి ఇంటి స్థలాలు, కొత్త లేఅవుట్లు."),
     "towns": ("Towns and villages near {town}", "{te} చుట్టుపక్కల ఊళ్లు",
               "Shops and services in the villages and mandals near {town}.", "{te} చుట్టుపక్కల గ్రామాల దుకాణాలు, సేవలు."),
     "directory": ("{town} at a glance: offices and services", "{te} ఒక్క చూపులో",
@@ -657,6 +669,20 @@ def build(path: str, db: Session, lang: str) -> Page:
         from .models import BankBranch
         rows = db.scalars(select(BankBranch).where(BankBranch.status == "published").order_by(BankBranch.sort_order)).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/banks/' + b.ifsc, f'{b.bank}, {b.branch}', lang)}: IFSC {e(b.ifsc)}</li>" for b in rows) + "</ul>"
+    elif head == "property" and rest == 1:
+        if parts[1] in ("post", "manage", "dealer"):
+            page.noindex = True
+        else:
+            from .models import Property
+            p = db.scalar(select(Property).where(Property.id == (int(parts[1]) if parts[1].isdigit() else -1), Property.status == "published",
+                                                 Property.expires_on >= svc.local_today()))
+            if not p:
+                return _not_found(lang)
+            from .routers.property import _inr
+            page.title = f"{p.title} · ₹{_inr(p.price_rupees)}" + (" a month" if p.deal == "rent" else "")
+            page.description = p.description[:200]
+            page.body = f"<p>{e(p.description)}</p>"
+            page.crumbs.append((p.title[:60], "/" + path.strip("/")))
     elif head in ("board", "rentals") and rest == 1:
         if parts[1] not in (("post", "manage") if head == "board" else ("post",)):
             return _not_found(lang)

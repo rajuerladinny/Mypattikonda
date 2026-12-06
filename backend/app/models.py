@@ -683,7 +683,7 @@ class Job(LocationScoped, TimestampMixin, Base):
 
 # ---------- advertising ----------
 
-AD_PLACEMENTS = ("home", "news", "shops", "learn", "listing", "visit")
+AD_PLACEMENTS = ("home", "news", "shops", "learn", "listing", "visit", "property")
 
 
 class Ad(LocationScoped, TimestampMixin, Base):
@@ -1010,7 +1010,7 @@ class ContentReport(LocationScoped, Base):
     __tablename__ = "content_reports"
     __table_args__ = (
         UniqueConstraint("target_kind", "target_id", "reporter_hash", name="uq_content_report"),
-        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news', 'question', 'answer')", name="content_report_kind"),
+        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news', 'question', 'answer', 'property')", name="content_report_kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -1874,3 +1874,86 @@ class MetalRate(LocationScoped, TimestampMixin, Base):
     gold24: Mapped[int | None] = mapped_column(Integer)
     silver: Mapped[int | None] = mapped_column(Integer)
     place: Mapped["Place"] = relationship()
+
+
+# ---------- property: houses, rooms, PGs and shops to rent; houses, plots, land and shops for sale ----------
+
+PROPERTY_DEALS = ("rent", "sale")
+PROPERTY_KINDS = ("house", "plot", "land", "commercial", "room", "pg", "other")  # "other": old rental posts only
+RENT_KINDS = ("house", "room", "pg", "commercial")
+SALE_KINDS = ("house", "plot", "land", "commercial")
+PROPERTY_POSTERS = ("owner", "broker", "builder")
+SIZE_UNITS = ("sqft", "sqyd", "acre", "cent")
+FACINGS = ("east", "west", "north", "south", "ne", "nw", "se", "sw")
+
+
+class PropertyDealer(LocationScoped, TimestampMixin, Base):
+    """A broker or layout builder on the paid monthly plan: more listings at once, a badge with their
+    firm's name, and one private link to post and manage all of them."""
+
+    __tablename__ = "property_dealers"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="property_dealer_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    firm: Mapped[str | None] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(20))
+    is_builder: Mapped[bool] = mapped_column(Boolean, default=False)
+    key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)  # SHA-256 of the private link's key
+    plan_until: Mapped[date] = mapped_column(Date)
+    max_listings: Mapped[int] = mapped_column(SmallInteger, default=15)
+    note: Mapped[str | None] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(20), default="published")
+
+
+class Property(LocationScoped, TimestampMixin, Base):
+    """One house, room, plot, piece of land or shop to rent or for sale. Goes on the site at once when it
+    passes the automatic checks (sensible price, limits per phone, no links, no repeats); three reports from
+    different people hide it until an editor looks."""
+
+    __tablename__ = "properties"
+    __table_args__ = (
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="property_status"),
+        CheckConstraint(_in("deal", PROPERTY_DEALS), name="property_deal"),
+        CheckConstraint(_in("kind", PROPERTY_KINDS), name="property_kind"),
+        CheckConstraint(_in("poster_type", PROPERTY_POSTERS), name="property_poster"),
+        CheckConstraint("price_rupees >= 0", name="property_price"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    deal: Mapped[str] = mapped_column(String(4), index=True)
+    kind: Mapped[str] = mapped_column(String(12), index=True)
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text)
+    locality: Mapped[str | None] = mapped_column(String(120))  # street, colony or landmark
+    # The village or city area (empty: the town itself).
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
+    price_rupees: Mapped[int] = mapped_column(BigInteger)  # rent: a month; sale: the full price
+    negotiable: Mapped[bool] = mapped_column(Boolean, default=False)
+    deposit_rupees: Mapped[int | None] = mapped_column(Integer)  # rent only
+    size_value: Mapped[float | None] = mapped_column(Float)
+    size_unit: Mapped[str | None] = mapped_column(String(5))
+    bedrooms: Mapped[int | None] = mapped_column(SmallInteger)
+    for_whom: Mapped[str | None] = mapped_column(String(10))  # rooms and PGs
+    facing: Mapped[str | None] = mapped_column(String(5))
+    approval_note: Mapped[str | None] = mapped_column(String(80))  # "DTCP LP 12/2024", as the seller gives it
+    poster_type: Mapped[str] = mapped_column(String(8), default="owner")
+    dealer_id: Mapped[int | None] = mapped_column(ForeignKey("property_dealers.id", ondelete="SET NULL"), index=True)
+    dealer: Mapped[PropertyDealer | None] = relationship(lazy="joined")
+    contact_name: Mapped[str] = mapped_column(String(80))
+    contact_phone: Mapped[str] = mapped_column(String(20), index=True)
+    photos: Mapped[list[dict]] = mapped_column(JSONB, default=list)  # [{key, variants, width, height}]
+    lang: Mapped[str] = mapped_column(String(2), default="en")
+    expires_on: Mapped[date] = mapped_column(Date)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # rented out or sold
+    status: Mapped[str] = mapped_column(String(20), default="published")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    editor_note: Mapped[str | None] = mapped_column(Text)
+    boosted_until: Mapped[date | None] = mapped_column(Date)
+    boost_ref: Mapped[str | None] = mapped_column(String(60))
+    boost_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    views: Mapped[int] = mapped_column(Integer, default=0)
+    calls: Mapped[int] = mapped_column(Integer, default=0)

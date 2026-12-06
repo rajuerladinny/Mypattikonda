@@ -340,7 +340,7 @@ interface AdminAd {
   id: number; advertiser: string; title: string; alt_text: string; link_url: string; placements: string[]; starts_on: string; ends_on: string;
   price_note: string | null; status: string; active: boolean; views: number; clicks: number; image: { src: string; width: number; height: number };
 }
-const PLACEMENTS = [["home", "Home"], ["news", "News"], ["shops", "Shop listings"], ["learn", "Learn"], ["listing", "Listing pages"], ["visit", "Places to visit"]] as const;
+const PLACEMENTS = [["home", "Home"], ["news", "News"], ["shops", "Shop listings"], ["learn", "Learn"], ["listing", "Listing pages"], ["visit", "Places to visit"], ["property", "Property (new layouts)"]] as const;
 
 export function AdsAdmin({ isAdmin }: { isAdmin: boolean }) {
   const q = useQuery({ queryKey: ["admin-ads"], queryFn: () => request<AdminAd[]>("/admin/ads", auth) });

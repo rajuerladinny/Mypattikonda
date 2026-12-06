@@ -19,7 +19,7 @@ from .. import services as svc
 from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+from ..models import (Property, TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, MetalRate, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
@@ -56,6 +56,8 @@ def sections(db: Session = Depends(get_db)):
     return {
         "shops": _places(db, group="shops"),
         "gold": count(select(func.count()).select_from(MetalRate).where(MetalRate.day >= today - timedelta(days=2))),
+        "property": count(select(func.count()).select_from(Property).where(
+            Property.status == "published", Property.expires_on >= today, Property.resolved_at.is_(None))),
         "temples": _places(db, category="pattikonda-temples") + count(select(func.count()).select_from(TripPlan).where(TripPlan.status == "published")),
         "visit": _places(db, group="visit"),
         "education": _places(db, group="education"),
@@ -164,11 +166,11 @@ def set_studio(data: StudioIn, db: Session = Depends(get_db)):
 
 # ---------- report a post ----------
 
-_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews, "question": Question, "answer": Answer}
+_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews, "question": Question, "answer": Answer, "property": Property}
 
 
 class ReportIn(BaseModel):
-    kind: str = Field(pattern=r"^(board|job|wish|news|question|answer)$")
+    kind: str = Field(pattern=r"^(board|job|wish|news|question|answer|property)$")
     id: int
     reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
     detail: str | None = Field(default=None, max_length=500)
@@ -193,7 +195,7 @@ def report_post(data: ReportIn, request: Request, db: Session = Depends(get_db))
     hidden = n >= AUTO_HIDE_AFTER
     if hidden:
         target.status = "draft"
-        if data.kind in ("board", "wish", "news"):
+        if data.kind in ("board", "wish", "news", "property"):
             target.editor_note = f"Hidden automatically after {n} reports. Check it, then publish again or delete."
         db.commit()
     return {"ok": True, "hidden": hidden}

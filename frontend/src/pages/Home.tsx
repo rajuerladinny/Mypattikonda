@@ -24,10 +24,12 @@ import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
 import { TownHint } from "../components/TownSuggest";
+import { PropertyStrip } from "../components/PropertyStrip";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
   { to: "/gold", key: "nav.gold", icon: "🪙" },
+  { to: "/property", key: "nav.property", icon: "🏡" },
   { to: "/shops", key: "cat.shops", icon: "🛍️" },
   { to: "/temples", key: "nav.temples", icon: "🛕" },
   { to: "/wishes", key: "nav.wishes", icon: "🎂" },
@@ -199,6 +201,8 @@ export function Home() {
           </div>
         </aside>
       </div>
+
+      <PropertyStrip />
 
       {gallery.length > 0 && (
         <section className="wrap pt-14" aria-labelledby="places-gallery">

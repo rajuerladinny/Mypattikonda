@@ -33,7 +33,8 @@ editor = Depends(require_editor)
 
 PRICES_KEY = "prices"
 DEFAULT_PRICES = {"offer_week": 99, "sponsor_day": 149, "sponsor_week": 699, "featured_year": 499,
-                  "plan_plus": 299, "plan_premium": 599, "highlight_board": 49, "highlight_job": 99}
+                  "plan_plus": 299, "plan_premium": 599, "highlight_board": 49, "highlight_job": 99,
+                  "highlight_rent": 49, "highlight_sale": 99, "property_dealer": 699}
 MAX_OFFER_DAYS = 31
 
 
@@ -48,6 +49,9 @@ class PricesIn(BaseModel):
     plan_premium: int = Field(default=599, ge=0, le=100_000)    # per month
     highlight_board: int = Field(default=49, ge=0, le=100_000)  # per board post, 7 days
     highlight_job: int = Field(default=99, ge=0, le=100_000)    # per job, 15 days
+    highlight_rent: int = Field(default=49, ge=0, le=100_000)   # per rent listing, 7 days
+    highlight_sale: int = Field(default=99, ge=0, le=100_000)   # per sale listing (house, plot, land), 7 days
+    property_dealer: int = Field(default=699, ge=0, le=100_000)  # brokers and builders, per month
 
 
 def prices(db: Session) -> dict:

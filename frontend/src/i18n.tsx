@@ -29,6 +29,7 @@ const STRINGS = {
   "nav.today": ["Good morning card", "శుభోదయం కార్డు"],
   "nav.board": ["Lost & found, buy & sell", "పోయినవి, కొనుగోలు-అమ్మకం"],
   "nav.rentals": ["Houses and rooms to rent", "అద్దెకు ఇళ్లు, గదులు"],
+  "nav.property": ["Property: buy, sell, rent", "ఇళ్లు, స్థలాలు: కొనడం, అమ్మడం, అద్దె"],
   "nav.timings": ["Rahu kalam today", "నేటి రాహుకాలం"],
   "nav.holidays": ["Holidays and festivals", "సెలవులు, పండుగలు"],
   "nav.thisWeek": ["This week", "ఈ వారం"],

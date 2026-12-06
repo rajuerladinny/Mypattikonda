@@ -176,6 +176,7 @@ export const KN: Record<string, string> = {
   "alerts.short": "ಎಚ್ಚರಿಕೆಗಳು",
   "alerts.choose": "ನನಗೆ ಕಳುಹಿಸಿ",
   "nav.rentals": "ಬಾಡಿಗೆಗೆ ಮನೆ, ಕೊಠಡಿ",
+  "nav.property": "ಆಸ್ತಿ: ಖರೀದಿ, ಮಾರಾಟ, ಬಾಡಿಗೆ",
   "nav.timings": "ಇಂದಿನ ರಾಹುಕಾಲ",
   "nav.holidays": "ರಜಾದಿನಗಳು, ಹಬ್ಬಗಳು",
   "nav.thisWeek": "ಈ ವಾರ",

@@ -27,6 +27,7 @@ import { useOoru } from "../../ooru";
 import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 import { ta } from "./adminLang";
+import { PropertyAdmin } from "./PropertyAdmin";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
 import { TownSelect, useTowns } from "../../components/TownSelect";
@@ -45,7 +46,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
@@ -83,6 +84,7 @@ export function Admin() {
         {tab === "Today" && <TodayAdmin onGo={(t) => setTab(t as (typeof TABS)[number])} />}
         {tab === "Inbox" && <Inbox />}
         {tab === "Board" && <BoardAdmin />}
+        {tab === "Property" && <PropertyAdmin />}
         {tab === "Wishes" && <WishesAdmin />}
         {tab === "Local news" && <LocalNewsAdmin />}
         {tab === "Offers" && <OffersAdmin />}

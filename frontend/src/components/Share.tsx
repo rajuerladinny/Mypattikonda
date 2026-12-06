@@ -63,7 +63,7 @@ const REASONS: [string, string, string][] = [
 ];
 
 /** "Report this post" for community board posts and jobs. Three reports hide a post until an editor checks it. */
-export function ReportButton({ kind, id }: { kind: "board" | "job" | "wish" | "news" | "question" | "answer"; id: number }) {
+export function ReportButton({ kind, id }: { kind: "board" | "job" | "wish" | "news" | "question" | "answer" | "property"; id: number }) {
   const { pick } = useLang();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("scam");

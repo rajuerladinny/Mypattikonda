@@ -69,10 +69,13 @@ def test_doctors_seeing_patients_now_and_by_area(client, editor, monkeypatch):
 
 
 def test_rental_highlight_is_marked_for_editors(client, editor):
-    post = {"kind": "rent", "subtype": "pg", "title": "PG for men, Koramangala", "description": "Food included, near the bus stop.",
+    import json
+    post = {"deal": "rent", "kind": "pg", "title": "PG for men, Koramangala", "description": "Food included, near the bus stop.",
             "contact_name": "Owner", "contact_phone": "9876543210", "agree": True, "town_slug": "koramangala", "price_rupees": 9000}
-    ref = client.post("/api/board", headers=BLR, json=post).json()["reference"]
-    assert client.post("/api/highlight", headers=BLR, json={"kind": "board", "reference": ref, "payment_ref": "UPI12345"}).json() == {"ok": True}
+    r = client.post("/api/property", headers=BLR, data={"data": json.dumps(post)})
+    assert r.status_code == 201, r.text
+    ref = r.json()["reference"]
+    assert client.post("/api/highlight", headers=BLR, json={"kind": "property", "reference": ref, "payment_ref": "UPI12345"}).json() == {"ok": True}
     rows = client.get("/api/admin/highlights", headers={**editor, **BLR}).json()
     assert [(r["reference"], r["rental"]) for r in rows] == [(ref, True)]
     assert client.get("/api/admin/highlights", headers=editor).json() == []  # Pattikonda's editors don't see it
