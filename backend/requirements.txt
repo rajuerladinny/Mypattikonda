@@ -1,4 +1,4 @@
-fastapi>=0.115,<0.165.1  # 0.165.1 with opentelemetry-api 1.46 crashes on every request (Dec 2026)
+fastapi>=0.165.1,<0.165.2  # 0.165.1 with opentelemetry-api 1.46 crashes on every request (Dec 2026)
 opentelemetry-api<1.46
 uvicorn[standard]>=0.55.0
 sqlalchemy>=2.0
