@@ -20,7 +20,7 @@ from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import (TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
-                      HistoryEntry, Job, MarketPrice, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
+                      HistoryEntry, Job, MarketPrice, MetalRate, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
@@ -55,6 +55,7 @@ def sections(db: Session = Depends(get_db)):
                            .group_by(NewsItem.section)).all())
     return {
         "shops": _places(db, group="shops"),
+        "gold": count(select(func.count()).select_from(MetalRate).where(MetalRate.day >= today - timedelta(days=2))),
         "temples": _places(db, category="pattikonda-temples") + count(select(func.count()).select_from(TripPlan).where(TripPlan.status == "published")),
         "visit": _places(db, group="visit"),
         "education": _places(db, group="education"),

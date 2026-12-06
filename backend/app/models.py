@@ -1857,3 +1857,20 @@ class VolunteerApplication(LocationScoped, TimestampMixin, Base):
     about: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(12), default="new")
     closed_on: Mapped[date | None] = mapped_column(Date)
+
+
+class MetalRate(LocationScoped, TimestampMixin, Base):
+    """A jeweller's gold and silver rate for one day, entered by the shop itself through its private
+    owner link (no editor work). One row per shop per day; a later entry the same day replaces it.
+    Rupees, as the shop quotes them: 22K and 24K gold per gram, silver per kilogram."""
+
+    __tablename__ = "metal_rates"
+    __table_args__ = (UniqueConstraint("place_id", "day", name="uq_metal_rate_place_day"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    gold22: Mapped[int | None] = mapped_column(Integer)
+    gold24: Mapped[int | None] = mapped_column(Integer)
+    silver: Mapped[int | None] = mapped_column(Integer)
+    place: Mapped["Place"] = relationship()

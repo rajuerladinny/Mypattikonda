@@ -20,6 +20,7 @@ const load = {
   buses: () => import("./pages/Buses"),
   helpCheck: () => import("./pages/HelpCheck"),
   journey: () => import("./pages/Journey"),
+  gold: () => import("./pages/Gold"),
   addPlace: () => import("./pages/AddPlace"),
   volunteer: () => import("./pages/Volunteer"),
   news: () => import("./pages/News"),
@@ -89,6 +90,7 @@ export const P = {
   Buses: page(load.buses, "Buses"),
   HelpCheck: page(load.helpCheck, "HelpCheck"),
   Journey: page(load.journey, "Journey"),
+  Gold: page(load.gold, "Gold"),
   AddPlace: page(load.addPlace, "AddPlace"),
   Volunteer: page(load.volunteer, "Volunteer"),
   BusRoutePage: page(load.buses, "BusRoutePage"),
@@ -175,6 +177,7 @@ export const P = {
 
 /** First part of the address -> the code that page needs. */
 const BY_SECTION: Record<string, Loader> = {
+  gold: load.gold,
   about: load.about, stories: load.stories, contact: load.contact, search: load.search, shops: load.shops,
   places: load.place, education: load.education, cinemas: load.cinemas, buses: load.buses, news: load.news,
   learn: load.learn, "market-prices": load.prices, temples: load.temples, visit: load.visit,

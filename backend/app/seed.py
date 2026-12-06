@@ -32,6 +32,7 @@ from .storage import get_storage, process_upload
 CATEGORIES = [
     ("mobile-shops", "shops", "Mobile shops", "మొబైల్ షాపులు", 10),
     ("clothing", "shops", "Clothing shops", "బట్టల దుకాణాలు", 20),
+    ("jewellers", "shops", "Jewellers", "బంగారు దుకాణాలు", 25),
     ("other-retailers", "shops", "Other retailers", "ఇతర దుకాణాలు", 30),
     ("schools", "education", "Schools", "పాఠశాలలు", 10),
     ("colleges", "education", "Colleges", "కళాశాలలు", 20),

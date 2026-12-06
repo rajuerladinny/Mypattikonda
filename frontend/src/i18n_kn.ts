@@ -52,6 +52,7 @@ export const KN: Record<string, string> = {
   "footer.listShop": "ನಿಮ್ಮ ಅಂಗಡಿ ಸೇರಿಸಿ",
   "footer.addPlace": "ಇಲ್ಲದ ಅಂಗಡಿ ಸೇರಿಸಿ",
   "footer.journey": "ಪ್ರಯಾಣ ಯೋಜನೆ",
+  "nav.gold": "ಚಿನ್ನ, ಬೆಳ್ಳಿ ದರ",
   "footer.volunteer": "ನಿಮ್ಮ ಊರಿನ ಸಂಪಾದಕರಾಗಿ",
   "footer.posters": "ಮುದ್ರಿಸಲು ಪೋಸ್ಟರ್‌ಗಳು",
   "footer.terms": "ನಿಯಮಗಳು, ದೂರುಗಳು",

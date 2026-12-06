@@ -1060,6 +1060,40 @@ Measured in the browser on a phone-sized screen with "Slow 4G" (150 ms, 1.6 Mbps
   "Posted". The Today list's WhatsApp item is ticked once it's posted (per town, per day).
 - `GET /api/admin/channel-post`, `POST /api/admin/channel-post/posted`.
 
+## Phase 57 (done): gold and silver rate, from the town's own jewellers
+
+Online "gold rate today" figures are city averages; what people pay is what the shops on their own
+street ask. So the rates here come from the town's jewellers, not from a feed.
+
+- **Who enters it:** any shop in the *Jewellers* category (new; also filled from OpenStreetMap
+  `shop=jewelry` by the automatic place import). On its private owner link the shop sees a small form:
+  22 carat and 24 carat per gram, silver per kg, prefilled with yesterday's numbers, so on most days
+  it's one tap. No editor checks it; the shop's name is shown with the rate, which is what keeps it honest.
+- **Typo guards:** rates must be in a sensible range; 24K must be above 22K and at most 15% more; a
+  change of over 10% from the shop's last rate asks "tap Save again" before it goes on the site.
+  Saving again the same day replaces that day's rate.
+- **The page (`/gold`):** today's range across shops for each metal, a 30-day line of the median with
+  the change in %, and a table of each shop with the time it gave its rate. Rates older than 3 days are
+  not shown. If no shop gave a rate today, the page says which day the rates are from.
+- **Hidden until used:** like other optional pages, `/gold` stays out of the menus, footer and home page
+  until a jeweller in that town has given a rate in the last 3 days.
+- API: `GET /api/gold-rates` (public, cached 10 minutes), `GET/POST /api/owner/metal-rates` (owner link).
+  Table `metal_rates` (migration 0057), one row per shop per day.
+
+## Phase 58 (done): a gentle "you seem to be in Gooty" instead of switching towns by itself
+
+The site never moves anyone to another town on its own: people away from home (at a hospital in
+Kurnool, at a relative's in Gooty) usually still want their own town.
+
+- **Suggestion strip:** only on phones that have *already* allowed this site to use their location
+  (no permission pop-up is ever shown for it), and only when the phone is clearly closer to another
+  listed town than to the one on screen (within 40 km of it, more than 12 km from this one, and at least
+  10 km closer). It offers "Switch to Gooty" or "Stay on Pattikonda"; "Stay" hides it for 30 days for
+  that town. The location is compared on the phone and never sent or stored.
+- **First visit:** the home page shows "📍 Not in Pattikonda? Find my town" under the town line (only on
+  the first day, and only when there are at least two towns). Tapping it opens the town picker (and the
+  phone menu it sits in) and asks for location only then.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

@@ -119,6 +119,7 @@ export function App() {
           <Route path="/buses" element={<P.Buses />} />
           <Route path="/help-check" element={<P.HelpCheck />} />
           <Route path="/journey" element={<P.Journey />} />
+          <Route path="/gold" element={<P.Gold />} />
           <Route path="/add-place" element={<P.AddPlace />} />
           <Route path="/volunteer" element={<P.Volunteer />} />
           <Route path="/buses/:slug" element={<P.BusRoutePage />} />

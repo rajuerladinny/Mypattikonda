@@ -13,7 +13,7 @@ from .locations import LocationMiddleware
 from .security import content_security_policy
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
-from .routers import admin, admin_extra, ads, community, pages, public
+from .routers import admin, admin_extra, ads, community, gold, pages, public
 from .routers import push as push_routes
 from .routers import autofill as autofill_routes
 from .routers import journeys as journeys_routes
@@ -171,4 +171,5 @@ def health():
 # Must be last: catch-all that serves the built frontend with share-preview tags.
 if settings.frontend_dist:
     app.mount("/assets", StaticFiles(directory=settings.frontend_dist / "assets"), name="assets")
+app.include_router(gold.router)
 app.include_router(pages.router)

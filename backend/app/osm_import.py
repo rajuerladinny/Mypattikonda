@@ -43,7 +43,7 @@ RULES: list[tuple[str, str, str]] = [
     ("tourism", "hotel", "hotels-lodges"), ("tourism", "guest_house", "hotels-lodges"),
     ("amenity", "marketplace", "landmarks"), ("amenity", "place_of_worship", "landmarks"),
     ("historic", "fort", "forts-heritage"), ("historic", "castle", "forts-heritage"),
-    ("shop", "mobile_phone", "mobile-shops"), ("shop", "clothes", "clothing"),
+    ("shop", "mobile_phone", "mobile-shops"), ("shop", "clothes", "clothing"), ("shop", "jewelry", "jewellers"),
     ("shop", "convenience", "kirana"), ("shop", "supermarket", "kirana"), ("shop", "general", "kirana"),
     ("shop", "agrarian", "seeds-fertilisers"), ("shop", "*", "other-retailers"),
 ]

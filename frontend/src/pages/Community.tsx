@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { request, type Notice } from "../api";
 import { NoticeItem } from "../components/NoticeList";
 import { OwnerOffers } from "./Business";
+import { OwnerGoldRates } from "../components/OwnerGoldRates";
 import { HighlightOffer, OwnerReport, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
@@ -521,6 +522,7 @@ export function OwnerPortal() {
       <h1>{q.data.name_en}</h1>
       <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
         "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p>
+      <OwnerGoldRates ownerKey={key} />
       {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note").join(", ")}</p>}
       <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {inp("phone", pick("Phone", "ఫోన్"), "tel")}

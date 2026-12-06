@@ -23,9 +23,11 @@ import { HelpCheckCard } from "./HelpCheck";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
+import { TownHint } from "../components/TownSuggest";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
+  { to: "/gold", key: "nav.gold", icon: "🪙" },
   { to: "/shops", key: "cat.shops", icon: "🛍️" },
   { to: "/temples", key: "nav.temples", icon: "🛕" },
   { to: "/wishes", key: "nav.wishes", icon: "🎂" },
@@ -286,6 +288,7 @@ function HomeHero() {
       <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
           <span aria-hidden="true">📍</span>{myArea ? `${areaName(myArea, lang)} · ` : ""}{districtLine(town, lang)}</p>
+        <TownHint />
         <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
           {lang === "en" ? town.name_en : town.name_te}{" "}
           <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>

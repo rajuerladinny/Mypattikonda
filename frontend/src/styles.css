@@ -373,6 +373,15 @@ textarea { min-height: 140px; resize: vertical; }
   .mana-group.is-open .mana-group-body { animation: none; }
 }
 
+/* ---------- gold and silver ---------- */
+.gold-cards { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.gold-card { display: grid; gap: 2px; }
+.gold-card.is-gold22, .gold-card.is-gold24 { background: linear-gradient(160deg, #fff8e1, #fff); border-color: #f0d28a; }
+.gold-card.is-gold22 .gold-trend, .gold-card.is-gold24 .gold-trend { color: #b07d09; }
+.gold-card.is-silver { background: linear-gradient(160deg, #f1f3f5, #fff); }
+.gold-card.is-silver .gold-trend { color: #5f6b76; }
+.gold-trend { margin-top: 8px; }
+
 /* ---------- admin ---------- */
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
 .admin-table th, .admin-table td { text-align: left; padding: var(--s1); border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -1355,3 +1364,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .price-share.compact { display: block; }
 .channel-nudge { position: relative; display: grid; gap: 6px; justify-items: start; padding: 14px 16px; border-radius: 18px; background: #e7f8ee; border: 1px solid #bfe8cf; }
 .channel-x { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; font-size: 1.25rem; line-height: 1; padding: 4px 8px; cursor: pointer; color: #335; }
+
+/* "You seem to be near X" strip and the home page's first-visit "Find my town" */
+.town-suggest{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem .75rem;padding:.5rem 1rem;background:var(--color-turmeric-100,#fdf3d7);color:var(--color-leaf-900,#173d2a);font-size:.9rem;font-weight:600;border-bottom:1px solid rgb(0 0 0 / .08)}
+.town-suggest-actions{display:inline-flex;gap:.5rem}
+.town-suggest .btn-quiet{background:transparent;box-shadow:inset 0 0 0 1px currentColor}
+.town-hint{display:block;margin:-.5rem 0 1rem;padding:.25rem 0;background:none;border:0;color:var(--color-turmeric-200,#f6dc8c);font-size:.875rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.gold-table td:not(:first-child),.gold-table th:not(:first-child){white-space:nowrap;text-align:right}
+@media (max-width:480px){.gold-table{font-size:.875rem}.gold-table td,.gold-table th{padding:.5rem .4rem}}
