@@ -27,6 +27,13 @@ export function TownPicker() {
     document.addEventListener("keydown", close);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
+  // The home page's "Not your town? Find my town" opens this and looks up the nearest town.
+  useEffect(() => {
+    const go = () => { setOpen(true); findMeRef.current?.(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    window.addEventListener("mana:find-town", go);
+    return () => window.removeEventListener("mana:find-town", go);
+  }, []);
+  const findMeRef = useRef<(() => void) | null>(null);
   const listed = towns.some((t) => t.slug === town.slug);
   if (towns.length < 2 && listed) return null;
   const options = listed ? towns : [town, ...towns];
@@ -44,6 +51,7 @@ export function TownPicker() {
     }, () => setFound({ state: "denied" }), { enableHighAccuracy: false, timeout: 10_000, maximumAge: 600_000 });
   };
 
+  findMeRef.current = findMe;
   return (
     <div className="relative" ref={ref}>
       <button type="button" className="flex min-h-11 items-center gap-1 rounded-full border border-clay bg-white px-3 text-sm font-semibold text-ink hover:bg-sand"

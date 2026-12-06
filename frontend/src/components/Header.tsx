@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useLang, type Key } from "../i18n";
 import { Logo } from "./Logo";
 import { OfflineBanner } from "./OfflineBanner";
+import { TownSuggest } from "./TownSuggest";
 import { SearchBox } from "./SearchBox";
 import { WeatherChip } from "./WeatherChip";
 import { useSections } from "../sections";
@@ -39,6 +40,13 @@ export function Header() {
     setSearchOpen(false);
   }, [location.pathname, location.search]);
 
+  // The home page's "Find my town" opens the town picker, which on phones is inside this menu.
+  useEffect(() => {
+    const go = () => setOpen(true);
+    window.addEventListener("mana:find-town", go);
+    return () => window.removeEventListener("mana:find-town", go);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -58,6 +66,7 @@ export function Header() {
       <div aria-hidden="true" className="h-1 bg-gradient-to-r from-tomato-600 via-turmeric-400 to-leaf-600" />
       <a className="skip-link" href="#main">{t("nav.skip")}</a>
       <OfflineBanner />
+      <TownSuggest />
       <div className="wrap flex min-h-16 items-center justify-between gap-3">
         <NavLink to="/" className="flex min-h-11 items-center gap-2.5 py-1 leading-tight text-ink no-underline" aria-label={`${town.name_en}, Mana Ooru home`}>
           <Logo size={40} />

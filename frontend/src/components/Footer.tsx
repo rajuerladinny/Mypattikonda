@@ -13,10 +13,10 @@ import { trackShare } from "./shareCount";
 
 type L = [string, Key];
 const GROUPS: { id: string; en: string; te: string; kn: string; icon: string; links: L[] }[] = [
-  { id: "everyday", en: "Everyday", te: "రోజువారీ", kn: "ದಿನನಿತ್ಯ", icon: "☀️", links: [["/market-prices", "footer.prices"], ["/farmers", "nav.farmers"], ["/buses", "footer.buses"], ["/trains", "nav.trains"], ["/journey", "footer.journey"], ["/metro", "nav.metro"], ["/play", "nav.play"], ["/quiz", "nav.quiz"], ["/me", "nav.me"], ["/photo-contest", "nav.contest"], ["/today", "nav.today"], ["/timings", "nav.timings"], ["/holidays", "nav.holidays"], ["/this-week", "nav.thisWeek"],
+  { id: "everyday", en: "Everyday", te: "రోజువారీ", kn: "ದಿನನಿತ್ಯ", icon: "☀️", links: [["/market-prices", "footer.prices"], ["/gold", "nav.gold"], ["/farmers", "nav.farmers"], ["/buses", "footer.buses"], ["/trains", "nav.trains"], ["/journey", "footer.journey"], ["/metro", "nav.metro"], ["/play", "nav.play"], ["/quiz", "nav.quiz"], ["/me", "nav.me"], ["/photo-contest", "nav.contest"], ["/today", "nav.today"], ["/timings", "nav.timings"], ["/holidays", "nav.holidays"], ["/this-week", "nav.thisWeek"],
     ["/weather", "wx.short"], ["/notices", "cat.notices"], ["/doctors", "doc.short"], ["/emergency", "nav.emergency"], ["/alerts", "alerts.short"]] },
   { id: "community", en: "Community", te: "సమాజం", kn: "ಸಮುದಾಯ", icon: "🤝", links: [["/ask", "nav.ask"], ["/missing", "nav.missing"], ["/polls", "nav.polls"], ["/local-news", "nav.localNews"], ["/offers", "nav.offers"], ["/weddings", "nav.weddings"], ["/farm-hire", "nav.farmHire"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
-    ["/board", "nav.board"], ["/rentals", "nav.rentals"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
+    ["/property", "nav.property"], ["/board", "nav.board"], ["/rentals", "nav.rentals"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
   { id: "explore", en: "Explore", te: "చూడండి", kn: "ನೋಡಿ", icon: "🧭", links: [["/temples", "tmp.title"], ["/tirumala", "nav.tirumala"], ["/visit", "visit.homeTitle"], ["/stories", "stories.title"],
     ["/towns", "nav.towns"], ["/map", "cat.map"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
   { id: "help", en: "Help & info", te: "సమాచారం", kn: "ಮಾಹಿತಿ", icon: "ℹ️", links: [["/directory", "nav.directory"], ["/guides", "nav.guides"], ["/schemes", "nav.schemes"], ["/banks", "nav.banks"], ["/deadlines", "nav.deadlines"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
@@ -24,13 +24,13 @@ const GROUPS: { id: string; en: string; te: string; kn: string; icon: string; li
 ];
 
 /** Pages a town may not have (the metro, games switched off). */
-const OPTIONAL = ["/metro", "/play", "/quiz", "/photo-contest", "/get-a-website"];
+const OPTIONAL = ["/metro", "/play", "/quiz", "/photo-contest", "/get-a-website", "/gold"];
 
 const ICONS: Record<string, string> = {
-  "/market-prices": "📈", "/farmers": "🌾", "/buses": "🚌", "/trains": "🚆", "/journey": "🧭", "/metro": "🚇", "/play": "🔤", "/quiz": "❓",
+  "/market-prices": "📈", "/gold": "🪙", "/farmers": "🌾", "/buses": "🚌", "/trains": "🚆", "/journey": "🧭", "/metro": "🚇", "/play": "🔤", "/quiz": "❓",
   "/today": "🌅", "/timings": "🕰️", "/holidays": "🎉", "/this-week": "📅", "/weather": "🌦️", "/notices": "📌", "/doctors": "🩺",
   "/emergency": "🆘", "/alerts": "🔔", "/ask": "💬", "/missing": "🔎", "/local-news": "📰", "/offers": "🏷️", "/wishes": "🎂", "/jobs": "💼",
-  "/board": "🛒", "/rentals": "🏠", "/blood": "🩸", "/events": "🎪", "/temples": "🛕", "/visit": "🗺️", "/tirumala": "🙏", "/directory": "☎️",
+  "/board": "🛒", "/property": "🏡", "/rentals": "🔑", "/blood": "🩸", "/events": "🎪", "/temples": "🛕", "/visit": "🗺️", "/tirumala": "🙏", "/directory": "☎️",
   "/schemes": "📋", "/banks": "🏦", "/deadlines": "⏳", "/exams": "📝", "/add-place": "➕", "/map": "📍", "/weddings": "💍", "/polls": "🗳️",
 };
 /** Shown until a town has enough visits to know what its people open most. Emergency is always there. */

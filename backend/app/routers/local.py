@@ -153,6 +153,8 @@ def post_board(data: ClassifiedIn, db: Session = Depends(get_db)):
         return {"reference": ref, "manage_key": key}
     if not data.agree:
         raise HTTPException(422, "Tick the box to agree that your name and phone are shown on the post.")
+    if data.kind == "rent":  # houses and rooms to rent now live on the Property page (with photos)
+        raise HTTPException(422, "Post houses and rooms to rent on the Property page.")
     if data.kind == "hire" and data.subtype not in HIRE_ITEMS:
         raise HTTPException(422, "Choose the machine you hire out.")
     if data.kind == "work" and data.subtype not in WORK_ITEMS:

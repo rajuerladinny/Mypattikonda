@@ -20,6 +20,7 @@ const load = {
   buses: () => import("./pages/Buses"),
   helpCheck: () => import("./pages/HelpCheck"),
   journey: () => import("./pages/Journey"),
+  gold: () => import("./pages/Gold"),
   addPlace: () => import("./pages/AddPlace"),
   volunteer: () => import("./pages/Volunteer"),
   news: () => import("./pages/News"),
@@ -42,7 +43,8 @@ const load = {
   draft: () => import("./pages/DraftPreview"),
   terms: () => import("./pages/Terms"),
   community: () => import("./pages/Community"),
-  rentals: () => import("./pages/Rentals"),
+  property: () => import("./pages/Property"),
+  propertyPost: () => import("./pages/PropertyPost"),
   timings: () => import("./pages/Timings"),
   holidays: () => import("./pages/Holidays"),
   clinicToken: () => import("./pages/ClinicToken"),
@@ -89,6 +91,7 @@ export const P = {
   Buses: page(load.buses, "Buses"),
   HelpCheck: page(load.helpCheck, "HelpCheck"),
   Journey: page(load.journey, "Journey"),
+  Gold: page(load.gold, "Gold"),
   AddPlace: page(load.addPlace, "AddPlace"),
   Volunteer: page(load.volunteer, "Volunteer"),
   BusRoutePage: page(load.buses, "BusRoutePage"),
@@ -117,8 +120,14 @@ export const P = {
   Terms: page(load.terms, "Terms"),
   Blood: page(load.community, "Blood"),
   Board: page(load.community, "Board"),
-  Rentals: page(load.rentals, "Rentals"),
-  PostRental: page(load.rentals, "PostRental"),
+  Rentals: page(load.property, "Rentals"),
+  Plots: page(load.property, "Plots"),
+  Property: page(load.property, "PropertyList"),
+  PropertyDetail: page(load.property, "PropertyDetail"),
+  PostRental: page(load.propertyPost, "PostRental"),
+  PostProperty: page(load.propertyPost, "PostProperty"),
+  ManageProperty: page(load.propertyPost, "ManageProperty"),
+  DealerPortal: page(load.propertyPost, "DealerPortal"),
   Timings: page(load.timings, "Timings"),
   Holidays: page(load.holidays, "Holidays"),
   ClinicToken: page(load.clinicToken, "ClinicToken"),
@@ -175,6 +184,7 @@ export const P = {
 
 /** First part of the address -> the code that page needs. */
 const BY_SECTION: Record<string, Loader> = {
+  gold: load.gold,
   about: load.about, stories: load.stories, contact: load.contact, search: load.search, shops: load.shops,
   places: load.place, education: load.education, cinemas: load.cinemas, buses: load.buses, news: load.news,
   learn: load.learn, "market-prices": load.prices, temples: load.temples, visit: load.visit,
@@ -185,7 +195,7 @@ const BY_SECTION: Record<string, Loader> = {
   owner: load.community, wishes: load.wishes, "local-news": load.localNews, ask: load.ask, missing: load.ask,
   polls: load.ask, directory: load.directory, guides: load.directory, banks: load.banks,
   weddings: load.weddings, farmers: load.farm, "farm-hire": load.farm, offers: load.business,
-  rentals: load.rentals, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, me: load.me, society: load.society, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
+  rentals: load.property, property: load.property, plots: load.property, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, me: load.me, society: load.society, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
 };
 const started = new Set<Loader>();
 

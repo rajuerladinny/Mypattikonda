@@ -61,11 +61,11 @@ def test_town_editor_stays_in_their_town(client, editor, db):
     post = {"kind": "sell", "title": "Bullock cart for sale", "description": "Good condition, Tuggali.", "contact_name": "Ravi",
             "contact_phone": "9848011111", "agree": True, "town_slug": "tuggali"}
     assert client.post("/api/board", json=post).status_code == 201
-    client.post("/api/board", json={**post, "title": "Pattikonda room to let", "kind": "rent", "town_slug": None})
+    client.post("/api/board", json={**post, "title": "Pattikonda cot for sale", "town_slug": None})
     mine = client.get("/api/admin/board", headers=tug).json()
     assert [p["title"] for p in mine] == ["Bullock cart for sale"]
     client.post(f"/api/admin/board/{mine[0]['id']}/status/published", headers=tug)
-    other = next(p for p in client.get("/api/admin/board", headers=editor).json() if p["title"].startswith("Pattikonda room"))
+    other = next(p for p in client.get("/api/admin/board", headers=editor).json() if p["title"].startswith("Pattikonda cot"))
     assert client.post(f"/api/admin/board/{other['id']}/status/published", headers=tug).status_code == 403
     assert client.get("/api/board").json()[0]["town"]["slug"] == "tuggali"
 

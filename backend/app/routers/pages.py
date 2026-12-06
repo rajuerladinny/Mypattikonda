@@ -147,10 +147,10 @@ def robots():
     site = get_settings().site_url.rstrip("/")
     return (
         "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\n"
-        "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /rentals/post\nDisallow: /owner\nDisallow: /ad-report\nDisallow: /clinic-token\nDisallow: /society\n"
+        "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /rentals/post\nDisallow: /property/post\nDisallow: /property/manage\nDisallow: /property/dealer\nDisallow: /owner\nDisallow: /ad-report\nDisallow: /clinic-token\nDisallow: /society\n"
         # The same pages of the other towns (/adoni/admin…).
         "Disallow: /*/admin\nDisallow: /*/search\nDisallow: /*/list-your-shop/preview/\nDisallow: /*/events/submit\n"
-        "Disallow: /*/jobs/post\nDisallow: /*/rentals/post\nDisallow: /*/owner\nDisallow: /*/ad-report\nDisallow: /*/clinic-token\nDisallow: /*/society\n"
+        "Disallow: /*/jobs/post\nDisallow: /*/rentals/post\nDisallow: /*/property/post\nDisallow: /*/property/manage\nDisallow: /*/property/dealer\nDisallow: /*/owner\nDisallow: /*/ad-report\nDisallow: /*/clinic-token\nDisallow: /*/society\n"
         f"\nSitemap: {site}/sitemap.xml\n"
     )
 
@@ -158,7 +158,7 @@ def robots():
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
                   "buses", "notices", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
                   "news/cinema", "news/trending", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
-                  "board", "rentals", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "tirumala", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey"]
+                  "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "tirumala", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "gold"]
 
 
 @router.get("/sitemap.xml")

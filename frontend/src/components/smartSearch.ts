@@ -38,6 +38,8 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/tirumala", icon: "🛕", en: "Tirumala darshan", te: "తిరుమల దర్శనం", kn: "ತಿರುಮಲ ದರ್ಶನ", words: "ttd tirupati darshan ticket తిరుపతి టీటీడీ ತಿರುಪತಿ" },
   { to: "/temples", icon: "🛕", en: "Temples", te: "దేవాలయాలు", kn: "ದೇವಾಲಯಗಳು", words: "temple gudi గుడి ఆలయం ಗುಡಿ" },
   { to: "/jobs", icon: "💼", en: "Jobs", te: "ఉద్యోగాలు", kn: "ಉದ್ಯೋಗಗಳು", words: "job work vacancy ఉద్యోగం పని ಉದ್ಯೋಗ ಕೆಲಸ" },
+  { to: "/property", icon: "🏡", en: "Property: houses and land for sale", te: "అమ్మకానికి ఇళ్లు, భూములు", kn: "ಮಾರಾಟಕ್ಕೆ ಮನೆ, ಭೂಮಿ", words: "property sale buy house land real estate flat ఆస్తి ఇల్లు అమ్మకం భూమి ಆಸ್ತಿ ಮನೆ ಭೂಮಿ" },
+  { to: "/plots", icon: "📐", en: "Plots and house sites for sale", te: "ఇంటి స్థలాలు", kn: "ನಿವೇಶನಗಳು", words: "plot site layout venture gajam sq yard స్థలం ప్లాటు వెంచర్ లేఅవుట్ గజాలు ನಿವೇಶನ ಸೈಟ್" },
   { to: "/rentals", icon: "🏠", en: "Houses and rooms to rent", te: "అద్దెకు ఇళ్లు", kn: "ಬಾಡಿಗೆ ಮನೆಗಳು", words: "rent house room to-let అద్దె ఇల్లు ಬಾಡಿಗೆ ಮನೆ" },
   { to: "/farmers", icon: "🌾", en: "Farmer corner", te: "రైతు మూల", kn: "ರೈತರ ಮೂಲೆ", words: "farmer crop agriculture రైతు పంట ರೈತ ಬೆಳೆ" },
   { to: "/notices", icon: "📢", en: "Notices", te: "ప్రకటనలు", kn: "ಪ್ರಕಟಣೆಗಳು", words: "notice power cut water ప్రకటన కరెంట్ నీళ్లు ಪ್ರಕಟಣೆ" },

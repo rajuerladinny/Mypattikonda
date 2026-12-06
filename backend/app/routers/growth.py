@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
-from ..models import AdminUser, Classified, Job, PageStat, Place, PromoStat, ShopOffer, ShopPlan, Sponsorship
+from ..models import AdminUser, Classified, Job, PageStat, Property, Place, PromoStat, ShopOffer, ShopPlan, Sponsorship
 from ..ratelimit import limit
 from .owner import _place_for_key
 
@@ -223,10 +223,12 @@ def stop_plan(pid: int, db: Session = Depends(get_db)):
     return plan_out(pl)
 
 
-# ======================= paid highlights (board posts, jobs) =======================
+# ======================= paid highlights (board posts, jobs, property listings) =======================
+
+_MODELS = {"board": Classified, "job": Job, "property": Property}
 
 class HighlightIn(BaseModel):
-    kind: Literal["board", "job"]
+    kind: Literal["board", "job", "property"]
     reference: str = Field(max_length=20)
     payment_ref: str = Field(min_length=4, max_length=60)
 
@@ -234,7 +236,7 @@ class HighlightIn(BaseModel):
 @router.post("/highlight", dependencies=[Depends(limit("highlight", 10, 3600))])
 def request_highlight(data: HighlightIn, db: Session = Depends(get_db)):
     """The poster asks to highlight their post after paying by UPI. An editor confirms the payment."""
-    model = Classified if data.kind == "board" else Job
+    model = _MODELS[data.kind]
     row = db.scalar(select(model).where(model.reference == data.reference.strip().upper(), model.status != "archived"))
     if not row:
         raise HTTPException(404, "No post with that reference.")
@@ -246,7 +248,7 @@ def request_highlight(data: HighlightIn, db: Session = Depends(get_db)):
 def _hl(kind: str, r) -> dict:
     return {"kind": kind, "id": r.id, "reference": r.reference, "title": r.title, "status": r.status, "boost_ref": r.boost_ref,
             "requested_at": r.boost_requested_at, "boosted_until": r.boosted_until,
-            "rental": kind == "board" and r.kind == "rent"}
+            "rental": kind == "property" or (kind == "board" and r.kind == "rent")}
 
 
 @router.get("/admin/highlights", dependencies=[editor])
@@ -254,7 +256,7 @@ def admin_highlights(db: Session = Depends(get_db)):
     """Highlight requests waiting for a payment check, and highlights running now."""
     today = svc.local_today()
     out = []
-    for kind, model in (("board", Classified), ("job", Job)):
+    for kind, model in _MODELS.items():
         rows = db.scalars(select(model).where((model.boost_requested_at.is_not(None)) | (model.boosted_until >= today))
                           .order_by(model.boost_requested_at.desc().nulls_last())).all()
         out += [_hl(kind, r) for r in rows]
@@ -267,10 +269,10 @@ class ConfirmIn(BaseModel):
 
 
 @router.post("/admin/highlights/{kind}/{rid}")
-def confirm_highlight(kind: Literal["board", "job"], rid: int, data: ConfirmIn, user: AdminUser = editor, db: Session = Depends(get_db)):
+def confirm_highlight(kind: Literal["board", "job", "property"], rid: int, data: ConfirmIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     from .income import record_payment
 
-    model = Classified if kind == "board" else Job
+    model = _MODELS[kind]
     r = db.get(model, rid)
     if not r:
         raise HTTPException(404, "Post not found.")
@@ -283,8 +285,8 @@ def confirm_highlight(kind: Literal["board", "job"], rid: int, data: ConfirmIn, 
 
 
 @router.delete("/admin/highlights/{kind}/{rid}", dependencies=[editor])
-def cancel_highlight(kind: Literal["board", "job"], rid: int, db: Session = Depends(get_db)):
-    model = Classified if kind == "board" else Job
+def cancel_highlight(kind: Literal["board", "job", "property"], rid: int, db: Session = Depends(get_db)):
+    model = _MODELS[kind]
     r = db.get(model, rid)
     if not r:
         raise HTTPException(404, "Post not found.")
@@ -294,4 +296,4 @@ def cancel_highlight(kind: Literal["board", "job"], rid: int, db: Session = Depe
 
 
 def count_highlight_requests(db: Session) -> int:
-    return sum(db.scalar(select(func.count()).select_from(m).where(m.boost_requested_at.is_not(None))) or 0 for m in (Classified, Job))
+    return sum(db.scalar(select(func.count()).select_from(m).where(m.boost_requested_at.is_not(None))) or 0 for m in _MODELS.values())

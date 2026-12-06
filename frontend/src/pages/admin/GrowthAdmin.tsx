@@ -45,7 +45,7 @@ export function PlansAdmin() {
   );
 }
 
-interface HL { kind: "board" | "job"; id: number; reference: string; title: string; status: string; boost_ref: string | null; requested_at: string | null; boosted_until: string | null; rental?: boolean }
+interface HL { kind: "board" | "job" | "property"; id: number; reference: string; title: string; status: string; boost_ref: string | null; requested_at: string | null; boosted_until: string | null; rental?: boolean }
 
 export function HighlightsAdmin() {
   const q = useQuery({ queryKey: ["admin-highlights"], queryFn: () => request<HL[]>("/admin/highlights", auth) });
@@ -59,11 +59,12 @@ export function HighlightsAdmin() {
       <ErrorLine error={act.error} />
       <ul className="m-0 grid list-none gap-2 p-0">{q.data.map((h) => (
         <li key={`${h.kind}-${h.id}`} className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 ${h.requested_at ? "border-turmeric-400 bg-turmeric-50" : "border-clay bg-white"}`}>
-          <span><span className="tag">{h.rental ? ta("Rental") : h.kind === "board" ? ta("Board") : ta("Job")}</span> <strong>{h.title}</strong>
+          <span><span className="tag">{h.rental ? ta("Rental") : h.kind === "property" ? ta("Property") : h.kind === "board" ? ta("Board") : ta("Job")}</span> <strong>{h.title}</strong>
             <span className="small muted"> · {h.reference} · {h.status}{h.boost_ref && ` · UPI ${h.boost_ref}`}{h.boosted_until && ` · ★ ${ta("until")} ${h.boosted_until}`}</span></span>
           <span className="btn-row">
             {h.requested_at && <button className="btn btn-small" onClick={() => act.mutate(() => request(`/admin/highlights/${h.kind}/${h.id}`, { ...auth,
-              body: { days: h.kind === "board" ? 7 : 15, amount_rupees: (h.kind === "board" ? prices?.highlight_board : prices?.highlight_job) ?? null } }))}>{ta("Payment received: highlight")}</button>}
+              body: { days: h.kind === "job" ? 15 : 7, amount_rupees: (h.kind === "property" ? (h.rental ? prices?.highlight_rent : prices?.highlight_sale)
+                : h.kind === "board" ? prices?.highlight_board : prices?.highlight_job) ?? null } }))}>{ta("Payment received: highlight")}</button>}
             <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/highlights/${h.kind}/${h.id}`, { ...auth, method: "DELETE" }))}>{h.requested_at && !h.boosted_until ? ta("Reject") : ta("Stop")}</button>
           </span>
         </li>))}</ul>

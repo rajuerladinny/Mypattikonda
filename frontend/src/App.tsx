@@ -119,6 +119,7 @@ export function App() {
           <Route path="/buses" element={<P.Buses />} />
           <Route path="/help-check" element={<P.HelpCheck />} />
           <Route path="/journey" element={<P.Journey />} />
+          <Route path="/gold" element={<P.Gold />} />
           <Route path="/add-place" element={<P.AddPlace />} />
           <Route path="/volunteer" element={<P.Volunteer />} />
           <Route path="/buses/:slug" element={<P.BusRoutePage />} />
@@ -180,6 +181,12 @@ export function App() {
           <Route path="/board/post" element={<P.PostBoard />} />
           <Route path="/board/manage" element={<P.ManageBoard />} />
           <Route path="/rentals" element={<P.Rentals />} />
+          <Route path="/plots" element={<P.Plots />} />
+          <Route path="/property" element={<P.Property />} />
+          <Route path="/property/post" element={<P.PostProperty />} />
+          <Route path="/property/manage" element={<P.ManageProperty />} />
+          <Route path="/property/dealer" element={<P.DealerPortal />} />
+          <Route path="/property/:id" element={<P.PropertyDetail />} />
           <Route path="/timings" element={<P.Timings />} />
           <Route path="/holidays" element={<P.Holidays />} />
           <Route path="/this-week" element={<P.ThisWeek />} />

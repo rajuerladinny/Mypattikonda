@@ -23,23 +23,31 @@ export function trackTap(kind: PromoKind, id: number | null | undefined) {
 
 /** After posting a board post, job or rental: pay by UPI to keep it at the top with a star.
  *  A rental is a board post (same price and days), worded as a "listing", with Kannada in Kannada towns. */
-export function HighlightOffer({ kind, reference, rental = false }: { kind: "board" | "job"; reference: string; rental?: boolean }) {
+export function HighlightOffer({ kind, reference, rental = false, deal }: { kind: "board" | "job" | "property"; reference: string; rental?: boolean; deal?: "rent" | "sale" }) {
   const { pick: pick2, lang } = useLang();
   const pick = (en: string, te: string, kn?: string) => (lang === "kn" ? kn ?? en : pick2(en, te));
   const pr = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices"), staleTime: 600_000 }).data;
   const [ref, setRef] = useState("");
   const m = useMutation({ mutationFn: () => request("/highlight", { body: { kind, reference, payment_ref: ref } }) });
   if (!pr?.upi_id) return null;
-  const price = kind === "board" ? pr.highlight_board : pr.highlight_job;
-  const days = kind === "board" ? 7 : 15;
+  // Property listings are live at once; a sale (house, plot, land) costs more than a rental to highlight.
+  const live = kind === "property";
+  if (live) rental = deal === "rent";
+  const price = live ? (deal === "sale" ? pr.highlight_sale ?? 99 : pr.highlight_rent ?? 49) : kind === "board" ? pr.highlight_board : pr.highlight_job;
+  const days = kind === "job" ? 15 : 7;
   const upi = `upi://pay?pa=${encodeURIComponent(pr.upi_id)}&pn=${encodeURIComponent(pr.payee ?? "Mana Ooru")}&am=${price}&cu=INR&tn=${encodeURIComponent(`Highlight ${reference}`)}`;
   const what = rental ? pick("listing", "ప్రకటన", "ಜಾಹೀರಾತು") : kind === "board" ? pick("post", "పోస్టు", "ಪೋಸ್ಟ್") : pick("job", "ఉద్యోగ ప్రకటన", "ಉದ್ಯೋಗ ಜಾಹೀರಾತು");
   return (
     <section className="mt-6 rounded-3xl border-2 border-turmeric-400 bg-turmeric-50 p-5 text-left" aria-labelledby="hl-h">
-      <h2 id="hl-h" className="mt-0 text-xl">★ {rental
+      <h2 id="hl-h" className="mt-0 text-xl">★ {live && deal === "sale"
+        ? pick(`Find a buyer sooner: highlight it for ₹${price}`, `త్వరగా కొనేవారి కోసం: ₹${price}కి హైలైట్ చేయండి`, `ಬೇಗ ಖರೀದಿದಾರರು ಸಿಗಲು: ₹${price}ಕ್ಕೆ ಹೈಲೈಟ್ ಮಾಡಿ`)
+        : rental
         ? pick(`Find a tenant sooner: highlight it for ₹${price}`, `త్వరగా అద్దెకు: ₹${price}కి హైలైట్ చేయండి`, `ಬೇಗ ಬಾಡಿಗೆದಾರರು ಸಿಗಲು: ₹${price}ಕ್ಕೆ ಹೈಲೈಟ್ ಮಾಡಿ`)
         : pick(`Get more replies: highlight it for ₹${price}`, `ఎక్కువ స్పందన కోసం: ₹${price}కి హైలైట్ చేయండి`, `ಹೆಚ್ಚು ಪ್ರತಿಕ್ರಿಯೆಗೆ: ₹${price}ಕ್ಕೆ ಹೈಲೈಟ್ ಮಾಡಿ`)}</h2>
-      <p>{pick(`Your ${what} stays at the top with a star for ${days} days, once it's approved.`,
+      <p>{live ? pick(`Your listing stays at the top with a star for ${days} days, on this page and on the home page.`,
+        `మీ ప్రకటన ${days} రోజులు నక్షత్రంతో ఈ పేజీలో, హోమ్ పేజీలో పైన ఉంటుంది.`,
+        `ನಿಮ್ಮ ಜಾಹೀರಾತು ${days} ದಿನ ನಕ್ಷತ್ರದೊಂದಿಗೆ ಮೇಲೆ ಇರುತ್ತದೆ.`)
+        : pick(`Your ${what} stays at the top with a star for ${days} days, once it's approved.`,
         `ఆమోదించిన తర్వాత మీ ${what} ${days} రోజులు నక్షత్రంతో పైన ఉంటుంది.`,
         `ಅನುಮೋದನೆಯ ನಂತರ ನಿಮ್ಮ ${what} ${days} ದಿನ ನಕ್ಷತ್ರದೊಂದಿಗೆ ಮೇಲೆ ಇರುತ್ತದೆ.`)}</p>
       {m.isSuccess ? <p className="success m-0">{pick("Thank you! An editor will check the payment and highlight it.", "ధన్యవాదాలు! ఎడిటర్ చెల్లింపు చూసి హైలైట్ చేస్తారు.", "ಧನ್ಯವಾದ! ಸಂಪಾದಕರು ಪಾವತಿ ಪರಿಶೀಲಿಸಿ ಹೈಲೈಟ್ ಮಾಡುತ್ತಾರೆ.")}</p> : (
