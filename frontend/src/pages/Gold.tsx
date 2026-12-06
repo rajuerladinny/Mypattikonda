@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { inr, shortDate, useTitle } from "../util";
+import { StoryButton } from "../components/StoryCard";
 
 type Metal = "gold22" | "gold24" | "silver";
 interface Shop { name_en: string; name_te: string | null; path: string; day: string; gold22: number | null; gold24: number | null; silver: number | null; at: string | null }
@@ -40,6 +41,13 @@ export function Gold() {
               <Trend points={d.trend.map((x) => ({ day: x.day, v: x[m] })).filter((x): x is { day: string; v: number } => x.v != null)} />
             </li>))}
         </ul>
+        <StoryButton file={`gold-${d.day}`} make={() => ({
+          eyebrow: `🪙 ${say("Gold and silver rate", "బంగారం, వెండి ధర", "ಚಿನ್ನ, ಬೆಳ್ಳಿ ದರ")} · ${shortDate(d.day!, locale)}`,
+          title: say("Today's rate from {town}'s jewellers", "{townTe} బంగారు దుకాణాల నేటి ధర", "ಊರಿನ ಆಭರಣ ಅಂಗಡಿಗಳ ಇಂದಿನ ದರ"),
+          rows: (["gold22", "gold24", "silver"] as Metal[]).filter((m) => d.range[m]).map((m) => [`${label[m]} (${unit[m]})`, rangeText(d.range[m]!)] as [string, string]),
+          path: "/gold",
+          note: say("Making charges and GST are extra; rates differ by shop.", "తయారీ ఛార్జీలు, GST అదనం; దుకాణాన్ని బట్టి మారుతుంది.", "ತಯಾರಿಕಾ ವೆಚ್ಚ, GST ಹೆಚ್ಚುವರಿ."),
+        })} />
         <h2>{say("By shop", "దుకాణాల వారీగా", "ಅಂಗಡಿಗಳ ಪ್ರಕಾರ")}</h2>
         <div className="table-wrap"><table className="admin-table gold-table">
           <thead><tr><th>{say("Jeweller", "దుకాణం", "ಅಂಗಡಿ")}</th><th>22K / g</th><th>24K / g</th><th>{say("Silver / kg", "వెండి / కిలో", "ಬೆಳ್ಳಿ / ಕೆಜಿ")}</th></tr></thead>

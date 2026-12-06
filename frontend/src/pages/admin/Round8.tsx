@@ -7,6 +7,7 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { useLang } from "../../i18n";
 import { TownScope } from "./TownScope";
+import { siteUrl } from "../../ooru";
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
@@ -285,19 +286,25 @@ export function OwnersAdmin() {
 /* ---------------- WhatsApp ---------------- */
 
 export function WhatsAppAdmin({ isAdmin }: { isAdmin: boolean }) {
-  const q = useQuery({ queryKey: ["wa-links"], queryFn: () => request<{ channel_url: string | null; bot_number: string | null; bot_on: boolean }>("/whatsapp/links") });
+  const q = useQuery({ queryKey: ["wa-links"], queryFn: () => request<{ channel_url: string | null; bot_number: string | null; bot_on: boolean; instagram?: string | null }>("/whatsapp/links") });
   const act = useAct([["wa-links"]]);
-  const [f, setF] = useState<{ channel_url: string; bot_number: string } | null>(null);
-  const v = f ?? { channel_url: q.data?.channel_url ?? "", bot_number: q.data?.bot_number ?? "" };
+  const [f, setF] = useState<{ channel_url: string; bot_number: string; instagram: string } | null>(null);
+  const v = f ?? { channel_url: q.data?.channel_url ?? "", bot_number: q.data?.bot_number ?? "", instagram: q.data?.instagram ?? "" };
+  const bio = siteUrl("/links");
   return (
     <div style={{ maxWidth: 640 }}>
       <h2>{ta("WhatsApp channel")}</h2>
       <p className="muted">{ta("Create a WhatsApp channel (WhatsApp → Updates → + → New channel) and paste its link here. A 'Follow on WhatsApp' button then appears on every page. Post the daily price card there every morning.")}</p>
+      <h2>📸 {ta("Instagram")}</h2>
+      <p className="muted">{ta("Make an Instagram account for the town and enter it below. Every price, gold, property and event page has an 'Instagram Story' button that makes a ready picture; the page's link is copied for the link sticker. The bio link opens a page with all of the town's useful links.")}</p>
       <h2>{ta("WhatsApp bot")}</h2>
       <p className="muted">{ta("The bot answers 'price', 'weather', 'notices', 'exams' and 'blood' automatically, in English or Telugu. It needs a WhatsApp Business number on Meta's Cloud API; see docs/WHATSAPP.md.")} <strong>{q.data?.bot_on ? ta("The bot is on.") : ta("The bot is off.")}</strong></p>
       {isAdmin ? (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/whatsapp/links", { ...auth, method: "PUT", body: { channel_url: v.channel_url || null, bot_number: v.bot_number || null } })); }}>
+        <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/whatsapp/links", { ...auth, method: "PUT", body: { channel_url: v.channel_url || null, bot_number: v.bot_number || null, instagram: v.instagram || null } })); }}>
           <div className="field"><label htmlFor="wa-c">{ta("Channel link")}</label><input id="wa-c" className="input" value={v.channel_url} onChange={(e) => setF({ ...v, channel_url: e.target.value })} placeholder="https://whatsapp.com/channel/…" /></div>
+          <div className="field"><label htmlFor="wa-i">{ta("Instagram account")}</label><input id="wa-i" className="input" value={v.instagram} onChange={(e) => setF({ ...v, instagram: e.target.value })} placeholder="@manaooru_pattikonda" />
+            <p className="small muted" style={{ margin: "4px 0 0" }}>{ta("Shows 'Follow on Instagram' on every page. Put this link in the account's bio:")} <strong style={{ wordBreak: "break-all" }}>{bio}</strong>{" "}
+              <button type="button" className="link-btn small" onClick={() => navigator.clipboard?.writeText(bio).catch(() => undefined)}>{ta("Copy")}</button></p></div>
           <div className="field"><label htmlFor="wa-b">{ta("Bot number, with country code")}</label><input id="wa-b" className="input" value={v.bot_number} onChange={(e) => setF({ ...v, bot_number: e.target.value })} placeholder="919876543210" /></div>
           <ErrorLine error={act.error} />
           {act.isSuccess && <p className="success">{ta("Saved.")}</p>}

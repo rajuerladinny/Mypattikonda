@@ -1,6 +1,6 @@
 import { withOoru } from "../ooru";
 
-export type ShareCard = "prices" | "prices_text" | "morning" | "padham" | "quiz" | "bus" | "holidays" | "wish" | "league" | "channel" | "trip";
+export type ShareCard = "prices" | "prices_text" | "morning" | "padham" | "quiz" | "bus" | "holidays" | "wish" | "league" | "channel" | "trip" | "story" | "instagram";
 
 /** Count one share of a town card (a number per card per day; nothing about the person is sent). */
 export function trackShare(card: ShareCard) {

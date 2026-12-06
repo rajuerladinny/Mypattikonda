@@ -4,6 +4,7 @@ import { request } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { AreaBar, useMyArea } from "../components/AreaBar";
 import { ReportButton, ShareButton } from "../components/Share";
+import { StoryButton } from "../components/StoryCard";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { formatDate, telHref, useTitle } from "../util";
@@ -197,6 +198,15 @@ export function PropertyDetail() {
             <ShareButton text={`${k.icon} ${p.title} · ${p.deal === "rent" ? inr(p.price_rupees) : priceWords(p.price_rupees, lang)}`} path={`/property/${p.id}`} />
             <ReportButton kind="property" id={p.id} />
           </div>
+          {!p.resolved_at && <StoryButton small file={`property-${p.id}`} make={() => ({
+            eyebrow: `${k.icon} ${p.deal === "rent" ? tr(["To rent", "అద్దెకు", "ಬಾಡಿಗೆಗೆ"]) : tr(["For sale", "అమ్మకానికి", "ಮಾರಾಟಕ್ಕೆ"])} · ${tr(k.label)}`,
+            title: p.title,
+            big: p.deal === "rent" ? `${inr(p.price_rupees)} ${tr(["a month", "నెలకు", "ತಿಂಗಳಿಗೆ"])}` : priceWords(p.price_rupees, lang),
+            lines: [size, unit, place].filter((x): x is string => !!x),
+            photo: p.photos[0] ? (p.photos[0].variants.at(-1)?.url ?? p.photos[0].src) : null,
+            path: `/property/${p.id}`,
+            note: tr(["Details and the owner's number on Mana Ooru", "వివరాలు, యజమాని నంబర్ మన ఊరులో", "ವಿವರ ಮತ್ತು ಮಾಲೀಕರ ಸಂಖ್ಯೆ ಮನ ಊರಿನಲ್ಲಿ"]),
+          })} />}
         </aside>
       </div>
     </div>

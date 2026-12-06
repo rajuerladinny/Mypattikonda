@@ -5,6 +5,7 @@ import { useLang, type Key } from "../i18n";
 import { formatTime } from "../i18n";
 import { useTitle } from "../util";
 import { ShareButton } from "../components/Share";
+import { StoryButton } from "../components/StoryCard";
 import { AreaBar, useMyArea } from "../components/AreaBar";
 import { TownChip } from "../components/TownSelect";
 
@@ -27,7 +28,11 @@ export function EventRow({ e }: { e: EventOccurrence }) {
           </p>
         )}
         {pick(e.description_en ?? "", e.description_te) && <p style={{ margin: "4px 0 0" }}>{pick(e.description_en ?? "", e.description_te)}</p>}
-        <div className="post-actions"><ShareButton text={`🎉 ${pick(e.title_en, e.title_te)} · ${time}${e.venue ? ` · ${e.venue}` : ""}`} path="/events" /></div>
+        <div className="post-actions"><ShareButton text={`🎉 ${pick(e.title_en, e.title_te)} · ${time}${e.venue ? ` · ${e.venue}` : ""}`} path="/events" />
+          <StoryButton small file={`event-${e.id}-${dayKey(e.starts_at)}`} make={() => ({
+            eyebrow: `🎉 ${t(`evt.k.${e.kind}` as Key)}`, title: pick(e.title_en, e.title_te),
+            big: new Intl.DateTimeFormat(lang === "te" ? "te-IN" : lang === "kn" ? "kn-IN" : "en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).format(new Date(e.starts_at)),
+            lines: [time, e.venue ? `📍 ${e.venue}` : ""].filter(Boolean), path: "/events" })} /></div>
       </div>
     </li>
   );

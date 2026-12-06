@@ -32,6 +32,8 @@ export const KN: Record<string, string> = {
   "nav.contest": "📸 ಫೋಟೋ ಸ್ಪರ್ಧೆ",
   "nav.play": "🧩 ಪದ: ದಿನಕ್ಕೊಂದು ಪದದ ಆಟ",
   "nav.towns": "ಸುತ್ತಮುತ್ತಲಿನ ಊರುಗಳು",
+  "nav.instaFollow": "ಇನ್‌ಸ್ಟಾಗ್ರಾಂನಲ್ಲಿ ಫಾಲೋ ಮಾಡಿ",
+  "nav.links": "ಎಲ್ಲಾ ಲಿಂಕ್‌ಗಳು",
   "nav.waChannel": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಫಾಲೋ ಮಾಡಿ",
   "nav.waBot": "ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಬಾಟ್ ಕೇಳಿ",
   "nav.about": "{townTe} ಬಗ್ಗೆ",
