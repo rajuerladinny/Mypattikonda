@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { request } from "../api";
-import { useLang, type Key } from "../i18n";
+import { api, request } from "../api";
+import { formatTime, useLang, type Key } from "../i18n";
+import { inr, shortDate, todayIST } from "../util";
+import { useWeather, weatherLook } from "./Weather";
 import { Logo } from "./Logo";
 import { useOoru } from "../ooru";
 import { useSections } from "../sections";
@@ -37,7 +39,7 @@ const ENOUGH_VIEWS = 100;
 
 const LABEL: Record<string, Key> = Object.fromEntries(GROUPS.flatMap((g) => g.links));
 
-/** True on wide screens, where the groups are columns that are always open. */
+/** True on wide screens, where the groups are tabs and one is always open. */
 function useWide() {
   const q = "(min-width: 1024px)";
   const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia?.(q).matches);
@@ -68,6 +70,41 @@ function useTiles(ok: (to: string) => boolean): string[] {
   return [...out, "/emergency"];
 }
 
+/** "Today" in the footer: weather, tomato price and Rahu kalam, from data the site already has.
+ *  A reading that is missing or out of date is left out, never guessed. */
+function TodayStrip() {
+  const { lang, locale, pick } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
+  const wx = useWeather().data;
+  const pr = useQuery({ queryKey: ["market-prices", 7], queryFn: () => api.marketPrices(7), staleTime: 30 * 60_000 }).data;
+  const tm = useQuery({ queryKey: ["timings", 1], staleTime: 3_600_000,
+    queryFn: () => request<{ days: { rahu: { start: string; end: string }; sunrise: string; sunset: string }[] }>("/timings", { params: { days: 1 } }) }).data;
+  const items: { to: string; icon: string; label: string; value: string }[] = [];
+  if (wx && !wx.stale && wx.current.temp_c != null)
+    items.push({ to: "/weather", icon: weatherLook(wx.current.symbol).icon, label: say("Weather", "వాతావరణం", "ಹವಾಮಾನ"), value: `${Math.round(wx.current.temp_c)}°C` });
+  const p = pr?.latest;
+  if (p) {
+    const v = p.modal_rupees ?? (p.min_rupees + p.max_rupees) / 2;
+    const old = p.price_date !== todayIST();
+    items.push({ to: "/market-prices", icon: "🍅", label: say("Tomato", "టమాటా", "ಟೊಮೆಟೊ") + (old ? ` · ${shortDate(p.price_date, locale)}` : ""),
+      value: `${inr(v)}/${pr!.unit === "kg" ? say("kg", "కిలో", "ಕೆಜಿ") : say("qtl", "క్వింటా", "ಕ್ವಿಂ")}` });
+  }
+  const d = tm?.days[0];
+  if (d) items.push({ to: "/timings", icon: "🕉️", label: say("Rahu kalam", "రాహుకాలం", "ರಾಹುಕಾಲ"), value: `${formatTime(d.rahu.start, lang)}–${formatTime(d.rahu.end, lang)}` });
+  if (!items.length) return null;
+  return (
+    <div className="mana-today">
+      <p className="mana-today-title">{say("Today", "ఈరోజు", "ಇಂದು")}</p>
+      <ul>
+        {items.map((x) => (
+          <li key={x.to}><Link to={x.to}>
+            <span aria-hidden="true" className="mana-today-icon">{x.icon}</span>
+            <span><span className="mana-today-label">{x.label}</span><strong>{x.value}</strong></span>
+          </Link></li>))}
+      </ul>
+    </div>);
+}
+
 export function Footer() {
   const { t, pick, lang } = useLang();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
@@ -77,59 +114,63 @@ export function Footer() {
   const tiles = useTiles(ok);
   const wide = useWide();
   const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useState(GROUPS[0].id);
   const local = lang === "en" ? town.name_te : town.name_en;
   return (
     <footer className="site-footer mana-footer">
       <div className="wrap mana-footer-inner">
-        <div className="mana-footer-top">
-          <Link to="/" className="mana-footer-brand" aria-label={town.name_en}>
-            <span className="mana-footer-logo"><Logo size={30} /></span>
-            <span>
-              <strong>{lang === "en" ? town.name_en : town.name_te || town.name_en}</strong>
-              {local && <span className="mana-footer-local">{local}</span>}
-            </span>
-          </Link>
-          <button type="button" className="mana-footer-up" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-            ↑ <span>{say("Top", "పైకి", "ಮೇಲಕ್ಕೆ")}</span></button>
+        <div className="mana-footer-hero">
+          <div className="mana-footer-card">
+            <div className="mana-footer-top">
+              <Link to="/" className="mana-footer-brand" aria-label={town.name_en}>
+                <span className="mana-footer-logo"><Logo size={30} /></span>
+                <span>
+                  <strong>{lang === "en" ? town.name_en : town.name_te || town.name_en}</strong>
+                  {local && <span className="mana-footer-local">{local}</span>}
+                </span>
+              </Link>
+              <button type="button" className="mana-footer-up" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+                ↑ <span>{say("Top", "పైకి", "ಮೇಲಕ್ಕೆ")}</span></button>
+            </div>
+            <p className="mana-footer-tagline">{t("footer.tagline")}</p>
+            <TodayStrip />
+            <WhatsAppLinks />
+          </div>
+
+          <nav aria-label={say("Quick links", "త్వరిత లింకులు", "ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು")} className="mana-tiles-nav">
+            <ul className="mana-tiles">
+              {tiles.map((to) => (
+                <li key={to}><Link to={to} className={`mana-tile${to === "/emergency" ? " is-sos" : ""}`}>
+                  <span className="mana-tile-icon" aria-hidden="true">{ICONS[to]}</span>
+                  <span className="mana-tile-label">{t(LABEL[to])}</span>
+                </Link></li>))}
+            </ul>
+          </nav>
         </div>
-        <p className="mana-footer-tagline">{t("footer.tagline")}</p>
 
-        <nav aria-label={say("Quick links", "త్వరిత లింకులు", "ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು")}>
-          <ul className="mana-tiles">
-            {tiles.map((to) => (
-              <li key={to}><Link to={to} className={`mana-tile${to === "/emergency" ? " is-sos" : ""}`}>
-                <span className="mana-tile-icon" aria-hidden="true">{ICONS[to]}</span>
-                <span className="mana-tile-label">{t(LABEL[to])}</span>
-              </Link></li>))}
-          </ul>
-        </nav>
-
-        {/* On wide screens, long groups get two columns (and twice the width), so no column runs on. */}
-        <nav aria-label={say("All pages", "అన్ని పేజీలు", "ಎಲ್ಲಾ ಪುಟಗಳು")} className="mana-groups"
-          style={{ "--footer-cols": GROUPS.map((g) => (g.links.filter(([to]) => ok(to)).length > 10 ? "2fr" : "1fr")).join(" ") } as CSSProperties}>
+        {/* Phones: four folding groups. Wide screens: a row of tabs with one group's links below. */}
+        <nav aria-label={say("All pages", "అన్ని పేజీలు", "ಎಲ್ಲಾ ಪುಟಗಳು")} className="mana-groups">
           {GROUPS.map((g) => {
             const links = g.links.filter(([to]) => ok(to));
-            const isOpen = wide || open === g.id;
+            const isOpen = wide ? tab === g.id : open === g.id;
             const id = `footer-${g.id}`;
             return (
-              <section key={g.id} className={`mana-group${isOpen ? " is-open" : ""}${links.length > 10 ? " is-long" : ""}`}>
+              <section key={g.id} className={`mana-group${isOpen ? " is-open" : ""}`}>
                 <h2 className="mana-group-head">
-                  <button type="button" aria-expanded={isOpen} aria-controls={id} disabled={wide} onClick={() => setOpen(open === g.id ? null : g.id)}>
+                  <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => (wide ? setTab(g.id) : setOpen(open === g.id ? null : g.id))}>
                     <span aria-hidden="true" className="mana-group-icon">{g.icon}</span>
                     <span className="mana-group-name">{say(g.en, g.te, g.kn)}</span>
                     <span className="mana-group-count">{links.length}</span>
                     <span aria-hidden="true" className="mana-chevron">⌄</span>
                   </button>
                 </h2>
-                {/* Always in the page (search engines and screen-reader "all links" lists find them); folded on phones. */}
+                {/* Always in the page (search engines and screen-reader "all links" lists find them), even when folded. */}
                 <Folded id={id} open={isOpen}>
                   <ul>{links.map(([to, key]) => <li key={to}><Link to={to}>{t(key)}</Link></li>)}</ul>
                 </Folded>
               </section>);
           })}
         </nav>
-
-        <WhatsAppLinks />
       </div>
       <div className="mana-footer-base">
         <div className="wrap">
