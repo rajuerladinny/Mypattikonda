@@ -1,0 +1,38 @@
+import { expect, type Page } from "@playwright/test";
+
+/** Collects crashes and console errors while a test runs. Network failures of outside services
+ *  (weather, map tiles, fonts) are left out: they depend on the internet, not on our code. */
+export function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`${page.url()} crash: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const t = m.text();
+    if (/Failed to load resource|net::ERR_|ERR_INTERNET|ERR_NAME_NOT_RESOLVED/.test(t)) return;
+    errors.push(`${page.url()} console: ${t.slice(0, 300)}`);
+  });
+  return {
+    errors,
+    check: () => expect(errors, errors.join("\n")).toEqual([]),
+  };
+}
+
+/** A fresh visitor: no remembered town, language or quiz answers. */
+export async function freshStart(page: Page) {
+  await page.goto("/");
+  await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* private mode */ } });
+  await page.context().clearCookies();
+}
+
+export const EDITOR = {
+  email: process.env.E2E_ADMIN_EMAIL ?? "e2e@example.com",
+  password: process.env.E2E_ADMIN_PASSWORD ?? "e2e-test-password-123",
+};
+
+export async function signIn(page: Page) {
+  await page.goto("/admin");
+  await page.getByLabel("Email").fill(EDITOR.email);
+  await page.getByLabel("Password").fill(EDITOR.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("tablist")).toBeVisible();
+}

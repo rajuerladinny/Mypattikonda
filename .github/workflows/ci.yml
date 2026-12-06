@@ -90,3 +90,73 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           for c in metro search typing game journey photo; do (cd wasm/$c && cargo build --release --target wasm32-unknown-unknown); done
+
+  # The built site in a real browser (Chromium, phone and desktop size): every public page opens with
+  # a heading and no crash, links and search work, and a resident's story goes through an editor to
+  # the site. Fresh database with the built-in content and the labelled sample data.
+  browser:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pattikonda
+          POSTGRES_PASSWORD: pattikonda
+          POSTGRES_DB: pattikonda_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pattikonda"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://pattikonda:pattikonda@localhost:5432/pattikonda_e2e
+      FRONTEND_DIST: ${{ github.workspace }}/frontend/dist
+      RATE_LIMITS_ENABLED: "false"
+      ADMIN_EMAIL: e2e@example.com
+      ADMIN_PASSWORD: e2e-test-password-123  # a throwaway editor in a throwaway database
+      ADMIN_NAME: E2E Editor
+      SEED_DEV_SAMPLE: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install server
+        working-directory: backend
+        run: pip install -r requirements.txt
+      - name: Text engine
+        run: cd wasm/textkit && cargo build --release
+      - name: Build the site
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Database and content
+        working-directory: backend
+        run: alembic upgrade head && python -m app.bootstrap
+      - name: Start the server
+        working-directory: backend
+        run: |
+          nohup uvicorn app.main:app --port 8001 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 30); do curl -sf localhost:8001/api/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/server.log"; exit 1
+      - name: Browser tests
+        working-directory: frontend
+        run: npm run e2e
+      - name: Server log
+        if: failure()
+        run: tail -100 "$RUNNER_TEMP/server.log"
+      - name: Report with screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-report
+          path: frontend/playwright-report
+          retention-days: 7
