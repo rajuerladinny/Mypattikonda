@@ -2,7 +2,7 @@ fastapi>=0.115,<0.165.1  # 0.165.1 with opentelemetry-api 1.46 crashes on every 
 opentelemetry-api<1.46
 uvicorn[standard]>=0.30
 sqlalchemy>=2.0
-psycopg[binary]>=3.2
+psycopg[binary]>=3.3.9
 alembic>=1.13
 pydantic-settings>=2.7
 pillow>=10.4
