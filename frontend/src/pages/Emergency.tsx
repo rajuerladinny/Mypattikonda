@@ -53,6 +53,8 @@ export function Emergency() {
           </ul>
         </section>
       )}
+      {/* After the numbers have loaded, so the sections below aren't pushed down when they arrive. */}
+      {!numbers.isLoading && <>
       <section className="section" aria-labelledby="ph-h">
         <h2 id="ph-h">{t("emg.pharmacyOpen")}</h2>
         {pharmacies.data && (pharmacies.data.items.length > 0
@@ -67,6 +69,7 @@ export function Emergency() {
       )}
       <p><Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link></p>
       <p className="small muted">{t("emg.check")} <Link to="/contact?type=correction">{t("footer.report")}</Link></p>
+      </>}
     </div>
   );
 }

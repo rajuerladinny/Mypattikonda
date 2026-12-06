@@ -6,7 +6,7 @@ import { App } from "./App";
 import { LangProvider } from "./i18n";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/noto-sans-telugu";
+import "./fonts.css"; // Noto Sans Telugu, Telugu letters only
 import "./tailwind.css";
 import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
 import { scheduleOfflineSave } from "./components/offlineReady";

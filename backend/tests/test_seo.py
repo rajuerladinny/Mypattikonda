@@ -94,3 +94,9 @@ def test_events_have_event_structured_data(client, site, editor):
     ev = next(d for d in _jsonld(page) if d["@type"] == "Event")
     assert ev["name"] == "Sri Rama Navami utsavam" and ev["location"]["name"] == "Sri Rama temple"
     assert "Sri Rama Navami utsavam" in re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)
+
+
+def test_home_preloads_its_top_photo_only_on_the_home_page(client, site):
+    preload = '<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />'
+    assert preload in client.get("/").text
+    assert preload not in client.get("/buses").text

@@ -245,8 +245,8 @@ export function Buses() {
         </section>
       )}
 
-      <BusTip />
-      <BusNotes />
+      {/* After the timetable has loaded, so it doesn't push these down when it arrives. */}
+      {!q.isLoading && <><BusTip /><BusNotes /></>}
       {q.data && routes.length === 0 && <p className="muted">{t("bus.none")}</p>}
     </div>
   );

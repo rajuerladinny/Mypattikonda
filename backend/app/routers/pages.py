@@ -110,6 +110,10 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
         *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "te" else "te_IN"}" />'] if telugu_town else []),
         '<meta name="twitter:card" content="summary_large_image" />',
     ]
+    if canonical_path == "/" and town.slug == locations.DEFAULT_SLUG and page.found:
+        # The home page's top photo is a CSS background the browser would only find after the app has
+        # run; asking for it here makes it the first image to arrive (it is the largest thing on screen).
+        tags.append('<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />')
     if page.noindex or not page.found:
         tags.append('<meta name="robots" content="noindex, follow" />')
     else:
