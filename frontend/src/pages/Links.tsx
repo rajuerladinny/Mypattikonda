@@ -24,6 +24,7 @@ const ITEMS: Item[] = [
   { to: "/weather", icon: "🌦️", label: ["Weather and rain", "వాతావరణం, వర్షం", "ಹವಾಮಾನ, ಮಳೆ"] },
   { to: "/buses", icon: "🚌", label: ["Bus times", "బస్సు సమయాలు", "ಬಸ್ ಸಮಯ"] },
   { to: "/ask", icon: "🙋", label: ["Ask the town", "ఊరిని అడగండి", "ಊರನ್ನು ಕೇಳಿ"] },
+  { to: "/guides/autopay", icon: "🔁", label: ["See and stop all your Autopays", "మీ ఆటోపేలన్నీ చూడండి, ఆపండి", "ನಿಮ್ಮ ಎಲ್ಲಾ ಆಟೋಪೇ ನೋಡಿ, ನಿಲ್ಲಿಸಿ"] },
   { to: "/shops", icon: "🏪", label: ["Shops and services", "దుకాణాలు, సేవలు", "ಅಂಗಡಿಗಳು, ಸೇವೆಗಳು"] },
   { to: "/advertise", icon: "📣", label: ["Advertise your business", "మీ వ్యాపారానికి ప్రకటన", "ನಿಮ್ಮ ವ್ಯಾಪಾರಕ್ಕೆ ಜಾಹೀರಾತು"] },
 ];
@@ -37,7 +38,7 @@ export function Links() {
   useTitle(`${name} · ${t("nav.links")}`);
   const wa = useQuery({ queryKey: ["wa-links"], staleTime: 3600_000,
     queryFn: () => request<{ channel_url: string | null; instagram?: string | null }>("/whatsapp/links") }).data;
-  const items = ITEMS.filter((i) => i.to === "/property/post" || has(i.to));
+  const items = ITEMS.filter((i) => i.to === "/property/post" || (i.to.startsWith("/guides/") ? has("/guides") : has(i.to)));
   return (
     <div className="wrap links-page">
       <header className="links-head">

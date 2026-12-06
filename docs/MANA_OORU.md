@@ -1144,6 +1144,21 @@ One page for everything property, replacing the old "rent" option on the communi
 - Next steps (need a Meta developer app and approval): automatic daily posts and Reels from each town's
   account, and "posted on Instagram" as part of highlights and shop boosts.
 
+## Phase 61: See and stop all your Autopays (guide for every town)
+
+- New how-to guide at `/guides/autopay`, in English and Telugu, shown in every town: Andhra Pradesh's certificate guides stay in Andhra Pradesh, but this one is stored with an empty state.
+- Seven steps:
+  1. Make a list from your bank statement (autopay, mandate, ACH, NACH, SI).
+  2. Check the Autopay section in each UPI app.
+  3. Use NPCI's UPI Help to see every UPI Autopay in one place (still rolling out).
+  4. Find card standing instructions.
+  5. Bank ECS/NACH debits: close the loan or policy first.
+  6. Cancel inside the service too (Google Play subscriptions).
+  7. Watch for the alert your bank must send at least 24 hours before each Autopay (RBI e-mandate framework, 2026).
+- How-to guides get their own headings ("Where to look", "Keep ready") and their own check note, from `HOWTO_CHECK` in `guides_content.py`. The page title drops "How to get:".
+- The site does not read anyone's mandates; it only explains where people can see their own.
+- The Links page (`/links`) gets a button to the guide. Migration 0059 adds it to existing sites.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

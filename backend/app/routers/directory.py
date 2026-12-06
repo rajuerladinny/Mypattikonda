@@ -113,10 +113,11 @@ def guide_card(g: Guide) -> dict:
 
 
 def guide_out(g: Guide) -> dict:
-    from ..guides_content import CHECK_EN, CHECK_TE
-    return {**guide_card(g), "where_en": g.where_en, "where_te": g.where_te, "documents": g.documents, "steps": g.steps,
+    from ..guides_content import CHECK_EN, CHECK_TE, HOWTO_CHECK
+    check_en, check_te = HOWTO_CHECK.get(g.slug, (CHECK_EN, CHECK_TE))
+    return {**guide_card(g), "kind": "howto" if g.slug in HOWTO_CHECK else "certificate", "where_en": g.where_en, "where_te": g.where_te, "documents": g.documents, "steps": g.steps,
             "tips_en": g.tips_en, "tips_te": g.tips_te, "online_url": g.online_url, "online_label": g.online_label,
-            "directory_category": g.directory_category, "checked_on": g.checked_on, "check_en": CHECK_EN, "check_te": CHECK_TE}
+            "directory_category": g.directory_category, "checked_on": g.checked_on, "check_en": check_en, "check_te": check_te}
 
 
 @router.get("/guides")

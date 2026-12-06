@@ -96,7 +96,7 @@ export function Directory() {
 
 export function Guides() {
   const { pick } = useLang();
-  const title = pick("How to get certificates and documents", "సర్టిఫికెట్లు, పత్రాలు ఎలా పొందాలి");
+  const title = pick("How-to guides: certificates, documents and money", "ఎలా చేయాలి: సర్టిఫికెట్లు, పత్రాలు, డబ్బు");
   useTitle(title);
   const q = useQuery({ queryKey: ["guides"], queryFn: () => request<GuideCard[]>("/guides") });
   return (
@@ -116,7 +116,7 @@ export function Guides() {
 interface Guide extends GuideCard {
   where_en: string; where_te: string | null; documents: { en: string; te?: string | null }[]; steps: { en: string; te?: string | null }[];
   tips_en: string | null; tips_te: string | null; online_url: string | null; online_label: string | null; directory_category: string | null;
-  check_en: string; check_te: string;
+  check_en: string; check_te: string; kind?: "certificate" | "howto";
 }
 
 export function GuidePage() {
@@ -124,7 +124,9 @@ export function GuidePage() {
   const { pick } = useLang();
   const q = useQuery({ queryKey: ["guide", slug], queryFn: () => request<Guide>(`/guides/${encodeURIComponent(slug)}`), retry: false });
   const g = q.data;
-  useTitle(g ? pick(`How to get: ${g.title_en}`, `ఎలా పొందాలి: ${g.title_te ?? g.title_en}`) : pick("Guides", "గైడ్‌లు"));
+  const howto = g?.kind === "howto";
+  const heading = g ? (howto ? pick(g.title_en, g.title_te) : pick(`How to get: ${g.title_en}`, `ఎలా పొందాలి: ${g.title_te ?? g.title_en}`)) : "";
+  useTitle(g ? heading : pick("Guides", "గైడ్‌లు"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
   if (!g) return <div className="wrap skeleton" style={{ height: 320, marginTop: 32 }} />;
   return (
@@ -132,15 +134,15 @@ export function GuidePage() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / <Link to="/guides">{pick("Guides", "గైడ్‌లు")}</Link> / {pick(g.title_en, g.title_te)}</nav>
       <h1>{g.icon} {pick(g.title_en, g.title_te)}</h1>
       <p className="text-lg">{pick(g.summary_en, g.summary_te)}</p>
-      <section className="panel mt-4"><h2 className="mt-0 text-xl">📍 {pick("Where to apply", "ఎక్కడ దరఖాస్తు చేయాలి")}</h2>
+      <section className="panel mt-4"><h2 className="mt-0 text-xl">📍 {howto ? pick("Where to look", "ఎక్కడ చూడాలి") : pick("Where to apply", "ఎక్కడ దరఖాస్తు చేయాలి")}</h2>
         <p className="mb-2">{pick(g.where_en, g.where_te)}</p>
         {g.directory_category && <Link to={`/directory#d-${g.directory_category}`} className="text-sm">{pick("Find the nearest one in the directory", "డైరెక్టరీలో దగ్గరిది చూడండి")} →</Link>}
       </section>
       {g.documents.length > 0 && (
-        <section className="panel mt-4"><h2 className="mt-0 text-xl">🗂️ {pick("Take with you", "తీసుకెళ్లవలసినవి")}</h2>
+        <section className="panel mt-4"><h2 className="mt-0 text-xl">🗂️ {howto ? pick("Keep ready", "సిద్ధంగా ఉంచుకోండి") : pick("Take with you", "తీసుకెళ్లవలసినవి")}</h2>
           <ul className="m-0 grid list-none gap-2 p-0">{g.documents.map((d, i) => (
             <li key={i}><label className="check"><input type="checkbox" /> {pick(d.en, d.te)}</label></li>))}</ul>
-          <p className="small muted mb-0">{pick("Tick them off as you pack. Take photocopies as well as the originals.", "సర్దుకుంటూ టిక్ పెట్టండి. ఒరిజినల్స్‌తో పాటు జిరాక్స్ కాపీలూ తీసుకెళ్లండి.")}</p>
+          {!howto && <p className="small muted mb-0">{pick("Tick them off as you pack. Take photocopies as well as the originals.", "సర్దుకుంటూ టిక్ పెట్టండి. ఒరిజినల్స్‌తో పాటు జిరాక్స్ కాపీలూ తీసుకెళ్లండి.")}</p>}
         </section>
       )}
       {g.steps.length > 0 && (
@@ -153,7 +155,7 @@ export function GuidePage() {
       <p className="notice mt-4">⚠️ {pick(g.check_en, g.check_te)}</p>
       <div className="btn-row mt-4">
         {g.online_url && <a className="btn" href={g.online_url} target="_blank" rel="noopener noreferrer">{g.online_label ?? pick("Official website", "అధికారిక వెబ్‌సైట్")} ↗</a>}
-        <ShareButton text={`${g.icon} ${pick(`How to get: ${g.title_en}`, `ఎలా పొందాలి: ${g.title_te ?? g.title_en}`)}`} />
+        <ShareButton text={`${g.icon} ${heading}`} />
       </div>
       <p className="small muted mt-6">{pick("Something wrong or out of date? ", "ఏదైనా తప్పుగా లేదా పాతగా ఉందా? ")}<Link to="/contact?type=correction">{pick("Tell us", "మాకు చెప్పండి")}</Link></p>
     </div>
