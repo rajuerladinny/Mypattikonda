@@ -25,6 +25,7 @@ import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
 import { TownHint } from "../components/TownSuggest";
 import { PropertyStrip } from "../components/PropertyStrip";
+import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -145,8 +146,10 @@ export function Home() {
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />
         <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
+          <FestivalCountdown />
           <ForYou />
           <ChannelNudge />
+          <ScamAlert />
           <HelpCheckCard />
           {has("/play") && (
             <Link to="/play" className="pd-teaser">

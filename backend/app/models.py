@@ -1098,7 +1098,7 @@ class BusReport(LocationScoped, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-NEWS_CATEGORIES = ("town", "school", "sports", "health", "farming", "other")
+NEWS_CATEGORIES = ("town", "school", "sports", "health", "farming", "heritage", "other")
 
 
 class LocalNews(LocationScoped, TimestampMixin, Base):
