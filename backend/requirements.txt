@@ -10,5 +10,5 @@ python-multipart>=0.0.9
 httpx>=0.27
 boto3>=1.34
 pywebpush>=2.0
-segno>=1.6
+segno>=1.6.6
 sentry-sdk[fastapi]>=2.0
