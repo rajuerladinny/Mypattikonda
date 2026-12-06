@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -45,6 +45,18 @@ def _get(db: Session, cls, id_: int, what: str):
 @router.get("/me", response_model=x.UserOut)
 def me(user: AdminUser = editor):
     return x.UserOut.of(user)
+
+
+@router.get("/client-ip", dependencies=[admin])
+def seen_address(request: Request):
+    """What the site sees as your address, so an admin can check after going live that rate limits and
+    votes see each visitor's real address (compare with "what is my IP" in a search engine)."""
+    from ..config import get_settings
+    from ..ratelimit import client_ip
+    s = get_settings()
+    return {"seen": client_ip(request), "trust_proxy_headers": s.trust_proxy_headers, "client_ip_header": s.client_ip_header,
+            "header_present": bool(s.client_ip_header and request.headers.get(s.client_ip_header)),
+            "forwarded_hops": len([h for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()])}
 
 
 @router.get("/users", response_model=list[x.UserOut], dependencies=[admin])
