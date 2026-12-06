@@ -146,7 +146,10 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
 def robots():
     site = get_settings().site_url.rstrip("/")
     return (
-        "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /search\n"
+        "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /search\n"
+        # Pages load their content from /api/, so Google must be able to read it to see each page as people
+        # do (detail pages are empty without it). The data is marked noindex; private parts stay closed.
+        "Disallow: /api/admin\nDisallow: /api/owner\nDisallow: /api/push\nDisallow: /api/ads/*/click\n"
         "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /rentals/post\nDisallow: /property/post\nDisallow: /property/manage\nDisallow: /property/dealer\nDisallow: /owner\nDisallow: /ad-report\nDisallow: /clinic-token\nDisallow: /society\n"
         # The same pages of the other towns (/adoni/admin…).
         "Disallow: /*/admin\nDisallow: /*/search\nDisallow: /*/list-your-shop/preview/\nDisallow: /*/events/submit\n"

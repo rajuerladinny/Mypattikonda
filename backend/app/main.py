@@ -93,6 +93,10 @@ async def security_headers(request: Request, call_next):
     elif path.startswith("/api/"):
         if path.startswith("/api/admin") or path.startswith("/api/owner") or path.startswith("/api/push"):
             response.headers.setdefault("Cache-Control", "no-store")
+        # Search engines may read the data the pages load (so they see the page as people do), but the
+        # data itself should never show up in search results. Pictures (share cards, photos) stay indexable.
+        if "json" in response.headers.get("content-type", ""):
+            response.headers.setdefault("X-Robots-Tag", "noindex")
     elif "text/html" in response.headers.get("content-type", ""):
         response.headers.setdefault("Content-Security-Policy", _CSP)
     response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
