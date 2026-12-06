@@ -8,11 +8,16 @@ Buses: a resident picks where the bus goes (a place the site knows) and the time
 phones (two connections) report the same place and time (to 5 minutes) within 30 days, the departure is
 added to the timetable with the note "Reported by residents". A route to a new place is created too.
 
+Missing places: a resident adds a shop or service the site doesn't have (from a search that found nothing).
+It becomes a draft on the Help check page, with the adder's own "yes"; the same three-phone agreement
+publishes it. Hospitals, police, banks, government offices and the like stay with editors.
+
 Only keyed hashes of the phone's random id and of the connection are kept.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import date, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -25,7 +30,7 @@ from .. import locations, osm_import
 from .. import services as svc
 from ..db import get_db
 from ..auth import require_editor
-from ..models import BusDeparture, BusRoute, BusTimeTip, Location, PhoneTip, Place, PlaceCheck, PlaceConfirm, Town
+from ..models import BusDeparture, Category, BusRoute, BusTimeTip, Location, PhoneTip, Place, PlaceCheck, PlaceConfirm, Town
 from ..security import normalise_phone
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
@@ -48,8 +53,15 @@ def _net(request: Request) -> str:
 
 # ---------- places ----------
 
+RESIDENT_SOURCE = "Added by a resident"
+
+
+def _from_residents():
+    return Place.source.like(f"{osm_import.SOURCE}%") | (Place.source == RESIDENT_SOURCE)
+
+
 def _checkable():
-    return select(Place).where(Place.status == "draft", Place.source.like(f"{osm_import.SOURCE}%"))
+    return select(Place).where(Place.status == "draft", _from_residents())
 
 
 def _tally(db: Session, place_id: int) -> dict[str, tuple[int, int]]:
@@ -78,11 +90,12 @@ def _decide(db: Session, place: Place, today: date) -> str | None:
 
 
 def _card(p: Place, t: dict) -> dict:
-    return {"id": p.id, "name_en": p.name_en, "name_te": p.name_te, "address": p.address, "locality": p.locality,
+    return {"id": p.id, "name_en": p.name_en, "name_te": p.name_te, "address": p.address, "locality": p.locality, "landmark": p.landmark,
             "category": {"slug": p.category.slug, "name_en": p.category.name_en, "name_te": p.category.name_te},
             "latitude": p.latitude, "longitude": p.longitude,
-            "map_url": f"https://www.openstreetmap.org/?mlat={p.latitude}&mlon={p.longitude}#map=18/{p.latitude}/{p.longitude}",
-            "yes": t["yes"][0], "no": t["no"][0]}
+            "map_url": f"https://www.openstreetmap.org/?mlat={p.latitude}&mlon={p.longitude}#map=18/{p.latitude}/{p.longitude}"
+            if p.latitude is not None and p.longitude is not None else None,
+            "added_by_resident": p.source == RESIDENT_SOURCE, "yes": t["yes"][0], "no": t["no"][0]}
 
 
 @router.get("/help-check")
@@ -97,7 +110,7 @@ def help_check(device: str = Query(min_length=8, max_length=64, pattern=DEVICE),
     waiting = db.scalar(select(func.count()).select_from(_checkable().subquery())) or 0
     week = svc.local_today() - timedelta(days=7)
     published = db.scalar(select(func.count(func.distinct(PlaceConfirm.place_id))).join(Place, Place.id == PlaceConfirm.place_id)
-                          .where(Place.source.like(f"{osm_import.SOURCE}%"), Place.verified_at >= week,
+                          .where(_from_residents(), Place.verified_at >= week,
                                  PlaceConfirm.day == Place.verified_at)) or 0
     return {"places": [_card(p, _tally(db, p.id)) for p, _n in rows], "waiting": waiting, "confirmed_this_week": published,
             "needed": NEEDED, "credit": "Map data © OpenStreetMap contributors (ODbL)"}
@@ -114,13 +127,96 @@ def answer_check(place_id: int, data: CheckIn, request: Request, db: Session = D
     if not place:
         raise HTTPException(404, "This place has already been checked.")
     today = svc.local_today()
-    db.execute(insert(PlaceCheck).values(place_id=place.id, answer=data.answer, voter_hash=_voter(data.device), ip_hash=_net(request),
-                                         day=today, location_id=place.location_id)
-               .on_conflict_do_update(constraint="uq_place_checks_voter", set_={"answer": data.answer, "day": today}))
-    db.flush()
+    _vote(db, place, request, data.device, data.answer)
     result = _decide(db, place, today)
     db.commit()
     return {"result": result, "slug": place.slug if result == "published" else None}
+
+
+# ---------- places the site is missing ----------
+
+# Like the phone fixes (below), without agriculture offices: those are government offices.
+ADDABLE_SERVICES = {"band-dj", "beauty-mehendi", "caterers", "photographers", "purohits", "tent-houses", "petrol-bunks"}
+
+
+def addable(cat: Category | None) -> bool:
+    return cat is not None and (cat.group_key == "shops" or cat.slug in ADDABLE_SERVICES)
+
+
+@router.get("/places/add/options")
+def add_options(db: Session = Depends(get_db)):
+    cats = db.scalars(select(Category).order_by((Category.group_key != "shops"), Category.sort_order, Category.name_en)).all()
+    return {"categories": [{"slug": c.slug, "name_en": c.name_en, "name_te": c.name_te} for c in cats if addable(c)], "needed": NEEDED}
+
+
+class AddPlaceIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    name: str = Field(min_length=3, max_length=120)
+    category: str = Field(max_length=80)
+    landmark: str | None = Field(default=None, max_length=200)  # "near the bus stand"
+    phone: str | None = Field(default=None, max_length=20)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    website: str | None = None  # a trap for bots: people never see this field
+
+
+LINKISH = re.compile(r"https?:|www\.|\.(com|in|net|org)\b|@", re.I)
+
+
+@router.post("/places/add", dependencies=[Depends(limit("add-place", 10, 24 * 3600))])
+def add_place(data: AddPlaceIn, request: Request, db: Session = Depends(get_db)):
+    if data.website:
+        return {"result": "added", "slug": None}
+    name = " ".join(data.name.split())
+    landmark = " ".join((data.landmark or "").split()) or None
+    if LINKISH.search(name) or (landmark and LINKISH.search(landmark)):
+        raise HTTPException(422, "Please give the place's name and a landmark, without links.")
+    cat = db.scalar(select(Category).where(Category.slug == data.category))
+    if not addable(cat):
+        raise HTTPException(422, "Residents can add shops and local services. For hospitals, offices and the like, use Report a problem.")
+    phone = None
+    if data.phone and data.phone.strip():
+        digits = normalise_phone(data.phone)
+        if len(digits) != 10 or digits[0] in "01":
+            raise HTTPException(422, "Enter a 10-digit mobile number, or a landline with its STD code.")
+        phone = _display(digits, data.phone)
+    here = locations.here()
+    if data.latitude is not None and data.longitude is not None and here.latitude is not None:
+        # A location far from the town (or none) is dropped rather than shown on the wrong map.
+        if abs(data.latitude - here.latitude) > 0.15 or abs(data.longitude - here.longitude) > 0.15:
+            data.latitude = data.longitude = None
+    key = osm_import._norm(name)
+    for p in db.scalars(select(Place).where(Place.status.in_(("published", "draft")))).all():
+        if osm_import._norm(p.name_en) == key and (p.category_id == cat.id or p.status == "published"):
+            if p.status == "published":
+                return {"result": "exists", "slug": p.slug}
+            if p.source == RESIDENT_SOURCE or (p.source or "").startswith(osm_import.SOURCE):
+                _vote(db, p, request, data.device, "yes")
+                result = _decide(db, p, svc.local_today())
+                db.commit()
+                return {"result": result or "waiting", "slug": p.slug if result == "published" else None, "id": p.id}
+            return {"result": "waiting", "slug": None, "id": p.id}  # an editor's draft: they'll publish it
+    slug, i = svc.slugify(name) or "listing", 2
+    base, taken = slug, set(db.scalars(select(Place.slug)).all())
+    while slug in taken:
+        slug, i = f"{base}-{i}", i + 1
+    place = Place(slug=slug, name_en=name, category=cat, locality=here.name_en, landmark=landmark, phone=phone,
+                  latitude=data.latitude if data.longitude is not None else None,
+                  longitude=data.longitude if data.latitude is not None else None,
+                  status="draft", source=RESIDENT_SOURCE)
+    db.add(place)
+    db.flush()
+    _vote(db, place, request, data.device, "yes")  # the person adding it says it's there
+    db.commit()
+    return {"result": "waiting", "slug": None, "id": place.id}
+
+
+def _vote(db: Session, place: Place, request: Request, device: str, answer: str) -> None:
+    today = svc.local_today()
+    db.execute(insert(PlaceCheck).values(place_id=place.id, answer=answer, voter_hash=_voter(device), ip_hash=_net(request),
+                                         day=today, location_id=place.location_id)
+               .on_conflict_do_update(constraint="uq_place_checks_voter", set_={"answer": answer, "day": today}))
+    db.flush()
 
 
 # ---------- bus times ----------
@@ -275,7 +371,7 @@ def resident_changes(days: int = Query(default=30, ge=1, le=180), db: Session = 
                                       .where(PhoneTip.applied_on >= since).distinct(Place.id, PhoneTip.applied_on)
                                       .order_by(Place.id, PhoneTip.applied_on.desc())).all():
         out.append({"kind": "phone", "on": on, "slug": p.slug, "name": p.name_en, "before": previous, "after": p.phone})
-    for p in db.scalars(select(Place).where(Place.source.like(f"{osm_import.SOURCE}%"), Place.status.in_(("published", "archived")),
+    for p in db.scalars(select(Place).where(_from_residents(), Place.status.in_(("published", "archived")),
                                             Place.updated_at >= since)).all():
         if db.scalar(select(func.count()).select_from(PlaceCheck).where(PlaceCheck.place_id == p.id)):
             out.append({"kind": "published" if p.status == "published" else "hidden", "on": p.updated_at.date(), "slug": p.slug,

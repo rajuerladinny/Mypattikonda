@@ -12,7 +12,7 @@ export function ConsentBanner() {
   const cfg = useQuery({ queryKey: ["site-config"], queryFn: api.siteConfig, staleTime: 30 * 60_000 });
   if (!cfg.data?.adsense.enabled || consent !== null || pathname.startsWith("/admin")) return null;
   return (
-    <div className="consent" role="region" aria-label={t("consent.more")}>
+    <div className="consent-bar" role="region" aria-label={t("consent.more")}>
       <div className="wrap consent-inner">
         <p>{t("consent.text")} <Link to="/privacy">{t("consent.more")}</Link></p>
         <div className="btn-row">

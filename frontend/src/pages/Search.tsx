@@ -50,7 +50,8 @@ export function Search() {
                 {close.map((h) => <li key={h.url + h.name}><Link to={h.url}>{h.icon} {h.name}</Link>{h.sub && <span className="small muted"> · {h.sub}</span>}</li>)}
               </ul>
             </>)}
-          <Link to="/contact?type=new_listing">{t("search.suggest")}</Link>
+          <p className="m-0"><Link className="btn btn-secondary" to={`/add-place?name=${encodeURIComponent(q)}`}>➕ {lang === "kn" ? "ಈ ಅಂಗಡಿ ಅಥವಾ ಸೇವೆಯನ್ನು ಸೇರಿಸಿ" : pick("Add this shop or service", "ఈ దుకాణం లేదా సేవను చేర్చండి")}</Link></p>
+          <p className="small muted" style={{ marginBottom: 0 }}><Link to="/contact?type=new_listing">{t("search.suggest")}</Link></p>
         </div>
       )}
     </div>

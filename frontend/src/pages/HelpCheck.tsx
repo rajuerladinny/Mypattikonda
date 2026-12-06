@@ -10,7 +10,7 @@ import { useTitle } from "../util";
 export interface CheckPlace {
   id: number; name_en: string; name_te: string | null; address: string | null; locality: string | null;
   category: { slug: string; name_en: string; name_te: string | null };
-  latitude: number | null; longitude: number | null; map_url: string; yes: number; no: number;
+  latitude: number | null; longitude: number | null; map_url: string | null; landmark: string | null; added_by_resident: boolean; yes: number; no: number;
 }
 export interface HelpCheckData { places: CheckPlace[]; waiting: number; confirmed_this_week: number; needed: number; credit: string }
 
@@ -82,8 +82,9 @@ export function HelpCheck() {
         <article className="panel help-check" aria-live="polite">
           <p className="topic">{pick(p.category.name_en, p.category.name_te)}</p>
           <h2 style={{ margin: "4px 0" }}>{pick(p.name_en, p.name_te)}</h2>
-          {(p.address || p.locality) && <p className="muted" style={{ margin: 0 }}>{p.address ?? p.locality}</p>}
-          <p className="small" style={{ margin: "8px 0 16px" }}><a href={p.map_url} target="_blank" rel="noopener noreferrer">🗺️ {say("See where it is on the map", "మ్యాప్‌లో ఎక్కడుందో చూడండి", "ನಕ್ಷೆಯಲ್ಲಿ ಎಲ್ಲಿದೆ ನೋಡಿ")}</a></p>
+          {(p.landmark || p.address || p.locality) && <p className="muted" style={{ margin: 0 }}>{[p.landmark, p.address ?? p.locality].filter(Boolean).join(", ")}</p>}
+          {p.added_by_resident && <p className="small muted" style={{ margin: "4px 0 0" }}>👤 {say("Added by a resident", "ఒక నివాసి చేర్చారు", "ಒಬ್ಬ ನಿವಾಸಿ ಸೇರಿಸಿದ್ದಾರೆ")}</p>}
+          {p.map_url ? <p className="small" style={{ margin: "8px 0 16px" }}><a href={p.map_url} target="_blank" rel="noopener noreferrer">🗺️ {say("See where it is on the map", "మ్యాప్‌లో ఎక్కడుందో చూడండి", "ನಕ್ಷೆಯಲ್ಲಿ ಎಲ್ಲಿದೆ ನೋಡಿ")}</a></p> : <div style={{ height: 12 }} />}
           <p style={{ fontWeight: 600 }}>{say("Is it really there, and still open?", "ఇది నిజంగా ఉందా, ఇంకా తెరిచి ఉందా?", "ಇದು ನಿಜವಾಗಿಯೂ ಇದೆಯೇ, ಇನ್ನೂ ತೆರೆದಿದೆಯೇ?")}</p>
           <div className="btn-row">
             <button className="btn" disabled={m.isPending} onClick={() => m.mutate({ id: p.id, answer: "yes" })}>✅ {say("Yes, it's there", "అవును, ఉంది", "ಹೌದು, ಇದೆ")}</button>
@@ -94,6 +95,7 @@ export function HelpCheck() {
           {m.isError && <p className="small" role="alert">{(m.error as Error).message}</p>}
         </article>
       )}
+      <p className="panel panel-mist" style={{ marginTop: 16 }}>{say("Is a shop or service missing from the site?", "సైట్‌లో ఏదైనా దుకాణం, సేవ లేదా?", "ಸೈಟ್‌ನಲ್ಲಿ ಯಾವುದಾದರೂ ಅಂಗಡಿ, ಸೇವೆ ಇಲ್ಲವೇ?")} <Link to="/add-place">{say("Add it", "చేర్చండి", "ಸೇರಿಸಿ")}</Link></p>
       <p className="small muted" style={{ marginTop: 16 }}>{q.data?.credit} · {say("Phone numbers from the map are shown with their source; tell us if one is wrong.", "మ్యాప్ నుండి వచ్చిన ఫోన్ నంబర్లు మూలంతో చూపిస్తాం; తప్పైతే చెప్పండి.", "ನಕ್ಷೆಯಿಂದ ಬಂದ ಫೋನ್ ಸಂಖ್ಯೆಗಳನ್ನು ಮೂಲದೊಂದಿಗೆ ತೋರಿಸುತ್ತೇವೆ; ತಪ್ಪಾಗಿದ್ದರೆ ತಿಳಿಸಿ.")}</p>
     </div>
   );
