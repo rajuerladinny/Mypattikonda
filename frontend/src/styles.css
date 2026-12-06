@@ -1239,6 +1239,7 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
   background: linear-gradient(140deg, #0f2027 0%, #203a43 45%, #2c5364 100%); box-shadow: 0 14px 30px rgba(15, 32, 39, 0.3); }
 .qz-card h1 { color: #fff; margin: 6px 0 10px; font-size: clamp(1.5rem, 4.5vw, 2.2rem); line-height: 1.2; }
 .qz-kicker { margin: 0; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: #7ee8fa; }
+.qz-card h1.qz-kicker { margin: 0; font-family: inherit; font-size: 0.8rem; line-height: inherit; } /* results title: a heading that keeps the small label look */
 .qz-big { font-size: 4rem; display: block; animation: pd-float 3s ease-in-out infinite; }
 .qz-stats { font-weight: 600; color: #c9f3ff; }
 .qz-start, .qz-next, .qz-share { background: linear-gradient(90deg, #7ee8fa, #80ff72); color: #0f2027; font-weight: 800; border: 0; }

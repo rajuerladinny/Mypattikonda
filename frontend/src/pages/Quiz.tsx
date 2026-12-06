@@ -56,8 +56,8 @@ export function Quiz() {
   const data = q.data && q.data.enabled ? q.data : null;
   useEffect(() => { if (data) setSaved(playedThisWeek(town.slug, data.week)); }, [data, town.slug]);
 
-  if (!q.data) return <div className="wrap" style={{ paddingTop: 40 }}><p className="muted">…</p></div>;
-  if (!data) return <div className="wrap" style={{ paddingTop: 40 }}><p>{say("There is no quiz in this town yet.", "ఈ ఊరిలో ఇంకా క్విజ్ లేదు.", "ಈ ಊರಿನಲ್ಲಿ ಇನ್ನೂ ಕ್ವಿಜ್ ಇಲ್ಲ.")}</p></div>;
+  if (!q.data) return <div className="wrap" style={{ paddingTop: 40 }}><h1>🧠 {say("Town quiz", "ఊరి క్విజ్", "ಊರಿನ ಕ್ವಿಜ್")}</h1><p className="muted">…</p></div>;
+  if (!data) return <div className="wrap" style={{ paddingTop: 40 }}><h1>🧠 {say("Town quiz", "ఊరి క్విజ్", "ಊರಿನ ಕ್ವಿಜ್")}</h1><p>{say("There is no quiz in this town yet.", "ఈ ఊరిలో ఇంకా క్విజ్ లేదు.", "ಈ ಊರಿನಲ್ಲಿ ಇನ್ನೂ ಕ್ವಿಜ್ ಇಲ್ಲ.")}</p></div>;
   const qs = data.questions;
   const text = (o: Opt) => (lang === "kn" ? o.en : pick(o.en, o.te));
   const name = lang === "kn" ? town.name_en : pick(town.name_en, town.name_te);
@@ -101,7 +101,7 @@ export function Quiz() {
     return (
       <div className="wrap qz">
         <section className="qz-card qz-done">
-          <p className="qz-kicker">🧠 {say(`Town quiz #${data.number}`, `ఊరి క్విజ్ #${data.number}`, `ಊರಿನ ಕ್ವಿಜ್ #${data.number}`)}</p>
+          <h1 className="qz-kicker">🧠 {say(`Town quiz #${data.number}`, `ఊరి క్విజ్ #${data.number}`, `ಊರಿನ ಕ್ವಿಜ್ #${data.number}`)}</h1>
           <p className="qz-score">{score}<span>/{qs.length}</span></p>
           <p className="qz-grid" aria-label={`${score} of ${qs.length}`}>{grid}</p>
           <p className="qz-verdict">{score === qs.length ? say("Perfect! You know this town inside out 🔥", "పర్ఫెక్ట్! మన ఊరు మీకు పూర్తిగా తెలుసు 🔥", "ಪರ್ಫೆಕ್ಟ್! ನಮ್ಮ ಊರು ನಿಮಗೆ ಪೂರ್ತಿ ಗೊತ್ತು 🔥")
