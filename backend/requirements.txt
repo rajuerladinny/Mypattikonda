@@ -1,8 +1,8 @@
 fastapi>=0.115,<0.165.1  # 0.165.1 with opentelemetry-api 1.46 crashes on every request (Dec 2026)
 opentelemetry-api<1.46
-uvicorn[standard]>=0.30
+uvicorn[standard]>=0.55.0
 sqlalchemy>=2.0
-psycopg[binary]>=3.2
+psycopg[binary]>=3.3.9
 alembic>=1.13
 pydantic-settings>=2.7
 pillow>=10.4
@@ -10,5 +10,5 @@ python-multipart>=0.0.9
 httpx>=0.27
 boto3>=1.34
 pywebpush>=2.0
-segno>=1.6
+segno>=1.6.6
 sentry-sdk[fastapi]>=2.0
