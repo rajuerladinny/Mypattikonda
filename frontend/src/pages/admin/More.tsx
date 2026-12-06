@@ -1,6 +1,6 @@
 /** Admin tabs for Phase 1 (statistics, activity log, users) and Phase 2 (numbers, notices, events, jobs). */
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type JSX } from "react";
 import { editorToken, request, type TravelInfo } from "../../api";
 import guideEn from "../../content/editor-guide.en.md?raw";
 import guideTe from "../../content/editor-guide.te.md?raw";
