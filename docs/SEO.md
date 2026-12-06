@@ -35,7 +35,7 @@ so start the off-site steps (section 3) on launch day.
 - **Structured data:** website and search box, the town (City with location), breadcrumbs on every
   page, places (HinduTemple, Store, School…) with hours, phone and location, and guides (Article).
 - **No soft 404s:** unknown addresses return a real 404. Search results, forms and the fictional
-  demo shop are marked `noindex`. robots.txt blocks admin, API, search and form pages.
+  demo shop are marked `noindex`. robots.txt blocks admin, search and form pages, and the private parts of the API (admin, owner, push, ad clicks). The rest of the API stays open so Google can load each page's content when it renders it, as a visitor's phone does; every JSON reply carries `X-Robots-Tag: noindex`, so the data itself never appears in search results.
 - **Speed:** the editor tools and the map now load only when needed; the main JavaScript file is
   43% smaller (694 KB to 394 KB, 121 KB compressed). Photos are resized and lazy-loaded.
 - Already in place: canonical URLs, share previews (WhatsApp, Facebook), sitemap, mobile-first

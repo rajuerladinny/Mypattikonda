@@ -80,6 +80,10 @@ def test_sitemap_pairs_languages(client):
     assert "/stories</loc>" in xml and "/weather</loc>" in xml
     robots = client.get("/robots.txt").text
     assert "Disallow: /search" in robots
+    # Google must read the page data to see pages as people do; the data itself is never indexed.
+    assert "Disallow: /api/\n" not in robots and "Disallow: /api/admin" in robots
+    r = client.get("/api/guides")
+    assert r.headers["x-robots-tag"] == "noindex"
 
 
 def test_events_have_event_structured_data(client, site, editor):
