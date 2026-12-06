@@ -85,3 +85,41 @@ GUIDES = [
                 {"en": "If something is wrong, ask at the secretariat how to apply for a correction (mutation).", "te": "తప్పు ఉంటే సవరణ (మ్యుటేషన్) కోసం ఎలా దరఖాస్తు చేయాలో సచివాలయంలో అడగండి."}],
          online_url="https://meebhoomi.ap.gov.in", online_label="MeeBhoomi (AP land records, official)"),
 ]
+
+# Guides for every town (not one state's offices): money matters that work the same across India.
+# They are "how-to" guides, not certificates, so the page uses different headings and its own check note.
+# Sources (checked 6 Dec 2026): RBI Digital Payments - E-mandate Framework, 2026 (24-hour alert before each
+# auto-debit; one-time approval when set up); NPCI "UPI Help" for managing UPI Autopay mandates.
+HOWTO_CHECK = {
+    "autopay": ("App menus and rules change. Check in your own app or bank before you cancel anything, especially a loan EMI or insurance payment.",
+                "యాప్ మెనూలు, నియమాలు మారవచ్చు. ఏదైనా రద్దు చేసే ముందు, ముఖ్యంగా లోన్ EMI లేదా బీమా అయితే, మీ యాప్‌లో లేదా బ్యాంకులో నిర్ధారించుకోండి."),
+}
+
+NATIONAL_GUIDES = [
+    dict(slug="autopay", icon="🔁", sort_order=70, directory_category=None,
+         title_en="See and stop all your Autopays", title_te="మీ ఆటోపేలన్నీ చూడండి, అవసరం లేనివి ఆపండి",
+         summary_en="Phone recharge, TV, OTT, insurance, loan EMIs and bills often take money by themselves. Here is how to find every one and stop the ones you no longer need.",
+         summary_te="ఫోన్ రీఛార్జ్, టీవీ, OTT, బీమా, లోన్ EMIలు, బిల్లులు తరచూ వాటంతట అవే డబ్బు తీసుకుంటాయి. ప్రతి ఒక్కటీ ఎలా కనుక్కోవాలో, అవసరం లేనివి ఎలా ఆపాలో ఇక్కడ ఉంది.",
+         where_en="On your own phone: each UPI app, NPCI's UPI Help website, and your card and bank apps. For loan EMIs, your bank branch.",
+         where_te="మీ ఫోన్‌లోనే: ప్రతి UPI యాప్, NPCI యొక్క UPI Help వెబ్‌సైట్, మీ కార్డు, బ్యాంకు యాప్‌లు. లోన్ EMIలకు మీ బ్యాంకు బ్రాంచ్.",
+         documents=[{"en": "Your phone with your UPI apps, and your UPI PIN", "te": "మీ UPI యాప్‌లు ఉన్న ఫోన్, మీ UPI PIN"},
+                    {"en": "Your bank passbook or the last 3 months' statement", "te": "బ్యాంకు పాస్‌బుక్ లేదా గత 3 నెలల స్టేట్‌మెంట్"},
+                    {"en": "Your debit and credit cards' app or net banking", "te": "మీ డెబిట్, క్రెడిట్ కార్డుల యాప్ లేదా నెట్ బ్యాంకింగ్"}],
+         steps=[{"en": "Make a list from your statement: every amount that leaves on the same date each month or year. Look for entries marked autopay, mandate, ACH, NACH or SI.",
+                 "te": "స్టేట్‌మెంట్ చూసి జాబితా రాయండి: ప్రతి నెలా లేదా ఏటా ఒకే తేదీన కట్ అయ్యే ప్రతి మొత్తం. autopay, mandate, ACH, NACH, SI అని ఉన్న ఎంట్రీలు చూడండి."},
+                {"en": "UPI Autopay: open every UPI app you use (Google Pay, PhonePe, Paytm, BHIM and others) and look for \"Autopay\" or \"Mandates\" in the menu or profile. An Autopay may show only in the app where you set it up.",
+                 "te": "UPI ఆటోపే: మీరు వాడే ప్రతి UPI యాప్ (Google Pay, PhonePe, Paytm, BHIM మొదలైనవి) తెరిచి మెనూ లేదా ప్రొఫైల్‌లో \"Autopay\" లేదా \"Mandates\" చూడండి. ఆటోపే మీరు పెట్టిన యాప్‌లోనే కనిపించవచ్చు."},
+                {"en": "All UPI Autopays in one place: NPCI's UPI Help (upihelp.npci.org.in) lists UPI Autopays from every app, so you can pause, resume or cancel them; each change asks for your UPI PIN. It is still being rolled out, so if yours do not show yet, use step 2.",
+                 "te": "అన్ని UPI ఆటోపేలు ఒకే చోట: NPCI యొక్క UPI Help (upihelp.npci.org.in)లో అన్ని యాప్‌ల ఆటోపేలు కనిపిస్తాయి; ఆపవచ్చు, మళ్లీ మొదలుపెట్టవచ్చు, రద్దు చేయవచ్చు. ప్రతి మార్పుకు UPI PIN అడుగుతుంది. ఇది ఇంకా అందరికీ రాలేదు, మీవి కనిపించకపోతే 2వ దశ వాడండి."},
+                {"en": "Card Autopays (OTT, shopping memberships, insurance paid by card): open your card's app or net banking and look for \"standing instructions\" or \"e-mandates\".",
+                 "te": "కార్డు ఆటోపేలు (OTT, షాపింగ్ మెంబర్‌షిప్‌లు, కార్డుతో కట్టే బీమా): కార్డు యాప్ లేదా నెట్ బ్యాంకింగ్‌లో \"standing instructions\" లేదా \"e-mandates\" చూడండి."},
+                {"en": "Bank auto-debits (loan EMI, insurance, SIP; often called ECS or NACH): check net banking or ask at your branch. Close the loan or policy first; stopping only the payment can bring penalties.",
+                 "te": "బ్యాంకు ఆటో-డెబిట్‌లు (లోన్ EMI, బీమా, SIP; ECS లేదా NACH అంటారు): నెట్ బ్యాంకింగ్‌లో చూడండి లేదా బ్రాంచ్‌లో అడగండి. ముందు లోన్ లేదా పాలసీ ముగించండి; చెల్లింపు మాత్రమే ఆపితే జరిమానాలు పడవచ్చు."},
+                {"en": "Cancel inside the service too: stopping the payment does not always end the subscription. For apps paid through Google Play, open Play Store, then Payments and subscriptions.",
+                 "te": "సేవలోనూ రద్దు చేయండి: చెల్లింపు ఆపినంత మాత్రాన సబ్‌స్క్రిప్షన్ ముగియకపోవచ్చు. Google Play ద్వారా కట్టే యాప్‌లకు Play Store తెరిచి, Payments and subscriptions చూడండి."},
+                {"en": "Watch for the alert: your bank must send a message at least 24 hours before each Autopay, with the name, amount and date. That is your chance to stop one you do not want.",
+                 "te": "హెచ్చరిక గమనించండి: ప్రతి ఆటోపేకు కనీసం 24 గంటల ముందు బ్యాంకు పేరు, మొత్తం, తేదీతో సందేశం పంపాలి. వద్దనుకున్నది ఆపడానికి అదే సమయం."}],
+         tips_en="You never need your UPI PIN to receive money. Do not approve an Autopay request you do not recognise, and keep your list somewhere safe to look at every few months.",
+         tips_te="డబ్బు అందుకోవడానికి UPI PIN ఎప్పుడూ అవసరం లేదు. గుర్తుపట్టని ఆటోపే అభ్యర్థనను ఆమోదించకండి. మీ జాబితాను దాచి, కొన్ని నెలలకొకసారి చూడండి.",
+         online_url="https://upihelp.npci.org.in", online_label="UPI Help (NPCI, official)"),
+]

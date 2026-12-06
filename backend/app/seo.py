@@ -195,9 +195,9 @@ PAGES.update({
     "directory": ("Pattikonda at a glance: PIN code, offices and services", "పత్తికొండ ఒక్క చూపులో: పిన్ కోడ్, కార్యాలయాలు, సేవలు",
                   "Pattikonda's PIN code (518380), STD code (08520), and its post office, government offices, Sachivalayams, MeeSeva and Aadhaar centres, ration shops, gas and petrol.",
                   "పత్తికొండ పిన్ కోడ్ (518380), STD కోడ్ (08520), పోస్టాఫీస్, ప్రభుత్వ కార్యాలయాలు, సచివాలయాలు, మీసేవ, ఆధార్, రేషన్, గ్యాస్, పెట్రోల్."),
-    "guides": ("How to get certificates and documents in Pattikonda", "పత్తికొండలో సర్టిఫికెట్లు, పత్రాలు ఎలా పొందాలి",
-               "Step by step: income and caste certificates, Aadhaar update, birth and death certificates, land records. Where to go and what to bring.",
-               "దశలవారీగా: ఆదాయ, కుల సర్టిఫికెట్లు, ఆధార్ అప్‌డేట్, జనన, మరణ పత్రాలు, భూమి రికార్డులు. ఎక్కడికి వెళ్లాలి, ఏమి తీసుకెళ్లాలి."),
+    "guides": ("How-to guides for Pattikonda: certificates, documents and Autopay", "పత్తికొండ గైడ్‌లు: సర్టిఫికెట్లు, పత్రాలు, ఆటోపే",
+               "Step by step: income and caste certificates, Aadhaar update, birth and death certificates, land records, and how to see and stop all your Autopays.",
+               "దశలవారీగా: ఆదాయ, కుల సర్టిఫికెట్లు, ఆధార్ అప్‌డేట్, జనన, మరణ పత్రాలు, భూమి రికార్డులు, మీ ఆటోపేలన్నీ చూడడం, ఆపడం."),
     "ask": ("Ask the town · Pattikonda questions and answers", "ఊరిని అడగండి · పత్తికొండ ప్రశ్నలు, జవాబులు",
             "Ask Pattikonda: which doctor, which office, which bus. Answers from residents and our editors.",
             "పత్తికొండను అడగండి: ఏ డాక్టర్, ఏ కార్యాలయం, ఏ బస్సు. ప్రజలు, ఎడిటర్ల జవాబులు."),
@@ -649,7 +649,9 @@ def build(path: str, db: Session, lang: str) -> Page:
         g = db.scalar(select(Guide).where(Guide.slug == parts[1], Guide.status == "published"))
         if not g:
             return _not_found(lang)
-        page.title = _pick(lang, f"How to get: {g.title_en}", f"ఎలా పొందాలి: {g.title_te or g.title_en}")
+        from .guides_content import HOWTO_CHECK
+        page.title = (_pick(lang, g.title_en, g.title_te) if g.slug in HOWTO_CHECK
+                      else _pick(lang, f"How to get: {g.title_en}", f"ఎలా పొందాలి: {g.title_te or g.title_en}"))
         page.description = _pick(lang, g.summary_en, g.summary_te)
         docs = "".join(f"<li>{e(_pick(lang, d['en'], d.get('te')))}</li>" for d in g.documents)
         page.body = f"<p>{e(_pick(lang, g.where_en, g.where_te))}</p><ul>{docs}</ul>"
