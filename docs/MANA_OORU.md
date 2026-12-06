@@ -1126,6 +1126,24 @@ One page for everything property, replacing the old "rent" option on the communi
   (multipart), `POST /api/property/manage`, `/api/property/dealer/*`, `/api/admin/property*`,
   `/api/admin/property-dealers*`. Tables `properties` and `property_dealers`.
 
+## Phase 60 (done): Instagram, step 1: Story pictures and a link-in-bio page (no Meta approval needed)
+
+- **"📸 Instagram Story" button** on the gold page, the market prices page, each property listing and each
+  event. It draws a 1080 × 1920 picture on the phone in the site's green, with the town's emblem, the
+  figures (rates, prices, price and size, date and place) and the page's address at the bottom. The
+  phone's share sheet sends it to Instagram (Story, post or Direct); the page's link is copied at the
+  same time so it can be added with Instagram's link sticker. Phones that can't share pictures, and
+  computers, get a download instead. Works in English, Telugu and Kannada; counted as the "story" share.
+- **Link-in-bio page (`/links`)** for each town: large buttons to today's card, prices, gold, property,
+  "post your plot free", jobs, events, weather, buses, Ask the town, shops and advertising, plus the
+  WhatsApp channel and Instagram account when set. Empty sections are left out by themselves.
+- **The town's Instagram account** is entered in Editor → WhatsApp (as `@name` or its instagram.com
+  link). A "Follow on Instagram" button then shows in the footer and on `/links`; taps are counted
+  separately from shares (`instagram_taps` in town health). The tab shows the `/links` address to put in
+  the account's bio.
+- Next steps (need a Meta developer app and approval): automatic daily posts and Reels from each town's
+  account, and "posted on Instagram" as part of highlights and shop boosts.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

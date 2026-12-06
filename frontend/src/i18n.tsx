@@ -49,6 +49,8 @@ const STRINGS = {
   "nav.contest": ["📸 Photo contest", "📸 ఫోటో పోటీ"],
   "nav.play": ["🧩 Padham: daily word game", "🧩 పదం: రోజుకో పదం ఆట"],
   "nav.towns": ["Nearby towns", "చుట్టుపక్కల ఊళ్లు"],
+  "nav.instaFollow": ["Follow on Instagram", "ఇన్‌స్టాగ్రామ్‌లో ఫాలో అవ్వండి"],
+  "nav.links": ["All links", "అన్ని లింకులు"],
   "nav.waChannel": ["Follow on WhatsApp", "వాట్సాప్‌లో ఫాలో అవ్వండి"],
   "nav.waBot": ["Ask our WhatsApp bot", "మా వాట్సాప్ బాట్‌ను అడగండి"],
   "nav.about": ["About {town}", "{townTe} గురించి"],

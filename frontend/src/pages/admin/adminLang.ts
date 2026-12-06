@@ -16,6 +16,9 @@ export function ta(en: string): string {
 }
 
 const TE: Record<string, string> = {
+  "Instagram account": "ఇన్‌స్టాగ్రామ్ ఖాతా",
+  "Shows 'Follow on Instagram' on every page. Put this link in the account's bio:": "ప్రతి పేజీలో 'ఇన్‌స్టాగ్రామ్‌లో ఫాలో అవ్వండి' కనిపిస్తుంది. ఈ లింక్‌ను ఖాతా బయోలో పెట్టండి:",
+  "Make an Instagram account for the town and enter it below. Every price, gold, property and event page has an 'Instagram Story' button that makes a ready picture; the page's link is copied for the link sticker. The bio link opens a page with all of the town's useful links.": "ఊరి కోసం ఇన్‌స్టాగ్రామ్ ఖాతా తెరిచి కింద ఇవ్వండి. ధరలు, బంగారం, ఆస్తి, కార్యక్రమాల పేజీల్లో 'ఇన్‌స్టా స్టోరీ' బటన్ సిద్ధమైన చిత్రం ఇస్తుంది; లింక్ స్టిక్కర్ కోసం పేజీ లింక్ కాపీ అవుతుంది. బయో లింక్ ఊరి ఉపయోగకరమైన లింకులన్నీ ఉన్న పేజీని తెరుస్తుంది.",
   // tabs and header
   "Editor": "ఎడిటర్", "Sign out": "సైన్ అవుట్", "Inbox": "ఇన్‌బాక్స్", "Re-check": "మళ్లీ తనిఖీ", "Notices": "ప్రకటనలు", "Prices": "ధరలు",
   "Alerts": "అలర్ట్‌లు", "Listings": "జాబితాలు", "Doctors": "వైద్యులు", "Events": "కార్యక్రమాలు", "Jobs": "ఉద్యోగాలు", "Numbers": "నంబర్లు",

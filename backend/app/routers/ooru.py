@@ -157,7 +157,7 @@ def health(db: Session, town: Here) -> dict:
                             .order_by(func.sum(SearchStat.searches).desc()).limit(5)).all()
     v, r = int(v), int(r)
     return {"visitors": v, "returning_pct": round(100 * r / v) if v else None, "alert_phones": phones,
-            "drafts": drafts, "stale": stale, "income_month": income, "shares": sum(v for k, v in shared.items() if k != "channel"), "channel_taps": shared.pop("channel", 0), "shares_by_card": shared, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
+            "drafts": drafts, "stale": stale, "income_month": income, "shares": sum(v for k, v in shared.items() if k not in ("channel", "instagram")), "channel_taps": shared.pop("channel", 0), "instagram_taps": shared.pop("instagram", 0), "shares_by_card": shared, "missed_searches": [{"query": q, "searches": int(n)} for q, n in missed]}
 
 
 @router.get("/admin/locations", dependencies=admin)

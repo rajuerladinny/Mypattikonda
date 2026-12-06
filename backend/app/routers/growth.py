@@ -66,11 +66,11 @@ def click(data: ClickIn, db: Session = Depends(get_db)):
 
 # Shareable cards. Each one's daily share count is kept under PromoStat kind "share", target_id = its number.
 SHARE_CARDS = {"prices": 1, "prices_text": 2, "morning": 3, "padham": 4, "quiz": 5, "bus": 6, "holidays": 7, "wish": 8,
-               "league": 9, "channel": 10, "trip": 11}  # "channel": a tap on "Follow on WhatsApp"
+               "league": 9, "channel": 10, "trip": 11, "story": 12, "instagram": 13}  # "channel": a tap on "Follow on WhatsApp"
 
 
 class ShareIn(BaseModel):
-    card: Literal["prices", "prices_text", "morning", "padham", "quiz", "bus", "holidays", "wish", "league", "channel", "trip"]
+    card: Literal["prices", "prices_text", "morning", "padham", "quiz", "bus", "holidays", "wish", "league", "channel", "trip", "story", "instagram"]
 
 
 @router.post("/share", status_code=204, dependencies=[Depends(limit("share-count", 60, 3600))])

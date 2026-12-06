@@ -5,6 +5,7 @@ import { useLang } from "../i18n";
 import { FONT, ensureFonts } from "../canvasUtil";
 import { ooruSlug, siteUrl } from "../ooru";
 import { trackShare } from "./shareCount";
+import { StoryButton } from "./StoryCard";
 
 /** "Today's prices" card: a picture of every crop's price at the town's market, drawn on the phone
  *  (so Telugu and Kannada use the phone's own fonts) and shared straight to WhatsApp as an image, or
@@ -144,6 +145,12 @@ export function PriceCardButton({ market, compact }: { market?: string; compact?
           🖼️ {compact ? say("Share today's prices", "నేటి ధరలు షేర్ చేయండి", "ಇಂದಿನ ಬೆಲೆ ಹಂಚಿಕೊಳ್ಳಿ") : say("Price card for WhatsApp", "వాట్సాప్ కోసం ధరల కార్డు", "ವಾಟ್ಸಾಪ್‌ಗೆ ಬೆಲೆ ಕಾರ್ಡ್")}</button>
         <a className={`btn btn-quiet${compact ? " btn-small" : ""}`} href={wa} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("prices_text")}>
           💬 {say("Send as text", "టెక్స్ట్‌గా పంపండి", "ಪಠ್ಯವಾಗಿ ಕಳುಹಿಸಿ")}</a>
+        {!compact && <StoryButton file={`prices-${s.items[0].date}`} make={() => {
+          const day = new Date(s.items[0].date + "T00:00:00+05:30").toLocaleDateString(WORDS[l].locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+          return { eyebrow: `🍅 ${WORDS[l].today} · ${day}`, title: WORDS[l].title(townName(s, l), marketName(s, l)),
+            rows: s.items.slice(0, 8).map((it) => { const c = change(it); return [cropName(it, l), `${fmt(it.price)}${it.unit === "kg" ? WORDS[l].kg : WORDS[l].qtl}${c > 0 ? " ▲" : c < 0 ? " ▼" : ""}`] as [string, string]; }),
+            path: "/market-prices", note: WORDS[l].foot };
+        }} />}
       </div>
       {preview && (
         <div className="panel" style={{ marginTop: 12, width: "100%" }}>

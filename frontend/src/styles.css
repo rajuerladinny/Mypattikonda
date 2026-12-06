@@ -1437,3 +1437,26 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .prop-dealer h2{color:#fff;margin:0 0 6px;font-size:1.2rem}
 .prop-dealer ul{margin:0;padding-left:18px;color:rgb(255 255 255/.88)}
 .prop-dealer .btn{background:var(--color-turmeric-400,#f2b630);color:#222}
+
+/* ---------- Instagram: story button, link-in-bio page ---------- */
+.btn-insta { background: linear-gradient(45deg, #f58529, #dd2a7b 55%, #8134af); color: #fff; border-color: transparent; }
+.btn-insta:hover { filter: brightness(1.06); color: #fff; }
+.btn-row > .story-share, .post-actions > .story-share { display: contents; }
+.story-share { display: grid; gap: 8px; justify-items: start; }
+.story-tip { flex-basis: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: #fdf2f8; border: 1px solid #fbcfe8; }
+.story-thumb img { width: 72px; height: 128px; object-fit: cover; border-radius: 8px; display: block; }
+.links-page { max-width: 560px; padding-top: 24px; }
+.links-head { text-align: center; display: grid; justify-items: center; gap: 4px; margin-bottom: 20px; }
+.links-head h1 { margin: 8px 0 0; }
+.links-head p { margin: 0; }
+.links-logo { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 28px; background: #fff; box-shadow: 0 8px 24px rgba(10, 51, 36, 0.18); }
+.links-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+.links-btn { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: #fff; border: 1px solid var(--color-clay, #eadfcf); color: inherit; text-decoration: none; min-height: 60px; transition: transform .15s, box-shadow .15s; }
+.links-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(10, 51, 36, 0.12); }
+.links-btn > span:nth-child(2) { display: grid; flex: 1; }
+.links-btn .small { opacity: .8; }
+.links-ico { font-size: 1.5rem; width: 32px; text-align: center; }
+.links-go { font-size: 1.5rem; opacity: .5; }
+.links-btn.is-strong { background: #0a3324; color: #fff; border-color: #0a3324; }
+.links-btn.is-wa { background: #e8f8ee; border-color: #b7e4c7; }
+.links-btn.is-insta { background: #fdf2f8; border-color: #fbcfe8; }

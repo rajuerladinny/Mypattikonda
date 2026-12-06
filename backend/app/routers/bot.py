@@ -57,6 +57,7 @@ async def receive(request: Request, background: BackgroundTasks):
 class LinksIn(BaseModel):
     channel_url: str | None = Field(default=None, max_length=300)
     bot_number: str | None = Field(default=None, max_length=20)
+    instagram: str | None = Field(default=None, max_length=120)
 
     @field_validator("channel_url")
     @classmethod
@@ -64,6 +65,17 @@ class LinksIn(BaseModel):
         if v and not re.match(r"^https://(www\.)?whatsapp\.com/channel/[A-Za-z0-9]+/?$", v.strip()):
             raise ValueError("Paste the channel link, like https://whatsapp.com/channel/0029Va...")
         return v.strip() if v else None
+
+    @field_validator("instagram")
+    @classmethod
+    def _insta(cls, v):
+        """The town's Instagram account: '@name', 'name' or its instagram.com link, kept as the bare name."""
+        if not v or not v.strip():
+            return None
+        m = re.fullmatch(r"(?:https?://(?:www\.)?instagram\.com/)?@?([A-Za-z0-9._]{1,30})/?(?:\?.*)?", v.strip())
+        if not m:
+            raise ValueError("Enter the Instagram account name, like @manaooru_pattikonda, or its instagram.com link.")
+        return m.group(1)
 
     @field_validator("bot_number")
     @classmethod
@@ -80,7 +92,8 @@ class LinksIn(BaseModel):
 def links(db: Session = Depends(get_db)):
     row = db.get(SiteSetting, locations.key(KEY))  # each town has its own channel and number
     v = row.value if row else {}
-    return {"channel_url": v.get("channel_url"), "bot_number": v.get("bot_number"), "bot_on": whatsapp.enabled()}
+    return {"channel_url": v.get("channel_url"), "bot_number": v.get("bot_number"), "bot_on": whatsapp.enabled(),
+            "instagram": v.get("instagram")}
 
 
 @router.put("/admin/whatsapp/links", dependencies=[Depends(require_admin)])
