@@ -1,0 +1,65 @@
+name: Production image
+
+# Builds the same Docker image Render builds, starts it against a fresh database the way Render starts
+# it (migrations, built-in content, first admin), and checks the site answers. Runs only when something
+# that goes into the image's setup changes, or by hand (Actions → Production image → Run workflow).
+on:
+  pull_request:
+    paths: ["Dockerfile", ".dockerignore", "backend/requirements.txt", "frontend/package.json",
+            "frontend/package-lock.json", "wasm/textkit/**", "wasm/fuzzy/**", "render*.yaml",
+            ".github/workflows/docker.yml"]
+  push:
+    branches: [main]
+    paths: ["Dockerfile", ".dockerignore", "backend/requirements.txt", "frontend/package.json",
+            "frontend/package-lock.json", "wasm/textkit/**", "wasm/fuzzy/**", "render*.yaml",
+            ".github/workflows/docker.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pattikonda
+          POSTGRES_PASSWORD: pattikonda
+          POSTGRES_DB: pattikonda
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pattikonda"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -t manaooru .
+      - name: Start it like Render does
+        run: |
+          docker run -d --name site --network host \
+            -e PORT=8000 -e ENVIRONMENT=production \
+            -e SECRET_KEY=ci-only-secret-not-used-anywhere-else-1234567890 \
+            -e DATA_KEY=ci-only-data-key-not-used-anywhere-else-1234567890 \
+            -e DATABASE_URL=postgres://pattikonda:pattikonda@localhost:5432/pattikonda \
+            -e SITE_URL=http://localhost:8000 \
+            -e ADMIN_EMAIL=ci@example.com -e ADMIN_PASSWORD=ci-only-password-123 \
+            manaooru
+          for i in $(seq 60); do curl -sf localhost:8000/api/health && break; sleep 2; done
+      - name: The site answers
+        run: |
+          curl -sf localhost:8000/api/health
+          curl -sf localhost:8000/ | grep -q '<div id="root"'
+          curl -sf localhost:8000/robots.txt | grep -q Sitemap
+          curl -sf localhost:8000/sitemap.xml | grep -q '<urlset'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/docs)" = 404   # API explorer off in production
+          curl -s -D - -o /dev/null localhost:8000/ | grep -qi strict-transport-security             # HTTPS-only header
+          curl -sf -X POST localhost:8000/api/admin/login -H 'content-type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-only-password-123"}' | grep -q '"token"'
+          docker exec site test -x /usr/local/bin/textkit                              # text engine built in
+          docker exec site pg_dump --version
+      - name: Container log
+        if: always()
+        run: docker logs site 2>&1 | tail -80
