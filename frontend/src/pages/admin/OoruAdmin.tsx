@@ -145,6 +145,7 @@ export function OoruAdmin() {
           <p className="small muted">{ta("Each town's Income tab shows its own payments in detail.")}</p>
         </section>
       )}
+      <VolunteerOffers />
       <CampaignsOverview />
       <AirSetting />
     </section>
@@ -197,5 +198,35 @@ function LogoPicker({ t }: { t: Town }) {
       </div>
       <ErrorLine error={act.error} />
     </div>
+  );
+}
+
+interface Offer { id: number; town: string; town_name: string; address: string; name: string; phone: string; email: string | null; languages: string[]; hours: string; about: string; status: "new" | "contacted" | "accepted" | "declined"; on: string }
+
+/** "Become your town's editor" offers from every town: call, then add the person from the Users tab in that town. */
+export function VolunteerOffers() {
+  const q = useQuery({ queryKey: ["admin-volunteers"], queryFn: () => request<Offer[]>("/admin/volunteers", auth) });
+  const act = useAct([["admin-volunteers"]]);
+  const set = (o: Offer, status: Offer["status"]) => act.mutate(() => request(`/admin/volunteers/${o.town}/${o.id}`, { ...auth, body: { status } }));
+  return (
+    <section style={{ marginTop: 40 }}>
+      <h2>✍️ {ta("People offering to be a town's editor")}</h2>
+      <p className="muted">{ta("From the Become your town's editor page. Call them; if it fits, open their town and add them from the Users tab. Closed offers are deleted after 90 days.")}</p>
+      <ErrorLine error={act.error} />
+      {q.data?.length === 0 && <p className="muted">{ta("No offers yet.")}</p>}
+      <ul className="m-0 grid list-none gap-3 p-0">
+        {q.data?.map((o) => (
+          <li key={`${o.town}-${o.id}`} className="rounded-2xl border border-clay bg-white p-4">
+            <p className="m-0"><strong>{o.name}</strong> · {o.town_name} · <a href={`tel:+91${o.phone}`}>{o.phone}</a>{o.email && <> · <a href={`mailto:${o.email}`}>{o.email}</a></>}</p>
+            <p className="small muted m-0">{o.on} · {o.languages.join(", ")} · {o.hours} {ta("hours a week")} · <span className="tag">{ta(o.status)}</span></p>
+            <p className="m-0 mt-2" style={{ whiteSpace: "pre-wrap" }}>{o.about}</p>
+            <div className="btn-row mt-2">
+              {o.status === "new" && <button className="btn btn-small btn-quiet" onClick={() => set(o, "contacted")}>{ta("Called")}</button>}
+              {o.status !== "accepted" && <a className="btn btn-small" href={`${o.address}admin?tab=Users`} onClick={() => set(o, "accepted")}>{ta("Accept and add as editor")}</a>}
+              {o.status !== "declined" && <button className="btn btn-small btn-quiet" onClick={() => set(o, "declined")}>{ta("Not now")}</button>}
+            </div>
+          </li>))}
+      </ul>
+    </section>
   );
 }

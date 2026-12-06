@@ -961,6 +961,31 @@ Something fun to come back to every day, aimed at young people as much as anyone
   browser check, an 8.7 MB camera photo went up as 1.2 MB in about 1.5 seconds.
 - `/journey` and `/help-check` are now known pages (title and description, status 200, reserved names).
 
+## Phase 50 (done): residents add missing shops
+
+- **Add a shop or service** (`/add-place`, `POST /api/places/add`): a search that finds nothing offers "Add this
+  shop or service" with the search words filled in. A resident gives the name, what it is (shops, caterers,
+  tent houses, photographers, purohits, band/DJ, beauty and mehendi, petrol bunks), a landmark, the shop's
+  phone (optional) and, if they are there, its location (dropped if it is far from the town).
+- It becomes a draft marked "Added by a resident" on the Help check page, with the adder's own "yes". The
+  same agreement as map places publishes it: three phones from at least two connections. Three saying it
+  isn't there hide it. Adding a name that is already waiting counts as a "yes"; a name already on the site
+  links to it. Its phone number is shown only once it is published.
+- Hospitals, police, banks, government and agriculture offices, schools and paid listings are never added
+  this way. Ten additions a day per connection; a hidden trap field stops form-filling bots.
+- The editors' "Changed without an editor" list includes these places.
+
+## Phase 51 (done): become your town's editor
+
+- `/volunteer` (footer: "Become your town's editor"): name, mobile, optional email, languages, hours a week
+  and a few words. A town without an editor says "be the first". Nothing is shown publicly; one open offer
+  per number per town (a second one updates it); three a day per connection.
+- Admins see offers from every town at the bottom of the Mana Ooru towns tab: call, mark "Called", then
+  "Accept and add as editor" opens that town's Users tab. Closed offers are deleted after 90 days, open ones
+  after 180 (`volunteer_applications`, migration 0056).
+- Fixed: the form agreement checkbox (`.consent`) shared its name with the cookie banner, so on the old
+  photos form it was pinned to the bottom of the screen. The banner is now `.consent-bar`.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
@@ -970,7 +995,7 @@ from here is not features but **towns, trust and time**:
 1. **More towns, faster (biggest lever).** Every town multiplies everything else: the league, ad inventory,
    shop plans, the reach of the WhatsApp digest. Steps: the OSM town starter (done) → a "launch checklist
    score" per town (numbers checked, buses entered, 50 shops published) → recruit one volunteer editor per
-   town through the site itself ("Become your town's editor"), with the Kannada/Telugu editor screens.
+   town through the site itself ("Become your town's editor", done in Phase 51), with the Kannada/Telugu editor screens.
 2. **Residents keep the data fresh, editors only approve.** "Is this still right? ✅ / ✏️" on listings
    (done, Phase 39), bus times and local numbers (done, Phase 41); three residents confirming a fact renews its last-checked date automatically, and
    a correction becomes a one-tap review for editors. This keeps quality up without more editor hours.

@@ -1835,3 +1835,25 @@ class PhoneTip(LocationScoped, Base):
     day: Mapped[date] = mapped_column(Date)
     applied_on: Mapped[date | None] = mapped_column(Date)
     previous_phone: Mapped[str | None] = mapped_column(String(40))
+
+
+VOLUNTEER_STATUSES = ("new", "contacted", "accepted", "declined")
+
+
+class VolunteerApplication(LocationScoped, TimestampMixin, Base):
+    """Someone offers to be their town's editor ("Become your town's editor"). Admins see the offers from
+    every town, call the person and, if it fits, add them from the Users tab while in that town. Offers not
+    taken up are deleted 90 days after they were closed (or 180 days after they came in)."""
+
+    __tablename__ = "volunteer_applications"
+    __table_args__ = (CheckConstraint(_in("status", VOLUNTEER_STATUSES), name="volunteer_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(15))
+    email: Mapped[str | None] = mapped_column(String(255))
+    languages: Mapped[str] = mapped_column(String(40))  # "te,en" etc.
+    hours: Mapped[str] = mapped_column(String(20))  # "1-2" | "3-5" | "6+" hours a week
+    about: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(12), default="new")
+    closed_on: Mapped[date | None] = mapped_column(Date)
