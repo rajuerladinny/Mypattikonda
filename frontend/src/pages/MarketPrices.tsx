@@ -49,12 +49,14 @@ export function MarketPrices() {
     previous: raw.previous && inUnit(raw.previous, raw.unit),
     history: raw.history.map((r) => inUnit(r, raw.unit)),
   };
+  // Everything below the title waits for all three lists, so nothing is pushed down as each arrives.
+  const ready = !q.isLoading && !markets.isLoading && !crops.isLoading;
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.prices")}</nav>
       <h1>{current ? t("price.cropTitle", { c: cropName }) : t("price.pageTitle")}</h1>
       <p className="muted">{t("price.marketOf", { m: marketName })}</p>
-      {markets.data && markets.data.length > 1 && (
+      {ready && markets.data && markets.data.length > 1 && (
         <div className="seg" role="group" aria-label={t("price.markets")} style={{ marginBottom: 12 }}>
           {markets.data.map((m) => (
             <button key={m.name} type="button" className={`seg-btn${m.name === market ? " on" : ""}`} aria-pressed={m.name === market}
@@ -62,7 +64,7 @@ export function MarketPrices() {
           ))}
         </div>
       )}
-      {crops.data && crops.data.length > 1 && (
+      {ready && crops.data && crops.data.length > 1 && (
         <nav className="tabs" aria-label={t("price.crops")}>
           {crops.data.map((c) => (
             <a key={c.slug} href={`${townPath(cropPath(c.slug))}${market !== home ? `?market=${market}` : ""}`} aria-current={c.slug === crop ? "page" : undefined}
@@ -72,7 +74,7 @@ export function MarketPrices() {
           ))}
         </nav>
       )}
-      {q.isLoading && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
+      {!ready && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
       {d && !d.latest && <p className="panel panel-mist">{t("price.none")}</p>}
       {d?.latest && (
         <div className="price-hero">
@@ -106,8 +108,8 @@ export function MarketPrices() {
           </div>
         </details>
       )}
-      <WeekTable market={market} crop={crop} onPick={(c) => { go({ crop: c }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
-      <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>
+      {ready && <WeekTable market={market} crop={crop} onPick={(c) => { go({ crop: c }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
+      {ready && <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>}
     </div>
   );
 }

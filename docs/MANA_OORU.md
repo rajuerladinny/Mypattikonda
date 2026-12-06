@@ -1003,6 +1003,41 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Height: desktop 809 → 527 px. Phone 1,632 → 806 px with all groups folded, including the Today card.
   Respects reduced motion, and the footer is still hidden in print.
 
+## Phase 53 (done): works without signal
+
+- A few seconds after the site opens, when the phone is idle, it saves what people need most when the
+  signal drops. That's emergency numbers, hospitals and police, bus times, doctors, the tomato price and the weather, plus
+  the code and pages for Emergency, Buses, Doctors, Prices and Weather (`components/offlineReady.ts`). These
+  pages then open with no signal even if they were never visited.
+- It runs at most every 6 hours per town, and never on Data Saver, offline, or without the service worker.
+- With no signal, the banner says when the data was saved ("Saved 6 Dec, 10:57 am") and links to the saved pages.
+- Each town's data is kept separately (the API sends `Vary: X-Location`), so one town never shows another's
+  numbers. A page with no saved copy now falls back to that town's own home page, not the default town's
+  (service worker v5).
+- Nothing new is stored on the server.
+
+## Phase 54 (done): faster, steadier pages on a slow phone
+
+Measured in the browser on a phone-sized screen with "Slow 4G" (150 ms, 1.6 Mbps) and a 4× slower CPU
+(scratchpad script with Playwright; Lighthouse itself could not be installed in the build environment).
+
+| Page | Layout shift before → after | Fonts |
+|---|---|---|
+| Home | 0.004 → 0.000 | 249 → 218 KB |
+| Buses | 1.045 → 0.008 | 249 → 218 KB |
+| Emergency | 0.706 → 0.008 | 249 → 218 KB |
+| Market prices | 0.623 → 0.023 | 268 → 236 KB |
+| Doctors | 0.570 → 0.008 | 249 → 218 KB |
+
+(Under 0.1 counts as good.) What changed:
+- The main area is at least one screen tall, so the footer no longer jumps down when a page arrives.
+- Buses, Emergency and Prices show their lower sections (forms, notes, pharmacies, this week's table) only
+  once the main data has loaded, so nothing is pushed down as it arrives.
+- Noto Sans Telugu is loaded for Telugu letters only (`src/fonts.css`); English uses DM Sans as before.
+- The home page asks for its top photo in the page's HTML (`<link rel="preload">`, default town), so it is
+  downloading before the app has started. The photo still shows at about 3.1 s on this profile (was 3.3 s),
+  because it appears once the app has drawn the page; drawing the top of the page on the server would be the next step.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,

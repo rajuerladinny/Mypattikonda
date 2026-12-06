@@ -6,9 +6,10 @@ import { App } from "./App";
 import { LangProvider } from "./i18n";
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/noto-sans-telugu";
+import "./fonts.css"; // Noto Sans Telugu, Telugu letters only
 import "./tailwind.css";
 import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
+import { scheduleOfflineSave } from "./components/offlineReady";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,6 +48,6 @@ if (import.meta.env.PROD) {
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => { /* site still works without it */ });
+    navigator.serviceWorker.register("/sw.js").then(scheduleOfflineSave).catch(() => { /* site still works without it */ });
   });
 }

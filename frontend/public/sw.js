@@ -3,7 +3,7 @@
  * - Public API (GET /api/..., not /api/admin): network first, falling back to the last response.
  * - Built assets and photos: cache first.
  * Bump VERSION when this file changes. */
-const VERSION = "v4";
+const VERSION = "v5";
 const SHELL = `ptk-shell-${VERSION}`;
 const DATA = `ptk-data-${VERSION}`;
 const MEDIA = `ptk-media-${VERSION}`;
@@ -49,6 +49,24 @@ async function cacheFirst(request, cacheName, limit) {
   return response;
 }
 
+/* With no signal and no saved copy of this exact page: this town's home page (its HTML names the town,
+   so the app opens the right town and routes to the page), else the default town's. */
+async function offlinePage(url) {
+  const cache = await caches.open(SHELL);
+  const seg = url.pathname.split("/")[1];
+  const home = seg ? await cache.match(`/${seg}/`) : null;
+  return home || (await cache.match("/")) || Response.error();
+}
+
+/* The site asks (see offlineReady.ts) to save the pages people need with no signal. */
+self.addEventListener("message", (event) => {
+  const d = event.data;
+  if (!d || d.type !== "save-pages" || !Array.isArray(d.urls)) return;
+  const urls = d.urls.filter((u) => typeof u === "string" && u.startsWith("/") && !u.startsWith("//") && !u.startsWith("/api/") && !u.startsWith("/admin")).slice(0, 12);
+  event.waitUntil(caches.open(SHELL).then((cache) => Promise.all(urls.map((u) =>
+    fetch(u, { credentials: "same-origin" }).then((r) => (r.ok && (r.headers.get("content-type") || "").includes("text/html") ? cache.put(u, r) : null)).catch(() => null)))));
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -60,9 +78,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/ads")) return; // ads and click links always come fresh from the network
   if (request.mode === "navigate") {
     // Each page's HTML carries its own share-preview tags; cache per URL, fall back to the home shell.
-    event.respondWith(
-      networkFirst(request, SHELL).catch(() => caches.match("/", { cacheName: SHELL })),
-    );
+    event.respondWith(networkFirst(request, SHELL).catch(() => offlinePage(url)));
     return;
   }
   if (url.pathname.startsWith("/api/")) {
