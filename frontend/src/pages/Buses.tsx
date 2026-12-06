@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type JSX } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, request } from "../api";
 import { useLang } from "../i18n";

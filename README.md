@@ -19,7 +19,7 @@ docker compose exec app python -m app.seed --admin you@example.com "Your Name"  
 # open http://localhost:8000 (editor: /admin)
 ```
 
-For changing the code (Python 3.12+, Node 20+, PostgreSQL 16):
+For changing the code (Python 3.12+, Node 22+, PostgreSQL 16):
 
 ```bash
 # Database (as the postgres admin user, e.g. sudo -u postgres psql)
