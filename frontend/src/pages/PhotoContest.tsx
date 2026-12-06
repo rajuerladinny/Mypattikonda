@@ -55,8 +55,8 @@ export function PhotoContest() {
   });
   const left = useCountdown(q.data?.enabled ? q.data.ends_at : undefined);
   const c = q.data;
-  if (!c) return <div className="wrap" style={{ paddingTop: 40 }}><p className="muted">…</p></div>;
-  if (!c.enabled) return <div className="wrap" style={{ paddingTop: 40 }}><p>{say("There is no photo contest in this town yet.", "ఈ ఊరిలో ఇంకా ఫోటో పోటీ లేదు.", "ಈ ಊರಿನಲ್ಲಿ ಇನ್ನೂ ಫೋಟೋ ಸ್ಪರ್ಧೆ ಇಲ್ಲ.")}</p></div>;
+  if (!c) return <div className="wrap" style={{ paddingTop: 40 }}><h1>📸 {say("Photo contest", "ఫోటో పోటీ", "ಫೋಟೋ ಸ್ಪರ್ಧೆ")}</h1><p className="muted">…</p></div>;
+  if (!c.enabled) return <div className="wrap" style={{ paddingTop: 40 }}><h1>📸 {say("Photo contest", "ఫోటో పోటీ", "ಫೋಟೋ ಸ್ಪರ್ಧೆ")}</h1><p>{say("There is no photo contest in this town yet.", "ఈ ఊరిలో ఇంకా ఫోటో పోటీ లేదు.", "ಈ ಊರಿನಲ್ಲಿ ಇನ್ನೂ ಫೋಟೋ ಸ್ಪರ್ಧೆ ಇಲ್ಲ.")}</p></div>;
   const champ = c.winners[0];
   const top = Math.max(0, ...c.entries.map((e) => e.votes));
 
