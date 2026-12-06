@@ -264,10 +264,80 @@ textarea { min-height: 140px; resize: vertical; }
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
 /* ---------- footer ---------- */
-.site-footer { margin-top: var(--s8); border-top: 1px solid var(--line); background: var(--mist); padding: var(--s4) 0; font-size: 0.9375rem; }
-.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2); }
-.site-footer ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
-.site-footer a { color: var(--ink); display: inline-flex; min-height: var(--touch); align-items: center; }
+/* Footer: brand, eight quick tiles (each town's most opened pages), then the four groups of links,
+   folded on phones and side by side on wide screens. */
+.mana-footer {
+  --f-bg: #0a3324; --f-ink: rgba(255, 255, 255, 0.86); --f-dim: rgba(255, 255, 255, 0.62); --f-line: rgba(255, 255, 255, 0.1);
+  margin-top: var(--s8); color: var(--f-ink); font-size: 0.9375rem; position: relative; isolation: isolate;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(242, 182, 50, 0.16), transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(47, 138, 99, 0.35), transparent 60%),
+    var(--f-bg);
+  border-radius: 28px 28px 0 0; overflow: hidden;
+}
+.mana-footer::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #e2492d, #f2b632, #2f8a63); }
+.mana-footer a { color: inherit; text-decoration: none; }
+.mana-footer-inner { padding-top: 28px; padding-bottom: 20px; display: grid; gap: 18px; }
+.mana-footer-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mana-footer-brand { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-display); font-size: 1.25rem; color: #fff !important; }
+.mana-footer-brand > span:last-child { display: grid; line-height: 1.15; }
+.mana-footer-logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.mana-footer-local { font-family: var(--font-te); font-size: 0.875rem; font-weight: 500; color: #fadd8a; }
+.mana-footer-tagline { margin: -6px 0 0; color: var(--f-dim); font-size: 0.875rem; max-width: 46ch; }
+.mana-footer-up { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  color: #fff; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--f-line); font: 600 0.875rem var(--font-body); transition: background 0.2s; }
+.mana-footer-up:hover { background: rgba(255, 255, 255, 0.16); }
+
+.mana-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mana-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 84px; padding: 10px 4px;
+  text-align: center; border-radius: 18px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--f-line);
+  backdrop-filter: blur(6px); transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease; }
+.mana-tile:hover, .mana-tile:focus-visible { background: rgba(255, 255, 255, 0.12); border-color: rgba(250, 221, 138, 0.45); transform: translateY(-2px); }
+.mana-tile-icon { font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25)); }
+.mana-tile-label { font-size: 0.75rem; font-weight: 600; line-height: 1.2; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mana-tile.is-sos { background: rgba(226, 73, 45, 0.2); border-color: rgba(226, 73, 45, 0.5); }
+.mana-tile.is-sos:hover { background: rgba(226, 73, 45, 0.32); }
+
+.mana-groups { display: grid; border-radius: 20px; background: rgba(0, 0, 0, 0.14); border: 1px solid var(--f-line); }
+.mana-group + .mana-group { border-top: 1px solid var(--f-line); }
+.mana-group-head { margin: 0; font: inherit; }
+.mana-group-head button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; cursor: pointer; color: #fff; font-weight: 600; }
+.mana-group-head button:focus-visible { outline: 2px solid #fadd8a; outline-offset: -2px; border-radius: 14px; }
+.mana-group-name { flex: 1; }
+.mana-group-count { font-size: 0.75rem; font-weight: 700; min-width: 26px; text-align: center; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: var(--f-dim); }
+.mana-chevron { font-size: 1.1rem; line-height: 1; transition: transform 0.25s ease; transform: translateY(-3px); }
+.mana-group.is-open .mana-chevron { transform: rotate(180deg) translateY(-3px); }
+.mana-group-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease; }
+.mana-group.is-open .mana-group-body { grid-template-rows: 1fr; }
+.mana-group-body > ul { overflow: hidden; min-height: 0; list-style: none; margin: 0; padding: 0 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+.mana-group.is-open .mana-group-body > ul { padding-bottom: 12px; }
+.mana-group-body a { display: flex; align-items: center; min-height: 40px; color: var(--f-ink); font-size: 0.9rem; }
+.mana-group-body a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+
+.mana-footer-wa { display: flex; flex-wrap: wrap; gap: 8px; }
+.mana-footer-base { border-top: 1px solid var(--f-line); background: rgba(0, 0, 0, 0.18); }
+.mana-footer-base .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding-top: 12px; padding-bottom: 14px; font-size: 0.8125rem; color: var(--f-dim); }
+.mana-footer-legal { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.mana-footer-legal a { display: inline-flex; align-items: center; min-height: 36px; color: rgba(255, 255, 255, 0.75); }
+.mana-footer-legal a:hover { color: #fff; }
+
+@media (min-width: 640px) {
+  .mana-tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .mana-footer { border-radius: 36px 36px 0 0; }
+  .mana-footer-inner { padding-top: 40px; gap: 24px; }
+  .mana-groups { grid-template-columns: var(--footer-cols, repeat(4, minmax(0, 1fr))); background: none; border: 0; gap: 32px; }
+  .mana-group + .mana-group { border-top: 0; }
+  .mana-group-head button { cursor: default; padding: 0; min-height: 36px; color: #fadd8a; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .mana-group-count, .mana-chevron { display: none; }
+  .mana-group-body > ul { grid-template-columns: 1fr; padding: 0; }
+  .mana-group.is-long .mana-group-body > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .mana-group-body a { min-height: 32px; font-size: 0.875rem; line-height: 1.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mana-group-body, .mana-chevron, .mana-tile { transition: none; }
+}
 
 /* ---------- admin ---------- */
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }

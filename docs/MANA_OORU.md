@@ -986,6 +986,18 @@ Something fun to come back to every day, aimed at young people as much as anyone
 - Fixed: the form agreement checkbox (`.consent`) shared its name with the cookie banner, so on the old
   photos form it was pinned to the bottom of the screen. The banner is now `.consent-bar`.
 
+## Phase 52 (done): a compact, modern footer
+
+- The footer was a long list of links (1,632 px tall on a phone). It now has three parts:
+  - **8 quick tiles.** They are the town's most-visited pages in the last 30 days, from `/api/site/popular-pages`.
+    Until a town has 100 views, a default set is shown: market prices, buses, journey, weather, doctors,
+    Ask the town and Add a missing shop. Emergency is always the last tile, in red.
+  - **4 groups** (Everyday, Community, Explore, Help & info). They are folded on phones, with a link count,
+    and shown as columns on desktop. Folded links stay in the page (inert), so search engines still see them.
+  - **A one-line base**: ©, "Made for {town}", Contact, Privacy and Terms.
+- Height: 1,632 → 662 px on a phone (all groups folded) and 809 → 699 px on desktop. Respects reduced motion,
+  and the footer is still hidden in print.
+
 ## Long-term roadmap: what makes Mana Ooru last
 
 The product now has the daily habit (prices, word game, quiz, morning card, reminders), useful tools (buses,
