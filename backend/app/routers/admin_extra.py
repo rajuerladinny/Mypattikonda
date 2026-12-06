@@ -258,6 +258,13 @@ def stats(days: int = 30, db: Session = Depends(get_db)):
     )
 
 
+@router.get("/usage", dependencies=[editor])
+def usage_report(days: int = 60, db: Session = Depends(get_db)):
+    """Which sections carry this town's visits, and which are quiet (see app/usage.py)."""
+    from .. import usage
+    return usage.report(db, max(7, min(days, 365)))
+
+
 # ---------- essential numbers ----------
 
 def _num_admin(n): return x.NumberAdminOut.model_validate(n)

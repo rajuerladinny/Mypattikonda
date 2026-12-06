@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import locations, usage
 from .. import services as svc
 from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
@@ -246,6 +246,12 @@ def client_error(data: ClientError, request: Request):
 
 # ---------- editors' "Today" checklist ----------
 
+def _channel_posted_today(db: Session) -> bool:
+    from .. import morning
+
+    return morning.posted_on(db) == svc.local_today().isoformat()
+
+
 @router.get("/admin/today", dependencies=[Depends(require_editor)])
 def today(db: Session = Depends(get_db)):
     """What needs doing today, and this week's numbers."""
@@ -279,8 +285,8 @@ def today(db: Session = Depends(get_db)):
          "count": _ask_waiting(db)["missing"], "tab": "Missing"},
         {"key": "highlights", "label_en": "Confirm paid highlights (check the UPI payment)", "label_te": "హైలైట్ చెల్లింపులు నిర్ధారించండి",
          "count": _highlight_requests(db), "tab": "Income"},
-        {"key": "card", "label_en": "Share the morning card on WhatsApp", "label_te": "ఉదయం కార్డును వాట్సాప్‌లో పంపండి",
-         "done": None, "link": "/today", "tab": "Today"},
+        {"key": "card", "label_en": "Post today's update to the WhatsApp channel (ready-written, one tap)", "label_te": "నేటి అప్‌డేట్‌ను వాట్సాప్ ఛానెల్‌లో పెట్టండి (సిద్ధంగా ఉంది)",
+         "done": _channel_posted_today(db), "tab": "Alerts"},
         {"key": "jobs", "label_en": "Approve job posts", "label_te": "ఉద్యోగ పోస్టులు ఆమోదించండి",
          "count": c(select(func.count()).select_from(Job).where(Job.status == "draft", Job.published_at.is_(None))), "tab": "Jobs"},
         {"key": "blood", "label_en": "Help blood requests", "label_te": "రక్త అభ్యర్థనలకు సహాయం చేయండి",
@@ -392,15 +398,11 @@ def _wish_pending(db: Session) -> int:
 
 @router.get("/site/popular-pages")
 def popular_pages(response: Response, db: Session = Depends(get_db)):
-    """This town's most opened sections in the last 30 days (counts only, as in the Stats tab), for the
-    footer's quick tiles. "/buses/pattikonda-to-kurnool" counts for "/buses"."""
+    """This town's sections by visits in the last 30 days (counts only, as in the Stats tab), for the
+    footer's quick tiles and the order of the home page's sections; and the quiet sections of the last
+    60 days, which the home page moves behind "All sections" (see app/usage.py)."""
     response.headers["Cache-Control"] = "public, max-age=3600"
-    since = svc.local_today() - timedelta(days=30)
-    totals: dict[str, int] = {}
-    for path, views in db.execute(select(PageStat.path, func.sum(PageStat.views)).where(PageStat.day >= since)
-                                  .group_by(PageStat.path)).all():
-        head = "/" + path.strip("/").split("/")[0] if path.strip("/") else "/"
-        if head != "/":
-            totals[head] = totals.get(head, 0) + int(views)
-    top = sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))[:16]
-    return {"pages": [{"path": p, "views": v} for p, v in top], "total": sum(totals.values())}
+    totals = usage.section_views(db, 30)
+    top = sorted(totals.items(), key=lambda kv: (-kv[1], kv[0]))[:60]
+    return {"pages": [{"path": p, "views": v} for p, v in top], "total": sum(totals.values()),
+            "quiet": usage.report(db, 60)["quiet"]}

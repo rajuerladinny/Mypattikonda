@@ -382,6 +382,22 @@ def morning_send_now(db: Session = Depends(get_db)):
     return morning.send_if_due(db, force=True)
 
 
+@router.get("/admin/channel-post", dependencies=[editor])
+def channel_post(db: Session = Depends(get_db)):
+    """Today's ready-written post for the town's WhatsApp channel, and whether it was posted today."""
+    from .. import morning
+
+    posted = morning.posted_on(db)
+    return {"text": morning.channel_post(db), "posted_today": posted == svc.local_today().isoformat(), "posted_on": posted}
+
+
+@router.post("/admin/channel-post/posted", dependencies=[editor])
+def channel_posted(db: Session = Depends(get_db)):
+    from .. import morning
+
+    return {"posted_on": morning.mark_posted(db)}
+
+
 @router.get("/admin/morning-push/preview", dependencies=[editor])
 def morning_preview(db: Session = Depends(get_db)):
     from .. import morning

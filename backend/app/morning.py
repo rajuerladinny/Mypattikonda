@@ -107,3 +107,34 @@ async def loop(every_seconds: int = 300) -> None:
     while True:
         await asyncio.to_thread(run_all_towns)
         await asyncio.sleep(every_seconds)
+
+
+POST_KEY = "channel_post"
+
+
+def channel_post(db: Session) -> dict:
+    """Today's post for the town's WhatsApp channel, written from the same facts as the 7 am alert:
+    one fact per line and a link to the morning card. WhatsApp has no way for a site to post to a
+    channel by itself, so an editor shares it (one tap) and marks it posted."""
+    from .whatsapp import _site
+
+    title, body = build(db)
+    link = f"{_site()}/today"
+    out = {}
+    for lang in ("en", "te", "kn"):
+        lines = [f"• {x}" for x in body[lang].split(" · ")]
+        more = {"en": "Prices, buses and today's card", "te": "ధరలు, బస్సులు, నేటి కార్డు", "kn": "ಬೆಲೆಗಳು, ಬಸ್ಸುಗಳು, ಇಂದಿನ ಕಾರ್ಡ್"}[lang]
+        out[lang] = "\n".join([f"*{title[lang]}*", *lines, "", f"👉 {more}: {link}"])
+    return out
+
+
+def posted_on(db: Session) -> str | None:
+    row = db.get(SiteSetting, locations.key(POST_KEY))
+    return (row.value or {}).get("posted_on") if row else None
+
+
+def mark_posted(db: Session) -> str:
+    today = svc.local_today().isoformat()
+    db.merge(SiteSetting(key=locations.key(POST_KEY), value={"posted_on": today}))
+    db.commit()
+    return today

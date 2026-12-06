@@ -22,6 +22,7 @@ import { ChannelNudge } from "../components/Footer";
 import { HelpCheckCard } from "./HelpCheck";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
+import { byUse, usePopular } from "../components/popular";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -126,7 +127,9 @@ export function Home() {
   const gallery = [...heritage, ...destinations];
   const [more, setMore] = useState(false);
   const { has } = useSections();
-  const available = QUICK.filter((q) => has(q.to));
+  // This town's busiest sections first and its quiet ones last (behind "All sections"), from visits.
+  const popular = usePopular().data;
+  const available = byUse(QUICK.filter((q) => has(q.to)), popular);
   const tiles = more ? available : available.slice(0, 8);
 
   return (

@@ -8,7 +8,7 @@ import { EnquiriesAdmin, FarmersAdmin } from "./Milestone4";
 import { BanksAdmin } from "./BanksAdmin";
 import { AskAdmin, MissingAdmin, PollsAdmin } from "./AskAdmin";
 import { DirectoryAdmin, GuidesAdmin } from "./DirectoryAdmin";
-import { LocalNewsAdmin, MorningPushAdmin, TournamentsAdmin } from "./Milestone2";
+import { ChannelPostAdmin, LocalNewsAdmin, MorningPushAdmin, TournamentsAdmin } from "./Milestone2";
 import { HolidaysAdmin } from "./HolidaysAdmin";
 import { DigestAdmin } from "./DigestAdmin";
 import { SocietiesAdmin } from "./SocietiesAdmin";
@@ -117,7 +117,7 @@ export function Admin() {
         {tab === "Photos & slides" && <PhotosAndSlides />}
         {tab === "Prices" && <PricesAdmin />}
         {tab === "Notices" && <NoticesAdmin townEditor={isTown} />}
-        {tab === "Alerts" && <><MorningPushAdmin /><PushAdmin /></>}
+        {tab === "Alerts" && <><ChannelPostAdmin /><MorningPushAdmin /><PushAdmin /></>}
         {tab === "Events" && <EventsAdmin townEditor={isTown} />}
         {tab === "Jobs" && <><ReportsAdmin /><JobsAdmin /></>}
         {tab === "Numbers" && <><NumbersAdmin /><BulkImport kind="numbers" /></>}

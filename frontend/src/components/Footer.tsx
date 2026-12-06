@@ -5,6 +5,7 @@ import { api, request } from "../api";
 import { formatTime, useLang, type Key } from "../i18n";
 import { inr, shortDate, todayIST } from "../util";
 import { useWeather, weatherLook } from "./Weather";
+import { usePopular } from "./popular";
 import { Logo } from "./Logo";
 import { useOoru } from "../ooru";
 import { useSections } from "../sections";
@@ -62,8 +63,7 @@ function Folded({ id, open, children }: { id: string; open: boolean; children: R
 
 /** The eight quick tiles: this town's most opened pages (from the page-view counts), then the defaults. */
 function useTiles(ok: (to: string) => boolean): string[] {
-  const q = useQuery({ queryKey: ["popular-pages"], staleTime: 3600_000, retry: false,
-    queryFn: () => request<{ pages: { path: string; views: number }[]; total: number }>("/site/popular-pages") });
+  const q = usePopular();
   const usable = (p: string) => p in ICONS && p in LABEL && ok(p) && p !== "/emergency";
   const popular = (q.data && q.data.total >= ENOUGH_VIEWS ? q.data.pages.map((p) => p.path) : []).filter(usable);
   const out = [...new Set([...popular, ...DEFAULT_TILES.filter(usable)])].slice(0, TILES - 1);
