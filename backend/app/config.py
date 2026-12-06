@@ -75,6 +75,12 @@ class Settings(BaseSettings):
     environment: str = "development"
     # Behind Render/Railway/nginx, the visitor's IP is in X-Forwarded-For.
     trust_proxy_headers: bool = False
+    # A header your host's front proxy always sets to the visitor's address and visitors cannot fake
+    # (Render, behind Cloudflare: "true-client-ip"). Checked first when set.
+    client_ip_header: str | None = None
+    # How many proxies append to X-Forwarded-For in front of the app. The visitor's address is the one
+    # that many places from the end; anything before it was sent by the visitor and can be faked.
+    proxy_hops: int = 1
     rate_limits_enabled: bool = True
 
     # Refresh news headlines inside the API process (or run `python -m app.news` from cron instead).

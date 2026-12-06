@@ -6,6 +6,7 @@ processes, put the same limits on the reverse proxy or move the counters to Redi
 
 from __future__ import annotations
 
+import ipaddress
 import time
 from collections import defaultdict, deque
 
@@ -16,11 +17,26 @@ from .config import get_settings
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
+def _ip(value: str | None) -> str | None:
+    try:
+        return str(ipaddress.ip_address((value or "").strip()))
+    except ValueError:
+        return None
+
+
 def client_ip(request: Request) -> str:
-    if get_settings().trust_proxy_headers:
-        fwd = request.headers.get("x-forwarded-for")
-        if fwd:
-            return fwd.split(",")[0].strip()
+    """The visitor's address, for rate limits and one-vote-per-person checks.
+
+    Never the first X-Forwarded-For entry: a visitor can write anything there, which would let one
+    person bypass sign-in limits or vote many times. Only what a trusted proxy adds is believed.
+    """
+    s = get_settings()
+    if s.trust_proxy_headers:
+        if s.client_ip_header and (ip := _ip(request.headers.get(s.client_ip_header))):
+            return ip
+        hops = [h for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()]
+        if hops and (ip := _ip(hops[max(0, len(hops) - max(1, s.proxy_hops))])):
+            return ip
     return request.client.host if request.client else "unknown"
 
 

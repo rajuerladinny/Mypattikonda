@@ -835,6 +835,24 @@ export function AccountAdmin() {
           <p style={{ marginBottom: 0 }}><button className="btn btn-quiet" onClick={() => { const pw = prompt("Enter your password to turn two-step sign in off"); if (pw) act.mutate(async () => { const r = await request<{ token?: string }>("/admin/two-step/disable", { ...auth, body: { password: pw } }); if (r.token) editorToken.set(r.token); }); }}>{ta("Turn off")}</button></p>
         </div>
       )}
+      <SeenAddress />
     </div>
+  );
+}
+
+/** After going live: the address the site sees for you. It should match your phone's or computer's
+ *  public address; if it shows the same address for everyone, rate limits and votes would lump people together. */
+function SeenAddress() {
+  const q = useQuery({ queryKey: ["admin-client-ip"], retry: false,
+    queryFn: () => request<{ seen: string; trust_proxy_headers: boolean; client_ip_header: string | null; header_present: boolean; forwarded_hops: number }>("/admin/client-ip", auth) });
+  if (!q.data) return null;
+  const d = q.data;
+  return (
+    <section className="panel" style={{ marginTop: 24 }}>
+      <h3 style={{ marginTop: 0 }}>{ta("Your address, as the site sees it")}</h3>
+      <p style={{ fontSize: "1.25rem", fontWeight: 700, margin: "4px 0" }}>{d.seen}</p>
+      <p className="small muted" style={{ marginBottom: 0 }}>{ta("Search \"what is my IP\" on this device: it should be the same. Sign-in limits and one-vote-per-person checks use this address.")}
+        {" "}{d.client_ip_header ? `${d.client_ip_header}: ${d.header_present ? "✓" : "✗"}` : ""} · X-Forwarded-For: {d.forwarded_hops}</p>
+    </section>
   );
 }

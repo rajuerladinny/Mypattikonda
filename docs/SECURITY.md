@@ -53,12 +53,17 @@ Tests for all of this: `backend/tests/test_security.py`, `test_two_step.py`, `te
 
 ## What you must do when you deploy
 
-1. Set `ENVIRONMENT=production`, a long random `SECRET_KEY` and a long random `DATA_KEY`
+1. Set `ENVIRONMENT=production` (the Render blueprints do), a long random `SECRET_KEY` and a long random `DATA_KEY`
    (the Render blueprint generates both). **Never change `DATA_KEY`** afterwards, or donor details
    become unreadable. Keep a copy in your password manager.
 2. Serve only over HTTPS (Render does this) and set `SITE_URL` to the `https://` address.
-3. Set `TRUST_PROXY_HEADERS=true` only behind a proxy you control (Render, nginx), so rate limits see
-   the real visitor address.
+3. Behind a proxy (Render, nginx), set `TRUST_PROXY_HEADERS=true` so rate limits and one-vote-per-person
+   checks see the real visitor address. Never trust the *first* `X-Forwarded-For` entry: visitors can
+   write anything there. The site believes only `CLIENT_IP_HEADER` (on Render, `true-client-ip`, set by
+   its Cloudflare front) or the entry `PROXY_HOPS` places from the end. The server itself no longer
+   trusts forwarded headers from any address. **After going live**, open Editor → Account → "Your
+   address, as the site sees it" and compare with "what is my IP" on the same device. If it shows
+   one address for everyone, fix `CLIENT_IP_HEADER` / `PROXY_HOPS` before relying on votes.
 4. Every admin: switch on two-step sign-in (Editor → Account). Give most people the "editor" role, not "admin".
 5. Use a **private** bucket for database backups (`BACKUP_BUCKET`), never the public photo bucket.
 6. Keep dependencies up to date (Dependabot or `pip list --outdated` / `npm outdated` monthly).
