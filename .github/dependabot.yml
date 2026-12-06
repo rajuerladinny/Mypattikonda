@@ -1,14 +1,13 @@
-# Weekly pull requests when a library the site uses has a security fix or a new version.
+# Only GitHub's own security fixes: a pull request when a library the site uses has a known hole.
+# (Routine version bumps are left out: each would run the full checks and use Actions minutes.)
+# Turn on "Dependabot security updates" in the repository's Settings → Code security.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /backend
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
+    schedule: {interval: monthly}
+    open-pull-requests-limit: 0
   - package-ecosystem: npm
     directory: /frontend
-    schedule: {interval: weekly}
-    open-pull-requests-limit: 5
-  - package-ecosystem: github-actions
-    directory: /
     schedule: {interval: monthly}
+    open-pull-requests-limit: 0
