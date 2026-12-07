@@ -1,0 +1,4 @@
+# Changes to the checks, the deploy setup and the Docker image need the owner's review.
+/.github/        @rajuerladinny
+/Dockerfile      @rajuerladinny
+/render*.yaml    @rajuerladinny
