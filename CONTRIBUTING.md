@@ -43,3 +43,8 @@ GitHub runs all of these on every pull request.
 
 Explain what changed, how you tested it, and any database migration (`backend/alembic/versions/`) or settings
 change.
+
+## License
+
+The project uses the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). By opening a pull request,
+you agree that your contribution is licensed under the same terms.
