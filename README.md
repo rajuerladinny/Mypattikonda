@@ -4,6 +4,7 @@
 ![README hits](https://hitscounter.dev/api/hit?url=https%3A%2F%2Fgithub.com%2Frajuerladinny%2FMypattikonda&label=README%20Hits&icon=github&color=%230a58ca)
 
 
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![CI](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/ci.yml/badge.svg)](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/ci.yml)
 [![Production image](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/docker.yml/badge.svg)](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/docker.yml)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=white)](frontend/)
@@ -41,7 +42,8 @@ Alembic · PostgreSQL 16 · Rust compiled to WebAssembly (search, journey planne
 Playwright browser tests · Docker · Render · Cloudflare R2.
 
 **Get involved:** See [CONTRIBUTING.md](CONTRIBUTING.md). Please use sample data only, never real residents'
-phone numbers or photos without permission.
+phone numbers or photos without permission. The code uses the Apache License 2.0; see [LICENSE](LICENSE). Photos
+in the repository keep their own free licenses; see [NOTICE](NOTICE).
 
 **Suggested GitHub topics:** `civic-tech`, `local-news`, `india`, `telugu`, `kannada`, `fastapi`, `react`,
 `webassembly`, `pwa`, `community`.

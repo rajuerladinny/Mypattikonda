@@ -1,0 +1,11 @@
+Mana Ooru
+Copyright 2026 Raju Erladinny
+
+This product's source code is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Not covered by that license:
+- Photos in frontend/public/assets/photos/ come from Wikimedia Commons under their own free
+  licenses (CC BY-SA 4.0, CC BY-SA 3.0, CC BY 4.0, CC0 or public domain). The photographer, license
+  and source page of each photo are listed in frontend/public/assets/photos/photos.json; keep that
+  credit wherever a photo is shown.
+- Fonts and other third-party packages keep their own licenses, listed in each package.
