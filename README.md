@@ -1,10 +1,179 @@
-# Pattikonda
+# Mana Ooru (మన ఊరు): a town guide in English, Telugu and Kannada
 
-A community guide to shops, schools, cinemas and bus routes in Pattikonda (పత్తికొండ), with paid
-pages for shop owners.
 
-- `frontend/`: React, TypeScript, Vite, React Router and TanStack Query
-- `backend/`: Python, FastAPI, Pydantic, SQLAlchemy, Alembic and PostgreSQL
+![README hits](https://hitscounter.dev/api/hit?url=https%3A%2F%2Fgithub.com%2Frajuerladinny%2FMypattikonda&label=README%20Hits&icon=github&color=%230a58ca)
+
+
+[![CI](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/ci.yml/badge.svg)](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/ci.yml)
+[![Production image](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/docker.yml/badge.svg)](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/docker.yml)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=white)](frontend/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6.svg?logo=typescript&logoColor=white)](frontend/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688.svg?logo=fastapi&logoColor=white)](backend/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1.svg?logo=postgresql&logoColor=white)](backend/)
+[![Rust + WebAssembly](https://img.shields.io/badge/Rust-WebAssembly-B7410E.svg?logo=rust&logoColor=white)](wasm/)
+[![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%81%E0%B0%97%E0%B1%81%20%C2%B7%20%E0%B2%95%E0%B2%A8%E0%B3%8D%E0%B2%A8%E0%B2%A1-2ea44f.svg)](#how-it-works)
+[![Status: pre-launch](https://img.shields.io/badge/status-pre--launch-orange.svg)](#status)
+[![Good first issues](https://img.shields.io/github/issues/rajuerladinny/Mypattikonda/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/rajuerladinny/Mypattikonda/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+
+One website for small towns: shops, market prices, buses, doctors, temples, notices and local news, in the
+town's own language. It works on cheap phones and slow connections, keeps working offline, and lets
+residents check the information themselves, so a town doesn't need a full-time editor.
+
+<p align="center">
+  <img src="docs/images/home.webp" alt="Home page on a phone, in English" width="270">
+  &nbsp;&nbsp;
+  <img src="docs/images/home-telugu.webp" alt="The same home page in Telugu" width="270">
+</p>
+
+<a id="status"></a>
+
+> **Status:** Pre-launch. Pattikonda (Kurnool district, Andhra Pradesh) is the first town. Adoni, Kurnool,
+> Guntakal, Gooty, Anantapur and Bengaluru are set up as drafts. The site is going live at **mana-ooru.com**.
+> Screenshots show sample content used for testing.
+
+**What it does:** Residents find shops, today's market prices, the next bus, doctors' OPD timings, temple
+timings, emergency numbers and town notices, by typing or speaking in English or Telugu. They can send news,
+wishes, jobs, photos and corrections. Editors check what comes in before it goes public, and residents confirm
+places and bus times that came from the map.
+
+**Technology:** React 19 · TypeScript · Vite · TanStack Query · Tailwind CSS · Python · FastAPI · SQLAlchemy ·
+Alembic · PostgreSQL 16 · Rust compiled to WebAssembly (search, journey planner, photo shrinker, word game) ·
+Playwright browser tests · Docker · Render · Cloudflare R2.
+
+**Get involved:** See [CONTRIBUTING.md](CONTRIBUTING.md). Please use sample data only, never real residents'
+phone numbers or photos without permission.
+
+**Suggested GitHub topics:** `civic-tech`, `local-news`, `india`, `telugu`, `kannada`, `fastapi`, `react`,
+`webassembly`, `pwa`, `community`.
+
+## How it works
+
+### System overview
+
+The phone downloads one small React app. Every page then asks the FastAPI server for data. Each request
+names its town, and the database keeps every town's content apart. Search, the journey planner and photo
+shrinking run on the phone itself, in Rust compiled to WebAssembly, so they are instant and work offline.
+
+```mermaid
+flowchart TB
+    subgraph Phone["Phone browser (installable, works offline)"]
+        R["Residents<br/>Home, prices, buses, doctors,<br/>temples, notices, forms"]
+        E["Editors<br/>/admin, 50+ tabs"]
+        W["Rust / WebAssembly<br/>search, journey planner,<br/>photo shrinker, games"]
+    end
+
+    subgraph API["FastAPI server: backend/app/"]
+        P["Public pages and forms<br/>routers/public.py, local.py, ..."]
+        A["Editor tools<br/>routers/admin.py, admin_extra.py"]
+        T["Town separation<br/>db.py adds the town to every query"]
+        J["Background jobs<br/>news, prices, weather alerts,<br/>map import, backups"]
+    end
+
+    DB[("PostgreSQL<br/>listings, prices, buses,<br/>posts, editors, activity log")]
+    S3[("Cloudflare R2<br/>photos, nightly backups")]
+    X["Outside sources<br/>OpenStreetMap, weather,<br/>news feeds, Wikimedia Commons"]
+
+    R --> P
+    E --> A
+    R -.-> W
+    P --> T
+    A --> T
+    T --> DB
+    API --> S3
+    J --> X
+```
+
+| Part | What it does |
+|---|---|
+| Resident pages | 80+ pages: shops, prices, buses, trains, doctors, temples, notices, jobs, property, wishes, local news, games. English and Telugu on every page, Kannada for Bengaluru. |
+| Editor screens (`/admin`) | Inbox, approvals, prices, listings, bus timetables, photos, ads, statistics, activity log with undo, users and roles. |
+| Town separation | Every town-owned table has a town column. The server adds it to every query automatically, so one town's data can't appear in another. |
+| Rust / WebAssembly | Typo-tolerant search across English, Telugu and Kannada spellings, a bus and metro journey planner, and a photo shrinker that makes uploads small before they leave the phone. |
+| Storage | PostgreSQL holds the records. Photos and nightly database backups go to Cloudflare R2. |
+
+### Flow 1: A resident sends something
+
+Nothing a resident sends goes public by itself. An editor checks it first, and every editor change is logged.
+
+```mermaid
+flowchart TB
+    A["Resident sends a story, wish,<br/>job, event or photo"] --> B["Saved as waiting<br/>not public, phone number kept private"]
+    B --> C{"Editor checks it<br/>in /admin"}
+    C -- Publish --> D["Shown on the site<br/>and in the town's live feed"]
+    C -- Turn down --> E["Stays hidden"]
+    D --> F["Change recorded in the activity log<br/>an admin can undo it"]
+```
+
+### Flow 2: Residents check places from the map
+
+New towns start with named places from OpenStreetMap, saved as drafts. Residents confirm them, so a town can
+fill itself in before it has an editor.
+
+```mermaid
+flowchart TB
+    A["Weekly import of named places<br/>from OpenStreetMap, as drafts"] --> B["Help check page<br/>Is it really there, and still open?"]
+    B --> C{"3 phones from 2 connections<br/>agree?"}
+    C -- "Yes" --> D["Published<br/>marked Confirmed by residents"]
+    C -- "No" --> E["Hidden for good"]
+    D --> F["Editor can check it later<br/>Checked by editors badge"]
+```
+
+Bus times work the same way: when three residents report the same departure within 30 days, it is added
+with the note "Reported by residents".
+
+### Key safeguards
+
+- Residents' posts, photos and corrections are hidden until an editor checks them, or until enough residents
+  agree.
+- Phone numbers, payment references and owners' contact details are never shown on public pages. Tests check this.
+- Each town's data stays in its own town. An unknown town returns "not found" and never shows another town's data.
+- Every editor change is logged with the before and after values, and an admin can undo it.
+- Editors sign in with strong passwords, account lockout and optional two-step sign-in. Editors and admins have different powers.
+- Statistics are daily counts only: no tracking cookies, no IP addresses stored.
+- Facts that change, such as timings, numbers and fees, show where they came from and when they were last checked.
+
+For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the code, see
+[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).
+
+## Screenshots
+
+| Home on a computer | Editor screens |
+|---|---|
+| ![Home page on a computer](docs/images/home-desktop.webp) | ![Editor screen with its tabs and to-do list](docs/images/editor.webp) |
+
+## Roadmap
+
+- [x] Directory of shops, schools, cinemas, offices and temples, with Open-now and a map
+- [x] Market prices for 12 crops with charts, price alerts on the phone, and WhatsApp sharing
+- [x] Bus and train timetables, and a journey planner in Rust/WebAssembly
+- [x] English and Telugu everywhere, Kannada for Bengaluru, voice search and read aloud
+- [x] Editor screens with roles, two-step sign-in, activity log and undo
+- [x] Many towns in one site (Mana Ooru), with per-town logos, editors and settings
+- [x] Residents confirm places and bus times, so towns work without a full-time editor
+- [x] Works offline and installs like an app
+- [x] Browser tests for every public page, and a production image check on GitHub
+- [ ] Go live at mana-ooru.com
+- [ ] First editors in Pattikonda, and the Facebook and Instagram pages
+- [ ] Telugu review of all text by a native speaker
+- [ ] Publish Adoni, then the other draft towns
+- [ ] Paid shop pages and local ads (built, switched on after launch)
+- [ ] Android app in the Play Store ([docs/ANDROID_APP.md](docs/ANDROID_APP.md))
+
+The full list is in [docs/ROADMAP.md](docs/ROADMAP.md), and what's done so far is in
+[docs/PROGRESS.md](docs/PROGRESS.md). Have an idea? Open an
+[issue](https://github.com/rajuerladinny/Mypattikonda/issues).
+
+## Contributing
+
+Contributions are welcome, from first-timers too.
+
+- Start with an issue labelled [`good first issue`](https://github.com/rajuerladinny/Mypattikonda/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [`help wanted`](https://github.com/rajuerladinny/Mypattikonda/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and pull request guidelines.
+- Telugu and Kannada speakers: help checking the translations in `frontend/src/i18n.tsx` and `frontend/src/i18n_kn.ts` is very welcome.
+- Use sample data only. Never commit real residents' details or photos without permission.
+
+If this project is useful to you, consider giving it a ⭐ and clicking **Watch → Custom → Releases** to hear
+about new versions.
 
 ## Run locally
 
@@ -152,8 +321,8 @@ website, so they survive restarts, and are registered on every start. See the RE
 `scripts/prepare_photos.py` makes the phone-sized copies. Uploads through the admin still work for
 shop owners' and residents' photos.
 
-Uploaded photo files are stored by `app/storage.py` (local disk under `MEDIA_ROOT`). For production, swap in
-an S3-compatible class with the same `save`/`delete`/`url` methods.
+Uploaded photo files are stored by `app/storage.py`: on local disk under `MEDIA_ROOT` by default, or in an
+S3-compatible bucket such as Cloudflare R2 with `STORAGE_BACKEND=s3` (see [DEPLOY.md](DEPLOY.md)).
 
 ## Deploying
 
