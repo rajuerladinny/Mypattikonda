@@ -11,6 +11,11 @@ on:
     paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
 
+# The checks only read the code: the token GitHub gives each run can't push, change settings or
+# touch releases, even if a step or a library it installs were ever compromised.
+permissions:
+  contents: read
+
 # A newer commit on the same pull request stops the older, now pointless run.
 concurrency:
   group: ci-${{ github.ref }}
