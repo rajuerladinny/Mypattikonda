@@ -163,13 +163,56 @@ function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
         {i.url && i.external ? <a className={cls} href={i.url} target="_blank" rel="noopener noreferrer">{inner}</a>
           : i.url ? <Link className={cls} to={i.url}>{inner}</Link> : <div className={cls}>{inner}</div>}
       </span>
-      {shareable && (
-        <a href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("live")}
-          className="mt-3 grid size-10 shrink-0 place-items-center rounded-full text-[#1a8f4c] no-underline transition hover:bg-leaf-50"
-          aria-label={`${pick("Share on WhatsApp", "వాట్సాప్‌లో షేర్ చేయండి")}: ${title}`} title={pick("Share on WhatsApp", "వాట్సాప్‌లో షేర్ చేయండి")}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2Zm5.8 14.03c-.24.68-1.42 1.3-1.95 1.34-.5.05-.97.23-3.26-.68-2.75-1.08-4.49-3.9-4.62-4.08-.13-.18-1.1-1.47-1.1-2.8 0-1.34.7-2 .95-2.27.25-.27.54-.34.72-.34h.52c.17 0 .4-.06.62.48.24.56.8 1.94.87 2.08.07.14.12.3.02.48-.09.18-.14.3-.27.46-.14.16-.29.36-.41.48-.14.14-.28.29-.12.56.16.27.71 1.17 1.52 1.9 1.05.93 1.93 1.22 2.2 1.36.27.14.43.11.59-.07.16-.18.68-.79.86-1.06.18-.27.36-.23.61-.14.25.09 1.6.75 1.87.89.27.14.45.2.52.32.07.11.07.66-.17 1.33Z"/></svg>
-        </a>
-      )}
+      {shareable && <ItemShare text={waText} url={siteUrl(i.url ?? "/")} title={title} />}
     </li>
+  );
+}
+
+/** One feed item's share menu: WhatsApp, Facebook and Instagram. Instagram has no "share a link"
+ *  address, so on phones it opens the phone's own share sheet (Instagram Stories and Direct are there);
+ *  elsewhere it copies the text and link to paste into a story or message. */
+function ItemShare({ text, url, title }: { text: string; url: string; title: string }) {
+  const { pick } = useLang();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const canShare = typeof navigator !== "undefined" && !!navigator.share;
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+  }, [open]);
+  const done = () => { trackShare("live"); setOpen(false); };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); trackShare("live"); setCopied(true); setTimeout(() => { setCopied(false); setOpen(false); }, 2000); } catch { /* old browser */ }
+  };
+  return (
+    <div className="relative mt-2.5 shrink-0" ref={ref}>
+      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}
+        aria-label={`${pick("Share", "షేర్ చేయండి")}: ${title}`} title={pick("Share", "షేర్ చేయండి")}
+        className="grid size-10 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-leaf-700 transition hover:bg-leaf-50">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
+      </button>
+      {open && (
+        <div className="share-menu" role="menu" style={{ left: "auto", right: 0 }}>
+          <a role="menuitem" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" onClick={done}>
+            <span className="share-ico" aria-hidden="true" style={{ background: "#25d366", color: "#fff" }}>✆</span> WhatsApp</a>
+          <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" onClick={done}>
+            <span className="share-ico fb" aria-hidden="true">f</span> Facebook</a>
+          {canShare ? (
+            <button role="menuitem" type="button" onClick={() => { done(); navigator.share({ text, url }).catch(() => undefined); }}>
+              <span className="share-ico ig" aria-hidden="true">◎</span> {pick("Instagram & more apps", "ఇన్‌స్టాగ్రామ్, ఇతర యాప్‌లు")}</button>
+          ) : (
+            <button role="menuitem" type="button" onClick={copy}>
+              <span className="share-ico ig" aria-hidden="true">◎</span> {copied ? pick("Copied ✓ Paste it in Instagram", "కాపీ అయింది ✓ ఇన్‌స్టాగ్రామ్‌లో పేస్ట్ చేయండి") : pick("Instagram: copy text", "ఇన్‌స్టాగ్రామ్: టెక్స్ట్ కాపీ")}</button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
