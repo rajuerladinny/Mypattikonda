@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { api, request } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
+import { WelcomeTour } from "../components/WelcomeTour";
 import { PriceTicker } from "../components/PriceTicker";
 import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
@@ -139,6 +140,7 @@ export function Home() {
 
   return (
     <>
+      <WelcomeTour />
       <HomeHero />
       <div className="wrap -mt-6 relative z-10"><PriceTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
@@ -270,7 +272,7 @@ const HELP = [
 
 /** The everyday sections, as an app-style grid right under the search, so nobody has to scroll to
  *  the footer to find them. Empty sections hide themselves (useSections); "All" opens the full list. */
-const TOP: { to: string; icon: string; en: string; te: string; urgent?: boolean }[] = [
+const TOP: { to: string; icon: string; en: string; te: string; urgent?: boolean; shop?: boolean }[] = [
   { to: "/emergency", icon: "🆘", en: "Emergency", te: "అత్యవసరం", urgent: true },
   { to: "/market-prices", icon: "🍅", en: "Prices", te: "ధరలు" },
   { to: "/weather", icon: "🌦️", en: "Weather", te: "వాతావరణం" },
@@ -280,6 +282,7 @@ const TOP: { to: string; icon: string; en: string; te: string; urgent?: boolean 
   { to: "/shops", icon: "🛍️", en: "Shops", te: "షాపులు" },
   { to: "/property", icon: "🏡", en: "Homes & plots", te: "ఇళ్లు, స్థలాలు" },
   { to: "/local-news", icon: "📰", en: "Town news", te: "ఊరి వార్తలు" },
+  { to: "/list-your-shop", icon: "🏪", en: "Add your shop", te: "దుకాణం చేర్చండి", shop: true },
   { to: "/report", icon: "📣", en: "Report a problem", te: "సమస్య చెప్పండి" },
   { to: "/contact", icon: "📩", en: "Contact us", te: "సంప్రదించండి" },
 ];
@@ -289,12 +292,12 @@ function TopGrid({ onAll }: { onAll: () => void }) {
   const { has } = useSections();
   const tile = "flex h-full min-h-[5.5rem] w-full flex-col items-center justify-start gap-1.5 rounded-2xl px-0.5 py-2 pt-3 text-center text-[0.78rem] font-semibold leading-tight no-underline transition hover:-translate-y-0.5 [overflow-wrap:normal]";
   return (
-    <nav className="wrap mt-6" aria-label={pick("Main sections", "ముఖ్య విభాగాలు")}>
+    <nav className="wrap mt-6" data-tour="grid" aria-label={pick("Main sections", "ముఖ్య విభాగాలు")}>
       <ul className="m-0 grid list-none grid-cols-4 gap-1 rounded-3xl border border-clay bg-white p-2 shadow-card sm:grid-cols-6 sm:gap-3 sm:p-4">
         {TOP.filter((x) => has(x.to)).map((x) => (
-          <li key={x.to}>
-            <Link to={x.to} className={`${tile} ${x.urgent ? "bg-tomato-50 text-tomato-700 hover:bg-tomato-100" : "text-ink hover:bg-sand"}`}>
-              <span aria-hidden="true" className={`grid size-11 place-items-center rounded-2xl text-2xl ${x.urgent ? "bg-white" : "bg-sand"}`}>{x.icon}</span>
+          <li key={x.to} data-tour={x.shop ? "shop" : undefined}>
+            <Link to={x.to} className={`${tile} ${x.urgent ? "bg-tomato-50 text-tomato-700 hover:bg-tomato-100" : x.shop ? "bg-turmeric-50 text-ink ring-1 ring-turmeric-200 hover:bg-turmeric-100" : "text-ink hover:bg-sand"}`}>
+              <span aria-hidden="true" className={`grid size-11 place-items-center rounded-2xl text-2xl ${x.urgent || x.shop ? "bg-white" : "bg-sand"}`}>{x.icon}</span>
               {pick(x.en, x.te)}
             </Link>
           </li>
@@ -346,7 +349,7 @@ function HomeHero() {
         </h1>
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
         <p className="mb-6 hidden max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85 sm:block">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
-        <div className="max-w-2xl"><SearchBox variant="hero" /></div>
+        <div className="max-w-2xl" data-tour="search"><SearchBox variant="hero" /></div>
         <ul className="m-0 mt-5 hidden list-none flex-wrap gap-2.5 p-0 sm:flex" aria-label={t("home.browse")}>
           {HERO_LINKS.filter((l) => has(l.to)).map((l) => (
             <li key={l.to}>
