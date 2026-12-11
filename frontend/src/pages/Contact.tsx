@@ -6,13 +6,13 @@ import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { ReportStatus } from "../components/ReportStatus";
 
-const KINDS = ["new_listing", "correction", "photo", "other"].map((value) => ({ value, key: `contact.k.${value}` as Key }));
+const KINDS = ["other", "new_listing", "correction", "photo"].map((value) => ({ value, key: `contact.k.${value}` as Key }));
 
 export function Contact() {
   const { t, pick } = useLang();
   useTitle(t("nav.contact"));
   const [params] = useSearchParams();
-  const initialKind = KINDS.some((k) => k.value === params.get("type")) ? params.get("type")! : "new_listing";
+  const initialKind = KINDS.some((k) => k.value === params.get("type")) ? params.get("type")! : "other";
   const place = params.get("place") ?? undefined;
   const history = params.get("topic") === "history";
   const [kind, setKind] = useState(initialKind);
@@ -66,7 +66,8 @@ export function Contact() {
           <label htmlFor="msg">{t("contact.details")}</label>
           <p className="help" id="msg-help">
             {kind === "photo" ? t("contact.help.photo") : history ? t("contact.help.history")
-              : kind === "correction" ? t("contact.help.correction") : t("contact.help.default")}
+              : kind === "correction" ? t("contact.help.correction")
+              : kind === "other" ? pick("Write your message. Add your name and phone below if you'd like a reply.", "మీ సందేశం రాయండి. జవాబు కావాలంటే కింద మీ పేరు, ఫోన్ రాయండి.") : t("contact.help.default")}
           </p>
           <textarea id="msg" value={message} onChange={(e) => setMessage(e.target.value)}
             aria-describedby={`msg-help${touched && tooShort ? " msg-err" : ""}`} aria-invalid={touched && tooShort} required />

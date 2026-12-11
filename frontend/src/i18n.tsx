@@ -235,12 +235,12 @@ const STRINGS = {
 
   // contact
   "contact.title": ["Contact us", "మమ్మల్ని సంప్రదించండి"],
-  "contact.intro": ["Suggest a place, correct a location or offer a landmark photo. Editors read every message.", "ప్రదేశం సూచించండి, చిరునామా సరిచేయండి లేదా ఫోటో పంపండి. ప్రతి సందేశం ఎడిటర్లు చదువుతారు."],
+  "contact.intro": ["Send us a message, a question or an idea, suggest a place, correct a detail or offer a photo. We read every message. Email: contact@mana-ooru.com", "సందేశం, ప్రశ్న లేదా సూచన పంపండి, ప్రదేశం సూచించండి, వివరం సరిచేయండి లేదా ఫోటో పంపండి. ప్రతి సందేశం మేము చదువుతాం. ఈమెయిల్: contact@mana-ooru.com"],
   "contact.what": ["What would you like to do?", "మీరు ఏం చేయాలనుకుంటున్నారు?"],
   "contact.k.new_listing": ["Suggest a listing", "కొత్త ప్రదేశం సూచించండి"],
   "contact.k.correction": ["Correct a location or detail", "చిరునామా లేదా వివరం సరిచేయండి"],
   "contact.k.photo": ["Offer a landmark photo", "ప్రదేశం ఫోటో పంపండి"],
-  "contact.k.other": ["Something else", "ఇంకేదైనా"],
+  "contact.k.other": ["Message, question or suggestion", "సందేశం, ప్రశ్న లేదా సూచన"],
   "contact.about": ["About listing:", "ఈ జాబితా గురించి:"],
   "contact.details": ["Details", "వివరాలు"],
   "contact.help.photo": ["Describe the photo and where it was taken. An editor will contact you about sending it and recording permission.", "ఫోటో ఏమిటో, ఎక్కడ తీశారో రాయండి. పంపడం, అనుమతి గురించి ఎడిటర్ సంప్రదిస్తారు."],
@@ -250,7 +250,7 @@ const STRINGS = {
   "contact.tooShort": ["Please add a few more details (at least 10 characters).", "ఇంకొన్ని వివరాలు రాయండి (కనీసం 10 అక్షరాలు)."],
   "contact.reply": ["Phone or email for a reply", "జవాబు కోసం ఫోన్ లేదా ఈమెయిల్"],
   "contact.replyHelp": ["Only editors see this. It's never published.", "ఇది ఎడిటర్లకు మాత్రమే కనిపిస్తుంది. ఎప్పుడూ ప్రచురించం."],
-  "contact.send": ["Send to editors", "ఎడిటర్లకు పంపండి"],
+  "contact.send": ["Send message", "సందేశం పంపండి"],
   "contact.sending": ["Sending…", "పంపుతోంది…"],
   "contact.error": ["Couldn't save your message:", "మీ సందేశం సేవ్ కాలేదు:"],
   "contact.thanks": ["Thank you — we've saved your message", "ధన్యవాదాలు — మీ సందేశం అందింది"],
