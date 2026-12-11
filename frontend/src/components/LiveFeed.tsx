@@ -12,7 +12,7 @@ export interface LiveItem {
   id: string; kind: Kind; at: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null;
   url: string | null; external: boolean; source: string | null; pinned: boolean; upcoming: boolean; tag: string | null; lang: string | null;
 }
-type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "offer" | "missing" | "question" | "poll" | "cricket" | "cinema";
+type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "offer" | "missing" | "question" | "poll" | "cricket" | "cinema" | "tirumala" | "welcome";
 type Filter = "all" | "town" | "cricket" | "cinema";
 
 const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
@@ -34,6 +34,8 @@ const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   poll: { icon: "🗳️", en: "Poll", te: "అభిప్రాయ సేకరణ" },
   cricket: { icon: "🏏", en: "Cricket", te: "క్రికెట్" },
   cinema: { icon: "🎬", en: "Cinema", te: "సినిమా" },
+  tirumala: { icon: "🛕", en: "Tirumala", te: "తిరుమల" },
+  welcome: { icon: "👋", en: "Mana Ooru", te: "మన ఊరు" },
 };
 const NOTICE_ICON: Record<string, string> = { power: "⚡", water: "💧", road: "🚧", health: "🩺" };
 
@@ -119,6 +121,7 @@ const TINT: Partial<Record<Kind, string>> = {
   notice: "bg-turmeric-100", weather: "bg-sky-100", price: "bg-tomato-100", exam: "bg-violet-100", event: "bg-pink-100",
   board: "bg-leaf-100", job: "bg-leaf-100", wish: "bg-pink-100", condolence: "bg-stone-200", localnews: "bg-turmeric-50",
   sport: "bg-leaf-50", bus: "bg-tomato-50", offer: "bg-turmeric-100", missing: "bg-tomato-100", question: "bg-leaf-50", poll: "bg-sand", cricket: "bg-leaf-50", cinema: "bg-stone-100",
+  tirumala: "bg-turmeric-100", welcome: "bg-leaf-100",
 };
 
 function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
@@ -134,7 +137,7 @@ function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-ink-2">
           {i.pinned && <span className="rounded-full bg-tomato-600 px-2 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wide text-white">{pick("Now", "ఇప్పుడు")}</span>}
-          <span>{pick(look.en, look.te)}</span><span aria-hidden="true">·</span><time dateTime={i.at}>{when}</time>
+          <span>{pick(look.en, look.te)}</span>{i.kind !== "welcome" && <><span aria-hidden="true">·</span><time dateTime={i.at}>{when}</time></>}
           {i.source && <><span aria-hidden="true">·</span><span>{i.source}</span></>}
           {i.kind === "offer" && <span className="rounded-full bg-turmeric-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-turmeric-800">{pick("Sponsored", "ప్రకటన")}</span>}
         </span>

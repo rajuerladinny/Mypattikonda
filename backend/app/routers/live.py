@@ -1,7 +1,8 @@
 """Live feed for the Home page: one time-ordered stream of what's happening in Pattikonda now.
 
 Town items: current and upcoming notices, a rain alert, today's market prices, exam news, today's
-and tomorrow's events, new community board posts and new jobs. News items: the latest cricket and
+and tomorrow's events, new community board posts and new jobs, and Tirumala booking openings due within two
+weeks. While the town has fewer than three such items, a welcome note follows the pinned items so it is never empty. News items: the latest cricket and
 Telugu cinema headlines (links to the original publishers). Urgent items (current power/water/road
 notices, rain alerts) are pinned to the top. Built only from the database and caches, so it is fast
 and never waits on outside websites.
@@ -20,7 +21,7 @@ from .. import locations
 from .. import services as svc
 from ..weather import cache_key as weather_key
 from ..db import get_db
-from ..models import Classified, Event, Job, MarketPrice, NewsItem, Notice, ShopOffer, SiteSetting
+from ..models import Classified, Event, Job, MarketPrice, NewsItem, Notice, ShopOffer, SiteSetting, TtdRelease
 
 router = APIRouter(prefix="/api", tags=["live"])
 
@@ -257,15 +258,56 @@ def _news(db: Session, now: datetime) -> list[dict]:
     return out
 
 
+TTD_AHEAD = timedelta(days=14)  # a booking opening shows from two weeks before
+TTD_AFTER = timedelta(hours=12)  # and for half a day after it opens, like the Tirumala page
+MONTHS_TE = ("జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్")
+WELCOME_BELOW = 3  # the welcome note joins while the town has fewer town items than this
+
+
+def _when(at: datetime) -> tuple[str, str]:
+    at = at.astimezone(svc.local_now().tzinfo)
+    clock = at.strftime("%I:%M %p").lstrip("0")
+    return f"{at.day} {at:%b}, {clock}", f"{at.day} {MONTHS_TE[at.month - 1]}, {clock}"
+
+
+def _tirumala(db: Session, now: datetime) -> list[dict]:
+    rows = db.scalars(select(TtdRelease).where(TtdRelease.status == "published", TtdRelease.opens_at > now - TTD_AFTER,
+                                               TtdRelease.opens_at <= now + TTD_AHEAD)).all()
+    out = []
+    for r in rows:
+        opened = r.opens_at <= now
+        en, te = _when(r.opens_at)
+        body_en = f"Booking opened {en}" if opened else f"Booking opens {en}"
+        body_te = f"బుకింగ్ ప్రారంభమైంది: {te}" if opened else f"బుకింగ్ ప్రారంభం: {te}"
+        out.append(_item(f"t{r.id}", "tirumala", r.opens_at if opened else now - timedelta(minutes=3), r.title_en, r.title_te,
+                         body_en=body_en, body_te=body_te, url="/tirumala", upcoming=not opened, tag=r.kind))
+    return out
+
+
+def _welcome(now: datetime) -> dict:
+    """A standing note for a quiet feed, so a new visitor never meets an empty box."""
+    return _item("welcome", "welcome", now, "Welcome to Mana Ooru 👋", "మన ఊరుకి స్వాగతం 👋",
+                 body_en="Market prices, weather, buses, doctors and emergency numbers, in one place. "
+                         "Have town news? Send it to us and we'll share it here.",
+                 body_te="మార్కెట్ ధరలు, వాతావరణం, బస్సులు, డాక్టర్లు, అత్యవసర నంబర్లు అన్నీ ఒకే చోట. "
+                         "ఊరి వార్త ఉందా? మాకు పంపండి, ఇక్కడ అందరికీ చూపిస్తాం.",
+                 url="/local-news/post")
+
+
 @router.get("/live")
 def live(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
     items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _greetings(db, now)
-             + _local_news(db, now) + _ask(db, now) + _offers(db, now) + _sports(db, now) + _bus_alerts(db, now) + _news(db, now))
+             + _local_news(db, now) + _ask(db, now) + _offers(db, now) + _sports(db, now) + _bus_alerts(db, now) + _tirumala(db, now) + _news(db, now))
     future = now + timedelta(minutes=5)
     for i in items:  # nothing shows as "in the future"
         if i["at"] > future:
             i["at"] = now
     items.sort(key=lambda i: (not i["pinned"], -i["at"].timestamp()))
     response.headers["Cache-Control"] = "public, max-age=30"
-    return {"updated_at": datetime.now(timezone.utc), "items": items[:40]}
+    quiet = sum(i["kind"] not in ("cricket", "cinema") for i in items) < WELCOME_BELOW
+    items = items[:40]
+    if quiet:  # right after any urgent pinned items, so it's seen even when only the first few rows show
+        at = sum(i["pinned"] for i in items)
+        items = items[:at] + [_welcome(now)] + items[at:39]
+    return {"updated_at": datetime.now(timezone.utc), "items": items}

@@ -39,3 +39,34 @@ def test_live_feed_orders_pinned_first_and_mixes_town_and_news(client, db):
     # Everything after the pinned items is newest first.
     rest = [i["at"] for i in items if not i["pinned"]]
     assert rest == sorted(rest, reverse=True)
+
+
+def test_quiet_feed_shows_welcome_note_and_tirumala_openings(client, db):
+    from app.models import TtdRelease
+
+    now = local_now()
+    db.add(TtdRelease(kind="special_entry", title_en="₹300 darshan for March", title_te="మార్చి ₹300 దర్శనం",
+                      opens_at=now + timedelta(days=3), source="TTD press note", status="published"))
+    db.add(TtdRelease(kind="special_entry", title_en="Far away", opens_at=now + timedelta(days=40), source="x", status="published"))
+    db.add(TtdRelease(kind="special_entry", title_en="Draft opening", opens_at=now + timedelta(days=2), source="x", status="draft"))
+    db.commit()
+    items = client.get("/api/live").json()["items"]
+    ttd = [i for i in items if i["kind"] == "tirumala"]
+    assert [i["title_en"] for i in ttd] == ["₹300 darshan for March"]
+    assert ttd[0]["upcoming"] and ttd[0]["url"] == "/tirumala" and ttd[0]["body_en"].startswith("Booking opens ")
+    assert "బుకింగ్ ప్రారంభం" in ttd[0]["body_te"]
+    # Fewer than three town items: the welcome note is shown, first after any pinned items.
+    assert items[0]["kind"] == "welcome" and items[0]["url"] == "/local-news/post"
+
+
+def test_busy_feed_has_no_welcome_note_and_keeps_urgent_items_first(client, db):
+    now = local_now()
+    db.add(Notice(kind="power", title_en="Power cut", starts_at=now - timedelta(hours=1), ends_at=now + timedelta(hours=2),
+                  status="published"))
+    db.commit()
+    items = client.get("/api/live").json()["items"]
+    assert [i["kind"] for i in items[:2]] == ["notice", "welcome"]
+    for n in range(3):
+        db.add(Notice(kind="general", title_en=f"Notice {n}", starts_at=now - timedelta(hours=n + 2), status="published"))
+    db.commit()
+    assert all(i["kind"] != "welcome" for i in client.get("/api/live").json()["items"])
