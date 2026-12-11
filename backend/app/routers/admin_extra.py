@@ -19,7 +19,7 @@ from ..security import check_password
 from ..db import get_db
 from .. import hours as hrs
 from .. import totp
-from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, SearchStat, Town
+from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, PromoStat, SearchStat, Town, VisitStat
 from .community import doctor_out, expand_events
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -249,6 +249,18 @@ def undo_change(entry_id: int, db: Session = Depends(get_db)):
 
 # ---------- statistics ----------
 
+def _day_summary(db: Session, day) -> x.DaySummary:
+    """One day's visitors, page views and shares (taps on "Follow" links are not shares)."""
+    from .growth import SHARE_CARDS
+
+    not_shares = (SHARE_CARDS["channel"], SHARE_CARDS["instagram"])
+    visitors = db.scalar(select(func.coalesce(func.sum(VisitStat.visitors), 0)).where(VisitStat.day == day)) or 0
+    views = db.scalar(select(func.coalesce(func.sum(PageStat.views), 0)).where(PageStat.day == day)) or 0
+    shared = db.scalar(select(func.coalesce(func.sum(PromoStat.clicks), 0)).where(
+        PromoStat.kind == "share", PromoStat.day == day, PromoStat.target_id.not_in(not_shares))) or 0
+    return x.DaySummary(day=day, visitors=int(visitors), views=int(views), shares=int(shared))
+
+
 @router.get("/stats", response_model=x.StatsOut, dependencies=[editor])
 def stats(days: int = 30, db: Session = Depends(get_db)):
     days = max(1, min(days, 365))
@@ -262,6 +274,7 @@ def stats(days: int = 30, db: Session = Depends(get_db)):
                           .order_by(func.sum(SearchStat.searches).desc()).limit(200)).all()
     rows = [x.SearchRow(query=q, searches=n, results=r) for q, n, r in searches]
     return x.StatsOut(
+        recent=[_day_summary(db, svc.local_today() - timedelta(days=n)) for n in (0, 1)],
         days=days, total_views=sum(v for _, v in daily),
         daily=[x.DayRow(day=d, views=v) for d, v in daily],
         top_pages=[x.CountRow(key=p, count=v) for p, v in pages],

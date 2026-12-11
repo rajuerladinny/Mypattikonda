@@ -1,0 +1,45 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { request } from "../api";
+import { useLang } from "../i18n";
+
+interface Tick { id: string; icon: string; kind: string; text_en: string; text_te: string; url: string }
+
+/** One scrolling strip under the Home hero with what's worth knowing today: notices, weather, prices,
+ *  holidays, Tirumala bookings, new shops, offers, last dates and doctors. Every item opens its page.
+ *  Pauses on hover, focus or touch; stands still (and wraps) for people who prefer reduced motion.
+ *  Built only from real items, so it's hidden when there's nothing to show. */
+export function TownTicker() {
+  const { pick, lang } = useLang();
+  const [held, setHeld] = useState(false);
+  const q = useQuery({ queryKey: ["ticker"], staleTime: 60_000, refetchInterval: 5 * 60_000,
+    queryFn: () => request<{ items: Tick[] }>("/ticker") });
+  const items = q.data?.items ?? [];
+  if (items.length === 0) return null;
+  // Slower when there's more to read: about 4 seconds per item, never under 24 s.
+  const speed = { animationDuration: `${Math.max(24, items.length * 4)}s` };
+  const run = (copy: boolean) => (
+    <ul className="ticker-run" style={speed} aria-hidden={copy || undefined}>
+      {items.map((it) => (
+        <li key={it.id + (copy ? "-2" : "")}>
+          <Link to={it.url} tabIndex={copy ? -1 : undefined} data-kind={it.kind}
+            className="town-tick" onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+            <span aria-hidden="true">{it.icon}</span>
+            <span lang={lang === "te" ? "te" : undefined}>{pick(it.text_en, it.text_te)}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section aria-label={pick("Town today", "ఈరోజు ఊరిలో")} data-held={held || undefined}
+      className="ticker town-ticker !mt-0 !min-h-14 !rounded-2xl !border-clay !p-2 !shadow-lift"
+      onTouchStart={() => setHeld(true)} onTouchEnd={() => setHeld(false)} onTouchCancel={() => setHeld(false)}>
+      <span className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-leaf-600 px-3 text-sm font-bold text-white">
+        📣 {pick("Town today", "ఈరోజు ఊరిలో")}
+      </span>
+      <span className="ticker-track">{run(false)}{run(true)}</span>
+    </section>
+  );
+}

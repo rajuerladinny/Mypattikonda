@@ -177,6 +177,7 @@ export function Footer() {
           <span>© {new Date().getFullYear()} Mana Ooru · {pick("Made for {town}", "{townTe} కోసం")}</span>
           <span className="mana-footer-legal">
             <Link to="/contact">{t("nav.contact")}</Link>
+            <Link to="/?tour=1">{pick("Take a tour", "పరిచయం చూడండి")}</Link>
             <Link to="/privacy">{t("consent.more")}</Link>
             <Link to="/terms">{t("footer.terms")}</Link>
           </span>

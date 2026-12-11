@@ -181,7 +181,7 @@ const TE: Record<string, string> = {
   "phone": "ఫోన్", "whatsapp": "వాట్సాప్", "summary": "సారాంశం", "description": "వివరణ", "hours": "సమయాలు", "upi_id": "UPI ID",
   "Field ": "అంశం", "Sign out everywhere ": "అన్ని చోట్లా సైన్ అవుట్",
   "Sign out on every device": "అన్ని పరికరాల్లో సైన్ అవుట్",
-  "Today": "ఈరోజు", "Wishes": "శుభాకాంక్షలు", "Photo": "ఫోటో", "Highlight": "ప్రత్యేకంగా చూపించు", "Remove highlight": "ప్రత్యేకత తీసేయి",
+  "Today": "ఈరోజు", "Yesterday": "నిన్న", "problem reports from residents are waiting. Call the person or check with the office, edit the wording if needed, then publish.": "ప్రజల నుంచి సమస్య నివేదికలు వేచి ఉన్నాయి. ఆ వ్యక్తికి ఫోన్ చేయండి లేదా కార్యాలయంలో కనుక్కోండి, అవసరమైతే మాటలు సరిచేసి, ప్రచురించండి.", "From a resident": "ప్రజల నుంచి", "Contact (private)": "సంప్రదింపు (ప్రైవేట్)", "No contact left": "సంప్రదింపు ఇవ్వలేదు", "page views": "పేజీ వీక్షణలు", "shares": "షేర్లు", "Wishes": "శుభాకాంక్షలు", "Photo": "ఫోటో", "Highlight": "ప్రత్యేకంగా చూపించు", "Remove highlight": "ప్రత్యేకత తీసేయి",
   "Highlight paid, UPI ref": "ప్రత్యేకతకు చెల్లించారు, UPI రిఫ.", "Paid highlights for wishes": "శుభాకాంక్షలకు చెల్లింపు ప్రత్యేకత",
   "UPI ID for payments": "చెల్లింపుల UPI ID", "Name shown to payers": "చెల్లించేవారికి కనిపించే పేరు", "Price (₹)": "ధర (₹)",
   "Check each post before publishing: is the name spelled right, is the photo the right person, and for condolences, call the number to confirm with the family. Never publish a post that mocks someone or uses a photo without permission.": "ప్రచురించే ముందు ప్రతి పోస్టును చూడండి: పేరు సరిగ్గా ఉందా, ఫోటో సరైన వ్యక్తిదేనా; శ్రద్ధాంజలికి ఫోన్ చేసి కుటుంబంతో నిర్ధారించుకోండి. ఎవరినైనా ఎగతాళి చేసే లేదా అనుమతి లేని ఫోటోతో ఉన్న పోస్టును ఎప్పుడూ ప్రచురించవద్దు.",

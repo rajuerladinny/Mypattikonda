@@ -35,7 +35,7 @@ const KNOWN: Record<string, Ooru> = {
 
 const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
 /** First parts of addresses that are pages, never towns (a town can't be named after one). */
-export const RESERVED = new Set(["about", "stories", "contact", "search", "shops", "places", "education", "cinemas",
+export const RESERVED = new Set(["about", "stories", "contact", "report", "search", "shops", "places", "education", "cinemas",
   "buses", "news", "learn", "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy",
   "services", "notices", "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters",
   "today", "wishes", "board", "rentals", "property", "plots", "links", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "tirumala", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers",

@@ -7,7 +7,8 @@ import { Link } from "react-router-dom";
 import { api, request } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
-import { PriceTicker } from "../components/PriceTicker";
+import { WelcomeTour } from "../components/WelcomeTour";
+import { TownTicker } from "../components/TownTicker";
 import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
 import { HeroSlides } from "../components/HeroSlides";
@@ -139,9 +140,11 @@ export function Home() {
 
   return (
     <>
+      <WelcomeTour />
       <HomeHero />
-      <div className="wrap -mt-6 relative z-10"><PriceTicker /><PriceCardButton compact /></div>
+      <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
+      <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
 
       <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <LiveFeed />
@@ -264,7 +267,51 @@ const HELP = [
   { to: "/tirumala", icon: "🛕", en: "Tirumala darshan: how to book", te: "తిరుమల దర్శనం: ఎలా బుక్ చేయాలి" },
   { to: "/deadlines", icon: "⏳", en: "Last dates to apply", te: "దరఖాస్తు చివరి తేదీలు" },
   { to: "/directory", icon: "🧭", en: "PIN code, offices, services", te: "పిన్ కోడ్, కార్యాలయాలు, సేవలు" },
+  { to: "/contact", icon: "📩", en: "Contact us / send a message", te: "మమ్మల్ని సంప్రదించండి" },
 ];
+
+/** The everyday sections, as an app-style grid right under the search, so nobody has to scroll to
+ *  the footer to find them. Empty sections hide themselves (useSections); "All" opens the full list. */
+const TOP: { to: string; icon: string; en: string; te: string; urgent?: boolean; shop?: boolean }[] = [
+  { to: "/emergency", icon: "🆘", en: "Emergency", te: "అత్యవసరం", urgent: true },
+  { to: "/market-prices", icon: "🍅", en: "Prices", te: "ధరలు" },
+  { to: "/weather", icon: "🌦️", en: "Weather", te: "వాతావరణం" },
+  { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు" },
+  { to: "/doctors", icon: "🩺", en: "Doctors", te: "డాక్టర్లు" },
+  { to: "/tirumala", icon: "🛕", en: "Tirumala", te: "తిరుమల" },
+  { to: "/shops", icon: "🛍️", en: "Shops", te: "షాపులు" },
+  { to: "/property", icon: "🏡", en: "Homes & plots", te: "ఇళ్లు, స్థలాలు" },
+  { to: "/local-news", icon: "📰", en: "Town news", te: "ఊరి వార్తలు" },
+  { to: "/list-your-shop", icon: "🏪", en: "Add your shop", te: "దుకాణం చేర్చండి", shop: true },
+  { to: "/report", icon: "📣", en: "Report a problem", te: "సమస్య చెప్పండి" },
+  { to: "/contact", icon: "📩", en: "Contact us", te: "సంప్రదించండి" },
+];
+
+function TopGrid({ onAll }: { onAll: () => void }) {
+  const { pick } = useLang();
+  const { has } = useSections();
+  const tile = "flex h-full min-h-[5.5rem] w-full flex-col items-center justify-start gap-1.5 rounded-2xl px-0.5 py-2 pt-3 text-center text-[0.78rem] font-semibold leading-tight no-underline transition hover:-translate-y-0.5 [overflow-wrap:normal]";
+  return (
+    <nav className="wrap mt-6" data-tour="grid" aria-label={pick("Main sections", "ముఖ్య విభాగాలు")}>
+      <ul className="m-0 grid list-none grid-cols-4 gap-1 rounded-3xl border border-clay bg-white p-2 shadow-card sm:grid-cols-6 sm:gap-3 sm:p-4">
+        {TOP.filter((x) => has(x.to)).map((x) => (
+          <li key={x.to} data-tour={x.shop ? "shop" : undefined}>
+            <Link to={x.to} className={`${tile} ${x.urgent ? "bg-tomato-50 text-tomato-700 hover:bg-tomato-100" : x.shop ? "bg-turmeric-50 text-ink ring-1 ring-turmeric-200 hover:bg-turmeric-100" : "text-ink hover:bg-sand"}`}>
+              <span aria-hidden="true" className={`grid size-11 place-items-center rounded-2xl text-2xl ${x.urgent || x.shop ? "bg-white" : "bg-sand"}`}>{x.icon}</span>
+              {pick(x.en, x.te)}
+            </Link>
+          </li>
+        ))}
+        <li>
+          <button type="button" onClick={onAll} className={`${tile} cursor-pointer border-0 bg-transparent text-leaf-700 hover:bg-leaf-50`}>
+            <span aria-hidden="true" className="grid size-11 place-items-center rounded-2xl bg-leaf-50 text-2xl">⊞</span>
+            {pick("All sections", "అన్నీ")}
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
 
 const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
   { to: "/emergency", key: "nav.emergency", icon: "🆘", urgent: true },
@@ -292,7 +339,7 @@ function HomeHero() {
       <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />
       <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
-      <div className="wrap relative pb-12 pt-10 md:pb-20 md:pt-16">
+      <div className="wrap relative pb-8 pt-7 sm:pb-12 sm:pt-10 md:pb-20 md:pt-16">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
           <span aria-hidden="true">📍</span>{myArea ? `${areaName(myArea, lang)} · ` : ""}{districtLine(town, lang)}</p>
         <TownHint />
@@ -301,9 +348,9 @@ function HomeHero() {
           <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
         </h1>
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
-        <p className="mb-6 max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
-        <div className="max-w-2xl"><SearchBox variant="hero" /></div>
-        <ul className="m-0 mt-5 flex list-none flex-wrap gap-2.5 p-0" aria-label={t("home.browse")}>
+        <p className="mb-6 hidden max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85 sm:block">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
+        <div className="max-w-2xl" data-tour="search"><SearchBox variant="hero" /></div>
+        <ul className="m-0 mt-5 hidden list-none flex-wrap gap-2.5 p-0 sm:flex" aria-label={t("home.browse")}>
           {HERO_LINKS.filter((l) => has(l.to)).map((l) => (
             <li key={l.to}>
               <Link to={l.to} className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold no-underline shadow-sm transition hover:-translate-y-0.5 ${
@@ -313,7 +360,7 @@ function HomeHero() {
           ))}
         </ul>
       </div>
-      <div aria-hidden="true" className={`h-[clamp(160px,45vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />
+      <div aria-hidden="true" className={`h-[clamp(110px,30vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />
       {photo && <p className="absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">📷 {photo.credit}</p>}
     </section>
   );

@@ -614,6 +614,8 @@ class Notice(LocationScoped, TimestampMixin, Base):
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="draft")
+    # A resident's report (POST /api/notices/report): their phone or email for a follow-up. Editors only.
+    reporter_contact: Mapped[str | None] = mapped_column(String(120))
     # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
