@@ -47,6 +47,7 @@ const STRINGS = {
   "nav.me": ["🏅 My badges", "🏅 నా బ్యాడ్జ్‌లు"],
   "nav.quiz": ["🧠 Town quiz", "🧠 ఊరి క్విజ్"],
   "nav.contest": ["📸 Photo contest", "📸 ఫోటో పోటీ"],
+  "nav.instagram": ["On Instagram", "ఇన్‌స్టాగ్రామ్‌లో"],
   "nav.play": ["🧩 Padham: daily word game", "🧩 పదం: రోజుకో పదం ఆట"],
   "nav.towns": ["Nearby towns", "చుట్టుపక్కల ఊళ్లు"],
   "nav.instaFollow": ["Follow on Instagram", "ఇన్‌స్టాగ్రామ్‌లో ఫాలో అవ్వండి"],

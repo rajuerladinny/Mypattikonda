@@ -291,6 +291,20 @@ def _tirumala(db: Session, now: datetime) -> list[dict]:
     return out
 
 
+INSTA_DAYS = 14
+
+
+def _instagram(db: Session, now: datetime) -> list[dict]:
+    from .instagram import recent
+
+    out = []
+    for p in recent(db, now - timedelta(days=INSTA_DAYS)):
+        who_en, who_te = (f"@{p.handle} on Instagram", f"ఇన్‌స్టాగ్రామ్‌లో @{p.handle}") if p.handle else ("New on Instagram", "ఇన్‌స్టాగ్రామ్‌లో కొత్తది")
+        out.append(_item(f"ig{p.id}", "instagram", p.published_at, who_en, who_te, body_en=p.note, body_te=p.note,
+                         url="/instagram", tag="instagram"))
+    return out
+
+
 def _welcome(now: datetime) -> dict:
     """A standing note for a quiet feed, so a new visitor never meets an empty box."""
     return _item("welcome", "welcome", now, "Welcome to Mana Ooru 👋", "మన ఊరుకి స్వాగతం 👋",
@@ -305,7 +319,7 @@ def _welcome(now: datetime) -> dict:
 def live(response: Response, db: Session = Depends(get_db)):
     now = svc.local_now()
     items = (_notices(db, now) + _rain(db, now) + _prices(db) + _events(db, now) + _community(db, now) + _greetings(db, now)
-             + _local_news(db, now) + _ask(db, now) + _offers(db, now) + _sports(db, now) + _bus_alerts(db, now) + _tirumala(db, now) + _news(db, now))
+             + _local_news(db, now) + _ask(db, now) + _offers(db, now) + _sports(db, now) + _bus_alerts(db, now) + _tirumala(db, now) + _instagram(db, now) + _news(db, now))
     future = now + timedelta(minutes=5)
     for i in items:  # nothing shows as "in the future"
         if i["at"] > future:

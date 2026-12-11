@@ -18,6 +18,7 @@ import { MetroAdmin } from "./MetroAdmin";
 import { GamesAdmin } from "./GamesAdmin";
 import { StudioAdmin } from "./StudioAdmin";
 import { ContestAdmin } from "./ContestAdmin";
+import { InstagramAdmin } from "./InstagramAdmin";
 import { QuizAdmin } from "./QuizAdmin";
 import { DeadlinesAdmin } from "./DeadlinesAdmin";
 import { TrainsAdmin } from "./TrainsAdmin";
@@ -46,7 +47,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
@@ -107,6 +108,7 @@ export function Admin() {
         {tab === "Metro" && <MetroAdmin isAdmin={isAdmin} />}
         {tab === "Games" && <><GamesAdmin isAdmin={isAdmin} /><QuizAdmin isAdmin={isAdmin} /></>}
         {tab === "Photo contest" && <ContestAdmin isAdmin={isAdmin} />}
+        {tab === "Instagram" && <InstagramAdmin />}
         {tab === "Weekly digest" && <DigestAdmin />}
         {tab === "Trains" && <TrainsAdmin />}
         {tab === "Tirumala" && <TirumalaAdmin />}
