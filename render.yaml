@@ -1,10 +1,10 @@
 # Render Blueprint: New > Blueprint, pick this repository. Check plan names and prices on
-# render.com before applying; free databases are deleted after a trial period.
-databases:
-  - name: pattikonda-db
-    databaseName: pattikonda
-    user: pattikonda
-    region: singapore
+# render.com before applying.
+#
+# The database is not on Render: it is a Neon project (free plan, Singapore). Paste its connection
+# string into DATABASE_URL for both the website and the backup job when the Blueprint asks
+# (Neon → Connect → turn OFF "Connection pooling" → copy). Photos and backups go to Cloudflare R2.
+# Step by step: DEPLOY.md → "Option A".
 
 services:
   - type: web
@@ -17,7 +17,7 @@ services:
       - key: ENVIRONMENT
         value: production    # HTTPS-only header, API explorer off, refuses a default secret key
       - key: DATABASE_URL
-        fromDatabase: {name: pattikonda-db, property: connectionString}
+        sync: false          # Neon connection string (direct, not pooled), the same for the backup job
       - key: SECRET_KEY
         generateValue: true
       - key: DATA_KEY          # encrypts blood donor details; generated once, never change it
@@ -25,7 +25,7 @@ services:
       - key: SENTRY_DSN        # optional: error alerts by email (docs/LAUNCH.md)
         sync: false
       - key: SITE_URL
-        sync: false          # e.g. https://pattikonda.in
+        sync: false          # https://mana-ooru.com
       - key: TRUST_PROXY_HEADERS
         value: "true"        # rate limits and votes see the real visitor (docs/SECURITY.md)
       - key: CLIENT_IP_HEADER
@@ -51,7 +51,9 @@ services:
       - key: S3_PUBLIC_URL
         sync: false
       - key: S3_ENDPOINT_URL
-        sync: false          # e.g. Cloudflare R2 endpoint; leave empty for AWS
+        sync: false          # Cloudflare R2: https://<account id>.r2.cloudflarestorage.com
+      - key: S3_REGION
+        value: auto          # what Cloudflare R2 expects
       - key: AWS_ACCESS_KEY_ID
         sync: false
       - key: AWS_SECRET_ACCESS_KEY
@@ -65,13 +67,15 @@ services:
     dockerCommand: python -m app.backup
     envVars:
       - key: DATABASE_URL
-        fromDatabase: {name: pattikonda-db, property: connectionString}
+        sync: false          # the same Neon connection string as the website
       - key: SECRET_KEY
         generateValue: true
       - key: BACKUP_BUCKET
         sync: false          # a PRIVATE bucket, separate from the photo bucket
       - key: S3_ENDPOINT_URL
         sync: false
+      - key: S3_REGION
+        value: auto
       - key: AWS_ACCESS_KEY_ID
         sync: false
       - key: AWS_SECRET_ACCESS_KEY
