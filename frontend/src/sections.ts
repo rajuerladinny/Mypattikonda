@@ -26,3 +26,8 @@ export function useSections() {
   };
   return { data, has };
 }
+
+/** Where the 🎮 Games button goes: the first game an admin has switched on, or null while none is. */
+export function gamesPath(has: (path: string) => boolean): string | null {
+  return ["/play", "/quiz", "/photo-contest"].find((g) => has(g)) ?? null;
+}

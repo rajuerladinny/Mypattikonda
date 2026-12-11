@@ -23,6 +23,8 @@ const STEPS: Step[] = [
     te: ["మీకు దుకాణం ఉందా?", "మీ దుకాణం చేర్చండి, ఊరి వాళ్లు మిమ్మల్ని వెతికి, ఫోన్ చేసి, దారి తెలుసుకుంటారు."] },
   { target: "live", en: ["What's happening now", "Notices, prices and town news as they come in. Use the share button to send any update on WhatsApp, Facebook or Instagram."],
     te: ["ఇప్పుడు ఏం జరుగుతోంది", "నోటీసులు, ధరలు, ఊరి వార్తలు వచ్చిన వెంటనే. షేర్ బటన్‌తో ఏ అప్‌డేట్ అయినా వాట్సాప్, ఫేస్‌బుక్, ఇన్‌స్టాగ్రామ్‌లో పంపండి."] },
+  { target: "games", en: ["Play every day", "A daily Telugu word game, a weekly town quiz and a photo contest. Beat your friends and climb the town league."],
+    te: ["రోజూ ఆడండి", "రోజువారీ తెలుగు పద ఆట, వారానికో ఊరి క్విజ్, ఫోటో పోటీ. స్నేహితులను ఓడించి ఊరి లీగ్‌లో పైకి రండి."] },
   { target: "lang", en: ["తెలుగు / English", "Switch the language any time with this button."],
     te: ["తెలుగు / English", "ఈ బటన్‌తో ఎప్పుడైనా భాష మార్చుకోండి."] },
   { target: "menu", en: ["Every page is here", "The menu lists all sections. You can replay this tour from \"Take a tour\" at the bottom of the page."],

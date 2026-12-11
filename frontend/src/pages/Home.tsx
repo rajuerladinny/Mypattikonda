@@ -14,7 +14,7 @@ import { SearchBox } from "../components/SearchBox";
 import { HeroSlides } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
-import { useSections } from "../sections";
+import { gamesPath, useSections } from "../sections";
 import { StudioTeaser } from "../components/studio";
 import { ContestTeaser } from "../components/contest";
 import { QuizTeaser } from "../components/quizTeaser";
@@ -282,6 +282,7 @@ const TOP: { to: string; icon: string; en: string; te: string; urgent?: boolean;
   { to: "/shops", icon: "🛍️", en: "Shops", te: "షాపులు" },
   { to: "/property", icon: "🏡", en: "Homes & plots", te: "ఇళ్లు, స్థలాలు" },
   { to: "/local-news", icon: "📰", en: "Town news", te: "ఊరి వార్తలు" },
+  { to: "games", icon: "🎮", en: "Games", te: "ఆటలు" },
   { to: "/list-your-shop", icon: "🏪", en: "Add your shop", te: "దుకాణం చేర్చండి", shop: true },
   { to: "/report", icon: "📣", en: "Report a problem", te: "సమస్య చెప్పండి" },
   { to: "/contact", icon: "📩", en: "Contact us", te: "సంప్రదించండి" },
@@ -294,7 +295,7 @@ function TopGrid({ onAll }: { onAll: () => void }) {
   return (
     <nav className="wrap mt-6" data-tour="grid" aria-label={pick("Main sections", "ముఖ్య విభాగాలు")}>
       <ul className="m-0 grid list-none grid-cols-4 gap-1 rounded-3xl border border-clay bg-white p-2 shadow-card sm:grid-cols-6 sm:gap-3 sm:p-4">
-        {TOP.filter((x) => has(x.to)).map((x) => (
+        {TOP.map((x) => (x.to === "games" ? { ...x, to: gamesPath(has) ?? "" } : x)).filter((x) => x.to && has(x.to)).map((x) => (
           <li key={x.to} data-tour={x.shop ? "shop" : undefined}>
             <Link to={x.to} className={`${tile} ${x.urgent ? "bg-tomato-50 text-tomato-700 hover:bg-tomato-100" : x.shop ? "bg-turmeric-50 text-ink ring-1 ring-turmeric-200 hover:bg-turmeric-100" : "text-ink hover:bg-sand"}`}>
               <span aria-hidden="true" className={`grid size-11 place-items-center rounded-2xl text-2xl ${x.urgent || x.shop ? "bg-white" : "bg-sand"}`}>{x.icon}</span>
