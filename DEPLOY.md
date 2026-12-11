@@ -32,30 +32,46 @@ The test site includes labelled **SAMPLE** shops, prices and events so every pag
 When you're ready to launch, create a new Blueprint from `render.yaml` (paid plans) instead; don't
 use the test database for real data.
 
-## Option A: Render (simplest)
+## Option A: Render + Neon + Cloudflare R2 (how mana-ooru.com runs)
 
-1. **Photo storage.** Create a bucket for photos (Cloudflare R2, AWS S3 in Mumbai `ap-south-1`,
-   or DigitalOcean Spaces). Make it publicly readable, ideally behind a custom domain such as
-   `media.yourdomain.in`. Create a **second, private** bucket for database backups. Create an
-   access key that can read and write both buckets.
-2. **Deploy.** On render.com: New → Blueprint → choose this GitHub repository. Render reads
-   `render.yaml` and creates the database, the website and a daily backup job.
-3. **Fill in the settings it asks for:**
+The website and a nightly backup job run on Render (Starter plan, Singapore). The database is a free
+Neon project. Photos and backups are in Cloudflare R2. The domain's DNS is on Cloudflare.
 
-   | Setting | Example |
+1. **Storage (Cloudflare R2).** Two buckets: `manaooru-photos` (public through the custom domain
+   `media.mana-ooru.com`) and `manaooru-backups` (private, no public access). One API token with
+   **Object Read & Write** on those two buckets only. Note the S3 endpoint
+   (`https://<account id>.r2.cloudflarestorage.com`), the access key ID and the secret.
+2. **Database (Neon).** neon.tech → New project: Postgres 16 or 17, region **AWS Asia Pacific
+   (Singapore)**. Then **Connect** → turn **off** "Connection pooling" → copy the connection string
+   (`postgresql://…neon.tech/…?sslmode=require…`). Migrations need the direct connection, not the
+   pooled one. Keep it private: paste it only into Render.
+3. **Deploy.** render.com → New → **Blueprint** → choose this repository. Render reads `render.yaml`
+   and creates the website and the backup job (no Render database).
+4. **Fill in what the Blueprint asks for:**
+
+   | Setting | Value |
    | --- | --- |
-   | `SITE_URL` | `https://pattikonda.in` |
-   | `S3_BUCKET` | `pattikonda-photos` |
-   | `S3_PUBLIC_URL` | `https://media.pattikonda.in` |
-   | `S3_ENDPOINT_URL` | R2: `https://<account>.r2.cloudflarestorage.com`; AWS: leave empty |
-   | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | the bucket access key |
-   | `BACKUP_BUCKET` (backup job) | `pattikonda-backups` (private) |
+   | `DATABASE_URL` (website **and** backup job) | the Neon connection string from step 2 |
+   | `SITE_URL` | `https://mana-ooru.com` |
+   | `S3_BUCKET` | `manaooru-photos` |
+   | `S3_PUBLIC_URL` | `https://media.mana-ooru.com` |
+   | `S3_ENDPOINT_URL` (website and backup job) | the R2 endpoint from step 1 |
+   | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` (both) | the R2 token's keys |
+   | `BACKUP_BUCKET` (backup job) | `manaooru-backups` |
+   | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | the first admin; 10+ characters; created on first start |
 
-4. **First admin:** fill in `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10+ characters) when the Blueprint
-   asks; the account is created on first start. (Or use the Shell tab:
-   `python -m app.seed --admin you@example.com "Your Name"`.)
-5. **Domain.** Add your domain under the web service's Settings → Custom Domains. Render
-   provides the HTTPS certificate.
+   Leave `SENTRY_DSN`, `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256` empty for now. `S3_REGION=auto`,
+   `SECRET_KEY` and `DATA_KEY` are set by the Blueprint. Copy `DATA_KEY` somewhere safe once
+   (website → Environment): it encrypts blood donor details and must never change.
+5. **Check it runs** at the `https://<service>.onrender.com` address Render shows: the home page
+   loads, `/api/health` answers, and you can sign in at `/admin`.
+6. **Domain.** Website → Settings → **Custom Domains** → add `mana-ooru.com` and `www.mana-ooru.com`.
+   In Cloudflare → DNS, add the records Render shows: `CNAME @ → <service>.onrender.com` and
+   `CNAME www → <service>.onrender.com` (replace the old `www` record), both **DNS only (grey
+   cloud)** so Render can issue the HTTPS certificate. Wait until Render shows both as Verified.
+7. **Photo and backup test.** Upload one photo in the editor and open it: the address should start
+   with `https://media.mana-ooru.com/`. Then backup job → **Trigger run** and check that a
+   `backups/pattikonda-….dump` file appears in `manaooru-backups`.
 
 ## Option B: Your own server (VPS)
 
