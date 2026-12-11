@@ -70,7 +70,7 @@ export function NumbersAdmin() {
 
 /* ---------------- notices ---------------- */
 
-interface AdminNotice { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null; status: string }
+interface AdminNotice { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null; status: string; reporter_contact?: string | null }
 
 export function NoticesAdmin({ townEditor = false }: { townEditor?: boolean }) {
   const q = useQuery({ queryKey: ["admin-notices"], queryFn: () => request<AdminNotice[]>("/admin/notices", auth) });
@@ -89,6 +89,10 @@ export function NoticesAdmin({ townEditor = false }: { townEditor?: boolean }) {
   return (
     <>
       <p className="muted">{ta("Power cuts, water timings, road closures. A notice disappears automatically after its end time. Times are India time (IST).")}</p>
+      {(() => {
+        const waiting = (q.data ?? []).filter((n) => n.source === "Resident report" && n.status === "draft").length;
+        return waiting > 0 && <p className="panel" role="status" style={{ background: "var(--turmeric-50, #fff8e6)" }}>📣 <strong>{waiting}</strong> {ta("problem reports from residents are waiting. Call the person or check with the office, edit the wording if needed, then publish.")}</p>;
+      })()}
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
         <div className="btn-row">
           <div className="field"><label htmlFor="nt-kind">{ta("Type")}</label><select id="nt-kind" value={f.kind} onChange={set("kind")}>{["power", "water", "road", "health", "general", "exam"].map((k) => <option key={k}>{k}</option>)}</select></div>
@@ -107,7 +111,9 @@ export function NoticesAdmin({ townEditor = false }: { townEditor?: boolean }) {
       <ErrorLine error={act.error} />
       <table className="admin-table"><thead><tr><th>{ta("Notice")}</th><th>{ta("When")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((n) => (
-          <tr key={n.id}><td>{n.kind}: <strong>{n.title_en}</strong>{n.town_slug && <span className="tag" style={{ marginLeft: 6 }}>📍 {n.town_slug}</span>}{n.area && <div className="small muted">{n.area}</div>}</td>
+          <tr key={n.id}><td>{n.kind}: <strong>{n.title_en}</strong>{n.town_slug && <span className="tag" style={{ marginLeft: 6 }}>📍 {n.town_slug}</span>}{n.area && <div className="small muted">{n.area}</div>}
+            {n.source === "Resident report" && <div className="small" style={{ marginTop: 4 }}><span className="tag">📣 {ta("From a resident")}</span>{n.body_en && <div className="muted">{n.body_en}</div>}
+              {n.reporter_contact ? <div>{ta("Contact (private)")}: <strong>{n.reporter_contact}</strong></div> : <div className="muted">{ta("No contact left")}</div>}</div>}</td>
             <td className="small">{fmt(n.starts_at)}{n.ends_at && <> → {fmt(n.ends_at)}</>}</td><td>{n.status}</td>
             <td><div className="btn-row">
               <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ kind: n.kind, title_en: n.title_en, title_te: n.title_te ?? "", body_en: n.body_en ?? "", body_te: n.body_te ?? "", area: n.area ?? "", starts_at: toLocalInput(n.starts_at), ends_at: toLocalInput(n.ends_at), source: n.source ?? "", town_slug: n.town_slug ?? "" }); }}>{ta("Edit")}</button>
@@ -195,7 +201,7 @@ export function JobsAdmin() {
 
 /* ---------------- statistics ---------------- */
 
-interface Stats { days: number; total_views: number; daily: { day: string; views: number }[]; top_pages: { key: string; count: number }[]; top_searches: { query: string; searches: number; results: number }[]; no_result_searches: { query: string; searches: number; results: number }[] }
+interface Stats { recent?: { day: string; visitors: number; views: number; shares: number }[]; days: number; total_views: number; daily: { day: string; views: number }[]; top_pages: { key: string; count: number }[]; top_searches: { query: string; searches: number; results: number }[]; no_result_searches: { query: string; searches: number; results: number }[] }
 
 export function StatsAdmin() {
   const [days, setDays] = useState(30);
@@ -208,6 +214,15 @@ export function StatsAdmin() {
       <div className="seg" role="group" aria-label="Period" style={{ marginBottom: 16 }}>
         {[7, 30, 90].map((n) => <a key={n} href="#" aria-current={days === n} onClick={(e) => { e.preventDefault(); setDays(n); }}>Last {n} days</a>)}
       </div>
+      {d?.recent && d.recent.length > 0 && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 16 }}>
+          {d.recent.map((r, n) => (
+            <div key={r.day} className="stat">
+              <p className="muted small" style={{ margin: 0 }}>{n === 0 ? ta("Today") : ta("Yesterday")} · {r.day}</p>
+              <p style={{ margin: "4px 0 0", fontSize: "1.05rem" }}>
+                👥 <strong style={{ fontSize: "1.8rem" }}>{r.visitors.toLocaleString("en-IN")}</strong> {ta("visitors")} · 📄 <strong>{r.views.toLocaleString("en-IN")}</strong> {ta("page views")} · 📤 <strong>{r.shares.toLocaleString("en-IN")}</strong> {ta("shares")}</p>
+            </div>))}
+        </div>)}
       <UsagePanel />
       {d && (
         <>

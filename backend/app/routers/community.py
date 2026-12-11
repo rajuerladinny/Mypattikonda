@@ -8,7 +8,9 @@ import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
@@ -24,6 +26,7 @@ from ..config import get_settings
 from ..db import get_db
 from ..models import Doctor, EssentialNumber, SiteSetting, Event, Job, Notice, PageStat, Place, SearchStat, Town, VisitStat
 from ..ratelimit import limit
+from ..towns import public_town_id
 
 router = APIRouter(prefix="/api", tags=["community"])
 
@@ -60,6 +63,39 @@ def notices(db: Session = Depends(get_db)):
         current=[x.NoticeOut.model_validate(n) for n in rows if n.starts_at <= now],
         upcoming=[x.NoticeOut.model_validate(n) for n in rows if n.starts_at > now],
     )
+
+
+REPORT_KINDS = {"power": ("Power cut", "కరెంట్ కోత"), "water": ("No water", "నీళ్లు రావడం లేదు"),
+                "road": ("Road problem", "రోడ్డు సమస్య"), "health": ("Health problem", "ఆరోగ్య సమస్య"),
+                "general": ("Problem reported", "సమస్య")}
+REPORT_HOURS = 12  # a published report shows for half a day unless the editor changes it
+
+
+class ReportIn(BaseModel):
+    kind: Literal["power", "water", "road", "health", "general"]
+    area: str = Field(min_length=2, max_length=120)
+    details: str = Field(min_length=10, max_length=1000)
+    contact: str | None = Field(default=None, max_length=120)
+    town_slug: str | None = Field(default=None, max_length=80)
+    website: str | None = None  # honeypot: people never fill it
+
+
+@router.post("/notices/report", status_code=201, dependencies=[Depends(limit("notice-report", 5, 3600))])
+def report_problem(data: ReportIn, db: Session = Depends(get_db)):
+    """A resident reports a power cut, no water, a blocked road… It is saved as a draft notice; an editor
+    checks it (calls the contact, asks the office) and publishes it to the Notices page and live feed."""
+    if data.website:
+        return {"ok": True}
+    en, te = REPORT_KINDS[data.kind]
+    area = data.area.strip()
+    now = svc.local_now()
+    n = Notice(kind=data.kind, title_en=f"{en}: {area}", title_te=f"{te}: {area}", body_en=data.details.strip(),
+               body_te=data.details.strip(), area=area, starts_at=now, ends_at=now + timedelta(hours=REPORT_HOURS),
+               source="Resident report", reporter_contact=(data.contact or "").strip() or None,
+               town_id=public_town_id(db, data.town_slug), status="draft")
+    db.add(n)
+    db.commit()
+    return {"ok": True}
 
 
 def expand_events(events: list[Event], start: datetime, days: int) -> list[x.EventOccurrence]:

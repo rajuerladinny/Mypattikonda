@@ -84,6 +84,7 @@ export const P = {
   About: page(load.about, "About"),
   Stories: page(load.stories, "Stories"),
   Contact: page(load.contact, "Contact"),
+  ReportProblem: page(load.contact, "ReportProblem"),
   Search: page(load.search, "Search"),
   Shops: page(load.shops, "Shops"),
   PlacePage: page(load.place, "PlacePage"),
@@ -187,7 +188,7 @@ export const P = {
 /** First part of the address -> the code that page needs. */
 const BY_SECTION: Record<string, Loader> = {
   gold: load.gold,
-  about: load.about, stories: load.stories, contact: load.contact, search: load.search, shops: load.shops,
+  about: load.about, stories: load.stories, contact: load.contact, report: load.contact, search: load.search, shops: load.shops,
   places: load.place, education: load.education, cinemas: load.cinemas, buses: load.buses, news: load.news,
   learn: load.learn, "market-prices": load.prices, temples: load.temples, visit: load.visit,
   emergency: load.emergency, weather: load.weather, doctors: load.doctors, privacy: load.privacy,

@@ -106,6 +106,7 @@ class NoticesOut(BaseModel):
 class NoticeAdminOut(NoticeOut):
     status: Status
     town_slug: str | None = None
+    reporter_contact: str | None = None
 
 
 # ---------- events ----------
@@ -228,7 +229,15 @@ class DayRow(BaseModel):
     views: int
 
 
+class DaySummary(BaseModel):
+    day: date
+    visitors: int
+    views: int
+    shares: int
+
+
 class StatsOut(BaseModel):
+    recent: list[DaySummary] = []  # today first, then yesterday
     days: int
     total_views: int
     daily: list[DayRow]

@@ -10,7 +10,7 @@ import { AreaBar, useMyArea } from "../components/AreaBar";
 import type { Notice } from "../api";
 
 export function Notices() {
-  const { t } = useLang();
+  const { t, pick } = useLang();
   useTitle(t("ntc.title"));
   const readRef = useRef<HTMLDivElement>(null);
   const q = useQuery({ queryKey: ["notices"], queryFn: api.notices, refetchInterval: 5 * 60_000 });
@@ -24,6 +24,7 @@ export function Notices() {
     <div className="wrap" style={{ maxWidth: 820 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("ntc.title")}</nav>
       <h1>{t("ntc.title")}</h1>
+      <p style={{ margin: "0 0 12px" }}><Link className="btn btn-quiet btn-small" to="/report">📣 {pick("Report a problem", "సమస్య తెలియజేయండి")}</Link></p>
       <p className="btn-row"><Link className="btn btn-quiet" to="/alerts">🔔 {t("alerts.cta")}</Link>{q.data && !none && <ReadAloud target={readRef} intro={t("ntc.title")} />}</p>
       <AreaBar />
       <div ref={readRef}>

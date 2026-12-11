@@ -238,6 +238,9 @@ PAGES.update({
                   "Last dates for exam applications, school and college admissions, government schemes and card updates, each checked on the official website, with reminders on your phone.",
                   "పరీక్ష దరఖాస్తులు, అడ్మిషన్లు, ప్రభుత్వ పథకాలు, కార్డుల అప్‌డేట్ల చివరి తేదీలు — అధికారిక వెబ్‌సైట్‌లో సరిచూసినవి, ఫోన్‌లో రిమైండర్లతో."),
     "society": ("Apartment and society notices", "అపార్ట్‌మెంట్, సొసైటీ ప్రకటనలు", "Private page for residents' associations.", "నివాసితుల సంఘాల కోసం ప్రైవేట్ పేజీ."),
+    "report": ("Report a problem in Pattikonda", "పత్తికొండలో సమస్య తెలియజేయండి",
+               "Power cut, no water or a blocked road? Tell the town. Editors check every report before it is shown.",
+               "కరెంట్ కోత, నీళ్లు రాకపోవడం, రోడ్డు మూసివేత? ఊరికి తెలియజేయండి. ప్రతి నివేదిక ఎడిటర్లు సరిచూస్తారు."),
     "clinic-token": ("Clinic token", "క్లినిక్ టోకెన్", "Private page for clinics.", "క్లినిక్‌ల కోసం ప్రైవేట్ పేజీ."),
     "this-week": ("This week in Pattikonda", "ఈ వారం పత్తికొండ",
                   "The week in Pattikonda in one message: notices, events, holidays and market prices, checked by our editors.",
@@ -266,7 +269,7 @@ PAGES.update({
 
 # Every route the app serves (first path segment -> allowed number of further segments).
 ROUTES: dict[str, set[int]] = {
-    "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
+    "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "report": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
     "cinemas": {0, 1}, "places": {1}, "buses": {0, 1}, "news": {0, 1}, "learn": {0, 1}, "market-prices": {0, 1},
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},

@@ -280,6 +280,7 @@ const TOP: { to: string; icon: string; en: string; te: string; urgent?: boolean 
   { to: "/shops", icon: "🛍️", en: "Shops", te: "షాపులు" },
   { to: "/property", icon: "🏡", en: "Homes & plots", te: "ఇళ్లు, స్థలాలు" },
   { to: "/local-news", icon: "📰", en: "Town news", te: "ఊరి వార్తలు" },
+  { to: "/report", icon: "📣", en: "Report a problem", te: "సమస్య చెప్పండి" },
   { to: "/contact", icon: "📩", en: "Contact us", te: "సంప్రదించండి" },
 ];
 

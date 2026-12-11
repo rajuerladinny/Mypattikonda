@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
+import { siteUrl } from "../ooru";
+import { trackShare } from "./shareCount";
 import { useLang } from "../i18n";
 import { timeAgo } from "../util";
 
@@ -109,6 +111,9 @@ export function LiveFeed() {
           className="mt-3 min-h-11 w-full cursor-pointer rounded-full border border-clay bg-cream font-semibold text-leaf-700 transition hover:bg-leaf-50">
           {pick(`Show ${items.length - shown.length} more`, `మరో ${items.length - shown.length} చూపించు`)} ↓</button>
       )}
+      {(filter === "all" || filter === "town") && (
+        <p className="small" style={{ margin: "10px 0 0" }}><Link to="/report">📣 {pick("Power cut, no water, road blocked? Report it", "కరెంట్ పోయిందా, నీళ్లు రాలేదా, రోడ్డు మూసేశారా? తెలియజేయండి")} →</Link></p>
+      )}
       {(filter === "cricket" || filter === "cinema") && (
         <p className="small muted" style={{ margin: "8px 0 0" }}>{pick("Headlines link to the original publisher.", "శీర్షికలు అసలు ప్రచురణకర్తకు లింక్ అవుతాయి.")} <Link to={`/news/${filter}`}>{pick("More", "మరిన్ని")} →</Link></p>
       )}
@@ -149,10 +154,22 @@ function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
   );
   const cls = `flex items-start gap-3 rounded-2xl p-3 text-ink no-underline transition ${i.url ? "hover:bg-sand" : ""} ${
     i.pinned ? "bg-turmeric-50 ring-1 ring-turmeric-200" : ""}${fresh ? " is-fresh" : ""}`;
+  // Town items get their own WhatsApp button: the title, the details and a link back to the page.
+  const shareable = !i.external && i.kind !== "welcome";
+  const waText = [`${look.icon} ${title}`, body, siteUrl(i.url ?? "/")].filter(Boolean).join("\n");
   return (
-    <li>
-      {i.url && i.external ? <a className={cls} href={i.url} target="_blank" rel="noopener noreferrer">{inner}</a>
-        : i.url ? <Link className={cls} to={i.url}>{inner}</Link> : <div className={cls}>{inner}</div>}
+    <li className="flex items-start gap-1">
+      <span className="min-w-0 flex-1">
+        {i.url && i.external ? <a className={cls} href={i.url} target="_blank" rel="noopener noreferrer">{inner}</a>
+          : i.url ? <Link className={cls} to={i.url}>{inner}</Link> : <div className={cls}>{inner}</div>}
+      </span>
+      {shareable && (
+        <a href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("live")}
+          className="mt-3 grid size-10 shrink-0 place-items-center rounded-full text-[#1a8f4c] no-underline transition hover:bg-leaf-50"
+          aria-label={`${pick("Share on WhatsApp", "వాట్సాప్‌లో షేర్ చేయండి")}: ${title}`} title={pick("Share on WhatsApp", "వాట్సాప్‌లో షేర్ చేయండి")}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2Zm5.8 14.03c-.24.68-1.42 1.3-1.95 1.34-.5.05-.97.23-3.26-.68-2.75-1.08-4.49-3.9-4.62-4.08-.13-.18-1.1-1.47-1.1-2.8 0-1.34.7-2 .95-2.27.25-.27.54-.34.72-.34h.52c.17 0 .4-.06.62.48.24.56.8 1.94.87 2.08.07.14.12.3.02.48-.09.18-.14.3-.27.46-.14.16-.29.36-.41.48-.14.14-.28.29-.12.56.16.27.71 1.17 1.52 1.9 1.05.93 1.93 1.22 2.2 1.36.27.14.43.11.59-.07.16-.18.68-.79.86-1.06.18-.27.36-.23.61-.14.25.09 1.6.75 1.87.89.27.14.45.2.52.32.07.11.07.66-.17 1.33Z"/></svg>
+        </a>
+      )}
     </li>
   );
 }
