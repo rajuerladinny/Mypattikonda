@@ -1481,3 +1481,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .scam-help { margin: 0 0 6px; color: #4b5563; }
 .told-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .told-card { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; }
+
+/* Town ticker: each item is its own link; the strip stops while a finger or the keyboard is on it. */
+.town-ticker[data-held] .ticker-run, .town-ticker:hover .ticker-run, .town-ticker:focus-within .ticker-run { animation-play-state: paused; }
+.town-tick { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 4px; border-radius: 8px;
+  color: var(--ink); text-decoration: none; white-space: nowrap; font-size: 0.9375rem; }
+.town-tick:hover { text-decoration: underline; }
+.town-tick[data-kind="notice"] { color: #8a2a12; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .town-ticker .ticker-run { flex-wrap: wrap; row-gap: 0; } .town-ticker .town-tick { white-space: normal; } }

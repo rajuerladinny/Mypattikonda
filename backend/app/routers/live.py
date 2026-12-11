@@ -21,7 +21,8 @@ from .. import locations
 from .. import services as svc
 from ..weather import cache_key as weather_key
 from ..db import get_db
-from ..models import Classified, Event, Job, MarketPrice, NewsItem, Notice, ShopOffer, SiteSetting, TtdRelease
+from ..models import (Category, Classified, Deadline, Doctor, Event, Holiday, Job, MarketPrice, NewsItem, Notice, Place, ShopOffer,
+                      SiteSetting, TtdRelease)
 
 router = APIRouter(prefix="/api", tags=["live"])
 
@@ -71,7 +72,8 @@ def _rain(db: Session, now: datetime) -> list[dict]:
                   body_te=detail_te, url="/weather", pinned=True, tag="rain")]
 
 
-def _prices(db: Session) -> list[dict]:
+def _price_rows(db: Session) -> list[tuple[str, str, str, str, datetime]]:
+    """(name_en, name_te, price_en, price_te) with a ▲/▼ against the previous day, for each crop priced in the last 2 days."""
     from ..price_alerts import display, price_value
 
     since = svc.local_today() - timedelta(days=2)
@@ -81,7 +83,7 @@ def _prices(db: Session) -> list[dict]:
     by_crop: dict[str, list[MarketPrice]] = {}
     for r in rows:
         by_crop.setdefault(r.commodity, []).append(r)
-    parts_en, parts_te, newest = [], [], None
+    out = []
     for slug, (en, te, _, _) in mandi.COMMODITIES.items():
         rs = by_crop.get(slug)
         if not rs or rs[0].price_date < since:
@@ -91,15 +93,20 @@ def _prices(db: Session) -> list[dict]:
         if len(rs) > 1 and price_value(rs[1]) != v:
             arrow = " ▲" if v > price_value(rs[1]) else " ▼"
         p_en, p_te = display(v, slug)
-        parts_en.append(f"{en} {p_en}{arrow}")
-        parts_te.append(f"{te} {p_te}{arrow}")
-        newest = max(newest or rs[0].updated_at, rs[0].updated_at)
-    if not parts_en:
+        out.append((en, te, p_en + arrow, p_te + arrow, rs[0].updated_at))
+    return out
+
+
+def _prices(db: Session) -> list[dict]:
+    rows = _price_rows(db)
+    if not rows:
         return []
+    market = locations.here().mandi_market
+    newest = max(r[4] for r in rows)
     m_en, m_te = mandi.MARKETS.get(market, (market, market))
     return [_item(f"price{newest:%Y%m%d%H%M}", "price", newest, f"Today's market prices at {m_en}",
-                  f"{m_te} మార్కెట్ నేటి ధరలు", body_en=" · ".join(parts_en), body_te=" · ".join(parts_te),
-                  url="/market-prices", tag="prices")]
+                  f"{m_te} మార్కెట్ నేటి ధరలు", body_en=" · ".join(f"{r[0]} {r[2]}" for r in rows),
+                  body_te=" · ".join(f"{r[1]} {r[3]}" for r in rows), url="/market-prices", tag="prices")]
 
 
 def _events(db: Session, now: datetime) -> list[dict]:
@@ -311,3 +318,128 @@ def live(response: Response, db: Session = Depends(get_db)):
         at = sum(i["pinned"] for i in items)
         items = items[:at] + [_welcome(now)] + items[at:39]
     return {"updated_at": datetime.now(timezone.utc), "items": items}
+
+
+# ---------- Town ticker: one short line per thing worth knowing today, each linking to its page ----------
+
+NEW_SHOP_DAYS = 14
+DEADLINE_DAYS = 7
+DAYS_TE = ("సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం")
+
+
+def _tick(id_: str, icon: str, kind: str, en: str, te: str | None, url: str) -> dict:
+    return {"id": id_, "icon": icon, "kind": kind, "text_en": en, "text_te": te or en, "url": url}
+
+
+def _day_words(d: date, today: date) -> tuple[str, str]:
+    n = (d - today).days
+    if n == 0:
+        return "today", "ఈరోజు"
+    if n == 1:
+        return "tomorrow", "రేపు"
+    return f"{d:%a} {d.day} {d:%b}", f"{DAYS_TE[d.weekday()]} {d.day} {MONTHS_TE[d.month - 1]}"
+
+
+def _tick_weather(db: Session, today: date) -> list[dict]:
+    row = db.get(SiteSetting, weather_key())
+    day = next((d for d in ((row.value or {}).get("days") or []) if d.get("date") == today.isoformat()), None) if row else None
+    if not day:  # no fresh forecast: say nothing rather than something old
+        return []
+    en, te = f"Today {day['min_c']}–{day['max_c']}°C", f"ఈరోజు {day['min_c']}–{day['max_c']}°C"
+    prob = day.get("rain_prob")
+    if (day.get("rain_mm") or 0) >= 1 or (prob or 0) >= 50:
+        en += f", rain likely ({prob}%)" if prob is not None else ", rain likely"
+        te += f", వర్షం అవకాశం ({prob}%)" if prob is not None else ", వర్షం అవకాశం"
+    return [_tick("weather", "🌦️", "weather", en, te, "/weather")]
+
+
+def _tick_notices(db: Session, now: datetime) -> list[dict]:
+    rows = db.scalars(select(Notice).where(Notice.status == "published", Notice.kind != "exam", Notice.society_id.is_(None),
+                                           (Notice.ends_at.is_(None)) | (Notice.ends_at > now), Notice.starts_at <= now + timedelta(days=1))
+                      .order_by(Notice.starts_at).limit(3)).all()
+    icons = {"power": "⚡", "water": "🚰", "road": "🚧", "health": "🩺"}
+    out = []
+    for n in rows:
+        tomorrow = n.starts_at > now and n.starts_at.astimezone(now.tzinfo).date() > now.date()
+        en, te = (f"Tomorrow: {n.title_en}", f"రేపు: {n.title_te or n.title_en}") if tomorrow else (n.title_en, n.title_te)
+        out.append(_tick(f"n{n.id}", icons.get(n.kind, "📢"), "notice", en, te, "/notices"))
+    return out
+
+
+def _tick_holidays(db: Session, today: date) -> list[dict]:
+    rows = db.scalars(select(Holiday).where(Holiday.status == "published", Holiday.day >= today, Holiday.day <= today + timedelta(days=2))
+                      .order_by(Holiday.day).limit(2)).all()
+    out = []
+    for h in rows:
+        w_en, w_te = _day_words(h.day, today)
+        what_en, what_te = ("Festival", "పండుగ") if h.kind == "festival" else ("Holiday", "సెలవు")
+        out.append(_tick(f"h{h.id}", "🎉" if h.kind == "festival" else "🏫", "holiday", f"{what_en} {w_en}: {h.name_en}",
+                         f"{w_te} {what_te}: {h.name_te or h.name_en}", "/holidays"))
+    return out
+
+
+def _tick_deadlines(db: Session, today: date) -> list[dict]:
+    rows = db.scalars(select(Deadline).where(Deadline.status == "published", Deadline.last_day >= today,
+                                             Deadline.last_day <= today + timedelta(days=DEADLINE_DAYS)).order_by(Deadline.last_day).limit(2)).all()
+    out = []
+    for d in rows:
+        w_en, w_te = _day_words(d.last_day, today)
+        out.append(_tick(f"d{d.id}", "📝", "deadline", f"Last date {w_en}: {d.title_en}",
+                         f"చివరి తేదీ {w_te}: {d.title_te or d.title_en}", "/deadlines"))
+    return out
+
+
+def _tick_new_shops(db: Session, now: datetime) -> list[dict]:
+    rows = db.execute(select(Place.slug, Place.name_en, Place.name_te, Place.locality).join(Category, Category.id == Place.category_id)
+                      .where(Place.status == "published", Place.is_fictional.is_(False), Category.group_key == "shops",
+                             Place.created_at >= now - timedelta(days=NEW_SHOP_DAYS))
+                      .order_by(Place.created_at.desc()).limit(3)).all()
+    out = []
+    for slug, en, te, area in rows:
+        near = f" · {area}" if area else ""
+        out.append(_tick(f"s{slug}", "🏪", "shop", f"New on Mana Ooru: {en}{near}", f"కొత్తగా చేరింది: {te or en}{near}", f"/shops/{slug}"))
+    return out
+
+
+def _tick_offers(db: Session) -> list[dict]:
+    from .income import _current_offers
+
+    rows = db.scalars(_current_offers(db).order_by(ShopOffer.published_at.desc().nulls_last()).limit(3)).all()
+    return [_tick(f"o{o.id}", "🏷️", "offer", f"{o.place.name_en}: {o.title} till {o.ends_on.day} {o.ends_on:%b}",
+                  f"{o.place.name_te or o.place.name_en}: {o.title_te or o.title} {o.ends_on.day} {MONTHS_TE[o.ends_on.month - 1]} వరకు",
+                  "/offers") for o in rows]
+
+
+def _tick_doctors(db: Session, today: date) -> list[dict]:
+    wd = today.weekday()
+    rules = db.scalars(select(Doctor.opd_hours).where(Doctor.status == "published", Doctor.is_fictional.is_(False))).all()
+    n = sum(any(wd in (r.get("days") or []) for r in (rs or [])) for rs in rules)
+    if not n:
+        return []
+    return [_tick("doctors", "🩺", "doctors", f"{n} doctor{'s' if n > 1 else ''} with OPD today",
+                  f"ఈరోజు {n} మంది డాక్టర్ల OPD", "/doctors")]
+
+
+def _tick_tirumala(db: Session, now: datetime) -> list[dict]:
+    rows = db.scalars(select(TtdRelease).where(TtdRelease.status == "published", TtdRelease.opens_at > now,
+                                               TtdRelease.opens_at <= now + TTD_AHEAD).order_by(TtdRelease.opens_at).limit(2)).all()
+    out = []
+    for r in rows:
+        en, te = _when(r.opens_at)
+        out.append(_tick(f"t{r.id}", "🛕", "tirumala", f"{r.title_en}: booking opens {en}", f"{r.title_te or r.title_en}: బుకింగ్ {te}",
+                         "/tirumala"))
+    return out
+
+
+@router.get("/ticker")
+def ticker(response: Response, db: Session = Depends(get_db)):
+    """Short lines for the scrolling strip under the Home hero. Only real items: an empty list hides the strip."""
+    now = svc.local_now()
+    today = now.date()
+    icons = {"tomato": "🍅", "onion": "🧅", "groundnut": "🥜", "chilli": "🌶️", "cotton": "☁️"}
+    prices = [_tick(f"p{i}", next((v for k, v in icons.items() if k in en.lower()), "🌾"), "price", f"{en} {p_en}", f"{te} {p_te}", "/market-prices")
+              for i, (en, te, p_en, p_te, _) in enumerate(_price_rows(db))]
+    items = (_tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
+             + _tick_new_shops(db, now) + _tick_offers(db) + _tick_deadlines(db, today) + _tick_doctors(db, today))
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return {"items": items[:20]}

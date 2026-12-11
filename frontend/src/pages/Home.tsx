@@ -8,7 +8,7 @@ import { api, request } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
 import { WelcomeTour } from "../components/WelcomeTour";
-import { PriceTicker } from "../components/PriceTicker";
+import { TownTicker } from "../components/TownTicker";
 import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
 import { HeroSlides } from "../components/HeroSlides";
@@ -142,7 +142,7 @@ export function Home() {
     <>
       <WelcomeTour />
       <HomeHero />
-      <div className="wrap -mt-6 relative z-10"><PriceTicker /><PriceCardButton compact /></div>
+      <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
       <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
 
