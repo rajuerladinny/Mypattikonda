@@ -35,3 +35,52 @@ test("Android shortcuts use the selected city without rewriting ordinary shared 
   await expect(page).toHaveURL(/\/buses$/);
   await expect(page.locator("main")).toContainText("APSRTC");
 });
+
+test("trip directions swap without changing the saved area", async ({page}) => {
+  await page.goto("/bengaluru/?lang=en");
+  await page.locator("#area-pick").first().selectOption("whitefield");
+  await page.goto("/bengaluru/buses");
+  const route = page.locator('a[href*="google.com/maps/dir/"]');
+  await expect(route).toHaveAttribute("href", /origin=Whitefield.*destination=Kempegowda.*travelmode=transit/);
+  await page.getByRole("button", {name: /Swap/}).click();
+  await expect(route).toHaveAttribute("href", /origin=Kempegowda.*destination=Whitefield/);
+  await page.locator("#trip-end").selectOption("airport");
+  await expect(route).toHaveCount(0);
+  await page.goto("/bengaluru/");
+  await expect(page.locator("#area-pick").first()).toHaveValue("whitefield");
+});
+
+test("notice answers respect area, day, source and expiry", async ({page}) => {
+  const now = Date.now();
+  const iso = (days: number) => new Date(now + days * 86400000).toISOString();
+  const row = { id: 11, title_en: "Test maintenance", source: "Test editor", kind: "water",
+    town: {slug:"whitefield", name_en:"Whitefield"}, starts_at: iso(1), ends_at: iso(2) };
+  await page.route("**/api/notices*", r => r.fulfill({json:{
+    current:[{...row, id:12, title_en:"Expired", starts_at:iso(-2), ends_at:iso(-1)}], upcoming:[row],
+  }}));
+  await page.goto("/bengaluru/?lang=en");
+  await page.locator("#area-pick").first().selectOption("bellandur");
+  const input = page.locator("#blr-question");
+  const answer = page.getByTestId("notice-answer");
+  await input.fill("water tomorrow");
+  await expect(answer).toContainText("No matching");
+  await input.fill("water Whitefield tomorrow");
+  await expect(answer).toContainText("Test maintenance");
+  await expect(answer).toContainText("Test editor");
+  await input.fill("water Whitefield today");
+  await expect(answer).toContainText("No matching");
+  await input.fill("water Whitefield");
+  await expect(answer).not.toContainText("Expired");
+  await expect(page.locator("#area-pick").first()).toHaveValue("bellandur");
+});
+
+test("shop quotes are editable and invalid URL inputs stay blank", async ({page}) => {
+  await page.goto("/bengaluru/advertise?lang=en");
+  await page.locator("main select").first().selectOption({index: 2});
+  await page.getByRole("link", {name:/Request a quote.*Plus/}).click();
+  await expect(page.locator("#msg")).toHaveValue(/Plus plan for 3 months/);
+  await page.locator("#msg").fill("My shop in Whitefield");
+  await expect(page.locator("#msg")).toHaveValue("My shop in Whitefield");
+  await page.goto("/bengaluru/contact?plan=premium&months=99");
+  await expect(page.locator("#msg")).toHaveValue("");
+});

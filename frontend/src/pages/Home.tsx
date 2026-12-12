@@ -1,10 +1,9 @@
-import { Bengaluru } from "../components/Bengaluru";
 import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
 import { WeatherWarnings } from "../components/Weather";
 import { HealthAlert } from "../components/HealthAlert";
 import { dTitle, left, urgency, type Deadline } from "../components/Deadline";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, request } from "../api";
 import type { Slide } from "../api";
@@ -128,6 +127,8 @@ function DayStrip() {
   );
 }
 
+const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
+
 export function Home() {
   const { t, pick, lang } = useLang();
   const { town } = useOoru();
@@ -155,7 +156,7 @@ export function Home() {
       <WelcomeTour />
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
-      {town.slug === "bengaluru" && <Bengaluru />}
+      {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
       <TopNews className="wrap mt-4" />
