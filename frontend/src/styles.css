@@ -1590,6 +1590,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .nipah-help p { margin: 0 0 10px; line-height: 1.5; }
 .nipah-call { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 
+/* ---------- Big story (Trending) ---------- */
+.big-story { margin: 0 0 20px; padding: 16px 18px; border-radius: 22px; background: #f3faf5; border: 2px solid #9fd0b2; }
+.big-story h2 { margin: 2px 0 4px; font-size: 1.35rem; }
+.big-story-tag { display: inline-block; margin: 0; padding: 2px 12px; border-radius: 999px; background: #1d6b45; color: #fff; font-weight: 700; font-size: .85rem; }
+
 /* ---------- 90s Memories ---------- */
 .n90-hero { position: relative; overflow: hidden; margin: 8px 0 28px; padding: 28px 24px; border-radius: 28px; color: #fff;
   background: repeating-linear-gradient(0deg, rgb(255 255 255 / .03) 0 2px, transparent 2px 4px), linear-gradient(135deg, #2f7a4f, #0d3b26);

@@ -20,7 +20,7 @@ from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
 
 import httpx
-from sqlalchemy import delete, select
+from sqlalchemy import delete, literal_column, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -116,13 +116,20 @@ def store_items(db: Session, feed: NewsFeed, items: list[dict]) -> int:
     items = [i for i in items if not is_social(i.get("source_name"))]
     if not items:
         return 0
+    now = datetime.now(timezone.utc)
     rows = [{
         "feed_id": feed.id, "section": feed.section, "title": i["title"][:500], "summary": i["summary"],
         "url": i["url"], "source_name": (i["source_name"] or feed.name)[:160], "language": feed.language,
-        "published_at": min(i["published_at"], datetime.now(timezone.utc)),
-    } for i in items]
-    stmt = insert(NewsItem).values(rows).on_conflict_do_nothing(index_elements=["url"]).returning(NewsItem.id)
-    return len(db.execute(stmt).all())
+        "published_at": min(i["published_at"], now), "rank": n, "seen_at": now,
+    } for n, i in enumerate(items)]
+    rows = list({r["url"]: r for r in reversed(rows)}.values())  # a feed can repeat a link; keep its first place
+    stmt = insert(NewsItem).values(rows)
+    # A headline already stored keeps everything except its place in the feed, which is refreshed each fetch.
+    # Only the same feed moves it, so two feeds sharing a link don't fight over it.
+    stmt = stmt.on_conflict_do_update(index_elements=["url"], set_={"rank": stmt.excluded.rank, "seen_at": stmt.excluded.seen_at},
+                                      where=NewsItem.feed_id == stmt.excluded.feed_id)
+    inserted = db.execute(stmt.returning(literal_column("xmax = 0"))).scalars().all()
+    return sum(bool(x) for x in inserted)
 
 
 def prune(db: Session) -> None:

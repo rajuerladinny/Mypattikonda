@@ -233,4 +233,9 @@ FEEDS = [
     # Health alerts: Nipah (also added by migration 0067). The Nipah page and ticker line show while these have fresh news.
     ("health", "Google News · Nipah virus (English)", "https://news.google.com/rss/search?q=Nipah+virus+India&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
     ("health", "Google News · నిపా వైరస్ (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A8%E0%B0%BF%E0%B0%AA%E0%B0%BE+%E0%B0%B5%E0%B1%88%E0%B0%B0%E0%B0%B8%E0%B1%8D&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    # State news in Trending, so a big regional story isn't lost among national headlines (also added by migration 0068)
+    ("trending", "Google News · Andhra Pradesh (English)", "https://news.google.com/rss/search?q=%22Andhra+Pradesh%22&hl=en-IN&gl=IN&ceid=IN:en", "en", AP),
+    ("trending", "Google News · Telangana (English)", "https://news.google.com/rss/search?q=Telangana&hl=en-IN&gl=IN&ceid=IN:en", "en", AP),
+    ("trending", "Google News · ఆంధ్రప్రదేశ్, తెలంగాణ (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%86%E0%B0%82%E0%B0%A7%E0%B1%8D%E0%B0%B0%E0%B0%AA%E0%B1%8D%E0%B0%B0%E0%B0%A6%E0%B1%87%E0%B0%B6%E0%B1%8D+OR+%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B0%82%E0%B0%97%E0%B0%BE%E0%B0%A3&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    ("trending", "Google News · Karnataka (English)", "https://news.google.com/rss/search?q=Karnataka&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
 ]

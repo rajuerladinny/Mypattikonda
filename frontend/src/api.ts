@@ -164,7 +164,8 @@ export interface MarketPrices { market: string; commodity: string; unit: "kg" | 
 
 export type NewsSection = "cricket" | "cinema" | "trending" | "tirumala" | "tech" | "jobs" | "agri" | "health";
 export interface NewsItem { id: number; title: string; summary: string | null; url: string; source_name: string | null; language: string; published_at: string }
-export interface News { section: NewsSection; items: NewsItem[]; updated_at: string | null }
+export interface BigStory { label: string; sources: number; items: NewsItem[] }
+export interface News { section: NewsSection; items: NewsItem[]; updated_at: string | null; big_story?: BigStory | null }
 export interface ArticleCard {
   slug: string; topic: string | null; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null;
   reading_minutes: number; published_at: string | null;

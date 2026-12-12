@@ -20,7 +20,7 @@ export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
 ];
 
 export function News() {
-  const { t, locale } = useLang();
+  const { t, locale, pick } = useLang();
   const { section = "cricket" } = useParams();
   const [params] = useSearchParams();
   const lang = params.get("lang") === "en" || params.get("lang") === "te" ? params.get("lang")! : undefined;
@@ -57,6 +57,15 @@ export function News() {
       </div>
       {q.isLoading && <div className="skeleton" style={{ height: 320 }} aria-hidden="true" />}
       {q.isError && <p className="error-box">{t("err.load")}</p>}
+      {q.data?.big_story && (
+        <section className="big-story" aria-labelledby="big-story-h">
+          <p className="big-story-tag">🔥 {pick("Big story", "పెద్ద వార్త")}</p>
+          <h2 id="big-story-h">{q.data.big_story.label}</h2>
+          <p className="small muted" style={{ margin: "0 0 8px" }}>{pick(`In the news from ${q.data.big_story.sources} publishers in the last two days.`,
+            `గత రెండు రోజుల్లో ${q.data.big_story.sources} పత్రికల్లో వార్తల్లో ఉంది.`)}</p>
+          <Headlines items={q.data.big_story.items} compact />
+        </section>
+      )}
       {q.data && (q.data.items.length > 0 ? <Headlines items={q.data.items} /> : <p className="panel panel-mist">{t("news.empty")}</p>)}
       <AdSlot placement="news" />
       <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{t("news.note")}</p>
