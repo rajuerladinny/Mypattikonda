@@ -14,7 +14,8 @@ interface Photo { src: string; width: number | null; height: number | null; vari
 export interface Memory { id: number; body: string; place: string | null; year_text: string | null; name: string | null; lang: string; published_at: string | null; photo: Photo | null }
 interface NinetiesData { counts: Record<string, number>; mine: string[]; memories: Memory[] }
 
-interface Card { key: string; icon: string; en: string; te: string; enText: string; teText: string }
+/* img: a freely licensed photo in public/assets/nineties (credits in CREDITS.md there). */
+interface Card { key: string; icon: string; en: string; te: string; enText: string; teText: string; img?: { file: string; alt: string; credit: string; source: string } }
 interface Group { id: string; icon: string; en: string; te: string; cards: Card[] }
 
 /* Keys must match CARD_KEYS in backend/app/routers/nineties.py. */
@@ -22,46 +23,73 @@ const GROUPS: Group[] = [
   { id: "tv", icon: "📺", en: "TV and radio", te: "టీవీ, రేడియో", cards: [
     { key: "antenna", icon: "📡", en: "Turning the antenna", te: "యాంటెన్నా తిప్పడం",
       enText: "One person on the roof turning the antenna, another shouting from below: \"Now it's clear! No, go back!\"",
-      teText: "ఒకరు మేడ మీద యాంటెన్నా తిప్పుతుంటే, కింద నుండి ఇంకొకరు \"ఇప్పుడు వచ్చింది! లేదు, వెనక్కి!\" అని అరవడం." },
+      teText: "ఒకరు మేడ మీద యాంటెన్నా తిప్పుతుంటే, కింద నుండి ఇంకొకరు \"ఇప్పుడు వచ్చింది! లేదు, వెనక్కి!\" అని అరవడం.",
+      img: {file: "antenna.webp", alt: "A TV antenna on a rooftop in Kakinada", credit: "Adityamadhav83 / Wikimedia Commons (CC BY-SA 4.0)", source: "https://commons.wikimedia.org/wiki/File:A_television_antenna_in_Kakinada.JPG"} },
     { key: "doordarshan", icon: "📺", en: "One channel, whole street", te: "ఒకే ఛానెల్, వీధి అంతా",
       enText: "For years Doordarshan was the only channel, and the house with a TV had the whole street sitting on its floor.",
       teText: "చాలా ఏళ్లు దూరదర్శన్ ఒక్కటే ఛానెల్. టీవీ ఉన్న ఇంట్లో నేల మీద వీధి అంతా కూర్చునేది." },
     { key: "radio", icon: "📻", en: "The radio in the morning", te: "పొద్దున్నే రేడియో",
       enText: "The day started with the radio: news, film songs, and someone turning the knob to find the station.",
-      teText: "రోజు రేడియోతో మొదలయ్యేది: వార్తలు, సినిమా పాటలు, స్టేషన్ కోసం నాబ్ తిప్పడం." },
+      teText: "రోజు రేడియోతో మొదలయ్యేది: వార్తలు, సినిమా పాటలు, స్టేషన్ కోసం నాబ్ తిప్పడం.",
+      img: {file: "radio.webp", alt: "An old radio-cum-tape recorder", credit: "రవిచంద్ర / Wikimedia Commons (CC BY-SA 3.0)", source: "https://commons.wikimedia.org/wiki/File:National_Panasonic_Radio_cum_Taperecorder.jpg"} },
     { key: "cassette", icon: "📼", en: "Rewinding with a pencil", te: "పెన్సిల్‌తో క్యాసెట్ రివైండ్",
       enText: "When the tape came out, a pencil in the cassette hole and patient turning fixed it. Saving the battery too.",
-      teText: "టేప్ బయటకు వస్తే, క్యాసెట్ రంధ్రంలో పెన్సిల్ పెట్టి ఓపికగా తిప్పడం. బ్యాటరీ కూడా ఆదా." },
+      teText: "టేప్ బయటకు వస్తే, క్యాసెట్ రంధ్రంలో పెన్సిల్ పెట్టి ఓపికగా తిప్పడం. బ్యాటరీ కూడా ఆదా.",
+      img: {file: "cassette.webp", alt: "An audio cassette", credit: "Jacek Halicki / Wikimedia Commons (CC BY-SA 4.0)", source: "https://commons.wikimedia.org/wiki/File:2023_Kaseta_magnetofonowa_i_minikaseta_(2).jpg"} },
+    { key: "vcr", icon: "📼", en: "Renting a VCR for the night", te: "రాత్రికి VCR అద్దెకు",
+      enText: "Renting a VCR and a few video cassettes for one night, and the family watching two or three films back to back.",
+      teText: "ఒక రాత్రికి VCR, కొన్ని వీడియో క్యాసెట్లు అద్దెకు తెచ్చి, కుటుంబమంతా వరుసగా రెండు మూడు సినిమాలు చూడటం." },
+    { key: "film-roll", icon: "📷", en: "A film roll of 36 photos", te: "36 ఫోటోల ఫిల్మ్ రోల్",
+      enText: "Thinking twice before each click, then waiting days at the photo studio to see how the prints came out.",
+      teText: "ప్రతి క్లిక్ ముందు రెండుసార్లు ఆలోచించడం, తర్వాత ప్రింట్లు ఎలా వచ్చాయో చూడటానికి ఫోటో స్టూడియోలో రోజులు ఎదురుచూడటం." },
   ] },
   { id: "home", icon: "🏠", en: "At home", te: "ఇంట్లో", cards: [
     { key: "std-booth", icon: "☎️", en: "The STD booth", te: "STD బూత్",
       enText: "Calling a relative in another town meant a trip to the yellow STD/PCO booth, watching the meter run.",
-      teText: "వేరే ఊరి బంధువులకు ఫోన్ అంటే పసుపు రంగు STD/PCO బూత్‌కు వెళ్లి, మీటర్ తిరుగుతుంటే చూడటం." },
+      teText: "వేరే ఊరి బంధువులకు ఫోన్ అంటే పసుపు రంగు STD/PCO బూత్‌కు వెళ్లి, మీటర్ తిరుగుతుంటే చూడటం.",
+      img: {file: "std-booth.webp", alt: "A small yellow STD ISD PCO booth by the road", credit: "Flickr user banana chippy / Wikimedia Commons (CC BY-SA 3.0)", source: "https://commons.wikimedia.org/wiki/File:STD_ISD_PCO_India.jpg"} },
+    { key: "coin-phone", icon: "🪙", en: "The one-rupee coin phone", te: "ఒక రూపాయి కాయిన్ ఫోన్",
+      enText: "A coin box phone on the shop counter: drop a one-rupee coin, dial, and talk fast before the time ran out.",
+      teText: "షాపు కౌంటర్ మీద కాయిన్ బాక్స్ ఫోన్: ఒక రూపాయి నాణెం వేసి, నంబర్ తిప్పి, టైమ్ అయిపోయేలోపు త్వరగా మాట్లాడటం.",
+      img: {file: "coin-phone.webp", alt: "A yellow coin phone that says Use One Rupee Coin", credit: "McKay Savage from London, UK / Wikimedia Commons (CC BY 2.0)", source: "https://commons.wikimedia.org/wiki/File:India_-_Sights_%26_Culture_-_Ubiquitous_Public_Phone_(2508063572).jpg"} },
+    { key: "dial-phone", icon: "☎️", en: "The dial phone at home", te: "ఇంట్లో డయల్ ఫోన్",
+      enText: "The first landline in the street, dialling with one finger, and neighbours giving out your number for their calls.",
+      teText: "వీధిలో మొదటి ల్యాండ్‌లైన్, ఒక వేలితో డయల్ తిప్పడం, ఇరుగుపొరుగు వాళ్లు తమ కాల్స్ కోసం మీ నంబర్ ఇవ్వడం." },
     { key: "letters", icon: "✉️", en: "Waiting for letters", te: "ఉత్తరం కోసం ఎదురుచూపు",
       enText: "Postcards and blue inland letters, and the whole house gathering when the postman came.",
-      teText: "పోస్ట్ కార్డులు, నీలం ఇన్‌లాండ్ లెటర్లు. పోస్ట్‌మ్యాన్ వస్తే ఇల్లంతా చుట్టూ చేరడం." },
+      teText: "పోస్ట్ కార్డులు, నీలం ఇన్‌లాండ్ లెటర్లు. పోస్ట్‌మ్యాన్ వస్తే ఇల్లంతా చుట్టూ చేరడం.",
+      img: {file: "letters.webp", alt: "A blue inland letter card", credit: "Veera.sj / Wikimedia Commons (CC BY-SA 4.0)", source: "https://commons.wikimedia.org/wiki/File:Inland_Letter_-_India.jpg"} },
     { key: "power-cut", icon: "🪔", en: "Power cut evenings", te: "కరెంట్ పోయిన సాయంత్రాలు",
       enText: "When the power went, out came the lantern, everyone moved to the terrace, and the stories began.",
-      teText: "కరెంట్ పోతే లాంతరు వెలిగించి, అందరూ మేడ మీదకు చేరి, కథలు మొదలు." },
+      teText: "కరెంట్ పోతే లాంతరు వెలిగించి, అందరూ మేడ మీదకు చేరి, కథలు మొదలు.",
+      img: {file: "power-cut.webp", alt: "An old kerosene lantern", credit: "Geossegawa / Wikimedia Commons (CC BY 4.0)", source: "https://commons.wikimedia.org/wiki/File:Kerosene_Lamp_and_glass_01.jpg"} },
     { key: "cinema-hall", icon: "🎞️", en: "The cinema hall", te: "సినిమా హాల్",
       enText: "Queueing for tickets on release day, the cheapest seats at the front, and whistles when the hero came on.",
-      teText: "విడుదల రోజు టికెట్ కోసం క్యూ, ముందు వరుసలో తక్కువ ధర టికెట్లు, హీరో రాగానే ఈలలు." },
+      teText: "విడుదల రోజు టికెట్ కోసం క్యూ, ముందు వరుసలో తక్కువ ధర టికెట్లు, హీరో రాగానే ఈలలు.",
+      img: {file: "cinema-hall.webp", alt: "The balcony ticket counter of an old single-screen cinema", credit: "DesiBoy101 / Wikimedia Commons (CC BY 4.0)", source: "https://commons.wikimedia.org/wiki/File:Ticket_counter_for_balcony_at_Alankar_Cinema,_Pune.jpg"} },
   ] },
   { id: "school", icon: "🏫", en: "School days", te: "బడి రోజులు", cards: [
     { key: "slate", icon: "🪨", en: "Slate and slate pencil", te: "పలక, బలపం",
       enText: "Writing on a slate, wiping it with your hand, and sometimes tasting the slate pencil.",
-      teText: "పలక మీద రాయడం, చేత్తో తుడవడం, అప్పుడప్పుడూ బలపం రుచి చూడటం." },
+      teText: "పలక మీద రాయడం, చేత్తో తుడవడం, అప్పుడప్పుడూ బలపం రుచి చూడటం.",
+      img: {file: "slate.webp", alt: "A writing slate", credit: "Petr Adam Dohnálek / Wikimedia Commons (CC BY-SA 3.0 cz)", source: "https://commons.wikimedia.org/wiki/File:B%C5%99idlicov%C3%A1_psac%C3%AD_tabulka_004.jpg"} },
     { key: "ink-pen", icon: "🖋️", en: "Ink pen and blue fingers", te: "ఇంకు పెన్, నీలం వేళ్లు",
       enText: "Filling the fountain pen from the ink bottle, and blue fingers all day after.",
-      teText: "ఇంకు సీసా నుండి పెన్ నింపడం, ఆ తర్వాత రోజంతా నీలం రంగు వేళ్లు." },
+      teText: "ఇంకు సీసా నుండి పెన్ నింపడం, ఆ తర్వాత రోజంతా నీలం రంగు వేళ్లు.",
+      img: {file: "ink-pen.webp", alt: "Fountain pens and ink bottles", credit: "Jose Camões Silva / Wikimedia Commons (CC BY 2.0)", source: "https://commons.wikimedia.org/wiki/File:Pens_and_ink_(5964948286).jpg"} },
+    { key: "computer-class", icon: "🖥️", en: "The first computer class", te: "మొదటి కంప్యూటర్ క్లాస్",
+      enText: "Taking off your chappals outside the computer room, and a few students sharing one big boxy monitor.",
+      teText: "కంప్యూటర్ గది బయట చెప్పులు విప్పడం, ఒక పెద్ద డబ్బా మానిటర్ ముందు కొంతమంది పిల్లలు కలిసి కూర్చోవడం." },
   ] },
   { id: "games", icon: "🏏", en: "Games outside", te: "బయట ఆటలు", cards: [
     { key: "goli", icon: "🔮", en: "Marbles (golilu)", te: "గోలీలు",
       enText: "A pocket full of glass marbles, a small hole in the ground, and winning your friend's best one.",
-      teText: "జేబు నిండా గోలీలు, నేల మీద చిన్న గుంట, స్నేహితుడి మంచి గోలీ గెలవడం." },
+      teText: "జేబు నిండా గోలీలు, నేల మీద చిన్న గుంట, స్నేహితుడి మంచి గోలీ గెలవడం.",
+      img: {file: "goli.webp", alt: "Coloured glass marbles", credit: "Conrad 7 / Wikimedia Commons (CC0)", source: "https://commons.wikimedia.org/wiki/File:Several_marbles.jpg"} },
     { key: "gilli-danda", icon: "🪵", en: "Gilli-danda", te: "బిళ్లంగోడు",
       enText: "A short stick, a long stick, and a lot of running. And a window or two at risk.",
-      teText: "చిన్న బిళ్ల, పొడవు కర్ర, చాలా పరుగు. ఒకటో రెండో కిటికీలు ప్రమాదంలో." },
+      teText: "చిన్న బిళ్ల, పొడవు కర్ర, చాలా పరుగు. ఒకటో రెండో కిటికీలు ప్రమాదంలో.",
+      img: {file: "gilli-danda.webp", alt: "Children playing gilli-danda on open ground", credit: "Srvyadav / Wikimedia Commons (CC BY-SA 4.0)", source: "https://commons.wikimedia.org/wiki/File:Jgp_gilli_danda.jpg"} },
     { key: "street-cricket", icon: "🏏", en: "Street cricket", te: "వీధి క్రికెట్",
       enText: "Stones for stumps, \"one tip one hand\", and the ball lost in the neighbour's compound.",
       teText: "రాళ్లే వికెట్లు, \"ఒన్ టిప్ ఒన్ హ్యాండ్\", పక్కింటి కాంపౌండ్‌లో పడిపోయిన బంతి." },
@@ -76,6 +104,25 @@ const GROUPS: Group[] = [
     { key: "cycle-hire", icon: "🚲", en: "Cycle on hire", te: "అద్దె సైకిల్",
       enText: "Hiring a cycle by the hour from the shop, and learning to ride it under the bar.",
       teText: "షాపులో గంటకు సైకిల్ అద్దెకు తీసుకుని, బార్ కింద నుండి తొక్కడం నేర్చుకోవడం." },
+  ] },
+  { id: "style", icon: "👕", en: "Clothes and style", te: "బట్టలు, స్టైల్", cards: [
+    { key: "tailor", icon: "🧵", en: "New clothes from the tailor", te: "టైలర్ దగ్గర కొత్త బట్టలు",
+      enText: "Buying cloth before the festival, the tailor's tape round your waist, and going back every day to ask \"Is it ready?\"",
+      teText: "పండగ ముందు బట్ట కొనడం, టైలర్ నడుము చుట్టూ టేప్ కొలవడం, \"అయిపోయిందా?\" అని రోజూ వెళ్లి అడగడం." },
+  ] },
+  { id: "vehicles", icon: "🛵", en: "On the road", te: "రోడ్డు మీద", cards: [
+    { key: "scooter", icon: "🛵", en: "Tilting the scooter to start it", te: "స్కూటర్ వంచి స్టార్ట్ చేయడం",
+      enText: "When the scooter wouldn't start, tilting it to one side and kicking again. Then the whole family on it, the little one standing in front.",
+      teText: "స్కూటర్ స్టార్ట్ కాకపోతే ఒక పక్కకు వంచి మళ్లీ కిక్ కొట్టడం. తర్వాత కుటుంబమంతా దాని మీద, చిన్నోడు ముందు నిలబడి." },
+    { key: "moped", icon: "🛵", en: "The moped with pedals", te: "పెడల్స్ ఉన్న మోపెడ్",
+      enText: "Pedalling to start it, pedalling again up the slope, and a bag of vegetables hanging from the handle.",
+      teText: "స్టార్ట్ చేయడానికి పెడల్ తొక్కడం, ఎత్తు వస్తే మళ్లీ పెడల్, హ్యాండిల్‌కు కూరగాయల సంచి." },
+    { key: "ambassador", icon: "🚖", en: "The Ambassador car", te: "అంబాసిడర్ కారు",
+      enText: "The rounded Ambassador: the officers' car, the wedding car, and the taxi that took the whole family to the railway station.",
+      teText: "గుండ్రటి అంబాసిడర్: ఆఫీసర్ల కారు, పెళ్లి కారు, కుటుంబమంతా రైల్వే స్టేషన్‌కు వెళ్లిన టాక్సీ." },
+    { key: "motorbike", icon: "🏍️", en: "The bike you could hear coming", te: "దూరం నుండే వినిపించే బైక్",
+      enText: "A heavy motorcycle you could hear from the next street, and children running out to watch it go past.",
+      teText: "పక్క వీధి నుండే శబ్దం వినిపించే బరువైన బైక్, అది వెళ్తుంటే చూడటానికి బయటకు పరుగెత్తే పిల్లలు." },
   ] },
 ];
 
@@ -167,7 +214,12 @@ function CardItem({ c, data }: { c: Card; data?: NinetiesData }) {
       ...old, counts: { ...old.counts, [r.card]: r.count }, mine: old.mine.includes(r.card) ? old.mine : [...old.mine, r.card] })),
   });
   return (
-    <li className={`n90-card${mine ? " is-mine" : ""}`}>
+    <li className={`n90-card${mine ? " is-mine" : ""}${c.img ? " has-photo" : ""}`}>
+      {c.img && (
+        <figure className="n90-card-photo">
+          <img src={`/assets/nineties/${c.img.file}`} alt={c.img.alt} loading="lazy" decoding="async" width={640} height={480} />
+          <figcaption><a href={c.img.source} target="_blank" rel="noopener noreferrer">{pick("Photo", "ఫోటో")}: {c.img.credit}</a></figcaption>
+        </figure>)}
       <span className="n90-card-icon" aria-hidden="true">{c.icon}</span>
       <div className="n90-card-body">
         <strong>{pick(c.en, c.te)}</strong>
