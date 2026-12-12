@@ -9,14 +9,22 @@ import { ReportStatus } from "../components/ReportStatus";
 const KINDS = ["other", "new_listing", "correction", "photo"].map((value) => ({ value, key: `contact.k.${value}` as Key }));
 
 export function Contact() {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   useTitle(t("nav.contact"));
   const [params] = useSearchParams();
   const initialKind = KINDS.some((k) => k.value === params.get("type")) ? params.get("type")! : "other";
   const place = params.get("place") ?? undefined;
   const history = params.get("topic") === "history";
   const [kind, setKind] = useState(initialKind);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() => {
+    const plan = params.get("plan");
+    const months = params.get("months") ?? "";
+    if (initialKind !== "other" || (plan !== "plus" && plan !== "premium") || !/^([1-9]|1[0-2])$/.test(months)) return "";
+    const name = plan === "plus" ? "Plus" : "Premium";
+    if (lang === "kn") return `ನನ್ನ ಅಂಗಡಿಗೆ ${months} ತಿಂಗಳ ${name} ಯೋಜನೆಯ ಒಟ್ಟು ವೆಚ್ಚ ಮತ್ತು ಲಭ್ಯತೆ ತಿಳಿಸಿ.`;
+    return pick(`Please confirm availability and the total price for the ${name} plan for ${months} ${months === "1" ? "month" : "months"}.`,
+      `నా దుకాణానికి ${months} నెలల ${name} ప్లాన్ లభ్యత మరియు మొత్తం ధర తెలియజేయండి.`);
+  });
   const [reply, setReply] = useState("");
   const [hp, setHp] = useState("");
   const [touched, setTouched] = useState(false);

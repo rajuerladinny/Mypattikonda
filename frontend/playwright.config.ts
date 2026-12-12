@@ -19,6 +19,6 @@ export default defineConfig({
   },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"] } },
-    { name: "desktop", use: { viewport: { width: 1280, height: 900 } }, testMatch: /navigation\.spec/ },
+    { name: "desktop", use: { viewport: { width: 1280, height: 900 } }, testMatch: /(navigation|bengaluru)\.spec/ },
   ],
 });

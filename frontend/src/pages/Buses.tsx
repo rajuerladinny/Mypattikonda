@@ -1,3 +1,4 @@
+import { CityTrip } from "../components/CityTrip";
 import { useOoru } from "../ooru";
 import { sources } from "../components/cityGuide";
 import { useSections } from "../sections";
@@ -159,6 +160,7 @@ export function Buses() {
         <h1 style={{ margin: 0 }}>🚌 {t("bus.title")}</h1>
         <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
       </div>
+      {city && <CityTrip />}
       {city ? <section className="panel panel-mist mb-4">
         <h2>{kn ? "ನಗರ ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣದ ಬಸ್ಸುಗಳು" : "City and airport buses"}</h2>
         <p>{kn ? "ಮಾರ್ಗ ಮತ್ತು ಸಮಯವನ್ನು ಪ್ರಯಾಣಕ್ಕೂ ಮೊದಲು ಬಿಎಂಟಿಸಿ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ." : "Check routes and timings with BMTC before you travel. This board shows community timetables. For live updates, open Namma BMTC."}</p>

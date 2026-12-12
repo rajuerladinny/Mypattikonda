@@ -1,3 +1,4 @@
+import { NoticeAnswer } from "./NoticeAnswer";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -22,6 +23,7 @@ export function Bengaluru() {
   const notices = useQuery({ queryKey: ["notices"], queryFn: api.notices, refetchInterval: 300_000 });
   const relevant = notices.data?.current.filter(n => !area || !n.town || n.town.slug === area);
   const matches = question.trim() ? suggestions(question) : topics.slice(0, more ? topics.length : 10);
+  const kind = question.trim() ? matches[0]?.[0].split("?kind=")[1] : undefined;
   const tr = (en: string, local: string) => kn ? local : en;
   return <section className="wrap mt-6" aria-labelledby="blr-guide">
     <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-clay sm:p-7">
@@ -35,6 +37,7 @@ export function Bengaluru() {
         className="input w-full" placeholder={tr("Try “airport bus” or “plumber”", "ಉದಾ. ವಿಮಾನ ನಿಲ್ದಾಣ ಬಸ್, ಪ್ಲಂಬರ್")} />
       <p className="small muted mt-2" lang="en">English · ಕನ್ನಡ · తెలుగు · हिन्दी</p>
       <div aria-live="polite">
+        {(kind === "power" || kind === "water" || kind === "road") && <NoticeAnswer question={question} kind={kind} />}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {matches.map(([path, en, local]) => {
             const kind = path.split("?kind=")[1];
