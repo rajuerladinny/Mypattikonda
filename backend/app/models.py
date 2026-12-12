@@ -17,6 +17,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     SmallInteger,
     String,
@@ -25,6 +26,7 @@ from sqlalchemy import (
     Time,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -2047,3 +2049,73 @@ class Feedback(LocationScoped, Base):
     lang: Mapped[str] = mapped_column(String(2), default="te")
     done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+# ---------- Home services (plumbers, electricians and others, booked by time slot) ----------
+
+HOME_SERVICE_SKILLS = ("plumber", "electrician", "carpenter", "painter", "mason", "ac-repair", "appliance-repair",
+                       "borewell-motor", "welder", "house-cleaning", "pest-control", "beautician", "mehendi", "cook",
+                       "driver", "tailor")
+HOME_SERVICE_SLOTS = ("08-11", "11-14", "14-17", "17-20")
+BOOKING_STATUSES = ("requested", "accepted", "declined", "cancelled", "done")
+OPEN_BOOKING_STATUSES = ("requested", "accepted")
+
+
+class ServiceWorker(LocationScoped, TimestampMixin, Base):
+    """A local worker (plumber, electrician, beautician...) residents can book by time slot. Workers sign up
+    themselves; nothing shows until an editor approves them. They manage bookings with a private link."""
+
+    __tablename__ = "service_workers"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="service_worker_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str] = mapped_column(String(20), index=True)
+    skills: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    area: Mapped[str | None] = mapped_column(String(120))             # where they work, as they wrote it
+    about: Mapped[str | None] = mapped_column(Text)
+    charges: Mapped[str | None] = mapped_column(String(160))          # "Visit ₹150, then by the job"
+    years: Mapped[int | None] = mapped_column(Integer)
+    photo_key: Mapped[str | None] = mapped_column(String(255))
+    photo_variants: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    photo_width: Mapped[int | None] = mapped_column(Integer)
+    photo_height: Mapped[int | None] = mapped_column(Integer)
+    off_days: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")  # ISO dates they can't work
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # an editor saw their ID
+    lang: Mapped[str] = mapped_column(String(2), default="te")
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    rating_sum: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    rating_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    jobs_done: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
+class ServiceBooking(LocationScoped, TimestampMixin, Base):
+    """A resident's booking of one worker for one slot on one day. One open booking per worker per slot."""
+
+    __tablename__ = "service_bookings"
+    __table_args__ = (
+        CheckConstraint(_in("status", BOOKING_STATUSES), name="service_booking_status"),
+        CheckConstraint(_in("slot", HOME_SERVICE_SLOTS), name="service_booking_slot"),
+        Index("uq_service_booking_open_slot", "worker_id", "day", "slot", unique=True,
+              postgresql_where=text("status IN ('requested', 'accepted')")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    worker_id: Mapped[int] = mapped_column(ForeignKey("service_workers.id", ondelete="CASCADE"), index=True)
+    skill: Mapped[str] = mapped_column(String(40))
+    day: Mapped[date] = mapped_column(Date, index=True)
+    slot: Mapped[str] = mapped_column(String(5))
+    name: Mapped[str] = mapped_column(String(80))
+    phone: Mapped[str] = mapped_column(String(20))                    # shown only to the booked worker
+    area: Mapped[str | None] = mapped_column(String(120))
+    address: Mapped[str | None] = mapped_column(String(240))          # shown to the worker once they accept
+    problem: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="requested")
+    worker_note: Mapped[str | None] = mapped_column(String(240))      # "Bring the tap", "Can't come, try Ravi"
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    resident_hash: Mapped[str] = mapped_column(String(64))
+    stars: Mapped[int | None] = mapped_column(Integer)
+    review: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
