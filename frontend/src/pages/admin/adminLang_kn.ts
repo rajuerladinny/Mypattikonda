@@ -5,7 +5,7 @@ export const KN: Record<string, string> = {
   // tabs and header
   "Editor": "ಸಂಪಾದಕ", "Sign out": "ಸೈನ್ ಔಟ್", "Today": "ಇಂದು", "Inbox": "ಇನ್‌ಬಾಕ್ಸ್", "Re-check": "ಮರುಪರಿಶೀಲನೆ", "Notices": "ಸೂಚನೆಗಳು",
   "Missing": "ಕಾಣೆಯಾದವರು", "Ask the town": "ಊರನ್ನು ಕೇಳಿ", "Offers": "ಆಫರ್‌ಗಳು", "Enquiries": "ವಿಚಾರಣೆಗಳು", "Wishes": "ಶುಭಾಶಯಗಳು",
-  "Local news": "ಸ್ಥಳೀಯ ಸುದ್ದಿ", "90s memories": "90ರ ನೆನಪುಗಳು", "Sports": "ಕ್ರೀಡೆ", "Board": "ಫಲಕ", "Blood": "ರಕ್ತದಾನಿಗಳು", "Farmers": "ರೈತರು", "Prices": "ಬೆಲೆಗಳು",
+  "Local news": "ಸ್ಥಳೀಯ ಸುದ್ದಿ", "90s memories": "90ರ ನೆನಪುಗಳು", "Feedback": "ಅಭಿಪ್ರಾಯ", "Sports": "ಕ್ರೀಡೆ", "Board": "ಫಲಕ", "Blood": "ರಕ್ತದಾನಿಗಳು", "Farmers": "ರೈತರು", "Prices": "ಬೆಲೆಗಳು",
   "Alerts": "ಎಚ್ಚರಿಕೆಗಳು", "Listings": "ಪಟ್ಟಿಗಳು", "Shop owners": "ಅಂಗಡಿ ಮಾಲೀಕರು", "Doctors": "ವೈದ್ಯರು", "Events": "ಕಾರ್ಯಕ್ರಮಗಳು",
   "Jobs": "ಉದ್ಯೋಗಗಳು", "Numbers": "ಸಂಖ್ಯೆಗಳು", "News": "ಸುದ್ದಿ", "Learn": "ಕಲಿಯಿರಿ", "Categories": "ವಿಭಾಗಗಳು",
   "Photos & slides": "ಫೋಟೋಗಳು, ಸ್ಲೈಡ್‌ಗಳು", "History": "ಇತಿಹಾಸ", "Bus routes": "ಬಸ್ ಮಾರ್ಗಗಳು", "Banks": "ಬ್ಯಾಂಕ್‌ಗಳು",

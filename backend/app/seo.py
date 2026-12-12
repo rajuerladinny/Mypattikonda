@@ -114,6 +114,9 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
     "tech": ("Tech & AI: free courses, open-source tools, AI news and job notifications", "టెక్ & ఏఐ: ఉచిత కోర్సులు, ఓపెన్-సోర్స్ టూల్స్, ఏఐ వార్తలు, ఉద్యోగాలు",
              "Learn AI and coding for free: government NPTEL/SWAYAM, Harvard CS50, freeCodeCamp and more, open-source tools, the latest AI news and job notifications.",
              "ఏఐ, కోడింగ్ ఉచితంగా నేర్చుకోండి: ప్రభుత్వ NPTEL/SWAYAM, హార్వర్డ్ CS50, freeCodeCamp, ఓపెన్-సోర్స్ టూల్స్, తాజా ఏఐ వార్తలు, ఉద్యోగ నోటిఫికేషన్లు."),
+    "feedback": ("Share your feedback", "మీ అభిప్రాయం చెప్పండి",
+                 "Tell us what you like and what we should add next. It takes ten seconds.",
+                 "మీకు ఏది నచ్చింది, ఇంకా ఏమి చేర్చాలో చెప్పండి. పది సెకన్లు చాలు."),
     "90s": ("Remember the 90s? Memories of the town in the 1990s", "90ల జ్ఞాపకాలు: ఆనాటి మన ఊరు",
             "Antenna on the roof, cassettes, STD booths, goli soda and street cricket. Tap what you remember, share an old photo of the town and try the 90s quiz.",
             "మేడ మీద యాంటెన్నా, క్యాసెట్లు, STD బూత్, గోలీ సోడా, వీధి క్రికెట్. మీకు గుర్తున్నవి నొక్కండి, ఊరి పాత ఫోటో పంపండి, 90ల క్విజ్ ఆడండి."),
@@ -287,7 +290,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "90s": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "90s": {0}, "feedback": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "gold": {0}, "links": {0},
 }
 
