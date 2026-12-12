@@ -182,3 +182,28 @@ app.include_router(gold.router)
 app.include_router(property_routes.router)
 app.include_router(instagram_routes.router)
 app.include_router(pages.router)
+
+
+class HeadAsGet:
+    """Answer HEAD for pages, robots.txt and the sitemap the way GET would, without the body.
+    Crawlers and sitemap checkers send HEAD first; a 405 there can make them skip the page.
+    API paths are left alone (a GET there may count a view)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "HEAD" or scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, send)
+
+        async def no_body(message):
+            if message["type"] == "http.response.body":
+                if message.get("more_body"):
+                    return
+                message = {"type": "http.response.body", "body": b"", "more_body": False}
+            await send(message)
+
+        await self.app(dict(scope, method="GET"), receive, no_body)
+
+
+app.add_middleware(HeadAsGet)

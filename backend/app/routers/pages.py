@@ -193,9 +193,12 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     """(path, last modified) of the current town's public pages."""
     from ..models import BankBranch, Guide, Scheme, Town, TripPlan
 
+    from ..seo import empty_pages
+
     today = svc.local_today().isoformat()
+    empty = empty_pages(db)
     urls: list[tuple[str, str | None]] = [("/" + p if p else "/", today if p in ("", "market-prices", "notices", "weather") else None)
-                                          for p in STATIC_SITEMAP]
+                                          for p in STATIC_SITEMAP if p not in empty]
     from .metro import state as metro_state
 
     if metro_state(db)["on"]:

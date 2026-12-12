@@ -460,6 +460,26 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     return True
 
 
+# Section pages that are only a list: while the list is empty they stay out of the sitemap and carry
+# "noindex", so search engines don't judge a new town by blank pages. They come back on their own once
+# something is published. Path -> key in /api/sections.
+EMPTY_WHEN = {
+    "shops": "shops", "temples": "temples", "visit": "visit", "education": "education", "cinemas": "cinemas",
+    "services": "services", "doctors": "doctors", "events": "events", "jobs": "jobs", "learn": "learn", "stories": "stories",
+    "towns": "towns", "offers": "offers", "weddings": "weddings", "banks": "banks", "ask": "questions", "guides": "guides",
+    "farm-hire": "farm_hire", "local-news": "local_news", "sports": "sports", "exams": "exams", "gold": "gold",
+    "property": "property", "plots": "property", "news/cricket": "cricket", "news/cinema": "cinema", "news/trending": "news",
+}
+
+
+def empty_pages(db: Session) -> frozenset[str]:
+    """Paths from EMPTY_WHEN whose section has nothing published in the current town."""
+    from .routers.site import sections
+
+    counts = sections(db)
+    return frozenset(p for p, key in EMPTY_WHEN.items() if not counts.get(key))
+
+
 def build(path: str, db: Session, lang: str) -> Page:
     parts = [p for p in path.strip("/").split("/") if p]
     head = parts[0] if parts else ""
@@ -475,6 +495,8 @@ def build(path: str, db: Session, lang: str) -> Page:
     page.noindex = head in ("search", "admin", "owner", "ad-report", "clinic-token", "society", "wishes", "posters", "me") or (head == "list-your-shop" and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
+    if rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db):
+        page.noindex = True
     name = page_text(head)[1 if lang == "te" else 0].split(":")[0] if head in PAGES else ""
     if head:
         page.crumbs = [(town_name(lang), "/"), (name, "/" + head)]

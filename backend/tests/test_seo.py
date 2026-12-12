@@ -104,3 +104,24 @@ def test_home_preloads_its_top_photo_only_on_the_home_page(client, site):
     preload = '<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />'
     assert preload in client.get("/").text
     assert preload not in client.get("/buses").text
+
+
+def test_empty_sections_stay_out_of_search_until_they_have_content(client, site, editor):
+    assert "/doctors</loc>" not in client.get("/sitemap.xml").text
+    assert re.search(r'<meta name="robots" content="noindex', client.get("/doctors").text)
+    assert re.search(r'<meta name="robots" content="noindex', client.get("/news/cricket").text)
+    d = client.post("/api/admin/doctors", headers=editor, json={"name": "Dr Test", "clinic_text": "Test clinic"}).json()
+    client.post(f"/api/admin/doctors/{d['id']}/status/published", headers=editor)
+    assert "<loc>https://pattikonda.example/doctors</loc>" in client.get("/sitemap.xml").text
+    assert 'name="robots"' not in client.get("/doctors").text
+    # Pages that always have something stay listed.
+    xml = client.get("/sitemap.xml").text
+    assert "/weather</loc>" in xml and "/emergency</loc>" in xml and "/market-prices</loc>" in xml
+
+
+def test_head_requests_answer_like_get_without_a_body(client, site):
+    for path in ("/", "/robots.txt", "/sitemap.xml", "/weather"):
+        r = client.head(path)
+        assert r.status_code == 200 and r.content == b"", path
+    assert client.head("/no-such-page-here").status_code == 404
+    assert client.head("/sitemap.xml").headers["content-type"].startswith("application/xml")
