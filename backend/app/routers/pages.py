@@ -153,14 +153,14 @@ def robots():
         "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /rentals/post\nDisallow: /property/post\nDisallow: /property/manage\nDisallow: /property/dealer\nDisallow: /owner\nDisallow: /ad-report\nDisallow: /clinic-token\nDisallow: /society\n"
         # The same pages of the other towns (/adoni/admin…).
         "Disallow: /*/admin\nDisallow: /*/search\nDisallow: /*/list-your-shop/preview/\nDisallow: /*/events/submit\n"
-        "Disallow: /*/jobs/post\nDisallow: /*/rentals/post\nDisallow: /*/property/post\nDisallow: /*/property/manage\nDisallow: /*/property/dealer\nDisallow: /*/owner\nDisallow: /*/ad-report\nDisallow: /*/clinic-token\nDisallow: /*/society\n"
+        "Disallow: /*/jobs/post\nDisallow: /*/rentals/post\nDisallow: /*/property/post\nDisallow: /*/property/manage\nDisallow: /*/property/dealer\nDisallow: /*/owner\nDisallow: /*/ad-report\nDisallow: /*/clinic-token\nDisallow: /*/society\nDisallow: /*/home-services/my\nDisallow: /*/home-services/b/\n"
         f"\nSitemap: {site}/sitemap.xml\n"
     )
 
 
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
                   "buses", "notices", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
-                  "news/cinema", "news/trending", "news/tech", "news/jobs", "news/agri", "tech", "agri", "nipah", "90s", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
+                  "news/cinema", "news/trending", "news/tech", "news/jobs", "news/agri", "tech", "agri", "nipah", "90s", "home-services", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
                   "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "gold"]
 
 
