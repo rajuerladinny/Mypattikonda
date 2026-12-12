@@ -1677,3 +1677,9 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .top-news-list a { font-weight: 600; line-height: 1.35; color: inherit; text-decoration: none; }
 .top-news-list a:hover { text-decoration: underline; }
 .top-news-list .src { font-size: .8rem; color: #6b7b71; }
+
+/* A wide slide shown whole: the picture fits inside, a blurred copy of it fills the space around. */
+.hero-photo.whole { overflow: hidden; background: #1c2a22; }
+.hero-photo-blur { position: absolute; inset: -24px; background-size: cover; background-position: center; filter: blur(18px) brightness(0.6); }
+.hero-photo.whole picture, .hero-photo.whole img { position: relative; }
+.hero-photo.whole img { object-fit: contain; }

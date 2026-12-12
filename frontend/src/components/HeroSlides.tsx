@@ -9,7 +9,11 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.
 
 /** Photo background for the Home hero. Changes every 7 seconds, with pause, previous and next
  *  buttons (WCAG 2.2.2), and stays still for visitors who prefer reduced motion. */
-export function HeroSlides({ slides }: { slides: Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption">[] }) {
+/** A slide; `fit: "whole"` shows the entire picture (no trimming) over a blurred copy of itself,
+ *  for wide pictures such as two old photos side by side. */
+export type HeroSlide = Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption"> & { fit?: "whole" };
+
+export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const { t, pick } = useLang();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(reducedMotion);
@@ -30,7 +34,8 @@ export function HeroSlides({ slides }: { slides: Pick<Slide, "photo" | "place_pa
     <>
       <div className="hero-photos" aria-hidden="true">
         {slides.map((s, i) => (
-          <div key={s.place_path + s.photo.id} className={`hero-photo${i === index ? " active" : ""}`}>
+          <div key={s.place_path + s.photo.id} className={`hero-photo${i === index ? " active" : ""}${s.fit === "whole" ? " whole" : ""}`}>
+            {s.fit === "whole" && <div className="hero-photo-blur" style={{ backgroundImage: `url(${s.photo.src})` }} />}
             <Picture photo={s.photo} alt="" sizes="(min-width: 1200px) 1200px, 100vw" />
           </div>
         ))}

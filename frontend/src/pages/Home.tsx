@@ -13,7 +13,7 @@ import { WelcomeTour } from "../components/WelcomeTour";
 import { TownTicker } from "../components/TownTicker";
 import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
-import { HeroSlides } from "../components/HeroSlides";
+import { HeroSlides, type HeroSlide } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 import { gamesPath, useSections } from "../sections";
@@ -369,6 +369,17 @@ const MARKET_SLIDE = {
     alt: "", caption: null, credit: "Mana Ooru (illustration)", focal_x: 0.9, focal_y: 0.5 },
 };
 
+// Old Pattikonda photos shared by a resident (town gate and four-pillar mandapam, side by side);
+// they come right after the market painting.
+const OLD_TOWN_SLIDE: HeroSlide = {
+  fit: "whole", // the whole picture, so neither photo is cut
+  title_en: "Old Pattikonda: the town gate and the four-pillar mandapam", title_te: "పాత పత్తికొండ: ఊరి ద్వారం, నాలుగు స్తంభాల మండపం",
+  caption: null, place_path: "/90s",
+  photo: { id: -2, kind: "photo", src: "/assets/pattikonda-old-memories.webp", variants: [], width: 1600, height: 880,
+    alt: "Two old photos of Pattikonda: the town gate with people walking through it, and the stone four-pillar mandapam under big trees",
+    caption: null, credit: "Old photo, shared by Raju", focal_x: 0.5, focal_y: 0 },
+};
+
 function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption">[] }) {
   const { t, lang } = useLang();
   const { town } = useOoru();
@@ -383,8 +394,9 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
   // A town with photos shows its photo slider in the banner instead of the painted background:
   // on the right on laptops and desktops, under the search on phones and tablets.
   const side = gallery.length > 0;
-  // Pattikonda's tomato-market painting stays the first thing visitors see: it opens the slider.
-  const sideSlides = town.slug === DEFAULT_OORU ? [MARKET_SLIDE, ...gallery] : gallery;
+  // Pattikonda's tomato-market painting stays the first thing visitors see: it opens the slider,
+  // followed by the old town photos.
+  const sideSlides = town.slug === DEFAULT_OORU ? [MARKET_SLIDE, OLD_TOWN_SLIDE, ...gallery] : gallery;
   return (
     <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
       {!side && <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />}
