@@ -14,7 +14,7 @@ import { trackShare } from "./shareCount";
 
 type L = [string, Key];
 const GROUPS: { id: string; en: string; te: string; kn: string; icon: string; links: L[] }[] = [
-  { id: "everyday", en: "Everyday", te: "రోజువారీ", kn: "ದಿನನಿತ್ಯ", icon: "☀️", links: [["/market-prices", "footer.prices"], ["/gold", "nav.gold"], ["/farmers", "nav.farmers"], ["/buses", "footer.buses"], ["/trains", "nav.trains"], ["/journey", "footer.journey"], ["/metro", "nav.metro"], ["/play", "nav.play"], ["/quiz", "nav.quiz"], ["/me", "nav.me"], ["/photo-contest", "nav.contest"], ["/instagram", "nav.instagram"], ["/today", "nav.today"], ["/timings", "nav.timings"], ["/holidays", "nav.holidays"], ["/this-week", "nav.thisWeek"],
+  { id: "everyday", en: "Everyday", te: "రోజువారీ", kn: "ದಿನನಿತ್ಯ", icon: "☀️", links: [["/market-prices", "footer.prices"], ["/gold", "nav.gold"], ["/farmers", "nav.farmers"], ["/agri", "nav.agri"], ["/buses", "footer.buses"], ["/trains", "nav.trains"], ["/journey", "footer.journey"], ["/metro", "nav.metro"], ["/play", "nav.play"], ["/quiz", "nav.quiz"], ["/me", "nav.me"], ["/photo-contest", "nav.contest"], ["/instagram", "nav.instagram"], ["/today", "nav.today"], ["/timings", "nav.timings"], ["/holidays", "nav.holidays"], ["/this-week", "nav.thisWeek"],
     ["/weather", "wx.short"], ["/notices", "cat.notices"], ["/doctors", "doc.short"], ["/emergency", "nav.emergency"], ["/alerts", "alerts.short"]] },
   { id: "community", en: "Community", te: "సమాజం", kn: "ಸಮುದಾಯ", icon: "🤝", links: [["/ask", "nav.ask"], ["/missing", "nav.missing"], ["/polls", "nav.polls"], ["/local-news", "nav.localNews"], ["/feedback", "nav.feedback"], ["/offers", "nav.offers"], ["/weddings", "nav.weddings"], ["/farm-hire", "nav.farmHire"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
     ["/property", "nav.property"], ["/board", "nav.board"], ["/rentals", "nav.rentals"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
@@ -28,7 +28,7 @@ const GROUPS: { id: string; en: string; te: string; kn: string; icon: string; li
 const OPTIONAL = ["/metro", "/play", "/quiz", "/photo-contest", "/get-a-website", "/gold"];
 
 const ICONS: Record<string, string> = {
-  "/market-prices": "📈", "/gold": "🪙", "/farmers": "🌾", "/buses": "🚌", "/trains": "🚆", "/journey": "🧭", "/metro": "🚇", "/play": "🔤", "/quiz": "❓", "/instagram": "📸",
+  "/market-prices": "📈", "/gold": "🪙", "/farmers": "🌾", "/agri": "🌱", "/buses": "🚌", "/trains": "🚆", "/journey": "🧭", "/metro": "🚇", "/play": "🔤", "/quiz": "❓", "/instagram": "📸",
   "/today": "🌅", "/timings": "🕰️", "/holidays": "🎉", "/this-week": "📅", "/weather": "🌦️", "/notices": "📌", "/doctors": "🩺",
   "/emergency": "🆘", "/alerts": "🔔", "/ask": "💬", "/missing": "🔎", "/local-news": "📰", "/feedback": "💬", "/offers": "🏷️", "/wishes": "🎂", "/jobs": "💼",
   "/board": "🛒", "/property": "🏡", "/rentals": "🔑", "/blood": "🩸", "/events": "🎪", "/temples": "🛕", "/visit": "🗺️", "/tirumala": "🙏", "/directory": "☎️",

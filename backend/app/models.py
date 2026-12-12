@@ -452,7 +452,7 @@ class MarketPrice(TimestampMixin, Base):
     entered_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id"))
 
 
-NEWS_SECTIONS = ("cricket", "cinema", "trending", "tirumala", "tech", "jobs")
+NEWS_SECTIONS = ("cricket", "cinema", "trending", "tirumala", "tech", "jobs", "agri")
 ARTICLE_SECTIONS = ("learn",)
 
 

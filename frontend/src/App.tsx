@@ -197,6 +197,7 @@ export function App() {
           <Route path="/tirumala" element={<P.Tirumala />} />
           <Route path="/mantralayam-route" element={<P.MantralayamRoute />} />
           <Route path="/tech" element={<P.TechHub />} />
+          <Route path="/agri" element={<P.Agri />} />
           <Route path="/90s" element={<P.Nineties />} />
           <Route path="/feedback" element={<P.Feedback />} />
           <Route path="/deadlines" element={<P.Deadlines />} />
