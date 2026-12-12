@@ -1,5 +1,8 @@
 # Pattikonda app in the Google Play Store
 
+The maintained Android project is now in [android](../android/README.md). Use it for release builds. The Bubblewrap walkthrough below is an alternative. Do not create a second listing or reuse the example declarations without checking the live service.
+
+
 The website already works like an app (it can be installed from the browser, works offline for
 recent pages and sends alerts). To put it **in the Play Store** we wrap it as a
 *Trusted Web Activity* (TWA): a small Android app that opens the website full-screen, without the

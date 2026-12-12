@@ -1,3 +1,5 @@
+import { useOoru } from "../ooru";
+import { useAreas, useMyArea } from "../components/AreaBar";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -12,9 +14,23 @@ const TYPES = ["full-time", "part-time", "daily-wage", "contract", "internship"]
 const boosted = (j: { boosted_until?: string | null }) => !!j.boosted_until && j.boosted_until >= new Date().toISOString().slice(0, 10);
 
 export function Jobs() {
-  const { t, locale, pick } = useLang();
+  const { t, locale, pick, lang } = useLang();
+  const city = useOoru().town.slug === "bengaluru";
+  const [area] = useMyArea();
+  const local = useAreas().find(a => a.slug === area);
+  const [near, setNear] = useState(false);
+  const [filter, setFilter] = useState("");
+  const kn = lang === "kn";
   useTitle(t("jobs.title"));
   const q = useQuery({ queryKey: ["jobs"], queryFn: api.jobs });
+  const normalized = (s: string) => s.toLowerCase().replace(/[\s-]+/g, "");
+  const rows = q.data?.filter(j => {
+    if (!city) return true;
+    const where = normalized(j.location ?? "");
+    const terms = [j.title, j.employer, j.job_type, j.location, j.description].join(" ");
+    return normalized(terms).includes(normalized(filter))
+      && (!near || !local || [local.name_en, local.name_te, local.slug].some(n => n && where.includes(normalized(n))));
+  });
   return (
     <div className="wrap" style={{ maxWidth: 860 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("jobs.title")}</nav>
@@ -22,9 +38,14 @@ export function Jobs() {
       <p>{t("jobs.intro")}</p>
       <p className="notice" role="note">{t("jobs.safety")}</p>
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
-      {q.data?.length === 0 && <p className="panel panel-mist">{t("jobs.none")}</p>}
+      {city && <div className="panel mb-4">
+        <label htmlFor="jobs-keywords">{kn ? "ಕೆಲಸ ಅಥವಾ ಪ್ರದೇಶ ಹುಡುಕಿ" : "Search jobs by skill, employer or area"}</label>
+        <input className="input" id="jobs-keywords" type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder="React, internship, walk-in" />
+        {local && <label><input type="checkbox" checked={near} onChange={e => setNear(e.target.checked)} /> {kn ? local.name_te : local.name_en}</label>}
+      </div>}
+      {rows?.length === 0 && <p className="panel panel-mist">{t("jobs.none")}</p>}
       <ul className="job-list">
-        {q.data?.map((j) => (
+        {rows?.map((j) => (
           <li key={j.id} className={`panel${boosted(j) ? " !border-turmeric-400 ring-2 ring-turmeric-200" : ""}`}>
             {boosted(j) && <span className="tag !bg-turmeric-400 !text-ink" style={{ marginBottom: 6 }}>★ {pick("Highlighted", "హైలైట్")}</span>}
             <h2 style={{ fontSize: "1.1875rem", margin: 0 }}>{j.title}</h2>

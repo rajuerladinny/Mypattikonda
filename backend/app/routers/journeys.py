@@ -76,7 +76,7 @@ def network(db: Session) -> dict:
                     minutes, estimated = max(15, 5 * round(_km(a, b) * ROAD_FACTOR / BUS_KMH * 60 / 5)), True
                 link = locations.path(f"/buses/{r.slug}", t)
                 for d in r.departures:
-                    label = bus_text.TYPES.get(d.bus_type, bus_text.TYPES["other"])[0]
+                    label = bus_text.regional_types().get(d.bus_type, bus_text.regional_types()["other"])[0]
                     if d.via:
                         label += f" via {d.via}"
                     legs.append({"from": _id(t.name_en), "to": dest, "depart": _minutes(d.departs), "minutes": minutes,

@@ -48,7 +48,7 @@ def board(response: Response, db: Session = Depends(get_db)):
     routes = [_route_summary(r) | {"confirmed_by_residents": flags[r.id], "ask_confirm": due("bus", r.last_checked, now.date())}
               for r in rows]
     return {"now": now.isoformat(), "weekday": now.weekday(), "routes": routes,
-            "types": {k: {"en": v[0], "te": v[1], "women_free": v[2]} for k, v in buses.TYPES.items()}}
+            "types": {k: {"en": v[0], "te": v[1], "women_free": v[2]} for k, v in buses.regional_types().items()}}
 
 
 class ReportIn(BaseModel):

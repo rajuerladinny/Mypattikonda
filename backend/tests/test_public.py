@@ -81,3 +81,9 @@ def test_bus_routes_draft_until_published(client, editor):
     routes = {r["slug"]: r for r in client.get("/api/bus-routes").json()}
     kurnool = routes["pattikonda-to-kurnool"]
     assert kurnool["operator"] == "APSRTC" and kurnool["confirmed_departures"] == []
+
+
+def test_verified_directory_excludes_demo_before_pagination(client):
+    result = client.get("/api/places?verified=true&limit=100").json()
+    assert all(p["verified"] and p["slug"] != "demo" for p in result["items"])
+    assert result["total"] < client.get("/api/places").json()["total"]

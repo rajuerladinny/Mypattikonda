@@ -278,5 +278,5 @@ export const SWITCH: Record<"te" | "kn", { label: string; aria: string }> = {
 
 /** Text whose Pattikonda wording names its own landmarks: other towns get plain wording. [English, Telugu] */
 export const OTHER_TOWNS: Record<string, [string, string]> = {
-  "search.placeholder": ["e.g. a shop name or nearby landmark", "ఉదా: దుకాణం పేరు లేదా దగ్గరి గుర్తు"],
+  "search.placeholder": ["Shop or place", "ఉదా: దుకాణం పేరు లేదా దగ్గరి గుర్తు"],
 };

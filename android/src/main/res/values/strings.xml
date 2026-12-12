@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Mana Ooru</string>
+    <string name="prices">Market prices</string>
+    <string name="buses">Buses</string>
+    <string name="shops">Shops</string>
+    <string name="no_browser">Enable a web browser to open Mana Ooru, then try again.</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://mana-ooru.com\"}}]</string>
+</resources>

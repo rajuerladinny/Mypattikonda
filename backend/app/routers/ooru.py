@@ -106,8 +106,12 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     town = locations.get(row.slug)
     with locations.using(town):
         # Shops and services only: places to visit (temples on the circuits, forts) are seeded from public sources.
-        places = db.scalar(select(func.count()).select_from(Place).join(Category, Place.category_id == Category.id)
-                           .where(Place.status == "published", Category.group_key != "visit")) or 0
+        listing_query = select(func.count()).select_from(Place).join(Category, Place.category_id == Category.id).where(
+            Place.status == "published", Category.group_key != "visit")
+        if town.slug == "bengaluru":
+            listing_query = listing_query.where(Category.group_key == "shops", Place.verified_at.is_not(None),
+                                                Place.is_fictional.is_(False))
+        places = db.scalar(listing_query) or 0
         numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(EssentialNumber.status == "published")) or 0
         routes = db.scalar(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")) or 0
         keys = {f["key"] for f in facts(db)}
@@ -121,7 +125,7 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     # "tab": the editor tab where the item is filled in (the admin screen links straight to it).
     tabs = {"editors": "Users", "numbers": "Numbers", "places": "Listings", "buses": "Bus routes", "pin": "Directory", "prices": "Prices", "channel": "WhatsApp"}
     check = lambda key, ok, en, te, have: {"key": key, "ok": ok, "label_en": en, "label_te": te, "have": have, "tab": tabs[key]}  # noqa: E731
-    return [
+    checks = [
         check("editors", editors >= 1, "At least one local editor", "కనీసం ఒక స్థానిక ఎడిటర్", editors),
         check("numbers", numbers >= 5, "Emergency and helpline numbers (5 or more)", "అత్యవసర నంబర్లు (5 లేదా ఎక్కువ)", numbers),
         check("places", places >= 10, "Checked shops and services (10 or more)", "పరిశీలించిన దుకాణాలు, సేవలు (10 లేదా ఎక్కువ)", places),
@@ -130,6 +134,21 @@ def _readiness(db: Session, row: Location) -> list[dict]:
         check("prices", prices >= 1, "Market prices from the last week", "గత వారం మార్కెట్ ధరలు", prices),
         check("channel", channel, "The town's WhatsApp channel link", "ఊరి వాట్సాప్ ఛానల్ లింక్", int(channel)),
     ]
+
+    if town.slug == "bengaluru":
+        from ..models import Town
+        from .metro import state
+        with locations.using(town):
+            areas = db.scalars(select(Town).where(Town.kind == "area", Town.status == "published")).all()
+            mapped = sum(a.latitude is not None and a.longitude is not None for a in areas)
+            checked = state(db)["on"]
+        checks.extend([
+            {"key": "areas", "ok": bool(areas) and mapped == len(areas), "label_en": "Mapped neighbourhoods",
+             "label_te": "ನಕ್ಷೆಯಲ್ಲಿರುವ ಪ್ರದೇಶಗಳು", "have": mapped, "tab": "Towns"},
+            {"key": "metro", "ok": checked, "label_en": "Metro network reviewed and enabled",
+             "label_te": "ಮೆಟ್ರೋ ಜಾಲದ ಪರಿಶೀಲನೆ", "have": int(checked), "tab": "Metro"},
+        ])
+    return checks
 
 
 def health(db: Session, town: Here) -> dict:

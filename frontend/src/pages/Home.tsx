@@ -1,3 +1,4 @@
+import { Bengaluru } from "../components/Bengaluru";
 import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
 import { WeatherWarnings } from "../components/Weather";
 import { HealthAlert } from "../components/HealthAlert";
@@ -154,6 +155,7 @@ export function Home() {
       <WelcomeTour />
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
+      {town.slug === "bengaluru" && <Bengaluru />}
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
       <TopNews className="wrap mt-4" />
@@ -312,15 +314,16 @@ const TOP: { to: string; icon: string; en: string; te: string; urgent?: boolean;
 function TopGrid({ onAll }: { onAll: () => void }) {
   const { pick } = useLang();
   const { has } = useSections();
+  const city = useOoru().town.slug === "bengaluru";
   const tile = "flex h-full min-h-[5.5rem] w-full flex-col items-center justify-start gap-1.5 rounded-2xl px-0.5 py-2 pt-3 text-center text-[0.78rem] font-semibold leading-tight no-underline transition hover:-translate-y-0.5 [overflow-wrap:normal]";
   return (
     <nav className="wrap mt-6" data-tour="grid" aria-label={pick("Main sections", "ముఖ్య విభాగాలు")}>
       <ul className="m-0 grid list-none grid-cols-4 gap-1 rounded-3xl border border-clay bg-white p-2 shadow-card sm:grid-cols-6 sm:gap-3 sm:p-4">
-        {TOP.map((x) => (x.to === "games" ? { ...x, to: gamesPath(has) ?? "" } : x)).filter((x) => x.to && has(x.to)).map((x) => (
+        {TOP.filter(x => !city || x.to !== "/tirumala").map((x) => (x.to === "games" ? { ...x, to: gamesPath(has) ?? "" } : x)).filter((x) => x.to && has(x.to)).map((x) => (
           <li key={x.to} data-tour={x.shop ? "shop" : undefined}>
             <Link to={x.to} className={`${tile} ${x.urgent ? "bg-tomato-50 text-tomato-700 hover:bg-tomato-100" : x.shop ? "bg-turmeric-50 text-ink ring-1 ring-turmeric-200 hover:bg-turmeric-100" : "text-ink hover:bg-sand"}`}>
               <span aria-hidden="true" className={`grid size-11 place-items-center rounded-2xl text-2xl ${x.urgent || x.shop ? "bg-white" : "bg-sand"}`}>{x.icon}</span>
-              {pick(x.en, x.te)}
+              {city && x.to === "/local-news" ? "Local news" : pick(x.en, x.te)}
             </Link>
           </li>
         ))}

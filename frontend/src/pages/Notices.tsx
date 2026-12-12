@@ -1,7 +1,9 @@
+import { sources } from "../components/cityGuide";
+import { useOoru } from "../ooru";
 import { useRef } from "react";
 import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { NoticeItem } from "../components/NoticeList";
 import { useLang } from "../i18n";
@@ -10,23 +12,43 @@ import { AreaBar, useMyArea } from "../components/AreaBar";
 import type { Notice } from "../api";
 
 export function Notices() {
-  const { t, pick } = useLang();
-  useTitle(t("ntc.title"));
+  const { t, pick, lang } = useLang();
+  const { town } = useOoru();
+  const [params] = useSearchParams();
+  const city = town.slug === "bengaluru";
+  const kn = lang === "kn";
+  const title = city ? (kn ? "ಪ್ರದೇಶದ ಸೂಚನೆಗಳು" : "Area notices") : t("ntc.title");
+  const kinds = [["road", "Traffic", "ಸಂಚಾರ", "Traffic Police"], ["power", "Power", "ವಿದ್ಯುತ್", "BESCOM"],
+    ["water", "Water", "ನೀರು", "BWSSB"]] as const;
+  const selected = city ? kinds.find(([key]) => key === params.get("kind")) : undefined;
+  const matches = (n: Notice) => !selected || n.kind === selected[0];
+  useTitle(title);
   const readRef = useRef<HTMLDivElement>(null);
   const q = useQuery({ queryKey: ["notices"], queryFn: api.notices, refetchInterval: 5 * 60_000 });
   const [area] = useMyArea();
   // In a city with an area chosen: that area's notices and city-wide ones; the rest folded away below.
   const mine = (n: Notice) => !area || !n.town || n.town.slug === area;
-  const data = q.data && { current: q.data.current.filter(mine), upcoming: q.data.upcoming.filter(mine) };
-  const others = q.data ? [...q.data.current, ...q.data.upcoming].filter((n) => !mine(n)) : [];
+  const data = q.data && { current: q.data.current.filter(matches).filter(mine), upcoming: q.data.upcoming.filter(matches).filter(mine) };
+  const others = q.data ? [...q.data.current, ...q.data.upcoming].filter((n) => matches(n) && !mine(n)) : [];
   const none = data && data.current.length + data.upcoming.length === 0;
   return (
     <div className="wrap" style={{ maxWidth: 820 }}>
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("ntc.title")}</nav>
-      <h1>{t("ntc.title")}</h1>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {title}</nav>
+      <h1>{title}</h1>
       <p style={{ margin: "0 0 12px" }}><Link className="btn btn-quiet btn-small" to="/report">📣 {pick("Report a problem", "సమస్య తెలియజేయండి")}</Link></p>
-      <p className="btn-row"><Link className="btn btn-quiet" to="/alerts">🔔 {t("alerts.cta")}</Link>{q.data && !none && <ReadAloud target={readRef} intro={t("ntc.title")} />}</p>
+      <p className="btn-row"><Link className="btn btn-quiet" to="/alerts">🔔 {t("alerts.cta")}</Link>{q.data && !none && <ReadAloud target={readRef} intro={title} />}</p>
       <AreaBar />
+      {city && <section className="panel panel-mist mb-4">
+        <nav className="btn-row" aria-label={kn ? "ಸೂಚನೆಗಳ ವಿಧ" : "Notice type"}>
+          <Link className={`btn btn-small ${selected ? "btn-secondary" : ""}`} to="/notices" aria-current={!selected ? "page" : undefined}>{kn ? "ಎಲ್ಲಾ" : "All"}</Link>
+          {kinds.map(([key, en, ka]) => <Link key={key} to={`?kind=${key}`} aria-current={selected?.[0] === key ? "page" : undefined}
+            className={`btn btn-small ${selected?.[0] === key ? "" : "btn-secondary"}`}>{kn ? ka : en}</Link>)}
+        </nav>
+        <p className="small">{kn ? "ಇತ್ತೀಚಿನ ಮಾಹಿತಿಗಾಗಿ ಅಧಿಕೃತ ತಾಣಗಳು" : "Check the provider for the latest status"}</p>
+        <div className="btn-row">{(selected ? [selected] : kinds).map(([key,,, provider]) =>
+          <a key={key} href={sources[key]}>{provider} ↗</a>)}</div>
+      </section>}
+      {q.isError && <p role="alert">{kn ? "ಸೂಚನೆಗಳು ಲಭ್ಯವಿಲ್ಲ" : "Could not load notices."}</p>}
       <div ref={readRef}>
       {q.isLoading && <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />}
       {none && <p className="panel panel-mist">{t("ntc.none")}</p>}
