@@ -14,7 +14,8 @@ interface Photo { src: string; width: number | null; height: number | null; vari
 export interface Memory { id: number; body: string; place: string | null; year_text: string | null; name: string | null; lang: string; published_at: string | null; photo: Photo | null }
 interface NinetiesData { counts: Record<string, number>; mine: string[]; memories: Memory[] }
 
-interface Card { key: string; icon: string; en: string; te: string; enText: string; teText: string }
+/* img: a freely licensed photo in public/assets/nineties (credits in CREDITS.md there). */
+interface Card { key: string; icon: string; en: string; te: string; enText: string; teText: string; img?: { file: string; alt: string; credit: string; source: string } }
 interface Group { id: string; icon: string; en: string; te: string; cards: Card[] }
 
 /* Keys must match CARD_KEYS in backend/app/routers/nineties.py. */
@@ -167,7 +168,12 @@ function CardItem({ c, data }: { c: Card; data?: NinetiesData }) {
       ...old, counts: { ...old.counts, [r.card]: r.count }, mine: old.mine.includes(r.card) ? old.mine : [...old.mine, r.card] })),
   });
   return (
-    <li className={`n90-card${mine ? " is-mine" : ""}`}>
+    <li className={`n90-card${mine ? " is-mine" : ""}${c.img ? " has-photo" : ""}`}>
+      {c.img && (
+        <figure className="n90-card-photo">
+          <img src={`/assets/nineties/${c.img.file}`} alt={c.img.alt} loading="lazy" decoding="async" width={640} height={480} />
+          <figcaption><a href={c.img.source} target="_blank" rel="noopener noreferrer">{pick("Photo", "ఫోటో")}: {c.img.credit}</a></figcaption>
+        </figure>)}
       <span className="n90-card-icon" aria-hidden="true">{c.icon}</span>
       <div className="n90-card-body">
         <strong>{pick(c.en, c.te)}</strong>
