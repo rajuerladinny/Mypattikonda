@@ -13,7 +13,7 @@
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1.svg?logo=postgresql&logoColor=white)](backend/)
 [![Rust + WebAssembly](https://img.shields.io/badge/Rust-WebAssembly-B7410E.svg?logo=rust&logoColor=white)](wasm/)
 [![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%81%E0%B0%97%E0%B1%81%20%C2%B7%20%E0%B2%95%E0%B2%A8%E0%B3%8D%E0%B2%A8%E0%B2%A1-2ea44f.svg)](#how-it-works)
-[![Status: pre-launch](https://img.shields.io/badge/status-pre--launch-orange.svg)](#status)
+[![Status: live](https://img.shields.io/badge/status-live-2ea44f.svg)](https://mana-ooru.com)
 [![Good first issues](https://img.shields.io/github/issues/rajuerladinny/Mypattikonda/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/rajuerladinny/Mypattikonda/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 
 One website for small towns: shops, market prices, buses, doctors, temples, notices and local news, in the
@@ -28,12 +28,13 @@ residents check the information themselves, so a town doesn't need a full-time e
 
 <a id="status"></a>
 
-> **Status:** Pre-launch. Pattikonda (Kurnool district, Andhra Pradesh) is the first town. Adoni, Kurnool,
-> Guntakal, Gooty, Anantapur and Bengaluru are set up as drafts. The site is going live at **mana-ooru.com**.
-> Screenshots show sample content used for testing.
+> **Status:** Live at **[mana-ooru.com](https://mana-ooru.com)** since 12 December 2026. Pattikonda (Kurnool
+> district, Andhra Pradesh) is the first town. Adoni, Kurnool, Guntakal, Gooty, Anantapur and Bengaluru are
+> set up as drafts. Screenshots are from the live site; the editor screen shows sample content.
 
 **What it does:** Residents find shops, today's market prices, the next bus, doctors' OPD timings, temple
-timings, emergency numbers and town notices, by typing or speaking in English or Telugu. They can send news,
+timings, emergency numbers, town notices, local and trending news, health alerts and farming advice, by
+typing or speaking in English or Telugu. They can send news,
 wishes, jobs, photos and corrections. Editors check what comes in before it goes public, and residents confirm
 places and bus times that came from the map.
 
@@ -137,7 +138,28 @@ with the note "Reported by residents".
 For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the code, see
 [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).
 
+## Recently added
+
+- **Health alerts (`/nipah`):** when health news is fresh (under 10 days old), a banner on Home and News and
+  the first line of the town ticker point to a page with precautions, symptoms, when to go to hospital and
+  live news. The first alert covers the Nipah virus cases in Telangana and Andhra Pradesh (December 2026).
+- **Trending news, fixed:** trending headlines now keep Google News' own order instead of newest-first, add
+  Andhra Pradesh, Telangana and Karnataka feeds, and pin a **big story** when six or more publishers carry
+  the same name (a person, place or event) within 48 hours.
+- **Modern farming for young people (`/agri`):** natural and organic farming basics, small agri business
+  ideas, free training, government schemes and live farming news.
+- **Market prices from data.gov.in:** with a free `DATA_GOV_API_KEY`, Agmarknet prices import automatically
+  every 6 hours (Admin → Market prices → *Fetch now* runs it on demand). CSV upload still works.
+
 ## Screenshots
+
+<p align="center">
+  <img src="docs/images/nipah.webp" alt="Nipah virus precautions page" width="250">
+  &nbsp;
+  <img src="docs/images/trending.webp" alt="Trending news with a pinned big story" width="250">
+  &nbsp;
+  <img src="docs/images/agri.webp" alt="Modern farming page in Telugu" width="250">
+</p>
 
 | Home on a computer | Editor screens |
 |---|---|
@@ -153,8 +175,9 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the
 - [x] Many towns in one site (Mana Ooru), with per-town logos, editors and settings
 - [x] Residents confirm places and bus times, so towns work without a full-time editor
 - [x] Works offline and installs like an app
+- [x] Health alerts, trending news with a pinned big story, and a farming section for young people
 - [x] Browser tests for every public page, and a production image check on GitHub
-- [ ] Go live at mana-ooru.com
+- [x] Go live at mana-ooru.com (12 December 2026)
 - [ ] First editors in Pattikonda, and the Facebook and Instagram pages
 - [ ] Telugu review of all text by a native speaker
 - [ ] Publish Adoni, then the other draft towns
@@ -232,39 +255,119 @@ photos uploaded through `/admin`.
 
 ## Pages
 
+Every page works in English and Telugu (Kannada for Bengaluru). Town pages live under each town's own
+address, for example `/` for Pattikonda and `/adoni/...` for a draft town.
+
+### Home and everyday
+
 | Route | What it is |
 | --- | --- |
-| `/` | Hero with search and photo slider, a scrolling price ticker, **Pattikonda live** (notices, rain alerts, prices, exams, events, board posts, jobs, cricket and cinema headlines; refreshes every minute, urgent items pinned), quick help and section shortcuts. Weather is in the header on every page |
-| `/search?q=` | Places and bus routes. Matches Telugu, alternate spellings and landmarks |
-| `/shops?q=&category=` | Shop listings. The filters are kept in the URL |
-| `/shops/{slug}`, `/education/{slug}`, `/cinemas/{slug}`, `/places/{slug}` | One listing template |
-| `/shops/demo/` | Permanent fictional demo: *Malli Sarees and Dress Materials* |
-| `/education`, `/cinemas` | Directory sections |
-| `/today` | "Good morning Pattikonda": today's prices, weather, notices, events, buses and wishes in one picture to share on WhatsApp (English or Telugu) |
-| `/wishes`, `/wishes/post`, `/wishes/{id}` | Birthday, wedding, anniversary wishes, congratulations and condolences (శ్రద్ధాంజలి) with photo and a shareable poster; editors approve each post; optional paid highlight by UPI |
-| `/buses`, `/buses/{slug}` | Bus timetable from Pattikonda bus station: next buses with live countdowns, destination filter, full timetable per route (bus type, via, days, service number, free-for-women marks), and a "report a timing" form. Editors type times one per line in Editor → Bus routes → Timetable |
-| `/about` | Pattikonda's history: how the name came, a timeline and old photographs. Every entry is sourced and labelled *Recorded*, *Reported* or *Local tradition* |
-| `/news/cricket`, `/news/cinema`, `/news/trending` | Headlines from public RSS feeds, each linking to the original publisher, with an English/Telugu filter |
-| `/learn`, `/learn/{slug}` | Original beginner guides in English and Telugu (AI basics, using chatbots safely, UPI scams, checking viral messages) |
-| `/market-prices` | Today's wholesale tomato price (most common, range, change) and a 30-day chart with a table view |
-| `/share-photos` | Old-photo collection drive: residents upload a photo with year, place, credit and consent |
-| `/visit`, `/visit/{slug}`, `/visit/trips/{slug}` | Places to visit near Pattikonda (Gooty Fort, Kasapuram, Adoni Lakshmamma Avva, Urukunda Eranna Swamy, Mantralayam, Yaganti, Jogulamba–Alampur, Mahanandi, Ahobilam, Srisailam) with deity, highlights, festivals, tips, directions, nearby places and sources; suggested trips with a Google Maps route |
-| `/temples`, `/temples/{slug}` | Temples in Pattikonda town: open now, deity, daily pujas, festivals, upcoming jataras and nearby temples to visit |
-| `/emergency` | Tap-to-call emergency and helpline numbers, pharmacies open now, local hospitals and police |
-| `/services` | Government offices, banks and ATMs, hospitals, pharmacies, police, with an Open-now filter |
-| `/notices` | Town notices (power cuts, water timings, road closures) that disappear when they end |
-| `/events` | Festivals, school events, the weekly market day and local sports, grouped by day |
+| `/` | Hero with search (typed or spoken) and photo slider, the **town ticker** (health alerts first, then weather, Rahu kalam, sunrise and sunset, prices, notices), the health alert banner, **town live** (notices, rain alerts, prices, exams, events, board posts, jobs, headlines; refreshes every minute, urgent items pinned), quick help and section shortcuts |
+| `/search?q=` | Places and bus routes. Typo-tolerant, matches Telugu, Kannada, alternate spellings and landmarks; works offline (Rust/WebAssembly) |
+| `/today` | "Good morning" card: today's prices, weather, notices, events, buses and wishes in one picture to share on WhatsApp |
+| `/this-week` | Weekly digest built from what's already published, ready to share |
+| `/weather` | Today's weather and the 7-day forecast, with rain alerts |
+| `/timings` | Sunrise, sunset, Rahu kalam, Yamagandam and Gulika for today |
+| `/holidays` | Festival and public holiday list |
+| `/notices` | Power cuts, water timings and road closures; they disappear when they end |
+| `/report` | Report a power, water or road problem; editors turn it into a notice |
+| `/alerts` | Phone alerts for notices, prices, exams and festivals |
+| `/links` | Big buttons to the most-used pages, for sharing with older relatives |
+| `/emergency` | Tap-to-call emergency numbers, pharmacies open now, hospitals and police |
+| `/blood` | Blood donor list (encrypted, never public; volunteers call donors) |
+
+### News, health and learning
+
+| Route | What it is |
+| --- | --- |
+| `/news/trending` | Trending headlines in Google News' own order, with Andhra Pradesh, Telangana and Karnataka feeds and a pinned **big story** when six or more publishers carry it |
+| `/news/cricket`, `/news/cinema`, `/news/tech`, `/news/jobs`, `/news/tirumala`, `/news/agri`, `/news/health` | Headlines from public RSS feeds, each linking to the original publisher, with an English/Telugu filter |
+| `/nipah` | Nipah virus: precautions, symptoms, when to go to hospital, and live health news |
+| `/local-news`, `/local-news/post`, `/local-news/{id}` | News sent in by residents, checked by editors |
+| `/tech` | Free AI and coding courses, open-source tools, AI news and job notifications |
+| `/learn`, `/learn/{slug}` | Beginner guides: AI basics, using chatbots safely, UPI scams, checking viral messages |
+| `/guides`, `/guides/{slug}` | How-to guides for everyday tasks, checked on the ground by editors |
+| `/schemes`, `/schemes/{slug}` | Government schemes, with sources |
+| `/exams`, `/deadlines` | Exam and result notices; last dates for applications, with phone reminders and calendar files |
+| `/ask`, `/ask/new`, `/ask/{id}` | Ask the town: residents ask and answer questions |
+| `/polls` | Neutral town polls, one vote per person |
+
+### Town directory
+
+| Route | What it is |
+| --- | --- |
+| `/shops?q=&category=`, `/shops/{slug}` | Shop listings with hours, Open now, call, WhatsApp, directions and UPI |
+| `/education`, `/cinemas`, `/places/{slug}` | Schools and colleges, cinemas and other places, on the same listing template |
+| `/doctors`, `/clinic-token` | Doctors' OPD timings; a live token display a clinic assistant updates with one tap |
+| `/services`, `/banks`, `/banks/{ifsc}` | Government offices, banks and ATMs (with IFSC), hospitals, pharmacies, police |
+| `/temples`, `/temples/{slug}` | Town temples: open now, deity, pujas, festivals and jataras |
+| `/directory` | The town at a glance: key facts (each with a source) and every essential service in one place |
+| `/towns`, `/towns/{slug}` | Nearby towns and villages (drafts until checked) |
+| `/map` | Places on an OpenStreetMap map, with "Near me" |
+| `/help-check`, `/add-place` | Residents confirm places imported from the map and add missing ones; agreed answers publish automatically |
+| `/weddings` | Function halls with free dates, caterers, decorators, photographers, purohits and more |
+| `/society` | Notices for apartments and residents' associations |
+| `/missing`, `/missing/report` | Lost and found, with automatic matching |
+
+### Getting around and visiting
+
+| Route | What it is |
+| --- | --- |
+| `/buses`, `/buses/{slug}` | Bus timetable with live countdowns; residents can report timings, which are added when reports agree |
+| `/trains` | Trains at the town's station |
+| `/journey` | Journey planner: bus and train connections with changes (Rust/WebAssembly) |
+| `/metro` | Namma Metro planner (Bengaluru only) |
+| `/visit`, `/visit/{slug}`, `/visit/trips/{slug}` | Places to visit nearby, with timings, festivals, tips, directions and suggested trips |
+| `/tirumala`, `/mantralayam-route` | How to book Tirumala darshan and TTD news; food, fuel and rest stops on the way to Mantralayam |
+
+### Farming and money
+
+| Route | What it is |
+| --- | --- |
+| `/market-prices`, `/market-prices/{crop}` | Daily wholesale prices with charts, price alerts and a "check price" photo; imported from Agmarknet (data.gov.in) when an API key is set |
+| `/agri` | Modern farming for young people: natural and organic farming, small business ideas, free training, schemes and news |
+| `/farmers` | Farmer corner: today's field advice from the weather forecast, 5-day outlook, MSP table, procurement dates |
+| `/farm-hire` | Tractors, harvesters, sprayers and drones for hire, plus "workers needed" and "available for work" posts |
+| `/gold` | Today's gold and silver price range across town shops, with a 30-day chart |
 | `/jobs`, `/jobs/post` | Local vacancies; anyone can submit, editors approve |
-| `/map` | Places on an OpenStreetMap map with a "Near me" list sorted by distance |
-| `/privacy` | Privacy policy in English and Telugu, including the visitor's Google-ads choice |
-| `/contact` | Suggestions are saved to the editor inbox and the visitor gets a reference number |
-| `/list-your-shop` → `/list-your-shop/preview/{token}` | Merchant application and private draft preview |
-| `/admin` | Editor sign-in, inbox, notices, prices, listings (hours, map location), events, jobs, emergency numbers, news, learn, categories, photos & slides, history, bus routes, statistics, activity log with undo, users |
+| `/property`, `/plots`, `/rentals`, `/property/{id}` | Houses and plots to buy or rent, posted by owners and dealers, checked by editors |
+
+### Community and fun
+
+| Route | What it is |
+| --- | --- |
+| `/about`, `/stories` | Town history and local stories, every entry sourced and labelled *Recorded*, *Reported* or *Local tradition* |
+| `/events`, `/events/submit` | Festivals, school events, the market day and local sports |
+| `/sports`, `/sports/scores` | Local cricket, kabaddi and volleyball tournaments; organisers update scores from the ground |
+| `/wishes`, `/wishes/post` | Birthday, wedding and anniversary wishes and condolences, with a shareable poster |
+| `/board` | Buy and sell, wanted, to rent and residents' notices, approved by editors |
+| `/90s` | Remember the 90s: tap what you remember, share memories, take the quiz |
+| `/play`, `/quiz`, `/me` | Padham daily word game (Rust/WebAssembly), the weekly town quiz, and your points and level |
+| `/photo-contest`, `/share-photos`, `/instagram` | Monthly photo contest, old-photo collection, and Instagram posts about the town |
+| `/posters` | Posters to print and put up in shops |
+| `/volunteer` | Become your town's editor |
+| `/feedback`, `/contact` | Feedback in ten seconds; suggestions with a reference number |
+
+### For shops and advertisers
+
+| Route | What it is |
+| --- | --- |
+| `/list-your-shop`, `/list-your-shop/preview/{token}` | Shop application and private draft preview |
+| `/owner` | Private link where a shop owner updates hours, photos, offers and free dates |
+| `/offers` | Shop offers, marked "Sponsored" |
+| `/advertise`, `/ad-report` | Local ads and the advertiser's report |
+| `/get-a-website` | Websites and apps for local businesses |
+
+### Other
+
+| Route | What it is |
+| --- | --- |
+| `/privacy`, `/terms` | Privacy policy and terms, in English and Telugu |
+| `/admin` | Editor sign-in with two-step login: inbox, notices, prices, listings, events, jobs, news feeds, property, polls, statistics, activity log with undo, and users |
 
 **Everywhere:** a తెలుగు / English switch in the header (remembered on the device); "Open now"
-badges and an Open-now filter computed from opening hours in Asia/Kolkata time; installable as a
-phone app with offline access to pages already visited; link previews with the shop's name,
-landmark and photo when shared on WhatsApp.
+badges computed in Asia/Kolkata time; read aloud; installable as a phone app with offline access to
+pages already visited; link previews with the page's own title and picture when shared on WhatsApp.
 
 ## Rules the backend enforces
 
@@ -331,7 +434,7 @@ S3-compatible bucket such as Cloudflare R2 with `STORAGE_BACKEND=s3` (see [DEPLO
 See [DEPLOY.md](DEPLOY.md): Docker image, Render blueprint, photo storage on S3-compatible buckets,
 and daily database backups (`python -m app.backup`).
 
-## Before the pilot
+## Still to do after launch
 
 - Have a native Telugu speaker review the interface text in `frontend/src/i18n.tsx`.
 - Review the news feeds in `/admin` → News. The defaults are Google News RSS searches; confirm the
@@ -344,7 +447,8 @@ and daily database backups (`python -m app.backup`).
   permission-cleared photos, and confirm the map locations.
 - Add local hospital and police station numbers in `/admin` → Numbers, calling each to confirm.
 - Add map locations (latitude/longitude) to listings so they appear on the map.
-- Decide who enters the daily tomato price and from which source (the market committee's daily rates).
+- Market prices: add a free data.gov.in API key as `DATA_GOV_API_KEY` on the server (never in the
+  repository) so Agmarknet prices import every 6 hours, or decide who uploads the daily CSV.
 
 - Check the *Reported* history entries against primary records: the *Manual of the Kurnool District* (1886), the Kurnool District Gazetteer and any inscriptions. Then upgrade them to *Recorded* or correct them. Collect old photographs from residents and record written permission for each.
 
