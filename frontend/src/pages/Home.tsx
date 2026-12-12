@@ -336,6 +336,12 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
 /** First thing on the page: the town's name, what it is, and search. The town's own picture sits
  *  behind the text on wide screens and below it on phones: Pattikonda's market painting, or another
  *  town's first slider photo (credited). A town with no photo yet shows none, never another town's. */
+const MARKET_SLIDE = {
+  title_en: "Pattikonda tomato market", title_te: "పత్తికొండ టమాటా మార్కెట్", caption: null, place_path: "/market-prices",
+  photo: { id: -1, kind: "illustration", src: "/assets/pattikonda-market.webp", variants: [], width: 1440, height: 480,
+    alt: "", caption: null, credit: "Mana Ooru (illustration)", focal_x: 0.9, focal_y: 0.5 },
+};
+
 function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption">[] }) {
   const { t, lang } = useLang();
   const { town } = useOoru();
@@ -350,6 +356,8 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
   // Laptops and desktops show the town's photo slider on the right of the banner instead of the painted
   // background (and the slider lower down is hidden there). Phones and tablets keep the old layout.
   const side = gallery.length > 0;
+  // Pattikonda's tomato-market painting stays the first thing laptop visitors see: it opens the slider.
+  const sideSlides = town.slug === DEFAULT_OORU ? [MARKET_SLIDE, ...gallery] : gallery;
   const wide = side ? " lg:hidden" : "";
   return (
     <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
@@ -378,7 +386,7 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
           ))}
         </ul>
         </div>
-        {side && <div className="town-gallery hero-side hidden shadow-lift ring-1 ring-white/15 lg:block"><HeroSlides slides={gallery} /></div>}
+        {side && <div className="town-gallery hero-side hidden shadow-lift ring-1 ring-white/15 lg:block"><HeroSlides slides={sideSlides} /></div>}
       </div>
       <div aria-hidden="true" className={`h-[clamp(110px,30vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />
       {photo && <p className={`absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]${wide}`}>📷 {photo.credit}</p>}
