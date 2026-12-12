@@ -14,7 +14,7 @@ def test_ticker_with_no_news_shows_only_everyday_lines(client, db):
     assert {i["id"] for i in items} == EVERYDAY  # never a single item on repeat, and nothing made up
     rahu = next(i for i in items if i["id"] == "rahu")
     assert rahu["text_en"].startswith("Rahu kalam today ") and rahu["url"] == "/today" and rahu["text_te"].startswith("ఈరోజు రాహుకాలం ")
-    assert {i["url"] for i in items if i["kind"] == "invite"} == {"/list-your-shop", "/property/post", "/tech", "/alerts", "/report"}
+    assert {i["url"] for i in items if i["kind"] == "invite"} == {"/list-your-shop", "/property/post", "/tech", "/90s", "/alerts", "/report"}
 
 
 def test_ticker_mentions_games_only_when_switched_on(client, db):
