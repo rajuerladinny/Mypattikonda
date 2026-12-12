@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">మన ఊరు</string>
+    <string name="prices">మార్కెట్ ధరలు</string>
+    <string name="buses">బస్సులు</string>
+    <string name="shops">దుకాణాలు</string>
+    <string name="no_browser">మన ఊరు తెరవడానికి బ్రౌజర్‌ను ప్రారంభించి మళ్లీ ప్రయత్నించండి.</string>
+</resources>
