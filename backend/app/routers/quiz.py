@@ -197,13 +197,69 @@ def _places(db: Session, rng: random.Random) -> list[dict]:
     return out
 
 
+COMMON = {"sri", "swamy", "swami", "temple", "devi", "and", "the", "shiva", "samadhi", "brindavana"}
+
+
+def _gives_away(deity: str, name: str) -> bool:
+    """True when two names share a real word, e.g. a place named after its deity, or two near-identical deities."""
+    words = lambda x: {w.strip("(),.").lower() for w in x.split()} - COMMON
+    return bool(words(deity) & words(name))
+
+
+def _visit(db: Session, rng: random.Random) -> list[dict]:
+    """Questions from the checked travel details on the places-to-visit pages: deity, district, distance."""
+    places = [p for p in db.scalars(svc.public_places_query()).all() if not p.is_fictional]
+    out = []
+    gods = {}
+    for p in places:
+        t = p.travel or {}
+        if t.get("deity_en"):
+            gods.setdefault(t["deity_en"], (p, t))
+    shown = {k: v for k, v in gods.items() if not _gives_away(k, v[0].name_en)}
+    if len(gods) >= 4 and shown:
+        p, t = shown[rng.choice(sorted(shown))]
+        q = _q("visit-deity", f"Who is worshipped at {p.name_en}?", f"{p.name_te or p.name_en}లో కొలువైన దైవం ఎవరు?",
+               _opt(t["deity_en"], t.get("deity_te")),
+               [_opt(x["deity_en"], x.get("deity_te")) for _, x in (gods[k] for k in rng.sample(sorted(gods), len(gods)))
+                if not _gives_away(x["deity_en"], t["deity_en"])],  # no near-copies of the answer
+               svc.place_path(p), rng)
+        out += [q] if q else []
+    # (No festival question: a festival missing from our list may still be celebrated there.)
+    districts = {}
+    for p in places:
+        t = p.travel or {}
+        if t.get("district") and t.get("deity_en"):
+            districts.setdefault(t["district"], []).append(p)
+    if len(districts) >= 4:
+        d = rng.choice(sorted(districts))
+        p = rng.choice(districts[d])
+        q = _q("visit-district", f"In which district is {p.name_en}?", f"{p.name_te or p.name_en} ఏ జిల్లాలో ఉంది?",
+               _opt(d), [_opt(x) for x in rng.sample(sorted(districts), len(districts)) if x != d], svc.place_path(p), rng)
+        out += [q] if q else []
+    far = [(p, km) for p in places if (p.travel or {}) and (km := svc.town_km(p)) is not None and km >= 5]
+    if len(far) >= 4:
+        pick: list = []
+        for p, km in rng.sample(far, len(far)):  # four places at clearly different distances
+            if all(abs(km - k) >= 10 for _, k in pick):
+                pick.append((p, km))
+            if len(pick) == 4:
+                break
+        if len(pick) == 4:
+            pick.sort(key=lambda x: -x[1])
+            here = locations.here()
+            q = _q("visit-far", f"Which of these is farthest from {here.name_en}?", f"వీటిలో {here.name_te or here.name_en}కు అత్యంత దూరంలో ఉన్నది ఏది?",
+                   _opt(pick[0][0].name_en, pick[0][0].name_te), [_opt(x.name_en, x.name_te) for x, _ in pick[1:]], "/visit", rng)
+            out += [q] if q else []
+    return out
+
+
 def candidates(db: Session, week: date) -> list[dict]:
     """Every question the site's checked data can make this week, mixed so no kind repeats early."""
     seed = int(hashlib.sha256(f"{locations.here().slug}:quiz:{week.isoformat()}".encode()).hexdigest(), 16)
     rng = random.Random(seed)
     today = svc.local_today()
     groups = [_prices(db, today, rng), _buses(db, rng), _trains(db, rng), _holidays(db, today, rng),
-              _history(db, rng), _places(db, rng)]
+              _history(db, rng), _places(db, rng), _visit(db, rng)]
     rng.shuffle(groups)
     out = []
     while any(groups):  # one of each kind first, then seconds
