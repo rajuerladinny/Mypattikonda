@@ -218,5 +218,12 @@ FEEDS = [
     # Tirumala (also added by migration 0045 on existing sites)
     ("tirumala", "TTD official news (news.tirumala.org)", "https://news.tirumala.org/feed/", "en", None),
     ("tirumala", "Google News · TTD Tirumala (English)", "https://news.google.com/rss/search?q=TTD+Tirumala&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
+    # AI and technology news, and job notifications (also added by migration 0063 on existing sites)
+    ("tech", "Google News · AI and technology (English)", "https://news.google.com/rss/search?q=%22artificial+intelligence%22+OR+%22AI+tools%22+OR+ChatGPT+OR+Gemini+AI&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
+    ("tech", "Google News · కృత్రిమ మేధ (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%95%E0%B1%83%E0%B0%A4%E0%B1%8D%E0%B0%B0%E0%B0%BF%E0%B0%AE+%E0%B0%AE%E0%B1%87%E0%B0%A7+OR+%E0%B0%8F%E0%B0%90+OR+%E0%B0%9A%E0%B0%BE%E0%B0%9F%E0%B1%8D%E2%80%8C%E0%B0%9C%E0%B1%80%E0%B0%AA%E0%B1%80%E0%B0%9F%E0%B1%80&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    ("jobs", "Google News · AP job notifications (English)", "https://news.google.com/rss/search?q=%22Andhra+Pradesh%22+recruitment+notification+jobs&hl=en-IN&gl=IN&ceid=IN:en", "en", AP),
+    ("jobs", "Google News · ఉద్యోగ నోటిఫికేషన్లు (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%89%E0%B0%A6%E0%B1%8D%E0%B0%AF%E0%B1%8B%E0%B0%97+%E0%B0%A8%E0%B1%8B%E0%B0%9F%E0%B0%BF%E0%B0%AB%E0%B0%BF%E0%B0%95%E0%B1%87%E0%B0%B7%E0%B0%A8%E0%B1%8D+OR+%E0%B0%89%E0%B0%A6%E0%B1%8D%E0%B0%AF%E0%B1%8B%E0%B0%97%E0%B0%BE%E0%B0%B2%E0%B1%81+%E0%B0%AD%E0%B0%B0%E0%B1%8D%E0%B0%A4%E0%B1%80&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    ("jobs", "Google News · Karnataka job notifications (English)", "https://news.google.com/rss/search?q=Karnataka+recruitment+notification+jobs&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
+    ("jobs", "Google News · Central government recruitment (English)", "https://news.google.com/rss/search?q=recruitment+%22apply+online%22+vacancies&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
     ("tirumala", "Google News · తిరుమల (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A4%E0%B0%BF%E0%B0%B0%E0%B1%81%E0%B0%AE%E0%B0%B2+%E0%B0%9F%E0%B1%80%E0%B0%9F%E0%B1%80%E0%B0%A1%E0%B1%80&hl=te&gl=IN&ceid=IN:te", "te", AP),
 ]

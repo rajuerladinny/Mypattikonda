@@ -107,3 +107,22 @@ def test_social_media_posts_are_skipped():
     from app import news
     assert news.is_social("Instagram") and news.is_social("youtube.com") and news.is_social("X")
     assert not news.is_social("Eenadu") and not news.is_social("The Times of India")
+
+
+def test_tech_and_jobs_headlines_get_their_own_tabs(db, client):
+    from app.services import local_now
+    now = local_now()
+    for section, title in (("tech", "New open AI model released"), ("jobs", "APPSC Group 2 notification out")):
+        f = NewsFeed(section=section, name=f"T {section}", url=f"https://feeds.test/{section}", language="en")
+        db.add(f)
+        db.flush()
+        db.add(NewsItem(feed_id=f.id, section=section, title=title, url=f"https://example.org/{section}", published_at=now - timedelta(hours=1)))
+    db.commit()
+    for section, title in (("tech", "New open AI model released"), ("jobs", "APPSC Group 2 notification out")):
+        assert [i["title"] for i in client.get(f"/api/news?section={section}").json()["items"]] == [title]
+    kinds = {i["kind"]: i for i in client.get("/api/live").json()["items"]}
+    assert kinds["tech"]["external"] and kinds["jobs"]["url"] == "https://example.org/jobs"
+    s = client.get("/api/sections").json()
+    assert s["tech_news"] == 1 and s["job_news"] == 1
+    # Headline tabs aren't town news, so the welcome note still shows on a quiet town
+    assert any(i["kind"] == "welcome" for i in client.get("/api/live").json()["items"])

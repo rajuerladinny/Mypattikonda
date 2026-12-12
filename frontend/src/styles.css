@@ -1531,3 +1531,29 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .social-menu .social-label { color: var(--color-ink-2, #555); }
 .social-footer { display: inline-flex; }
 @media (prefers-reduced-motion: reduce) { .social-btn, .social-btn:hover { transition: none; transform: none; } }
+
+/* Tech & AI page */
+.tech-hero { position: relative; overflow: hidden; margin: 8px 0 28px; padding: 28px 24px; border-radius: 28px; color: #fff;
+  background: linear-gradient(135deg, var(--color-leaf-700, #1d6b45), var(--color-leaf-900, #0d3b26)); box-shadow: 0 10px 30px -14px rgb(0 0 0 / .45); }
+.tech-hero-orb { position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 999px; background: rgb(245 185 50 / .18); pointer-events: none; }
+.tech-hero h1 { color: #fff; margin: 4px 0 8px; font-size: clamp(1.75rem, 3vw + 1rem, 2.6rem); line-height: 1.1; position: relative; }
+.tech-eyebrow { margin: 0; font-weight: 700; color: #f8d77a; position: relative; }
+.tech-lead { max-width: 60ch; color: rgb(255 255 255 / .88); margin: 0 0 16px; position: relative; }
+.tech-jump { display: flex; flex-wrap: wrap; gap: 8px; position: relative; }
+.tech-jump > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: rgb(255 255 255 / .12);
+  color: #fff; font-weight: 600; text-decoration: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); }
+.tech-jump > a:hover { background: rgb(255 255 255 / .2); }
+.tech-block { margin: 0 0 32px; scroll-margin-top: 90px; }
+.tech-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.tech-block-head h2 { margin: 0; scroll-margin-top: 90px; }
+.tech-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.tech-card { display: flex; gap: 12px; align-items: flex-start; height: 100%; padding: 16px; border-radius: 20px; background: #fff; border: 1px solid var(--line, #eadfce);
+  color: inherit; text-decoration: none; box-shadow: 0 1px 3px rgb(0 0 0 / .05); transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+.tech-card:hover { transform: translateY(-2px); border-color: #b7dcc5; box-shadow: 0 10px 22px -12px rgb(0 0 0 / .25); }
+.tech-card-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; background: #f3efe6; font-size: 1.4rem; }
+.tech-card strong { display: block; font-size: 1.02rem; }
+.tech-tag { display: inline-block; margin: 3px 0 2px; padding: 1px 8px; border-radius: 999px; background: #e8f4ec; color: #1d6b45; font-size: .72rem; font-weight: 700; }
+.tech-card-text { display: block; margin-top: 3px; font-size: .9rem; color: var(--color-ink-2, #555); line-height: 1.4; }
+.tech-card-go { margin-left: auto; color: var(--color-ink-2, #777); }
+.tech-warn { margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: #fff4e5; border: 1px solid #f6d6a8; font-size: .95rem; }
+@media (prefers-reduced-motion: reduce) { .tech-card, .tech-card:hover { transition: none; transform: none; } }

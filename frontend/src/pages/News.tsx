@@ -11,6 +11,8 @@ import { useOoru } from "../ooru";
 export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
   { id: "cricket", key: "news.cricket" },
   { id: "cinema", key: "news.cinema" },
+  { id: "tech", key: "news.tech" },
+  { id: "jobs", key: "news.jobs" },
   { id: "trending", key: "news.trending" },
 ];
 
