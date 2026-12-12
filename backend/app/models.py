@@ -1982,3 +1982,40 @@ class InstaPost(LocationScoped, TimestampMixin, Base):
     submitter_contact: Mapped[str | None] = mapped_column(String(120))  # private: only editors see it
     status: Mapped[str] = mapped_column(String(20), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- 90s Memories ----------
+
+class MemoryVote(LocationScoped, Base):
+    """One "I remember!" tap on a 90s card, at most one per device (hashed IP) per card. Only counts are shown."""
+
+    __tablename__ = "memory_votes"
+    __table_args__ = (UniqueConstraint("card", "voter_hash", name="uq_memory_vote"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    card: Mapped[str] = mapped_column(String(40), index=True)
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Memory(LocationScoped, TimestampMixin, Base):
+    """A resident's memory of the town in the old days, with an optional old photo. An editor approves each one;
+    the sender's phone stays private."""
+
+    __tablename__ = "memories"
+    __table_args__ = (CheckConstraint(_in("status", PUBLICATION_STATUSES), name="memory_status"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    body: Mapped[str] = mapped_column(Text)
+    place: Mapped[str | None] = mapped_column(String(120))
+    year_text: Mapped[str | None] = mapped_column(String(40))      # "around 1994", as the sender wrote it
+    name: Mapped[str | None] = mapped_column(String(80))           # shown, if given
+    photo_key: Mapped[str | None] = mapped_column(String(255))
+    photo_variants: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    photo_width: Mapped[int | None] = mapped_column(Integer)
+    photo_height: Mapped[int | None] = mapped_column(Integer)
+    contact_phone: Mapped[str] = mapped_column(String(20))         # private, for the editors
+    lang: Mapped[str] = mapped_column(String(2), default="te")
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

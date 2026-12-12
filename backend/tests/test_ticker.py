@@ -6,7 +6,7 @@ from app.models import Category, Deadline, Doctor, Holiday, MarketPrice, Notice,
 from app.services import local_now, local_today
 
 
-EVERYDAY = {"rahu", "sun", "cta-shop", "cta-property", "cta-tech", "cta-alerts", "cta-report"}
+EVERYDAY = {"rahu", "sun", "cta-shop", "cta-property", "cta-tech", "cta-90s", "cta-alerts", "cta-report"}
 
 
 def test_ticker_with_no_news_shows_only_everyday_lines(client, db):
