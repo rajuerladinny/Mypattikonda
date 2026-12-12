@@ -5,9 +5,20 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { request, type Photo } from "../api";
 import { useShrunkPhoto } from "../components/photoShrink";
-import { useLang } from "../i18n";
-import { siteUrl, townPath } from "../ooru";
+import { useLang as useBaseLang } from "../i18n";
+import { HS_KN, HS_KN_WORDS } from "./homeServicesKn";
+import { siteUrl } from "../ooru";
 import { useTitle } from "../util";
+
+/** Like the site's useLang, plus Kannada: in a Kannada town, text comes from HS_KN (or the Kannada given to
+ *  pickKn for text with names and numbers in it), never Telugu. */
+function useLang() {
+  const base = useBaseLang();
+  const kn = base.lang === "kn";
+  const pick = (en: string, te?: string | null) => (kn ? HS_KN[en] ?? en : base.pick(en, te));
+  const pickKn = (knText: string, en: string, te?: string | null) => (kn ? knText : base.pick(en, te));
+  return { ...base, pick, pickKn };
+}
 
 export const SKILLS: Record<string, { en: string; te: string; icon: string }> = {
   plumber: { en: "Plumber", te: "ప్లంబర్", icon: "🚰" },
@@ -178,7 +189,8 @@ export function matchSkills(q: string): string[] {
   const words = q.toLowerCase().split(/[\s,.;]+/).filter((w) => w.length >= 2 && !STOP.has(w));
   if (!words.length) return [];
   const scored = Object.keys(SKILLS).map((k) => {
-    const hay = [SKILLS[k].en, SKILLS[k].te, WORDS[k] ?? "", ...(PROBLEMS[k] ?? []).flat()].join(" ").toLowerCase();
+    const hay = [SKILLS[k].en, SKILLS[k].te, HS_KN[SKILLS[k].en] ?? "", WORDS[k] ?? "", HS_KN_WORDS[k] ?? "",
+      ...(PROBLEMS[k] ?? []).flatMap(([en, te]) => [en, te, HS_KN[en] ?? ""])].join(" ").toLowerCase();
     const tokens = new Set(hay.split(/[\s,/()&.'-]+/));
     return [k, words.filter((w) => (w.length < 4 ? tokens.has(w) : hay.includes(w))).length] as const;
   });
@@ -191,7 +203,7 @@ type ListWorker = Worker & { next_free: { day: string; slot: string } | null };
 type Sort = "best" | "rating" | "soon";
 
 export function HomeServices() {
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   const skillName = useSkill();
   useTitle(pick("Home services: plumber, electrician and more", "ఇంటి సేవలు: ప్లంబర్, ఎలక్ట్రీషియన్ ఇంకా"));
   const [params, setParams] = useSearchParams();
@@ -241,7 +253,7 @@ export function HomeServices() {
             {matches.map((k) => (
               <button key={k} type="button" role="listitem" className="hs-suggest-item" onClick={() => choose(k)}>
                 <span className="hs-skill-icon" aria-hidden="true">{SKILLS[k].icon}</span>
-                <span><strong>{skillName(k)}</strong><span className="small muted"> · {q.data?.counts[k] ? pick(`${q.data.counts[k]} available`, `${q.data.counts[k]} మంది ఉన్నారు`) : pick("none yet", "ఇంకా ఎవరూ లేరు")}</span></span>
+                <span><strong>{skillName(k)}</strong><span className="small muted"> · {q.data?.counts[k] ? pickKn(`${q.data.counts[k]} ಜನ ಲಭ್ಯ`, `${q.data.counts[k]} available`, `${q.data.counts[k]} మంది ఉన్నారు`) : pick("none yet", "ఇంకా ఎవరూ లేరు")}</span></span>
                 <span aria-hidden="true" className="hs-go">›</span>
               </button>))}
           </div>)}
@@ -253,12 +265,12 @@ export function HomeServices() {
       {(mine.length > 0 || workerKey) && (
         <section className="hs-mine">
           {mine.slice(0, 3).map((b) => (
-            <Link key={b.ref} className="hs-mine-item" to={townPath(`/home-services/b/${b.ref}`)}>
+            <Link key={b.ref} className="hs-mine-item" to={`/home-services/b/${b.ref}`}>
               <span className="hs-skill-icon" aria-hidden="true">{SKILLS[b.skill]?.icon}</span>
               <span style={{ minWidth: 0 }}><strong>{skillName(b.skill)} · {b.worker}</strong><span className="small muted"> {pick("My booking", "నా బుకింగ్")} {b.ref}</span></span>
               <span aria-hidden="true" className="hs-go">›</span>
             </Link>))}
-          {workerKey && <Link className="hs-mine-item" to={townPath("/home-services/my")}><span className="hs-skill-icon" aria-hidden="true">🧰</span><strong>{pick("My worker page", "నా వర్కర్ పేజీ")}</strong><span aria-hidden="true" className="hs-go">›</span></Link>}
+          {workerKey && <Link className="hs-mine-item" to={"/home-services/my"}><span className="hs-skill-icon" aria-hidden="true">🧰</span><strong>{pick("My worker page", "నా వర్కర్ పేజీ")}</strong><span aria-hidden="true" className="hs-go">›</span></Link>}
         </section>)}
 
       <h2 className="h3" style={{ marginTop: 24 }}>{pick("All services", "అన్ని సేవలు")}</h2>
@@ -274,7 +286,7 @@ export function HomeServices() {
       <div id="hs-workers" className="hs-list-head">
         <h2 className="h3" style={{ margin: 0 }}>
           {skill ? <>{SKILLS[skill]?.icon} {skillName(skill)}</> : pick("All workers", "అందరు పనివారు")}
-          {q.data && <span className="small muted"> · {pick(`${workers.length} available`, `${workers.length} మంది`)}</span>}
+          {q.data && <span className="small muted"> · {pickKn(`${workers.length} ಜನ ಲಭ್ಯ`, `${workers.length} available`, `${workers.length} మంది`)}</span>}
         </h2>
         {skill && <button type="button" className="btn btn-quiet btn-small" onClick={() => choose("")}>✕ {pick("Show all", "అన్నీ చూపించు")}</button>}
       </div>
@@ -288,7 +300,7 @@ export function HomeServices() {
       {q.isError && <p className="error-box" role="alert">{q.error.message}</p>}
       {q.data && workers.length === 0 && (
         <div className="panel panel-mist" style={{ marginTop: 12 }}>
-          <p style={{ marginTop: 0 }}><strong>{skill ? pick(`No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>
+          <p style={{ marginTop: 0 }}><strong>{skill ? pickKn(`ಇನ್ನೂ ಯಾವ ${skillName(skill)} ಸೇರಿಲ್ಲ.`, `No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>
           <p className="small">{pick("Know a good worker? Send them this page so they can join for free.", "మంచి పనివారు తెలుసా? ఉచితంగా చేరడానికి ఈ పేజీ వారికి పంపండి.")}</p>
           <a className="btn btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick("Get home-service bookings from people in our town on Mana Ooru, free: ", "మన ఊరులో మా ఊరి వారి నుండి ఇంటి పని బుకింగ్‌లు ఉచితంగా పొందండి: ") + siteUrl("/home-services/join"))}`} target="_blank" rel="noreferrer">
             {pick("Send on WhatsApp", "వాట్సాప్‌లో పంపండి")}</a>
@@ -308,27 +320,27 @@ export function HomeServices() {
       <div className="hs-join-cta">
         <div><strong>{pick("Are you a plumber, electrician or other worker?", "మీరు ప్లంబర్, ఎలక్ట్రీషియన్ లేదా ఇతర పనివారా?")}</strong>
           <div className="small muted">{pick("Join free and get bookings from homes in your town.", "ఉచితంగా చేరి మీ ఊరి ఇళ్ల నుండి బుకింగ్‌లు పొందండి.")}</div></div>
-        <Link className="btn btn-small" to={townPath("/home-services/join")}>🧰 {pick("Join free", "ఉచితంగా చేరండి")}</Link>
+        <Link className="btn btn-small" to={"/home-services/join"}>🧰 {pick("Join free", "ఉచితంగా చేరండి")}</Link>
       </div>
     </div>
   );
 }
 
 function FreeBadge({ next }: { next: { day: string; slot: string } | null }) {
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   const dayLabel = useDayLabel();
   const slotLabel = useSlot();
   if (!next) return <span className="hs-free hs-free-none">{pick("Fully booked this week", "ఈ వారం ఖాళీ లేదు")}</span>;
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const day = next.day === today ? pick("today", "ఈరోజు") : next.day === tomorrow ? pick("tomorrow", "రేపు") : dayLabel(next.day);
-  return <span className="hs-free">● {pick(`Free ${day}, ${slotLabel(next.slot)}`, `${day} ${slotLabel(next.slot)} ఖాళీ`)}</span>;
+  return <span className="hs-free">● {pickKn(`${day} ${slotLabel(next.slot)} ಲಭ್ಯ`, `Free ${day}, ${slotLabel(next.slot)}`, `${day} ${slotLabel(next.slot)} ఖాళీ`)}</span>;
 }
 
 function WorkerCard({ w, skill }: { w: ListWorker; skill: string }) {
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   const skillName = useSkill();
-  const to = townPath(`/home-services/w/${w.id}${skill ? `?skill=${skill}` : ""}`);
+  const to = `/home-services/w/${w.id}${skill ? `?skill=${skill}` : ""}`;
   return (
     <article className="hs-card">
       <Link to={to} className="hs-card-top">
@@ -336,7 +348,7 @@ function WorkerCard({ w, skill }: { w: ListWorker; skill: string }) {
         <div style={{ minWidth: 0 }}>
           <h3 className="hs-name">{w.name}{w.verified && <span className="hs-verified" title={pick("ID checked", "ID చూశాం")}>✓</span>}</h3>
           <div className="small">{w.skills.map((s) => `${SKILLS[s]?.icon ?? ""} ${skillName(s)}`).join(" · ")}</div>
-          <div className="small muted">{[w.area, w.years ? pick(`${w.years} yrs`, `${w.years} ఏళ్లు`) : null, w.jobs_done ? pick(`${w.jobs_done} jobs here`, `ఇక్కడ ${w.jobs_done} పనులు`) : null].filter(Boolean).join(" · ")}</div>
+          <div className="small muted">{[w.area, w.years ? pickKn(`${w.years} ವರ್ಷ`, `${w.years} yrs`, `${w.years} ఏళ్లు`) : null, w.jobs_done ? pickKn(`ಇಲ್ಲಿ ${w.jobs_done} ಕೆಲಸ`, `${w.jobs_done} jobs here`, `ఇక్కడ ${w.jobs_done} పనులు`) : null].filter(Boolean).join(" · ")}</div>
           <FreeBadge next={w.next_free} />
         </div>
       </Link>
@@ -353,7 +365,7 @@ function WorkerCard({ w, skill }: { w: ListWorker; skill: string }) {
 
 export function ServiceWorkerPage() {
   const { id } = useParams();
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   const skillName = useSkill();
   const q = useQuery({ queryKey: ["home-service-worker", id], queryFn: () => request<Worker & { days: Day[]; reviews: Review[] }>(`/home-services/workers/${id}`) });
   useTitle(q.data ? `${q.data.name}: ${q.data.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")}` : pick("Home services", "ఇంటి సేవలు"));
@@ -361,18 +373,18 @@ export function ServiceWorkerPage() {
   if (q.isError || !q.data) return (
     <div className="wrap" style={{ paddingTop: 24 }}>
       <p className="error-box" role="alert">{q.error?.message ?? pick("Worker not found.", "వర్కర్ కనిపించలేదు.")}</p>
-      <Link to={townPath("/home-services")}>← {pick("All workers", "అందరు పనివారు")}</Link>
+      <Link to={"/home-services"}>← {pick("All workers", "అందరు పనివారు")}</Link>
     </div>);
   const w = q.data;
   return (
     <div className="wrap" style={{ paddingTop: 16, paddingBottom: 40, maxWidth: 820 }}>
-      <p className="small"><Link to={townPath("/home-services")}>← {pick("All workers", "అందరు పనివారు")}</Link></p>
+      <p className="small"><Link to={"/home-services"}>← {pick("All workers", "అందరు పనివారు")}</Link></p>
       <section className="panel hs-profile">
         <Avatar w={w} size={96} />
         <div style={{ minWidth: 0 }}>
           <h1 className="hs-name" style={{ fontSize: "1.5rem" }}>{w.name}{w.verified && <span className="hs-verified" title={pick("ID checked", "ID చూశాం")}>✓</span>}</h1>
           <div>{w.skills.map((s) => `${SKILLS[s]?.icon ?? ""} ${skillName(s)}`).join(" · ")}</div>
-          <div className="small muted">{[w.area, w.years ? pick(`${w.years} years' experience`, `${w.years} ఏళ్ల అనుభవం`) : null, w.jobs_done ? pick(`${w.jobs_done} jobs done here`, `ఇక్కడ ${w.jobs_done} పనులు చేశారు`) : null].filter(Boolean).join(" · ")}</div>
+          <div className="small muted">{[w.area, w.years ? pickKn(`${w.years} ವರ್ಷಗಳ ಅನುಭವ`, `${w.years} years' experience`, `${w.years} ఏళ్ల అనుభవం`) : null, w.jobs_done ? pickKn(`ಇಲ್ಲಿ ${w.jobs_done} ಕೆಲಸ ಮಾಡಿದ್ದಾರೆ`, `${w.jobs_done} jobs done here`, `ఇక్కడ ${w.jobs_done} పనులు చేశారు`) : null].filter(Boolean).join(" · ")}</div>
           <div style={{ marginTop: 6 }}><Stars rating={w.rating} count={w.rating_count} /></div>
           {w.charges && <p className="small" style={{ margin: "6px 0 0" }}><strong>{pick("Charges", "ఛార్జీలు")}:</strong> {w.charges}</p>}
         </div>
@@ -424,7 +436,7 @@ function SlotPicker({ days, day, slot, onPick }: { days: Day[]; day: string; slo
 }
 
 function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   const skillName = useSkill();
   const dayLabel = useDayLabel();
   const slotLabel = useSlot();
@@ -447,7 +459,7 @@ function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
       store.set("hs-me", { name: f.name, phone: f.phone, area: f.area, address: f.address });
       saveBooking({ ref: r.reference, key: r.key, worker: r.worker.name, phone: r.worker.phone, skill, day, slot });
       qc.invalidateQueries({ queryKey: ["home-service-worker", String(w.id)] });
-      navigate(townPath(`/home-services/b/${r.reference}?new=1`));
+      navigate(`/home-services/b/${r.reference}?new=1`);
     },
     onError: (e: Error & { status?: number }) => {
       qc.invalidateQueries({ queryKey: ["home-service-worker", String(w.id)] });
@@ -468,7 +480,7 @@ function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
 
   return (
     <form id="hs-book" className="form panel hs-book" onSubmit={(e: FormEvent) => { e.preventDefault(); next(); }}>
-      <h2 className="h3" style={{ marginTop: 0 }}>{pick(`Book ${first}`, `${first} ని బుక్ చేయండి`)}</h2>
+      <h2 className="h3" style={{ marginTop: 0 }}>{pickKn(`${first} ಅವರನ್ನು ಬುಕ್ ಮಾಡಿ`, `Book ${first}`, `${first} ని బుక్ చేయండి`)}</h2>
       <ol className="hs-steps" aria-label={pick("Steps", "దశలు")}>
         {titles.map(([en, te], i) => (
           <li key={i} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}>
@@ -494,7 +506,7 @@ function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
       </>}
 
       {step === 1 && (
-        <div className="field"><span className="label">{pick(`When should ${first} come?`, `${first} ఎప్పుడు రావాలి?`)}</span>
+        <div className="field"><span className="label">{pickKn(`${first} ಯಾವಾಗ ಬರಬೇಕು?`, `When should ${first} come?`, `${first} ఎప్పుడు రావాలి?`)}</span>
           <SlotPicker days={w.days} day={day} slot={slot} onPick={(d, s) => { setDay(d); setSlot(s); }} /></div>)}
 
       {step === 2 && <>
@@ -537,7 +549,7 @@ function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
 }
 
 function Tracker({ status, stars, when, first }: { status: string; stars: number | null; when: string; first: string }) {
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   if (status === "declined" || status === "cancelled") return <StatusPill s={status} />;
   const at = { requested: 1, accepted: 2, done: stars == null ? 3 : 4 }[status] ?? 1;
   const steps: [string, string][] = [["Booked", "బుక్ అయింది"], ["Accepted", "ఒప్పుకున్నారు"], ["Work done", "పని పూర్తి"], ["Rated", "రేటింగ్"]];
@@ -547,13 +559,18 @@ function Tracker({ status, stars, when, first }: { status: string; stars: number
     3: ["Work done. Please rate it below. It helps neighbours.", "పని పూర్తయింది. కింద రేటింగ్ ఇవ్వండి. పొరుగువారికి సహాయం."],
     4: ["All done. Thank you!", "అంతా పూర్తయింది. ధన్యవాదాలు!"],
   };
+  const nextKn: Record<number, string> = {
+    1: `${first} ಒಪ್ಪಿಕೊಳ್ಳಬೇಕು. ಬೇಗ ನೋಡುವಂತೆ ವಾಟ್ಸಾಪ್ ಕಳುಹಿಸಿ. ಈ ಪುಟ ತಾನಾಗಿಯೇ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ.`,
+    2: `${first} ${when} ಬರುತ್ತಾರೆ. ಈಗ ನಿಮ್ಮ ವಿಳಾಸ ಅವರಿಗೆ ಕಾಣುತ್ತದೆ, ಕರೆ ಮಾಡಬಹುದು. ಕೆಲಸ ಶುರುವಾಗುವ ಮೊದಲು ಬೆಲೆ ಮಾತನಾಡಿಕೊಳ್ಳಿ.`,
+    3: HS_KN["Work done. Please rate it below. It helps neighbours."], 4: HS_KN["All done. Thank you!"],
+  };
   return (
     <div className="hs-track">
       <ol>
         {steps.map(([en, te], i) => (
           <li key={i} className={i < at ? "done" : i === at ? "now" : ""}><span className="hs-step-n">{i < at ? "✓" : i + 1}</span><span className="small">{pick(en, te)}</span></li>))}
       </ol>
-      <p className="small" style={{ margin: "10px 0 0" }}>{pick(nextText[at][0], nextText[at][1])}</p>
+      <p className="small" style={{ margin: "10px 0 0" }}>{pickKn(nextKn[at], nextText[at][0], nextText[at][1])}</p>
     </div>
   );
 }
@@ -562,7 +579,7 @@ function Tracker({ status, stars, when, first }: { status: string; stars: number
 
 export function ServiceBooking() {
   const { ref = "" } = useParams();
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   const skillName = useSkill();
   const dayLabel = useDayLabel();
   const slotLabel = useSlot();
@@ -570,7 +587,7 @@ export function ServiceBooking() {
   const [params] = useSearchParams();
   const saved = savedBookings().find((b) => b.ref === ref.toUpperCase());
   const key = useHashKey(() => saved?.key ?? null);
-  useTitle(pick(`Booking ${ref}`, `బుకింగ్ ${ref}`));
+  useTitle(pickKn(`ಬುಕಿಂಗ್ ${ref}`, `Booking ${ref}`, `బుకింగ్ ${ref}`));
   const qk = ["home-service-booking", ref];
   const q = useQuery({ queryKey: qk, enabled: !!key, refetchInterval: 60_000,
     queryFn: () => request<ResidentBooking>(`/home-services/bookings/${ref}`, { method: "POST", body: { key } }) });
@@ -587,19 +604,19 @@ export function ServiceBooking() {
   if (!key) return (
     <div className="wrap" style={{ paddingTop: 24 }}>
       <p className="panel panel-mist">{pick("Open this booking from the link on the phone you booked with.", "బుక్ చేసిన ఫోన్‌లోని లింక్‌తో ఈ బుకింగ్ తెరవండి.")}</p>
-      <Link to={townPath("/home-services")}>← {pick("Home services", "ఇంటి సేవలు")}</Link>
+      <Link to={"/home-services"}>← {pick("Home services", "ఇంటి సేవలు")}</Link>
     </div>);
   const b = q.data;
   const phone = b?.worker.phone || saved?.phone || "";
   const when = b ? `${dayLabel(b.day, true)}, ${slotLabel(b.slot)}` : "";
-  const waText = b ? pick(
-    `Namaste ${b.worker.name.split(" ")[0]}, I booked you on Mana Ooru for ${SKILLS[b.skill]?.en ?? b.skill} on ${when}. Booking ${b.reference}. Problem: ${b.problem}. Please accept it on your Mana Ooru worker page.`,
+  const waText = b ? pickKn(
+    `ನಮಸ್ತೆ ${b.worker.name.split(" ")[0]} ಅವರೇ, ಮನ ಊರುನಲ್ಲಿ ${skillName(b.skill)} ಕೆಲಸಕ್ಕೆ ${when} ನಿಮ್ಮನ್ನು ಬುಕ್ ಮಾಡಿದ್ದೇನೆ. ಬುಕಿಂಗ್ ${b.reference}. ಸಮಸ್ಯೆ: ${b.problem}. ನಿಮ್ಮ ಮನ ಊರು ಕೆಲಸಗಾರ ಪುಟದಲ್ಲಿ ಒಪ್ಪಿಕೊಳ್ಳಿ.`, `Namaste ${b.worker.name.split(" ")[0]}, I booked you on Mana Ooru for ${SKILLS[b.skill]?.en ?? b.skill} on ${when}. Booking ${b.reference}. Problem: ${b.problem}. Please accept it on your Mana Ooru worker page.`,
     `నమస్తే ${b.worker.name.split(" ")[0]} గారు, మన ఊరులో ${skillName(b.skill)} పనికి ${when} మిమ్మల్ని బుక్ చేశాను. బుకింగ్ ${b.reference}. సమస్య: ${b.problem}. మీ మన ఊరు వర్కర్ పేజీలో ఒప్పుకోండి.`) : "";
   const link = b ? siteUrl(`/home-services/b/${b.reference}`) + `#k=${encodeURIComponent(key)}` : "";
 
   return (
     <div className="wrap" style={{ paddingTop: 16, paddingBottom: 40, maxWidth: 720 }}>
-      <p className="small"><Link to={townPath("/home-services")}>← {pick("Home services", "ఇంటి సేవలు")}</Link></p>
+      <p className="small"><Link to={"/home-services"}>← {pick("Home services", "ఇంటి సేవలు")}</Link></p>
       {q.isLoading && <p className="muted">{pick("Loading…", "లోడ్ అవుతోంది…")}</p>}
       {q.isError && <p className="error-box" role="alert">{q.error.message}</p>}
       {b && <>
@@ -631,8 +648,8 @@ export function ServiceBooking() {
             {["requested", "accepted"].includes(b.status) && (
               <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending}
                 onClick={() => confirm(pick("Cancel this booking?", "ఈ బుకింగ్ రద్దు చేయాలా?")) && act.mutate({ path: "/cancel" })}>{pick("Cancel booking", "బుకింగ్ రద్దు")}</button>)}
-            {["declined", "cancelled"].includes(b.status) && <Link className="btn btn-small" to={townPath(`/home-services?skill=${b.skill}`)}>{pick("Find another worker", "వేరే పనివారిని చూడండి")}</Link>}
-            {["done", "declined", "cancelled"].includes(b.status) && <Link className="btn btn-quiet btn-small" to={townPath(`/home-services/w/${b.worker.id}?skill=${b.skill}`)}>↻ {pick(`Book ${b.worker.name.split(" ")[0]} again`, `${b.worker.name.split(" ")[0]} ని మళ్లీ బుక్ చేయండి`)}</Link>}
+            {["declined", "cancelled"].includes(b.status) && <Link className="btn btn-small" to={`/home-services?skill=${b.skill}`}>{pick("Find another worker", "వేరే పనివారిని చూడండి")}</Link>}
+            {["done", "declined", "cancelled"].includes(b.status) && <Link className="btn btn-quiet btn-small" to={`/home-services/w/${b.worker.id}?skill=${b.skill}`}>↻ {pickKn(`${b.worker.name.split(" ")[0]} ಅವರನ್ನು ಮತ್ತೆ ಬುಕ್ ಮಾಡಿ`, `Book ${b.worker.name.split(" ")[0]} again`, `${b.worker.name.split(" ")[0]} ని మళ్లీ బుక్ చేయండి`)}</Link>}
           </div>
           {act.isError && <p className="error-box" role="alert">{act.error.message}</p>}
         </section>
@@ -697,7 +714,7 @@ export function JoinServices() {
             <a className="btn btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick("My Mana Ooru worker page: ", "నా మన ఊరు వర్కర్ పేజీ: ") + link)}`} target="_blank" rel="noreferrer">
               {pick("Save to my WhatsApp", "నా వాట్సాప్‌లో సేవ్ చేయండి")}</a>
             <button type="button" className="btn btn-quiet btn-small" onClick={() => navigator.clipboard?.writeText(link)}>{pick("Copy link", "లింక్ కాపీ")}</button>
-            <Link className="btn btn-quiet btn-small" to={townPath("/home-services/my")}>{pick("Open my page", "నా పేజీ తెరవండి")}</Link>
+            <Link className="btn btn-quiet btn-small" to={"/home-services/my"}>{pick("Open my page", "నా పేజీ తెరవండి")}</Link>
           </div>
           <p className="small muted">{pick("Reference", "రిఫరెన్స్")}: {m.data.reference}</p>
         </div>
@@ -705,7 +722,7 @@ export function JoinServices() {
   }
   return (
     <div className="wrap" style={{ paddingTop: 20, paddingBottom: 40, maxWidth: 720 }}>
-      <p className="small"><Link to={townPath("/home-services")}>← {pick("Home services", "ఇంటి సేవలు")}</Link></p>
+      <p className="small"><Link to={"/home-services"}>← {pick("Home services", "ఇంటి సేవలు")}</Link></p>
       <section className="hs-hero">
         <p className="hs-eyebrow">{pick("For workers", "పనివారి కోసం")}</p>
         <h1>{pick("Get bookings from homes in your town", "మీ ఊరి ఇళ్ల నుండి బుకింగ్‌లు పొందండి")}</h1>
@@ -755,7 +772,7 @@ export function JoinServices() {
 /* ---------- worker's own page ---------- */
 
 export function MyServices() {
-  const { pick } = useLang();
+  const { pick, pickKn } = useLang();
   const skillName = useSkill();
   const dayLabel = useDayLabel();
   const slotLabel = useSlot();
@@ -779,8 +796,8 @@ export function MyServices() {
     <div className="wrap" style={{ paddingTop: 24, maxWidth: 680 }}>
       <p className="panel panel-mist">{pick("Open your worker page from the private link you got when you joined. Lost it? Ask us on the Contact page and we will send a new one.",
         "చేరినప్పుడు వచ్చిన ప్రైవేట్ లింక్‌తో మీ పేజీ తెరవండి. పోయిందా? కాంటాక్ట్ పేజీలో అడగండి, కొత్తది పంపుతాం.")}</p>
-      <div className="btn-row"><Link className="btn btn-small" to={townPath("/home-services/join")}>{pick("Join as a worker", "పనివారిగా చేరండి")}</Link>
-        <Link className="btn btn-quiet btn-small" to={townPath("/contact")}>{pick("Contact", "కాంటాక్ట్")}</Link></div>
+      <div className="btn-row"><Link className="btn btn-small" to={"/home-services/join"}>{pick("Join as a worker", "పనివారిగా చేరండి")}</Link>
+        <Link className="btn btn-quiet btn-small" to={"/contact"}>{pick("Contact", "కాంటాక్ట్")}</Link></div>
     </div>);
   const me = q.data;
   const today = me?.days[0]?.day ?? "";
@@ -809,7 +826,7 @@ export function MyServices() {
             {pick("Can't come", "రాలేను")}</button></>}
         {b.status === "accepted" && <>
           <a className="btn btn-small" href={`tel:${b.phone}`}>📞 {pick("Call", "కాల్")}</a>
-          <a className="btn btn-quiet btn-small" href={waLink(b.phone, pick(`Namaste, this is ${me?.name} from Mana Ooru about booking ${b.reference}.`, `నమస్తే, మన ఊరు బుకింగ్ ${b.reference} గురించి ${me?.name}.`))} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="btn btn-quiet btn-small" href={waLink(b.phone, pickKn(`ನಮಸ್ತೆ, ಮನ ಊರು ಬುಕಿಂಗ್ ${b.reference} ಬಗ್ಗೆ ${me?.name} ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ.`, `Namaste, this is ${me?.name} from Mana Ooru about booking ${b.reference}.`, `నమస్తే, మన ఊరు బుకింగ్ ${b.reference} గురించి ${me?.name}.`))} target="_blank" rel="noreferrer">WhatsApp</a>
           {b.day <= today && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => act.mutate({ id: b.id, action: "done" })}>{pick("Work done", "పని అయింది")}</button>}
           <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending}
             onClick={() => { const note = prompt(pick("Tell the resident why you can't come", "ఎందుకు రాలేరో చెప్పండి")); if (note !== null) act.mutate({ id: b.id, action: "decline", note: note || undefined }); }}>
@@ -820,7 +837,7 @@ export function MyServices() {
 
   return (
     <div className="wrap" style={{ paddingTop: 16, paddingBottom: 40, maxWidth: 760 }}>
-      <p className="small"><Link to={townPath("/home-services")}>← {pick("Home services", "ఇంటి సేవలు")}</Link></p>
+      <p className="small"><Link to={"/home-services"}>← {pick("Home services", "ఇంటి సేవలు")}</Link></p>
       {q.isLoading && <p className="muted">{pick("Loading…", "లోడ్ అవుతోంది…")}</p>}
       {q.isError && <p className="error-box" role="alert">{q.error.message}</p>}
       {me && groups && <>
@@ -829,21 +846,21 @@ export function MyServices() {
           <div>
             <h1 className="hs-name" style={{ fontSize: "1.4rem" }}>{me.name}{me.verified && <span className="hs-verified">✓</span>}</h1>
             <div className="small">{me.skills.map((s) => `${SKILLS[s]?.icon ?? ""} ${skillName(s)}`).join(" · ")}</div>
-            <div style={{ marginTop: 4 }}><Stars rating={me.rating} count={me.rating_count} /> <span className="small muted">· {pick(`${me.jobs_done} jobs done`, `${me.jobs_done} పనులు`)}</span></div>
+            <div style={{ marginTop: 4 }}><Stars rating={me.rating} count={me.rating_count} /> <span className="small muted">· {pickKn(`${me.jobs_done} ಕೆಲಸ ಮುಗಿದಿದೆ`, `${me.jobs_done} jobs done`, `${me.jobs_done} పనులు`)}</span></div>
           </div>
         </section>
         {me.status === "draft" && <p className="panel panel-mist" style={{ marginTop: 12 }}>⏳ {pick("Waiting for our team to call you and check your details. Your profile shows to residents after that.", "మా టీమ్ కాల్ చేసి వివరాలు చూసే వరకు వేచి ఉండండి. తర్వాత మీ ప్రొఫైల్ అందరికీ కనిపిస్తుంది.")}</p>}
         {me.status === "published" && (
           <div className="btn-row" style={{ marginTop: 12 }}>
-            <Link className="btn btn-quiet btn-small" to={townPath(`/home-services/w/${me.id}`)}>{pick("See my public profile", "నా పబ్లిక్ ప్రొఫైల్")}</Link>
-            <a className="btn btn-quiet btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick(`Book me for ${me.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")} on Mana Ooru: `, `మన ఊరులో నన్ను బుక్ చేయండి: `) + siteUrl(`/home-services/w/${me.id}`))}`} target="_blank" rel="noreferrer">
+            <Link className="btn btn-quiet btn-small" to={`/home-services/w/${me.id}`}>{pick("See my public profile", "నా పబ్లిక్ ప్రొఫైల్")}</Link>
+            <a className="btn btn-quiet btn-small" href={`https://wa.me/?text=${encodeURIComponent(pickKn(`ಮನ ಊರುನಲ್ಲಿ ನನ್ನನ್ನು ಬುಕ್ ಮಾಡಿ: `, `Book me for ${me.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")} on Mana Ooru: `, `మన ఊరులో నన్ను బుక్ చేయండి: `) + siteUrl(`/home-services/w/${me.id}`))}`} target="_blank" rel="noreferrer">
               {pick("Share my profile", "నా ప్రొఫైల్ షేర్")}</a>
           </div>)}
         <div className="hs-tiles">
           <div className={`hs-tile${groups.requested.length ? " hot" : ""}`}><strong>{groups.requested.length}</strong><span className="small">{pick("New requests", "కొత్త అభ్యర్థనలు")}</span></div>
           <div className="hs-tile"><strong>{groups.accepted.filter((b) => b.day === today).length}</strong><span className="small">{pick("Jobs today", "ఈరోజు పనులు")}</span></div>
           <div className="hs-tile"><strong>{groups.accepted.filter((b) => b.day > today).length}</strong><span className="small">{pick("Coming up", "రాబోయేవి")}</span></div>
-          <div className="hs-tile"><strong>{me.rating ? `★ ${me.rating.toFixed(1)}` : "—"}</strong><span className="small">{pick(`${me.jobs_done} jobs done`, `${me.jobs_done} పనులు`)}</span></div>
+          <div className="hs-tile"><strong>{me.rating ? `★ ${me.rating.toFixed(1)}` : "—"}</strong><span className="small">{pickKn(`${me.jobs_done} ಕೆಲಸ ಮುಗಿದಿದೆ`, `${me.jobs_done} jobs done`, `${me.jobs_done} పనులు`)}</span></div>
         </div>
         {act.isError && <p className="error-box" role="alert">{act.error.message}</p>}
 

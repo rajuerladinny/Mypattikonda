@@ -5,6 +5,7 @@
 
 export const KN: Record<string, string> = {
   "nav.home": "ಮುಖಪುಟ",
+  "nav.homeServices": "ಪ್ಲಂಬರ್ & ಮನೆ ಸೇವೆಗಳು",
   "nav.wishes": "ಶುಭಾಶಯಗಳು, ಶ್ರದ್ಧಾಂಜಲಿ",
   "nav.localNews": "ನಮ್ಮ ಊರಿನ ಸುದ್ದಿ",
   "nav.ask": "ಊರನ್ನು ಕೇಳಿ",
