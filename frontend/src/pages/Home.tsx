@@ -36,6 +36,7 @@ import { TopNews } from "../components/TopNews";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
+  { to: "/home-services", key: "nav.homeServices", icon: "🔧" },
   { to: "/news/trending", key: "news.trending", icon: "🔥" },
   { to: "/gold", key: "nav.gold", icon: "🪙" },
   { to: "/property", key: "nav.property", icon: "🏡" },

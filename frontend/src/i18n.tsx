@@ -61,6 +61,7 @@ const STRINGS = {
   "nav.learn": ["Learn", "నేర్చుకోండి"],
   "nav.tech": ["Tech & AI: free courses", "టెక్ & ఏఐ: ఉచిత కోర్సులు"],
   "nav.nineties": ["90s Memories", "90ల జ్ఞాపకాలు"],
+  "nav.homeServices": ["Plumber & home services", "ప్లంబర్ & ఇంటి సేవలు"],
   "nav.agri": ["Modern farming", "ఆధునిక వ్యవసాయం"],
   "nav.feedback": ["Share feedback", "అభిప్రాయం చెప్పండి"],
   "nav.menu": ["Menu", "మెనూ"],

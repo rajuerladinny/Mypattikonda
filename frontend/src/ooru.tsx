@@ -38,7 +38,7 @@ const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
 export const RESERVED = new Set(["about", "stories", "contact", "report", "instagram", "search", "shops", "places", "education", "cinemas",
   "buses", "news", "learn", "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy",
   "services", "notices", "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters",
-  "today", "wishes", "board", "rentals", "property", "plots", "links", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "feedback", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers",
+  "today", "wishes", "board", "rentals", "property", "plots", "links", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers",
   "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "admin",
   "api", "media", "assets", "icons"]);
 

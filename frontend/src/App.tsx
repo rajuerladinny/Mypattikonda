@@ -200,6 +200,11 @@ export function App() {
           <Route path="/agri" element={<P.Agri />} />
           <Route path="/nipah" element={<P.Nipah />} />
           <Route path="/90s" element={<P.Nineties />} />
+          <Route path="/home-services" element={<P.HomeServices />} />
+          <Route path="/home-services/join" element={<P.JoinServices />} />
+          <Route path="/home-services/my" element={<P.MyServices />} />
+          <Route path="/home-services/w/:id" element={<P.ServiceWorkerPage />} />
+          <Route path="/home-services/b/:ref" element={<P.ServiceBooking />} />
           <Route path="/feedback" element={<P.Feedback />} />
           <Route path="/deadlines" element={<P.Deadlines />} />
           <Route path="/metro" element={<P.Metro />} />
