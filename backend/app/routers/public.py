@@ -1,19 +1,21 @@
 from __future__ import annotations
 
 from datetime import date as _date
+from datetime import timedelta
 
 import re
 import secrets
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
 from .. import locations
 from .. import services as svc
 from .. import mandi
+from .. import big_story
 from ..config import get_settings
 from ..ratelimit import limit
 from ..db import get_db
@@ -423,13 +425,22 @@ def news(
 ):
     """Headlines that link to the original publisher. Hidden items and disabled feeds are excluded."""
     q = (select(NewsItem).join(NewsItem.feed)
-         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True))
-         .order_by(NewsItem.published_at.desc()).limit(limit))
+         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True)).limit(limit))
+    if section == "trending":
+        # Google's own order of importance: what is in the feeds right now, top places first (the feeds take turns),
+        # then older headlines newest first. Sorting only by time let small new stories bury big ones.
+        current = NewsItem.seen_at >= NewsFeed.last_fetched_at - timedelta(minutes=10)
+        q = q.order_by(case((current, 0), else_=1), NewsItem.rank.asc().nulls_last(), NewsItem.published_at.desc())
+    else:
+        q = q.order_by(NewsItem.published_at.desc())
     if lang:
         q = q.where(NewsItem.language == lang)
     items = db.scalars(q).all()
     updated = db.scalar(select(func.max(NewsFeed.last_fetched_at)).where(NewsFeed.section == section, NewsFeed.enabled))
-    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated)
+    big = None
+    if section == "trending" and (found := big_story.find(db)):
+        big = s.BigStory(label=found["label"], sources=found["sources"], items=[s.NewsItemOut.model_validate(i) for i in found["items"]])
+    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated, big_story=big)
 
 
 def _article_card(a: Article) -> s.ArticleCard:

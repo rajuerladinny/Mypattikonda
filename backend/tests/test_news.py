@@ -144,3 +144,56 @@ def test_nipah_alert_shows_while_health_news_is_fresh(db, client):
     assert items[0]["url"] == "/nipah" and items[0]["kind"] == "alert"  # first in the strip
     assert client.get("/api/news?section=health").json()["items"][0]["title"] == "Nipah: state on alert"
     assert client.get("/api/sections").json()["health_news"] == 1  # only recent news counts
+
+
+def _feed(db, section="trending", url="https://feeds.test/top"):
+    f = NewsFeed(section=section, name="T top", url=url, language="en")
+    db.add(f)
+    db.flush()
+    return f
+
+
+def test_trending_keeps_the_feed_order_not_newest_first(db, client):
+    f = _feed(db)
+    now = datetime.now(timezone.utc)
+    # Google puts the big story first even though smaller ones are newer.
+    items = [{"title": "Big story", "summary": None, "url": "https://e.org/big", "source_name": "A", "published_at": now - timedelta(hours=20)},
+             {"title": "Small newer story", "summary": None, "url": "https://e.org/small", "source_name": "B", "published_at": now - timedelta(minutes=5)}]
+    assert news.store_items(db, f, items) == 2
+    f.last_fetched_at = now
+    db.commit()
+    assert [i["title"] for i in client.get("/api/news?section=trending").json()["items"]] == ["Big story", "Small newer story"]
+    # Next fetch: the order changes, nothing new is added, and the places are updated.
+    assert news.store_items(db, f, list(reversed(items))) == 0
+    f.last_fetched_at = datetime.now(timezone.utc)
+    db.commit()
+    assert [i["title"] for i in client.get("/api/news?section=trending").json()["items"]] == ["Small newer story", "Big story"]
+    # Other sections stay newest first.
+    c = _feed(db, "cricket", "https://feeds.test/cricket")
+    news.store_items(db, c, [dict(items[0], url="https://e.org/c1"), dict(items[1], url="https://e.org/c2")])
+    db.commit()
+    assert [i["title"] for i in client.get("/api/news?section=cricket").json()["items"]] == ["Small newer story", "Big story"]
+
+
+def test_big_story_is_pinned_when_many_publishers_carry_it(db, client):
+    f = _feed(db)
+    now = datetime.now(timezone.utc)
+    rows = [{"title": f"Cyclone Montha nears coast, update {n}", "summary": None, "url": f"https://e.org/m{n}", "source_name": f"Paper {n}",
+             "published_at": now - timedelta(hours=n + 1)} for n in range(5)]
+    rows += [{"title": f"India and Telangana news after {n} days", "summary": None, "url": f"https://e.org/x{n}", "source_name": f"Paper {n}",
+              "published_at": now - timedelta(hours=n)} for n in range(10)]  # only ordinary words: never a big story
+    news.store_items(db, f, rows)
+    f.last_fetched_at = now
+    db.commit()
+    assert client.get("/api/news?section=trending").json()["big_story"] is None  # 5 publishers: not yet
+    news.store_items(db, f, [{"title": "Cyclone Montha makes landfall", "summary": None, "url": "https://e.org/m9", "source_name": "Paper 9",
+                              "published_at": now}])
+    db.commit()
+    big = client.get("/api/news?section=trending").json()["big_story"]
+    assert big["label"] == "Cyclone Montha" and big["sources"] == 6 and len(big["items"]) == 4
+    assert big["items"][0]["title"] == "Cyclone Montha makes landfall"
+    assert any(t["id"] == "big-story" and "Montha" in t["text_en"] for t in client.get("/api/ticker").json()["items"])
+    # Two days later it has gone by itself.
+    db.execute(NewsItem.__table__.update().values(published_at=now - timedelta(days=3)))
+    db.commit()
+    assert client.get("/api/news?section=trending").json()["big_story"] is None

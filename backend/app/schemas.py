@@ -618,10 +618,17 @@ class NewsItemOut(Schema):
     published_at: datetime
 
 
+class BigStory(BaseModel):
+    label: str
+    sources: int
+    items: list[NewsItemOut]
+
+
 class NewsOut(BaseModel):
     section: NewsSection
     items: list[NewsItemOut]
     updated_at: datetime | None
+    big_story: BigStory | None = None
 
 
 class NewsItemAdminOut(NewsItemOut):

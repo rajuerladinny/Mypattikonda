@@ -382,6 +382,16 @@ def _tick_health(db: Session, now: datetime) -> list[dict]:
                   "నిపా హెచ్చరిక: సురక్షితంగా ఉండే జాగ్రత్తలు, గమనించాల్సిన లక్షణాలు", "/nipah")]
 
 
+def _tick_big_story(db: Session, health: list[dict]) -> list[dict]:
+    from .. import big_story
+
+    found = big_story.find(db)
+    if not found or (health and "nipah" in found["label"].lower()):  # the Nipah alert already says it
+        return []
+    label, n = found["label"], found["sources"]
+    return [_tick("big-story", "🔥", "news", f"Big story: {label} ({n} publishers)", f"పెద్ద వార్త: {label} ({n} పత్రికలు)", "/news/trending")]
+
+
 def _tick_notices(db: Session, now: datetime) -> list[dict]:
     rows = db.scalars(select(Notice).where(Notice.status == "published", Notice.kind != "exam", Notice.society_id.is_(None),
                                            (Notice.ends_at.is_(None)) | (Notice.ends_at > now), Notice.starts_at <= now + timedelta(days=1))
@@ -501,7 +511,8 @@ def ticker(response: Response, db: Session = Depends(get_db)):
     icons = {"tomato": "🍅", "onion": "🧅", "groundnut": "🥜", "chilli": "🌶️", "cotton": "☁️"}
     prices = [_tick(f"p{i}", next((v for k, v in icons.items() if k in en.lower()), "🌾"), "price", f"{en} {p_en}", f"{te} {p_te}", "/market-prices")
               for i, (en, te, p_en, p_te, _) in enumerate(_price_rows(db))]
-    items = (_tick_health(db, now) + _tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
+    health = _tick_health(db, now)
+    items = (health + _tick_big_story(db, health) + _tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
              + _tick_new_shops(db, now) + _tick_offers(db) + _tick_deadlines(db, today) + _tick_doctors(db, today))
     response.headers["Cache-Control"] = "public, max-age=60"
     # News first; the everyday lines fill the rest so the strip is never one item on repeat.

@@ -489,6 +489,10 @@ class NewsItem(Base):
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Place in the feed the last time it was fetched (0 = top) and when that was. Google orders its top stories by
+    # importance, so Trending keeps that order instead of re-sorting by time (which buried big stories).
+    rank: Mapped[int | None] = mapped_column(Integer)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     feed: Mapped[NewsFeed] = relationship()
 
