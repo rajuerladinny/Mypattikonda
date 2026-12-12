@@ -17,6 +17,9 @@ export function ta(en: string): string {
 
 const TE: Record<string, string> = {
   "Instagram account": "ఇన్‌స్టాగ్రామ్ ఖాతా",
+  "Facebook": "ఫేస్‌బుక్", "Facebook page link": "ఫేస్‌బుక్ పేజీ లింక్",
+  "Make a Facebook page for the town (not a personal profile) and paste its link below.": "ఊరి కోసం ఫేస్‌బుక్ పేజీ (వ్యక్తిగత ప్రొఫైల్ కాదు) తెరిచి దాని లింక్ కింద ఇవ్వండి.",
+  "The WhatsApp, Instagram and Facebook icons appear in the home page banner, the phone menu and the footer once their links are saved here.": "ఇక్కడ లింకులు సేవ్ చేసిన వెంటనే వాట్సాప్, ఇన్‌స్టాగ్రామ్, ఫేస్‌బుక్ ఐకాన్‌లు హోమ్ పేజీ బ్యానర్‌లో, ఫోన్ మెనూలో, ఫుటర్‌లో కనిపిస్తాయి.",
   "Shows 'Follow on Instagram' on every page. Put this link in the account's bio:": "ప్రతి పేజీలో 'ఇన్‌స్టాగ్రామ్‌లో ఫాలో అవ్వండి' కనిపిస్తుంది. ఈ లింక్‌ను ఖాతా బయోలో పెట్టండి:",
   "Make an Instagram account for the town and enter it below. Every price, gold, property and event page has an 'Instagram Story' button that makes a ready picture; the page's link is copied for the link sticker. The bio link opens a page with all of the town's useful links.": "ఊరి కోసం ఇన్‌స్టాగ్రామ్ ఖాతా తెరిచి కింద ఇవ్వండి. ధరలు, బంగారం, ఆస్తి, కార్యక్రమాల పేజీల్లో 'ఇన్‌స్టా స్టోరీ' బటన్ సిద్ధమైన చిత్రం ఇస్తుంది; లింక్ స్టిక్కర్ కోసం పేజీ లింక్ కాపీ అవుతుంది. బయో లింక్ ఊరి ఉపయోగకరమైన లింకులన్నీ ఉన్న పేజీని తెరుస్తుంది.",
   // tabs and header
