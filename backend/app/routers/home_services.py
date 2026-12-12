@@ -78,13 +78,21 @@ def worker_out(w: ServiceWorker) -> dict:
             "photo": _photo(w.photo_key, w.photo_variants, w.photo_width, w.photo_height)}
 
 
-def _days(w: ServiceWorker, db: Session) -> list[dict]:
+def _taken(worker_ids: list[int], start: date, end: date, db: Session) -> set[tuple[int, date, str]]:
+    """(worker, day, slot) already held by an open booking, for many workers in one query."""
+    if not worker_ids:
+        return set()
+    return {(b.worker_id, b.day, b.slot) for b in db.scalars(select(ServiceBooking).where(
+        ServiceBooking.worker_id.in_(worker_ids), ServiceBooking.day >= start, ServiceBooking.day <= end,
+        ServiceBooking.status.in_(OPEN_BOOKING_STATUSES)))}
+
+
+def _days(w: ServiceWorker, db: Session, taken: set[tuple[int, date, str]] | None = None) -> list[dict]:
     """The bookable days with each slot's state: free, taken, past (already over today) or off (day off)."""
     start = today_ist()
     days = [start + timedelta(days=i) for i in range(BOOK_DAYS)]
-    taken = {(b.day, b.slot) for b in db.scalars(select(ServiceBooking).where(
-        ServiceBooking.worker_id == w.id, ServiceBooking.day >= start, ServiceBooking.day <= days[-1],
-        ServiceBooking.status.in_(OPEN_BOOKING_STATUSES)))}
+    if taken is None:
+        taken = _taken([w.id], start, days[-1], db)
     hour = datetime.now(IST).hour
     off = set(w.off_days or [])
     out = []
@@ -96,9 +104,17 @@ def _days(w: ServiceWorker, db: Session) -> list[dict]:
             elif d == start and hour >= SLOT_ENDS[s] - 1:  # less than an hour of the slot left
                 slots[s] = "past"
             else:
-                slots[s] = "taken" if (d, s) in taken else "free"
+                slots[s] = "taken" if (w.id, d, s) in taken else "free"
         out.append({"day": d.isoformat(), "slots": slots})
     return out
+
+
+def _next_free(days: list[dict]) -> dict | None:
+    for d in days:
+        for s, state in d["slots"].items():
+            if state == "free":
+                return {"day": d["day"], "slot": s}
+    return None
 
 
 # ---------------- residents ----------------
@@ -115,8 +131,10 @@ def home_services(skill: str | None = None, db: Session = Depends(get_db)):
     for w in db.scalars(q):
         for s in w.skills or []:
             counts[s] = counts.get(s, 0) + 1
+    start = today_ist()
+    taken = _taken([w.id for w in rows], start, start + timedelta(days=BOOK_DAYS - 1), db)
     return {"skills": list(HOME_SERVICE_SKILLS), "slots": list(HOME_SERVICE_SLOTS), "counts": counts,
-            "workers": [worker_out(w) for w in rows]}
+            "workers": [{**worker_out(w), "next_free": _next_free(_days(w, db, taken))} for w in rows]}
 
 
 @router.get("/home-services/workers/{wid}")
