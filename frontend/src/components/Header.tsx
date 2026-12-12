@@ -22,7 +22,7 @@ const LINKS: { to: string; key: Key; end?: boolean }[] = [
 
 const iconBtn = "inline-flex h-11 min-w-11 max-[419px]:h-10 max-[419px]:min-w-10 max-[419px]:px-2 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-clay bg-white px-2.5 sm:px-3 font-semibold text-ink shadow-sm transition hover:border-leaf-200 hover:bg-leaf-50 cursor-pointer";
 const navLink = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 font-medium no-underline transition ${
+  `flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 xl:px-3 font-medium no-underline transition ${
     isActive ? "bg-leaf-50 text-leaf-700 font-semibold ring-1 ring-leaf-100" : "text-ink hover:bg-sand"}`;
 
 export function Header() {
@@ -95,7 +95,7 @@ export function Header() {
           {games && (
             <NavLink to={games} data-tour="games" aria-label={pick("Games", "ఆటలు")} title={pick("Games", "ఆటలు")}
               className={({ isActive }) => `${iconBtn} no-underline ${isActive ? "!border-leaf-700 !bg-leaf-50" : ""}`}>
-              <span aria-hidden="true">🎮</span><span className="ml-1.5 hidden lg:inline">{pick("Games", "ఆటలు")}</span>
+              <span aria-hidden="true">🎮</span><span className="ml-1.5 hidden lg:inline xl:hidden">{pick("Games", "ఆటలు")}</span>
             </NavLink>
           )}
           <button type="button" className={iconBtn} aria-expanded={searchOpen} aria-label={t("search.button")} onClick={() => setSearchOpen((o) => !o)}>
