@@ -6,6 +6,7 @@ import { Headlines } from "../components/Headlines";
 import { useLang, type Key } from "../i18n";
 import { timeAgo, useTitle } from "../util";
 import { NotFound } from "./NotFound";
+import { HealthAlert } from "../components/HealthAlert";
 import { useOoru } from "../ooru";
 
 export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
@@ -14,6 +15,7 @@ export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
   { id: "tech", key: "news.tech" },
   { id: "jobs", key: "news.jobs" },
   { id: "agri", key: "news.agri" },
+  { id: "health", key: "news.health" },
   { id: "trending", key: "news.trending" },
 ];
 
@@ -37,6 +39,7 @@ export function News() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("news.title")}</nav>
       <h1>{t("news.title")}</h1>
+      {section !== "health" && <HealthAlert className="mb-4" />}
       <nav className="tabs" aria-label={t("news.sections")}>
         {NEWS_SECTIONS.map((s) => (
           <Link key={s.id} to={`/news/${s.id}${lang ? `?lang=${lang}` : ""}`}

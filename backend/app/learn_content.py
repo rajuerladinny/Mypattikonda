@@ -230,4 +230,7 @@ FEEDS = [
     ("agri", "Google News · Natural farming and agritech (English)", "https://news.google.com/rss/search?q=%22natural+farming%22+OR+%22organic+farming%22+OR+agritech+OR+%22agri+startup%22+India&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
     ("agri", "Google News · ప్రకృతి వ్యవసాయం (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%AA%E0%B1%8D%E0%B0%B0%E0%B0%95%E0%B1%83%E0%B0%A4%E0%B0%BF+%E0%B0%B5%E0%B1%8D%E0%B0%AF%E0%B0%B5%E0%B0%B8%E0%B0%BE%E0%B0%AF%E0%B0%82+OR+%E0%B0%B8%E0%B1%87%E0%B0%82%E0%B0%A6%E0%B1%8D%E0%B0%B0%E0%B0%BF%E0%B0%AF+%E0%B0%B5%E0%B1%8D%E0%B0%AF%E0%B0%B5%E0%B0%B8%E0%B0%BE%E0%B0%AF%E0%B0%82+OR+%E0%B0%B5%E0%B1%8D%E0%B0%AF%E0%B0%B5%E0%B0%B8%E0%B0%BE%E0%B0%AF+%E0%B0%A1%E0%B1%8D%E0%B0%B0%E0%B1%8B%E0%B0%A8%E0%B1%8D&hl=te&gl=IN&ceid=IN:te", "te", AP),
     ("agri", "Google News · Karnataka farming (English)", "https://news.google.com/rss/search?q=Karnataka+%22organic+farming%22+OR+%22natural+farming%22+OR+farmers&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
+    # Health alerts: Nipah (also added by migration 0067). The Nipah page and ticker line show while these have fresh news.
+    ("health", "Google News · Nipah virus (English)", "https://news.google.com/rss/search?q=Nipah+virus+India&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
+    ("health", "Google News · నిపా వైరస్ (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A8%E0%B0%BF%E0%B0%AA%E0%B0%BE+%E0%B0%B5%E0%B1%88%E0%B0%B0%E0%B0%B8%E0%B1%8D&hl=te&gl=IN&ceid=IN:te", "te", AP),
 ]

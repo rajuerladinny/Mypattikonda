@@ -90,6 +90,7 @@ def sections(db: Session = Depends(get_db)):
         "cinema": news.get("cinema", 0),
         "tech_news": news.get("tech", 0),
         "agri_news": news.get("agri", 0),
+        "health_news": news.get("health", 0),
         "job_news": news.get("jobs", 0),
         "news": sum(news.values()),
         "metro": int(metro_state(db)["on"]),

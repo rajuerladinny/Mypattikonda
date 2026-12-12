@@ -126,3 +126,21 @@ def test_tech_and_jobs_headlines_get_their_own_tabs(db, client):
     assert s["tech_news"] == 1 and s["job_news"] == 1
     # Headline tabs aren't town news, so the welcome note still shows on a quiet town
     assert any(i["kind"] == "welcome" for i in client.get("/api/live").json()["items"])
+
+
+def test_nipah_alert_shows_while_health_news_is_fresh(db, client):
+    from app.services import local_now
+    assert not any(i["url"] == "/nipah" for i in client.get("/api/ticker").json()["items"])
+    f = NewsFeed(section="health", name="T health", url="https://feeds.test/health", language="en")
+    db.add(f)
+    db.flush()
+    old = NewsItem(feed_id=f.id, section="health", title="Old Nipah story", url="https://example.org/old", published_at=local_now() - timedelta(days=30))
+    db.add(old)
+    db.commit()
+    assert not any(i["url"] == "/nipah" for i in client.get("/api/ticker").json()["items"])  # stale news: no alert
+    db.add(NewsItem(feed_id=f.id, section="health", title="Nipah: state on alert", url="https://example.org/new", published_at=local_now() - timedelta(hours=2)))
+    db.commit()
+    items = client.get("/api/ticker").json()["items"]
+    assert items[0]["url"] == "/nipah" and items[0]["kind"] == "alert"  # first in the strip
+    assert client.get("/api/news?section=health").json()["items"][0]["title"] == "Nipah: state on alert"
+    assert client.get("/api/sections").json()["health_news"] == 1  # only recent news counts

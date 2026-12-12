@@ -367,6 +367,21 @@ def _tick_weather(db: Session, today: date) -> list[dict]:
     return [_tick("weather", "🌦️", "weather", en, te, "/weather")]
 
 
+HEALTH_FRESH = timedelta(days=10)  # the Nipah alert shows while its feeds have news this recent, then goes away by itself
+
+
+def health_alert_on(db: Session, now: datetime) -> bool:
+    return db.scalar(select(NewsItem.id).join(NewsItem.feed).where(NewsItem.section == "health", NewsItem.hidden.is_(False),
+                                                                   NewsItem.published_at >= now - HEALTH_FRESH).limit(1)) is not None
+
+
+def _tick_health(db: Session, now: datetime) -> list[dict]:
+    if not health_alert_on(db, now):
+        return []
+    return [_tick("health-nipah", "🩺", "alert", "Nipah alert: precautions to stay safe, symptoms to watch",
+                  "నిపా హెచ్చరిక: సురక్షితంగా ఉండే జాగ్రత్తలు, గమనించాల్సిన లక్షణాలు", "/nipah")]
+
+
 def _tick_notices(db: Session, now: datetime) -> list[dict]:
     rows = db.scalars(select(Notice).where(Notice.status == "published", Notice.kind != "exam", Notice.society_id.is_(None),
                                            (Notice.ends_at.is_(None)) | (Notice.ends_at > now), Notice.starts_at <= now + timedelta(days=1))
@@ -486,7 +501,7 @@ def ticker(response: Response, db: Session = Depends(get_db)):
     icons = {"tomato": "🍅", "onion": "🧅", "groundnut": "🥜", "chilli": "🌶️", "cotton": "☁️"}
     prices = [_tick(f"p{i}", next((v for k, v in icons.items() if k in en.lower()), "🌾"), "price", f"{en} {p_en}", f"{te} {p_te}", "/market-prices")
               for i, (en, te, p_en, p_te, _) in enumerate(_price_rows(db))]
-    items = (_tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
+    items = (_tick_health(db, now) + _tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
              + _tick_new_shops(db, now) + _tick_offers(db) + _tick_deadlines(db, today) + _tick_doctors(db, today))
     response.headers["Cache-Control"] = "public, max-age=60"
     # News first; the everyday lines fill the rest so the strip is never one item on repeat.
