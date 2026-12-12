@@ -147,6 +147,7 @@ export function Home() {
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
       <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+      {has("/mantralayam-route") && <MantralayamStrip />}
 
       {/* Wide screens: the feed and the everyday cards on the left, the help cards on the right.
           Phones keep the order: feed, help cards, everyday cards. */}
@@ -330,6 +331,25 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
 /** First thing on the page: the town's name, what it is, and search. The town's own picture sits
  *  behind the text on wide screens and below it on phones: Pattikonda's market painting, or another
  *  town's first slider photo (credited). A town with no photo yet shows none, never another town's. */
+/** For pilgrims from Bengaluru and Karnataka passing through on the way to Mantralayam: the strip greets
+ *  them in Kannada first, since most of them read it, and opens the travellers' page. */
+function MantralayamStrip() {
+  const { pick } = useLang();
+  return (
+    <div className="wrap mt-4">
+      <Link to="/mantralayam-route" className="group flex flex-wrap items-center gap-x-4 gap-y-1 rounded-3xl bg-gradient-to-r from-turmeric-100 via-turmeric-50 to-tomato-50 px-5 py-4 text-ink no-underline shadow-card ring-1 ring-turmeric-200 transition hover:-translate-y-0.5 hover:shadow-lift">
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-2xl shadow-sm">🛕</span>
+        <span className="flex min-w-0 flex-1 basis-60 flex-col">
+          <strong className="font-display text-lg leading-tight">{pick("Going to Mantralayam?", "మంత్రాలయం వెళ్తున్నారా?")} <span lang="kn" className="font-semibold text-tomato-700">· ಮಂತ್ರಾಲಯಕ್ಕೆ ಹೋಗುತ್ತಿದ್ದೀರಾ?</span></strong>
+          <span className="text-sm text-ink-2">{pick("Food, fuel, ATMs, hospitals and buses on your way through Pattikonda, in Kannada too.",
+            "పత్తికొండ మీదుగా వెళ్లేవారికి భోజనం, ఇంధనం, ఏటీఎంలు, ఆసుపత్రులు, బస్సులు — కన్నడలో కూడా.")}</span>
+        </span>
+        <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
+      </Link>
+    </div>
+  );
+}
+
 const MARKET_SLIDE = {
   title_en: "Pattikonda tomato market", title_te: "పత్తికొండ టమాటా మార్కెట్", caption: null, place_path: "/market-prices",
   photo: { id: -1, kind: "illustration", src: "/assets/pattikonda-market.webp", variants: [], width: 1440, height: 480,
