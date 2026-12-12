@@ -106,6 +106,13 @@ def _temples(db):
     return {name: (god, district, dlat) for _, name, god, district, dlat in rows}
 
 
+def test_gives_away_catches_shared_words_and_stems():
+    assert quiz._gives_away("Sri Mahanandeeswara Swamy (Shiva)", "Mahanandi")
+    assert quiz._gives_away("Sri Raghavendra Swamy", "Raghavendra Swamy Mutt")
+    assert not quiz._gives_away("Sri Raghavendra Swamy (Brindavana)", "Mantralayam")
+    assert not quiz._gives_away("Sri Veerabhadra Swamy", "Sri Ramalingeswara Swamy (Shiva)")
+
+
 def test_visit_questions_use_checked_travel_details(client, db):
     facts = _temples(db)
     seen = set()

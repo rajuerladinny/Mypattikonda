@@ -201,9 +201,10 @@ COMMON = {"sri", "swamy", "swami", "temple", "devi", "and", "the", "shiva", "sam
 
 
 def _gives_away(deity: str, name: str) -> bool:
-    """True when two names share a real word, e.g. a place named after its deity, or two near-identical deities."""
-    words = lambda x: {w.strip("(),.").lower() for w in x.split()} - COMMON
-    return bool(words(deity) & words(name))
+    """True when two names share a real word, e.g. a place named after its deity, or two near-identical deities.
+    Words count as shared when their first five letters match (Mahanandi / Mahanandeeswara)."""
+    stems = lambda x: {w[:5] for w in ({w.strip("(),.").lower() for w in x.split()} - COMMON) if len(w) >= 4}
+    return bool(stems(deity) & stems(name))
 
 
 def _visit(db: Session, rng: random.Random) -> list[dict]:
