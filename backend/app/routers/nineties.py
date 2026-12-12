@@ -35,6 +35,8 @@ _LINK = re.compile(r"https?://|www\.", re.I)
 CARD_KEYS = (
     "antenna", "doordarshan", "radio", "cassette", "std-booth", "letters", "power-cut", "cinema-hall",
     "slate", "ink-pen", "goli", "gilli-danda", "street-cricket", "goli-soda", "ice-cart", "cycle-hire",
+    "coin-phone", "dial-phone", "vcr", "film-roll", "computer-class", "scooter", "moped", "ambassador", "motorbike",
+    "tailor",
 )
 
 
