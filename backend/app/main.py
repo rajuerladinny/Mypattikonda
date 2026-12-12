@@ -23,6 +23,7 @@ from .routers import autofill as autofill_routes
 from .routers import journeys as journeys_routes
 from .routers import volunteer as volunteer_routes
 from .routers import safety as safety_routes
+from .routers import city_transit
 from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
 
 settings = get_settings()
@@ -118,6 +119,7 @@ app.include_router(autofill_routes.router)  # before public: /api/buses/tips is 
 app.include_router(journeys_routes.router)
 app.include_router(volunteer_routes.router)
 app.include_router(safety_routes.router)
+app.include_router(city_transit.router)
 app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(community.router)

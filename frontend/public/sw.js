@@ -3,7 +3,7 @@
  * - Public API (GET /api/..., not /api/admin): network first, falling back to the last response.
  * - Built assets and photos: cache first.
  * Bump VERSION when this file changes. */
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = `ptk-shell-${VERSION}`;
 const DATA = `ptk-data-${VERSION}`;
 const MEDIA = `ptk-media-${VERSION}`;
@@ -75,6 +75,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/admin") || url.pathname.startsWith("/admin")) return;
 
   if (url.pathname === "/ads.txt" || (request.mode === "navigate" && url.pathname.startsWith("/api/"))) return;
+  if (url.pathname.startsWith("/api/city-transit/")) return; // Never replay expired arrivals offline.
   if (url.pathname.startsWith("/api/ads")) return; // ads and click links always come fresh from the network
   if (request.mode === "navigate") {
     // Each page's HTML carries its own share-preview tags; cache per URL, fall back to the home shell.

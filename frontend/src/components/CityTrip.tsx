@@ -1,3 +1,4 @@
+import { CityFeed } from "./CityFeed";
 import { useState } from "react";
 import { useLang } from "../i18n";
 import { areaName, useAreas, useMyArea } from "./AreaBar";
@@ -39,5 +40,6 @@ export function CityTrip() {
     {params && <a className="btn" href={`https://www.google.com/maps/dir/?${params}`} rel="noreferrer" target="_blank">
       {tr("See routes in Google Maps", "ಗೂಗಲ್ ಮ್ಯಾಪ್ಸ್‌ನಲ್ಲಿ ಮಾರ್ಗಗಳನ್ನು ನೋಡಿ")} ↗</a>}
     {from && from === to && <p role="status">{tr("Choose two different places.", "ಎರಡು ಬೇರೆ ಸ್ಥಳಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.")}</p>}
+    {from && <CityFeed stop={from.slug} />}
   </section>;
 }
