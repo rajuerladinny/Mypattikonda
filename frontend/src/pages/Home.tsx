@@ -147,9 +147,11 @@ export function Home() {
       <WeatherWarnings compact className="wrap mt-4" />
       <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
 
-      <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-        <LiveFeed />
-        <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
+      {/* On wide screens the feed sits top-left, the help cards run down the right, and the everyday cards
+          fill in under the feed, so the left column doesn't end in a big empty gap. Phones keep this order. */}
+      <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] min-[900px]:grid-rows-[auto_1fr]">
+        <div className="min-w-0 min-[900px]:col-start-1 min-[900px]:row-start-1"><LiveFeed /></div>
+        <aside className="grid gap-4 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
           <FestivalCountdown />
           <ForYou />
           <ChannelNudge />
@@ -179,6 +181,8 @@ export function Home() {
               ))}
             </ul>
           </div>
+        </aside>
+        <div className="grid gap-4 min-[900px]:col-start-1 min-[900px]:row-start-2 min-[1100px]:block min-[1100px]:columns-2 min-[1100px]:gap-4 min-[1100px]:[&>*]:mb-4 min-[1100px]:[&>*]:break-inside-avoid">
           <Link to="/today" className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-turmeric-100 via-turmeric-50 to-tomato-50 p-5 text-ink no-underline shadow-card ring-1 ring-turmeric-200 transition hover:-translate-y-0.5 hover:shadow-lift">
             <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-sm">☀️</span>
             <span className="flex flex-col gap-1">
@@ -207,7 +211,7 @@ export function Home() {
               <Link className={chip} to="/stories">{t("stories.title")}</Link>
             </div>
           </div>
-        </aside>
+        </div>
       </div>
 
       <PropertyStrip />
