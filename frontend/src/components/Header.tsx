@@ -1,3 +1,4 @@
+import { SocialIcons } from "./SocialIcons";
 import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useLang, type Key } from "../i18n";
@@ -89,6 +90,7 @@ export function Header() {
                 <li key={l.to}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
               ))}
             </ul>
+            <div className="xl:hidden"><SocialIcons variant="menu" /></div>
           </nav>
           {/* on narrow phones the menu button matters more; weather is on the home page */}
           <span className="contents max-[419px]:hidden"><WeatherChip /></span>

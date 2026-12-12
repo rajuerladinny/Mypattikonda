@@ -1,3 +1,4 @@
+import { SocialIcons } from "./SocialIcons";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -191,13 +192,12 @@ export function Footer() {
 function WhatsAppLinks() {
   const { t } = useLang();
   const q = useQuery({ queryKey: ["wa-links"], staleTime: 3600_000,
-    queryFn: () => request<{ channel_url: string | null; bot_number: string | null; bot_on: boolean; instagram?: string | null }>("/whatsapp/links") });
+    queryFn: () => request<{ channel_url: string | null; bot_number: string | null; bot_on: boolean; instagram?: string | null; facebook?: string | null }>("/whatsapp/links") });
   const d = q.data;
-  if (!d || (!d.channel_url && !d.instagram && !(d.bot_on && d.bot_number))) return null;
+  if (!d || (!d.channel_url && !d.instagram && !d.facebook && !(d.bot_on && d.bot_number))) return null;
   return (
     <div className="mana-footer-wa">
-      {d.channel_url && <a className="btn btn-whatsapp btn-small" href={d.channel_url} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("channel")}>{t("nav.waChannel")}</a>}
-      {d.instagram && <a className="btn btn-insta btn-small" href={`https://www.instagram.com/${d.instagram}/`} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("instagram")}>📸 {t("nav.instaFollow")}</a>}
+      <SocialIcons variant="footer" />
       {d.bot_on && d.bot_number && <a className="btn btn-quiet btn-small !border-white/40 !text-white hover:!bg-white/10" href={`https://wa.me/${d.bot_number}?text=price`} target="_blank" rel="noopener noreferrer">💬 {t("nav.waBot")}</a>}
     </div>
   );

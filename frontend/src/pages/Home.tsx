@@ -28,6 +28,7 @@ import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
 import { TownHint } from "../components/TownSuggest";
 import { PropertyStrip } from "../components/PropertyStrip";
+import { SocialIcons } from "../components/SocialIcons";
 import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
@@ -399,6 +400,7 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
             </li>
           ))}
         </ul>
+        <SocialIcons variant="hero" />
         </div>
         {side && <div className="town-gallery hero-side mt-6 shadow-lift ring-1 ring-white/15 lg:mt-0"><HeroSlides slides={sideSlides} /></div>}
       </div>

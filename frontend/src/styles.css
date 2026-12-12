@@ -1509,3 +1509,25 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .prop-invite-fill::before { width: 180px; height: 180px; right: -60px; top: -70px; background: rgb(245 185 50 / .12); }
 .prop-invite-fill::after { width: 120px; height: 120px; left: -40px; bottom: -50px; background: rgb(29 107 69 / .08); }
 .prop-invite-fill > * { position: relative; }
+
+/* Social icons: the town's WhatsApp channel, Instagram and Facebook, in their own colours. */
+.social-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.social-label { font-size: .875rem; font-weight: 700; letter-spacing: .02em; }
+.social-list { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.social-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: #fff; text-decoration: none;
+  box-shadow: 0 6px 16px -6px rgb(0 0 0 / .45); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
+.social-btn svg { width: 22px; height: 22px; }
+.social-btn:hover { transform: translateY(-2px) scale(1.05); filter: brightness(1.07); color: #fff; box-shadow: 0 10px 22px -8px rgb(0 0 0 / .5); }
+.social-btn:focus-visible { outline: 3px solid #f5b932; outline-offset: 2px; }
+.social-whatsapp { background: #25d366; }
+.social-whatsapp svg { color: #fff; }
+.social-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.social-facebook { background: #1877f2; }
+.social-facebook svg { width: 24px; height: 24px; }
+.social-hero { margin-top: 20px; }
+.social-hero .social-label { color: rgb(255 255 255 / .85); }
+.social-hero .social-btn { box-shadow: 0 0 0 2px rgb(255 255 255 / .25), 0 8px 18px -8px rgb(0 0 0 / .6); }
+.social-menu { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, #eadfce); }
+.social-menu .social-label { color: var(--color-ink-2, #555); }
+.social-footer { display: inline-flex; }
+@media (prefers-reduced-motion: reduce) { .social-btn, .social-btn:hover { transition: none; transform: none; } }

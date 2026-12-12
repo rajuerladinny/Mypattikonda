@@ -35,3 +35,16 @@ def test_links_page_served(client, tmp_path, monkeypatch):
     assert "prices, property, jobs and more" in client.get("/links").text
     assert client.get("/adoni/links").status_code == 200
     assert client.get("/links/nope").status_code == 404
+
+
+def test_facebook_page_per_town(client, editor):
+    assert client.get("/api/whatsapp/links").json()["facebook"] is None
+    for given, kept in (("https://www.facebook.com/manaooru.pattikonda", "manaooru.pattikonda"),
+                        ("facebook.com/manaooru.pattikonda/?ref=bookmarks", "manaooru.pattikonda"),
+                        ("https://m.facebook.com/profile.php?id=61550000000000", "profile.php?id=61550000000000"),
+                        ("manaooru.pattikonda", "manaooru.pattikonda")):
+        r = client.put("/api/admin/whatsapp/links", headers=editor, json={"facebook": given})
+        assert r.status_code == 200 and r.json()["facebook"] == kept, given
+    for bad in ("https://evil.example.com/manaooru", "https://www.facebook.com/groups", "not a page!"):
+        assert client.put("/api/admin/whatsapp/links", headers=editor, json={"facebook": bad}).status_code == 422, bad
+    assert client.get("/api/whatsapp/links?ooru=adoni").json()["facebook"] is None

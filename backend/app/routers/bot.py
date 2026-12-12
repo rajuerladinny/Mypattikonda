@@ -58,6 +58,7 @@ class LinksIn(BaseModel):
     channel_url: str | None = Field(default=None, max_length=300)
     bot_number: str | None = Field(default=None, max_length=20)
     instagram: str | None = Field(default=None, max_length=120)
+    facebook: str | None = Field(default=None, max_length=200)
 
     @field_validator("channel_url")
     @classmethod
@@ -77,6 +78,18 @@ class LinksIn(BaseModel):
             raise ValueError("Enter the Instagram account name, like @manaooru_pattikonda, or its instagram.com link.")
         return m.group(1)
 
+    @field_validator("facebook")
+    @classmethod
+    def _fb(cls, v):
+        """The town's Facebook page: its facebook.com link or page name, kept as the page path."""
+        if not v or not v.strip():
+            return None
+        m = re.fullmatch(r"(?:(?:https?://)?(?:www\.|m\.|web\.)?(?:facebook|fb)\.com/)?((?:profile\.php\?id=\d{5,20})|(?:people/[^/?#]{1,80}/\d{5,20})|[A-Za-z0-9.\-]{5,80})/?(?:[?#].*)?",
+                         v.strip())
+        if not m or m.group(1).lower() in {"profile.php", "groups", "pages", "share", "sharer"}:
+            raise ValueError("Paste the Facebook page link, like https://www.facebook.com/manaooru.pattikonda")
+        return m.group(1)
+
     @field_validator("bot_number")
     @classmethod
     def _num(cls, v):
@@ -93,7 +106,7 @@ def links(db: Session = Depends(get_db)):
     row = db.get(SiteSetting, locations.key(KEY))  # each town has its own channel and number
     v = row.value if row else {}
     return {"channel_url": v.get("channel_url"), "bot_number": v.get("bot_number"), "bot_on": whatsapp.enabled(),
-            "instagram": v.get("instagram")}
+            "instagram": v.get("instagram"), "facebook": v.get("facebook")}
 
 
 @router.put("/admin/whatsapp/links", dependencies=[Depends(require_admin)])
