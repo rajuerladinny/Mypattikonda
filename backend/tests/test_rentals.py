@@ -32,7 +32,10 @@ def test_rentals_and_property_pages_are_served_and_listed(client, tmp_path, monk
     robots = client.get("/robots.txt").text
     assert "Disallow: /rentals/post" in robots and "Disallow: /property/manage" in robots
     xml = client.get("/sitemap.xml").text
-    assert "/rentals</loc>" in xml and "/plots</loc>" in xml and "/property</loc>" in xml
+    assert "/rentals</loc>" in xml
+    # No property listed yet: /property and /plots stay out of search until the first one (see seo.EMPTY_WHEN).
+    assert "/plots</loc>" not in xml and "/property</loc>" not in xml
+    assert 'content="noindex' in client.get("/plots").text
 
 
 def test_bengaluru_helplines_start_as_drafts(client, editor):
