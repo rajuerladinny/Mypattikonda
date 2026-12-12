@@ -222,12 +222,6 @@ export function Home() {
 
       <PropertyStrip />
 
-      {gallery.length > 0 && (
-        <section className="wrap pt-14 lg:hidden" aria-labelledby="places-gallery">
-          <SectionHead id="places-gallery" eyebrow={pick("Photos", "ఫోటోలు")} title={pick("Around {town}", "{townTe} పరిసరాలు")} />
-          <div className="town-gallery shadow-card"><HeroSlides slides={gallery} /></div>
-        </section>
-      )}
 
       <section className="wrap pt-14" aria-labelledby="explore-h">
         <SectionHead id="explore-h" eyebrow={pick("Everything in one place", "అన్నీ ఒకే చోట")} title={t("home.explore")} />
@@ -353,18 +347,17 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
   const big = photo?.variants.find((v) => v.width >= 1200) ?? photo?.variants.at(-1);
   const art = town.slug === DEFAULT_OORU ? "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat" : photo ? "bg-cover bg-no-repeat" : "hidden";
   const artStyle = photo ? { backgroundImage: `url(${big?.url ?? photo.src})` } : undefined;
-  // Laptops and desktops show the town's photo slider on the right of the banner instead of the painted
-  // background (and the slider lower down is hidden there). Phones and tablets keep the old layout.
+  // A town with photos shows its photo slider in the banner instead of the painted background:
+  // on the right on laptops and desktops, under the search on phones and tablets.
   const side = gallery.length > 0;
-  // Pattikonda's tomato-market painting stays the first thing laptop visitors see: it opens the slider.
+  // Pattikonda's tomato-market painting stays the first thing visitors see: it opens the slider.
   const sideSlides = town.slug === DEFAULT_OORU ? [MARKET_SLIDE, ...gallery] : gallery;
-  const wide = side ? " lg:hidden" : "";
   return (
     <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
-      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}${wide}`} style={artStyle} />
-      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block${wide}`} />
+      {!side && <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />}
+      {!side && <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />}
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
-      <div className={`wrap relative pb-8 pt-7 sm:pb-12 sm:pt-10 md:pb-20 md:pt-16${side ? " lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-12" : ""}`}>
+      <div className={`wrap relative pb-8 pt-7 sm:pb-12 sm:pt-10 md:pb-20 md:pt-16${side ? " pb-12 sm:pb-14 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-12" : ""}`}>
         <div className="min-w-0">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
           <span aria-hidden="true">📍</span>{myArea ? `${areaName(myArea, lang)} · ` : ""}{districtLine(town, lang)}</p>
@@ -386,10 +379,10 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
           ))}
         </ul>
         </div>
-        {side && <div className="town-gallery hero-side hidden shadow-lift ring-1 ring-white/15 lg:block"><HeroSlides slides={sideSlides} /></div>}
+        {side && <div className="town-gallery hero-side mt-6 shadow-lift ring-1 ring-white/15 lg:mt-0"><HeroSlides slides={sideSlides} /></div>}
       </div>
-      <div aria-hidden="true" className={`h-[clamp(110px,30vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />
-      {photo && <p className={`absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]${wide}`}>📷 {photo.credit}</p>}
+      {!side && <div aria-hidden="true" className={`h-[clamp(110px,30vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />}
+      {!side && photo && <p className="absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">📷 {photo.credit}</p>}
     </section>
   );
 }
