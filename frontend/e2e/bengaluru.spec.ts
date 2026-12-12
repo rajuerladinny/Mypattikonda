@@ -84,3 +84,30 @@ test("shop quotes are editable and invalid URL inputs stay blank", async ({page}
   await page.goto("/bengaluru/contact?plan=premium&months=99");
   await expect(page.locator("#msg")).toHaveValue("");
 });
+
+test("Bengaluru feeds are opt-in and distinguish schedules from predictions", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/city-transit/**", route => {
+    calls++;
+    const now = Math.floor(Date.now() / 1000);
+    return route.fulfill({json: {available: true, checked: now, updated: now, stop: "Test origin",
+      predictions: [{route:"KIA-9", at:"08:00", wait:5, towards:"Test destination"}],
+      scheduled: [{route:"KIA-8", at:"08:10", wait:15, towards:"Test airport"}],
+      alerts:[{type:"works",place:"Test junction",end:now+90,url:"https://x.com/blrcitytraffic/status/123"}]}});
+  });
+  await page.goto("/bengaluru/buses?lang=en");
+  await page.locator("#trip-start").selectOption("majestic-station");
+  expect(calls).toBe(0);
+  await page.getByRole("button", {name:/Bus arrivals at origin/}).click();
+  await expect(page.getByText("Test destination", {exact:true})).toBeVisible();
+  await expect(page.getByText("Test airport", {exact:true})).toBeHidden();
+  await page.getByText("See weekday schedule").click();
+  await expect(page.getByText("Test airport", {exact:true})).toBeVisible();
+  await page.goto("/bengaluru/notices?kind=road");
+  await page.getByRole("button", {name:/Bengaluru traffic alerts/}).click();
+  await expect(page.getByText("Test junction")).toBeVisible();
+  await expect(page.getByText("Road works")).toBeVisible();
+  await page.goto("/bengaluru/notices?kind=water");
+  await expect(page.getByRole("heading",{name:"Area notices"})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Bengaluru traffic alerts/})).toHaveCount(0);
+});

@@ -1,3 +1,4 @@
+import { CityFeed } from "../components/CityFeed";
 import { sources } from "../components/cityGuide";
 import { useOoru } from "../ooru";
 import { useRef } from "react";
@@ -48,10 +49,11 @@ export function Notices() {
         <div className="btn-row">{(selected ? [selected] : kinds).map(([key,,, provider]) =>
           <a key={key} href={sources[key]}>{provider} ↗</a>)}</div>
       </section>}
+      {city && (!selected || selected[0] === "road") && <CityFeed stop="traffic" />}
       {q.isError && <p role="alert">{kn ? "ಸೂಚನೆಗಳು ಲಭ್ಯವಿಲ್ಲ" : "Could not load notices."}</p>}
       <div ref={readRef}>
       {q.isLoading && <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />}
-      {none && <p className="panel panel-mist">{t("ntc.none")}</p>}
+      {none && <p className="panel panel-mist">{city ? (kn ? "ಪ್ರಸ್ತುತ ಸ್ಥಳೀಯ ಸೂಚನೆಗಳಿಲ್ಲ." : "No additional community notices for this area.") : t("ntc.none")}</p>}
       {data && data.current.length > 0 && (
         <section aria-labelledby="now-h"><h2 id="now-h">{t("ntc.now")}</h2>
           <ul className="notice-list">{data.current.map((n) => <NoticeItem key={n.id} n={n} />)}</ul></section>
