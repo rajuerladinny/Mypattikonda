@@ -1683,3 +1683,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .hero-photo-blur { position: absolute; inset: -24px; background-size: cover; background-position: center; filter: blur(18px) brightness(0.6); }
 .hero-photo.whole picture, .hero-photo.whole img { position: relative; }
 .hero-photo.whole img { object-fit: contain; }
+
+/* 90s cards with a photo: the photo spans the top of the card, the icon sits beside the text below it. */
+.n90-card.has-photo { flex-wrap: wrap; padding-top: 0; overflow: hidden; }
+.n90-card-photo { flex: 0 0 calc(100% + 32px); margin: 0 -16px 2px; }
+.n90-card-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #f3efe6; filter: sepia(.12); }
+.n90-card-photo figcaption { padding: 4px 16px 0; font-size: .72rem; line-height: 1.3; }
+.n90-card-photo figcaption a { color: var(--color-ink-2, #666); text-decoration: none; }
+.n90-card-photo figcaption a:hover { text-decoration: underline; }
