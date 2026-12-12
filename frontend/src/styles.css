@@ -1663,3 +1663,17 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .fb-big { margin: 0; font-size: 3rem; }
 @media (max-width: 420px) { .fb-rate { min-height: 76px; font-size: .78rem; } .fb-rate span { font-size: 1.7rem; } }
 @media (prefers-reduced-motion: reduce) { .fb-rate, .fb-rate:hover { transition: none; transform: none; } }
+
+/* Home: top news today */
+.top-news { padding: 16px 18px; border-radius: 22px; background: #fff; border: 1px solid #e3eee7; box-shadow: 0 6px 18px -12px rgb(13 59 38 / .35); }
+.top-news-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.top-news-head h2 { margin: 0; font-size: 1.2rem; }
+.top-news-all { font-weight: 700; white-space: nowrap; }
+.top-news-big { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 6px; padding: 10px 12px; border-radius: 16px; background: #f3faf5; border: 2px solid #9fd0b2; color: inherit; text-decoration: none; }
+.top-news-big strong { font-size: 1.1rem; }
+.top-news-list { list-style: none; margin: 0; padding: 0; }
+.top-news-list li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid #eef3ef; }
+.top-news-list li:first-child { border-top: 0; }
+.top-news-list a { font-weight: 600; line-height: 1.35; color: inherit; text-decoration: none; }
+.top-news-list a:hover { text-decoration: underline; }
+.top-news-list .src { font-size: .8rem; color: #6b7b71; }

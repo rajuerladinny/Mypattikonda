@@ -32,9 +32,11 @@ import { PropertyStrip } from "../components/PropertyStrip";
 import { FeedbackForm } from "./Feedback";
 import { SocialIcons } from "../components/SocialIcons";
 import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
+import { TopNews } from "../components/TopNews";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
+  { to: "/news/trending", key: "news.trending", icon: "🔥" },
   { to: "/gold", key: "nav.gold", icon: "🪙" },
   { to: "/property", key: "nav.property", icon: "🏡" },
   { to: "/shops", key: "cat.shops", icon: "🛍️" },
@@ -153,6 +155,7 @@ export function Home() {
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
+      <TopNews className="wrap mt-4" />
       <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
       {has("/mantralayam-route") && <MantralayamStrip />}
 
