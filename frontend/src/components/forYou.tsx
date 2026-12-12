@@ -67,9 +67,10 @@ export function ForYou() {
 
   const day = useMemo(() => {
     const today = todayIST();
-    const padham = readJSON<{ days?: Record<string, unknown>; streak?: number; last?: string | null }>(`mana-ooru-padham:${town.slug}`, {});
+    type P = { days?: Record<string, unknown>; streak?: number; last?: string | null };
+    const both = [town.slug, `${town.slug}:en`].map((s) => readJSON<P>(`mana-ooru-padham:${s}`, {}));
     const quiz = readJSON<{ week?: string; score?: number } | null>(`mana-ooru-quiz:${town.slug}`, null);
-    return { played: !!padham.days?.[today], streak: padham.streak ?? 0, quiz };
+    return { played: both.some((p) => !!p.days?.[today]), streak: Math.max(...both.map((p) => p.streak ?? 0)), quiz };
   }, [town.slug]);
 
   if (crops.length === 0 && buses.length === 0) return null;

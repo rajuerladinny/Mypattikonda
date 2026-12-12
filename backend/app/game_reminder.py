@@ -68,7 +68,7 @@ def build(db: Session) -> tuple[dict, dict, str] | None:
         return None
     h = locations.here()
     if padham:
-        played = db.scalar(select(func.count()).select_from(GameResult).where(GameResult.game == "padham", GameResult.day == today)) or 0
+        played = db.scalar(select(func.count()).select_from(GameResult).where(GameResult.game.in_(("padham", "padham-en")), GameResult.day == today)) or 0
         title = {"en": "🧩 Today's word is live", "te": "🧩 నేటి పదం వచ్చేసింది", "kn": "🧩 ಇಂದಿನ ಪದ ಬಂದಿದೆ"}
         if played >= 3:
             body = {"en": f"{played} people from {h.name_en} already played. Keep your 🔥 streak!",

@@ -28,8 +28,10 @@ export interface Progress {
 export type Contest = { voted_weeks: number; shown: number; wins: unknown[] } | null;
 
 export function progress(slug: string, contest: Contest): Progress {
-  const p = read<{ days: Record<string, PadhamDay>; streak: number; best: number }>(`mana-ooru-padham:${slug}`, { days: {}, streak: 0, best: 0 });
-  const days = Object.values(p.days ?? {});
+  // Both word games count: the local-language one and the English one (key ending ":en").
+  const both = [slug, `${slug}:en`].map((s) => read<{ days: Record<string, PadhamDay>; streak: number; best: number }>(`mana-ooru-padham:${s}`, { days: {}, streak: 0, best: 0 }));
+  const p = { streak: Math.max(...both.map((x) => x.streak ?? 0)), best: Math.max(...both.map((x) => x.best ?? 0)) };
+  const days = both.flatMap((x) => Object.values(x.days ?? {}));
   const quiz = Object.values(read<Record<string, number>>(`mana-ooru-quiz-history:${slug}`, {}));
   return {
     solved: days.length, streak: p.streak ?? 0, best: p.best ?? 0,
@@ -71,7 +73,7 @@ export const LEVELS = [
 ];
 
 export function clearMine(slug: string) {
-  for (const k of [SEEN, `mana-ooru-padham:${slug}`, `mana-ooru-quiz:${slug}`, `mana-ooru-quiz-history:${slug}`]) {
+  for (const k of [SEEN, `mana-ooru-padham:${slug}`, `mana-ooru-padham:${slug}:en`, `mana-ooru-quiz:${slug}`, `mana-ooru-quiz-history:${slug}`]) {
     try { localStorage.removeItem(k); } catch { /* private mode */ }
   }
 }

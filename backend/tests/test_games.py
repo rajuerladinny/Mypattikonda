@@ -81,3 +81,22 @@ def test_word_of_the_day_is_fixed_and_does_not_repeat_soon(client, db, editor):
         client.post("/api/admin/games/words", headers=editor,
                     json={"text": "వేరుశనగ", "emoji": "🥜", "meaning_en": "groundnut", "category": "veg"})
         assert games.word_of_the_day(db, start)["text"] == seen[0]
+
+
+def test_english_readers_get_an_english_word(client, db, editor):
+    """?lang=en: an English word from the same list's meanings, its own word of the day and its own count;
+    the local word comes back as the meaning, so players learn both."""
+    _on(client, editor)
+    te = client.get("/api/games/padham").json()
+    en = client.get("/api/games/padham?lang=en").json()
+    assert en["enabled"] and en["lang"] == "en" and en["number"] == te["number"]
+    meanings = {w[2].upper(): w[0] for w in games.TELUGU}
+    assert en["word"]["text"] in meanings and en["word"]["meaning_en"] == meanings[en["word"]["text"]]
+    assert all(w["text"].isalpha() and w["text"].isupper() and 4 <= len(w["text"]) <= 10 for w in en["practice"])
+    assert "RICE (COOKED)" not in {w["text"] for w in en["practice"]}  # only one plain word
+    assert client.get("/api/games/padham?lang=en").json()["word"] == en["word"]  # fixed for the day
+    day = local_today().isoformat()
+    assert client.post("/api/games/padham/result", json={"day": day, "seconds": 30, "hints": 0, "lang": "en"}).status_code == 200
+    assert client.get("/api/games/padham?lang=en").json()["stats"]["players"] == 1
+    assert client.get("/api/games/padham").json()["stats"]["players"] == 0  # counted apart from the Telugu game
+    assert client.get("/api/games/padham?lang=fr").status_code == 422

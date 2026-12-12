@@ -32,7 +32,7 @@ def _town_week(db: Session, monday: date) -> dict | None:
     if not padham_on and not quiz_on:
         return None
     times = db.scalars(select(GameResult.seconds).where(
-        GameResult.game == games.GAME, GameResult.day >= monday, GameResult.day <= monday + timedelta(days=6))).all()
+        GameResult.game.in_(games.GAMES), GameResult.day >= monday, GameResult.day <= monday + timedelta(days=6))).all()
     wrong = db.scalars(select(GameResult.hints).where(GameResult.game == quiz.GAME, GameResult.day == monday)).all()
     h = locations.here()
     return {"slug": h.slug, "name_en": h.name_en, "name_te": h.name_te,

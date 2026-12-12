@@ -21,7 +21,7 @@ import { trackShare } from "../components/shareCount";
 type Word = { text: string; emoji: string; meaning_en: string; category: string };
 type Stats = { players: number; median_seconds: number | null; faster_than_pct?: number };
 type Game = { enabled: false } | {
-  enabled: true; lang: "te" | "kn"; day: string; number: number; word: Word;
+  enabled: true; lang: "te" | "kn" | "en"; day: string; number: number; word: Word;
   categories: Record<string, { en: string; local: string }>; stats: Stats; practice: Word[];
 };
 type Done = { seconds: number; hints: number; misses: number; grid: string };
@@ -174,14 +174,18 @@ export function Play() {
   const { has } = useSections();
   const title = T(["Padham: the daily word drop", "పదం: రోజుకో పదం", "ಪದ: ದಿನಕ್ಕೊಂದು ಪದ"]);
   useTitle(title);
-  const q = useQuery({ queryKey: ["padham", town.slug], queryFn: () => request<Game>("/games/padham"), staleTime: 60_000 });
+  // Reading in English: the English word game, with its own word, streak and town count.
+  const en = lang === "en";
+  const slug = en ? `${town.slug}:en` : town.slug;
+  const q = useQuery({ queryKey: ["padham", town.slug, en], queryFn: () => request<Game>("/games/padham", { params: en ? { lang: "en" } : undefined }), staleTime: 60_000 });
   const engineQ = useQuery({ queryKey: ["padham-wasm"], queryFn: loadEngine, enabled: !!q.data?.enabled, staleTime: Infinity, gcTime: Infinity, retry: 1 });
-  const [saved, setSaved] = useState<Saved>(() => load(town.slug));
+  const [saved, setSaved] = useState<Saved>(() => load(slug));
   const [latin, setLatin] = useState(() => { try { return localStorage.getItem(LATIN_KEY) === "1"; } catch { return false; } });
   const [mode, setMode] = useState<"intro" | "daily" | "result" | "practice" | "practiceDone">("intro");
   const [practice, setPractice] = useState<{ word: Word; seed: string; done?: Done } | null>(null);
   const [practiceCount, setPracticeCount] = useState(0);
   const countdown = useCountdown();
+  useEffect(() => { setSaved(load(slug)); setMode("intro"); setPractice(null); }, [slug]);
   const g = q.data?.enabled ? q.data : null;
   const today = g ? saved.days[g.day] : undefined;
   useEffect(() => { if (today && mode === "intro") setMode("result"); }, [today, mode]);
@@ -200,16 +204,16 @@ export function Play() {
 
   const cat = (k: string) => { const c = g.categories[k]; return c ? (lang === "en" ? c.en : c.local) : k; };
   const onDaily = async (d: Done) => {
-    const s = load(town.slug);
+    const s = load(slug);
     if (s.days[g.day]) return;
     const streak = s.last === dayBefore(g.day) ? s.streak + 1 : 1;
     const next: Saved = { days: { ...s.days, [g.day]: d }, streak, best: Math.max(s.best, streak), last: g.day };
-    save(town.slug, next); setSaved(next);
+    save(slug, next); setSaved(next);
     setTimeout(() => setMode("result"), 700);
     try {
-      const stats = await request<Stats>("/games/padham/result", { method: "POST", body: { day: g.day, seconds: d.seconds, hints: d.hints } });
+      const stats = await request<Stats>("/games/padham/result", { method: "POST", body: { day: g.day, seconds: d.seconds, hints: d.hints, ...(g.lang === "en" ? { lang: "en" } : {}) } });
       const withStats: Saved = { ...next, days: { ...next.days, [g.day]: { ...d, stats } } };
-      save(town.slug, withStats); setSaved(withStats);
+      save(slug, withStats); setSaved(withStats);
       qc.invalidateQueries({ queryKey: ["league"] });
     } catch { /* offline: the result stays on the phone */ }
   };
@@ -219,7 +223,7 @@ export function Play() {
     setMode("practice");
   };
   const name = lang === "en" ? town.name_en : (town.name_te || town.name_en);
-  const shareText = today ? `🧩 Padham #${g.number} · ${town.name_en}\n${today.grid} ${stars(today.hints)} ${clock(today.seconds)}${saved.streak > 1 ? ` 🔥${saved.streak}` : ""}\n${T(["Can you beat me?", "నన్ను దాటగలరా?", "ನನ್ನನ್ನು ಮೀರಿಸುತ್ತೀರಾ?"])} ${siteUrl("/play")}` : "";
+  const shareText = today ? `🧩 Padham${g.lang === "en" ? " (English)" : ""} #${g.number} · ${town.name_en}\n${today.grid} ${stars(today.hints)} ${clock(today.seconds)}${saved.streak > 1 ? ` 🔥${saved.streak}` : ""}\n${T(["Can you beat me?", "నన్ను దాటగలరా?", "ನನ್ನನ್ನು ಮೀರಿಸುತ್ತೀರಾ?"])} ${siteUrl("/play")}` : "";
   const share = async () => {
     trackShare("padham");
     if (navigator.share) { try { await navigator.share({ text: shareText }); return; } catch { /* closed */ } }
@@ -235,9 +239,9 @@ export function Play() {
           <h1 id="pd-title">🧩 Padham <span className="pd-num">#{g.number}</span></h1>
           <div className="pd-head-chips">
             {saved.streak > 0 && <span className="pd-chip pd-fire" title={T(["Days in a row", "వరుస రోజులు", "ಸತತ ದಿನಗಳು"])}>🔥 {saved.streak}</span>}
-            <button type="button" className="pd-chip pd-switch" aria-pressed={latin} onClick={toggleLatin}
+            {g.lang !== "en" && <button type="button" className="pd-chip pd-switch" aria-pressed={latin} onClick={toggleLatin}
               title={T(["Show the letters in English letters", "అక్షరాలను ఇంగ్లీష్‌లో చూపించు", "ಅಕ್ಷರಗಳನ್ನು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ತೋರಿಸು"])}>
-              {latin ? "Aa" : g.lang === "kn" ? "ಅ" : "అ"} ⇄</button>
+              {latin ? "Aa" : g.lang === "kn" ? "ಅ" : "అ"} ⇄</button>}
           </div>
         </header>
 
@@ -256,7 +260,7 @@ export function Play() {
           </div>)}
 
         {mode === "daily" && engineQ.data && !today && (
-          <Round engine={engineQ.data} word={g.word} seed={`${town.slug} ${g.day}`} others={others} latin={latin} category={cat(g.word.category)} T={T} onDone={onDaily} />)}
+          <Round engine={engineQ.data} word={g.word} seed={`${town.slug} ${g.day}`} others={others} latin={latin && g.lang !== "en"} category={cat(g.word.category)} T={T} onDone={onDaily} />)}
 
         {(mode === "result" || (mode === "daily" && today)) && today && (
           <div className="pd-result">
@@ -282,7 +286,7 @@ export function Play() {
         {mode === "practice" && practice && engineQ.data && (
           <>
             <p className="pd-badge">⚡ {T(["Practice: doesn't count", "ప్రాక్టీస్: లెక్కలోకి రాదు", "ಅಭ್ಯಾಸ: ಲೆಕ್ಕಕ್ಕಿಲ್ಲ"])}{practiceCount > 0 && ` · ${practiceCount} ✅`}</p>
-            <Round key={practice.seed} engine={engineQ.data} word={practice.word} seed={practice.seed} others={others} latin={latin} category={cat(practice.word.category)} T={T}
+            <Round key={practice.seed} engine={engineQ.data} word={practice.word} seed={practice.seed} others={others} latin={latin && g.lang !== "en"} category={cat(practice.word.category)} T={T}
               onDone={(d) => { setPractice({ ...practice, done: d }); setPracticeCount((c) => c + 1); setTimeout(() => setMode("practiceDone"), 600); }} />
           </>)}
 
