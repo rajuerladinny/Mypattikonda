@@ -130,7 +130,65 @@ function StatusPill({ s, worker = false }: { s: string; worker?: boolean }) {
   return <span className={`hs-status hs-${s}`}>{t ? pick(t[0], t[1]) : s}</span>;
 }
 
+/* ---------- common problems and search ---------- */
+
+/** One-tap problems for each kind of work (they fill in "What is the problem?"). */
+export const PROBLEMS: Record<string, [string, string][]> = {
+  plumber: [["Tap leaking", "కుళాయి కారుతోంది"], ["Pipe burst or leak", "పైపు పగిలింది / లీక్"], ["Toilet flush not working", "టాయిలెట్ ఫ్లష్ పనిచేయడం లేదు"], ["Drain blocked", "డ్రైనేజ్ బ్లాక్ అయింది"], ["Water tank fitting", "నీళ్ల ట్యాంక్ ఫిట్టింగ్"]],
+  electrician: [["Fan not working", "ఫ్యాన్ తిరగడం లేదు"], ["Switch or socket repair", "స్విచ్ / సాకెట్ రిపేర్"], ["New light fitting", "కొత్త లైట్ ఫిట్టింగ్"], ["Wiring problem", "వైరింగ్ సమస్య"], ["Inverter connection", "ఇన్వర్టర్ కనెక్షన్"]],
+  carpenter: [["Door not closing", "తలుపు మూసుకోవడం లేదు"], ["Furniture repair", "ఫర్నిచర్ రిపేర్"], ["New shelf or cupboard", "కొత్త అలమారా"], ["Lock fitting", "తాళం ఫిట్టింగ్"]],
+  painter: [["Paint one room", "ఒక గది పెయింట్"], ["Full house painting", "ఇల్లంతా పెయింట్"], ["Damp patch on wall", "గోడ మీద తేమ మచ్చ"], ["Gate or grill painting", "గేటు / గ్రిల్ పెయింట్"]],
+  mason: [["Wall crack", "గోడ పగులు"], ["Floor tiles", "ఫ్లోర్ టైల్స్"], ["Plastering", "ప్లాస్టరింగ్"], ["Small construction work", "చిన్న నిర్మాణ పని"]],
+  "ac-repair": [["AC not cooling", "AC చల్లగా లేదు"], ["AC service", "AC సర్వీస్"], ["AC fitting", "AC ఫిట్టింగ్"], ["Water dripping from AC", "AC నుంచి నీళ్లు కారుతున్నాయి"]],
+  "appliance-repair": [["Fridge not cooling", "ఫ్రిజ్ చల్లగా లేదు"], ["Washing machine not working", "వాషింగ్ మెషిన్ పనిచేయడం లేదు"], ["TV repair", "టీవీ రిపేర్"], ["Mixer or grinder repair", "మిక్సీ / గ్రైండర్ రిపేర్"]],
+  "borewell-motor": [["Motor not starting", "మోటార్ ఆన్ అవ్వడం లేదు"], ["Less water from borewell", "బోరులో నీళ్లు తక్కువ"], ["Motor rewinding", "మోటార్ రివైండింగ్"], ["Starter repair", "స్టార్టర్ రిపేర్"]],
+  welder: [["Gate repair", "గేటు రిపేర్"], ["New grill", "కొత్త గ్రిల్"], ["Window frame", "కిటికీ ఫ్రేమ్"]],
+  "house-cleaning": [["Full house cleaning", "ఇల్లంతా శుభ్రం"], ["Kitchen cleaning", "వంటగది శుభ్రం"], ["Bathroom cleaning", "బాత్రూమ్ శుభ్రం"], ["Cleaning before a festival", "పండుగ ముందు శుభ్రం"]],
+  "pest-control": [["Cockroaches", "బొద్దింకలు"], ["Termites", "చెదలు"], ["Mosquitoes", "దోమలు"], ["Rats", "ఎలుకలు"]],
+  beautician: [["Bridal makeup", "పెళ్లి మేకప్"], ["Facial", "ఫేషియల్"], ["Haircut", "హెయిర్ కట్"], ["Threading or waxing", "థ్రెడింగ్ / వ్యాక్సింగ్"]],
+  mehendi: [["Bridal mehendi", "పెళ్లి మెహందీ"], ["Function mehendi", "శుభకార్యానికి మెహందీ"], ["Simple design", "సింపుల్ డిజైన్"]],
+  cook: [["Cooking for a function", "శుభకార్యానికి వంట"], ["Daily cook", "రోజూ వంట"], ["Festival sweets", "పండుగ స్వీట్లు"]],
+  driver: [["Local trip", "లోకల్ ట్రిప్"], ["Outstation trip", "బయటి ఊరి ట్రిప్"], ["Daily driver", "రోజూ డ్రైవర్"]],
+  tailor: [["Blouse stitching", "బ్లౌజ్ కుట్టడం"], ["Alterations", "ఆల్టరేషన్"], ["School uniform", "స్కూల్ యూనిఫాం"], ["Kids' clothes", "పిల్లల బట్టలు"]],
+};
+
+/** Extra words people type for each kind of work (English, Telugu and common Tenglish). */
+const WORDS: Record<string, string> = {
+  plumber: "tap pipe leak water toilet flush drain tank bathroom kulai kolai nalla కుళాయి పైపు నీళ్లు ట్యాంక్ లీక్",
+  electrician: "fan light switch socket wire wiring current power shock mcb bulb tubelight inverter ఫ్యాన్ లైట్ కరెంట్ వైరు స్విచ్",
+  carpenter: "door wood furniture cupboard table chair lock shelf window తలుపు చెక్క కుర్చీ",
+  painter: "paint colour color wall damp whitewash పెయింట్ రంగు సున్నం",
+  mason: "wall crack tiles floor cement plaster brick construction గోడ టైల్స్ సిమెంట్",
+  "ac-repair": "ac air conditioner cooling gas service ఏసీ",
+  "appliance-repair": "fridge refrigerator washing machine tv mixer grinder oven geyser ఫ్రిజ్ టీవీ మిక్సీ",
+  "borewell-motor": "motor bore borewell pump starter water సబ్మెర్సిబుల్ మోటార్ బోరు",
+  welder: "gate grill iron welding steel గేటు గ్రిల్ వెల్డింగ్",
+  "house-cleaning": "clean cleaning dust sweep deep wash శుభ్రం క్లీనింగ్",
+  "pest-control": "cockroach termite mosquito rat bug ants pest బొద్దింక చెదలు దోమ ఎలుక చీమలు",
+  beautician: "makeup facial hair parlour bridal threading wax మేకప్ పార్లర్",
+  mehendi: "mehndi henna gorintaku గోరింటాకు",
+  cook: "cook food catering function vanta వంట భోజనం",
+  driver: "driver car trip drive డ్రైవర్ కారు",
+  tailor: "stitch stitching blouse dress uniform alteration కుట్టు బ్లౌజ్",
+};
+
+const STOP = new Set(["not", "no", "is", "are", "the", "a", "an", "my", "in", "on", "of", "for", "and", "to", "it", "working", "work", "repair", "problem", "need", "new", "fix", "broken", "please", "help", "at", "home", "house", "కావాలి", "లేదు", "పనిచేయడం", "రిపేర్", "సమస్య"]);
+
+export function matchSkills(q: string): string[] {
+  const words = q.toLowerCase().split(/[\s,.;]+/).filter((w) => w.length >= 2 && !STOP.has(w));
+  if (!words.length) return [];
+  const scored = Object.keys(SKILLS).map((k) => {
+    const hay = [SKILLS[k].en, SKILLS[k].te, WORDS[k] ?? "", ...(PROBLEMS[k] ?? []).flat()].join(" ").toLowerCase();
+    const tokens = new Set(hay.split(/[\s,/()&.'-]+/));
+    return [k, words.filter((w) => (w.length < 4 ? tokens.has(w) : hay.includes(w))).length] as const;
+  });
+  return scored.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 4);
+}
+
 /* ---------- list ---------- */
+
+type ListWorker = Worker & { next_free: { day: string; slot: string } | null };
+type Sort = "best" | "rating" | "soon";
 
 export function HomeServices() {
   const { pick } = useLang();
@@ -138,54 +196,98 @@ export function HomeServices() {
   useTitle(pick("Home services: plumber, electrician and more", "ఇంటి సేవలు: ప్లంబర్, ఎలక్ట్రీషియన్ ఇంకా"));
   const [params, setParams] = useSearchParams();
   const skill = params.get("skill") ?? "";
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("best");
   const q = useQuery({
     queryKey: ["home-services", skill],
-    queryFn: () => request<{ skills: string[]; counts: Record<string, number>; workers: Worker[] }>("/home-services", { params: { skill: skill || undefined } }),
+    queryFn: () => request<{ skills: string[]; counts: Record<string, number>; workers: ListWorker[] }>("/home-services", { params: { skill: skill || undefined } }),
   });
   const mine = useMemo(savedBookings, []);
   const workerKey = store.get<string | null>(WORKER_KEY, null);
   const skills = q.data?.skills ?? Object.keys(SKILLS);
+  const matches = useMemo(() => matchSkills(query), [query]);
+  const choose = (k: string) => {
+    setParams(k ? { skill: k } : {}, { replace: true });
+    setQuery("");
+    if (k) setTimeout(() => document.getElementById("hs-workers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const workers = useMemo(() => {
+    const list = [...(q.data?.workers ?? [])];
+    const when = (w: ListWorker) => (w.next_free ? `${w.next_free.day} ${w.next_free.slot}` : "9");
+    if (sort === "rating") list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.rating_count - a.rating_count);
+    if (sort === "soon") list.sort((a, b) => when(a).localeCompare(when(b)));
+    return list;
+  }, [q.data, sort]);
+  const steps: [string, string, string][] = [
+    ["🔍", "Choose the work", "పని ఎంచుకోండి"],
+    ["🗓️", "Pick a day and time", "రోజు, సమయం ఎంచుకోండి"],
+    ["🏠", "Worker comes home. Pay after the work.", "పనివారు ఇంటికి వస్తారు. పని అయ్యాక డబ్బు ఇవ్వండి."],
+  ];
 
   return (
     <div className="wrap" style={{ paddingTop: 20, paddingBottom: 40 }}>
       <section className="hs-hero">
         <p className="hs-eyebrow">{pick("Home services", "ఇంటి సేవలు")}</p>
-        <h1>{pick("Book a trusted worker near you", "దగ్గర్లోని నమ్మకమైన పనివారిని బుక్ చేయండి")}</h1>
-        <p className="hs-lead">{pick("Pick the work, choose a worker, then a day and time. They accept on their phone and come to your home. You pay the worker directly, after the work.",
-          "పని ఎంచుకోండి, పనివారిని ఎంచుకోండి, తర్వాత రోజు, సమయం. వారు ఫోన్‌లో ఒప్పుకుని మీ ఇంటికి వస్తారు. పని అయ్యాక నేరుగా వారికే డబ్బు ఇవ్వండి.")}</p>
-        <div className="btn-row">
-          <Link className="btn btn-quiet btn-small" to={townPath("/home-services/join")}>🧰 {pick("I am a worker: join free", "నేను పనివాడిని: ఉచితంగా చేరండి")}</Link>
-          {workerKey && <Link className="btn btn-quiet btn-small" to={townPath("/home-services/my")}>{pick("My worker page", "నా వర్కర్ పేజీ")}</Link>}
+        <h1>{pick("Trusted workers at your doorstep", "నమ్మకమైన పనివారు మీ ఇంటికే")}</h1>
+        <label htmlFor="hs-search" className="sr-only">{pick("What needs fixing?", "ఏం రిపేర్ చేయాలి?")}</label>
+        <div className="hs-search">
+          <span aria-hidden="true">🔍</span>
+          <input id="hs-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
+            placeholder={pick("What needs fixing? e.g. tap leaking, fan not working", "ఏం రిపేర్ చేయాలి? ఉదా: కుళాయి కారుతోంది, ఫ్యాన్")} />
         </div>
+        {query.trim().length >= 2 && (
+          <div className="hs-suggest" role="list" aria-live="polite">
+            {matches.length === 0 && <p className="small muted" style={{ margin: 0 }}>{pick("No match. Pick from the list below.", "సరిపోలలేదు. కింది జాబితాలో ఎంచుకోండి.")}</p>}
+            {matches.map((k) => (
+              <button key={k} type="button" role="listitem" className="hs-suggest-item" onClick={() => choose(k)}>
+                <span className="hs-skill-icon" aria-hidden="true">{SKILLS[k].icon}</span>
+                <span><strong>{skillName(k)}</strong><span className="small muted"> · {q.data?.counts[k] ? pick(`${q.data.counts[k]} available`, `${q.data.counts[k]} మంది ఉన్నారు`) : pick("none yet", "ఇంకా ఎవరూ లేరు")}</span></span>
+                <span aria-hidden="true" className="hs-go">›</span>
+              </button>))}
+          </div>)}
+        <ol className="hs-how">
+          {steps.map(([icon, en, te], i) => <li key={i}><span className="hs-how-icon" aria-hidden="true">{icon}</span><span><strong>{i + 1}.</strong> {pick(en, te)}</span></li>)}
+        </ol>
       </section>
 
-      {mine.length > 0 && (
-        <section className="panel panel-mist" style={{ margin: "16px 0" }}>
-          <h2 className="h3" style={{ marginTop: 0 }}>{pick("My bookings", "నా బుకింగ్‌లు")}</h2>
-          <ul className="hs-mini-list">
-            {mine.slice(0, 5).map((b) => (
-              <li key={b.ref}><Link to={townPath(`/home-services/b/${b.ref}`)}>{SKILLS[b.skill]?.icon} {skillName(b.skill)} · {b.worker}</Link>
-                <span className="small muted"> · {b.ref}</span></li>))}
-          </ul>
-        </section>
-      )}
+      {(mine.length > 0 || workerKey) && (
+        <section className="hs-mine">
+          {mine.slice(0, 3).map((b) => (
+            <Link key={b.ref} className="hs-mine-item" to={townPath(`/home-services/b/${b.ref}`)}>
+              <span className="hs-skill-icon" aria-hidden="true">{SKILLS[b.skill]?.icon}</span>
+              <span style={{ minWidth: 0 }}><strong>{skillName(b.skill)} · {b.worker}</strong><span className="small muted"> {pick("My booking", "నా బుకింగ్")} {b.ref}</span></span>
+              <span aria-hidden="true" className="hs-go">›</span>
+            </Link>))}
+          {workerKey && <Link className="hs-mine-item" to={townPath("/home-services/my")}><span className="hs-skill-icon" aria-hidden="true">🧰</span><strong>{pick("My worker page", "నా వర్కర్ పేజీ")}</strong><span aria-hidden="true" className="hs-go">›</span></Link>}
+        </section>)}
 
-      <h2 className="h3">{pick("What do you need?", "మీకు ఏం కావాలి?")}</h2>
+      <h2 className="h3" style={{ marginTop: 24 }}>{pick("All services", "అన్ని సేవలు")}</h2>
       <div className="hs-skills" role="list">
-        <button type="button" role="listitem" className="hs-skill" aria-pressed={!skill} onClick={() => setParams({}, { replace: true })}>
-          <span className="hs-skill-icon" aria-hidden="true">✨</span><span>{pick("All", "అన్నీ")}</span></button>
         {skills.map((k) => (
-          <button key={k} type="button" role="listitem" className="hs-skill" aria-pressed={skill === k} onClick={() => setParams(skill === k ? {} : { skill: k }, { replace: true })}>
+          <button key={k} type="button" role="listitem" className="hs-skill" aria-pressed={skill === k} onClick={() => choose(skill === k ? "" : k)}>
             <span className="hs-skill-icon" aria-hidden="true">{SKILLS[k]?.icon ?? "🔧"}</span>
             <span>{skillName(k)}</span>
             {q.data?.counts[k] ? <span className="hs-count">{q.data.counts[k]}</span> : null}
           </button>))}
       </div>
 
-      {q.isLoading && <p className="muted">{pick("Loading…", "లోడ్ అవుతోంది…")}</p>}
+      <div id="hs-workers" className="hs-list-head">
+        <h2 className="h3" style={{ margin: 0 }}>
+          {skill ? <>{SKILLS[skill]?.icon} {skillName(skill)}</> : pick("All workers", "అందరు పనివారు")}
+          {q.data && <span className="small muted"> · {pick(`${workers.length} available`, `${workers.length} మంది`)}</span>}
+        </h2>
+        {skill && <button type="button" className="btn btn-quiet btn-small" onClick={() => choose("")}>✕ {pick("Show all", "అన్నీ చూపించు")}</button>}
+      </div>
+      {workers.length > 1 && (
+        <div className="seg hs-sort" role="group" aria-label={pick("Sort", "క్రమం")}>
+          {([["best", "Recommended", "సిఫార్సు"], ["rating", "Top rated", "ఎక్కువ రేటింగ్"], ["soon", "Free soonest", "త్వరగా ఖాళీ"]] as const).map(([k, en, te]) => (
+            <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)}>{pick(en, te)}</button>))}
+        </div>)}
+
+      {q.isLoading && <div className="hs-grid">{[0, 1, 2].map((i) => <div key={i} className="hs-card hs-skeleton" aria-hidden="true" />)}</div>}
       {q.isError && <p className="error-box" role="alert">{q.error.message}</p>}
-      {q.data && q.data.workers.length === 0 && (
-        <div className="panel panel-mist" style={{ marginTop: 16 }}>
+      {q.data && workers.length === 0 && (
+        <div className="panel panel-mist" style={{ marginTop: 12 }}>
           <p style={{ marginTop: 0 }}><strong>{skill ? pick(`No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>
           <p className="small">{pick("Know a good worker? Send them this page so they can join for free.", "మంచి పనివారు తెలుసా? ఉచితంగా చేరడానికి ఈ పేజీ వారికి పంపండి.")}</p>
           <a className="btn btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick("Get home-service bookings from people in our town on Mana Ooru, free: ", "మన ఊరులో మా ఊరి వారి నుండి ఇంటి పని బుకింగ్‌లు ఉచితంగా పొందండి: ") + siteUrl("/home-services/join"))}`} target="_blank" rel="noreferrer">
@@ -193,23 +295,37 @@ export function HomeServices() {
         </div>
       )}
       <div className="hs-grid">
-        {q.data?.workers.map((w) => <WorkerCard key={w.id} w={w} skill={skill} />)}
+        {workers.map((w) => <WorkerCard key={w.id} w={w} skill={skill} />)}
       </div>
 
-      <section className="panel" style={{ marginTop: 24 }}>
-        <h2 className="h3" style={{ marginTop: 0 }}>{pick("How it works", "ఎలా పనిచేస్తుంది")}</h2>
-        <ol className="small" style={{ paddingLeft: 20, lineHeight: 1.7 }}>
-          <li>{pick("Every worker is called by our team before they show here. ✓ means we have also seen an ID.", "ఇక్కడ కనిపించే ముందు ప్రతి పనివారికి మా టీమ్ కాల్ చేస్తుంది. ✓ అంటే ID కూడా చూశాం.")}</li>
-          <li>{pick("Book a slot. Your address goes to the worker only after they accept.", "స్లాట్ బుక్ చేయండి. వర్కర్ ఒప్పుకున్నాక మాత్రమే మీ అడ్రస్ వారికి కనిపిస్తుంది.")}</li>
-          <li>{pick("Agree the price with the worker before work starts, and pay them directly. Mana Ooru takes no commission.", "పని మొదలయ్యే ముందు ధర మాట్లాడుకోండి, నేరుగా వారికే చెల్లించండి. మన ఊరు కమీషన్ తీసుకోదు.")}</li>
-          <li>{pick("After the work, rate the worker so neighbours can choose well.", "పని తర్వాత రేటింగ్ ఇవ్వండి, పొరుగువారికి సహాయం అవుతుంది.")}</li>
-        </ol>
+      <section className="hs-trust">
+        {([["📞", "Every worker is called by our team before they show here. ✓ means we have also seen an ID.", "ఇక్కడ కనిపించే ముందు ప్రతి పనివారికి మా టీమ్ కాల్ చేస్తుంది. ✓ అంటే ID కూడా చూశాం."],
+          ["🔒", "Your address goes to the worker only after they accept.", "వర్కర్ ఒప్పుకున్నాకే మీ అడ్రస్ వారికి కనిపిస్తుంది."],
+          ["₹", "No booking fee, no commission. Agree the price with the worker and pay them after the work.", "బుకింగ్ ఫీజు లేదు, కమీషన్ లేదు. ధర వర్కర్‌తో మాట్లాడుకుని పని అయ్యాక ఇవ్వండి."],
+          ["⭐", "Rate the work afterwards so neighbours can choose well.", "తర్వాత రేటింగ్ ఇవ్వండి, పొరుగువారికి సహాయం అవుతుంది."]] as const).map(([icon, en, te]) => (
+          <div key={icon} className="hs-trust-item"><span className="hs-how-icon" aria-hidden="true">{icon}</span><span className="small">{pick(en, te)}</span></div>))}
       </section>
+      <div className="hs-join-cta">
+        <div><strong>{pick("Are you a plumber, electrician or other worker?", "మీరు ప్లంబర్, ఎలక్ట్రీషియన్ లేదా ఇతర పనివారా?")}</strong>
+          <div className="small muted">{pick("Join free and get bookings from homes in your town.", "ఉచితంగా చేరి మీ ఊరి ఇళ్ల నుండి బుకింగ్‌లు పొందండి.")}</div></div>
+        <Link className="btn btn-small" to={townPath("/home-services/join")}>🧰 {pick("Join free", "ఉచితంగా చేరండి")}</Link>
+      </div>
     </div>
   );
 }
 
-function WorkerCard({ w, skill }: { w: Worker; skill: string }) {
+function FreeBadge({ next }: { next: { day: string; slot: string } | null }) {
+  const { pick } = useLang();
+  const dayLabel = useDayLabel();
+  const slotLabel = useSlot();
+  if (!next) return <span className="hs-free hs-free-none">{pick("Fully booked this week", "ఈ వారం ఖాళీ లేదు")}</span>;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const day = next.day === today ? pick("today", "ఈరోజు") : next.day === tomorrow ? pick("tomorrow", "రేపు") : dayLabel(next.day);
+  return <span className="hs-free">● {pick(`Free ${day}, ${slotLabel(next.slot)}`, `${day} ${slotLabel(next.slot)} ఖాళీ`)}</span>;
+}
+
+function WorkerCard({ w, skill }: { w: ListWorker; skill: string }) {
   const { pick } = useLang();
   const skillName = useSkill();
   const to = townPath(`/home-services/w/${w.id}${skill ? `?skill=${skill}` : ""}`);
@@ -221,6 +337,7 @@ function WorkerCard({ w, skill }: { w: Worker; skill: string }) {
           <h3 className="hs-name">{w.name}{w.verified && <span className="hs-verified" title={pick("ID checked", "ID చూశాం")}>✓</span>}</h3>
           <div className="small">{w.skills.map((s) => `${SKILLS[s]?.icon ?? ""} ${skillName(s)}`).join(" · ")}</div>
           <div className="small muted">{[w.area, w.years ? pick(`${w.years} yrs`, `${w.years} ఏళ్లు`) : null, w.jobs_done ? pick(`${w.jobs_done} jobs here`, `ఇక్కడ ${w.jobs_done} పనులు`) : null].filter(Boolean).join(" · ")}</div>
+          <FreeBadge next={w.next_free} />
         </div>
       </Link>
       <div className="hs-card-foot">
@@ -309,10 +426,13 @@ function SlotPicker({ days, day, slot, onPick }: { days: Day[]; day: string; slo
 function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
   const { pick } = useLang();
   const skillName = useSkill();
+  const dayLabel = useDayLabel();
+  const slotLabel = useSlot();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [params] = useSearchParams();
   const asked = params.get("skill");
+  const [step, setStep] = useState(0);
   const [skill, setSkill] = useState(asked && w.skills.includes(asked) ? asked : w.skills[0]);
   const firstFree = w.days.find((d) => Object.values(d.slots).includes("free"));
   const [day, setDay] = useState(firstFree?.day ?? w.days[0]?.day ?? "");
@@ -329,37 +449,112 @@ function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
       qc.invalidateQueries({ queryKey: ["home-service-worker", String(w.id)] });
       navigate(townPath(`/home-services/b/${r.reference}?new=1`));
     },
-    onError: () => qc.invalidateQueries({ queryKey: ["home-service-worker", String(w.id)] }),
+    onError: (e: Error & { status?: number }) => {
+      qc.invalidateQueries({ queryKey: ["home-service-worker", String(w.id)] });
+      if (/slot|day|booked/i.test(e.message)) { setSlot(""); setStep(1); } // the time went: choose again
+    },
   });
+  const first = w.name.split(" ")[0];
+  const problems = PROBLEMS[skill] ?? [];
+  const toggleProblem = (text: string) => setF((x) => {
+    const parts = x.problem.split(/,\s*/).map((t) => t.trim()).filter(Boolean);
+    const next = parts.includes(text) ? parts.filter((t) => t !== text) : [...parts, text];
+    return { ...x, problem: next.join(", ") };
+  });
+  const phoneOk = f.phone.replace(/\D/g, "").slice(-10).length === 10;
+  const canNext = [f.problem.trim().length >= 5, !!slot, f.name.trim().length >= 2 && phoneOk, true][step];
+  const titles: [string, string][] = [["Problem", "సమస్య"], ["Time", "సమయం"], ["Your details", "మీ వివరాలు"], ["Confirm", "నిర్ధారించండి"]];
+  const next = () => { if (!canNext) return; if (step < 3) { setStep(step + 1); document.getElementById("hs-book")?.scrollIntoView({ behavior: "smooth", block: "start" }); } else m.mutate(); };
+
   return (
-    <form className="form panel" style={{ marginTop: 16 }} onSubmit={(e: FormEvent) => { e.preventDefault(); if (slot) m.mutate(); }}>
-      <h2 className="h3" style={{ marginTop: 0 }}>{pick(`Book ${w.name.split(" ")[0]}`, `${w.name.split(" ")[0]} ని బుక్ చేయండి`)}</h2>
-      {w.skills.length > 1 && (
-        <div className="field"><span className="label">{pick("Work", "పని")}</span>
-          <div className="seg" style={{ flexWrap: "wrap" }}>
-            {w.skills.map((s) => <button key={s} type="button" aria-pressed={skill === s} onClick={() => setSkill(s)}>{SKILLS[s]?.icon} {skillName(s)}</button>)}
-          </div></div>)}
-      <div className="field"><span className="label">{pick("When should they come?", "ఎప్పుడు రావాలి?")}</span>
-        <SlotPicker days={w.days} day={day} slot={slot} onPick={(d, s) => { setDay(d); setSlot(s); }} /></div>
-      <div className="field"><label htmlFor="hs-problem">{pick("What is the problem?", "సమస్య ఏమిటి?")}</label>
-        <textarea id="hs-problem" className="input" rows={3} value={f.problem} onChange={set("problem")} required minLength={5} maxLength={600}
-          placeholder={pick("e.g. Kitchen tap leaking, need a new one", "ఉదా: వంటగది కుళాయి కారుతోంది, కొత్తది వేయాలి")} /></div>
-      <div className="hs-two">
-        <div className="field"><label htmlFor="hs-name">{pick("Your name", "మీ పేరు")}</label>
-          <input id="hs-name" className="input" value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" /></div>
-        <div className="field"><label htmlFor="hs-phone">{pick("Your mobile", "మీ మొబైల్")}</label>
-          <input id="hs-phone" className="input" type="tel" inputMode="numeric" value={f.phone} onChange={set("phone")} required autoComplete="tel" /></div>
-      </div>
-      <div className="field"><label htmlFor="hs-area">{pick("Area or colony", "ఏరియా లేదా కాలనీ")}</label>
-        <input id="hs-area" className="input" value={f.area} onChange={set("area")} maxLength={120} /></div>
-      <div className="field"><label htmlFor="hs-address">{pick("House address (shown to the worker only after they accept)", "ఇంటి అడ్రస్ (వర్కర్ ఒప్పుకున్నాకే చూపిస్తాం)")}</label>
-        <input id="hs-address" className="input" value={f.address} onChange={set("address")} maxLength={240} autoComplete="street-address" /></div>
+    <form id="hs-book" className="form panel hs-book" onSubmit={(e: FormEvent) => { e.preventDefault(); next(); }}>
+      <h2 className="h3" style={{ marginTop: 0 }}>{pick(`Book ${first}`, `${first} ని బుక్ చేయండి`)}</h2>
+      <ol className="hs-steps" aria-label={pick("Steps", "దశలు")}>
+        {titles.map(([en, te], i) => (
+          <li key={i} className={i < step ? "done" : i === step ? "now" : ""} aria-current={i === step ? "step" : undefined}>
+            <button type="button" disabled={i > step} onClick={() => setStep(i)}><span className="hs-step-n">{i < step ? "✓" : i + 1}</span><span className="hs-step-t">{pick(en, te)}</span></button>
+          </li>))}
+      </ol>
+
+      {step === 0 && <>
+        {w.skills.length > 1 && (
+          <div className="field"><span className="label">{pick("What work?", "ఏ పని?")}</span>
+            <div className="hs-chips">
+              {w.skills.map((s) => <button key={s} type="button" className="chip" aria-pressed={skill === s} onClick={() => { setSkill(s); setF((x) => ({ ...x, problem: "" })); }}>{SKILLS[s]?.icon} {skillName(s)}</button>)}
+            </div></div>)}
+        {problems.length > 0 && (
+          <div className="field"><span className="label">{pick("Tap what's wrong", "సమస్యను నొక్కండి")}</span>
+            <div className="hs-chips">
+              {problems.map(([en, te]) => { const text = pick(en, te); return (
+                <button key={en} type="button" className="chip" aria-pressed={f.problem.split(/,\s*/).includes(text)} onClick={() => toggleProblem(text)}>{text}</button>); })}
+            </div></div>)}
+        <div className="field"><label htmlFor="hs-problem">{pick("Tell a little more (optional if you tapped above)", "ఇంకొంచెం చెప్పండి")}</label>
+          <textarea id="hs-problem" className="input" rows={3} value={f.problem} onChange={set("problem")} maxLength={600}
+            placeholder={pick("e.g. Kitchen tap leaking since yesterday", "ఉదా: నిన్నటి నుంచి వంటగది కుళాయి కారుతోంది")} /></div>
+      </>}
+
+      {step === 1 && (
+        <div className="field"><span className="label">{pick(`When should ${first} come?`, `${first} ఎప్పుడు రావాలి?`)}</span>
+          <SlotPicker days={w.days} day={day} slot={slot} onPick={(d, s) => { setDay(d); setSlot(s); }} /></div>)}
+
+      {step === 2 && <>
+        <div className="hs-two">
+          <div className="field"><label htmlFor="hs-name">{pick("Your name", "మీ పేరు")}</label>
+            <input id="hs-name" className="input" value={f.name} onChange={set("name")} required minLength={2} maxLength={80} autoComplete="name" /></div>
+          <div className="field"><label htmlFor="hs-phone">{pick("Your mobile", "మీ మొబైల్")}</label>
+            <input id="hs-phone" className="input" type="tel" inputMode="numeric" value={f.phone} onChange={set("phone")} required autoComplete="tel" placeholder="98xxxxxxxx" /></div>
+        </div>
+        <div className="field"><label htmlFor="hs-area">{pick("Area or colony", "ఏరియా లేదా కాలనీ")}</label>
+          <input id="hs-area" className="input" value={f.area} onChange={set("area")} maxLength={120} /></div>
+        <div className="field"><label htmlFor="hs-address">🔒 {pick("House address (shown to the worker only after they accept)", "ఇంటి అడ్రస్ (వర్కర్ ఒప్పుకున్నాకే చూపిస్తాం)")}</label>
+          <input id="hs-address" className="input" value={f.address} onChange={set("address")} maxLength={240} autoComplete="street-address" /></div>
+      </>}
+
+      {step === 3 && (
+        <div className="hs-summary">
+          <div className="hs-card-top"><Avatar w={w} size={48} /><div><strong>{w.name}</strong><div className="small">{SKILLS[skill]?.icon} {skillName(skill)}</div></div></div>
+          <dl className="hs-dl">
+            <dt>{pick("Problem", "సమస్య")}</dt><dd>{f.problem} <button type="button" className="hs-link" onClick={() => setStep(0)}>{pick("Change", "మార్చు")}</button></dd>
+            <dt>{pick("When", "ఎప్పుడు")}</dt><dd>{dayLabel(day, true)}, {slotLabel(slot)} <button type="button" className="hs-link" onClick={() => setStep(1)}>{pick("Change", "మార్చు")}</button></dd>
+            <dt>{pick("You", "మీరు")}</dt><dd>{[f.name, f.phone, f.area, f.address].filter(Boolean).join(", ")} <button type="button" className="hs-link" onClick={() => setStep(2)}>{pick("Change", "మార్చు")}</button></dd>
+            <dt>{pick("Price", "ధర")}</dt><dd>{w.charges ?? pick("Agree with the worker before work starts", "పని మొదలయ్యే ముందు మాట్లాడుకోండి")}</dd>
+          </dl>
+          <p className="small muted" style={{ margin: 0 }}>{pick("Free to book. You pay the worker directly, after the work. You can cancel any time before they come.",
+            "బుకింగ్ ఉచితం. పని అయ్యాక నేరుగా వర్కర్‌కే డబ్బు ఇవ్వండి. వారు రాకముందు ఎప్పుడైనా రద్దు చేయవచ్చు.")}</p>
+        </div>)}
+
       <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
       {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
-      {!slot && <p className="small muted">{pick("Choose a time above.", "పైన సమయం ఎంచుకోండి.")}</p>}
-      <button className="btn" disabled={!slot || m.isPending}>{m.isPending ? pick("Booking…", "బుక్ చేస్తోంది…") : pick("Book this slot", "ఈ స్లాట్ బుక్ చేయండి")}</button>
-      <p className="small muted" style={{ marginBottom: 0 }}>{pick("Free to book. Agree the price with the worker and pay them directly.", "బుకింగ్ ఉచితం. ధర వర్కర్‌తో మాట్లాడుకుని నేరుగా వారికే ఇవ్వండి.")}</p>
+      <div className="hs-book-nav">
+        {step > 0 && <button type="button" className="btn btn-quiet" onClick={() => setStep(step - 1)}>← {pick("Back", "వెనక్కి")}</button>}
+        <button className="btn hs-next" disabled={!canNext || m.isPending}>
+          {step < 3 ? <>{pick("Next", "తర్వాత")}: {pick(titles[step + 1][0], titles[step + 1][1])} →</> : m.isPending ? pick("Booking…", "బుక్ చేస్తోంది…") : <>✓ {pick("Confirm booking", "బుకింగ్ నిర్ధారించండి")}</>}
+        </button>
+      </div>
+      {step === 1 && slot && <p className="small" style={{ margin: "8px 0 0" }}>{pick("Chosen", "ఎంచుకున్నది")}: <strong>{dayLabel(day, true)}, {slotLabel(slot)}</strong></p>}
     </form>
+  );
+}
+
+function Tracker({ status, stars, when, first }: { status: string; stars: number | null; when: string; first: string }) {
+  const { pick } = useLang();
+  if (status === "declined" || status === "cancelled") return <StatusPill s={status} />;
+  const at = { requested: 1, accepted: 2, done: stars == null ? 3 : 4 }[status] ?? 1;
+  const steps: [string, string][] = [["Booked", "బుక్ అయింది"], ["Accepted", "ఒప్పుకున్నారు"], ["Work done", "పని పూర్తి"], ["Rated", "రేటింగ్"]];
+  const nextText: Record<number, [string, string]> = {
+    1: [`Waiting for ${first} to accept. Send a WhatsApp so they see it quickly. This page updates by itself.`, `${first} ఒప్పుకోవాలి. త్వరగా చూసేలా వాట్సాప్ పంపండి. ఈ పేజీ దానంతట అదే అప్‌డేట్ అవుతుంది.`],
+    2: [`${first} will come on ${when}. They can now see your address and may call you. Agree the price before work starts.`, `${first} ${when} వస్తారు. ఇప్పుడు మీ అడ్రస్ వారికి కనిపిస్తుంది, కాల్ చేయవచ్చు. పని మొదలయ్యే ముందు ధర మాట్లాడుకోండి.`],
+    3: ["Work done. Please rate it below. It helps neighbours.", "పని పూర్తయింది. కింద రేటింగ్ ఇవ్వండి. పొరుగువారికి సహాయం."],
+    4: ["All done. Thank you!", "అంతా పూర్తయింది. ధన్యవాదాలు!"],
+  };
+  return (
+    <div className="hs-track">
+      <ol>
+        {steps.map(([en, te], i) => (
+          <li key={i} className={i < at ? "done" : i === at ? "now" : ""}><span className="hs-step-n">{i < at ? "✓" : i + 1}</span><span className="small">{pick(en, te)}</span></li>))}
+      </ol>
+      <p className="small" style={{ margin: "10px 0 0" }}>{pick(nextText[at][0], nextText[at][1])}</p>
+    </div>
   );
 }
 
@@ -423,7 +618,7 @@ export function ServiceBooking() {
               <div className="small">{SKILLS[b.skill]?.icon} {skillName(b.skill)} · {b.reference}</div>
             </div>
           </div>
-          <StatusPill s={b.status} />
+          <Tracker status={b.status} stars={b.stars} when={when} first={b.worker.name.split(" ")[0]} />
           <dl className="hs-dl">
             <dt>{pick("When", "ఎప్పుడు")}</dt><dd>{when}</dd>
             <dt>{pick("Problem", "సమస్య")}</dt><dd>{b.problem}</dd>
@@ -437,6 +632,7 @@ export function ServiceBooking() {
               <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending}
                 onClick={() => confirm(pick("Cancel this booking?", "ఈ బుకింగ్ రద్దు చేయాలా?")) && act.mutate({ path: "/cancel" })}>{pick("Cancel booking", "బుకింగ్ రద్దు")}</button>)}
             {["declined", "cancelled"].includes(b.status) && <Link className="btn btn-small" to={townPath(`/home-services?skill=${b.skill}`)}>{pick("Find another worker", "వేరే పనివారిని చూడండి")}</Link>}
+            {["done", "declined", "cancelled"].includes(b.status) && <Link className="btn btn-quiet btn-small" to={townPath(`/home-services/w/${b.worker.id}?skill=${b.skill}`)}>↻ {pick(`Book ${b.worker.name.split(" ")[0]} again`, `${b.worker.name.split(" ")[0]} ని మళ్లీ బుక్ చేయండి`)}</Link>}
           </div>
           {act.isError && <p className="error-box" role="alert">{act.error.message}</p>}
         </section>
@@ -597,9 +793,9 @@ export function MyServices() {
   const toggleOff = (d: string) => { const n = new Set(off); if (n.has(d)) n.delete(d); else n.add(d); offM.mutate([...n]); };
 
   const BookingRow = ({ b }: { b: WorkerBooking }) => (
-    <li className="hs-job">
+    <li className={`hs-job${b.day === today && b.status === "accepted" ? " today" : ""}`}>
       <div className="hs-job-head">
-        <strong>{dayLabel(b.day)} · {slotLabel(b.slot)}</strong>
+        <strong>{b.day === today ? pick("Today", "ఈరోజు") : dayLabel(b.day)} · {slotLabel(b.slot)}</strong>
         <StatusPill s={b.status} worker />
       </div>
       <div>{SKILLS[b.skill]?.icon} {skillName(b.skill)}: {b.problem}</div>
@@ -643,6 +839,12 @@ export function MyServices() {
             <a className="btn btn-quiet btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick(`Book me for ${me.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")} on Mana Ooru: `, `మన ఊరులో నన్ను బుక్ చేయండి: `) + siteUrl(`/home-services/w/${me.id}`))}`} target="_blank" rel="noreferrer">
               {pick("Share my profile", "నా ప్రొఫైల్ షేర్")}</a>
           </div>)}
+        <div className="hs-tiles">
+          <div className={`hs-tile${groups.requested.length ? " hot" : ""}`}><strong>{groups.requested.length}</strong><span className="small">{pick("New requests", "కొత్త అభ్యర్థనలు")}</span></div>
+          <div className="hs-tile"><strong>{groups.accepted.filter((b) => b.day === today).length}</strong><span className="small">{pick("Jobs today", "ఈరోజు పనులు")}</span></div>
+          <div className="hs-tile"><strong>{groups.accepted.filter((b) => b.day > today).length}</strong><span className="small">{pick("Coming up", "రాబోయేవి")}</span></div>
+          <div className="hs-tile"><strong>{me.rating ? `★ ${me.rating.toFixed(1)}` : "—"}</strong><span className="small">{pick(`${me.jobs_done} jobs done`, `${me.jobs_done} పనులు`)}</span></div>
+        </div>
         {act.isError && <p className="error-box" role="alert">{act.error.message}</p>}
 
         <h2 className="h3">{pick("New requests", "కొత్త అభ్యర్థనలు")} {groups.requested.length > 0 && <span className="hs-count">{groups.requested.length}</span>}</h2>

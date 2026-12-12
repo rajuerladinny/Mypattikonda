@@ -125,3 +125,14 @@ def test_one_resident_number_holds_at_most_three_open_bookings(client, editor):
     for slot in ("08-11", "11-14", "14-17"):
         assert client.post("/api/home-services/bookings", json=_booking(wid, slot=slot)).status_code == 201
     assert client.post("/api/home-services/bookings", json=_booking(wid, slot="17-20")).status_code == 429
+
+
+def test_list_shows_next_free_slot(client, editor):
+    wid, key = _worker(client, editor)
+    tomorrow = today_ist() + timedelta(days=1)
+    # all of today off, and every slot tomorrow but the last booked: next free is tomorrow 5-8 pm
+    client.post("/api/home-services/me/off-days", json={"key": key, "off_days": [today_ist().isoformat()]})
+    for i, slot in enumerate(["08-11", "11-14", "14-17"]):
+        assert client.post("/api/home-services/bookings", json=_booking(wid, day=tomorrow, slot=slot, phone=f"912345678{i}")).status_code == 201
+    w = client.get("/api/home-services").json()["workers"][0]
+    assert w["next_free"] == {"day": tomorrow.isoformat(), "slot": "17-20"}
