@@ -88,7 +88,7 @@ function DayStrip() {
   const T = (en: string, te: string, kn: string) => (lang === "en" ? en : lang === "te" ? te : kn);
   const when = (n: number) => (n === 0 ? T("today", "ఈరోజు", "ಇಂದು") : n === 1 ? T("tomorrow", "రేపు", "ನಾಳೆ") : T(`in ${n} days`, `${n} రోజుల్లో`, `${n} ದಿನಗಳಲ್ಲಿ`));
   return (
-    <div className="flex flex-col gap-2 rounded-3xl border border-clay bg-white p-4 shadow-card">
+    <div className="flex flex-col justify-center gap-2 rounded-3xl border border-clay bg-white p-4 shadow-card">
       <Link to="/timings" className="flex items-center gap-3 text-ink no-underline">
         <span aria-hidden="true" className="text-2xl">🕉️</span>
         <span><span className="small muted block">{t("nav.timings")}</span>
@@ -147,9 +147,36 @@ export function Home() {
       <WeatherWarnings compact className="wrap mt-4" />
       <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
 
-      <div className="wrap mt-6 grid items-start gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-        <LiveFeed />
-        <aside className="grid gap-4 min-[900px]:sticky min-[900px]:top-24" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
+      {/* Wide screens: the feed and the everyday cards on the left, the help cards on the right.
+          Phones keep the order: feed, help cards, everyday cards. */}
+      <div className="wrap mt-6 grid gap-6 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+        <div className="contents min-[900px]:flex min-[900px]:min-w-0 min-[900px]:flex-col min-[900px]:gap-6">
+          <LiveFeed />
+          {/* Under the feed: two equal tiles, then full-width strips, so nothing is stretched or left half empty. */}
+          <div className="order-3 grid gap-4 min-[900px]:order-none sm:grid-cols-2 sm:[&>.studio-teaser]:col-span-2">
+            <Link to="/today" className="group relative flex h-full items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-turmeric-100 via-turmeric-50 to-tomato-50 p-5 text-ink no-underline shadow-card ring-1 ring-turmeric-200 transition hover:-translate-y-0.5 hover:shadow-lift">
+              <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-sm">☀️</span>
+              <span className="flex flex-col gap-1">
+                <strong className="font-display text-lg leading-tight">{pick("Good morning, {town}", "శుభోదయం {townTe}")}</strong>
+                <span className="text-sm text-ink-2">{pick("Today's prices, weather, notices and buses in one picture to forward", "నేటి ధరలు, వాతావరణం, ప్రకటనలు, బస్సులు ఒకే చిత్రంలో")}</span>
+              </span>
+              <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
+            </Link>
+            <DayStrip />
+            <StudioTeaser />
+            <div className="rounded-3xl border border-clay bg-white p-5 shadow-card sm:col-span-2">
+              <h2 className="mb-2 text-lg">{t("town.title")}</h2>
+              {/* Pattikonda's intro carries its own checked facts; other towns get a plain line until theirs are written. */}
+              <p className="mb-3 text-sm text-ink-2">{town.slug === DEFAULT_OORU ? t("town.intro")
+                : pick("History, stories and photos of {town}, collected and checked by local editors.", "{townTe} చరిత్ర, కథలు, ఫోటోలు — స్థానిక ఎడిటర్లు సేకరించి పరిశీలించినవి.")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Link className={chip} to="/about">{t("town.history")}</Link>
+                <Link className={chip} to="/stories">{t("stories.title")}</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside className="order-2 flex flex-col gap-4 min-[900px]:order-none" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
           <FestivalCountdown />
           <ForYou />
           <ChannelNudge />
@@ -179,33 +206,15 @@ export function Home() {
               ))}
             </ul>
           </div>
-          <Link to="/today" className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-turmeric-100 via-turmeric-50 to-tomato-50 p-5 text-ink no-underline shadow-card ring-1 ring-turmeric-200 transition hover:-translate-y-0.5 hover:shadow-lift">
-            <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl shadow-sm">☀️</span>
-            <span className="flex flex-col gap-1">
-              <strong className="font-display text-lg leading-tight">{pick("Good morning, {town}", "శుభోదయం {townTe}")}</strong>
-              <span className="text-sm text-ink-2">{pick("Today's prices, weather, notices and buses in one picture to forward", "నేటి ధరలు, వాతావరణం, ప్రకటనలు, బస్సులు ఒకే చిత్రంలో")}</span>
+          <div className="relative flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card">
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-12 -right-10 size-32 rounded-full bg-turmeric-400/20" />
+            <span aria-hidden="true" className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-2xl">🔔</span>
+            <span className="relative flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+              <strong className="font-display text-lg leading-tight text-white">{pick("Never miss an update", "ఏ అప్‌డేట్‌నూ మిస్ అవ్వకండి")}</strong>
+              <span className="text-sm text-white/85">{pick("Power cuts, prices, exam results and festivals, straight to your phone. Free, no sign-up.",
+                "కరెంట్ కోతలు, ధరలు, పరీక్ష ఫలితాలు, పండుగలు — నేరుగా మీ ఫోన్‌కు. ఉచితం, సైన్-అప్ అవసరం లేదు.")}</span>
             </span>
-            <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
-          </Link>
-          <DayStrip />
-          <StudioTeaser />
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card">
-            <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 size-28 rounded-full bg-turmeric-400/20" />
-            <span aria-hidden="true" className="pointer-events-none absolute -bottom-10 right-10 size-24 rounded-full bg-tomato-500/25" />
-            <h2 className="relative mb-2 text-lg text-white">🔔 {pick("Never miss an update", "ఏ అప్‌డేట్‌నూ మిస్ అవ్వకండి")}</h2>
-            <p className="relative mb-4 text-sm text-white/85">{pick("Power cuts, prices, exam results and festivals, straight to your phone. Free, no sign-up.",
-              "కరెంట్ కోతలు, ధరలు, పరీక్ష ఫలితాలు, పండుగలు — నేరుగా మీ ఫోన్‌కు. ఉచితం, సైన్-అప్ అవసరం లేదు.")}</p>
-            <Link className="relative inline-flex min-h-11 items-center rounded-full bg-turmeric-400 px-5 font-bold text-ink no-underline shadow-sm transition hover:bg-turmeric-200" to="/alerts">{t("alerts.short")} →</Link>
-          </div>
-          <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
-            <h2 className="mb-2 text-lg">{t("town.title")}</h2>
-            {/* Pattikonda's intro carries its own checked facts; other towns get a plain line until theirs are written. */}
-            <p className="mb-3 text-sm text-ink-2">{town.slug === DEFAULT_OORU ? t("town.intro")
-              : pick("History, stories and photos of {town}, collected and checked by local editors.", "{townTe} చరిత్ర, కథలు, ఫోటోలు — స్థానిక ఎడిటర్లు సేకరించి పరిశీలించినవి.")}</p>
-            <div className="flex flex-wrap gap-2">
-              <Link className={chip} to="/about">{t("town.history")}</Link>
-              <Link className={chip} to="/stories">{t("stories.title")}</Link>
-            </div>
+            <Link className="relative inline-flex min-h-11 shrink-0 items-center rounded-full bg-turmeric-400 px-5 font-bold text-ink no-underline shadow-sm transition hover:bg-turmeric-200" to="/alerts">{t("alerts.short")} →</Link>
           </div>
         </aside>
       </div>
