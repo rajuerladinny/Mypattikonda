@@ -18,6 +18,7 @@ import { gamesPath, useSections } from "../sections";
 import { StudioTeaser } from "../components/studio";
 import { ContestTeaser } from "../components/contest";
 import { QuizTeaser } from "../components/quizTeaser";
+import { InstaTeaser } from "../components/InstaTeaser";
 import { ForYou } from "../components/forYou";
 import { ChannelNudge } from "../components/Footer";
 import { HelpCheckCard } from "./HelpCheck";
@@ -163,6 +164,7 @@ export function Home() {
             </Link>)}
           {has("/quiz") && <QuizTeaser />}
           {has("/photo-contest") && <ContestTeaser />}
+          {has("/instagram") && <InstaTeaser />}
           <div className="rounded-3xl border border-clay bg-white p-5 shadow-card">
             <h2 className="mb-3 text-lg">{pick("Quick help", "త్వరిత సహాయం")}</h2>
             <ul className="m-0 grid list-none gap-1 p-0">

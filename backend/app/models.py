@@ -1959,3 +1959,26 @@ class Property(LocationScoped, TimestampMixin, Base):
     boost_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     views: Mapped[int] = mapped_column(Integer, default=0)
     calls: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class InstaPost(LocationScoped, TimestampMixin, Base):
+    """An Instagram post about the town, shown on the site as a link and (when the visitor taps "Show")
+    Instagram's own embed. Only the post's address is kept, never its photo or text, so the post stays
+    the creator's. Editors add posts directly; residents suggest them and an editor approves."""
+
+    __tablename__ = "insta_posts"
+    __table_args__ = (
+        UniqueConstraint("location_id", "shortcode", name="uq_insta_posts_location_shortcode"),
+        CheckConstraint(_in("status", PUBLICATION_STATUSES), name="insta_post_status"),
+        CheckConstraint(_in("source", ("editor", "resident")), name="insta_post_source"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shortcode: Mapped[str] = mapped_column(String(40))  # the code in instagram.com/p/<code>/
+    kind: Mapped[str] = mapped_column(String(8), default="p")  # "p" (post) or "reel"
+    handle: Mapped[str | None] = mapped_column(String(40))  # the creator's @name, without the @
+    note: Mapped[str | None] = mapped_column(String(300))  # one line about the post, in our words
+    source: Mapped[str] = mapped_column(String(10), default="editor")
+    submitter_contact: Mapped[str | None] = mapped_column(String(120))  # private: only editors see it
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

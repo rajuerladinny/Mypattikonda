@@ -109,6 +109,7 @@ export function App() {
           <Route path="/stories" element={<P.Stories />} />
           <Route path="/contact" element={<P.Contact />} />
           <Route path="/report" element={<P.ReportProblem />} />
+          <Route path="/instagram" element={<P.Instagram />} />
           <Route path="/search" element={<P.Search />} />
           <Route path="/shops" element={<P.Shops />} />
           <Route path="/shops/:slug" element={<P.PlacePage />} />

@@ -26,6 +26,7 @@ from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
 from .contest import state as contest_state
 from .games import state as games_state
+from .instagram import published_count as instagram_count
 from .quiz import state as quiz_state
 from .metro import state as metro_state
 
@@ -92,6 +93,7 @@ def sections(db: Session = Depends(get_db)):
         "play": int(games_state(db)["on"]),  # Padham, the daily word game, once an admin switched it on
         "quiz": int(quiz_state(db)["on"]),  # the weekly town quiz, once an admin switched it on
         "contest": int(contest_state(db)["on"]),  # the weekly photo contest, once an admin switched it on
+        "instagram": instagram_count(db),  # Instagram posts about the town, added or approved by an editor
         "studio": int(studio_ready(db)),  # our own "website & app for your shop" offer, once a contact is filled in
     }
 

@@ -31,7 +31,7 @@ DEFAULT_SLUG = "pattikonda"
 # First parts of addresses that belong to pages or files, never to a town. A town can't take one of
 # these names (checked when a town is added).
 RESERVED = frozenset({
-    "about", "stories", "contact", "report", "search", "shops", "places", "education", "cinemas", "buses", "news", "learn",
+    "about", "stories", "contact", "report", "instagram", "search", "shops", "places", "education", "cinemas", "buses", "news", "learn",
     "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy", "services", "notices",
     "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters", "today", "wishes",
     "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "tirumala", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "advertise",

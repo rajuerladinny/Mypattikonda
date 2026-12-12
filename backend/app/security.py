@@ -101,6 +101,7 @@ def check_password(password: str, email: str | None = None) -> str | None:
 
 # ---------- HTTP headers ----------
 
+INSTAGRAM = "https://www.instagram.com"
 AD_SOURCES = "https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://adservice.google.com"
 
 
@@ -115,7 +116,7 @@ def content_security_policy(ads: bool = True, https: bool = True) -> str:
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",
         f"connect-src 'self'{ad}",
-        f"frame-src{ad or ' ' + chr(39) + 'none' + chr(39)}",
+        f"frame-src {INSTAGRAM}{ad}",  # Instagram's post embed, loaded only when a visitor taps "Show post"
         "media-src 'self' https:",
         "worker-src 'self'",
         "manifest-src 'self'",
