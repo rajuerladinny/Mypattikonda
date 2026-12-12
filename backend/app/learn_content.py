@@ -226,4 +226,8 @@ FEEDS = [
     ("jobs", "Google News · Karnataka job notifications (English)", "https://news.google.com/rss/search?q=Karnataka+recruitment+notification+jobs&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
     ("jobs", "Google News · Central government recruitment (English)", "https://news.google.com/rss/search?q=recruitment+%22apply+online%22+vacancies&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
     ("tirumala", "Google News · తిరుమల (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A4%E0%B0%BF%E0%B0%B0%E0%B1%81%E0%B0%AE%E0%B0%B2+%E0%B0%9F%E0%B1%80%E0%B0%9F%E0%B1%80%E0%B0%A1%E0%B1%80&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    # Farming trends, natural and organic farming (also added by migration 0066 on existing sites)
+    ("agri", "Google News · Natural farming and agritech (English)", "https://news.google.com/rss/search?q=%22natural+farming%22+OR+%22organic+farming%22+OR+agritech+OR+%22agri+startup%22+India&hl=en-IN&gl=IN&ceid=IN:en", "en", None),
+    ("agri", "Google News · ప్రకృతి వ్యవసాయం (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%AA%E0%B1%8D%E0%B0%B0%E0%B0%95%E0%B1%83%E0%B0%A4%E0%B0%BF+%E0%B0%B5%E0%B1%8D%E0%B0%AF%E0%B0%B5%E0%B0%B8%E0%B0%BE%E0%B0%AF%E0%B0%82+OR+%E0%B0%B8%E0%B1%87%E0%B0%82%E0%B0%A6%E0%B1%8D%E0%B0%B0%E0%B0%BF%E0%B0%AF+%E0%B0%B5%E0%B1%8D%E0%B0%AF%E0%B0%B5%E0%B0%B8%E0%B0%BE%E0%B0%AF%E0%B0%82+OR+%E0%B0%B5%E0%B1%8D%E0%B0%AF%E0%B0%B5%E0%B0%B8%E0%B0%BE%E0%B0%AF+%E0%B0%A1%E0%B1%8D%E0%B0%B0%E0%B1%8B%E0%B0%A8%E0%B1%8D&hl=te&gl=IN&ceid=IN:te", "te", AP),
+    ("agri", "Google News · Karnataka farming (English)", "https://news.google.com/rss/search?q=Karnataka+%22organic+farming%22+OR+%22natural+farming%22+OR+farmers&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
 ]

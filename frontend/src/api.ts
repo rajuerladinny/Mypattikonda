@@ -162,7 +162,7 @@ export interface MarketPrice {
 export interface Commodity { slug: string; name_en: string; name_te: string; unit: "kg" | "quintal"; latest: string }
 export interface MarketPrices { market: string; commodity: string; unit: "kg" | "quintal"; latest: MarketPrice | null; previous: MarketPrice | null; history: MarketPrice[] }
 
-export type NewsSection = "cricket" | "cinema" | "trending" | "tirumala" | "tech" | "jobs";
+export type NewsSection = "cricket" | "cinema" | "trending" | "tirumala" | "tech" | "jobs" | "agri";
 export interface NewsItem { id: number; title: string; summary: string | null; url: string; source_name: string | null; language: string; published_at: string }
 export interface News { section: NewsSection; items: NewsItem[]; updated_at: string | null }
 export interface ArticleCard {

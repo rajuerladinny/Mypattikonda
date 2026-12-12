@@ -13,6 +13,7 @@ export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
   { id: "cinema", key: "news.cinema" },
   { id: "tech", key: "news.tech" },
   { id: "jobs", key: "news.jobs" },
+  { id: "agri", key: "news.agri" },
   { id: "trending", key: "news.trending" },
 ];
 

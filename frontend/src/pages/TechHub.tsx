@@ -8,7 +8,7 @@ import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 
 /** One free thing to learn with or use. Every entry is free to use (some certificates cost extra, and say so). */
-interface Res { name: string; url: string; icon: string; en: string; te: string; tag?: [string, string] }
+export interface Res { name: string; url: string; icon: string; en: string; te: string; tag?: [string, string] }
 
 const COURSES: Res[] = [
   { name: "NPTEL", url: "https://nptel.ac.in", icon: "🎓", tag: ["Govt of India", "భారత ప్రభుత్వం"],
@@ -84,7 +84,7 @@ function portals(state: string | null | undefined): Res[] {
   return list;
 }
 
-function Cards({ items }: { items: Res[] }) {
+export function Cards({ items }: { items: Res[] }) {
   const { pick } = useLang();
   return (
     <ul className="tech-cards">
@@ -105,7 +105,7 @@ function Cards({ items }: { items: Res[] }) {
   );
 }
 
-function NewsBlock({ section, title, more }: { section: NewsSection; title: string; more: string }) {
+export function NewsBlock({ section, title, more }: { section: NewsSection; title: string; more: string }) {
   const { pick } = useLang();
   const q = useQuery({ queryKey: ["news", section, "tech-hub"], queryFn: () => api.news(section, undefined, 6), staleTime: 10 * 60_000 });
   if (!q.data?.items.length) return null; // the feeds may be empty for a while; then the block just isn't there

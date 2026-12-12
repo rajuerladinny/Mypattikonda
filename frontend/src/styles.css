@@ -1558,6 +1558,20 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .tech-warn { margin: 0 0 12px; padding: 12px 14px; border-radius: 16px; background: #fff4e5; border: 1px solid #f6d6a8; font-size: .95rem; }
 @media (prefers-reduced-motion: reduce) { .tech-card, .tech-card:hover { transition: none; transform: none; } }
 
+/* ---------- Modern farming (/agri) ---------- */
+.agri-hero-leaf { position: absolute; right: 18px; bottom: 4px; font-size: 6rem; opacity: .16; transform: rotate(-10deg); pointer-events: none; }
+.agri-static, .agri-static:hover { transform: none; box-shadow: 0 1px 3px rgb(0 0 0 / .05); border-color: var(--line, #eadfce); }
+.agri-note { margin: 0 0 12px; max-width: 75ch; padding: 12px 14px; border-radius: 16px; background: #e8f4ec; border: 1px solid #b7dcc5; font-size: .95rem; }
+.agri-compare { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.agri-compare > div { padding: 16px; border-radius: 20px; background: #f3faf5; border: 1px solid #cfe7d8; }
+.agri-compare h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.agri-compare p { margin: 0; font-size: .93rem; line-height: 1.45; }
+.agri-links { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.agri-links a { display: flex; align-items: center; gap: 10px; min-height: 52px; height: 100%; padding: 10px 14px; border-radius: 18px; background: #fff;
+  border: 1px solid var(--line, #eadfce); color: inherit; font-weight: 600; text-decoration: none; }
+.agri-links a:hover { border-color: #b7dcc5; background: #f3faf5; }
+.agri-links a > span { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: #e8f4ec; font-size: 1.2rem; }
+
 /* ---------- 90s Memories ---------- */
 .n90-hero { position: relative; overflow: hidden; margin: 8px 0 28px; padding: 28px 24px; border-radius: 28px; color: #fff;
   background: repeating-linear-gradient(0deg, rgb(255 255 255 / .03) 0 2px, transparent 2px 4px), linear-gradient(135deg, #2f7a4f, #0d3b26);

@@ -222,7 +222,7 @@ export function Farmers() {
             <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
               {([["/market-prices", "🍅", "Today's market prices", "నేటి మార్కెట్ ధరలు"], ["/farm-hire", "🚜", "Machines on hire, farm work", "అద్దె యంత్రాలు, పనులు"],
                 ["/schemes", "📋", "Schemes for farmers", "రైతు పథకాలు"], ["/shops?category=seeds-fertilisers", "🌱", "Seeds and fertiliser shops", "విత్తనాలు, ఎరువుల దుకాణాలు"],
-                ["/services", "🧪", "Agriculture office, soil testing", "వ్యవసాయ కార్యాలయం, భూసార పరీక్ష"], ["/alerts", "🔔", "Price alerts on your phone", "ఫోన్‌లో ధర అలర్ట్‌లు"]] as const).map(([to, icon, en, te]) => (
+                ["/services", "🧪", "Agriculture office, soil testing", "వ్యవసాయ కార్యాలయం, భూసార పరీక్ష"], ["/alerts", "🔔", "Price alerts on your phone", "ఫోన్‌లో ధర అలర్ట్‌లు"], ["/agri", "🌱", "Natural farming and agri business ideas", "ప్రకృతి వ్యవసాయం, వ్యాపార ఆలోచనలు"]] as const).map(([to, icon, en, te]) => (
                 <li key={to}><Link to={to} className="flex h-full items-center gap-3 rounded-2xl border border-clay bg-white p-4 font-semibold text-ink no-underline shadow-card transition hover:-translate-y-0.5 hover:border-leaf-200">
                   <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-2xl bg-leaf-50 text-xl">{icon}</span>{pick(en, te)}</Link></li>))}
             </ul>

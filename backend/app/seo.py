@@ -114,6 +114,9 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
     "tech": ("Tech & AI: free courses, open-source tools, AI news and job notifications", "టెక్ & ఏఐ: ఉచిత కోర్సులు, ఓపెన్-సోర్స్ టూల్స్, ఏఐ వార్తలు, ఉద్యోగాలు",
              "Learn AI and coding for free: government NPTEL/SWAYAM, Harvard CS50, freeCodeCamp and more, open-source tools, the latest AI news and job notifications.",
              "ఏఐ, కోడింగ్ ఉచితంగా నేర్చుకోండి: ప్రభుత్వ NPTEL/SWAYAM, హార్వర్డ్ CS50, freeCodeCamp, ఓపెన్-సోర్స్ టూల్స్, తాజా ఏఐ వార్తలు, ఉద్యోగ నోటిఫికేషన్లు."),
+    "agri": ("Modern farming: natural farming, agri business ideas, free training and schemes", "ఆధునిక వ్యవసాయం: ప్రకృతి వ్యవసాయం, వ్యవసాయ వ్యాపార ఆలోచనలు, ఉచిత శిక్షణ, పథకాలు",
+             "Farming for young people: natural and organic farming basics, small agri business ideas like mushrooms, vermicompost and drones, free government training, schemes and the latest farming news.",
+             "యువత కోసం వ్యవసాయం: ప్రకృతి, సేంద్రియ వ్యవసాయం, పుట్టగొడుగులు, వర్మీకంపోస్ట్, డ్రోన్ల వంటి వ్యాపార ఆలోచనలు, ఉచిత ప్రభుత్వ శిక్షణ, పథకాలు, తాజా వ్యవసాయ వార్తలు."),
     "feedback": ("Share your feedback", "మీ అభిప్రాయం చెప్పండి",
                  "Tell us what you like and what we should add next. It takes ten seconds.",
                  "మీకు ఏది నచ్చింది, ఇంకా ఏమి చేర్చాలో చెప్పండి. పది సెకన్లు చాలు."),
@@ -290,7 +293,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "90s": {0}, "feedback": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "90s": {0}, "feedback": {0}, "deadlines": {0}, "society": {0}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "gold": {0}, "links": {0},
 }
 
@@ -481,7 +484,7 @@ EMPTY_WHEN = {
     "towns": "towns", "offers": "offers", "weddings": "weddings", "banks": "banks", "ask": "questions", "guides": "guides",
     "farm-hire": "farm_hire", "local-news": "local_news", "sports": "sports", "exams": "exams", "gold": "gold",
     "property": "property", "plots": "property", "news/cricket": "cricket", "news/cinema": "cinema", "news/trending": "news",
-    "news/tech": "tech_news", "news/jobs": "job_news",
+    "news/tech": "tech_news", "news/jobs": "job_news", "news/agri": "agri_news",
     "mantralayam-route": "mantralayam_route",
 }
 
@@ -546,11 +549,11 @@ def build(path: str, db: Session, lang: str) -> Page:
         if not _article(page, db, parts[1], lang):
             return _not_found(lang)
     elif head == "news" and rest == 1:
-        if parts[1] not in ("cricket", "cinema", "trending", "tech", "jobs"):
+        if parts[1] not in ("cricket", "cinema", "trending", "tech", "jobs", "agri"):
             return _not_found(lang)
         label = {"cricket": ("Cricket news", "క్రికెట్ వార్తలు"), "cinema": ("Telugu cinema news", "తెలుగు సినిమా వార్తలు"),
                  "trending": ("Trending", "ట్రెండింగ్"), "tech": ("AI and tech news", "ఏఐ, టెక్ వార్తలు"),
-                 "jobs": ("Job notifications", "ఉద్యోగ నోటిఫికేషన్లు")}[parts[1]]
+                 "jobs": ("Job notifications", "ఉద్యోగ నోటిఫికేషన్లు"), "agri": ("Farming news", "వ్యవసాయ వార్తలు")}[parts[1]]
         page.title = _pick(lang, *label)
         page.description = "Headlines linking to the original publishers."
     elif head in ("events", "jobs") and rest == 1:
