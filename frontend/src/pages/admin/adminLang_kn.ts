@@ -2,6 +2,12 @@
  *  Longer help text not listed here stays in English. Needs a native speaker's review before launch. */
 
 export const KN: Record<string, string> = {
+  "Home services": "ಮನೆ ಸೇವೆಗಳು", "Worker": "ಕೆಲಸಗಾರರು", "Bookings": "ಬುಕಿಂಗ್‌ಗಳು", "jobs done": "ಕೆಲಸ ಮುಗಿದಿದೆ", 
+  "ID seen ✓": "ID ನೋಡಿದ್ದೇವೆ ✓", "Remove ✓": "✓ ತೆಗೆಯಿರಿ", "New private link for": "ಹೊಸ ಖಾಸಗಿ ಲಿಂಕ್:",
+  "The old link no longer works. Send this one only to the worker.": "ಹಳೆಯ ಲಿಂಕ್ ಇನ್ನು ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಇದನ್ನು ಆ ಕೆಲಸಗಾರರಿಗೆ ಮಾತ್ರ ಕಳುಹಿಸಿ.",
+  "Make a new private link? The old one will stop working.": "ಹೊಸ ಖಾಸಗಿ ಲಿಂಕ್ ಮಾಡಬೇಕೇ? ಹಳೆಯದು ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.",
+  "Delete this worker and their bookings for good?": "ಈ ಕೆಲಸಗಾರರು ಮತ್ತು ಅವರ ಬುಕಿಂಗ್‌ಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೇ?",
+  "Workers who joined for home services. Call each one before publishing: check the name, the work they do and the area. Tick Verified only after you have seen an ID card. The resident pays the worker directly.": "ಮನೆ ಸೇವೆಗಳಿಗೆ ಸೇರಿದ ಕೆಲಸಗಾರರು. ಪ್ರಕಟಿಸುವ ಮೊದಲು ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಕರೆ ಮಾಡಿ ಹೆಸರು, ಕೆಲಸ ಮತ್ತು ಏರಿಯಾ ಪರಿಶೀಲಿಸಿ. ID ಕಾರ್ಡ್ ನೋಡಿದ ನಂತರವೇ ✓ ಹಾಕಿ. ಗ್ರಾಹಕರು ನೇರವಾಗಿ ಕೆಲಸಗಾರರಿಗೆ ಹಣ ಕೊಡುತ್ತಾರೆ.",
   // tabs and header
   "Editor": "ಸಂಪಾದಕ", "Sign out": "ಸೈನ್ ಔಟ್", "Today": "ಇಂದು", "Inbox": "ಇನ್‌ಬಾಕ್ಸ್", "Re-check": "ಮರುಪರಿಶೀಲನೆ", "Notices": "ಸೂಚನೆಗಳು",
   "Missing": "ಕಾಣೆಯಾದವರು", "Ask the town": "ಊರನ್ನು ಕೇಳಿ", "Offers": "ಆಫರ್‌ಗಳು", "Enquiries": "ವಿಚಾರಣೆಗಳು", "Wishes": "ಶುಭಾಶಯಗಳು",
