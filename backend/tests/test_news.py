@@ -182,6 +182,9 @@ def test_big_story_is_pinned_when_many_publishers_carry_it(db, client):
              "published_at": now - timedelta(hours=n + 1)} for n in range(5)]
     rows += [{"title": f"India and Telangana news after {n} days", "summary": None, "url": f"https://e.org/x{n}", "source_name": f"Paper {n}",
               "published_at": now - timedelta(hours=n)} for n in range(10)]  # only ordinary words: never a big story
+    names = ["Ravi", "Sita", "Anil", "Kiran", "Lakshmi", "Suresh", "Divya", "Mahesh"]
+    rows += [{"title": f"{who} wins gold at the state meet", "summary": None, "url": f"https://e.org/w{n}", "source_name": f"Paper {n}",
+              "published_at": now - timedelta(hours=n)} for n, who in enumerate(names)]  # 8 publishers, but "wins" isn't a name
     news.store_items(db, f, rows)
     f.last_fetched_at = now
     db.commit()

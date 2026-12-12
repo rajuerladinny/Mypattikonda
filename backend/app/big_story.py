@@ -5,8 +5,11 @@ When the same unusual word turns up in headlines from many different publishers 
 The Trending tab and the town ticker pin it at the top so it isn't buried under newer, smaller headlines.
 
 Only English headlines are counted (Telugu words change their endings, so the same word looks different),
-but the result is shown in both languages. Ordinary news words, place names and politicians who are in the
-news every day are ignored, so the pin appears only for a real spike and goes away by itself.
+but the result is shown in both languages. The word must be a name: most Indian publishers write headlines
+in sentence case, where only names get a capital letter, so a word that is capitalised in the middle of those
+headlines ("Nipah", a cyclone's name) counts and an everyday word ("wins", "rises") does not, whatever it is.
+Place names and politicians who are in the news every day are ignored too, so the pin appears only for a
+real spike and goes away by itself.
 """
 from __future__ import annotations
 
@@ -49,18 +52,33 @@ def _words(title: str) -> list[str]:
     return [w.lower().strip("'-") for w in _WORD.findall(title)]
 
 
+def _names(titles: list[str]) -> set[str]:
+    """Words written with a capital letter in the middle of sentence-case headlines, nearly every time.
+    Headlines In Title Case capitalise every word, so they tell us nothing and are skipped."""
+    caps: Counter = Counter()
+    lower: Counter = Counter()
+    for title in titles:
+        raw = _WORD.findall(title)
+        if len(raw) < 3 or sum(w[0].isupper() for w in raw) * 10 >= len(raw) * 7:
+            continue
+        for w in raw[1:]:  # the first word is capitalised anyway
+            (caps if w[0].isupper() else lower)[w.lower().strip("'-")] += 1
+    return {w for w, n in caps.items() if n >= 2 and n * 5 >= (n + lower[w]) * 4}
+
+
 def find(db: Session, now: datetime | None = None) -> dict | None:
     """The big story right now, or None. Uses only the feeds shown in the current town (state scoping)."""
     now = now or datetime.now(timezone.utc)
     rows = db.scalars(select(NewsItem).join(NewsItem.feed)
                       .where(NewsItem.section.in_(SECTIONS), NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True),
                              NewsItem.language == "en", NewsItem.published_at >= now - WINDOW)).all()
+    names = _names([r.title for r in rows])
     sources: dict[str, set[str]] = defaultdict(set)
     for r in rows:
         for w in set(_words(r.title)):
             if w not in _STOP:
                 sources[w].add((r.source_name or "").lower())
-    ranked = sorted(((len(s), w) for w, s in sources.items() if len(s) >= MIN_SOURCES), reverse=True)
+    ranked = sorted(((len(s), w) for w, s in sources.items() if len(s) >= MIN_SOURCES and w in names), reverse=True)
     if not ranked:
         return None
     count, word = ranked[0]
