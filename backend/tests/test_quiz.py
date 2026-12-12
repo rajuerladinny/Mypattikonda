@@ -1,7 +1,10 @@
 """The weekly town quiz: questions made only from published, checked information, the right answer always
 true to that data, fixed for the week, hidden until an admin switches it on, anonymous scores."""
 
+import random
 from datetime import time, timedelta
+
+from sqlalchemy import select
 
 from app import locations
 from app import services as svc
@@ -81,3 +84,55 @@ def test_scores_are_anonymous_and_compared_with_the_town(client, db, editor):
     last = (svc.local_today() - timedelta(days=7)).isoformat()
     assert client.post("/api/games/quiz/result", json={"week": last, "score": 5, "seconds": 9}).status_code == 422
     assert client.post("/api/games/quiz/result", json={"week": week, "score": 6, "seconds": 9}).status_code == 422
+
+
+def _temples(db):
+    from app.models import Category, Place
+    with locations.using("pattikonda"):
+        cat = db.scalar(select(Category).where(Category.slug == "temples"))
+        here = locations.here()
+        for old in db.scalars(select(Place).where(Place.travel.is_not(None))):
+            old.status = "draft"  # only the places below take part
+        rows = [("mantralayam", "Mantralayam", "Sri Raghavendra Swamy (Brindavana)", "Kurnool", 0.6),
+                ("ahobilam", "Ahobilam", "Sri Lakshmi Narasimha Swamy", "Nandyal", 1.0),
+                ("urukunda", "Urukunda", "Sri Lakshmi Narasimha Swamy and Sri Eranna Swamy", "Kurnool", 0.3),
+                ("lepakshi", "Lepakshi", "Sri Veerabhadra Swamy", "Sri Sathya Sai", 1.6),
+                ("tadipatri", "Tadipatri", "Sri Ramalingeswara Swamy (Shiva)", "Anantapur", 0.9),
+                ("avva", "Lakshmamma Avva, Adoni", "Sri Mahayogi Lakshmamma Avva (samadhi)", "Kurnool", 0.4)]
+        for slug, name, god, district, dlat in rows:
+            db.add(Place(slug=f"quiz-{slug}", category_id=cat.id, name_en=name, status="published", latitude=here.latitude + dlat,
+                         longitude=here.longitude, travel={"deity_en": god, "district": district}))
+        db.commit()
+    return {name: (god, district, dlat) for _, name, god, district, dlat in rows}
+
+
+def test_gives_away_catches_shared_words_and_stems():
+    assert quiz._gives_away("Sri Mahanandeeswara Swamy (Shiva)", "Mahanandi")
+    assert quiz._gives_away("Sri Raghavendra Swamy", "Raghavendra Swamy Mutt")
+    assert not quiz._gives_away("Sri Raghavendra Swamy (Brindavana)", "Mantralayam")
+    assert not quiz._gives_away("Sri Veerabhadra Swamy", "Sri Ramalingeswara Swamy (Shiva)")
+
+
+def test_visit_questions_use_checked_travel_details(client, db):
+    facts = _temples(db)
+    seen = set()
+    with locations.using("pattikonda"):
+        start = quiz.week_of(svc.local_today())
+        for k in range(20):
+            for q in quiz._visit(db, random.Random(k)):
+                seen.add(q["kind"])
+                right = q["options"][q["answer"]]["en"]
+                names = [o["en"] for o in q["options"]]
+                assert len(set(names)) == 4
+                if q["kind"] == "visit-deity":
+                    place = q["en"].removeprefix("Who is worshipped at ").removesuffix("?")
+                    assert right == facts[place][0]
+                    assert place != "Lakshmamma Avva, Adoni"  # its name gives the answer away
+                    assert not any(quiz._gives_away(n, right) for n in names if n != right)  # no near-copies
+                if q["kind"] == "visit-district":
+                    place = q["en"].removeprefix("In which district is ").removesuffix("?")
+                    assert right == facts[place][1]
+                if q["kind"] == "visit-far":
+                    assert right == max(names, key=lambda n: facts[n][2])
+        assert quiz.candidates(db, start)  # the new kinds join the weekly mix
+    assert seen == {"visit-deity", "visit-district", "visit-far"}
