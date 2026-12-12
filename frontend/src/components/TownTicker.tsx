@@ -18,7 +18,9 @@ export function TownTicker() {
   const items = q.data?.items ?? [];
   if (items.length === 0) return null;
   // Slower when there's more to read: about 4 seconds per item, never under 24 s.
-  const speed = { animationDuration: `${Math.max(24, items.length * 4)}s` };
+  // Too few lines to fill the strip: show each once, standing still, rather than the same line on repeat.
+  const still = items.length < 3;
+  const speed = still ? { animation: "none" } : { animationDuration: `${Math.max(24, items.length * 4)}s` };
   const run = (copy: boolean) => (
     <ul className="ticker-run" style={speed} aria-hidden={copy || undefined}>
       {items.map((it) => (
@@ -39,7 +41,7 @@ export function TownTicker() {
       <span className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-leaf-600 px-3 text-sm font-bold text-white">
         📣 {pick("Town today", "ఈరోజు ఊరిలో")}
       </span>
-      <span className="ticker-track">{run(false)}{run(true)}</span>
+      <span className="ticker-track">{run(false)}{!still && run(true)}</span>
     </section>
   );
 }

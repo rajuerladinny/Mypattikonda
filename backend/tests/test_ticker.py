@@ -1,4 +1,4 @@
-"""Town ticker under the Home hero: only real, current items, each linking to its page."""
+"""Town ticker under the Home hero: only real, current items, each linking to its page, then everyday lines."""
 
 from datetime import timedelta
 
@@ -6,8 +6,24 @@ from app.models import Category, Deadline, Doctor, Holiday, MarketPrice, Notice,
 from app.services import local_now, local_today
 
 
-def test_ticker_is_empty_when_there_is_nothing_real(client, db):
-    assert client.get("/api/ticker").json() == {"items": []}
+EVERYDAY = {"rahu", "sun", "cta-shop", "cta-property", "cta-alerts", "cta-report"}
+
+
+def test_ticker_with_no_news_shows_only_everyday_lines(client, db):
+    items = client.get("/api/ticker").json()["items"]
+    assert {i["id"] for i in items} == EVERYDAY  # never a single item on repeat, and nothing made up
+    rahu = next(i for i in items if i["id"] == "rahu")
+    assert rahu["text_en"].startswith("Rahu kalam today ") and rahu["url"] == "/today" and rahu["text_te"].startswith("ఈరోజు రాహుకాలం ")
+    assert {i["url"] for i in items if i["kind"] == "invite"} == {"/list-your-shop", "/property/post", "/alerts", "/report"}
+
+
+def test_ticker_mentions_games_only_when_switched_on(client, db):
+    assert not {"play", "quiz"} & {i["id"] for i in client.get("/api/ticker").json()["items"]}
+    db.add(SiteSetting(key="game_padham@pattikonda", value={"on": True}))
+    db.add(SiteSetting(key="game_quiz@pattikonda", value={"on": True}))
+    db.commit()
+    urls = {i["id"]: i["url"] for i in client.get("/api/ticker").json()["items"]}
+    assert urls["play"] == "/play" and urls["quiz"] == "/quiz"
 
 
 def test_ticker_collects_todays_town_items(client, db):
@@ -58,4 +74,4 @@ def test_ticker_collects_todays_town_items(client, db):
 def test_ticker_skips_stale_weather(client, db):
     db.add(SiteSetting(key="weather_cache@pattikonda", value={"days": [{"date": "2020-01-01", "min_c": 20, "max_c": 30}]}))
     db.commit()
-    assert client.get("/api/ticker").json()["items"] == []
+    assert not [i for i in client.get("/api/ticker").json()["items"] if i["kind"] == "weather"]
