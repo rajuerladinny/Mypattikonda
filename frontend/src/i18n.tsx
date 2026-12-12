@@ -722,6 +722,7 @@ const STRINGS = {
   "news.tech": ["Tech & AI", "టెక్ & ఏఐ"],
   "news.jobs": ["Job notifications", "ఉద్యోగ నోటిఫికేషన్లు"],
   "news.agri": ["Farming", "వ్యవసాయం"],
+  "news.health": ["Health alerts", "ఆరోగ్య హెచ్చరికలు"],
   "news.all": ["All", "అన్నీ"],
   "news.english": ["English", "English"],
   "news.telugu": ["తెలుగు", "తెలుగు"],

@@ -1,5 +1,6 @@
 import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
 import { WeatherWarnings } from "../components/Weather";
+import { HealthAlert } from "../components/HealthAlert";
 import { dTitle, left, urgency, type Deadline } from "../components/Deadline";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -151,6 +152,7 @@ export function Home() {
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
+      <HealthAlert className="wrap mt-4" />
       <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
       {has("/mantralayam-route") && <MantralayamStrip />}
 
