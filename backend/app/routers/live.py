@@ -445,6 +445,37 @@ def _tick_tirumala(db: Session, now: datetime) -> list[dict]:
     return out
 
 
+def _tick_always(db: Session, today: date) -> list[dict]:
+    """Lines that are true every day, so the strip never shows just one thing: today's sun times and
+    Rahu kalam (worked out, not typed in), today's games when they're on, and ways to take part."""
+    from .. import suntimes
+    from .games import state as games_state
+    from .quiz import state as quiz_state
+
+    def ampm(hm: str) -> str:  # "17:50" -> "5:50 pm", as on the home page
+        hh, mm = map(int, hm.split(":"))
+        return f"{(hh % 12) or 12}:{mm:02d} {'am' if hh < 12 else 'pm'}"
+
+    out = []
+    h = locations.here()
+    if h.latitude is not None and h.longitude is not None and (tm := suntimes.for_day(today, h.latitude, h.longitude)):
+        r = f"{ampm(tm['rahu']['start'])} – {ampm(tm['rahu']['end'])}"
+        out.append(_tick("rahu", "🕉️", "timings", f"Rahu kalam today {r}", f"ఈరోజు రాహుకాలం {r}", "/today"))
+        out.append(_tick("sun", "🌅", "timings", f"Sunrise {ampm(tm['sunrise'])} · Sunset {ampm(tm['sunset'])}",
+                         f"సూర్యోదయం {ampm(tm['sunrise'])} · సూర్యాస్తమయం {ampm(tm['sunset'])}", "/today"))
+    if games_state(db)["on"]:
+        out.append(_tick("play", "🧩", "game", "Today's word game is ready: keep your streak", "నేటి పదం ఆట సిద్ధం: మీ వరుస కొనసాగించండి", "/play"))
+    if quiz_state(db)["on"]:
+        out.append(_tick("quiz", "❓", "game", "This week's town quiz: 5 questions", "ఈ వారం ఊరి క్విజ్: 5 ప్రశ్నలు", "/quiz"))
+    out += [
+        _tick("cta-shop", "🏪", "invite", f"Have a shop in {h.name_en}? Add it free", f"{h.name_te or h.name_en}లో దుకాణం ఉందా? ఉచితంగా చేర్చండి", "/list-your-shop"),
+        _tick("cta-property", "🏡", "invite", "Selling a plot or house, or renting one out? Post free", "స్థలం, ఇల్లు అమ్మకం లేదా అద్దెకు? ఉచితంగా పెట్టండి", "/property/post"),
+        _tick("cta-alerts", "🔔", "invite", "Power cuts and prices straight to your phone: get alerts", "కరెంట్ కోతలు, ధరలు నేరుగా మీ ఫోన్‌కు: అలర్ట్స్ పొందండి", "/alerts"),
+        _tick("cta-report", "📣", "invite", "Power cut, no water, road blocked? Report it", "కరెంట్ లేదా? నీళ్లు రాలేదా? రోడ్డు మూసుకుపోయిందా? తెలియజేయండి", "/report"),
+    ]
+    return out
+
+
 @router.get("/ticker")
 def ticker(response: Response, db: Session = Depends(get_db)):
     """Short lines for the scrolling strip under the Home hero. Only real items: an empty list hides the strip."""
@@ -456,4 +487,5 @@ def ticker(response: Response, db: Session = Depends(get_db)):
     items = (_tick_notices(db, now) + _tick_weather(db, today) + prices[:6] + _tick_holidays(db, today) + _tick_tirumala(db, now)
              + _tick_new_shops(db, now) + _tick_offers(db) + _tick_deadlines(db, today) + _tick_doctors(db, today))
     response.headers["Cache-Control"] = "public, max-age=60"
-    return {"items": items[:20]}
+    # News first; the everyday lines fill the rest so the strip is never one item on repeat.
+    return {"items": (items[:16] + _tick_always(db, today))[:22]}
