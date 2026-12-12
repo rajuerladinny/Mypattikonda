@@ -2019,3 +2019,27 @@ class Memory(LocationScoped, TimestampMixin, Base):
     reference: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(20), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- Feedback ----------
+
+FEEDBACK_WANTS = ("prices", "doctors", "buses", "jobs", "shops", "news", "alerts", "other")
+
+
+class Feedback(LocationScoped, Base):
+    """What a visitor thinks of the site: a 1-4 emoji rating, what they want added, and an optional note.
+    Only editors see it. Name and phone are optional (asked only if they want a reply)."""
+
+    __tablename__ = "feedback"
+    __table_args__ = (CheckConstraint("rating BETWEEN 1 AND 4", name="feedback_rating"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rating: Mapped[int] = mapped_column(Integer)                    # 1 🙁 · 2 😐 · 3 🙂 · 4 😍
+    wants: Mapped[list[str]] = mapped_column(ARRAY(String(20)), default=list, server_default="{}")
+    body: Mapped[str | None] = mapped_column(Text)
+    page: Mapped[str | None] = mapped_column(String(120))          # where they were when they sent it
+    name: Mapped[str | None] = mapped_column(String(80))
+    contact_phone: Mapped[str | None] = mapped_column(String(20))   # private, only if they want a reply
+    lang: Mapped[str] = mapped_column(String(2), default="te")
+    done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)

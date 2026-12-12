@@ -16,6 +16,7 @@ from . import mandi, news
 from .routers import admin, admin_extra, ads, community, gold, pages, property as property_routes, public
 from .routers import instagram as instagram_routes
 from .routers import nineties as nineties_routes
+from .routers import feedback as feedback_routes
 from .routers import push as push_routes
 from .routers import autofill as autofill_routes
 from .routers import journeys as journeys_routes
@@ -183,6 +184,7 @@ app.include_router(gold.router)
 app.include_router(property_routes.router)
 app.include_router(instagram_routes.router)
 app.include_router(nineties_routes.router)
+app.include_router(feedback_routes.router)
 app.include_router(pages.router)
 
 

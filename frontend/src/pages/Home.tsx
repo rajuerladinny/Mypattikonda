@@ -28,6 +28,7 @@ import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
 import { TownHint } from "../components/TownSuggest";
 import { PropertyStrip } from "../components/PropertyStrip";
+import { FeedbackForm } from "./Feedback";
 import { SocialIcons } from "../components/SocialIcons";
 import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 
@@ -245,6 +246,8 @@ export function Home() {
             {pick(`All sections (${available.length})`, `అన్ని విభాగాలు (${available.length})`)} ↓</button>
         )}
       </section>
+
+      <section className="wrap pt-10" aria-label="Feedback"><FeedbackForm compact /></section>
 
       <div className="wrap"><AdSlot placement="home" /></div>
     </>
