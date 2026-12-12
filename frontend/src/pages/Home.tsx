@@ -37,6 +37,7 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/property", key: "nav.property", icon: "🏡" },
   { to: "/shops", key: "cat.shops", icon: "🛍️" },
   { to: "/tech", key: "nav.tech", icon: "🤖" },
+  { to: "/90s", key: "nav.nineties", icon: "📼" },
   { to: "/temples", key: "nav.temples", icon: "🛕" },
   { to: "/wishes", key: "nav.wishes", icon: "🎂" },
   { to: "/local-news", key: "nav.localNews", icon: "📰" },

@@ -60,6 +60,7 @@ const STRINGS = {
   "nav.news": ["News", "వార్తలు"],
   "nav.learn": ["Learn", "నేర్చుకోండి"],
   "nav.tech": ["Tech & AI: free courses", "టెక్ & ఏఐ: ఉచిత కోర్సులు"],
+  "nav.nineties": ["90s Memories", "90ల జ్ఞాపకాలు"],
   "nav.menu": ["Menu", "మెనూ"],
   "nav.skip": ["Skip to content", "విషయానికి వెళ్ళండి"],
   "lang.switch": ["తెలుగు", "English"],

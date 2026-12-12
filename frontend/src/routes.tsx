@@ -55,6 +55,7 @@ const load = {
   tirumala: () => import("./pages/Tirumala"),
   mantralayamRoute: () => import("./pages/MantralayamRoute"),
   techHub: () => import("./pages/TechHub"),
+  nineties: () => import("./pages/Nineties"),
   deadlines: () => import("./pages/Deadlines"),
   metro: () => import("./pages/Metro"),
   play: () => import("./pages/Play"),
@@ -143,6 +144,7 @@ export const P = {
   Tirumala: page(load.tirumala, "Tirumala"),
   MantralayamRoute: page(load.mantralayamRoute, "MantralayamRoute"),
   TechHub: page(load.techHub, "TechHub"),
+  Nineties: page(load.nineties, "Nineties"),
   Deadlines: page(load.deadlines, "Deadlines"),
   Metro: page(load.metro, "Metro"),
   Play: page(load.play, "Play"),
@@ -204,7 +206,7 @@ const BY_SECTION: Record<string, Loader> = {
   owner: load.community, wishes: load.wishes, "local-news": load.localNews, ask: load.ask, missing: load.ask,
   polls: load.ask, directory: load.directory, guides: load.directory, banks: load.banks,
   weddings: load.weddings, farmers: load.farm, "farm-hire": load.farm, offers: load.business,
-  rentals: load.property, property: load.property, plots: load.property, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, "mantralayam-route": load.mantralayamRoute, tech: load.techHub, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, me: load.me, society: load.society, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
+  rentals: load.property, property: load.property, plots: load.property, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, "mantralayam-route": load.mantralayamRoute, tech: load.techHub, "90s": load.nineties, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, me: load.me, society: load.society, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
 };
 const started = new Set<Loader>();
 

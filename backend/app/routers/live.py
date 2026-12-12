@@ -471,6 +471,7 @@ def _tick_always(db: Session, today: date) -> list[dict]:
         _tick("cta-shop", "🏪", "invite", f"Have a shop in {h.name_en}? Add it free", f"{h.name_te or h.name_en}లో దుకాణం ఉందా? ఉచితంగా చేర్చండి", "/list-your-shop"),
         _tick("cta-property", "🏡", "invite", "Selling a plot or house, or renting one out? Post free", "స్థలం, ఇల్లు అమ్మకం లేదా అద్దెకు? ఉచితంగా పెట్టండి", "/property/post"),
         _tick("cta-tech", "🤖", "invite", "Learn AI and coding free: courses, tools and job news", "ఏఐ, కోడింగ్ ఉచితంగా నేర్చుకోండి: కోర్సులు, టూల్స్, ఉద్యోగ వార్తలు", "/tech"),
+        _tick("cta-90s", "📼", "invite", "Remember the 90s? Tap what you remember 🙋", "90లు గుర్తున్నాయా? మీకు గుర్తున్నవి నొక్కండి 🙋", "/90s"),
         _tick("cta-alerts", "🔔", "invite", "Power cuts and prices straight to your phone: get alerts", "కరెంట్ కోతలు, ధరలు నేరుగా మీ ఫోన్‌కు: అలర్ట్స్ పొందండి", "/alerts"),
         _tick("cta-report", "📣", "invite", "Power cut, no water, road blocked? Report it", "కరెంట్ లేదా? నీళ్లు రాలేదా? రోడ్డు మూసుకుపోయిందా? తెలియజేయండి", "/report"),
     ]
