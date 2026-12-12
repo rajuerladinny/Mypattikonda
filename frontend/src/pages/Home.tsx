@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, request } from "../api";
+import type { Slide } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { LiveFeed } from "../components/LiveFeed";
 import { WelcomeTour } from "../components/WelcomeTour";
@@ -142,7 +143,7 @@ export function Home() {
   return (
     <>
       <WelcomeTour />
-      <HomeHero />
+      <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
       <TopGrid onAll={() => { setMore(true); document.getElementById("explore-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
@@ -222,7 +223,7 @@ export function Home() {
       <PropertyStrip />
 
       {gallery.length > 0 && (
-        <section className="wrap pt-14" aria-labelledby="places-gallery">
+        <section className="wrap pt-14 lg:hidden" aria-labelledby="places-gallery">
           <SectionHead id="places-gallery" eyebrow={pick("Photos", "ఫోటోలు")} title={pick("Around {town}", "{townTe} పరిసరాలు")} />
           <div className="town-gallery shadow-card"><HeroSlides slides={gallery} /></div>
         </section>
@@ -335,7 +336,13 @@ const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
 /** First thing on the page: the town's name, what it is, and search. The town's own picture sits
  *  behind the text on wide screens and below it on phones: Pattikonda's market painting, or another
  *  town's first slider photo (credited). A town with no photo yet shows none, never another town's. */
-function HomeHero() {
+const MARKET_SLIDE = {
+  title_en: "Pattikonda tomato market", title_te: "పత్తికొండ టమాటా మార్కెట్", caption: null, place_path: "/market-prices",
+  photo: { id: -1, kind: "illustration", src: "/assets/pattikonda-market.webp", variants: [], width: 1440, height: 480,
+    alt: "", caption: null, credit: "Mana Ooru (illustration)", focal_x: 0.9, focal_y: 0.5 },
+};
+
+function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption">[] }) {
   const { t, lang } = useLang();
   const { town } = useOoru();
   const { has } = useSections();
@@ -346,12 +353,19 @@ function HomeHero() {
   const big = photo?.variants.find((v) => v.width >= 1200) ?? photo?.variants.at(-1);
   const art = town.slug === DEFAULT_OORU ? "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat" : photo ? "bg-cover bg-no-repeat" : "hidden";
   const artStyle = photo ? { backgroundImage: `url(${big?.url ?? photo.src})` } : undefined;
+  // Laptops and desktops show the town's photo slider on the right of the banner instead of the painted
+  // background (and the slider lower down is hidden there). Phones and tablets keep the old layout.
+  const side = gallery.length > 0;
+  // Pattikonda's tomato-market painting stays the first thing laptop visitors see: it opens the slider.
+  const sideSlides = town.slug === DEFAULT_OORU ? [MARKET_SLIDE, ...gallery] : gallery;
+  const wide = side ? " lg:hidden" : "";
   return (
     <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
-      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />
+      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}${wide}`} style={artStyle} />
+      <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block${wide}`} />
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
-      <div className="wrap relative pb-8 pt-7 sm:pb-12 sm:pt-10 md:pb-20 md:pt-16">
+      <div className={`wrap relative pb-8 pt-7 sm:pb-12 sm:pt-10 md:pb-20 md:pt-16${side ? " lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-12" : ""}`}>
+        <div className="min-w-0">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
           <span aria-hidden="true">📍</span>{myArea ? `${areaName(myArea, lang)} · ` : ""}{districtLine(town, lang)}</p>
         <TownHint />
@@ -371,9 +385,11 @@ function HomeHero() {
             </li>
           ))}
         </ul>
+        </div>
+        {side && <div className="town-gallery hero-side hidden shadow-lift ring-1 ring-white/15 lg:block"><HeroSlides slides={sideSlides} /></div>}
       </div>
       <div aria-hidden="true" className={`h-[clamp(110px,30vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />
-      {photo && <p className="absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">📷 {photo.credit}</p>}
+      {photo && <p className={`absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]${wide}`}>📷 {photo.credit}</p>}
     </section>
   );
 }
