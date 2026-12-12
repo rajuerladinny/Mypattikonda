@@ -1501,3 +1501,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
   .hero-side .hero-credit { display: block; font-size: 0.6875rem; }
   .hero-side .hero-ctl { width: 40px; height: 40px; font-size: 1rem; }
 }
+
+/* Home, wide screens: the invitation ends the left column level with the alerts card; any spare height goes
+   into the banner itself (content centred, soft circles), never into an empty gap. */
+.prop-invite-fill { flex: 1; position: relative; overflow: hidden; align-content: center; }
+.prop-invite-fill::before, .prop-invite-fill::after { content: ""; position: absolute; border-radius: 999px; pointer-events: none; }
+.prop-invite-fill::before { width: 180px; height: 180px; right: -60px; top: -70px; background: rgb(245 185 50 / .12); }
+.prop-invite-fill::after { width: 120px; height: 120px; left: -40px; bottom: -50px; background: rgb(29 107 69 / .08); }
+.prop-invite-fill > * { position: relative; }

@@ -177,6 +177,7 @@ export function Home() {
               </div>
             </div>
           </div>
+          <PropertyStrip inColumn />
         </div>
         <aside className="order-2 flex flex-col gap-4 min-[900px]:order-none" aria-label={pick("Quick help", "త్వరిత సహాయం")}>
           <FestivalCountdown />
@@ -208,7 +209,7 @@ export function Home() {
               ))}
             </ul>
           </div>
-          <div className="relative flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card">
+          <div className="relative flex flex-wrap content-center items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-700 to-leaf-900 p-5 text-white shadow-card min-[900px]:flex-1">
             <span aria-hidden="true" className="pointer-events-none absolute -bottom-12 -right-10 size-32 rounded-full bg-turmeric-400/20" />
             <span aria-hidden="true" className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-white/15 text-2xl">🔔</span>
             <span className="relative flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
