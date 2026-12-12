@@ -373,6 +373,17 @@ def page_text(head: str) -> tuple[str, str, str, str]:
     h = locations.here()
     if h.slug == locations.DEFAULT_SLUG:
         return PAGES[head]
+    if h.slug == "bengaluru":
+        city = {
+            "": ("Mana Ooru Bengaluru (Bangalore) · ಬೆಂಗಳೂರು", "Find neighbourhood notices, services, shops, rentals and transport in Bengaluru in Kannada and English."),
+            "buses": ("Bengaluru buses and airport travel", "Check BMTC resources, Metro connections and road notices for Bengaluru."),
+            "directory": ("Bengaluru directory", "Find local services and offices in Bengaluru."),
+            "towns": ("Bengaluru neighbourhoods", "Explore shops and services by area in Bengaluru."),
+            "notices": ("Bengaluru neighbourhood notices", "Browse local water, power and traffic notices by area."),
+        }
+        if head in city:
+            title, summary = city[head]
+            return title, title, summary, summary
     if head in GENERIC:
         return tuple(x.format(town=h.name_en, te=h.name_te, district=h.district) for x in GENERIC[head])  # type: ignore[return-value]
     return tuple(x.replace("Pattikonda", h.name_en).replace("పత్తికొండ", h.name_te) for x in PAGES[head])  # type: ignore[return-value]
@@ -536,7 +547,8 @@ def build(path: str, db: Session, lang: str) -> Page:
         r = db.scalar(select(BusRoute).where(BusRoute.slug == parts[1], BusRoute.status == "published"))
         if not r:
             return _not_found(lang)
-        from .buses import TYPES
+        from .buses import regional_types
+        TYPES = regional_types()
         deps = r.departures
         page.title = (f"{locations.here().name_en} to {r.destination} bus timings" if lang != "te"
                       else f"{locations.here().name_te} నుండి {r.destination_te or r.destination} బస్సు సమయాలు")

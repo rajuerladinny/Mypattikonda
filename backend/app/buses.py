@@ -164,7 +164,18 @@ def to_line(d) -> str:
     return " ".join(parts)
 
 
+def regional_types():
+    from .db import current_location
+
+    town = current_location.get()
+    if town and town.state == "Karnataka":
+        return {"other": ("Bus", "ಬಸ್", None), "ac": ("AC", "ಹವಾನಿಯಂತ್ರಿತ", None),
+                "exp": ("Express", "ಎಕ್ಸ್‌ಪ್ರೆಸ್", None), "nonstop": ("Non-stop", "ತಡೆರಹಿತ", None)}
+    return TYPES
+
+
 def departure_out(d) -> dict:
-    en, te, free = TYPES.get(d.bus_type, TYPES["other"])
+    types = regional_types()
+    en, te, free = types.get(d.bus_type, types["other"])
     return {"id": d.id, "time": d.departs.strftime("%H:%M"), "type": d.bus_type, "type_en": en, "type_te": te, "women_free": free,
             "via": d.via, "service_no": d.service_no, "days": d.days or [], "note": d.note}

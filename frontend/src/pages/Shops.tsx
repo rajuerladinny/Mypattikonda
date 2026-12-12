@@ -25,11 +25,12 @@ const BROWSE: { key: string; en: string; te: string; icon: string; to: string; d
 /** Query and filters live in the URL so results can be shared, survive orientation
  *  changes and are restored when returning from a listing. */
 export function Shops() {
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   useTitle(t("nav.shops"));
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const selected = params.getAll("category");
+  const verified = params.get("verified") === "1";
   const openNow = params.get("open") === "1";
   const [draftQ, setDraftQ] = useState(q);
   const navigate = useNavigate();
@@ -40,16 +41,17 @@ export function Shops() {
   const cats = useQuery({ queryKey: ["categories", "shops"], queryFn: () => api.categories("shops") });
   const [area] = useMyArea();
   const places = useQuery({
-    queryKey: ["places", { group: "shops", q, selected, openNow, area }],
-    queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, open_now: openNow ? "true" : undefined, area: area || undefined }),
+    queryKey: ["places", { group: "shops", q, selected, openNow, verified, area }],
+    queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, verified: verified ? "true" : undefined, open_now: openNow ? "true" : undefined, area: area || undefined }),
     placeholderData: keepPreviousData,
   });
 
-  const update = (next: { q?: string; category?: string[]; open?: boolean }) => {
+  const update = (next: { q?: string; category?: string[]; verified?: boolean; open?: boolean }) => {
     const sp = new URLSearchParams();
     const nq = next.q ?? q;
     if (nq) sp.set("q", nq);
     (next.category ?? selected).forEach((c) => sp.append("category", c));
+    if (next.verified ?? verified) sp.set("verified", "1");
     if (next.open ?? openNow) sp.set("open", "1");
     setParams(sp, { replace: true });
   };
@@ -95,13 +97,17 @@ export function Shops() {
             aria-controls={filtersId}
             onClick={() => setFiltersOpen((o) => !o)}
           >
-            <span>{t("shops.filters")}{selected.length + (openNow ? 1 : 0) > 0 && ` (${selected.length + (openNow ? 1 : 0)})`}</span>
+            <span>{t("shops.filters")}{selected.length + Number(verified) + (openNow ? 1 : 0) > 0 && ` (${selected.length + Number(verified) + (openNow ? 1 : 0)})`}</span>
             <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
           </button>
           <div id={filtersId} className="filters" hidden={!filtersOpen} style={{ marginTop: 8 }}>
             <label className="check" style={{ marginBottom: 8 }}>
               <input type="checkbox" checked={openNow} onChange={() => update({ open: !openNow })} />
               <span><strong>{t("shops.openNow")}</strong></span>
+            </label>
+            <label className="check mb-2">
+              <input type="checkbox" checked={verified} onChange={() => update({ verified: !verified })} />
+              <span>{lang === "kn" ? "ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದವು ಮಾತ್ರ" : pick("Editor-verified only", "ఎడిటర్ ధృవీకరించినవి మాత్రమే")}</span>
             </label>
             <fieldset>
               <legend>{t("shops.type")}</legend>
@@ -112,7 +118,7 @@ export function Shops() {
                 </label>
               ))}
             </fieldset>
-            {(selected.length > 0 || q || openNow) && (
+            {(selected.length > 0 || q || verified || openNow) && (
               <button type="button" className="btn btn-quiet" style={{ marginTop: 8, width: "100%" }}
                 onClick={() => { setDraftQ(""); setParams(new URLSearchParams(), { replace: true }); }}>
                 {t("shops.clear")}

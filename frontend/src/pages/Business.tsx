@@ -92,6 +92,7 @@ export function Advertise() {
   const { pick } = useLang();
   const title = pick("Grow your business with {town}", "{townTe}తో మీ వ్యాపారం పెంచుకోండి");
   useTitle(title);
+  const [months, setMonths] = useState(1);
   const p = usePrices().data;
   const rs = (n?: number) => (n == null ? "…" : `₹${n.toLocaleString("en-IN")}`);
   const plans: { icon: string; en: string; te: string; price: string; per_en: string; per_te: string; what_en: string; what_te: string; best?: boolean }[] = [
@@ -108,12 +109,12 @@ export function Advertise() {
     <div className="wrap" style={{ maxWidth: 1040 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Advertise", "ప్రకటనలు")}</nav>
       <h1>📈 {title}</h1>
-      <p className="max-w-2xl text-lg text-ink-2">{pick("Thousands of {town} people check prices, buses and news here. Simple, low-cost ways for local businesses to be seen.",
+      <p className="max-w-2xl text-lg text-ink-2">{pick("Choose a listing or promotion for your business in {town}.",
         "{townTe} ప్రజలు ఇక్కడ ధరలు, బస్సులు, వార్తలు చూస్తారు. స్థానిక వ్యాపారాలు కనిపించడానికి సులభమైన, తక్కువ ఖర్చు మార్గాలు.")}</p>
       <ul className="m-0 mt-6 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {plans.map((pl) => (
           <li key={pl.en} className={`relative flex flex-col rounded-3xl border bg-white p-5 shadow-card ${pl.best ? "border-turmeric-400 ring-2 ring-turmeric-200" : "border-clay"}`}>
-            {pl.best && <span className="absolute -top-3 left-5 rounded-full bg-tomato-600 px-3 py-0.5 text-xs font-bold uppercase tracking-wide text-white">{pick("Most seen", "ఎక్కువ మంది చూసేది")}</span>}
+            {pl.best && <span className="absolute -top-3 left-5 rounded-full bg-tomato-600 px-3 py-0.5 text-xs font-bold uppercase tracking-wide text-white">{pick("Sponsor", "స్పాన్సర్")}</span>}
             <span aria-hidden="true" className="mb-3 grid size-12 place-items-center rounded-2xl bg-sand text-2xl">{pl.icon}</span>
             <h2 className="mb-1 text-lg">{pick(pl.en, pl.te)}</h2>
             <p className="mb-1 font-display text-3xl font-extrabold text-leaf-700">{pl.price}</p>
@@ -124,6 +125,7 @@ export function Advertise() {
       </ul>
       <section className="mt-10" aria-labelledby="plans-h">
         <h2 id="plans-h">{pick("Monthly plans for shops", "దుకాణాలకు నెలవారీ ప్లాన్లు")}</h2>
+        <label className="mb-4 flex items-center gap-3">{pick("Estimate for months", "నెలల అంచనా")} <select value={months} onChange={e => setMonths(Number(e.target.value))}>{Array.from({length: 12}, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}</select></label>
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
           {([["plus", p?.plan_plus, ["Featured first in Shop Listings with a star", "2 offers a month included", "Your own monthly report: page views and calls"],
              ["షాప్ లిస్టింగ్స్‌లో నక్షత్రంతో ముందుగా", "నెలకు 2 ఆఫర్లు కలిపి", "మీ నెలవారీ నివేదిక: పేజీ వీక్షణలు, కాల్స్"]],
@@ -132,6 +134,7 @@ export function Advertise() {
             <li key={k} className={`flex flex-col rounded-3xl border bg-white p-6 shadow-card ${k === "premium" ? "border-leaf-700 ring-2 ring-leaf-100" : "border-clay"}`}>
               <h3 className="m-0 text-xl">{k === "plus" ? pick("Plus", "ప్లస్") : pick("Premium", "ప్రీమియం")}</h3>
               <p className="my-2 font-display text-4xl font-extrabold text-leaf-700">{rs(price)}<span className="text-base font-medium text-ink-2"> / {pick("month", "నెల")}</span></p>
+              {price != null && <output className="mb-3">{pick("Estimated total", "అంచనా మొత్తం")} · {rs(price * months)}</output>}
               <ul className="m-0 grid gap-1.5 pl-5">{en.map((x, i) => <li key={x}>{pick(x, te[i])}</li>)}</ul>
             </li>))}
         </ul>

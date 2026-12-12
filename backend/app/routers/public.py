@@ -71,6 +71,7 @@ def list_places(
     group: s.Group | None = None,
     sort: Literal["name", "recent", "distance"] = "name",
     open_now: bool = False,
+    verified: bool = False,
     near_lat: float | None = Query(default=None, ge=-90, le=90),
     near_lng: float | None = Query(default=None, ge=-180, le=180),
     mapped: bool = False,
@@ -86,6 +87,8 @@ def list_places(
         query = query.where(Category.slug.in_(category))
     if group:
         query = query.where(Category.group_key == group)
+    if verified:
+        query = query.where(Place.verified_at.is_not(None), Place.is_fictional.is_(False))
     if area:  # a village or city area (Whitefield…): the listings there, and shops that deliver there
         query = query.where(Place.town.has(Town.slug == area) | Place.delivery_areas.any(Town.slug == area))
     # Paid featured listings come first, then the chosen order.

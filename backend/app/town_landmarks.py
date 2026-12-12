@@ -147,12 +147,15 @@ AREAS: dict[str, list[tuple[str, str, str, float | None, float | None, str]]] = 
         ("vijayanagar", "Vijayanagar", "ವಿಜಯನಗರ", 12.96, 77.54, "Vijayanagar,_Bengaluru"),
         ("yelahanka", "Yelahanka", "ಯಲಹಂಕ", 13.1139, 77.5983, "Yelahanka"),
         ("kr-puram", "Krishnarajapuram (K R Puram)", "ಕೃಷ್ಣರಾಜಪುರ", 12.995, 77.68, "Krishnarajapuram"),
-        ("jayanagar", "Jayanagar", "ಜಯನಗರ", None, None, "Jayanagar"),
-        ("btm-layout", "BTM Layout", "ಬಿಟಿಎಂ ಲೇಔಟ್", None, None, "BTM_Layout"),
-        ("banashankari", "Banashankari", "ಬನಶಂಕರಿ", None, None, "Banashankari"),
-        ("bellandur", "Bellandur", "ಬೆಳ್ಳಂದೂರು", None, None, "Bellandur"),
-        ("hebbal", "Hebbal", "ಹೆಬ್ಬಾಳ", None, None, "Hebbal"),
-        ("marathahalli", "Marathahalli", "ಮಾರತ್ತಹಳ್ಳಿ", None, None, "Marathahalli"),
+        ("jayanagar", "Jayanagar", "ಜಯನಗರ", 12.925, 77.595, "Jayanagar,_Bangalore"),
+        ("btm-layout", "BTM Layout", "ಬಿಟಿಎಂ ಲೇಔಟ್", 12.925, 77.60861, "BTM_Layout"),
+        ("banashankari", "Banashankari", "ಬನಶಂಕರಿ", 12.9373, 77.5543, "Banashankari"),
+        ("bellandur", "Bellandur", "ಬೆಳ್ಳಂದೂರು", 12.926088, 77.675778, "Bellandur"),
+        ("hebbal", "Hebbal", "ಹೆಬ್ಬಾಳ", 13.04, 77.59, "Hebbal,_Bengaluru"),
+        ("marathahalli", "Marathahalli", "ಮಾರತ್ತಹಳ್ಳಿ", 12.956194, 77.701943, "Marathahalli"),
+        ("indiranagar", "Indiranagar", "ಇಂದಿರಾನಗರ", 12.9699, 77.6499, "Indiranagar,_Bengaluru"),
+        ("sarjapur-road", "Sarjapur Road", "ಸರ್ಜಾಪುರ ರಸ್ತೆ", 12.9116541, 77.6826639,
+         "https://www.geocords.com/place/sarjapur-main-rd-kaikondrahalli-bengaluru-karnataka-india-242675/"),
     ],
 }
 
@@ -168,9 +171,14 @@ def seed_areas(db: Session) -> None:
             continue
         with locations.using(town):
             for order, (area, en, local, lat, lng, page) in enumerate(rows):
-                if db.scalar(select(Town.id).where(Town.slug == area)):
+                source = page if page.startswith("https://") else _W + page
+                existing = db.scalar(select(Town).where(Town.slug == area))
+                if existing:
+                    if (existing.kind == "area" and existing.latitude is None and existing.longitude is None
+                            and (existing.source or "").startswith(_W)):
+                        existing.latitude, existing.longitude, existing.source = lat, lng, source
                     continue
                 db.add(Town(slug=area, name_en=en, name_te=local, kind="area", latitude=lat, longitude=lng,
-                            source=_W + page, sort_order=order, status="published"))
+                            source=source, sort_order=order, status="published"))
             db.flush()  # while this city is selected, so the rows are saved as its own
     db.commit()

@@ -1,3 +1,6 @@
+import { useOoru } from "../ooru";
+import { sources } from "../components/cityGuide";
+import { useSections } from "../sections";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type JSX } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -118,7 +121,11 @@ function BusTip() {
 }
 
 export function Buses() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const { town } = useOoru();
+  const { has } = useSections();
+  const city = town.slug === "bengaluru";
+  const kn = lang === "kn";
   const { pick, inMins } = useBusText();
   useTitle(t("bus.title"));
   const [sp, setSp] = useSearchParams();
@@ -152,8 +159,20 @@ export function Buses() {
         <h1 style={{ margin: 0 }}>🚌 {t("bus.title")}</h1>
         <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
       </div>
+      {city ? <section className="panel panel-mist mb-4">
+        <h2>{kn ? "ನಗರ ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣದ ಬಸ್ಸುಗಳು" : "City and airport buses"}</h2>
+        <p>{kn ? "ಮಾರ್ಗ ಮತ್ತು ಸಮಯವನ್ನು ಪ್ರಯಾಣಕ್ಕೂ ಮೊದಲು ಬಿಎಂಟಿಸಿ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ." : "Check routes and timings with BMTC before you travel. This board shows community timetables. For live updates, open Namma BMTC."}</p>
+        <div className="btn-row">
+          <a className="btn" href={sources.bus}>Namma BMTC ↗</a>
+          {has("/metro") ? <Link className="btn btn-secondary" to="/metro">{t("nav.metro")}</Link>
+            : <a className="btn btn-secondary" href={sources.metro}>BMRCL ↗</a>}
+          <Link to="/notices?kind=road">{kn ? "ಸಂಚಾರ ಸೂಚನೆಗಳು" : "Traffic notices"}</Link>
+        </div>
+      </section> : <>
       <p className="muted" style={{ marginTop: 0 }}>{pick("Departures from {town} bus station. Pick where you're going.", "{townTe} బస్ స్టేషన్ నుండి బయలుదేరే బస్సులు. ఎక్కడికి వెళ్తున్నారో ఎంచుకోండి.")}</p>
       <p><Link to="/journey" className="btn btn-secondary">🧭 {pick("Plan a journey with changes (bus and train)", "మార్పులతో ప్రయాణం ప్లాన్ (బస్సు, రైలు)")}</Link></p>
+
+      </>}
 
       {routes.length > 0 && (
         <div className="seg bus-dest" role="group" aria-label={t("bus.where")}>
@@ -166,7 +185,7 @@ export function Buses() {
 
       {q.isLoading && <div className="skeleton" style={{ height: 280, marginTop: 16 }} aria-hidden="true" />}
 
-      {q.data && (
+      {q.data && (!city || routes.length > 0) && (
         <section className="panel bus-board" aria-labelledby="next-h">
           <div className="live-head">
             <h2 id="next-h">{selected ? pick(`Next buses to ${selected.destination}`, `${selected.destination_te ?? selected.destination}కు తదుపరి బస్సులు`) : pick("Next buses", "తదుపరి బస్సులు")}</h2>
@@ -327,7 +346,12 @@ export function BusLive({ d, status, clock, travel }: { d: Departure; status?: B
 }
 
 function BusNotes() {
-  const { pick } = useLang();
+  const { pick, lang } = useLang();
+  const { town, ready } = useOoru();
+  if (!ready) return null;
+  if (town.state !== "Andhra Pradesh") return <p className="small muted">
+    {lang === "kn" ? "ಪ್ರಯಾಣಕ್ಕೂ ಮೊದಲು ಬಸ್ ಸಮಯವನ್ನು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ." : "Confirm timings with the operator before travelling."}
+  </p>;
   return (
     <div className="panel panel-mist small" style={{ marginTop: 24 }}>
       <p style={{ marginTop: 0 }}>ℹ️ {pick("Timings come from the bus station timetable and from residents (three people must report the same bus before it is added). Buses can run late or be cancelled — when in doubt, ask at the enquiry counter.",

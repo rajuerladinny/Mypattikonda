@@ -86,7 +86,7 @@ def _weather(db: Session, te: bool) -> str:
     data = weather.get_forecast(db)
     days = (data or {}).get("days") or []
     if not days:
-        return "వాతావరణ సమాచారం ఇప్పుడు అందుబాటులో లేదు." if te else "The forecast isn't available right now."
+        return ("వాతావరణ సమాచారం ఇప్పుడు అందుబాటులో లేదు." if te else "The forecast isn't available right now.") + f" {_site()}/weather"
     out = []
     for d in days[:2]:
         rain = d.get("rain_mm") or 0

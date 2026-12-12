@@ -74,9 +74,13 @@ if (current !== DEFAULT_OORU) remember(current);
  *  delivery apps remember your area. Deep links (/buses) are left alone: they are the default town's. */
 export function redirectToRememberedTown(): boolean {
   const s = stored();
-  if (current === DEFAULT_OORU && window.location.pathname === "/" && s && s !== DEFAULT_OORU && SLUG.test(s)
-      && !new URLSearchParams(window.location.search).has("ooru")) {
-    window.location.replace(`/${s}/${window.location.search}`);
+  const url = new URL(window.location.href);
+  // Only Android launch shortcuts follow the saved city. Shared web links keep their own town.
+  const shortcut = url.searchParams.get("source") === "android-shortcut"
+    && ["/market-prices", "/buses", "/shops"].includes(url.pathname);
+  if (current === DEFAULT_OORU && (url.pathname === "/" || shortcut) && s && s !== DEFAULT_OORU
+      && SLUG.test(s) && !RESERVED.has(s) && !url.searchParams.has("ooru")) {
+    window.location.replace(`/${s}${url.pathname}${url.search}${url.hash}`);
     return true;
   }
   return false;

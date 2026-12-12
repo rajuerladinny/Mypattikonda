@@ -143,7 +143,9 @@ def test_city_areas_filter_listings(client, editor):
     areas = client.get("/api/towns", headers=BLR).json()
     by = {a["slug"]: a for a in areas}
     assert by["whitefield"]["kind"] == "area" and by["whitefield"]["name_te"] == "ವೈಟ್‌ಫೀಲ್ಡ್"
-    assert by["whitefield"]["latitude"] == 12.97 and by["jayanagar"]["latitude"] is None  # no guessed centres
+    assert by["whitefield"]["latitude"] == 12.97 and by["jayanagar"]["latitude"] == 12.925
+    assert {"indiranagar", "sarjapur-road"} <= by.keys()
+    assert all(a["latitude"] and a["longitude"] for a in areas if a["kind"] == "area")
     assert "whitefield" not in [t["slug"] for t in client.get("/api/towns").json()]  # Pattikonda's villages only
     # A shop placed in Whitefield shows under that area, with its area on the card.
     hdr = {**editor, **BLR}
@@ -157,3 +159,14 @@ def test_city_areas_filter_listings(client, editor):
     # An area of another town is unknown here.
     bad = client.post("/api/admin/places", headers=editor, json={**body, "slug": "x-shop"})
     assert bad.status_code == 422
+
+
+def test_bengaluru_launch_checks_and_regional_bus_types(client, editor):
+    here = client.get("/api/buses/board", headers=BLR).json()["types"]
+    assert "pv" not in here and all(v["women_free"] is None for v in here.values())
+    assert client.get("/api/buses/board").json()["types"]["pv"]["women_free"]
+    rows = client.get("/api/admin/locations", headers=editor).json()
+    checks = {c["key"]: c for r in rows if r["slug"] == "bengaluru" for c in r["readiness"]}
+    assert checks["areas"]["ok"] and checks["areas"]["have"] >= 18
+    assert not checks["metro"]["ok"] and not checks["places"]["ok"]
+    assert all(c["key"] != "metro" for r in rows if r["slug"] == "pattikonda" for c in r["readiness"])
