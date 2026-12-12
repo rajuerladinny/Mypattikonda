@@ -256,7 +256,7 @@ def _bus_alerts(db: Session, now: datetime) -> list[dict]:
 
 def _news(db: Session, now: datetime) -> list[dict]:
     out = []
-    for section, n in (("cricket", 6), ("cinema", 6)):
+    for section, n in (("cricket", 6), ("cinema", 6), ("tech", 6), ("jobs", 6)):
         rows = db.scalars(select(NewsItem).join(NewsItem.feed).where(NewsItem.section == section, NewsItem.hidden.is_(False),
                                                  NewsItem.published_at >= now - timedelta(days=2))
                           .order_by(NewsItem.published_at.desc()).limit(n)).all()
@@ -326,7 +326,7 @@ def live(response: Response, db: Session = Depends(get_db)):
             i["at"] = now
     items.sort(key=lambda i: (not i["pinned"], -i["at"].timestamp()))
     response.headers["Cache-Control"] = "public, max-age=30"
-    quiet = sum(i["kind"] not in ("cricket", "cinema") for i in items) < WELCOME_BELOW
+    quiet = sum(i["kind"] not in ("cricket", "cinema", "tech", "jobs") for i in items) < WELCOME_BELOW
     items = items[:40]
     if quiet:  # right after any urgent pinned items, so it's seen even when only the first few rows show
         at = sum(i["pinned"] for i in items)
@@ -470,6 +470,7 @@ def _tick_always(db: Session, today: date) -> list[dict]:
     out += [
         _tick("cta-shop", "🏪", "invite", f"Have a shop in {h.name_en}? Add it free", f"{h.name_te or h.name_en}లో దుకాణం ఉందా? ఉచితంగా చేర్చండి", "/list-your-shop"),
         _tick("cta-property", "🏡", "invite", "Selling a plot or house, or renting one out? Post free", "స్థలం, ఇల్లు అమ్మకం లేదా అద్దెకు? ఉచితంగా పెట్టండి", "/property/post"),
+        _tick("cta-tech", "🤖", "invite", "Learn AI and coding free: courses, tools and job news", "ఏఐ, కోడింగ్ ఉచితంగా నేర్చుకోండి: కోర్సులు, టూల్స్, ఉద్యోగ వార్తలు", "/tech"),
         _tick("cta-alerts", "🔔", "invite", "Power cuts and prices straight to your phone: get alerts", "కరెంట్ కోతలు, ధరలు నేరుగా మీ ఫోన్‌కు: అలర్ట్స్ పొందండి", "/alerts"),
         _tick("cta-report", "📣", "invite", "Power cut, no water, road blocked? Report it", "కరెంట్ లేదా? నీళ్లు రాలేదా? రోడ్డు మూసుకుపోయిందా? తెలియజేయండి", "/report"),
     ]

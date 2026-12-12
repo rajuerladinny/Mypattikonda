@@ -9,7 +9,7 @@ const KEY_FOR: Record<string, string> = {
   "/shops": "shops", "/temples": "temples", "/visit": "visit", "/education": "education", "/cinemas": "cinemas",
   "/services": "services", "/doctors": "doctors", "/events": "events", "/jobs": "jobs", "/learn": "learn",
   "/stories": "stories", "/towns": "towns", "/exams": "exams", "/market-prices": "prices", "/news": "news",
-  "/news/cricket": "cricket", "/news/cinema": "cinema", "/buses": "bus_times", "/sports": "sports", "/offers": "offers", "/weddings": "weddings", "/banks": "banks", "/guides": "guides", "/metro": "metro", "/play": "play", "/get-a-website": "studio", "/photo-contest": "contest", "/quiz": "quiz", "/gold": "gold", "/instagram": "instagram", "/mantralayam-route": "mantralayam_route",
+  "/news/cricket": "cricket", "/news/cinema": "cinema", "/news/tech": "tech_news", "/news/jobs": "job_news", "/buses": "bus_times", "/sports": "sports", "/offers": "offers", "/weddings": "weddings", "/banks": "banks", "/guides": "guides", "/metro": "metro", "/play": "play", "/get-a-website": "studio", "/photo-contest": "contest", "/quiz": "quiz", "/gold": "gold", "/instagram": "instagram", "/mantralayam-route": "mantralayam_route",
 };
 
 /** Pages that exist only in some towns (the metro, in Bengaluru), or once an admin switches them on (Padham). */

@@ -88,6 +88,8 @@ def sections(db: Session = Depends(get_db)):
         "prices": count(select(func.count()).select_from(MarketPrice).where(MarketPrice.price_date >= today - timedelta(days=7))),
         "cricket": news.get("cricket", 0),
         "cinema": news.get("cinema", 0),
+        "tech_news": news.get("tech", 0),
+        "job_news": news.get("jobs", 0),
         "news": sum(news.values()),
         "metro": int(metro_state(db)["on"]),
         "play": int(games_state(db)["on"]),  # Padham, the daily word game, once an admin switched it on

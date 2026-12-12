@@ -14,8 +14,9 @@ export interface LiveItem {
   id: string; kind: Kind; at: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null;
   url: string | null; external: boolean; source: string | null; pinned: boolean; upcoming: boolean; tag: string | null; lang: string | null;
 }
-type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "offer" | "missing" | "question" | "poll" | "cricket" | "cinema" | "tirumala" | "welcome" | "instagram";
-type Filter = "all" | "town" | "cricket" | "cinema";
+type Kind = "notice" | "weather" | "price" | "exam" | "event" | "board" | "job" | "wish" | "condolence" | "localnews" | "sport" | "bus" | "offer" | "missing" | "question" | "poll" | "cricket" | "cinema" | "tech" | "jobs" | "tirumala" | "welcome" | "instagram";
+type Filter = "all" | "town" | "cricket" | "cinema" | "tech" | "jobs";
+const NEWS_KINDS = ["cricket", "cinema", "tech", "jobs"] as const;
 
 const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   notice: { icon: "📢", en: "Notice", te: "ప్రకటన" },
@@ -36,6 +37,8 @@ const LOOK: Record<Kind, { icon: string; en: string; te: string }> = {
   poll: { icon: "🗳️", en: "Poll", te: "అభిప్రాయ సేకరణ" },
   cricket: { icon: "🏏", en: "Cricket", te: "క్రికెట్" },
   cinema: { icon: "🎬", en: "Cinema", te: "సినిమా" },
+  tech: { icon: "🤖", en: "Tech & AI", te: "టెక్ & ఏఐ" },
+  jobs: { icon: "💼", en: "Jobs", te: "ఉద్యోగాలు" },
   tirumala: { icon: "🛕", en: "Tirumala", te: "తిరుమల" },
   welcome: { icon: "👋", en: "Mana Ooru", te: "మన ఊరు" },
   instagram: { icon: "📸", en: "Instagram", te: "ఇన్‌స్టాగ్రామ్" },
@@ -47,6 +50,8 @@ const FILTERS: { k: Filter; en: string; te: string }[] = [
   { k: "town", en: "Town", te: "ఊరు" },
   { k: "cricket", en: "Cricket", te: "క్రికెట్" },
   { k: "cinema", en: "Cinema", te: "సినిమా" },
+  { k: "tech", en: "Tech & AI", te: "టెక్ & ఏఐ" },
+  { k: "jobs", en: "Jobs", te: "ఉద్యోగాలు" },
 ];
 const SEEN_KEY = "ptk-live-seen";
 
@@ -81,9 +86,11 @@ export function LiveFeed() {
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30_000); return () => clearInterval(t); }, []);
 
   const all = q.data?.items ?? [];
-  const isNews = (i: LiveItem) => i.kind === "cricket" || i.kind === "cinema";
-  // "All" keeps town news in front: only the 3 newest cricket and 3 newest cinema headlines join it.
-  const topNews = new Set([...all.filter((i) => i.kind === "cricket").slice(0, 3), ...all.filter((i) => i.kind === "cinema").slice(0, 3)].map((i) => i.id));
+  const isNews = (i: LiveItem) => (NEWS_KINDS as readonly string[]).includes(i.kind);
+  // "All" keeps town news in front: only the newest few headlines of each news tab join it.
+  const topNews = new Set(NEWS_KINDS.flatMap((k) => all.filter((i) => i.kind === k).slice(0, k === "cricket" || k === "cinema" ? 3 : 2)).map((i) => i.id));
+  // A news tab shows only when it has headlines, so no tab opens onto an empty list.
+  const filters = FILTERS.filter((f) => !(NEWS_KINDS as readonly string[]).includes(f.k) || all.some((i) => i.kind === f.k));
   const items = all.filter((i) =>
     filter === "all" ? !isNews(i) || topNews.has(i.id) : filter === "town" ? !isNews(i) : i.kind === filter);
   const shown = showAll ? items : items.slice(0, 8);
@@ -95,7 +102,7 @@ export function LiveFeed() {
         {q.data && <span className="text-sm text-ink-2" aria-live="polite">{pick("Updated", "నవీకరణ")} {timeAgo(q.data.updated_at, locale)}</span>}
       </div>
       <div className="mt-4 mb-2 flex flex-wrap gap-2" role="group" aria-label={pick("Show", "చూపించు")}>
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <button key={f.k} type="button" aria-pressed={filter === f.k} onClick={() => { setFilter(f.k); setShowAll(false); }}
             className={`min-h-10 cursor-pointer rounded-full border px-4 font-semibold transition ${filter === f.k
               ? "border-leaf-700 bg-leaf-700 text-white shadow-sm" : "border-clay bg-cream text-ink hover:border-leaf-200 hover:bg-leaf-50"}`}>{pick(f.en, f.te)}</button>
@@ -115,8 +122,8 @@ export function LiveFeed() {
       {(filter === "all" || filter === "town") && (
         <p className="small" style={{ margin: "10px 0 0" }}><Link to="/report">📣 {pick("Power cut, no water, road blocked? Report it", "కరెంట్ పోయిందా, నీళ్లు రాలేదా, రోడ్డు మూసేశారా? తెలియజేయండి")} →</Link></p>
       )}
-      {(filter === "cricket" || filter === "cinema") && (
-        <p className="small muted" style={{ margin: "8px 0 0" }}>{pick("Headlines link to the original publisher.", "శీర్షికలు అసలు ప్రచురణకర్తకు లింక్ అవుతాయి.")} <Link to={`/news/${filter}`}>{pick("More", "మరిన్ని")} →</Link></p>
+      {(NEWS_KINDS as readonly string[]).includes(filter) && (
+        <p className="small muted" style={{ margin: "8px 0 0" }}>{pick("Headlines link to the original publisher.", "శీర్షికలు అసలు ప్రచురణకర్తకు లింక్ అవుతాయి.")} <Link to={filter === "tech" ? "/tech" : `/news/${filter}`}>{filter === "tech" ? pick("Free AI courses and tools", "ఉచిత ఏఐ కోర్సులు, టూల్స్") : pick("More", "మరిన్ని")} →</Link></p>
       )}
     </section>
   );
@@ -126,7 +133,7 @@ export function LiveFeed() {
 const TINT: Partial<Record<Kind, string>> = {
   notice: "bg-turmeric-100", weather: "bg-sky-100", price: "bg-tomato-100", exam: "bg-violet-100", event: "bg-pink-100",
   board: "bg-leaf-100", job: "bg-leaf-100", wish: "bg-pink-100", condolence: "bg-stone-200", localnews: "bg-turmeric-50",
-  sport: "bg-leaf-50", bus: "bg-tomato-50", offer: "bg-turmeric-100", missing: "bg-tomato-100", question: "bg-leaf-50", poll: "bg-sand", cricket: "bg-leaf-50", cinema: "bg-stone-100",
+  sport: "bg-leaf-50", bus: "bg-tomato-50", offer: "bg-turmeric-100", missing: "bg-tomato-100", question: "bg-leaf-50", poll: "bg-sand", cricket: "bg-leaf-50", cinema: "bg-stone-100", tech: "bg-sky-100", jobs: "bg-turmeric-50",
   tirumala: "bg-turmeric-100", welcome: "bg-leaf-100", instagram: "bg-tomato-50",
 };
 
