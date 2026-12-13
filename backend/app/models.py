@@ -2271,3 +2271,14 @@ class MarketEnquiry(LocationScoped, Base):
     question: Mapped[str] = mapped_column(String(16))
     reply: Mapped[str | None] = mapped_column(String(16))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class MarketPickup(LocationScoped, Base):
+    __tablename__ = "market_pickups"
+
+    post_id: Mapped[int] = mapped_column(ForeignKey("society_posts.id", ondelete="CASCADE"), primary_key=True)
+    enquiry_id: Mapped[int] = mapped_column(ForeignKey("market_enquiries.id", ondelete="CASCADE"), unique=True)
+    version: Mapped[str] = mapped_column(String(32))
+    area: Mapped[str] = mapped_column(String(16))
+    start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    confirmed: Mapped[bool] = mapped_column(Boolean, default=False)

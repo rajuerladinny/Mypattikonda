@@ -771,7 +771,7 @@ test("market enquiries support asking, withdrawing and answering privately",asyn
   await ask.getByRole("button",{name:"Send question"}).click();
   await expect(page.locator(".market-note")).toContainText("Question sent");
   const inbox=page.locator(".market-inbox");
-  await inbox.locator("summary").click();
+  await inbox.locator(":scope > summary").click();
   await inbox.getByRole("button",{name:"Sent",exact:true}).click();
   await expect(inbox.getByText("Can I see the item?")).toBeVisible();
   await inbox.getByRole("button",{name:"Withdraw question"}).click();
@@ -781,5 +781,55 @@ test("market enquiries support asking, withdrawing and answering privately",asyn
   await expect(inbox.getByText("Reply · Yes")).toBeVisible();
   await expect(inbox.getByRole("button",{name:"No",exact:true})).toHaveCount(0);
   await page.goto("/bengaluru/society/space?market=1&lang=kn#example-only");
-  await expect(inbox.locator("summary")).toContainText("ಖಾಸಗಿ ಪ್ರಶ್ನೆಗಳು");
+  await expect(inbox.locator(":scope > summary")).toContainText("ಖಾಸಗಿ ಪ್ರಶ್ನೆಗಳು");
+});
+
+test("private pickup requires a second resident and uses IST",async({page})=>{
+  const next=new Date(Date.now()+86400000).toLocaleDateString("sv-SE",{timeZone:"Asia/Kolkata"});
+  const proposal={start:next+"T09:00:00+05:30",area:"lobby",confirmed:false,version:"a".repeat(32)};
+  let plan:typeof proposal|null=null;
+  let sent=false;
+  await page.route("**/api/society/space**",async route=>{
+    const req=route.request();
+    if(req.method()==="POST"){
+      expect(req.url()).toMatch(/enquiries\/12\/pickup$/);
+      const data=req.postDataJSON();
+      if(data.action==="propose"){
+        expect(data).toEqual({action:"propose",day:next,hour:9,area:"lobby"});
+        plan=proposal;
+      }else if(data.action==="confirm"){
+        expect(data.version).toBe(proposal.version);
+        plan={...proposal,confirmed:true,version:"b".repeat(32)};
+      }else{
+        expect(data).toEqual({action:"cancel",version:"b".repeat(32)});
+        plan=null;
+      }
+      return route.fulfill({status:204});
+    }
+    return route.fulfill({json:{society:{name:"Demo Apartments"},me:"Demo",posts:[],enquiries:[
+      {id:12,post:4,title:"Bookshelf",status:"available",updated:new Date().toISOString(),sent,reply:"yes",question:"viewing",pickup:plan},
+    ]}});
+  });
+  const go=async()=>{
+    await page.goto("/bengaluru/society/space?market=1&lang=en#demo-only");
+    await page.locator(".market-inbox > summary").click();
+  };
+  await go();
+  const box=page.locator(".pickup-box");
+  await box.locator("summary").click();
+  await expect(box.getByRole("combobox",{name:"Date"}).locator("option")).toHaveCount(7);
+  await box.getByRole("combobox",{name:"Time"}).selectOption("9");
+  await box.getByRole("combobox",{name:"Meeting point"}).selectOption("lobby");
+  await box.getByRole("button",{name:"Propose pickup"}).click();
+  await expect(box.getByText("Waiting for confirmation")).toBeVisible();
+  await expect(box.getByText("Confirm pickup",{exact:true})).toHaveCount(0);
+  sent=true;
+  await page.goto("about:blank");
+  await go();
+  await expect(box).toContainText("09:00–10:00 IST");
+  await expect(box.getByText("Lobby")).toBeVisible();
+  await box.getByRole("button",{name:"Confirm pickup"}).click();
+  await expect(box.getByText("Pickup confirmed")).toBeVisible();
+  await box.getByRole("button",{name:"Cancel pickup"}).click();
+  await expect(box).toHaveCount(0);
 });

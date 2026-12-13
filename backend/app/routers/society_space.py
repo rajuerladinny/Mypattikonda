@@ -13,19 +13,20 @@ from __future__ import annotations
 
 import base64
 from io import BytesIO
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from uuid import uuid4
 from typing import Literal
 
 from PIL import Image, ImageOps
 from fastapi import Response, APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import locations
 from ..db import get_db
-from ..models import SPACE_POST_KINDS, MarketEnquiry, Society, SocietyMember, SocietyPost
+from ..models import SPACE_POST_KINDS, MarketEnquiry, MarketPickup, Society, SocietyMember, SocietyPost
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
 from .societies import _area_ref, _society
@@ -135,6 +136,9 @@ def remove_member(mid: int, x_society_key: str = Header(default="", max_length=1
     soc = _society(db, x_society_key)
     m = _own(db, soc, mid)
     m.status, m.key_hash = "removed", None
+    asked = select(MarketEnquiry.id).where(MarketEnquiry.asker_id == mid)
+    authored = select(SocietyPost.id).where(SocietyPost.member_id == mid)
+    db.execute(delete(MarketPickup).where(or_(MarketPickup.enquiry_id.in_(asked), MarketPickup.post_id.in_(authored))))
     db.commit()
 
 
@@ -237,9 +241,10 @@ def add_post(data: PostIn, x_member_key: str = Header(default="", max_length=100
 def remove_post(pid: int, x_member_key: str = Header(default="", max_length=100), x_society_key: str = Header(default="", max_length=100),
                 db: Session = Depends(get_db)):
     soc, me = _who(db, x_member_key, x_society_key)
-    p = db.get(SocietyPost, pid)
+    p = db.get(SocietyPost, pid, with_for_update={"of": SocietyPost})
     if p is None or p.society_id != soc.id or (me is not None and p.member_id != me.id):
         raise HTTPException(404, "Post not found.")
+    db.execute(delete(MarketPickup).where(MarketPickup.post_id == pid))
     p.market_photo = None
     p.removed = True
     db.commit()
@@ -274,6 +279,9 @@ def availability(pid: int, data: Availability, x_member_key: str = Header(defaul
     if me and post.member_id != me.id:
         raise HTTPException(404, "Listing not found.")
     post.market = {**post.market, "status": data.status}
+    if data.status == "closed":
+        db.flush()
+        db.execute(delete(MarketPickup).where(MarketPickup.post_id == pid))
     db.commit()
     return _post(post, me, me is None)
 
@@ -291,18 +299,24 @@ def _inbox(db: Session, soc: Society, me: SocietyMember | None) -> list[dict]:
     party = (or_(MarketEnquiry.asker_id == me.id, SocietyPost.member_id == me.id)
              if me else SocietyPost.member_id.is_(None))
     active = select(SocietyMember.id).where(SocietyMember.society_id == soc.id, SocietyMember.status == "approved")
-    stmt = (select(MarketEnquiry, SocietyPost.market)
+    now = datetime.now(timezone.utc)
+    stmt = (select(MarketEnquiry, SocietyPost.market, MarketPickup)
+            .outerjoin(MarketPickup, (MarketPickup.enquiry_id == MarketEnquiry.id) &
+                       (MarketPickup.start > now - timedelta(hours=1)) &
+                       (MarketPickup.confirmed.is_(True) | (MarketPickup.start > now)))
             .join(SocietyPost, MarketEnquiry.post_id == SocietyPost.id)
             .where(SocietyPost.society_id == soc.id, SocietyPost.removed.is_(False), party,
                    MarketEnquiry.asker_id.in_(active),
                    or_(SocietyPost.member_id.is_(None), SocietyPost.member_id.in_(active)))
             .order_by(MarketEnquiry.updated_at.desc(), MarketEnquiry.id.desc()))
     # Keep pending questions visible even if newer listings push the item off the board.
-    pending = db.execute(stmt.where(MarketEnquiry.reply.is_(None))).all()
-    recent = db.execute(stmt.where(MarketEnquiry.reply.is_not(None)).limit(PAGE)).all()
+    active_rows = db.execute(stmt.where(or_(MarketEnquiry.reply.is_(None), MarketPickup.post_id.is_not(None)))).all()
+    recent = db.execute(stmt.where(MarketEnquiry.reply.is_not(None), MarketPickup.post_id.is_(None)).limit(PAGE)).all()
     return [{"id": row.id, "post": row.post_id, "title": item["title"], "status": item["status"],
              "question": row.question, "reply": row.reply, "updated": row.updated_at,
-             "sent": bool(me and row.asker_id == me.id)} for row, item in pending + recent]
+             "pickup": {"version": plan.version, "area": plan.area, "start": plan.start,
+                        "confirmed": plan.confirmed} if plan else None,
+             "sent": bool(me and row.asker_id == me.id)} for row, item, plan in active_rows + recent]
 
 
 @router.post("/society/space/posts/{pid}/enquiries", status_code=204, dependencies=[Depends(limit("space-ask", 30, 3600))])
@@ -349,4 +363,72 @@ def withdraw_enquiry(eid: int, x_member_key: str = Header(default="", max_length
     if row.reply:
         raise HTTPException(409, "This question has already been answered.")
     db.delete(row)
+    db.commit()
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+class PickupOffer(BaseModel, extra="forbid"):
+    action: Literal["propose"]
+    day: date
+    hour: Literal[9, 13, 18]
+    area: Literal["gate", "lobby", "clubhouse"]
+
+
+class PickupDecision(BaseModel, extra="forbid"):
+    action: Literal["confirm", "decline", "cancel"]
+    version: str = Field(min_length=32, max_length=32)
+
+
+@router.post("/society/space/enquiries/{eid}/pickup", status_code=204,
+             dependencies=[Depends(limit("space-pickup", 60, 3600))])
+def plan_pickup(eid: int, data: PickupOffer | PickupDecision, x_member_key: str = Header(default="", max_length=100),
+                x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    soc, me = _who(db, x_member_key, x_society_key)
+    row = db.get(MarketEnquiry, eid)
+    missing = HTTPException(404, "Enquiry not found.")
+    if not row:
+        raise missing
+    # Serialize proposals for different enquiries on the same listing.
+    post = db.get(SocietyPost, row.post_id, with_for_update={"of": SocietyPost})
+    if not post or post.society_id != soc.id or post.removed or not post.market:
+        raise missing
+    author = post.member_id == (me.id if me else None)
+    asker = me is not None and row.asker_id == me.id
+    if not (author or asker):
+        raise missing
+    participants = {row.asker_id, post.member_id} - {None}
+    active = db.scalars(select(SocietyMember.id).where(SocietyMember.id.in_(participants),
+                        SocietyMember.society_id == soc.id, SocietyMember.status == "approved").with_for_update()).all()
+    if set(active) != participants:
+        raise missing
+    if row.reply != "yes" or post.market["status"] == "closed":
+        raise HTTPException(409, "Pickup requires a Yes reply and an active listing.")
+    now = datetime.now(IST)
+    plan = db.get(MarketPickup, post.id)
+    if plan and plan.start + timedelta(hours=int(plan.confirmed)) <= now:
+        db.delete(plan)
+        db.flush()
+        plan = None
+    if isinstance(data, PickupOffer):
+        if not author:
+            raise missing
+        if plan:
+            raise HTTPException(409, "A pickup is already planned for this listing.")
+        if not 1 <= (data.day - now.date()).days <= 7:
+            raise HTTPException(422, "Choose one of the next seven days in India.")
+        start = datetime.combine(data.day, datetime.min.time(), tzinfo=IST).replace(hour=data.hour)
+        db.add(MarketPickup(post_id=post.id, enquiry_id=eid, version=uuid4().hex, start=start, area=data.area))
+    else:
+        if not plan or plan.enquiry_id != eid or data.version != plan.version:
+            raise HTTPException(409, "The pickup changed. Refresh to see the latest plan.")
+        if data.action in ("confirm", "decline") and (not asker or plan.confirmed):
+            raise HTTPException(409, "Only the recipient can respond to a pending pickup.")
+        if data.action == "confirm":
+            plan.confirmed = True
+            plan.version = uuid4().hex
+        else:
+            db.delete(plan)
+    row.updated_at = now
     db.commit()
