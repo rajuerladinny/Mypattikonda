@@ -51,7 +51,7 @@ export function LakeGuide() {
     </div>
     <div className="lake-types" id="lake-types">
       {lakeTypes.slice(0,expanded ? undefined : 6).map(([id,en,local,path]) =>
-        <Link key={id} to={map+"&category="+id}>
+        <Link key={id} to={map+"&view=list&category="+id}>
           <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={path}/></svg>
           {kn ? local : en}
         </Link>)}
