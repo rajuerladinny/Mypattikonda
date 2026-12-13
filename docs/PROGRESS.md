@@ -405,3 +405,9 @@ docker compose exec app python -m app.seed --admin you@example.com "Your Name"  
 
 There's no default login; you create the admin account with the command above (password: 10+ characters).
 Full steps: `docs/LOCAL_SETUP.md`.
+
+### 13 December 2026 · Kodigehalli field preparation
+
+- The live 5 km OpenStreetMap query returned 2,859 raw features. The [3 km shortlist](../backend/app/data/README.md) has 345 unverified names. Only public map data is in the repository. The five planned survey streets and missing leads load on startup in Bengaluru without overwriting reviews.
+- Editors can preview the separate CSV, inspect skipped rows, confirm import, search by ID or reviewer and filter by category. A local test accepted all 51 KRP rows. Neither the raw count nor the combined queue measures verified coverage.
+- Check [fieldwork steps](KODIGEHALLI_PILOT.md#10-first-fieldwork-checklist) before publishing or inviting residents. Real entrance checks, association consent and owner testing remain outstanding.

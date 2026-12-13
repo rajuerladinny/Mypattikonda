@@ -167,6 +167,8 @@ def import_osm(data: OsmIn, db: Session = Depends(get_db)):
         if here.slug != "bengaluru":
             raise HTTPException(422, "The Kodigehalli pilot is in Bengaluru. Switch to Bengaluru first.")
         lat, lng, radius = PILOT["lat"], PILOT["lng"], data.radius_km or PILOT["max_km"]
+        if radius > PILOT["max_km"]:
+            raise HTTPException(422, "Pilot radius cannot exceed 5 km.")
     else:
         if here.latitude is None or here.longitude is None:
             raise HTTPException(422, "This town has no centre point yet; add its latitude and longitude first.")
@@ -175,7 +177,7 @@ def import_osm(data: OsmIn, db: Session = Depends(get_db)):
         elements = osm_import.fetch(lat, lng, int(radius * 1000))
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(502, "OpenStreetMap didn't answer. Try again in a few minutes.") from exc
-    p = osm_import.plan(db, elements)
+    p = osm_import.plan(db, elements, boundary=(lat, lng, radius) if data.pilot else None)
     added = 0 if data.dry_run else osm_import.save(db, p["add"])
     return {"radius_km": radius, "found": len(elements), "would_add": len(p["add"]), "added": added,
             "by_category": p["by_category"], "skipped": p["skipped"], "sample": p["add"][:40],

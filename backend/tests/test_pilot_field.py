@@ -143,3 +143,36 @@ def test_apartment_amenities_and_around(client, editor, db):
     assert a["groups"][0]["key"] == "groceries" and a["groups"][0]["items"][0]["distance_km"] == 0.5
     assert a["residents_space"] is True and a["rentals"] == []
     assert client.get("/api/places/nope/around", headers=BLR).status_code == 404
+
+
+def test_pilot_starter_is_private_and_preserves_review(client, editor, db):
+    from app.pilot_starter import prepare_fieldwork
+
+    headers = {**editor, **BLR}
+    before = client.get("/api/places", headers=BLR).json()
+    assert prepare_fieldwork(db) == (345, 5)
+    leads = _leads(client, editor)["items"]
+    assert len(leads) == 345 and sum(l["category"] == "apartments" for l in leads) == 110
+    assert all(l["status"] == "needs_review" and l["zone"] == "unknown" and not l["place"] for l in leads)
+    assert client.get("/api/admin/pilot/leads", headers=editor).status_code == 403
+    path = f"/api/admin/pilot/leads/{leads[0]['id']}"
+    assert client.patch(path, headers=headers, json={"status": "rejected"}).is_success
+    assert prepare_fieldwork(db) == (0, 0)
+    assert _leads(client, editor)["counts"]["rejected"] == 1
+    assert len(client.get("/api/admin/pilot/streets", headers=headers).json()) == 5
+    assert client.get("/api/places", headers=BLR).json() == before
+
+
+def test_preview_and_conflicting_rows(client, editor):
+    path = "/api/admin/pilot/leads/import"
+    hdr = {**editor, **BLR}
+    result = client.post(path, headers=hdr, json={"csv": SHEET, "dry_run": True}).json()
+    assert result["added"] == 3 and result["skipped_count"] == 1
+    assert not _leads(client, editor)["items"]
+    assert client.post(path, headers=hdr, json={"csv": SHEET}).json()["added"] == 3
+    bad = HEADER + "T-001,Apartment,Wrong Name,,,,,,Confirmed,,,,,,,\n" \
+        "T-002,Supermarket,Test Mart,,,,,,Confirmed,13,77,Market,560036,Team,2999-01-01,\n" \
+        "T-004,School,Alpha,,,,,,Needs review,,,,,,,\nT-004,School,Beta,,,,,,Needs review,,,,,,,\n"
+    result = client.post(path, headers=hdr, json={"csv": bad}).json()
+    assert result["skipped_count"] == 4 and result["updated"] == result["added"] == 0
+    assert _leads(client, editor)["counts"]["confirmed"] == 0

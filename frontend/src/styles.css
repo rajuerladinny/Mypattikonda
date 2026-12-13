@@ -1818,3 +1818,15 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .apt-near { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-bottom: 12px; }
 .apt-near .plain-list { margin: 4px 0 0; }
 .lead-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+
+#pilot-leads .btn { white-space: nowrap; }
+@media (max-width: 680px) {
+  #pilot-leads .admin-table, #pilot-leads tbody, #pilot-leads tr, #pilot-leads td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  #pilot-leads thead { display: none; }
+  #pilot-leads td { border: 0; padding: 4px 12px; overflow-wrap: anywhere; }
+  #pilot-leads tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+}

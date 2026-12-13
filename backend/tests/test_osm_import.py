@@ -91,3 +91,18 @@ def test_fetch_falls_back_to_a_mirror():
     client = httpx.Client(transport=httpx.MockTransport(handler))
     assert osm_import.fetch(13.0, 77.7, 1000, client=client) == [{"type": "node", "id": 1}]
     assert len(seen) == 3
+
+
+def test_kodigehalli_exact_radius_and_indic_branches(client, editor, monkeypatch):
+    from app.pilot import PILOT
+
+    hdr = {**editor, "X-Location": "bengaluru"}
+    rows = [{"type": "node", "id": i, "lon": PILOT["lng"], "lat": PILOT["lat"] + offset,
+             "tags": {"shop": "supermarket", "name": name}}
+            for i, (offset, name) in enumerate([(0, "ದಿನಸಿ"), (0, "ಹಣ್ಣು"), (0.005, "ದಿನಸಿ"),
+                                                 (0.0051, "ದಿನಸಿ"), (0.05, "Outside")])]
+    monkeypatch.setattr(osm_import, "fetch", lambda *args: rows)
+    url = "/api/admin/import/osm"
+    assert client.post(url, headers=hdr, json={"pilot": True, "radius_km": 6}).status_code == 422
+    data = client.post(url, headers=hdr, json={"pilot": True}).json()
+    assert data["would_add"] == 3 and data["skipped"]["outside"] == 1 and data["skipped"]["already_listed"] == 1

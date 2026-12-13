@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 
 import httpx
 from sqlalchemy import select
@@ -126,7 +127,9 @@ def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 def _norm(name: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", name.lower())
+    # Keep Indic letters and combining marks distinct for Kannada and Telugu names.
+    return "".join(c for c in unicodedata.normalize("NFKC", name).casefold()
+                   if c.isalnum() or unicodedata.category(c).startswith("M"))
 
 
 def _phone(tags: dict) -> str | None:
@@ -140,14 +143,16 @@ def _address(tags: dict) -> str | None:
     return out or None
 
 
-def plan(db: Session, elements: list[dict]) -> dict:
+def plan(db: Session, elements: list[dict], *, boundary: tuple[float, float, float] | None = None) -> dict:
     """What would be added (and what is skipped), without saving anything."""
     existing = db.scalars(select(Place)).all()
     have_refs = {p.source.split("openstreetmap.org/")[-1] for p in existing if p.source and "openstreetmap.org/" in p.source}
-    near = [(_norm(p.name_en), (p.latitude, p.longitude)) for p in existing if p.latitude is not None]
+    near = [(_norm(p.name_en), (p.latitude, p.longitude)) for p in existing if p.latitude is not None and p.longitude is not None]
     names = {_norm(p.name_en) for p in existing}
     add, skipped = [], {"already_listed": 0, "no_category": 0, "no_location": 0}
-    seen_here: set[tuple[str, str]] = set()
+    if boundary:
+        skipped["outside"] = 0
+    seen_here = set()
     for el in elements:
         tags = el.get("tags") or {}
         name = (tags.get("name:en") or tags.get("name") or "").strip()
@@ -155,22 +160,26 @@ def plan(db: Session, elements: list[dict]) -> dict:
         lat = el.get("lat", (el.get("center") or {}).get("lat"))
         lon = el.get("lon", (el.get("center") or {}).get("lon"))
         ref = f"{el.get('type')}/{el.get('id')}"
-        if not cat or len(name) < 2:
+        if not cat or len(name) < 2 or not _norm(name):
             skipped["no_category"] += 1
             continue
-        if lat is None or lon is None:
+        if not (isinstance(lat, (int, float)) and isinstance(lon, (int, float)) and -90 <= lat <= 90 and -180 <= lon <= 180):
             skipped["no_location"] += 1
             continue
-        key = (_norm(name), cat)
-        if ref in have_refs or key in seen_here or any(n == key[0] and _metres(pt, (lat, lon)) < SAME_PLACE_METRES for n, pt in near):
+        if boundary and svc.haversine_km(boundary[0], boundary[1], lat, lon) > boundary[2]:
+            skipped["outside"] += 1
+            continue
+        key = _norm(name)
+        if ref in have_refs or ref in seen_here or any(n == key and _metres(pt, (lat, lon)) < SAME_PLACE_METRES for n, pt in near):
             skipped["already_listed"] += 1
             continue
-        seen_here.add(key)
+        seen_here.add(ref)
+        near.append((key, (lat, lon)))
         te = (tags.get("name:te") or tags.get("name:kn") or "").strip() or None
         add.append({"ref": ref, "name_en": name, "name_te": te, "category": cat, "latitude": lat, "longitude": lon,
                     "locality": (tags.get("addr:suburb") or tags.get("addr:place") or "").strip() or None,
                     "phone": _phone(tags), "address": _address(tags), "website": tags.get("website") or None,
-                    "same_name_elsewhere": key[0] in names})
+                    "same_name_elsewhere": key in names})
         if len(add) >= MAX_PLACES:
             break
     by_cat: dict[str, int] = {}
