@@ -1,5 +1,7 @@
 # Bengaluru rollout
 
+See the [Kodigehalli pilot brief](KODIGEHALLI_PILOT.md) for the Whitefield rollout near KR Puram, including coverage, onboarding and milestones.
+
 Keep Bengaluru in draft while preparing local data. Deploy the frontend and API together. Run the usual migrations and bootstrap. Check that existing edited area coordinates are intact. Neighbourhood coordinates are approximate navigation anchors, including the Kaikondrahalli stretch of Sarjapur Road.
 
 | Phase | What to verify |

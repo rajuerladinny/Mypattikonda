@@ -1,0 +1,119 @@
+# Mana Ooru · Kodigehalli neighbourhood pilot
+
+**Product brief and implementation roadmap**
+
+- **Location** — Kodigehalli near KR Puram, Bengaluru · Whitefield rollout
+- **Status** — Proposed pilot · 13 December 2026
+
+## Project prompt
+
+Build a neighbourhood directory within Mana Ooru Bengaluru that helps residents of Kodigehalli near KR Puram find nearby shops, apartment communities, services and public facilities. Start with a small, clearly mapped area. Make it easy to check whether a place is open, see when its details were last confirmed, get directions, contact the business or report an error.
+
+Give owners a free way to submit or claim a listing. Let local editors review each submission, separate verified facts from promotional claims and correct stale information. Grow through resident recommendations, apartment associations and direct owner participation. Expand across Bengaluru once the pilot shows residents can reliably find what they need.
+
+## 1. Define the pilot boundary
+
+- Use Whitefield as the rollout grouping. Keep each listing’s actual locality and postal address.
+- Confirm the Kodigehalli near KR Puram with a local editor. Record a public landmark, coordinates and PIN code before importing listings. Avoid mixing in similarly named neighbourhoods.
+- Start with a proposed 3 km radius and allow expansion to 5 km. Show the selected radius and label straight-line distances clearly.
+- Count places inside the boundary separately from providers outside it who deliver or work there. Keep an area picker available when location access is declined.
+- Aim for comprehensive coverage. Track streets surveyed and missing categories before claiming completeness.
+
+## 2. Directory coverage
+
+| Category | Include |
+|---|---|
+| Residential | Apartments, gated communities, paying guest accommodation and rentals |
+| Groceries | Supermarkets, kirana and general stores |
+| Personal care | Salons, barbers, beauty parlours and spas |
+| Automobile | Two-wheeler mechanics, car garages, tyre and puncture repair |
+| Education | Schools, colleges, preschools and tuition centres |
+| Beverages | Juice shops, tea stalls and cafés |
+| Shopping | Gift shops, stationery, clothing and footwear |
+| Fresh produce | Vegetable shops, fruit sellers and flower shops |
+| Food and stays | Restaurants, tiffin centres, bakeries, cloud kitchens, hotels and lodges |
+| Places of worship | Temples, churches and mosques |
+| Entertainment | Malls, cinemas and gaming centres |
+| Healthcare | Hospitals, clinics, pharmacies and diagnostic laboratories |
+| Financial services | Banks, ATMs and insurance offices |
+| Home services | Plumbers, electricians, carpenters, cleaners and appliance repair |
+| Fitness | Gyms, yoga centres and sports academies |
+| Pet services | Veterinary clinics, grooming and pet shops |
+| Transport | Bus stops, Metro connections and auto stands |
+| Public facilities | Parks, playgrounds and government offices |
+
+## 3. Listing and onboarding workflow
+
+1. **Collect candidates** through owner submissions, field visits, resident suggestions and sources that permit reuse. Record the source, collection date and photo permissions.
+2. **Check for duplicates** using name, street, map pin and public business contact. Keep distinct branches separate.
+3. **Review before publishing.** Confirm the category, address, locality and map pin. Check opening hours and contact details where supplied. Mark missing details as unknown.
+4. **Publish a dedicated page** with authentic photos, directions, distance, public phone or WhatsApp, products, services, price range, delivery coverage, offers, reviews and the last checked date where available.
+5. **Handle claims and corrections.** Let owners request control and residents flag incorrect or closed listings. Keep evidence private and record the editor’s decision.
+6. **Recheck stale records.** Expire offers automatically, queue reported closures for review and remove unsupported badges. Never fabricate reviews or list demo records as real places.
+
+Keep owner claims, editorial verification, worker ID checks and paid placement distinct. A payment cannot grant a verification badge.
+
+## 4. Apartment communities
+
+Each apartment gets a public overview with location, approved photos, amenities, nearby services and permissioned rental or sale listings. Provide a separate membership-controlled space for announcements, maintenance contacts, events, resident discussions and buy-and-sell posts.
+
+Confirm association participation before enabling private features. Restrict member content to approved residents. Keep unit numbers, personal phone numbers, access instructions and private discussions out of public pages, search results and assistant answers.
+
+## 5. Discovery and language support
+
+Build on the existing Bengaluru area picker, service filters and shop directory. Add map and list views, distance, category, hours, delivery and verification filters. Support English, Kannada, Telugu and Hindi queries.
+
+| Resident question | Expected behaviour |
+|---|---|
+| Which supermarket is open near me? | Show stores with known hours matching the current Bengaluru time. Label unknown hours separately. |
+| Find a bike mechanic within 2 km. | Filter for two-wheeler repair and display measured distance from the chosen point. |
+| Which schools are near my apartment? | Use the selected apartment’s public map pin and show matching schools. |
+| Which vegetable shops deliver here? | Show shops with confirmed delivery coverage for the chosen area. |
+| Are there 2 BHK flats near Kodigehalli? | Show active, approved rental listings and their update dates. |
+| Where can I walk for dinner? | Show nearby restaurants and link to walking directions. Avoid estimating walking time without route data. |
+
+Use reviewed records for assistant answers and link back to the listing. When no match exists, explain which filters were applied, offer a wider search and clearly label external map results. Never invent availability, ratings or contact details.
+
+## 6. Milestones and acceptance criteria
+
+These are planning targets. Adjust them after the initial survey. Count each published record once, even when it belongs to several categories.
+
+| Milestone | Proposed target | Completion check |
+|---|---|---|
+| M1 · Boundary | 3–5 km | Local editor confirms the centre, PIN code, boundary and streets to survey. |
+| M2 · Apartments | 50+ | Deduplicated apartment pages have checked locations and public details. |
+| M3 · Local businesses | 300+ | Published records pass review. A coverage report identifies missing categories and streets. |
+| M4 · Education and healthcare | 50+ combined | Editors check names, addresses and public contacts. Track overlap with M3. |
+| M5 · Service providers | 50+ | Approved profiles have skills and service areas. ID checks are displayed separately. |
+| M6 · Map discovery | All 18 categories | Map and list filters agree. Test location denial, empty results and corrections. |
+| M7 · Owner onboarding | 50 owners | Owners complete a reviewed claim or submission and can request updates. |
+| M8 · Apartment communities | 10 active communities | Approved members can post and non-members cannot access private content. |
+| M9 · Local assistant | 4 languages | Test the six example questions in every language, including missing-data cases. |
+| M10 · Android pilot | Test release | Validate signed build, location permissions, privacy disclosures, device testing and Play Console readiness. |
+
+## 7. Organic launch and measurement
+
+Start with free listings. Invite participating associations and owners to share their own approved pages through QR codes and community channels. Ask residents to suggest missing places and report inaccurate details. Obtain permission before posting in groups.
+
+Review weekly coverage by street and category, zero-result searches, directions and contact taps, repeat visits, owner claims, unresolved corrections and records due for review. Report aggregate counts. Review gaps with local editors before expanding the radius.
+
+## 8. Pricing experiments
+
+| Offering | Proposed price | What it covers |
+|---|---:|---|
+| Basic listing | Free | Public directory entry, corrections and owner claim |
+| Owner profile tools | ₹199/month | Additional profile management tools |
+| Premium business page | ₹499/month | Expanded catalogue, photos and offers |
+| Featured neighbourhood listing | ₹999/month | Clearly labelled sponsored placement |
+| Local campaigns | From ₹1,499 | Time-limited promotions with agreed scope |
+
+Test willingness to pay after residents are using the directory. Prices are proposals. Verification remains independent of every plan.
+
+## 9. First fieldwork checklist
+
+- [ ] Confirm the pilot centre, PIN code and initial 3 km boundary.
+- [ ] Assign streets and categories to local reviewers.
+- [ ] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants.
+- [ ] Check duplicates, map accuracy, publication permission and source dates.
+- [ ] Test a listing, owner claim, correction and empty search end to end.
+- [ ] Review the first coverage report and choose the next streets to survey.
