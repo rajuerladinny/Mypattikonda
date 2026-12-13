@@ -37,3 +37,18 @@ M21.1–M21.3 merged in [PR #151](https://github.com/rajuerladinny/Mypattikonda/
 - Private photos use a membership-checked endpoint, no public media URL and no browser cache. Removing a post clears its photo. Test both revoked members and other associations.
 - Local checks passed for the production build, four society backend tests and all 18 focused phone and desktop checks. The UI test uses a simulated member. Never seed demo listings into the public site.
 - Next candidate milestone is a private way to express interest without publishing phone numbers. Payments and messaging are outside M22.
+
+## M23 · Private enquiries
+
+1. Let an approved resident ask about availability, price or a viewing on another person's available listing. Use preset questions and replies so the enquiry cannot carry a phone number.
+2. Show the enquiry only to that resident and the listing author. An association can answer for its own listings. Moderators have no access to residents' conversations. Allow withdrawal and one pending enquiry per resident per listing.
+3. Add a private inbox independent of the latest 50 posts. Test cross-association isolation, member removal, closed listings, old text posts, phone and desktop flows. Use demo data only in tests.
+
+### M23 handoff
+
+- [Marketplace](https://mana-ooru.com/bengaluru/society/space?market=1) → **Ask privately** → choose a question → **Send question**. Use **Private enquiries** for sent and received items. Replies are Yes or No. No free text, contacts or external notifications.
+- The inbox shows pending questions and the latest 50 replies. It refreshes every minute while the marketplace is active. A buyer may withdraw a pending question. A reserved or closed listing cannot receive questions or replies until made available again.
+- Migration 0074 stores question and answer codes and ties them to existing posts and members. A partial unique index prevents simultaneous pending questions from the same resident on a listing. Downgrading drops all enquiries.
+- [API](../backend/app/routers/society_space.py) · [Enquiry UI](../frontend/src/pages/MarketEnquiries.tsx) · [Access tests](../backend/tests/test_society_space.py). Keep the members-space API outside the service worker cache.
+- M24 candidate · mutually agreed pickup windows using preset times and common-area options. Keep flat numbers, contact details and payments out of this flow.
+- Local validation passed for the production build, migration 0074, five backend tests and six phone and desktop checks. Browser fixtures use simulated residents.

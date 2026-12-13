@@ -121,3 +121,70 @@ def test_private_marketplace(client, editor):
     assert client.patch(status, headers=second, json={"status": "available"}).status_code == 404
     assert client.delete(url, headers=owner).status_code == 204
     assert client.get(photo, headers=admin).status_code == 404
+
+
+def test_market_enquiries_are_for_the_two_parties_only(client, editor):
+    sid, admin = _setup(client, editor)
+    root = "/api/society/space"
+    client.post(root, json={"enabled": True}, headers=admin)
+
+    def member(name, phone):
+        client.post(f"/api/societies/{sid}/join-space", json={"name": name, "phone": phone}, headers=BLR)
+        members = client.get("/api/society/members", headers=admin).json()["members"]
+        mid = next(m["id"] for m in members if m["name"] == name)
+        link = client.post(f"/api/society/members/{mid}/approve", headers=admin).json()["url"]
+        return mid, {**BLR, "X-Member-Key": link.split("#")[1]}
+
+    _, owner = member("Owner", "9845011111")
+    mid, buyer = member("Buyer", "9845011112")
+    _, other = member("Other", "9845011113")
+
+    def inbox(key):
+        result = client.get(root + "?market=true", headers=key)
+        assert result.status_code == 200 and "no-store" in result.headers["cache-control"]
+        assert "984501111" not in result.text
+        return result.json()["enquiries"]
+
+    data = {"kind": "buy-sell", "body": "Good condition", "market": {"title": "Cycle", "trade": "sell"}}
+    pid = client.post(root + "/posts", json=data, headers=owner).json()["id"]
+    item = f"{root}/posts/{pid}"
+    ask = item + "/enquiries"
+    question = {"question": "viewing"}
+    assert client.post(ask, headers=owner, json=question).status_code == 403
+    assert client.post(ask, headers=BLR, json=question).status_code == 404
+    assert client.post(ask, headers=buyer, json={**question, "phone": "9845011112"}).status_code == 422
+    assert client.post(ask, headers=buyer, json=question).status_code == 204
+    assert client.post(ask, headers=buyer, json=question).status_code == 409
+    assert inbox(other) == inbox(admin) == []
+    assert "enquiries" not in client.get(root, headers=buyer).json()
+    row = inbox(owner)[0]
+    assert not row["sent"] and row["question"] == "viewing" and inbox(buyer)[0]["sent"]
+    endpoint = f"{root}/enquiries/{row['id']}"
+    _join(client, name="Second Association", address="Other street, Bengaluru")
+    _, outsider = _approve(client, editor)
+    client.post(root, json={"enabled": True}, headers=outsider)
+    assert inbox(outsider) == []
+    for key in (other, admin, buyer, outsider):
+        assert client.patch(endpoint, headers=key, json={"reply": "yes"}).status_code == 404
+    assert client.delete(endpoint, headers=owner).status_code == 404
+    assert client.patch(endpoint, headers=owner, json={"reply": "yes"}).status_code == 204
+    assert inbox(buyer)[0]["reply"] == "yes"
+    assert client.patch(endpoint, headers=owner, json={"reply": "no"}).status_code == 409
+    assert client.post(ask, headers=buyer, json=question).status_code == 204
+    second = f"{root}/enquiries/{inbox(buyer)[0]['id']}"
+    assert client.delete(second, headers=buyer).status_code == 204
+    assert len(inbox(owner)) == 1
+    assert client.post(ask, headers=other, json=question).status_code == 204
+    third = f"{root}/enquiries/{inbox(other)[0]['id']}"
+    client.patch(item + "/availability", headers=owner, json={"status": "closed"})
+    assert client.post(ask, headers=buyer, json=question).status_code == 409
+    assert client.patch(third, headers=owner, json={"reply": "yes"}).status_code == 409
+    aid = client.post(root + "/posts", json=data, headers=admin).json()["id"]
+    assert client.post(f"{root}/posts/{aid}/enquiries", headers=buyer, json=question).status_code == 204
+    assoc = f"{root}/enquiries/{inbox(admin)[0]['id']}"
+    assert client.patch(assoc, headers=admin, json={"reply": "no"}).status_code == 204
+    client.delete(f"/api/society/members/{mid}", headers=admin)
+    assert client.get(root + "?market=true", headers=buyer).status_code == 404
+    assert inbox(admin) == []
+    client.delete(item, headers=owner)
+    assert inbox(other) == []
