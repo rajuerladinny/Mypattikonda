@@ -8,7 +8,7 @@ export const sources = {
 };
 export const topics = [
   ["/buses", "BMTC buses", "ಬಿಎಂಟಿಸಿ ಬಸ್", "bus airport vajra vayu commute timetable ಬಸ್ಸು ವಿಮಾನ ನಿಲ್ದಾಣ బస్సు విమానాశ్రయం बस हवाई अड्डा"],
-  ["/metro", "Metro fares", "ಮೆಟ್ರೋ ದರಗಳು", "namma metro fares ticket price ದರ ನಮ್ಮ టికెట్ किराया train station route interchange ನಿಲ್ದಾಣ ರೈಲು మెట్రో రైలు मेट्रो स्टेशन"],
+  ["/metro", "Metro fares", "ಮೆಟ್ರೋ ದರಗಳು", "namma metro fares ticket price ದರ ನಮ್ಮ టికెట్ किराया train station route interchange directions change lines transfer ಮಾರ್ಗ ಬದಲಾವಣೆ ನಿಲ್ದಾಣ ರೈಲು మెట్రో రైలు मेट्रो स्टेशन"],
   ["/notices?kind=road", "Traffic", "ಸಂಚಾರ", "road closed diversion jam traffic ರಸ್ತೆ ಟ್ರಾಫಿಕ್ రోడ్డు ట్రాఫిక్ ट्रैफिक सड़क"],
   ["/notices?kind=power", "Power cuts", "ವಿದ್ಯುತ್ ಕಡಿತ", "bescom electricity outage current ಕರೆಂಟ್ ಬೆಸ್ಕಾಂ కరెంటు విద్యుత్ बिजली"],
   ["/notices?kind=water", "Water supply", "ನೀರು ಸರಬರಾಜು", "bwssb tanker ನೀರಿನ ನೀರು నీరు నీటి पानी"],

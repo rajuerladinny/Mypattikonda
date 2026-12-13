@@ -6,12 +6,53 @@ import { useLang } from "../i18n";
 import { formatDate, formatShow, todayIST, useTitle } from "../util";
 import { useSections } from "../sections";
 import { ShareButton } from "./Share";
+import { journey } from "./metroJourney";
 import data from "./metroFares.json";
 
 type Alert = { en: string | null; kn: string | null; url: string; end: number };
 type Bulletin = { available: boolean; updated: number; alerts: Alert[] };
 const colours: Record<string, string> = { purple: "#782790", green: "#12794b", yellow: "#e3b100", pink: "#d02671" };
 const lineNames: Record<string, string> = {purple:"ನೇರಳೆ",green:"ಹಸಿರು",yellow:"ಹಳದಿ",pink:"ಗುಲಾಬಿ"};
+const stations = new Map(data.stations.map(s => [s.id, s]));
+
+function Directions({ from, to, kn }: { from: string; to: string; kn: boolean }) {
+  const legs = journey(data.lines, from, to);
+  if (!legs.length) return null;
+  const name = (id: string) => stations.get(id)?.[kn ? "kn" : "en"];
+  const count = legs.reduce((n, leg) => n + leg.stops.length - 1, 0);
+  const changes = legs.length - 1;
+  const distance = (n: number) => kn ? `${n} ನಿಲ್ದಾಣಗಳು` : `${n} ${n === 1 ? "stop" : "stops"}`;
+  const summary = changes === 0 ? (kn ? "ನೇರ ಪ್ರಯಾಣ" : "Direct") :
+    kn ? `${changes} ಬದಲಾವಣೆ` : `${changes} ${changes === 1 ? "change" : "changes"}`;
+  return <section id="metro-directions" className="mt-4 rounded-2xl border border-clay bg-white p-5" aria-labelledby="steps-title">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h2 className="m-0 text-lg" id="steps-title">{kn ? "ಪ್ರಯಾಣದ ವಿವರ" : "Journey guide"}</h2>
+      <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-900">
+        {distance(count)} · {summary}</span>
+    </div>
+    <ol className="m-0 list-none p-0">
+      {legs.map(({ line, towards, stops }, i) => <li key={line} data-testid="metro-leg"
+        className="relative ml-2 border-l-4 pb-4 pl-5" style={{borderColor:colours[line]}}>
+        <span className="absolute -left-2.5 top-1 size-4 rounded-full border-[3px] bg-white" style={{borderColor:colours[line]}} />
+        <strong>{i === 0 ? name(from) : kn ? `${name(stops[0])} ಇಲ್ಲಿ ಬದಲಿಸಿ` : `Change at ${name(stops[0])}`}</strong>
+        <div className="mt-1 text-sm">
+          <b className="capitalize">{kn ? lineNames[line] + " ಮಾರ್ಗ" : line + " line"}</b>
+          {" · "}{kn ? `${name(towards)} ಕಡೆಗೆ` : `Towards ${name(towards)}`}
+        </div>
+        {stops.length === 2 ? <div className="text-sm">{distance(1)}</div> :
+          <details className="mt-1 text-sm">
+            <summary className="cursor-pointer font-semibold text-emerald-800">{distance(stops.length - 1)} → {name(stops[stops.length - 1])}</summary>
+            <ol className="mt-2 list-decimal pl-6">{stops.slice(1).map(s => <li key={s}>{name(s)}</li>)}</ol>
+          </details>}
+      </li>)}
+      <li className="relative ml-2 pl-6 font-bold">
+        <span className="absolute -left-1.5 top-0 size-4 rounded-full bg-emerald-950" />
+        {kn ? `${name(to)} ಇಲ್ಲಿ ಇಳಿಯಿರಿ` : `Get off at ${name(to)}`}
+      </li>
+    </ol>
+  </section>;
+}
+
 
 function Updates() {
   const { lang, locale } = useLang();
@@ -123,6 +164,7 @@ export default function MetroFares() {
         <a href="https://english.bmrc.co.in/" target="_blank" rel="noreferrer">BMRCL ↗</a></p>
       {total && <ShareButton path={path} text={`${name(a)} → ${name(b)} · ${tr("Estimated total","ಅಂದಾಜು ಮೊತ್ತ")} ₹${total} (${breakdown})`} />}
     </section>
+    {total && <Directions key={from + ":" + to} from={from} to={to} kn={kn} />}
     <Updates />
     <div className="my-4 flex flex-wrap gap-4">
       <a href="https://english.bmrc.co.in/schematic-route-map/">{tr("Official network map","ಅಧಿಕೃತ ಮಾರ್ಗ ನಕ್ಷೆ")} ↗</a>

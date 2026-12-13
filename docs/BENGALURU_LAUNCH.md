@@ -24,3 +24,9 @@ The Bengaluru fare calculator at `/bengaluru/buses?mode=metro` is separate from 
 The adapted database in `frontend/src/components/metroFares.json` is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with attribution to India Metro (Reclaim City) and © OpenStreetMap contributors. The calculator includes a JSON download. To update it, review the [Bengaluru metro.zip](https://github.com/reclaimchennai/India_GTFS/tree/main/karnataka/bengaluru), run `python scripts/metro_fares.py path/to/metro.zip`, compare the generated changes with BMRCL, and rerun the Bengaluru tests. The calculator suppresses totals outside the feed dates. Review earlier when fares change.
 
 The server caches the [India Metro service alerts](https://metro.reclaim.city/rt/bengaluru/service_alerts.pb) for five minutes. It accepts only active periods with original OfficialBMRCL status links. A snapshot over an hour old is unavailable. An empty list makes no claim that trains are running normally.
+
+### Interchanges on the fare screen
+
+Each valid estimate includes the outward journey, line terminals, stops and changes. Swap stations to see the reverse direction. This static guide does not predict departures or respond to disruptions. Service notices are displayed separately.
+
+The importer extracts a full ordered trip per line and checks that every shared station supports both transfer directions. Compare any changed sequence with the [BMRCL network map](https://english.bmrc.co.in/schematic-route-map/) before accepting a new digest. The reviewed interchanges are Majestic, Rashtreeya Vidyalaya Road and Jayadeva Hospital. Run the metroJourney Playwright test for every ordered pair and the Bengaluru browser suite for both languages.
