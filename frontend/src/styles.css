@@ -1812,3 +1812,9 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .ask-dir { margin: 0 0 16px; }
 .ask-dir-form { display: flex; gap: 8px; }
 .ask-dir-form .input { flex: 1; min-width: 0; }
+
+/* Apartment overview on a place page */
+.apt-chips { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.apt-near { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin-bottom: 12px; }
+.apt-near .plain-list { margin: 4px 0 0; }
+.lead-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }

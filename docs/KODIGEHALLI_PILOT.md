@@ -27,7 +27,7 @@ The project owner selected **Sadaramangala (Kodigehalli) Lake** on 13 December 2
 - Use the Bengaluru area code `kodigehalli-kr-puram`. The map uses its published coordinates. Whitefield remains the rollout grouping. The boundary crosses neighbourhoods and postal districts. Confirm each listing’s PIN individually.
 - The map filters verified, published, non-fictional records by straight-line distance before pagination. It shows the nearest 100 matches. Service coverage alone does not qualify as a physical pin.
 - Start with the lake entrance and Sadaramangala Main Road, then check Kodigehalli Main Road toward Ayyappa Nagar, Hoodi Main Road and Kaveri Layout. Record the actual entrance coordinates before classifying any candidate as core (up to 3 km), extended (over 3 through 5 km), or outside.
-- Research batch KRP-001 through KRP-051 is a separate review sheet. The 51 candidates cover 13 requested categories. None were imported. A map reference is a lead only. Check identity, duplicates, current operation, permitted reuse, address and location before editorial review.
+- Research batch KRP-001 through KRP-051 is a separate review sheet. The 51 candidates cover 13 requested categories. A map reference is a lead only. Check identity, duplicates, current operation, permitted reuse, address and location before editorial review. Upload the sheet in Admin → **Pilot** → Research leads (see section 9); it is not in this public repository.
 
 ## 2. Directory coverage
 
@@ -99,6 +99,9 @@ These are planning targets. Adjust them after the initial survey. Count each pub
 | M7 · Owner onboarding | 50 owners | Owners complete a reviewed claim or submission and can request updates. |
 | M8 · Apartment communities | 10 active communities | Approved members can post and non-members cannot access private content. |
 | M9 · Local assistant | 4 languages | Test the six example questions in every language, including missing-data cases. |
+| Research leads | Admin → **Pilot** → Research leads | Upload the review sheet (CSV, same columns as KRP-001…). Each lead shows its sheet category mapped to a directory category, distance from the lake once a pin is recorded (core, extended or outside), possible duplicates, and what is still missing. The reviewer records the entrance pin from their own visit (not copied from a map service), the confirmed address, PIN, their name and the check date, then marks it confirmed. **Add as draft** makes a draft listing; it refuses leads outside 5 km or matching an existing listing within 150 m. Re-upload a filled sheet at any time; **Download sheet** gives it back with everything recorded. Leads are never public. |
+| Street survey | Admin → **Pilot** → Street survey | Streets and blocks with zone, status (to do, in progress, done), reviewer and date. One button adds the five starting streets from section 1. The coverage report shows streets surveyed. |
+| Apartment pages | Any listing in Apartments | Amenities an editor ticked, checked places within 2 km by group (groceries, vegetables, schools, healthcare, transport, food) with straight-line distance, approved rentals and sales that name the apartment, and a link to its residents' space if the association runs one. No flat numbers, phone numbers or members' posts. |
 | M10 · Android pilot | Test release | Validate signed build, location permissions, privacy disclosures, device testing and Play Console readiness. |
 
 ## 7. Organic launch and measurement
@@ -132,14 +135,17 @@ The site now has the tools each milestone needs. The numbers still come from fie
 | M7 · Owner onboarding | Listing page → "Is this your business?" · Admin → **Pilot** | Owners claim a listing with name, role and phone (sealed, editors only). An editor calls them, then approves: that makes the private owner link, shown once. Other open claims for the same listing close. Payment never buys a ✓. |
 | M8 · Apartment communities | `/society` and `/society/space` | An approved association opens a members-only space, approves residents itself and sends each a private link. Members post discussion, events and buy-and-sell; the association also posts announcements and maintenance contacts. Posts never appear in notices, search, the feed, the sitemap or directory answers. No flat numbers are asked for. |
 | M9 · Local assistant | Pilot map → "Ask the directory" | Questions in English, Kannada, Telugu or Hindi become filters (kind of place, open now, within N km, delivers here, walking distance, BHK rentals). Answers come only from checked listings; places with unknown hours are shown apart, never as open. It shows the filters it used, offers a wider search, and labels any external map search. No language model: the six example questions are tested in all four languages (`backend/tests/test_pilot.py`). |
+| Research leads | Admin → **Pilot** → Research leads | Upload the review sheet (CSV, same columns as KRP-001…). Each lead shows its sheet category mapped to a directory category, distance from the lake once a pin is recorded (core, extended or outside), possible duplicates, and what is still missing. The reviewer records the entrance pin from their own visit (not copied from a map service), the confirmed address, PIN, their name and the check date, then marks it confirmed. **Add as draft** makes a draft listing; it refuses leads outside 5 km or matching an existing listing within 150 m. Re-upload a filled sheet at any time; **Download sheet** gives it back with everything recorded. Leads are never public. |
+| Street survey | Admin → **Pilot** → Street survey | Streets and blocks with zone, status (to do, in progress, done), reviewer and date. One button adds the five starting streets from section 1. The coverage report shows streets surveyed. |
+| Apartment pages | Any listing in Apartments | Amenities an editor ticked, checked places within 2 km by group (groceries, vegetables, schools, healthcare, transport, food) with straight-line distance, approved rentals and sales that name the apartment, and a link to its residents' space if the association runs one. No flat numbers, phone numbers or members' posts. |
 | M10 · Android pilot | `android/`, `docs/ANDROID_APP.md` | Needs the owner's signing key and Play Console account. Checklist: signed release build, location permission prompt only on "Near me", privacy disclosure for location and phone numbers, test on at least three phones (small screen, Kannada keyboard, slow network), internal-testing track before production. |
 
 ## 10. First fieldwork checklist
 
 - [x] Select the lake survey point and initial 3 km boundary.
 - [ ] Confirm local street coverage and postal details in the field.
-- [ ] Assign streets and categories to local reviewers.
-- [ ] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants. The OpenStreetMap import (Admin → Pilot) is ready but has not been run; 0 checked places so far.
+- [ ] Assign streets and categories to local reviewers (Admin → Pilot → Street survey).
+- [ ] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants. Leads KRP-001 to KRP-051 are ready to upload (Admin → Pilot → Research leads); the OpenStreetMap import is ready too. 0 checked places so far.
 - [ ] Check duplicates, map accuracy, publication permission and source dates.
 - [x] Build the owner claim, correction and empty-search flows (tested locally with sample data, then removed).
 - [ ] Test a listing, owner claim, correction and empty search end to end with a real owner.

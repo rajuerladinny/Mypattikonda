@@ -1,0 +1,145 @@
+"""Pilot fieldwork: research leads from the review sheet, street survey, and the apartment overview."""
+from app import locations
+from app import services as svc
+from app.models import Category, FieldLead, Place, Society
+from app.pilot import PILOT
+
+BLR = {"X-Location": "bengaluru"}
+LAT, LNG = PILOT["lat"], PILOT["lng"]
+HEADER = ("ID,Category,Candidate,Survey area hint,PIN lead only,Source,Additional source,Research date,Review status,"
+          "Latitude,Longitude,Confirmed address,Confirmed PIN,Reviewer,Checked on,Review notes\n")
+SHEET = HEADER + (
+    "T-001,Apartment,Test Lake Apartments,Sadaramangala,560067,https://example.org/a,,2026-12-13,Needs review,,,,,,,Check entrance\n"
+    "T-002,Supermarket,Test Mart,Hoodi,560048,javascript:alert(1),,2026-12-13,Needs review,,,,,,,\n"
+    "T-003,Snake charmer,Test Odd One,KR Puram,,,,2026-12-13,Needs review,,,,,,,\n"
+    ",Salon,No id,,,,,,,,,,,,,\n"
+)
+
+
+def _leads(client, editor, status=None):
+    params = {"status": status} if status else {}
+    return client.get("/api/admin/pilot/leads", params=params, headers={**editor, **BLR}).json()
+
+
+def test_import_review_add_and_export(client, editor, db):
+    url = "/api/admin/pilot/leads/import"
+    assert client.post(url, json={"csv": SHEET}, headers=BLR).status_code == 401
+    assert client.post(url, json={"csv": "a,b,c\n1,2,3\n"}, headers={**editor, **BLR}).status_code == 422
+    r = client.post(url, json={"csv": SHEET}, headers={**editor, **BLR}).json()
+    assert r["added"] == 3 and r["updated"] == 0 and len(r["skipped"]) == 1
+    data = _leads(client, editor)
+    by = {x["ref"]: x for x in data["items"]}
+    assert data["counts"]["needs_review"] == 3
+    assert by["T-001"]["category"] == "apartments" and by["T-002"]["category"] == "kirana"
+    assert by["T-003"]["category"] is None  # unknown sheet category: the editor chooses
+    assert by["T-002"]["source_url"] is None  # only http(s) links are kept
+    assert "pin" in by["T-001"]["missing"] and by["T-001"]["zone"] == "unknown"
+
+    lid = by["T-001"]["id"]
+    add = f"/api/admin/pilot/leads/{lid}/add"
+    assert client.post(add, headers={**editor, **BLR}).status_code == 422  # not confirmed yet
+    patch = f"/api/admin/pilot/leads/{lid}"
+    assert client.patch(patch, json={"pin": "5600"}, headers={**editor, **BLR}).status_code == 422
+    client.patch(patch, json={"status": "confirmed"}, headers={**editor, **BLR})
+    r = client.post(add, headers={**editor, **BLR})
+    assert r.status_code == 422 and "address" in r.json()["detail"]
+    # The reviewer's entrance pin, 1 km north of the lake.
+    body = {"latitude": LAT + 1 / 111.0, "longitude": LNG, "address": "Test Road, Sadaramangala", "pin": "560067",
+            "reviewer": "Field team", "checked_on": svc.local_today().isoformat()}
+    out = client.patch(patch, json=body, headers={**editor, **BLR}).json()
+    assert out["zone"] == "core" and out["missing"] == []
+    r = client.post(add, headers={**editor, **BLR})
+    assert r.status_code == 201 and r.json()["zone"] == "core"
+    slug = r.json()["slug"]
+    with locations.using("bengaluru"):
+        p = db.query(Place).filter_by(slug=slug).one()
+        assert p.status == "draft" and p.verified_at is None  # publishing stays a separate step
+        assert p.address.endswith("560067") and "Field team" in p.source and p.category.slug == "apartments"
+    assert client.get(f"/api/places/{slug}", headers=BLR).status_code == 404  # drafts aren't public
+    assert client.post(add, headers={**editor, **BLR}).status_code == 409
+    assert client.patch(patch, json={"notes": "x"}, headers={**editor, **BLR}).status_code == 409
+
+    # Re-uploading a sheet filled in the field takes the new details, and never undoes an added lead.
+    filled = HEADER + "T-002,Supermarket,Test Mart,Hoodi,560048,,,2026-12-13,Confirmed,12.99,77.73,Hoodi Main Road,560048,Asha,2026-12-12,Open daily\n" \
+        "T-001,Apartment,Test Lake Apartments,Sadaramangala,560067,,,2026-12-13,Needs review,,,,,,,\n"
+    r = client.post(url, json={"csv": filled}, headers={**editor, **BLR}).json()
+    assert r["added"] == 0 and r["updated"] == 1
+    by = {x["ref"]: x for x in _leads(client, editor)["items"]}
+    assert by["T-002"]["status"] == "confirmed" and by["T-002"]["pin"] == "560048" and by["T-001"]["status"] == "added"
+
+    csv = client.get("/api/admin/pilot/leads.csv", headers={**editor, **BLR})
+    assert csv.status_code == 200 and csv.text.startswith("ID,Category,Candidate")
+    assert "T-002,Supermarket,Test Mart" in csv.text and ",Added," in csv.text
+    # Leads are never public.
+    for path in ("/api/search-index", "/api/live"):
+        assert "Test Mart" not in client.get(path, headers=BLR).text
+
+
+def test_add_refuses_outside_and_duplicates(client, editor, db):
+    with locations.using("bengaluru"):
+        cat = db.query(Category).filter_by(slug="kirana").one()
+        db.add(Place(slug="test-mart", name_en="Test Mart", category=cat, status="published",
+                     latitude=LAT, longitude=LNG))
+        db.add(FieldLead(ref="T-9", name="Test Mart", category_hint="Supermarket", category=cat, status="confirmed",
+                         latitude=LAT + 0.0005, longitude=LNG, address="Main Road", pin="560067", reviewer="A",
+                         checked_on=svc.local_today()))
+        db.add(FieldLead(ref="T-10", name="Far Shop", category_hint="Supermarket", category=cat, status="confirmed",
+                         latitude=LAT + 8 / 111.0, longitude=LNG, address="Far Road", pin="560066", reviewer="A",
+                         checked_on=svc.local_today()))
+        db.commit()
+    by = {x["ref"]: x for x in _leads(client, editor)["items"]}
+    assert by["T-9"]["possible_duplicates"][0]["slug"] == "test-mart"
+    assert client.post(f"/api/admin/pilot/leads/{by['T-9']['id']}/add", headers={**editor, **BLR}).status_code == 409
+    r = client.post(f"/api/admin/pilot/leads/{by['T-10']['id']}/add", headers={**editor, **BLR})
+    assert r.status_code == 422 and "outside" in r.json()["detail"]
+
+
+def test_street_survey(client, editor):
+    h = {**editor, **BLR}
+    assert client.get("/api/admin/pilot/streets", headers=BLR).status_code == 401
+    assert client.post("/api/admin/pilot/streets/plan", headers=h).json()["added"] == 5
+    assert client.post("/api/admin/pilot/streets/plan", headers=h).json()["added"] == 0
+    s = client.post("/api/admin/pilot/streets", json={"name": "Test Cross Road", "zone": "core"}, headers=h).json()
+    assert client.post("/api/admin/pilot/streets", json={"name": "test cross road"}, headers=h).status_code == 409
+    assert client.patch(f"/api/admin/pilot/streets/{s['id']}", json={"status": "bad"}, headers=h).status_code == 422
+    done = client.patch(f"/api/admin/pilot/streets/{s['id']}", json={"status": "done", "reviewer": "Asha"}, headers=h).json()
+    assert done["status"] == "done" and done["surveyed_on"] == svc.local_today().isoformat()
+    cov = client.get("/api/admin/pilot/coverage", headers=h).json()
+    assert cov["streets"] == {"total": 6, "done": 1, "in_progress": 0}
+    assert client.delete(f"/api/admin/pilot/streets/{s['id']}", headers=h).status_code == 204
+    assert len(client.get("/api/admin/pilot/streets", headers=h).json()) == 5
+
+
+def test_apartment_amenities_and_around(client, editor, db):
+    with locations.using("bengaluru"):
+        cats = {c.slug: c for c in db.query(Category).all()}
+        db.add(Place(slug="test-towers", name_en="Test Towers", category=cats["apartments"], status="published",
+                     verified_at=svc.local_today(), latitude=LAT, longitude=LNG))
+        db.add(Place(slug="near-kirana", name_en="Near Kirana", category=cats["kirana"], status="published",
+                     verified_at=svc.local_today(), latitude=LAT + 0.5 / 111.0, longitude=LNG))
+        db.add(Place(slug="far-school", name_en="Far School", category=cats["schools"], status="published",
+                     verified_at=svc.local_today(), latitude=LAT + 3 / 111.0, longitude=LNG))
+        db.add(Place(slug="unchecked-clinic", name_en="Unchecked Clinic", category=cats["hospitals"], status="published",
+                     latitude=LAT, longitude=LNG + 0.001))
+        db.add(Society(name="Test Towers", contact_name="Sec", phone_sealed="x", status="approved", members_enabled=True))
+        db.commit()
+    h = {**editor, **BLR}
+    pl = client.get("/api/admin/places/test-towers", headers=h).json()["public"]
+    body = {"slug": "test-towers", "category_slug": "apartments", "name_en": "Test Towers", "latitude": LAT,
+            "longitude": LNG, "amenities": ["gym", "lift", "nope"]}
+    assert client.put("/api/admin/places/test-towers", json=body, headers=h).status_code == 422
+    body["amenities"] = ["gym", "lift"]
+    assert client.put("/api/admin/places/test-towers", json=body, headers=h).status_code == 200
+    assert pl["amenities"] == []
+    assert client.get("/api/places/test-towers", headers=BLR).json()["amenities"] == ["lift", "gym"]
+    # Saving without amenities keeps them.
+    body.pop("amenities")
+    client.put("/api/admin/places/test-towers", json=body, headers=h)
+    assert client.get("/api/places/test-towers", headers=BLR).json()["amenities"] == ["lift", "gym"]
+
+    a = client.get("/api/places/test-towers/around", headers=BLR).json()
+    names = [i["slug"] for g in a["groups"] for i in g["items"]]
+    assert names == ["near-kirana"]  # within 2 km and checked only
+    assert a["groups"][0]["key"] == "groceries" and a["groups"][0]["items"][0]["distance_km"] == 0.5
+    assert a["residents_space"] is True and a["rentals"] == []
+    assert client.get("/api/places/nope/around", headers=BLR).status_code == 404

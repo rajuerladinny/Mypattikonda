@@ -93,6 +93,7 @@ export interface PlaceDetail extends PlaceCard {
   upi_link?: string | null;
   confirmed_by_residents?: boolean;
   residents_fix_phone?: boolean;
+  amenities?: string[];
   upcoming_screenings: Screening[];
 }
 export interface Slide {

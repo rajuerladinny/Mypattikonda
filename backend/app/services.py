@@ -209,6 +209,7 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
         source=place.source,
         last_checked=place.verified_at,
         upcoming_screenings=[screening_out(sc) for sc in place.screenings if sc.starts_at > now],
+        amenities=list(place.amenities or []),
     )
 
 

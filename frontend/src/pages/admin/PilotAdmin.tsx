@@ -6,6 +6,7 @@ import { request } from "../../api";
 import { siteUrl } from "../../ooru";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { OsmStarter } from "./BulkImport";
+import { FieldLeads, SurveyStreets } from "./PilotField";
 import { ta } from "./adminLang";
 
 interface Group { key: string; en: string; kn: string; te: string; core: number; extended: number }
@@ -14,6 +15,7 @@ interface Coverage {
   pilot: { core_km: number; max_km: number; area: string };
   area_found: boolean; groups: Group[]; missing: string[]; milestones: Milestone[];
   unpinned: number; stale: number; stale_days: number; checked_on: string;
+  streets?: { total: number; done: number; in_progress: number };
 }
 interface Claim {
   id: number; place: { slug: string; name_en: string; has_owner_link: boolean };
@@ -27,6 +29,10 @@ export function PilotAdmin() {
     <PilotCoverage />
     <OsmStarter pilot />
     <p className="small muted">{ta("Imported places start as drafts and don't count above until someone checks them: residents answer \"Is it there?\" on the Help check page, or an editor checks and publishes them in Listings.")}</p>
+    <h2 style={{ marginTop: 28 }}>{ta("Research leads")}</h2>
+    <FieldLeads />
+    <h2 style={{ marginTop: 28 }}>{ta("Street survey")}</h2>
+    <SurveyStreets />
     <h2 style={{ marginTop: 28 }}>{ta("Owners claiming a listing")}</h2>
     <Claims />
   </>;
@@ -46,7 +52,8 @@ function PilotCoverage() {
         <td><strong>{m.key}</strong> {ta(m.en)}</td><td>{m.have}</td><td>{m.target}</td>
         <td>{m.done ? "✓" : <progress max={m.target} value={m.have} aria-label={m.key} />}</td></tr>)}</tbody>
     </table></div>
-    <p className="small">{ta("Places with no map pin")}: {d.unpinned} · {ta("Not checked for")} {d.stale_days} {ta("days")}: {d.stale}</p>
+    <p className="small">{ta("Places with no map pin")}: {d.unpinned} · {ta("Not checked for")} {d.stale_days} {ta("days")}: {d.stale}
+      {d.streets && <> · {ta("Streets surveyed")}: {d.streets.done} / {d.streets.total}{d.streets.in_progress > 0 && <> ({d.streets.in_progress} {ta("in progress")})</>}</>}</p>
     <h3>{ta("Directory groups")}</h3>
     <div className="table-scroll"><table className="admin-table">
       <thead><tr><th>{ta("Group")}</th><th>{ta("Core")}</th><th>{ta("Extended")}</th></tr></thead>

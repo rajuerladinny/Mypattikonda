@@ -224,6 +224,8 @@ class Place(LocationScoped, TimestampMixin, Base):
                                                          order_by="Town.name_en")
     # Paid "featured" listing: shown first in Shop Listings with a star until this date.
     featured_until: Mapped[date | None] = mapped_column(Date)
+    # Apartments: amenities an editor checked (keys in AMENITIES), shown on the public overview.
+    amenities: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
 
     category: Mapped[Category] = relationship(back_populates="places")
     owner: Mapped[Merchant | None] = relationship(back_populates="places")
@@ -2189,3 +2191,66 @@ class SocietyPost(LocationScoped, Base):
     removed: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     member: Mapped["SocietyMember | None"] = relationship(lazy="joined")
+
+
+# ---------- Neighbourhood pilot fieldwork (docs/KODIGEHALLI_PILOT.md) ----------
+
+# Apartment amenities editors can tick. Keys only; labels live in the frontend.
+AMENITIES = ("lift", "power-backup", "security", "cctv", "parking", "visitor-parking", "water-24h", "borewell",
+             "rainwater", "gym", "pool", "clubhouse", "play-area", "garden", "ev-charging", "intercom")
+
+LEAD_STATUSES = ("needs_review", "confirmed", "rejected", "added")
+
+
+class FieldLead(LocationScoped, TimestampMixin, Base):
+    """A research lead for the pilot (a row of the KRP review sheet). Never public. A map reference is a
+    lead only: a reviewer visits, records the entrance pin, address and PIN, then an editor adds it as a
+    draft listing."""
+
+    __tablename__ = "field_leads"
+    __table_args__ = (UniqueConstraint("location_id", "ref", name="uq_field_leads_ref"),
+                      CheckConstraint(_in("status", LEAD_STATUSES), name="field_lead_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(String(20))
+    category_hint: Mapped[str] = mapped_column(String(60))
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(200))
+    area_hint: Mapped[str | None] = mapped_column(String(120))
+    pin_lead: Mapped[str | None] = mapped_column(String(6))
+    source_url: Mapped[str | None] = mapped_column(Text)
+    extra_source: Mapped[str | None] = mapped_column(Text)
+    research_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(14), default="needs_review")
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    address: Mapped[str | None] = mapped_column(Text)
+    pin: Mapped[str | None] = mapped_column(String(6))
+    reviewer: Mapped[str | None] = mapped_column(String(80))
+    checked_on: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="SET NULL"))
+    category: Mapped["Category | None"] = relationship(lazy="joined")
+    place: Mapped["Place | None"] = relationship(lazy="joined")
+
+
+STREET_STATUSES = ("todo", "in_progress", "done")
+STREET_ZONES = ("unknown", "core", "extended", "outside")
+
+
+class SurveyStreet(LocationScoped, TimestampMixin, Base):
+    """A street or block in the pilot and how far its survey has got."""
+
+    __tablename__ = "survey_streets"
+    __table_args__ = (UniqueConstraint("location_id", "name", name="uq_survey_streets_name"),
+                      CheckConstraint(_in("status", STREET_STATUSES), name="survey_street_status"),
+                      CheckConstraint(_in("zone", STREET_ZONES), name="survey_street_zone"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    zone: Mapped[str] = mapped_column(String(10), default="unknown")
+    status: Mapped[str] = mapped_column(String(12), default="todo")
+    reviewer: Mapped[str | None] = mapped_column(String(80))
+    categories: Mapped[str | None] = mapped_column(String(300))  # what to survey there, free text
+    surveyed_on: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
