@@ -1,3 +1,4 @@
+import { AssociationSteps } from "../components/LocalOnboarding";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -63,6 +64,7 @@ function Join({ T }: { T: (x: T3) => string }) {
   const list = (areas.data ?? []).filter((a) => (town.kind === "city" ? a.kind === "area" : true));
   return (
     <>
+      {town.slug==="bengaluru" && <AssociationSteps/>}
       <p>{T(["Is your apartment or residents' association on the site? Once an editor has checked it, it can post notices for its own building or area: water cuts, power shutdowns, lift work, meetings. They show on the notices page with your association's name.",
         "మీ అపార్ట్‌మెంట్ లేదా నివాసితుల సంఘం సైట్‌లో ఉందా? ఎడిటర్ సరిచూసిన తర్వాత, మీ భవనం లేదా ప్రాంతానికి ప్రకటనలు పెట్టవచ్చు: నీటి కోత, కరెంటు నిలిపివేత, లిఫ్ట్ పని, సమావేశాలు. అవి మీ సంఘం పేరుతో ప్రకటనల పేజీలో కనిపిస్తాయి.",
         "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಅಥವಾ ನಿವಾಸಿಗಳ ಸಂಘ ಸೈಟ್‌ನಲ್ಲಿದೆಯೇ? ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದ ನಂತರ, ನಿಮ್ಮ ಕಟ್ಟಡ ಅಥವಾ ಪ್ರದೇಶಕ್ಕೆ ಪ್ರಕಟಣೆಗಳನ್ನು ಹಾಕಬಹುದು: ನೀರು ಕಡಿತ, ವಿದ್ಯುತ್ ಸ್ಥಗಿತ, ಲಿಫ್ಟ್ ಕೆಲಸ, ಸಭೆಗಳು. ಅವು ನಿಮ್ಮ ಸಂಘದ ಹೆಸರಿನೊಂದಿಗೆ ಪ್ರಕಟಣೆ ಪುಟದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."])}</p>

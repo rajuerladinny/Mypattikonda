@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { lakeTypes, lakeCategories, CommunityLinks } from "../components/LakeGuide";
 import { AskDirectory } from "../components/AskDirectory";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -43,14 +44,19 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const title = centre ? tr("Kodigehalli · KR Puram", "ಕೊಡಿಗೇಹಳ್ಳಿ · ಕೆಆರ್ ಪುರಂ") : t("map.title");
   useTitle(title);
   const [params, setParams] = useSearchParams();
-  const group = (params.get("group") ?? "") as Group | "";
+  const categories = centre ? lakeCategories(params.get("category")) : undefined;
+  const category = categories?.[0] ?? "";
+  const open = Boolean(centre && params.get("open") === "1");
+  const requestedGroup = params.get("group") as Group | null;
+  const group = !categories && requestedGroup && Object.hasOwn(GROUP_COLOR, requestedGroup) ? requestedGroup : "";
   const [geo, setGeo] = useState<Geo>({ state: "idle" });
   const radius = params.get("radius") === "5" ? 5 : 3;
-  const filters = (id:string, km = radius) => new URLSearchParams({
+  const filters = (id:string, km = radius, type = "", onlyOpen = open) => new URLSearchParams({
     ...(centre ? {pilot:"kodigehalli", radius:String(km)} : {}), ...(id ? {group:id} : {}),
+    ...(type ? {category:type} : {}), ...(onlyOpen ? {open:"1"} : {}),
     ...(centre && params.has("lang") ? {lang} : {}),
   });
-  const near = centre ? {near_lat:centre.lat, near_lng:centre.lng, radius_km:radius, verified:"true"} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
+  const near = centre ? {near_lat:centre.lat, near_lng:centre.lng, radius_km:radius, verified:"true", category:categories, open_now:open ? "true" : undefined} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
   const q = useQuery({
     queryKey: ["places", { mapped: true, group, ...near }],
     queryFn: () => api.places({ mapped: "true", group: group || undefined, limit: 100, ...near }),
@@ -135,7 +141,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   };
 
   return (
-    <div className="wrap">
+    <div className={centre ? "wrap lake-map" : "wrap"}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("map.title")}</nav>
       <div className="section-head">
         <h1 style={{ margin: 0 }}>{title}</h1>
@@ -150,13 +156,23 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         <div className="flex gap-1 rounded-full bg-white p-1">
           {[3,5].map(km => <button key={km} type="button" aria-pressed={km === radius}
             className={"min-h-10 cursor-pointer rounded-full border-0 px-4 font-semibold " + (km === radius ? "bg-leaf-900 text-white" : "bg-white text-leaf-900")}
-            onClick={() => setParams(filters(group,km), {replace:true,preventScrollReset:true})}>{km} {tr("km","ಕಿಮೀ")}</button>)}
+            onClick={() => setParams(filters(group,km,category), {replace:true,preventScrollReset:true})}>{km} {tr("km","ಕಿಮೀ")}</button>)}
         </div>
       </section>}
-      {centre && <AskDirectory area="kodigehalli-kr-puram" />}
+      {centre && <div className="lake-tools">
+        <select aria-label={tr("Place category","ಸ್ಥಳದ ವಿಭಾಗ")} value={category}
+          onChange={e=>setParams(filters("",radius,e.target.value),{preventScrollReset:true})}>
+          <option value="">{tr("Choose a category","ವಿಭಾಗ ಆರಿಸಿ")}</option>
+          {lakeTypes.map(([id,en,kn])=><option key={id} value={id}>{tr(en,kn)}</option>)}
+        </select>
+        <label><input type="checkbox" checked={open} onChange={()=>setParams(filters(group,radius,category,!open),{preventScrollReset:true})}/>
+          {tr("Open now","ಈಗ ತೆರೆದಿವೆ")}</label>
+        {(category || open || group) && <button className="btn btn-quiet btn-small" onClick={()=>setParams(filters("",radius,"",false),{preventScrollReset:true})}>
+          {tr("Clear filters","ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ")}</button>}
+      </div>}
       <div className="seg" role="group" aria-label={t("shops.filters")} style={{ marginBottom: 12, flexWrap: "wrap" }}>
         {FILTERS.map((f) => (
-          <Link key={f.id || "all"} to={{pathname:"/map",search:filters(f.id).toString()}} aria-current={group === f.id}
+          <Link key={f.id || "all"} to={{pathname:"/map",search:filters(f.id).toString()}} aria-current={!category && group === f.id}
             onClick={(e) => { e.preventDefault(); setParams(filters(f.id), { replace:true, preventScrollReset:true }); }}>{t(f.key)}</Link>
         ))}
       </div>
@@ -173,6 +189,9 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         <div>
         {centre && <div className="mb-3 rounded-2xl border border-clay bg-white p-4">
           {q.data?.total === 0 && <p className="mt-0">{tr("No verified pins match this search yet.", "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಇನ್ನೂ ಇಲ್ಲ.")}</p>}
+          {q.data?.total === 0 && radius === 3 && <button className="btn btn-small btn-quiet mb-2 mr-2"
+            onClick={()=>setParams(filters(group,5,category),{preventScrollReset:true})}>{tr("Expand to 5 km","5 ಕಿಮೀ ವರೆಗೆ ಹುಡುಕಿ")}</button>}
+          {q.isError && <button className="btn btn-small btn-quiet mr-2" onClick={()=>q.refetch()}>{tr("Try again","ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ")}</button>}
           <Link className="btn btn-small" to="/add-place">{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>
         </div>}
         <ol className="map-list" aria-label={t("map.all")}>
@@ -180,6 +199,13 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         </ol>
         </div>
       </div>
+      {centre && <>
+        <details className="lake-ask">
+          <summary>{tr("Ask a question about Kodigehalli","ಕೊಡಿಗೇಹಳ್ಳಿ ಬಗ್ಗೆ ಕೇಳಿ")}</summary>
+          <AskDirectory area="kodigehalli-kr-puram" />
+        </details>
+        <CommunityLinks/>
+      </>}
     </div>
   );
 }

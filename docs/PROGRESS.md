@@ -411,3 +411,9 @@ Full steps: `docs/LOCAL_SETUP.md`.
 - The live 5 km OpenStreetMap query returned 2,859 raw features. The [3 km shortlist](../backend/app/data/README.md) has 345 unverified names. Only public map data is in the repository. The five planned survey streets and missing leads load on startup in Bengaluru without overwriting reviews.
 - Editors can preview the separate CSV, inspect skipped rows, confirm import, search by ID or reviewer and filter by category. A local test accepted all 51 KRP rows. Neither the raw count nor the combined queue measures verified coverage.
 - Check [fieldwork steps](KODIGEHALLI_PILOT.md#10-first-fieldwork-checklist) before publishing or inviting residents. Real entrance checks, association consent and owner testing remain outstanding.
+
+### 13 December 2026 · Public Kodigehalli guide
+
+- Bengaluru home shows the lake guide for Whitefield, KR Puram, Kodigehalli and visitors without a saved area. The illustrated lake is decorative. Choosing a category opens the verified map and leaves the saved area alone.
+- Residents can narrow the map by category and current hours, change the radius, report a correction or suggest a missing place. The 15 shortcuts are navigation options. They do not measure coverage of the 18 pilot groups.
+- Bengaluru owners can search public listings before starting a new submission. Claim approval still requires editor review. Apartment members and committee representatives have separate paths and instructions.
