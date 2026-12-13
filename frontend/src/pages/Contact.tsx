@@ -18,6 +18,12 @@ export function Contact() {
   const history = params.get("topic") === "history";
   const [kind, setKind] = useState(initialKind);
   const [message, setMessage] = useState(() => {
+    const shop=params.get("shop")?.slice(0,100);
+    if(initialKind==="correction" && shop){
+      const area=params.get("locality")?.slice(0,100);
+      const ref=params.get("mapRef")?.slice(0,60);
+      return [shop,area,ref].filter(Boolean).join(" · ")+"\n"+(lang==="kn"?"ಸರಿಯಾದ ಮಾಹಿತಿ — ":"Correct location or details — ");
+    }
     const plan = params.get("plan");
     const months = params.get("months") ?? "";
     if (initialKind !== "other" || (plan !== "plus" && plan !== "premium") || !/^([1-9]|1[0-2])$/.test(months)) return "";

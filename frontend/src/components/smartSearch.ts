@@ -58,8 +58,7 @@ const clean = (s: string) => s.replace(/[\u001e\u001f]/g, " ");
 type Engine = { load: (raw: string) => void; query: (q: string, limit: number) => { id: string; score: number }[] };
 let engine: Promise<Engine> | null = null;
 
-function loadEngine(): Promise<Engine> {
-  engine ??= (async () => {
+export async function createSearchEngine(): Promise<Engine> {
     const { instance } = await WebAssembly.instantiate(await (await fetch(wasmUrl)).arrayBuffer(), {});
     const w = instance.exports as unknown as Exports;
     const enc = new TextEncoder();
@@ -91,7 +90,10 @@ function loadEngine(): Promise<Engine> {
       },
     };
     return e;
-  })();
+}
+
+function loadEngine(): Promise<Engine> {
+  engine ??= createSearchEngine();
   engine.catch(() => { engine = null; });
   return engine;
 }

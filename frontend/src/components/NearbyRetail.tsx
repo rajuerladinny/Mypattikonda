@@ -1,3 +1,4 @@
+import { ShopIcon, Pin } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import type { PlaceCard } from "../api";
 import { localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import "./nearby-retail.css";
 
-const labels = {
+export const labels = {
   pharmacy:["Pharmacy","ಔಷಧಾಲಯ"], salon:["Salon","ಸಲೂನ್"],
   restaurant:["Restaurant","ಉಪಾಹಾರ ಗೃಹ"], snacks:["Snacks","ತಿಂಡಿ"], court:["Food court","ಫುಡ್ ಕೋರ್ಟ್"],
   cloud:["Cloud kitchen","ಕ್ಲೌಡ್ ಕಿಚನ್"], pizza:["Pizza","ಪಿಜ್ಜಾ"],
@@ -40,7 +41,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
   const chosen=types.find(t=>t===kind);
   const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
   return <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
-    <header><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
+    <header><Pin/><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
     {types.length>6 ? <label className="retail-origin">{kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}
       <select className="input" value={chosen??""} onChange={e=>{setKind(e.target.value);setExpanded(false)}}>
@@ -50,7 +51,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
     </label> : types.length>1 && <div className="retail-types" role="group" aria-label={kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}>
       {["",...types].map(type=><button type="button" key={type} className="chip"
         aria-pressed={(chosen??"")===type} onClick={()=>{setKind(type);setExpanded(false)}}>
-        {type ? labels[type as keyof typeof labels][kn?1:0] : kn?"ಎಲ್ಲ":"All"}
+        {type && <ShopIcon kind={type}/>}{type ? labels[type as keyof typeof labels][kn?1:0] : kn?"ಎಲ್ಲ":"All"}
       </button>)}
     </div>}
     <label className="retail-origin">{kn?"ನಡಿಗೆ ಮಾರ್ಗದ ಆರಂಭ":"Walking directions from"}
@@ -63,11 +64,17 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
     <div className="near-retail-list">{rows.slice(0,expanded?undefined:4).map(s=>{
       const band=s.band<1000?s.band+" m":s.band/1000+" km";
       return <article key={s.id}>
-        <div><small>{labels[s.type][kn?1:0]} · {kn?band+" ಒಳಗೆ":"within "+band}</small>
-        <strong>{s.name}</strong><span>{s.area}</span></div>
-        <a target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
+        <ShopIcon kind={s.type}/>
+        <div className="shop-info"><small>{labels[s.type][kn?1:0]}</small>
+          <strong>{s.name}</strong><span>{s.area}</span></div>
+        <div className="shop-tools">
+          <span className="shop-band"><Pin/>{kn?band+" ಒಳಗೆ":"Within "+band}</span>
+          <Link className="shop-fix" to={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}
+            aria-label={(kn?"ತಿದ್ದುಪಡಿ ":"Correct ")+s.name}>{kn?"ತಿದ್ದುಪಡಿ":"Edit info"}</Link>
+        <a className="shop-map" target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
           href={origin?walkingRoute(origin,s.name,s.id):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.name+" "+s.area+" Bengaluru")+"&query_place_id="+s.id}>
-          {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ":"Map")} ↗</a>
+          {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+        </div>
       </article>;
     })}</div>
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>

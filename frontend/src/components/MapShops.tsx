@@ -1,3 +1,4 @@
+import { ShopIcon } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ export function MapShops({lat,lng,radius,kind,term="",expand,verified}:Props) {
       t("No matching shops in the OpenStreetMap sample. Try a larger radius or suggest a shop.","ಈ ನಕ್ಷೆಯಲ್ಲಿ ಹೊಂದುವ ಅಂಗಡಿಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಅಂಗಡಿ ಸೂಚಿಸಿ.")}</p>
     {!shops.length && expand && radius<5 && <button className="btn btn-small" onClick={()=>expand(radius===1?3:5)}>
       {t("Expand to","ದೂರ ಹೆಚ್ಚಿಸಿ")} {radius===1?3:5} km</button>}
-    {shops.slice(0,count).map(s=><article key={s.ref}>
+    {shops.slice(0,count).map(s=><article key={s.ref}><ShopIcon kind={s.kind}/>
       <div><a target="_blank" rel="noreferrer" href={"https://www.openstreetmap.org/"+s.ref}>{s.name}</a>
         <small>{types[s.kind][kn?1:0]} · {s.distance<1?Math.round(s.distance*1000)+" m":s.distance.toFixed(2)+" km"}</small></div>
       <a className="ms-go" target="_blank" rel="noreferrer" aria-label={t("Directions to ","ದಾರಿ ")+s.name}

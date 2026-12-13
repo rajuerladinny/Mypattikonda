@@ -899,3 +899,65 @@ test("pickup dashboard sorts by time and records each participant separately",as
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Chair");
 });
+
+test("Kodigehalli illustrated cards route corrections and missing shops for review",async({page})=>{
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const shortcuts=page.locator(".shop-shortcuts");
+  await expect(shortcuts.locator("svg")).toHaveCount(4);
+  await shortcuts.getByRole("button",{name:"Pharmacy"}).click();
+  const first=page.locator(".near-retail-list article").first();
+  await expect(first.getByText("Life Plus Pharma")).toBeVisible();
+  await expect(first.locator(".shop-symbol svg")).toBeVisible();
+  await first.getByRole("link",{name:"Correct Life Plus Pharma"}).click();
+  await expect(page.locator("#msg")).toHaveValue(/Life Plus Pharma.*Sadaramangala Road/);
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const search=page.getByRole("searchbox",{name:"Search shops, streets or services"});
+  await search.fill("zzmissingbranchzz");
+  await page.getByRole("link",{name:"Report a missing shop"}).click();
+  await expect(page.locator("#ap-name")).toHaveValue("zzmissingbranchzz");
+});
+
+test("Kodigehalli multilingual Rust search and offline guide",async({page,context})=>{
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const search=page.locator(".guide-search input");
+  const results=page.locator(".guide-hits");
+  await search.fill("Aspire Mini Mrt");
+  await expect(results).toHaveAttribute("data-engine","rust");
+  await expect(results.getByText("Aspire Mini Mart")).toBeVisible();
+  for(const [term,name] of [["ಔಷಧಾಲಯ","Life Plus Pharma"],["బేకరీ","Arun Bakery"],["Q Mart","Q-Mart"]]){
+    await search.fill(term);
+    await expect(results.getByText(name,{exact:true})).toBeVisible();
+  }
+  await page.getByRole("button",{name:"Clear search"}).click();
+  const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:/Offline copy/}).click()]);
+  expect(download.suggestedFilename()).toBe("Kodigehalli-shops.html");
+  const html=await (await import("node:fs/promises")).readFile(await download.path(),"utf8");
+  expect(html).not.toMatch(/<script|https?:|X-Member-Key|X-Society-Key/);
+  const copy=await context.newPage();
+  await context.setOffline(true);
+  try{
+    await copy.setContent(html);
+    await expect(copy.locator("article")).toHaveCount(80);
+    await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
+    await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
+  }finally{await context.setOffline(false);await copy.close()}
+});
+
+test("Kodigehalli coverage compares seven landmarks without changing home",async({page})=>{
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  await page.getByRole("button",{name:"Apartment coverage"}).click();
+  const panel=page.locator(".guide-coverage");
+  await expect(panel.locator("option")).toHaveCount(7);
+  await expect(panel.locator("details")).toHaveCount(8);
+  await panel.getByRole("button",{name:"3 km"}).click();
+  await expect(panel.getByRole("status")).toContainText("80 / 80");
+  await panel.getByRole("button",{name:"500 m"}).click();
+  const initial=await panel.getByRole("status").innerText();
+  await panel.locator("select").selectOption({label:"Green Avenue Layout"});
+  await expect(panel.getByRole("status")).not.toHaveText(initial);
+  await expect(page.locator("#home-pin")).toHaveValue("");
+  await panel.locator("summary").first().click();
+  await panel.getByRole("link",{name:/Report a missing shop/}).first().click();
+  await expect(page.locator("#ap-cat")).toHaveValue("kirana");
+  await expect(page.locator("#ap-mark")).toHaveValue("Green Avenue Layout");
+});
