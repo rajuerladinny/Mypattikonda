@@ -1,3 +1,5 @@
+import { MapShops } from "../components/MapShops";
+import { ApartmentRequest } from "../components/ApartmentRequest";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -18,7 +20,7 @@ const sections = [
   ["offers","Offers","ಆಫರ್‌ಗಳು"], ["alerts","Alerts","ಸೂಚನೆಗಳು"], ["ask","Ask","ಕೇಳಿ"],
 ] as const;
 const categories = [
-  ["kirana","Groceries","ದಿನಸಿ"], ["pharmacies","Pharmacies","ಔಷಧಾಲಯಗಳು"],
+  ["kirana","Groceries","ದಿನಸಿ"], ["shops","All shops","ಎಲ್ಲಾ ಅಂಗಡಿಗಳು"], ["pharmacies","Pharmacies","ಔಷಧಾಲಯಗಳು"],
   ["restaurants","Food","ಊಟ"], ["schools","Schools","ಶಾಲೆಗಳು"],
   ["tuition-preschools","Tuition & preschool","ಟ್ಯೂಷನ್ ಮತ್ತು ಪೂರ್ವಶಾಲೆ"],
   ["colleges","Colleges","ಕಾಲೇಜುಗಳು"], ["auto-repair","Garages","ಗ್ಯಾರೇಜ್‌ಗಳು"],
@@ -50,7 +52,7 @@ function Dashboard() {
   const nearby=useQuery({
     queryKey:["resident-near",lat,lng,cat,radius],
     enabled:tab==="near" && lat!=null && lng!=null && (!prefs.home || !!home),
-    queryFn:()=>api.places({near_lat:lat!,near_lng:lng!,category:[cat],radius_km:radius,verified:"true",mapped:"true",limit:20}),
+    queryFn:()=>api.places({near_lat:lat!,near_lng:lng!,...(cat==="shops"?{group:"shops" as const}:{category:[cat]}),radius_km:radius,verified:"true",mapped:"true",limit:20}),
     staleTime:60000,
   });
   const notices=useQuery({queryKey:["resident-notices"],queryFn:api.notices,enabled:tab==="alerts",refetchInterval:300000});
@@ -61,6 +63,7 @@ function Dashboard() {
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
   const active=offers.data?.filter(o=>o.starts_on<=today && o.ends_on>=today)
     .sort((a,b)=>Number(prefs.coupons.includes(b.id))-Number(prefs.coupons.includes(a.id)));
+  const retail=cat==="kirana" || cat==="shops";
   const education=["schools","colleges","tuition-preschools"].includes(cat);
   const unavailable=t("Could not refresh. Please check your connection.","ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.");
   const ready=!prefs.home || !!home;
@@ -75,17 +78,11 @@ function Dashboard() {
         {apartments.data?.items.map(a=><option key={a.slug} value={a.slug}>{pick(a.name_en,a.name_te)}</option>)}
       </select>
       <small>{t("Saved on this device. No flat number needed.","ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ ಅಗತ್ಯವಿಲ್ಲ.")}</small>
-      <Link to="/add-place">{t("Suggest an apartment","ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸೂಚಿಸಿ")} →</Link>
+      <ApartmentRequest/>
     </section>
     <nav className="resident-nav">{sections.map(([id,en,kn])=>
       <button key={id} aria-pressed={tab===id} onClick={()=>setParams({tab:id},{preventScrollReset:true})}>{t(en,kn)}</button>)}</nav>
     {tab==="near" && <>
-      <section>
-        <h2>{t("Book a service","ಸೇವೆಯನ್ನು ಬುಕ್ ಮಾಡಿ")}</h2>
-        <div className="resident-grid">{[["plumber","Plumber","ಪ್ಲಂಬರ್"],["electrician","Electrician","ಎಲೆಕ್ಟ್ರಿಷಿಯನ್"],["mechanic","Mechanic","ಮೆಕ್ಯಾನಿಕ್"]].map(([id,en,kn])=>
-          <Link key={id} to={"/home-services?skill="+id+"&area="+encodeURIComponent(areaSlug)}>{t(en,kn)}</Link>)}</div>
-        <Link to="/home-services?bookings=1#my-bookings">{t("My bookings","ನನ್ನ ಬುಕಿಂಗ್‌ಗಳು")}</Link>
-      </section>
       <section>
         <h2>{t("Near home","ಮನೆಯ ಹತ್ತಿರ")}</h2>
         <div className="resident-row resident-distance">
@@ -101,12 +98,20 @@ function Dashboard() {
         </details>}
         {nearby.isError || apartments.isError || !ready && !apartments.isPending ? <p role="alert">{unavailable}</p> :
           lat==null || nearby.isPending ? <p role="status">{t("Finding places…","ಹುಡುಕಲಾಗುತ್ತಿದೆ…")}</p> :
-          nearby.data.items.length===0 ? <p>{t("No verified matches here yet. Try a wider radius or suggest a place.","ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಸ್ಥಳ ಸೂಚಿಸಿ.")}</p> :
+          nearby.data.items.length===0 ? retail ? null : <p>{t("No verified matches here yet. Try a wider radius or suggest a place.","ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಸ್ಥಳ ಸೂಚಿಸಿ.")}</p> :
           nearby.data.items.map(p=><div className="resident-item" key={p.slug}>
             <Link to={placePath(p)}>{pick(p.name_en,p.name_te)} · {p.distance_km} km</Link>
             <button aria-pressed={prefs.saved.some(x=>x.slug===p.slug)} onClick={()=>togglePlace(p)}>{prefs.saved.some(x=>x.slug===p.slug)?t("Saved","ಉಳಿಸಲಾಗಿದೆ"):t("Save","ಉಳಿಸಿ")}</button>
           </div>)}
-        <div className="resident-row"><Link to={hub}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to="/add-place">{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
+        {retail && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
+          radius={radius} expand={setRadius} kind={cat} verified={nearby.data?.items??[]}/>}
+        <div className="resident-row"><Link to={hub}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={cat==="kirana"?"/add-place?category=kirana":"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
+      </section>
+      <section>
+        <h2>{t("Book a service","ಸೇವೆಯನ್ನು ಬುಕ್ ಮಾಡಿ")}</h2>
+        <div className="resident-grid">{[["plumber","Plumber","ಪ್ಲಂಬರ್"],["electrician","Electrician","ಎಲೆಕ್ಟ್ರಿಷಿಯನ್"],["mechanic","Mechanic","ಮೆಕ್ಯಾನಿಕ್"]].map(([id,en,kn])=>
+          <Link key={id} to={"/home-services?skill="+id+"&area="+encodeURIComponent(areaSlug)}>{t(en,kn)}</Link>)}</div>
+        <Link to="/home-services?bookings=1#my-bookings">{t("My bookings","ನನ್ನ ಬುಕಿಂಗ್‌ಗಳು")}</Link>
       </section>
     </>}
     {tab==="saved" && <section>

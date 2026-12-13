@@ -11,6 +11,7 @@ Leads and streets are never public.
 from __future__ import annotations
 
 import csv
+import hashlib
 from collections import Counter
 import io
 import re
@@ -23,6 +24,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.dialects.postgresql import insert
 
 from .. import locations, services as svc
 from ..auth import require_editor
@@ -160,6 +162,50 @@ def _missing(lead: FieldLead) -> list[str]:
     if not lead.category_id:
         need.append("category")
     return need
+
+
+class ApartmentRequest(BaseModel):
+    name: str = Field(min_length=3, max_length=100)
+    street: str = Field(min_length=3, max_length=100)
+    website: str = Field(default="", max_length=200)
+
+    @field_validator("name", "street")
+    @classmethod
+    def _public_text(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if (len(_norm(value)) < 3 or value[0] in "=+-@" or not any(c.isalpha() for c in value)
+                or re.search(r"www\.|https?:|@|\b(flat|unit|door|phone|mobile)\b|(?:\d[ -]*){8}", value, re.I)):
+            raise ValueError("Use only the public building name or street, without contact or unit details.")
+        return value
+
+
+@router.post("/pilot/apartment-requests", status_code=202,
+             dependencies=[Depends(limit("pilot-apartment-request", 8, 24 * 3600))])
+def request_apartment(data: ApartmentRequest, db: Session = Depends(get_db)):
+    """Route a resident suggestion to private field review. Do not reveal review status."""
+    town = locations.here()
+    if town.slug != "bengaluru":
+        raise HTTPException(404, "Unavailable here.")
+    result = {"received": True}
+    if data.website:
+        return result
+    cat = db.scalar(select(Category).where(Category.slug == "apartments"))
+    if not cat:
+        raise HTTPException(503, "Please try again later.")
+    name = _norm(data.name)
+    existing = db.execute(select(FieldLead.name, FieldLead.area_hint).where(FieldLead.category_id == cat.id))
+    for candidate, area in existing:
+        if _norm(candidate) == name and (not area or _norm(area) == _norm(data.street)):
+            return result
+    # The same name on a different street may represent a different development.
+    ref = "RES-" + hashlib.sha256((name + "|" + _norm(data.street)).encode()).hexdigest()[:16].upper()
+    db.execute(insert(FieldLead.__table__).values(
+        location_id=town.id, ref=ref, name=data.name, category_id=cat.id, category_hint="Apartment",
+        area_hint=data.street, status="needs_review", research_date=svc.local_today(),
+        notes="Resident request. Check existing leads and verify the public entrance before adding."
+    ).on_conflict_do_nothing(index_elements=["location_id", "ref"]))
+    db.commit()
+    return result
 
 
 # ---------- research leads ----------

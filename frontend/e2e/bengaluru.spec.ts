@@ -536,7 +536,7 @@ test("resident dashboard uses a checked apartment and remembers personal choices
   await expect(dash.getByRole("link",{name:"Example Store"})).toBeVisible();
   await tab("Remove");
   await tab("Community");
-  await expect(dash.locator('a[href="/bengaluru/society/space"]')).toBeVisible();
+  await expect(dash.getByRole("link",{name:/Members space/})).toHaveAttribute("href","/bengaluru/society/space");
   await tab("Offers");
   await expect(dash.locator("code")).toHaveText("SAVE10");
   await expect(dash.getByText("Expired deal")).toHaveCount(0);
@@ -555,4 +555,35 @@ test("resident dashboard uses a checked apartment and remembers personal choices
   await page.goto("/bengaluru/neighbourhood?lang=kn");
   await expect(dash.locator("h1")).toHaveText("ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್");
   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+test("Kodigehalli shops and apartment onboarding stay independent of verification", async ({page})=>{
+  await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const dash=page.locator(".resident");
+  const shops=dash.locator(".map-shops");
+  await expect(shops.getByText("Reliance Smart",{exact:true})).toBeVisible();
+  await expect(shops.getByRole("link",{name:"Directions to Reliance Smart"})).toHaveAttribute("href",/destination=13.004571,77.717477$/);
+  await expect(shops.getByText(/Mana Ooru hasn’t checked/)).toBeVisible();
+  await expect(shops.locator("article")).toHaveCount(4);
+  await shops.getByRole("button",{name:"Show more shops"}).click();
+  await expect(shops.locator("article")).toHaveCount(9);
+  await dash.getByRole("button",{name:"1 km",exact:true}).click();
+  await expect(shops.locator("article")).toHaveCount(0);
+  await shops.getByRole("button",{name:"Expand to 3 km"}).click();
+  await expect(shops.getByText("Reliance Smart",{exact:true})).toBeVisible();
+  await dash.getByLabel("Nearby category").selectOption("shops");
+  await expect(shops.getByText("Nail Zone",{exact:true})).toBeVisible();
+  await dash.getByText("Suggest an apartment",{exact:true}).click();
+  await dash.getByLabel("Apartment name").fill("M21 Example Homes");
+  await dash.getByLabel("Public road or landmark").fill("Example Road");
+  await dash.getByRole("button",{name:"Send to editors"}).click();
+  await expect(dash.getByText(/Thanks. Editors check/)).toBeVisible();
+  await expect(dash.locator("#home-pin option")).toHaveCount(1);
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=kirana&lang=en");
+  await expect(page.locator(".map-shops")).toBeVisible();
+  await page.getByRole("button",{name:"Open now"}).click();
+  await expect(page.locator(".map-shops")).toHaveCount(0);
+  await page.getByRole("link",{name:"Suggest a place"}).click();
+  await expect(page.locator("#ap-cat")).toHaveValue("kirana");
 });

@@ -1,0 +1,17 @@
+.map-shops {margin:16px 0;color:#20473e;overflow-wrap:anywhere}
+.ms-head,.map-shops article {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ms-head {flex-wrap:wrap}
+.ms-head span {border-radius:25px;background:#e6f4ee;color:#125743;padding:5px 11px;font-weight:650;font-size:.84rem}
+.map-shops p,.map-shops small {display:block;color:#526963;line-height:1.45;font-size:.86rem;margin:6px 0}
+.map-shops article {padding:14px 0;border-bottom:1px solid #e3eae6}
+.map-shops article div>a {font-weight:650;text-decoration:none}
+.map-shops article small {margin:3px 0 0}
+.map-shops .ms-go {flex:none;display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:600;background:#f0f6f3;border-radius:12px;text-decoration:none;font-size:.84rem}
+.map-shops button,.map-shops>small {margin-top:12px}
+.apartment-request,.resident .apartment-request {color:#143f36;background:#f1f8f4;border-radius:14px;padding:12px;margin:12px 0 0}
+.apartment-request summary {cursor:pointer;font-weight:650}
+.apartment-request form {display:grid;gap:10px}
+.apartment-request a,.resident .apartment-request a {color:#095440;margin:0}
+.apartment-request p {font-size:.92rem;line-height:1.5}
+.apartment-request label,.resident .apartment-request label {font-weight:600;display:block}
+.apartment-request input {background:white;color:#143f36;margin-top:6px}
