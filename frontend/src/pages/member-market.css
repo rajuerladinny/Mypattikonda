@@ -10,3 +10,9 @@
 .market-card img {max-width:100%;max-height:370px;border-radius:12px;object-fit:contain}
 .market-card label {display:flex;align-items:center;flex-wrap:wrap}
 .market-card label select {width:auto}
+.market-inbox,.market-ask,.market-note {border-radius:14px;padding:12px 15px;margin:12px 0;background:#edf6f0;color:#154d3f;overflow-wrap:anywhere}
+.market-inbox summary,.market-ask summary {font-weight:700;cursor:pointer;padding:4px 0}
+.market-inbox summary span {display:inline-block;margin-left:8px;padding:2px 9px;background:#145a3e;color:white;border-radius:16px;font-size:.82rem}
+.market-inbox article {display:grid;justify-items:start;gap:7px;background:white;border-radius:12px;padding:14px;margin:10px 0}
+.market-actions {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.market-ask select.input {width:100%;margin:0 0 12px}

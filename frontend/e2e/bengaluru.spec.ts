@@ -732,3 +732,54 @@ test("private apartment marketplace supports old posts, rentals, private photos 
   await expect(page.getByText("[Exchange] Story books")).toBeVisible();
   await expect(page.getByText("Rent · Reserved")).toHaveCount(0);
 });
+
+test("market enquiries support asking, withdrawing and answering privately",async({page})=>{
+  const updated="2026-12-13T10:00:00Z";
+  const item={id:5,kind:"buy-sell",body:"Wooden desk",by:"Example",created_at:updated,mine:false,can_remove:false,
+    market:{title:"Study desk",trade:"sell",status:"available",price:900}};
+  const question={id:10,post:5,title:"Study desk",status:"available",updated,sent:true,reply:null,question:"viewing"};
+  let sent=false;
+  let reply:string|null=null;
+  await page.route("**/api/society/space**",async route=>{
+    const req=route.request();
+    expect(req.headers()["x-member-key"]).toBe("example-only");
+    expect(req.url()).not.toContain("example-only");
+    if(req.method()==="GET"){
+      const received={...question,id:11,post:6,title:"Bicycle",question:"available",sent:false,reply};
+      return route.fulfill({json:{society:{name:"Example Apartments"},me:"Demo",posts:[item,{...item,id:6,mine:true,can_remove:true,market:{...item.market,title:"Bicycle"}}],
+        enquiries:sent?[question,received]:[received]}});
+    }
+    if(req.method()==="POST"){
+      expect(req.url()).toMatch(/posts\/5\/enquiries$/);
+      expect(req.postDataJSON()).toEqual({question:"viewing"});
+      sent=true;
+    }else if(req.method()==="DELETE"){
+      expect(req.url()).toMatch(/enquiries\/10$/);
+      sent=false;
+    }else{
+      expect(req.url()).toMatch(/enquiries\/11$/);
+      expect(req.postDataJSON()).toEqual({reply:"yes"});
+      reply="yes";
+    }
+    return route.fulfill({status:204});
+  });
+  await page.goto("/bengaluru/society/space?market=1&lang=en#example-only");
+  const ask=page.locator(".market-ask");
+  await expect(ask).toHaveCount(1);
+  await ask.locator("summary").click();
+  await ask.getByRole("combobox").selectOption("viewing");
+  await ask.getByRole("button",{name:"Send question"}).click();
+  await expect(page.locator(".market-note")).toContainText("Question sent");
+  const inbox=page.locator(".market-inbox");
+  await inbox.locator("summary").click();
+  await inbox.getByRole("button",{name:"Sent",exact:true}).click();
+  await expect(inbox.getByText("Can I see the item?")).toBeVisible();
+  await inbox.getByRole("button",{name:"Withdraw question"}).click();
+  await expect(ask).toHaveCount(1);
+  await inbox.getByRole("button",{name:"Received",exact:true}).click();
+  await inbox.getByRole("button",{name:"Yes",exact:true}).click();
+  await expect(inbox.getByText("Reply · Yes")).toBeVisible();
+  await expect(inbox.getByRole("button",{name:"No",exact:true})).toHaveCount(0);
+  await page.goto("/bengaluru/society/space?market=1&lang=kn#example-only");
+  await expect(inbox.locator("summary")).toContainText("ಖಾಸಗಿ ಪ್ರಶ್ನೆಗಳು");
+});

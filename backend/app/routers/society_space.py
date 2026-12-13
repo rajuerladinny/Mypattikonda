@@ -19,13 +19,13 @@ from typing import Literal
 from PIL import Image, ImageOps
 from fastapi import Response, APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import locations
 from ..db import get_db
-from ..models import SPACE_POST_KINDS, Society, SocietyMember, SocietyPost
+from ..models import SPACE_POST_KINDS, MarketEnquiry, Society, SocietyMember, SocietyPost
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
 from .societies import _area_ref, _society
@@ -166,7 +166,8 @@ def read_space(response: Response, market: bool = False, x_member_key: str = Hea
         stmt = stmt.where(SocietyPost.kind == "buy-sell")
     rows = db.scalars(stmt.order_by(SocietyPost.created_at.desc(), SocietyPost.id.desc()).limit(PAGE)).all()
     return {"society": {"name": soc.name, "area": _area_ref(soc.area)}, "me": me.name if me else None,
-            "posts": [_post(p, me, me is None) for p in rows]}
+            "posts": [_post(p, me, me is None) for p in rows],
+            **({"enquiries": _inbox(db, soc, me)} if market else {})}
 
 
 class Listing(BaseModel):
@@ -275,3 +276,77 @@ def availability(pid: int, data: Availability, x_member_key: str = Header(defaul
     post.market = {**post.market, "status": data.status}
     db.commit()
     return _post(post, me, me is None)
+
+
+class Question(BaseModel, extra="forbid"):
+    question: Literal["available", "negotiable", "viewing"]
+
+
+class Answer(BaseModel, extra="forbid"):
+    reply: Literal["yes", "no"]
+
+
+def _inbox(db: Session, soc: Society, me: SocietyMember | None) -> list[dict]:
+    # Association moderation rights do not confer access to a resident's inbox.
+    party = (or_(MarketEnquiry.asker_id == me.id, SocietyPost.member_id == me.id)
+             if me else SocietyPost.member_id.is_(None))
+    active = select(SocietyMember.id).where(SocietyMember.society_id == soc.id, SocietyMember.status == "approved")
+    stmt = (select(MarketEnquiry, SocietyPost.market)
+            .join(SocietyPost, MarketEnquiry.post_id == SocietyPost.id)
+            .where(SocietyPost.society_id == soc.id, SocietyPost.removed.is_(False), party,
+                   MarketEnquiry.asker_id.in_(active),
+                   or_(SocietyPost.member_id.is_(None), SocietyPost.member_id.in_(active)))
+            .order_by(MarketEnquiry.updated_at.desc(), MarketEnquiry.id.desc()))
+    # Keep pending questions visible even if newer listings push the item off the board.
+    pending = db.execute(stmt.where(MarketEnquiry.reply.is_(None))).all()
+    recent = db.execute(stmt.where(MarketEnquiry.reply.is_not(None)).limit(PAGE)).all()
+    return [{"id": row.id, "post": row.post_id, "title": item["title"], "status": item["status"],
+             "question": row.question, "reply": row.reply, "updated": row.updated_at,
+             "sent": bool(me and row.asker_id == me.id)} for row, item in pending + recent]
+
+
+@router.post("/society/space/posts/{pid}/enquiries", status_code=204, dependencies=[Depends(limit("space-ask", 30, 3600))])
+def enquire(pid: int, data: Question, x_member_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    me = _member(db, x_member_key)
+    post = _listing(db, pid, me.society_id)
+    if post.member_id == me.id:
+        raise HTTPException(403, "You cannot enquire about your own listing.")
+    if post.member_id is not None and (not post.member or post.member.status != "approved"):
+        raise HTTPException(404, "Listing unavailable.")
+    if post.market["status"] != "available":
+        raise HTTPException(409, "This listing is no longer available.")
+    db.add(MarketEnquiry(post_id=post.id, asker_id=me.id, question=data.question))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "You already have a pending question for this item.") from None
+
+
+@router.patch("/society/space/enquiries/{eid}", status_code=204, dependencies=[Depends(limit("space-answer", 60, 3600))])
+def answer_enquiry(eid: int, data: Answer, x_member_key: str = Header(default="", max_length=100),
+                   x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    soc, me = _who(db, x_member_key, x_society_key)
+    row = db.get(MarketEnquiry, eid, with_for_update=True)
+    if not row:
+        raise HTTPException(404, "Enquiry not found.")
+    post = _listing(db, row.post_id, soc.id)
+    asker = db.get(SocietyMember, row.asker_id)
+    if post.member_id != (me.id if me else None) or not asker or asker.status != "approved" or asker.society_id != soc.id:
+        raise HTTPException(404, "Enquiry not found.")
+    if row.reply or post.market["status"] != "available":
+        raise HTTPException(409, "This enquiry is no longer open.")
+    row.reply = data.reply
+    db.commit()
+
+
+@router.delete("/society/space/enquiries/{eid}", status_code=204, dependencies=[Depends(limit("space-ask", 30, 3600))])
+def withdraw_enquiry(eid: int, x_member_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    me = _member(db, x_member_key)
+    row = db.get(MarketEnquiry, eid, with_for_update=True)
+    if not row or row.asker_id != me.id:
+        raise HTTPException(404, "Enquiry not found.")
+    if row.reply:
+        raise HTTPException(409, "This question has already been answered.")
+    db.delete(row)
+    db.commit()

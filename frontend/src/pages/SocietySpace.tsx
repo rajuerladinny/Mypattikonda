@@ -1,3 +1,4 @@
+import { AskPrivately, EnquiryInbox, type Enquiry, type EnquiryAction } from "./MarketEnquiries";
 import { ListingCard, ListingFields, MarketFilters, emptyFilter, listingData, matchesMarket, type Market } from "./MemberMarket";
 import { AssociationSteps } from "../components/LocalOnboarding";
 /* Members-only space for apartment associations (Kodigehalli pilot, M8).
@@ -27,7 +28,7 @@ const KINDS: [string, string, T3][] = [
 const ASSOCIATION_ONLY = new Set(["announcement", "maintenance"]);
 
 interface Post { market?:Market|null; id: number; kind: string; body: string; created_at: string; by: string | null; mine: boolean; can_remove: boolean }
-interface Space { society: { name: string; area: { name_en: string } | null }; me: string | null; posts: Post[] }
+interface Space { enquiries?:Enquiry[]; society: { name: string; area: { name_en: string } | null }; me: string | null; posts: Post[] }
 
 async function call<R>(headers: Record<string, string>, path: string, init?: RequestInit): Promise<R> {
   const r = await fetch(`/api${path}`, { ...init, headers: { ...headers, "X-Location": ooruSlug(), "Content-Type": "application/json" } });
@@ -104,9 +105,18 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
   const [filters,setFilters]=useState(emptyFilter);
   const [compose,setCompose]=useState(false);
   const [f,setF]=useState({kind:market?"buy-sell":isAssoc?"announcement":"discussion",body:""});
-  const q=useQuery({queryKey:["society-space",who,market],retry:false,gcTime:0,refetchOnMount:"always",
+  const q=useQuery({queryKey:["society-space",who,market],refetchInterval:market?60000:false,retry:false,gcTime:0,refetchOnMount:"always",
     queryFn:()=>call<Space>(who,market?"/society/space?market=true":"/society/space")});
   const refresh=()=>qc.invalidateQueries({queryKey:["society-space"]});
+  const enquiry=useMutation({
+    mutationFn:(a:EnquiryAction)=>{
+      const path="/society/space/";
+      if(a.kind==="ask") return call(who,path+"posts/"+a.id+"/enquiries",{method:"POST",body:JSON.stringify({question:a.question})});
+      return call(who,path+"enquiries/"+a.id,a.kind==="withdraw"?{method:"DELETE"}:
+        {method:"PATCH",body:JSON.stringify({reply:a.reply})});
+    },
+    onSettled:refresh,
+  });
   const availability=useMutation({
     mutationFn:({id,status}:{id:number;status:string})=>call(who,`/society/space/posts/${id}/availability`,{method:"PATCH",body:JSON.stringify({status})}),
     onSuccess:refresh,
@@ -130,6 +140,9 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
     {!isAssoc && <button type="button" className="btn btn-quiet" onClick={onForget}>{T(["Forget this link", "ఈ లింక్ మర్చిపోండి", "ಈ ಲಿಂಕ್ ಮರೆತುಬಿಡಿ"])}</button>}</>;
   const d = q.data;
   if (!d) return <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />;
+  const enquiries=d.enquiries??[];
+  const pending=new Set(enquiries.filter(e=>e.sent && !e.reply).map(e=>e.post));
+  const controls={T,busy:enquiry.isPending,act:enquiry.mutate};
   const visible=d.posts.filter(p=>(!topic || p.kind===topic) && (!market || matchesMarket(p,filters)));
   const kinds = KINDS.filter(([k]) => isAssoc || !ASSOCIATION_ONLY.has(k));
   return (
@@ -141,6 +154,8 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
           {compose?T(["Cancel","రద్దు","ರದ್ದು"]):T(["List an item","వస్తువును చేర్చండి","ವಸ್ತು ಸೇರಿಸಿ"])}
         </button>
       </div>}
+      {market && !compose && <EnquiryInbox {...controls} rows={enquiries} locale={locale}
+        error={enquiry.variables?.kind!=="ask"?enquiry.error?.message:undefined}/>}
       {(!market || compose) && <form className="panel form" style={{ maxWidth: "none" }} onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); post.mutate(new FormData(e.currentTarget)); }}>
         <ul className="chips" aria-label={T(["Kind", "రకం", "ವಿಧ"])}>{kinds.map(([kind, icon, label]) => (
           <li key={kind}><button type="button" className={`chip${f.kind === kind ? " chip-on" : ""}`} aria-pressed={f.kind === kind} onClick={() => {setF({ ...f, kind });setCompose(true);if(kind==="buy-sell" || market)setTopic(kind==="buy-sell"?kind:"")}}>{icon} {T(label)}</button></li>))}</ul>
@@ -166,6 +181,9 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
           <div className="small muted">{k?.[1]} {k ? T(k[2]) : p.kind} · {p.by ?? T(["Association", "సంఘం", "ಸಂಘ"])} · {formatShow(p.created_at, locale)}</div>
           <ListingCard post={p} who={who} T={T} change={status=>availability.mutate({id:p.id,status})} busy={availability.isPending}/>
           <p style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}>{p.body}</p>
+          {market && !isAssoc && !p.mine && p.market?.status==="available" &&
+            <AskPrivately {...controls} id={p.id} pending={pending.has(p.id)}
+              error={enquiry.variables?.kind==="ask" && enquiry.variables.id===p.id?enquiry.error?.message:undefined}/>}
           {p.can_remove && <button type="button" className="btn btn-quiet btn-small" disabled={remove.isPending}
             onClick={() => confirm(T(["Remove this post?", "ఈ పోస్ట్ తీసేయాలా?", "ಈ ಪೋಸ್ಟ್ ತೆಗೆಯಬೇಕೇ?"])) && remove.mutate(p.id)}>{T(["Remove", "తీసేయండి", "ತೆಗೆಯಿರಿ"])}</button>}
         </li>;
