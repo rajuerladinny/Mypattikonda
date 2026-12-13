@@ -477,3 +477,34 @@ test("Bengaluru owner lookup and association paths keep private forms separate",
   await expect(page.locator("#shop_name_te")).toHaveAttribute("lang","te");
   await expect(page.locator(".local-start")).toHaveCount(0);
 });
+
+test("Kodigehalli list search avoids tiles and preserves filters across views", async ({page}) => {
+  let tiles = 0;
+  await page.route("https://tile.openstreetmap.org/**", route => { tiles++; return route.abort(); });
+  await page.addInitScript(() => Object.defineProperty(navigator,"clipboard",{value:{
+    writeText: async (url:string) => sessionStorage.setItem("test-copy",url),
+  }}));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=apartments&view=list&lang=en&ignored=1");
+  await expect(page.getByText(/Verified places within 3 km/)).toBeVisible();
+  const name = page.getByRole("searchbox",{name:"Place name"});
+  await name.fill("Oceanus Classic");
+  const pending = page.waitForResponse(r=>r.url().includes("/api/places?") && new URL(r.url()).searchParams.get("q")==="Oceanus Classic");
+  await name.press("Enter");
+  expect((await pending).ok()).toBeTruthy();
+  await expect(page.getByRole("link",{name:/Search Google Maps/})).toHaveAttribute("href",/Oceanus%20Classic/);
+  await page.getByRole("button",{name:"Expand to 5 km"}).click();
+  await expect(page.getByText(/Verified places within 5 km/)).toBeVisible();
+  await page.getByRole("button",{name:"Copy link"}).click();
+  await expect(page.getByText("Link copied")).toBeVisible();
+  const url = new URL(await page.evaluate(()=>sessionStorage.getItem("test-copy")!));
+  expect(url.pathname).toBe("/bengaluru/map");
+  expect(Object.fromEntries(url.searchParams)).toEqual({pilot:"kodigehalli",radius:"5",category:"apartments",q:"Oceanus Classic",view:"list",lang:"en"});
+  expect(tiles).toBe(0);
+  await page.getByRole("button",{name:"Map",exact:true}).click();
+  await expect(page.locator(".leaflet-tooltip")).toContainText("Sowmya Sankalp");
+  await page.getByRole("button",{name:"List",exact:true}).click();
+  await expect(page.locator(".map-box")).toHaveCount(0);
+  await expect(name).toHaveValue("Oceanus Classic");
+  await page.getByRole("button",{name:"Clear filters"}).click();
+  await expect(name).toHaveValue("");
+});

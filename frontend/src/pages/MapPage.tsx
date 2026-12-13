@@ -51,14 +51,24 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const group = !categories && requestedGroup && Object.hasOwn(GROUP_COLOR, requestedGroup) ? requestedGroup : "";
   const [geo, setGeo] = useState<Geo>({ state: "idle" });
   const radius = params.get("radius") === "5" ? 5 : 3;
-  const filters = (id:string, km = radius, type = "", onlyOpen = open) => new URLSearchParams({
+  const list = Boolean(centre && params.get("view") === "list");
+  const term = centre ? (params.get("q") ?? "").trim().slice(0,120) : "";
+  const [copy, setCopy] = useState<{url:string, ok:boolean}>();
+  const filters = (id:string, km = radius, type = "", onlyOpen = open, search = term, listOnly = list) => new URLSearchParams({
     ...(centre ? {pilot:"kodigehalli", radius:String(km)} : {}), ...(id ? {group:id} : {}),
     ...(type ? {category:type} : {}), ...(onlyOpen ? {open:"1"} : {}),
+    ...(search ? {q:search} : {}), ...(listOnly ? {view:"list"} : {}),
     ...(centre && params.has("lang") ? {lang} : {}),
   });
-  const near = centre ? {near_lat:centre.lat, near_lng:centre.lng, radius_km:radius, verified:"true", category:categories, open_now:open ? "true" : undefined} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
+  const shareUrl = new URL(townPath("/map") + "?" + filters(group,radius,category), window.location.origin).href;
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(shareUrl); setCopy({url:shareUrl,ok:true}); }
+    catch { setCopy({url:shareUrl,ok:false}); }
+  };
+  const near = centre ? {q:term || undefined, near_lat:centre.lat, near_lng:centre.lng, radius_km:radius, verified:"true", category:categories, open_now:open ? "true" : undefined} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
   const q = useQuery({
-    queryKey: ["places", { mapped: true, group, ...near }],
+    queryKey: ["places", town.slug, { mapped: true, group, ...near }],
+    staleTime: centre ? 30000 : 0,
     queryFn: () => api.places({ mapped: "true", group: group || undefined, limit: 100, ...near }),
   });
   const items = q.data?.items ?? [];
@@ -70,14 +80,15 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const meMarker = useRef<L.CircleMarker | null>(null);
 
   useEffect(() => {
-    if (!mapEl.current || map.current) return;
+    if (list || !mapEl.current || map.current) return;
+    setTilesFailed(false);
     map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView([town.latitude ?? 15.4, town.longitude ?? 77.52], 15);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).on("tileerror", () => setTilesFailed(true)).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
-    return () => { map.current?.remove(); map.current = null; };
-  }, []);
+    return () => { map.current?.remove(); map.current = null; layer.current = null; };
+  }, [list]);
 
   // Keep the boundary independent of result refreshes and tile errors.
   const lat = centre?.lat, lng = centre?.lng;
@@ -96,7 +107,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
       marker.remove();
       ring.remove();
     };
-  }, [lat, lng, radius, lang]);
+  }, [lat, lng, radius, lang, list]);
 
   useEffect(() => {
     const m = map.current, lg = layer.current;
@@ -120,7 +131,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     if (geo.state === "ok" && geo.lat != null && geo.lng != null) bounds.push([geo.lat, geo.lng]);
     if (bounds.length > 1) m.fitBounds(L.latLngBounds(bounds), { padding: [32, 32], maxZoom: 17 });
     else if (bounds.length === 1) m.setView(bounds[0], 16);
-  }, [items, geo, pick, centre]);
+  }, [items, geo, pick, centre, list]);
 
   const locate = () => {
     if (!navigator.geolocation) { setGeo({ state: "denied" }); return; }
@@ -159,6 +170,28 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             onClick={() => setParams(filters(group,km,category), {replace:true,preventScrollReset:true})}>{km} {tr("km","ಕಿಮೀ")}</button>)}
         </div>
       </section>}
+      {centre && <>
+        <form role="search" className="flex gap-2 mb-3" onSubmit={e=>{
+          e.preventDefault();
+          const value = String(new FormData(e.currentTarget).get("name") ?? "").trim();
+          setParams(filters(group,radius,category,open,value),{preventScrollReset:true});
+        }}>
+          <input key={term} className="input min-w-0 flex-1" type="search" name="name" maxLength={120}
+            aria-label={tr("Place name","ಸ್ಥಳದ ಹೆಸರು")} defaultValue={term}
+            placeholder={tr("Find an apartment, shop or school","ಅಪಾರ್ಟ್‌ಮೆಂಟ್, ಅಂಗಡಿ ಅಥವಾ ಶಾಲೆ ಹುಡುಕಿ")} />
+          <button className="btn">{tr("Search","ಹುಡುಕಿ")}</button>
+        </form>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {[true,false].map(mode=><button key={String(mode)} aria-pressed={mode===list}
+            className={"btn btn-small" + (mode===list ? "" : " btn-quiet")}
+            onClick={()=>setParams(filters(group,radius,category,open,term,mode),{preventScrollReset:true})}>
+            {mode ? tr("List","ಪಟ್ಟಿ") : tr("Map","ನಕ್ಷೆ")}
+          </button>)}
+          <button className="btn btn-small btn-quiet" onClick={copyLink}>{tr("Copy link","ಲಿಂಕ್ ನಕಲಿಸಿ")}</button>
+          {copy?.url === shareUrl && (copy.ok ? <span role="status">{tr("Link copied","ಲಿಂಕ್ ನಕಲಾಗಿದೆ")}</span> :
+            <input className="input" aria-label={tr("Search link","ಹುಡುಕಾಟದ ಲಿಂಕ್")} readOnly value={shareUrl} onFocus={e=>e.target.select()}/>)}
+        </div>
+      </>}
       {centre && <div className="lake-tools">
         <select aria-label={tr("Place category","ಸ್ಥಳದ ವಿಭಾಗ")} value={category}
           onChange={e=>setParams(filters("",radius,e.target.value),{preventScrollReset:true})}>
@@ -169,7 +202,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           onClick={()=>setParams(filters(group,radius,category,!open),{preventScrollReset:true})}>
           {open && <span aria-hidden="true">✓ </span>}{tr("Open now","ಈಗ ತೆರೆದಿವೆ")}
         </button>
-        {(category || open || group) && <button className="btn btn-quiet btn-small" onClick={()=>setParams(filters("",radius,"",false),{preventScrollReset:true})}>
+        {(category || open || group || term) && <button className="btn btn-quiet btn-small" onClick={()=>setParams(filters("",radius,"",false,""),{preventScrollReset:true})}>
           {tr("Clear filters","ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ")}</button>}
       </div>}
       <div className="seg" role="group" aria-label={t("shops.filters")} style={{ marginBottom: 12, flexWrap: "wrap" }}>
@@ -184,13 +217,19 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           (q.data.total > items.length ? tr(" · Nearest 100 shown", " · ಹತ್ತಿರದ 100 ಸ್ಥಳಗಳು") : "") :
           geo.state === "locating" ? t("map.locating") : geo.state === "denied" ? t("map.denied") : geo.state === "ok" ? t("map.privacy") : t("map.notOnMap")}
       </p>
-      {centre && tilesFailed && <p role="status">{tr("Some map tiles could not load.", "ನಕ್ಷೆಯ ಕೆಲವು ಭಾಗಗಳು ಲೋಡ್ ಆಗಿಲ್ಲ.")}{" "}
+      {centre && !list && tilesFailed && <p role="status">{tr("Some map tiles could not load.", "ನಕ್ಷೆಯ ಕೆಲವು ಭಾಗಗಳು ಲೋಡ್ ಆಗಿಲ್ಲ.")}{" "}
         <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${centre.lat},${centre.lng}`}>{tr("Open Sowmya Sankalp map pin","ಸೌಮ್ಯ ಸಂಕಲ್ಪ ನಕ್ಷೆ ನೋಡಿ")} ↗</a></p>}
-      <div className="map-layout">
-        <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />
+      <div className={list ? "" : "map-layout"}>
+        {!list && <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />}
         <div>
         {centre && <div className="mb-3 rounded-2xl border border-clay bg-white p-4">
           {q.data?.total === 0 && <p className="mt-0">{tr("No verified pins match this search yet.", "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಇನ್ನೂ ಇಲ್ಲ.")}</p>}
+          {q.data?.total === 0 && (term || category) && <p>
+            <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/search/?api=1&query=" +
+              encodeURIComponent((term || lakeTypes.find(([id])=>id===category)?.[1]) + " near Sowmya Sankalp, Kodigehalli, KR Puram, Bengaluru")}>
+              {tr("Search Google Maps (external)","Google Maps ನಲ್ಲಿ ಹುಡುಕಿ (ಬಾಹ್ಯ)")} ↗
+            </a>
+          </p>}
           {q.data?.total === 0 && radius === 3 && <button className="btn btn-small btn-quiet mb-2 mr-2"
             onClick={()=>setParams(filters(group,5,category),{preventScrollReset:true})}>{tr("Expand to 5 km","5 ಕಿಮೀ ವರೆಗೆ ಹುಡುಕಿ")}</button>}
           {q.isError && <button className="btn btn-small btn-quiet mr-2" onClick={()=>q.refetch()}>{tr("Try again","ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ")}</button>}
