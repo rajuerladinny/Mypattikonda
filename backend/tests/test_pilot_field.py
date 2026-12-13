@@ -43,7 +43,7 @@ def test_import_review_add_and_export(client, editor, db):
     client.patch(patch, json={"status": "confirmed"}, headers={**editor, **BLR})
     r = client.post(add, headers={**editor, **BLR})
     assert r.status_code == 422 and "address" in r.json()["detail"]
-    # The reviewer's entrance pin, 1 km north of the lake.
+    # The reviewer's entrance pin, 1 km north of Sowmya Sankalp.
     body = {"latitude": LAT + 1 / 111.0, "longitude": LNG, "address": "Test Road, Sadaramangala", "pin": "560067",
             "reviewer": "Field team", "checked_on": svc.local_today().isoformat()}
     out = client.patch(patch, json=body, headers={**editor, **BLR}).json()
@@ -176,3 +176,21 @@ def test_preview_and_conflicting_rows(client, editor):
     result = client.post(path, headers=hdr, json={"csv": bad}).json()
     assert result["skipped_count"] == 4 and result["updated"] == result["added"] == 0
     assert _leads(client, editor)["counts"]["confirmed"] == 0
+
+def test_refresh_only_generated_map_distances(db):
+    from app.pilot_starter import prepare_fieldwork
+
+    prepare_fieldwork(db)
+    with locations.using("bengaluru"):
+        lead = db.query(FieldLead).filter_by(ref="OSM-W96550628").one()
+        assert lead.area_hint == "~250 m · Sowmya Sankalp"
+        lead.area_hint = "~466 m · Sadaramangala Lake"
+        lead.status = "rejected"
+        other = db.query(FieldLead).filter_by(ref="OSM-N10864500320").one()
+        other.area_hint = "Survey team notes"
+        db.commit()
+        assert prepare_fieldwork(db) == (0, 0)
+        db.refresh(lead)
+        db.refresh(other)
+        assert lead.area_hint == "~250 m · Sowmya Sankalp" and lead.status == "rejected"
+        assert other.area_hint == "Survey team notes"

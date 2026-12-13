@@ -329,7 +329,7 @@ def add_lead(lid: int, db: Session = Depends(get_db)):
         raise HTTPException(422, "Still needed: " + ", ".join(missing).replace("_", " ") + ".")
     km, zone = _zone(lead.latitude, lead.longitude)
     if zone == "outside":
-        raise HTTPException(422, f"This entrance is {km} km from the lake, outside the {PILOT['max_km']} km pilot.")
+        raise HTTPException(422, f"This entrance is {km} km from Sowmya Sankalp, outside the {PILOT['max_km']} km pilot.")
     if dupes := _duplicates(lead, db.scalars(select(Place)).all()):
         raise HTTPException(409, f"Looks like an existing listing: {dupes[0]['name_en']} ({dupes[0]['slug']}).")
     taken = set(db.scalars(select(Place.slug)).all())

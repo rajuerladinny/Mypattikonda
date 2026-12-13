@@ -57,7 +57,7 @@ interface OsmResult { radius_km: number; found: number; would_add: number; added
   skipped: { outside?: number; already_listed: number; no_category: number; no_location: number };
   sample: { ref: string; name_en: string; name_te: string | null; category: string; phone: string | null }[]; credit: string }
 
-/** `pilot`: centre on Sadaramangala (Kodigehalli) Lake instead of the town centre, 5 km by default. */
+/** `pilot`: centre on Sowmya Sankalp Apartment instead of the town centre, 5 km by default. */
 export function OsmStarter({ pilot = false }: { pilot?: boolean }) {
   const { town } = useOoru();
   const [radius, setRadius] = useState("");
@@ -67,7 +67,7 @@ export function OsmStarter({ pilot = false }: { pilot?: boolean }) {
     .then(setResult));
   return (
     <details className="panel" style={{ marginTop: 24 }} open={pilot}>
-      <summary><strong>🗺️ {ta(pilot ? "Fill the pilot from OpenStreetMap" : "Town starter from OpenStreetMap")}</strong> · {pilot ? ta("Kodigehalli, from the lake") : town.name_en}</summary>
+      <summary><strong>🗺️ {ta(pilot ? "Fill the pilot from OpenStreetMap" : "Town starter from OpenStreetMap")}</strong> · {pilot ? ta("Kodigehalli, from Sowmya Sankalp") : town.name_en}</summary>
       <p className="muted">{ta("Brings in named hospitals, banks, schools, shops, temples and more around the town centre from OpenStreetMap, as drafts. Check each one (call the phone number, look at the location) before publishing. Places already listed are skipped, so it is safe to run again.")}</p>
       <div className="btn-row" style={{ alignItems: "end" }}>
         <div className="field" style={{ margin: 0 }}><label htmlFor="osm-r">{ta("Distance from the centre (km)")}</label>
