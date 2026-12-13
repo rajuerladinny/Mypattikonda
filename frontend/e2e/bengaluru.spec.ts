@@ -397,6 +397,11 @@ test("pilot sheet preview is reversible and imported leads are searchable", asyn
   await expect(queue.locator('input[id^="ld-latitude-"]')).toHaveValue("13.003100");
   await nav.getByRole("button",{name:"How it works"}).click();
   await expect(page.locator(".pilot-help li")).toHaveCount(4);
+  const guide = page.locator(".pilot-help");
+  await guide.getByRole("button",{name:"తెలుగు"}).click();
+  await expect(guide.locator("h3")).toContainText("సందర్శన");
+  await guide.getByRole("button",{name:"ಕನ್ನಡ"}).click();
+  await expect(guide.locator("h3")).toContainText("ಭೇಟಿ");
   await nav.getByRole("button", {name:"Progress"}).click();
   await nav.getByRole("button", {name:"Review places"}).click();
   await expect(queue.getByRole("searchbox")).toHaveValue(id);

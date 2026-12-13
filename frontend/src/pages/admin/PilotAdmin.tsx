@@ -68,17 +68,32 @@ function PilotWorkspace() {
     </div>
     {[<FieldLeads/>, <SurveyStreets/>, <PilotCoverage/>, <Claims/>, <><OsmStarter pilot />
       <p className="small muted">{ta("Imported places start as drafts and don't count above until someone checks them: residents answer \"Is it there?\" on the Help check page, or an editor checks and publishes them in Listings.")}</p></>,
-      <section className="pilot-help">
-        <h3>{taPick("From first visit to publication", "సందర్శన నుంచి ప్రచురణ వరకు", "ಭೇಟಿಯಿಂದ ಪ್ರಕಟಣೆಯವರೆಗೆ")}</h3>
-        <ol>
-          <li>{taPick("Pick a street and enter the reviewer’s name. Check every entrance before marking the street done.", "వీధిని ఎంచుకుని పరిశీలకుని పేరు నమోదు చేయండి. ప్రతి ప్రవేశాన్ని పరిశీలించాకే పూర్తయిందని గుర్తించండి.", "ಬೀದಿಯನ್ನು ಆರಿಸಿ ಪರಿಶೀಲಕರ ಹೆಸರು ನಮೂದಿಸಿ. ಪ್ರತಿ ಪ್ರವೇಶವನ್ನು ಪರಿಶೀಲಿಸಿದ ನಂತರವೇ ಪೂರ್ಣ ಎಂದು ಗುರುತಿಸಿ.")}</li>
-          <li>{taPick("Search for the place by name or area. Open Review and check the name and category against the signboard.", "పేరు లేదా ప్రాంతం ద్వారా వెతకండి. బోర్డుతో పేరు, వర్గం సరిపోల్చండి.", "ಹೆಸರು ಅಥವಾ ಪ್ರದೇಶದಿಂದ ಹುಡುಕಿ. ಫಲಕದೊಂದಿಗೆ ಹೆಸರು ಮತ್ತು ವರ್ಗ ಹೋಲಿಸಿ.")}</li>
-          <li>{taPick("At the entrance, record the GPS pin, address, postal code, reviewer and visit date. Save partial work. Confirm only after checking every detail.", "ప్రవేశం వద్ద GPS, చిరునామా, పిన్‌కోడ్, పరిశీలకుని పేరు, తేదీ నమోదు చేయండి. అన్ని వివరాలు చూసి నిర్ధారించండి.", "ಪ್ರವೇಶದಲ್ಲಿ GPS, ವಿಳಾಸ, ಪಿನ್ ಕೋಡ್, ಪರಿಶೀಲಕರ ಹೆಸರು ಮತ್ತು ದಿನಾಂಕ ದಾಖಲಿಸಿ. ಎಲ್ಲವನ್ನೂ ಪರಿಶೀಲಿಸಿ ದೃಢೀಕರಿಸಿ.")}</li>
-          <li>{taPick("Open Confirmed and check for duplicates. Add as draft, then publish separately in Listings. Progress counts checked, published places only.", "నిర్ధారించిన వాటిలో నకళ్లు చూసి డ్రాఫ్ట్‌గా చేర్చండి. జాబితాల్లో వేరుగా ప్రచురించండి. పరిశీలించి ప్రచురించినవే లెక్కలోకి వస్తాయి.", "ದೃಢೀಕೃತ ಸ್ಥಳಗಳಲ್ಲಿ ನಕಲು ಪರಿಶೀಲಿಸಿ ಕರಡಾಗಿ ಸೇರಿಸಿ. ಪಟ್ಟಿಯಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಪ್ರಕಟಿಸಿ. ಪರಿಶೀಲಿಸಿ ಪ್ರಕಟಿಸಿದ ಸ್ಥಳಗಳು ಮಾತ್ರ ಎಣಿಕೆಯಾಗುತ್ತವೆ.")}</li>
-        </ol>
-      </section>
+      <PilotGuide/>
     ].map((panel,i)=><section key={i} aria-label={labels[i]} hidden={view!==i} id={`pilot-view-${i}`}>{panel}</section>)}
   </div>;
+}
+
+function PilotGuide() {
+  const [choice, setLanguage] = useState<"en"|"te"|"kn">();
+  const language = choice ?? taPick("en", "te", "kn");
+  const translate = (en:string, te:string, kn:string) => language==="kn" ? kn : language==="te" ? te : en;
+  return (
+      <section className="pilot-help" lang={language}>
+        <div className="btn-row" role="group" aria-label={translate("Guide language","వివరణ భాష","ಮಾರ್ಗದರ್ಶಿ ಭಾಷೆ")}>
+          {([["en","English"],["kn","ಕನ್ನಡ"],["te","తెలుగు"]] as const).map(([code,label]) =>
+            <button type="button" key={code} lang={code} aria-pressed={language===code}
+              className={language===code ? "btn btn-small" : "btn btn-small btn-quiet"}
+              onClick={()=>setLanguage(code)}>{label}</button>)}
+        </div>
+        <h3>{translate("From first visit to publication", "సందర్శన నుంచి ప్రచురణ వరకు", "ಭೇಟಿಯಿಂದ ಪ್ರಕಟಣೆಯವರೆಗೆ")}</h3>
+        <ol>
+          <li>{translate("Pick a street and enter the reviewer’s name. Check every entrance before marking the street done.", "వీధిని ఎంచుకుని పరిశీలకుని పేరు నమోదు చేయండి. ప్రతి ప్రవేశాన్ని పరిశీలించాకే పూర్తయిందని గుర్తించండి.", "ಬೀದಿಯನ್ನು ಆರಿಸಿ ಪರಿಶೀಲಕರ ಹೆಸರು ನಮೂದಿಸಿ. ಪ್ರತಿ ಪ್ರವೇಶವನ್ನು ಪರಿಶೀಲಿಸಿದ ನಂತರವೇ ಪೂರ್ಣ ಎಂದು ಗುರುತಿಸಿ.")}</li>
+          <li>{translate("Search for the place by name or area. Open Review and check the name and category against the signboard.", "పేరు లేదా ప్రాంతం ద్వారా వెతకండి. బోర్డుతో పేరు, వర్గం సరిపోల్చండి.", "ಹೆಸರು ಅಥವಾ ಪ್ರದೇಶದಿಂದ ಹುಡುಕಿ. ಫಲಕದೊಂದಿಗೆ ಹೆಸರು ಮತ್ತು ವರ್ಗ ಹೋಲಿಸಿ.")}</li>
+          <li>{translate("At the entrance, record the GPS pin, address, postal code, reviewer and visit date. Save partial work. Confirm only after checking every detail.", "ప్రవేశం వద్ద GPS, చిరునామా, పిన్‌కోడ్, పరిశీలకుని పేరు, తేదీ నమోదు చేయండి. అన్ని వివరాలు చూసి నిర్ధారించండి.", "ಪ್ರವೇಶದಲ್ಲಿ GPS, ವಿಳಾಸ, ಪಿನ್ ಕೋಡ್, ಪರಿಶೀಲಕರ ಹೆಸರು ಮತ್ತು ದಿನಾಂಕ ದಾಖಲಿಸಿ. ಎಲ್ಲವನ್ನೂ ಪರಿಶೀಲಿಸಿ ದೃಢೀಕರಿಸಿ.")}</li>
+          <li>{translate("Open Confirmed and check for duplicates. Add as draft, then publish separately in Listings. Progress counts checked, published places only.", "నిర్ధారించిన వాటిలో నకళ్లు చూసి డ్రాఫ్ట్‌గా చేర్చండి. జాబితాల్లో వేరుగా ప్రచురించండి. పరిశీలించి ప్రచురించినవే లెక్కలోకి వస్తాయి.", "ದೃಢೀಕೃತ ಸ್ಥಳಗಳಲ್ಲಿ ನಕಲು ಪರಿಶೀಲಿಸಿ ಕರಡಾಗಿ ಸೇರಿಸಿ. ಪಟ್ಟಿಯಲ್ಲಿ ಪ್ರತ್ಯೇಕವಾಗಿ ಪ್ರಕಟಿಸಿ. ಪರಿಶೀಲಿಸಿ ಪ್ರಕಟಿಸಿದ ಸ್ಥಳಗಳು ಮಾತ್ರ ಎಣಿಕೆಯಾಗುತ್ತವೆ.")}</li>
+        </ol>
+      </section>
+  );
 }
 
 function PilotCoverage() {
