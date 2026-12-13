@@ -290,6 +290,8 @@ test("Neighbourhood service selection scopes skills, ID checks and wider search"
   await page.locator(".hs-skill").filter({hasText:"Electrician"}).click();
   await expect(page).toHaveURL(/skill=electrician&verified=1/);
   const maps = page.getByRole("link",{name:/Search Google Maps in Whitefield/});
+  await expect(page.locator("#hs-workers h2")).toContainText("Electrician");
+  await expect(maps).toHaveAttribute("href", /query=Electrician/);
   const url = new URL((await maps.getAttribute("href"))!);
   expect(url.origin).toBe("https://www.google.com");
   expect(url.searchParams.get("query")).toContain("Electrician");
