@@ -24,43 +24,72 @@ from . import services as svc
 from .models import Category, Place
 
 SOURCE = "OpenStreetMap contributors (ODbL)"
-MAX_PLACES = 600
+MAX_PLACES = 1500
 SAME_PLACE_METRES = 150
 
 # (OSM key, value or "*") → our category. Checked in order; the first match wins.
 RULES: list[tuple[str, str, str]] = [
     ("amenity", "hospital", "hospitals"), ("amenity", "clinic", "hospitals"), ("amenity", "doctors", "hospitals"),
+    ("amenity", "dentist", "hospitals"), ("healthcare", "laboratory", "diagnostic-labs"),
     ("healthcare", "*", "hospitals"), ("amenity", "pharmacy", "pharmacies"), ("shop", "chemist", "pharmacies"),
-    ("amenity", "veterinary", "veterinary"), ("amenity", "police", "police"),
-    ("amenity", "bank", "banks-atms"), ("amenity", "atm", "banks-atms"),
-    ("amenity", "school", "schools"), ("amenity", "kindergarten", "schools"),
+    ("amenity", "veterinary", "veterinary"), ("shop", "pet", "pet-care"), ("shop", "pet_grooming", "pet-care"),
+    ("amenity", "police", "police"),
+    ("amenity", "bank", "banks-atms"), ("amenity", "atm", "banks-atms"), ("office", "insurance", "insurance"),
+    ("amenity", "school", "schools"), ("amenity", "kindergarten", "tuition-preschools"),
+    ("amenity", "prep_school", "tuition-preschools"), ("amenity", "training", "tuition-preschools"),
     ("amenity", "college", "colleges"), ("amenity", "university", "colleges"),
     ("amenity", "post_office", "post-offices"), ("amenity", "fuel", "petrol-bunks"),
-    ("amenity", "cinema", "cinemas"),
-    ("amenity", "restaurant", "restaurants"), ("amenity", "fast_food", "restaurants"), ("amenity", "cafe", "restaurants"),
+    ("amenity", "cinema", "cinemas"), ("shop", "mall", "malls-entertainment"), ("leisure", "amusement_arcade", "malls-entertainment"),
+    ("amenity", "restaurant", "restaurants"), ("amenity", "fast_food", "restaurants"), ("amenity", "food_court", "restaurants"),
+    ("amenity", "cafe", "cafes-juice"), ("shop", "beverages", "cafes-juice"), ("shop", "tea", "cafes-juice"),
+    ("shop", "bakery", "bakeries"), ("shop", "confectionery", "bakeries"), ("shop", "pastry", "bakeries"),
     ("amenity", "townhall", "government-offices"), ("amenity", "courthouse", "government-offices"),
     ("office", "government", "government-offices"),
-    ("tourism", "hotel", "hotels-lodges"), ("tourism", "guest_house", "hotels-lodges"),
-    ("amenity", "marketplace", "landmarks"), ("amenity", "place_of_worship", "landmarks"),
+    ("tourism", "hotel", "hotels-lodges"), ("tourism", "guest_house", "hotels-lodges"), ("tourism", "hostel", "pg-stays"),
+    ("amenity", "marketplace", "landmarks"), ("amenity", "place_of_worship", "places-of-worship"),
     ("historic", "fort", "forts-heritage"), ("historic", "castle", "forts-heritage"),
-    ("shop", "mobile_phone", "mobile-shops"), ("shop", "clothes", "clothing"), ("shop", "jewelry", "jewellers"),
+    ("leisure", "park", "parks"), ("leisure", "playground", "parks"),
+    ("leisure", "fitness_centre", "gyms-yoga"), ("leisure", "sports_centre", "gyms-yoga"),
+    ("amenity", "bus_station", "transport-stops"), ("railway", "station", "transport-stops"), ("amenity", "taxi", "transport-stops"),
+    ("building", "apartments", "apartments"), ("landuse", "residential", "apartments"),  # landuse: apartment-like names only
+    ("shop", "hairdresser", "salons"), ("shop", "beauty", "salons"), ("shop", "massage", "salons"),
+    ("shop", "car_repair", "auto-repair"), ("shop", "motorcycle_repair", "auto-repair"), ("shop", "tyres", "auto-repair"),
+    ("shop", "car", "auto-repair"), ("shop", "motorcycle", "auto-repair"),
+    ("shop", "greengrocer", "fruit-veg-flowers"), ("shop", "florist", "fruit-veg-flowers"), ("shop", "fruit", "fruit-veg-flowers"),
+    ("shop", "stationery", "stationery-gifts"), ("shop", "gift", "stationery-gifts"), ("shop", "books", "stationery-gifts"),
+    ("shop", "shoes", "footwear"),
+    ("shop", "mobile_phone", "mobile-shops"), ("shop", "clothes", "clothing"), ("shop", "tailor", "clothing"),
+    ("shop", "jewelry", "jewellers"),
     ("shop", "convenience", "kirana"), ("shop", "supermarket", "kirana"), ("shop", "general", "kirana"),
     ("shop", "agrarian", "seeds-fertilisers"), ("shop", "*", "other-retailers"),
 ]
+# A named "residential" area is often a whole layout or village ("HAL 2nd Stage", "Kodigehalli"). Only names
+# that sound like a single apartment complex count as apartments.
+APARTMENT_NAME = re.compile(r"apartment|\bapts?\b|residen|enclave|tower|heights|homes|villas?\b|meadows|"
+                            r"gardens?\b|court\b|nest\b|county|greens|pride|paradise|elite|splendou?r|"
+                            r"prestige|sobha|brigade|purva|mantri|godrej|salarpuria|shriram|adarsh|ds-max|dsmax", re.I)
 KEYS = sorted({k for k, _, _ in RULES})
 PHONE = re.compile(r"^\+?[0-9][0-9 \-]{6,18}$")
 
 
 def query(lat: float, lon: float, radius_m: int) -> str:
-    parts = "".join(f'nwr(around:{radius_m},{lat},{lon})["{k}"]["name"];' for k in KEYS)
-    return f"[out:json][timeout:60];({parts});out center tags {MAX_PLACES * 2};"
+    """Only the tag values we map (e.g. building=apartments, not every named building), plus all shops."""
+    parts = ""
+    for k in KEYS:
+        values = sorted({v for key, v, _ in RULES if key == k})
+        if "*" in values:
+            parts += f'nwr(around:{radius_m},{lat},{lon})["{k}"]["name"];'
+        else:
+            joined = "|".join(values)
+            parts += f'nwr(around:{radius_m},{lat},{lon})["{k}"~"^({joined})$"]["name"];'
+    return f"[out:json][timeout:120];({parts});out center tags {MAX_PLACES * 2};"
 
 
 def fetch(lat: float, lon: float, radius_m: int, client: httpx.Client | None = None) -> list[dict]:
     from .config import get_settings
     from .weather import _user_agent
 
-    client = client or httpx.Client(timeout=90, headers={"User-Agent": _user_agent()})
+    client = client or httpx.Client(timeout=150, headers={"User-Agent": _user_agent()})
     r = client.post(get_settings().overpass_url, data={"data": query(lat, lon, radius_m)})
     r.raise_for_status()
     return r.json().get("elements", [])
@@ -70,6 +99,8 @@ def category_for(tags: dict) -> str | None:
     for key, value, cat in RULES:
         v = tags.get(key)
         if v and (value == "*" or v == value):
+            if key == "landuse" and not APARTMENT_NAME.search(tags.get("name:en") or tags.get("name") or ""):
+                continue
             return cat
     return None
 
@@ -122,6 +153,7 @@ def plan(db: Session, elements: list[dict]) -> dict:
         seen_here.add(key)
         te = (tags.get("name:te") or tags.get("name:kn") or "").strip() or None
         add.append({"ref": ref, "name_en": name, "name_te": te, "category": cat, "latitude": lat, "longitude": lon,
+                    "locality": (tags.get("addr:suburb") or tags.get("addr:place") or "").strip() or None,
                     "phone": _phone(tags), "address": _address(tags), "website": tags.get("website") or None,
                     "same_name_elsewhere": key[0] in names})
         if len(add) >= MAX_PLACES:
@@ -146,7 +178,7 @@ def save(db: Session, items: list[dict]) -> int:
         while slug in taken:
             slug, i = f"{base}-{i}", i + 1
         taken.add(slug)
-        db.add(Place(slug=slug, name_en=a["name_en"], name_te=a["name_te"], category=cat, locality=town,
+        db.add(Place(slug=slug, name_en=a["name_en"], name_te=a["name_te"], category=cat, locality=a.get("locality") or town,
                      latitude=a["latitude"], longitude=a["longitude"], phone=a["phone"], address=a["address"],
                      website=a["website"], status="draft",
                      source=f"{SOURCE}: https://www.openstreetmap.org/{a['ref']}"))

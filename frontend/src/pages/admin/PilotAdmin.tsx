@@ -5,6 +5,7 @@ import { useState } from "react";
 import { request } from "../../api";
 import { siteUrl } from "../../ooru";
 import { auth, ErrorLine, useAct } from "./Admin";
+import { OsmStarter } from "./BulkImport";
 import { ta } from "./adminLang";
 
 interface Group { key: string; en: string; kn: string; te: string; core: number; extended: number }
@@ -24,6 +25,8 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "
 export function PilotAdmin() {
   return <>
     <PilotCoverage />
+    <OsmStarter pilot />
+    <p className="small muted">{ta("Imported places start as drafts and don't count above until someone checks them: residents answer \"Is it there?\" on the Help check page, or an editor checks and publishes them in Listings.")}</p>
     <h2 style={{ marginTop: 28 }}>{ta("Owners claiming a listing")}</h2>
     <Claims />
   </>;
