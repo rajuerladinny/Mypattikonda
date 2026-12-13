@@ -1,3 +1,4 @@
+import { downloadPickup } from "./pickupCalendar";
 import { useState } from "react";
 
 type Labels=[string,string,string];
@@ -18,6 +19,7 @@ const time=(hour:number)=>String(hour).padStart(2,"0")+":00–"+(hour+1)+":00 IS
 export function MarketPickup({T,locale,plan,sent,send,busy}:{
   T:(labels:Labels)=>string;locale:string;plan?:Plan|null;sent:boolean;send:(d:Decision)=>void;busy:boolean;
 }){
+  const [expired,setExpired]=useState(false);
   const [area,setArea]=useState<Area>("gate");
   const [hour,setHour]=useState(18);
   const [choice,setChoice]=useState("");
@@ -30,6 +32,14 @@ export function MarketPickup({T,locale,plan,sent,send,busy}:{
         T(["Proposed pickup","సూచించిన సమయం","ಸೂಚಿಸಿದ ಪಿಕಪ್"])}</strong>
       <span>{dateLabel.format(start)} · {time(slot)}</span>
       <span>{T(areas[plan.area])}</span>
+      {plan.confirmed && <>
+        <button className="btn btn-small" type="button" onClick={()=>setExpired(!downloadPickup(plan))}>
+          {T(["Download calendar file","క్యాలెండర్ ఫైల్ పొందండి","ಕ್ಯಾಲೆಂಡರ್ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"])}
+        </button>
+        <small>{T(["If you cancel, remove the event from your calendar manually.",
+          "రద్దు చేస్తే మీ క్యాలెండర్‌లో కూడా తొలగించండి.","ರದ್ದು ಮಾಡಿದರೆ ಕ್ಯಾಲೆಂಡರ್‌ನಿಂದಲೂ ತೆಗೆದುಹಾಕಿ."])}</small>
+        {expired && <small role="alert">{T(["Pickup window ended.","సమయం ముగిసింది.","ಸಮಯ ಮುಗಿದಿದೆ."])}</small>}
+      </>}
       {!plan.confirmed && !sent && <small>{T(["Waiting for confirmation","నిర్ధారణ కోసం వేచి ఉంది","ದೃಢೀಕರಣಕ್ಕೆ ಕಾಯಲಾಗುತ್ತಿದೆ"])}</small>}
       <div className="market-actions">
         {sent && !plan.confirmed ? <>
