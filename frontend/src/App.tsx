@@ -148,6 +148,7 @@ export function App() {
           <Route path="/events" element={<P.Events />} />
           <Route path="/jobs" element={<P.Jobs />} />
           <Route path="/jobs/post" element={<P.PostJob />} />
+          <Route path="/neighbourhood" element={<P.Neighbourhood />} />
           <Route path="/map" element={<P.MapPage />} />
           <Route path="/share-photos" element={<P.SharePhotos />} />
           <Route path="/list-your-shop" element={<P.ListYourShop />} />

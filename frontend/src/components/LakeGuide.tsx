@@ -59,6 +59,7 @@ export function LakeGuide() {
     <button type="button" aria-controls="lake-types" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
       {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ 15 ವಿಭಾಗಗಳು ↓" : "All 15 categories ↓")}
     </button>
+    <Link className="btn m-3" to="/neighbourhood">{kn ? "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "My apartment"} →</Link>
     <CommunityLinks/>
   </section>;
 }

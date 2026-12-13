@@ -2057,7 +2057,7 @@ class Feedback(LocationScoped, Base):
 
 # ---------- Home services (plumbers, electricians and others, booked by time slot) ----------
 
-HOME_SERVICE_SKILLS = ("plumber", "electrician", "carpenter", "painter", "mason", "ac-repair", "appliance-repair",
+HOME_SERVICE_SKILLS = ("plumber", "mechanic", "electrician", "carpenter", "painter", "mason", "ac-repair", "appliance-repair",
                        "borewell-motor", "welder", "house-cleaning", "pest-control", "beautician", "mehendi", "cook",
                        "driver", "tailor")
 HOME_SERVICE_SLOTS = ("08-11", "11-14", "14-17", "17-20")

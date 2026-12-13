@@ -155,3 +155,20 @@ The site now has the tools each milestone needs. The numbers still come from fie
 In **Pilot → Review places**, choose a category and a distance from Sowmya Sankalp. The 1 km shortlist is part of the 3 km core. Distance filters order candidates nearest first. Recorded entrances take priority over approximate map distances (~). Use **Unknown** for leads with neither, and **All** for the complete list including outliers. Search ignores spacing, periods and hyphens.
 
 **Download this page** exports up to 20 visible rows in order. **Download sheet** still exports the entire review sheet. Record each entrance separately, confirm phase names on site and preview the completed sheet before importing. Distance estimates never fill entrance coordinates or confirm a lead.
+
+## Resident dashboard · M11–M20
+
+Open [My apartment](https://mana-ooru.com/bengaluru/neighbourhood) from the Kodigehalli guide. The account-free dashboard keeps choices in the browser. A saved building grants no resident privileges.
+
+| Milestone | Behaviour and limits |
+|---|---|
+| M11 | Start at the Sowmya Sankalp reference point or select a verified apartment from the nearest 100 in the 5 km pilot. Nearby lists show up to 20 matches at 1, 3 or 5 km. The wider pilot map still uses the shared centre. |
+| M12 | Save verified listings and revisit up to six submitted pilot searches. Remove saved links and clear search history on the device. Bookmarks can become stale when an editor withdraws a listing. |
+| M13 | Use Community to enter the existing association-approved board. Filter visible posts by maintenance, announcements and events. |
+| M14 | Select plumbing, electrical or mechanic services by area. Availability requires approved providers. Booking requests need acceptance. My bookings opens this device’s recent requests. |
+| M15 | Offers shows active Bengaluru promotions. Owners can include a separate line such as `Coupon: SAVE10` in details. An editor reviews the offer. Residents can save and show the merchant’s code, which the merchant honours at checkout. No payment processing or single-use redemption tracking. |
+| M16 | Within the private community board, choose Buy and sell and label an item Buy, Sell, Rent or Exchange. Association approval remains required. Public real estate listings stay separate. |
+| M17 | Shortlist verified schools, colleges and tuition providers. The device remembers an admissions checklist per category. Check availability with the institution. |
+| M18 | Filter posted city and local notices by roads, power or water. Topic filters are separate from notification subscriptions. No live utility feed is implied. |
+| M19 | Ask uses the selected apartment point and the four-language directory vocabulary. A local character-bigram nearest-neighbour matcher attempts misspellings only when exact intent parsing fails. The response flags suggestions and uses reviewed listings. No generative model. |
+| M20 | The Bengaluru offline warm-up includes the dashboard. Local choices remain accessible after caching. Live bookings, offers, notices and private content require network access. Android 1.2 adds the apartment launcher shortcut where the launcher permits four. Device tests, owner signing and Play Console release remain separate. |

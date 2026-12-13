@@ -3,7 +3,7 @@
  * - Public API (GET /api/..., not /api/admin): network first, falling back to the last response.
  * - Built assets and photos: cache first.
  * Bump VERSION when this file changes. */
-const VERSION = "v6";
+const VERSION = "v7";
 const SHELL = `ptk-shell-${VERSION}`;
 const DATA = `ptk-data-${VERSION}`;
 const MEDIA = `ptk-media-${VERSION}`;
@@ -72,6 +72,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if ([...request.headers.keys()].some(k => k === "authorization" || (k.startsWith("x-") && k.endsWith("-key")))) return;
+  if (["/api/society/space", "/api/offers", "/api/home-services", "/api/notices"].some(prefix => url.pathname.startsWith(prefix))) return;
   if (url.pathname.startsWith("/api/admin") || url.pathname.startsWith("/admin")) return;
 
   if (url.pathname === "/ads.txt" || (request.mode === "navigate" && url.pathname.startsWith("/api/"))) return;

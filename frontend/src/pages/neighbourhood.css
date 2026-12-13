@@ -1,0 +1,27 @@
+.resident.wrap {max-width:780px;padding-block:20px 62px;color:#153e35}
+.resident>section {margin-bottom:16px;border:1px solid #dbe5dc;padding:clamp(15px,3vw,26px);border-radius:22px;background:white;overflow-wrap:anywhere}
+.resident .resident-hero {color:white;background:radial-gradient(circle at 92% 0,#448765 0,transparent 46%),linear-gradient(120deg,#113b33,#12604b);border:0}
+.resident-hero>span {font-size:.74rem;letter-spacing:.12em;color:#b9ecd3;font-weight:700}
+.resident-hero h1 {color:white;margin:5px 0 16px;font-size:clamp(1.8rem,6vw,2.6rem)}
+.resident-hero label,.resident-hero small {display:block;font-size:.86rem}
+.resident-hero select {color:#163f36;margin:5px 0 8px;background:white}
+.resident-hero a {display:inline-block;color:#ffe297;margin-top:10px}
+.resident h2 {margin:0 0 14px;font-size:1.24rem}
+.resident h2:not(:first-child) {margin-top:24px}
+.resident-nav,.resident-grid {display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}
+@media(min-width:650px){.resident-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.resident button[aria-pressed],.resident-item button,.resident section>button {min-height:44px;border:1px solid #d9e6df;border-radius:14px;background:white;color:#194c3e;font-weight:600;padding:8px;font-size:.89rem;cursor:pointer;overflow-wrap:anywhere}
+.resident button[aria-pressed=true]{background:#135641;color:white;border-color:#135641}
+.resident-grid a {display:flex;align-items:center;justify-content:center;background:#edf7ef;border-radius:13px;min-height:66px;font-size:.89rem;font-weight:650;padding:6px;text-align:center;overflow-wrap:anywhere}
+.resident-grid a:nth-child(2){background:#fff2d3;color:#724607}
+.resident-grid a:nth-child(3){background:#edf2ff;color:#254377}
+.resident-row,.resident-item {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.resident-item,.resident article {justify-content:space-between;padding:14px 0;border-bottom:1px solid #dbe5dc}
+.resident-row select {flex:1;min-width:150px}
+.resident details {margin:16px 0;background:#f3f7f5;border-radius:12px;padding:14px}
+.resident details label {padding:6px 0}
+.resident code {padding:7px 12px;border:1px dashed #12604b;border-radius:9px;background:#e3f3e9}
+@media(max-width:520px){
+  .resident-distance {display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .resident-distance select {grid-column:1/-1}
+}

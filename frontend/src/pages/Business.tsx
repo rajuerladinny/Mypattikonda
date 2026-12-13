@@ -206,7 +206,7 @@ export function OwnerOffers({ ownerKey }: { ownerKey: string }) {
         <div className="field"><label htmlFor="of-te">{pick("Offer in Telugu (optional)", "తెలుగులో ఆఫర్ (ఐచ్ఛికం)")}</label>
           <input id="of-te" className="input" maxLength={160} value={f.title_te} onChange={set("title_te")} placeholder="ఉదా: దీపావళి సేల్: అన్ని చీరలపై 20% తగ్గింపు" /></div>
         <div className="field"><label htmlFor="of-d">{pick("Details (optional)", "వివరాలు (ఐచ్ఛికం)")}</label>
-          <textarea id="of-d" rows={3} maxLength={500} value={f.details} onChange={set("details")} /></div>
+          <small>Coupon code? Add a line such as Coupon: SAVE10</small><textarea id="of-d" rows={3} maxLength={500} value={f.details} onChange={set("details")} /></div>
         <div className="cards-grid grid-2">
           <div className="field"><label htmlFor="of-s">{pick("Starts", "ప్రారంభం")}</label><input id="of-s" className="input" type="date" min={today} value={f.starts_on} onChange={set("starts_on")} required /></div>
           <div className="field"><label htmlFor="of-e">{pick("Ends", "ముగింపు")}</label><input id="of-e" className="input" type="date" min={f.starts_on} value={f.ends_on} onChange={set("ends_on")} required /></div>

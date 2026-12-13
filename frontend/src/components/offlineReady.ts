@@ -27,9 +27,10 @@ export async function saveForOffline(): Promise<boolean> {
     api.marketPrices(7),
     api.weather(),
   ]);
-  OFFLINE_PAGES.forEach(prefetchPath);
+  const pages = slug === "bengaluru" ? [...OFFLINE_PAGES, "/neighbourhood"] : OFFLINE_PAGES;
+  pages.forEach(prefetchPath);
   // The pages themselves (and this town's home), so they open from the saved copy with no signal.
-  navigator.serviceWorker?.controller?.postMessage({ type: "save-pages", urls: [townPath("/"), ...OFFLINE_PAGES.map(townPath)] });
+  navigator.serviceWorker?.controller?.postMessage({ type: "save-pages", urls: [townPath("/"), ...pages.map(townPath)] });
   const ok = results[0].status === "fulfilled"; // emergency numbers are the one that matters most
   if (ok) { try { localStorage.setItem(key(slug), String(Date.now())); } catch { /* private mode */ } }
   return ok;

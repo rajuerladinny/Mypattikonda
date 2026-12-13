@@ -48,14 +48,15 @@ public final class Launcher extends Activity {
         super.onCreate(saved);
         String route = getIntent().getStringExtra("route");
         // Never pass an arbitrary URL from an exported activity to a trusted session.
-        String path = Arrays.asList("market-prices", "buses", "shops").contains(route) ? route : "";
+        String path = Arrays.asList("market-prices", "buses", "shops", "bengaluru/neighbourhood").contains(route) ? route : "";
         destination = Uri.parse("https://mana-ooru.com/" + path + (path.isEmpty() ? "?source=app" : "?source=android-shortcut"));
         try {
             ShortcutManager manager = getSystemService(ShortcutManager.class);
             if (manager != null && !manager.isRateLimitingActive()) {
                 List<ShortcutInfo> items = Arrays.asList(shortcut("market-prices", R.string.prices),
-                    shortcut("buses", R.string.buses), shortcut("shops", R.string.shops));
-                if (manager.getDynamicShortcuts().size() != items.size())
+                    shortcut("buses", R.string.buses), shortcut("shops", R.string.shops),
+                    shortcut("bengaluru/neighbourhood", R.string.neighbourhood));
+                if (manager.getDynamicShortcuts().size() != Math.min(items.size(), manager.getMaxShortcutCountPerActivity()))
                     manager.setDynamicShortcuts(items.subList(0, Math.min(items.size(), manager.getMaxShortcutCountPerActivity())));
             }
         } catch (RuntimeException unavailable) {

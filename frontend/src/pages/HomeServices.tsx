@@ -23,6 +23,7 @@ function useLang() {
 }
 
 export const SKILLS: Record<string, { en: string; te: string; icon: string }> = {
+  mechanic: { en: "Mechanic", te: "మెకానిక్", icon: "🔧" },
   plumber: { en: "Plumber", te: "ప్లంబర్", icon: "🚰" },
   electrician: { en: "Electrician", te: "ఎలక్ట్రీషియన్", icon: "💡" },
   carpenter: { en: "Carpenter", te: "వడ్రంగి", icon: "🪚" },
@@ -147,6 +148,7 @@ function StatusPill({ s, worker = false }: { s: string; worker?: boolean }) {
 
 /** One-tap problems for each kind of work (they fill in "What is the problem?"). */
 export const PROBLEMS: Record<string, [string, string][]> = {
+  mechanic: [["Bike repair", "బైక్ రిపేర్"], ["Car repair", "కారు రిపేర్"], ["Flat tyre", "టైర్ పంక్చర్"]],
   plumber: [["Tap leaking", "కుళాయి కారుతోంది"], ["Pipe burst or leak", "పైపు పగిలింది / లీక్"], ["Toilet flush not working", "టాయిలెట్ ఫ్లష్ పనిచేయడం లేదు"], ["Drain blocked", "డ్రైనేజ్ బ్లాక్ అయింది"], ["Water tank fitting", "నీళ్ల ట్యాంక్ ఫిట్టింగ్"]],
   electrician: [["Fan not working", "ఫ్యాన్ తిరగడం లేదు"], ["Switch or socket repair", "స్విచ్ / సాకెట్ రిపేర్"], ["New light fitting", "కొత్త లైట్ ఫిట్టింగ్"], ["Wiring problem", "వైరింగ్ సమస్య"], ["Inverter connection", "ఇన్వర్టర్ కనెక్షన్"]],
   carpenter: [["Door not closing", "తలుపు మూసుకోవడం లేదు"], ["Furniture repair", "ఫర్నిచర్ రిపేర్"], ["New shelf or cupboard", "కొత్త అలమారా"], ["Lock fitting", "తాళం ఫిట్టింగ్"]],
@@ -167,6 +169,7 @@ export const PROBLEMS: Record<string, [string, string][]> = {
 
 /** Extra words people type for each kind of work (English, Telugu and common Tenglish). */
 const WORDS: Record<string, string> = {
+  mechanic: "motorbike scooter puncture mechanic bike car tyre garage మెకానిక్ ಬೈಕ್ ಕಾರು ಮೆಕ್ಯಾನಿಕ್",
   plumber: "tap pipe leak water toilet flush drain tank bathroom kulai kolai nalla కుళాయి పైపు నీళ్లు ట్యాంక్ లీక్",
   electrician: "fan light switch socket wire wiring current power shock mcb bulb tubelight inverter ఫ్యాన్ లైట్ కరెంట్ వైరు స్విచ్",
   carpenter: "door wood furniture cupboard table chair lock shelf window తలుపు చెక్క కుర్చీ",
@@ -208,10 +211,11 @@ export function HomeServices() {
   const { pick, pickKn, lang } = useLang();
   const city = useOoru().town.slug === "bengaluru";
   const [selectedArea, setArea] = useMyArea();
-  const area = city ? selectedArea : "";
+
   const skillName = useSkill();
   useTitle(pick("Home services: plumber, electrician and more", "ఇంటి సేవలు: ప్లంబర్, ఎలక్ట్రీషియన్ ఇంకా"));
   const [params, setParams] = useSearchParams();
+  const area = city ? params.get("area") ?? selectedArea : "";
   const skill = params.get("skill") ?? "";
   const verified = city && params.get("verified") === "1";
   const [query, setQuery] = useState("");
@@ -225,7 +229,7 @@ export function HomeServices() {
   const skills = q.data?.skills ?? Object.keys(SKILLS);
   const matches = useMemo(() => matchSkills(query), [query]);
   const choose = (k: string) => {
-    setParams({...(k ? {skill:k} : {}), ...(verified ? {verified:"1"} : {})}, {replace:true});
+    setParams({...(params.has("area") ? {area} : {}), ...(k ? {skill:k} : {}), ...(verified ? {verified:"1"} : {})}, {replace:true});
     setQuery("");
     if (k) setTimeout(() => document.getElementById("hs-workers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
@@ -270,13 +274,15 @@ export function HomeServices() {
       {city && <div className="my-4">
         <AreaBar />
         <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="accent-emerald-800"
-          checked={verified} onChange={e => setParams({...(skill ? {skill} : {}), ...(e.target.checked ? {verified:"1"} : {})}, {replace:true})} />
+          checked={verified} onChange={e => setParams({...(params.has("area") ? {area} : {}), ...(skill ? {skill} : {}), ...(e.target.checked ? {verified:"1"} : {})}, {replace:true})} />
           {lang === "kn" ? "ಗುರುತಿನ ಚೀಟಿ ಪರಿಶೀಲಿಸಿದವರು ಮಾತ್ರ" : "ID-checked workers only"}</label>
       </div>}
 
+      {params.has("bookings") && <h2 id="my-bookings">{lang==="kn" ? "ನನ್ನ ಬುಕಿಂಗ್‌ಗಳು" : "My bookings"}</h2>}
+      {params.has("bookings") && !mine.length && <p>{lang==="kn" ? "ಈ ಸಾಧನದಲ್ಲಿ ಬುಕಿಂಗ್‌ಗಳಿಲ್ಲ." : "No bookings on this device yet."}</p>}
       {(mine.length > 0 || workerKey) && (
         <section className="hs-mine">
-          {mine.slice(0, 3).map((b) => (
+          {(params.has("bookings") ? mine : mine.slice(0, 3)).map((b) => (
             <Link key={b.ref} className="hs-mine-item" to={`/home-services/b/${b.ref}`}>
               <span className="hs-skill-icon" aria-hidden="true">{SKILLS[b.skill]?.icon}</span>
               <span style={{ minWidth: 0 }}><strong>{skillName(b.skill)} · {b.worker}</strong><span className="small muted"> {pick("My booking", "నా బుకింగ్")} {b.ref}</span></span>
@@ -314,7 +320,7 @@ export function HomeServices() {
         <div className="panel panel-mist" style={{ marginTop: 12 }}>
           {area || verified ? <div className="mb-4">
             <p>{lang === "kn" ? "ಈ ಆಯ್ಕೆಗಳಿಗೆ ಹೊಂದುವ ಸೇವಾದಾರರು ಸಿಗಲಿಲ್ಲ." : "No workers match these filters."}</p>
-            {area && <button className="btn btn-small" onClick={() => setArea("")}>
+            {area && <button className="btn btn-small" onClick={() => params.has("area") ? setParams({...Object.fromEntries(params),area:""}) : setArea("")}>
               {lang === "kn" ? "ಇಡೀ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಹುಡುಕಿ" : "Search all Bengaluru"}</button>}
           </div> : <p style={{ marginTop: 0 }}><strong>{skill ? pickKn(`ಇನ್ನೂ ಯಾವ ${skillName(skill)} ಸೇರಿಲ್ಲ.`, `No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>}
           {city && <DirectoryFallback category={SKILLS[skill]?.en ?? "Home services"} />}
