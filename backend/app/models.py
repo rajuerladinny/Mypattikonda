@@ -1608,6 +1608,8 @@ class Society(LocationScoped, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(10), default="pending")
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     editor_note: Mapped[str | None] = mapped_column(String(300))
+    # The association turns on its members-only space itself (pilot M8); off until it does.
+    members_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
     area: Mapped["Town | None"] = relationship(lazy="joined")
 
@@ -2119,3 +2121,71 @@ class ServiceBooking(LocationScoped, TimestampMixin, Base):
     stars: Mapped[int | None] = mapped_column(Integer)
     review: Mapped[str | None] = mapped_column(Text)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+CLAIM_STATUSES = ("pending", "approved", "rejected")
+CLAIM_ROLES = ("owner", "manager", "family", "staff")
+
+
+class PlaceClaim(LocationScoped, Base):
+    """A business owner asks to manage their listing ("Is this your business?"). An editor calls them on the
+    sealed phone, checks they really run it, then approves: that makes the private owner link (owner.py),
+    shown once to the editor to send. Rejected claims keep the editor's note. Nothing public changes here."""
+
+    __tablename__ = "place_claims"
+    __table_args__ = (CheckConstraint(_in("status", CLAIM_STATUSES), name="place_claim_status"),
+                      CheckConstraint(_in("role", CLAIM_ROLES), name="place_claim_role"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    role: Mapped[str] = mapped_column(String(10), default="owner")
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    phone_hash: Mapped[str] = mapped_column(String(64), index=True)
+    note: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    editor_note: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    place: Mapped["Place"] = relationship(lazy="joined")
+
+
+MEMBER_STATUSES = ("pending", "approved", "removed")
+SPACE_POST_KINDS = ("announcement", "maintenance", "event", "buy-sell", "discussion")
+
+
+class SocietyMember(LocationScoped, Base):
+    """A resident asking to join their association's members-only space. The association (not the site's
+    editors) approves them and sends a private member link. Name and sealed phone only: no flat numbers."""
+
+    __tablename__ = "society_members"
+    __table_args__ = (CheckConstraint(_in("status", MEMBER_STATUSES), name="society_member_status"),
+                      UniqueConstraint("society_id", "phone_hash", name="uq_society_members_phone"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    society_id: Mapped[int] = mapped_column(ForeignKey("societies.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    phone_hash: Mapped[str] = mapped_column(String(64))
+    note: Mapped[str | None] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SocietyPost(LocationScoped, Base):
+    """A post in an association's members-only space. Never public: not in notices, search, the sitemap,
+    the feed or assistant answers. member_id is empty when the association itself posted."""
+
+    __tablename__ = "society_posts"
+    __table_args__ = (CheckConstraint(_in("kind", SPACE_POST_KINDS), name="society_post_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    society_id: Mapped[int] = mapped_column(ForeignKey("societies.id", ondelete="CASCADE"), index=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("society_members.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(14), default="discussion")
+    body: Mapped[str] = mapped_column(Text)
+    removed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    member: Mapped["SocietyMember | None"] = relationship(lazy="joined")

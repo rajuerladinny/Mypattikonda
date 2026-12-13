@@ -67,6 +67,25 @@ CATEGORIES = [
     ("ration-shops", "services", "Ration shops (fair price shops)", "రేషన్ షాపులు", 45),
     ("gas-agencies", "services", "Cooking gas agencies", "గ్యాస్ ఏజెన్సీలు", 55),
     ("petrol-bunks", "services", "Petrol bunks", "పెట్రోల్ బంకులు", 56),
+    # neighbourhood directory (city areas such as the Kodigehalli pilot; see app/pilot.py)
+    ("apartments", "landmarks", "Apartments and gated communities", "అపార్ట్‌మెంట్లు, గేటెడ్ కమ్యూనిటీలు", 15),
+    ("pg-stays", "shops", "Paying guest (PG) stays", "పేయింగ్ గెస్ట్ (PG) వసతి", 62),
+    ("fruit-veg-flowers", "shops", "Vegetables, fruits and flowers", "కూరగాయలు, పండ్లు, పూలు", 16),
+    ("footwear", "shops", "Footwear", "చెప్పుల దుకాణాలు", 22),
+    ("stationery-gifts", "shops", "Stationery and gift shops", "స్టేషనరీ, గిఫ్ట్ షాపులు", 32),
+    ("cafes-juice", "shops", "Cafés, tea and juice shops", "కాఫీ, టీ, జ్యూస్ షాపులు", 52),
+    ("bakeries", "shops", "Bakeries and sweet shops", "బేకరీలు, స్వీట్ షాపులు", 53),
+    ("tuition-preschools", "education", "Preschools and tuition centres", "ప్రీస్కూళ్లు, ట్యూషన్ సెంటర్లు", 30),
+    ("malls-entertainment", "movies", "Malls and gaming centres", "మాల్స్, గేమింగ్ సెంటర్లు", 20),
+    ("places-of-worship", "landmarks", "Temples, churches and mosques", "దేవాలయాలు, చర్చిలు, మసీదులు", 20),
+    ("transport-stops", "landmarks", "Bus stops, Metro and auto stands", "బస్ స్టాప్‌లు, మెట్రో, ఆటో స్టాండ్‌లు", 30),
+    ("parks", "landmarks", "Parks and playgrounds", "పార్కులు, ఆట స్థలాలు", 40),
+    ("diagnostic-labs", "services", "Diagnostic laboratories", "డయాగ్నస్టిక్ ల్యాబ్‌లు", 22),
+    ("insurance", "services", "Insurance offices", "బీమా కార్యాలయాలు", 52),
+    ("pet-care", "services", "Pet shops and grooming", "పెట్ షాపులు, గ్రూమింగ్", 72),
+    ("salons", "services", "Salons, barbers and spas", "సెలూన్లు, బార్బర్ షాపులు, స్పాలు", 86),
+    ("auto-repair", "services", "Bike and car mechanics, tyre repair", "బైక్, కార్ మెకానిక్‌లు, టైర్ రిపేర్", 87),
+    ("gyms-yoga", "services", "Gyms, yoga and sports academies", "జిమ్‌లు, యోగా, క్రీడా అకాడమీలు", 88),
 ]
 
 # Well-known national and state numbers. Local numbers (hospital, police station) are added by editors.

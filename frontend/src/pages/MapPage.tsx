@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { AskDirectory } from "../components/AskDirectory";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
@@ -152,6 +153,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             onClick={() => setParams(filters(group,km), {replace:true,preventScrollReset:true})}>{km} {tr("km","ಕಿಮೀ")}</button>)}
         </div>
       </section>}
+      {centre && <AskDirectory area="kodigehalli-kr-puram" />}
       <div className="seg" role="group" aria-label={t("shops.filters")} style={{ marginBottom: 12, flexWrap: "wrap" }}>
         {FILTERS.map((f) => (
           <Link key={f.id || "all"} to={{pathname:"/map",search:filters(f.id).toString()}} aria-current={group === f.id}

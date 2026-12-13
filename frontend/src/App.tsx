@@ -214,6 +214,7 @@ export function App() {
           <Route path="/quiz" element={<P.Quiz />} />
           <Route path="/me" element={<P.Me />} />
           <Route path="/society" element={<P.Society />} />
+          <Route path="/society/space" element={<P.SocietySpace />} />
           <Route path="/clinic-token" element={<P.ClinicToken />} />
           <Route path="/ad-report" element={<P.AdReport />} />
           <Route path="/rentals/post" element={<P.PostRental />} />
