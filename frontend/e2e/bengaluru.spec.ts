@@ -151,3 +151,29 @@ test("Kannada metro alerts and nearby pair", async ({page}) => {
   await expect(page.getByText("ವಿಶೇಷ ಸೇವೆ", {exact:false})).toBeVisible();
   await expect(page.getByText("ಹಳೆಯ ಸುದ್ದಿ", {exact:false})).toHaveCount(0);
 });
+
+test("Metro directions, intermediate stops and transfers in both directions", async ({page}) => {
+  await page.route("**/api/city-transit/metro", r => r.fulfill({json:{available:false}}));
+  await page.goto("/bengaluru/buses?mode=metro&lang=en&origin=whitefield&destination=kalena_agrahara");
+  const guide = page.locator("#metro-directions");
+  const legs = guide.getByTestId("metro-leg");
+  await expect(guide).toContainText("35 stops · 3 changes");
+  await expect(legs).toContainText(["Towards Challaghatta","Change at Majestic","Change at Rashtreeya Vidyalaya Road","Change at Jayadeva Hospital"]);
+  await legs.first().locator("summary").click();
+  await expect(legs.first().locator("li")).toHaveCount(22);
+  await page.getByRole("button", {name:/Swap/}).click();
+  await expect(legs).toContainText(["Towards SG Palya","Change at Jayadeva Hospital","Change at Rashtreeya Vidyalaya Road","Towards Whitefield"]);
+  await expect(guide.locator("details[open]")).toHaveCount(0);
+  await page.locator("#metro-from").selectOption("majestic");
+  await expect(guide).toContainText("22 stops · Direct");
+  await expect(legs).toHaveCount(1);
+  await page.locator("#metro-to").selectOption("majestic");
+  await expect(guide).toHaveCount(0);
+});
+
+test("Kannada journey from an interchange", async ({page}) => {
+  await page.goto("/bengaluru/buses?mode=metro&lang=kn&origin=majestic&destination=electronic_city");
+  const guide = page.locator("#metro-directions");
+  await expect(guide).toContainText("18 ನಿಲ್ದಾಣಗಳು · 1 ಬದಲಾವಣೆ");
+  await expect(guide.getByTestId("metro-leg")).toContainText(["ಹಸಿರು ಮಾರ್ಗ","ಹಳದಿ ಮಾರ್ಗ"]);
+});
