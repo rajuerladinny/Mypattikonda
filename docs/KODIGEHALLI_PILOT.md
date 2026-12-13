@@ -139,7 +139,7 @@ The site now has the tools each milestone needs. The numbers still come from fie
 - [x] Select the lake survey point and initial 3 km boundary.
 - [ ] Confirm local street coverage and postal details in the field.
 - [ ] Assign streets and categories to local reviewers.
-- [x] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants.
+- [ ] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants. The OpenStreetMap import (Admin → Pilot) is ready but has not been run; 0 checked places so far.
 - [ ] Check duplicates, map accuracy, publication permission and source dates.
 - [x] Build the owner claim, correction and empty-search flows (tested locally with sample data, then removed).
 - [ ] Test a listing, owner claim, correction and empty search end to end with a real owner.

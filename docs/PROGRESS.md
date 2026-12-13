@@ -1,7 +1,7 @@
 # Pattikonda (పత్తికొండ) website: what we've built
 
-Summary as of **25 November 2026**: 13 pull requests merged into `main`, 150 automated tests passing.
-The site is ready to launch. What's left is mostly content and setup on your side (section 9).
+Live at https://mana-ooru.com since 12 December 2026. The timeline below covers the first 13 pull requests; later work is in the pull request history.
+For what's still pending, see section 9 (updated 13 December 2026).
 
 **Stack:** React + TypeScript (website), FastAPI + PostgreSQL (server), Docker / Render (hosting).
 **Languages:** every public page in English and Telugu; the editor screens too.
@@ -316,21 +316,34 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-**Before launch** (details in `docs/LAUNCH.md`):
-- [ ] Paid hosting and database, a `.in` domain, `ENVIRONMENT=production`, `SECRET_KEY`, `DATA_KEY`
-- [ ] Daily backups and one test restore; uptime monitor; optional Sentry
-- [ ] Two-step sign-in for every admin; grievance officer name and email
-- [ ] **Bus timetable photo** from Pattikonda bus station (Gooty, Anantapur, Kurnool, Adoni)
-- [ ] Real content: daily prices, emergency numbers, doctors, 20–30 shops, temple timings
-- [ ] 2–3 editors and a daily routine; Telugu review by a native speaker
-- [ ] A lawyer's glance at the Terms page
-- [ ] GitHub billing for Actions minutes, so checks run on the private repository
+Updated **13 December 2026**. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
 
-**After launch:**
-- Soft launch with about 50 people, then WhatsApp groups and the channel.
-- Search Console.
-- "Where is my bus" stage 1.
-- Later: nearby towns, ads and paid shop pages, the WhatsApp bot, the APSRTC data request.
+**Do now**
+- [ ] Delete the 6 **SAMPLE** home-service workers (Admin → Home services). They are drafts and not public, but they must not stay.
+- [ ] Kodigehalli pilot: Admin → pick **Bengaluru** → **Pilot** → **Check**, then **Add as drafts** to bring in real OpenStreetMap places within 5 km of the lake. If Check shows an error, report it: the backup map servers could not be tested from the build machine.
+- [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
+- [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
+- [ ] Delete the unused Cloudflare R2 token `manaooru-render`.
+- [ ] Submit the sitemap in Google Search Console.
+
+**Content**
+- [ ] Doctors and OPD timings, bus times.
+- [ ] Native speakers check the Telugu and Kannada text, including the new pilot, claim and apartment-space screens.
+- [ ] Follow-up pull request for the 90s Memories photos.
+
+**Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
+- [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places.
+- [ ] Residents confirm the imported drafts on Help check, or an editor publishes them. The coverage report counts only published, checked places (today: 0).
+- [ ] Fieldwork: confirm streets and PIN codes, assign reviewers, test a real owner claim end to end.
+- [ ] First home-service workers in Kodigehalli; first apartment association to open a members' space.
+- [ ] Android app: signing key and Play Console account (`docs/ANDROID_APP.md`).
+- [ ] Decide on pricing before showing plans publicly. Live bus data uses a third-party service (reclaim.city); check its terms first.
+
+**Not confirmed here** (from the launch list; tick when done)
+- [ ] Daily backups and one test restore; uptime monitor
+- [ ] Two-step sign-in for every admin; grievance officer name and email
+- [ ] A lawyer's glance at the Terms page
+- [ ] 2–3 editors per town and a daily routine
 
 ---
 
