@@ -523,7 +523,7 @@ test("resident dashboard uses a checked apartment and remembers personal choices
     {id:77,title:"Test deal",details:"Coupon: SAVE10",starts_on:"2020-01-01",ends_on:"2099-01-01",place:{name_en:"Example"}},
     {id:78,title:"Expired deal",starts_on:"2020-01-01",ends_on:"2020-01-02",place:{name_en:"Example"}},
   ]}));
-  await page.goto("/bengaluru/neighbourhood?lang=en");
+  expect((await page.goto("/bengaluru/neighbourhood?lang=en"))?.status()).toBe(200);
   const dash=page.locator(".resident");
   const tab=(name:string)=>dash.getByRole("button",{name,exact:true}).first().click();
   const query=page.waitForRequest(r=>r.url().includes("/api/places?") && r.url().includes("near_lat=13.01"));

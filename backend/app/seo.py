@@ -103,6 +103,8 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
     "jobs": ("Jobs in Pattikonda", "పత్తికొండలో ఉద్యోగాలు",
              "Job vacancies in and around Pattikonda, checked by editors before they appear.",
              "పత్తికొండ, చుట్టుపక్కల ఉద్యోగ ఖాళీలు."),
+    "neighbourhood": ("My apartment", "నా అపార్ట్‌మెంట్", "Find nearby services, saved places and community updates in Kodigehalli.",
+                      "కొడిగేహళ్లిలో సమీప సేవలు, సేవ్ చేసిన ప్రదేశాలు, స్థానిక సమాచారం."),
     "map": ("Map of Pattikonda", "పత్తికొండ మ్యాప్", "Shops, temples and places in Pattikonda on a map.",
             "పత్తికొండ దుకాణాలు, దేవాలయాలు, ప్రదేశాలు మ్యాప్‌లో."),
     "alerts": ("Phone alerts for Pattikonda", "పత్తికొండ ఫోన్ అలర్ట్‌లు",
@@ -296,7 +298,7 @@ ROUTES: dict[str, set[int]] = {
     "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "report": {0}, "instagram": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
     "cinemas": {0, 1}, "places": {1}, "buses": {0, 1}, "news": {0, 1}, "learn": {0, 1}, "market-prices": {0, 1},
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
-    "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "share-photos": {0},
+    "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
@@ -518,6 +520,8 @@ def build(path: str, db: Session, lang: str) -> Page:
     parts = [p for p in path.strip("/").split("/") if p]
     head = parts[0] if parts else ""
     rest = len(parts) - 1 if parts else 0
+    if head == "neighbourhood" and locations.here().slug != "bengaluru":
+        return _not_found(lang)
     if head not in ROUTES or rest not in ROUTES[head]:
         return _not_found(lang)
     if head in PAGES and rest == 0:
@@ -526,7 +530,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     else:
         home = page_text("")
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
-    page.noindex = head in ("search", "admin", "owner", "ad-report", "clinic-token", "society", "wishes", "posters", "me") or (head == "list-your-shop" and rest > 0)
+    page.noindex = head in ("neighbourhood", "search", "admin", "owner", "ad-report", "clinic-token", "society", "wishes", "posters", "me") or (head == "list-your-shop" and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
     if rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db):
