@@ -136,3 +136,24 @@ def test_list_shows_next_free_slot(client, editor):
         assert client.post("/api/home-services/bookings", json=_booking(wid, day=tomorrow, slot=slot, phone=f"912345678{i}")).status_code == 201
     w = client.get("/api/home-services").json()["workers"][0]
     assert w["next_free"] == {"day": tomorrow.isoformat(), "slot": "17-20"}
+
+
+def test_service_area_counts_and_verification(client, editor, db):
+    from app.models import Town
+
+    db.add_all([Town(slug="test-east", name_en="Test East", name_te="ಪೂರ್ವ", kind="area", status="published"),
+                Town(slug="test-west", name_en="Test West", kind="area", status="draft")])
+    db.commit()
+    wid, _ = _worker(client, editor, area="Test West, TEST EAST", skills="plumber")
+    _worker(client, editor, area="ಪೂರ್ವ", phone="9876543211", skills="electrician")
+    _worker(client, editor, area="Test East Extension", phone="9876543212")
+    assert client.post("/api/home-services/workers", data={**WORKER, "phone": "9876543213", "area": "Test East"}).status_code == 201
+    assert client.post(f"/api/admin/home-services/{wid}/verified/true", headers=editor).is_success
+    data = client.get("/api/home-services?area=test-east&skill=plumber").json()
+    assert data["counts"] == {"plumber": 1, "electrician": 1}
+    assert [w["id"] for w in data["workers"]] == [wid]
+    assert client.get("/api/home-services?area=test-east&verified=true").json()["counts"] == {"plumber": 1}
+    for area in ("test-west", "unknown"):
+        result = client.get("/api/home-services", params={"area": area}).json()
+        assert result["counts"] == {} and result["workers"] == []
+    assert len(client.get("/api/home-services").json()["workers"]) == 3

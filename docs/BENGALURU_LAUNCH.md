@@ -36,3 +36,11 @@ The importer extracts a full ordered trip per line and checks that every shared 
 Use **Save route** to pin up to ten directional station pairs in this browser. Selecting a shortcut updates the shareable trip and recalculates the fare with the current passenger and return settings. Saved lists are excluded from shared links.
 
 History is off by default. When enabled under **My routes**, it keeps the last five distinct valid selections after a short pause. Opening a shared URL does not add a history item. Clear history or switch it off to erase recent pairs. Remove favourites individually with ×. Clearing site data removes both lists. These lists stay in local storage and are visible to anyone using the same browser profile.
+
+### Neighbourhood directory
+
+On the Bengaluru homepage choose an area, then Services or Shops. Quick links pass the skill or category and selected filters to the directory. The area comes from this browser's saved city choice. A recipient opening the link uses their own area. Expanding the search to all areas clears the saved neighbourhood and preserves the other filters.
+
+Worker results and skill counts use published profiles only. The ID filter requires the editor's ID check. Enter a published area's English name, Kannada name or slug when joining. To list multiple areas, separate labels with commas, slashes or semicolons. Free-text addresses and partial names do not count as exact coverage. Review existing profiles with providers before changing coverage. Shop matches include deliveries to the area. Shop verification and listed opening hours use the existing directory filters.
+
+When a search has no matches, Bengaluru offers a separate Google Maps link with a category and area. No Maps request is made by this component until the link is opened. External results do not inherit directory filters or verification.

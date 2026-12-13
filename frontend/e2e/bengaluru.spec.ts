@@ -13,10 +13,10 @@ test("Bengaluru area, local guide and official sources", async ({ page }) => {
   await guide.locator("select").selectOption("sarjapur-road");
   for (const [q, href] of [["airport bus", "/buses"], ["ನೀರು", "/notices?kind=water"],
     ["ఉద్యోగం", "/jobs"], ["बिजली", "/notices?kind=power"], ["PG", "/rentals?kind=pg"]]) {
-    await guide.locator("input").fill(q);
+    await guide.locator("#blr-question").fill(q);
     await expect(guide.locator(`a[href="/bengaluru${href}"]`).first()).toBeVisible();
   }
-  await guide.locator("input").fill("water");
+  await guide.locator("#blr-question").fill("water");
   await guide.getByRole("link", { name: /Water supply/ }).click();
   await expect(page.locator("#area-pick")).toHaveValue("sarjapur-road");
   await expect(page.getByRole("link", { name: /BWSSB/ }).first()).toBeVisible();
@@ -268,4 +268,69 @@ test("Metro limits, deduplicates and syncs saved routes across tabs", async ({pa
   await save.click();
   await expect(other.getByTestId("metro-favourites")).toContainText("Hoodi");
   await other.close();
+});
+
+test("Neighbourhood service selection scopes skills, ID checks and wider search", async ({page}) => {
+  await page.goto("/bengaluru/?lang=en");
+  await page.locator("#area-pick").selectOption("whitefield");
+  const directory = page.locator("#local-directory");
+  await expect(directory).toContainText("Explore Whitefield");
+  for (const text of ["tap leak","ಪ್ಲಂಬರ್","ప్లంబర్","प्लंबर"]) {
+    await page.locator("#blr-question").fill(text);
+    await expect(directory.getByRole("link",{name:"Plumber"})).toBeVisible();
+  }
+  await directory.getByLabel("ID-checked workers only").check();
+  const response = page.waitForResponse(r => r.url().includes("/api/home-services?"));
+  await directory.getByRole("link",{name:"Plumber"}).click();
+  const data = await response;
+  expect(data.ok()).toBe(true);
+  const params = new URL(data.url()).searchParams;
+  expect(Object.fromEntries(params)).toMatchObject({skill:"plumber",verified:"true",area:"whitefield"});
+  await expect(page.locator("#area-pick")).toHaveValue("whitefield");
+  await page.locator(".hs-skill").filter({hasText:"Electrician"}).click();
+  await expect(page).toHaveURL(/skill=electrician&verified=1/);
+  const maps = page.getByRole("link",{name:/Search Google Maps in Whitefield/});
+  await expect(page.locator("#hs-workers h2")).toContainText("Electrician");
+  await expect(maps).toHaveAttribute("href", /query=Electrician/);
+  const url = new URL((await maps.getAttribute("href"))!);
+  expect(url.origin).toBe("https://www.google.com");
+  expect(url.searchParams.get("query")).toContain("Electrician");
+  expect(url.searchParams.get("query")).toContain("Whitefield, Bengaluru");
+  await expect(page.getByText(/hasn’t verified these external results/)).toBeVisible();
+  await page.getByRole("button",{name:"Search all Bengaluru"}).click();
+  await expect(page.locator("#area-pick")).toHaveValue("");
+  await expect(page.getByLabel("ID-checked workers only")).toBeChecked();
+  await page.goto("/bengaluru/home-services/join");
+  await expect(page.locator("#join-areas option")).toHaveCount(18);
+  await page.goto("/home-services");
+  await expect(page.locator("#area-pick")).toHaveCount(0);
+});
+
+test("Neighbourhood shops pass category, opening hours and verification to the area query", async ({page}) => {
+  await page.goto("/bengaluru/?lang=en");
+  await page.locator("#area-pick").selectOption("sarjapur-road");
+  const directory = page.locator("#local-directory");
+  await directory.getByRole("button",{name:"Shops"}).click();
+  await directory.getByLabel("Editor-verified only").check();
+  await directory.getByLabel("Open now").check();
+  const response = page.waitForResponse(r => r.url().includes("/api/places?") && r.url().includes("category=kirana"));
+  await directory.getByRole("link",{name:"Groceries"}).click();
+  const result = await response;
+  expect(result.ok()).toBe(true);
+  expect(Object.fromEntries(new URL(result.url()).searchParams)).toMatchObject({
+    category:"kirana", verified:"true", open_now:"true", area:"sarjapur-road",
+  });
+  await expect(page.locator("#area-pick")).toHaveValue("sarjapur-road");
+  const maps = page.getByRole("link",{name:/Search Google Maps in Sarjapur Road/});
+  const url = new URL((await maps.getAttribute("href"))!);
+  expect(url.origin).toBe("https://www.google.com");
+  expect(url.searchParams.get("query")).toContain("Kirana");
+  expect(url.searchParams.get("query")).toContain("Sarjapur Road, Bengaluru");
+  await expect(page.getByText(/hasn’t verified these external results/)).toBeVisible();
+  await page.getByRole("button",{name:"Search all areas"}).click();
+  await expect(page.locator("#area-pick")).toHaveValue("");
+  await expect(page).toHaveURL(/category=kirana&verified=1&open=1/);
+  await page.goto("/bengaluru/?lang=kn");
+  await page.locator("#blr-question").fill("ದಿನಸಿ");
+  await expect(directory.getByRole("link",{name:"ದಿನಸಿ"})).toHaveAttribute("href","/bengaluru/shops?category=kirana");
 });

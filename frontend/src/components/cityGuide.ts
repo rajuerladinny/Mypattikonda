@@ -6,17 +6,35 @@ export const sources = {
   water: "https://owcv2.bwssb.gov.in/consumer",
   power: "https://bescom.karnataka.gov.in/",
 };
+export const services = [
+  ["plumber", "Plumber", "ಪ್ಲಂಬರ್", "plumbing tap leak pipe ನಳ್ಳಿ ప్లంబర్ प्लंबर"],
+  ["electrician", "Electrician", "ಎಲೆಕ್ಟ್ರಿಷಿಯನ್", "wiring socket fan ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ఎలక్ట్రీషియన్ बिजलीवाला"],
+  ["house-cleaning", "House cleaning", "ಮನೆ ಸ್ವಚ್ಛತೆ", "cleaner cleaning ಸ್ವಚ್ಛತೆ सफाई"],
+  ["ac-repair", "AC repair", "ಎಸಿ ದುರಸ್ತಿ", "ac cooling ಎಸಿ ఏసీ एसी"],
+  ["carpenter", "Carpenter", "ಬಡಗಿ", "woodwork carpentry ಬಡಗಿ వడ్రంగి बढ़ई"],
+  ["painter", "Painter", "ಪೇಂಟರ್", "painting paint ಬಣ್ಣ పెయింటర్ पेंटर"],
+];
+export const shops = [
+  ["kirana", "Groceries", "ದಿನಸಿ", "kirana grocery supermarket ದಿನಸಿ ಕಿರಾಣಿ కిరాణా किराना"],
+  ["restaurants", "Restaurants", "ಉಪಾಹಾರ ಗೃಹಗಳು", "restaurant tiffin breakfast ಊಟ ತಿಂಡಿ టిఫిన్ नाश्ता"],
+  ["mobile-shops", "Mobile shops", "ಮೊಬೈಲ್ ಅಂಗಡಿಗಳು", "mobile phone ಮೊಬೈಲ್ మొబైల్ मोबाइल"],
+  ["hotels-lodges", "Hotels & lodges", "ವಸತಿಗೃಹಗಳು", "hotel lodge stay ಲಾಡ್ಜ್ హోటల్ होटल"],
+  ["function-halls", "Function halls", "ಕಲ್ಯಾಣ ಮಂಟಪಗಳು", "function wedding marriage ಮದುವೆ కళ్యాణ शादी"],
+];
+
+const keywords = (rows: string[][]) => rows.map(row => row.slice(1).join(" ")).join(" ");
+
 export const topics = [
   ["/buses", "BMTC buses", "ಬಿಎಂಟಿಸಿ ಬಸ್", "bus airport vajra vayu commute timetable ಬಸ್ಸು ವಿಮಾನ ನಿಲ್ದಾಣ బస్సు విమానాశ్రయం बस हवाई अड्डा"],
   ["/metro", "Metro fares", "ಮೆಟ್ರೋ ದರಗಳು", "namma metro fares ticket price ದರ ನಮ್ಮ టికెట్ किराया train station route interchange directions change lines transfer ಮಾರ್ಗ ಬದಲಾವಣೆ ನಿಲ್ದಾಣ ರೈಲು మెట్రో రైలు मेट्रो स्टेशन"],
   ["/notices?kind=road", "Traffic", "ಸಂಚಾರ", "road closed diversion jam traffic ರಸ್ತೆ ಟ್ರಾಫಿಕ್ రోడ్డు ట్రాఫిక్ ट्रैफिक सड़क"],
   ["/notices?kind=power", "Power cuts", "ವಿದ್ಯುತ್ ಕಡಿತ", "bescom electricity outage current ಕರೆಂಟ್ ಬೆಸ್ಕಾಂ కరెంటు విద్యుత్ बिजली"],
   ["/notices?kind=water", "Water supply", "ನೀರು ಸರಬರಾಜು", "bwssb tanker ನೀರಿನ ನೀರು నీరు నీటి पानी"],
-  ["/home-services", "Home services", "ಮನೆ ಸೇವೆಗಳು", "electrician plumbing plumber cleaning repair ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಪ್ಲಂಬರ್ ప్లంబర్ मरम्मत प्लंबर"],
+  ["/home-services", "Home services", "ಮನೆ ಸೇವೆಗಳು", keywords(services) + " ದುರಸ್ತಿ मरम्मत"],
   ["/rentals?kind=pg", "PG accommodation", "ಪಿಜಿ ವಸತಿ", "hostel pg paying guest ಪಿಜಿ హాస్టల్ పీజీ पीजी हॉस्टल"],
   ["/rentals?kind=room", "Rooms", "ಕೊಠಡಿಗಳು", "room roommate flatmate sharing room ಬಾಡಿಗೆ ರೂಮ್ గది అద్దె कमरा किराया"],
   ["/jobs", "Local jobs", "ಉದ್ಯೋಗಗಳು", "job hiring vacancy internship walkin ಕೆಲಸ ಉದ್ಯೋಗ ఉద్యోగం ఉద్యోగాలు नौकरी काम"],
-  ["/shops", "Shops", "ಅಂಗಡಿಗಳು", "shop store delivery ಅಂಗಡಿ దుకాణం दुकान"],
+  ["/shops", "Shops", "ಅಂಗಡಿಗಳು", keywords(shops) + " shop store delivery ಅಂಗಡಿ దుకాణం दुकान"],
   ["/doctors", "Doctors", "ವೈದ್ಯರು", "doctor hospital clinic ಆಸ್ಪತ್ರೆ ವೈದ್ಯ డాక్టర్ ఆసుపత్రి डॉक्टर अस्पताल"],
   ["/events", "Events", "ಕಾರ್ಯಕ್ರಮಗಳು", "weekend festival concert ಕಾರ್ಯಕ್ರಮ ಹಬ್ಬ పండుగ कार्यक्रम"],
   ["/society", "Apartment notices", "ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸೂಚನೆಗಳು", "society association ಸಂಘ సంఘం सोसाइटी"],
