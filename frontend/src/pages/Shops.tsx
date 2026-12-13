@@ -1,7 +1,7 @@
 import { ResidentShops } from "../components/ResidentShops";
 import { useOoru } from "../ooru";
 import { NearbyRetail } from "../components/NearbyRetail";
-import { mapShopKind } from "../components/localRetail";
+import { hasLocalResults } from "../components/localRetail";
 import { DirectoryFallback } from "../components/DirectoryFallback";
 import { ShopSlider } from "../components/ShopSlider";
 import { useQuery } from "@tanstack/react-query";
@@ -47,7 +47,7 @@ export function Shops() {
   const [area, setArea] = useMyArea();
   const retailCategory=selected.length===0 ? "shops" : selected.length===1 ? selected[0] : "";
   const showLocal=useOoru().town.slug==="bengaluru" && area==="kodigehalli-kr-puram"
-    && !verified && !openNow && !!mapShopKind(retailCategory);
+    && !verified && !openNow && hasLocalResults(retailCategory) && (retailCategory==="shops" || cats.data?.some(c=>c.slug===retailCategory));
   const places = useQuery({
     queryKey: ["places", { group: "shops", q, selected, openNow, verified, area }],
     queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, verified: verified ? "true" : undefined, open_now: openNow ? "true" : undefined, area: area || undefined }),

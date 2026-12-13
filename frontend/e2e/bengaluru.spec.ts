@@ -646,3 +646,41 @@ test("Kodigehalli everyday shops include near-apartment groceries, bakeries and 
   await page.locator("#area-pick").selectOption("whitefield");
   await expect(panel).toHaveCount(0);
 });
+
+test("Kodigehalli service coverage stays separate from verified listings",async({page})=>{
+  const {localRetail,walkingOrigins,walkingRoute,matchesLocalCategory}=await import("../src/components/localRetail");
+  expect(new Set(localRetail.map(s=>s.id)).size).toBe(localRetail.length);
+  const minimum={kirana:21,bakeries:16,"fruit-veg-flowers":5,pharmacies:6,salons:8,restaurants:11,"cafes-juice":6,"auto-repair":6};
+  for(const [category,count] of Object.entries(minimum)){
+    expect(localRetail.filter(s=>s.category===category).length).toBeGreaterThanOrEqual(count);
+  }
+  for(const s of localRetail){
+    expect(matchesLocalCategory("shops",s.category)).not.toEqual(matchesLocalCategory("services",s.category));
+    for(const [,id] of walkingOrigins){
+      const link=new URL(walkingRoute(id,s.name,s.id));
+      expect(link.searchParams.get("origin_place_id")).toBe(id);
+      expect(link.searchParams.get("destination_place_id")).toBe(s.id);
+    }
+  }
+  await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const panel=page.locator(".near-retail");
+  for(const [category,name] of [["pharmacies","Life Plus Pharma"],["salons","The Elegant Unisex Salon"],
+    ["restaurants","Kaveri Vaibhav Pure Veg"],["auto-repair","DS Motors"],["cafes-juice","Super Chai Club"]]){
+    await page.getByLabel("Nearby category").selectOption(category);
+    await expect(panel.getByText(name,{exact:true})).toBeVisible();
+    await expect(page.getByTestId("resident-shops")).toHaveCount(0);
+  }
+  await panel.getByRole("button",{name:"Juice & drinks"}).click();
+  await expect(panel.getByText("Fresh Juice House")).toBeVisible();
+  await page.getByRole("button",{name:"1 km",exact:true}).click();
+  await expect(panel.getByText("Fresh Juice House")).toHaveCount(0);
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=auto-repair&q=DS+Motors&lang=en");
+  await expect(panel.locator("article")).toHaveCount(1);
+  await expect(panel.getByText("DS Motors")).toBeVisible();
+  await page.getByRole("button",{name:"Open now",exact:true}).click();
+  await expect(panel).toHaveCount(0);
+  await page.goto("/bengaluru/neighbourhood?lang=kn");
+  await page.locator("select").filter({has:page.locator('option[value="salons"]')}).first().selectOption("salons");
+  await expect(panel.getByText("The Elegant Unisex Salon")).toBeVisible();
+});

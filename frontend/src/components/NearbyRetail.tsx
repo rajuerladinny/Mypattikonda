@@ -2,10 +2,15 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
-import { localRetail, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
+import { localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import "./nearby-retail.css";
 
 const labels = {
+  pharmacy:["Pharmacy","ಔಷಧಾಲಯ"], salon:["Salon","ಸಲೂನ್"],
+  restaurant:["Restaurant","ಉಪಾಹಾರ ಗೃಹ"], snacks:["Snacks","ತಿಂಡಿ"], court:["Food court","ಫುಡ್ ಕೋರ್ಟ್"],
+  cloud:["Cloud kitchen","ಕ್ಲೌಡ್ ಕಿಚನ್"], pizza:["Pizza","ಪಿಜ್ಜಾ"],
+  cafe:["Café","ಕೆಫೆ"], tea:["Tea","ಚಹಾ"], juice:["Juice & drinks","ಜ್ಯೂಸ್ ಮತ್ತು ಪಾನೀಯಗಳು"],
+  bike:["Bike repair","ಬೈಕ್ ದುರಸ್ತಿ"], mechanic:["Mechanic","ಮೆಕ್ಯಾನಿಕ್"], ev:["EV service","ಇವಿ ಸೇವೆ"],
   grocery:["Grocery","ದಿನಸಿ"], general:["General store","ಜನರಲ್ ಸ್ಟೋರ್"],
   supermarket:["Supermarket","ಸೂಪರ್ ಮಾರ್ಕೆಟ್"], dairy:["Milk & dairy","ಹಾಲು ಮತ್ತು ಹಾಲಿನ ಉತ್ಪನ್ನಗಳು"],
   cakes:["Cake shop","ಕೇಕ್ ಅಂಗಡಿ"], bakery:["Bakery","ಬೇಕರಿ"], home:["Home baker","ಮನೆ ಬೇಕರಿ"],
@@ -19,12 +24,12 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
   const [kind,setKind]=useState("");
   const normalized=shopKey(term);
   const matches=localRetail.filter(s=>{
-    if(category!=="shops" && s.category!==category) return false;
+    if(!matchesLocalCategory(category,s.category)) return false;
     // Without gate coordinates, only include the band when even its far edge
     // fits inside the selected apartment's search circle.
     if(s.band+offset*1000>radius*1000) return false;
     const aliases=s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":"";
-    if(normalized && ![s.name,s.area,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
+    if(normalized && ![s.name,s.area,s.category,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
     return !verified.some(p=>shopKey(p.name_en)===shopKey(s.name));
   });
   if(!matches.length) return null;
@@ -34,7 +39,12 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
   return <section className="near-retail" aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
-    {types.length>1 && <div className="retail-types" role="group" aria-label={kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}>
+    {types.length>6 ? <label className="retail-origin">{kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}
+      <select className="input" value={chosen??""} onChange={e=>{setKind(e.target.value);setExpanded(false)}}>
+        <option value="">{kn?"ಎಲ್ಲ":"All"}</option>
+        {types.map(type=><option key={type} value={type}>{labels[type][kn?1:0]}</option>)}
+      </select>
+    </label> : types.length>1 && <div className="retail-types" role="group" aria-label={kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}>
       {["",...types].map(type=><button type="button" key={type} className="chip"
         aria-pressed={(chosen??"")===type} onClick={()=>{setKind(type);setExpanded(false)}}>
         {type ? labels[type as keyof typeof labels][kn?1:0] : kn?"ಎಲ್ಲ":"All"}
