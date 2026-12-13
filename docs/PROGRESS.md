@@ -363,7 +363,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 **Do now**
 - [ ] Delete the 6 **SAMPLE** home-service workers (Admin → Home services). They are drafts and not public, but they must not stay.
 - [ ] Kodigehalli pilot: Admin → pick **Bengaluru** → **Pilot** → **Check**, then **Add as drafts** to bring in real OpenStreetMap places within 5 km of the lake. If Check shows an error, report it: the backup map servers could not be tested from the build machine.
-- [ ] Upload the review sheet (KRP-001 to KRP-051) in Admin → Bengaluru → **Pilot** → Research leads, and press **Add the 5 streets from the plan** under Street survey.
+- [x] Imported 51 KRP leads into the private review queue. Five survey streets are available. No visits have been marked complete.
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
 - [ ] Delete the unused Cloudflare R2 token `manaooru-render`.

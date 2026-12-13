@@ -371,6 +371,11 @@ test("pilot sheet preview is reversible and imported leads are searchable", asyn
   await page.locator("#pw").fill(EDITOR.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const queue = page.locator("#pilot-leads");
+  const nav = page.locator(".pilot-nav");
+  await nav.getByRole("button", {name:"Street survey"}).click();
+  await expect(queue).toBeHidden();
+  await expect(page.locator("#st-new")).toBeVisible();
+  await nav.getByRole("button", {name:"Review places"}).click();
   const id = "QA-" + info.project.name.slice(0, 6) + "-" + Date.now().toString(36);
   const sheet = { name: "test.csv", mimeType: "text/csv",
     buffer: Buffer.from(`ID,Category,Candidate\n${id},Apartment,Example Residence\n`) };
@@ -384,4 +389,17 @@ test("pilot sheet preview is reversible and imported leads are searchable", asyn
   await expect(queue.getByText(/Saved · New 1/)).toBeVisible();
   await queue.getByRole("searchbox").fill(id);
   await expect(queue.getByText(id, {exact:true})).toBeVisible();
+  await queue.getByRole("button", {name:"Review", exact:true}).click();
+  await expect(queue.locator(".lead-form")).toBeVisible();
+  await page.context().setGeolocation({latitude:13.0031,longitude:77.7295,accuracy:8});
+  await page.context().grantPermissions(["geolocation"]);
+  await queue.getByRole("button",{name:"Use my location for this entrance"}).click();
+  await expect(queue.locator('input[id^="ld-latitude-"]')).toHaveValue("13.003100");
+  await nav.getByRole("button",{name:"How it works"}).click();
+  await expect(page.locator(".pilot-help li")).toHaveCount(4);
+  await nav.getByRole("button", {name:"Progress"}).click();
+  await nav.getByRole("button", {name:"Review places"}).click();
+  await expect(queue.getByRole("searchbox")).toHaveValue(id);
+  await queue.getByRole("button",{name:"Clear filters"}).click();
+  await expect(queue.getByRole("searchbox")).toHaveValue("");
 });
