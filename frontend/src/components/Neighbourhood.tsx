@@ -45,6 +45,9 @@ export function Neighbourhood({question}: {question:string}) {
           onClick={() => setBusiness(value)}>{value ? tr("Shops","ಅಂಗಡಿಗಳು") : tr("Services","ಸೇವೆಗಳು")}</button>)}
       </div>}
     </div>
+    {!search && ["","whitefield","kr-puram","kodigehalli-kr-puram"].includes(slug) &&
+      <Link className="mt-3 block text-sm font-semibold" to="/map?pilot=kodigehalli">
+        {tr("Kodigehalli lake map · 3–5 km", "ಕೊಡಿಗೇಹಳ್ಳಿ ಕೆರೆ ನಕ್ಷೆ · 3–5 ಕಿಮೀ")} →</Link>}
     <div className="my-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
       <label className="flex min-h-9 items-center gap-2"><input type="checkbox" checked={checked} className="accent-emerald-800"
         onChange={e => setChecked(e.target.checked)} />

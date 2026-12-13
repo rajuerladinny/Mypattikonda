@@ -7,7 +7,7 @@ Keep Bengaluru in draft while preparing local data. Deploy the frontend and API 
 | Phase | What to verify |
 |---|---|
 | 1. City readiness | Review the admin checklist with a Bengaluru editor. Confirm contacts, directory facts, market coverage and channel ownership. The checks are advisory. |
-| 2. Neighbourhoods | Select each of 18 areas, reload and switch to Pattikonda. Confirm each city remembers its own selection. |
+| 2. Neighbourhoods | Select each of 19 areas, reload and switch to Pattikonda. Confirm each city remembers its own selection. |
 | 3. Transport | Check BMTC, BMRCL and traffic links. Supply sourced routes and review Metro data before enabling it. No live position feed is connected. |
 | 4. Utilities | Check local notices against BESCOM and BWSSB. Test publication and expiry. Zero notices means nothing has been posted. |
 | 5. Businesses | Verify ten real shop records. Confirm demo and paid-only entries cannot pass the verification filter. Review service providers separately. |

@@ -87,3 +87,23 @@ def test_verified_directory_excludes_demo_before_pagination(client):
     result = client.get("/api/places?verified=true&limit=100").json()
     assert all(p["verified"] and p["slug"] != "demo" for p in result["items"])
     assert result["total"] < client.get("/api/places").json()["total"]
+
+
+def test_radius_before_rounding_and_pagination(client, db):
+    from math import degrees
+    from sqlalchemy import select
+    from app.models import Category, Place
+
+    cat = db.scalar(select(Category).where(Category.slug == "pharmacies"))
+    for i, km in enumerate([3.001, 1, 2.999, 5.001, 0.5]):
+        db.add(Place(slug=f"radius-{i}", name_en=f"Radiusfixture {i}", category_id=cat.id,
+                     status="published", verified_at=svc.local_today(), is_fictional=i == 4,
+                     latitude=13 + degrees(km / 6371), longitude=77.73))
+    db.commit()
+    params = dict(q="Radiusfixture", near_lat=13, near_lng=77.73, verified="true", radius_km=3)
+    first = client.get("/api/places", params={**params, "limit": 1}).json()
+    assert first["total"] == 2 and first["items"][0]["slug"] == "radius-1"
+    assert client.get("/api/places", params={**params, "offset": 1}).json()["items"][0]["slug"] == "radius-2"
+    assert client.get("/api/places", params={**params, "radius_km": 5}).json()["total"] == 3
+    for query in ("radius_km=3", "near_lat=13&radius_km=3", "radius_km=-1&near_lat=13&near_lng=77.73"):
+        assert client.get("/api/places?" + query).status_code == 422

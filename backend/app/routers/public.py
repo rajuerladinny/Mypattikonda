@@ -75,11 +75,14 @@ def list_places(
     near_lat: float | None = Query(default=None, ge=-90, le=90),
     near_lng: float | None = Query(default=None, ge=-180, le=180),
     mapped: bool = False,
+    radius_km: float | None = Query(default=None, gt=0, le=50),
     area: str | None = Query(default=None, max_length=80, pattern=r"^[a-z0-9-]+$"),
     limit: int = Query(default=24, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
+    if radius_km is not None and (near_lat is None or near_lng is None):
+        raise HTTPException(422, "Radius requires both centre coordinates.")
     query = svc.public_places_query()
     if q and (cond := svc.search_condition(q)) is not None:
         query = query.where(cond)
@@ -109,9 +112,14 @@ def list_places(
         if open_now:
             cards = [c for c in cards if c.open_status and c.open_status.is_open]
         if near_lat is not None and near_lng is not None:
-            for c in cards:
-                c.distance_km = round(svc.haversine_km(near_lat, near_lng, c.latitude, c.longitude), 2)
-            cards.sort(key=lambda c: c.distance_km)
+            # Filter and order by full precision before rounding for display or paginating.
+            distances = [(svc.haversine_km(near_lat, near_lng, c.latitude, c.longitude), c) for c in cards]
+            cards = []
+            for distance, card in sorted(distances, key=lambda row: row[0]):
+                if radius_km is not None and distance > radius_km:
+                    break
+                card.distance_km = round(distance, 2)
+                cards.append(card)
         result = s.PlaceList(items=cards[offset:offset + limit], total=len(cards))
     else:
         total = db.scalar(select(func.count()).select_from(query.with_only_columns(Place.id).subquery()))
