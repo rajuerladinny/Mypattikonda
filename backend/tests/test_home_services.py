@@ -157,3 +157,25 @@ def test_service_area_counts_and_verification(client, editor, db):
         result = client.get("/api/home-services", params={"area": area}).json()
         assert result["counts"] == {} and result["workers"] == []
     assert len(client.get("/api/home-services").json()["workers"]) == 3
+
+
+def test_area_filter_accepts_everyday_spellings(client, editor, db):
+    from app.models import Town
+    from app.routers.home_services import _area_labels, _area_parts
+
+    town = Town(slug="kodigehalli-kr-puram", name_en="Kodigehalli (KR Puram)", name_te="ಕೊಡಿಗೇಹಳ್ಳಿ (ಕೆಆರ್ ಪುರಂ)",
+                kind="area", status="published")
+    labels = _area_labels(town)
+    for area in ("Kodigehalli", "Kodigehalli, KR Puram", "kodigehalli kr puram", "Near Kodigehalli lake",
+                 "K.R. Puram - Kodigehalli", "Kodigehalli (KR Puram) 560036", "ಕೊಡಿಗೇಹಳ್ಳಿ",
+                 "Hoodi and Kodigehalli"):
+        assert labels & _area_parts(area), area
+    for area in ("Kodigehalli Extension", "KR Puram", "Whitefield", "", None):
+        assert not labels & _area_parts(area), area
+
+    db.add(town)
+    db.commit()
+    shown, _ = _worker(client, editor, area="Near Kodigehalli lake")
+    _worker(client, editor, area="Kodigehalli Extension", phone="9876543211")
+    found = [w["id"] for w in client.get("/api/home-services?area=kodigehalli-kr-puram").json()["workers"]]
+    assert found == [shown]
