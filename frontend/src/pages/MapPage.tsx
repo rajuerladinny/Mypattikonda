@@ -165,8 +165,10 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           <option value="">{tr("Choose a category","ವಿಭಾಗ ಆರಿಸಿ")}</option>
           {lakeTypes.map(([id,en,kn])=><option key={id} value={id}>{tr(en,kn)}</option>)}
         </select>
-        <label><input type="checkbox" checked={open} onChange={()=>setParams(filters(group,radius,category,!open),{preventScrollReset:true})}/>
-          {tr("Open now","ಈಗ ತೆರೆದಿವೆ")}</label>
+        <button type="button" aria-pressed={open} className={open ? "btn" : "btn btn-quiet"}
+          onClick={()=>setParams(filters(group,radius,category,!open),{preventScrollReset:true})}>
+          {open && <span aria-hidden="true">✓ </span>}{tr("Open now","ಈಗ ತೆರೆದಿವೆ")}
+        </button>
         {(category || open || group) && <button className="btn btn-quiet btn-small" onClick={()=>setParams(filters("",radius,"",false),{preventScrollReset:true})}>
           {tr("Clear filters","ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ")}</button>}
       </div>}

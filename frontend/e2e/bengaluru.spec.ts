@@ -424,13 +424,16 @@ test("lake guide connects residents to verified categories and local contributio
   const result = await pending;
   expect(result.ok()).toBeTruthy();
   expect(Object.fromEntries(new URL(result.url()).searchParams)).toMatchObject({radius_km:"3",verified:"true",mapped:"true"});
-  await page.getByLabel("Open now",{exact:true}).check();
+  const hours = page.getByRole("button",{name:"Open now",exact:true});
+  await hours.click();
+  await expect(hours).toHaveAttribute("aria-pressed","true");
+  await expect(page).toHaveURL(/open=1/);
   const wider = page.waitForResponse(r=>r.url().includes("/api/places?") && r.url().includes("radius_km=5") && r.url().includes("open_now=true"));
   await page.getByRole("button",{name:"Expand to 5 km"}).click();
   expect(new URL((await wider).url()).searchParams.get("category")).toBe("apartments");
   await page.reload();
   await expect(page.getByLabel("Place category")).toHaveValue("apartments");
-  await expect(page.getByLabel("Open now",{exact:true})).toBeChecked();
+  await expect(hours).toHaveAttribute("aria-pressed","true");
   await page.getByRole("button",{name:"Clear filters"}).click();
   await expect(page).not.toHaveURL(/category=|open=1/);
   await page.goto("/bengaluru/?lang=kn");
