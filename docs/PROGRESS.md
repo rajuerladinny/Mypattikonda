@@ -316,12 +316,14 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **13 December 2026**. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **13 December 2026**, after #134. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+
+The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
 **Do now**
 - [ ] Delete the 6 **SAMPLE** home-service workers (Admin → Home services). They are drafts and not public, but they must not stay.
 - [ ] Kodigehalli pilot: Admin → pick **Bengaluru** → **Pilot** → **Check**, then **Add as drafts** to bring in real OpenStreetMap places within 5 km of the lake. If Check shows an error, report it: the backup map servers could not be tested from the build machine.
-- [ ] Upload the review sheet (KRP-001 to KRP-051) in Admin → Bengaluru → **Pilot** → Research leads, and add the five starting streets under Street survey.
+- [ ] Upload the review sheet (KRP-001 to KRP-051) in Admin → Bengaluru → **Pilot** → Research leads, and press **Add the 5 streets from the plan** under Street survey.
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
 - [ ] Delete the unused Cloudflare R2 token `manaooru-render`.
@@ -329,13 +331,17 @@ Updated **13 December 2026**. The site has been live at https://mana-ooru.com si
 
 **Content**
 - [ ] Doctors and OPD timings, bus times.
-- [ ] Native speakers check the Telugu and Kannada text, including the new pilot, claim and apartment-space screens.
+- [ ] Native speakers check the Telugu and Kannada text, including the claim form, residents' space and apartment pages.
+- [ ] Translate the editor's Pilot tab (research leads, street survey, coverage), which is English only for now.
 - [ ] Follow-up pull request for the 90s Memories photos.
 
 **Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
 - [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places.
 - [ ] Residents confirm the imported drafts on Help check, or an editor publishes them. The coverage report counts only published, checked places (today: 0).
-- [ ] Fieldwork: confirm streets and PIN codes, assign reviewers, test a real owner claim end to end.
+- [ ] Fieldwork: visit each lead and record its entrance pin (from your own visit, not copied from Google Maps), address, PIN, reviewer and date; then **Add as draft** and publish.
+- [ ] Confirm streets and PIN codes, assign reviewers per street, test a real owner claim end to end.
+- [ ] Tick amenities on each apartment listing once checked with the association.
+- [ ] Targets: 50 apartments, 300 businesses, 50 schools and clinics, 50 workers, 50 owners, 10 associations (Admin → Pilot shows progress).
 - [ ] First home-service workers in Kodigehalli; first apartment association to open a members' space.
 - [ ] Android app: signing key and Play Console account (`docs/ANDROID_APP.md`).
 - [ ] Decide on pricing before showing plans publicly. Live bus data uses a third-party service (reclaim.city); check its terms first.
