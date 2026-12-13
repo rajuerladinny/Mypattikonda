@@ -808,14 +808,16 @@ def _not_found(lang: str) -> Page:
 
 def _home(page: Page, db: Session, lang: str) -> None:
     h = locations.here()
-    # The site's name for search results. "Mana Ooru" ("our town") is a common phrase other apps use too,
-    # so the town and the web address are given as other names to tell this site apart.
+    # The site's name for search results. "Mana Ooru" ("our town") is a common phrase that another app
+    # (manaooru.co.in) uses as its whole name, so this site never claims plain "Mana Ooru". Search engines
+    # show one name for the whole domain (taken from the home page), and the domain serves every town, so
+    # that name is the web address itself; each town's own name is given as another name.
     local = "ಮನ ಊರು" if h.second_lang == "kn" else "మన ఊరు"
     root = h.slug == locations.DEFAULT_SLUG
     page.jsonld.append({
         "@context": "https://schema.org", "@type": "WebSite",
-        "name": "Mana Ooru" if root else f"Mana Ooru {h.name_en}",
-        "alternateName": [f"Mana Ooru {h.name_en}", f"{local} {h.name_te}", "mana-ooru.com", h.name_en, h.name_te]
+        "name": "mana-ooru.com" if root else f"Mana Ooru {h.name_en}",
+        "alternateName": [f"Mana Ooru {h.name_en}", f"{local} {h.name_te}", "Mana-Ooru.com", h.name_en, h.name_te]
         if root else [f"{local} {h.name_te}", h.name_en, h.name_te],
         "url": url_for("/", "en"), "inLanguage": ["en", "te"],
         "potentialAction": {"@type": "SearchAction", "target": f"{site()}{locations.prefix()}/search?q={{query}}",
