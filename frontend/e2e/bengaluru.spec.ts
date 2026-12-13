@@ -620,6 +620,17 @@ test("Kodigehalli everyday shops include near-apartment groceries, bakeries and 
   await expect(panel.getByRole("link",{name:"Map for Cake Lane"})).toHaveAttribute("href",/query_place_id=ChIJN4u_HCARrjsRt8fFvnWI8G8/);
   await panel.getByRole("button",{name:/See all/}).click();
   await expect(panel.getByText("Cakeism Homemade")).toBeVisible();
+  await panel.getByRole("button",{name:"Bakery",exact:true}).click();
+  await expect(panel.getByText("Manjushree Bakery & Condiments")).toBeVisible();
+  await expect(panel.getByText("Arun Bakery")).toBeVisible();
+  const start=panel.getByLabel("Walking directions from");
+  await expect(start.locator("option")).toHaveCount(8);
+  await start.selectOption({label:"Oceanus Classic"});
+  const walk=panel.getByRole("link",{name:/Walk to Arun Bakery/});
+  await expect(walk).toHaveAttribute("href",/travelmode=walking/);
+  await expect(walk).toHaveAttribute("href",/origin_place_id=ChIJwejeZMERrjsR7zsxhHqsbDI/);
+  await expect(walk).toHaveAttribute("href",/destination_place_id=ChIJS5Eg4MURrjsROmUmPRqWAt8/);
+  await expect(panel.getByText("Cakeism Homemade")).toHaveCount(0);
   await expect(panel.getByText("Kavery Bakery")).toBeVisible();
   await expect(panel.getByText("Kaveri Provision Store")).toHaveCount(0);
   await page.getByLabel("Nearby category").selectOption("fruit-veg-flowers");

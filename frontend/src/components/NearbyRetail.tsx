@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
-import { localRetail, shopKey } from "./localRetail";
+import { localRetail, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import "./nearby-retail.css";
 
 const labels = {
@@ -15,8 +15,10 @@ type Props = {category:string; term?:string; radius:number; offset?:number; veri
 export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) {
   const kn=useLang().lang==="kn";
   const [expanded,setExpanded]=useState(false);
+  const [origin,setOrigin]=useState("");
+  const [kind,setKind]=useState("");
   const normalized=shopKey(term);
-  const rows=localRetail.filter(s=>{
+  const matches=localRetail.filter(s=>{
     if(category!=="shops" && s.category!==category) return false;
     // Without gate coordinates, only include the band when even its far edge
     // fits inside the selected apartment's search circle.
@@ -25,18 +27,34 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
     if(normalized && ![s.name,s.area,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
     return !verified.some(p=>shopKey(p.name_en)===shopKey(s.name));
   });
-  if(!rows.length) return null;
+  if(!matches.length) return null;
+  const types=[...new Set(matches.map(s=>s.type))];
+  const chosen=types.find(t=>t===kind);
+  const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
   return <section className="near-retail" aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
+    {types.length>1 && <div className="retail-types" role="group" aria-label={kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}>
+      {["",...types].map(type=><button type="button" key={type} className="chip"
+        aria-pressed={(chosen??"")===type} onClick={()=>{setKind(type);setExpanded(false)}}>
+        {type ? labels[type as keyof typeof labels][kn?1:0] : kn?"ಎಲ್ಲ":"All"}
+      </button>)}
+    </div>}
+    <label className="retail-origin">{kn?"ನಡಿಗೆ ಮಾರ್ಗದ ಆರಂಭ":"Walking directions from"}
+      <select className="input" value={origin} onChange={e=>setOrigin(e.target.value)}>
+        <option value="">{kn?"ನಕ್ಷೆ ಮಾತ್ರ":"Map only"}</option>
+        <option value="pilot">Sowmya Sankalp</option>
+        {walkingOrigins.map(([name,id])=><option key={id} value={id}>{name}</option>)}
+      </select>
+    </label>
     <div className="near-retail-list">{rows.slice(0,expanded?undefined:4).map(s=>{
       const band=s.band<1000?s.band+" m":s.band/1000+" km";
       return <article key={s.id}>
         <div><small>{labels[s.type][kn?1:0]} · {kn?band+" ಒಳಗೆ":"within "+band}</small>
         <strong>{s.name}</strong><span>{s.area}</span></div>
-        <a target="_blank" rel="noreferrer" aria-label={(kn?"ನಕ್ಷೆ ":"Map for ")+s.name}
-          href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.name+" Kodigehalli Bengaluru")+"&query_place_id="+s.id}>
-          {kn?"ನಕ್ಷೆ":"Map"} ↗</a>
+        <a target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
+          href={origin?walkingRoute(origin,s.name,s.id):"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.name+" "+s.area+" Bengaluru")+"&query_place_id="+s.id}>
+          {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ":"Map")} ↗</a>
       </article>;
     })}</div>
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>

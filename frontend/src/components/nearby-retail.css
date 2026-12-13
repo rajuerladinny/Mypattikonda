@@ -9,3 +9,7 @@
 .near-retail small {color:#17644c;font-size:.8rem;font-weight:600}
 .near-retail article a {flex:none;display:flex;align-items:center;min-height:44px;background:#eaf6ee;color:#144f3e;font-weight:650;padding:0 11px;border-radius:12px;text-decoration:none;font-size:.87rem}
 .near-retail footer {margin-top:12px;flex-wrap:wrap;font-size:.86rem}
+.retail-types {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.retail-types button.chip {min-height:40px;padding:5px 12px;font-size:.85rem}
+.retail-types button[aria-pressed=true] {background:#145a3e;color:white}
+.retail-origin {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:.86rem;font-weight:600;margin:12px 0}.retail-origin select.input {width:auto;max-width:100%;flex:1 1 175px}
