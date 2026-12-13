@@ -52,3 +52,19 @@ M21.1–M21.3 merged in [PR #151](https://github.com/rajuerladinny/Mypattikonda/
 - [API](../backend/app/routers/society_space.py) · [Enquiry UI](../frontend/src/pages/MarketEnquiries.tsx) · [Access tests](../backend/tests/test_society_space.py). Keep the members-space API outside the service worker cache.
 - M24 candidate · mutually agreed pickup windows using preset times and common-area options. Keep flat numbers, contact details and payments out of this flow.
 - Local validation passed for the production build, migration 0074, five backend tests and six phone and desktop checks. Browser fixtures use simulated residents.
+
+## M24 · Agreed pickup windows
+
+1. After a Yes reply, the listing author proposes a date in the next seven days, a one-hour IST window and a common area. Only the enquirer can confirm or decline. Either party can cancel.
+2. Keep one active arrangement per listing. Reject stale actions, hide expired details and clear plans when access ends or a listing closes. Show active plans independently of the latest 50 replies.
+3. Test permission boundaries and expiry on the server, then run the marketplace checks on mobile and desktop. Use demo data for screenshots.
+
+The marketplace uses React and TypeScript, FastAPI and PostgreSQL. Rust compiled to WebAssembly powers separate modules such as [search](../wasm/search) and [metro routing](../wasm/metro).
+
+### M24 handoff
+
+- In **Private enquiries**, choose **Arrange pickup** after replying Yes. Choose main gate, lobby or clubhouse and a one-hour window beginning at 9 am, 1 pm or 6 pm IST, tomorrow through day seven. Residents should select only places that exist at their complex.
+- Unconfirmed offers disappear at the start of the slot. Confirmed plans remain visible until the end. To change plans, cancel and propose again. A new proposal requires fresh confirmation. Booking does not change the public availability of the listing.
+- Migration 0075 adds one private plan per post. Expired records are hidden and replaced on a new offer. Downgrading removes pickup plans. [API](../backend/app/routers/society_space.py) · [UI](../frontend/src/pages/MarketPickup.tsx)
+- Local checks passed for migration 0075, the production build, six backend tests and eight mobile and desktop checks.
+- Next candidate, M25 · offer an optional calendar download for confirmed pickups. Keep resident details, member links and contact data out of the event.

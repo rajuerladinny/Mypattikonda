@@ -111,6 +111,7 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
   const enquiry=useMutation({
     mutationFn:(a:EnquiryAction)=>{
       const path="/society/space/";
+      if(a.kind==="pickup") return call(who,path+"enquiries/"+a.id+"/pickup",{method:"POST",body:JSON.stringify(a.data)});
       if(a.kind==="ask") return call(who,path+"posts/"+a.id+"/enquiries",{method:"POST",body:JSON.stringify({question:a.question})});
       return call(who,path+"enquiries/"+a.id,a.kind==="withdraw"?{method:"DELETE"}:
         {method:"PATCH",body:JSON.stringify({reply:a.reply})});

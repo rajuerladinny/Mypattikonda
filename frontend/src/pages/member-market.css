@@ -16,3 +16,8 @@
 .market-inbox article {display:grid;justify-items:start;gap:7px;background:white;border-radius:12px;padding:14px;margin:10px 0}
 .market-actions {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .market-ask select.input {width:100%;margin:0 0 12px}
+.pickup-box {box-sizing:border-box;width:100%;padding:12px;border:1px solid #c8e2d4;background:#f4faf6;border-radius:12px}
+.pickup-box > span,.pickup-box > small,.pickup-box label {display:block;margin:6px 0}
+.pickup-box label {font-weight:600;font-size:.9rem}
+.pickup-box label select.input {width:100%;margin-top:3px}
+.pickup-box .market-actions {margin-bottom:0}

@@ -1,3 +1,4 @@
+import { MarketPickup, type Plan, type Decision } from "./MarketPickup";
 import { useState } from "react";
 import type { Market } from "./MemberMarket";
 
@@ -12,11 +13,12 @@ const replies={yes:["Yes","అవును","ಹೌದು"],no:["No","కాద�
 type Question=keyof typeof questions;
 export type Enquiry={
   id:number;post:number;title:string;status:Market["status"];sent:boolean;
-  question:Question;reply:keyof typeof replies|null;updated:string;
+  pickup?:Plan|null;question:Question;reply:keyof typeof replies|null;updated:string;
 };
 export type EnquiryAction=
   | {kind:"ask";id:number;question:Question}
   | {kind:"answer";id:number;reply:keyof typeof replies}
+  | {kind:"pickup";id:number;data:Decision}
   | {kind:"withdraw";id:number};
 
 type Props={T:Translate;busy:boolean;act:(a:EnquiryAction)=>void};
@@ -39,7 +41,7 @@ export function AskPrivately({T,busy,act,id,pending,error}:Props & {id:number;pe
 
 export function EnquiryInbox({T,busy,act,rows,locale,error}:Props & {rows:Enquiry[];locale:string;error?:string}){
   const [tab,setTab]=useState("all");
-  const waiting=rows.filter(r=>!r.sent && !r.reply && r.status==="available").length;
+  const waiting=rows.filter(r=>r.sent ? r.pickup && !r.pickup.confirmed : !r.reply && r.status==="available").length;
   const items=rows.filter(r=>tab==="all" || (tab==="sent")===r.sent);
   const tabs=[["all",T(["All","అన్నీ","ಎಲ್ಲ"])],["received",T(["Received","వచ్చినవి","ಸ್ವೀಕರಿಸಿದ"])],["sent",T(["Sent","పంపినవి","ಕಳುಹಿಸಿದ"])]];
   return <details className="market-inbox">
@@ -65,6 +67,9 @@ export function EnquiryInbox({T,busy,act,rows,locale,error}:Props & {rows:Enquir
         {r.sent && <button type="button" className="btn btn-small btn-quiet" disabled={busy}
           onClick={()=>act({kind:"withdraw",id:r.id})}>{T(["Withdraw question","ప్రశ్న వెనక్కి తీసుకోండి","ಪ್ರಶ್ನೆ ಹಿಂಪಡೆಯಿರಿ"])}</button>}
       </>}
+      {r.reply==="yes" && r.status!=="closed" && (r.pickup || !rows.some(x=>x.post===r.post && x.pickup)) &&
+        <MarketPickup T={T} locale={locale} plan={r.pickup} sent={r.sent} busy={busy}
+          send={data=>act({kind:"pickup",id:r.id,data})}/>}
     </article>)}
   </details>;
 }

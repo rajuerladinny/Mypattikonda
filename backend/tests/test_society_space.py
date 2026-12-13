@@ -188,3 +188,78 @@ def test_market_enquiries_are_for_the_two_parties_only(client, editor):
     assert inbox(admin) == []
     client.delete(item, headers=owner)
     assert inbox(other) == []
+
+
+def test_pickup_consent_expiry_and_privacy(client, editor, db):
+    from datetime import datetime, timedelta
+    from sqlalchemy import text
+    from app.routers.society_space import IST
+
+    sid, admin = _setup(client, editor)
+    root = "/api/society/space"
+    client.post(root, headers=admin, json={"enabled": True})
+
+    def join(name, phone):
+        client.post(f"/api/societies/{sid}/join-space", json={"name": name, "phone": phone}, headers=BLR)
+        members = client.get("/api/society/members", headers=admin).json()["members"]
+        mid = next(m["id"] for m in members if m["name"] == name)
+        url = client.post(f"/api/society/members/{mid}/approve", headers=admin).json()["url"]
+        return mid, {**BLR, "X-Member-Key": url.split("#")[1]}
+
+    _, author = join("Seller", "9845011111")
+    mid, buyer = join("Buyer", "9845011112")
+    _, other = join("Other", "9845011113")
+    data = {"kind": "buy-sell", "body": "Good condition", "market": {"title": "Cycle", "trade": "sell"}}
+    pid = client.post(root + "/posts", json=data, headers=author).json()["id"]
+    item = f"{root}/posts/{pid}"
+
+    def inbox(key):
+        return client.get(root + "?market=true", headers=key).json()["enquiries"]
+
+    def ask(key):
+        assert client.post(item + "/enquiries", headers=key, json={"question": "viewing"}).status_code == 204
+        return f"{root}/enquiries/{inbox(key)[0]['id']}"
+
+    first, second = ask(buyer), ask(other)
+    url = first + "/pickup"
+    today = datetime.now(IST).date()
+    offer = {"action": "propose", "day": str(today + timedelta(days=1)), "hour": 18, "area": "gate"}
+
+    def send(key, body, endpoint=url):
+        return client.post(endpoint, headers=key, json=body).status_code
+
+    assert send(author, offer) == 409
+    for endpoint in (first, second):
+        assert client.patch(endpoint, headers=author, json={"reply": "yes"}).status_code == 204
+    for key in (buyer, other, admin):
+        assert send(key, offer) == 404
+    for bad in [{"day": str(today)}, {"day": str(today + timedelta(days=8))}, {"hour": 22}, {"area": "flat 2"}]:
+        assert send(author, {**offer, **bad}) == 422
+    assert send(author, offer) == 204
+    assert send(author, offer, second + "/pickup") == 409
+    assert inbox(admin) == [] and inbox(other)[0]["pickup"] is None
+    plan = inbox(buyer)[0]["pickup"]
+    assert plan["area"] == "gate" and not plan["confirmed"]
+    confirm = {"action": "confirm", "version": plan["version"]}
+    assert send(author, confirm) == 409
+    assert send(other, confirm) == 404
+    assert send(buyer, {**confirm, "action": "decline"}) == 204
+    assert send(author, offer) == 204
+    assert send(buyer, confirm) == 409
+    confirm["version"] = inbox(buyer)[0]["pickup"]["version"]
+    assert send(buyer, confirm) == 204
+    plan = inbox(author)[0]["pickup"]
+    assert plan["confirmed"]
+    assert send(author, {"action": "cancel", "version": plan["version"]}) == 204
+    assert send(author, offer) == 204
+    db.execute(text("UPDATE market_pickups SET start = now() - interval '2 hours'"))
+    db.commit()
+    assert inbox(buyer)[0]["pickup"] is None
+    assert send(author, offer) == 204
+    client.patch(item + "/availability", headers=author, json={"status": "closed"})
+    assert inbox(buyer)[0]["pickup"] is None and send(author, offer) == 409
+    client.patch(item + "/availability", headers=author, json={"status": "available"})
+    assert send(author, offer) == 204
+    client.delete(f"/api/society/members/{mid}", headers=admin)
+    assert send(buyer, confirm) == 404
+    assert send(author, offer, second + "/pickup") == 204
