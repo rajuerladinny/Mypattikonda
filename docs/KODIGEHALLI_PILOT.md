@@ -129,7 +129,7 @@ The site now has the tools each milestone needs. The numbers still come from fie
 | Milestone | Where | What it does |
 |---|---|---|
 | M1 · Boundary | Map `?pilot=kodigehalli` | 3 and 5 km circles from the lake survey point. A local editor still confirms PINs and streets. |
-| Real places | Admin → **Pilot** → Fill the pilot from OpenStreetMap | Brings in every named shop, apartment complex, school, clinic, bank, park, place of worship and more within 5 km of the lake from OpenStreetMap (© OpenStreetMap contributors, ODbL), as **drafts**. Each keeps its OpenStreetMap link. Residents confirm them on the Help check page, or an editor checks and publishes them. Run it again later: places already listed are skipped. |
+| Map research | Admin → **Pilot** → Research leads | Startup loads up to 345 [source-linked candidates](../backend/app/data/README.md) inside the 3 km core, including 110 possible apartment buildings. A separate live OpenStreetMap import can create drafts within 5 km. Preview it and check for overlap first. Neither route verifies a place. |
 | M2–M5 | Admin → **Pilot** | Progress against each target, counted live: apartments, businesses, education and healthcare, and home-service workers whose area matches Kodigehalli. Also lists places with no map pin and places not checked for 180 days. |
 | M6 · Map discovery | Categories, Admin → **Pilot** | New categories give each of the 18 directory groups a home (apartments, PG stays, salons, mechanics, tuition, cafés, bakeries, vegetables and flowers, places of worship, malls, labs, insurance, gyms, pet care, transport stops, parks…). The report shows each group's core and extended counts and marks the missing ones. |
 | M7 · Owner onboarding | Listing page → "Is this your business?" · Admin → **Pilot** | Owners claim a listing with name, role and phone (sealed, editors only). An editor calls them, then approves: that makes the private owner link, shown once. Other open claims for the same listing close. Payment never buys a ✓. |
@@ -145,7 +145,9 @@ The site now has the tools each milestone needs. The numbers still come from fie
 - [x] Select the lake survey point and initial 3 km boundary.
 - [ ] Confirm local street coverage and postal details in the field.
 - [ ] Assign streets and categories to local reviewers (Admin → Pilot → Street survey).
-- [ ] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants. Leads KRP-001 to KRP-051 are ready to upload (Admin → Pilot → Research leads); the OpenStreetMap import is ready too. 0 checked places so far.
+- [x] Shortlist named map leads, add five proposed street surveys and test preview and import of KRP-001 through KRP-051 locally.
+- [ ] In Bengaluru Admin → Pilot → Research leads, upload the private KRP sheet. Review new, updated, unchanged and skipped counts before importing. Search KRP- to isolate that batch. Different IDs can describe the same place. Check for overlaps with OSM leads and existing listings.
+- [ ] Visit each entrance. Record independent coordinates, address, PIN, reviewer and date. Confirm the category and reject duplicates. Add eligible leads as drafts and review publication separately.
 - [ ] Check duplicates, map accuracy, publication permission and source dates.
 - [x] Build the owner claim, correction and empty-search flows (tested locally with sample data, then removed).
 - [ ] Test a listing, owner claim, correction and empty search end to end with a real owner.

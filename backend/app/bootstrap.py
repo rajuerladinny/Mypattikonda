@@ -26,6 +26,8 @@ def run() -> list[str]:
     done: list[str] = []
     with SessionLocal() as db:
         seed(db)
+        from .pilot_starter import prepare_fieldwork
+        prepare_fieldwork(db)
         done.append("built-in content checked")
         done += [f"photo {line}" for line in repo_photos.sync(db)]
         email = os.environ.get("ADMIN_EMAIL", "").strip().lower()

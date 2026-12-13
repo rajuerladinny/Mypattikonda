@@ -11,6 +11,7 @@ Leads and streets are never public.
 from __future__ import annotations
 
 import csv
+from collections import Counter
 import io
 import re
 from datetime import date
@@ -21,7 +22,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import services as svc
+from .. import locations, services as svc
 from ..auth import require_editor
 from ..db import get_db
 from ..models import (LEAD_STATUSES, STREET_STATUSES, STREET_ZONES, Category, FieldLead, Place, Property, Society,
@@ -31,7 +32,13 @@ from ..pilot import GROUP_OF, PILOT, _km
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["pilot-field"])
-editor = Depends(require_editor)
+def _pilot_editor(user=Depends(require_editor)):
+    if locations.here().slug != "bengaluru":
+        raise HTTPException(403, "Switch to Bengaluru for Kodigehalli fieldwork.")
+    return user
+
+
+editor = Depends(_pilot_editor)
 
 COLUMNS = ["ID", "Category", "Candidate", "Survey area hint", "PIN lead only", "Source", "Additional source",
            "Research date", "Review status", "Latitude", "Longitude", "Confirmed address", "Confirmed PIN",
@@ -100,7 +107,7 @@ def _duplicates(lead: FieldLead, places: list[Place]) -> list[dict]:
     for p in places:
         if _norm(p.name_en) != key:
             continue
-        if lead.latitude is not None and p.latitude is not None and \
+        if None not in (lead.latitude, lead.longitude, p.latitude, p.longitude) and \
                 _metres((lead.latitude, lead.longitude), (p.latitude, p.longitude)) >= SAME_PLACE_METRES:
             continue
         out.append({"slug": p.slug, "name_en": p.name_en, "status": p.status})
@@ -137,7 +144,7 @@ def _missing(lead: FieldLead) -> list[str]:
         need.append("pin_code")
     if not lead.reviewer:
         need.append("reviewer")
-    if not lead.checked_on:
+    if not lead.checked_on or lead.checked_on > svc.local_today():
         need.append("checked_on")
     if not lead.category_id:
         need.append("category")
@@ -148,23 +155,42 @@ def _missing(lead: FieldLead) -> list[str]:
 
 class LeadImportIn(BaseModel):
     csv: str = Field(min_length=10, max_length=2_000_000)
+    dry_run: bool = False
 
 
 @router.post("/admin/pilot/leads/import", dependencies=[editor, Depends(limit("lead-import", 30, 3600))])
 def import_leads(data: LeadImportIn, db: Session = Depends(get_db)):
     """Add new rows; for rows already here, take any review details the sheet now has (a re-uploaded sheet
     filled in the field). Never undoes a lead that was already added as a listing."""
-    reader = csv.DictReader(io.StringIO(data.csv.lstrip("﻿")))
-    if not reader.fieldnames or not {"ID", "Category", "Candidate"} <= set(reader.fieldnames):
-        raise HTTPException(422, "The sheet needs the columns ID, Category and Candidate.")
+    try:
+        reader = csv.DictReader(io.StringIO(data.csv.lstrip("\ufeff")), strict=True)
+        headings = reader.fieldnames or []
+        if not {"ID", "Category", "Candidate"} <= set(headings) or len(headings) != len(set(headings)):
+            raise HTTPException(422, "Use unique headings including ID, Category and Candidate.")
+        rows = []
+        for row in reader:
+            if None in row or None in row.values() or any("\0" in v for v in row.values()):
+                raise HTTPException(422, f"Check the CSV columns near line {reader.line_num}.")
+            rows.append(row)
+            if len(rows) > MAX_ROWS:
+                raise HTTPException(422, f"Split the file into batches of {MAX_ROWS} rows or less.")
+    except csv.Error as exc:
+        raise HTTPException(422, "Check CSV quotes and field sizes.") from exc
+    if not rows:
+        raise HTTPException(422, "No leads in this sheet.")
+    counts = Counter(row["ID"].strip().casefold() for row in rows)
     cats = {c.slug: c for c in db.scalars(select(Category)).all()}
-    have = {lead.ref: lead for lead in db.scalars(select(FieldLead)).all()}
+    have = {lead.ref.casefold(): lead for lead in db.scalars(select(FieldLead).with_for_update(of=FieldLead))}
+    unchanged = 0
     added = updated = 0
     skipped: list[str] = []
-    for i, row in enumerate(reader, start=2):
-        if i > MAX_ROWS + 1:
-            skipped.append(f"Only the first {MAX_ROWS} rows were read.")
-            break
+    for i, row in enumerate(rows, start=2):
+        if any(len(row[key].strip()) > size for key, size in (("ID", 20), ("Candidate", 200), ("Category", 60))):
+            skipped.append(f"Row {i}: ID, name or category too long.")
+            continue
+        if any(len(row[k].strip()) > n for k, n in (("ID", 20), ("Candidate", 200), ("Category", 60))):
+            skipped.append(f"Row {i}: ID, Candidate or Category is too long.")
+            continue
         ref, name, hint = _text(row.get("ID"), 20), _text(row.get("Candidate"), 200), _text(row.get("Category"), 60)
         if not ref or not name or not hint:
             skipped.append(f"Row {i}: ID, Category and Candidate are needed.")
@@ -174,7 +200,29 @@ def import_leads(data: LeadImportIn, db: Session = Depends(get_db)):
                   "reviewer": _text(row.get("Reviewer"), 80), "checked_on": _date(row.get("Checked on")),
                   "notes": _text(row.get("Review notes"), 2000)}
         status = STATUS_OF.get((row.get("Review status") or "").strip().lower())
-        lead = have.get(ref)
+        if counts[ref.casefold()] > 1:
+            skipped.append(f"Row {i}: repeated ID {ref}.")
+            continue
+        lead = have.get(ref.casefold())
+        if lead and (lead.name.casefold() != name.casefold() or lead.category_hint.casefold() != hint.casefold()):
+            skipped.append(f"Row {i}: {ref} belongs to another name or category.")
+            continue
+        if lead and lead.status == "added":
+            unchanged += 1
+            continue
+        checked = review["checked_on"]
+        if (checked and checked > svc.local_today()) or any(
+                (row.get(column) or "").strip() and review[key] is None
+                for column, key in (("Checked on", "checked_on"), ("Confirmed PIN", "pin"),
+                                    ("Latitude", "latitude"), ("Longitude", "longitude"))):
+            skipped.append(f"Row {i}: invalid coordinates, PIN or check date.")
+            continue
+        if (review["latitude"] is None) != (review["longitude"] is None):
+            skipped.append(f"Row {i}: supply both entrance coordinates.")
+            continue
+        if lead and lead.checked_on and (not checked or checked < lead.checked_on):
+            skipped.append(f"Row {i}: keep the more recent field review for {ref}.")
+            continue
         if lead is None:
             cat = cats.get(CATEGORY_OF.get(hint.lower(), ""))
             lead = FieldLead(ref=ref, name=name, category_hint=hint, category=cat,
@@ -183,20 +231,26 @@ def import_leads(data: LeadImportIn, db: Session = Depends(get_db)):
                              research_date=_date(row.get("Research date")),
                              status=status if status in ("needs_review", "confirmed", "rejected") else "needs_review",
                              **review)
-            db.add(lead)
-            have[ref] = lead
+            if not data.dry_run:
+                db.add(lead)
             added += 1
             continue
         changed = False
         for k, v in review.items():
             if v is not None and getattr(lead, k) != v:
-                setattr(lead, k, v)
+                if not data.dry_run:
+                    setattr(lead, k, v)
                 changed = True
         if status in ("confirmed", "rejected") and lead.status == "needs_review":
-            lead.status, changed = status, True
+            if not data.dry_run:
+                lead.status = status
+            changed = True
         updated += changed
-    db.commit()
-    return {"added": added, "updated": updated, "skipped": skipped[:50]}
+        unchanged += not changed
+    if not data.dry_run:
+        db.commit()
+    return {"added": added, "updated": updated, "unchanged": unchanged, "skipped": skipped[:50],
+            "skipped_count": len(skipped), "total": len(rows)}
 
 
 @router.get("/admin/pilot/leads", dependencies=[editor])
@@ -240,7 +294,7 @@ class LeadIn(BaseModel):
 
 @router.patch("/admin/pilot/leads/{lid}", dependencies=[editor])
 def update_lead(lid: int, data: LeadIn, db: Session = Depends(get_db)):
-    lead = db.get(FieldLead, lid)
+    lead = db.scalar(select(FieldLead).where(FieldLead.id == lid).with_for_update(of=FieldLead))
     if not lead:
         raise HTTPException(404, "Lead not found.")
     if lead.status == "added":
@@ -264,7 +318,7 @@ def update_lead(lid: int, data: LeadIn, db: Session = Depends(get_db)):
 @router.post("/admin/pilot/leads/{lid}/add", status_code=201, dependencies=[editor])
 def add_lead(lid: int, db: Session = Depends(get_db)):
     """A confirmed, field-checked lead becomes a draft listing. Publishing stays a separate editor step."""
-    lead = db.get(FieldLead, lid)
+    lead = db.scalar(select(FieldLead).where(FieldLead.id == lid).with_for_update(of=FieldLead))
     if not lead:
         raise HTTPException(404, "Lead not found.")
     if lead.status == "added":

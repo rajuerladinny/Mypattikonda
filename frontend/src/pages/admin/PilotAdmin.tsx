@@ -6,6 +6,7 @@ import { request } from "../../api";
 import { siteUrl } from "../../ooru";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { OsmStarter } from "./BulkImport";
+import { ooruSlug } from "../../ooru";
 import { FieldLeads, SurveyStreets } from "./PilotField";
 import { ta, taPick } from "./adminLang";
 
@@ -25,6 +26,7 @@ interface Claim {
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 export function PilotAdmin() {
+  if (ooruSlug() !== "bengaluru") return <><h2>{ta("Owners claiming a listing")}</h2><Claims /></>;
   return <>
     <PilotCoverage />
     <OsmStarter pilot />

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { watchErrors } from "./helpers";
+import { EDITOR, watchErrors } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("mana-ooru-tour-done", "1"));
@@ -363,4 +363,25 @@ test("Kodigehalli pilot uses the lake anchor, radius and verified places without
   await page.goto("/map?pilot=kodigehalli");
   await expect(page.locator(".map-box")).toBeVisible();
   await expect(page.getByTestId("pilot-radius")).toHaveCount(0);
+});
+
+test("pilot sheet preview is reversible and imported leads are searchable", async ({ page }, info) => {
+  await page.goto("/bengaluru/admin?tab=Pilot&lang=en");
+  await page.locator("#em").fill(EDITOR.email);
+  await page.locator("#pw").fill(EDITOR.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const queue = page.locator("#pilot-leads");
+  const id = "QA-" + info.project.name.slice(0, 6) + "-" + Date.now().toString(36);
+  const sheet = { name: "test.csv", mimeType: "text/csv",
+    buffer: Buffer.from(`ID,Category,Candidate\n${id},Apartment,Example Residence\n`) };
+  await queue.locator("input[type=file]").setInputFiles(sheet);
+  await expect(queue.getByText(/Preview only · New 1/)).toBeVisible();
+  await queue.getByRole("button", {name:"Cancel"}).click();
+  await queue.getByRole("searchbox").fill(id);
+  await expect(queue.getByText("Nothing here.")).toBeVisible();
+  await queue.locator("input[type=file]").setInputFiles(sheet);
+  await queue.getByRole("button", {name:"Import eligible leads"}).click();
+  await expect(queue.getByText(/Saved · New 1/)).toBeVisible();
+  await queue.getByRole("searchbox").fill(id);
+  await expect(queue.getByText(id, {exact:true})).toBeVisible();
 });

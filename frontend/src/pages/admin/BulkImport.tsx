@@ -54,7 +54,7 @@ export function BulkImport({ kind }: { kind: "places" | "numbers" }) {
 
 /* Town starter: named places from OpenStreetMap around the town centre, added as drafts to check. */
 interface OsmResult { radius_km: number; found: number; would_add: number; added: number; by_category: Record<string, number>;
-  skipped: { already_listed: number; no_category: number; no_location: number };
+  skipped: { outside?: number; already_listed: number; no_category: number; no_location: number };
   sample: { ref: string; name_en: string; name_te: string | null; category: string; phone: string | null }[]; credit: string }
 
 /** `pilot`: centre on Sadaramangala (Kodigehalli) Lake instead of the town centre, 5 km by default. */
@@ -71,7 +71,7 @@ export function OsmStarter({ pilot = false }: { pilot?: boolean }) {
       <p className="muted">{ta("Brings in named hospitals, banks, schools, shops, temples and more around the town centre from OpenStreetMap, as drafts. Check each one (call the phone number, look at the location) before publishing. Places already listed are skipped, so it is safe to run again.")}</p>
       <div className="btn-row" style={{ alignItems: "end" }}>
         <div className="field" style={{ margin: 0 }}><label htmlFor="osm-r">{ta("Distance from the centre (km)")}</label>
-          <input id="osm-r" className="input" type="number" min={0.5} max={10} step={0.5} placeholder={ta("automatic")} value={radius}
+          <input id="osm-r" className="input" type="number" min={0.5} max={pilot ? 5 : 10} step={0.5} placeholder={ta("automatic")} value={radius}
             onChange={(e) => { setRadius(e.target.value); setResult(null); }} style={{ width: 140 }} /></div>
         <button type="button" className="btn btn-quiet" disabled={act.isPending} onClick={() => run(true)}>{act.isPending ? "…" : ta("Check")}</button>
         <button type="button" className="btn" disabled={!result || result.added > 0 || result.would_add === 0 || act.isPending} onClick={() => run(false)}>
@@ -83,6 +83,7 @@ export function OsmStarter({ pilot = false }: { pilot?: boolean }) {
           <p className={result.added ? "success" : ""}>{result.added
             ? `${ta("Added as drafts")}: ${result.added}. ${ta("Find them in the list above, marked draft.")}`
             : `${ta("Found on the map")}: ${result.found} · ${ta("Ready to add")}: ${result.would_add} · ${ta("Already listed")}: ${result.skipped.already_listed} (${result.radius_km} km)`}</p>
+          {pilot && !!result.skipped.outside && <p>{ta("outside")} · {result.skipped.outside}</p>}
           {Object.keys(result.by_category).length > 0 && (
             <p className="small">{Object.entries(result.by_category).map(([c, n]) => `${c} ${n}`).join(" · ")}</p>)}
           {result.added === 0 && result.sample.length > 0 && (

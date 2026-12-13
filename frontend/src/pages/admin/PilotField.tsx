@@ -6,7 +6,7 @@ import { useState, type FormEvent } from "react";
 import { editorToken, request } from "../../api";
 import { ooruSlug } from "../../ooru";
 import { auth, ErrorLine, useAct } from "./Admin";
-import { ta } from "./adminLang";
+import { ta, taPick } from "./adminLang";
 
 interface Lead {
   id: number; ref: string; category_hint: string; category: string | null; name: string; area_hint: string | null;
@@ -28,9 +28,32 @@ export function FieldLeads() {
   const [result, setResult] = useState<string | null>(null);
   const q = useQuery({ queryKey: ["admin-leads", filter], queryFn: () => request<Leads>("/admin/pilot/leads", { ...auth, params: { status: filter } }) });
   const act = useAct([["admin-leads"], ["admin-pilot"]]);
-  const upload = (file: File) => act.mutate(async () => {
-    const r = await request<{ added: number; updated: number; skipped: string[] }>("/admin/pilot/leads/import", { ...auth, body: { csv: await file.text() } });
-    setResult(`${ta("Added")} ${r.added} · ${ta("updated")} ${r.updated}${r.skipped.length ? ` · ${ta("skipped")}: ${r.skipped.join(" ")}` : ""}`);
+  const [preview, setPreview] = useState("");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [page, setPage] = useState(0);
+  const leads = q.data?.items ?? [];
+  const matches = leads.filter(l => (!category || l.category_hint === category) &&
+    [l.ref,l.name,l.area_hint,l.reviewer].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const size = 20;
+  const last = Math.max(0, Math.ceil(matches.length / size) - 1);
+  const start = Math.min(page,last) * size;
+  const upload = (input: File | string) => act.mutate(async () => {
+    const dry_run = typeof input !== "string";
+    setPreview("");
+    setResult(null);
+    const csv = typeof input === "string" ? input : await input.text();
+    const r = await request<{added:number; updated:number; unchanged:number; skipped:string[]; skipped_count:number}>(
+      "/admin/pilot/leads/import", { ...auth, body: {csv,dry_run} });
+    if (dry_run && r.added + r.updated > 0) setPreview(csv);
+    setResult([
+      dry_run ? taPick("Preview only", "ముందస్తు వీక్షణ", "ಮುನ್ನೋಟ ಮಾತ್ರ") : taPick("Saved", "సేవ్ అయింది", "ಉಳಿಸಲಾಗಿದೆ"),
+      taPick("New", "కొత్తవి", "ಹೊಸದು") + " " + r.added,
+      ta("updated") + " " + r.updated,
+      taPick("Unchanged", "మారనివి", "ಬದಲಾವಣೆ ಇಲ್ಲ") + " " + r.unchanged,
+      ta("skipped") + " " + r.skipped_count,
+    ].join(" · ") + (r.skipped.length ? " — " + r.skipped.join(" ") : ""));
+    if (!dry_run) { setSearch(""); setCategory(""); setPage(0); setOpen(null); }
   });
   const download = async () => {
     const res = await fetch("/api/admin/pilot/leads.csv", { headers: { Authorization: `Bearer ${editorToken.get() ?? ""}`, "X-Location": ooruSlug() } });
@@ -39,25 +62,55 @@ export function FieldLeads() {
     a.href = URL.createObjectURL(await res.blob());
     a.download = "kodigehalli-review.csv";
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  return <>
+  return <section id="pilot-leads">
+    <div className="mb-4 rounded-2xl bg-leaf-900 p-4 text-white">
+      <strong className="text-lg">{taPick("Kodigehalli field queue", "కొడిగేహళ్లి పరిశీలన", "ಕೊಡಿಗೇಹಳ್ಳಿ ಪರಿಶೀಲನೆ")}</strong>
+      <p className="my-1 text-sm">{taPick("Map hints are approximate. Only record a pin after visiting the entrance.",
+        "మ్యాప్ దూరాలు అంచనాలు. ప్రవేశద్వారం వద్దకు వెళ్లి పిన్ నమోదు చేయండి.",
+        "ನಕ್ಷೆಯ ದೂರ ಅಂದಾಜು ಮಾತ್ರ. ಪ್ರವೇಶದ್ವಾರಕ್ಕೆ ಭೇಟಿ ನೀಡಿ ಪಿನ್ ದಾಖಲಿಸಿ.")}</p>
+      <a className="text-sm !text-white" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL ↗</a>
+    </div>
     <p className="muted">{ta("Upload the review sheet (CSV with the columns ID, Category, Candidate…). A map link is a lead only: visit, record the entrance pin from your own phone (not copied from Google Maps), the address and PIN, then add it. It starts as a draft. Re-upload a filled sheet any time: new details are taken, added leads are kept.")}</p>
     <div className="btn-row" style={{ marginBottom: 12 }}>
-      <label className="btn btn-small">{ta("Upload sheet (CSV)")}<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} /></label>
+      <label className="btn btn-small">{ta("Upload sheet (CSV)")}<input type="file" accept=".csv,text/csv" disabled={act.isPending} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} /></label>
       <button type="button" className="btn btn-quiet btn-small" onClick={download}>{ta("Download sheet")}</button>
     </div>
-    {result && <p className="small" role="status">{result}</p>}
+    {result && <div className="panel panel-mist mb-4">
+      <p className="small" role="status">{result}</p>
+      {preview && <div className="btn-row">
+        <button type="button" className="btn btn-small" disabled={act.isPending} onClick={()=>upload(preview)}>
+          {taPick("Import eligible leads", "అర్హమైనవి దిగుమతి చేయండి", "ಅರ್ಹ ದಾಖಲೆಗಳನ್ನು ಆಮದು ಮಾಡಿ")}</button>
+        <button type="button" className="btn btn-quiet btn-small" onClick={()=>{setPreview("");setResult(null);}}>{ta("Cancel")}</button>
+      </div>}
+    </div>}
     <ErrorLine error={act.error} />
     <div className="seg" style={{ marginBottom: 12 }}>
-      {STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{ta(l)} ({q.data?.counts[k] ?? 0})</button>)}
+      {STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => {setFilter(k); setPage(0); setCategory(""); setOpen(null);}}>{ta(l)} ({q.data?.counts[k] ?? 0})</button>)}
     </div>
-    {q.data?.items.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
+    <div className="mb-3 grid gap-2 sm:grid-cols-2">
+      <input className="input min-w-0" type="search" aria-label={ta("Lead")} value={search}
+        placeholder={taPick("Name, area, reviewer or ID", "పేరు, ప్రాంతం, పరిశీలకుడు లేదా ఐడి", "ಹೆಸರು, ಪ್ರದೇಶ, ಪರಿಶೀಲಕರು ಅಥವಾ ಐಡಿ")}
+        onChange={e=>{setSearch(e.target.value); setPage(0); setOpen(null);}} />
+      <select aria-label={ta("Category")} value={category} onChange={e=>{setCategory(e.target.value);setPage(0); setOpen(null);}}>
+        <option value="">{taPick("All categories", "అన్ని వర్గాలు", "ಎಲ್ಲಾ ವಿಭಾಗಗಳು")}</option>
+        {[...new Set(leads.map(l=>l.category_hint))].sort().map(v=><option key={v}>{v}</option>)}
+      </select>
+    </div>
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <span role="status">{matches.length ? start+1 : 0}–{Math.min(start+size,matches.length)} / {matches.length}</span>
+      <button className="btn btn-quiet btn-small" disabled={!start} onClick={()=>setPage(start/size-1)}>← {taPick("Previous","మునుపటి","ಹಿಂದಿನ")}</button>
+      <button className="btn btn-quiet btn-small" disabled={page>=last} onClick={()=>setPage(page+1)}>{taPick("Next","తదుపరి","ಮುಂದಿನ")} →</button>
+    </div>
+    <ErrorLine error={q.error} />
+    {q.data && matches.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
     <div className="table-scroll"><table className="admin-table">
       <thead><tr><th>{ta("Lead")}</th><th>{ta("Where")}</th><th>{ta("Check")}</th><th /></tr></thead>
-      <tbody>{q.data?.items.map((l) => <LeadRow key={l.id} lead={l} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} act={act}
+      <tbody>{matches.slice(start,start+size).map((l) => <LeadRow key={l.id} lead={l} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} act={act}
         onAdded={(slug) => setResult(`✓ ${l.ref} ${ta("added as a draft listing")}: ${slug}. ${ta("Check it and publish it in Listings.")}`)} />)}</tbody>
     </table></div>
-  </>;
+  </section>;
 }
 
 function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: boolean; onToggle: () => void; act: ReturnType<typeof useAct>; onAdded: (slug: string) => void }) {
@@ -66,9 +119,9 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
   const cats = useQuery({ queryKey: ["admin-cats"], enabled: open, queryFn: () => request<{ slug: string; name_en: string }[]>("/admin/categories", auth) });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const patch = (body: Record<string, unknown>) => act.mutate(() => request(`/admin/pilot/leads/${l.id}`, { ...auth, method: "PATCH", body }));
-  const save = (e: FormEvent) => {
+  const save = (e: FormEvent, status?:string) => {
     e.preventDefault();
-    patch({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
+    patch({ status, ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v === "" ? null : v])),
       latitude: f.latitude ? Number(f.latitude) : null, longitude: f.longitude ? Number(f.longitude) : null });
   };
   const add = () => act.mutate(async () => {
@@ -76,6 +129,7 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
     onAdded(r.slug);
   });
   const locked = l.status === "added";
+  const ready = l.status === "confirmed" && !l.missing.length && !l.possible_duplicates.length && l.zone !== "outside";
   return <>
     <tr>
       <td><strong>{l.ref}</strong> {l.name}<div className="small muted">{l.category_hint}{l.category ? ` → ${l.category}` : ` · ${ta("choose a category")}`}</div>
@@ -85,13 +139,13 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
         {l.distance_km != null && <div>{l.distance_km} km · {ta(l.zone)}</div>}</td>
       <td className="small">
         {l.place ? <span>{ta("Listing")}: {l.place.slug} ({ta(l.place.status)})</span>
-          : l.missing.length ? <span className="muted">{ta("Still needed")}: {l.missing.map((m) => ta(MISSING[m] ?? m)).join(", ")}</span> : <span>✓ {ta("Ready")}</span>}
+          : l.missing.length ? <span className="muted">{ta("Still needed")}: {l.missing.map((m) => ta(MISSING[m] ?? m)).join(", ")}</span> : ready ? <span>✓ {ta("Ready")}</span> : <span>{ta(l.zone === "outside" ? "outside" : "Needs review")}</span>}
         {l.possible_duplicates.length > 0 && <div className="error-box" style={{ padding: "4px 8px", marginTop: 4 }}>{ta("Maybe already listed")}: {l.possible_duplicates.map((d) => d.name_en).join(", ")}</div>}
         {l.notes && <div className="muted" style={{ maxWidth: 320 }}>{l.notes}</div>}
       </td>
       <td><div className="btn-row">
         {!locked && <button className="btn btn-quiet btn-small" onClick={onToggle} aria-expanded={open}>{open ? ta("Close") : ta("Review")}</button>}
-        {l.status === "confirmed" && !l.missing.length && <button className="btn btn-small" onClick={() => confirm(ta("Add as a draft listing?")) && add()}>{ta("Add as draft")}</button>}
+        {ready && <button disabled={act.isPending} className="btn btn-small" onClick={() => confirm(ta("Add as a draft listing?")) && add()}>{ta("Add as draft")}</button>}
       </div></td>
     </tr>
     {open && !locked && <tr><td colSpan={4}>
@@ -106,9 +160,9 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
               inputMode={k === "latitude" || k === "longitude" || k === "pin" ? "decimal" : undefined} /></div>))}
         <div className="btn-row" style={{ gridColumn: "1 / -1" }}>
           <button className="btn btn-small">{ta("Save")}</button>
-          {l.status !== "confirmed" && <button type="button" className="btn btn-quiet btn-small" onClick={() => patch({ status: "confirmed" })}>{ta("Mark confirmed")}</button>}
-          {l.status !== "rejected" && <button type="button" className="btn btn-quiet btn-small" onClick={() => patch({ status: "rejected" })}>{ta("Reject (closed, duplicate, outside)")}</button>}
-          {l.status !== "needs_review" && <button type="button" className="btn btn-quiet btn-small" onClick={() => patch({ status: "needs_review" })}>{ta("Back to review")}</button>}
+          {l.status !== "confirmed" && <button type="button" className="btn btn-quiet btn-small" onClick={e => save(e,"confirmed")}>{ta("Mark confirmed")}</button>}
+          {l.status !== "rejected" && <button type="button" className="btn btn-quiet btn-small" onClick={e => save(e,"rejected")}>{ta("Reject (closed, duplicate, outside)")}</button>}
+          {l.status !== "needs_review" && <button type="button" className="btn btn-quiet btn-small" onClick={e => save(e,"needs_review")}>{ta("Back to review")}</button>}
         </div>
       </form>
     </td></tr>}
