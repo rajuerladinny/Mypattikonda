@@ -8,9 +8,9 @@ const areas={
   clubhouse:["Clubhouse","క్లబ్ హౌస్","ಕ್ಲಬ್ ಹೌಸ್"],
 } satisfies Record<string, Labels>;
 type Area=keyof typeof areas;
-export type Plan={version:string;start:string;area:Area;confirmed:boolean};
+export type Plan={version:string;start:string;area:Area;confirmed:boolean;started?:boolean;author_done?:boolean;asker_done?:boolean};
 export type Decision={action:"propose";day:string;hour:number;area:Area} |
-  {action:"confirm"|"decline"|"cancel";version:string};
+  {action:"confirm"|"decline"|"cancel"|"handover";version:string};
 
 const zone="Asia/Kolkata";
 const isoDay=new Intl.DateTimeFormat("sv-SE",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"});
@@ -25,6 +25,8 @@ export function MarketPickup({T,locale,plan,sent,send,busy}:{
   const [choice,setChoice]=useState("");
   const dateLabel=new Intl.DateTimeFormat(locale,{timeZone:zone,weekday:"short",day:"numeric",month:"short"});
   if(plan){
+    const mine=sent?plan.asker_done:plan.author_done;
+    const theirs=sent?plan.author_done:plan.asker_done;
     const start=new Date(plan.start);
     const slot=Number(new Intl.DateTimeFormat("en-GB",{hour:"2-digit",hourCycle:"h23",timeZone:zone}).format(start));
     return <div className="pickup-box">
@@ -32,7 +34,17 @@ export function MarketPickup({T,locale,plan,sent,send,busy}:{
         T(["Proposed pickup","సూచించిన సమయం","ಸೂಚಿಸಿದ ಪಿಕಪ್"])}</strong>
       <span>{dateLabel.format(start)} · {time(slot)}</span>
       <span>{T(areas[plan.area])}</span>
-      {plan.confirmed && <>
+      {plan.confirmed && plan.started && <div className="handover">
+        <small>{T(["Confirm only after the item changes hands. Both people must confirm during this hour.",
+          "వస్తువు అందించిన తర్వాతే ఇద్దరూ ఈ గంటలో నిర్ధారించండి.",
+          "ವಸ್ತು ಹಸ್ತಾಂತರಿಸಿದ ನಂತರ ಈ ಗಂಟೆಯಲ್ಲೇ ಇಬ್ಬರೂ ದೃಢೀಕರಿಸಿ."])}</small>
+        {theirs && <b>{T(["Other person confirmed","అవతలి వ్యక్తి నిర్ధారించారు","ಇನ್ನೊಬ್ಬರು ದೃಢೀಕರಿಸಿದ್ದಾರೆ"])}</b>}
+        {mine ? <b role="status">{T(["You confirmed · Waiting for the other person","మీరు నిర్ధారించారు · జవాబు కోసం వేచి ఉంది","ನೀವು ದೃಢೀಕರಿಸಿದ್ದೀರಿ · ಇನ್ನೊಬ್ಬರಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ"])}</b> :
+          <button className="btn btn-small" disabled={busy} type="button"
+            onClick={()=>send({action:"handover",version:plan.version})}>
+            {T(["Confirm handover","అందజేత నిర్ధారించండి","ಹಸ್ತಾಂತರ ದೃಢೀಕರಿಸಿ"])}</button>}
+      </div>}
+      {plan.confirmed && !plan.started && <>
         <button className="btn btn-small" type="button" onClick={()=>setExpired(!downloadPickup(plan))}>
           {T(["Download calendar file","క్యాలెండర్ ఫైల్ పొందండి","ಕ್ಯಾಲೆಂಡರ್ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"])}
         </button>

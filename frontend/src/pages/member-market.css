@@ -21,3 +21,7 @@
 .pickup-box label {font-weight:600;font-size:.9rem}
 .pickup-box label select.input {width:100%;margin-top:3px}
 .pickup-box .market-actions {margin-bottom:0}
+.pickup-next {display:grid;gap:5px;width:100%;text-align:left;background:#144f3e;color:white;padding:15px 18px;border-radius:16px;border:0;cursor:pointer;margin:12px 0;overflow-wrap:anywhere}
+.pickup-next strong {font-size:1.25rem}
+.pickup-next span {font-size:.9rem;color:#e0f6eb}
+.handover {display:grid;gap:10px;border-top:1px solid #bddacb;padding-top:10px}

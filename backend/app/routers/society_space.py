@@ -313,9 +313,10 @@ def _inbox(db: Session, soc: Society, me: SocietyMember | None) -> list[dict]:
     active_rows = db.execute(stmt.where(or_(MarketEnquiry.reply.is_(None), MarketPickup.post_id.is_not(None)))).all()
     recent = db.execute(stmt.where(MarketEnquiry.reply.is_not(None), MarketPickup.post_id.is_(None)).limit(PAGE)).all()
     return [{"id": row.id, "post": row.post_id, "title": item["title"], "status": item["status"],
-             "question": row.question, "reply": row.reply, "updated": row.updated_at,
+             "question": row.question, "reply": row.reply, "updated": row.updated_at, "completed_at": row.completed_at,
              "pickup": {"version": plan.version, "area": plan.area, "start": plan.start,
-                        "confirmed": plan.confirmed} if plan else None,
+                        "confirmed": plan.confirmed, "started": plan.start <= now,
+                        "author_done": plan.author_done, "asker_done": plan.asker_done} if plan else None,
              "sent": bool(me and row.asker_id == me.id)} for row, item, plan in active_rows + recent]
 
 
@@ -377,7 +378,7 @@ class PickupOffer(BaseModel, extra="forbid"):
 
 
 class PickupDecision(BaseModel, extra="forbid"):
-    action: Literal["confirm", "decline", "cancel"]
+    action: Literal["confirm", "decline", "cancel", "handover"]
     version: str = Field(min_length=32, max_length=32)
 
 
@@ -394,6 +395,7 @@ def plan_pickup(eid: int, data: PickupOffer | PickupDecision, x_member_key: str 
     post = db.get(SocietyPost, row.post_id, with_for_update={"of": SocietyPost})
     if not post or post.society_id != soc.id or post.removed or not post.market:
         raise missing
+    db.refresh(row)  # Reload completion after acquiring the listing lock.
     author = post.member_id == (me.id if me else None)
     asker = me is not None and row.asker_id == me.id
     if not (author or asker):
@@ -403,6 +405,8 @@ def plan_pickup(eid: int, data: PickupOffer | PickupDecision, x_member_key: str 
                         SocietyMember.society_id == soc.id, SocietyMember.status == "approved").with_for_update()).all()
     if set(active) != participants:
         raise missing
+    if row.completed_at:
+        raise HTTPException(409, "Handover already completed.")
     if row.reply != "yes" or post.market["status"] == "closed":
         raise HTTPException(409, "Pickup requires a Yes reply and an active listing.")
     now = datetime.now(IST)
@@ -425,7 +429,17 @@ def plan_pickup(eid: int, data: PickupOffer | PickupDecision, x_member_key: str 
             raise HTTPException(409, "The pickup changed. Refresh to see the latest plan.")
         if data.action in ("confirm", "decline") and (not asker or plan.confirmed):
             raise HTTPException(409, "Only the recipient can respond to a pending pickup.")
-        if data.action == "confirm":
+        if data.action == "handover":
+            if not plan.confirmed or now < plan.start:
+                raise HTTPException(409, "Confirm handover during the agreed pickup hour.")
+            if author:
+                plan.author_done = True
+            else:
+                plan.asker_done = True
+            if plan.author_done and plan.asker_done:
+                row.completed_at = now
+                db.delete(plan)
+        elif data.action == "confirm":
             plan.confirmed = True
             plan.version = uuid4().hex
         else:

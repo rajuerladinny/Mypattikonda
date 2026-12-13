@@ -1,6 +1,6 @@
+import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { kmBetween } from "../ooru";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
 import "./map-shops.css";
@@ -16,6 +16,7 @@ const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,"");
 type Props={lat:number;lng:number;radius:number;kind:string;term?:string;expand?:(km:number)=>void;verified:PlaceCard[]};
 
 export function MapShops({lat,lng,radius,kind,term="",expand,verified}:Props) {
+  const engine=useNearbyEngine();
   const kn=useLang().lang==="kn";
   const t=(en:string,k:string)=>kn?k:en;
   const [count,setCount]=useState(4);
@@ -23,13 +24,9 @@ export function MapShops({lat,lng,radius,kind,term="",expand,verified}:Props) {
     queryFn:async()=>(await import("./kodigehalli-shops.json")).default});
   if(q.isError) return <p role="alert">{t("Map shops unavailable.","ನಕ್ಷೆಯ ಅಂಗಡಿಗಳು ಲಭ್ಯವಿಲ್ಲ.")}</p>;
   if(!q.data) return <p role="status">{t("Finding nearby shops…","ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…")}</p>;
-  const anchor={latitude:lat,longitude:lng};
-  const shops=q.data.filter(s=>(kind==="shops" || s.kind===kind) && normalize(s.name).includes(normalize(term)))
-    .map(s=>({...s,distance:kmBetween(s,anchor)}))
-    .filter(s=>s.distance<=radius && !verified.some(v=>v.latitude!=null && v.longitude!=null &&
-      normalize(v.name_en)===normalize(s.name) && kmBetween({latitude:v.latitude,longitude:v.longitude},s)<0.15))
-    .sort((a,b)=>a.distance-b.distance);
-  return <div className="map-shops">
+  const candidates=q.data.filter(s=>(kind==="shops" || s.kind===kind) && normalize(s.name).includes(normalize(term)));
+  const shops=rankShops(engine,candidates,verified,term,radius,lat,lng).map(({item,distance})=>({...item,distance}));
+  return <div className="map-shops" data-engine={engine?"rust":"js"}>
     <div className="ms-head"><strong>{t("On OpenStreetMap","OpenStreetMap ನಲ್ಲಿ")}</strong><span>{shops.length} · {radius} km</span></div>
     <p>{shops.length?t("Approximate straight-line distances. Mana Ooru hasn’t checked these shops or their hours.",
       "ಅಂದಾಜು ನೇರ ದೂರ. ಅಂಗಡಿಗಳು ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ."):

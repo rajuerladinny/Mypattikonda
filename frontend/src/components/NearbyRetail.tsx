@@ -1,3 +1,4 @@
+import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -18,25 +19,27 @@ const labels = {
 };
 type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]};
 export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) {
+  const engine=useNearbyEngine();
   const kn=useLang().lang==="kn";
   const [expanded,setExpanded]=useState(false);
   const [origin,setOrigin]=useState("");
   const [kind,setKind]=useState("");
   const normalized=shopKey(term);
-  const matches=localRetail.filter(s=>{
+  const candidates=localRetail.filter(s=>{
     if(!matchesLocalCategory(category,s.category)) return false;
     // Without gate coordinates, only include the band when even its far edge
     // fits inside the selected apartment's search circle.
-    if(s.band+offset*1000>radius*1000) return false;
+
     const aliases=s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":"";
     if(normalized && ![s.name,s.area,s.category,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
-    return !verified.some(p=>shopKey(p.name_en)===shopKey(s.name));
+    return true;
   });
+  const matches=rankShops(engine,candidates,verified,term,radius,0,0,offset).map(hit=>hit.item);
   if(!matches.length) return null;
   const types=[...new Set(matches.map(s=>s.type))];
   const chosen=types.find(t=>t===kind);
   const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
-  return <section className="near-retail" aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
+  return <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
     {types.length>6 ? <label className="retail-origin">{kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}
