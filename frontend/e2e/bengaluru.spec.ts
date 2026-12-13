@@ -426,8 +426,8 @@ test("lake guide connects residents to verified categories and local contributio
   await page.goto("/bengaluru/?lang=en");
   await page.locator("#area-pick").selectOption("whitefield");
   const guide = page.locator(".lake-guide");
-  await guide.getByRole("button",{name:/All 15/}).click();
-  await expect(guide.locator(".lake-types a")).toHaveCount(15);
+  await guide.getByRole("button",{name:/All 16/}).click();
+  await expect(guide.locator(".lake-types a")).toHaveCount(16);
   for (const path of ["/society","/society/space","/list-your-shop","/contact?type=correction"]) {
     await expect(guide.locator(`a[href="/bengaluru${path}"]`)).toBeVisible();
   }
@@ -604,4 +604,34 @@ test("Kodigehalli Q-Mart resident tip is distinct from verified results", async 
   await expect(tip).toContainText("Q-Mart");
   await page.getByRole("button",{name:"Open now"}).click();
   await expect(tip).toHaveCount(0);
+});
+
+test("Kodigehalli everyday shops include near-apartment groceries, bakeries and produce", async ({page})=>{
+  await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const panel=page.locator(".near-retail");
+  await expect(panel.getByText("Kaveri Provision Store")).toBeVisible();
+  await page.getByRole("button",{name:"1 km",exact:true}).click();
+  await panel.getByRole("button",{name:/See all/}).click();
+  await expect(panel.getByText("Aspire Mini Mart")).toBeVisible();
+  await expect(panel.getByText("KPN Fresh")).toHaveCount(0);
+  await page.getByLabel("Nearby category").selectOption("bakeries");
+  await expect(page.getByTestId("resident-shops")).toHaveCount(0);
+  await expect(panel.getByRole("link",{name:"Map for Cake Lane"})).toHaveAttribute("href",/query_place_id=ChIJN4u_HCARrjsRt8fFvnWI8G8/);
+  await panel.getByRole("button",{name:/See all/}).click();
+  await expect(panel.getByText("Cakeism Homemade")).toBeVisible();
+  await expect(panel.getByText("Kavery Bakery")).toBeVisible();
+  await expect(panel.getByText("Kaveri Provision Store")).toHaveCount(0);
+  await page.getByLabel("Nearby category").selectOption("fruit-veg-flowers");
+  await expect(panel.getByText("Daily Fresh Fruits & Vegetables")).toBeVisible();
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=bakeries&view=list&lang=en&q=Kaveri+Bakery");
+  await expect(panel.locator("article")).toHaveCount(1);
+  await expect(panel.getByText("Kavery Bakery")).toBeVisible();
+  await page.getByRole("button",{name:"Open now",exact:true}).click();
+  await expect(panel).toHaveCount(0);
+  await page.goto("/bengaluru/shops?category=bakeries&lang=en");
+  await page.locator("#area-pick").selectOption("kodigehalli-kr-puram");
+  await expect(panel.getByText("Cake Lane")).toBeVisible();
+  await page.locator("#area-pick").selectOption("whitefield");
+  await expect(panel).toHaveCount(0);
 });

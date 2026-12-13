@@ -1,3 +1,5 @@
+import { NearbyRetail } from "../components/NearbyRetail";
+import { mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
@@ -53,6 +55,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const open = Boolean(centre && params.get("open") === "1");
   const requestedGroup = params.get("group") as Group | null;
   const group = !categories && requestedGroup && Object.hasOwn(GROUP_COLOR, requestedGroup) ? requestedGroup : "";
+  const retailCategory=category || (group==="shops" || (!group && params.get("q")?.trim()) ? "shops" : "");
   const [geo, setGeo] = useState<Geo>({ state: "idle" });
   const radius = params.get("radius") === "5" ? 5 : 3;
   const list = Boolean(centre && params.get("view") === "list");
@@ -240,15 +243,17 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             onClick={()=>setParams(filters(group,5,category),{preventScrollReset:true})}>{tr("Expand to 5 km","5 ಕಿಮೀ ವರೆಗೆ ಹುಡುಕಿ")}</button>}
           {q.isError && <button className="btn btn-small btn-quiet mr-2" onClick={()=>q.refetch()}>{tr("Try again","ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ")}</button>}
           {category==="apartments" ? <ApartmentRequest/> :
-            <Link className="btn btn-small" to={category==="kirana"?"/add-place?category=kirana":"/add-place"}>{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>}
+            <Link className="btn btn-small" to={mapShopKind(category)?"/add-place?category="+category:"/add-place"}>{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>}
         </div>}
         <ol className="map-list" aria-label={t("map.all")}>
           {items.map((p) => <MapListItem pilot={!!centre} key={p.slug} p={p} />)}
         </ol>
         {centre && !open && (category==="kirana" || group==="shops" || (!category && !group && term.trim())) &&
           <ResidentShops term={term} verified={items}/>}
-        {centre && !open && (category==="kirana" || group==="shops") && <MapShops
-          key={category+group+radius+term} lat={centre.lat} lng={centre.lng} radius={radius} kind={category || group} term={term} verified={items}/>}
+        {centre && !open && mapShopKind(retailCategory) && <NearbyRetail
+          key={"local-"+retailCategory+radius+term} category={retailCategory} radius={radius} term={term} verified={items}/>}
+        {centre && !open && mapShopKind(retailCategory) && <MapShops
+          key={category+group+radius+term} lat={centre.lat} lng={centre.lng} radius={radius} kind={mapShopKind(retailCategory)} term={term} verified={items}/>}
         </div>
       </div>
       {centre && <>

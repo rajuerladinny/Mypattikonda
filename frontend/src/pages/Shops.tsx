@@ -1,3 +1,7 @@
+import { ResidentShops } from "../components/ResidentShops";
+import { useOoru } from "../ooru";
+import { NearbyRetail } from "../components/NearbyRetail";
+import { mapShopKind } from "../components/localRetail";
 import { DirectoryFallback } from "../components/DirectoryFallback";
 import { ShopSlider } from "../components/ShopSlider";
 import { useQuery } from "@tanstack/react-query";
@@ -41,6 +45,9 @@ export function Shops() {
 
   const cats = useQuery({ queryKey: ["categories", "shops"], queryFn: () => api.categories("shops") });
   const [area, setArea] = useMyArea();
+  const retailCategory=selected.length===0 ? "shops" : selected.length===1 ? selected[0] : "";
+  const showLocal=useOoru().town.slug==="bengaluru" && area==="kodigehalli-kr-puram"
+    && !verified && !openNow && !!mapShopKind(retailCategory);
   const places = useQuery({
     queryKey: ["places", { group: "shops", q, selected, openNow, verified, area }],
     queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, verified: verified ? "true" : undefined, open_now: openNow ? "true" : undefined, area: area || undefined }),
@@ -141,10 +148,14 @@ export function Shops() {
               {places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}
             </ul>
           )}
+          {showLocal && <>
+            {(retailCategory==="kirana" || retailCategory==="shops") && <ResidentShops term={q} verified={places.data?.items??[]}/>}
+            <NearbyRetail category={retailCategory} key={q+retailCategory} term={q} radius={3} verified={places.data?.items??[]}/>
+          </>}
           {places.isError && <p role="alert">{places.error.message}</p>}
           {places.data?.total === 0 && (
             <div className="panel panel-mist">
-              <p>{t("shops.empty")}</p>
+              <p>{showLocal ? (lang==="kn"?"ಇನ್ನೂ ಅಧಿಕೃತ ಪಟ್ಟಿಗಳಿಲ್ಲ.":"No additional directory listings yet.") : t("shops.empty")}</p>
               <DirectoryFallback category={browse?.key ? browse.en : "Shops"} />
               {area && <button className="btn btn-small mr-3" onClick={() => setArea("")}>
                 {lang === "kn" ? "ಎಲ್ಲ ಪ್ರದೇಶಗಳಲ್ಲಿ ಹುಡುಕಿ" : pick("Search all areas", "అన్ని ప్రాంతాలలో వెతకండి")}</button>}

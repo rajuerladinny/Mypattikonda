@@ -1,3 +1,5 @@
+import { NearbyRetail } from "../components/NearbyRetail";
+import { mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
@@ -8,7 +10,7 @@ import { api, request } from "../api";
 import { useAreas } from "../components/AreaBar";
 import { AskDirectory } from "../components/AskDirectory";
 import { useLang } from "../i18n";
-import { useOoru } from "../ooru";
+import { kmBetween, useOoru } from "../ooru";
 import { toggle, togglePlace, update, useResident } from "../resident";
 import { placePath, useTitle, formatShow } from "../util";
 import type { Offer } from "./Business";
@@ -21,7 +23,7 @@ const sections = [
   ["offers","Offers","ಆಫರ್‌ಗಳು"], ["alerts","Alerts","ಸೂಚನೆಗಳು"], ["ask","Ask","ಕೇಳಿ"],
 ] as const;
 const categories = [
-  ["kirana","Groceries","ದಿನಸಿ"], ["shops","All shops","ಎಲ್ಲಾ ಅಂಗಡಿಗಳು"], ["pharmacies","Pharmacies","ಔಷಧಾಲಯಗಳು"],
+  ["kirana","Groceries","ದಿನಸಿ"], ["bakeries","Bakeries & cakes","ಬೇಕರಿ ಮತ್ತು ಕೇಕ್"], ["fruit-veg-flowers","Fruit & veg","ಹಣ್ಣು ಮತ್ತು ತರಕಾರಿ"], ["shops","All shops","ಎಲ್ಲಾ ಅಂಗಡಿಗಳು"], ["pharmacies","Pharmacies","ಔಷಧಾಲಯಗಳು"],
   ["restaurants","Food","ಊಟ"], ["schools","Schools","ಶಾಲೆಗಳು"],
   ["tuition-preschools","Tuition & preschool","ಟ್ಯೂಷನ್ ಮತ್ತು ಪೂರ್ವಶಾಲೆ"],
   ["colleges","Colleges","ಕಾಲೇಜುಗಳು"], ["auto-repair","Garages","ಗ್ಯಾರೇಜ್‌ಗಳು"],
@@ -64,7 +66,9 @@ function Dashboard() {
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
   const active=offers.data?.filter(o=>o.starts_on<=today && o.ends_on>=today)
     .sort((a,b)=>Number(prefs.coupons.includes(b.id))-Number(prefs.coupons.includes(a.id)));
-  const retail=cat==="kirana" || cat==="shops";
+  const retail=mapShopKind(cat);
+  const offset=lat!=null && lng!=null && area?.latitude!=null && area.longitude!=null
+    ? kmBetween({latitude:lat,longitude:lng},{latitude:area.latitude,longitude:area.longitude}) : null;
   const education=["schools","colleges","tuition-preschools"].includes(cat);
   const unavailable=t("Could not refresh. Please check your connection.","ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.");
   const ready=!prefs.home || !!home;
@@ -104,10 +108,12 @@ function Dashboard() {
             <Link to={placePath(p)}>{pick(p.name_en,p.name_te)} · {p.distance_km} km</Link>
             <button aria-pressed={prefs.saved.some(x=>x.slug===p.slug)} onClick={()=>togglePlace(p)}>{prefs.saved.some(x=>x.slug===p.slug)?t("Saved","ಉಳಿಸಲಾಗಿದೆ"):t("Save","ಉಳಿಸಿ")}</button>
           </div>)}
-        {retail && !prefs.home && <ResidentShops verified={nearby.data?.items??[]}/>}
+        {(cat==="kirana" || cat==="shops") && !prefs.home && <ResidentShops verified={nearby.data?.items??[]}/>}
+        {retail && ready && offset!=null && <NearbyRetail key={"local-"+cat+radius+prefs.home} category={cat}
+          radius={radius} offset={offset} verified={nearby.data?.items??[]}/>}
         {retail && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
-          radius={radius} expand={setRadius} kind={cat} verified={nearby.data?.items??[]}/>}
-        <div className="resident-row"><Link to={hub}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={cat==="kirana"?"/add-place?category=kirana":"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
+          radius={radius} expand={setRadius} kind={retail} verified={nearby.data?.items??[]}/>}
+        <div className="resident-row"><Link to={hub}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={retail && cat!=="shops"?"/add-place?category="+cat:"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
       </section>
       <section>
         <h2>{t("Book a service","ಸೇವೆಯನ್ನು ಬುಕ್ ಮಾಡಿ")}</h2>

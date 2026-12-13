@@ -7,6 +7,7 @@ import "./lake-guide.css";
 export const lakeTypes = [
   ["apartments","Apartments","ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು","M3 21h18M5 21V3h10v18m0-12h4v12M8 7h1m2 0h1M8 11h1m2 0h1M9 21v-5h2v5"],
   ["kirana","Groceries","ದಿನಸಿ","M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1M14 4v7m-3-3h6"],
+  ["bakeries","Bakeries","ಬೇಕರಿಗಳು","M3 17h18v4H3zM4 17v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6M4 13q2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0M12 9V6m0-3v1"],
   ["restaurants","Restaurants","ಉಪಾಹಾರ ಗೃಹಗಳು","M4 3v6q0 4 4 4t4-4V3M8 3v18M20 3v18m0-18q-5 2-5 11h5"],
   ["schools","Schools","ಶಾಲೆಗಳು","M2 9l10-6 10 6M4 9v12h16V9M9 21v-6h6v6M12 9v2"],
   ["salons","Salons","ಸಲೂನ್‌ಗಳು","M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 12M8 16 21 4"],
@@ -57,7 +58,7 @@ export function LakeGuide() {
         </Link>)}
     </div>
     <button type="button" aria-controls="lake-types" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
-      {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ 15 ವಿಭಾಗಗಳು ↓" : "All 15 categories ↓")}
+      {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ 16 ವಿಭಾಗಗಳು ↓" : "All 16 categories ↓")}
     </button>
     <Link className="btn m-3" to="/neighbourhood">{kn ? "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "My apartment"} →</Link>
     <CommunityLinks/>

@@ -1,0 +1,46 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useLang } from "../i18n";
+import type { PlaceCard } from "../api";
+import { localRetail, shopKey } from "./localRetail";
+import "./nearby-retail.css";
+
+const labels = {
+  grocery:["Grocery","ದಿನಸಿ"], general:["General store","ಜನರಲ್ ಸ್ಟೋರ್"],
+  supermarket:["Supermarket","ಸೂಪರ್ ಮಾರ್ಕೆಟ್"], dairy:["Milk & dairy","ಹಾಲು ಮತ್ತು ಹಾಲಿನ ಉತ್ಪನ್ನಗಳು"],
+  cakes:["Cake shop","ಕೇಕ್ ಅಂಗಡಿ"], bakery:["Bakery","ಬೇಕರಿ"], home:["Home baker","ಮನೆ ಬೇಕರಿ"],
+  wholesale:["Wholesale bakery","ಸಗಟು ಬೇಕರಿ"], produce:["Fruit & veg","ಹಣ್ಣು ಮತ್ತು ತರಕಾರಿ"],
+};
+type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]};
+export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) {
+  const kn=useLang().lang==="kn";
+  const [expanded,setExpanded]=useState(false);
+  const normalized=shopKey(term);
+  const rows=localRetail.filter(s=>{
+    if(category!=="shops" && s.category!==category) return false;
+    // Without gate coordinates, only include the band when even its far edge
+    // fits inside the selected apartment's search circle.
+    if(s.band+offset*1000>radius*1000) return false;
+    const aliases=s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":"";
+    if(normalized && ![s.name,s.area,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
+    return !verified.some(p=>shopKey(p.name_en)===shopKey(s.name));
+  });
+  if(!rows.length) return null;
+  return <section className="near-retail" aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
+    <header><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
+    <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
+    <div className="near-retail-list">{rows.slice(0,expanded?undefined:4).map(s=>{
+      const band=s.band<1000?s.band+" m":s.band/1000+" km";
+      return <article key={s.id}>
+        <div><small>{labels[s.type][kn?1:0]} · {kn?band+" ಒಳಗೆ":"within "+band}</small>
+        <strong>{s.name}</strong><span>{s.area}</span></div>
+        <a target="_blank" rel="noreferrer" aria-label={(kn?"ನಕ್ಷೆ ":"Map for ")+s.name}
+          href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.name+" Kodigehalli Bengaluru")+"&query_place_id="+s.id}>
+          {kn?"ನಕ್ಷೆ":"Map"} ↗</a>
+      </article>;
+    })}</div>
+    <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
+      {expanded?(kn?"ಕಡಿಮೆ ತೋರಿಸಿ":"Show fewer"):(kn?"ಎಲ್ಲ "+rows.length+" ನೋಡಿ":"See all "+rows.length)}
+    </button>}<Link to="/contact?type=correction">{kn?"ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ":"Report a correction"}</Link></footer>
+  </section>;
+}
