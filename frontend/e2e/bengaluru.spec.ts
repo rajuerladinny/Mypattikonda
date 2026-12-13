@@ -389,6 +389,18 @@ test("pilot sheet preview is reversible and imported leads are searchable", asyn
   await expect(queue.getByText(/Saved · New 1/)).toBeVisible();
   await queue.getByRole("searchbox").fill(id);
   await expect(queue.getByText(id, {exact:true})).toBeVisible();
+  await queue.getByRole("button", {name:/≤ 1 km/}).click();
+  await expect(queue.getByText("Nothing here.")).toBeVisible();
+  await queue.getByRole("button", {name:/Unknown · 1$/}).click();
+  await queue.getByRole("searchbox").fill("exampleresidence");
+  await expect(queue.getByText(id, {exact:true})).toBeVisible();
+  await queue.getByRole("searchbox").fill(id);
+  if ((page.viewportSize()?.width ?? 999) <= 680) {
+    expect(await queue.locator(".table-scroll").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  const downloaded = page.waitForEvent("download");
+  await queue.getByRole("button", {name:/Download this page/}).click();
+  expect((await downloaded).suggestedFilename()).toBe("kodigehalli-visit.csv");
   await queue.getByRole("button", {name:"Review", exact:true}).click();
   await expect(queue.locator(".lead-form")).toBeVisible();
   await page.context().setGeolocation({latitude:13.0031,longitude:77.7295,accuracy:8});
