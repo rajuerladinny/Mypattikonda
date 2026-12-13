@@ -33,7 +33,9 @@ export function FieldLeads() {
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
   const leads = q.data?.items ?? [];
-  const matches = leads.filter(l => (!category || l.category_hint === category) &&
+  const categoryKey = (lead: Lead) => lead.category ?? lead.category_hint;
+  const categories = new Map(leads.map(l => [categoryKey(l), l.category_hint]));
+  const matches = leads.filter(l => (!category || categoryKey(l) === category) &&
     [l.ref,l.name,l.area_hint,l.reviewer].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const size = 20;
   const last = Math.max(0, Math.ceil(matches.length / size) - 1);
@@ -53,7 +55,7 @@ export function FieldLeads() {
       taPick("Unchanged", "మారనివి", "ಬದಲಾವಣೆ ಇಲ್ಲ") + " " + r.unchanged,
       ta("skipped") + " " + r.skipped_count,
     ].join(" · ") + (r.skipped.length ? " — " + r.skipped.join(" ") : ""));
-    if (!dry_run) { setSearch(""); setCategory(""); setPage(0); setOpen(null); }
+    if (!dry_run) { setFilter("needs_review"); setSearch(""); setCategory(""); setPage(0); setOpen(null); }
   });
   const download = async () => {
     const res = await fetch("/api/admin/pilot/leads.csv", { headers: { Authorization: `Bearer ${editorToken.get() ?? ""}`, "X-Location": ooruSlug() } });
@@ -65,17 +67,16 @@ export function FieldLeads() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   return <section id="pilot-leads">
-    <div className="mb-4 rounded-2xl bg-leaf-900 p-4 text-white">
-      <strong className="text-lg">{taPick("Kodigehalli field queue", "కొడిగేహళ్లి పరిశీలన", "ಕೊಡಿಗೇಹಳ್ಳಿ ಪರಿಶೀಲನೆ")}</strong>
-      <p className="my-1 text-sm">{taPick("Map hints are approximate. Only record a pin after visiting the entrance.",
-        "మ్యాప్ దూరాలు అంచనాలు. ప్రవేశద్వారం వద్దకు వెళ్లి పిన్ నమోదు చేయండి.",
-        "ನಕ್ಷೆಯ ದೂರ ಅಂದಾಜು ಮಾತ್ರ. ಪ್ರವೇಶದ್ವಾರಕ್ಕೆ ಭೇಟಿ ನೀಡಿ ಪಿನ್ ದಾಖಲಿಸಿ.")}</p>
-      <a className="text-sm !text-white" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL ↗</a>
-    </div>
-    <p className="muted">{ta("Upload the review sheet (CSV with the columns ID, Category, Candidate…). A map link is a lead only: visit, record the entrance pin from your own phone (not copied from Google Maps), the address and PIN, then add it. It starts as a draft. Re-upload a filled sheet any time: new details are taken, added leads are kept.")}</p>
+    <div className="pilot-intro">
+      <div><h3>{taPick("Check a place", "ప్రదేశాన్ని పరిశీలించండి", "ಸ್ಥಳವನ್ನು ಪರಿಶೀಲಿಸಿ")}</h3>
+        <p>{taPick("Visit the entrance, record the details, then confirm. Only an editor can publish a draft.",
+          "ప్రవేశద్వారం వద్ద వివరాలు నమోదు చేసి నిర్ధారించండి. ఎడిటర్ మాత్రమే ప్రచురించగలరు.",
+          "ಪ್ರವೇಶದ್ವಾರದಲ್ಲಿ ವಿವರ ದಾಖಲಿಸಿ ದೃಢೀಕರಿಸಿ. ಸಂಪಾದಕರು ಮಾತ್ರ ಪ್ರಕಟಿಸಬಹುದು.")}</p>
+      </div>
     <div className="btn-row" style={{ marginBottom: 12 }}>
       <label className="btn btn-small">{ta("Upload sheet (CSV)")}<input type="file" accept=".csv,text/csv" disabled={act.isPending} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} /></label>
       <button type="button" className="btn btn-quiet btn-small" onClick={download}>{ta("Download sheet")}</button>
+    </div>
     </div>
     {result && <div className="panel panel-mist mb-4">
       <p className="small" role="status">{result}</p>
@@ -86,8 +87,8 @@ export function FieldLeads() {
       </div>}
     </div>}
     <ErrorLine error={act.error} />
-    <div className="seg" style={{ marginBottom: 12 }}>
-      {STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => {setFilter(k); setPage(0); setCategory(""); setOpen(null);}}>{ta(l)} ({q.data?.counts[k] ?? 0})</button>)}
+    <div className="pilot-counts">
+      {STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => {setFilter(k); setPage(0); setCategory(""); setOpen(null);}}><strong>{q.data?.counts[k] ?? "…"}</strong>{ta(l)}</button>)}
     </div>
     <div className="mb-3 grid gap-2 sm:grid-cols-2">
       <input className="input min-w-0" type="search" aria-label={ta("Lead")} value={search}
@@ -95,7 +96,7 @@ export function FieldLeads() {
         onChange={e=>{setSearch(e.target.value); setPage(0); setOpen(null);}} />
       <select aria-label={ta("Category")} value={category} onChange={e=>{setCategory(e.target.value);setPage(0); setOpen(null);}}>
         <option value="">{taPick("All categories", "అన్ని వర్గాలు", "ಎಲ್ಲಾ ವಿಭಾಗಗಳು")}</option>
-        {[...new Set(leads.map(l=>l.category_hint))].sort().map(v=><option key={v}>{v}</option>)}
+        {[...categories].sort((a,b)=>a[1].localeCompare(b[1])).map(([key,label])=><option key={key} value={key}>{ta(label)}</option>)}
       </select>
     </div>
     <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -103,6 +104,8 @@ export function FieldLeads() {
       <button className="btn btn-quiet btn-small" disabled={!start} onClick={()=>setPage(start/size-1)}>← {taPick("Previous","మునుపటి","ಹಿಂದಿನ")}</button>
       <button className="btn btn-quiet btn-small" disabled={page>=last} onClick={()=>setPage(page+1)}>{taPick("Next","తదుపరి","ಮುಂದಿನ")} →</button>
     </div>
+    {(search || category) && <button className="pilot-reset" onClick={()=>{setCategory("");setSearch("");setPage(0);setOpen(null);}}>{taPick("Clear filters", "ఫిల్టర్లు తొలగించండి", "ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ")}</button>}
+    {q.isLoading && <p role="status">{ta("Loading…")}</p>}
     <ErrorLine error={q.error} />
     {q.data && matches.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
     <div className="table-scroll"><table className="admin-table">
@@ -110,14 +113,34 @@ export function FieldLeads() {
       <tbody>{matches.slice(start,start+size).map((l) => <LeadRow key={l.id} lead={l} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} act={act}
         onAdded={(slug) => setResult(`✓ ${l.ref} ${ta("added as a draft listing")}: ${slug}. ${ta("Check it and publish it in Listings.")}`)} />)}</tbody>
     </table></div>
+    <a className="small" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL ↗</a>
   </section>;
 }
 
 function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: boolean; onToggle: () => void; act: ReturnType<typeof useAct>; onAdded: (slug: string) => void }) {
   const [f, setF] = useState({ latitude: l.latitude?.toString() ?? "", longitude: l.longitude?.toString() ?? "", address: l.address ?? "", pin: l.pin ?? "",
     reviewer: l.reviewer ?? "", checked_on: l.checked_on ?? "", notes: l.notes ?? "", category: l.category ?? "" });
+  const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState("");
+  const locate = () => {
+    const fail = () => {
+      setLocating(false);
+      setLocationNote(taPick("Location unavailable. Enter the coordinates manually.", "స్థానం అందుబాటులో లేదు. వివరాలు నమోదు చేయండి.", "ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ. ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ನಮೂದಿಸಿ."));
+    };
+    if (!navigator.geolocation) return fail();
+    setLocating(true);
+    setLocationNote("");
+    navigator.geolocation.getCurrentPosition(({coords}) => {
+      setLocating(false);
+      setLocationNote(taPick("Accuracy", "ఖచ్చితత్వం", "ನಿಖರತೆ") + " ±" + Math.ceil(coords.accuracy) + " m");
+      setF(old => old.latitude || old.longitude ? old : {...old, latitude:coords.latitude.toFixed(6), longitude:coords.longitude.toFixed(6)});
+    }, fail, { maximumAge:0, timeout:10000, enableHighAccuracy:true });
+  };
   const cats = useQuery({ queryKey: ["admin-cats"], enabled: open, queryFn: () => request<{ slug: string; name_en: string }[]>("/admin/categories", auth) });
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    if (k === "latitude" || k === "longitude") setLocationNote("");
+    setF({ ...f, [k]: e.target.value });
+  };
   const patch = (body: Record<string, unknown>) => act.mutate(() => request(`/admin/pilot/leads/${l.id}`, { ...auth, method: "PATCH", body }));
   const save = (e: FormEvent, status?:string) => {
     e.preventDefault();
@@ -132,7 +155,7 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
   const ready = l.status === "confirmed" && !l.missing.length && !l.possible_duplicates.length && l.zone !== "outside";
   return <>
     <tr>
-      <td><strong>{l.ref}</strong> {l.name}<div className="small muted">{l.category_hint}{l.category ? ` → ${l.category}` : ` · ${ta("choose a category")}`}</div>
+      <td><strong className="pilot-name">{l.name}</strong> <span className="pilot-id">{l.ref}</span><div className="small muted">{ta(l.category_hint)}{!l.category && ` · ${ta("choose a category")}`}</div>
         {l.source_url && <a className="small" href={l.source_url} target="_blank" rel="noopener noreferrer">{ta("Lead link")}</a>}
         {l.extra_source && <> · <a className="small" href={l.extra_source} target="_blank" rel="noopener noreferrer">{ta("Other source")}</a></>}</td>
       <td className="small">{l.area_hint}{l.pin_lead && <div className="muted">{ta("PIN lead")}: {l.pin_lead}</div>}
@@ -141,7 +164,7 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
         {l.place ? <span>{ta("Listing")}: {l.place.slug} ({ta(l.place.status)})</span>
           : l.missing.length ? <span className="muted">{ta("Still needed")}: {l.missing.map((m) => ta(MISSING[m] ?? m)).join(", ")}</span> : ready ? <span>✓ {ta("Ready")}</span> : <span>{ta(l.zone === "outside" ? "outside" : "Needs review")}</span>}
         {l.possible_duplicates.length > 0 && <div className="error-box" style={{ padding: "4px 8px", marginTop: 4 }}>{ta("Maybe already listed")}: {l.possible_duplicates.map((d) => d.name_en).join(", ")}</div>}
-        {l.notes && <div className="muted" style={{ maxWidth: 320 }}>{l.notes}</div>}
+        {!open && l.notes && !l.notes.startsWith("© OpenStreetMap contributors") && <div className="muted" style={{ maxWidth: 320 }}>{l.notes}</div>}
       </td>
       <td><div className="btn-row">
         {!locked && <button className="btn btn-quiet btn-small" onClick={onToggle} aria-expanded={open}>{open ? ta("Close") : ta("Review")}</button>}
@@ -149,6 +172,13 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
       </div></td>
     </tr>
     {open && !locked && <tr><td colSpan={4}>
+      <p className="small">{taPick("Use your own GPS reading at the entrance. Map distances are approximate.", "ప్రవేశద్వారం వద్ద మీ GPS వివరాలు వాడండి. మ్యాప్ దూరాలు అంచనాలు మాత్రమే.", "ಪ್ರವೇಶದ್ವಾರದಲ್ಲಿ ನಿಮ್ಮ GPS ಬಳಸಿ. ನಕ್ಷೆಯ ದೂರ ಅಂದಾಜು ಮಾತ್ರ.")}</p>
+      <div className="btn-row mb-3">
+        {!f.latitude && !f.longitude && <button type="button" className="btn btn-small btn-quiet" disabled={locating} onClick={locate}>
+          {locating ? ta("Loading…") : taPick("Use my location for this entrance", "ఈ ప్రవేశానికి నా స్థానాన్ని వాడండి", "ಈ ಪ್ರವೇಶಕ್ಕೆ ನನ್ನ ಸ್ಥಳ ಬಳಸಿ")}
+        </button>}
+        <span role="status" className="small">{locationNote}</span>
+      </div>
       <form className="lead-form" onSubmit={save}>
         <div className="field"><label htmlFor={`ld-cat-${l.id}`}>{ta("Category")}</label>
           <select id={`ld-cat-${l.id}`} value={f.category} onChange={set("category")}><option value="">{ta("Choose…")}</option>
