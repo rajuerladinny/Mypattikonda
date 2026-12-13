@@ -1,4 +1,5 @@
 import { SocialIcons } from "./SocialIcons";
+import { IndependentNote, SITE_DOMAIN } from "./IndependentNote";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -175,13 +176,14 @@ export function Footer() {
       </div>
       <div className="mana-footer-base">
         <div className="wrap">
-          <span>© {new Date().getFullYear()} Mana Ooru · {pick("Made for {town}", "{townTe} కోసం")}</span>
+          <span>© {new Date().getFullYear()} Mana Ooru · <span translate="no">{SITE_DOMAIN}</span> · {pick("Made for {town}", "{townTe} కోసం")}</span>
           <span className="mana-footer-legal">
             <Link to="/contact">{t("nav.contact")}</Link>
             <Link to="/?tour=1">{pick("Take a tour", "పరిచయం చూడండి")}</Link>
             <Link to="/privacy">{t("consent.more")}</Link>
             <Link to="/terms">{t("footer.terms")}</Link>
           </span>
+          <IndependentNote className="mana-footer-note" />
         </div>
       </div>
     </footer>

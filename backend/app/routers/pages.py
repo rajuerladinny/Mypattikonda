@@ -91,8 +91,14 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
     town = locations.here()
-    full_title = page.title if town.name_en in page.title or town.name_te in page.title else f"{page.title} · {town.name_en}"
-    site_name = f"{town.name_en} · {town.name_te} · Mana Ooru"
+    # Every title says "Mana Ooru" with the town, so this site is told apart from other apps of that name.
+    if any(b in page.title for b in ("Mana Ooru", "మన ఊరు", "ಮನ ಊರು")):
+        full_title = page.title
+    elif town.name_en in page.title or town.name_te in page.title:
+        full_title = f"{page.title} · Mana Ooru"
+    else:
+        full_title = f"{page.title} · Mana Ooru {town.name_en}"
+    site_name = f"Mana Ooru {town.name_en} · mana-ooru.com"
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
     image = _abs(page.image or brand["share"])

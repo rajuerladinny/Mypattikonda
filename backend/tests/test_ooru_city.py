@@ -63,7 +63,7 @@ def test_city_pages_for_search_engines_are_english(client, db, tmp_path, monkeyp
     assert client.get("/bengaluru/neighbourhood/unknown").status_code == 404
     page = client.get("/bengaluru/buses?lang=te").text
     assert '<html lang="en"' in page and 'hreflang="te-IN"' not in page and "తెలుగు" not in page
-    assert "Bengaluru · ಬೆಂಗಳೂರು · Mana Ooru" in page
+    assert "Mana Ooru Bengaluru · mana-ooru.com" in page
     xml = client.get("/sitemap.xml").text
     assert "/bengaluru/buses</loc>" in xml and "/bengaluru/buses?lang=te" not in xml
 

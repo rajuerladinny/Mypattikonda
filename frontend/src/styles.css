@@ -1842,3 +1842,4 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .local-start li span { min-width:32px; line-height:32px; text-align:center; background:#155343; color:white; border-radius:50%; }
 @media(min-width:680px) { .local-start ol { grid-template-columns:repeat(3,1fr); } }
 #claim-listing { scroll-margin-top:100px; }
+.mana-footer-note { flex-basis: 100%; margin: 4px 0 0; font-size: 0.75rem; color: var(--f-dim); }
