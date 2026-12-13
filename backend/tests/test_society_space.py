@@ -263,3 +263,21 @@ def test_pickup_consent_expiry_and_privacy(client, editor, db):
     client.delete(f"/api/society/members/{mid}", headers=admin)
     assert send(buyer, confirm) == 404
     assert send(author, offer, second + "/pickup") == 204
+    other_url = second + "/pickup"
+    confirm["version"] = inbox(other)[0]["pickup"]["version"]
+    assert send(other, confirm, other_url) == 204
+    done = {"action": "handover", "version": inbox(other)[0]["pickup"]["version"]}
+    assert send(other, done, other_url) == 409
+    db.execute(text("UPDATE market_pickups SET start = now() - interval '10 minutes'"))
+    db.commit()
+    assert send(admin, done, other_url) == 404
+    assert send(buyer, done, other_url) == 404
+    assert send(other, done, other_url) == 204
+    assert send(other, done, other_url) == 204
+    assert not inbox(author)[0]["completed_at"] and inbox(author)[0]["pickup"]["asker_done"]
+    assert send(author, done, other_url) == 204
+    for participant in (author, other):
+        finished = inbox(participant)[0]
+        assert finished["completed_at"] and finished["pickup"] is None
+    assert inbox(admin) == []
+    assert send(author, offer, other_url) == 409

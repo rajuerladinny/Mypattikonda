@@ -6,13 +6,14 @@
 #   wasm/game   -> frontend/src/wasm/game.wasm    (Padham, the daily word game)
 #   wasm/journey -> frontend/src/wasm/journey.wasm (bus and train journeys across the towns)
 #   wasm/photo  -> frontend/src/wasm/photo.wasm   (photos made smaller on the phone before upload)
-# All use wasm/fuzzy (shared text matching). Needs: rustup target add wasm32-unknown-unknown
+#   wasm/nearby -> frontend/src/wasm/nearby.wasm (nearby ranking and duplicate filtering)
+# Needs: rustup target add wasm32-unknown-unknown
 # Also builds wasm/textkit, the same matching as a native program for the server (backend/app/textkit.py).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 (cd "$root/wasm/fuzzy" && cargo test --quiet)
 mkdir -p "$root/frontend/src/wasm"
-for name in metro search typing game journey photo; do
+for name in metro search typing game journey photo nearby; do
   (cd "$root/wasm/$name" && cargo test --quiet && cargo build --release --target wasm32-unknown-unknown --quiet)
   cp "$root/wasm/$name/target/wasm32-unknown-unknown/release/$name.wasm" "$root/frontend/src/wasm/$name.wasm"
 done

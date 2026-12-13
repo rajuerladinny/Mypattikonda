@@ -1,5 +1,5 @@
 import { MarketPickup, type Plan, type Decision } from "./MarketPickup";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Market } from "./MemberMarket";
 
 type Words=[string,string,string];
@@ -13,7 +13,7 @@ const replies={yes:["Yes","అవును","ಹೌದು"],no:["No","కాద�
 type Question=keyof typeof questions;
 export type Enquiry={
   id:number;post:number;title:string;status:Market["status"];sent:boolean;
-  pickup?:Plan|null;question:Question;reply:keyof typeof replies|null;updated:string;
+  completed_at?:string|null;pickup?:Plan|null;question:Question;reply:keyof typeof replies|null;updated:string;
 };
 export type EnquiryAction=
   | {kind:"ask";id:number;question:Question}
@@ -40,11 +40,31 @@ export function AskPrivately({T,busy,act,id,pending,error}:Props & {id:number;pe
 }
 
 export function EnquiryInbox({T,busy,act,rows,locale,error}:Props & {rows:Enquiry[];locale:string;error?:string}){
+  const inboxRef=useRef<HTMLDetailsElement>(null);
   const [tab,setTab]=useState("all");
   const waiting=rows.filter(r=>r.sent ? r.pickup && !r.pickup.confirmed : !r.reply && r.status==="available").length;
-  const items=rows.filter(r=>tab==="all" || (tab==="sent")===r.sent);
+  const pickups=rows.filter(r=>r.pickup?.confirmed).sort((a,b)=>Date.parse(a.pickup!.start)-Date.parse(b.pickup!.start));
+  const completed=rows.filter(r=>r.completed_at);
+  const items=tab==="pickups"?pickups:tab==="completed"?completed:rows.filter(r=>tab==="all" || (tab==="sent")===r.sent);
   const tabs=[["all",T(["All","అన్నీ","ಎಲ್ಲ"])],["received",T(["Received","వచ్చినవి","ಸ್ವೀಕರಿಸಿದ"])],["sent",T(["Sent","పంపినవి","ಕಳುಹಿಸಿದ"])]];
-  return <details className="market-inbox">
+  const upcoming=T(["Upcoming pickups","రానున్న పికప్‌లు","ಮುಂಬರುವ ಪಿಕಪ್‌ಗಳು"]);
+  const finished=T(["Completed","పూర్తయ్యాయి","ಪೂರ್ಣಗೊಂಡಿವೆ"]);
+  const when=(iso:string)=>new Date(iso).toLocaleString(locale,{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
+  if(pickups.length || tab==="pickups")tabs.push(["pickups",upcoming]);
+  if(completed.length || tab==="completed")tabs.push(["completed",finished]);
+  return <>
+    {!!pickups.length && <button type="button" className="pickup-next" onClick={()=>{
+      setTab("pickups");
+      const inbox=inboxRef.current;
+      if(!inbox)return;
+      inbox.open=true;
+      inbox.querySelector("summary")?.focus();
+    }}>
+      <span>{upcoming} ({pickups.length}) →</span>
+      <strong>{pickups[0].title}</strong>
+      <span>{when(pickups[0].pickup!.start)}</span>
+    </button>}
+    <details ref={inboxRef} className="market-inbox">
     <summary>{T(["Private enquiries","వ్యక్తిగత ప్రశ్నలు","ಖಾಸಗಿ ಪ್ರಶ್ನೆಗಳು"])} ({rows.length})
       {!!waiting && <span>{waiting} {T(["to answer","జవాబివ్వాలి","ಉತ್ತರಿಸಬೇಕಿದೆ"])}</span>}
     </summary>
@@ -67,9 +87,10 @@ export function EnquiryInbox({T,busy,act,rows,locale,error}:Props & {rows:Enquir
         {r.sent && <button type="button" className="btn btn-small btn-quiet" disabled={busy}
           onClick={()=>act({kind:"withdraw",id:r.id})}>{T(["Withdraw question","ప్రశ్న వెనక్కి తీసుకోండి","ಪ್ರಶ್ನೆ ಹಿಂಪಡೆಯಿರಿ"])}</button>}
       </>}
-      {r.reply==="yes" && r.status!=="closed" && (r.pickup || !rows.some(x=>x.post===r.post && x.pickup)) &&
+      {r.completed_at && <strong role="status">{finished} · {when(r.completed_at)}</strong>}
+      {!r.completed_at && r.reply==="yes" && r.status!=="closed" && (r.pickup || !rows.some(x=>x.post===r.post && x.pickup)) &&
         <MarketPickup T={T} locale={locale} plan={r.pickup} sent={r.sent} busy={busy}
           send={data=>act({kind:"pickup",id:r.id,data})}/>}
     </article>)}
-  </details>;
+  </details></>;
 }

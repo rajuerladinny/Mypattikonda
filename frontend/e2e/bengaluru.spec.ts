@@ -842,3 +842,60 @@ test("private pickup requires a second resident and uses IST",async({page})=>{
   await box.getByRole("button",{name:"Cancel pickup"}).click();
   await expect(box).toHaveCount(0);
 });
+
+test("nearby Rust engine and offline fallback agree on shop order and ranges",async({page})=>{
+  const url="/bengaluru/neighbourhood?lang=en";
+  await page.route("**/api/places?**",route=>route.fulfill({json:{items:[],total:0}}));
+  async function snapshot(engine:string){
+    await page.goto(url);
+    const panel=page.locator(".near-retail");
+    const osm=page.locator(".map-shops");
+    await expect(panel).toHaveAttribute("data-engine",engine);
+    await expect(osm).toHaveAttribute("data-engine",engine);
+    await panel.getByRole("button",{name:/See all/}).click();
+    await osm.getByRole("button",{name:"Show more shops"}).click();
+    const groceries=await page.locator(".near-retail article,.map-shops article").allTextContents();
+    await page.getByLabel("Nearby category").selectOption("shops");
+    await expect(osm.getByText("Nail Zone",{exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"1 km",exact:true}).click();
+    await expect(osm.locator("article")).toHaveCount(1);
+    return [groceries,await page.locator(".near-retail article,.map-shops article").allTextContents()];
+  }
+  const rust=await snapshot("rust");
+  await page.route(/nearby[^/]*\.wasm$/,route=>route.fulfill({status:503,body:""}));
+  expect(await snapshot("js")).toEqual(rust);
+});
+
+test("pickup dashboard sorts by time and records each participant separately",async({page})=>{
+  const start=new Date(Date.now()-60000).toISOString();
+  const base={status:"available",updated:start,sent:true,reply:"yes",question:"viewing"};
+  const plan={version:"v".repeat(32),area:"gate",start,confirmed:true,started:true};
+  let acknowledged=false;
+  await page.route("**/api/society/space**",async route=>{
+    const req=route.request();
+    if(req.method()==="POST"){
+      expect(req.url()).toMatch(/enquiries\/31\/pickup$/);
+      expect(req.postDataJSON()).toEqual({action:"handover",version:plan.version});
+      acknowledged=true;
+      return route.fulfill({status:204});
+    }
+    return route.fulfill({json:{society:{name:"Demo"},me:"Member",posts:[],enquiries:[
+      {...base,id:32,post:12,title:"Books",pickup:{...plan,start:new Date(Date.now()+86400000).toISOString(),started:false}},
+      {...base,id:31,post:10,title:"Desk",pickup:{...plan,asker_done:acknowledged}},
+      {...base,id:30,post:9,title:"Chair",completed_at:start},
+    ]}});
+  });
+  await page.goto("/bengaluru/society/space?market=1&lang=en#test-only");
+  const next=page.locator(".pickup-next");
+  await expect(next).toContainText("Desk");
+  await next.click();
+  const cards=page.locator(".market-inbox article");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("Desk");
+  await expect(cards.last().getByText("Confirm handover")).toHaveCount(0);
+  await cards.first().getByRole("button",{name:"Confirm handover"}).click();
+  await expect(cards.first()).toContainText("You confirmed");
+  await page.getByRole("button",{name:"Completed",exact:true}).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText("Chair");
+});

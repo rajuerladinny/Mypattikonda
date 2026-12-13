@@ -78,3 +78,16 @@ Generate a single local .ics event when a participant taps **Download calendar f
 - M24 merged in [PR #154](https://github.com/rajuerladinny/Mypattikonda/pull/154). M25 adds a [browser-only export](../frontend/src/pages/pickupCalendar.ts) to the confirmed plan. Calendar import is optional and does not subscribe to updates.
 - Local production build and eight browser checks passed. Checks cover UTC conversion, the confirmation requirement and excluding personal fields. An expired slot cannot be exported.
 - Next candidate, M26 · show a short private checklist for upcoming pickups and let the two participants mark a handover complete.
+
+## M26–M27 · Handover and nearby shops
+
+- M26 · Show upcoming pickups in time order. After the start, each participant can acknowledge handover. Only both confirmations complete it. Preserve private access and make stale actions safe.
+- M27 · Run nearby distance, ranking and duplicate detection in Rust compiled to WebAssembly. Compare with TypeScript on the local shop data. Preserve approximate distance bands, named branches and a fallback if WebAssembly cannot load.
+- Check the production build, database migration, Rust tests, browser behaviour and live deployment. Use simulated residents for screenshots.
+
+### M26–M27 handoff
+
+- [Apartment marketplace](https://mana-ooru.com/bengaluru/society/space?market=1) shows the next confirmed pickup. Tap the card for all confirmed pickups in time order. Each party confirms separately during the agreed hour. After both confirmations the meeting details are cleared, the private enquiry records the completion time and the listing author retains control of availability. The Completed filter covers the replies in the inbox. Migration 0076 adds two acknowledgement flags and a completion timestamp.
+- [Nearby engine](../wasm/nearby/src/lib.rs) ranks exact names, then prefixes, then other matches by distance. For mapped points, a verified name within 150 m takes priority. Same-name map entries of the same kind within 25 m are treated as likely duplicates. This display filter never deletes source data. Public references with no coordinates keep their approximate bands and distinct same-name branches.
+- The [browser adapter](../frontend/src/components/nearbyEngine.ts) uses normalized IDs and a TypeScript fallback. Rebuild with scripts/build-wasm.sh. Run node scripts/check-nearby.mjs for reference comparisons. Local checks passed for 282 map rows at seven origins and three radii, three Rust tests, six server tests, migration 0076 and 24 mobile and desktop checks.
+- Next candidate · let residents flag an incorrect pin or a missed branch from a shop card. Keep corrections in the existing review process.
