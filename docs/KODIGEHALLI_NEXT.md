@@ -68,3 +68,13 @@ The marketplace uses React and TypeScript, FastAPI and PostgreSQL. Rust compiled
 - Migration 0075 adds one private plan per post. Expired records are hidden and replaced on a new offer. Downgrading removes pickup plans. [API](../backend/app/routers/society_space.py) · [UI](../frontend/src/pages/MarketPickup.tsx)
 - Local checks passed for migration 0075, the production build, six backend tests and eight mobile and desktop checks.
 - Next candidate, M25 · offer an optional calendar download for confirmed pickups. Keep resident details, member links and contact data out of the event.
+
+## M25 · Optional calendar download
+
+Generate a single local .ics event when a participant taps **Download calendar file** on a confirmed pickup. Use UTC timestamps for the IST slot. Include a generic title and the agreed common area. Exclude resident names, listing text, keys, URLs and internal IDs. Warn that cancellation will not remove a downloaded event. Test both screen sizes, file privacy, time conversion and the confirmation requirement.
+
+### M25 handoff
+
+- M24 merged in [PR #154](https://github.com/rajuerladinny/Mypattikonda/pull/154). M25 adds a [browser-only export](../frontend/src/pages/pickupCalendar.ts) to the confirmed plan. Calendar import is optional and does not subscribe to updates.
+- Local production build and eight browser checks passed. Checks cover UTC conversion, the confirmation requirement and excluding personal fields. An expired slot cannot be exported.
+- Next candidate, M26 · show a short private checklist for upcoming pickups and let the two participants mark a handover complete.

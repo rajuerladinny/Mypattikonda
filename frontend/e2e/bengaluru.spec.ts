@@ -828,8 +828,17 @@ test("private pickup requires a second resident and uses IST",async({page})=>{
   await go();
   await expect(box).toContainText("09:00–10:00 IST");
   await expect(box.getByText("Lobby")).toBeVisible();
+  const calendar=box.getByRole("button",{name:"Download calendar file"});
+  await expect(calendar).toHaveCount(0);
   await box.getByRole("button",{name:"Confirm pickup"}).click();
   await expect(box.getByText("Pickup confirmed")).toBeVisible();
+  const [file]=await Promise.all([page.waitForEvent("download"),calendar.click()]);
+  expect(file.suggestedFilename()).toBe("apartment-pickup.ics");
+  const contents=await (await import("node:fs/promises")).readFile(await file.path(),"utf8");
+  const date=next.replaceAll("-","");
+  expect(contents).toContain("DTSTART:"+date+"T033000Z\r\nDTEND:"+date+"T043000Z");
+  expect(contents).toContain("LOCATION:Lobby\r\nCLASS:PRIVATE");
+  expect(contents).not.toMatch(/demo-only|Bookshelf|Demo Apartments|https?:|ATTENDEE|ORGANIZER/);
   await box.getByRole("button",{name:"Cancel pickup"}).click();
   await expect(box).toHaveCount(0);
 });
