@@ -121,7 +121,10 @@ test("Metro fares for one-way, group, return, reverse and invalid trips", async 
   await expect(result).toContainText("₹80");
   await expect(page.locator("#metro-from option")).toHaveCount(89);
   await page.locator("#metro-riders").selectOption("3");
+  await expect(result).toContainText("₹240");
   await page.locator("#metro-return").check();
+  await expect(page.locator("#metro-return")).toBeChecked();
+  await expect(page).toHaveURL(/riders=3&return=1/);
   await expect(result).toContainText("₹480");
   await page.getByRole("button", {name:/Swap/}).click();
   await expect(page.locator("#metro-from")).toHaveValue("whitefield");

@@ -43,13 +43,24 @@ export default function MetroFares() {
   const tr = (en: string, local: string) => kn ? local : en;
   useTitle(tr("Namma Metro fares", "ನಮ್ಮ ಮೆಟ್ರೋ ದರಗಳು"));
   const { has } = useSections();
-  const [params, setParams] = useSearchParams();
+  // Keep controlled inputs synchronous while the router transitions to the shareable URL.
+  const [url, setParams] = useSearchParams();
+  const [params, setForm] = useState(url);
+  useEffect(() => {
+    const restore = () => setForm(new URLSearchParams(window.location.search));
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
   const from = params.get("origin") ?? "majestic";
   const to = params.get("destination") ?? "whitefield";
   const count = /^[1-6]$/.test(params.get("riders") ?? "") ? Number(params.get("riders")) : 1;
   const back = params.get("return") === "1";
   const query = {mode:"metro", lang, origin:from, destination:to, riders:String(count), return:back ? "1" : "0"};
-  const change = (values: Record<string,string>) => setParams({...query, ...values}, {replace:true});
+  const change = (values: Record<string,string>) => {
+    const next = new URLSearchParams({...query, ...values});
+    setForm(next);
+    setParams(next, {replace:true, preventScrollReset:true});
+  };
   const a = data.stations.find(s => s.id === from);
   const index = data.stations.findIndex(s => s.id === to);
   const b = data.stations[index];
