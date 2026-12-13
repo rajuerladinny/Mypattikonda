@@ -111,3 +111,43 @@ test("Bengaluru feeds are opt-in and distinguish schedules from predictions", as
   await expect(page.getByRole("heading",{name:"Area notices"})).toBeVisible();
   await expect(page.getByRole("button",{name:/Bengaluru traffic alerts/})).toHaveCount(0);
 });
+
+test("Metro fares for one-way, group, return, reverse and invalid trips", async ({page}) => {
+  await page.route("**/api/city-transit/metro", r => r.fulfill({json:{available:false}}));
+  await page.goto("/bengaluru/?lang=en");
+  await page.locator("#blr-question").fill("metro fare");
+  await page.getByRole("link", {name:/Metro fares/}).first().click();
+  const result = page.getByTestId("metro-result");
+  await expect(result).toContainText("₹80");
+  await expect(page.locator("#metro-from option")).toHaveCount(89);
+  await page.locator("#metro-riders").selectOption("3");
+  await expect(result).toContainText("₹240");
+  await page.locator("#metro-return").check();
+  await expect(page.locator("#metro-return")).toBeChecked();
+  await expect(page).toHaveURL(/riders=3&return=1/);
+  await expect(result).toContainText("₹480");
+  await page.getByRole("button", {name:/Swap/}).click();
+  await expect(page.locator("#metro-from")).toHaveValue("whitefield");
+  await page.reload();
+  await expect(result).toContainText("₹480");
+  await expect(page.getByText(/Updates unavailable/)).toBeVisible();
+  await page.locator("#metro-to").selectOption("whitefield");
+  await expect(result).toContainText("different stations");
+  await page.goto("/bengaluru/buses?mode=metro&origin=bad&riders=8");
+  await expect(result).not.toContainText("₹");
+  await expect(page.locator("#metro-riders")).toHaveValue("1");
+  await page.goto("/buses?mode=metro");
+  await expect(page.locator("main")).toContainText("APSRTC");
+  await expect(result).toHaveCount(0);
+});
+
+test("Kannada metro alerts and nearby pair", async ({page}) => {
+  const now = Math.floor(Date.now()/1000);
+  await page.route("**/api/city-transit/metro", r => r.fulfill({json:{available:true,updated:now,alerts:[
+    {kn:"ವಿಶೇಷ ಸೇವೆ",en:"Test notice",end:now+600,url:"https://x.com/OfficialBMRCL/status/123"},
+    {kn:"ಹಳೆಯ ಸುದ್ದಿ",end:now-5,url:"https://x.com/OfficialBMRCL/status/456"}]}}));
+  await page.goto("/bengaluru/buses?mode=metro&lang=kn&origin=whitefield&destination=hopefarm_channasandra");
+  await expect(page.getByTestId("metro-result")).toContainText("₹10");
+  await expect(page.getByText("ವಿಶೇಷ ಸೇವೆ", {exact:false})).toBeVisible();
+  await expect(page.getByText("ಹಳೆಯ ಸುದ್ದಿ", {exact:false})).toHaveCount(0);
+});

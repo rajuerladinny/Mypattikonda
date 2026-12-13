@@ -3,7 +3,7 @@ import { useOoru } from "../ooru";
 import { sources } from "../components/cityGuide";
 import { useSections } from "../sections";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type JSX } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type JSX } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, api, request } from "../api";
 import { useLang } from "../i18n";
@@ -121,7 +121,16 @@ function BusTip() {
   );
 }
 
+const MetroFares = lazy(() => import("../components/MetroFares"));
+
 export function Buses() {
+  const { town } = useOoru();
+  const [params] = useSearchParams();
+  if (town.slug === "bengaluru" && params.get("mode") === "metro") return <Suspense fallback={<div className="wrap skeleton min-h-96" aria-busy="true" />}><MetroFares /></Suspense>;
+  return <BusBoard />;
+}
+
+function BusBoard() {
   const { t, lang } = useLang();
   const { town } = useOoru();
   const { has } = useSections();
@@ -160,7 +169,7 @@ export function Buses() {
         <h1 style={{ margin: 0 }}>🚌 {t("bus.title")}</h1>
         <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
       </div>
-      {city && <CityTrip />}
+      {city && <><Link className="btn btn-secondary mb-3" to="/buses?mode=metro">🚇 {kn ? "ಮೆಟ್ರೋ ದರಗಳು" : "Metro fares"} →</Link><CityTrip /></>}
       {city ? <section className="panel panel-mist mb-4">
         <h2>{kn ? "ನಗರ ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣದ ಬಸ್ಸುಗಳು" : "City and airport buses"}</h2>
         <p>{kn ? "ಮಾರ್ಗ ಮತ್ತು ಸಮಯವನ್ನು ಪ್ರಯಾಣಕ್ಕೂ ಮೊದಲು ಬಿಎಂಟಿಸಿ ಆ್ಯಪ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ." : "Check routes and timings with BMTC before you travel. This board shows community timetables. For live updates, open Namma BMTC."}</p>

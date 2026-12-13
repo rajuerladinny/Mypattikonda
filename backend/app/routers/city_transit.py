@@ -7,6 +7,8 @@ from threading import Lock
 from zoneinfo import ZoneInfo
 
 import httpx
+from google.protobuf.message import DecodeError
+from google.transit import gtfs_realtime_pb2 as gtfs
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from .. import locations
@@ -17,12 +19,49 @@ router = APIRouter(prefix="/api/city-transit", tags=["transport"],
                    dependencies=[Depends(limit("city-transit", 40, 60))])
 _STOPS = {a[0]: a[1] for a in AREAS["bengaluru"]}
 _STOPS.update({"majestic-station": "Majestic", "airport": "Kempegowda International Airport", "kr-puram": "KR Puram"})
-_LOCKS = {k: Lock() for k in [*_STOPS, "traffic"]}
+_LOCKS = {k: Lock() for k in [*_STOPS, "traffic", "metro"]}
 _CACHE: dict[str, tuple[int, dict | None]] = {}
 _IST = ZoneInfo("Asia/Kolkata")
 
 
+def _metro_data(raw: bytes) -> dict:
+    feed = gtfs.FeedMessage.FromString(raw)
+    if not feed.IsInitialized() or feed.header.incrementality != gtfs.FeedHeader.FULL_DATASET:
+        raise ValueError("invalid snapshot")
+    rows = []
+    for item in feed.entity:
+        a = item.alert
+        if item.is_deleted or not item.HasField("alert"):
+            continue
+        url = next((t.text for t in a.url.translation if re.fullmatch(
+            r"https://(?:x|twitter)\.com/OfficialBMRCL/status/\d+", t.text, re.I)), None)
+        titles = {t.language.split("-")[0]: t.text.strip()[:240] for t in a.header_text.translation}
+        if not url or not (titles.get("en") or titles.get("kn")):
+            continue
+        for period in a.active_period:
+            rows.append({"en": titles.get("en"), "kn": titles.get("kn"), "url": url,
+                         "start": period.start, "end": period.end})
+    return {"updated": feed.header.timestamp, "rows": rows}
+
+
+def _metro(data, now, checked):
+    if not -60 <= now - data["updated"] <= 3600:
+        raise ValueError("expired snapshot")
+    active = {r["url"]: r for r in data["rows"] if r["start"] <= now and (not r["end"] or now < r["end"])}
+    return {"updated": data["updated"], "checked": checked, "alerts": list(active.values())[:8]}
+
+
 def _fetch(key: str) -> dict:
+    if key == "metro":
+        with httpx.stream("GET", "https://metro.reclaim.city/rt/bengaluru/service_alerts.pb",
+                          timeout=8, headers={"User-Agent": "ManaOoru/1.1 (+https://mana-ooru.com)"}) as response:
+            response.raise_for_status()
+            payload = bytearray()
+            for chunk in response.iter_bytes():
+                payload.extend(chunk)
+                if len(payload) > 500_000:
+                    raise ValueError("oversize")
+            return _metro_data(bytes(payload))
     if key == "traffic":
         path, params = "traffic/v1/bengaluru/alerts", {"limit": 30, "state": "active"}
     else:
@@ -97,16 +136,17 @@ def transit(key: str, response: Response):
     # One request per stop per minute across visitors in this worker. Cache failures too.
     with _LOCKS[key]:
         checked, data = _CACHE.get(key, (0, None))
-        if time.time() - checked >= 60:
+        if time.time() - checked >= (300 if key == "metro" else 60):
             checked = int(time.time())
             try:
                 data = _fetch(key)
-            except (httpx.HTTPError, ValueError, OSError):
+            except (httpx.HTTPError, ValueError, OSError, DecodeError):
                 data = None
             _CACHE[key] = (checked, data)
     now = int(time.time())
     try:
-        result = (_traffic if key == "traffic" else _buses)(data, now, checked)
+        parse = {"traffic": _traffic, "metro": _metro}.get(key, _buses)
+        result = parse(data, now, checked)
         return {"available": True, **result}
     except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
         return {"available": False, "checked": checked}

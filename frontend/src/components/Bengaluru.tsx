@@ -4,9 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
-import { useSections } from "../sections";
 import { AreaBar, useMyArea } from "./AreaBar";
-import { sources, suggestions, topics } from "./cityGuide";
+import { suggestions, topics } from "./cityGuide";
 
 const icons: Record<string, string> = {
   "/buses": "🚌", "/metro": "🚇", "/notices?kind=road": "🚦", "/notices?kind=power": "⚡",
@@ -19,7 +18,6 @@ export function Bengaluru() {
   const [area] = useMyArea();
   const [question, ask] = useState("");
   const [more, expand] = useState(false);
-  const { has } = useSections();
   const notices = useQuery({ queryKey: ["notices"], queryFn: api.notices, refetchInterval: 300_000 });
   const relevant = notices.data?.current.filter(n => !area || !n.town || n.town.slug === area);
   const matches = question.trim() ? suggestions(question) : topics.slice(0, more ? topics.length : 10);
@@ -44,7 +42,7 @@ export function Bengaluru() {
             const count = path.startsWith("/notices") ? relevant?.filter(n => n.kind === kind).length : undefined;
             const label = <><span aria-hidden="true" className="mr-1">{icons[path] ?? "›"}</span>{tr(en, local)}</>;
             const style = "flex flex-wrap content-center items-center rounded-2xl bg-leaf-50 px-3 py-3 text-sm font-semibold no-underline text-leaf-900 hover:bg-turmeric-100";
-            if (path === "/metro" && !has(path)) return <a className={style} href={sources.metro} key={path}>{label} ↗</a>;
+            if (path === "/metro") return <Link className={style} to="/buses?mode=metro" key={path}>{label}</Link>;
             return <Link className={style} key={path} to={path}>{label}
               {count !== undefined && count > 0 && <span className="block w-full text-sm font-normal">{tr(`${count} current notices`, `ಪ್ರಸ್ತುತ ಸೂಚನೆಗಳು: ${count}`)}</span>}
             </Link>;
