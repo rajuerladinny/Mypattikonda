@@ -148,6 +148,8 @@ def import_numbers(data: ImportIn, db: Session = Depends(get_db)):
 class OsmIn(BaseModel):
     radius_km: float | None = Field(default=None, ge=0.5, le=10)
     dry_run: bool = True
+    # Neighbourhood pilot (Kodigehalli): centre on the lake survey point instead of the town centre.
+    pilot: bool = False
 
 
 @router.post("/osm")
@@ -158,12 +160,19 @@ def import_osm(data: OsmIn, db: Session = Depends(get_db)):
 
     from .. import locations, osm_import
 
+    from ..pilot import PILOT
+
     here = locations.here()
-    if here.latitude is None or here.longitude is None:
-        raise HTTPException(422, "This town has no centre point yet; add its latitude and longitude first.")
-    radius = data.radius_km or (6 if here.kind == "city" else 3)
+    if data.pilot:
+        if here.slug != "bengaluru":
+            raise HTTPException(422, "The Kodigehalli pilot is in Bengaluru. Switch to Bengaluru first.")
+        lat, lng, radius = PILOT["lat"], PILOT["lng"], data.radius_km or PILOT["max_km"]
+    else:
+        if here.latitude is None or here.longitude is None:
+            raise HTTPException(422, "This town has no centre point yet; add its latitude and longitude first.")
+        lat, lng, radius = here.latitude, here.longitude, data.radius_km or (6 if here.kind == "city" else 3)
     try:
-        elements = osm_import.fetch(here.latitude, here.longitude, int(radius * 1000))
+        elements = osm_import.fetch(lat, lng, int(radius * 1000))
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(502, "OpenStreetMap didn't answer. Try again in a few minutes.") from exc
     p = osm_import.plan(db, elements)

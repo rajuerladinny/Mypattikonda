@@ -1,0 +1,199 @@
+"""Neighbourhood pilot (Kodigehalli, docs/KODIGEHALLI_PILOT.md):
+
+- M1–M8 progress: a coverage report for editors that counts only reviewed, published records.
+- M7 owners claim their listing: "Is this your business?" goes to editors; approving makes the private
+  owner link (see owner.py), shown once. The phone is sealed and shown only to editors.
+- M9 ask the directory: plain questions in English, Kannada, Telugu or Hindi, answered from listings only.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from .. import locations
+from .. import services as svc
+from ..auth import require_editor
+from ..db import get_db
+from ..directory_ask import MAX_KM, parse
+from ..models import CLAIM_ROLES, Category, Place, PlaceClaim, Property, Town
+from ..pilot import PILOT, coverage
+from ..ratelimit import limit
+from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
+
+router = APIRouter(prefix="/api", tags=["pilot"])
+editor = Depends(require_editor)
+
+MAX_OPEN_CLAIMS = 3  # per phone at a time
+
+
+# ---------- M1–M8: coverage report ----------
+
+@router.get("/admin/pilot/coverage", dependencies=[editor])
+def pilot_coverage(db: Session = Depends(get_db)):
+    return coverage(db)
+
+
+# ---------- M7: owners claim a listing ----------
+
+class ClaimIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    role: Literal[CLAIM_ROLES] = "owner"  # type: ignore[valid-type]
+    phone: str = Field(max_length=20)
+    note: str | None = Field(default=None, max_length=500)
+    website: str | None = None  # honeypot
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str) -> str:
+        v = normalise_phone(v)
+        if not INDIAN_MOBILE.match(v):
+            raise ValueError("Enter a 10-digit mobile number.")
+        return v
+
+
+@router.post("/places/{slug}/claim", status_code=201, dependencies=[Depends(limit("place-claim", 5, 3600))])
+def claim_place(slug: str, data: ClaimIn, db: Session = Depends(get_db)):
+    if data.website:  # bots fill every field
+        return {"ok": True}
+    p = db.scalar(svc.public_places_query().where(Place.slug == slug))
+    if not p:
+        raise HTTPException(404, "Listing not found.")
+    phash = lookup_hash(data.phone)
+    open_claims = db.scalars(select(PlaceClaim).where(PlaceClaim.phone_hash == phash, PlaceClaim.status == "pending")).all()
+    if any(c.place_id == p.id for c in open_claims):
+        return {"ok": True}  # already asked; editors will call
+    if len(open_claims) >= MAX_OPEN_CLAIMS:
+        raise HTTPException(429, "You already have requests waiting. An editor will call you soon.")
+    db.add(PlaceClaim(place_id=p.id, name=data.name.strip(), role=data.role, phone_sealed=seal(data.phone),
+                      phone_hash=phash, note=(data.note or "").strip() or None))
+    db.commit()
+    return {"ok": True}
+
+
+def _claim_out(c: PlaceClaim) -> dict:
+    return {"id": c.id, "place": {"slug": c.place.slug, "name_en": c.place.name_en, "name_te": c.place.name_te,
+                                  "has_owner_link": bool(c.place.owner_key_hash)},
+            "name": c.name, "role": c.role, "phone": unseal(c.phone_sealed), "note": c.note, "status": c.status,
+            "editor_note": c.editor_note, "created_at": c.created_at, "decided_at": c.decided_at}
+
+
+@router.get("/admin/claims", dependencies=[editor])
+def list_claims(status: Literal["pending", "approved", "rejected"] = "pending", db: Session = Depends(get_db)):
+    rows = db.scalars(select(PlaceClaim).where(PlaceClaim.status == status).order_by(PlaceClaim.created_at.desc())
+                      .limit(200)).all()
+    return [_claim_out(c) for c in rows]
+
+
+class DecisionIn(BaseModel):
+    approve: bool
+    note: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/admin/claims/{cid}", dependencies=[editor])
+def decide_claim(cid: int, data: DecisionIn, db: Session = Depends(get_db)):
+    """Approve after calling the person: makes a new owner link (older links stop working), shown once."""
+    c = db.get(PlaceClaim, cid)
+    if not c:
+        raise HTTPException(404, "Claim not found.")
+    if c.status != "pending":
+        raise HTTPException(409, "This claim was already decided.")
+    c.status = "approved" if data.approve else "rejected"
+    c.editor_note = data.note
+    c.decided_at = datetime.now(timezone.utc)
+    out: dict = {"status": c.status}
+    if data.approve:
+        key = new_key()
+        c.place.owner_key_hash = key_hash(key)
+        c.place.owner_approved_at = c.decided_at
+        out["owner_url"] = locations.link("/owner", key)
+        # Other people's open claims for the same listing are closed: the listing now has an owner.
+        for other in db.scalars(select(PlaceClaim).where(PlaceClaim.place_id == c.place_id, PlaceClaim.id != c.id,
+                                                         PlaceClaim.status == "pending")):
+            other.status, other.decided_at = "rejected", c.decided_at
+            other.editor_note = "Another claim for this listing was approved."
+    db.commit()
+    return out
+
+
+# ---------- M9: ask the directory ----------
+
+def _point(db: Session, lat: float | None, lng: float | None, area: str | None) -> tuple[float, float, str] | None:
+    """Where "near" means: the reader's own point (their location or apartment pin), else their area."""
+    if lat is not None and lng is not None:
+        return lat, lng, "point"
+    if area == PILOT["area"]:
+        return PILOT["lat"], PILOT["lng"], "pilot"
+    if area:
+        t = db.scalar(select(Town).where(Town.slug == area, Town.status == "published"))
+        if t and t.latitude is not None and t.longitude is not None:
+            return t.latitude, t.longitude, "area"
+    return None
+
+
+@router.get("/ask-directory", dependencies=[Depends(limit("ask-directory", 120, 3600))])
+def ask_directory(q: str = Query(min_length=2, max_length=200),
+                  lat: float | None = Query(default=None, ge=-90, le=90),
+                  lng: float | None = Query(default=None, ge=-180, le=180),
+                  area: str | None = Query(default=None, max_length=80, pattern=r"^[a-z0-9-]+$"),
+                  db: Session = Depends(get_db)):
+    """Answer from reviewed listings only. `understood` is false when no kind of place was recognised."""
+    p = parse(q)
+    point = _point(db, lat, lng, area)
+    notes: list[str] = []
+    if p.radius_km is not None and point is None:
+        notes.append("no_point")  # "near" without a place to measure from: ask for location or an area
+    out: dict = {"filters": p.filters(), "understood": bool(p.categories or p.rent), "notes": notes,
+                 "point": {"lat": point[0], "lng": point[1], "from": point[2]} if point else None}
+    if p.rent:
+        return {**out, **_rentals(db, p, area)}
+    if not p.categories:
+        return {**out, "items": [], "total": 0, "unknown_hours": []}
+
+    query = svc.public_places_query().where(Category.slug.in_(p.categories), Place.verified_at.is_not(None),
+                                            Place.is_fictional.is_(False))
+    if p.delivers:
+        if area:
+            query = query.where(Place.delivery_areas.any(Town.slug == area))
+        else:
+            notes.append("delivers_needs_area")
+    cards = [svc.place_card(x) for x in db.scalars(query.order_by(Place.name_en)).all()]
+    if point is not None:
+        rows = sorted(((svc.haversine_km(point[0], point[1], c.latitude, c.longitude), c) for c in cards
+                       if c.latitude is not None and c.longitude is not None), key=lambda r: r[0])
+        cards = []
+        for km, c in rows:
+            if p.radius_km is not None and km > p.radius_km:
+                break
+            c.distance_km = round(km, 2)
+            cards.append(c)
+    unknown: list = []
+    if p.open_now:
+        unknown = [c for c in cards if not c.open_status]  # no hours given: shown apart, never as open
+        cards = [c for c in cards if c.open_status and c.open_status.is_open]
+    wider = None
+    if not cards and (p.radius_km or p.open_now):
+        wider = {"radius_km": min(MAX_KM, (p.radius_km or 0) * 2) if p.radius_km and p.radius_km < MAX_KM else None,
+                 "drop_open_now": p.open_now}
+    return {**out, "items": cards[:20], "total": len(cards), "unknown_hours": unknown[:10], "wider": wider}
+
+
+def _rentals(db: Session, p, area: str | None) -> dict:
+    from .property import _live
+
+    q = _live(select(Property)).where(Property.deal == "rent", Property.resolved_at.is_(None))
+    if p.bedrooms:
+        q = q.where(Property.bedrooms == p.bedrooms)
+    if area:
+        q = q.join(Town, Property.town_id == Town.id).where(Town.slug == area)
+    rows = db.scalars(q.order_by(Property.published_at.desc().nulls_last()).limit(20)).all()
+    total = db.scalar(select(func.count()).select_from(q.with_only_columns(Property.id).subquery())) or 0
+    items = [{"id": r.id, "title": r.title, "kind": r.kind, "bedrooms": r.bedrooms, "price_rupees": r.price_rupees,
+              "locality": r.locality, "area": r.town.name_en if r.town else None,
+              "updated": (r.published_at or r.created_at).date().isoformat() if (r.published_at or r.created_at) else None}
+             for r in rows]
+    return {"kind": "rentals", "items": items, "total": total, "unknown_hours": []}

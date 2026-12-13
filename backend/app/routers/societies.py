@@ -103,6 +103,7 @@ def my_society(x_society_key: str = Header(default="", max_length=100), db: Sess
     soc = _society(db, x_society_key)
     rows = db.scalars(select(Notice).where(Notice.society_id == soc.id).order_by(Notice.starts_at.desc()).limit(20)).all()
     return {"name": soc.name, "area": _area_ref(soc.area), "notices": [_notice(n) for n in rows],
+            "members_enabled": soc.members_enabled,
             "max_live": MAX_LIVE, "max_days": MAX_DAYS}
 
 

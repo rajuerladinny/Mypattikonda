@@ -21,7 +21,7 @@ def test_plan_and_save(client, db, editor, monkeypatch):
     assert names["Area Hospital"]["category"] == "hospitals" and names["Area Hospital"]["name_te"] == "ఏరియా ఆసుపత్రి"
     assert names["Area Hospital"]["phone"] == "+91 8520 252 108" and names["Sri Sai Mobiles"]["phone"] is None
     assert names["ZP High School"]["latitude"] == 15.401 and names["ZP High School"]["address"] == "Main Road"
-    assert names["Iyengar Bakery"]["category"] == "other-retailers"
+    assert names["Iyengar Bakery"]["category"] == "bakeries"
     assert p["skipped"] == {"already_listed": 1, "no_category": 2, "no_location": 0}
 
     monkeypatch.setattr(osm_import, "fetch", lambda lat, lon, radius: ELEMENTS)
@@ -46,3 +46,48 @@ def test_osm_down(client, editor, monkeypatch):
         raise httpx.ConnectError("no")
     monkeypatch.setattr(osm_import, "fetch", boom)
     assert client.post("/api/admin/import/osm", json={}, headers=editor).status_code == 502
+
+
+def test_neighbourhood_categories():
+    cat = osm_import.category_for
+    assert cat({"building": "apartments", "name": "Lake View"}) == "apartments"
+    assert cat({"landuse": "residential", "name": "Sobha Meadows"}) == "apartments"
+    assert cat({"landuse": "residential", "name": "Kodigehalli"}) is None  # a village or layout, not one complex
+    assert cat({"shop": "hairdresser", "name": "Style Cuts"}) == "salons"
+    assert cat({"shop": "motorcycle_repair", "name": "Sri Bike Works"}) == "auto-repair"
+    assert cat({"shop": "greengrocer", "name": "Fresh Veg"}) == "fruit-veg-flowers"
+    assert cat({"amenity": "cafe", "name": "Chai Point"}) == "cafes-juice"
+    assert cat({"amenity": "place_of_worship", "name": "St Mary's"}) == "places-of-worship"
+    assert cat({"leisure": "park", "name": "Lake Park"}) == "parks"
+    assert cat({"healthcare": "laboratory", "name": "City Labs"}) == "diagnostic-labs"
+    assert cat({"building": "yes", "name": "Some Building"}) is None
+    q = osm_import.query(13.0, 77.7, 5000)
+    assert '["building"~"^(apartments)$"]["name"]' in q and '["shop"]["name"]' in q
+
+
+def test_pilot_import_centres_on_the_lake(client, editor, monkeypatch):
+    from app.pilot import PILOT
+
+    calls = []
+    monkeypatch.setattr(osm_import, "fetch", lambda lat, lon, radius: calls.append((lat, lon, radius)) or [])
+    r = client.post("/api/admin/import/osm", json={"pilot": True}, headers={**editor, "X-Location": "bengaluru"})
+    assert r.status_code == 200 and calls == [(PILOT["lat"], PILOT["lng"], 5000)]
+    assert client.post("/api/admin/import/osm", json={"pilot": True}, headers=editor).status_code == 422  # not Bengaluru
+
+
+def test_fetch_falls_back_to_a_mirror():
+    import httpx
+
+    seen = []
+
+    def handler(request):
+        seen.append(str(request.url))
+        if "overpass-api.de" in str(request.url):
+            return httpx.Response(502)
+        if "kumi" in str(request.url):
+            return httpx.Response(200, json={"error": "rate limited"})
+        return httpx.Response(200, json={"elements": [{"type": "node", "id": 1}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert osm_import.fetch(13.0, 77.7, 1000, client=client) == [{"type": "node", "id": 1}]
+    assert len(seen) == 3

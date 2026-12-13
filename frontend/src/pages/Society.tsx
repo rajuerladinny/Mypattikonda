@@ -6,13 +6,14 @@ import type { Area } from "../components/AreaBar";
 import { useLang } from "../i18n";
 import { ooruSlug, useOoru } from "../ooru";
 import { formatShow, useTitle } from "../util";
+import { MembersAdmin } from "./SocietySpace";
 
 /* Apartment and residents' associations. Without a link: ask to join (editors call the contact, then
    send a private link). With the link (key after "#", kept on this phone): post notices for the area. */
 
 type T3 = [string, string, string];
 interface Mine {
-  name: string; area: { slug: string; name_en: string; name_te: string | null } | null; max_live: number; max_days: number;
+  name: string; area: { slug: string; name_en: string; name_te: string | null } | null; max_live: number; max_days: number; members_enabled?: boolean;
   notices: { id: number; kind: string; title_en: string; starts_at: string; ends_at: string | null; status: string; live: boolean }[];
 }
 const STORE = "mana-ooru-society-key";
@@ -136,6 +137,7 @@ function Panel({ k, T, onForget }: { k: string; T: (x: T3) => string; onForget: 
             {" "}<span className="tag">{n.live ? T(["live", "కనిపిస్తోంది", "ಕಾಣಿಸುತ್ತಿದೆ"]) : n.status === "archived" ? T(["removed", "తీసేశాం", "ತೆಗೆದಿದೆ"]) : T(["ended", "ముగిసింది", "ಮುಗಿದಿದೆ"])}</span></span>
           {n.live && <button type="button" className="btn btn-quiet btn-small" disabled={remove.isPending} onClick={() => confirm(T(["Remove this notice?", "ఈ ప్రకటన తీసేయాలా?", "ಈ ಪ್ರಕಟಣೆ ತೆಗೆಯಬೇಕೇ?"])) && remove.mutate(n.id)}>{T(["Remove", "తీసేయండి", "ತೆಗೆಯಿರಿ"])}</button>}
         </li>))}</ul>
+      <MembersAdmin k={k} T={T} enabled={!!d.members_enabled} />
       <p className="small muted" style={{ marginTop: 24 }}>{T(["This phone remembers your association's private link. Keep it within the committee; ask the editors for a new one if it was shared by mistake.", "ఈ ఫోన్ మీ సంఘం ప్రైవేట్ లింక్‌ను గుర్తుంచుకుంటుంది. కమిటీలోనే ఉంచండి; పొరపాటున షేర్ అయితే ఎడిటర్లను కొత్తది అడగండి.", "ಈ ಫೋನ್ ನಿಮ್ಮ ಸಂಘದ ಖಾಸಗಿ ಲಿಂಕ್ ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ. ಸಮಿತಿಯೊಳಗೆ ಇಡಿ; ತಪ್ಪಾಗಿ ಹಂಚಿದರೆ ಸಂಪಾದಕರನ್ನು ಹೊಸದನ್ನು ಕೇಳಿ."])}</p>
     </>
   );

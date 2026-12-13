@@ -119,12 +119,28 @@ Review weekly coverage by street and category, zero-result searches, directions 
 
 Test willingness to pay after residents are using the directory. Prices are proposals. Verification remains independent of every plan.
 
-## 9. First fieldwork checklist
+## 9. What the software does for each milestone
+
+The site now has the tools each milestone needs. The numbers still come from fieldwork: nothing below creates listings, and the coverage report counts only published, checked, non-fictional records.
+
+| Milestone | Where | What it does |
+|---|---|---|
+| M1 · Boundary | Map `?pilot=kodigehalli` | 3 and 5 km circles from the lake survey point. A local editor still confirms PINs and streets. |
+| Real places | Admin → **Pilot** → Fill the pilot from OpenStreetMap | Brings in every named shop, apartment complex, school, clinic, bank, park, place of worship and more within 5 km of the lake from OpenStreetMap (© OpenStreetMap contributors, ODbL), as **drafts**. Each keeps its OpenStreetMap link. Residents confirm them on the Help check page, or an editor checks and publishes them. Run it again later: places already listed are skipped. |
+| M2–M5 | Admin → **Pilot** | Progress against each target, counted live: apartments, businesses, education and healthcare, and home-service workers whose area matches Kodigehalli. Also lists places with no map pin and places not checked for 180 days. |
+| M6 · Map discovery | Categories, Admin → **Pilot** | New categories give each of the 18 directory groups a home (apartments, PG stays, salons, mechanics, tuition, cafés, bakeries, vegetables and flowers, places of worship, malls, labs, insurance, gyms, pet care, transport stops, parks…). The report shows each group's core and extended counts and marks the missing ones. |
+| M7 · Owner onboarding | Listing page → "Is this your business?" · Admin → **Pilot** | Owners claim a listing with name, role and phone (sealed, editors only). An editor calls them, then approves: that makes the private owner link, shown once. Other open claims for the same listing close. Payment never buys a ✓. |
+| M8 · Apartment communities | `/society` and `/society/space` | An approved association opens a members-only space, approves residents itself and sends each a private link. Members post discussion, events and buy-and-sell; the association also posts announcements and maintenance contacts. Posts never appear in notices, search, the feed, the sitemap or directory answers. No flat numbers are asked for. |
+| M9 · Local assistant | Pilot map → "Ask the directory" | Questions in English, Kannada, Telugu or Hindi become filters (kind of place, open now, within N km, delivers here, walking distance, BHK rentals). Answers come only from checked listings; places with unknown hours are shown apart, never as open. It shows the filters it used, offers a wider search, and labels any external map search. No language model: the six example questions are tested in all four languages (`backend/tests/test_pilot.py`). |
+| M10 · Android pilot | `android/`, `docs/ANDROID_APP.md` | Needs the owner's signing key and Play Console account. Checklist: signed release build, location permission prompt only on "Near me", privacy disclosure for location and phone numbers, test on at least three phones (small screen, Kannada keyboard, slow network), internal-testing track before production. |
+
+## 10. First fieldwork checklist
 
 - [x] Select the lake survey point and initial 3 km boundary.
 - [ ] Confirm local street coverage and postal details in the field.
 - [ ] Assign streets and categories to local reviewers.
 - [x] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants.
 - [ ] Check duplicates, map accuracy, publication permission and source dates.
-- [ ] Test a listing, owner claim, correction and empty search end to end.
+- [x] Build the owner claim, correction and empty-search flows (tested locally with sample data, then removed).
+- [ ] Test a listing, owner claim, correction and empty search end to end with a real owner.
 - [ ] Review the first coverage report and choose the next streets to survey.

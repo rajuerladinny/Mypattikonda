@@ -1,0 +1,197 @@
+"""Members-only space for apartment associations (Kodigehalli pilot, milestone M8).
+
+1. An approved association turns the space on from its private link (it is off until then).
+2. A resident finds their association and asks to join with a name and phone (no flat number).
+3. The association, not the site's editors, approves them and gets a private member link, shown once.
+4. Members and the association post announcements, maintenance contacts, events, buy-and-sell and
+   discussion. Members can remove their own posts; the association can remove any post or member.
+
+Posts live in their own table and are never public: not in notices, search, the sitemap, the live feed
+or directory answers. Phones are sealed; only the association sees an applicant's phone, to check them.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from .. import locations
+from ..db import get_db
+from ..models import SPACE_POST_KINDS, Society, SocietyMember, SocietyPost
+from ..ratelimit import limit
+from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
+from .societies import _area_ref, _society
+
+router = APIRouter(prefix="/api", tags=["society-space"])
+
+MAX_POSTS_PER_DAY = 10  # per member
+PAGE = 50
+
+
+def _member(db: Session, key: str) -> SocietyMember:
+    m = db.scalar(select(SocietyMember).where(SocietyMember.key_hash == key_hash(key))) if key else None
+    if m is None or m.status != "approved":
+        raise HTTPException(404, "This member link is not valid. Ask your association for a new one.")
+    soc = db.get(Society, m.society_id)
+    if soc is None or soc.status != "approved" or not soc.members_enabled:
+        raise HTTPException(403, "Your association's members space is closed for now.")
+    return m
+
+
+# ---------- residents ----------
+
+@router.get("/societies/spaces")
+def open_spaces(db: Session = Depends(get_db)):
+    """Associations whose members space is open, so residents can find theirs. Names and areas only."""
+    rows = db.scalars(select(Society).where(Society.status == "approved", Society.members_enabled.is_(True))
+                      .order_by(Society.name)).all()
+    return [{"id": s.id, "name": s.name, "area": _area_ref(s.area)} for s in rows]
+
+
+class JoinIn(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    phone: str = Field(max_length=20)
+    note: str | None = Field(default=None, max_length=300)
+    website: str | None = None  # honeypot
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str) -> str:
+        v = normalise_phone(v)
+        if not INDIAN_MOBILE.match(v):
+            raise ValueError("Enter a 10-digit mobile number.")
+        return v
+
+
+@router.post("/societies/{sid}/join-space", status_code=201, dependencies=[Depends(limit("space-join", 5, 3600))])
+def ask_to_join(sid: int, data: JoinIn, db: Session = Depends(get_db)):
+    if data.website:
+        return {"ok": True}
+    soc = db.get(Society, sid)
+    if soc is None or soc.status != "approved" or not soc.members_enabled:
+        raise HTTPException(404, "This association's members space isn't open.")
+    db.add(SocietyMember(society_id=soc.id, name=data.name.strip(), phone_sealed=seal(data.phone),
+                         phone_hash=lookup_hash(data.phone), note=(data.note or "").strip() or None))
+    try:
+        db.commit()
+    except IntegrityError:  # asked before: say the same thing, reveal nothing
+        db.rollback()
+    return {"ok": True}
+
+
+# ---------- the association (X-Society-Key) ----------
+
+class SpaceSwitch(BaseModel):
+    enabled: bool
+
+
+@router.post("/society/space", dependencies=[Depends(limit("society-post", 20, 3600))])
+def switch_space(data: SpaceSwitch, x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    soc = _society(db, x_society_key)
+    soc.members_enabled = data.enabled
+    db.commit()
+    return {"members_enabled": soc.members_enabled}
+
+
+@router.get("/society/members", dependencies=[Depends(limit("society", 120, 3600))])
+def members(x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    soc = _society(db, x_society_key)
+    rows = db.scalars(select(SocietyMember).where(SocietyMember.society_id == soc.id, SocietyMember.status != "removed")
+                      .order_by(SocietyMember.status.desc(), SocietyMember.created_at.desc())).all()
+    return {"members_enabled": soc.members_enabled,
+            "members": [{"id": m.id, "name": m.name, "phone": unseal(m.phone_sealed), "note": m.note, "status": m.status,
+                         "created_at": m.created_at} for m in rows]}
+
+
+def _own(db: Session, soc: Society, mid: int) -> SocietyMember:
+    m = db.get(SocietyMember, mid)
+    if m is None or m.society_id != soc.id:
+        raise HTTPException(404, "Member not found.")
+    return m
+
+
+@router.post("/society/members/{mid}/approve", dependencies=[Depends(limit("society-post", 20, 3600))])
+def approve_member(mid: int, x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    """Approve (or make a new link for) a member. The link is shown once; any older one stops working."""
+    soc = _society(db, x_society_key)
+    m = _own(db, soc, mid)
+    key = new_key()
+    m.key_hash, m.status = key_hash(key), "approved"
+    m.approved_at = m.approved_at or datetime.now(timezone.utc)
+    db.commit()
+    return {"url": locations.link("/society/space", key)}
+
+
+@router.delete("/society/members/{mid}", status_code=204, dependencies=[Depends(limit("society-post", 20, 3600))])
+def remove_member(mid: int, x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    soc = _society(db, x_society_key)
+    m = _own(db, soc, mid)
+    m.status, m.key_hash = "removed", None
+    db.commit()
+
+
+# ---------- the space (a member's link, or the association's) ----------
+
+def _who(db: Session, member_key: str, society_key: str) -> tuple[Society, SocietyMember | None]:
+    if member_key:
+        m = _member(db, member_key)
+        return db.get(Society, m.society_id), m
+    soc = _society(db, society_key)
+    if not soc.members_enabled:
+        raise HTTPException(403, "Turn on the members space first.")
+    return soc, None
+
+
+def _post(p: SocietyPost, me: SocietyMember | None, admin: bool) -> dict:
+    return {"id": p.id, "kind": p.kind, "body": p.body, "created_at": p.created_at,
+            "by": p.member.name if p.member else None,  # None: the association
+            "mine": bool(me and p.member_id == me.id), "can_remove": admin or bool(me and p.member_id == me.id)}
+
+
+@router.get("/society/space", dependencies=[Depends(limit("space-read", 240, 3600))])
+def read_space(x_member_key: str = Header(default="", max_length=100), x_society_key: str = Header(default="", max_length=100),
+               db: Session = Depends(get_db)):
+    soc, me = _who(db, x_member_key, x_society_key)
+    rows = db.scalars(select(SocietyPost).where(SocietyPost.society_id == soc.id, SocietyPost.removed.is_(False))
+                      .order_by(SocietyPost.created_at.desc()).limit(PAGE)).all()
+    return {"society": {"name": soc.name, "area": _area_ref(soc.area)}, "me": me.name if me else None,
+            "posts": [_post(p, me, me is None) for p in rows]}
+
+
+class PostIn(BaseModel):
+    kind: Literal[SPACE_POST_KINDS] = "discussion"  # type: ignore[valid-type]
+    body: str = Field(min_length=2, max_length=1500)
+
+
+@router.post("/society/space/posts", status_code=201, dependencies=[Depends(limit("space-post", 20, 3600))])
+def add_post(data: PostIn, x_member_key: str = Header(default="", max_length=100), x_society_key: str = Header(default="", max_length=100),
+             db: Session = Depends(get_db)):
+    soc, me = _who(db, x_member_key, x_society_key)
+    if me is not None:
+        since = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        n = db.scalar(select(func.count()).select_from(SocietyPost).where(SocietyPost.member_id == me.id,
+                                                                          SocietyPost.created_at >= since)) or 0
+        if n >= MAX_POSTS_PER_DAY:
+            raise HTTPException(429, "That's enough posts for today. Please try again tomorrow.")
+        if data.kind in ("announcement", "maintenance"):
+            raise HTTPException(403, "Only the association posts announcements and maintenance contacts.")
+    p = SocietyPost(society_id=soc.id, member_id=me.id if me else None, kind=data.kind, body=data.body.strip())
+    db.add(p)
+    db.commit()
+    return _post(p, me, me is None)
+
+
+@router.delete("/society/space/posts/{pid}", status_code=204, dependencies=[Depends(limit("space-post", 20, 3600))])
+def remove_post(pid: int, x_member_key: str = Header(default="", max_length=100), x_society_key: str = Header(default="", max_length=100),
+                db: Session = Depends(get_db)):
+    soc, me = _who(db, x_member_key, x_society_key)
+    p = db.get(SocietyPost, pid)
+    if p is None or p.society_id != soc.id or (me is not None and p.member_id != me.id):
+        raise HTTPException(404, "Post not found.")
+    p.removed = True
+    db.commit()

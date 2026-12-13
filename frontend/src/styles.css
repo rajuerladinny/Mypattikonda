@@ -1807,3 +1807,8 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .hs-tile strong { font-size: 1.4rem; }
 .hs-tile.hot { border-color: #e0a526; background: #fff8e6; }
 .hs-job.today { border-color: var(--leaf); box-shadow: inset 4px 0 0 var(--leaf); }
+
+/* Ask the directory (Kodigehalli pilot) */
+.ask-dir { margin: 0 0 16px; }
+.ask-dir-form { display: flex; gap: 8px; }
+.ask-dir-form .input { flex: 1; min-width: 0; }
