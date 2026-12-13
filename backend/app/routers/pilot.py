@@ -144,7 +144,7 @@ def ask_directory(q: str = Query(min_length=2, max_length=200),
     """Answer from reviewed listings only. `understood` is false when no kind of place was recognised."""
     p = parse(q)
     point = _point(db, lat, lng, area)
-    notes: list[str] = []
+    notes: list[str] = ["approximate_category"] if p.suggested else []
     if p.radius_km is not None and point is None:
         notes.append("no_point")  # "near" without a place to measure from: ask for location or an area
     out: dict = {"filters": p.filters(), "understood": bool(p.categories or p.rent), "notes": notes,

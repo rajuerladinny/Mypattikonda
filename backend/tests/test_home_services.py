@@ -179,3 +179,11 @@ def test_area_filter_accepts_everyday_spellings(client, editor, db):
     _worker(client, editor, area="Kodigehalli Extension", phone="9876543211")
     found = [w["id"] for w in client.get("/api/home-services?area=kodigehalli-kr-puram").json()["workers"]]
     assert found == [shown]
+
+
+def test_book_mechanic(client, editor):
+    wid, _ = _worker(client, editor, skills="mechanic")
+    assert client.get("/api/home-services?skill=mechanic").json()["workers"][0]["id"] == wid
+    payload = {**_booking(wid), "skill": "mechanic", "problem": "Bike repair"}
+    assert client.post("/api/home-services/bookings", json=payload).status_code == 201
+    assert client.post("/api/home-services/bookings", json=payload).status_code == 409

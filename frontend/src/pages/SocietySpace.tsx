@@ -96,9 +96,11 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
   const qc = useQueryClient();
   const isAssoc = "X-Society-Key" in who;
   const q = useQuery({ queryKey: ["society-space", who], retry: false, queryFn: () => call<Space>(who, "/society/space") });
+  const [topic, setTopic] = useState("");
+  const [trade, setTrade] = useState("");
   const [f, setF] = useState({ kind: isAssoc ? "announcement" : "discussion", body: "" });
-  const post = useMutation({ mutationFn: () => call(who, "/society/space/posts", { method: "POST", body: JSON.stringify(f) }),
-    onSuccess: () => { setF({ ...f, body: "" }); qc.invalidateQueries({ queryKey: ["society-space"] }); } });
+  const post = useMutation({ mutationFn: () => call(who, "/society/space/posts", { method: "POST", body: JSON.stringify(f.kind === "buy-sell" && trade ? {...f,body:"["+trade+"] "+f.body} : f) }),
+    onSuccess: () => { setTopic(""); setTrade(""); setF({ ...f, body: "" }); qc.invalidateQueries({ queryKey: ["society-space"] }); } });
   const remove = useMutation({ mutationFn: (id: number) => call(who, `/society/space/posts/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["society-space"] }) });
   if (q.isError) return <><p className="error-box" role="alert">{q.error.message}</p>
@@ -112,13 +114,24 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
       <form className="panel form" style={{ maxWidth: "none" }} onSubmit={(e: FormEvent) => { e.preventDefault(); post.mutate(); }}>
         <ul className="chips" aria-label={T(["Kind", "రకం", "ವಿಧ"])}>{kinds.map(([kind, icon, label]) => (
           <li key={kind}><button type="button" className={`chip${f.kind === kind ? " chip-on" : ""}`} aria-pressed={f.kind === kind} onClick={() => setF({ ...f, kind })}>{icon} {T(label)}</button></li>))}</ul>
-        <div className="field"><label htmlFor="sp-body">{T(["Your post", "మీ పోస్ట్", "ನಿಮ್ಮ ಪೋಸ್ಟ್"])}</label>
-          <textarea id="sp-body" className="input" rows={3} required minLength={2} maxLength={1500} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
+        {f.kind==="buy-sell" && <select className="input" aria-label={T(["Listing type","రకం","ಪ್ರಕಾರ"])} value={trade} onChange={e=>setTrade(e.target.value)}>
+        <option value="">{T(["Choose a type","రకం ఎంచుకోండి","ಪ್ರಕಾರ ಆರಿಸಿ"])}</option>
+        <option value="Buy">{T(["Buy","కొనండి","ಖರೀದಿ"])}</option>
+        <option value="Sell">{T(["Sell","అమ్మండి","ಮಾರಾಟ"])}</option>
+        <option value="Rent">{T(["Rent","అద్దె","ಬಾಡಿಗೆ"])}</option>
+        <option value="Exchange">{T(["Exchange","మార్పిడి","ವಿನಿಮಯ"])}</option>
+      </select>}
+      <div className="field"><label htmlFor="sp-body">{T(["Your post", "మీ పోస్ట్", "ನಿಮ್ಮ ಪೋಸ್ಟ್"])}</label>
+          <textarea id="sp-body" className="input" rows={3} required minLength={2} maxLength={1488} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
         <button className="btn" disabled={post.isPending}>{T(["Post", "పోస్ట్ చేయండి", "ಪೋಸ್ಟ್ ಮಾಡಿ"])}</button>
         {post.isError && <p className="error-box" role="alert">{post.error.message}</p>}
       </form>
-      {d.posts.length === 0 && <p className="muted">{T(["No posts yet.", "ఇంకా పోస్టులు లేవు.", "ಇನ್ನೂ ಪೋಸ್ಟ್‌ಗಳಿಲ್ಲ."])}</p>}
-      <ul className="m-0 list-none p-0">{d.posts.map((p) => {
+      <select className="input" aria-label={T(["Filter posts","పోస్టులు","ಪೋಸ್ಟ್‌ಗಳು"])} value={topic} onChange={e=>setTopic(e.target.value)}>
+        <option value="">{T(["All posts","అన్ని పోస్టులు","ಎಲ್ಲ ಪೋಸ್ಟ್‌ಗಳು"])}</option>
+        {KINDS.map(([k,icon,label])=><option key={k} value={k}>{icon} {T(label)} ({d.posts.filter(p=>p.kind===k).length})</option>)}
+      </select>
+      {!d.posts.some(p=>!topic || p.kind===topic) && <p className="muted">{T(["No posts yet.", "ఇంకా పోస్టులు లేవు.", "ಇನ್ನೂ ಪೋಸ್ಟ್‌ಗಳಿಲ್ಲ."])}</p>}
+      <ul className="m-0 list-none p-0">{d.posts.filter(p=>!topic || p.kind===topic).map((p) => {
         const k = KINDS.find(([x]) => x === p.kind);
         return <li key={p.id} className="border-b border-clay py-3">
           <div className="small muted">{k?.[1]} {k ? T(k[2]) : p.kind} · {p.by ?? T(["Association", "సంఘం", "ಸಂಘ"])} · {formatShow(p.created_at, locale)}</div>

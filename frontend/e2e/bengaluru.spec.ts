@@ -508,3 +508,51 @@ test("Kodigehalli list search avoids tiles and preserves filters across views", 
   await page.getByRole("button",{name:"Clear filters"}).click();
   await expect(name).toHaveValue("");
 });
+
+test("resident dashboard uses a checked apartment and remembers personal choices", async ({page})=>{
+  await page.route("**/api/places?**",route=>{
+    const p = new URL(route.request().url()).searchParams;
+    if(p.get("verified")!=="true" || p.get("mapped")!=="true") return route.continue();
+    const apartment = p.get("category")==="apartments";
+    const items=[{name_en:apartment?"Test Court":"Example Store",slug:apartment?"test-court":"example-store",
+      latitude:13.01,longitude:77.73,distance_km:0.4,verified:true,is_fictional:false,
+      category:{slug:apartment?"apartments":"kirana",group:"shops"}}];
+    return route.fulfill({json:{total:1,items}});
+  });
+  await page.route("**/api/offers",route=>route.fulfill({json:[
+    {id:77,title:"Test deal",details:"Coupon: SAVE10",starts_on:"2020-01-01",ends_on:"2099-01-01",place:{name_en:"Example"}},
+    {id:78,title:"Expired deal",starts_on:"2020-01-01",ends_on:"2020-01-02",place:{name_en:"Example"}},
+  ]}));
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const dash=page.locator(".resident");
+  const tab=(name:string)=>dash.getByRole("button",{name,exact:true}).first().click();
+  const query=page.waitForRequest(r=>r.url().includes("/api/places?") && r.url().includes("near_lat=13.01"));
+  await dash.locator("#home-pin").selectOption("test-court");
+  await query;
+  await tab("Save");
+  await page.reload();
+  await expect(dash.locator("#home-pin")).toHaveValue("test-court");
+  await tab("Saved");
+  await expect(dash.getByRole("link",{name:"Example Store"})).toBeVisible();
+  await tab("Remove");
+  await tab("Community");
+  await expect(dash.locator('a[href="/bengaluru/society/space"]')).toBeVisible();
+  await tab("Offers");
+  await expect(dash.locator("code")).toHaveText("SAVE10");
+  await expect(dash.getByText("Expired deal")).toHaveCount(0);
+  await tab("Save offer");
+  await tab("Alerts");
+  await tab("Power");
+  await page.reload();
+  await expect(dash.getByRole("button",{name:"Power"})).toHaveAttribute("aria-pressed","false");
+  await tab("Ask");
+  await expect(dash.locator(".ask-dir")).toBeVisible();
+  await tab("Nearby");
+  await dash.getByLabel("Nearby category").selectOption("schools");
+  await dash.getByText("Admissions checklist").click();
+  await dash.getByText("Fees & transport").click();
+  await expect(dash.getByRole("link",{name:/Mechanic/})).toHaveAttribute("href",/skill=mechanic&area=kodigehalli-kr-puram/);
+  await page.goto("/bengaluru/neighbourhood?lang=kn");
+  await expect(dash.locator("h1")).toHaveText("ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್");
+  expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy();
+});

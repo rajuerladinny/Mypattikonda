@@ -3,6 +3,7 @@
  *  Kannada directly as pick()'s third argument instead. */
 export const HS_KN: Record<string, string> = {
   // services
+  Mechanic: "ಮೆಕ್ಯಾನಿಕ್", "Bike repair": "ಬೈಕ್ ದುರಸ್ತಿ", "Car repair": "ಕಾರು ದುರಸ್ತಿ", "Flat tyre": "ಟೈರ್ ಪಂಕ್ಚರ್",
   Plumber: "ಪ್ಲಂಬರ್", Electrician: "ಎಲೆಕ್ಟ್ರಿಷಿಯನ್", Carpenter: "ಬಡಗಿ", Painter: "ಪೇಂಟರ್", Mason: "ಮೇಸ್ತ್ರಿ",
   "AC repair": "AC ರಿಪೇರಿ", "Fridge, TV, washing machine": "ಫ್ರಿಜ್, ಟಿವಿ, ವಾಷಿಂಗ್ ಮೆಷಿನ್", "Borewell & motor": "ಬೋರ್‌ವೆಲ್ & ಮೋಟಾರ್",
   Welder: "ವೆಲ್ಡರ್", "House cleaning": "ಮನೆ ಸ್ವಚ್ಛತೆ", "Pest control": "ಕೀಟ ನಿಯಂತ್ರಣ", "Beautician (at home)": "ಬ್ಯೂಟಿಷಿಯನ್ (ಮನೆಗೇ)",

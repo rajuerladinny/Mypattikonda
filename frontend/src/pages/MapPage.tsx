@@ -1,3 +1,4 @@
+import { remember, togglePlace, useResident } from "../resident";
 import { useQuery } from "@tanstack/react-query";
 import { lakeTypes, lakeCategories, CommunityLinks } from "../components/LakeGuide";
 import { AskDirectory } from "../components/AskDirectory";
@@ -174,6 +175,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         <form role="search" className="flex gap-2 mb-3" onSubmit={e=>{
           e.preventDefault();
           const value = String(new FormData(e.currentTarget).get("name") ?? "").trim();
+          remember(value);
           setParams(filters(group,radius,category,open,value),{preventScrollReset:true});
         }}>
           <input key={term} className="input min-w-0 flex-1" type="search" name="name" maxLength={120}
@@ -187,6 +189,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             onClick={()=>setParams(filters(group,radius,category,open,term,mode),{preventScrollReset:true})}>
             {mode ? tr("List","ಪಟ್ಟಿ") : tr("Map","ನಕ್ಷೆ")}
           </button>)}
+          <Link className="btn btn-small btn-quiet" to="/neighbourhood">{tr("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</Link>
           <button className="btn btn-small btn-quiet" onClick={copyLink}>{tr("Copy link","ಲಿಂಕ್ ನಕಲಿಸಿ")}</button>
           {copy?.url === shareUrl && (copy.ok ? <span role="status">{tr("Link copied","ಲಿಂಕ್ ನಕಲಾಗಿದೆ")}</span> :
             <input className="input" aria-label={tr("Search link","ಹುಡುಕಾಟದ ಲಿಂಕ್")} readOnly value={shareUrl} onFocus={e=>e.target.select()}/>)}
@@ -236,7 +239,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           <Link className="btn btn-small" to="/add-place">{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>
         </div>}
         <ol className="map-list" aria-label={t("map.all")}>
-          {items.map((p) => <MapListItem key={p.slug} p={p} />)}
+          {items.map((p) => <MapListItem pilot={!!centre} key={p.slug} p={p} />)}
         </ol>
         </div>
       </div>
@@ -251,7 +254,9 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   );
 }
 
-function MapListItem({ p }: { p: Place }) {
+function MapListItem({ p, pilot }: { p: Place; pilot:boolean }) {
+  const saved = useResident().saved.some(x=>x.slug===p.slug);
+  const kn = useLang().lang==="kn";
   const { t, pick } = useLang();
   const d = p.distance_km;
   return (
@@ -259,6 +264,8 @@ function MapListItem({ p }: { p: Place }) {
       <span className="map-dot" style={{ background: GROUP_COLOR[p.category.group] }} aria-hidden="true" />
       <div style={{ minWidth: 0 }}>
         <Link to={placePath(p)}><strong>{pick(p.name_en, p.name_te)}</strong></Link>
+        {pilot && <button className="btn btn-quiet btn-small ml-2" aria-pressed={saved} onClick={()=>togglePlace(p)}>
+          {saved ? (kn?"★ ಉಳಿಸಲಾಗಿದೆ":"★ Saved") : (kn?"☆ ಉಳಿಸಿ":"☆ Save")}</button>}
         <div className="small muted">{pick(p.category.name_en, p.category.name_te)}{p.landmark && ` · ${p.landmark}`}</div>
         <OpenBadge status={p.open_status} compact />
       </div>

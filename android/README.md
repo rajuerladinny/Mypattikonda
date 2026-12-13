@@ -26,3 +26,5 @@ Explore Pattikonda in Kurnool district. Look up local shops by name or landmark,
 దుకాణం పేరు లేదా దగ్గర్లోని ప్రదేశంతో వెతకండి. మీకు తెలిసిన బస్సు సమయాన్ని నమోదు చేసి తోటి ప్రయాణికులకు సహాయపడండి. ప్రయాణానికి ముందు బస్టాండ్‌లో సమయం నిర్ధారించుకోండి.
 
 The proposed Play ID is `com.manaooru.app`. Verify it in Play Console before release. Deploy the web shortcut handler first. Select a city in the app and check all three long-press shortcuts after switching cities. Only advertise cities that have launched.
+
+Version 1.2.0 (code 3) adds a fourth launcher shortcut for the Bengaluru resident dashboard. Test on a launcher that permits four shortcuts. Check the other three still follow the selected city.

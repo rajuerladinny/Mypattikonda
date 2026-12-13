@@ -105,6 +105,7 @@ def _has(text: str, words: tuple[str, ...]) -> bool:
 @dataclass
 class Parsed:
     categories: list[str] = field(default_factory=list)
+    suggested: bool = False
     open_now: bool = False
     near: bool = False
     delivers: bool = False
@@ -131,6 +132,32 @@ class Parsed:
         return out
 
 
+# A conservative nearest-neighbour classifier for misspelt single-word categories.
+# The labelled vocabulary stays local. A tie or weak match returns no suggestion.
+def _grams(word: str) -> set[str]:
+    padded = "^" + word + "$"
+    return {padded[i:i+2] for i in range(len(padded)-1)}
+
+
+_EXAMPLES = [(cats, _grams(w.casefold())) for cats, words in WORDS.items()
+             for w in words if len(w) >= 6 and " " not in w]
+
+
+def _closest(text: str) -> tuple[str, ...]:
+    scores: dict[tuple[str, ...], float] = {}
+    for token in text.split():
+        if len(token) < 6:
+            continue
+        grams = _grams(token)
+        for cats, example in _EXAMPLES:
+            score = 2 * len(grams & example) / (len(grams) + len(example))
+            scores[cats] = max(scores.get(cats, 0), score)
+    ranked = sorted(scores, key=scores.get, reverse=True)
+    if ranked and scores[ranked[0]] >= 0.78 and (len(ranked) == 1 or scores[ranked[0]] - scores[ranked[1]] >= 0.1):
+        return ranked[0]
+    return ()
+
+
 def parse(question: str) -> Parsed:
     text = _norm(question)
     p = Parsed()
@@ -141,6 +168,9 @@ def parse(question: str) -> Parsed:
     for cats, words in WORDS.items():
         if _has(text, words):
             p.categories.extend(c for c in cats if c not in p.categories)
+    if not p.categories and not p.rent:
+        p.categories.extend(_closest(text))
+        p.suggested = bool(p.categories)
     if p.rent:  # "flats near Kodigehalli" is about rentals, not apartment listings
         p.categories = [c for c in p.categories if c not in ("apartments", "hotels-lodges")]
     if "apartments" in p.categories and len(p.categories) > 1:  # "schools near my apartment": a place, not the target

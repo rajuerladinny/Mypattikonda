@@ -164,3 +164,11 @@ def test_ask_answers_from_listings_only(client, db):
 
     r = client.get("/api/ask-directory", params={"q": "2 BHK flats for rent", "area": PILOT["area"]}, headers=BLR).json()
     assert r["kind"] == "rentals" and r["total"] == 0
+
+
+def test_spelling_fallback_only_for_strong_directory_matches():
+    from app.directory_ask import parse
+    assert parse("supermaket near me").categories == ["kirana"]
+    assert parse("restauran near me").categories == ["restaurants"]
+    assert not parse("somewhere unknown").categories
+    assert not parse("2 BHK near supermaket").categories
