@@ -19,7 +19,7 @@ export function AddPlace() {
   useTitle(say("Add a shop or service", "దుకాణం లేదా సేవను చేర్చండి", "ಅಂಗಡಿ ಅಥವಾ ಸೇವೆ ಸೇರಿಸಿ"));
   const [sp] = useSearchParams();
   const opts = useQuery({ queryKey: ["add-place-options"], queryFn: () => request<Options>("/places/add/options") });
-  const [f, setF] = useState({ name: sp.get("name") ?? "", category: town.slug==="bengaluru" && ["kirana","bakeries","fruit-veg-flowers","pharmacies","salons","auto-repair","restaurants","cafes-juice"].includes(sp.get("category")??"") ? sp.get("category")! : "", landmark: "", phone: "", website: "" });
+  const [f, setF] = useState({ name: sp.get("name") ?? "", category: town.slug==="bengaluru" && ["kirana","bakeries","fruit-veg-flowers","pharmacies","salons","auto-repair","restaurants","cafes-juice"].includes(sp.get("category")??"") ? sp.get("category")! : "", landmark: town.slug==="bengaluru"?(sp.get("landmark")??"").slice(0,200):"", phone: "", website: "" });
   const [where, setWhere] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });

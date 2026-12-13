@@ -91,3 +91,19 @@ Generate a single local .ics event when a participant taps **Download calendar f
 - [Nearby engine](../wasm/nearby/src/lib.rs) ranks exact names, then prefixes, then other matches by distance. For mapped points, a verified name within 150 m takes priority. Same-name map entries of the same kind within 25 m are treated as likely duplicates. This display filter never deletes source data. Public references with no coordinates keep their approximate bands and distinct same-name branches.
 - The [browser adapter](../frontend/src/components/nearbyEngine.ts) uses normalized IDs and a TypeScript fallback. Rebuild with scripts/build-wasm.sh. Run node scripts/check-nearby.mjs for reference comparisons. Local checks passed for 282 map rows at seven origins and three radii, three Rust tests, six server tests, migration 0076 and 24 mobile and desktop checks.
 - Next candidate · let residents flag an incorrect pin or a missed branch from a shop card. Keep corrections in the existing review process.
+
+## M28–M31 · Neighbourhood guide
+
+1. Refresh the shop cards first. Use category illustrations with visible labels, compact filters and accessible map actions. Check groceries and pharmacies on a narrow phone.
+2. M28 · Pass the shop name and location to the existing correction form. Route missing shops to editor review.
+3. M29 · Use the existing Rust search engine for English, Kannada and Telugu names, categories and spelling variants.
+4. M30 · Provide a downloadable offline directory of public local references. Keep private and saved account data out.
+5. M31 · Show coverage by apartment, category and radius. Label distance estimates and gaps transparently.
+
+### M28–M31 handoff
+
+- Open [Near home](https://mana-ooru.com/bengaluru/neighbourhood) and choose a category. Edit info opens a prefilled correction. Search or expand a coverage group to report a missing shop. Residents still submit the form for review.
+- The local guide searches across all 79 map references and one resident tip. An isolated Rust WebAssembly index handles spelling variants without replacing the town search index. Plain substring matching remains available while it loads or if it fails.
+- Offline copy downloads a static HTML snapshot of these references. Use Find in page offline. Download again for changes. Maps and submissions need a connection.
+- Coverage compares seven landmarks at 500 m, 1 km and 3 km. It adds an upper estimate of each landmark’s displacement from Sowmya Sankalp to each listing’s distance band. Shops near a boundary can be omitted. Counts exclude the separate OpenStreetMap layer and do not establish completeness or verified opening hours.
+- Regression checks in frontend/e2e/bengaluru.spec.ts cover mobile and desktop layouts, form routing, multilingual queries, offline reading and switching landmarks independently of the saved home.

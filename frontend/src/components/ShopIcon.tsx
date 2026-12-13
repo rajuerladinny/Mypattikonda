@@ -1,0 +1,58 @@
+import type { ReactNode } from "react";
+
+const art:Record<string,[string,string,ReactNode]>={
+  grocery:["#fff0d6","#a7480b",<>
+    <path fill="#83bf73" d="M8 16Q1 10 6 7q5 0 6 8M17 15Q17 5 24 6q3 5-5 10"/>
+    <path fill="#ffbd60" d="M12 16V7a3 3 0 0 1 6 0v9M12 9h3m-3 3h2"/>
+    <path fill="#ffd181" d="M4 15h24l-3 12H7z"/><path d="M3 15h26M12 19l1 4m7-4-1 4"/>
+  </>],
+  dairy:["#e4f1ff","#245595",<>
+    <path fill="white" d="M12 7h8v4l3 5v10q0 2-2 2H11q-2 0-2-2V16l3-5z"/>
+    <rect x="11" y="4" width="10" height="4" rx="1" fill="#91baff"/>
+    <path d="M9 17q4-2 7 0t7 0v7H9z" fill="#91c9f5"/><path d="M13 12h3"/>
+  </>],
+  pharmacy:["#ffe8e8","#ad3349",<>
+    <rect x="4" y="8" width="24" height="19" rx="5" fill="#fff"/>
+    <path d="M11 8V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/>
+    <path fill="#ec6375" d="M14 12h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/>
+  </>],
+  bakery:["#ffecd6","#904221",<>
+    <path fill="#ffbb71" d="M5 21C1 16 7 8 14 6c9-3 19 6 12 13L15 26Q8 30 5 21Z"/>
+    <path d="M8 10q5 0 6 5m-9 0q4 0 5 5m3-14q5 0 6 5M6 23q3 2 8-1l12-10"/>
+  </>],
+  produce:["#e7f5dd","#246444",<>
+    <path fill="#fda076" d="M16 12C5 4 0 18 10 27q2 2 6 0 4 2 6 0c10-9 5-23-6-15Z"/>
+    <path fill="#86c578" d="M16 10q1-7 9-7-1 7-9 7Z"/><path d="M16 12q0-5-4-8M9 17l1-2"/>
+  </>],
+  salon:["#efe8ff","#67449f",<>
+    <circle cx="9" cy="22" r="4" fill="#dec6ff"/><circle cx="23" cy="22" r="4" fill="#dec6ff"/>
+    <path d="M12 19 25 5M20 19 7 5"/><circle cx="16" cy="15" r="2" fill="#fff"/>
+  </>],
+  mechanic:["#e3effa","#264d7d",<path fill="#a5c8f0" d="M17 13a8 8 0 0 1 9-10l-5 6 3 3 5-5a8 8 0 0 1-10 10L9 28a4 4 0 0 1-5-5z"/>],
+  restaurant:["#ffebde","#a44523",<>
+    <path fill="#ffac66" d="M4 16h24q-1 10-12 10T4 16Z"/><path d="M11 27h10M9 13c5-5-3-5 1-9m6 9c5-5-3-5 1-9m6 9c5-5-3-5 1-9"/>
+  </>],
+  cafe:["#fff1cd","#92502b",<>
+    <path fill="#ffce76" d="M7 10h17l-3 18H10Z"/><path d="m17 15 3-11h6M6 10h19M9 16h14"/>
+    <circle cx="15" cy="21" r="3" fill="#fff"/>
+  </>],
+  store:["#dff5ef","#136550",<>
+    <path fill="#fff" d="M6 13h20v14H6z"/><path fill="#81d6b4" d="M6 6h20l3 7q-2 5-7 1-3 4-6 0-3 4-6 0-4 4-7-1z"/>
+    <path d="M10 13l2-7m4 7V6m6 7-2-7M10 27v-7h5v7m4-7h3v3h-3z"/>
+  </>],
+};
+const aliases:Record<string,string>={
+  kirana:"grocery",pharmacies:"pharmacy",bakeries:"bakery",cakes:"bakery",home:"bakery",wholesale:"bakery",
+  "fruit-veg-flowers":"produce",salons:"salon","auto-repair":"mechanic",bike:"mechanic",ev:"mechanic",
+  restaurants:"restaurant",snacks:"restaurant",court:"restaurant",cloud:"restaurant",pizza:"restaurant",
+  "cafes-juice":"cafe",juice:"cafe",tea:"cafe",
+};
+export function ShopIcon({kind}:{kind:string}){
+  const [background,color,shape]=art[aliases[kind]??kind]??art.store;
+  return <span className="shop-symbol" aria-hidden="true" style={{background,color}}>
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{shape}</svg>
+  </span>;
+}
+export function Pin(){
+  return <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>;
+}
