@@ -33,7 +33,7 @@ export function MapShops({lat,lng,radius,kind,term="",expand,verified}:Props) {
     <div className="ms-head"><strong>{t("On OpenStreetMap","OpenStreetMap ನಲ್ಲಿ")}</strong><span>{shops.length} · {radius} km</span></div>
     <p>{shops.length?t("Approximate straight-line distances. Mana Ooru hasn’t checked these shops or their hours.",
       "ಅಂದಾಜು ನೇರ ದೂರ. ಅಂಗಡಿಗಳು ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ."):
-      t("No matching shops in this map sample. Try a larger radius or suggest a shop.","ಈ ನಕ್ಷೆಯಲ್ಲಿ ಹೊಂದುವ ಅಂಗಡಿಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಅಂಗಡಿ ಸೂಚಿಸಿ.")}</p>
+      t("No matching shops in the OpenStreetMap sample. Try a larger radius or suggest a shop.","ಈ ನಕ್ಷೆಯಲ್ಲಿ ಹೊಂದುವ ಅಂಗಡಿಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಅಂಗಡಿ ಸೂಚಿಸಿ.")}</p>
     {!shops.length && expand && radius<5 && <button className="btn btn-small" onClick={()=>expand(radius===1?3:5)}>
       {t("Expand to","ದೂರ ಹೆಚ್ಚಿಸಿ")} {radius===1?3:5} km</button>}
     {shops.slice(0,count).map(s=><article key={s.ref}>
