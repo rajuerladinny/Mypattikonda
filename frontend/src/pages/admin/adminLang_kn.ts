@@ -109,7 +109,7 @@ export const KN: Record<string, string> = {
   "Not the same item": "ಇದೇ ವಸ್ತು ಅಲ್ಲ", "Possible lost and found matches": "ಕಳೆದುಹೋದ-ಸಿಕ್ಕಿದ ಹೊಂದಾಣಿಕೆಗಳು",
   "Same place, posted within 30 days, with words in common. Call both people and check the details (colour, marks, what was inside) before giving either one the other's number.": "ಒಂದೇ ಸ್ಥಳ, 30 ದಿನಗಳೊಳಗೆ, ಸಾಮಾನ್ಯ ಪದಗಳೊಂದಿಗೆ. ಒಬ್ಬರ ಸಂಖ್ಯೆಯನ್ನು ಇನ್ನೊಬ್ಬರಿಗೆ ಕೊಡುವ ಮೊದಲು ಇಬ್ಬರಿಗೂ ಕರೆ ಮಾಡಿ ವಿವರಗಳನ್ನು (ಬಣ್ಣ, ಗುರುತು, ಒಳಗೆ ಏನಿತ್ತು) ಪರಿಶೀಲಿಸಿ.", "Fill in": "ಭರ್ತಿ ಮಾಡಿ", "Ready for launch": "ಆರಂಭಕ್ಕೆ ಸಿದ್ಧ", "City": "ನಗರ",
   // Pilot tab (Kodigehalli)
-  "Kodigehalli pilot. Only published, checked places count. Core is up to 3 km and extended up to 5 km from Sadaramangala Lake (straight-line distance).": "ಕೊಡಿಗೇಹಳ್ಳಿ ಪೈಲಟ್. ಪ್ರಕಟಿಸಿದ, ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಮಾತ್ರ ಎಣಿಕೆಗೆ ಬರುತ್ತವೆ. ಸದರಮಂಗಲ ಕೆರೆಯಿಂದ 3 ಕಿ.ಮೀ. ವರೆಗೆ ಕೋರ್, 5 ಕಿ.ಮೀ. ವರೆಗೆ ವಿಸ್ತೃತ ಪ್ರದೇಶ (ನೇರ ರೇಖೆಯ ದೂರ).",
+  "Kodigehalli pilot. Only published, checked places count. Core is up to 3 km and extended up to 5 km from Sowmya Sankalp Apartment (straight-line distance).": "ಕೊಡಿಗೇಹಳ್ಳಿ ಪೈಲಟ್. ಪ್ರಕಟಿಸಿದ, ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಮಾತ್ರ ಎಣಿಕೆಗೆ ಬರುತ್ತವೆ. ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ನಿಂದ 3 ಕಿ.ಮೀ. ವರೆಗೆ ಕೋರ್, 5 ಕಿ.ಮೀ. ವರೆಗೆ ವಿಸ್ತೃತ ಪ್ರದೇಶ (ನೇರ ರೇಖೆಯ ದೂರ).",
   "Not checked for 180 days": "180 ದಿನಗಳಿಂದ ಪರಿಶೀಲಿಸದವು",
   "The Kodigehalli area is missing in this town. Open this tab in Bengaluru.": "ಈ ಊರಿನಲ್ಲಿ ಕೊಡಿಗೇಹಳ್ಳಿ ಪ್ರದೇಶ ಇಲ್ಲ. ಈ ಟ್ಯಾಬ್ ಅನ್ನು ಬೆಂಗಳೂರಿನಲ್ಲಿ ತೆರೆಯಿರಿ.",
   "Milestone": "ಮೈಲಿಗಲ್ಲು",
@@ -206,7 +206,7 @@ export const KN: Record<string, string> = {
   "Remove this street?": "ಈ ಬೀದಿಯನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ?",
   "Amenities": "ಸೌಲಭ್ಯಗಳು",
   "(only what you checked or the association confirmed)": "(ನೀವು ಪರಿಶೀಲಿಸಿದ ಅಥವಾ ಸಂಘ ದೃಢಪಡಿಸಿದವು ಮಾತ್ರ)",
-  "Kodigehalli, from the lake": "ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆರೆಯಿಂದ",
+  "Kodigehalli, from Sowmya Sankalp": "ಕೊಡಿಗೇಹಳ್ಳಿ, ಸೌಮ್ಯ ಸಂಕಲ್ಪದಿಂದ",
   "Added as drafts": "ಕರಡುಗಳಾಗಿ ಸೇರಿಸಲಾಗಿದೆ",
   "Ready to add": "ಸೇರಿಸಲು ಸಿದ್ಧ",
   "Fill the pilot from OpenStreetMap": "OpenStreetMap ನಿಂದ ಪೈಲಟ್ ತುಂಬಿಸಿ",

@@ -148,7 +148,7 @@ def import_numbers(data: ImportIn, db: Session = Depends(get_db)):
 class OsmIn(BaseModel):
     radius_km: float | None = Field(default=None, ge=0.5, le=10)
     dry_run: bool = True
-    # Neighbourhood pilot (Kodigehalli): centre on the lake survey point instead of the town centre.
+    # Neighbourhood pilot (Kodigehalli): centre on Sowmya Sankalp instead of the town centre.
     pilot: bool = False
 
 

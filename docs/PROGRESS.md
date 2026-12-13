@@ -40,7 +40,7 @@ For what's still pending, see section 9 (updated 13 December 2026).
 
 **Bengaluru and the Kodigehalli pilot (#122–#136)**
 - Bengaluru: neighbourhood guide, transit trips, opt-in BMTC arrivals, traffic advisories, Metro fares, interchange guide, favourite routes, neighbourhood workers and businesses.
-- Kodigehalli pilot (3 and 5 km from Sadaramangala Lake): pilot map, coverage report against milestones M1–M8, 18 directory groups, OpenStreetMap import of real places as drafts, owner claims, members-only apartment space, ask the directory in English, Kannada, Telugu and Hindi.
+- Kodigehalli pilot (3 and 5 km from Sowmya Sankalp): pilot map, coverage report against milestones M1–M8, 18 directory groups, OpenStreetMap import of real places as drafts, owner claims, members-only apartment space, ask the directory in English, Kannada, Telugu and Hindi.
 - Fieldwork tools: research leads from the review sheet (KRP-001…), street survey, apartment pages with amenities and nearby places.
 - Home-services area matching that accepts everyday spellings; Pilot tab in Telugu and Kannada.
 
@@ -362,7 +362,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 
 **Do now**
 - [ ] Delete the 6 **SAMPLE** home-service workers (Admin → Home services). They are drafts and not public, but they must not stay.
-- [ ] Kodigehalli pilot: Admin → pick **Bengaluru** → **Pilot** → **Check**, then **Add as drafts** to bring in real OpenStreetMap places within 5 km of the lake. If Check shows an error, report it: the backup map servers could not be tested from the build machine.
+- [ ] Kodigehalli pilot: Admin → pick **Bengaluru** → **Pilot** → **Check**, then **Add as drafts** to bring in real OpenStreetMap places within 5 km of Sowmya Sankalp. If Check shows an error, report it: the backup map servers could not be tested from the build machine.
 - [x] Imported 51 KRP leads into the private review queue. Five survey streets are available. No visits have been marked complete.
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
@@ -408,12 +408,16 @@ Full steps: `docs/LOCAL_SETUP.md`.
 
 ### 13 December 2026 · Kodigehalli field preparation
 
-- The live 5 km OpenStreetMap query returned 2,859 raw features. The [3 km shortlist](../backend/app/data/README.md) has 345 unverified names. Only public map data is in the repository. The five planned survey streets and missing leads load on startup in Bengaluru without overwriting reviews.
+- The live 5 km OpenStreetMap query returned 2,859 raw features. The [original shortlist](../backend/app/data/README.md) has 345 unverified names. Only public map data is in the repository. The five planned survey streets and missing leads load on startup in Bengaluru without overwriting reviews.
 - Editors can preview the separate CSV, inspect skipped rows, confirm import, search by ID or reviewer and filter by category. A local test accepted all 51 KRP rows. Neither the raw count nor the combined queue measures verified coverage.
 - Check [fieldwork steps](KODIGEHALLI_PILOT.md#10-first-fieldwork-checklist) before publishing or inviting residents. Real entrance checks, association consent and owner testing remain outstanding.
 
 ### 13 December 2026 · Public Kodigehalli guide
 
-- Bengaluru home shows the lake guide for Whitefield, KR Puram, Kodigehalli and visitors without a saved area. The illustrated lake is decorative. Choosing a category opens the verified map and leaves the saved area alone.
+- Bengaluru home shows the Kodigehalli guide for Whitefield, KR Puram, Kodigehalli and visitors without a saved area. The illustrated lake is decorative. Choosing a category opens the verified map and leaves the saved area alone.
 - Residents can narrow the map by category and current hours, change the radius, report a correction or suggest a missing place. The 15 shortcuts are navigation options. They do not measure coverage of the 18 pilot groups.
 - Bengaluru owners can search public listings before starting a new submission. Claim approval still requires editor review. Apartment members and committee representatives have separate paths and instructions.
+
+### 13 December 2026 · Sowmya Sankalp reference point
+
+The map, area search, directory assistant, verification distances, coverage and future map imports share the new centre. Startup upgrades the previous seeded area coordinates and refreshes unchanged map distance hints. The six existing survey areas remain in the plan. The apartment remains subject to the normal review process.

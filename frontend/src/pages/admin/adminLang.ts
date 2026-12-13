@@ -338,7 +338,7 @@ const TE: Record<string, string> = {
   "Use the shared one again": "మళ్లీ ఉమ్మడిది వాడండి",
   "uses the shared one.": "ఉమ్మడిదే వాడుతోంది.",
   // Pilot tab (Kodigehalli)
-  "Kodigehalli pilot. Only published, checked places count. Core is up to 3 km and extended up to 5 km from Sadaramangala Lake (straight-line distance).": "కొడిగేహళ్లి పైలట్. ప్రచురించిన, తనిఖీ చేసిన స్థలాలు మాత్రమే లెక్కలోకి వస్తాయి. సదరమంగళ చెరువు నుండి 3 కి.మీ. వరకు కోర్, 5 కి.మీ. వరకు విస్తరిత ప్రాంతం (సరళ రేఖ దూరం).",
+  "Kodigehalli pilot. Only published, checked places count. Core is up to 3 km and extended up to 5 km from Sowmya Sankalp Apartment (straight-line distance).": "కొడిగేహళ్లి పైలట్. ప్రచురించిన, తనిఖీ చేసిన స్థలాలు మాత్రమే లెక్కలోకి వస్తాయి. సౌమ్య సంకల్ప్ అపార్ట్‌మెంట్ నుండి 3 కి.మీ. వరకు కోర్, 5 కి.మీ. వరకు విస్తరిత ప్రాంతం (సరళ రేఖ దూరం).",
   "Not checked for 180 days": "180 రోజులుగా తనిఖీ చేయనివి",
   "The Kodigehalli area is missing in this town. Open this tab in Bengaluru.": "ఈ ఊరిలో కొడిగేహళ్లి ప్రాంతం లేదు. ఈ ట్యాబ్‌ను బెంగళూరులో తెరవండి.",
   "Milestone": "మైలురాయి",
@@ -430,7 +430,7 @@ const TE: Record<string, string> = {
   "Remove this street?": "ఈ వీధిని తీసేయాలా?",
   "Amenities": "సౌకర్యాలు",
   "(only what you checked or the association confirmed)": "(మీరు తనిఖీ చేసినవి లేదా సంఘం నిర్ధారించినవి మాత్రమే)",
-  "Kodigehalli, from the lake": "కొడిగేహళ్లి, చెరువు నుండి",
+  "Kodigehalli, from Sowmya Sankalp": "కొడిగేహళ్లి, సౌమ్య సంకల్ప్ నుండి",
   "Fill the pilot from OpenStreetMap": "OpenStreetMap నుండి పైలట్ నింపండి",
   "Pilot": "పైలట్",
 };

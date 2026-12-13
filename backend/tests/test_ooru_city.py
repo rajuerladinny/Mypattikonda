@@ -146,7 +146,7 @@ def test_city_areas_filter_listings(client, editor):
     assert by["whitefield"]["latitude"] == 12.97 and by["jayanagar"]["latitude"] == 12.925
     assert {"indiranagar", "sarjapur-road"} <= by.keys()
     anchor = by["kodigehalli-kr-puram"]
-    assert (anchor["latitude"], anchor["longitude"]) == (13.00308333, 77.72952778)
+    assert (anchor["latitude"], anchor["longitude"]) == (13.004874, 77.730565)
     assert all(a["latitude"] and a["longitude"] for a in areas if a["kind"] == "area")
     assert "whitefield" not in [t["slug"] for t in client.get("/api/towns").json()]  # Pattikonda's villages only
     # A shop placed in Whitefield shows under that area, with its area on the card.
@@ -172,3 +172,23 @@ def test_bengaluru_launch_checks_and_regional_bus_types(client, editor):
     assert checks["areas"]["ok"] and checks["areas"]["have"] >= 18
     assert not checks["metro"]["ok"] and not checks["places"]["ok"]
     assert all(c["key"] != "metro" for r in rows if r["slug"] == "pattikonda" for c in r["readiness"])
+
+def test_kodigehalli_upgrades_original_lake_seed_once(db):
+    from app.models import Town
+    from app.pilot import PILOT
+    from app.town_landmarks import seed_areas
+
+    with locations.using("bengaluru"):
+        area = db.query(Town).filter_by(slug=PILOT["area"]).one()
+        area.latitude, area.longitude = 13.00308333, 77.72952778
+        area.source = "https://data.opencity.in/download/1319334b-2855-4afa-bc40-3854347d4e9c.pdf#page=224"
+        db.commit()
+        seed_areas(db)
+        db.refresh(area)
+        assert (area.latitude, area.longitude) == (PILOT["lat"], PILOT["lng"])
+        assert "sowmya-sankalp" in area.source
+        area.latitude, area.longitude = 13.005, 77.731
+        db.commit()
+        seed_areas(db)
+        db.refresh(area)
+        assert (area.latitude, area.longitude) == (13.005, 77.731)

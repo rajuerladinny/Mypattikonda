@@ -87,7 +87,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     const point = {lat, lng};
     const ring = L.circle(point, {radius:radius * 1000, color:"#086343", weight:2, fillOpacity:0.10}).addTo(m);
     const marker = L.circleMarker(point, {radius:7, weight:3, color:"white", fillColor:"#07553b", fillOpacity:1})
-      .bindTooltip(lang === "kn" ? "ಸಾದರಮಂಗಲ ಕೆರೆ" : "Sadaramangala Lake", {permanent:true, direction:"top", offset:[0,-8]}).addTo(m);
+      .bindTooltip(lang === "kn" ? "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "Sowmya Sankalp Apartment", {permanent:true, direction:"top", offset:[0,-8]}).addTo(m);
     const fit = () => m.fitBounds(ring.getBounds(), {padding:[10,10]});
     fit();
     m.on("resize", fit);
@@ -150,8 +150,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
       </div>
       {centre && <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-leaf-900 p-4 text-white" data-testid="pilot-radius">
         <div>
-          <strong>{tr("Sadaramangala (Kodigehalli) Lake","ಸಾದರಮಂಗಲ (ಕೊಡಿಗೇಹಳ್ಳಿ) ಕೆರೆ")}</strong>
-          <div className="text-sm">{tr("Straight-line distance from the lake survey point","ಕೆರೆ ಸಮೀಕ್ಷಾ ಬಿಂದುವಿನಿಂದ ನೇರ ದೂರ")}</div>
+          <strong>{tr("Sowmya Sankalp Apartment","ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</strong>
+          <div className="text-sm">{tr("Straight-line distance from the apartment map pin","ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ನಕ್ಷೆಯ ಬಿಂದುವಿನಿಂದ ನೇರ ದೂರ")}</div>
         </div>
         <div className="flex gap-1 rounded-full bg-white p-1">
           {[3,5].map(km => <button key={km} type="button" aria-pressed={km === radius}
@@ -185,7 +185,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           geo.state === "locating" ? t("map.locating") : geo.state === "denied" ? t("map.denied") : geo.state === "ok" ? t("map.privacy") : t("map.notOnMap")}
       </p>
       {centre && tilesFailed && <p role="status">{tr("Some map tiles could not load.", "ನಕ್ಷೆಯ ಕೆಲವು ಭಾಗಗಳು ಲೋಡ್ ಆಗಿಲ್ಲ.")}{" "}
-        <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${centre.lat},${centre.lng}`}>{tr("Open lake point","ಕೆರೆ ಬಿಂದು ನೋಡಿ")} ↗</a></p>}
+        <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${centre.lat},${centre.lng}`}>{tr("Open Sowmya Sankalp map pin","ಸೌಮ್ಯ ಸಂಕಲ್ಪ ನಕ್ಷೆ ನೋಡಿ")} ↗</a></p>}
       <div className="map-layout">
         <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />
         <div>

@@ -335,20 +335,20 @@ test("Neighbourhood shops pass category, opening hours and verification to the a
   await expect(directory.getByRole("link",{name:"ದಿನಸಿ"})).toHaveAttribute("href","/bengaluru/shops?category=kirana");
 });
 
-test("Kodigehalli pilot uses the lake anchor, radius and verified places without changing the saved area", async ({page}) => {
+test("Kodigehalli pilot uses the Sowmya Sankalp anchor, radius and verified places without changing the saved area", async ({page}) => {
   await page.route("https://tile.openstreetmap.org/**", route => route.abort());
   await page.goto("/bengaluru/?lang=en");
   await page.locator("#area-pick").selectOption("whitefield");
   const response = page.waitForResponse(r => r.url().includes("/api/places?") && r.url().includes("radius_km=3"));
-  await page.getByRole("link",{name:/Kodigehalli lake map/}).click();
+  await page.getByRole("link",{name:/Kodigehalli map/}).click();
   const result = await response;
   expect(result.ok()).toBeTruthy();
   expect(Object.fromEntries(new URL(result.url()).searchParams)).toMatchObject({
-    near_lat:"13.00308333", near_lng:"77.72952778", verified:"true", mapped:"true",
+    near_lat:"13.004874", near_lng:"77.730565", verified:"true", mapped:"true",
   });
-  await expect(page.locator(".leaflet-tooltip")).toContainText("Sadaramangala Lake");
+  await expect(page.locator(".leaflet-tooltip")).toContainText("Sowmya Sankalp Apartment");
   await expect(page.locator(".leaflet-overlay-pane path")).toHaveCount(2);
-  await expect(page.getByText("Open lake point")).toBeVisible();
+  await expect(page.getByText("Open Sowmya Sankalp map pin")).toBeVisible();
   await page.getByRole("button",{name:"5 km",exact:true}).click();
   await page.locator('.seg a[href*="group=shops"]').click();
   await expect(page).toHaveURL(/pilot=kodigehalli&radius=5&group=shops/);

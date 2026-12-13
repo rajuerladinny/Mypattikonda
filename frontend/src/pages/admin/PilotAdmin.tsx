@@ -52,7 +52,7 @@ function PilotWorkspace() {
     <header className="pilot-banner">
       <span>{taPick("Bengaluru • Whitefield", "బెంగళూరు • వైట్‌ఫీల్డ్", "ಬೆಂಗಳೂರು • ವೈಟ್‌ಫೀಲ್ಡ್")}</span>
       <h2>{taPick("Kodigehalli", "కొడిగేహళ్లి", "ಕೊಡಿಗೇಹಳ್ಳಿ")}</h2>
-      <p>{taPick("Sadaramangala Lake · 3 km core · 5 km limit", "సదరమంగళ చెరువు · 3 కి.మీ ప్రధాన పరిధి · 5 కి.మీ వరకు", "ಸದರಮಂಗಲ ಕೆರೆ · 3 ಕಿ.ಮೀ ಮುಖ್ಯ ವಲಯ · 5 ಕಿ.ಮೀ ಮಿತಿ")}</p>
+      <p>{taPick("Sowmya Sankalp Apartment · 3 km core · 5 km limit", "సౌమ్య సంకల్ప్ అపార్ట్‌మెంట్ · 3 కి.మీ ప్రధాన పరిధి · 5 కి.మీ వరకు", "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ · 3 ಕಿ.ಮೀ ಮುಖ್ಯ ವಲಯ · 5 ಕಿ.ಮೀ ಮಿತಿ")}</p>
       <svg aria-hidden="true" viewBox="0 0 240 140" fill="none" stroke="currentColor">
         {[26,50,74,98,122].map(r=><circle cx="142" cy="81" r={r} key={r}/>)}
         <path d="M2 120Q65 38 116 79T230 20" strokeDasharray="4 5" strokeWidth="2" stroke="#ffeab0"/>
@@ -102,7 +102,7 @@ function PilotCoverage() {
   if (q.isError) return <p className="error-box">{q.error.message}</p>;
   if (!d) return <p className="muted">{ta("Loading…")}</p>;
   return <>
-    <p className="muted">{ta("Kodigehalli pilot. Only published, checked places count. Core is up to 3 km and extended up to 5 km from Sadaramangala Lake (straight-line distance).")}</p>
+    <p className="muted">{ta("Kodigehalli pilot. Only published, checked places count. Core is up to 3 km and extended up to 5 km from Sowmya Sankalp Apartment (straight-line distance).")}</p>
     {!d.area_found && <p className="error-box">{ta("The Kodigehalli area is missing in this town. Open this tab in Bengaluru.")}</p>}
     <div className="table-scroll"><table className="admin-table">
       <thead><tr><th>{ta("Milestone")}</th><th>{ta("Now")}</th><th>{ta("Target")}</th><th /></tr></thead>

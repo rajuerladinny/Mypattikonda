@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 PILOT = {
     "slug": "kodigehalli",
     "area": "kodigehalli-kr-puram",
-    # EMPRI–CLC Bengaluru East lake survey, water body 758 (Sadaramangala Lake), bund survey point.
-    "lat": 13.00308333,
-    "lng": 77.72952778,
+    # Project map pin for distance calculations only, not a checked gate.
+    "lat": 13.004874,
+    "lng": 77.730565,
     "core_km": 3,
     "max_km": 5,
 }
