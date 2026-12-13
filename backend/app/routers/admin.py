@@ -207,7 +207,9 @@ def admin_place(slug: str, db: Session = Depends(get_db)):
 
 def _apply_place(db: Session, place: Place, data: s.PlaceIn):
     category = _get_category(db, data.category_slug)
-    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec", "upi_id", "town_slug", "delivery_area_slugs"})
+    fields = data.model_dump(exclude={"category_slug", "hours", "offerings", "opening_hours_spec", "upi_id", "town_slug", "delivery_area_slugs", "amenities"})
+    if "amenities" in data.model_fields_set and data.amenities is not None:
+        place.amenities = data.amenities
     if "town_slug" in data.model_fields_set:
         place.town_id = towns.area_id(db, data.town_slug)
     if "delivery_area_slugs" in data.model_fields_set:

@@ -19,6 +19,7 @@ from .routers import nineties as nineties_routes
 from .routers import home_services as home_services_routes
 from .routers import pilot as pilot_routes
 from .routers import society_space as society_space_routes
+from .routers import pilot_field as pilot_field_routes
 from .routers import feedback as feedback_routes
 from .routers import push as push_routes
 from .routers import autofill as autofill_routes
@@ -192,6 +193,7 @@ app.include_router(nineties_routes.router)
 app.include_router(home_services_routes.router)
 app.include_router(pilot_routes.router)
 app.include_router(society_space_routes.router)
+app.include_router(pilot_field_routes.router)
 app.include_router(feedback_routes.router)
 app.include_router(pages.router)
 

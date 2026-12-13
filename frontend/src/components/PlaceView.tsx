@@ -12,6 +12,7 @@ import { Picture } from "./Picture";
 import { formatDate, formatShow, isStale, telHref, waNumber } from "../util";
 import { withOoru } from "../ooru";
 import { ConfirmedByResidents, StillRight } from "./stillRight";
+import { ApartmentOverview } from "./ApartmentOverview";
 import { request } from "../api";
 import { contestDevice } from "./contest";
 
@@ -166,6 +167,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               )}
             </section>
           )}
+          {place.category.slug === "apartments" && <ApartmentOverview place={place} preview={preview} />}
         </div>
 
         <aside className="visit" aria-labelledby="visit-h">

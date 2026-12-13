@@ -37,6 +37,7 @@ import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
 import { TownSelect, useTowns } from "../../components/TownSelect";
 import { BulkImport, OsmStarter } from "./BulkImport";
+import { AMENITY_LABELS } from "../../components/ApartmentOverview";
 
 interface Term { id: number; price_paise: number; currency: string; payment_reference: string; starts_on: string; expires_on: string }
 interface AdminPlace {
@@ -381,6 +382,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
     town_slug: existing?.town_slug ?? "",
   });
   const [delivers, setDelivers] = useState<string[]>(existing?.delivery_area_slugs ?? []);
+  const [amenities, setAmenities] = useState<string[]>(pub?.amenities ?? []);
   const towns = useTowns().data ?? [];
   const act = useAct([["admin-places"]]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -393,6 +395,7 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
       town_slug: f.town_slug || null,
       delivery_area_slugs: delivers.filter((d) => d !== f.town_slug),
       alt_names: f.alt_names.split(",").map((s) => s.trim()).filter(Boolean),
+      ...(f.category_slug === "apartments" ? { amenities } : {}),
     };
     act.mutate(() => request(pub ? `/admin/places/${pub.slug}` : "/admin/places", { ...auth, method: pub ? "PUT" : "POST", body }), { onSuccess: onDone });
   };
@@ -419,6 +422,14 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
           <div className="btn-row">{towns.filter((t) => t.slug !== f.town_slug).map((t) => (
             <label key={t.slug} className="check small"><input type="checkbox" checked={delivers.includes(t.slug)}
               onChange={() => setDelivers((d) => (d.includes(t.slug) ? d.filter((x) => x !== t.slug) : [...d, t.slug]))} /> {t.name_en}</label>))}</div>
+        </fieldset>
+      )}
+      {f.category_slug === "apartments" && (
+        <fieldset className="field" style={{ gridColumn: "1 / -1", border: 0, padding: 0, margin: 0 }}>
+          <legend className="small"><strong>{ta("Amenities")}</strong> <span className="muted">{ta("(only what you checked or the association confirmed)")}</span></legend>
+          <div className="btn-row">{Object.entries(AMENITY_LABELS).map(([k, [en]]) => (
+            <label key={k} className="check small"><input type="checkbox" checked={amenities.includes(k)}
+              onChange={() => setAmenities((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]))} /> {ta(en)}</label>))}</div>
         </fieldset>
       )}
       {fields.map(([k, label]) => (

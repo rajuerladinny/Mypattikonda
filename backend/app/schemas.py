@@ -177,6 +177,7 @@ class PlaceDetail(PlaceCard):
     upi_id: str | None = None
     upi_link: str | None = None
     confirmed_by_residents: bool = False
+    amenities: list[str] = []  # apartments: checked by an editor (models.AMENITIES)
 
 
 class PlaceList(Schema):
@@ -325,6 +326,19 @@ class PlaceIn(BaseModel):
     source: str | None = None
     is_fictional: bool = False
     upi_id: str | None = None  # only changed when sent
+    amenities: list[str] | None = Field(default=None, max_length=20)  # only changed when sent
+
+    @field_validator("amenities")
+    @classmethod
+    def _amenities(cls, v: list[str] | None) -> list[str] | None:
+        from .models import AMENITIES
+
+        if v is None:
+            return v
+        bad = [a for a in v if a not in AMENITIES]
+        if bad:
+            raise ValueError(f"Unknown amenity: {bad[0]}")
+        return [a for a in AMENITIES if a in v]
 
     @field_validator("website", "directions_url")
     @classmethod

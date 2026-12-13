@@ -77,7 +77,7 @@ def coverage(db: Session) -> dict:
     """Pilot progress for editors. Counts published, verified, non-fictional places in this town by distance
     from the pilot centre: core (up to 3 km) and extended (over 3, up to 5 km)."""
     from . import services as svc
-    from .models import Place, ServiceWorker, Society, Town
+    from .models import Place, ServiceWorker, Society, SurveyStreet, Town
     from .routers.home_services import _area_labels, _area_parts
 
     today = svc.local_today()
@@ -118,6 +118,12 @@ def coverage(db: Session) -> dict:
     if town:
         societies = len(db.scalars(select(Society.id).where(Society.area_id == town.id, Society.status == "approved")).all())
 
+    streets = {"total": 0, "done": 0, "in_progress": 0}
+    for st in db.scalars(select(SurveyStreet.status)).all():
+        streets["total"] += 1
+        if st in streets:
+            streets[st] += 1
+
     have = {"M2": apartments, "M3": business, "M4": edu_health, "M5": workers,
             "M6": sum(1 for g in groups.values() if g["core"] + g["extended"] > 0),
             "M7": owners, "M8": societies}
@@ -131,5 +137,6 @@ def coverage(db: Session) -> dict:
         "unpinned": unpinned,
         "stale": stale,
         "stale_days": STALE_DAYS,
+        "streets": streets,
         "checked_on": today.isoformat(),
     }
