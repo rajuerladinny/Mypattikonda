@@ -73,3 +73,21 @@ def test_pilot_import_centres_on_the_lake(client, editor, monkeypatch):
     r = client.post("/api/admin/import/osm", json={"pilot": True}, headers={**editor, "X-Location": "bengaluru"})
     assert r.status_code == 200 and calls == [(PILOT["lat"], PILOT["lng"], 5000)]
     assert client.post("/api/admin/import/osm", json={"pilot": True}, headers=editor).status_code == 422  # not Bengaluru
+
+
+def test_fetch_falls_back_to_a_mirror():
+    import httpx
+
+    seen = []
+
+    def handler(request):
+        seen.append(str(request.url))
+        if "overpass-api.de" in str(request.url):
+            return httpx.Response(502)
+        if "kumi" in str(request.url):
+            return httpx.Response(200, json={"error": "rate limited"})
+        return httpx.Response(200, json={"elements": [{"type": "node", "id": 1}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert osm_import.fetch(13.0, 77.7, 1000, client=client) == [{"type": "node", "id": 1}]
+    assert len(seen) == 3

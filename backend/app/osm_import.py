@@ -85,14 +85,29 @@ def query(lat: float, lon: float, radius_m: int) -> str:
     return f"[out:json][timeout:120];({parts});out center tags {MAX_PLACES * 2};"
 
 
+# Public Overpass servers, tried in order when one is down or refuses (the main one often answers 502).
+MIRRORS = ("https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter")
+
+
 def fetch(lat: float, lon: float, radius_m: int, client: httpx.Client | None = None) -> list[dict]:
     from .config import get_settings
     from .weather import _user_agent
 
     client = client or httpx.Client(timeout=150, headers={"User-Agent": _user_agent()})
-    r = client.post(get_settings().overpass_url, data={"data": query(lat, lon, radius_m)})
-    r.raise_for_status()
-    return r.json().get("elements", [])
+    urls = [get_settings().overpass_url] + [u for u in MIRRORS if u != get_settings().overpass_url]
+    body = {"data": query(lat, lon, radius_m)}
+    last: Exception | None = None
+    for url in urls:
+        try:
+            r = client.post(url, data=body)
+            r.raise_for_status()
+            data = r.json()
+            if "elements" not in data:  # e.g. {"error": "...banned..."} with status 200
+                raise ValueError(str(data.get("error") or data.get("remark") or "no elements")[:200])
+            return data["elements"]
+        except (httpx.HTTPError, ValueError) as exc:
+            last = exc
+    raise last if last else ValueError("No Overpass server answered.")
 
 
 def category_for(tags: dict) -> str | None:
