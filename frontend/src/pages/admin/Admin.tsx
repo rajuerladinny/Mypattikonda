@@ -31,7 +31,7 @@ import { setAdminLang } from "./adminLang";
 import { useOoru } from "../../ooru";
 import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
-import { ta } from "./adminLang";
+import { ta, taPick } from "./adminLang";
 import { PropertyAdmin } from "./PropertyAdmin";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
@@ -427,9 +427,9 @@ function PlaceForm({ existing, onDone }: { existing?: AdminPlace; onDone: () => 
       {f.category_slug === "apartments" && (
         <fieldset className="field" style={{ gridColumn: "1 / -1", border: 0, padding: 0, margin: 0 }}>
           <legend className="small"><strong>{ta("Amenities")}</strong> <span className="muted">{ta("(only what you checked or the association confirmed)")}</span></legend>
-          <div className="btn-row">{Object.entries(AMENITY_LABELS).map(([k, [en]]) => (
+          <div className="btn-row">{Object.entries(AMENITY_LABELS).map(([k, [en, te, kn]]) => (
             <label key={k} className="check small"><input type="checkbox" checked={amenities.includes(k)}
-              onChange={() => setAmenities((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]))} /> {ta(en)}</label>))}</div>
+              onChange={() => setAmenities((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]))} /> {taPick(en, te, kn)}</label>))}</div>
         </fieldset>
       )}
       {fields.map(([k, label]) => (

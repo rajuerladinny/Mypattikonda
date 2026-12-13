@@ -332,7 +332,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 **Content**
 - [ ] Doctors and OPD timings, bus times.
 - [ ] Native speakers check the Telugu and Kannada text, including the claim form, residents' space and apartment pages.
-- [ ] Translate the editor's Pilot tab (research leads, street survey, coverage), which is English only for now.
+- [ ] Native speakers check the new Telugu and Kannada text on the editor's Pilot tab.
 - [ ] Follow-up pull request for the 90s Memories photos.
 
 **Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
