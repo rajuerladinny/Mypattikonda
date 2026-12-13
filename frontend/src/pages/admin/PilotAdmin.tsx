@@ -7,7 +7,7 @@ import { siteUrl } from "../../ooru";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { OsmStarter } from "./BulkImport";
 import { FieldLeads, SurveyStreets } from "./PilotField";
-import { ta } from "./adminLang";
+import { ta, taPick } from "./adminLang";
 
 interface Group { key: string; en: string; kn: string; te: string; core: number; extended: number }
 interface Milestone { key: string; en: string; target: number; have: number; done: boolean }
@@ -44,7 +44,7 @@ function PilotCoverage() {
   if (q.isError) return <p className="error-box">{q.error.message}</p>;
   if (!d) return <p className="muted">{ta("Loading…")}</p>;
   return <>
-    <p className="muted">{ta("Kodigehalli pilot. Only published, checked places count. Core is up to")} {d.pilot.core_km} km, {ta("extended up to")} {d.pilot.max_km} km {ta("from Sadaramangala Lake (straight-line distance).")}</p>
+    <p className="muted">{ta("Kodigehalli pilot. Only published, checked places count. Core is up to 3 km and extended up to 5 km from Sadaramangala Lake (straight-line distance).")}</p>
     {!d.area_found && <p className="error-box">{ta("The Kodigehalli area is missing in this town. Open this tab in Bengaluru.")}</p>}
     <div className="table-scroll"><table className="admin-table">
       <thead><tr><th>{ta("Milestone")}</th><th>{ta("Now")}</th><th>{ta("Target")}</th><th /></tr></thead>
@@ -52,13 +52,13 @@ function PilotCoverage() {
         <td><strong>{m.key}</strong> {ta(m.en)}</td><td>{m.have}</td><td>{m.target}</td>
         <td>{m.done ? "✓" : <progress max={m.target} value={m.have} aria-label={m.key} />}</td></tr>)}</tbody>
     </table></div>
-    <p className="small">{ta("Places with no map pin")}: {d.unpinned} · {ta("Not checked for")} {d.stale_days} {ta("days")}: {d.stale}
+    <p className="small">{ta("Places with no map pin")}: {d.unpinned} · {ta("Not checked for 180 days")}: {d.stale}
       {d.streets && <> · {ta("Streets surveyed")}: {d.streets.done} / {d.streets.total}{d.streets.in_progress > 0 && <> ({d.streets.in_progress} {ta("in progress")})</>}</>}</p>
     <h3>{ta("Directory groups")}</h3>
     <div className="table-scroll"><table className="admin-table">
       <thead><tr><th>{ta("Group")}</th><th>{ta("Core")}</th><th>{ta("Extended")}</th></tr></thead>
       <tbody>{d.groups.map(g => <tr key={g.key} style={g.core + g.extended === 0 ? { background: "var(--mist, #f1f5f0)" } : undefined}>
-        <td>{ta(g.en)}{g.core + g.extended === 0 && <span className="small muted"> · {ta("missing")}</span>}</td>
+        <td>{taPick(g.en, g.te, g.kn)}{g.core + g.extended === 0 && <span className="small muted"> · {ta("missing")}</span>}</td>
         <td>{g.core}</td><td>{g.key === "home-services" ? "—" : g.extended}</td></tr>)}</tbody>
     </table></div>
     <p className="small muted">{ta("Home services counts published workers whose area matches Kodigehalli.")} {ta("Checked on")} {d.checked_on}.</p>
