@@ -6,6 +6,46 @@ For what's still pending, see section 9 (updated 13 December 2026).
 **Stack:** React + TypeScript (website), FastAPI + PostgreSQL (server), Docker / Render (hosting).
 **Languages:** every public page in English and Telugu; the editor screens too.
 
+## Done so far (13 December 2026)
+
+136 pull requests merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+
+**Pattikonda town guide (#1–#23)**
+- Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
+- Weather and rain alerts, mandi prices from nearby markets with alerts, news, notices, events, jobs, map.
+- Telugu and English everywhere, read aloud, voice search, works offline, WhatsApp sharing, QR posters.
+- Editor tools with roles, activity log and two-step sign-in; ads, paid shop plans and reports.
+- Milestones 2–9: morning card, wishes, weddings, farm hire, town directory, how-to guides, Ask the town (questions, missing alerts, polls).
+
+**Mana Ooru: many towns (#24–#40)**
+- One app for many towns with their own addresses, logos, app icons and editors; areas inside cities (Find my area).
+- Bengaluru in Kannada: area alerts, air quality, rentals, helplines.
+- Delivery areas, doctors seeing patients now, lost and found, advertiser reports, clinic tokens, weekly WhatsApp digest.
+- Holidays, Rahu kalam, panchangam (hidden until checked), last dates to apply with reminders, automatic heat and rain warnings, weekly price trends.
+- Train timings, society notices, Tirumala darshan and TTD fees checked daily.
+
+**Rust/WebAssembly and games (#41–#51)**
+- Namma Metro planner, nearest station, spelling-tolerant search across Telugu, Kannada and English, typing Telugu or Kannada with English letters, journey planner, photo shrinker.
+- Padham word game, weekly photo contest and quiz, badges, town goal and league.
+
+**Towns that fill themselves in (#52–#61)**
+- OpenStreetMap town starter; residents confirm places, bus times, local numbers and phone fixes; residents add missing shops; become your town's editor.
+- Landmark photos from Wikimedia Commons, trip planner with buses and weather, editor revenue share.
+
+**Launch work (#62–#121)**
+- Faster pages on slow phones, works without signal, new footer and home page, ticker, social links.
+- Gold rates, Property (buy, sell, rent, plots), Instagram, scam alert, festival countdown, Mantralayam page, Tech & AI, 90s Memories, feedback, modern farming section, Nipah alert, Trending.
+- Home services: book plumbers, electricians and more by time slot, in Kannada for Bengaluru.
+- Security fixes, React 19 / Vite 8 / FastAPI upgrade, browser tests on every pull request, production image check, Apache 2.0 licence, go-live on mana-ooru.com.
+
+**Bengaluru and the Kodigehalli pilot (#122–#136)**
+- Bengaluru: neighbourhood guide, transit trips, opt-in BMTC arrivals, traffic advisories, Metro fares, interchange guide, favourite routes, neighbourhood workers and businesses.
+- Kodigehalli pilot (3 and 5 km from Sadaramangala Lake): pilot map, coverage report against milestones M1–M8, 18 directory groups, OpenStreetMap import of real places as drafts, owner claims, members-only apartment space, ask the directory in English, Kannada, Telugu and Hindi.
+- Fieldwork tools: research leads from the review sheet (KRP-001…), street survey, apartment pages with amenities and nearby places.
+- Home-services area matching that accepts everyday spellings; Pilot tab in Telugu and Kannada.
+
+What's still pending is in section 9.
+
 ---
 
 ## 1. Timeline
