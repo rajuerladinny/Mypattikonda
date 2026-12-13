@@ -7,6 +7,7 @@ import { formatDate, formatShow, todayIST, useTitle } from "../util";
 import { useSections } from "../sections";
 import { ShareButton } from "./Share";
 import { journey } from "./metroJourney";
+import { MetroShortcuts, useMetroShortcuts } from "./MetroShortcuts";
 import data from "./metroFares.json";
 
 type Alert = { en: string | null; kn: string | null; url: string; end: number };
@@ -97,8 +98,12 @@ export default function MetroFares() {
   const count = /^[1-6]$/.test(params.get("riders") ?? "") ? Number(params.get("riders")) : 1;
   const back = params.get("return") === "1";
   const query = {mode:"metro", lang, origin:from, destination:to, riders:String(count), return:back ? "1" : "0"};
+  const shortcuts = useMetroShortcuts();
   const change = (values: Record<string,string>) => {
     const next = new URLSearchParams({...query, ...values});
+    if (valid && ("origin" in values || "destination" in values)) {
+      shortcuts.record({origin:values.origin ?? from, destination:values.destination ?? to});
+    }
     setForm(next);
     setParams(next, {replace:true, preventScrollReset:true});
   };
@@ -134,6 +139,7 @@ export default function MetroFares() {
       <h1 className="m-0 text-2xl">{tr("Namma Metro fares", "ನಮ್ಮ ಮೆಟ್ರೋ ದರಗಳು")}</h1>
       <Link to="/buses">{tr("BMTC buses","ಬಿಎಂಟಿಸಿ ಬಸ್")} →</Link>
     </div>
+    <MetroShortcuts model={shortcuts} current={total ? {origin:from, destination:to} : null} choose={change} kn={kn} />
     <section className="rounded-3xl border border-clay bg-white p-4 shadow-card sm:p-6">
       <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-4">
         {picker(true)}
