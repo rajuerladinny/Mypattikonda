@@ -59,7 +59,7 @@ def choice(slug: str, logo: tuple[str, str] | None) -> tuple[str, str]:
 def version(slug: str, logo: tuple[str, str] | None, name: str) -> str:
     """Changes whenever the picture would, so browsers fetch the new one."""
     motif, colour = choice(slug, logo)
-    return hashlib.sha256(f"{motif}|{colour}|{name}|3".encode()).hexdigest()[:8]
+    return hashlib.sha256(f"{motif}|{colour}|{name}|4".encode()).hexdigest()[:8]
 
 
 # ---------- shapes ----------
@@ -231,7 +231,7 @@ def share_png(motif: str, colour: str, letter: str, name: str, tagline: str) -> 
     _draw(img, motif, colour, letter, 90 * k, 165 * k, 300 * k)
     title = _font(int(96 * k if len(name) <= 11 else 72 * k))
     d.text((450 * k, 270 * k), name, font=title, fill="#1E2A24", anchor="ls")
-    d.text((452 * k, 345 * k), "Mana Ooru", font=_font(44 * k), fill=GREEN_DARK, anchor="ls")
+    d.text((452 * k, 345 * k), "Mana Ooru · mana-ooru.com", font=_font(40 * k), fill=GREEN_DARK, anchor="ls")
     words, lines, line = tagline.split(), [], ""
     for w in words:  # wrap to the space on the right
         if len(line) + len(w) + 1 > 34 and line:

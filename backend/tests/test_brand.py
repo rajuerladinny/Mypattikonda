@@ -29,7 +29,7 @@ def test_logo_icons_and_share_picture(client):
 
 def test_installable_app_is_per_town(client):
     m = client.get("/api/brand/adoni/manifest.webmanifest").json()
-    assert m["name"].startswith("Adoni") and m["short_name"] == "Adoni"
+    assert m["name"].startswith("Mana Ooru Adoni") and m["short_name"] == "Adoni"
     assert m["start_url"] == "/adoni/?source=app" and m["scope"] == "/adoni/" and m["id"] == "/adoni/"
     assert all("/api/brand/adoni/" in i["src"] for i in m["icons"])
     assert [s["url"] for s in m["shortcuts"]][:2] == ["/adoni/market-prices", "/adoni/buses"]

@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { IndependentNote } from "../components/IndependentNote";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, request } from "../api";
@@ -58,6 +59,7 @@ export function Contact() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.contact")}</nav>
       <h1>{t("contact.title")}</h1>
       <p className="muted" style={{ maxWidth: 640 }}>{t("contact.intro")}</p>
+      <IndependentNote className="small muted" />
       <form className="form" onSubmit={submit} noValidate>
         <fieldset className="field radio-group">
           <legend>{t("contact.what")}</legend>

@@ -24,7 +24,7 @@ def _jsonld(page):
 
 def test_home_has_keyword_title_town_data_and_content(client, site):
     page = client.get("/").text
-    assert re.search(r"<title>Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
+    assert re.search(r"<title>Mana Ooru Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
     types = [d["@type"] for d in _jsonld(page)]
     assert "WebSite" in types and "City" in types
     root = re.search(r'<div id="root">(.*?)</div></body>', page, re.S).group(1)
@@ -125,3 +125,15 @@ def test_head_requests_answer_like_get_without_a_body(client, site):
         assert r.status_code == 200 and r.content == b"", path
     assert client.head("/no-such-page-here").status_code == 404
     assert client.head("/sitemap.xml").headers["content-type"].startswith("application/xml")
+
+
+def test_site_name_tells_this_site_apart(client, site):
+    """"Mana Ooru" is a common phrase; the home page names the site with its town and web address."""
+    import json
+    page = client.get("/").text
+    sites = [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page)]
+    site = next(x for x in sites if x.get("@type") == "WebSite")
+    assert site["name"] == "Mana Ooru"
+    assert {"Mana Ooru Pattikonda", "mana-ooru.com", "మన ఊరు పత్తికొండ"} <= set(site["alternateName"])
+    assert 'property="og:site_name" content="Mana Ooru Pattikonda · mana-ooru.com"' in page
+    assert "<title>మన ఊరు పత్తికొండ" in client.get("/?lang=te").text

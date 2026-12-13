@@ -47,7 +47,7 @@ export function waNumber(n: string): string {
 export function useTitle(title: string) {
   const { town } = useOoru();
   useEffect(() => {
-    document.title = title ? `${title} · ${town.name_en}` : `${town.name_en} · ${town.name_te} · Mana Ooru`;
+    document.title = title ? `${title} · Mana Ooru ${town.name_en}` : `Mana Ooru ${town.name_en} · ${town.name_te}`;
   }, [title, town]);
 }
 

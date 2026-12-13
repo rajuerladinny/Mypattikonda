@@ -80,7 +80,7 @@ def manifest(slug: str):
         "icons": [{"src": icon("icon-192"), "sizes": "192x192"}]}
     kn = h.second_lang == "kn"
     data = {
-        "id": home, "name": f"{h.name_en} · {h.name_te}", "short_name": h.name_en[:12],
+        "id": home, "name": f"Mana Ooru {h.name_en} · {h.name_te}", "short_name": h.name_en[:12],
         "description": tagline(h), "lang": "en-IN", "dir": "ltr",
         "start_url": f"{home}?source=app", "scope": home, "display": "standalone", "orientation": "portrait",
         "background_color": logos.CREAM, "theme_color": logos.GREEN_DARK,

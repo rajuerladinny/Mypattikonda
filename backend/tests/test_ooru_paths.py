@@ -36,7 +36,7 @@ def test_town_pages_live_under_the_town_address(client, site, db):
     assert '<link rel="canonical" href="https://manaooru.example/adoni/buses" />' in page
     assert 'hreflang="te-IN" href="https://manaooru.example/adoni/buses?lang=te"' in page
     home = client.get("/adoni/").text
-    assert re.search(r"<title>Adoni \(ఆదోని\)", home) and '"latitude": 15.63' in home
+    assert re.search(r"<title>Mana Ooru Adoni \(ఆదోని\)", home) and '"latitude": 15.63' in home
     assert 'href="/adoni/market-prices"' in home  # crawlable links stay inside the town
     # The default town keeps its plain addresses.
     plain = client.get("/buses").text

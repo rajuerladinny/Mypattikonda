@@ -28,8 +28,8 @@ e = html.escape
 
 # section -> (title_en, title_te, description_en, description_te)
 PAGES: dict[str, tuple[str, str, str, str]] = {
-    "": ("Pattikonda (పత్తికొండ): shops, temples, tomato prices and buses · Kurnool",
-         "పత్తికొండ (Pattikonda): దుకాణాలు, దేవాలయాలు, టమాటా ధరలు, బస్సులు · కర్నూలు",
+    "": ("Mana Ooru Pattikonda (పత్తికొండ): shops, temples, tomato prices and buses",
+         "మన ఊరు పత్తికొండ (Pattikonda): దుకాణాలు, దేవాలయాలు, టమాటా ధరలు, బస్సులు",
          "Pattikonda town guide in English and Telugu: today's tomato price, temples and darshan timings, shops, "
          "doctors, bus routes, emergency numbers, town notices and the history of Pattikonda, Kurnool district.",
          "పత్తికొండ పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: నేటి టమాటా ధర, దేవాలయాలు, దర్శన సమయాలు, దుకాణాలు, వైద్యులు, "
@@ -328,8 +328,8 @@ class Page:
 # For other towns, pages whose Pattikonda wording names specific places or facts get plain wording;
 # every other page simply uses the town's name.
 GENERIC = {
-    "": ("{town} ({te}): shops, temples, market prices and buses · {district}",
-         "{te} ({town}): దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు",
+    "": ("Mana Ooru {town} ({te}): shops, temples, market prices and buses",
+         "మన ఊరు {te} ({town}): దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు",
          "{town} town guide in English and Telugu: market prices, temples, shops, doctors, buses, emergency numbers and town notices.",
          "{te} పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: మార్కెట్ ధరలు, దేవాలయాలు, దుకాణాలు, వైద్యులు, బస్సులు, అత్యవసర నంబర్లు, ప్రకటనలు."),
     "about": ("About {town}", "{te} గురించి", "About {town}, {district} district: its history, photos and facts.",
@@ -808,8 +808,15 @@ def _not_found(lang: str) -> Page:
 
 def _home(page: Page, db: Session, lang: str) -> None:
     h = locations.here()
+    # The site's name for search results. "Mana Ooru" ("our town") is a common phrase other apps use too,
+    # so the town and the web address are given as other names to tell this site apart.
+    local = "ಮನ ಊರು" if h.second_lang == "kn" else "మన ఊరు"
+    root = h.slug == locations.DEFAULT_SLUG
     page.jsonld.append({
-        "@context": "https://schema.org", "@type": "WebSite", "name": h.name_en, "alternateName": h.name_te,
+        "@context": "https://schema.org", "@type": "WebSite",
+        "name": "Mana Ooru" if root else f"Mana Ooru {h.name_en}",
+        "alternateName": [f"Mana Ooru {h.name_en}", f"{local} {h.name_te}", "mana-ooru.com", h.name_en, h.name_te]
+        if root else [f"{local} {h.name_te}", h.name_en, h.name_te],
         "url": url_for("/", "en"), "inLanguage": ["en", "te"],
         "potentialAction": {"@type": "SearchAction", "target": f"{site()}{locations.prefix()}/search?q={{query}}",
                             "query-input": "required name=query"},
