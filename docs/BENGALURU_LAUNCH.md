@@ -16,3 +16,11 @@ Keep Bengaluru in draft while preparing local data. Deploy the frontend and API 
 | 10. Release | Follow the Android README. Confirm final package name and Play account, signing, domain association, device tests and declarations. Publish only after local review. |
 
 For rollback, return Bengaluru to draft and restore the previous frontend and API together. Preserve editor data. An installed launcher loads the deployed website, so testing the web build locally does not change the Android app on a phone.
+
+## Metro fares and notices
+
+The Bengaluru fare calculator at `/bengaluru/buses?mode=metro` is separate from the editor-controlled journey planner. It shows a standard one-way estimate per passenger. Group and return totals multiply that amount. Confirm prices and discounts with [BMRCL](https://english.bmrc.co.in/). The table covers 88 distinct stations, combining interchange platforms. The four line labels identify stations, not operating hours or live routes.
+
+The adapted database in `frontend/src/components/metroFares.json` is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with attribution to India Metro (Reclaim City) and © OpenStreetMap contributors. The calculator includes a JSON download. To update it, review the [Bengaluru metro.zip](https://github.com/reclaimchennai/India_GTFS/tree/main/karnataka/bengaluru), run `python scripts/metro_fares.py path/to/metro.zip`, compare the generated changes with BMRCL, and rerun the Bengaluru tests. The calculator suppresses totals outside the feed dates. Review earlier when fares change.
+
+The server caches the [India Metro service alerts](https://metro.reclaim.city/rt/bengaluru/service_alerts.pb) for five minutes. It accepts only active periods with original OfficialBMRCL status links. A snapshot over an hour old is unavailable. An empty list makes no claim that trains are running normally.

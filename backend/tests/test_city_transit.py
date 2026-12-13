@@ -61,3 +61,29 @@ def test_feed_outage_returns_no_invented_results(client, monkeypatch):
     monkeypatch.setattr(feed, "_fetch", offline)
     result = client.get("/api/city-transit/traffic", headers=BLR).json()
     assert result["available"] is False and "alerts" not in result
+
+
+def test_metro_only_active_announcements_with_official_links():
+    msg = feed.gtfs.FeedMessage()
+    msg.header.gtfs_realtime_version = "2.0"
+    msg.header.timestamp = NOW
+    for n, (account, start, end) in enumerate([
+            ("OfficialBMRCL", NOW - 60, NOW + 60), ("Other", NOW - 60, NOW + 60),
+            ("OfficialBMRCL", NOW, NOW), ("OfficialBMRCL", NOW + 5, NOW + 10)]):
+        a = msg.entity.add(id=str(n)).alert
+        a.header_text.translation.add(language="kn", text="ಸೂಚನೆ")
+        a.header_text.translation.add(language="en", text="Test")
+        a.url.translation.add(text=f"https://x.com/{account}/status/{n}")
+        a.active_period.add(start=start, end=end)
+    data = feed._metro_data(msg.SerializeToString())
+    items = feed._metro(data, NOW, NOW)["alerts"]
+    assert len(items) == 1 and items[0]["kn"] == "ಸೂಚನೆ" and items[0]["url"].endswith("/0")
+    assert not feed._metro(data, NOW + 60, NOW)["alerts"]
+    with pytest.raises(ValueError):
+        feed._metro(data, NOW + 3601, NOW)
+
+
+def test_metro_rejects_bad_feed(client, monkeypatch):
+    monkeypatch.setattr(feed, "_CACHE", {})
+    monkeypatch.setattr(feed, "_fetch", lambda _: feed._metro_data(b"bad"))
+    assert client.get("/api/city-transit/metro", headers=BLR).json()["available"] is False
