@@ -1,3 +1,4 @@
+import { ListingCard, ListingFields, MarketFilters, emptyFilter, listingData, matchesMarket, type Market } from "./MemberMarket";
 import { AssociationSteps } from "../components/LocalOnboarding";
 /* Members-only space for apartment associations (Kodigehalli pilot, M8).
  * - Residents without a link: find their association and ask to join (name and phone, no flat number).
@@ -25,12 +26,15 @@ const KINDS: [string, string, T3][] = [
 ];
 const ASSOCIATION_ONLY = new Set(["announcement", "maintenance"]);
 
-interface Post { id: number; kind: string; body: string; created_at: string; by: string | null; mine: boolean; can_remove: boolean }
+interface Post { market?:Market|null; id: number; kind: string; body: string; created_at: string; by: string | null; mine: boolean; can_remove: boolean }
 interface Space { society: { name: string; area: { name_en: string } | null }; me: string | null; posts: Post[] }
 
 async function call<R>(headers: Record<string, string>, path: string, init?: RequestInit): Promise<R> {
   const r = await fetch(`/api${path}`, { ...init, headers: { ...headers, "X-Location": ooruSlug(), "Content-Type": "application/json" } });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `Error ${r.status}`);
+  if (!r.ok) {
+    const detail=(await r.json().catch(()=>({}))).detail;
+    throw new Error(typeof detail==="string"?detail:`Please check your details (${r.status}).`);
+  }
   return r.status === 204 ? (undefined as R) : r.json();
 }
 
@@ -45,7 +49,7 @@ export function SocietySpace() {
   const [who, setWho] = useState<Record<string, string> | null>(null);
   useEffect(() => {
     const h = window.location.hash.slice(1);
-    if (h) { save(MEMBER_STORE, h); history.replaceState(null, "", window.location.pathname); }
+    if (h) { save(MEMBER_STORE, h); history.replaceState(null, "", window.location.pathname+window.location.search); }
     const member = h || read(MEMBER_STORE);
     const assoc = read(SOCIETY_STORE);
     setWho(member ? { "X-Member-Key": member } : assoc ? { "X-Society-Key": assoc } : {});
@@ -95,46 +99,72 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
   const { locale } = useLang();
   const qc = useQueryClient();
   const isAssoc = "X-Society-Key" in who;
-  const q = useQuery({ queryKey: ["society-space", who], retry: false, queryFn: () => call<Space>(who, "/society/space") });
-  const [topic, setTopic] = useState("");
-  const [trade, setTrade] = useState("");
-  const [f, setF] = useState({ kind: isAssoc ? "announcement" : "discussion", body: "" });
-  const post = useMutation({ mutationFn: () => call(who, "/society/space/posts", { method: "POST", body: JSON.stringify(f.kind === "buy-sell" && trade ? {...f,body:"["+trade+"] "+f.body} : f) }),
-    onSuccess: () => { setTopic(""); setTrade(""); setF({ ...f, body: "" }); qc.invalidateQueries({ queryKey: ["society-space"] }); } });
+  const [topic,setTopic]=useState(()=>new URLSearchParams(location.search).get("market")==="1"?"buy-sell":"");
+  const market=topic==="buy-sell";
+  const [filters,setFilters]=useState(emptyFilter);
+  const [compose,setCompose]=useState(false);
+  const [f,setF]=useState({kind:market?"buy-sell":isAssoc?"announcement":"discussion",body:""});
+  const q=useQuery({queryKey:["society-space",who,market],retry:false,gcTime:0,refetchOnMount:"always",
+    queryFn:()=>call<Space>(who,market?"/society/space?market=true":"/society/space")});
+  const refresh=()=>qc.invalidateQueries({queryKey:["society-space"]});
+  const availability=useMutation({
+    mutationFn:({id,status}:{id:number;status:string})=>call(who,`/society/space/posts/${id}/availability`,{method:"PATCH",body:JSON.stringify({status})}),
+    onSuccess:refresh,
+  });
+  const post=useMutation({
+    mutationFn:async(data:FormData)=>{
+      const extra=f.kind==="buy-sell"?await listingData(data,T):{};
+      await call(who,"/society/space/posts",{method:"POST",body:JSON.stringify({...f,...extra})});
+    },
+    onSuccess:()=>{
+      setTopic(f.kind==="buy-sell"?"buy-sell":"");
+      setFilters(emptyFilter);
+      setCompose(false);
+      setF({...f,body:""});
+      return refresh();
+    },
+  });
   const remove = useMutation({ mutationFn: (id: number) => call(who, `/society/space/posts/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["society-space"] }) });
   if (q.isError) return <><p className="error-box" role="alert">{q.error.message}</p>
     {!isAssoc && <button type="button" className="btn btn-quiet" onClick={onForget}>{T(["Forget this link", "ఈ లింక్ మర్చిపోండి", "ಈ ಲಿಂಕ್ ಮರೆತುಬಿಡಿ"])}</button>}</>;
   const d = q.data;
   if (!d) return <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />;
+  const visible=d.posts.filter(p=>(!topic || p.kind===topic) && (!market || matchesMarket(p,filters)));
   const kinds = KINDS.filter(([k]) => isAssoc || !ASSOCIATION_ONLY.has(k));
   return (
     <>
       <p><strong>{d.society.name}</strong>{d.society.area ? ` · ${d.society.area.name_en}` : ""}{d.me ? ` · ${d.me}` : ` · ${T(["as the association", "సంఘంగా", "ಸಂಘವಾಗಿ"])}`}</p>
-      <form className="panel form" style={{ maxWidth: "none" }} onSubmit={(e: FormEvent) => { e.preventDefault(); post.mutate(); }}>
+      {market && <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2>{T(["Apartment marketplace","అపార్ట్‌మెంట్ మార్కెట్","ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಮಾರುಕಟ್ಟೆ"])}</h2>
+        <button type="button" className="btn" aria-expanded={compose} onClick={()=>{setF({...f,kind:"buy-sell"});setCompose(!compose)}}>
+          {compose?T(["Cancel","రద్దు","ರದ್ದು"]):T(["List an item","వస్తువును చేర్చండి","ವಸ್ತು ಸೇರಿಸಿ"])}
+        </button>
+      </div>}
+      {(!market || compose) && <form className="panel form" style={{ maxWidth: "none" }} onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); post.mutate(new FormData(e.currentTarget)); }}>
         <ul className="chips" aria-label={T(["Kind", "రకం", "ವಿಧ"])}>{kinds.map(([kind, icon, label]) => (
-          <li key={kind}><button type="button" className={`chip${f.kind === kind ? " chip-on" : ""}`} aria-pressed={f.kind === kind} onClick={() => setF({ ...f, kind })}>{icon} {T(label)}</button></li>))}</ul>
-        {f.kind==="buy-sell" && <select className="input" aria-label={T(["Listing type","రకం","ಪ್ರಕಾರ"])} value={trade} onChange={e=>setTrade(e.target.value)}>
-        <option value="">{T(["Choose a type","రకం ఎంచుకోండి","ಪ್ರಕಾರ ಆರಿಸಿ"])}</option>
-        <option value="Buy">{T(["Buy","కొనండి","ಖರೀದಿ"])}</option>
-        <option value="Sell">{T(["Sell","అమ్మండి","ಮಾರಾಟ"])}</option>
-        <option value="Rent">{T(["Rent","అద్దె","ಬಾಡಿಗೆ"])}</option>
-        <option value="Exchange">{T(["Exchange","మార్పిడి","ವಿನಿಮಯ"])}</option>
-      </select>}
+          <li key={kind}><button type="button" className={`chip${f.kind === kind ? " chip-on" : ""}`} aria-pressed={f.kind === kind} onClick={() => {setF({ ...f, kind });setCompose(true);if(kind==="buy-sell" || market)setTopic(kind==="buy-sell"?kind:"")}}>{icon} {T(label)}</button></li>))}</ul>
+        {f.kind==="buy-sell" && <ListingFields T={T}/>}
       <div className="field"><label htmlFor="sp-body">{T(["Your post", "మీ పోస్ట్", "ನಿಮ್ಮ ಪೋಸ್ಟ್"])}</label>
           <textarea id="sp-body" className="input" rows={3} required minLength={2} maxLength={1488} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
         <button className="btn" disabled={post.isPending}>{T(["Post", "పోస్ట్ చేయండి", "ಪೋಸ್ಟ್ ಮಾಡಿ"])}</button>
         {post.isError && <p className="error-box" role="alert">{post.error.message}</p>}
-      </form>
-      <select className="input" aria-label={T(["Filter posts","పోస్టులు","ಪೋಸ್ಟ್‌ಗಳು"])} value={topic} onChange={e=>setTopic(e.target.value)}>
+      </form>}
+      <select className="input" aria-label={T(["Filter posts","పోస్టులు","ಪೋಸ್ಟ್‌ಗಳು"])} value={topic} onChange={e=>{setTopic(e.target.value);setCompose(false);setFilters(emptyFilter)}}>
         <option value="">{T(["All posts","అన్ని పోస్టులు","ಎಲ್ಲ ಪೋಸ್ಟ್‌ಗಳು"])}</option>
         {KINDS.map(([k,icon,label])=><option key={k} value={k}>{icon} {T(label)} ({d.posts.filter(p=>p.kind===k).length})</option>)}
       </select>
-      {!d.posts.some(p=>!topic || p.kind===topic) && <p className="muted">{T(["No posts yet.", "ఇంకా పోస్టులు లేవు.", "ಇನ್ನೂ ಪೋಸ್ಟ್‌ಗಳಿಲ್ಲ."])}</p>}
-      <ul className="m-0 list-none p-0">{d.posts.filter(p=>!topic || p.kind===topic).map((p) => {
+      {market && <>
+        <MarketFilters value={filters} onChange={setFilters} T={T}/>
+        <p className="small muted" role="status">{visible.length} / {d.posts.length} · {T(["Latest 50 listings","తాజా 50 ప్రకటనలు","ಇತ್ತೀಚಿನ 50 ಪ್ರಕಟಣೆಗಳು"])}</p>
+      </>}
+      {(availability.isError || remove.isError) && <p className="error-box" role="alert">{availability.error?.message || remove.error?.message}</p>}
+      {!visible.length && <p className="muted">{T(["No matching posts yet.","పోస్టులు లేవు.","ಪೋಸ್ಟ್‌ಗಳಿಲ್ಲ."])}</p>}
+      <ul className="m-0 list-none p-0">{visible.map((p) => {
         const k = KINDS.find(([x]) => x === p.kind);
         return <li key={p.id} className="border-b border-clay py-3">
           <div className="small muted">{k?.[1]} {k ? T(k[2]) : p.kind} · {p.by ?? T(["Association", "సంఘం", "ಸಂಘ"])} · {formatShow(p.created_at, locale)}</div>
+          <ListingCard post={p} who={who} T={T} change={status=>availability.mutate({id:p.id,status})} busy={availability.isPending}/>
           <p style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}>{p.body}</p>
           {p.can_remove && <button type="button" className="btn btn-quiet btn-small" disabled={remove.isPending}
             onClick={() => confirm(T(["Remove this post?", "ఈ పోస్ట్ తీసేయాలా?", "ಈ ಪೋಸ್ಟ್ ತೆಗೆಯಬೇಕೇ?"])) && remove.mutate(p.id)}>{T(["Remove", "తీసేయండి", "ತೆಗೆಯಿರಿ"])}</button>}

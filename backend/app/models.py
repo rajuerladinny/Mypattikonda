@@ -10,6 +10,7 @@ from datetime import date, datetime, time
 
 from sqlalchemy import (
     BigInteger,
+    LargeBinary,
     Boolean,
     CheckConstraint,
     Column,
@@ -2190,6 +2191,8 @@ class SocietyPost(LocationScoped, Base):
     body: Mapped[str] = mapped_column(Text)
     removed: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    market: Mapped[dict | None] = mapped_column(JSONB)
+    market_photo: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     member: Mapped["SocietyMember | None"] = relationship(lazy="joined")
 
 
