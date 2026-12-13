@@ -1830,3 +1830,15 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
   #pilot-leads td { border: 0; padding: 4px 12px; overflow-wrap: anywhere; }
   #pilot-leads tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
 }
+
+.local-start { padding:clamp(16px,3vw,26px); margin:18px 0 24px; background:linear-gradient(110deg,#e5f6ef,#f7fbf3); border:1px solid #c5dfd5; border-radius:22px; }
+.local-start h2 { margin:0; font-size:1.35rem; }
+.local-start p { margin:6px 0 12px; }
+.local-start form,.local-match { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.local-start form .input { flex:1 1 220px; min-width:0; }
+.local-match { background:white; padding:12px; margin-top:8px; border-radius:12px; justify-content:space-between; color:#104937; text-decoration:none; }
+.local-start ol { display:grid; gap:14px; padding:0; list-style:none; margin:0 0 16px; }
+.local-start li { display:flex; gap:10px; align-items:center; font-weight:600; }
+.local-start li span { min-width:32px; line-height:32px; text-align:center; background:#155343; color:white; border-radius:50%; }
+@media(min-width:680px) { .local-start ol { grid-template-columns:repeat(3,1fr); } }
+#claim-listing { scroll-margin-top:100px; }

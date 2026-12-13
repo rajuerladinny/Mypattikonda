@@ -209,7 +209,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               {t("place.wrong")} <Link to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>{t("footer.report")}</Link>
             </p>
           )}
-          {!preview && !place.is_fictional && <ClaimListing slug={place.slug} />}
+          {!preview && !place.is_fictional && <div id="claim-listing"><ClaimListing slug={place.slug} /></div>}
         </aside>
       </div>
       {!preview && <AdSlot placement="listing" />}

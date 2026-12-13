@@ -1,3 +1,4 @@
+import { AssociationSteps } from "../components/LocalOnboarding";
 /* Members-only space for apartment associations (Kodigehalli pilot, M8).
  * - Residents without a link: find their association and ask to join (name and phone, no flat number).
  * - Members (link with a key after "#", kept on this phone): read and post; remove their own posts.
@@ -56,7 +57,7 @@ export function SocietySpace() {
       <p className="small muted">{T(["Only approved residents of your association can see this page. Don't share flat numbers, door codes or other private details.",
         "మీ సంఘం ఆమోదించిన నివాసితులు మాత్రమే ఈ పేజీ చూడగలరు. ఫ్లాట్ నంబర్లు, డోర్ కోడ్‌లు లాంటి ప్రైవేట్ వివరాలు పంచుకోకండి.",
         "ನಿಮ್ಮ ಸಂಘ ಅನುಮೋದಿಸಿದ ನಿವಾಸಿಗಳು ಮಾತ್ರ ಈ ಪುಟ ನೋಡಬಹುದು. ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ, ಬಾಗಿಲು ಕೋಡ್ ಮುಂತಾದ ಖಾಸಗಿ ವಿವರ ಹಂಚಬೇಡಿ."])}</p>
-      {Object.keys(who).length ? <Board who={who} onForget={() => { save(MEMBER_STORE, ""); setWho({}); }} /> : <JoinSpace />}
+      {Object.keys(who).length ? <Board who={who} onForget={() => { save(MEMBER_STORE, ""); setWho({}); }} /> : <>{ooruSlug()==="bengaluru" && <AssociationSteps resident/>}<JoinSpace /></>}
     </div>
   );
 }

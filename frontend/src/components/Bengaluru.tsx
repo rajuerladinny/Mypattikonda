@@ -1,3 +1,4 @@
+import { LakeGuide } from "./LakeGuide";
 import { Neighbourhood } from "./Neighbourhood";
 import { NoticeAnswer } from "./NoticeAnswer";
 import { useState } from "react";
@@ -53,6 +54,7 @@ export function Bengaluru() {
       </div>
       {!question.trim() && <button type="button" className="btn btn-quiet mt-3" aria-expanded={more} onClick={() => expand(!more)}>
         {more ? tr("Show fewer", "ಕಡಿಮೆ ತೋರಿಸಿ") : tr("More services", "ಇನ್ನಷ್ಟು ಸೇವೆಗಳು")}</button>}
+      {!question.trim() && ["","whitefield","kr-puram","kodigehalli-kr-puram"].includes(area) && <LakeGuide/>}
       <Neighbourhood question={question} />
       <div className="mt-4 border-t border-clay pt-3">
         <p className="m-0 font-semibold">{tr("Current notices", "ಪ್ರಸ್ತುತ ಸೂಚನೆಗಳು")}</p>

@@ -349,7 +349,7 @@ test("Kodigehalli pilot uses the lake anchor, radius and verified places without
   await expect(page.locator(".leaflet-tooltip")).toContainText("Sadaramangala Lake");
   await expect(page.locator(".leaflet-overlay-pane path")).toHaveCount(2);
   await expect(page.getByText("Open lake point")).toBeVisible();
-  await page.getByRole("button",{name:"5 km"}).click();
+  await page.getByRole("button",{name:"5 km",exact:true}).click();
   await page.locator('.seg a[href*="group=shops"]').click();
   await expect(page).toHaveURL(/pilot=kodigehalli&radius=5&group=shops/);
   await page.reload();
@@ -407,4 +407,61 @@ test("pilot sheet preview is reversible and imported leads are searchable", asyn
   await expect(queue.getByRole("searchbox")).toHaveValue(id);
   await queue.getByRole("button",{name:"Clear filters"}).click();
   await expect(queue.getByRole("searchbox")).toHaveValue("");
+});
+
+test("lake guide connects residents to verified categories and local contribution forms", async ({page}) => {
+  await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+  await page.goto("/bengaluru/?lang=en");
+  await page.locator("#area-pick").selectOption("whitefield");
+  const guide = page.locator(".lake-guide");
+  await guide.getByRole("button",{name:/All 15/}).click();
+  await expect(guide.locator(".lake-types a")).toHaveCount(15);
+  for (const path of ["/society","/society/space","/list-your-shop","/contact?type=correction"]) {
+    await expect(guide.locator(`a[href="/bengaluru${path}"]`)).toBeVisible();
+  }
+  const pending = page.waitForResponse(r=>r.url().includes("/api/places?") && r.url().includes("category=apartments"));
+  await guide.getByRole("link",{name:"Apartments",exact:true}).click();
+  const result = await pending;
+  expect(result.ok()).toBeTruthy();
+  expect(Object.fromEntries(new URL(result.url()).searchParams)).toMatchObject({radius_km:"3",verified:"true",mapped:"true"});
+  const hours = page.getByRole("button",{name:"Open now",exact:true});
+  await hours.click();
+  await expect(hours).toHaveAttribute("aria-pressed","true");
+  await expect(page).toHaveURL(/open=1/);
+  const wider = page.waitForResponse(r=>r.url().includes("/api/places?") && r.url().includes("radius_km=5") && r.url().includes("open_now=true"));
+  await page.getByRole("button",{name:"Expand to 5 km"}).click();
+  expect(new URL((await wider).url()).searchParams.get("category")).toBe("apartments");
+  await page.reload();
+  await expect(page.getByLabel("Place category")).toHaveValue("apartments");
+  await expect(hours).toHaveAttribute("aria-pressed","true");
+  await page.getByRole("button",{name:"Clear filters"}).click();
+  await expect(page).not.toHaveURL(/category=|open=1/);
+  await page.goto("/bengaluru/?lang=kn");
+  await expect(guide.getByRole("link",{name:"ಶಾಲೆಗಳು"})).toHaveAttribute("href",/category=schools/);
+  await page.locator("#area-pick").selectOption("sarjapur-road");
+  await expect(guide).toHaveCount(0);
+});
+
+test("Bengaluru owner lookup and association paths keep private forms separate", async ({page})=>{
+  await page.goto("/bengaluru/list-your-shop?lang=en");
+  const input = page.getByRole("searchbox",{name:"Business name"});
+  await input.fill("QA No Match 84002");
+  await page.getByRole("button",{name:"Find my business"}).click();
+  await expect(page.getByText(/No matches found/)).toBeVisible();
+  await expect(page.locator("#shop_name_te")).toHaveAttribute("lang","kn");
+  await page.route("**/api/places?**",route=>route.fulfill({json:{total:2,items:[
+    {name_en:"Example Shop",slug:"example-shop",category:{group:"shops",slug:"kirana",name_en:"Groceries"},is_fictional:false},
+    {name_en:"Example Sample",slug:"sample-shop",category:{group:"shops",slug:"kirana"},is_fictional:true},
+  ]}}));
+  await input.fill("Example");
+  await page.getByRole("button",{name:"Find my business"}).click();
+  await expect(page.locator(".local-match")).toHaveAttribute("href","/bengaluru/shops/example-shop#claim-listing");
+  await page.goto("/bengaluru/society?lang=en");
+  await expect(page.locator(".local-start li")).toHaveCount(3);
+  await page.getByRole("link",{name:/Are you a resident/}).click();
+  await expect(page).toHaveURL(/society\/space/);
+  await expect(page.locator(".local-start")).toContainText("Wait for approval");
+  await page.goto("/list-your-shop?lang=en");
+  await expect(page.locator("#shop_name_te")).toHaveAttribute("lang","te");
+  await expect(page.locator(".local-start")).toHaveCount(0);
 });
