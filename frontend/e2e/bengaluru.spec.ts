@@ -289,6 +289,12 @@ test("Neighbourhood service selection scopes skills, ID checks and wider search"
   await expect(page.locator("#area-pick")).toHaveValue("whitefield");
   await page.locator(".hs-skill").filter({hasText:"Electrician"}).click();
   await expect(page).toHaveURL(/skill=electrician&verified=1/);
+  const maps = page.getByRole("link",{name:/Search Google Maps in Whitefield/});
+  const url = new URL((await maps.getAttribute("href"))!);
+  expect(url.origin).toBe("https://www.google.com");
+  expect(url.searchParams.get("query")).toContain("Electrician");
+  expect(url.searchParams.get("query")).toContain("Whitefield, Bengaluru");
+  await expect(page.getByText(/hasn’t verified these external results/)).toBeVisible();
   await page.getByRole("button",{name:"Search all Bengaluru"}).click();
   await expect(page.locator("#area-pick")).toHaveValue("");
   await expect(page.getByLabel("ID-checked workers only")).toBeChecked();
@@ -313,6 +319,12 @@ test("Neighbourhood shops pass category, opening hours and verification to the a
     category:"kirana", verified:"true", open_now:"true", area:"sarjapur-road",
   });
   await expect(page.locator("#area-pick")).toHaveValue("sarjapur-road");
+  const maps = page.getByRole("link",{name:/Search Google Maps in Sarjapur Road/});
+  const url = new URL((await maps.getAttribute("href"))!);
+  expect(url.origin).toBe("https://www.google.com");
+  expect(url.searchParams.get("query")).toContain("Kirana");
+  expect(url.searchParams.get("query")).toContain("Sarjapur Road, Bengaluru");
+  await expect(page.getByText(/hasn’t verified these external results/)).toBeVisible();
   await page.getByRole("button",{name:"Search all areas"}).click();
   await expect(page.locator("#area-pick")).toHaveValue("");
   await expect(page).toHaveURL(/category=kirana&verified=1&open=1/);

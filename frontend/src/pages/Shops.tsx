@@ -1,3 +1,4 @@
+import { DirectoryFallback } from "../components/DirectoryFallback";
 import { ShopSlider } from "../components/ShopSlider";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -144,6 +145,7 @@ export function Shops() {
           {places.data?.total === 0 && (
             <div className="panel panel-mist">
               <p>{t("shops.empty")}</p>
+              <DirectoryFallback category={browse?.key ? browse.en : "Shops"} />
               {area && <button className="btn btn-small mr-3" onClick={() => setArea("")}>
                 {lang === "kn" ? "ಎಲ್ಲ ಪ್ರದೇಶಗಳಲ್ಲಿ ಹುಡುಕಿ" : pick("Search all areas", "అన్ని ప్రాంతాలలో వెతకండి")}</button>}
               <Link to="/contact?type=new_listing">{t("shops.suggest")}</Link>

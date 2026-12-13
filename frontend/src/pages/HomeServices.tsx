@@ -1,3 +1,4 @@
+import { DirectoryFallback } from "../components/DirectoryFallback";
 /* Home services: plumbers, electricians and other local workers. Residents pick a worker, a day and a time slot;
  * the worker accepts on their own private page. Workers join with a form; an editor calls them before they show. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -316,6 +317,7 @@ export function HomeServices() {
             {area && <button className="btn btn-small" onClick={() => setArea("")}>
               {lang === "kn" ? "ಇಡೀ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಹುಡುಕಿ" : "Search all Bengaluru"}</button>}
           </div> : <p style={{ marginTop: 0 }}><strong>{skill ? pickKn(`ಇನ್ನೂ ಯಾವ ${skillName(skill)} ಸೇರಿಲ್ಲ.`, `No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>}
+          {city && <DirectoryFallback category={SKILLS[skill]?.en ?? "Home services"} />}
           <p className="small">{pick("Know a good worker? Send them this page so they can join for free.", "మంచి పనివారు తెలుసా? ఉచితంగా చేరడానికి ఈ పేజీ వారికి పంపండి.")}</p>
           <a className="btn btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick("Get home-service bookings from people in our town on Mana Ooru, free: ", "మన ఊరులో మా ఊరి వారి నుండి ఇంటి పని బుకింగ్‌లు ఉచితంగా పొందండి: ") + siteUrl("/home-services/join"))}`} target="_blank" rel="noreferrer">
             {pick("Send on WhatsApp", "వాట్సాప్‌లో పంపండి")}</a>
