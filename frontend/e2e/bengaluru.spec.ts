@@ -684,3 +684,51 @@ test("Kodigehalli service coverage stays separate from verified listings",async(
   await page.locator("select").filter({has:page.locator('option[value="salons"]')}).first().selectOption("salons");
   await expect(panel.getByText("The Elegant Unisex Salon")).toBeVisible();
 });
+
+test("private apartment marketplace supports old posts, rentals, private photos and availability",async({page})=>{
+  const photo=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=","base64");
+  const base={kind:"buy-sell",by:"Resident",created_at:"2026-12-13T10:00:00Z"};
+  let listing: (typeof base & {id:number; body:string; mine:boolean; can_remove:boolean; market:{status:string; has_photo:boolean}}) | undefined;
+  let encoded="";
+  await page.route("**/api/society/space**",async route=>{
+    const req=route.request();
+    expect(req.headers()["x-member-key"]).toBe("local-test-only");
+    expect(req.url()).not.toContain("local-test-only");
+    if(req.url().endsWith("/photo"))return route.fulfill({body:photo,contentType:"image/png"});
+    if(req.method()==="POST"){
+      const data=req.postDataJSON();
+      encoded=data.photo;
+      listing={...base,id:2,body:data.body,mine:true,can_remove:true,market:{...data.market,status:"available",has_photo:!!encoded}};
+      return route.fulfill({status:201,json:listing});
+    }
+    if(req.method()==="PATCH" && listing){
+      listing.market.status=req.postDataJSON().status;
+      return route.fulfill({json:listing});
+    }
+    return route.fulfill({json:{society:{name:"Example Apartments",area:null},me:"Resident",posts:[
+      ...(listing?[listing]:[]),{...base,id:1,body:"[Exchange] Story books",mine:false,can_remove:false},
+    ]}});
+  });
+  await page.goto("/bengaluru/society/space?market=1&lang=en#local-test-only");
+  await expect(page.getByText("[Exchange] Story books")).toBeVisible();
+  await page.getByRole("button",{name:"List an item"}).click();
+  await page.locator('[name="trade"]').selectOption("rent");
+  await page.locator('[name="title"]').fill("Folding table");
+  await page.locator('[name="price"]').fill("200");
+  await page.locator('[name="period"]').selectOption("month");
+  await page.locator('[name="photo"]').setInputFiles({name:"sample.png",mimeType:"image/png",buffer:photo});
+  await page.locator("#sp-body").fill("Available for pickup this weekend");
+  await page.getByRole("button",{name:"Post",exact:true}).click();
+  await expect(page.getByText("₹200 Per month")).toBeVisible();
+  expect(encoded.startsWith("/9j/")).toBe(true);
+  await page.getByRole("button",{name:"View photo"}).click();
+  await expect(page.getByAltText("Folding table")).toHaveAttribute("src",/^blob:/);
+  await page.getByRole("combobox",{name:"Availability",exact:true}).selectOption("reserved");
+  await expect(page.getByText("Rent · Reserved")).toBeVisible();
+  await page.getByLabel("Max ₹").fill("100");
+  await expect(page.getByText("Folding table",{exact:true})).toHaveCount(0);
+  await page.getByLabel("Max ₹").clear();
+  await page.getByLabel("Filter type").selectOption("exchange");
+  await expect(page.getByText("[Exchange] Story books")).toBeVisible();
+  await expect(page.getByText("Rent · Reserved")).toHaveCount(0);
+});

@@ -70,3 +70,54 @@ def test_suspended_association_closes_the_space(client, editor):
     assert client.post(f"/api/admin/societies/{sid}/suspend", headers={**editor, **BLR}).is_success
     assert client.get("/api/society/space", headers=me).status_code == 403
     assert client.get("/api/societies/spaces", headers=BLR).json() == []
+
+
+def test_private_marketplace(client, editor):
+    import base64
+    from io import BytesIO
+    from PIL import Image
+
+    sid, admin = _setup(client, editor)
+    root = "/api/society/space"
+    client.post(root, json={"enabled": True}, headers=admin)
+
+    def member(name, phone):
+        client.post(f"/api/societies/{sid}/join-space", json={"name": name, "phone": phone}, headers=BLR)
+        members = client.get("/api/society/members", headers=admin).json()["members"]
+        mid = next(m["id"] for m in members if m["name"] == name)
+        link = client.post(f"/api/society/members/{mid}/approve", headers=admin).json()["url"]
+        return mid, {**BLR, "X-Member-Key": link.split("#")[1]}
+
+    _, owner = member("Asha", "9845011111")
+    mid, other = member("Ravi", "9845011112")
+    image = BytesIO()
+    Image.new("RGB", (900, 400)).save(image, "JPEG", exif=b"Exif\x00\x00private-location")
+    offer = {"title": "Study table", "trade": "sell", "price": 1200}
+    data = {"kind": "buy-sell", "body": "Good condition", "market": offer,
+            "photo": base64.b64encode(image.getvalue()).decode()}
+    for bad in [{"photo": "!!!"}, {"kind": "discussion"}, {"market": {**offer, "price": -1}},
+                {"market": {**offer, "trade": "rent"}}, {"market": {**offer, "title": "   "}}]:
+        assert client.post(root + "/posts", json={**data, **bad}, headers=owner).status_code == 422
+    posted = client.post(root + "/posts", json=data, headers=owner)
+    assert posted.status_code == 201, posted.text
+    url = root + "/posts/" + str(posted.json()["id"])
+    photo, status = url + "/photo", url + "/availability"
+    assert client.get(photo, headers=BLR).status_code in (403, 404)
+    r = client.get(photo, headers=other)
+    assert r.status_code == 200 and "no-store" in r.headers["cache-control"]
+    assert b"private-location" not in r.content and Image.open(BytesIO(r.content)).width == 800
+    client.post(root + "/posts", json={"body": "Meeting tomorrow"}, headers=admin)
+    board = client.get(root + "?market=true", headers=other)
+    assert len(board.json()["posts"]) == 1 and data["photo"] not in board.text
+    assert client.patch(status, headers=other, json={"status": "reserved"}).status_code == 404
+    assert client.patch(status, headers=owner, json={"status": "reserved"}).json()["market"]["status"] == "reserved"
+    assert client.patch(status, headers=admin, json={"status": "closed"}).json()["market"]["status"] == "closed"
+    client.delete(f"/api/society/members/{mid}", headers=admin)
+    assert client.get(photo, headers=other).status_code == 404
+    _join(client, name="Second Association", address="Other street, Bengaluru")
+    _, second = _approve(client, editor)
+    client.post(root, json={"enabled": True}, headers=second)
+    assert client.get(photo, headers=second).status_code == 404
+    assert client.patch(status, headers=second, json={"status": "available"}).status_code == 404
+    assert client.delete(url, headers=owner).status_code == 204
+    assert client.get(photo, headers=admin).status_code == 404

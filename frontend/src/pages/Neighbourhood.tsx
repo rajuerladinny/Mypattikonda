@@ -134,6 +134,7 @@ function Dashboard() {
     {tab==="board" && <section>
       <h2>{t("Residents only","ನಿವಾಸಿಗಳಿಗೆ ಮಾತ್ರ")}</h2>
       <p>{t("Join with association approval to read announcements, find maintenance contacts or buy, sell, rent and exchange items.","ಪ್ರಕಟಣೆಗಳು, ನಿರ್ವಹಣೆ ಸಂಪರ್ಕ ಮತ್ತು ಖರೀದಿ, ಮಾರಾಟ, ಬಾಡಿಗೆ ಅಥವಾ ವಿನಿಮಯಕ್ಕಾಗಿ ಸಂಘದ ಅನುಮತಿ ಪಡೆಯಿರಿ.")}</p>
+      <Link className="btn" to="/society/space?market=1">{t("Apartment marketplace","ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಮಾರುಕಟ್ಟೆ")} →</Link>
       <Link className="btn" to="/society/space">{t("Members space","ಸದಸ್ಯರ ಸ್ಥಳ")} →</Link>
       <p><Link to="/society">{t("Register an association","ಸಂಘ ನೋಂದಣಿ")}</Link></p>
       <Link to="/property">{t("Public property listings","ಸಾರ್ವಜನಿಕ ಆಸ್ತಿ ಪಟ್ಟಿಗಳು")}</Link>

@@ -11,10 +11,13 @@ or directory answers. Phones are sealed; only the association sees an applicant'
 """
 from __future__ import annotations
 
+import base64
+from io import BytesIO
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from PIL import Image, ImageOps
+from fastapi import Response, APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -148,22 +151,57 @@ def _who(db: Session, member_key: str, society_key: str) -> tuple[Society, Socie
 
 
 def _post(p: SocietyPost, me: SocietyMember | None, admin: bool) -> dict:
-    return {"id": p.id, "kind": p.kind, "body": p.body, "created_at": p.created_at,
+    return {"id": p.id, "market": p.market, "kind": p.kind, "body": p.body, "created_at": p.created_at,
             "by": p.member.name if p.member else None,  # None: the association
             "mine": bool(me and p.member_id == me.id), "can_remove": admin or bool(me and p.member_id == me.id)}
 
 
 @router.get("/society/space", dependencies=[Depends(limit("space-read", 240, 3600))])
-def read_space(x_member_key: str = Header(default="", max_length=100), x_society_key: str = Header(default="", max_length=100),
+def read_space(response: Response, market: bool = False, x_member_key: str = Header(default="", max_length=100), x_society_key: str = Header(default="", max_length=100),
                db: Session = Depends(get_db)):
     soc, me = _who(db, x_member_key, x_society_key)
-    rows = db.scalars(select(SocietyPost).where(SocietyPost.society_id == soc.id, SocietyPost.removed.is_(False))
-                      .order_by(SocietyPost.created_at.desc()).limit(PAGE)).all()
+    response.headers["Cache-Control"] = "private, no-store"
+    stmt = select(SocietyPost).where(SocietyPost.society_id == soc.id, SocietyPost.removed.is_(False))
+    if market:
+        stmt = stmt.where(SocietyPost.kind == "buy-sell")
+    rows = db.scalars(stmt.order_by(SocietyPost.created_at.desc(), SocietyPost.id.desc()).limit(PAGE)).all()
     return {"society": {"name": soc.name, "area": _area_ref(soc.area)}, "me": me.name if me else None,
             "posts": [_post(p, me, me is None) for p in rows]}
 
 
+class Listing(BaseModel):
+    title: str = Field(min_length=2, max_length=80)
+    trade: Literal["buy", "sell", "rent", "exchange"]
+    price: int | None = Field(default=None, strict=True, ge=0, le=99999999)
+    period: Literal["day", "month"] | None = None
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def trim_title(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+def _private_jpeg(encoded: str) -> bytes:
+    # Keep a bounded, metadata-free copy in the protected database only.
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+        with Image.open(BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as image:
+            if image.width * image.height > 4_000_000 or getattr(image, "is_animated", False):
+                raise ValueError
+            image.thumbnail((800, 800))
+            oriented = ImageOps.exif_transpose(image).convert("RGB")
+            clean = Image.new("RGB", oriented.size)
+            clean.paste(oriented)
+            out = BytesIO()
+            clean.save(out, "JPEG", quality=80)
+            return out.getvalue()
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
+        raise HTTPException(422, "Choose a smaller JPEG, PNG or WebP image.") from None
+
+
 class PostIn(BaseModel):
+    market: Listing | None = None
+    photo: str | None = Field(default=None, min_length=1, max_length=1000000)
     kind: Literal[SPACE_POST_KINDS] = "discussion"  # type: ignore[valid-type]
     body: str = Field(min_length=2, max_length=1500)
 
@@ -181,6 +219,14 @@ def add_post(data: PostIn, x_member_key: str = Header(default="", max_length=100
         if data.kind in ("announcement", "maintenance"):
             raise HTTPException(403, "Only the association posts announcements and maintenance contacts.")
     p = SocietyPost(society_id=soc.id, member_id=me.id if me else None, kind=data.kind, body=data.body.strip())
+    if data.market is not None:
+        if data.kind != "buy-sell" or (data.market.trade == "rent") != (data.market.period is not None):
+            raise HTTPException(422, "Check the listing type and rental period.")
+        p.market = {**data.market.model_dump(), "status": "available", "has_photo": bool(data.photo)}
+        if data.photo:
+            p.market_photo = _private_jpeg(data.photo)
+    elif data.photo:
+        raise HTTPException(422, "Only marketplace listings support photos.")
     db.add(p)
     db.commit()
     return _post(p, me, me is None)
@@ -193,5 +239,39 @@ def remove_post(pid: int, x_member_key: str = Header(default="", max_length=100)
     p = db.get(SocietyPost, pid)
     if p is None or p.society_id != soc.id or (me is not None and p.member_id != me.id):
         raise HTTPException(404, "Post not found.")
+    p.market_photo = None
     p.removed = True
     db.commit()
+
+
+def _listing(db: Session, pid: int, sid: int) -> SocietyPost:
+    post = db.get(SocietyPost, pid)
+    if not post or post.society_id != sid or post.removed or not post.market:
+        raise HTTPException(404, "Listing not found.")
+    return post
+
+
+@router.get("/society/space/posts/{pid}/photo", dependencies=[Depends(limit("space-read", 240, 3600))])
+def listing_photo(pid: int, x_member_key: str = Header(default="", max_length=100),
+                  x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    soc, _ = _who(db, x_member_key, x_society_key)
+    post = _listing(db, pid, soc.id)
+    if not post.market_photo:
+        raise HTTPException(404, "Photo not found.")
+    return Response(post.market_photo, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+
+
+class Availability(BaseModel):
+    status: Literal["available", "reserved", "closed"]
+
+
+@router.patch("/society/space/posts/{pid}/availability", dependencies=[Depends(limit("space-post", 20, 3600))])
+def availability(pid: int, data: Availability, x_member_key: str = Header(default="", max_length=100),
+                 x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    soc, me = _who(db, x_member_key, x_society_key)
+    post = _listing(db, pid, soc.id)
+    if me and post.member_id != me.id:
+        raise HTTPException(404, "Listing not found.")
+    post.market = {**post.market, "status": data.status}
+    db.commit()
+    return _post(post, me, me is None)
