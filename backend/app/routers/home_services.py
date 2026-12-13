@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 import secrets
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
@@ -109,6 +110,40 @@ def _days(w: ServiceWorker, db: Session, taken: set[tuple[int, date, str]] | Non
     return out
 
 
+# Workers type their area in their own words. These words around a place name don't change the place.
+_AREA_FILLER = {"near", "opp", "opposite", "behind", "beside", "around", "at", "in", "lake", "main", "road", "rd",
+                "cross", "bengaluru", "bangalore", "blr", "karnataka", "ಹತ್ತಿರ", "ಬೆಂಗಳೂರು"}
+
+
+def _norm_area(text: str) -> str:
+    """Lower case, no dots ("K.R." -> "kr"), other punctuation and brackets as spaces."""
+    text = text.casefold().replace(".", "")
+    # Punctuation and symbols only: Kannada and Telugu vowel signs are "marks" and must stay.
+    text = "".join(" " if unicodedata.category(c)[0] in "PS" else c for c in text)
+    return " ".join(text.split())
+
+
+def _area_parts(area: str | None) -> set[str]:
+    """Each place a worker listed ("Near Kodigehalli lake, KR Puram" -> {"kodigehalli", "kr puram"}).
+    Only filler words and PIN codes are dropped, so "Whitefield Extension" stays a different place."""
+    parts = set()
+    for part in re.split(r"[,;/&|]|\s[-–]\s|\band\b", (area or "").casefold()):
+        words = [w for w in _norm_area(part).split() if w not in _AREA_FILLER and not w.isdigit()]
+        if words:
+            parts.add(" ".join(words))
+    return parts
+
+
+def _area_labels(town: Town) -> set[str]:
+    """Names that mean this area: "Kodigehalli (KR Puram)" -> "kodigehalli kr puram" and "kodigehalli"."""
+    labels = {_norm_area(town.slug.replace("-", " "))}
+    for name in (town.name_en, town.name_te):
+        if name:
+            labels.add(_norm_area(name))
+            labels.add(_norm_area(re.sub(r"\(.*?\)", " ", name)))
+    return {x for x in labels if x}
+
+
 def _next_free(days: list[dict]) -> dict | None:
     for d in days:
         for s, state in d["slots"].items():
@@ -130,10 +165,8 @@ def home_services(skill: str | None = None, verified: bool = False,
     rows = db.scalars(q).all()
     if area:
         town = db.scalar(select(Town).where(Town.slug == area, Town.kind == "area", Town.status == "published"))
-        # Existing sign-ups use free text. Match whole area labels, never e.g. Whitefield Extension.
-        labels = {x.strip().casefold() for x in (town.slug, town.name_en, town.name_te) if x} if town else set()
-        rows = [w for w in rows if labels.intersection(
-            part.strip().casefold() for part in re.split(r"[,;/]", w.area or ""))]
+        labels = _area_labels(town) if town else set()
+        rows = [w for w in rows if labels.intersection(_area_parts(w.area))]
     counts: dict[str, int] = {}
     for w in rows:
         for s in w.skills or []:
