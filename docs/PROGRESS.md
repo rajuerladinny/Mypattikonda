@@ -8,7 +8,7 @@ For what's still pending, see section 9 (updated 13 December 2026).
 
 ## Done so far (13 December 2026)
 
-136 pull requests merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+148 pull requests merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
 
 **Pattikonda town guide (#1–#23)**
 - Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
@@ -43,6 +43,20 @@ For what's still pending, see section 9 (updated 13 December 2026).
 - Kodigehalli pilot (3 and 5 km from Sowmya Sankalp): pilot map, coverage report against milestones M1–M8, 18 directory groups, OpenStreetMap import of real places as drafts, owner claims, members-only apartment space, ask the directory in English, Kannada, Telugu and Hindi.
 - Fieldwork tools: research leads from the review sheet (KRP-001…), street survey, apartment pages with amenities and nearby places.
 - Home-services area matching that accepts everyday spellings; Pilot tab in Telugu and Kannada.
+
+**Kodigehalli for residents (#138–#147)**
+- Field survey preparation and review import previews; a mobile review workspace with guided field checks for editors.
+- The public Kodigehalli guide for residents, business owners and apartment associations.
+- Distances measured from Sowmya Sankalp Apartment; field visit plans and filtered sheet exports.
+- Short lists, name search and shareable filters.
+- Bengaluru resident dashboard (M11–M20) and Android app 1.2; dashboard links open correctly.
+- Nearby groceries, public map shops and residents' apartment requests (M21), including Q-Mart near Sowmya Sankalp.
+
+**Name and branding (#148)**
+- Titles now lead with the brand and town: "Mana Ooru Pattikonda (పత్తికొండ): shops, temples, tomato prices and buses". Other towns follow the same pattern.
+- Google is told the site's name is "Mana Ooru", with alternate names including "Mana Ooru Pattikonda", "మన ఊరు పత్తికొండ" and mana-ooru.com.
+- The name on shared links, the phone app name and the share picture all read "Mana Ooru … · mana-ooru.com".
+- The footer and Contact page say, in English, Telugu and Kannada, that mana-ooru.com is independent. It is not connected to any other "Mana Ooru" app or site, such as manaooru.co.in, and it is not a government site.
 
 What's still pending is in section 9.
 
@@ -356,7 +370,7 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **13 December 2026**, after #134. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **13 December 2026**, after #148. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
 
 The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
@@ -367,7 +381,9 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
 - [ ] Delete the unused Cloudflare R2 token `manaooru-render`.
-- [ ] Submit the sitemap in Google Search Console.
+- [ ] Google Search Console: add mana-ooru.com, submit `https://mana-ooru.com/sitemap.xml`, and use **Request indexing** on the home, prices and buses pages. This helps the new "Mana Ooru Pattikonda" titles appear and the site rank for searches like "Pattikonda tomato price today". Sitelinks under the result come later; Google decides when to show them.
+- [ ] Trademark check for "Mana Ooru" on tmrsearch.ipindia.gov.in, since another app (manaooru.co.in) uses a similar name.
+- [ ] Get links from other places: your social pages, YouTube descriptions and local news sites. Do not add the site to Wikipedia yourself.
 
 **Content**
 - [ ] Doctors and OPD timings, bus times.
