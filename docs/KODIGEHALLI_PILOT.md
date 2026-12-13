@@ -149,3 +149,9 @@ The site now has the tools each milestone needs. The numbers still come from fie
 - [x] Build the owner claim, correction and empty-search flows (tested locally with sample data, then removed).
 - [ ] Test a listing, owner claim, correction and empty search end to end with a real owner.
 - [ ] Review the first coverage report and choose the next streets to survey.
+
+### Planning an entrance survey
+
+In **Pilot → Review places**, choose a category and a distance from Sowmya Sankalp. The 1 km shortlist is part of the 3 km core. Distance filters order candidates nearest first. Recorded entrances take priority over approximate map distances (~). Use **Unknown** for leads with neither, and **All** for the complete list including outliers. Search ignores spacing, periods and hyphens.
+
+**Download this page** exports up to 20 visible rows in order. **Download sheet** still exports the entire review sheet. Record each entrance separately, confirm phase names on site and preview the completed sheet before importing. Distance estimates never fill entrance coordinates or confirm a lead.

@@ -12,7 +12,7 @@ interface Lead {
   id: number; ref: string; category_hint: string; category: string | null; name: string; area_hint: string | null;
   pin_lead: string | null; source_url: string | null; extra_source: string | null; status: string;
   latitude: number | null; longitude: number | null; address: string | null; pin: string | null;
-  reviewer: string | null; checked_on: string | null; notes: string | null; distance_km: number | null; zone: string;
+  reviewer: string | null; checked_on: string | null; notes: string | null; distance_km: number | null; estimate_metres: number | null; zone: string;
   place: { slug: string; status: string } | null; possible_duplicates: { slug: string; name_en: string; status: string }[];
   missing: string[];
 }
@@ -21,6 +21,12 @@ interface Street { id: number; name: string; zone: string; status: string; revie
 
 const STATUS: [string, string][] = [["needs_review", "Needs review"], ["confirmed", "Confirmed"], ["rejected", "Rejected"], ["added", "Added"]];
 const MISSING: Record<string, string> = { pin: "entrance pin", address: "address", pin_code: "PIN code", reviewer: "reviewer", checked_on: "check date", category: "category" };
+
+function metres(l: Lead) {
+  return l.distance_km == null ? l.estimate_metres : Math.round(l.distance_km * 1000);
+}
+
+const compact = (value: string) => value.toLowerCase().replace(/[\s.-]+/g, "");
 
 export function FieldLeads() {
   const [filter, setFilter] = useState<string>("needs_review");
@@ -35,8 +41,19 @@ export function FieldLeads() {
   const leads = q.data?.items ?? [];
   const categoryKey = (lead: Lead) => lead.category ?? lead.category_hint;
   const categories = new Map(leads.map(l => [categoryKey(l), l.category_hint]));
-  const matches = leads.filter(l => (!category || categoryKey(l) === category) &&
-    [l.ref,l.name,l.area_hint,l.reviewer].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const [range, setRange] = useState("all");
+  const term = compact(search);
+  const candidates = leads.filter(l => (!category || categoryKey(l) === category) &&
+    [l.ref, l.name, l.area_hint, l.reviewer].some(v => v && compact(v).includes(term)));
+  const ranges: [string, string, (l: Lead) => boolean][] = [
+    ["all", taPick("All", "అన్నీ", "ಎಲ್ಲಾ"), () => true],
+    ["near", "≤ 1 km", l => (metres(l) ?? Infinity) <= 1000],
+    ["core", "≤ 3 km", l => l.zone === "core" || (l.estimate_metres ?? Infinity) <= 3000],
+    ["outer", "3–5 km", l => l.zone === "extended" || (l.estimate_metres ?? 0) > 3000 && (l.estimate_metres ?? Infinity) <= 5000],
+    ["unknown", taPick("Unknown", "తెలియదు", "ತಿಳಿದಿಲ್ಲ"), l => metres(l) == null],
+  ];
+  const matches = candidates.filter(ranges.find(([id]) => id === range)![2]);
+  if (range !== "all") matches.sort((a,b) => (metres(a) ?? 0) - (metres(b) ?? 0));
   const size = 20;
   const last = Math.max(0, Math.ceil(matches.length / size) - 1);
   const start = Math.min(page,last) * size;
@@ -55,14 +72,19 @@ export function FieldLeads() {
       taPick("Unchanged", "మారనివి", "ಬದಲಾವಣೆ ಇಲ್ಲ") + " " + r.unchanged,
       ta("skipped") + " " + r.skipped_count,
     ].join(" · ") + (r.skipped.length ? " — " + r.skipped.join(" ") : ""));
-    if (!dry_run) { setFilter("needs_review"); setSearch(""); setCategory(""); setPage(0); setOpen(null); }
+    if (!dry_run) { setFilter("needs_review"); setSearch(""); setCategory(""); setRange("all"); setPage(0); setOpen(null); }
   });
-  const download = async () => {
-    const res = await fetch("/api/admin/pilot/leads.csv", { headers: { Authorization: `Bearer ${editorToken.get() ?? ""}`, "X-Location": ooruSlug() } });
+  const download = async (visit = false) => {
+    const params = new URLSearchParams();
+    if (visit) {
+      if (!matches.length) return;
+      matches.slice(start, start + size).forEach(l => params.append("ids", String(l.id)));
+    }
+    const res = await fetch("/api/admin/pilot/leads.csv" + (visit ? "?" + params : ""), { headers: { Authorization: `Bearer ${editorToken.get() ?? ""}`, "X-Location": ooruSlug() } });
     if (!res.ok) return alert(res.statusText);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(await res.blob());
-    a.download = "kodigehalli-review.csv";
+    a.download = visit ? "kodigehalli-visit.csv" : "kodigehalli-review.csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -75,7 +97,7 @@ export function FieldLeads() {
       </div>
     <div className="btn-row" style={{ marginBottom: 12 }}>
       <label className="btn btn-small">{ta("Upload sheet (CSV)")}<input type="file" accept=".csv,text/csv" disabled={act.isPending} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} /></label>
-      <button type="button" className="btn btn-quiet btn-small" onClick={download}>{ta("Download sheet")}</button>
+      <button type="button" className="btn btn-quiet btn-small" onClick={()=>download()}>{ta("Download sheet")}</button>
     </div>
     </div>
     {result && <div className="panel panel-mist mb-4">
@@ -88,7 +110,7 @@ export function FieldLeads() {
     </div>}
     <ErrorLine error={act.error} />
     <div className="pilot-counts">
-      {STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => {setFilter(k); setPage(0); setCategory(""); setOpen(null);}}><strong>{q.data?.counts[k] ?? "…"}</strong>{ta(l)}</button>)}
+      {STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => {setFilter(k); setPage(0); setCategory(""); setRange("all"); setOpen(null);}}><strong>{q.data?.counts[k] ?? "…"}</strong>{ta(l)}</button>)}
     </div>
     <div className="mb-3 grid gap-2 sm:grid-cols-2">
       <input className="input min-w-0" type="search" aria-label={ta("Lead")} value={search}
@@ -99,12 +121,27 @@ export function FieldLeads() {
         {[...categories].sort((a,b)=>a[1].localeCompare(b[1])).map(([key,label])=><option key={key} value={key}>{ta(label)}</option>)}
       </select>
     </div>
+    <div className="visit-range">
+      <strong>{taPick("From Sowmya Sankalp", "సౌమ్య సంకల్ప్ నుండి", "ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ")}</strong>
+      <div className="flex flex-wrap gap-2 my-2">
+        {ranges.map(([id,label,test]) => <button type="button" key={id} aria-pressed={range === id}
+          onClick={() => {setRange(id); setPage(0); setOpen(null);}}>
+          {label} · {candidates.filter(test).length}
+        </button>)}
+      </div>
+      <small>{taPick("Choose a distance for nearest first. ~ means a map estimate.",
+        "దగ్గర నుంచి చూడటానికి దూరం ఎంచుకోండి. ~ అంటే మ్యాప్ అంచనా.",
+        "ಹತ್ತಿರದ ಸ್ಥಳಗಳನ್ನು ಮೊದಲು ನೋಡಲು ದೂರ ಆಯ್ಕೆಮಾಡಿ. ~ ನಕ್ಷೆಯ ಅಂದಾಜು.")}</small>
+    </div>
     <div className="mb-3 flex flex-wrap items-center gap-3">
       <span role="status">{matches.length ? start+1 : 0}–{Math.min(start+size,matches.length)} / {matches.length}</span>
       <button className="btn btn-quiet btn-small" disabled={!start} onClick={()=>setPage(start/size-1)}>← {taPick("Previous","మునుపటి","ಹಿಂದಿನ")}</button>
       <button className="btn btn-quiet btn-small" disabled={page>=last} onClick={()=>setPage(page+1)}>{taPick("Next","తదుపరి","ಮುಂದಿನ")} →</button>
+      <button className="btn btn-small" disabled={!matches.length} onClick={()=>download(true)}>
+        {taPick("Download this page", "ఈ పేజీ డౌన్‌లోడ్", "ಈ ಪುಟ ಡೌನ್‌ಲೋಡ್")} (CSV)
+      </button>
     </div>
-    {(search || category) && <button className="pilot-reset" onClick={()=>{setCategory("");setSearch("");setPage(0);setOpen(null);}}>{taPick("Clear filters", "ఫిల్టర్లు తొలగించండి", "ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ")}</button>}
+    {(search || category || range !== "all") && <button className="pilot-reset" onClick={()=>{setCategory(""); setRange("all");setSearch("");setPage(0);setOpen(null);}}>{taPick("Clear filters", "ఫిల్టర్లు తొలగించండి", "ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ")}</button>}
     {q.isLoading && <p role="status">{ta("Loading…")}</p>}
     <ErrorLine error={q.error} />
     {q.data && matches.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
@@ -158,7 +195,9 @@ function LeadRow({ lead: l, open, onToggle, act, onAdded }: { lead: Lead; open: 
       <td><strong className="pilot-name">{l.name}</strong> <span className="pilot-id">{l.ref}</span><div className="small muted">{ta(l.category_hint)}{!l.category && ` · ${ta("choose a category")}`}</div>
         {l.source_url && <a className="small" href={l.source_url} target="_blank" rel="noopener noreferrer">{ta("Lead link")}</a>}
         {l.extra_source && <> · <a className="small" href={l.extra_source} target="_blank" rel="noopener noreferrer">{ta("Other source")}</a></>}</td>
-      <td className="small">{l.area_hint}{l.pin_lead && <div className="muted">{ta("PIN lead")}: {l.pin_lead}</div>}
+      <td className="small">{l.area_hint}
+        {l.estimate_metres != null && !l.area_hint?.includes("~" + l.estimate_metres + " m") && <div>~{l.estimate_metres} m · Sowmya Sankalp</div>}
+        {l.pin_lead && <div className="muted">{ta("PIN lead")}: {l.pin_lead}</div>}
         {l.distance_km != null && <div>{l.distance_km} km · {ta(l.zone)}</div>}</td>
       <td className="small">
         {l.place ? <span>{ta("Listing")}: {l.place.slug} ({ta(l.place.status)})</span>

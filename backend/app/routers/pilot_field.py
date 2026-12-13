@@ -15,6 +15,8 @@ from collections import Counter
 import io
 import re
 from datetime import date
+from functools import lru_cache
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
@@ -114,9 +116,18 @@ def _duplicates(lead: FieldLead, places: list[Place]) -> list[dict]:
     return out
 
 
+@lru_cache(maxsize=1)
+def _survey_estimates() -> dict[tuple[str, str], int]:
+    """Match the original feature and name, never parse free-form reviewer notes."""
+    with (Path(__file__).parents[1] / "data" / "kodigehalli-osm.csv").open(encoding="utf8") as f:
+        return {("https://www.openstreetmap.org/" + row["osm_ref"], row["name"]): int(row["approx_metres"])
+                for row in csv.DictReader(f)}
+
+
 def _lead_out(lead: FieldLead, places: list[Place]) -> dict:
     km, zone = _zone(lead.latitude, lead.longitude)
-    return {"id": lead.id, "ref": lead.ref, "category_hint": lead.category_hint,
+    estimate = _survey_estimates().get((lead.source_url, lead.name)) if km is None else None
+    return {"id": lead.id, "ref": lead.ref, "estimate_metres": estimate, "category_hint": lead.category_hint,
             "category": lead.category.slug if lead.category else None, "name": lead.name, "area_hint": lead.area_hint,
             "pin_lead": lead.pin_lead, "source_url": lead.source_url, "extra_source": lead.extra_source,
             "research_date": lead.research_date, "status": lead.status, "latitude": lead.latitude,
@@ -350,13 +361,20 @@ def add_lead(lid: int, db: Session = Depends(get_db)):
 
 
 @router.get("/admin/pilot/leads.csv", dependencies=[editor])
-def export_leads(db: Session = Depends(get_db)):
+def export_leads(ids: list[int] | None = Query(None, min_length=1, max_length=20), db: Session = Depends(get_db)):
     """The review sheet with what has been recorded here, in the same columns, for the field team."""
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(COLUMNS)
     label = {v: k.capitalize() for k, v in STATUS_OF.items()}
-    for lead in db.scalars(select(FieldLead).order_by(FieldLead.ref)):
+    if ids is None:
+        rows = db.scalars(select(FieldLead).order_by(FieldLead.ref)).all()
+    else:
+        selected = {lead.id: lead for lead in db.scalars(select(FieldLead).where(FieldLead.id.in_(ids)))}
+        if len(selected) != len(ids):
+            raise HTTPException(422, "Visit list changed. Refresh and try again.")
+        rows = [selected[i] for i in ids]
+    for lead in rows:
         w.writerow([lead.ref, lead.category_hint, lead.name, lead.area_hint or "", lead.pin_lead or "",
                     lead.source_url or "", lead.extra_source or "", lead.research_date or "", label[lead.status],
                     lead.latitude if lead.latitude is not None else "", lead.longitude if lead.longitude is not None else "",

@@ -194,3 +194,27 @@ def test_refresh_only_generated_map_distances(db):
         db.refresh(other)
         assert lead.area_hint == "~250 m · Sowmya Sankalp" and lead.status == "rejected"
         assert other.area_hint == "Survey team notes"
+
+
+def test_visit_sheet_preserves_order_scope_and_pin_priority(client, editor, db):
+    import csv
+    from app.pilot_starter import prepare_fieldwork
+    prepare_fieldwork(db)
+    headers = {**editor, **BLR}
+    by = {r["ref"]: r for r in _leads(client, editor)["items"]}
+    a, b = by["OSM-W96550628"], by["OSM-N10864500320"]
+    assert a["estimate_metres"] == 250 and a["distance_km"] is None and a["zone"] == "unknown"
+    assert b["estimate_metres"] == 392
+    path = "/api/admin/pilot/leads.csv"
+    params = {"ids": [a["id"], b["id"]]}
+    assert client.get(path, params=params, headers=BLR).status_code == 401
+    result = client.get(path, params=params, headers=headers)
+    assert [r["ID"] for r in csv.DictReader(result.text.splitlines())] == [a["ref"], b["ref"]]
+    for bad in [[-1], [a["id"], a["id"]], list(range(1, 22))]:
+        assert client.get(path, params={"ids": bad}, headers=headers).status_code == 422
+    with locations.using("bengaluru"):
+        lead = db.get(FieldLead, a["id"])
+        lead.latitude, lead.longitude = LAT, LNG
+        db.commit()
+    updated = next(r for r in _leads(client, editor)["items"] if r["id"] == a["id"])
+    assert updated["distance_km"] == 0 and updated["estimate_metres"] is None

@@ -37,7 +37,7 @@
   .pilot-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .pilot-counts button { padding:12px; flex-direction:row; justify-content:start; align-items:center; flex-wrap:wrap; font-size:.82rem; }
   .pilot-counts strong { font-size:1.25rem; }
-  #pilot-leads .admin-table td { padding:5px 14px; }
+  #pilot-leads .admin-table td { padding:5px 14px; white-space:normal; overflow-wrap:anywhere; box-sizing:border-box; }
   #pilot-leads .admin-table tr { display:block; padding:10px 0; }
   #pilot-view-1 .admin-table, #pilot-view-1 tbody, #pilot-view-1 tr, #pilot-view-1 td { display:block; width:100%; min-width:0; }
   #pilot-view-1 thead { display:none; }
@@ -49,3 +49,10 @@
 .pilot-help ol { display:grid; gap:12px; padding:0; list-style:none; counter-reset:steps; }
 .pilot-help li { display:flex; align-items:start; gap:14px; padding:16px; border-radius:14px; background:#eff7f3; }
 .pilot-help li::before { counter-increment:steps; content:counter(steps); border-radius:50%; min-width:30px; text-align:center; line-height:30px; background:var(--pine); color:white; }
+
+.visit-range { margin-bottom:14px; border-radius:16px; padding:14px; background:#f0f7f4; }
+.visit-range button { padding:9px 13px; border:1px solid #c7ddd3; border-radius:24px; background:white; color:var(--pine); font-size:.88rem; cursor:pointer; }
+.visit-range button[aria-pressed=true] { background:var(--pine); color:white; }
+@media (max-width:680px) {
+  #pilot-leads .table-scroll > .admin-table { min-width:0 !important; width:100%; }
+}
