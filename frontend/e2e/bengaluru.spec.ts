@@ -177,3 +177,95 @@ test("Kannada journey from an interchange", async ({page}) => {
   await expect(guide).toContainText("18 ನಿಲ್ದಾಣಗಳು · 1 ಬದಲಾವಣೆ");
   await expect(guide.getByTestId("metro-leg")).toContainText(["ಹಸಿರು ಮಾರ್ಗ","ಹಳದಿ ಮಾರ್ಗ"]);
 });
+
+test("Metro favourites survive reload, preserve fare options and work across languages", async ({page}) => {
+  await page.goto("/bengaluru/buses?mode=metro&lang=en");
+  const drawer = page.locator('[aria-controls="metro-saved"]');
+  await page.getByRole("button",{name:"Save route"}).click();
+  await page.locator("#metro-to").selectOption("electronic_city");
+  await page.locator("#metro-riders").selectOption("2");
+  await page.locator("#metro-return").check();
+  await expect(page).toHaveURL(/riders=2&return=1/);
+  await page.reload();
+  await drawer.click();
+  const fav = page.getByTestId("metro-favourites");
+  await expect(page.locator("#metro-history")).not.toBeChecked();
+  await fav.getByRole("button",{name:/^Majestic/}).click();
+  await expect(page.getByTestId("metro-result")).toContainText("₹320");
+  await expect(page).toHaveURL(/destination=whitefield&riders=2&return=1/);
+  await page.goto("/bengaluru/buses?mode=metro&lang=kn");
+  await drawer.click();
+  await expect(fav).toContainText("ಮೆಜೆಸ್ಟಿಕ್");
+  await fav.getByRole("button",{name:/^ತೆಗೆದುಹಾಕಿ/}).click();
+  await expect(fav.locator("button")).toHaveCount(0);
+});
+
+test("Metro history is opt-in, excludes shared links, and clears independently", async ({page}) => {
+  await page.goto("/bengaluru/buses?mode=metro&lang=en");
+  const drawer = page.locator('[aria-controls="metro-saved"]');
+  await drawer.click();
+  const remember = page.locator("#metro-history");
+  const recent = page.getByTestId("metro-recent").locator("button");
+  await remember.check();
+  await page.goto("/bengaluru/buses?mode=metro&lang=en&origin=whitefield&destination=majestic");
+  await drawer.click();
+  await expect(remember).toBeChecked();
+  await page.getByRole("button",{name:"Save route"}).click();
+  await page.getByRole("button",{name:/Swap/}).click();
+  await expect(recent).toHaveText([/Majestic → Whitefield/]);
+  await page.getByRole("button",{name:"Clear history"}).click();
+  await expect(recent).toHaveCount(0);
+  await expect(remember).toBeChecked();
+  await page.locator("#metro-to").selectOption("majestic");
+  await expect(page.getByRole("button",{name:"Save route"})).toBeDisabled();
+  await page.locator("#metro-to").selectOption("indiranagar");
+  await expect(recent).toHaveText([/Majestic → Indiranagar/]);
+  await remember.uncheck();
+  await page.reload();
+  await drawer.click();
+  await expect(remember).not.toBeChecked();
+  await expect(recent).toHaveCount(0);
+  await expect(page.getByTestId("metro-favourites")).toContainText("Whitefield");
+});
+
+test("Metro handles invalid history and blocked writes without losing fare results", async ({page}) => {
+  await page.addInitScript(() => {
+    const key = "mana-ooru:bengaluru:metro:v1";
+    localStorage.setItem(key, JSON.stringify({favourites:[null,{origin:"bad",destination:"majestic"}]}));
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(k,v) {
+      if (k === key) throw new Error("Storage unavailable");
+      write.call(this,k,v);
+    };
+  });
+  await page.goto("/bengaluru/buses?mode=metro&lang=en");
+  await page.getByRole("button",{name:"Save route"}).click();
+  await expect(page.getByText(/Could not update routes/)).toBeVisible();
+  await expect(page.getByTestId("metro-result")).toContainText("₹80");
+  await expect(page.locator('[aria-controls="metro-saved"]')).toContainText("(0)");
+});
+
+test("Metro limits, deduplicates and syncs saved routes across tabs", async ({page, context}) => {
+  await page.addInitScript(() => {
+    const key = "mana-ooru:bengaluru:metro:v1";
+    if (localStorage.getItem(key)) return;
+    const routes = ["whitefield","whitefield","indiranagar","electronic_city","rv_road","jayadeva_hospital",
+      "kalena_agrahara","bommasandra","madavara","silk_institute","hebbal","btm_layout","hoodi"]
+      .map(destination => ({origin:"majestic",destination}));
+    localStorage.setItem(key, JSON.stringify({favourites:routes, remember:true, recent:routes}));
+  });
+  await page.goto("/bengaluru/buses?mode=metro&lang=en&destination=hoodi");
+  await page.locator('[aria-controls="metro-saved"]').click();
+  await expect(page.getByTestId("metro-recent").locator("button")).toHaveCount(5);
+  await expect(page.getByTestId("metro-favourites").locator("button[aria-label]")).toHaveCount(10);
+  const save = page.getByRole("button",{name:"Save route"});
+  await expect(save).toBeDisabled();
+  const other = await context.newPage();
+  await other.goto("/bengaluru/buses?mode=metro&lang=en");
+  await other.locator('[aria-controls="metro-saved"]').click();
+  await other.getByTestId("metro-favourites").locator("button[aria-label]").first().click();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(other.getByTestId("metro-favourites")).toContainText("Hoodi");
+  await other.close();
+});

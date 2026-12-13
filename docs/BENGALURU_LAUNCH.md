@@ -30,3 +30,9 @@ The server caches the [India Metro service alerts](https://metro.reclaim.city/rt
 Each valid estimate includes the outward journey, line terminals, stops and changes. Swap stations to see the reverse direction. This static guide does not predict departures or respond to disruptions. Service notices are displayed separately.
 
 The importer extracts a full ordered trip per line and checks that every shared station supports both transfer directions. Compare any changed sequence with the [BMRCL network map](https://english.bmrc.co.in/schematic-route-map/) before accepting a new digest. The reviewed interchanges are Majestic, Rashtreeya Vidyalaya Road and Jayadeva Hospital. Run the metroJourney Playwright test for every ordered pair and the Bengaluru browser suite for both languages.
+
+### My routes
+
+Use **Save route** to pin up to ten directional station pairs in this browser. Selecting a shortcut updates the shareable trip and recalculates the fare with the current passenger and return settings. Saved lists are excluded from shared links.
+
+History is off by default. When enabled under **My routes**, it keeps the last five distinct valid selections after a short pause. Opening a shared URL does not add a history item. Clear history or switch it off to erase recent pairs. Remove favourites individually with ×. Clearing site data removes both lists. These lists stay in local storage and are visible to anyone using the same browser profile.
