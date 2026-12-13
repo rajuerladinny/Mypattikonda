@@ -1,3 +1,4 @@
+import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
 import { remember, togglePlace, useResident } from "../resident";
@@ -244,6 +245,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         <ol className="map-list" aria-label={t("map.all")}>
           {items.map((p) => <MapListItem pilot={!!centre} key={p.slug} p={p} />)}
         </ol>
+        {centre && !open && (category==="kirana" || group==="shops" || (!category && !group && term.trim())) &&
+          <ResidentShops term={term} verified={items}/>}
         {centre && !open && (category==="kirana" || group==="shops") && <MapShops
           key={category+group+radius+term} lat={centre.lat} lng={centre.lng} radius={radius} kind={category || group} term={term} verified={items}/>}
         </div>

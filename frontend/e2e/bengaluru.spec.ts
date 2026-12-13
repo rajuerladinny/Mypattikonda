@@ -587,3 +587,21 @@ test("Kodigehalli shops and apartment onboarding stay independent of verificatio
   await page.getByRole("link",{name:"Suggest a place"}).click();
   await expect(page.locator("#ap-cat")).toHaveValue("kirana");
 });
+
+test("Kodigehalli Q-Mart resident tip is distinct from verified results", async ({page})=>{
+  await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const tip=page.getByTestId("resident-shops");
+  await expect(tip).toContainText("Opposite Sowmya Sankalp Apartment");
+  await expect(tip.getByRole("link")).toHaveAttribute("href",/query_place_id=ChIJico9iDsRrjsRHGiUMA2YBo4/);
+  await page.getByRole("button",{name:"1 km",exact:true}).click();
+  await expect(tip).toContainText("Not yet verified");
+  await page.getByLabel("Nearby category").selectOption("shops");
+  await expect(tip).toContainText("Q-Mart");
+  await page.getByLabel("Nearby category").selectOption("schools");
+  await expect(tip).toHaveCount(0);
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en&q=Q+Mart");
+  await expect(tip).toContainText("Q-Mart");
+  await page.getByRole("button",{name:"Open now"}).click();
+  await expect(tip).toHaveCount(0);
+});

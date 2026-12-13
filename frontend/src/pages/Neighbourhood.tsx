@@ -1,3 +1,4 @@
+import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
 import { useQuery } from "@tanstack/react-query";
@@ -103,6 +104,7 @@ function Dashboard() {
             <Link to={placePath(p)}>{pick(p.name_en,p.name_te)} · {p.distance_km} km</Link>
             <button aria-pressed={prefs.saved.some(x=>x.slug===p.slug)} onClick={()=>togglePlace(p)}>{prefs.saved.some(x=>x.slug===p.slug)?t("Saved","ಉಳಿಸಲಾಗಿದೆ"):t("Save","ಉಳಿಸಿ")}</button>
           </div>)}
+        {retail && !prefs.home && <ResidentShops verified={nearby.data?.items??[]}/>}
         {retail && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
           radius={radius} expand={setRadius} kind={cat} verified={nearby.data?.items??[]}/>}
         <div className="resident-row"><Link to={hub}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={cat==="kirana"?"/add-place?category=kirana":"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
