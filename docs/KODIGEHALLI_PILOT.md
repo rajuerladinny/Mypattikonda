@@ -3,7 +3,7 @@
 **Product brief and implementation roadmap**
 
 - **Location** — Kodigehalli near KR Puram, Bengaluru · Whitefield rollout
-- **Status** — Proposed pilot · 13 December 2026
+- **Status** — Boundary selected and field research started · 13 December 2026
 
 ## Project prompt
 
@@ -14,10 +14,20 @@ Give owners a free way to submit or claim a listing. Let local editors review ea
 ## 1. Define the pilot boundary
 
 - Use Whitefield as the rollout grouping. Keep each listing’s actual locality and postal address.
-- Confirm the Kodigehalli near KR Puram with a local editor. Record a public landmark, coordinates and PIN code before importing listings. Avoid mixing in similarly named neighbourhoods.
-- Start with a proposed 3 km radius and allow expansion to 5 km. Show the selected radius and label straight-line distances clearly.
+- Use Kodigehalli near KR Puram. Check each address with a local editor before importing listings. Avoid mixing in similarly named neighbourhoods.
+- Start with a 3 km radius and allow expansion to 5 km. Show the selected radius and label straight-line distances clearly.
 - Count places inside the boundary separately from providers outside it who deliver or work there. Keep an area picker available when location access is declined.
 - Aim for comprehensive coverage. Track streets surveyed and missing categories before claiming completeness.
+
+### Selected pilot centre
+
+The project owner selected **Sadaramangala (Kodigehalli) Lake** on 13 December 2026. The [EMPRI–CLC Bengaluru East lake survey, record 758](https://data.opencity.in/dataset/6fcbc4bc-e700-43af-b919-3d923d810a3f/resource/976d0d35-60a4-4eba-b6b2-a6f5d05d32ec/download/1319334b-2855-4afa-bc40-3854347d4e9c.pdf#page=224) gives the bund survey point as 13°00′11.1″ N, 77°43′46.3″ E. Use **13.00308333, 77.72952778** for coverage. This point is a distance reference. Check public entrances separately when giving directions.
+
+- [Core map, 3 km](https://mana-ooru.com/bengaluru/map?pilot=kodigehalli&radius=3) · [Extended map, 5 km](https://mana-ooru.com/bengaluru/map?pilot=kodigehalli&radius=5)
+- Use the Bengaluru area code `kodigehalli-kr-puram`. The map uses its published coordinates. Whitefield remains the rollout grouping. The boundary crosses neighbourhoods and postal districts. Confirm each listing’s PIN individually.
+- The map filters verified, published, non-fictional records by straight-line distance before pagination. It shows the nearest 100 matches. Service coverage alone does not qualify as a physical pin.
+- Start with the lake entrance and Sadaramangala Main Road, then check Kodigehalli Main Road toward Ayyappa Nagar, Hoodi Main Road and Kaveri Layout. Record the actual entrance coordinates before classifying any candidate as core (up to 3 km), extended (over 3 through 5 km), or outside.
+- Research batch KRP-001 through KRP-051 is a separate review sheet. The 51 candidates cover 13 requested categories. None were imported. A map reference is a lead only. Check identity, duplicates, current operation, permitted reuse, address and location before editorial review.
 
 ## 2. Directory coverage
 
@@ -111,9 +121,10 @@ Test willingness to pay after residents are using the directory. Prices are prop
 
 ## 9. First fieldwork checklist
 
-- [ ] Confirm the pilot centre, PIN code and initial 3 km boundary.
+- [x] Select the lake survey point and initial 3 km boundary.
+- [ ] Confirm local street coverage and postal details in the field.
 - [ ] Assign streets and categories to local reviewers.
-- [ ] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants.
+- [x] Collect a first batch of apartments, grocery shops, salons, mechanics and restaurants.
 - [ ] Check duplicates, map accuracy, publication permission and source dates.
 - [ ] Test a listing, owner claim, correction and empty search end to end.
 - [ ] Review the first coverage report and choose the next streets to survey.

@@ -145,6 +145,8 @@ def test_city_areas_filter_listings(client, editor):
     assert by["whitefield"]["kind"] == "area" and by["whitefield"]["name_te"] == "ವೈಟ್‌ಫೀಲ್ಡ್"
     assert by["whitefield"]["latitude"] == 12.97 and by["jayanagar"]["latitude"] == 12.925
     assert {"indiranagar", "sarjapur-road"} <= by.keys()
+    anchor = by["kodigehalli-kr-puram"]
+    assert (anchor["latitude"], anchor["longitude"]) == (13.00308333, 77.72952778)
     assert all(a["latitude"] and a["longitude"] for a in areas if a["kind"] == "area")
     assert "whitefield" not in [t["slug"] for t in client.get("/api/towns").json()]  # Pattikonda's villages only
     # A shop placed in Whitefield shows under that area, with its area on the card.

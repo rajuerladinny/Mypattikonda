@@ -7,7 +7,8 @@ import { api, type Group, type PlaceCard as Place } from "../api";
 import { OpenBadge } from "../components/OpenBadge";
 import { useLang, type Key } from "../i18n";
 import { placePath, useTitle } from "../util";
-import { useOoru } from "../ooru";
+import { useAreas } from "../components/AreaBar";
+import { townPath, useOoru } from "../ooru";
 
 const GROUP_COLOR: Record<Group, string> = { shops: "#174AC6", services: "#C23B22", education: "#3C7A4A", movies: "#7A1F4B", landmarks: "#B07A12", visit: "#E0782B" };
 const FILTERS: { id: Group | ""; key: Key }[] = [
@@ -18,19 +19,44 @@ const FILTERS: { id: Group | ""; key: Key }[] = [
 type Geo = { state: "idle" | "locating" | "ok" | "denied"; lat?: number; lng?: number };
 
 export function MapPage() {
-  const { t, pick } = useLang();
+  const [params] = useSearchParams();
+  const pilot = useOoru().town.slug === "bengaluru" && params.get("pilot") === "kodigehalli";
+  return pilot ? <PilotMap /> : <DirectoryMap />;
+}
+
+type Centre = { lat: number; lng: number };
+
+function PilotMap() {
+  const area = useAreas().find(a => a.slug === "kodigehalli-kr-puram");
+  const kn = useLang().lang === "kn";
+  if (area?.latitude == null || area.longitude == null) return <div className="wrap py-6" role="status">
+    {kn ? "ನಕ್ಷೆಯ ಕೇಂದ್ರ ಲಭ್ಯವಿಲ್ಲ." : "Waiting for the pilot centre."} <Link to="/map">{kn ? "ನಗರದ ನಕ್ಷೆ" : "City map"}</Link>
+  </div>;
+  return <DirectoryMap centre={{lat:area.latitude, lng:area.longitude}} />;
+}
+
+function DirectoryMap({centre}: {centre?:Centre}) {
+  const { t, pick, lang } = useLang();
+  const tr = (en:string, kn:string) => lang === "kn" ? kn : en;
   const { town } = useOoru();
-  useTitle(t("map.title"));
+  const title = centre ? tr("Kodigehalli · KR Puram", "ಕೊಡಿಗೇಹಳ್ಳಿ · ಕೆಆರ್ ಪುರಂ") : t("map.title");
+  useTitle(title);
   const [params, setParams] = useSearchParams();
   const group = (params.get("group") ?? "") as Group | "";
   const [geo, setGeo] = useState<Geo>({ state: "idle" });
-  const near = geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
+  const radius = params.get("radius") === "5" ? 5 : 3;
+  const filters = (id:string, km = radius) => new URLSearchParams({
+    ...(centre ? {pilot:"kodigehalli", radius:String(km)} : {}), ...(id ? {group:id} : {}),
+    ...(centre && params.has("lang") ? {lang} : {}),
+  });
+  const near = centre ? {near_lat:centre.lat, near_lng:centre.lng, radius_km:radius, verified:"true"} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
   const q = useQuery({
     queryKey: ["places", { mapped: true, group, ...near }],
     queryFn: () => api.places({ mapped: "true", group: group || undefined, limit: 100, ...near }),
   });
   const items = q.data?.items ?? [];
 
+  const [tilesFailed, setTilesFailed] = useState(false);
   const mapEl = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -41,10 +67,29 @@ export function MapPage() {
     map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView([town.latitude ?? 15.4, town.longitude ?? 77.52], 15);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map.current);
+    }).on("tileerror", () => setTilesFailed(true)).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => { map.current?.remove(); map.current = null; };
   }, []);
+
+  // Keep the boundary independent of result refreshes and tile errors.
+  const lat = centre?.lat, lng = centre?.lng;
+  useEffect(() => {
+    const m = map.current;
+    if (!m || lat == null || lng == null) return;
+    const point = {lat, lng};
+    const ring = L.circle(point, {radius:radius * 1000, color:"#086343", weight:2, fillOpacity:0.10}).addTo(m);
+    const marker = L.circleMarker(point, {radius:7, weight:3, color:"white", fillColor:"#07553b", fillOpacity:1})
+      .bindTooltip(lang === "kn" ? "ಸಾದರಮಂಗಲ ಕೆರೆ" : "Sadaramangala Lake", {permanent:true, direction:"top", offset:[0,-8]}).addTo(m);
+    const fit = () => m.fitBounds(ring.getBounds(), {padding:[10,10]});
+    fit();
+    m.on("resize", fit);
+    return () => {
+      m.off("resize", fit);
+      marker.remove();
+      ring.remove();
+    };
+  }, [lat, lng, radius, lang]);
 
   useEffect(() => {
     const m = map.current, lg = layer.current;
@@ -57,17 +102,18 @@ export function MapPage() {
       bounds.push(pos);
       const marker = L.circleMarker(pos, { radius: 9, color: "#fff", weight: 2, fillColor: GROUP_COLOR[p.category.group], fillOpacity: 1 });
       const a = document.createElement("a");
-      a.href = placePath(p);
+      a.href = townPath(placePath(p));
       a.textContent = pick(p.name_en, p.name_te);
       const wrap = document.createElement("div");
       wrap.append(a, document.createElement("br"), pick(p.category.name_en, p.category.name_te));
       marker.bindPopup(wrap).bindTooltip(pick(p.name_en, p.name_te));
       lg.addLayer(marker);
     });
+    if (centre) return;
     if (geo.state === "ok" && geo.lat != null && geo.lng != null) bounds.push([geo.lat, geo.lng]);
     if (bounds.length > 1) m.fitBounds(L.latLngBounds(bounds), { padding: [32, 32], maxZoom: 17 });
     else if (bounds.length === 1) m.setView(bounds[0], 16);
-  }, [items, geo, pick]);
+  }, [items, geo, pick, centre]);
 
   const locate = () => {
     if (!navigator.geolocation) { setGeo({ state: "denied" }); return; }
@@ -91,23 +137,46 @@ export function MapPage() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("map.title")}</nav>
       <div className="section-head">
-        <h1 style={{ margin: 0 }}>{t("map.title")}</h1>
-        <button type="button" className="btn" onClick={locate} disabled={geo.state === "locating"}>📍 {t("map.nearMe")}</button>
+        <h1 style={{ margin: 0 }}>{title}</h1>
+        {centre ? <Link to="/map">{tr("City map","ನಗರದ ನಕ್ಷೆ")} →</Link> :
+        <button type="button" className="btn" onClick={locate} disabled={geo.state === "locating"}>📍 {t("map.nearMe")}</button>}
       </div>
+      {centre && <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-leaf-900 p-4 text-white" data-testid="pilot-radius">
+        <div>
+          <strong>{tr("Sadaramangala (Kodigehalli) Lake","ಸಾದರಮಂಗಲ (ಕೊಡಿಗೇಹಳ್ಳಿ) ಕೆರೆ")}</strong>
+          <div className="text-sm">{tr("Straight-line distance from the lake survey point","ಕೆರೆ ಸಮೀಕ್ಷಾ ಬಿಂದುವಿನಿಂದ ನೇರ ದೂರ")}</div>
+        </div>
+        <div className="flex gap-1 rounded-full bg-white p-1">
+          {[3,5].map(km => <button key={km} type="button" aria-pressed={km === radius}
+            className={"min-h-10 cursor-pointer rounded-full border-0 px-4 font-semibold " + (km === radius ? "bg-leaf-900 text-white" : "bg-white text-leaf-900")}
+            onClick={() => setParams(filters(group,km), {replace:true,preventScrollReset:true})}>{km} {tr("km","ಕಿಮೀ")}</button>)}
+        </div>
+      </section>}
       <div className="seg" role="group" aria-label={t("shops.filters")} style={{ marginBottom: 12, flexWrap: "wrap" }}>
         {FILTERS.map((f) => (
-          <Link key={f.id || "all"} to={f.id ? `/map?group=${f.id}` : "/map"} aria-current={group === f.id}
-            onClick={(e) => { e.preventDefault(); setParams(f.id ? { group: f.id } : {}, { replace: true }); }}>{t(f.key)}</Link>
+          <Link key={f.id || "all"} to={{pathname:"/map",search:filters(f.id).toString()}} aria-current={group === f.id}
+            onClick={(e) => { e.preventDefault(); setParams(filters(f.id), { replace:true, preventScrollReset:true }); }}>{t(f.key)}</Link>
         ))}
       </div>
       <p className="small muted" aria-live="polite" style={{ margin: "0 0 8px" }}>
-        {geo.state === "locating" ? t("map.locating") : geo.state === "denied" ? t("map.denied") : geo.state === "ok" ? t("map.privacy") : t("map.notOnMap")}
+        {centre ? q.isError ? tr("Listings unavailable","ಪಟ್ಟಿಗಳು ಲಭ್ಯವಿಲ್ಲ") : !q.data ? t("loading") :
+          tr(`Verified places within ${radius} km · ${q.data.total}`, `${radius} ಕಿಮೀ ಒಳಗಿನ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು · ${q.data.total}`) +
+          (q.data.total > items.length ? tr(" · Nearest 100 shown", " · ಹತ್ತಿರದ 100 ಸ್ಥಳಗಳು") : "") :
+          geo.state === "locating" ? t("map.locating") : geo.state === "denied" ? t("map.denied") : geo.state === "ok" ? t("map.privacy") : t("map.notOnMap")}
       </p>
+      {centre && tilesFailed && <p role="status">{tr("Some map tiles could not load.", "ನಕ್ಷೆಯ ಕೆಲವು ಭಾಗಗಳು ಲೋಡ್ ಆಗಿಲ್ಲ.")}{" "}
+        <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${centre.lat},${centre.lng}`}>{tr("Open lake point","ಕೆರೆ ಬಿಂದು ನೋಡಿ")} ↗</a></p>}
       <div className="map-layout">
         <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />
+        <div>
+        {centre && <div className="mb-3 rounded-2xl border border-clay bg-white p-4">
+          {q.data?.total === 0 && <p className="mt-0">{tr("No verified pins match this search yet.", "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಇನ್ನೂ ಇಲ್ಲ.")}</p>}
+          <Link className="btn btn-small" to="/add-place">{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>
+        </div>}
         <ol className="map-list" aria-label={t("map.all")}>
           {items.map((p) => <MapListItem key={p.slug} p={p} />)}
         </ol>
+        </div>
       </div>
     </div>
   );

@@ -321,7 +321,7 @@ export const api = {
   deletePriceAlert: (id: number, endpoint: string) => request<void>(`/push/price-alerts/${id}/delete`, { body: { endpoint } }),
   contributePhoto: (form: FormData) => request<{ reference: string }>("/photo-contributions", { form }),
   categories: (group?: Group) => request<Category[]>("/categories", { params: { group } }),
-  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; verified?: string; open_now?: string; near_lat?: number; near_lng?: number; mapped?: string; sort?: string; area?: string }) =>
+  places: (params: { q?: string; category?: string[]; group?: Group; limit?: number; offset?: number; verified?: string; open_now?: string; near_lat?: number; near_lng?: number; radius_km?: number; mapped?: string; sort?: string; area?: string }) =>
     request<{ items: PlaceCard[]; total: number }>("/places", { params }),
   place: (slug: string) => request<PlaceDetail>(`/places/${encodeURIComponent(slug)}`),
   screenings: (theatre?: string) => request<Screening[]>("/screenings", { params: { theatre } }),

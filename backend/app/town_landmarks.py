@@ -156,6 +156,9 @@ AREAS: dict[str, list[tuple[str, str, str, float | None, float | None, str]]] = 
         ("indiranagar", "Indiranagar", "ಇಂದಿರಾನಗರ", 12.9699, 77.6499, "Indiranagar,_Bengaluru"),
         ("sarjapur-road", "Sarjapur Road", "ಸರ್ಜಾಪುರ ರಸ್ತೆ", 12.9116541, 77.6826639,
          "https://www.geocords.com/place/sarjapur-main-rd-kaikondrahalli-bengaluru-karnataka-india-242675/"),
+        # EMPRI–CLC Bengaluru East survey, water body 758, GPS point near the lake bund.
+        ("kodigehalli-kr-puram", "Kodigehalli (KR Puram)", "ಕೊಡಿಗೇಹಳ್ಳಿ (ಕೆಆರ್ ಪುರಂ)", 13.00308333, 77.72952778,
+         "https://data.opencity.in/dataset/6fcbc4bc-e700-43af-b919-3d923d810a3f/resource/976d0d35-60a4-4eba-b6b2-a6f5d05d32ec/download/1319334b-2855-4afa-bc40-3854347d4e9c.pdf#page=224"),
     ],
 }
 
