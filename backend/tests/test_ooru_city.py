@@ -57,6 +57,10 @@ def test_city_pages_for_search_engines_are_english(client, db, tmp_path, monkeyp
     (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
     monkeypatch.setattr(svc.get_settings(), "frontend_dist", tmp_path)
     _publish(db)
+    dashboard = client.get("/bengaluru/neighbourhood?source=android-shortcut")
+    assert dashboard.status_code == 200 and "My apartment" in dashboard.text and "noindex" in dashboard.text
+    assert client.get("/neighbourhood").status_code == 404
+    assert client.get("/bengaluru/neighbourhood/unknown").status_code == 404
     page = client.get("/bengaluru/buses?lang=te").text
     assert '<html lang="en"' in page and 'hreflang="te-IN"' not in page and "తెలుగు" not in page
     assert "Bengaluru · ಬೆಂಗಳೂರು · Mana Ooru" in page
