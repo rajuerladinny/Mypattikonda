@@ -50,6 +50,7 @@ export function FieldLeads() {
     ["near", "≤ 1 km", l => (metres(l) ?? Infinity) <= 1000],
     ["core", "≤ 3 km", l => l.zone === "core" || (l.estimate_metres ?? Infinity) <= 3000],
     ["outer", "3–5 km", l => l.zone === "extended" || (l.estimate_metres ?? 0) > 3000 && (l.estimate_metres ?? Infinity) <= 5000],
+    ["resident", taPick("Resident requests","నివాసుల అభ్యర్థనలు","ನಿವಾಸಿಗಳ ವಿನಂತಿಗಳು"), l => l.ref.startsWith("RES-")],
     ["unknown", taPick("Unknown", "తెలియదు", "ತಿಳಿದಿಲ್ಲ"), l => metres(l) == null],
   ];
   const matches = candidates.filter(ranges.find(([id]) => id === range)![2]);

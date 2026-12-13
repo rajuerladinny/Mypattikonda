@@ -1,3 +1,5 @@
+import { MapShops } from "../components/MapShops";
+import { ApartmentRequest } from "../components/ApartmentRequest";
 import { remember, togglePlace, useResident } from "../resident";
 import { useQuery } from "@tanstack/react-query";
 import { lakeTypes, lakeCategories, CommunityLinks } from "../components/LakeGuide";
@@ -236,11 +238,14 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           {q.data?.total === 0 && radius === 3 && <button className="btn btn-small btn-quiet mb-2 mr-2"
             onClick={()=>setParams(filters(group,5,category),{preventScrollReset:true})}>{tr("Expand to 5 km","5 ಕಿಮೀ ವರೆಗೆ ಹುಡುಕಿ")}</button>}
           {q.isError && <button className="btn btn-small btn-quiet mr-2" onClick={()=>q.refetch()}>{tr("Try again","ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ")}</button>}
-          <Link className="btn btn-small" to="/add-place">{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>
+          {category==="apartments" ? <ApartmentRequest/> :
+            <Link className="btn btn-small" to={category==="kirana"?"/add-place?category=kirana":"/add-place"}>{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>}
         </div>}
         <ol className="map-list" aria-label={t("map.all")}>
           {items.map((p) => <MapListItem pilot={!!centre} key={p.slug} p={p} />)}
         </ol>
+        {centre && !open && (category==="kirana" || group==="shops") && <MapShops
+          key={category+group+radius+term} lat={centre.lat} lng={centre.lng} radius={radius} kind={category || group} term={term} verified={items}/>}
         </div>
       </div>
       {centre && <>

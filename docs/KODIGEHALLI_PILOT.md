@@ -172,3 +172,13 @@ Open [My apartment](https://mana-ooru.com/bengaluru/neighbourhood) from the Kodi
 | M18 | Filter posted city and local notices by roads, power or water. Topic filters are separate from notification subscriptions. No live utility feed is implied. |
 | M19 | Ask uses the selected apartment point and the four-language directory vocabulary. A local character-bigram nearest-neighbour matcher attempts misspellings only when exact intent parsing fails. The response flags suggestions and uses reviewed listings. No generative model. |
 | M20 | The Bengaluru offline warm-up includes the dashboard. Local choices remain accessible after caching. Live bookings, offers, notices and private content require network access. Android 1.2 adds the apartment launcher shortcut where the launcher permits four. Device tests, owner signing and Play Console release remain separate. |
+
+## M21 · Apartment onboarding and nearby shops
+
+On [My apartment](https://mana-ooru.com/bengaluru/neighbourhood) choose **Suggest an apartment** and supply the public name and street only. Keep personal details and building access instructions out of this form. A suggestion enters private field review. It does not activate a listing, open a residents’ space or grant access. Residents can separately request association approval through **Request to join your association**.
+
+Editors can use **Pilot → Review places → Resident requests** to find new RES- entries. Check existing projects, phases and streets, then verify the entrance, address and PIN in person before confirming. Repeated submissions of the same normalized name and street do not create more tickets. Existing records are never marked verified by this form.
+
+The **Groceries** and **All shops** views supplement checked listings with a separate, attributed [OpenStreetMap data sample](../frontend/src/components/kodigehalli-shops.json). This data file is adapted from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The 13 December 2026 snapshot covers part of the surrounding area. It is not a complete census. The 5 km limit applies to the sample around Sowmya Sankalp. Smaller search rings use the selected apartment and straight-line distance. Directions target map features, which may differ from actual entrances. Do not use map-only records for open-now, verification badges, membership, coverage targets or assistant results.
+
+Refresh by passing a public Overpass snapshot with names, shop tags and coordinates or centres to `python scripts/kodigehalli_shops.py snapshot.json`. Review changed names, update attribution dates and run the resident browser tests before release. The generator never reads the editor queue.

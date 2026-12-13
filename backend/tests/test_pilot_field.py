@@ -218,3 +218,21 @@ def test_visit_sheet_preserves_order_scope_and_pin_priority(client, editor, db):
         db.commit()
     updated = next(r for r in _leads(client, editor)["items"] if r["id"] == a["id"])
     assert updated["distance_km"] == 0 and updated["estimate_metres"] is None
+
+
+def test_apartment_request_is_private_deduplicated_and_never_verifies(client, editor, db):
+    path = "/api/pilot/apartment-requests"
+    data = {"name": "Example Greens", "street": "Lake Road"}
+    assert client.post(path, json=data).status_code == 404
+    for invalid in ("   ", "Flat 101", "Call 9876543210", "=FORMULA()"):
+        assert client.post(path, headers=BLR, json={**data, "street": invalid}).status_code == 422
+    for name in ("Example Greens", "Example-Greens"):
+        r = client.post(path, headers=BLR, json={**data, "name": name})
+        assert r.status_code == 202 and r.json() == {"received": True}
+    items = [r for r in _leads(client, editor)["items"] if r["ref"].startswith("RES-")]
+    assert len(items) == 1
+    lead = items[0]
+    assert lead["status"] == "needs_review" and lead["area_hint"] == "Lake Road"
+    assert lead["category"] == "apartments" and lead["latitude"] is None and not lead["place"]
+    assert client.get("/api/places?q=Example%20Greens", headers=BLR).json()["total"] == 0
+    assert client.get("/api/admin/pilot/leads", headers=BLR).status_code == 401
