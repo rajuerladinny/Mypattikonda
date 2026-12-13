@@ -7,7 +7,8 @@ import { request, type Photo } from "../api";
 import { useShrunkPhoto } from "../components/photoShrink";
 import { useLang as useBaseLang } from "../i18n";
 import { HS_KN, HS_KN_WORDS } from "./homeServicesKn";
-import { siteUrl } from "../ooru";
+import { AreaBar, useAreas, useMyArea, areaName } from "../components/AreaBar";
+import { siteUrl, useOoru } from "../ooru";
 import { useTitle } from "../util";
 
 /** Like the site's useLang, plus Kannada: in a Kannada town, text comes from HS_KN (or the Kannada given to
@@ -203,23 +204,27 @@ type ListWorker = Worker & { next_free: { day: string; slot: string } | null };
 type Sort = "best" | "rating" | "soon";
 
 export function HomeServices() {
-  const { pick, pickKn } = useLang();
+  const { pick, pickKn, lang } = useLang();
+  const city = useOoru().town.slug === "bengaluru";
+  const [selectedArea, setArea] = useMyArea();
+  const area = city ? selectedArea : "";
   const skillName = useSkill();
   useTitle(pick("Home services: plumber, electrician and more", "ఇంటి సేవలు: ప్లంబర్, ఎలక్ట్రీషియన్ ఇంకా"));
   const [params, setParams] = useSearchParams();
   const skill = params.get("skill") ?? "";
+  const verified = city && params.get("verified") === "1";
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("best");
   const q = useQuery({
-    queryKey: ["home-services", skill],
-    queryFn: () => request<{ skills: string[]; counts: Record<string, number>; workers: ListWorker[] }>("/home-services", { params: { skill: skill || undefined } }),
+    queryKey: ["home-services", skill, area, verified],
+    queryFn: () => request<{ skills: string[]; counts: Record<string, number>; workers: ListWorker[] }>("/home-services", { params: { skill: skill || undefined, area: area || undefined, verified: verified ? "true" : undefined } }),
   });
   const mine = useMemo(savedBookings, []);
   const workerKey = store.get<string | null>(WORKER_KEY, null);
   const skills = q.data?.skills ?? Object.keys(SKILLS);
   const matches = useMemo(() => matchSkills(query), [query]);
   const choose = (k: string) => {
-    setParams(k ? { skill: k } : {}, { replace: true });
+    setParams({...(k ? {skill:k} : {}), ...(verified ? {verified:"1"} : {})}, {replace:true});
     setQuery("");
     if (k) setTimeout(() => document.getElementById("hs-workers")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
@@ -261,6 +266,12 @@ export function HomeServices() {
           {steps.map(([icon, en, te], i) => <li key={i}><span className="hs-how-icon" aria-hidden="true">{icon}</span><span><strong>{i + 1}.</strong> {pick(en, te)}</span></li>)}
         </ol>
       </section>
+      {city && <div className="my-4">
+        <AreaBar />
+        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="accent-emerald-800"
+          checked={verified} onChange={e => setParams({...(skill ? {skill} : {}), ...(e.target.checked ? {verified:"1"} : {})}, {replace:true})} />
+          {lang === "kn" ? "ಗುರುತಿನ ಚೀಟಿ ಪರಿಶೀಲಿಸಿದವರು ಮಾತ್ರ" : "ID-checked workers only"}</label>
+      </div>}
 
       {(mine.length > 0 || workerKey) && (
         <section className="hs-mine">
@@ -300,7 +311,11 @@ export function HomeServices() {
       {q.isError && <p className="error-box" role="alert">{q.error.message}</p>}
       {q.data && workers.length === 0 && (
         <div className="panel panel-mist" style={{ marginTop: 12 }}>
-          <p style={{ marginTop: 0 }}><strong>{skill ? pickKn(`ಇನ್ನೂ ಯಾವ ${skillName(skill)} ಸೇರಿಲ್ಲ.`, `No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>
+          {area || verified ? <div className="mb-4">
+            <p>{lang === "kn" ? "ಈ ಆಯ್ಕೆಗಳಿಗೆ ಹೊಂದುವ ಸೇವಾದಾರರು ಸಿಗಲಿಲ್ಲ." : "No workers match these filters."}</p>
+            {area && <button className="btn btn-small" onClick={() => setArea("")}>
+              {lang === "kn" ? "ಇಡೀ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಹುಡುಕಿ" : "Search all Bengaluru"}</button>}
+          </div> : <p style={{ marginTop: 0 }}><strong>{skill ? pickKn(`ಇನ್ನೂ ಯಾವ ${skillName(skill)} ಸೇರಿಲ್ಲ.`, `No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>}
           <p className="small">{pick("Know a good worker? Send them this page so they can join for free.", "మంచి పనివారు తెలుసా? ఉచితంగా చేరడానికి ఈ పేజీ వారికి పంపండి.")}</p>
           <a className="btn btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick("Get home-service bookings from people in our town on Mana Ooru, free: ", "మన ఊరులో మా ఊరి వారి నుండి ఇంటి పని బుకింగ్‌లు ఉచితంగా పొందండి: ") + siteUrl("/home-services/join"))}`} target="_blank" rel="noreferrer">
             {pick("Send on WhatsApp", "వాట్సాప్‌లో పంపండి")}</a>
@@ -679,6 +694,7 @@ export function ServiceBooking() {
 /* ---------- worker joins ---------- */
 
 export function JoinServices() {
+  const areas = useAreas();
   const { pick, lang } = useLang();
   const skillName = useSkill();
   useTitle(pick("Join as a worker: get home-service bookings", "పనివారిగా చేరండి: ఇంటి పని బుకింగ్‌లు పొందండి"));
@@ -744,7 +760,11 @@ export function JoinServices() {
         </div>
         <div className="hs-two">
           <div className="field"><label htmlFor="j-area">{pick("Your area", "మీ ఏరియా")}</label>
-            <input id="j-area" className="input" value={f.area} onChange={set("area")} maxLength={120} /></div>
+            <input id="j-area" list={areas.length ? "join-areas" : undefined} className="input" value={f.area} onChange={set("area")} maxLength={120} />
+            {areas.length > 0 && <>
+              <datalist id="join-areas">{areas.map(a => <option key={a.slug} value={areaName(a,lang)} />)}</datalist>
+              <small>{lang === "kn" ? "ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಪ್ರದೇಶಗಳಿಗೆ ಅಲ್ಪವಿರಾಮ ಬಳಸಿ." : "Separate multiple areas with commas."}</small>
+            </>}</div>
           <div className="field"><label htmlFor="j-years">{pick("Years of experience", "అనుభవం (ఏళ్లు)")}</label>
             <input id="j-years" className="input" type="number" min={0} max={60} value={f.years} onChange={set("years")} /></div>
         </div>

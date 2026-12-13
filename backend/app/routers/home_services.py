@@ -23,7 +23,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 from ..auth import require_editor
 from ..db import get_db
 from ..models import (HOME_SERVICE_SKILLS, HOME_SERVICE_SLOTS, OPEN_BOOKING_STATUSES, ServiceBooking,
-                      ServiceWorker)
+                      ServiceWorker, Town)
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, get_storage, process_upload
@@ -120,17 +120,27 @@ def _next_free(days: list[dict]) -> dict | None:
 # ---------------- residents ----------------
 
 @router.get("/home-services")
-def home_services(skill: str | None = None, db: Session = Depends(get_db)):
-    """Approved workers (ID-checked and best rated first), with the list of skills and slots."""
+def home_services(skill: str | None = None, verified: bool = False,
+                  area: str | None = Query(default=None, max_length=80, pattern=r"^[a-z0-9-]+$"),
+                  db: Session = Depends(get_db)):
+    """Count published providers in the selected area before filtering by skill."""
     q = select(ServiceWorker).where(ServiceWorker.status == "published")
+    if verified:
+        q = q.where(ServiceWorker.verified.is_(True))
     rows = db.scalars(q).all()
+    if area:
+        town = db.scalar(select(Town).where(Town.slug == area, Town.kind == "area", Town.status == "published"))
+        # Existing sign-ups use free text. Match whole area labels, never e.g. Whitefield Extension.
+        labels = {x.strip().casefold() for x in (town.slug, town.name_en, town.name_te) if x} if town else set()
+        rows = [w for w in rows if labels.intersection(
+            part.strip().casefold() for part in re.split(r"[,;/]", w.area or ""))]
+    counts: dict[str, int] = {}
+    for w in rows:
+        for s in w.skills or []:
+            counts[s] = counts.get(s, 0) + 1
     if skill:
         rows = [w for w in rows if skill in (w.skills or [])]
     rows.sort(key=lambda w: (not w.verified, -(_rating(w) or 0), -w.jobs_done, w.name.lower()))
-    counts: dict[str, int] = {}
-    for w in db.scalars(q):
-        for s in w.skills or []:
-            counts[s] = counts.get(s, 0) + 1
     start = today_ist()
     taken = _taken([w.id for w in rows], start, start + timedelta(days=BOOK_DAYS - 1), db)
     return {"skills": list(HOME_SERVICE_SKILLS), "slots": list(HOME_SERVICE_SLOTS), "counts": counts,

@@ -1,5 +1,5 @@
 import { ShopSlider } from "../components/ShopSlider";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -39,11 +39,11 @@ export function Shops() {
   const filtersId = useId();
 
   const cats = useQuery({ queryKey: ["categories", "shops"], queryFn: () => api.categories("shops") });
-  const [area] = useMyArea();
+  const [area, setArea] = useMyArea();
   const places = useQuery({
     queryKey: ["places", { group: "shops", q, selected, openNow, verified, area }],
     queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, verified: verified ? "true" : undefined, open_now: openNow ? "true" : undefined, area: area || undefined }),
-    placeholderData: keepPreviousData,
+
   });
 
   const update = (next: { q?: string; category?: string[]; verified?: boolean; open?: boolean }) => {
@@ -140,9 +140,12 @@ export function Shops() {
               {places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}
             </ul>
           )}
+          {places.isError && <p role="alert">{places.error.message}</p>}
           {places.data?.total === 0 && (
             <div className="panel panel-mist">
               <p>{t("shops.empty")}</p>
+              {area && <button className="btn btn-small mr-3" onClick={() => setArea("")}>
+                {lang === "kn" ? "ಎಲ್ಲ ಪ್ರದೇಶಗಳಲ್ಲಿ ಹುಡುಕಿ" : pick("Search all areas", "అన్ని ప్రాంతాలలో వెతకండి")}</button>}
               <Link to="/contact?type=new_listing">{t("shops.suggest")}</Link>
             </div>
           )}
