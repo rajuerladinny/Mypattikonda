@@ -6,11 +6,27 @@ export const localRetail = [
   {"name":"Cake Lane","category":"bakeries","area":"GTR Avenue · Sowmya Sankalp","band":100,"type":"cakes","id":"ChIJN4u_HCARrjsRt8fFvnWI8G8"},
   {"name":"Balaji Milk Parlour","category":"kirana","area":"Kodigehalli Main Road","band":100,"type":"dairy","id":"ChIJu96-FaoRrjsRjSu5T9JKxIM"},
   {"name":"Manjushree Bakery & Condiments","category":"bakeries","area":"Kodigehalli Main Road","band":100,"type":"bakery","id":"ChIJJ-wmtMURrjsRGBVHpk_Y1UA"},
+  {"name":"The Elegant Unisex Salon","category":"salons","area":"GTR Avenue · Green Avenue Layout","band":100,"type":"salon","id":"ChIJ7wqD5GoRrjsRIL4LIWC-S1Y"},
+  {"name":"Steamy Delights Momo Corner","category":"restaurants","area":"Kodigehalli Main Road","band":100,"type":"snacks","id":"ChIJ99zfGQARrjsR8qQHH26jpDw"},
+  {"name":"Mr. Reddy’s Foodplaza","category":"restaurants","area":"GTR Complex · Q-Mart","band":100,"type":"court","id":"ChIJb_UrcywRrjsR3LdCgz1anEI"},
+  {"name":"Kaveri Vaibhav Pure Veg","category":"restaurants","area":"Kodigehalli · Kadugodi","band":100,"type":"restaurant","id":"ChIJmYy90ZkRrjsRyOw_qwy6yfM"},
+  {"name":"AS Bike Service Centre","category":"auto-repair","area":"Chinnappa Layout · Midtown Raaga","band":100,"type":"bike","id":"ChIJ8-G-FgARrjsRd4xZsZyEYoI"},
   {"name":"Yumm Healthy Bites","category":"bakeries","area":"Candeur Sunshine","band":250,"type":"wholesale","id":"ChIJq0VWQAARrjsRShmkTnXLV6U"},
   {"name":"Smartee’s Pure Bites","category":"bakeries","area":"Sri Balaji White Woods","band":250,"type":"bakery","id":"ChIJffxybjoRrjsRMONxgYKquZM"},
   {"name":"Cakeism Homemade","category":"bakeries","area":"Sri Balaji White Woods","band":250,"type":"home","id":"ChIJT3vIxnYRrjsRTu_mjcODDIw"},
   {"name":"Aspire Mini Mart","category":"kirana","area":"Kurudusonnehalli Main Road","band":250,"type":"grocery","id":"ChIJg49pAqsRrjsRSQSwYu5c6VQ"},
   {"name":"Vinayaka Store","category":"kirana","area":"3rd Cross Road · Kodigehalli","band":250,"type":"grocery","id":"ChIJWwT5jBgRrjsR2238xlEKX8w"},
+  {"name":"Life Plus Pharma","category":"pharmacies","area":"Sadaramangala Road · Manjunatha Layout","band":250,"type":"pharmacy","id":"ChIJg3P-nRkRrjsRKGhsLgip3I0"},
+  {"name":"Stylize Unisex Salon","category":"salons","area":"Opposite Sri Balaji White Woods","band":250,"type":"salon","id":"ChIJxd67n74RrjsR8NUhZMyavho"},
+  {"name":"Studio 8 Unisex Salon","category":"salons","area":"Sri Swastik Plaza","band":250,"type":"salon","id":"ChIJYdqXXK4RrjsRu2lPNlQAylw"},
+  {"name":"Rahman Bhai Biryani House","category":"restaurants","area":"Anjanadri Layout","band":250,"type":"cloud","id":"ChIJuz02l8cRrjsRF091TGfMiIA"},
+  {"name":"Hyderabad Foods","category":"restaurants","area":"Sri Balaji White Woods entrance","band":250,"type":"restaurant","id":"ChIJ0a6pawARrjsRCrUSVxJU-Sw"},
+  {"name":"Domino’s Pizza","category":"restaurants","area":"Vriddhi · Kodigehalli","band":250,"type":"pizza","id":"ChIJX8cGDwARrjsRYW1YrpEwz9I"},
+  {"name":"Destiny Food Court","category":"restaurants","area":"Kodigehalli","band":250,"type":"court","id":"ChIJq4m3OwARrjsRL4qpQRfdKhs"},
+  {"name":"Spoon of Spices Restaurant","category":"restaurants","area":"Kodigehalli","band":250,"type":"restaurant","id":"ChIJf1m5MQcRrjsRzOF7uwrsnqU"},
+  {"name":"Singam Irani Cafe","category":"cafes-juice","area":"Opposite Sri Balaji White Woods","band":250,"type":"tea","id":"ChIJ7ZtoEwARrjsRIaEyWGjTF4E"},
+  {"name":"Super Chai Club","category":"cafes-juice","area":"Sri Swastik Plaza","band":250,"type":"cafe","id":"ChIJnzSoPmoRrjsRkFUuroE8xR4"},
+  {"name":"DS Motors","category":"auto-repair","area":"3rd Cross · Kodigehalli","band":250,"type":"mechanic","id":"ChIJjVXiKQARrjsRdttmUk5Xpw4"},
   {"name":"Fresh Zone Farms","category":"kirana","area":"Sri Balaji White Woods","band":500,"type":"general","id":"ChIJozhbBwARrjsRt-KqoAQvNSo"},
   {"name":"Sri Sadguru Provision Store","category":"kirana","area":"Kaveri Layout","band":500,"type":"grocery","id":"ChIJbxklbbERrjsRlzR4V0HLBWY"},
   {"name":"ValueBasket","category":"kirana","area":"Shakti Layout","band":500,"type":"supermarket","id":"ChIJafkNiLMRrjsR592ouON3ufs"},
@@ -28,6 +44,18 @@ export const localRetail = [
   {"name":"Om Shakthi Provision Store","category":"fruit-veg-flowers","area":"Opposite Cauvery Bakery · Kodigehalli","band":500,"type":"produce","id":"ChIJ-YgNEuIRrjsRkGuagilXjBM"},
   {"name":"Maruthi General Store","category":"kirana","area":"Kodigehalli","band":500,"type":"general","id":"ChIJU478l8YRrjsRcUjDRbLf7-0"},
   {"name":"AS Fresh Choice","category":"fruit-veg-flowers","area":"Opposite Jai Park Square","band":500,"type":"produce","id":"ChIJZ_a0cQARrjsRIZV4EDvovxM"},
+  {"name":"Rathan Medicals","category":"pharmacies","area":"Kaveri Layout","band":500,"type":"pharmacy","id":"ChIJDdtaVQARrjsR86RtYzY6LG8"},
+  {"name":"Jeevika Medicals","category":"pharmacies","area":"Kodigehalli Main Road","band":500,"type":"pharmacy","id":"ChIJA2djMsURrjsR1BYmvZqDwpI"},
+  {"name":"Pharma.Wellness Pharmacy","category":"pharmacies","area":"F Zone · Kodigehalli","band":500,"type":"pharmacy","id":"ChIJ123ZkBkRrjsRZGGG7r_hl8o"},
+  {"name":"Mercury Medicals & General Store","category":"pharmacies","area":"Kodigehalli · Kadugodi","band":500,"type":"pharmacy","id":"ChIJWefrkcYRrjsROkn3igEdo88"},
+  {"name":"Radhika Beauty Care Zone","category":"salons","area":"1st Cross · Kodigehalli Main Road","band":500,"type":"salon","id":"ChIJ278CR4cRrjsRcjf2knFehm4"},
+  {"name":"Bethel Salon","category":"salons","area":"2nd Cross · Kaveri Layout","band":500,"type":"salon","id":"ChIJ4TdxBCoRrjsRz-_CbdBgDRk"},
+  {"name":"Royal Hair Salon","category":"salons","area":"Bhadrappa Layout","band":500,"type":"salon","id":"ChIJ4VWZkMYRrjsRxFeU4bYmmLg"},
+  {"name":"Hotel Murugan","category":"restaurants","area":"Near Skylark Arcadia","band":500,"type":"restaurant","id":"ChIJk6zJfwARrjsR-nxx2Halvq0"},
+  {"name":"A to Z Bike Point","category":"auto-repair","area":"Kurudusonnehalli Main Road","band":500,"type":"bike","id":"ChIJC_YkWQARrjsR4FRujlQcrTg"},
+  {"name":"Care EV","category":"auto-repair","area":"Shakti Layout · 3rd Cross","band":500,"type":"ev","id":"ChIJ-zxsNSMRrjsRSr35b2ze41c"},
+  {"name":"Zaara Two Wheeler Service","category":"auto-repair","area":"Near Kavery Bakery","band":500,"type":"bike","id":"ChIJybe4np0RrjsRymclyN2EZVM"},
+  {"name":"Ottoo Gennie","category":"auto-repair","area":"Near Green Meadows · Kaveri Layout","band":500,"type":"bike","id":"ChIJRUBkTLoRrjsRe4DBNyFWDC4"},
   {"name":"SLV Provision Store","category":"fruit-veg-flowers","area":"Lemon Leaf Street","band":1000,"type":"produce","id":"ChIJw5J0QfgRrjsRksjreyYGnY8"},
   {"name":"K2 Cakes","category":"bakeries","area":"Sai City Layout","band":1000,"type":"cakes","id":"ChIJF3OjXa0RrjsR-DjPUzIW6-8"},
   {"name":"Cakes by Sony","category":"bakeries","area":"Adithya Green Gardens","band":1000,"type":"bakery","id":"ChIJw-N2GuoRrjsRvyFBsVlw9AU"},
@@ -41,12 +69,32 @@ export const localRetail = [
   {"name":"Sneha’s Home Bake & Rasoi","category":"bakeries","area":"Belathur Main Road","band":1000,"type":"home","id":"ChIJqa6EDYERrjsRgW-X2FI04K4"},
   {"name":"Reddy Provisions","category":"kirana","area":"Wind Flower Layout","band":1000,"type":"general","id":"ChIJeaOMyK8RrjsRCgwCUfPnY4Q"},
   {"name":"Pandit Veg Provision Store","category":"kirana","area":"Sadaramangala · 5th Cross Road","band":1000,"type":"grocery","id":"ChIJgQ83lBcRrjsREimz2xSmkxM"},
+  {"name":"Pradhan Mantri Bhartiya Jan Aushadhi Kendra","category":"pharmacies","area":"Om Shakthi Temple Road","band":1000,"type":"pharmacy","id":"ChIJh6xoPDcRrjsR_mtJxR_wl3A"},
+  {"name":"Paul Salon For Men and Women","category":"salons","area":"1st Main Road · Kodigehalli","band":1000,"type":"salon","id":"ChIJwZrl3FsRrjsRIzeKC9fxXAY"},
+  {"name":"Sea Salon","category":"salons","area":"Sadaramangala Main Road","band":1000,"type":"salon","id":"ChIJoYicGusRrjsRz3aF0-zarV8"},
+  {"name":"Namma Ooru Bhojanam","category":"restaurants","area":"KMS Complex · Kodigehalli Main Road","band":1000,"type":"restaurant","id":"ChIJ5TjCyU4RrjsRQHv1f1p-cIU"},
+  {"name":"Smokin' Wok","category":"restaurants","area":"Opposite Sri Balaji Rosewoods","band":1000,"type":"restaurant","id":"ChIJjbXzZqoRrjsRGNOL7zG2-sM"},
+  {"name":"Chai Vista","category":"cafes-juice","area":"KMS Complex · Kodigehalli Main Road","band":1000,"type":"cafe","id":"ChIJf8C3dM0RrjsRbqF6JLtD1LU"},
   {"name":"KPN Fresh","category":"kirana","area":"Ayappa Nagar · Alfa Gardens","band":1500,"type":"supermarket","id":"ChIJ50B-3zcRrjsRMpTO_V2gGZQ"},
   {"name":"Ecohypermarket","category":"kirana","area":"Icon Apartment · Kodigehalli","band":1500,"type":"supermarket","id":"ChIJ1bfhobkRrjsRHEGGJav8eWU"},
+  {"name":"Lassi Venue","area":"Sonnenahalli","band":1500,"id":"ChIJzQBtSwARrjsRKA2IYA5Dj3I","type":"juice","category":"cafes-juice"},
+  {"name":"Tender Coconut Shop","area":"Alfa Gardens · Ayyappa Nagar","band":1500,"id":"ChIJXZqVIAARrjsRPcTQmaZMnaI","type":"juice","category":"cafes-juice"},
+  {"name":"Fresh Juice House","area":"Bethel Nagar · Kodigehalli Main Road","band":2000,"id":"ChIJDUG4XwARrjsRHg-Nu-T7E6c","type":"juice","category":"cafes-juice"},
 ] as const;
 
+const services = new Set(["salons","auto-repair","pharmacies"]);
+export function matchesLocalCategory(filter:string, category:string) {
+  if(filter==="all") return true;
+  if(filter==="shops") return !services.has(category);
+  if(filter==="services") return services.has(category);
+  return filter===category;
+}
+export const hasLocalResults=(filter:string)=>localRetail.some(s=>matchesLocalCategory(filter,s.category));
+
+// Only request kinds actually represented in the OpenStreetMap sample.
 export function mapShopKind(category:string) {
   switch(category) {
+    case "salons": return "salon";
     case "bakeries": return "bakery";
     case "fruit-veg-flowers": return "produce";
     case "kirana": case "shops": return category;

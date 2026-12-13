@@ -1,5 +1,5 @@
 import { NearbyRetail } from "../components/NearbyRetail";
-import { mapShopKind } from "../components/localRetail";
+import { hasLocalResults, mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
@@ -24,9 +24,9 @@ const sections = [
 ] as const;
 const categories = [
   ["kirana","Groceries","ದಿನಸಿ"], ["bakeries","Bakeries & cakes","ಬೇಕರಿ ಮತ್ತು ಕೇಕ್"], ["fruit-veg-flowers","Fruit & veg","ಹಣ್ಣು ಮತ್ತು ತರಕಾರಿ"], ["shops","All shops","ಎಲ್ಲಾ ಅಂಗಡಿಗಳು"], ["pharmacies","Pharmacies","ಔಷಧಾಲಯಗಳು"],
-  ["restaurants","Food","ಊಟ"], ["schools","Schools","ಶಾಲೆಗಳು"],
+  ["restaurants","Restaurants","ಉಪಾಹಾರ ಗೃಹಗಳು"], ["cafes-juice","Juice & cafés","ಜ್ಯೂಸ್ ಮತ್ತು ಕೆಫೆ"], ["salons","Salons","ಸಲೂನ್‌ಗಳು"], ["schools","Schools","ಶಾಲೆಗಳು"],
   ["tuition-preschools","Tuition & preschool","ಟ್ಯೂಷನ್ ಮತ್ತು ಪೂರ್ವಶಾಲೆ"],
-  ["colleges","Colleges","ಕಾಲೇಜುಗಳು"], ["auto-repair","Garages","ಗ್ಯಾರೇಜ್‌ಗಳು"],
+  ["colleges","Colleges","ಕಾಲೇಜುಗಳು"], ["auto-repair","Mechanics","ಮೆಕ್ಯಾನಿಕ್‌ಗಳು"],
 ] as const;
 
 export function Neighbourhood() {
@@ -66,7 +66,8 @@ function Dashboard() {
   const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
   const active=offers.data?.filter(o=>o.starts_on<=today && o.ends_on>=today)
     .sort((a,b)=>Number(prefs.coupons.includes(b.id))-Number(prefs.coupons.includes(a.id)));
-  const retail=mapShopKind(cat);
+  const retail=hasLocalResults(cat);
+  const osmKind=mapShopKind(cat);
   const offset=lat!=null && lng!=null && area?.latitude!=null && area.longitude!=null
     ? kmBetween({latitude:lat,longitude:lng},{latitude:area.latitude,longitude:area.longitude}) : null;
   const education=["schools","colleges","tuition-preschools"].includes(cat);
@@ -103,7 +104,7 @@ function Dashboard() {
         </details>}
         {nearby.isError || apartments.isError || !ready && !apartments.isPending ? <p role="alert">{unavailable}</p> :
           lat==null || nearby.isPending ? <p role="status">{t("Finding places…","ಹುಡುಕಲಾಗುತ್ತಿದೆ…")}</p> :
-          nearby.data.items.length===0 ? retail ? null : <p>{t("No verified matches here yet. Try a wider radius or suggest a place.","ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಸ್ಥಳ ಸೂಚಿಸಿ.")}</p> :
+          nearby.data.items.length===0 ? osmKind ? null : <p>{t("No verified listings in this radius yet.","ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಸ್ಥಳ ಸೂಚಿಸಿ.")}</p> :
           nearby.data.items.map(p=><div className="resident-item" key={p.slug}>
             <Link to={placePath(p)}>{pick(p.name_en,p.name_te)} · {p.distance_km} km</Link>
             <button aria-pressed={prefs.saved.some(x=>x.slug===p.slug)} onClick={()=>togglePlace(p)}>{prefs.saved.some(x=>x.slug===p.slug)?t("Saved","ಉಳಿಸಲಾಗಿದೆ"):t("Save","ಉಳಿಸಿ")}</button>
@@ -111,8 +112,8 @@ function Dashboard() {
         {(cat==="kirana" || cat==="shops") && !prefs.home && <ResidentShops verified={nearby.data?.items??[]}/>}
         {retail && ready && offset!=null && <NearbyRetail key={"local-"+cat+radius+prefs.home} category={cat}
           radius={radius} offset={offset} verified={nearby.data?.items??[]}/>}
-        {retail && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
-          radius={radius} expand={setRadius} kind={retail} verified={nearby.data?.items??[]}/>}
+        {osmKind && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
+          radius={radius} expand={setRadius} kind={osmKind} verified={nearby.data?.items??[]}/>}
         <div className="resident-row"><Link to={hub}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={retail && cat!=="shops"?"/add-place?category="+cat:"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
       </section>
       <section>

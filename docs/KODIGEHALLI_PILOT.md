@@ -194,3 +194,5 @@ The [local retail references](../frontend/src/components/localRetail.ts) supplem
 
 - Use **Walking directions from** for routes from Sowmya Sankalp, Midtown Raaga, Chaitra Greenwoods, Oceanus Classic, Sri Balaji White Woods, Candeur Sunshine or Green Avenue Layout. Opening a route sends the selected landmark and destination to Google Maps. Changing this temporary route origin leaves the search radius, distance labels and saved home unchanged.
 - Compare separate searches for each of these landmarks as well as Kodigehalli Main Road, Kurudusonnehalli Main Road, Kaveri Layout, Shakti Layout and Sonnenahalli Colony. Check for multiple branches, spelling variants, home bakers and delivery-only businesses. Retain separate map IDs for distinct branches.
+
+Continue with the [compact delivery plan and handoff](KODIGEHALLI_NEXT.md).
