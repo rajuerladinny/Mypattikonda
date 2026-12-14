@@ -689,6 +689,60 @@ def update_town(tid: int, data: TownIn, db: Session = Depends(get_db)):
     return TownAdminOut.model_validate(t)
 
 
+def _hidden_key() -> str:
+    return locations.key("areas_hidden_by_only")
+
+
+def _hidden(db: Session) -> list[str]:
+    row = db.get(SiteSetting, _hidden_key())
+    return list((row.value or {}).get("slugs", [])) if row else []
+
+
+@admin_router.get("/towns/hidden-areas", dependencies=[editor])
+def hidden_areas(db: Session = Depends(get_db)):
+    """The areas that "Show only this area" took off the site (so they can be brought back)."""
+    return {"slugs": _hidden(db)}
+
+
+@admin_router.post("/towns/only/{slug}", dependencies=[Depends(require_admin)])
+def show_only_area(slug: str, db: Session = Depends(get_db)):
+    """Keep one area of this city on the site and unpublish its other areas. Nothing is deleted:
+    the areas it hid are remembered, and "Bring back hidden areas" publishes exactly those again."""
+    keep = db.scalar(select(Town).where(Town.slug == slug, Town.kind == "area"))
+    if not keep:
+        raise HTTPException(404, "Area not found.")
+    others = db.scalars(select(Town).where(Town.kind == "area", Town.status == "published", Town.id != keep.id)).all()
+    hidden = _hidden(db)
+    for t in others:
+        t.status = "draft"
+        if t.slug not in hidden:
+            hidden.append(t.slug)
+    hidden = [s for s in hidden if s != keep.slug]
+    keep.status = "published"
+    row = db.get(SiteSetting, _hidden_key())
+    if row:
+        row.value = {"slugs": hidden}
+    else:
+        db.add(SiteSetting(key=_hidden_key(), value={"slugs": hidden}))
+    db.commit()
+    return {"kept": keep.slug, "hidden": hidden}
+
+
+@admin_router.post("/towns/hidden-areas/restore", dependencies=[Depends(require_admin)])
+def restore_hidden_areas(db: Session = Depends(get_db)):
+    """Publish again the areas that "Show only this area" hid (areas unpublished by hand stay as they are)."""
+    slugs = _hidden(db)
+    rows = db.scalars(select(Town).where(Town.kind == "area", Town.slug.in_(slugs))).all() if slugs else []
+    for t in rows:
+        if t.status == "draft":
+            t.status = "published"
+    row = db.get(SiteSetting, _hidden_key())
+    if row:
+        db.delete(row)
+    db.commit()
+    return {"restored": sorted(t.slug for t in rows)}
+
+
 @admin_router.post("/towns/{tid}/status/{value}", response_model=TownAdminOut, dependencies=[editor])
 def town_status(tid: int, value: str, db: Session = Depends(get_db)):
     t = db.get(Town, tid)

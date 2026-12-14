@@ -17,6 +17,10 @@ Keep Bengaluru in draft while preparing local data. Deploy the frontend and API 
 | 9. Discoverability | Run the Bengaluru Playwright suite against the seeded API. Check phone layouts, draft indexing, performance on slow mobile data and canonical URLs before promotion. |
 | 10. Release | Follow the Android README. Confirm final package name and Play account, signing, domain association, device tests and declarations. Publish only after local review. |
 
+### Kodigehalli only
+
+To launch with just the Kodigehalli pilot, an admin opens Bengaluru's **Towns** tab and clicks **Show only Kodigehalli**. Every other published neighbourhood becomes a draft. It leaves the area picker, its own page and the sitemap, but nothing is deleted. **Bring back hidden areas** publishes exactly the areas that button hid; an area an editor unpublished by hand stays unpublished. City-wide pages (helplines, buses, Metro, notices, directory) are not tied to an area and stay public once Bengaluru is published.
+
 For rollback, return Bengaluru to draft and restore the previous frontend and API together. Preserve editor data. An installed launcher loads the deployed website, so testing the web build locally does not change the Android app on a phone.
 
 ## Metro fares and notices

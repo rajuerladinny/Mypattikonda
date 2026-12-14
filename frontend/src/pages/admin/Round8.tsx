@@ -191,6 +191,31 @@ export function SchemesAdmin() {
 
 interface TownRow { id: number; slug: string; name_en: string; name_te: string | null; kind: string; mandal: string | null; summary_en: string | null; summary_te: string | null; road_km: number | null; latitude: number | null; longitude: number | null; source: string | null; status: string; sort_order: number }
 
+/** The Kodigehalli pilot: keep only that area of Bengaluru on the site. Nothing is deleted, and the
+ *  areas it hid can be brought back in one click (areas unpublished by hand stay as they are). */
+const PILOT_AREA = "kodigehalli-kr-puram";
+function OnlyOneArea({ rows, onAct }: { rows?: TownRow[]; onAct: (fn: () => Promise<unknown>) => void }) {
+  const hidden = useQuery({ queryKey: ["admin-towns", "hidden"], queryFn: () => request<{ slugs: string[] }>("/admin/towns/hidden-areas", auth) });
+  const pilot = rows?.find((t) => t.slug === PILOT_AREA && t.kind === "area");
+  if (!pilot) return null;
+  const others = rows!.filter((t) => t.kind === "area" && t.id !== pilot.id && t.status === "published").length;
+  const back = hidden.data?.slugs.length ?? 0;
+  return (
+    <div className="card" data-testid="only-area">
+      <p className="small">{ta("Neighbourhoods on the site")}: <strong>{rows!.filter((t) => t.kind === "area" && t.status === "published").length}</strong>
+        {back > 0 && <> · {ta("hidden by “Show only”")}: <strong>{back}</strong></>}</p>
+      <div className="btn-row">
+        {(others > 0 || pilot.status !== "published") && <button type="button" className="btn"
+          onClick={() => confirm(ta("Unpublish every other Bengaluru neighbourhood and keep only Kodigehalli? Nothing is deleted; you can bring them back.")) && onAct(() => request(`/admin/towns/only/${PILOT_AREA}`, { ...auth, method: "POST" }))}>
+          {ta("Show only Kodigehalli")}</button>}
+        {back > 0 && <button type="button" className="btn btn-quiet"
+          onClick={() => onAct(() => request("/admin/towns/hidden-areas/restore", { ...auth, method: "POST" }))}>
+          {ta("Bring back hidden areas")} ({back})</button>}
+      </div>
+    </div>
+  );
+}
+
 export function TownsAdmin() {
   const q = useQuery({ queryKey: ["admin-towns"], queryFn: () => request<TownRow[]>("/admin/towns", auth) });
   const act = useAct([["admin-towns"], ["towns"]]);
@@ -224,6 +249,7 @@ export function TownsAdmin() {
       <p className="muted">{ta("Towns start as drafts. Publish one once it has a short description or a few listings. Distances should be checked on the road, not guessed.")}</p>
       <p><button className="btn" onClick={() => setEdit(blank)}>{ta("Add town or village")}</button></p>
       <ErrorLine error={act.error} />
+      <OnlyOneArea rows={q.data} onAct={(fn) => act.mutate(fn)} />
       <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("Town")}</th><th>{ta("Mandal")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((tw) => (
           <tr key={tw.id}><td><strong>{tw.name_en}</strong> {tw.name_te}<div className="small muted">{tw.kind} · /towns/{tw.slug}</div></td><td>{tw.mandal}</td><td>{tw.status}</td>
