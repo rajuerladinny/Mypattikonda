@@ -138,3 +138,12 @@ def test_site_name_tells_this_site_apart(client, site):
     assert "Mana Ooru" not in site["alternateName"]
     assert 'property="og:site_name" content="Mana Ooru Pattikonda · mana-ooru.com"' in page
     assert "<title>మన ఊరు పత్తికొండ" in client.get("/?lang=te").text
+
+
+def test_short_price_address_goes_to_the_prices_page(client, tmp_path, monkeypatch):
+    from app import services as svc
+    (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
+    monkeypatch.setattr(svc.get_settings(), "frontend_dist", tmp_path)
+    r = client.get("/prices?lang=te", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/market-prices?lang=te"
+    assert client.get("/adoni/prices", follow_redirects=False).headers["location"] == "/adoni/market-prices"
