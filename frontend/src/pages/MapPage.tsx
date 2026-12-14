@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, type Group, type PlaceCard as Place } from "../api";
 import { OpenBadge } from "../components/OpenBadge";
+import { GuidedTour, type Step } from "../components/WelcomeTour";
 import { useLang, type Key } from "../i18n";
 import { placePath, useTitle } from "../util";
 import { useAreas } from "../components/AreaBar";
@@ -33,6 +34,57 @@ export function MapPage() {
 }
 
 type Centre = { lat: number; lng: number };
+
+const Glyph = ({ d }: { d: string }) => <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"
+  strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={d} /></svg>;
+
+/** The category picker: a pill showing the chosen category (green once one is on) that opens a sheet
+ *  of icon tiles. On phones the sheet rises from the bottom; on wider screens it opens in the middle. */
+function CategoryPicker({ value, onChange, tr }: { value: string; onChange: (id: string) => void; tr: (en: string, kn: string) => string }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const cur = lakeTypes.find(([id]) => id === value);
+  const pick = (id: string) => { sheet.current?.close(); if (id !== value) onChange(id); };
+  return <>
+    <button type="button" data-tour="category" data-testid="category-picker" data-value={value} aria-haspopup="dialog" className={"lake-cat" + (cur ? " is-set" : "")}
+      onClick={() => sheet.current?.showModal()}>
+      <Glyph d={cur ? cur[3] : "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"} />
+      <span>{cur ? tr(cur[1], cur[2]) : tr("Choose a category", "ವಿಭಾಗ ಆರಿಸಿ")}</span>
+      <Glyph d="m6 9 6 6 6-6" />
+    </button>
+    <dialog ref={sheet} className="cat-sheet" aria-labelledby="cat-sheet-title"
+      onClick={e => { if (e.target === sheet.current) sheet.current.close(); }}>
+      <div className="cat-sheet-head">
+        <h2 id="cat-sheet-title">{tr("What are you looking for?", "ನಿಮಗೆ ಏನು ಬೇಕು?")}</h2>
+        <button type="button" className="cat-close" aria-label={tr("Close", "ಮುಚ್ಚಿ")} onClick={() => sheet.current?.close()}>✕</button>
+      </div>
+      <div className="cat-grid">
+        {lakeTypes.map(([id, en, kn, d]) => <button key={id} type="button" data-cat={id} aria-pressed={id === value} onClick={() => pick(id)}>
+          <Glyph d={d} /><span>{tr(en, kn)}</span></button>)}
+      </div>
+      {cur && <button type="button" className="btn btn-quiet cat-all" onClick={() => pick("")}>{tr("Show all categories", "ಎಲ್ಲಾ ವಿಭಾಗಗಳು")}</button>}
+    </dialog>
+  </>;
+}
+
+/** First-visit tour of the Sowmya Sankalp page (English and Kannada); "Take a tour" replays it. */
+const PILOT_TOUR: Step[] = [
+  { en: ["Around your apartment", "Find shops, schools and services near Sowmya Sankalp. A quick tour?"],
+    kn: ["ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸುತ್ತಮುತ್ತ", "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಹತ್ತಿರದ ಅಂಗಡಿಗಳು, ಶಾಲೆಗಳು ಮತ್ತು ಸೇವೆಗಳನ್ನು ಹುಡುಕಿ. ಒಂದು ಚಿಕ್ಕ ಪರಿಚಯ ನೋಡುತ್ತೀರಾ?"] },
+  { target: "radius", en: ["How far to look", "Pick 1, 3 or 5 km. Distance is a straight line from the apartment's map pin."],
+    kn: ["ಎಷ್ಟು ದೂರ ನೋಡಬೇಕು", "1, 3 ಅಥವಾ 5 ಕಿಮೀ ಆರಿಸಿ. ದೂರವನ್ನು ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ನಕ್ಷೆಯ ಬಿಂದುವಿನಿಂದ ನೇರವಾಗಿ ಅಳೆಯಲಾಗುತ್ತದೆ."] },
+  { target: "search", en: ["Search by name", "Type the name of a shop, school or apartment."],
+    kn: ["ಹೆಸರಿನಿಂದ ಹುಡುಕಿ", "ಅಂಗಡಿ, ಶಾಲೆ ಅಥವಾ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹೆಸರು ಬರೆಯಿರಿ."] },
+  { target: "views", en: ["List or map", "Switch between the list and the map, open your apartment page, or copy a link to share this search."],
+    kn: ["ಪಟ್ಟಿ ಅಥವಾ ನಕ್ಷೆ", "ಪಟ್ಟಿ ಮತ್ತು ನಕ್ಷೆಯ ನಡುವೆ ಬದಲಿಸಿ, ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಪುಟ ತೆರೆಯಿರಿ, ಅಥವಾ ಈ ಹುಡುಕಾಟದ ಲಿಂಕ್ ನಕಲಿಸಿ ಹಂಚಿಕೊಳ್ಳಿ."] },
+  { target: "category", en: ["Pick a category", "Choose what you need, such as salons or pharmacies. The box turns green while a category is on."],
+    kn: ["ವಿಭಾಗ ಆರಿಸಿ", "ಸಲೂನ್, ಔಷಧಾಲಯ ಹೀಗೆ ನಿಮಗೆ ಬೇಕಾದುದನ್ನು ಆರಿಸಿ. ವಿಭಾಗ ಆರಿಸಿದಾಗ ಈ ಪೆಟ್ಟಿಗೆ ಹಸಿರಾಗುತ್ತದೆ."] },
+  { target: "open", en: ["Open now", "Show only places open right now, among those whose hours we have."],
+    kn: ["ಈಗ ತೆರೆದಿವೆ", "ಸಮಯ ಗೊತ್ತಿರುವ ಸ್ಥಳಗಳಲ್ಲಿ, ಈಗ ತೆರೆದಿರುವವನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ."] },
+  { target: "groups", en: ["Browse by type", "Shops, offices and services, education, movies and places to visit."],
+    kn: ["ಪ್ರಕಾರದಿಂದ ನೋಡಿ", "ಅಂಗಡಿಗಳು, ಕಚೇರಿಗಳು ಮತ್ತು ಸೇವೆಗಳು, ಶಿಕ್ಷಣ, ಸಿನಿಮಾ ಮತ್ತು ನೋಡಬೇಕಾದ ಸ್ಥಳಗಳು."] },
+  { target: "results", en: ["The results", "How many places match, by distance. Many locations and hours aren't verified yet, so call before you go."],
+    kn: ["ಫಲಿತಾಂಶಗಳು", "ಎಷ್ಟು ಸ್ಥಳಗಳು ಸಿಕ್ಕಿವೆ, ದೂರದ ಪ್ರಕಾರ. ಹಲವು ಸ್ಥಳ ಮತ್ತು ಸಮಯ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ, ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ."] },
+];
 
 function PilotMap() {
   const area = useAreas().find(a => a.slug === "kodigehalli-kr-puram");
@@ -165,13 +217,14 @@ function DirectoryMap({centre}: {centre?:Centre}) {
 
   return (
     <div className={centre ? "wrap lake-map" : "wrap"}>
+      {centre && <GuidedTour steps={PILOT_TOUR} doneKey="mana-ooru-tour-kodigehalli-done" />}
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("map.title")}</nav>
       <div className="section-head">
         <h1 style={{ margin: 0 }}>{title}</h1>
         {centre ? <Link to="/map">{tr("City map","ನಗರದ ನಕ್ಷೆ")} →</Link> :
         <button type="button" className="btn" onClick={locate} disabled={geo.state === "locating"}>📍 {t("map.nearMe")}</button>}
       </div>
-      {centre && <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-leaf-900 p-4 text-white" data-testid="pilot-radius">
+      {centre && <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-leaf-900 p-4 text-white" data-testid="pilot-radius" data-tour="radius">
         <div>
           <strong>{tr("Sowmya Sankalp Apartment","ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</strong>
           <div className="text-sm">{tr("Straight-line distance from the apartment map pin","ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ನಕ್ಷೆಯ ಬಿಂದುವಿನಿಂದ ನೇರ ದೂರ")}</div>
@@ -183,7 +236,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         </div>
       </section>}
       {centre && <>
-        <form role="search" className="flex gap-2 mb-3" onSubmit={e=>{
+        <form role="search" className="flex gap-2 mb-3" data-tour="search" onSubmit={e=>{
           e.preventDefault();
           const value = String(new FormData(e.currentTarget).get("name") ?? "").trim();
           remember(value);
@@ -194,7 +247,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             placeholder={tr("Find an apartment, shop or school","ಅಪಾರ್ಟ್‌ಮೆಂಟ್, ಅಂಗಡಿ ಅಥವಾ ಶಾಲೆ ಹುಡುಕಿ")} />
           <button className="btn">{tr("Search","ಹುಡುಕಿ")}</button>
         </form>
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="flex flex-wrap gap-2 mb-3" data-tour="views">
           {[true,false].map(mode=><button key={String(mode)} aria-pressed={mode===list}
             className={"btn btn-small" + (mode===list ? "" : " btn-quiet")}
             onClick={()=>setParams(filters(group,radius,category,open,term,mode),{preventScrollReset:true})}>
@@ -202,30 +255,28 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           </button>)}
           <Link className="btn btn-small btn-quiet" to="/neighbourhood">{tr("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</Link>
           <button className="btn btn-small btn-quiet" onClick={copyLink}>{tr("Copy link","ಲಿಂಕ್ ನಕಲಿಸಿ")}</button>
+          <button type="button" className="btn btn-small btn-quiet" onClick={()=>{const n=new URLSearchParams(params); n.set("tour","1"); setParams(n,{replace:true,preventScrollReset:true});}}>🧭 {tr("Take a tour","ಪರಿಚಯ ನೋಡಿ")}</button>
           {copy?.url === shareUrl && (copy.ok ? <span role="status">{tr("Link copied","ಲಿಂಕ್ ನಕಲಾಗಿದೆ")}</span> :
             <input className="input" aria-label={tr("Search link","ಹುಡುಕಾಟದ ಲಿಂಕ್")} readOnly value={shareUrl} onFocus={e=>e.target.select()}/>)}
         </div>
       </>}
       {centre && <div className="lake-tools">
-        <select aria-label={tr("Place category","ಸ್ಥಳದ ವಿಭಾಗ")} value={category}
-          onChange={e=>setParams(filters("",radius,e.target.value),{preventScrollReset:true})}>
-          <option value="">{tr("Choose a category","ವಿಭಾಗ ಆರಿಸಿ")}</option>
-          {lakeTypes.map(([id,en,kn])=><option key={id} value={id}>{tr(en,kn)}</option>)}
-        </select>
-        <button type="button" aria-pressed={open} className={open ? "btn" : "btn btn-quiet"}
+        <CategoryPicker value={category} tr={tr}
+          onChange={id=>setParams(filters("",radius,id),{preventScrollReset:true})} />
+        <button type="button" data-tour="open" aria-pressed={open} className={open ? "btn" : "btn btn-quiet"}
           onClick={()=>setParams(filters(group,radius,category,!open),{preventScrollReset:true})}>
           {open && <span aria-hidden="true">✓ </span>}{tr("Open now","ಈಗ ತೆರೆದಿವೆ")}
         </button>
         {(category || open || group || term) && <button className="btn btn-quiet btn-small" onClick={()=>setParams(filters("",radius,"",false,""),{preventScrollReset:true})}>
           {tr("Clear filters","ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ")}</button>}
       </div>}
-      <div className="seg" role="group" aria-label={t("shops.filters")} style={{ marginBottom: 12, flexWrap: "wrap" }}>
+      <div className="seg" data-tour={centre ? "groups" : undefined} role="group" aria-label={t("shops.filters")} style={{ marginBottom: 12, flexWrap: "wrap" }}>
         {FILTERS.map((f) => (
           <Link key={f.id || "all"} to={{pathname:"/map",search:filters(f.id).toString()}} aria-current={!category && group === f.id}
             onClick={(e) => { e.preventDefault(); setParams(filters(f.id), { replace:true, preventScrollReset:true }); }}>{t(f.key)}</Link>
         ))}
       </div>
-      <p className="small muted" aria-live="polite" style={{ margin: "0 0 8px" }}>
+      <p className="small muted" data-tour={centre ? "results" : undefined} aria-live="polite" style={{ margin: "0 0 8px" }}>
         {centre ? q.isError ? tr("Listings unavailable","ಪಟ್ಟಿಗಳು ಲಭ್ಯವಿಲ್ಲ") : !q.data ? t("loading") :
           (showLocal && !q.data.total ? tr(localCount+" local references · ",localCount+" ಸ್ಥಳೀಯ ಪಟ್ಟಿಗಳು · ") : "") +
           tr(`Verified places within ${radius} km · ${q.data.total}`, `${radius} ಕಿಮೀ ಒಳಗಿನ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು · ${q.data.total}`) +
