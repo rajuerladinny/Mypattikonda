@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(334);
+    await expect(copy.locator("article")).toHaveCount(379);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -950,7 +950,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(23);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("290 / 334");
+  await expect(panel.getByRole("status")).toContainText("331 / 379");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1117,4 +1117,27 @@ test("weddings page is in Kannada for Bengaluru, with no Telugu", async ({ page 
   await expect(main).toContainText("ಕಲ್ಯಾಣ ಮಂಟಪಗಳು");
   await expect(main).toContainText("ನಿಮ್ಮ ವ್ಯಾಪಾರ ಸೇರಿಸಿ");
   expect(await main.innerText()).not.toMatch(/[ఀ-౿]/);
+});
+
+test("Doctors page lists Kodigehalli clinics and pharmacies, not in Pattikonda", async ({ page }) => {
+  await page.route("**/api/doctors**", r => r.fulfill({ json: [] }));
+  await page.goto("/bengaluru/doctors?lang=en");
+  const local = page.getByTestId("doctors-local");
+  await expect(local).toContainText("Clinics and hospitals near Kodigehalli");
+  await expect(local).toContainText("Care Clinic");
+  await expect(local).toContainText("Pharmacies");
+  await page.goto("/bengaluru/doctors?lang=en&s=gynaecology");
+  await expect(local).toContainText("Cloud Nine Hospital");
+  await expect(local).not.toContainText("Pharmacies");
+  await page.goto("/bengaluru/doctors?lang=en&s=eye");
+  await expect(page.getByTestId("doctors-multi-note")).toBeVisible();
+  await expect(local).toContainText("Manipal Hospital Whitefield");
+  await page.goto("/bengaluru/doctors?lang=en&s=ayush");
+  await expect(local).toContainText("Shree Srinivasa Homeo Clinic");
+  await expect(local).not.toContainText("Manipal Hospital Whitefield");
+  await page.goto("/bengaluru/doctors?lang=kn");
+  await expect(local).toContainText("ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಕ್ಲಿನಿಕ್‌ಗಳು");
+  await page.goto("/pattikonda/doctors?lang=en");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(local).toHaveCount(0);
 });
