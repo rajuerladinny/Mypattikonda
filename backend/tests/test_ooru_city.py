@@ -52,7 +52,7 @@ def test_facts_in_kannada(client):
     assert [(f["label_te"], f["value_te"]) for f in facts] == [("ಜಿಲ್ಲೆ", "ಬೆಂಗಳೂರು ನಗರ"), ("ರಾಜ್ಯ", "ಕರ್ನಾಟಕ")]
 
 
-def test_city_pages_for_search_engines_are_english(client, db, tmp_path, monkeypatch):
+def test_city_pages_for_search_engines_in_english_and_kannada(client, db, tmp_path, monkeypatch):
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
     monkeypatch.setattr(svc.get_settings(), "frontend_dist", tmp_path)
@@ -64,8 +64,22 @@ def test_city_pages_for_search_engines_are_english(client, db, tmp_path, monkeyp
     page = client.get("/bengaluru/buses?lang=te").text
     assert '<html lang="en"' in page and 'hreflang="te-IN"' not in page and "తెలుగు" not in page
     assert "Mana Ooru Bengaluru · mana-ooru.com" in page
+    # Section pages with Kannada text have a Kannada address too, linked both ways.
+    assert 'hreflang="kn-IN" href="http://localhost:8000/bengaluru/buses?lang=kn"' in page
+    kn = client.get("/bengaluru/buses?lang=kn").text
+    assert '<html lang="kn"' in kn and "<title>ಬೆಂಗಳೂರು ಬಸ್‌ಗಳು ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣ ಪ್ರಯಾಣ · Mana Ooru</title>" in kn
+    assert '<link rel="canonical" href="http://localhost:8000/bengaluru/buses?lang=kn" />' in kn
+    assert 'content="kn_IN"' in kn and 'href="/bengaluru/temples?lang=kn">ದೇವಾಲಯಗಳು<' in kn
+    # Pages without Kannada text stay English, with no Kannada address.
+    detail = client.get("/bengaluru/places/lalbagh?lang=kn").text
+    assert '<html lang="en"' in detail and "kn-IN" not in detail
     xml = client.get("/sitemap.xml").text
     assert "/bengaluru/buses</loc>" in xml and "/bengaluru/buses?lang=te" not in xml
+    assert "<loc>http://localhost:8000/bengaluru/buses?lang=kn</loc>" in xml
+    assert 'hreflang="kn-IN" href="http://localhost:8000/bengaluru/buses?lang=kn"' in xml
+    assert "/bengaluru/guides/autopay?lang=kn" not in xml
+    # Telugu towns are unchanged.
+    assert "?lang=kn" not in client.get("/temples").text
 
 
 def test_prices_are_imported_for_every_towns_district():

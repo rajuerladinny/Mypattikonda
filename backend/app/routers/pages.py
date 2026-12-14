@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -83,10 +83,11 @@ def place_image(place: Place) -> str | None:
 
 
 def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> tuple[str, int]:
-    # Telugu towns get Telugu pages for search engines too. Kannada towns (Bengaluru) are served in
-    # English here; the app itself switches to Kannada on the phone.
+    # Telugu towns get Telugu pages for search engines too. Kannada towns (Bengaluru) get Kannada pages
+    # for the section pages that have Kannada text (seo.KN_PAGES); other pages are English there.
     telugu_town = locations.here().second_lang == "te"
-    lang = "te" if lang == "te" and telugu_town else "en"
+    kannada_page = seo.kn_text(path) is not None
+    lang = "te" if lang == "te" and telugu_town else "kn" if lang == "kn" and kannada_page else "en"
     page = seo.build(path, db, lang)
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
@@ -112,8 +113,9 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
         f'<meta property="og:description" content="{e(page.description)}" />',
         f'<meta property="og:url" content="{e(url)}" />',
         f'<meta property="og:image" content="{e(image)}" />',
-        f'<meta property="og:locale" content="{"te_IN" if lang == "te" else "en_IN"}" />',
+        f'<meta property="og:locale" content="{ {"te": "te_IN", "kn": "kn_IN"}.get(lang, "en_IN") }" />',
         *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "te" else "te_IN"}" />'] if telugu_town else []),
+        *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "kn" else "kn_IN"}" />'] if kannada_page else []),
         '<meta name="twitter:card" content="summary_large_image" />',
     ]
     if canonical_path == "/" and town.slug == locations.DEFAULT_SLUG and page.found:
@@ -126,10 +128,11 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
         tags += [
             f'<link rel="canonical" href="{e(url)}" />',
         ]
-        if telugu_town:
+        second = "te" if telugu_town else "kn" if seo.kn_text(canonical_path) else None
+        if second:
             tags += [
                 f'<link rel="alternate" hreflang="en-IN" href="{e(seo.url_for(canonical_path, "en"))}" />',
-                f'<link rel="alternate" hreflang="te-IN" href="{e(seo.url_for(canonical_path, "te"))}" />',
+                f'<link rel="alternate" hreflang="{second}-IN" href="{e(seo.url_for(canonical_path, second))}" />',
                 f'<link rel="alternate" hreflang="x-default" href="{e(seo.url_for(canonical_path, "en"))}" />',
             ]
     for ld in page.jsonld:
@@ -172,7 +175,8 @@ STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "
 
 @router.get("/sitemap.xml")
 def sitemap(db: Session = Depends(get_db)):
-    """Every public page of every live town, each with its English and Telugu address (hreflang).
+    """Every public page of every live town, each with its English and Telugu address (hreflang); for a
+    Kannada town, its English address plus a Kannada one where the page has Kannada text.
     Towns still being prepared (drafts) are left out until they are published."""
     site = get_settings().site_url.rstrip("/")
     body = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -182,14 +186,15 @@ def sitemap(db: Session = Depends(get_db)):
             for path, mod in _town_pages(db):
                 en = site + locations.path(path)
                 lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
-                if town.second_lang != "te":  # English pages only for crawlers (see render_index)
+                second = "te" if town.second_lang == "te" else "kn" if seo.kn_text(path) else None
+                if not second:  # English only (see render_index)
                     body.append(f"<url><loc>{html.escape(en)}</loc>{lastmod}</url>")
                     continue
-                te = en + "?lang=te"
+                local = f"{en}?lang={second}"
                 alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
-                        f'<xhtml:link rel="alternate" hreflang="te-IN" href="{html.escape(te)}"/>'
+                        f'<xhtml:link rel="alternate" hreflang="{second}-IN" href="{html.escape(local)}"/>'
                         f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
-                for loc in (en, te):
+                for loc in (en, local):
                     body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
     body.append("</urlset>")
     return Response("\n".join(body), media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
@@ -276,6 +281,10 @@ def security_txt():
                     f"Canonical: {site}/.well-known/security.txt\n", media_type="text/plain")
 
 
+# Short addresses people are likely to type, sent to the real page.
+ALIASES = {"prices": "/market-prices", "price": "/market-prices", "tomato-price": "/market-prices"}
+
+
 @router.get("/{path:path}")
 def spa(path: str, request: Request, db: Session = Depends(get_db)):
     dist = get_settings().frontend_dist
@@ -288,5 +297,8 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
     if path and candidate.is_file() and root in candidate.parents:
         headers = {"Cache-Control": "no-cache"} if candidate.name in ("sw.js", "manifest.webmanifest") else None
         return FileResponse(candidate, headers=headers)
+    if (alias := ALIASES.get(path.strip("/"))) is not None:
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(locations.path(alias) + query, status_code=301)
     body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"))
     return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache"})

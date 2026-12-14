@@ -370,6 +370,74 @@ GENERIC = {
 }
 
 
+# Kannada titles and descriptions of a Kannada town's (Bengaluru's) section pages, for search engines.
+# Only pages listed here get a Kannada address (?lang=kn) in the sitemap; the rest stay English-only.
+# To be checked by a native speaker.
+KN_PAGES: dict[str, tuple[str, str]] = {
+    "": ("ಮನ ಊರು ಬೆಂಗಳೂರು: ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಬಾಡಿಗೆ ಮತ್ತು ಸಾರಿಗೆ",
+         "ಬೆಂಗಳೂರಿನ ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಅಂಗಡಿಗಳು, ಬಾಡಿಗೆ ಮನೆಗಳು ಮತ್ತು ಸಾರಿಗೆ ಮಾಹಿತಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ."),
+    "temples": ("ಬೆಂಗಳೂರಿನ ದೇವಾಲಯಗಳು: ದರ್ಶನ ಸಮಯ ಮತ್ತು ಹಬ್ಬಗಳು",
+                "ಬೆಂಗಳೂರಿನ ದೇವಾಲಯಗಳು, ದರ್ಶನ ಸಮಯ, ಪೂಜೆಗಳು ಮತ್ತು ಮುಂಬರುವ ಹಬ್ಬಗಳು."),
+    "visit": ("ಬೆಂಗಳೂರಿನ ಸಮೀಪ ನೋಡಬೇಕಾದ ಸ್ಥಳಗಳು",
+              "ಬೆಂಗಳೂರಿನಿಂದ ಒಂದು ದಿನದ ಪ್ರವಾಸದಲ್ಲಿ ತಲುಪಬಹುದಾದ ದೇವಾಲಯಗಳು, ಅರಮನೆಗಳು ಮತ್ತು ಯಾತ್ರಾ ಸ್ಥಳಗಳು, ಸೂಚಿಸಿದ ಪ್ರವಾಸಗಳೊಂದಿಗೆ."),
+    "emergency": ("ಬೆಂಗಳೂರು ತುರ್ತು ಸಂಖ್ಯೆಗಳು: ಆಂಬ್ಯುಲೆನ್ಸ್, ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ",
+                  "ಆಂಬ್ಯುಲೆನ್ಸ್ 108, ಪೊಲೀಸ್ 100, ಅಗ್ನಿಶಾಮಕ 101 ಮತ್ತು ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆಗಳು, ಜೊತೆಗೆ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಈಗ ತೆರೆದಿರುವ ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಔಷಧ ಅಂಗಡಿಗಳು."),
+    "weather": ("ಬೆಂಗಳೂರು ಇಂದಿನ ಹವಾಮಾನ ಮತ್ತು 7 ದಿನಗಳ ಮಳೆ ಮುನ್ಸೂಚನೆ",
+                "ಬೆಂಗಳೂರಿನ ಇಂದಿನ ಹವಾಮಾನ ಮತ್ತು 7 ದಿನಗಳ ಮುನ್ಸೂಚನೆ, ಮಳೆ ಎಚ್ಚರಿಕೆಗಳೊಂದಿಗೆ."),
+    "buses": ("ಬೆಂಗಳೂರು ಬಸ್‌ಗಳು ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣ ಪ್ರಯಾಣ",
+              "ಬೆಂಗಳೂರಿನ BMTC ಮಾಹಿತಿ, ಮೆಟ್ರೋ ಸಂಪರ್ಕಗಳು ಮತ್ತು ರಸ್ತೆ ಸೂಚನೆಗಳು."),
+    "notices": ("ಬೆಂಗಳೂರು ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು", "ಪ್ರದೇಶವಾರು ನೀರು, ವಿದ್ಯುತ್ ಮತ್ತು ಸಂಚಾರ ಸೂಚನೆಗಳು."),
+    "home-services": ("ಬೆಂಗಳೂರಿನಲ್ಲಿ ಪ್ಲಂಬರ್, ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಮತ್ತು ಇತರ ಮನೆ ಸೇವೆಗಳನ್ನು ಬುಕ್ ಮಾಡಿ",
+                      "ಸ್ಥಳೀಯ ಪ್ಲಂಬರ್, ಎಲೆಕ್ಟ್ರಿಷಿಯನ್, ಬಡಗಿ, ಪೇಂಟರ್, ಎಸಿ ರಿಪೇರಿ ಮತ್ತು ಇತರ ಸೇವೆಗಳನ್ನು ಸಮಯದ ಸ್ಲಾಟ್ ಪ್ರಕಾರ ಬುಕ್ ಮಾಡಿ. "
+                      "ನಿವಾಸಿಗಳ ರೇಟಿಂಗ್ ನೋಡಿ ಮತ್ತು ಕೆಲಸಗಾರರಿಗೆ ನೇರವಾಗಿ ಪಾವತಿಸಿ."),
+    "map": ("ಬೆಂಗಳೂರು ನಕ್ಷೆ", "ಬೆಂಗಳೂರಿನ ಅಂಗಡಿಗಳು, ದೇವಾಲಯಗಳು ಮತ್ತು ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ."),
+    "rentals": ("ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬಾಡಿಗೆಗೆ ಮನೆಗಳು, ಕೊಠಡಿಗಳು ಮತ್ತು ಪಿಜಿಗಳು",
+                "ಬೆಂಗಳೂರಿನಲ್ಲಿ ಪ್ರದೇಶವಾರು ಬಾಡಿಗೆಗೆ ಮನೆಗಳು, ಕೊಠಡಿಗಳು, ಪಿಜಿಗಳು ಮತ್ತು ಅಂಗಡಿಗಳು: ಬಾಡಿಗೆ, ಠೇವಣಿ, ಫೋಟೋಗಳು ಮತ್ತು ಮಾಲೀಕರ ಸಂಖ್ಯೆ."),
+    "blood": ("ಬೆಂಗಳೂರು ರಕ್ತದಾನಿಗಳು: ರಕ್ತ ಬೇಕೇ ಅಥವಾ ದಾನಿಯಾಗಿ",
+              "ರೋಗಿಗೆ ರಕ್ತ ಕೇಳಿ, ಹೊಂದುವ ದಾನಿಗಳಿಗೆ ಸ್ವಯಂಸೇವಕರು ಕರೆ ಮಾಡುತ್ತಾರೆ; ಅಥವಾ ಖಾಸಗಿ ದಾನಿಗಳ ಪಟ್ಟಿಗೆ ಸೇರಿ. "
+              "ದಾನಿಗಳ ವಿವರಗಳನ್ನು ಎಂದಿಗೂ ಪ್ರಕಟಿಸುವುದಿಲ್ಲ."),
+    "towns": ("ಬೆಂಗಳೂರು ಬಡಾವಣೆಗಳು", "ಬೆಂಗಳೂರಿನಲ್ಲಿ ಪ್ರದೇಶವಾರು ಅಂಗಡಿಗಳು ಮತ್ತು ಸೇವೆಗಳನ್ನು ನೋಡಿ."),
+    "today": ("ಶುಭೋದಯ ಬೆಂಗಳೂರು: ಇಂದಿನ ಹವಾಮಾನ, ಸೂಚನೆಗಳು ಮತ್ತು ಕಾರ್ಯಕ್ರಮಗಳು",
+              "ಬೆಂಗಳೂರಿನ ಇಂದಿನ ಮಾಹಿತಿ ಒಂದೇ ಕಾರ್ಡ್‌ನಲ್ಲಿ: ಹವಾಮಾನ, ವಿದ್ಯುತ್ ಮತ್ತು ನೀರಿನ ಸೂಚನೆಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು. ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ."),
+    "timings": ("ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇಂದಿನ ರಾಹು ಕಾಲ, ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತ",
+                "ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇಂದಿನ ರಾಹು ಕಾಲ, ಯಮಗಂಡ ಮತ್ತು ಗುಳಿಕ ಕಾಲ, ವಾರದ ಸೂರ್ಯೋದಯ ಮತ್ತು ಸೂರ್ಯಾಸ್ತ ಸಮಯಗಳೊಂದಿಗೆ."),
+    "holidays": ("ಈ ವರ್ಷ ಬೆಂಗಳೂರಿನ ರಜೆಗಳು ಮತ್ತು ಹಬ್ಬಗಳು",
+                 "ವರ್ಷದ ಸರ್ಕಾರಿ ರಜೆಗಳು, ಐಚ್ಛಿಕ ರಜೆಗಳು, ಬ್ಯಾಂಕ್ ರಜೆಗಳು ಮತ್ತು ಹಬ್ಬದ ದಿನಗಳು, ಮುಂದಿನ ರಜೆಯೊಂದಿಗೆ."),
+    "trains": ("ಬೆಂಗಳೂರು ರೈಲು ಸಮಯ: ನಿಲ್ದಾಣದ ಮುಂದಿನ ರೈಲುಗಳು",
+               "ಬೆಂಗಳೂರು ರೈಲು ನಿಲ್ದಾಣದ ಮುಂದಿನ ರೈಲುಗಳು: ಆಗಮನ ಮತ್ತು ನಿರ್ಗಮನ ಸಮಯ, ದಿನಗಳು ಮತ್ತು ಪ್ಲಾಟ್‌ಫಾರ್ಮ್, ರೈಲ್ವೆ ವೇಳಾಪಟ್ಟಿಯಿಂದ."),
+    "directory": ("ಬೆಂಗಳೂರು ಡೈರೆಕ್ಟರಿ", "ಬೆಂಗಳೂರಿನ ಸ್ಥಳೀಯ ಸೇವೆಗಳು ಮತ್ತು ಕಚೇರಿಗಳನ್ನು ಹುಡುಕಿ."),
+    "metro": ("ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ ಯೋಜಕ: ನಿಲ್ದಾಣಗಳು, ರೈಲು ಬದಲಾವಣೆ ಮತ್ತು ಪ್ರಯಾಣ ಸಮಯ",
+              "ಬೆಂಗಳೂರಿನಲ್ಲಿ ನಮ್ಮ ಮೆಟ್ರೋ ಪ್ರಯಾಣ ಯೋಜಿಸಿ: ಯಾವುದೇ ಎರಡು ನಿಲ್ದಾಣಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ (ಕಾಗುಣಿತ ತಪ್ಪಾದರೂ ಸರಿ). "
+              "ಮಾರ್ಗ, ಎಲ್ಲಿ ರೈಲು ಬದಲಿಸಬೇಕು, ನಿಲ್ದಾಣಗಳ ಸಂಖ್ಯೆ ಮತ್ತು ಅಂದಾಜು ಪ್ರಯಾಣ ಸಮಯ ನೋಡಿ."),
+    "contact": ("ಸಂಪರ್ಕಿಸಿ · ಬೆಂಗಳೂರು", "ಹೊಸ ಪಟ್ಟಿಯನ್ನು ಸೂಚಿಸಿ, ಸ್ಥಳವನ್ನು ಸರಿಪಡಿಸಿ ಅಥವಾ ಫೋಟೋ ಕಳುಹಿಸಿ."),
+    "board": ("ಬೆಂಗಳೂರು ಸಮುದಾಯ ಫಲಕ: ಕಳೆದುಹೋದ ಮತ್ತು ಸಿಕ್ಕ ವಸ್ತುಗಳು, ಖರೀದಿ ಮತ್ತು ಮಾರಾಟ",
+              "ಬೆಂಗಳೂರಿನಲ್ಲಿ ಕಳೆದುಹೋದ ಮತ್ತು ಸಿಕ್ಕ ವಸ್ತುಗಳು, ಮಾರಾಟಕ್ಕೆ, ಬೇಕಾಗಿರುವ ಮತ್ತು ಬಾಡಿಗೆಗೆ ಇರುವ ವಸ್ತುಗಳು, ನಿವಾಸಿಗಳ ಸೂಚನೆಗಳು. "
+              "ಪ್ರತಿ ಪೋಸ್ಟ್ ಅನ್ನು ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ."),
+    "alerts": ("ಬೆಂಗಳೂರು ಫೋನ್ ಎಚ್ಚರಿಕೆಗಳು", "ವಿದ್ಯುತ್ ಕಡಿತ, ನೀರಿನ ಸಮಯ ಮತ್ತು ಹಬ್ಬಗಳ ಎಚ್ಚರಿಕೆಗಳನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಪಡೆಯಿರಿ."),
+    "list-your-shop": ("ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಬೆಂಗಳೂರು ಪುಟದಲ್ಲಿ ಸೇರಿಸಿ",
+                       "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಬಹುದಾದ ಅಂಗಡಿ ಪುಟ: ಸಮಯ, ಫೋಟೋಗಳು, ಕರೆ ಮತ್ತು ದಾರಿ ಬಟನ್‌ಗಳೊಂದಿಗೆ."),
+    "polls": ("ಬೆಂಗಳೂರು ಸಮೀಕ್ಷೆಗಳು", "ಬೆಂಗಳೂರಿನ ಪ್ರಶ್ನೆಗಳ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಒಂದು ಮತ."),
+}
+
+# Kannada labels for the plain links at the top of crawler pages.
+NAV_KN = {"": "ಮುಖಪುಟ", "temples": "ದೇವಾಲಯಗಳು", "visit": "ನೋಡಬೇಕಾದ ಸ್ಥಳಗಳು", "buses": "ಬಸ್‌ಗಳು",
+          "emergency": "ತುರ್ತು", "weather": "ಹವಾಮಾನ", "notices": "ಸೂಚನೆಗಳು"}
+
+
+def kn_text(path: str) -> tuple[str, str] | None:
+    """Kannada (title, description) of a section page of a Kannada town, or None."""
+    if locations.here().second_lang != "kn":
+        return None
+    parts = [p for p in path.strip("/").split("/") if p]
+    if len(parts) > 1:
+        return None
+    return KN_PAGES.get(parts[0] if parts else "")
+
+
+def lang_query(lang: str) -> str:
+    return "?lang=te" if lang == "te" else "?lang=kn" if lang == "kn" else ""
+
+
 def page_text(head: str) -> tuple[str, str, str, str]:
     """(title_en, title_te, description_en, description_te) of a page, for the current town."""
     h = locations.here()
@@ -393,7 +461,7 @@ def page_text(head: str) -> tuple[str, str, str, str]:
 
 def town_name(lang: str) -> str:
     h = locations.here()
-    return h.name_te if lang == "te" else h.name_en
+    return h.name_te if lang in ("te", "kn") else h.name_en
 
 
 def site() -> str:
@@ -402,7 +470,7 @@ def site() -> str:
 
 def url_for(path: str, lang: str) -> str:
     """Absolute address of a page of the current town (/adoni/... for towns other than the default)."""
-    return site() + locations.path(path) + ("?lang=te" if lang == "te" else "")
+    return site() + locations.path(path) + lang_query(lang)
 
 
 def _pick(lang: str, en: str | None, te: str | None) -> str:
@@ -410,7 +478,7 @@ def _pick(lang: str, en: str | None, te: str | None) -> str:
 
 
 def _link(path: str, text: str, lang: str) -> str:
-    return f'<a href="{e(locations.path(path) + ("?lang=te" if lang == "te" else ""))}">{e(text)}</a>'
+    return f'<a href="{e(locations.path(path) + lang_query(lang))}">{e(text)}</a>'
 
 
 def _paras(text: str | None) -> str:
@@ -533,6 +601,8 @@ def build(path: str, db: Session, lang: str) -> Page:
     page.noindex = head in ("neighbourhood", "search", "admin", "owner", "ad-report", "clinic-token", "society", "wishes", "posters", "me") or (head == "list-your-shop" and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
+    if lang == "kn" and (kt := kn_text(path)):
+        page.title, page.description = kt
     if rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db):
         page.noindex = True
     name = page_text(head)[1 if lang == "te" else 0].split(":")[0] if head in PAGES else ""
@@ -819,7 +889,7 @@ def _home(page: Page, db: Session, lang: str) -> None:
         "name": "mana-ooru.com" if root else f"Mana Ooru {h.name_en}",
         "alternateName": [f"Mana Ooru {h.name_en}", f"{local} {h.name_te}", "Mana-Ooru.com", h.name_en, h.name_te]
         if root else [f"{local} {h.name_te}", h.name_en, h.name_te],
-        "url": url_for("/", "en"), "inLanguage": ["en", "te"],
+        "url": url_for("/", "en"), "inLanguage": ["en", h.second_lang],
         "potentialAction": {"@type": "SearchAction", "target": f"{site()}{locations.prefix()}/search?q={{query}}",
                             "query-input": "required name=query"},
     })
@@ -959,16 +1029,27 @@ def svc_abs(url: str) -> str:
 
 def nav_html(lang: str) -> str:
     return '<nav aria-label="Main"><ul>' + "".join(
-        f"<li>{_link('/' + p if p else '/', te if lang == 'te' else en, lang)}</li>" for p, en, te in NAV) + "</ul></nav>"
+        f"<li>{_link('/' + p if p else '/', _nav_label(p, en, te, lang), lang)}</li>" for p, en, te in NAV) + "</ul></nav>"
+
+
+def _nav_label(path: str, en: str, te: str, lang: str) -> str:
+    if lang == "te":
+        return te
+    if lang == "kn":
+        return f"{locations.here().name_te} ಬಗ್ಗೆ" if path == "about" else NAV_KN.get(path, en)
+    return en
 
 
 def snapshot(page: Page, lang: str, path: str) -> str:
     """Plain HTML of the page for crawlers and before JavaScript loads."""
     here_path = locations.path(path)
     switch = ""
-    if locations.here().second_lang == "te":  # Kannada towns' pages are English for crawlers (see pages.py)
+    if locations.here().second_lang == "te":
         other, other_href = ("English", here_path) if lang == "te" else ("తెలుగు", here_path + "?lang=te")
         switch = f'<p><a href="{e(other_href)}" hreflang="{"en" if lang == "te" else "te"}">{e(other)}</a></p>'
+    elif kn_text(path):  # Kannada towns: only pages with Kannada text have a Kannada address
+        other, other_href = ("English", here_path) if lang == "kn" else ("ಕನ್ನಡ", here_path + "?lang=kn")
+        switch = f'<p><a href="{e(other_href)}" hreflang="{"en" if lang == "kn" else "kn"}">{e(other)}</a></p>'
     return f'<div class="wrap seo-snapshot">{nav_html(lang)}<main><h1>{e(page.title)}</h1>{page.body}</main>{switch}</div>'
 
 
