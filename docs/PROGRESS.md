@@ -398,6 +398,13 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [x] Imported 51 KRP leads into the private review queue. Five survey streets are available. No visits have been marked complete.
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
+- [ ] **Market prices: the live site has none yet** (checked 14 December 2026). Until there is a Pattikonda price from the last 60 days, the crop list on `/market-prices` stays empty and the crop pages (`/market-prices/onion` and others) show "page not found". To fill it:
+  - Download a price report from agmarknet.gov.in (Andhra Pradesh → Kurnool → Pattikonda, or Adoni / Kurnool if Pattikonda has none; Tomato and other crops; the last 2–4 weeks).
+  - Save it as CSV (open the `.xls` in Excel or Google Sheets, then save as CSV; title lines at the top are fine) and upload it in Admin → market prices. Under 5 MB; days already saved are kept unless you tick replace.
+  - Or type the day's price by hand in the same tab, only from the market yard or a trader that day. No sample prices on the live site.
+  - Keep uploading regularly.
+  - The `DATA_GOV_API_KEY` fetch above is untested; data.gov.in listed this API as "available on request".
+- [x] Sitemap: no change needed for prices. It adds each crop page (English and `?lang=te`) by itself once the crop has a price from the last 30 days. After uploading, check https://mana-ooru.com/sitemap.xml, then request indexing for `/market-prices?lang=te` and one or two crop pages. No resubmitting needed.
 - [ ] Delete the unused Cloudflare R2 token `manaooru-render`.
 - [x] Google Search Console: mana-ooru.com added and `sitemap.xml` submitted (12 December 2026; Google read it on 13 December). Indexing requested on 14 December for the home, market prices and buses pages, after the title and site-name changes (#148, #157). Still to do: request indexing for the main `?lang=te` pages (market prices, buses, emergency, weather, temples) after #167; remove the stray `/` sitemap entry; and check Indexing → Pages after a week (the Indexed count should rise toward 224).
 - [ ] Trademark check for "Mana Ooru" on tmrsearch.ipindia.gov.in, since another app (manaooru.co.in) uses a similar name.
