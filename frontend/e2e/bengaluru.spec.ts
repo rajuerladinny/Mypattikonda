@@ -1109,3 +1109,12 @@ test("main search finds Kodigehalli places from the local lists",async({page})=>
   await expect(page.locator("main h1, main .panel-mist").first()).toBeVisible();
   await expect(page.getByTestId("kodigehalli-hits")).toHaveCount(0);
 });
+
+test("weddings page is in Kannada for Bengaluru, with no Telugu", async ({ page }) => {
+  await page.goto("/bengaluru/weddings?lang=kn");
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("ಮದುವೆಗಳು · ಬೆಂಗಳೂರು");
+  await expect(main).toContainText("ಕಲ್ಯಾಣ ಮಂಟಪಗಳು");
+  await expect(main).toContainText("ನಿಮ್ಮ ವ್ಯಾಪಾರ ಸೇರಿಸಿ");
+  expect(await main.innerText()).not.toMatch(/[ఀ-౿]/);
+});

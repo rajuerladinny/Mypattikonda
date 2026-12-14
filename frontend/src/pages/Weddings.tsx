@@ -11,11 +11,21 @@ import { formatDate, todayIST, useTitle } from "../util";
 export const WEDDING_CATEGORIES = ["function-halls", "caterers", "tent-houses", "photographers", "purohits", "band-dj", "beauty-mehendi"];
 const ICON: Record<string, string> = { "function-halls": "🏛️", caterers: "🍛", "tent-houses": "⛺", photographers: "📸", purohits: "🪔", "band-dj": "🥁", "beauty-mehendi": "💄" };
 
+/* Kannada towns (Bengaluru): the categories only carry Telugu names, so the Kannada ones live here. */
+const KN_GROUP: Record<string, string> = { "function-halls": "ಕಲ್ಯಾಣ ಮಂಟಪಗಳು, ಫಂಕ್ಷನ್ ಹಾಲ್‌ಗಳು", caterers: "ಅಡುಗೆಯವರು, ಕೇಟರಿಂಗ್", "tent-houses": "ಶಾಮಿಯಾನ, ಅಲಂಕಾರ",
+  photographers: "ಫೋಟೋಗ್ರಾಫರ್, ವಿಡಿಯೋಗ್ರಾಫರ್", purohits: "ಪುರೋಹಿತರು, ಪಂಡಿತರು", "band-dj": "ಬ್ಯಾಂಡ್, ನಾದಸ್ವರ, ಡಿಜೆ", "beauty-mehendi": "ಮದುವೆ ಮೇಕಪ್, ಮೆಹಂದಿ" };
+
+/** English, Telugu or Kannada, by the reader's language ("{town}" is filled in for each). */
+function useSay() {
+  const { lang, pick } = useLang();
+  return (en: string, te: string | null, kn: string) => (lang === "kn" ? pick(en, kn) : pick(en, te));
+}
+
 interface Group { slug: string; name_en: string; name_te: string | null; places: Card[] }
 
 export function Weddings() {
-  const { pick } = useLang();
-  const title = pick("Weddings in {town}", "{townTe}లో పెళ్లిళ్లు");
+  const say = useSay();
+  const title = say("Weddings in {town}", "{townTe}లో పెళ్లిళ్లు", "ಮದುವೆಗಳು · {townTe}");
   useTitle(title);
   const q = useQuery({ queryKey: ["weddings"], queryFn: () => request<{ groups: Group[] }>("/weddings") });
   const groups = q.data?.groups ?? [];
@@ -24,12 +34,12 @@ export function Weddings() {
       <section className="relative isolate overflow-hidden bg-gradient-to-br from-tomato-700 via-tomato-600 to-turmeric-500 text-white">
         <span aria-hidden="true" className="absolute -right-10 -top-10 -z-10 text-[10rem] opacity-15">🪷</span>
         <div className="wrap py-10">
-          <nav className="mb-3 text-sm text-white/80" aria-label="Breadcrumb"><Link to="/" className="text-white/90">{pick("Home", "హోమ్")}</Link> / {pick("Weddings", "పెళ్లిళ్లు")}</nav>
+          <nav className="mb-3 text-sm text-white/80" aria-label="Breadcrumb"><Link to="/" className="text-white/90">{say("Home", "హోమ్", "ಮುಖಪುಟ")}</Link> / {say("Weddings", "పెళ్లిళ్లు", "ಮದುವೆಗಳು")}</nav>
           <h1 className="mb-2 text-white">💐 {title}</h1>
-          <p className="m-0 max-w-2xl text-lg text-white/90">{pick("Function halls with their free dates, caterers, tent houses, photographers, purohits, band and bridal makeup. Send an enquiry in one tap.",
-            "ఖాళీ తేదీలతో ఫంక్షన్ హాళ్లు, క్యాటరర్లు, టెంట్ హౌస్‌లు, ఫోటోగ్రాఫర్లు, పురోహితులు, బ్యాండ్, పెళ్లి మేకప్. ఒక్క టచ్‌తో ఎంక్వైరీ పంపండి.")}</p>
+          <p className="m-0 max-w-2xl text-lg text-white/90">{say("Function halls with their free dates, caterers, tent houses, photographers, purohits, band and bridal makeup. Send an enquiry in one tap.",
+            "ఖాళీ తేదీలతో ఫంక్షన్ హాళ్లు, క్యాటరర్లు, టెంట్ హౌస్‌లు, ఫోటోగ్రాఫర్లు, పురోహితులు, బ్యాండ్, పెళ్లి మేకప్. ఒక్క టచ్‌తో ఎంక్వైరీ పంపండి.", "ಖಾಲಿ ದಿನಾಂಕಗಳೊಂದಿಗೆ ಕಲ್ಯಾಣ ಮಂಟಪಗಳು, ಅಡುಗೆಯವರು, ಶಾಮಿಯಾನ, ಫೋಟೋಗ್ರಾಫರ್‌ಗಳು, ಪುರೋಹಿತರು, ಬ್ಯಾಂಡ್ ಮತ್ತು ಮದುವೆ ಮೇಕಪ್. ಒಂದೇ ಸ್ಪರ್ಶದಲ್ಲಿ ವಿಚಾರಣೆ ಕಳುಹಿಸಿ.")}</p>
           <ul className="m-0 mt-5 flex list-none flex-wrap gap-2 p-0">
-            {groups.filter((g) => g.places.length > 0).map((g) => <li key={g.slug}><a href={`#w-${g.slug}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-4 font-semibold text-white no-underline ring-1 ring-white/30 hover:bg-white/25">{ICON[g.slug]} {pick(g.name_en, g.name_te)} <span className="text-white/75">({g.places.length})</span></a></li>)}
+            {groups.filter((g) => g.places.length > 0).map((g) => <li key={g.slug}><a href={`#w-${g.slug}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-4 font-semibold text-white no-underline ring-1 ring-white/30 hover:bg-white/25">{ICON[g.slug]} {say(g.name_en, g.name_te, KN_GROUP[g.slug] ?? g.name_en)} <span className="text-white/75">({g.places.length})</span></a></li>)}
           </ul>
         </div>
       </section>
@@ -37,15 +47,15 @@ export function Weddings() {
         {q.isLoading && <div className="skeleton" style={{ height: 300, marginTop: 24 }} aria-hidden="true" />}
         {groups.filter((g) => g.places.length > 0).map((g) => (
           <section key={g.slug} id={`w-${g.slug}`} className="pt-10" aria-labelledby={`wh-${g.slug}`}>
-            <h2 id={`wh-${g.slug}`}>{ICON[g.slug]} {pick(g.name_en, g.name_te)}</h2>
+            <h2 id={`wh-${g.slug}`}>{ICON[g.slug]} {say(g.name_en, g.name_te, KN_GROUP[g.slug] ?? g.name_en)}</h2>
             <ul className="cards-grid grid-3">{g.places.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
           </section>
         ))}
         {groups.some((g) => g.places.length === 0) && q.data && (
-          <p className="mt-8 text-ink-2">{pick("Not listed yet:", "ఇంకా లేనివి:")} {groups.filter((g) => g.places.length === 0).map((g) => `${ICON[g.slug]} ${pick(g.name_en, g.name_te)}`).join(" · ")}</p>
+          <p className="mt-8 text-ink-2">{say("Not listed yet:", "ఇంకా లేనివి:", "ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ:")} {groups.filter((g) => g.places.length === 0).map((g) => `${ICON[g.slug]} ${say(g.name_en, g.name_te, KN_GROUP[g.slug] ?? g.name_en)}`).join(" · ")}</p>
         )}
-        <p className="panel panel-mist" style={{ marginTop: 16 }}>{pick("Run a hall or a wedding service? Get listed, keep your free dates up to date from your phone, and receive enquiries.",
-          "హాల్ లేదా పెళ్లి సేవ నడుపుతున్నారా? లిస్ట్ అవ్వండి, ఫోన్ నుంచే ఖాళీ తేదీలు మార్చండి, ఎంక్వైరీలు పొందండి.")} <Link to="/list-your-shop">{pick("List your business", "మీ వ్యాపారం చేర్చండి")} →</Link></p>
+        <p className="panel panel-mist" style={{ marginTop: 16 }}>{say("Run a hall or a wedding service? Get listed, keep your free dates up to date from your phone, and receive enquiries.",
+          "హాల్ లేదా పెళ్లి సేవ నడుపుతున్నారా? లిస్ట్ అవ్వండి, ఫోన్ నుంచే ఖాళీ తేదీలు మార్చండి, ఎంక్వైరీలు పొందండి.", "ಮಂಟಪ ಅಥವಾ ಮದುವೆ ಸೇವೆ ನಡೆಸುತ್ತೀರಾ? ಪಟ್ಟಿಗೆ ಸೇರಿ, ಫೋನ್‌ನಿಂದಲೇ ಖಾಲಿ ದಿನಾಂಕಗಳನ್ನು ನವೀಕರಿಸಿ, ವಿಚಾರಣೆಗಳನ್ನು ಪಡೆಯಿರಿ.")} <Link to="/list-your-shop">{say("List your business", "మీ వ్యాపారం చేర్చండి", "ನಿಮ್ಮ ವ್ಯಾಪಾರ ಸೇರಿಸಿ")} →</Link></p>
       </div>
     </>
   );
@@ -58,7 +68,7 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 function MonthGrid({ month, days, onPick }: { month: Date; days: Map<string, DayStatus>; onPick?: (iso: string) => void }) {
   const { lang } = useLang();
-  const locale = lang === "te" ? "te-IN" : "en-IN";
+  const locale = lang === "te" ? "te-IN" : lang === "kn" ? "kn-IN" : "en-IN";
   const today = todayIST();
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const lead = (first.getDay() + 6) % 7; // Monday first
@@ -85,12 +95,12 @@ function MonthGrid({ month, days, onPick }: { month: Date; days: Map<string, Day
 }
 
 function Legend() {
-  const { pick } = useLang();
+  const say = useSay();
   return (
     <p className="mt-3 flex flex-wrap gap-4 text-sm">
-      <span><span className="mr-1 inline-block size-3 rounded bg-leaf-50 ring-1 ring-leaf-200" />{pick("Free", "ఖాళీ")}</span>
-      <span><span className="mr-1 inline-block size-3 rounded bg-turmeric-400" />{pick("Held", "తాత్కాలికంగా బుక్")}</span>
-      <span><span className="mr-1 inline-block size-3 rounded bg-tomato-600" />{pick("Booked", "బుక్ అయింది")}</span>
+      <span><span className="mr-1 inline-block size-3 rounded bg-leaf-50 ring-1 ring-leaf-200" />{say("Free", "ఖాళీ", "ಖಾಲಿ")}</span>
+      <span><span className="mr-1 inline-block size-3 rounded bg-turmeric-400" />{say("Held", "తాత్కాలికంగా బుక్", "ತಾತ್ಕಾಲಿಕವಾಗಿ ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ")}</span>
+      <span><span className="mr-1 inline-block size-3 rounded bg-tomato-600" />{say("Booked", "బుక్ అయింది", "ಬುಕ್ ಆಗಿದೆ")}</span>
     </p>
   );
 }
@@ -101,7 +111,7 @@ function useMonths(n: number) {
 
 /** On a function hall's page: which days are free in the next months. */
 export function HallAvailability({ slug }: { slug: string }) {
-  const { pick } = useLang();
+  const say = useSay();
   const q = useQuery({ queryKey: ["hall-cal", slug], queryFn: () => request<{ days: { day: string; status: DayStatus }[] }>(`/halls/${encodeURIComponent(slug)}/calendar`) });
   const [page, setPage] = useState(0);
   const months = useMonths(12);
@@ -110,44 +120,44 @@ export function HallAvailability({ slug }: { slug: string }) {
   return (
     <section className="panel" style={{ marginTop: 16 }} aria-labelledby="cal-h">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="cal-h" className="m-0 text-xl">📅 {pick("Free dates", "ఖాళీ తేదీలు")}</h2>
+        <h2 id="cal-h" className="m-0 text-xl">📅 {say("Free dates", "ఖాళీ తేదీలు", "ಖಾಲಿ ದಿನಾಂಕಗಳು")}</h2>
         <div className="btn-row">
-          <button type="button" className="btn btn-quiet btn-small" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={pick("Earlier months", "ముందు నెలలు")}>‹</button>
-          <button type="button" className="btn btn-quiet btn-small" disabled={page >= 5} onClick={() => setPage(page + 1)} aria-label={pick("Later months", "తర్వాతి నెలలు")}>›</button>
+          <button type="button" className="btn btn-quiet btn-small" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={say("Earlier months", "ముందు నెలలు", "ಹಿಂದಿನ ತಿಂಗಳುಗಳು")}>‹</button>
+          <button type="button" className="btn btn-quiet btn-small" disabled={page >= 5} onClick={() => setPage(page + 1)} aria-label={say("Later months", "తర్వాతి నెలలు", "ಮುಂದಿನ ತಿಂಗಳುಗಳು")}>›</button>
         </div>
       </div>
       <div className="mt-4 grid gap-6 sm:grid-cols-2">{shown.map((m) => <MonthGrid key={m.toISOString()} month={m} days={days} />)}</div>
       <Legend />
-      <p className="small muted" style={{ marginBottom: 0 }}>{pick("Kept up to date by the hall. Always confirm with them before you fix a date.", "హాల్ వారు నవీకరిస్తారు. తేదీ ఖరారు చేసే ముందు వారితో నిర్ధారించుకోండి.")}</p>
+      <p className="small muted" style={{ marginBottom: 0 }}>{say("Kept up to date by the hall. Always confirm with them before you fix a date.", "హాల్ వారు నవీకరిస్తారు. తేదీ ఖరారు చేసే ముందు వారితో నిర్ధారించుకోండి.", "ಮಂಟಪದವರು ನವೀಕರಿಸುತ್ತಾರೆ. ದಿನಾಂಕ ನಿಗದಿ ಮಾಡುವ ಮೊದಲು ಅವರೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.")}</p>
     </section>
   );
 }
 
 /** "Send enquiry" for any wedding service. */
 export function EnquiryForm({ slug, name }: { slug: string; name: string }) {
-  const { pick } = useLang();
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", phone: "", event_date: "", guests: "", message: "", website: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({ mutationFn: () => request<{ ok: boolean; direct: boolean }>(`/places/${encodeURIComponent(slug)}/enquiry`, { body: {
     name: f.name, phone: f.phone, event_date: f.event_date || null, guests: f.guests ? Number(f.guests) : null, message: f.message || null, website: f.website || null } }) });
-  if (m.isSuccess) return <p className="success" role="status" style={{ marginTop: 16 }}>✅ {m.data.direct ? pick(`Sent to ${name}. They will call you back.`, `${name} వారికి పంపాం. వారు మీకు ఫోన్ చేస్తారు.`)
-    : pick(`Sent. Our editors will pass it to ${name}, who will call you back.`, `పంపాం. మా ఎడిటర్లు ${name} వారికి అందజేస్తారు; వారు మీకు ఫోన్ చేస్తారు.`)}</p>;
-  if (!open) return <button type="button" className="btn" style={{ marginTop: 16 }} onClick={() => setOpen(true)}>✉️ {pick("Send enquiry", "ఎంక్వైరీ పంపండి")}</button>;
+  if (m.isSuccess) return <p className="success" role="status" style={{ marginTop: 16 }}>✅ {m.data.direct ? say(`Sent to ${name}. They will call you back.`, `${name} వారికి పంపాం. వారు మీకు ఫోన్ చేస్తారు.`, `${name} ಅವರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಅವರು ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ.`)
+    : say(`Sent. Our editors will pass it to ${name}, who will call you back.`, `పంపాం. మా ఎడిటర్లు ${name} వారికి అందజేస్తారు; వారు మీకు ఫోన్ చేస్తారు.`, `ಕಳುಹಿಸಲಾಗಿದೆ. ನಮ್ಮ ಸಂಪಾದಕರು ${name} ಅವರಿಗೆ ತಲುಪಿಸುತ್ತಾರೆ; ಅವರು ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ.`)}</p>;
+  if (!open) return <button type="button" className="btn" style={{ marginTop: 16 }} onClick={() => setOpen(true)}>✉️ {say("Send enquiry", "ఎంక్వైరీ పంపండి", "ವಿಚಾರಣೆ ಕಳುಹಿಸಿ")}</button>;
   return (
     <form className="form panel" style={{ marginTop: 16 }} onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
-      <h2 className="m-0 text-xl">✉️ {pick(`Enquiry to ${name}`, `${name} వారికి ఎంక్వైరీ`)}</h2>
+      <h2 className="m-0 text-xl">✉️ {say(`Enquiry to ${name}`, `${name} వారికి ఎంక్వైరీ`, `${name} ಅವರಿಗೆ ವಿಚಾರಣೆ`)}</h2>
       <div className="cards-grid grid-2">
-        <div className="field"><label htmlFor="eq-n">{pick("Your name", "మీ పేరు")}</label><input id="eq-n" className="input" required minLength={2} maxLength={80} value={f.name} onChange={set("name")} /></div>
-        <div className="field"><label htmlFor="eq-p">{pick("Mobile number", "మొబైల్ నంబర్")}</label><input id="eq-p" className="input" type="tel" required value={f.phone} onChange={set("phone")} /></div>
-        <div className="field"><label htmlFor="eq-d">{pick("Function date", "కార్యక్రమం తేదీ")}</label><input id="eq-d" className="input" type="date" min={todayIST()} value={f.event_date} onChange={set("event_date")} /></div>
-        <div className="field"><label htmlFor="eq-g">{pick("Number of guests", "అతిథుల సంఖ్య")}</label><input id="eq-g" className="input" type="number" min={1} value={f.guests} onChange={set("guests")} /></div>
+        <div className="field"><label htmlFor="eq-n">{say("Your name", "మీ పేరు", "ನಿಮ್ಮ ಹೆಸರು")}</label><input id="eq-n" className="input" required minLength={2} maxLength={80} value={f.name} onChange={set("name")} /></div>
+        <div className="field"><label htmlFor="eq-p">{say("Mobile number", "మొబైల్ నంబర్", "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ")}</label><input id="eq-p" className="input" type="tel" required value={f.phone} onChange={set("phone")} /></div>
+        <div className="field"><label htmlFor="eq-d">{say("Function date", "కార్యక్రమం తేదీ", "ಕಾರ್ಯಕ್ರಮದ ದಿನಾಂಕ")}</label><input id="eq-d" className="input" type="date" min={todayIST()} value={f.event_date} onChange={set("event_date")} /></div>
+        <div className="field"><label htmlFor="eq-g">{say("Number of guests", "అతిథుల సంఖ్య", "ಅತಿಥಿಗಳ ಸಂಖ್ಯೆ")}</label><input id="eq-g" className="input" type="number" min={1} value={f.guests} onChange={set("guests")} /></div>
       </div>
-      <div className="field"><label htmlFor="eq-m">{pick("Message (optional)", "సందేశం (ఐచ్ఛికం)")}</label><textarea id="eq-m" rows={3} maxLength={800} value={f.message} onChange={set("message")} /></div>
-      <p className="small muted" style={{ margin: 0 }}>🔒 {pick("Your number is shared only with this business and our editors.", "మీ నంబర్ ఈ వ్యాపారానికి, మా ఎడిటర్లకు మాత్రమే.")}</p>
+      <div className="field"><label htmlFor="eq-m">{say("Message (optional)", "సందేశం (ఐచ్ఛికం)", "ಸಂದೇಶ (ಐಚ್ಛಿಕ)")}</label><textarea id="eq-m" rows={3} maxLength={800} value={f.message} onChange={set("message")} /></div>
+      <p className="small muted" style={{ margin: 0 }}>🔒 {say("Your number is shared only with this business and our editors.", "మీ నంబర్ ఈ వ్యాపారానికి, మా ఎడిటర్లకు మాత్రమే.", "ನಿಮ್ಮ ಸಂಖ್ಯೆ ಈ ವ್ಯಾಪಾರ ಮತ್ತು ನಮ್ಮ ಸಂಪಾದಕರಿಗೆ ಮಾತ್ರ.")}</p>
       <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
       {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
-      <div className="btn-row"><button className="btn" disabled={m.isPending}>{pick("Send", "పంపండి")}</button><button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>{pick("Cancel", "రద్దు")}</button></div>
+      <div className="btn-row"><button className="btn" disabled={m.isPending}>{say("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button><button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>{say("Cancel", "రద్దు", "ರದ್ದು")}</button></div>
     </form>
   );
 }
@@ -155,7 +165,7 @@ export function EnquiryForm({ slug, name }: { slug: string; name: string }) {
 /* ---------- on the owner's private page ---------- */
 
 export function OwnerHallCalendar({ ownerKey }: { ownerKey: string }) {
-  const { pick } = useLang();
+  const say = useSay();
   const headers = { "X-Owner-Key": ownerKey };
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["owner-cal", ownerKey], retry: false, queryFn: () => request<{ days: { day: string; status: DayStatus }[] }>("/owner/calendar", { headers }) });
@@ -171,12 +181,12 @@ export function OwnerHallCalendar({ ownerKey }: { ownerKey: string }) {
   const cycle = (iso: string) => { const s = days.get(iso); save.mutate({ day: iso, status: s === undefined ? "booked" : s === "booked" ? "tentative" : null }); };
   return (
     <section className="panel mt-8" aria-labelledby="oc-h">
-      <h2 id="oc-h">📅 {pick("Your bookings calendar", "మీ బుకింగ్ క్యాలెండర్")}</h2>
-      <p className="text-ink-2">{pick("Tap a day: once for booked, twice for held (tentative), three times to make it free again. Changes show on your hall's page straight away.",
-        "రోజుపై ఒకసారి నొక్కితే బుక్, రెండుసార్లు తాత్కాలికం, మూడుసార్లు మళ్లీ ఖాళీ. మార్పులు వెంటనే మీ హాల్ పేజీలో కనిపిస్తాయి.")}</p>
+      <h2 id="oc-h">📅 {say("Your bookings calendar", "మీ బుకింగ్ క్యాలెండర్", "ನಿಮ್ಮ ಬುಕಿಂಗ್ ಕ್ಯಾಲೆಂಡರ್")}</h2>
+      <p className="text-ink-2">{say("Tap a day: once for booked, twice for held (tentative), three times to make it free again. Changes show on your hall's page straight away.",
+        "రోజుపై ఒకసారి నొక్కితే బుక్, రెండుసార్లు తాత్కాలికం, మూడుసార్లు మళ్లీ ఖాళీ. మార్పులు వెంటనే మీ హాల్ పేజీలో కనిపిస్తాయి.", "ದಿನದ ಮೇಲೆ ಒಮ್ಮೆ ಒತ್ತಿದರೆ ಬುಕ್, ಎರಡು ಬಾರಿ ತಾತ್ಕಾಲಿಕ, ಮೂರು ಬಾರಿ ಮತ್ತೆ ಖಾಲಿ. ಬದಲಾವಣೆಗಳು ತಕ್ಷಣ ನಿಮ್ಮ ಮಂಟಪದ ಪುಟದಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.")}</p>
       <div className="btn-row" style={{ justifyContent: "flex-end" }}>
-        <button type="button" className="btn btn-quiet btn-small" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={pick("Earlier months", "ముందు నెలలు")}>‹</button>
-        <button type="button" className="btn btn-quiet btn-small" disabled={page >= 5} onClick={() => setPage(page + 1)} aria-label={pick("Later months", "తర్వాతి నెలలు")}>›</button>
+        <button type="button" className="btn btn-quiet btn-small" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={say("Earlier months", "ముందు నెలలు", "ಹಿಂದಿನ ತಿಂಗಳುಗಳು")}>‹</button>
+        <button type="button" className="btn btn-quiet btn-small" disabled={page >= 5} onClick={() => setPage(page + 1)} aria-label={say("Later months", "తర్వాతి నెలలు", "ಮುಂದಿನ ತಿಂಗಳುಗಳು")}>›</button>
       </div>
       <div className="mt-3 grid gap-6 sm:grid-cols-2">{months.slice(page * 2, page * 2 + 2).map((m) => <MonthGrid key={m.toISOString()} month={m} days={days} onPick={cycle} />)}</div>
       <Legend />
@@ -188,17 +198,18 @@ export function OwnerHallCalendar({ ownerKey }: { ownerKey: string }) {
 interface OwnerEnquiry { id: number; name: string; phone: string; event_date: string | null; guests: number | null; message: string | null; status: string; created_at: string }
 
 export function OwnerEnquiries({ ownerKey }: { ownerKey: string }) {
-  const { pick, locale } = useLang();
+  const { locale } = useLang();
+  const say = useSay();
   const q = useQuery({ queryKey: ["owner-enq", ownerKey], retry: false, queryFn: () => request<{ enquiries: OwnerEnquiry[] }>("/owner/enquiries", { headers: { "X-Owner-Key": ownerKey } }) });
   if (!q.data?.enquiries.length) return null;
   return (
     <section className="panel mt-8" aria-labelledby="oe-h">
-      <h2 id="oe-h">✉️ {pick("Enquiries", "ఎంక్వైరీలు")}</h2>
+      <h2 id="oe-h">✉️ {say("Enquiries", "ఎంక్వైరీలు", "ವಿಚಾರಣೆಗಳು")}</h2>
       <ul className="m-0 grid list-none gap-2 p-0">
         {q.data.enquiries.map((e) => (
           <li key={e.id} className={`rounded-2xl border p-3 ${e.status === "new" ? "border-turmeric-200 bg-turmeric-50" : "border-clay bg-cream"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>{e.name}{e.status === "new" && <span className="tag tag-demo" style={{ marginLeft: 8 }}>{pick("New", "కొత్తది")}</span>}</strong>
+              <strong>{e.name}{e.status === "new" && <span className="tag tag-demo" style={{ marginLeft: 8 }}>{say("New", "కొత్తది", "ಹೊಸದು")}</span>}</strong>
               <span className="text-sm text-ink-2">{formatDate(e.created_at.slice(0, 10), locale)}</span>
             </div>
             <div className="text-sm">{[e.event_date && `📅 ${formatDate(e.event_date, locale)}`, e.guests && `👥 ${e.guests}`].filter(Boolean).join(" · ")}</div>
