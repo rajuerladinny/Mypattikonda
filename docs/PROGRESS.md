@@ -8,7 +8,7 @@ For what's still pending, see section 9 (updated 14 December 2026).
 
 ## Done so far (14 December 2026)
 
-Pull requests up to #165 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+Pull requests up to #167 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
 
 **Pattikonda town guide (#1–#23)**
 - Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
@@ -70,6 +70,11 @@ Pull requests up to #165 merged. Live at https://mana-ooru.com since 12 December
 - Bengaluru's main 23 pages have Kannada titles and descriptions, with Kannada addresses (`?lang=kn`) in the sitemap and English ↔ Kannada links. They enter Google only once Bengaluru is published (#161).
 - Bengaluru's English text for Google speaks of Bengaluru and Karnataka: no tomato price, Andhra Pradesh schemes or certificates, or "Bengaluru town". For every town, the plain links Google reads use the town's own name, and places and events carry the town's own state (#163).
 - Text on screen: Bengaluru's About page, price heading, price-alert hint, footer strip and price poster no longer mention tomato or Kurnool, in English, Telugu and Kannada. Adoni and the other towns lost the same Pattikonda wording. Pattikonda keeps its own (#165).
+
+**More Telugu on the Telugu pages (#167)**
+- 17 main pages (prices, buses, temples, places to visit, weather, emergency, doctors, shops, notices, events, schemes, today, farmers, offices, schools, holidays, alerts) now have an "ఈ పేజీ గురించి" (about this page) and an "ఎలా ఉపయోగించాలి" (how to use it) section in Telugu on `?lang=te`, and the same in English on the English pages. The text only describes what the site does; nothing about the town is made up.
+- The Telugu pages also list real data in Telugu: each crop's latest price (last 60 days), bus routes with Telugu destination names and first times, and emergency numbers with Telugu labels.
+- Telugu words in the page text Google reads, live: market prices about 20 → 96, buses about 25 → 89, emergency about 30 → 100, weather about 20 → 66. Bengaluru is unchanged.
 
 What's still pending is in section 9.
 
@@ -383,7 +388,7 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **14 December 2026**, after #165. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **14 December 2026**, after #167. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
 
 The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
@@ -394,7 +399,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
 - [ ] Delete the unused Cloudflare R2 token `manaooru-render`.
-- [x] Google Search Console: mana-ooru.com added and `sitemap.xml` submitted (12 December 2026; Google read it on 13 December). Indexing requested on 14 December for the home, market prices and buses pages, after the title and site-name changes (#148, #157). Still to do: remove the stray `/` sitemap entry, and check Indexing → Pages after a week (the Indexed count should rise toward 224).
+- [x] Google Search Console: mana-ooru.com added and `sitemap.xml` submitted (12 December 2026; Google read it on 13 December). Indexing requested on 14 December for the home, market prices and buses pages, after the title and site-name changes (#148, #157). Still to do: request indexing for the main `?lang=te` pages (market prices, buses, emergency, weather, temples) after #167; remove the stray `/` sitemap entry; and check Indexing → Pages after a week (the Indexed count should rise toward 224).
 - [ ] Trademark check for "Mana Ooru" on tmrsearch.ipindia.gov.in, since another app (manaooru.co.in) uses a similar name.
 - [ ] Get links from other places: your social pages, YouTube descriptions and local news sites. Do not add the site to Wikipedia yourself.
 
