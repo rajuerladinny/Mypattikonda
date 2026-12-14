@@ -8,7 +8,7 @@ For what's still pending, see section 9 (updated 14 December 2026).
 
 ## Done so far (14 December 2026)
 
-Pull requests up to #167 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+Pull requests up to #170 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
 
 **Pattikonda town guide (#1–#23)**
 - Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
@@ -75,6 +75,12 @@ Pull requests up to #167 merged. Live at https://mana-ooru.com since 12 December
 - 17 main pages (prices, buses, temples, places to visit, weather, emergency, doctors, shops, notices, events, schemes, today, farmers, offices, schools, holidays, alerts) now have an "ఈ పేజీ గురించి" (about this page) and an "ఎలా ఉపయోగించాలి" (how to use it) section in Telugu on `?lang=te`, and the same in English on the English pages. The text only describes what the site does; nothing about the town is made up.
 - The Telugu pages also list real data in Telugu: each crop's latest price (last 60 days), bus routes with Telugu destination names and first times, and emergency numbers with Telugu labels.
 - Telugu words in the page text Google reads, live: market prices about 20 → 96, buses about 25 → 89, emergency about 30 → 100, weather about 20 → 66. Bengaluru is unchanged.
+
+**Telling Google which "Mana Ooru" this is (#170)**
+- Google's AI Overview for "mana-ooru.com" mixed the site up with a different app also called "Mana Ooru" (its company, app site and Google Play listing). The "independent site" note was only in the footer, which the browser draws after loading.
+- The home, About and Contact pages now carry the same sentence in the text Google reads first (English, Telugu, Kannada): mana-ooru.com is independent, not connected to any other app or site named "Mana Ooru" (such as manaooru.co.in), and not a government site.
+- The home page's site data (WebSite JSON-LD) now has the same sentence as its description, plus a line saying it is an independent town guide at mana-ooru.com, not the app or site of any other "Mana Ooru".
+- Not added: "no app on Google Play" (an Android app is planned in `docs/ANDROID_APP.md`) or the other app's company name (not confirmed).
 
 What's still pending is in section 9.
 
@@ -388,7 +394,7 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **14 December 2026**, after #167. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **14 December 2026**, after #170. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
 
 The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
@@ -398,6 +404,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [x] Imported 51 KRP leads into the private review queue. Five survey streets are available. No visits have been marked complete.
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
+- [ ] AI Overview mix-up (#170): request indexing for the home page and `/about` in Search Console, and send feedback on the AI Overview (thumbs-down → it mixes up mana-ooru.com with a different app). Google can take days to weeks to update it. Use the Google account that owns the Search Console property; another account shows "you don't have access to this property".
 - [ ] **Market prices: the live site has none yet** (checked 14 December 2026). Until there is a Pattikonda price from the last 60 days, the crop list on `/market-prices` stays empty and the crop pages (`/market-prices/onion` and others) show "page not found". To fill it:
   - Download a price report from agmarknet.gov.in (Andhra Pradesh → Kurnool → Pattikonda, or Adoni / Kurnool if Pattikonda has none; Tomato and other crops; the last 2–4 weeks).
   - Save it as CSV (open the `.xls` in Excel or Google Sheets, then save as CSV; title lines at the top are fine) and upload it in Admin → market prices. Under 5 MB; days already saved are kept unless you tick replace.
