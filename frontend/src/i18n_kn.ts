@@ -268,6 +268,14 @@ export const CITY: Record<string, [string, string, string]> = {
   "alerts.intro": ["Get a notification on this phone for power cuts and water supply in your area, market prices and events. No sign-up and no phone number needed. You can turn it off any time.",
     "మీ ప్రాంతంలో కరెంట్ కోతలు, నీటి సరఫరా, మార్కెట్ ధరలు, కార్యక్రమాల గురించి ఈ ఫోన్‌కు నోటిఫికేషన్ పొందండి. పేరు నమోదు, ఫోన్ నంబర్ అవసరం లేదు. ఎప్పుడైనా ఆపేయవచ్చు.",
     "ನಿಮ್ಮ ಪ್ರದೇಶದ ವಿದ್ಯುತ್ ಕಡಿತ, ನೀರು ಸರಬರಾಜು, ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು ಮತ್ತು ಕಾರ್ಯಕ್ರಮಗಳ ಬಗ್ಗೆ ಈ ಫೋನ್‌ಗೆ ಸೂಚನೆ ಪಡೆಯಿರಿ. ನೋಂದಣಿ, ಫೋನ್ ಸಂಖ್ಯೆ ಬೇಕಿಲ್ಲ. ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಬಹುದು."],
+  // Pattikonda is a tomato market town; a city's price heading and examples are plain market prices.
+  "price.title": ["Today's market prices", "నేటి మార్కెట్ ధరలు", "ಇಂದಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"],
+  "palert.needAlerts": ["Turn on alerts above to set price alerts for the crops you follow.",
+    "మీరు చూసే పంటల ధర అలర్ట్‌ల కోసం పైన అలర్ట్‌లు ఆన్ చేయండి.",
+    "ನೀವು ಗಮನಿಸುವ ಬೆಳೆಗಳ ಬೆಲೆ ಎಚ್ಚರಿಕೆಗಳಿಗಾಗಿ ಮೇಲೆ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಆನ್ ಮಾಡಿ."],
+  "about.intro": ["Below is what we can document about the city's past. Every statement lists its sources and is labelled by how firmly it is supported.",
+    "నగర గతం గురించి ఆధారాలతో చెప్పగలిగేది కింద ఉంది. ప్రతి విషయానికి ఆధారాలు ఉన్నాయి, అది ఎంత బలంగా నిరూపితమైందో గుర్తు ఉంది.",
+    "ನಗರದ ಇತಿಹಾಸದ ಬಗ್ಗೆ ದಾಖಲೆಗಳೊಂದಿಗೆ ಹೇಳಬಹುದಾದದ್ದು ಕೆಳಗಿದೆ. ಪ್ರತಿ ಹೇಳಿಕೆಗೆ ಮೂಲಗಳನ್ನು ನೀಡಲಾಗಿದೆ ಮತ್ತು ಅದು ಎಷ್ಟು ದೃಢವಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ."],
 };
 
 /** The language switch button, by the town's second language. */
@@ -279,4 +287,9 @@ export const SWITCH: Record<"te" | "kn", { label: string; aria: string }> = {
 /** Text whose Pattikonda wording names its own landmarks: other towns get plain wording. [English, Telugu] */
 export const OTHER_TOWNS: Record<string, [string, string]> = {
   "search.placeholder": ["Shop or place", "ఉదా: దుకాణం పేరు లేదా దగ్గరి గుర్తు"],
+  "footer.tagline": ["Shops, schools, cinemas, buses, market prices and the town's history.",
+    "దుకాణాలు, పాఠశాలలు, సినిమాలు, బస్సులు, మార్కెట్ ధరలు, ఊరి చరిత్ర."],
+  // Pattikonda's About text names Kurnool district and its tomato market.
+  "about.intro": ["Below is what we can document about the past of {town}. Every statement lists its sources and is labelled by how firmly it is supported.",
+    "{townTe} గతం గురించి ఆధారాలతో చెప్పగలిగేది కింద ఉంది. ప్రతి విషయానికి ఆధారాలు ఉన్నాయి, అది ఎంత బలంగా నిరూపితమైందో గుర్తు ఉంది."],
 };

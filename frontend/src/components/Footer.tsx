@@ -73,9 +73,11 @@ function useTiles(ok: (to: string) => boolean): string[] {
 }
 
 /** "Today" in the footer: weather, tomato price and Rahu kalam, from data the site already has.
- *  A reading that is missing or out of date is left out, never guessed. */
+ *  A reading that is missing or out of date is left out, never guessed. A city leaves out the tomato
+ *  price: it matters in a market town, not in a city. */
 function TodayStrip() {
   const { lang, locale, pick } = useLang();
+  const { town } = useOoru();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const wx = useWeather().data;
   const pr = useQuery({ queryKey: ["market-prices", 7], queryFn: () => api.marketPrices(7), staleTime: 30 * 60_000 }).data;
@@ -84,7 +86,7 @@ function TodayStrip() {
   const items: { to: string; icon: string; label: string; value: string }[] = [];
   if (wx && !wx.stale && wx.current.temp_c != null)
     items.push({ to: "/weather", icon: weatherLook(wx.current.symbol).icon, label: say("Weather", "వాతావరణం", "ಹವಾಮಾನ"), value: `${Math.round(wx.current.temp_c)}°C` });
-  const p = pr?.latest;
+  const p = town.kind === "city" ? undefined : pr?.latest;
   if (p) {
     const v = p.modal_rupees ?? (p.min_rupees + p.max_rupees) / 2;
     const old = p.price_date !== todayIST();
