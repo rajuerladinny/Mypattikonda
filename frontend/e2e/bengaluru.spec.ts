@@ -1092,6 +1092,6 @@ test("Kodigehalli finds landmark apartments and the correct Kangaroo branch at 1
   await page.goto("/bengaluru/neighbourhood?lang=en");
   for(const [,q,name] of cases){
     await page.locator(".guide-search input").fill(q);
-    await expect(page.locator(".guide-hits").getByText(name,{exact:true})).toBeVisible();
+    await expect(page.locator(".guide-hits .guide-result strong").and(page.getByText(name,{exact:true}))).toBeVisible();
   }
 });
