@@ -31,14 +31,14 @@ export function localCandidates(category:string,term:string) {
   });
 }
 
-type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]};
-export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) {
+type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]; only?:(s:typeof localRetail[number])=>boolean};
+export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Props) {
   const engine=useNearbyEngine();
   const kn=useLang().lang==="kn";
   const [expanded,setExpanded]=useState(false);
   const [origin,setOrigin]=useState("");
   const [kind,setKind]=useState("");
-  const candidates=localCandidates(category,term);
+  const candidates=localCandidates(category,term).filter(s=>!only||only(s));
   const matches=rankShops(engine,candidates,verified,term,radius,0,0,offset).map(hit=>hit.item);
   if(!matches.length) return null;
   const types=[...new Set(matches.map(s=>s.type))];

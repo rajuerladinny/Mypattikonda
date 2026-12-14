@@ -65,7 +65,7 @@ const aliases:Record<string,string>={
   stay:"hotels-lodges",hotel:"hotels-lodges",
   temple:"places-of-worship",mosque:"places-of-worship",church:"places-of-worship",
   mall:"malls-entertainment",
-  clinic:"hospitals",dental:"hospitals",hospital:"hospitals",
+  clinic:"hospitals",dental:"hospitals",hospital:"hospitals",physio:"hospitals",lab:"hospitals",
   bank:"banks-atms",atm:"banks-atms",
   gym:"gyms-yoga",yoga:"gyms-yoga",
   grooming:"pet-care",boarding:"pet-care",

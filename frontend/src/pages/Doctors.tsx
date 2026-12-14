@@ -3,13 +3,19 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, type ClinicTokenNow, type Doctor } from "../api";
 import { AreaBar, useMyArea } from "../components/AreaBar";
 import { HoursList } from "../components/HoursList";
+import { NearbyRetail } from "../components/NearbyRetail";
+import { forSpecialty, onlyMulti } from "../components/localDoctors";
+import { localRetail } from "../components/localRetail";
+import { useOoru } from "../ooru";
 import { useLang, type Key } from "../i18n";
 import { formatDate, isStale, telHref, useTitle } from "../util";
 
 const SPECIALTIES = ["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin", "cardiology", "surgery", "psychiatry", "ayush"];
 
 export function Doctors() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const bengaluru = useOoru().town.slug === "bengaluru";
+  const kn = lang === "kn";
   useTitle(t("doc.title"));
   const [params, setParams] = useSearchParams();
   const sp = params.get("s") ?? "";
@@ -45,6 +51,23 @@ export function Doctors() {
       {q.data?.length === 0 && (now || area) && <p className="panel panel-mist">{t(now ? "doc.noneNow" : "doc.noneArea")}</p>}
       {q.data?.length === 0 && !now && !area && <p className="panel panel-mist">{t("doc.none")} <Link to="/contact?type=new_listing">{t("doc.suggest")}</Link></p>}
       <ul className="cards-grid">{q.data?.map((d) => <li key={d.id}><DoctorCard d={d} /></li>)}</ul>
+      {bengaluru && (
+        /* Bengaluru has no doctor entries yet; until clinics send names and OPD times, list the clinics, hospitals and
+           pharmacies near Kodigehalli from the local reference lists (no timings, no doctor names). */
+        <section className="section" aria-labelledby="doc-local" data-testid="doctors-local">
+          <h2 id="doc-local">{kn ? "ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಕ್ಲಿನಿಕ್‌ಗಳು ಮತ್ತು ಆಸ್ಪತ್ರೆಗಳು" : "Clinics and hospitals near Kodigehalli"}</h2>
+          <p className="muted small">{kn ? "ವೈದ್ಯರ ಹೆಸರು ಮತ್ತು ಒಪಿಡಿ ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ. ಹೋಗುವ ಮೊದಲು ಕ್ಲಿನಿಕ್‌ಗೆ ಕರೆ ಮಾಡಿ."
+            : "Doctor names and OPD timings are not added yet. Call the clinic before you go."}</p>
+          {onlyMulti(sp, localRetail) && <p className="panel panel-mist" data-testid="doctors-multi-note">{kn
+            ? "ಈ ವಿಭಾಗಕ್ಕೆ ಪ್ರತ್ಯೇಕ ಕ್ಲಿನಿಕ್ ನಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ. ಹತ್ತಿರದ ಬಹು-ವಿಶೇಷ ಆಸ್ಪತ್ರೆಗಳು ಕೆಳಗಿವೆ; ಈ ವಿಭಾಗ ಇದೆಯೇ ಎಂದು ಕರೆ ಮಾಡಿ ಕೇಳಿ."
+            : "No clinic just for this is in our list yet. The multi-speciality hospitals nearby are below; call to check they have this department."}</p>}
+          <NearbyRetail key={sp} category="hospitals" radius={5} verified={[]} only={forSpecialty(sp)} />
+          {!sp && <>
+            <h3>{kn ? "ಔಷಧ ಅಂಗಡಿಗಳು" : "Pharmacies"}</h3>
+            <NearbyRetail category="pharmacies" radius={5} verified={[]} />
+          </>}
+        </section>
+      )}
       <p style={{ marginTop: 24 }}><Link to="/contact?type=correction">{t("doc.suggest")}</Link></p>
     </div>
   );

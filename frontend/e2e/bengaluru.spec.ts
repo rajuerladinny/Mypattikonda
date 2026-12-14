@@ -1118,3 +1118,26 @@ test("weddings page is in Kannada for Bengaluru, with no Telugu", async ({ page 
   await expect(main).toContainText("ನಿಮ್ಮ ವ್ಯಾಪಾರ ಸೇರಿಸಿ");
   expect(await main.innerText()).not.toMatch(/[ఀ-౿]/);
 });
+
+test("Doctors page lists Kodigehalli clinics and pharmacies, not in Pattikonda", async ({ page }) => {
+  await page.route("**/api/doctors**", r => r.fulfill({ json: [] }));
+  await page.goto("/bengaluru/doctors?lang=en");
+  const local = page.getByTestId("doctors-local");
+  await expect(local).toContainText("Clinics and hospitals near Kodigehalli");
+  await expect(local).toContainText("Care Clinic");
+  await expect(local).toContainText("Pharmacies");
+  await page.goto("/bengaluru/doctors?lang=en&s=gynaecology");
+  await expect(local).toContainText("Cloud Nine Hospital");
+  await expect(local).not.toContainText("Pharmacies");
+  await page.goto("/bengaluru/doctors?lang=en&s=eye");
+  await expect(page.getByTestId("doctors-multi-note")).toBeVisible();
+  await expect(local).toContainText("Manipal Hospital Whitefield");
+  await page.goto("/bengaluru/doctors?lang=en&s=ayush");
+  await expect(local).toContainText("Shree Srinivasa Homeo Clinic");
+  await expect(local).not.toContainText("Manipal Hospital Whitefield");
+  await page.goto("/bengaluru/doctors?lang=kn");
+  await expect(local).toContainText("ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಕ್ಲಿನಿಕ್‌ಗಳು");
+  await page.goto("/pattikonda/doctors?lang=en");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(local).toHaveCount(0);
+});
