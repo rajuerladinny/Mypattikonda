@@ -1,14 +1,14 @@
 # Pattikonda (పత్తికొండ) website: what we've built
 
 Live at https://mana-ooru.com since 12 December 2026. The timeline below covers the first 13 pull requests; later work is in the pull request history.
-For what's still pending, see section 9 (updated 13 December 2026).
+For what's still pending, see section 9 (updated 14 December 2026).
 
 **Stack:** React + TypeScript (website), FastAPI + PostgreSQL (server), Docker / Render (hosting).
 **Languages:** every public page in English and Telugu; the editor screens too.
 
-## Done so far (13 December 2026)
+## Done so far (14 December 2026)
 
-148 pull requests merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+Pull requests up to #165 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
 
 **Pattikonda town guide (#1–#23)**
 - Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
@@ -57,6 +57,19 @@ For what's still pending, see section 9 (updated 13 December 2026).
 - Google is told the site's name is "Mana Ooru", with alternate names including "Mana Ooru Pattikonda", "మన ఊరు పత్తికొండ" and mana-ooru.com.
 - The name on shared links, the phone app name and the share picture all read "Mana Ooru … · mana-ooru.com".
 - The footer and Contact page say, in English, Telugu and Kannada, that mana-ooru.com is independent. It is not connected to any other "Mana Ooru" app or site, such as manaooru.co.in, and it is not a government site.
+
+**Kodigehalli pilot content and apartment marketplace (#150–#159, #162, #164)**
+- More Kodigehalli listings around Sowmya Sankalp: groceries, bakeries, produce, 37 nearby service and food listings, education and neighbourhood gaps, preschools and residential landmarks; radius coverage fixed across all 22 categories.
+- Private apartment marketplace for residents (M22–M27): prices and member photos, private enquiries, agreed pickup time and place, a calendar file for the pickup, and handover tracking.
+- Rust nearby-shop discovery, illustrated shop cards, search in several languages and an offline Kodigehalli guide (M26–M31).
+
+**Search and Bengaluru readiness (#157, #160, #161, #163, #165)**
+- The name Google shows for the whole site is now **mana-ooru.com** (not plain "Mana Ooru", which is another app's name). "Mana Ooru Pattikonda" and the Telugu name are alternate names. It works for every town, Bengaluru included (#157).
+- Google Search Console: the sitemap shows Success with 224 pages found; indexing requested for the home, market prices and buses pages (#160).
+- `/prices`, `/price` and `/tomato-price` now open the market prices page (#161).
+- Bengaluru's main 23 pages have Kannada titles and descriptions, with Kannada addresses (`?lang=kn`) in the sitemap and English ↔ Kannada links. They enter Google only once Bengaluru is published (#161).
+- Bengaluru's English text for Google speaks of Bengaluru and Karnataka: no tomato price, Andhra Pradesh schemes or certificates, or "Bengaluru town". For every town, the plain links Google reads use the town's own name, and places and events carry the town's own state (#163).
+- Text on screen: Bengaluru's About page, price heading, price-alert hint, footer strip and price poster no longer mention tomato or Kurnool, in English, Telugu and Kannada. Adoni and the other towns lost the same Pattikonda wording. Pattikonda keeps its own (#165).
 
 What's still pending is in section 9.
 
@@ -370,7 +383,7 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **13 December 2026**, after #148. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **14 December 2026**, after #165. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
 
 The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
@@ -392,7 +405,8 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Follow-up pull request for the 90s Memories photos.
 
 **Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
-- [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places.
+- [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places. Its pages for Google (English and Kannada) and its on-screen text are ready (#161, #163, #165). After publishing, request indexing for `https://mana-ooru.com/bengaluru/` in Search Console; no new sitemap is needed.
+- [ ] Native speaker checks the new Kannada page titles and descriptions for Google (`KN_PAGES` in `backend/app/seo.py`) and the new Kannada About intro.
 - [ ] Residents confirm the imported drafts on Help check, or an editor publishes them. The coverage report counts only published, checked places (today: 0).
 - [ ] Fieldwork: visit each lead and record its entrance pin (from your own visit, not copied from Google Maps), address, PIN, reviewer and date; then **Add as draft** and publish.
 - [ ] Confirm streets and PIN codes, assign reviewers per street, test a real owner claim end to end.
