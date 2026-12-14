@@ -8,7 +8,7 @@ For what's still pending, see section 9 (updated 14 December 2026).
 
 ## Done so far (14 December 2026)
 
-Pull requests up to #177 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+Pull requests up to #183 merged; #184 (Doctors page) is open. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda and Bengaluru (Kodigehalli only) are public; the other towns are drafts.
 
 **Pattikonda town guide (#1–#23)**
 - Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
@@ -102,6 +102,16 @@ Pull requests up to #177 merged. Live at https://mana-ooru.com since 12 December
 **Towns near Pattikonda published (14 December 2026, in Admin)**
 - Devanakonda, Aspari, Krishnagiri and Veldurthi (mandals) and Adoni are now public under Pattikonda (`/towns/<name>`), alongside Tuggali, Maddikera and Jonnagiri. This Adoni page is separate from the Adoni town site, which is still a draft.
 - Short About lines were drafted in English and Telugu from each place's Wikipedia article, to paste in Admin → Towns → Edit (see section 9).
+
+**Bengaluru goes public with Kodigehalli only (14 December 2026)**
+- **Bengaluru published:** the user pressed **Show only Kodigehalli** and then published Bengaluru. `/bengaluru/` is live.
+- **Search (#179):** the main search finds places from the Kodigehalli lists (shops, schools, apartments, Q-Mart tips).
+- **New places:**
+  - Diya Academy of Learning (#180).
+  - A **Home & hardware** category, with a resident-reported lights shop opposite Kangaroo Kids on Belathur Road (#181).
+  - 13 more schools, colleges and preschools from OpenStreetMap (#183). The first import (#176) had stopped at about 1.25 km. This added Mount Litera Zee School and National Public School Whitefield, among others.
+  - PNC Cognitio School (#183, resident-reported, Kumbena Agrahara).
+- **Weddings page in Kannada** for Bengaluru (#182).
 
 What's still pending is in section 9.
 
@@ -415,7 +425,7 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **14 December 2026**, after #177. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **14 December 2026**, after #183. The site has been live at https://mana-ooru.com since 12 December. Pattikonda and Bengaluru (Kodigehalli only) are public; the others are drafts.
 
 The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
@@ -459,8 +469,8 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Follow-up pull request for the 90s Memories photos. On hold (14 December 2026). 14 cards still have no photo: one channel (TV), VCR, film roll, dial phone, first computer class, street cricket, goli soda, ice-stick cart, cycle on hire, tailor, scooter, moped, Ambassador car, motorbike. Use freely licensed Wikimedia Commons photos with credits in `frontend/public/assets/nineties/CREDITS.md`, and avoid photos where a brand logo is the focus.
 
 **Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
-- [ ] **Launch Bengaluru with only Kodigehalli** (#177): Admin → switch to **Bengaluru** → **Towns** → **Show only Kodigehalli** (the count should go from 19 to 1), then **Publish** Bengaluru. **Bring back hidden areas** undoes the first step. Back to draft undoes the second.
-- [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places. Its pages for Google (English and Kannada) and its on-screen text are ready (#161, #163, #165). After publishing, request indexing for `https://mana-ooru.com/bengaluru/` in Search Console; no new sitemap is needed.
+- [x] **Launch Bengaluru with only Kodigehalli** (#177). Done 14 December 2026: Admin → switch to **Bengaluru** → **Towns** → **Show only Kodigehalli** (the count should go from 19 to 1), then **Publish** Bengaluru. **Bring back hidden areas** undoes the first step. Back to draft undoes the second.
+- [ ] Bengaluru is **published** (14 December 2026). Request indexing for `https://mana-ooru.com/bengaluru/` in Search Console; no new sitemap is needed.
 - [ ] Native speaker checks the new Kannada page titles and descriptions for Google (`KN_PAGES` in `backend/app/seo.py`) and the new Kannada About intro, and the Kodigehalli map tour (`PILOT_TOUR` in `frontend/src/pages/MapPage.tsx`).
 - [ ] Check on the ground the 7 resident-reported places by Sri Balaji Rose Woods (#175) and the 52 OpenStreetMap places (#176). Confirm the dance school's name (Nrutya, Nruthya or Nrityangana) and the spelling of Venugopala.
 - [ ] Google Maps place IDs (`ChIJ…`) are stored in about 119 shop entries and some others in `localRetail.ts`, `localPlaces.ts` and `localEducation.ts` (added in #159, #162, #164). Google's terms don't allow storing these. Decide whether to replace them with OpenStreetMap links before or soon after Bengaluru is public.
@@ -478,6 +488,78 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Two-step sign-in for every admin; grievance officer name and email
 - [ ] A lawyer's glance at the Terms page
 - [ ] 2–3 editors per town and a daily routine
+
+### Next work for Kodigehalli (planned 14 December 2026)
+
+**Audit of the live Bengaluru pages** (14 December 2026, all 62 public pages, area set to Kodigehalli).
+
+*Can be filled now from the Kodigehalli reference lists:*
+
+| Page | Now | Plan |
+|---|---|---|
+| Doctors | empty | #184: 38 clinics, hospitals and labs and 7 pharmacies from OpenStreetMap; every specialty tab filled |
+| Emergency | "No pharmacy is listed" | List the nearby pharmacies, clinics and hospitals |
+| Banks | "0 bank branches" | List the 7 local banks and ATMs |
+| Temples | 3 editor-entered temples | Add the 14 local places of worship |
+| Buses | "No routes found" | List nearby bus stops and metro stations, as stops only, with no routes |
+
+*Need real timetables or official data (never invented):*
+- Trains: KR Puram station timings from the railway timetable.
+- Market prices: Agmarknet upload.
+- Namma Metro planner: admin switches it on after checking against BMRCL's map.
+- BMTC bus route numbers.
+- Gold rate: from a local jeweller.
+
+*Fill only when people post or editors add things:*
+- Events, Jobs, Offers, Weddings, Property and Rentals, Wishes
+- Community board, Ask the town, Local news, Instagram
+- Sports, Stories, home-service workers, Cinemas
+- 90s memories, Quiz, Photo contest
+
+Menus already hide empty sections.
+
+*Small fixes:*
+- Hide the farmer pages (Farmers, Agri, Farm hire) for Bengaluru.
+- The Good Morning card (`/today`) offers a Telugu button in Bengaluru; it should offer Kannada.
+
+**Plan: distances from the apartment the resident picks**
+
+*Problem.* Every distance in the Kodigehalli lists ("Within 250 m", the 1 / 3 / 5 km filters) is measured from one point, Sowmya Sankalp. Each place stores only a distance band from there, not its own location. A resident of Chaitra Greenwoods or Oceanus Classic therefore sees the same list, in the same order, as a resident of Sowmya Sankalp. The "Walking directions from" box (`walkingOrigins` in `localRetail.ts`, 6 apartments) only changes the start of the Google Maps walking link.
+
+*Goal.* The resident picks their apartment once. Every category (groceries, pharmacies, schools, doctors and the others) is then sorted and filtered by distance from that apartment, on the map, the Neighbourhood page, Education, Doctors and search.
+
+*Rules.*
+- No locations copied from Google Maps; this applies to the ~250 entries with Google place IDs.
+- Locations come only from OpenStreetMap (© OpenStreetMap contributors, ODbL, with credit) or from our own field visits.
+- Where a place has no location, say so; never guess one.
+
+*Stages:*
+
+1. **Locations from OpenStreetMap.**
+   - Add the latitude and longitude for every `osm-…` place, about 110 entries, to `backend/app/data/kodigehalli-osm.csv` (new `lat` and `lon` columns) and to the frontend lists.
+   - Use the same OSM IDs (each way's centre) through an Overpass query.
+   - On 14 December the Overpass server kept dropping connections from the build machine. Retry, or allow another OpenStreetMap mirror in the environment's network settings.
+2. **Apartment locations.**
+   - Add a location for each apartment in the list (89 today).
+   - Many already have one in OpenStreetMap. The rest need a field visit (entrance pin from the visit itself) or the association's own address pin.
+   - Start with the apartments that have the most residents using the site.
+3. **Pick your apartment.**
+   - A "My apartment" picker on the Neighbourhood page, the map (`?pilot=kodigehalli`) and the home page.
+   - It lists only apartments with a location and remembers the choice on the phone, like the area picker does.
+   - Sowmya Sankalp stays the default.
+4. **Distances from the chosen apartment.**
+   - Straight-line distance from the apartment to each place that has a location, rounded to the same 100 m / 250 m bands. This uses the existing Rust/WebAssembly ranking (`rankShops`) with a new origin.
+   - The 1 / 3 / 5 km filters and the "within N km" counts use the new distances.
+   - Places without a location stay in the list, labelled "distance from Sowmya Sankalp" and shown after the places with real distances.
+5. **Fill the gaps.**
+   - Field visits add entrance pins for the Google-sourced and resident-reported places.
+   - As each place gets a location, it switches to real distances by itself.
+   - This also lets us retire the stored Google place IDs (see the decision above).
+6. **Tests.**
+   - Browser tests: pick two different apartments, check that the nearest grocery and pharmacy change, that the radius counts change, and that places without a location show the fallback label.
+   - A backend test checks the CSV's new columns.
+
+*Done when:* a resident of any apartment with a location sees groceries, pharmacies and schools sorted from their own building, and every place without a location is clearly marked.
 
 ---
 

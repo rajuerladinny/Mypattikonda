@@ -1,3 +1,4 @@
+import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -34,6 +35,9 @@ export function Temples() {
       {temples.data && (temples.data.items.length > 0
         ? <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>{temples.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         : <p className="panel panel-mist" style={{ marginTop: 16 }}>{t("tmp.empty")} <Link to="/contact?type=new_listing">{t("tmp.suggest")}</Link></p>)}
+
+      <KodigehalliNearby category="places-of-worship" en="Temples, mosques and churches near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ದೇವಾಲಯಗಳು, ಮಸೀದಿಗಳು, ಚರ್ಚ್‌ಗಳು"
+        note={["Darshan and prayer times are not added yet.", "ದರ್ಶನ ಮತ್ತು ಪ್ರಾರ್ಥನೆ ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />
 
       {circuits.length > 0 && (
         <section className="section" aria-labelledby="circ-h">

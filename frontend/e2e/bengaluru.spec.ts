@@ -1159,3 +1159,24 @@ test("choosing my apartment re-measures Kodigehalli places from it and is rememb
   await page.goto("/bengaluru/doctors?lang=kn");
   await expect(local.locator(".near-retail").first()).toContainText("Sowmya Sankalp ಸುತ್ತಮುತ್ತ");
 });
+
+test("Kodigehalli lists fill Emergency, Banks, Temples and Buses; farm links and Telugu card stay out of Bengaluru", async ({ page }) => {
+  for (const [path, cat, name] of [["emergency", "pharmacies", "Life Plus Pharma"], ["banks", "banks-atms", "Axis Bank ATM, Belathur"],
+    ["temples", "places-of-worship", ""], ["buses", "transport-stops", "Kodigehalli Gate"]] as const) {
+    await page.goto(`/bengaluru/${path}?lang=en`);
+    const block = page.getByTestId(`kodigehalli-${cat}`);
+    await expect(block).toBeVisible();
+    if (name) await expect(block).toContainText(name);
+  }
+  await page.goto("/bengaluru/banks?lang=en");
+  await expect(page.getByText(/bank branches in/)).toHaveCount(0);
+  await page.goto("/bengaluru/today?lang=en");
+  await expect(page.getByRole("button", { name: "English" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "తెలుగు" })).toHaveCount(0);
+  await page.goto("/bengaluru/farmers?lang=en");
+  await expect(page.locator("footer a[href$='/farmers'], footer a[href$='/agri'], footer a[href$='/farm-hire']")).toHaveCount(0);
+  await page.goto("/pattikonda/emergency?lang=en");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator("[data-testid^='kodigehalli-']")).toHaveCount(0);
+  await expect(page.locator("footer a[href$='/farmers']")).toHaveCount(1);
+});
