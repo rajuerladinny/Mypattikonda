@@ -1095,3 +1095,17 @@ test("Kodigehalli finds landmark apartments and the correct Kangaroo branch at 1
     await expect(page.locator(".guide-hits .guide-result strong").and(page.getByText(name,{exact:true}))).toBeVisible();
   }
 });
+
+test("main search finds Kodigehalli places from the local lists",async({page})=>{
+  for(const [q,name] of [["chaitra green","Chaitra Greenwoods"],["sowmya","Sowmya Sankalp Apartment"],["oceanus classic","Oceanus Classic"],["q mart","Q-Mart"]]){
+    await page.goto(`/bengaluru/search?q=${encodeURIComponent(q)}&lang=en`);
+    const hits=page.getByTestId("kodigehalli-hits");
+    await expect(hits.getByText(name,{exact:true}),q).toBeVisible();
+    await expect(page.locator(".panel-mist")).toHaveCount(0);
+  }
+  await page.getByTestId("kodigehalli-hits").getByRole("link").first().click();
+  await expect(page).toHaveURL(/pilot=kodigehalli/);
+  await page.goto("/search?q=sowmya");
+  await expect(page.locator("main h1, main .panel-mist").first()).toBeVisible();
+  await expect(page.getByTestId("kodigehalli-hits")).toHaveCount(0);
+});

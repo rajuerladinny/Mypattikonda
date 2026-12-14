@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
 import { SearchBox } from "../components/SearchBox";
+import { KodigehalliHits } from "../components/KodigehalliHits";
 import { useSmartSearch } from "../components/smartSearch";
 import { useSections } from "../sections";
 import { useLang } from "../i18n";
@@ -15,7 +17,9 @@ export function Search() {
   useTitle(q ? `${t("search.button")}: ${q}` : t("search.button"));
   const places = useQuery({ queryKey: ["places", { q }], queryFn: () => api.places({ q, limit: 48 }), enabled: !!q });
   const routes = useQuery({ queryKey: ["bus-routes", q], queryFn: () => api.busRoutes(q), enabled: !!q });
-  const none = places.data?.total === 0 && routes.data?.length === 0;
+  // Bengaluru: matches from the Kodigehalli reference lists count as results too.
+  const [local, setLocal] = useState(0);
+  const none = places.data?.total === 0 && routes.data?.length === 0 && local === 0;
   // Nothing spelled exactly like that: close matches, worked out on the phone (spelling, Telugu/English letters).
   const { has } = useSections();
   const smart = useSmartSearch(none, has, lang);
@@ -25,11 +29,12 @@ export function Search() {
     <div className="wrap">
       <SearchBox initial={q} />
       <div aria-live="polite" style={{ marginTop: 32 }}>
-        {q && places.data && <h1 style={{ fontSize: "1.5rem" }}>{t("search.places", { n: places.data.total, q })}</h1>}
+        {q && places.data && (places.data.total > 0 || local === 0) && <h1 style={{ fontSize: "1.5rem" }}>{t("search.places", { n: places.data.total, q })}</h1>}
       </div>
       {places.data && places.data.items.length > 0 && (
         <ul className="cards-grid grid-3">{places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
       )}
+      {q && <KodigehalliHits q={q} onCount={setLocal} />}
       {routes.data && routes.data.length > 0 && (
         <section className="section" aria-labelledby="routes-h">
           <h2 id="routes-h">{t("home.buses")}</h2>
