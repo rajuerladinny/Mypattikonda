@@ -108,6 +108,7 @@ export const localPlaces = [
   {"id":"resident-light-decoration-belathur-road","name":"Light & decoration shop (name to be confirmed)","category":"home-hardware","type":"lighting","area":"Opposite Kangaroo Kids · Belathur Road","band":1000},
   {"id":"resident-sri-balaji-rosewoods","name":"Sri Balaji Rosewoods","category":"apartments","type":"apartment","area":"Kodigehalli","band":1000},
   {"id":"resident-aryav-green-fields","name":"Aryav Green Fields","category":"apartments","type":"apartment","area":"Lane beside Sri Balaji Rosewoods","band":1000},
+  {"id":"resident-sapthagiri-vaibhava","name":"Sapthagiri Vaibhava Apartment","category":"apartments","type":"apartment","area":"Kodigehalli Main Road","band":100}, // board photo and distance from a resident, 14 Dec 2026
   {"id":"resident-ramdev-pharmacy","name":"Ramdev Pharmacy","category":"pharmacies","type":"pharmacy","area":"Lane beside Sri Balaji Rosewoods","band":1000},
   {"id":"resident-venugopala-swamy-temple","name":"Sri Venugopala Swamy Temple","category":"places-of-worship","type":"temple","area":"Lane beside Sri Balaji Rosewoods","band":1000},
   {"id":"resident-anjaneya-swamy-temple-rosewoods","name":"Sri Anjaneya Swamy Temple","category":"places-of-worship","type":"temple","area":"Lane beside Sri Balaji Rosewoods","band":1000},

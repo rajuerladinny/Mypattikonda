@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(379);
+    await expect(copy.locator("article")).toHaveCount(380);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -950,7 +950,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(23);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("331 / 379");
+  await expect(panel.getByRole("status")).toContainText("332 / 380");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1020,7 +1020,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
   const panel=page.locator(".near-retail");
   const cards=panel.locator("article");
   for(const km of [3,5,3]){
-    const count=km===3?80:89;
+    const count=km===3?81:90;
     await page.getByTestId("pilot-radius").getByRole("button",{name:km+" km",exact:true}).click();
     await expect(page.getByTestId("category-picker")).toHaveAttribute("data-value","apartments");
     await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
@@ -1028,7 +1028,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
     await expect(cards).toHaveCount(count);
     await expect(cards.getByText("Oceanus Classic",{exact:true})).toBeVisible();
     await expect(cards.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
-    if(km===5) await expect(panel.getByText("80 within 3 km · 9 between 3 and 5 km")).toBeVisible();
+    if(km===5) await expect(panel.getByText("81 within 3 km · 9 between 3 and 5 km")).toBeVisible();
   }
 });
 
@@ -1179,4 +1179,65 @@ test("Kodigehalli lists fill Emergency, Banks, Temples and Buses; farm links and
   await expect(page.locator("main h1")).toBeVisible();
   await expect(page.locator("[data-testid^='kodigehalli-']")).toHaveCount(0);
   await expect(page.locator("footer a[href$='/farmers']")).toHaveCount(1);
+});
+
+test("I'm here saves a shop's position from the phone and re-measures it from my apartment", async ({ page, context }) => {
+  const SHOP = "ChIJHzz7gF8RrjsRWqB2fPIMgJo"; // Kaveri Provision Store
+  let saved: Record<string, [number, number]> = {};
+  const sent: unknown[] = [];
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 13.0049, longitude: 77.7304, accuracy: 10 });
+  await page.route("**/api/local-positions", r => r.fulfill({ json: saved }));
+  await page.route(`**/api/local-positions/${SHOP}`, r => {
+    sent.push(r.request().postDataJSON());
+    const second = sent.length > 1;
+    if (second) saved = { [SHOP]: [13.0049, 77.7304] };
+    return r.fulfill({ json: { saved: second, by: second ? "residents" : null, needed: second ? 0 : 1 } });
+  });
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const panel = page.locator(".near-retail");
+  const card = panel.locator("article", { hasText: "Kaveri Provision Store" });
+  await card.getByTestId("im-here").click();
+  await expect(card).toContainText("Are you standing at Kaveri Provision Store now?");
+  await card.getByTestId("im-here-yes").click();
+  await expect(card.getByTestId("im-here-result")).toContainText("one more phone");
+  expect(sent[0]).toMatchObject({ lat: 13.0049, lon: 77.7304, accuracy: 10 });
+  await page.reload();
+  await card.getByTestId("im-here").click();
+  await card.getByTestId("im-here-yes").click();
+  await expect(card.getByTestId("im-here-result")).toContainText("Saved");
+  await panel.getByTestId("my-apartment").selectOption({ label: "Vikyath Pride" });
+  await expect(card).not.toContainText("from Sowmya Sankalp");
+  await expect(card.getByTestId("im-here")).toHaveCount(0);
+  await expect(panel.locator("article", { hasText: "Balaji Milk Parlour" })).toContainText("from Sowmya Sankalp");
+});
+
+test("apartments without a position can be chosen and ask for I'm here at the gate", async ({ page }) => {
+  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const panel = page.locator(".near-retail");
+  const picker = panel.getByTestId("my-apartment");
+  for (const name of ["Oceanus Classic", "Midtown Raaga", "Sri Balaji White Woods", "Green Avenue Layout"])
+    await expect(picker.locator("option", { hasText: name })).toHaveText(`${name} · no position yet`);
+  await expect(picker.locator("option", { hasText: "Sowmya Sankalp" })).toHaveCount(1);
+  await picker.selectOption({ label: "Oceanus Classic · no position yet" });
+  const note = panel.getByTestId("apartment-unplaced");
+  await expect(note).toContainText("We don't know where Oceanus Classic is yet");
+  await expect(note.getByTestId("im-here")).toBeVisible();
+  await expect(panel).toContainText("Around Oceanus Classic");
+  await expect(panel.locator("article").first()).toContainText("Kaveri Provision Store");
+  await picker.selectOption({ label: "Sowmya Sankalp" });
+  await expect(note).toHaveCount(0);
+});
+
+test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance groups", async ({ page }) => {
+  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const picker = page.locator(".near-retail").getByTestId("my-apartment");
+  await expect.poll(() => picker.locator("optgroup").evaluateAll(gs => gs.map(g => g.getAttribute("label")))).toEqual(["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km", "3 – 5 km"]);
+  const first = picker.locator("optgroup").first().locator("option");
+  await expect(first.first()).toHaveText("Midtown Raaga · no position yet");
+  await expect(first.filter({ hasText: "Oceanus Classic" })).toHaveCount(1);
+  await expect(picker.locator("optgroup").last().locator("option", { hasText: "Sattva East Crest" })).toHaveCount(1);
+  await expect(picker.locator("option").first()).toHaveText("Sowmya Sankalp");
 });
