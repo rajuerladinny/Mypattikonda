@@ -659,7 +659,7 @@ test("Kodigehalli service coverage stays separate from verified listings",async(
     for(const [,id] of walkingOrigins){
       const link=new URL(walkingRoute(id,s.name,s.id));
       expect(link.searchParams.get("origin_place_id")).toBe(id);
-      expect(link.searchParams.get("destination_place_id")).toBe(s.id);
+      expect(link.searchParams.get("destination_place_id")).toBe(s.id.startsWith("ChIJ")?s.id:null);
     }
   }
   await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(185);
+    await expect(copy.locator("article")).toHaveCount(251);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -950,7 +950,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(22);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("181 / 185");
+  await expect(panel.getByRole("status")).toContainText("209 / 251");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1011,5 +1011,58 @@ test("Kodigehalli every neighbourhood category has local coverage at 3 km",async
     await expect(cards.first(),category).toBeVisible();
     await expect(cards.first().locator("a.shop-map")).toHaveAttribute("href",/query_place_id=ChIJ/);
     await expect(page.getByText("No verified listings in this radius yet.")).toHaveCount(0);
+  }
+});
+
+test("Kodigehalli apartment list includes the outer ring only at 5 km",async({page})=>{
+  await page.route("**/api/places?**",route=>route.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=apartments&view=list&lang=en");
+  const panel=page.locator(".near-retail");
+  const cards=panel.locator("article");
+  for(const km of [3,5,3]){
+    const count=km===3?23:32;
+    await page.getByTestId("pilot-radius").getByRole("button",{name:km+" km",exact:true}).click();
+    await expect(page.getByLabel("Place category")).toHaveValue("apartments");
+    await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
+    await panel.getByRole("button",{name:"See all "+count,exact:true}).click();
+    await expect(cards).toHaveCount(count);
+    await expect(panel.getByText("Oceanus Classic",{exact:true})).toBeVisible();
+    await expect(panel.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
+    if(km===5) await expect(panel.getByText("23 within 3 km · 9 between 3 and 5 km")).toBeVisible();
+  }
+});
+
+test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
+  test.setTimeout(120000);
+  const {localRetail}=await import("../src/components/localRetail");
+  await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en&category=colleges&radius=1");
+  const picker=page.getByLabel("Place category");
+  const panel=page.locator(".near-retail");
+  const controls=page.getByTestId("pilot-radius");
+  await expect(controls.getByRole("button",{name:"1 km",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("button",{name:"Expand to 3 km",exact:true}).click();
+  await expect(panel.getByText("Government Pre University College Hoodi")).toBeVisible();
+  const keys=[...new Set(localRetail.map(row=>row.category))];
+  expect(keys).toHaveLength(22);
+  for(const km of [1,3,5]){
+    await controls.getByRole("button",{name:km+" km",exact:true}).click();
+    for(const key of keys){
+      await picker.selectOption(key);
+      const query=new URL(page.url()).searchParams;
+      expect(query.get("radius")).toBe(String(km));
+      expect(query.get("category")).toBe(key);
+      const expected=localRetail.filter(row=>row.category===key && row.band<=km*1000);
+      await expect(page.getByText("Verified places within "+km+" km",{exact:false})).toBeVisible();
+      if(!expected.length){
+        await expect(panel).toHaveCount(0);
+        continue;
+      }
+      if(expected.length>4) await panel.getByRole("button",{name:"See all "+expected.length,exact:true}).click();
+      const names=panel.locator("article strong");
+      await expect(names).toHaveCount(expected.length);
+      expect((await names.allTextContents()).sort()).toEqual(expected.map(row=>row.name).sort());
+    }
   }
 });

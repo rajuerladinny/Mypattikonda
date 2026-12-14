@@ -118,32 +118,32 @@ Generate a single local .ics event when a participant taps **Download calendar f
 
 The [neighbourhood guide](https://mana-ooru.com/bengaluru/neighbourhood) and [pilot list](https://mana-ooru.com/bengaluru/map?pilot=kodigehalli&view=list) now offer the same 22 categories. The home page shows six shortcuts before expansion. The neighbourhood picker also has an aggregate All shops option.
 
-The directory now has 184 public map references and one resident tip. At the default 3 km radius from Sowmya Sankalp, 181 references qualify. The wider search adds four college entries. The existing OpenStreetMap sample and verified database records remain separate. Coverage measures how many records we have, not how many places exist.
+The directory now has 250 public map references and one resident tip. From Sowmya Sankalp the list includes 144 entries at 1 km, 209 at the default 3 km and 251 at 5 km. The map shows the resident tip separately. Distances use approximate upper bounds. No college is currently listed within 1 km. The existing OpenStreetMap sample and verified database records remain separate. Coverage measures how many records we have, not how many places exist.
 
-| Category | 3 km | 5 km |
-|---|---:|---:|
-| Apartments and layouts | 8 | 8 |
-| Groceries including Q-Mart | 23 | 23 |
-| Bakeries | 16 | 16 |
-| Fruit and vegetables | 5 | 5 |
-| Restaurants | 11 | 11 |
-| Cafés and juice | 6 | 6 |
-| Salons | 8 | 8 |
-| Mechanics | 6 | 6 |
-| Pharmacies | 6 | 6 |
-| Schools | 11 | 11 |
-| Colleges | 10 | 14 |
-| Preschools and tuition | 10 | 10 |
-| Gifts and stationery | 7 | 7 |
-| Hotels and stays | 7 | 7 |
-| Places of worship | 10 | 10 |
-| Shopping centres | 3 | 3 |
-| Clinics and hospitals | 11 | 11 |
-| Banks and ATMs | 6 | 6 |
-| Fitness and yoga | 5 | 5 |
-| Pet care | 3 | 3 |
-| Transport stops | 5 | 5 |
-| Parks | 4 | 4 |
+| Category | 1 km | 3 km | 5 km |
+|---|---:|---:|---:|
+| Apartments and layouts | 15 | 23 | 32 |
+| Groceries including Q-Mart | 20 | 23 | 24 |
+| Bakeries | 16 | 17 | 18 |
+| Fruit and vegetables | 5 | 6 | 8 |
+| Restaurants | 11 | 13 | 15 |
+| Cafés and juice | 3 | 6 | 8 |
+| Salons | 8 | 9 | 11 |
+| Mechanics | 6 | 7 | 8 |
+| Pharmacies | 6 | 8 | 9 |
+| Schools | 4 | 11 | 13 |
+| Colleges | 0 | 10 | 14 |
+| Preschools and tuition | 9 | 10 | 12 |
+| Gifts and stationery | 4 | 7 | 8 |
+| Hotels and stays | 1 | 7 | 8 |
+| Places of worship | 10 | 11 | 12 |
+| Shopping centres | 1 | 3 | 5 |
+| Clinics and hospitals | 9 | 11 | 12 |
+| Banks and ATMs | 2 | 6 | 7 |
+| Fitness and yoga | 5 | 7 | 9 |
+| Pet care | 3 | 4 | 5 |
+| Transport stops | 2 | 5 | 7 |
+| Parks | 4 | 5 | 6 |
 
 - The [new local references](../frontend/src/components/localPlaces.ts) include place IDs for branch checks. Preserve separate campuses and remove duplicate entrances. Private apartment access, clinic capabilities, school admissions and opening times are not inferred.
 - Run the Kodigehalli and lake guide tests in frontend/e2e/bengaluru.spec.ts after changing categories. They compare both pickers, exercise each category with no verified records, check map links, radius expansion and offline totals, and keep city-specific results separate.
