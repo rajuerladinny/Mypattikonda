@@ -56,6 +56,9 @@ export const localPlaces = [
   {"id":"osm-way-1444121384","name":"Vasudha Springs Luxary Apartment","category":"apartments","type":"apartment","area":"Kodigehalli","band":1250},
   // Resident-reported, 14 December 2026: on or beside the lane next to Sri Balaji Rosewoods. No map ID, entrance pin,
   // hours or phone yet; band 1000 matches the listing opposite Sri Balaji Rosewoods and needs a field check.
+  // Resident-reported, 14 December 2026: a lights and decoration shop opposite Kangaroo Kids, Belathur Road. Name not yet
+  // known; band copies that preschool's listing. Needs a field check (name, entrance pin).
+  {"id":"resident-light-decoration-belathur-road","name":"Light & decoration shop (name to be confirmed)","category":"home-hardware","type":"lighting","area":"Opposite Kangaroo Kids · Belathur Road","band":1000},
   {"id":"resident-sri-balaji-rosewoods","name":"Sri Balaji Rosewoods","category":"apartments","type":"apartment","area":"Kodigehalli","band":1000},
   {"id":"resident-aryav-green-fields","name":"Aryav Green Fields","category":"apartments","type":"apartment","area":"Lane beside Sri Balaji Rosewoods","band":1000},
   {"id":"resident-ramdev-pharmacy","name":"Ramdev Pharmacy","category":"pharmacies","type":"pharmacy","area":"Lane beside Sri Balaji Rosewoods","band":1000},
@@ -166,6 +169,7 @@ export const localPlaces = [
 
 export const placeGroups={
   "apartments":["Apartments","ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು","అపార్ట్‌మెంట్లు","apartment society layout flats"],
+  "home-hardware":["Home & hardware","ಮನೆ ಮತ್ತು ಹಾರ್ಡ್‌ವೇರ್","ఇల్లు, హార్డ్‌వేర్","hardware tiles curtains curtain rods mosquito mesh furniture interiors lights lighting decoration"],
   "stationery-gifts":["Gifts & stationery","ಉಡುಗೊರೆ ಮತ್ತು ಲೇಖನ ಸಾಮಗ್ರಿ","బహుమతులు","gift stationery fancy"],
   "hotels-lodges":["Hotels & stays","ಹೋಟೆಲ್‌ಗಳು","హోటళ్లు","hotel lodge stay rooms"],
   "places-of-worship":["Places of worship","ಪ್ರಾರ್ಥನಾ ಸ್ಥಳಗಳು","ప్రార్థనా స్థలాలు","worship"],
@@ -183,6 +187,7 @@ export const placeLabels={
   layout:["Layout","ಬಡಾವಣೆ"],
   gift:["Gift shop","ಉಡುಗೊರೆ"],
   stationery:["Stationery","ಲೇಖನ ಸಾಮಗ್ರಿ"],
+  lighting:["Lights & decoration","ದೀಪ ಮತ್ತು ಅಲಂಕಾರ"],
   hotel:["Hotel","ಹೋಟೆಲ್"],
   stay:["Serviced stay","ವಸತಿ"],
   temple:["Temple","ದೇವಾಲಯ"],
