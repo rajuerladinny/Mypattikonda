@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(266);
+    await expect(copy.locator("article")).toHaveCount(318);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -950,7 +950,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(22);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("224 / 266");
+  await expect(panel.getByRole("status")).toContainText("276 / 318");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -982,7 +982,7 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await expect(panel.getByText(/Garden City/)).toBeVisible();
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=schools&lang=en");
   await expect(panel.getByText("Sristi Global School")).toBeVisible();
-  await expect(page.getByText(/11 local references · Verified/)).toBeVisible();
+  await expect(page.getByText(/12 local references · Verified/)).toBeVisible();
   await page.getByRole("button",{name:"Open now"}).click();
   await expect(panel).toHaveCount(0);
   await page.goto("/bengaluru/education?lang=en");
@@ -1020,7 +1020,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
   const panel=page.locator(".near-retail");
   const cards=panel.locator("article");
   for(const km of [3,5,3]){
-    const count=km===3?31:40;
+    const count=km===3?80:89;
     await page.getByTestId("pilot-radius").getByRole("button",{name:km+" km",exact:true}).click();
     await expect(page.getByLabel("Place category")).toHaveValue("apartments");
     await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
@@ -1028,7 +1028,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
     await expect(cards).toHaveCount(count);
     await expect(cards.getByText("Oceanus Classic",{exact:true})).toBeVisible();
     await expect(panel.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
-    if(km===5) await expect(panel.getByText("31 within 3 km · 9 between 3 and 5 km")).toBeVisible();
+    if(km===5) await expect(panel.getByText("80 within 3 km · 9 between 3 and 5 km")).toBeVisible();
   }
 });
 
