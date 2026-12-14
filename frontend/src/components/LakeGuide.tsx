@@ -26,6 +26,7 @@ export const lakeTypes = [
   ["gyms-yoga","Fitness & yoga","ಜಿಮ್ ಮತ್ತು ಯೋಗ","M2 10v4m3-7v10m14-10v10m3-7v4M5 12h14"],
   ["pet-care","Pet care","ಸಾಕುಪ್ರಾಣಿ ಆರೈಕೆ","M7 13q5-7 10 0t-5 7Q2 20 7 13M4 8v1m5-5v2m6-2v2m5 2v1"],
   ["transport-stops","Bus, metro & rail","ಸಾರಿಗೆ ನಿಲ್ದಾಣಗಳು","M5 18V6q0-3 7-3t7 3v12H5M5 12h14M8 15h1m6 0h1M7 18v3m10-3v3"],
+  ["home-hardware","Home & hardware","ಮನೆ ಮತ್ತು ಹಾರ್ಡ್‌ವೇರ್","M3 21h18M5 21V11l7-6 7 6v10M9 21v-6h6v6M12 2v3"],
   ["parks","Parks","ಉದ್ಯಾನಗಳು","M12 21v-6m-7 6h14M12 3q-4 0-5 5-8 8 5 8t5-8q-1-5-5-5"],
 ] as const;
 

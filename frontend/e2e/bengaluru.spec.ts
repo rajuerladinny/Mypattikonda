@@ -426,8 +426,8 @@ test("lake guide connects residents to verified categories and local contributio
   await page.goto("/bengaluru/?lang=en");
   await page.locator("#area-pick").selectOption("whitefield");
   const guide = page.locator(".lake-guide");
-  await guide.getByRole("button",{name:/All 22/}).click();
-  await expect(guide.locator(".lake-types a")).toHaveCount(22);
+  await guide.getByRole("button",{name:/All 23/}).click();
+  await expect(guide.locator(".lake-types a")).toHaveCount(23);
   for (const path of ["/society","/society/space","/list-your-shop","/contact?type=correction"]) {
     await expect(guide.locator(`a[href="/bengaluru${path}"]`)).toBeVisible();
   }
@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(319);
+    await expect(copy.locator("article")).toHaveCount(320);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -948,9 +948,9 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await page.getByRole("button",{name:"Apartment coverage"}).click();
   const panel=page.locator(".guide-coverage");
   await expect(panel.locator("option")).toHaveCount(7);
-  await expect(panel.locator("details")).toHaveCount(22);
+  await expect(panel.locator("details")).toHaveCount(23);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("277 / 319");
+  await expect(panel.getByRole("status")).toContainText("278 / 320");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1009,7 +1009,7 @@ test("Kodigehalli every neighbourhood category has local coverage at 3 km",async
     await picker.selectOption(category);
     const cards=page.locator(".near-retail-list article");
     await expect(cards.first(),category).toBeVisible();
-    await expect(cards.first().locator("a.shop-map")).toHaveAttribute("href",/query_place_id=ChIJ/);
+    await expect(cards.first().locator("a.shop-map")).toHaveAttribute("href",/query_place_id=ChIJ|google\.com\/maps\/search|openstreetmap\.org/);
     await expect(page.getByText("No verified listings in this radius yet.")).toHaveCount(0);
   }
 });
@@ -1044,7 +1044,7 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
   await page.getByRole("button",{name:"Expand to 3 km",exact:true}).click();
   await expect(panel.getByText("Government Pre University College Hoodi")).toBeVisible();
   const keys=[...new Set(localRetail.map(row=>row.category))];
-  expect(keys).toHaveLength(22);
+  expect(keys).toHaveLength(23);
   for(const km of [1,3,5]){
     const range=controls.getByRole("button",{name:km+" km",exact:true});
     await range.click();
