@@ -61,7 +61,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     <label className="retail-origin">{kn?"ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್":"My apartment"}
       <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{chooseHome(e.target.value);setExpanded(false)}}>
         <option value={ANCHOR.id}>{ANCHOR.name}</option>
-        {groupOrigins(origins).map(g=><optgroup key={g.en} label={kn?g.kn:g.en}>
+        {groupOrigins(origins.filter(o=>o.id===home.id||o.band<=radius*1000)).map(g=><optgroup key={g.en} label={kn?g.kn:g.en}>
           {g.items.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
         </optgroup>)}
       </select>

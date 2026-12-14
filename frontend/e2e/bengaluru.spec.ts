@@ -1235,6 +1235,7 @@ test("apartments without a position can be chosen; visitors see no I'm here butt
 test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance groups", async ({ page }) => {
   await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  await page.getByTestId("pilot-radius").getByRole("button", { name: "5 km", exact: true }).click();
   const picker = page.locator(".near-retail").getByTestId("my-apartment");
   await expect.poll(() => picker.locator("optgroup").evaluateAll(gs => gs.map(g => g.getAttribute("label")))).toEqual(["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km", "3 – 5 km"]);
   const first = picker.locator("optgroup").first().locator("option");
@@ -1242,4 +1243,19 @@ test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance
   await expect(first.filter({ hasText: "Oceanus Classic" })).toHaveCount(1);
   await expect(picker.locator("optgroup").last().locator("option", { hasText: "Sattva East Crest" })).toHaveCount(1);
   await expect(picker.locator("option").first()).toHaveText("Sowmya Sankalp");
+});
+
+test("My apartment only lists apartments inside the chosen 1, 3 or 5 km", async ({ page }) => {
+  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.route("**/api/places?**", r => r.fulfill({ json: { items: [], total: 0 } }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=apartments&view=list&lang=en");
+  const picker = page.locator(".near-retail").getByTestId("my-apartment");
+  const labels = () => picker.locator("optgroup").evaluateAll(gs => gs.map(g => g.getAttribute("label")));
+  for (const [km, groups] of [[1, ["Within 500 m", "500 m – 1 km"]], [3, ["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km"]],
+    [5, ["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km", "3 – 5 km"]]] as const) {
+    await page.getByTestId("pilot-radius").getByRole("button", { name: km + " km", exact: true }).click();
+    await expect.poll(labels).toEqual(groups);
+    await expect(picker.locator("option", { hasText: "Brigade Metropolis" })).toHaveCount(km === 5 ? 1 : 0);
+    await expect(picker.locator("option", { hasText: "Oceanus Classic" })).toHaveCount(1);
+  }
 });
