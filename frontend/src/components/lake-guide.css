@@ -18,6 +18,16 @@
 .lake-types a:hover { border-color:#19634d; box-shadow:0 4px 12px #174b3710; }
 .lake-tools { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
 .lake-tools select { max-width:100%; min-width:0; flex:1 1 210px; }
+/* The category picker stands out from the plain white buttons: a mint field with a green border and a
+   green arrow, and solid green with white text once a category is chosen. */
+.lake-tools select.lake-cat { appearance:none; -webkit-appearance:none; min-height:var(--touch,44px); padding:10px 44px 10px 16px;
+  border:2px solid var(--cobalt,#145a3e); border-radius:999px; background-color:#e3f1e8; color:var(--cobalt-dark,#0e4632); font-weight:700;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23145a3e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 16px center; cursor:pointer; }
+.lake-tools select.lake-cat:hover { background-color:#d3eadc; }
+.lake-tools select.lake-cat.is-set { background-color:var(--cobalt,#145a3e); color:#fff;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.lake-tools select.lake-cat option { background:#fff; color:var(--ink,#241c15); font-weight:500; }
 .lake-map details.lake-ask { margin:16px 0; border:1px solid #dce9e2; border-radius:16px; padding:14px; background:#f7fbf8; }
 .lake-ask summary { color:#145741; cursor:pointer; font-weight:650; }
 .lake-map .map-box { height:clamp(320px,52vh,510px); border-radius:20px; }

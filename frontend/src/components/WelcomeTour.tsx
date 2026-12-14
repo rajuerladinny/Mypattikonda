@@ -10,7 +10,7 @@ import { useLang } from "../i18n";
 
 const DONE_KEY = "mana-ooru-tour-done";
 
-interface Step { target?: string; en: [string, string]; te: [string, string] }
+export interface Step { target?: string; en: [string, string]; te?: [string, string]; kn?: [string, string] }
 
 const STEPS: Step[] = [
   { en: ["Welcome to Mana Ooru 👋", "Everything about {town} in one place: prices, buses, doctors, notices and more. A quick 30-second tour?"],
@@ -35,7 +35,14 @@ const visible = (el: Element | null): el is HTMLElement => !!el && (el as HTMLEl
 const find = (s: Step) => (s.target ? document.querySelector(`[data-tour="${s.target}"]`) : null);
 
 export function WelcomeTour() {
-  const { pick } = useLang();
+  return <GuidedTour steps={STEPS} doneKey={DONE_KEY} />;
+}
+
+/** The tour itself, for any page: pass the steps (each lights up its [data-tour] element) and a
+ *  storage key so each page's tour shows once. ?tour=1 replays it. Text is English, Telugu or Kannada. */
+export function GuidedTour({ steps: STEPS, doneKey: DONE_KEY }: { steps: Step[]; doneKey: string }) {
+  const { pick, lang } = useLang();
+  const say = (en: string, te?: string, kn?: string) => (lang === "kn" ? kn ?? en : pick(en, te ?? en));
   const location = useLocation();
   const navigate = useNavigate();
   const [step, setStep] = useState<number | null>(null);
@@ -55,15 +62,16 @@ export function WelcomeTour() {
   const finish = useCallback(() => {
     try { localStorage.setItem(DONE_KEY, "1"); } catch { /* private mode */ }
     setStep(null);
-    if (new URLSearchParams(location.search).get("tour")) navigate(location.pathname, { replace: true });
-  }, [location.pathname, location.search, navigate]);
+    const q = new URLSearchParams(location.search);
+    if (q.get("tour")) { q.delete("tour"); navigate({ pathname: location.pathname, search: q.toString() }, { replace: true }); }
+  }, [location.pathname, location.search, navigate, DONE_KEY]);
 
   const go = useCallback((from: number, dir: 1 | -1) => {
     let n = from + dir;
     while (n > 0 && n < STEPS.length && !visible(find(STEPS[n]))) n += dir;
     if (n >= STEPS.length) finish();
     else setStep(Math.max(0, n));
-  }, [finish]);
+  }, [finish, STEPS]);
 
   // Bring the step's element into view, then measure it (and keep measuring while the page moves).
   useLayoutEffect(() => {
@@ -77,7 +85,7 @@ export function WelcomeTour() {
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, { passive: true });
     return () => { clearTimeout(t); window.removeEventListener("resize", measure); window.removeEventListener("scroll", measure); };
-  }, [step]);
+  }, [step, STEPS]);
 
   useEffect(() => {
     if (step === null) return;
@@ -93,7 +101,7 @@ export function WelcomeTour() {
 
   if (step === null) return null;
   const s = STEPS[step];
-  const [title, text] = pick(s.en.join("\u0000"), s.te.join("\u0000")).split("\u0000");
+  const [title, text] = say(s.en.join("\u0000"), s.te?.join("\u0000"), s.kn?.join("\u0000")).split("\u0000");
   const pad = 8;
   const vw = window.innerWidth, vh = window.innerHeight;
   const width = Math.min(360, vw - 32);
@@ -121,11 +129,11 @@ export function WelcomeTour() {
         <p id="tour-text" className="m-0 mb-4 text-[0.975rem] leading-snug text-ink-2">{text}</p>
         <div className="flex items-center gap-2">
           <button type="button" onClick={finish} className="min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-semibold text-ink-2 hover:bg-sand">
-            {step === 0 ? pick("No thanks", "వద్దు") : pick("Skip", "దాటవేయి")}</button>
+            {step === 0 ? say("No thanks", "వద్దు", "ಬೇಡ") : say("Skip", "దాటవేయి", "ಬಿಡಿ")}</button>
           <span className="flex-1" />
-          {step > 0 && <button type="button" onClick={() => go(step, -1)} className="min-h-11 cursor-pointer rounded-full border border-clay bg-white px-4 font-semibold text-ink hover:bg-sand">{pick("Back", "వెనక్కి")}</button>}
+          {step > 0 && <button type="button" onClick={() => go(step, -1)} className="min-h-11 cursor-pointer rounded-full border border-clay bg-white px-4 font-semibold text-ink hover:bg-sand">{say("Back", "వెనక్కి", "ಹಿಂದೆ")}</button>}
           <button type="button" onClick={() => (last ? finish() : go(step, 1))} className="min-h-11 cursor-pointer rounded-full border-0 bg-leaf-700 px-5 font-bold text-white hover:bg-leaf-900">
-            {step === 0 ? pick("Show me", "చూపించండి") : last ? pick("Done 👍", "అయిపోయింది 👍") : pick("Next", "తర్వాత")}</button>
+            {step === 0 ? say("Show me", "చూపించండి", "ತೋರಿಸಿ") : last ? say("Done 👍", "అయిపోయింది 👍", "ಮುಗಿಯಿತು 👍") : say("Next", "తర్వాత", "ಮುಂದೆ")}</button>
         </div>
       </div>
     </div>,
