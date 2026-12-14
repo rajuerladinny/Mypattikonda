@@ -1,3 +1,4 @@
+import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { CityTrip } from "../components/CityTrip";
 import { useOoru } from "../ooru";
 import { sources } from "../components/cityGuide";
@@ -278,6 +279,8 @@ function BusBoard() {
       {/* After the timetable has loaded, so it doesn't push these down when it arrives. */}
       {!q.isLoading && <><BusTip /><BusNotes /></>}
       {q.data && routes.length === 0 && <p className="muted">{t("bus.none")}</p>}
+      <KodigehalliNearby category="transport-stops" en="Bus stops and Metro stations near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಬಸ್ ನಿಲ್ದಾಣಗಳು, ಮೆಟ್ರೋ ನಿಲ್ದಾಣಗಳು"
+        note={["Stops only; BMTC route numbers and timings are not added yet.", "ನಿಲ್ದಾಣಗಳು ಮಾತ್ರ; BMTC ಮಾರ್ಗ ಸಂಖ್ಯೆ ಮತ್ತು ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />
     </div>
   );
 }

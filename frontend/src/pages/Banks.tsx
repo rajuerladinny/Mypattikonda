@@ -1,3 +1,4 @@
+import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -101,13 +102,15 @@ export function Banks() {
   const all = q.data?.branches ?? [];
   const f = find.trim().toLowerCase();
   const shown = f ? all.filter((b) => [b.bank, b.bank_te ?? "", b.branch, b.ifsc, b.micr ?? "", b.area].some((x) => x.toLowerCase().includes(f))) : all;
-  const here = useOoru().town.name_en;
+  const { town: ooru } = useOoru();
+  const here = ooru.name_en;
+  const bengaluru = ooru.slug === "bengaluru";
   const town = shown.filter((b) => b.area === here), near = shown.filter((b) => b.area !== here);
   return (
     <div className="wrap" style={{ maxWidth: 1000 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Banks", "బ్యాంకులు")}</nav>
       <h1>🏦 {title}</h1>
-      {q.data && (
+      {q.data && !(bengaluru && q.data.in_town === 0) && (
         <p className="text-lg">{pick(`There are ${q.data.in_town} bank branches in {town} town, of ${q.data.banks_in_town} banks.`,
           `{townTe} పట్టణంలో ${q.data.banks_in_town} బ్యాంకులకు చెందిన ${q.data.in_town} శాఖలు ఉన్నాయి.`)}
           <span className="text-ink-2"> {pick("Tap Copy to copy a code.", "కోడ్ కాపీ చేయడానికి కాపీ నొక్కండి.")}</span></p>
@@ -122,7 +125,9 @@ export function Banks() {
         <h2 className="mt-10">{pick("Nearby", "చుట్టుపక్కల")}</h2>
         <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">{near.map((b) => <li key={b.ifsc}><BranchCard b={b} /></li>)}</ul>
       </>}
-      {q.data && shown.length === 0 && <p className="panel panel-mist">{pick("No bank matches that.", "సరిపోయే బ్యాంక్ లేదు.")}</p>}
+      <KodigehalliNearby category="banks-atms" en="Banks and ATMs near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಬ್ಯಾಂಕುಗಳು, ಎಟಿಎಂಗಳು"
+        note={["IFSC codes for these branches are not added yet.", "ಈ ಶಾಖೆಗಳ IFSC ಕೋಡ್‌ಗಳನ್ನು ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />
+      {q.data && shown.length === 0 && !(bengaluru && !find) && <p className="panel panel-mist">{pick("No bank matches that.", "సరిపోయే బ్యాంక్ లేదు.")}</p>}
       <div className="mt-8 grid gap-4">
         <HowTo />
         <p className="small muted m-0">{pick("Codes are from the Reserve Bank of India's list of bank branch IFSC codes, checked by our editors. Branches merge and codes change: if a code is wrong or a branch is missing, ",

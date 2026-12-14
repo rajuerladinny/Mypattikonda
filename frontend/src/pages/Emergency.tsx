@@ -1,3 +1,4 @@
+import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
@@ -67,6 +68,9 @@ export function Emergency() {
           <ul className="cards-grid grid-3">{local.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         </section>
       )}
+      <KodigehalliNearby category="pharmacies" en="Pharmacies near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಔಷಧ ಅಂಗಡಿಗಳು"
+        note={["Opening hours are not checked; call before you go. In an emergency, call 108.", "ತೆರೆಯುವ ಸಮಯ ಪರಿಶೀಲಿಸಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ. ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 108 ಗೆ ಕರೆ ಮಾಡಿ."]} />
+      <KodigehalliNearby category="hospitals" en="Hospitals and clinics near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಆಸ್ಪತ್ರೆಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು" />
       <p><Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link></p>
       <p className="small muted">{t("emg.check")} <Link to="/contact?type=correction">{t("footer.report")}</Link></p>
       </>}
