@@ -405,6 +405,13 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
 - [ ] AI Overview mix-up (#170): request indexing for the home page and `/about` in Search Console, and send feedback on the AI Overview (thumbs-down → it mixes up mana-ooru.com with a different app). Google can take days to weeks to update it. Use the Google account that owns the Search Console property; another account shows "you don't have access to this property".
+- [ ] **Cloudflare Security Center** (checked 14 December 2026): open the "1 critical insight" on the Domains page and decide what to do; it was not among the four below. For the other four:
+  - Bot Fight Mode not enabled: leave it off for now. It challenges automated visitors with no per-page exceptions, which could break WhatsApp link previews and phone alerts.
+  - Unproxied CNAME record: keep it "DNS only" (grey cloud). Render already serves the site through Cloudflare and manages its certificate; a second Cloudflare layer can cause redirect loops or certificate errors. Archive it.
+  - Security.txt not configured: already live at https://mana-ooru.com/.well-known/security.txt. Archive it.
+  - Review unwanted AI crawlers: leave them allowed, so AI search tools can read the site's correct description. Archive it.
+  - Don't press "Disable scans".
+- [ ] **Promotion, 14 December 2026:** three WhatsApp posters (emergency numbers, 7-day weather, 90s memories) with Telugu and English messages, linking to `/emergency?lang=te`, `/weather?lang=te` and `/90s?lang=te`. Not kept in the repository. Don't promote market prices or bus times until they have data. Check Admin → Stats in the evening to see which post brought visitors.
 - [ ] **Market prices: the live site has none yet** (checked 14 December 2026). Until there is a Pattikonda price from the last 60 days, the crop list on `/market-prices` stays empty and the crop pages (`/market-prices/onion` and others) show "page not found". To fill it:
   - Download a price report from agmarknet.gov.in (Andhra Pradesh → Kurnool → Pattikonda, or Adoni / Kurnool if Pattikonda has none; Tomato and other crops; the last 2–4 weeks).
   - Save it as CSV (open the `.xls` in Excel or Google Sheets, then save as CSV; title lines at the top are fine) and upload it in Admin → market prices. Under 5 MB; days already saved are kept unless you tick replace.
@@ -421,7 +428,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Doctors and OPD timings, bus times.
 - [ ] Native speakers check the Telugu and Kannada text, including the claim form, residents' space and apartment pages.
 - [ ] Native speakers check the new Telugu and Kannada text on the editor's Pilot tab.
-- [ ] Follow-up pull request for the 90s Memories photos.
+- [ ] Follow-up pull request for the 90s Memories photos. On hold (14 December 2026). 14 cards still have no photo: one channel (TV), VCR, film roll, dial phone, first computer class, street cricket, goli soda, ice-stick cart, cycle on hire, tailor, scooter, moped, Ambassador car, motorbike. Use freely licensed Wikimedia Commons photos with credits in `frontend/public/assets/nineties/CREDITS.md`, and avoid photos where a brand logo is the focus.
 
 **Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
 - [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places. Its pages for Google (English and Kannada) and its on-screen text are ready (#161, #163, #165). After publishing, request indexing for `https://mana-ooru.com/bengaluru/` in Search Console; no new sitemap is needed.
