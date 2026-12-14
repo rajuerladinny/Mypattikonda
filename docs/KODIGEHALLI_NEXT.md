@@ -111,18 +111,20 @@ Generate a single local .ics event when a participant taps **Download calendar f
 ### M32 · Schools and colleges
 
 - [Near home](https://mana-ooru.com/bengaluru/neighbourhood) offers Schools, Colleges and Preschool & tuition. The [Education page](https://mana-ooru.com/bengaluru/education) includes the wider 5 km set. Map list, coverage, offline copy and the Rust search index use the same public references.
-- The [education data](../frontend/src/components/localEducation.ts) records Google Maps place IDs and approximate distance bands from Sowmya Sankalp, reviewed 14 December 2026. At 3 km the sample includes 11 schools, 10 higher education or PU institutions and 10 preschool or tuition entries. The wider 5 km set adds two schools, four colleges and two preschools. Distinct programmes on the same campus can share an address.
+- The [education data](../frontend/src/components/localEducation.ts) records Google Maps place IDs and approximate distance bands from Sowmya Sankalp, reviewed 14 December 2026. At 3 km the sample includes 11 schools, 10 higher education or PU institutions and 12 preschool or tuition entries. The wider 5 km set adds two schools, four colleges and two preschools. Distinct programmes on the same campus can share an address.
 - These references do not supply verified map pins, hours, admission status or endorsements. They are excluded when filtering for open places. The 1 km college view offers a wider search. Before adding entries, check the campus and place ID, update the offline and coverage counts and run the Kodigehalli browser tests.
+
+The [Belathur Road school address](https://www.kangarookids.in/preschool-in-bangalore/belathur-road/contactus) identifies United Sai Arcade as its neighbour. Its map link uses the car entrance. United Suncity is a separate complex. A resident identified Vaishno Serene opposite Jeevika Medicals. Radiant Silver Bell and Radiant Silver Bell 2 have distinct map IDs and streets.
 
 ### M33 · Coverage audit
 
 The [neighbourhood guide](https://mana-ooru.com/bengaluru/neighbourhood) and [pilot list](https://mana-ooru.com/bengaluru/map?pilot=kodigehalli&view=list) now offer the same 22 categories. The home page shows six shortcuts before expansion. The neighbourhood picker also has an aggregate All shops option.
 
-The directory now has 250 public map references and one resident tip. From Sowmya Sankalp the list includes 144 entries at 1 km, 209 at the default 3 km and 251 at 5 km. The map shows the resident tip separately. Distances use approximate upper bounds. No college is currently listed within 1 km. The existing OpenStreetMap sample and verified database records remain separate. Coverage measures how many records we have, not how many places exist.
+The directory now has 258 public map references and one resident tip. From Sowmya Sankalp the list includes 151 entries at 1 km, 217 at the default 3 km and 259 at 5 km. The map shows the resident tip separately. Distances use approximate upper bounds. No college is currently listed within 1 km. The existing OpenStreetMap sample and verified database records remain separate. Coverage measures how many records we have, not how many places exist.
 
 | Category | 1 km | 3 km | 5 km |
 |---|---:|---:|---:|
-| Apartments and layouts | 15 | 23 | 32 |
+| Apartments and layouts | 21 | 29 | 38 |
 | Groceries including Q-Mart | 20 | 23 | 24 |
 | Bakeries | 16 | 17 | 18 |
 | Fruit and vegetables | 5 | 6 | 8 |
@@ -133,7 +135,7 @@ The directory now has 250 public map references and one resident tip. From Sowmy
 | Pharmacies | 6 | 8 | 9 |
 | Schools | 4 | 11 | 13 |
 | Colleges | 0 | 10 | 14 |
-| Preschools and tuition | 9 | 10 | 12 |
+| Preschools and tuition | 10 | 12 | 14 |
 | Gifts and stationery | 4 | 7 | 8 |
 | Hotels and stays | 1 | 7 | 8 |
 | Places of worship | 10 | 11 | 12 |

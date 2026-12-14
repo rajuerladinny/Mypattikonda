@@ -71,6 +71,12 @@ export const localPlaces = [
   {"name":"Midtown Raaga","id":"ChIJJcfSTMQRrjsR9VB2e4uXhr0","category":"apartments","area":"Kodigehalli","type":"apartment","band":100},
   {"name":"Sri Balaji White Woods","id":"ChIJlx0qjWMRrjsRtwc3CVEZJpo","category":"apartments","area":"Kodigehalli","type":"apartment","band":250},
   {"name":"Candeur Sunshine","id":"ChIJt4dHs-ERrjsRHCyDmCfYFoo","category":"apartments","area":"Kodigehalli","type":"apartment","band":250},
+  {"id":"ChIJrRAZVAARrjsRK7jkMl0f36o","name":"United Suncity","category":"apartments","type":"apartment","area":"Kodigehalli Main Road · Sadaramangala","band":750},
+  {"id":"ChIJ6XT4BAARrjsRpA5PmiTvVBo","name":"United Sai Arcade","category":"apartments","type":"apartment","area":"Beside Kangaroo Kids · Belathur Main Road","band":1000},
+  {"id":"ChIJ1Sozh8AXrjsRbeWOY96ukVE","name":"Shilpitha Royal Oak","category":"apartments","type":"apartment","area":"Opposite Skylark Arcadia · Sadaramangala","band":750},
+  {"id":"ChIJsZEUcAARrjsRDZZ3KZcDPPU","name":"Vaishno Serene","category":"apartments","type":"apartment","area":"Opposite Jeevika Medicals · Kodigehalli Main Road","band":500},
+  {"id":"ChIJyRdPF8URrjsRMWs0D_PDmFs","name":"Radiant Silver Bell","category":"apartments","type":"apartment","area":"Kurudusonnehalli Main Road · Kodigehalli","band":250},
+  {"id":"ChIJk4zk788RrjsR_ZfNTsaWdkE","name":"Radiant Silver Bell 2","category":"apartments","type":"apartment","area":"3rd Cross Road · Shakti Layout","band":500},
   // Additional residential complexes. Round approximate map distances up to 250 m bands.
   {"id":"ChIJYU5bAPoRrjsR_--OvXYJTxY","name":"Jai Park Square","category":"apartments","type":"apartment","area":"Kodigehalli","band":500},
   {"id":"ChIJM0JYLAARrjsRDQCXUa291Gs","name":"Ramky Fortuna Apartments","category":"apartments","type":"apartment","area":"Kurudusonnenahalli","band":750},

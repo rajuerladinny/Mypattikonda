@@ -154,6 +154,17 @@ export function mapShopKind(category:string) {
     default: return "";
   }
 }
+// Shared by the map and offline-capable neighbourhood search.
+export function localAliases(name:string){
+  if(name.startsWith("Kangaroo Kids International Preschool")) return ["Kangaroo preschool","Kangaroo school","Kangaroo Kids preschool"];
+  switch(name){
+    case "United Suncity": return ["United Sun City Apartment"];
+    case "United Sai Arcade": return ["United Sai Arcade Apartment","Beside Kangaroo School","Next to Kangaroo Preschool"];
+    case "Kavery Bakery": return ["Kaveri Bakery"];
+    case "ValueBasket": return ["The Daily Shop"];
+    default: return [];
+  }
+}
 export const shopKey=(text:string)=>text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu,"");
 
 // Public landmarks for optional walking directions. Never save a resident's origin.
