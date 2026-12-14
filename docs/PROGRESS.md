@@ -381,7 +381,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Watch the weekly automatic place import. It failed from 11 December (map server unreachable); backup servers were added in #132.
 - [ ] Add `DATA_GOV_API_KEY` in the Render dashboard (mandi prices and air quality).
 - [ ] Delete the unused Cloudflare R2 token `manaooru-render`.
-- [ ] Google Search Console: add mana-ooru.com, submit `https://mana-ooru.com/sitemap.xml`, and use **Request indexing** on the home, prices and buses pages. This helps the new "Mana Ooru Pattikonda" titles appear and the site rank for searches like "Pattikonda tomato price today". Sitelinks under the result come later; Google decides when to show them.
+- [x] Google Search Console: mana-ooru.com added and `sitemap.xml` submitted (12 December 2026; Google read it on 13 December). Still to do: **Request indexing** on the home, prices and buses pages after the title and site-name changes (#148, #157), then check Pages → Indexing after a week.
 - [ ] Trademark check for "Mana Ooru" on tmrsearch.ipindia.gov.in, since another app (manaooru.co.in) uses a similar name.
 - [ ] Get links from other places: your social pages, YouTube descriptions and local news sites. Do not add the site to Wikipedia yourself.
 
