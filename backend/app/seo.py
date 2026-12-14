@@ -603,6 +603,206 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     return True
 
 
+# A short "about this page" and "how to use it" for the main section pages, in our own words, so the
+# English and Telugu versions each carry real text in their language and not only a title.
+# {town} and {town_te} are filled in for the current town. Only what the site itself does is described.
+GUIDE: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
+    "market-prices": (
+        ("Prices here are the wholesale rates at the {town} market yard, taken from the government's Agmarknet "
+         "price reports. The most common price is what most lots sold for that day; the range shows the lowest "
+         "and highest lots. Tomato and onion are shown per kg, field crops per quintal (100 kg), as farmers quote them.",
+         "ఇక్కడి ధరలు {town_te} మార్కెట్ యార్డులోని టోకు ధరలు. ఇవి ప్రభుత్వ అగ్‌మార్క్‌నెట్ ధరల నివేదికల నుండి తీసుకున్నవి. "
+         "సాధారణ ధర అంటే ఆ రోజు ఎక్కువ లాట్లు అమ్ముడైన ధర; పరిధి అంటే ఆ రోజు అతి తక్కువ, అతి ఎక్కువ ధరలు. "
+         "టమాటా, ఉల్లిపాయ కిలోకు, మిగతా పంటలు రైతులు చెప్పుకునే విధంగా క్వింటాలుకు (100 కిలోలు) చూపిస్తాం."),
+        ("Before taking a load to market, compare today's price with the 30-day chart. Tap a crop to see its last "
+         "few market days, and turn on price alerts to get the price on your phone.",
+         "సరుకు మార్కెట్‌కు తీసుకెళ్లే ముందు నేటి ధరను 30 రోజుల చార్ట్‌తో పోల్చి చూడండి. ఒక పంటపై నొక్కితే గత కొన్ని "
+         "మార్కెట్ రోజుల ధరలు కనిపిస్తాయి. ధరల అలర్ట్ ఆన్ చేస్తే రోజూ ధర మీ ఫోన్‌కు వస్తుంది."),
+    ),
+    "buses": (
+        ("This timetable lists buses leaving {town}, with the boarding point, bus type and the usual journey "
+         "time, so you can see when the next bus goes and roughly when it reaches.",
+         "ఈ టైమ్‌టేబుల్‌లో {town_te} నుండి బయలుదేరే బస్సులు ఉన్నాయి: ఎక్కే చోటు, బస్సు రకం, సాధారణ ప్రయాణ సమయం. "
+         "తదుపరి బస్సు ఎప్పుడు ఉంది, సుమారు ఎప్పుడు చేరుతుంది అనేది ఇక్కడ తెలుసుకోవచ్చు."),
+        ("Times can change on festival days and in the rainy season, so check at the bus station before a long "
+         "trip. If a time here is wrong, tell us from the page and residents' reports are used to correct it.",
+         "పండుగ రోజుల్లో, వర్షాకాలంలో సమయాలు మారవచ్చు, కాబట్టి దూర ప్రయాణానికి ముందు బస్ స్టేషన్‌లో ఒకసారి అడిగి "
+         "తెలుసుకోండి. ఇక్కడ ఉన్న సమయం తప్పయితే పేజీ నుండే మాకు చెప్పండి; ఊరి ప్రజలు చెప్పిన వివరాలతో సరిచేస్తాం."),
+    ),
+    "temples": (
+        ("Temples in {town} with darshan timings, the main pujas and upcoming festivals and jataras. Each temple "
+         "has its own page with directions and photos where we have them.",
+         "{town_te}లోని దేవాలయాలు: దర్శన సమయాలు, ముఖ్యమైన పూజలు, రాబోయే పండుగలు, జాతరలు. ప్రతి దేవాలయానికి "
+         "దారి, అందుబాటులో ఉన్న ఫోటోలతో ఒక ప్రత్యేక పేజీ ఉంది."),
+        ("Timings change on festival days. If you know a temple that is missing, or a timing that has changed, "
+         "you can tell us from the temple's page.",
+         "పండుగ రోజుల్లో సమయాలు మారుతాయి. ఇక్కడ లేని దేవాలయం గురించి గానీ, మారిన సమయం గురించి గానీ మీకు "
+         "తెలిస్తే ఆ దేవాలయం పేజీ నుండే మాకు తెలియజేయండి."),
+    ),
+    "visit": (
+        ("Places worth a trip from {town}: temples, forts and natural spots, with darshan timings, the distance "
+         "from town and suggested one-day and two-day trips.",
+         "{town_te} నుండి వెళ్లదగిన ప్రదేశాలు: దేవాలయాలు, కోటలు, ప్రకృతి ప్రదేశాలు. దర్శన సమయాలు, ఊరి నుండి దూరం, "
+         "ఒక రోజు, రెండు రోజుల యాత్ర సూచనలు ఇక్కడ ఉన్నాయి."),
+        ("Each place page says how to get there by bus or by road. Check the timings again before you set out, "
+         "as they change on festival days.",
+         "ప్రతి ప్రదేశం పేజీలో బస్సులో గానీ, రోడ్డు మార్గంలో గానీ ఎలా వెళ్లాలో ఉంది. పండుగ రోజుల్లో సమయాలు మారుతాయి "
+         "కాబట్టి బయలుదేరే ముందు ఒకసారి సరిచూసుకోండి."),
+    ),
+    "weather": (
+        ("The forecast for {town} comes from MET Norway's public weather service and is fetched again "
+         "about every half hour. It shows today's temperature, the chance of rain for the next seven days and wind.",
+         "{town_te} వాతావరణ సూచన నార్వే వాతావరణ సంస్థ (MET Norway) ఉచిత సేవ నుండి వస్తుంది, సుమారు ప్రతి అరగంటకు "
+         "కొత్తగా తీసుకుంటాం. నేటి ఉష్ణోగ్రత, రాబోయే ఏడు రోజుల్లో వర్షం పడే అవకాశం, గాలి వేగం ఇక్కడ చూడవచ్చు."),
+        ("Farmers can use the rain chance to plan spraying and sowing. A forecast is an estimate, not a promise, "
+         "so watch for official warnings in heavy weather.",
+         "పిచికారీ, విత్తనాలు వేయడం ఎప్పుడు చేయాలో నిర్ణయించుకోవడానికి రైతులు వర్ష సూచనను ఉపయోగించుకోవచ్చు. "
+         "సూచన ఒక అంచనా మాత్రమే; భారీ వర్షాలు, తుఫానుల సమయంలో ప్రభుత్వ హెచ్చరికలను గమనించండి."),
+    ),
+    "emergency": (
+        ("Tap a number to call it. 112 is the single emergency number; 108 brings an ambulance, 100 the police "
+         "and 101 the fire service. Helplines, and local numbers for {town} where we have them, are listed too.",
+         "నంబర్‌పై నొక్కితే నేరుగా కాల్ వెళ్తుంది. 112 అన్ని అత్యవసరాలకు ఒకే నంబర్; అంబులెన్స్‌కు 108, పోలీసులకు 100, "
+         "అగ్నిమాపక దళానికి 101. హెల్ప్‌లైన్ నంబర్లు, మా దగ్గర ఉన్న {town_te} స్థానిక నంబర్లు కూడా ఇక్కడ ఉన్నాయి."),
+        ("Local numbers are called by an editor from time to time to check they still answer; the date of the "
+         "last check is shown next to it.",
+         "స్థానిక నంబర్లు ఇంకా పనిచేస్తున్నాయా అని ఎడిటర్ అప్పుడప్పుడు ఫోన్ చేసి సరిచూస్తారు; చివరిగా ఎప్పుడు "
+         "సరిచూశామో ఆ తేదీ ఆ నంబర్ పక్కన ఉంటుంది."),
+    ),
+    "doctors": (
+        ("Doctors in {town} with their speciality, OPD days and timings, and the clinic phone number.",
+         "{town_te}లోని వైద్యులు: వారి విభాగం, ఓపీడీ రోజులు, సమయాలు, క్లినిక్ ఫోన్ నంబర్."),
+        ("Doctors are sometimes away, so call the clinic before you travel. In an emergency call 108 for an "
+         "ambulance.",
+         "వైద్యులు కొన్నిసార్లు అందుబాటులో ఉండరు, కాబట్టి వెళ్లే ముందు క్లినిక్‌కు ఫోన్ చేసి అడగండి. అత్యవసరమైతే "
+         "అంబులెన్స్ కోసం 108కు ఫోన్ చేయండి."),
+    ),
+    "shops": (
+        ("Shops in {town}, with opening hours, a nearby landmark to find them, and phone and WhatsApp numbers. "
+         "Search by the shop's name, what it sells, or a landmark.",
+         "{town_te}లోని దుకాణాలు: తెరిచే సమయాలు, కనుక్కోవడానికి దగ్గరలోని గుర్తు, ఫోన్, వాట్సాప్ నంబర్లు. దుకాణం "
+         "పేరు, అమ్మే వస్తువు లేదా దగ్గరలోని గుర్తుతో వెతకండి."),
+        ("Shop owners can add their shop, and residents can suggest a shop that is missing.",
+         "దుకాణదారులు తమ దుకాణాన్ని ఇక్కడ చేర్చుకోవచ్చు; ఇక్కడ లేని దుకాణాన్ని ఊరి ప్రజలు కూడా సూచించవచ్చు."),
+    ),
+    "notices": (
+        ("Power cuts, water supply timings and road closures in {town}, posted as soon as they are known, with "
+         "the area and the hours affected.",
+         "{town_te}లో కరెంట్ కోతలు, నీటి సరఫరా సమయాలు, రోడ్డు మూసివేతలు — ఏ ప్రాంతం, ఎన్ని గంటలు అనే వివరాలతో, "
+         "తెలిసిన వెంటనే ఇక్కడ పెడతాం."),
+        ("Turn on phone alerts to hear about a power cut in your area without opening the site.",
+         "మీ ప్రాంతంలో కరెంట్ కోత గురించి సైట్ తెరవకుండానే తెలుసుకోవాలంటే ఫోన్ అలర్ట్‌లు ఆన్ చేయండి."),
+    ),
+    "events": (
+        ("Festivals, jataras, school functions, the weekly market day and local sports in {town}, in date order.",
+         "{town_te}లో పండుగలు, జాతరలు, పాఠశాల కార్యక్రమాలు, వారపు సంత, స్థానిక ఆటలు — తేదీల వరుసలో."),
+        ("Organisers can send an event from this page; an editor checks it before it appears.",
+         "నిర్వాహకులు ఈ పేజీ నుండే తమ కార్యక్రమాన్ని పంపవచ్చు; ఎడిటర్ సరిచూసిన తర్వాత అది ఇక్కడ కనిపిస్తుంది."),
+    ),
+    "schemes": (
+        ("Government schemes explained in simple words: what you get, who can apply, and how to apply, with a "
+         "link to the official website for each.",
+         "ప్రభుత్వ పథకాలు సులభమైన మాటల్లో: ఏమి లభిస్తుంది, ఎవరు అర్హులు, ఎలా దరఖాస్తు చేయాలి — ప్రతి పథకానికి "
+         "అధికారిక వెబ్‌సైట్ లింకుతో."),
+        ("Rules and amounts change; always confirm on the official site or at the village or ward secretariat "
+         "before you apply.",
+         "నియమాలు, మొత్తాలు మారుతుంటాయి; దరఖాస్తు చేసే ముందు అధికారిక సైట్‌లో గానీ, గ్రామ/వార్డు సచివాలయంలో గానీ "
+         "తప్పకుండా నిర్ధారించుకోండి."),
+    ),
+    "today": (
+        ("One card with today in {town}: market prices, the weather, power and water notices, events and the "
+         "next buses, each the latest we have.",
+         "నేటి {town_te} ఒకే కార్డులో: మార్కెట్ ధరలు, వాతావరణం, కరెంట్, నీటి ప్రకటనలు, కార్యక్రమాలు, తదుపరి బస్సులు — "
+         "ప్రతిదీ మా దగ్గర ఉన్న తాజా సమాచారం."),
+        ("Share the card on WhatsApp with family and neighbours who don't use the internet much.",
+         "ఇంటర్నెట్ ఎక్కువగా వాడని కుటుంబ సభ్యులకు, ఇరుగుపొరుగు వారికి ఈ కార్డును వాట్సాప్‌లో పంపండి."),
+    ),
+    "farmers": (
+        ("Farm advice for the day worked out from the {town} weather forecast, such as whether it is a good day "
+         "to spray, along with minimum support prices and procurement centre dates.",
+         "{town_te} వాతావరణ సూచన ఆధారంగా నేటి వ్యవసాయ సలహా — ఉదాహరణకు ఈ రోజు పిచికారీకి అనుకూలమా కాదా — "
+         "దానితో పాటు కనీస మద్దతు ధరలు, కొనుగోలు కేంద్రాల తేదీలు."),
+        ("The advice is general. For your crop and soil, ask the village agriculture assistant or the Rythu "
+         "Seva Kendram.",
+         "ఈ సలహా సాధారణమైనది. మీ పంట, నేలకు తగిన సలహా కోసం గ్రామ వ్యవసాయ సహాయకుడిని లేదా రైతు సేవా కేంద్రాన్ని "
+         "అడగండి."),
+    ),
+    "services": (
+        ("Government offices, banks, ATMs, hospitals and pharmacies in {town}, with opening hours and a "
+         "landmark to find them.",
+         "{town_te}లోని ప్రభుత్వ కార్యాలయాలు, బ్యాంకులు, ఏటీఎంలు, ఆసుపత్రులు, మందుల షాపులు — తెరిచే సమయాలు, "
+         "కనుక్కోవడానికి గుర్తుతో."),
+        ("Offices close on government holidays; check the holiday list before you go.",
+         "ప్రభుత్వ సెలవు రోజుల్లో కార్యాలయాలు మూసి ఉంటాయి; వెళ్లే ముందు సెలవుల జాబితా చూసుకోండి."),
+    ),
+    "education": (
+        ("Schools and colleges in {town}, with the address, phone number and the classes or courses offered "
+         "where we have them.",
+         "{town_te}లోని పాఠశాలలు, కళాశాలలు — చిరునామా, ఫోన్ నంబర్, అందుబాటులో ఉంటే తరగతులు, కోర్సుల వివరాలతో."),
+        ("Admission dates and fees change every year, so confirm them with the school or college.",
+         "ప్రవేశ తేదీలు, ఫీజులు ప్రతి ఏడాది మారుతాయి, కాబట్టి పాఠశాల లేదా కళాశాలలో నేరుగా అడిగి తెలుసుకోండి."),
+    ),
+    "holidays": (
+        ("The year's government holidays, optional holidays, bank holidays and festival days, with the next "
+         "holiday at the top.",
+         "ఈ ఏడాది ప్రభుత్వ సెలవులు, ఐచ్ఛిక సెలవులు, బ్యాంకు సెలవులు, పండుగ రోజులు — తదుపరి సెలవు పైన కనిపిస్తుంది."),
+        ("Some festival dates depend on the moon and can move by a day; the government order has the final date.",
+         "కొన్ని పండుగల తేదీలు చంద్రుని బట్టి ఒక రోజు మారవచ్చు; చివరి తేదీ ప్రభుత్వ ఉత్తర్వులో ఉంటుంది."),
+    ),
+    "alerts": (
+        ("Phone alerts for {town}: power cuts, water timings, market prices and festivals, sent as a "
+         "notification without an app or sign-up.",
+         "{town_te} ఫోన్ అలర్ట్‌లు: కరెంట్ కోతలు, నీటి సమయాలు, మార్కెట్ ధరలు, పండుగలు — యాప్ గానీ, సైన్ అప్ గానీ "
+         "లేకుండా నోటిఫికేషన్‌గా వస్తాయి."),
+        ("Choose only the alerts you want, and turn them off at any time from this page.",
+         "మీకు కావలసిన అలర్ట్‌లను మాత్రమే ఎంచుకోండి; ఎప్పుడైనా ఈ పేజీ నుండే ఆపివేయవచ్చు."),
+    ),
+}
+
+
+def _guide(head: str, lang: str) -> str:
+    """The GUIDE text for a section page in English or Telugu (nothing for Kannada pages)."""
+    g = GUIDE.get(head)
+    if not g or lang not in ("en", "te"):
+        return ""
+    h = locations.here()
+    i = 1 if lang == "te" else 0
+    about, use = (p[i].format(town=h.name_en, town_te=h.name_te) for p in g)
+    return (f"<section><h2>{e(_pick(lang, 'About this page', 'ఈ పేజీ గురించి'))}</h2><p>{e(about)}</p>"
+            f"<h2>{e(_pick(lang, 'How to use it', 'ఎలా ఉపయోగించాలి'))}</h2><p>{e(use)}</p></section>")
+
+
+def _lists(head: str, db: Session, lang: str) -> str:
+    """Real data for a section page in the reader's language: other crops' prices, bus routes, phone numbers."""
+    te = lang == "te"
+    if head == "market-prices":
+        from .mandi import COMMODITIES
+        items = []
+        for slug, (en, te_name, _, _) in COMMODITIES.items():
+            p = latest_price(db, slug)
+            if p and (today() - p.price_date).days <= 60:
+                items.append(f"<li>{_link('/market-prices/' + slug, te_name if te else en, lang)}: {e(_price_sentence(p, lang))}</li>")
+        return (f"<h2>{e(_pick(lang, 'Latest price of each crop', 'ఒక్కో పంట తాజా ధర'))}</h2><ul>{''.join(items)}</ul>") if items else ""
+    if head == "buses":
+        routes = db.scalars(select(BusRoute).where(BusRoute.status == "published").order_by(BusRoute.destination)).all()
+        items = []
+        for r in routes:
+            dest = (r.destination_te or r.destination) if te else r.destination
+            times = ", ".join(d.departs.strftime("%H:%M") for d in r.departures[:6])
+            board = "" if te else f" · board at {r.boarding_point}"  # boarding points are only in English
+            items.append(f"<li>{_link('/buses/' + r.slug, dest, lang)}" + (f": {e(times)}" if times else "") + f"{e(board)}</li>")
+        return (f"<h2>{e(_pick(lang, 'Routes from ' + locations.here().name_en, locations.here().name_te + ' నుండి మార్గాలు'))}</h2>"
+                f"<ul>{''.join(items)}</ul>") if items else ""
+    if head == "emergency":
+        from .models import EssentialNumber
+        rows = db.scalars(select(EssentialNumber).where(EssentialNumber.status == "published")
+                          .order_by(EssentialNumber.is_emergency.desc(), EssentialNumber.sort_order, EssentialNumber.id)).all()
+        items = "".join(f"<li>{e(_pick(lang, n.label_en, n.label_te))}: <a href=\"tel:{e(n.number)}\">{e(n.number)}</a>"
+                        + (f" — {e(_pick(lang, n.note_en, n.note_te))}" if (n.note_te if te else n.note_en) else "") + "</li>" for n in rows)
+        return (f"<h2>{e(_pick(lang, 'Phone numbers', 'ఫోన్ నంబర్లు'))}</h2><ul>{items}</ul>") if items else ""
+    return ""
+
+
 # Section pages that are only a list: while the list is empty they stay out of the sitemap and carry
 # "noindex", so search engines don't judge a new town by blank pages. They come back on their own once
 # something is published. Path -> key in /api/sections.
@@ -877,6 +1077,8 @@ def build(path: str, db: Session, lang: str) -> Page:
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
+    if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
+        page.body += _lists(head, db, lang) + _guide(head, lang)
     if page.crumbs and len(page.crumbs) > 1:
         page.jsonld.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_for(p, lang)} for i, (n, p) in enumerate(page.crumbs)]})

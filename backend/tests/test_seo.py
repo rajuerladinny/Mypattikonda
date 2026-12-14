@@ -147,3 +147,18 @@ def test_short_price_address_goes_to_the_prices_page(client, tmp_path, monkeypat
     r = client.get("/prices?lang=te", follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"] == "/market-prices?lang=te"
     assert client.get("/adoni/prices", follow_redirects=False).headers["location"] == "/adoni/market-prices"
+
+
+def test_telugu_section_pages_carry_telugu_text():
+    """?lang=te section pages explain themselves in Telugu, not only a title, so they aren't near-copies of English."""
+    from app import seo
+    from app.db import SessionLocal
+
+    with SessionLocal() as db:
+        for path in ("/market-prices", "/buses", "/weather", "/emergency", "/temples"):
+            te = seo.build(path, db, "te").body
+            telugu = [w for w in re.sub(r"<[^>]+>", " ", te).split() if re.search("[\u0c00-\u0c7f]", w)]
+            assert len(telugu) >= 40, (path, len(telugu))
+            assert "ఈ పేజీ గురించి" in te and "ఎలా ఉపయోగించాలి" in te
+            en = seo.build(path, db, "en").body
+            assert "About this page" in en and "ఈ పేజీ గురించి" not in en
