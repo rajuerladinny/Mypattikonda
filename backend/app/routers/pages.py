@@ -48,7 +48,7 @@ def place_jsonld(place: Place, url: str, image: str | None) -> dict | None:
         "@type": "HinduTemple" if place.category.slug in ("temples", "pattikonda-temples") else SCHEMA_TYPE.get(place.category.group_key, "LocalBusiness"),
         "name": place.name_en, "url": url,
         "address": {"@type": "PostalAddress", "streetAddress": place.address or place.landmark or None,
-                    "addressLocality": place.locality or locations.here().name_en, "addressRegion": "Andhra Pradesh",
+                    "addressLocality": place.locality or locations.here().name_en, "addressRegion": locations.here().state,
                     "addressCountry": "IN"},
     }
     if place.name_te:
