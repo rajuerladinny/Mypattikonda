@@ -129,7 +129,7 @@ const STRINGS = {
   "price.stale": ["Today's price hasn't been entered yet. Showing the latest available.", "ఈరోజు ధర ఇంకా నమోదు కాలేదు. తాజా ధర చూపిస్తున్నాం."],
   "price.none": ["No prices have been entered yet.", "ఇంకా ధరలు నమోదు కాలేదు."],
   "price.trend": ["Last 30 days", "గత 30 రోజులు"],
-  "price.chartLabel": ["Most common tomato price per kg, with the day's range shaded", "రోజువారీ టమాటా ధర (కిలోకు)"],
+  "price.chartLabel": ["Most common price each day, with the day's range shaded", "రోజువారీ ధర, ఆ రోజు కనిష్ఠ–గరిష్ఠ పరిధితో"],
   "price.table": ["Show prices as a table", "ధరలను పట్టికగా చూడండి"],
   "price.date": ["Date", "తేదీ"],
   "price.min": ["Min", "కనిష్ఠం"],

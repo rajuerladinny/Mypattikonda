@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
-import { townPath, useOoru, withOoru } from "../ooru";
+import { DEFAULT_OORU, townPath, useOoru, withOoru } from "../ooru";
 
 /* Printable A4 posters with a QR code, to stick up at the market, bus station, shops and autos.
    Each poster is in Telugu and English and points to one page of the site. */
@@ -33,7 +33,10 @@ export function Posters() {
   const [key, setKey] = useState("today");
   const [shop, setShop] = useState("");
   const shops = useQuery({ queryKey: ["places", { poster: true }], queryFn: () => api.places({ limit: 100 }), enabled: key === "shop" });
-  const kind = KINDS.find((k) => k.key === key)!;
+  // Pattikonda is a tomato market town; other towns' price poster is plain market prices.
+  const kinds = town.slug === DEFAULT_OORU ? KINDS
+    : KINDS.map((k) => (k.key === "prices" ? { ...k, te: "నేటి మార్కెట్ ధరలు", en: "Today's market prices" } : k));
+  const kind = kinds.find((k) => k.key === key)!;
   const place = shops.data?.items.find((p) => p.slug === shop);
   const path = key === "shop" ? (place ? placePath(place.category.group, place.category.slug, place.slug) : "") : kind.path;
   const site = window.location.host + townPath("").replace(/\/$/, "");
@@ -45,7 +48,7 @@ export function Posters() {
         <p>{pick("Print an A4 poster with a QR code and stick it up at the market, bus station, your shop or an auto. People scan it with their phone camera to open the page.",
           "QR కోడ్‌తో A4 పోస్టర్ ప్రింట్ చేసి మార్కెట్, బస్ స్టేషన్, మీ దుకాణం లేదా ఆటోపై అతికించండి. ఫోన్ కెమెరాతో స్కాన్ చేస్తే పేజీ తెరుచుకుంటుంది.")}</p>
         <div className="seg" role="group" style={{ flexWrap: "wrap", marginBottom: 12 }}>
-          {KINDS.map((k) => <button key={k.key} type="button" aria-pressed={key === k.key} onClick={() => setKey(k.key)}>{k.icon} {pick(k.en, k.te)}</button>)}
+          {kinds.map((k) => <button key={k.key} type="button" aria-pressed={key === k.key} onClick={() => setKey(k.key)}>{k.icon} {pick(k.en, k.te)}</button>)}
         </div>
         {key === "shop" && (
           <div className="field" style={{ maxWidth: 420 }}>
