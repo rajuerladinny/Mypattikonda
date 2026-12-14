@@ -45,7 +45,7 @@ function CategoryPicker({ value, onChange, tr }: { value: string; onChange: (id:
   const cur = lakeTypes.find(([id]) => id === value);
   const pick = (id: string) => { sheet.current?.close(); if (id !== value) onChange(id); };
   return <>
-    <button type="button" data-tour="category" aria-haspopup="dialog" className={"lake-cat" + (cur ? " is-set" : "")}
+    <button type="button" data-tour="category" data-testid="category-picker" data-value={value} aria-haspopup="dialog" className={"lake-cat" + (cur ? " is-set" : "")}
       onClick={() => sheet.current?.showModal()}>
       <Glyph d={cur ? cur[3] : "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"} />
       <span>{cur ? tr(cur[1], cur[2]) : tr("Choose a category", "ವಿಭಾಗ ಆರಿಸಿ")}</span>
@@ -58,7 +58,7 @@ function CategoryPicker({ value, onChange, tr }: { value: string; onChange: (id:
         <button type="button" className="cat-close" aria-label={tr("Close", "ಮುಚ್ಚಿ")} onClick={() => sheet.current?.close()}>✕</button>
       </div>
       <div className="cat-grid">
-        {lakeTypes.map(([id, en, kn, d]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => pick(id)}>
+        {lakeTypes.map(([id, en, kn, d]) => <button key={id} type="button" data-cat={id} aria-pressed={id === value} onClick={() => pick(id)}>
           <Glyph d={d} /><span>{tr(en, kn)}</span></button>)}
       </div>
       {cur && <button type="button" className="btn btn-quiet cat-all" onClick={() => pick("")}>{tr("Show all categories", "ಎಲ್ಲಾ ವಿಭಾಗಗಳು")}</button>}
