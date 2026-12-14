@@ -1,3 +1,4 @@
+import { placeGroups } from "./localPlaces";
 import { localRetail, shopKey, walkingOrigins } from "./localRetail";
 import { residentTips } from "./ResidentShops";
 
@@ -9,7 +10,11 @@ export const groups={
   salons:["Salons","ಸಲೂನ್","సెలూన్","salon barber haircut beauty"],
   restaurants:["Restaurants","ಉಪಾಹಾರ ಗೃಹ","భోజనం","food tiffin hotel ಊಟ"],
   "cafes-juice":["Juice & cafés","ಜ್ಯೂಸ್ ಕೆಫೆ","జ్యూస్ కాఫీ","juice tea cafe coffee drinks ಚಹಾ టీ"],
+  schools:["Schools","ಶಾಲೆಗಳು","పాఠశాలలు","school ಶಾಲೆ పాఠశాల"],
+  colleges:["Colleges","ಕಾಲೇಜುಗಳು","కళాశాలలు","college university ಕಾಲೇಜು కళాశాల"],
+  "tuition-preschools":["Preschools & tuition","ಪೂರ್ವಶಾಲೆ ಮತ್ತು ಟ್ಯೂಷನ್","ప్రీస్కూల్ ట్యూషన్",""],
   "auto-repair":["Mechanics","ಮೆಕ್ಯಾನಿಕ್","మెకానిక్","garage repair bike car mechanic"],
+  ...placeGroups,
 };
 export type Group=keyof typeof groups;
 export const groupKeys=Object.keys(groups) as Group[];
@@ -18,7 +23,7 @@ export const directory:Entry[]=[
   ...residentTips.map(s=>({name:s.name,area:s.landmark,id:s.placeId,type:"store",category:"kirana" as const,tip:true,band:100})),
   ...localRetail,
 ];
-const index=directory.map(s=>[s.name,s.area,s.type,s.type==="dairy"?"milk ಹಾಲು పాలు":"",...groups[s.category],
+const index=directory.map(s=>[s.name,s.area,s.type,s.type==="pu"?"PU PUC pre university ಪಿಯು":s.type==="dairy"?"milk ಹಾಲು పాలు":"",...groups[s.category],
   s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":""]);
 export async function createGuideSearch(){
   // Separate Rust instance so querying this list cannot replace the town-wide search index.
@@ -49,7 +54,7 @@ function escapeHTML(text:string){
   return text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 }
 export function downloadGuide(kn:boolean){
-  const title=kn?"ಕೊಡಿಗೇಹಳ್ಳಿ · ಅಂಗಡಿಗಳು":"Kodigehalli · Local directory";
+  const title=kn?"ಕೊಡಿಗೇಹಳ್ಳಿ · ಸ್ಥಳೀಯ ಮಾಹಿತಿ":"Kodigehalli · Local directory";
   const body=groupKeys.map(key=>{
     const rows=directory.filter(s=>s.category===key);
     return '<section id="'+key+'"><h2>'+groups[key][kn?1:0]+' · '+rows.length+'</h2>'+
@@ -58,7 +63,7 @@ export function downloadGuide(kn:boolean){
   const html=`<!doctype html><html lang="${kn?"kn":"en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
   <title>${title}</title><style>body{font:16px/1.5 system-ui;max-width:700px;margin:auto;padding:16px;color:#143d34}h2{padding:8px 12px;background:#e4f5ea;border-radius:12px}article{padding:10px;border-bottom:1px solid #dce6df;break-inside:avoid}a{display:inline-block;padding:8px;color:#14644a}</style>
-  <h1>${title}</h1><p>Mana Ooru · ${directory.length} · 13 Dec 2026</p>
+  <h1>${title}</h1><p>Mana Ooru · ${directory.length} · 14 Dec 2026</p>
   <p>${kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಂದಾಜು ದೂರ. ಸ್ಥಳಗಳು ಪರಿಶೀಲನೆಯಾಗಿಲ್ಲ.":"Approximate ranges from Sowmya Sankalp. Locations and hours are unverified. Use Find in page to search."}</p>
   <nav>${groupKeys.map(k=>'<a href="#'+k+'">'+groups[k][kn?1:0]+'</a>').join("")}</nav>${body}</html>`;
   const a=document.createElement("a");

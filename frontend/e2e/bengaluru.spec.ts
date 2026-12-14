@@ -426,8 +426,8 @@ test("lake guide connects residents to verified categories and local contributio
   await page.goto("/bengaluru/?lang=en");
   await page.locator("#area-pick").selectOption("whitefield");
   const guide = page.locator(".lake-guide");
-  await guide.getByRole("button",{name:/All 16/}).click();
-  await expect(guide.locator(".lake-types a")).toHaveCount(16);
+  await guide.getByRole("button",{name:/All 22/}).click();
+  await expect(guide.locator(".lake-types a")).toHaveCount(22);
   for (const path of ["/society","/society/space","/list-your-shop","/contact?type=correction"]) {
     await expect(guide.locator(`a[href="/bengaluru${path}"]`)).toBeVisible();
   }
@@ -655,7 +655,7 @@ test("Kodigehalli service coverage stays separate from verified listings",async(
     expect(localRetail.filter(s=>s.category===category).length).toBeGreaterThanOrEqual(count);
   }
   for(const s of localRetail){
-    expect(matchesLocalCategory("shops",s.category)).not.toEqual(matchesLocalCategory("services",s.category));
+    expect(["shops","services","education","movies","landmarks"].filter(group=>matchesLocalCategory(group,s.category))).toHaveLength(1);
     for(const [,id] of walkingOrigins){
       const link=new URL(walkingRoute(id,s.name,s.id));
       expect(link.searchParams.get("origin_place_id")).toBe(id);
@@ -903,7 +903,7 @@ test("pickup dashboard sorts by time and records each participant separately",as
 test("Kodigehalli illustrated cards route corrections and missing shops for review",async({page})=>{
   await page.goto("/bengaluru/neighbourhood?lang=en");
   const shortcuts=page.locator(".shop-shortcuts");
-  await expect(shortcuts.locator("svg")).toHaveCount(4);
+  await expect(shortcuts.locator("svg")).toHaveCount(8);
   await shortcuts.getByRole("button",{name:"Pharmacy"}).click();
   const first=page.locator(".near-retail-list article").first();
   await expect(first.getByText("Life Plus Pharma")).toBeVisible();
@@ -911,7 +911,7 @@ test("Kodigehalli illustrated cards route corrections and missing shops for revi
   await first.getByRole("link",{name:"Correct Life Plus Pharma"}).click();
   await expect(page.locator("#msg")).toHaveValue(/Life Plus Pharma.*Sadaramangala Road/);
   await page.goto("/bengaluru/neighbourhood?lang=en");
-  const search=page.getByRole("searchbox",{name:"Search shops, streets or services"});
+  const search=page.getByRole("searchbox",{name:"Search places, schools or services"});
   await search.fill("zzmissingbranchzz");
   await page.getByRole("link",{name:"Report a missing shop"}).click();
   await expect(page.locator("#ap-name")).toHaveValue("zzmissingbranchzz");
@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(80);
+    await expect(copy.locator("article")).toHaveCount(185);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -948,9 +948,9 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await page.getByRole("button",{name:"Apartment coverage"}).click();
   const panel=page.locator(".guide-coverage");
   await expect(panel.locator("option")).toHaveCount(7);
-  await expect(panel.locator("details")).toHaveCount(8);
+  await expect(panel.locator("details")).toHaveCount(22);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("80 / 80");
+  await expect(panel.getByRole("status")).toContainText("181 / 185");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -960,4 +960,56 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await panel.getByRole("link",{name:/Report a missing shop/}).first().click();
   await expect(page.locator("#ap-cat")).toHaveValue("kirana");
   await expect(page.locator("#ap-mark")).toHaveValue("Green Avenue Layout");
+});
+
+test("Kodigehalli education works without verified pins and respects radius and town",async({page})=>{
+  await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const panel=page.locator(".near-retail");
+  const shortcuts=page.locator(".shop-shortcuts");
+  await shortcuts.getByRole("button",{name:"Schools",exact:true}).click();
+  await expect(panel.getByText("Sristi Global School")).toBeVisible();
+  await expect(panel.getByText("St Thomas Public School")).toBeVisible();
+  await shortcuts.getByRole("button",{name:"Colleges"}).click();
+  await expect(panel.getByText("Government Pre University College Hoodi")).toBeVisible();
+  await page.getByRole("button",{name:"1 km",exact:true}).click();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("button",{name:/No matches here/}).click();
+  await panel.getByRole("button",{name:"See all 10"}).click();
+  await expect(panel.getByText(/Garden City/)).toHaveCount(0);
+  await page.getByRole("button",{name:"5 km",exact:true}).click();
+  await panel.getByRole("button",{name:"See all 14"}).click();
+  await expect(panel.getByText(/Garden City/)).toBeVisible();
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=schools&lang=en");
+  await expect(panel.getByText("Sristi Global School")).toBeVisible();
+  await expect(page.getByText(/11 local references · Verified/)).toBeVisible();
+  await page.getByRole("button",{name:"Open now"}).click();
+  await expect(panel).toHaveCount(0);
+  await page.goto("/bengaluru/education?lang=en");
+  await expect(page.getByText("Sristi Global School")).toBeVisible();
+  await expect(page.getByText("Gopalan Pre University College",{exact:true})).toBeVisible();
+  await expect(page.getByText("Mukunda International Preschool")).toBeVisible();
+  await page.goto("/pattikonda/education?lang=en");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(panel).toHaveCount(0);
+});
+
+test("Kodigehalli every neighbourhood category has local coverage at 3 km",async({page})=>{
+  await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const picker=page.getByLabel("Nearby category");
+  await expect(picker).toBeVisible();
+  const options=await picker.locator("option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en");
+  await expect(page.getByLabel("Place category")).toBeVisible();
+  const mapOptions=await page.getByLabel("Place category").locator("option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value).filter(Boolean));
+  expect(mapOptions.sort()).toEqual(options.filter(x=>x!=="shops").sort());
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  for(const category of options){
+    await picker.selectOption(category);
+    const cards=page.locator(".near-retail-list article");
+    await expect(cards.first(),category).toBeVisible();
+    await expect(cards.first().locator("a.shop-map")).toHaveAttribute("href",/query_place_id=ChIJ/);
+    await expect(page.getByText("No verified listings in this radius yet.")).toHaveCount(0);
+  }
 });

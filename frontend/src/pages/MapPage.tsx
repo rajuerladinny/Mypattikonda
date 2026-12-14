@@ -1,4 +1,4 @@
-import { NearbyRetail } from "../components/NearbyRetail";
+import { NearbyRetail, localCandidates } from "../components/NearbyRetail";
 import { hasLocalResults, mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
@@ -55,12 +55,14 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const open = Boolean(centre && params.get("open") === "1");
   const requestedGroup = params.get("group") as Group | null;
   const group = !categories && requestedGroup && Object.hasOwn(GROUP_COLOR, requestedGroup) ? requestedGroup : "";
-  const retailCategory=category || (group==="shops" || group==="services" ? group : !group && params.get("q")?.trim() ? "all" : "");
+  const retailCategory=category || (group==="shops" || group==="services" || group==="education" || group==="landmarks" || group==="movies" ? group : !group && params.get("q")?.trim() ? "all" : "");
   const osmKind=mapShopKind(retailCategory==="all"?"shops":retailCategory);
   const [geo, setGeo] = useState<Geo>({ state: "idle" });
   const radius = params.get("radius") === "5" ? 5 : 3;
   const list = Boolean(centre && params.get("view") === "list");
   const term = centre ? (params.get("q") ?? "").trim().slice(0,120) : "";
+  const localCount=centre && !open ? localCandidates(retailCategory,term).filter(s=>s.band<=radius*1000).length : 0;
+  const showLocal=localCount>0;
   const [copy, setCopy] = useState<{url:string, ok:boolean}>();
   const filters = (id:string, km = radius, type = "", onlyOpen = open, search = term, listOnly = list) => new URLSearchParams({
     ...(centre ? {pilot:"kodigehalli", radius:String(km)} : {}), ...(id ? {group:id} : {}),
@@ -223,6 +225,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
       </div>
       <p className="small muted" aria-live="polite" style={{ margin: "0 0 8px" }}>
         {centre ? q.isError ? tr("Listings unavailable","ಪಟ್ಟಿಗಳು ಲಭ್ಯವಿಲ್ಲ") : !q.data ? t("loading") :
+          (showLocal && !q.data.total ? tr(localCount+" local references · ",localCount+" ಸ್ಥಳೀಯ ಪಟ್ಟಿಗಳು · ") : "") +
           tr(`Verified places within ${radius} km · ${q.data.total}`, `${radius} ಕಿಮೀ ಒಳಗಿನ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು · ${q.data.total}`) +
           (q.data.total > items.length ? tr(" · Nearest 100 shown", " · ಹತ್ತಿರದ 100 ಸ್ಥಳಗಳು") : "") :
           geo.state === "locating" ? t("map.locating") : geo.state === "denied" ? t("map.denied") : geo.state === "ok" ? t("map.privacy") : t("map.notOnMap")}
@@ -233,8 +236,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         {!list && <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />}
         <div>
         {centre && <div className="mb-3 rounded-2xl border border-clay bg-white p-4">
-          {q.data?.total === 0 && <p className="mt-0">{tr("No verified pins match this search yet.", "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಇನ್ನೂ ಇಲ್ಲ.")}</p>}
-          {q.data?.total === 0 && (term || category) && <p>
+          {q.data?.total === 0 && !showLocal && <p className="mt-0">{tr("No verified pins match this search yet.", "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಇನ್ನೂ ಇಲ್ಲ.")}</p>}
+          {q.data?.total === 0 && (term || (!showLocal && category)) && <p>
             <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/search/?api=1&query=" +
               encodeURIComponent((term || lakeTypes.find(([id])=>id===category)?.[1]) + " near Sowmya Sankalp, Kodigehalli, KR Puram, Bengaluru")}>
               {tr("Search Google Maps (external)","Google Maps ನಲ್ಲಿ ಹುಡುಕಿ (ಬಾಹ್ಯ)")} ↗

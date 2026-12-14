@@ -1,3 +1,6 @@
+import { localPlaces } from "./localPlaces";
+import { isEducation, localEducation } from "./localEducation";
+
 // Public map references checked 2026-12-13. Bands are approximate upper distances
 // from the Sowmya Sankalp pin. No entrance coordinates, hours or contacts.
 export const localRetail = [
@@ -80,12 +83,18 @@ export const localRetail = [
   {"name":"Lassi Venue","area":"Sonnenahalli","band":1500,"id":"ChIJzQBtSwARrjsRKA2IYA5Dj3I","type":"juice","category":"cafes-juice"},
   {"name":"Tender Coconut Shop","area":"Alfa Gardens · Ayyappa Nagar","band":1500,"id":"ChIJXZqVIAARrjsRPcTQmaZMnaI","type":"juice","category":"cafes-juice"},
   {"name":"Fresh Juice House","area":"Bethel Nagar · Kodigehalli Main Road","band":2000,"id":"ChIJDUG4XwARrjsRHg-Nu-T7E6c","type":"juice","category":"cafes-juice"},
+  ...localEducation,
+  ...localPlaces,
 ] as const;
 
-const services = new Set(["salons","auto-repair","pharmacies"]);
+const services = new Set(["salons","auto-repair","pharmacies","hospitals","banks-atms","gyms-yoga","pet-care"]);
+const landmarks = new Set(["apartments","places-of-worship","transport-stops","parks"]);
 export function matchesLocalCategory(filter:string, category:string) {
   if(filter==="all") return true;
-  if(filter==="shops") return !services.has(category);
+  if(filter==="education") return isEducation(category);
+  if(filter==="landmarks") return landmarks.has(category);
+  if(filter==="movies") return category==="malls-entertainment";
+  if(filter==="shops") return !isEducation(category) && !services.has(category) && !landmarks.has(category) && category!=="malls-entertainment";
   if(filter==="services") return services.has(category);
   return filter===category;
 }
