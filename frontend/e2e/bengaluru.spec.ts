@@ -444,7 +444,7 @@ test("lake guide connects residents to verified categories and local contributio
   await page.getByRole("button",{name:"Expand to 5 km"}).click();
   expect(new URL((await wider).url()).searchParams.get("category")).toBe("apartments");
   await page.reload();
-  await expect(page.getByLabel("Place category")).toHaveValue("apartments");
+  await expect(page.getByTestId("category-picker")).toHaveAttribute("data-value","apartments");
   await expect(hours).toHaveAttribute("aria-pressed","true");
   await page.getByRole("button",{name:"Clear filters"}).click();
   await expect(page).not.toHaveURL(/category=|open=1/);
@@ -1001,8 +1001,8 @@ test("Kodigehalli every neighbourhood category has local coverage at 3 km",async
   await expect(picker).toBeVisible();
   const options=await picker.locator("option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value));
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en");
-  await expect(page.getByLabel("Place category")).toBeVisible();
-  const mapOptions=await page.getByLabel("Place category").locator("option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value).filter(Boolean));
+  await expect(page.getByTestId("category-picker")).toBeVisible();
+  const mapOptions=await page.locator(".cat-grid button[data-cat]").evaluateAll(nodes=>nodes.map(node=>(node as HTMLElement).dataset.cat||"").filter(Boolean));
   expect(mapOptions.sort()).toEqual(options.filter(x=>x!=="shops").sort());
   await page.goto("/bengaluru/neighbourhood?lang=en");
   for(const category of options){
@@ -1022,7 +1022,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
   for(const km of [3,5,3]){
     const count=km===3?80:89;
     await page.getByTestId("pilot-radius").getByRole("button",{name:km+" km",exact:true}).click();
-    await expect(page.getByLabel("Place category")).toHaveValue("apartments");
+    await expect(page.getByTestId("category-picker")).toHaveAttribute("data-value","apartments");
     await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
     await panel.getByRole("button",{name:"See all "+count,exact:true}).click();
     await expect(cards).toHaveCount(count);
@@ -1037,7 +1037,6 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
   const {localRetail}=await import("../src/components/localRetail");
   await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en&category=colleges&radius=1");
-  const picker=page.getByLabel("Place category");
   const panel=page.locator(".near-retail");
   const controls=page.getByTestId("pilot-radius");
   await expect(controls.getByRole("button",{name:"1 km",exact:true})).toHaveAttribute("aria-pressed","true");
@@ -1052,7 +1051,8 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
     await expect(range).toHaveAttribute("aria-pressed","true");
     await expect(page).toHaveURL(url=>url.searchParams.get("radius")===String(km));
     for(const key of keys){
-      await picker.selectOption(key);
+      await page.getByTestId("category-picker").click();
+      await page.locator(`.cat-grid button[data-cat="${key}"]`).click();
       await expect(page).toHaveURL(url=>url.searchParams.get("radius")===String(km)
         && url.searchParams.get("category")===key);
       const expected=localRetail.filter(row=>row.category===key && row.band<=km*1000);
