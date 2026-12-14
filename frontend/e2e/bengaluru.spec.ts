@@ -1047,12 +1047,14 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
   const keys=[...new Set(localRetail.map(row=>row.category))];
   expect(keys).toHaveLength(22);
   for(const km of [1,3,5]){
-    await controls.getByRole("button",{name:km+" km",exact:true}).click();
+    const range=controls.getByRole("button",{name:km+" km",exact:true});
+    await range.click();
+    await expect(range).toHaveAttribute("aria-pressed","true");
+    await expect(page).toHaveURL(url=>url.searchParams.get("radius")===String(km));
     for(const key of keys){
       await picker.selectOption(key);
-      const query=new URL(page.url()).searchParams;
-      expect(query.get("radius")).toBe(String(km));
-      expect(query.get("category")).toBe(key);
+      await expect(page).toHaveURL(url=>url.searchParams.get("radius")===String(km)
+        && url.searchParams.get("category")===key);
       const expected=localRetail.filter(row=>row.category===key && row.band<=km*1000);
       await expect(page.getByText("Verified places within "+km+" km",{exact:false})).toBeVisible();
       if(!expected.length){
