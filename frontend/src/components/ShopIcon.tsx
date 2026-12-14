@@ -51,6 +51,9 @@ const art:Record<string,[string,string,ReactNode]>={
     <path fill="#ffce76" d="M7 10h17l-3 18H10Z"/><path d="m17 15 3-11h6M6 10h19M9 16h14"/>
     <circle cx="15" cy="21" r="3" fill="#fff"/>
   </>],
+  "home-hardware":["#eef3dc","#4f5d19",<>
+    <path fill="#fff" d="M7 15l9-8 9 8v11H7z"/><path d="M5 16l11-10 11 10M8 14v12h16V14M13 26v-6h6v6M22 5v4"/>
+  </>],
   store:["#dff5ef","#136550",<>
     <path fill="#fff" d="M6 13h20v14H6z"/><path fill="#81d6b4" d="M6 6h20l3 7q-2 5-7 1-3 4-6 0-3 4-6 0-4 4-7-1z"/>
     <path d="M10 13l2-7m4 7V6m6 7-2-7M10 27v-7h5v7m4-7h3v3h-3z"/>
@@ -68,6 +71,7 @@ const aliases:Record<string,string>={
   grooming:"pet-care",boarding:"pet-care",
   bus:"transport-stops",metro:"transport-stops",rail:"transport-stops",
   park:"parks",
+  lighting:"home-hardware",hardware:"home-hardware",furniture:"home-hardware",
   schools:"school",colleges:"college",pu:"college",preschool:"school",tuition:"school","tuition-preschools":"school",
   kirana:"grocery",pharmacies:"pharmacy",bakeries:"bakery",cakes:"bakery",home:"bakery",wholesale:"bakery",
   "fruit-veg-flowers":"produce",salons:"salon","auto-repair":"mechanic",bike:"mechanic",ev:"mechanic",
