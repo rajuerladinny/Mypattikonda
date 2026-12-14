@@ -8,7 +8,7 @@ For what's still pending, see section 9 (updated 14 December 2026).
 
 ## Done so far (14 December 2026)
 
-Pull requests up to #173 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+Pull requests up to #177 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
 
 **Pattikonda town guide (#1–#23)**
 - Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
@@ -86,6 +86,22 @@ Pull requests up to #173 merged. Live at https://mana-ooru.com since 12 December
 - The plain white category dropdown on the Sowmya Sankalp map page is now a green pill with the category's icon. It opens a sheet of 22 icon tiles (from the bottom on phones, in the middle on computers); the chosen tile is highlighted, the pill turns solid green, and "Show all categories" clears it. Links with `category=` work as before.
 - A guided tour of the page in English and Kannada, shown once per phone, with a "🧭 Take a tour" button to replay it. It covers 8 steps: the apartment, 1/3/5 km, search, list/map, category, open now, browse by type, and the results (with a note that many locations and hours aren't verified yet).
 - The home-page tour is now reusable for other pages. Finishing a replayed tour now keeps the page's other filters.
+- The browser tests now use the new picker instead of the old dropdown (they had blocked the first merge attempt).
+
+**Kodigehalli: missing places added (#175, #176)**
+- #175: 7 places a resident reported near Sri Balaji Rose Woods: Sri Balaji Rose Woods and Aryav Green Fields (apartments), Ramdev Pharmacy, Sri Venugopala Swamy and Sri Anjaneya Swamy temples, Hello Kids Preschool and Nrutya Dance School. They are marked as resident-reported and not checked on the ground yet.
+- #176: 52 places from the OpenStreetMap snapshot within about 1.2 km of Sowmya Sankalp that were missing from the lists: 49 apartments, Nail Zone (salon), Mahindra India Garage (service) and Gopalpur Primary School. Their map links open OpenStreetMap, and lists that include them show "© OpenStreetMap contributors" (ODbL). No Google Maps data was copied.
+- Web check (14 December 2026), web search only: Sri Balaji Rose Woods, Aryav Green Fields, Skylark Arcadia and Jai Gardenia are listed in Kodigehalli. Kristal Citrine's listings disagree (Whitefield or Kodigehalli Road). A Hello Kids is listed in Kodige Halli, but it may not be the branch beside Rose Woods. Not found online: Nrutya Dance School (the closest is "Nrityangana Institute of Performing Arts", Kodigehalli), Sriven Pearl, Nail Zone, Gopalpur Primary School, Ramdev Pharmacy and the Venugopala Swamy temple.
+- The browser tests' place counts are updated (all places 318, apartments 80 within 3 km, schools 12).
+
+**Bengaluru: Show only Kodigehalli (#177)**
+- Admins have a new **Show only Kodigehalli** button in Bengaluru's **Towns** tab. It unpublishes the other 18 neighbourhoods so they leave the area picker, their pages and the sitemap. Nothing is deleted.
+- **Bring back hidden areas (N)** publishes exactly the areas the button hid. An area unpublished by hand stays hidden. Pattikonda and the other towns are not affected.
+- City-wide Bengaluru pages (helplines, buses, Metro, notices, directory) stay public once Bengaluru is published. The "Kodigehalli only" section in `docs/BENGALURU_LAUNCH.md` explains this.
+
+**Towns near Pattikonda published (14 December 2026, in Admin)**
+- Devanakonda, Aspari, Krishnagiri and Veldurthi (mandals) and Adoni are now public under Pattikonda (`/towns/<name>`), alongside Tuggali, Maddikera and Jonnagiri. This Adoni page is separate from the Adoni town site, which is still a draft.
+- Short About lines were drafted in English and Telugu from each place's Wikipedia article, to paste in Admin → Towns → Edit (see section 9).
 
 What's still pending is in section 9.
 
@@ -399,7 +415,7 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **14 December 2026**, after #173. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **14 December 2026**, after #177. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
 
 The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
@@ -430,14 +446,24 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 - [ ] Get links from other places: your social pages, YouTube descriptions and local news sites. Do not add the site to Wikipedia yourself.
 
 **Content**
+- [ ] Paste the About lines into Admin → Towns → **Edit** for each town near Pattikonda (English / Telugu). They were drafted from Wikipedia on 14 December 2026; check the Telugu, and add one thing you know first-hand to each (market day, main crop, a well-known temple). Wikipedia places Devanakonda and Aspari in the Adoni revenue division; drop that part if they now come under Pattikonda.
+  - Devanakonda: "A mandal in Kurnool district with 15 villages. It is in the Alur Assembly and Kurnool Lok Sabha constituencies." / "కర్నూలు జిల్లాలోని మండలం, ఇందులో 15 గ్రామాలు ఉన్నాయి. ఆలూరు అసెంబ్లీ, కర్నూలు లోక్‌సభ నియోజకవర్గాల పరిధిలో ఉంది."
+  - Aspari: "A village and mandal in Kurnool district, in the Adoni revenue division." / "కర్నూలు జిల్లా, ఆదోని రెవెన్యూ డివిజన్‌లోని గ్రామం, మండలం."
+  - Krishnagiri: "A village in Krishnagiri mandal, Kurnool district." / "కర్నూలు జిల్లా, కృష్ణగిరి మండలంలోని గ్రామం."
+  - Veldurthi: "Veldurthi mandal, in Kurnool district." / "కర్నూలు జిల్లాలోని వెల్దుర్తి మండలం."
+  - Tuggali: "A village of about 5,000 people and the headquarters of Tuggali mandal, Kurnool district." / "సుమారు 5,000 జనాభా ఉన్న గ్రామం, కర్నూలు జిల్లాలోని తుగ్గలి మండల కేంద్రం."
+  - Maddikera: "A village in Maddikera East mandal, Kurnool district. It has a railway station beside the Pattikonda–Guntakal road." / "కర్నూలు జిల్లా, మద్దికెర తూర్పు మండలంలోని గ్రామం. పత్తికొండ–గుంతకల్లు రోడ్డు పక్కన రైల్వే స్టేషన్ ఉంది."
 - [ ] Doctors and OPD timings, bus times.
 - [ ] Native speakers check the Telugu and Kannada text, including the claim form, residents' space and apartment pages.
 - [ ] Native speakers check the new Telugu and Kannada text on the editor's Pilot tab.
 - [ ] Follow-up pull request for the 90s Memories photos. On hold (14 December 2026). 14 cards still have no photo: one channel (TV), VCR, film roll, dial phone, first computer class, street cricket, goli soda, ice-stick cart, cycle on hire, tailor, scooter, moped, Ambassador car, motorbike. Use freely licensed Wikimedia Commons photos with credits in `frontend/public/assets/nineties/CREDITS.md`, and avoid photos where a brand logo is the focus.
 
 **Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
+- [ ] **Launch Bengaluru with only Kodigehalli** (#177): Admin → switch to **Bengaluru** → **Towns** → **Show only Kodigehalli** (the count should go from 19 to 1), then **Publish** Bengaluru. **Bring back hidden areas** undoes the first step. Back to draft undoes the second.
 - [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places. Its pages for Google (English and Kannada) and its on-screen text are ready (#161, #163, #165). After publishing, request indexing for `https://mana-ooru.com/bengaluru/` in Search Console; no new sitemap is needed.
 - [ ] Native speaker checks the new Kannada page titles and descriptions for Google (`KN_PAGES` in `backend/app/seo.py`) and the new Kannada About intro, and the Kodigehalli map tour (`PILOT_TOUR` in `frontend/src/pages/MapPage.tsx`).
+- [ ] Check on the ground the 7 resident-reported places by Sri Balaji Rose Woods (#175) and the 52 OpenStreetMap places (#176). Confirm the dance school's name (Nrutya, Nruthya or Nrityangana) and the spelling of Venugopala.
+- [ ] Google Maps place IDs (`ChIJ…`) are stored in about 119 shop entries and some others in `localRetail.ts`, `localPlaces.ts` and `localEducation.ts` (added in #159, #162, #164). Google's terms don't allow storing these. Decide whether to replace them with OpenStreetMap links before or soon after Bengaluru is public.
 - [ ] Residents confirm the imported drafts on Help check, or an editor publishes them. The coverage report counts only published, checked places (today: 0).
 - [ ] Fieldwork: visit each lead and record its entrance pin (from your own visit, not copied from Google Maps), address, PIN, reviewer and date; then **Add as draft** and publish.
 - [ ] Confirm streets and PIN codes, assign reviewers per street, test a real owner claim end to end.
