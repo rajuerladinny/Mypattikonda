@@ -162,3 +162,15 @@ def test_telugu_section_pages_carry_telugu_text():
             assert "ఈ పేజీ గురించి" in te and "ఎలా ఉపయోగించాలి" in te
             en = seo.build(path, db, "en").body
             assert "About this page" in en and "ఈ పేజీ గురించి" not in en
+
+
+def test_independent_note_in_page_text_and_site_data():
+    from app import seo
+    from app.db import SessionLocal
+    with SessionLocal() as db:
+        for path in ("/", "/about", "/contact"):
+            assert "mana-ooru.com is an independent site" in seo.build(path, db, "en").body, path
+            assert "స్వతంత్ర సైట్" in seo.build(path, db, "te").body, path
+        site = next(j for j in seo.build("/", db, "en").jsonld if j.get("@type") == "WebSite")
+        assert "independent" in site["description"] and "disambiguatingDescription" in site
+        assert "independent site" not in seo.build("/buses", db, "en").body

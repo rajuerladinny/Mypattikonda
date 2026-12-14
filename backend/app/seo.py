@@ -1077,6 +1077,8 @@ def build(path: str, db: Session, lang: str) -> Page:
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
+    if not parts or (rest == 0 and head in ("about", "contact")):
+        page.body += _independent(lang)
     if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
         page.body += _lists(head, db, lang) + _guide(head, lang)
     if page.crumbs and len(page.crumbs) > 1:
@@ -1119,6 +1121,22 @@ def _not_found(lang: str) -> Page:
                 body=f'<p><a href="{e(locations.path("/"))}">{e(locations.here().name_en)} home</a></p>')
 
 
+# Same words as the footer note (frontend IndependentNote), put in the text search engines read first,
+# because another app and site use "Mana Ooru" as their name.
+INDEPENDENT = {
+    "en": 'mana-ooru.com is an independent site. It is not connected to any other app or site named "Mana Ooru" '
+          '(such as manaooru.co.in), and it is not a government site.',
+    "te": 'mana-ooru.com ఒక స్వతంత్ర సైట్. "మన ఊరు" పేరుతో ఉన్న ఇతర యాప్‌లు లేదా సైట్‌లతో (ఉదా. manaooru.co.in) '
+          'దీనికి సంబంధం లేదు, ఇది ప్రభుత్వ సైట్ కాదు.',
+    "kn": 'mana-ooru.com ಒಂದು ಸ್ವತಂತ್ರ ಸೈಟ್. "ಮನ ಊರು" ಹೆಸರಿನ ಬೇರೆ ಯಾವುದೇ ಆ್ಯಪ್ ಅಥವಾ ಸೈಟ್‌ಗೆ (ಉದಾ. manaooru.co.in) '
+          'ಇದಕ್ಕೆ ಸಂಬಂಧವಿಲ್ಲ, ಮತ್ತು ಇದು ಸರ್ಕಾರಿ ಸೈಟ್ ಅಲ್ಲ.',
+}
+
+
+def _independent(lang: str) -> str:
+    return f"<p>{e(INDEPENDENT.get(lang, INDEPENDENT['en']))}</p>"
+
+
 def _home(page: Page, db: Session, lang: str) -> None:
     h = locations.here()
     # The site's name for search results. "Mana Ooru" ("our town") is a common phrase that another app
@@ -1133,6 +1151,9 @@ def _home(page: Page, db: Session, lang: str) -> None:
         "alternateName": [f"Mana Ooru {h.name_en}", f"{local} {h.name_te}", "Mana-Ooru.com", h.name_en, h.name_te]
         if root else [f"{local} {h.name_te}", h.name_en, h.name_te],
         "url": url_for("/", "en"), "inLanguage": ["en", h.second_lang],
+        "description": INDEPENDENT["en"],
+        "disambiguatingDescription": f"An independent town guide for {h.name_en}, {h.state}, at mana-ooru.com; "
+                                     "not the app or site of any other \"Mana Ooru\".",
         "potentialAction": {"@type": "SearchAction", "target": f"{site()}{locations.prefix()}/search?q={{query}}",
                             "query-input": "required name=query"},
     })
