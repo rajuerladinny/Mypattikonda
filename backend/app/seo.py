@@ -450,6 +450,47 @@ def page_text(head: str) -> tuple[str, str, str, str]:
             "directory": ("Bengaluru directory", "Find local services and offices in Bengaluru."),
             "towns": ("Bengaluru neighbourhoods", "Explore shops and services by area in Bengaluru."),
             "notices": ("Bengaluru neighbourhood notices", "Browse local water, power and traffic notices by area."),
+            # The town pages' text below is written for a market town in Andhra Pradesh (tomato prices,
+            # Andhra Pradesh schemes and certificates, farmers); a city in Karnataka gets its own.
+            "market-prices": ("Vegetable and crop prices at the Bengaluru market today",
+                              "Daily wholesale prices at the Bengaluru market for tomato, onion and other crops, with a 30-day chart."),
+            "temples": ("Temples in Bengaluru: darshan timings and festivals",
+                        "Temples in Bengaluru with darshan timings, pujas and upcoming festivals."),
+            "visit": ("Places to visit near Bengaluru: day trips",
+                      "Temples, palaces and pilgrimage places within a day's reach of Bengaluru, with suggested day trips."),
+            "weather": ("Bengaluru weather today and 7-day rain forecast",
+                        "Today's weather in Bengaluru and the 7-day forecast, with rain alerts."),
+            "nipah": ("Nipah virus: precautions, symptoms and latest news",
+                      "How Nipah spreads, the precautions to take, the symptoms, when to go to hospital, and the latest news."),
+            "90s": ("Remember the 90s? Bengaluru in the 1990s",
+                    "Antenna on the roof, cassettes, STD booths and street cricket. Tap what you remember, share an old photo of Bengaluru and try the 90s quiz."),
+            "home-services": ("Book a plumber, electrician or other home service in Bengaluru",
+                              "Book local plumbers, electricians, carpenters, painters, AC repair, beauticians and more by time slot. "
+                              "See ratings from residents and pay the worker directly."),
+            "alerts": ("Phone alerts for Bengaluru",
+                       "Get power cut, water supply, area notice and festival alerts on your phone. No sign-up needed."),
+            "list-your-shop": ("List your shop or service in Bengaluru",
+                               "A shop page you can share on WhatsApp, with hours, photos, call and directions buttons."),
+            "contact": ("Contact Mana Ooru Bengaluru", "Suggest a listing, correct a location or offer a photo."),
+            "privacy": ("Privacy policy · Mana Ooru Bengaluru", "What this site collects, why, and your choices."),
+            "terms": ("Terms of use and grievances · Mana Ooru Bengaluru",
+                      "Rules for using this site and posting on it, and how to contact the grievance officer."),
+            "advertise": ("Advertise your business in Bengaluru",
+                          "Offers in the live feed, a featured listing and the morning card sponsor: prices and how to book."),
+            "polls": ("City polls · Bengaluru", "Have your say on questions about Bengaluru. One vote each."),
+            "schemes": ("Government schemes in Bengaluru: who can apply and how",
+                        "Central and Karnataka government schemes, such as Ayushman Bharat, PM-Kisan and PM Ujjwala: "
+                        "who can apply, how to apply and the official links."),
+            "guides": ("How-to guides for Bengaluru: documents and Autopay",
+                       "Step-by-step guides, such as how to see and stop all your UPI Autopays."),
+            "journey": ("Plan a journey by bus and train",
+                        "Plan a bus and train journey on your phone: which bus or train to take and where to change."),
+            "today": ("Good morning Bengaluru: today's weather, notices and events",
+                      "Today in Bengaluru in one card: weather, power and water notices, events and market prices. Share it on WhatsApp."),
+            "holidays": ("Holidays and festivals in Bengaluru this year",
+                         "Karnataka government holidays, optional holidays, bank holidays and festival days for the year, with the next holiday."),
+            "farmers": ("Farmer corner near Bengaluru: spray and sowing advice, MSP",
+                        "Farm advice from the Bengaluru weather forecast, with minimum support prices."),
         }
         if head in city:
             title, summary = city[head]
@@ -859,7 +900,7 @@ def _events(page: Page, db: Session, lang: str) -> None:
               "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
               "location": {"@type": "Place", "name": ev.venue or locations.here().name_en,
                            "address": {"@type": "PostalAddress", "addressLocality": locations.here().name_en,
-                                       "addressRegion": "Andhra Pradesh", "addressCountry": "IN"}},
+                                       "addressRegion": locations.here().state, "addressCountry": "IN"}},
               "url": url_for("/events", lang)}
         if ev.title_te:
             ld["alternateName"] = ev.title_te
@@ -910,7 +951,7 @@ def _home(page: Page, db: Session, lang: str) -> None:
              "బస్సులు, వైద్యులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
     if h.slug != locations.DEFAULT_SLUG:
         intro = (f"{h.name_en}, {h.district} district, {h.state}: shops, temples, market prices, buses, doctors and notices, "
-                 "in English and Telugu.") if lang != "te" else (
+                 f"in English and {'Kannada' if h.second_lang == 'kn' else 'Telugu'}.") if lang != "te" else (
                  f"{h.name_te}: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
     bits.append(f"<p>{e(intro)}</p>")
     visit = _places(db, group="visit", limit=20)
@@ -1033,10 +1074,17 @@ def nav_html(lang: str) -> str:
 
 
 def _nav_label(path: str, en: str, te: str, lang: str) -> str:
+    h = locations.here()
+    # NAV is written for Pattikonda (a tomato market town); other towns get their own name and plain
+    # "market prices".
+    if path == "about":
+        en, te = f"About {h.name_en}", f"{h.name_te} గురించి"
+    elif path == "market-prices" and h.slug != locations.DEFAULT_SLUG:
+        en, te = "Market prices", "మార్కెట్ ధరలు"
     if lang == "te":
         return te
     if lang == "kn":
-        return f"{locations.here().name_te} ಬಗ್ಗೆ" if path == "about" else NAV_KN.get(path, en)
+        return f"{h.name_te} ಬಗ್ಗೆ" if path == "about" else NAV_KN.get(path, en)
     return en
 
 

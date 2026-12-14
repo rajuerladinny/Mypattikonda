@@ -210,3 +210,20 @@ def test_kodigehalli_upgrades_original_lake_seed_once(db):
         seed_areas(db)
         db.refresh(area)
         assert (area.latitude, area.longitude) == (13.005, 77.731)
+
+
+def test_city_pages_have_no_pattikonda_or_andhra_text(client, db, tmp_path, monkeypatch):
+    """Bengaluru's pages for search engines speak of Bengaluru and Karnataka, not the Andhra Pradesh
+    market town the page text was first written for."""
+    import re
+    (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
+    monkeypatch.setattr(svc.get_settings(), "frontend_dist", tmp_path)
+    _publish(db)
+    for path in ("", "market-prices", "schemes", "guides", "journey", "alerts", "holidays", "contact", "today", "places/lalbagh"):
+        page = client.get(f"/bengaluru/{path}").text
+        hits = re.findall(r"Pattikonda|పత్తికొండ|Andhra|Kurnool|Annadata|Talliki|NTR Bharosa|Tomato price|in English and Telugu", page)
+        assert not hits, (path, hits)
+    assert "Karnataka government holidays" in client.get("/bengaluru/holidays").text
+    assert '"addressRegion": "Karnataka"' in client.get("/bengaluru/places/lalbagh").text
+    # Pattikonda keeps its own text.
+    assert "About Pattikonda" in client.get("/").text and "Tomato price" in client.get("/").text
