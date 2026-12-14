@@ -179,6 +179,8 @@ export const walkingOrigins = [
 
 // Numeric directory references are not Google place IDs.
 export function localMapUrl(item:{name:string;area:string;id:string}){
+  const osm=/^osm-(node|way|relation)-(\d+)$/.exec(item.id);
+  if(osm) return `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`; // OpenStreetMap references open on OpenStreetMap
   const query=new URLSearchParams({api:"1",query:item.name+" "+item.area+" Bengaluru"});
   if(item.id.startsWith("ChIJ")) query.set("query_place_id",item.id);
   return "https://www.google.com/maps/search/?"+query;
