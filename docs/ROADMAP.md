@@ -47,7 +47,7 @@ None of these need new code. They need someone in Pattikonda and a few accounts.
 - [ ] **Render account.** Try `render.free.yaml` first, then launch on `render.yaml` (paid, about $13/month; check current prices).
 - [ ] **Domain name** (e.g. `pattikonda.in`), pointed at Render.
 - [ ] **Two storage buckets** (Cloudflare R2 recommended): public for photos, private for backups.
-- [ ] **Google Search Console:** verify the domain and submit `/sitemap.xml`.
+- [x] **Google Search Console:** verify the domain and submit `/sitemap.xml`.
 - [ ] **Restore test:** restore one backup into a spare database to confirm backups work.
 
 ### Content checks (most important)

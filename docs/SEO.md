@@ -45,7 +45,7 @@ so start the off-site steps (section 3) on launch day.
 
 ### Launch day
 - [ ] **Own domain** (e.g. `pattikonda.in`) and set `SITE_URL` to it. Don't launch on a `*.onrender.com` address.
-- [ ] **Google Search Console:** verify the domain, submit `https://<domain>/sitemap.xml`, then use
+- [x] **Google Search Console:** verify the domain, submit `https://<domain>/sitemap.xml`, then use
   "URL inspection → Request indexing" for Home, `/market-prices`, `/visit`, `/temples`, `/stories`.
 - [ ] **Bing Webmaster Tools:** import from Search Console (also covers Yahoo and DuckDuckGo).
 - [ ] Check **PageSpeed Insights** (pagespeed.web.dev) for Home and `/market-prices` on mobile.
