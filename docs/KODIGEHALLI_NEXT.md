@@ -105,13 +105,13 @@ Generate a single local .ics event when a participant taps **Download calendar f
 - Open [Near home](https://mana-ooru.com/bengaluru/neighbourhood) and choose a category. Edit info opens a prefilled correction. Search or expand a coverage group to report a missing shop. Residents still submit the form for review.
 - The local guide searches across all 79 map references and one resident tip. An isolated Rust WebAssembly index handles spelling variants without replacing the town search index. Plain substring matching remains available while it loads or if it fails.
 - Offline copy downloads a static HTML snapshot of these references. Use Find in page offline. Download again for changes. Maps and submissions need a connection.
-- Coverage compares seven landmarks at 500 m, 1 km and 3 km. It adds an upper estimate of each landmark’s displacement from Sowmya Sankalp to each listing’s distance band. Shops near a boundary can be omitted. Counts exclude the separate OpenStreetMap layer and do not establish completeness or verified opening hours.
+- Coverage compares seven landmarks at 500 m, 1 km, 3 km and 5 km. It adds an upper estimate of each landmark’s displacement from Sowmya Sankalp to each listing’s distance band. Shops near a boundary can be omitted. Counts exclude the separate OpenStreetMap layer and do not establish completeness or verified opening hours.
 - Regression checks in frontend/e2e/bengaluru.spec.ts cover mobile and desktop layouts, form routing, multilingual queries, offline reading and switching landmarks independently of the saved home.
 
 ### M32 · Schools and colleges
 
 - [Near home](https://mana-ooru.com/bengaluru/neighbourhood) offers Schools, Colleges and Preschool & tuition. The [Education page](https://mana-ooru.com/bengaluru/education) includes the wider 5 km set. Map list, coverage, offline copy and the Rust search index use the same public references.
-- The [education data](../frontend/src/components/localEducation.ts) records Google Maps place IDs and approximate distance bands from Sowmya Sankalp, reviewed 14 December 2026. At 3 km the sample includes 11 schools, 10 higher education or PU institutions and 10 preschool or tuition entries. Four more institutions are in the wider 5 km set. Distinct programmes on the same campus can share an address.
+- The [education data](../frontend/src/components/localEducation.ts) records Google Maps place IDs and approximate distance bands from Sowmya Sankalp, reviewed 14 December 2026. At 3 km the sample includes 11 schools, 10 higher education or PU institutions and 10 preschool or tuition entries. The wider 5 km set adds two schools, four colleges and two preschools. Distinct programmes on the same campus can share an address.
 - These references do not supply verified map pins, hours, admission status or endorsements. They are excluded when filtering for open places. The 1 km college view offers a wider search. Before adding entries, check the campus and place ID, update the offline and coverage counts and run the Kodigehalli browser tests.
 
 ### M33 · Coverage audit

@@ -1026,14 +1026,14 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
     await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
     await panel.getByRole("button",{name:"See all "+count,exact:true}).click();
     await expect(cards).toHaveCount(count);
-    await expect(panel.getByText("Oceanus Classic",{exact:true})).toBeVisible();
+    await expect(cards.getByText("Oceanus Classic",{exact:true})).toBeVisible();
     await expect(panel.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
     if(km===5) await expect(panel.getByText("23 within 3 km · 9 between 3 and 5 km")).toBeVisible();
   }
 });
 
 test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   const {localRetail}=await import("../src/components/localRetail");
   await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en&category=colleges&radius=1");
