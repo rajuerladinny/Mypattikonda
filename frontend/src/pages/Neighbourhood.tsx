@@ -1,3 +1,4 @@
+import { placeGroups } from "../components/localPlaces";
 import { ShopGuide } from "../components/ShopGuide";
 import { ShopIcon } from "../components/ShopIcon";
 import { NearbyRetail } from "../components/NearbyRetail";
@@ -29,6 +30,7 @@ const categories = [
   ["restaurants","Restaurants","ಉಪಾಹಾರ ಗೃಹಗಳು"], ["cafes-juice","Juice & cafés","ಜ್ಯೂಸ್ ಮತ್ತು ಕೆಫೆ"], ["salons","Salons","ಸಲೂನ್‌ಗಳು"], ["schools","Schools","ಶಾಲೆಗಳು"],
   ["tuition-preschools","Tuition & preschool","ಟ್ಯೂಷನ್ ಮತ್ತು ಪೂರ್ವಶಾಲೆ"],
   ["colleges","Colleges","ಕಾಲೇಜುಗಳು"], ["auto-repair","Mechanics","ಮೆಕ್ಯಾನಿಕ್‌ಗಳು"],
+  ...Object.entries(placeGroups).map(([key,[en,kn]])=>[key,en,kn] as const),
 ] as const;
 
 export function Neighbourhood() {
@@ -75,6 +77,7 @@ function Dashboard() {
   const education=["schools","colleges","tuition-preschools"].includes(cat);
   const unavailable=t("Could not refresh. Please check your connection.","ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.");
   const ready=!prefs.home || !!home;
+  const hasReferences=offset!=null && localRetail.some(s=>matchesLocalCategory(cat,s.category) && s.band/1000+offset<=radius);
   return <div className="resident wrap">
     <section className="resident-hero">
       <span>{t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</span>
@@ -95,7 +98,8 @@ function Dashboard() {
         <h2>{t("Near home","ಮನೆಯ ಹತ್ತಿರ")}</h2>
         <ShopGuide kn={lang==="kn"}>
         <div className="shop-shortcuts">
-          {([["kirana","Groceries","ದಿನಸಿ"],["pharmacies","Pharmacy","ಔಷಧಾಲಯ"],["bakeries","Bakery","ಬೇಕರಿ"],["restaurants","Food","ಊಟ"]] as const).map(([key,en,kn])=>
+          {([["kirana","Groceries","ದಿನಸಿ"],["pharmacies","Pharmacy","ಔಷಧಾಲಯ"],["bakeries","Bakery","ಬೇಕರಿ"],["restaurants","Food","ಊಟ"],
+            ["schools","Schools","ಶಾಲೆಗಳು"],["colleges","Colleges","ಕಾಲೇಜುಗಳು"],["tuition-preschools","Preschool & tuition","ಪೂರ್ವಶಾಲೆ"],["salons","Salons","ಸಲೂನ್‌ಗಳು"]] as const).map(([key,en,kn])=>
             <button key={key} type="button" aria-pressed={cat===key} onClick={()=>setCat(key)}>
               <ShopIcon kind={key}/>{t(en,kn)}
             </button>)}
@@ -113,7 +117,7 @@ function Dashboard() {
         </details>}
         {nearby.isError || apartments.isError || !ready && !apartments.isPending ? <p role="alert">{unavailable}</p> :
           lat==null || nearby.isPending ? <p role="status">{t("Finding places…","ಹುಡುಕಲಾಗುತ್ತಿದೆ…")}</p> :
-          nearby.data.items.length===0 ? osmKind || (retail && offset!=null && localRetail.some(s=>matchesLocalCategory(cat,s.category) && s.band/1000+offset<=radius)) ? null : <p>{t("No verified listings in this radius yet.","ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಸ್ಥಳ ಸೂಚಿಸಿ.")}</p> :
+          nearby.data.items.length===0 ? osmKind || hasReferences ? null : retail && radius<5 ? <button className="btn btn-small" onClick={()=>setRadius(radius===1?3:5)}>{t("No matches here. Search within ","ಇಲ್ಲಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ. ಹುಡುಕಿ ")}{radius===1?3:5} km</button> : <p>{t("No verified listings in this radius yet.","ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಸ್ಥಳ ಸೂಚಿಸಿ.")}</p> :
           nearby.data.items.map(p=><div className="resident-item" key={p.slug}>
             <Link to={placePath(p)}>{pick(p.name_en,p.name_te)} · {p.distance_km} km</Link>
             <button aria-pressed={prefs.saved.some(x=>x.slug===p.slug)} onClick={()=>togglePlace(p)}>{prefs.saved.some(x=>x.slug===p.slug)?t("Saved","ಉಳಿಸಲಾಗಿದೆ"):t("Save","ಉಳಿಸಿ")}</button>

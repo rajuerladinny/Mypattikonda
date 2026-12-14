@@ -1,3 +1,4 @@
+import { placeLabels } from "./localPlaces";
 import { ShopIcon, Pin } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useState } from "react";
@@ -8,6 +9,9 @@ import { localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRout
 import "./nearby-retail.css";
 
 export const labels = {
+  ...placeLabels,
+  school:["School","ಶಾಲೆ"], college:["Higher education","ಉನ್ನತ ಶಿಕ್ಷಣ"], pu:["PU college","ಪಿಯು ಕಾಲೇಜು"],
+  preschool:["Preschool","ಪೂರ್ವಶಾಲೆ"], tuition:["Tuition","ಟ್ಯೂಷನ್"],
   pharmacy:["Pharmacy","ಔಷಧಾಲಯ"], salon:["Salon","ಸಲೂನ್"],
   restaurant:["Restaurant","ಉಪಾಹಾರ ಗೃಹ"], snacks:["Snacks","ತಿಂಡಿ"], court:["Food court","ಫುಡ್ ಕೋರ್ಟ್"],
   cloud:["Cloud kitchen","ಕ್ಲೌಡ್ ಕಿಚನ್"], pizza:["Pizza","ಪಿಜ್ಜಾ"],
@@ -18,6 +22,16 @@ export const labels = {
   cakes:["Cake shop","ಕೇಕ್ ಅಂಗಡಿ"], bakery:["Bakery","ಬೇಕರಿ"], home:["Home baker","ಮನೆ ಬೇಕರಿ"],
   wholesale:["Wholesale bakery","ಸಗಟು ಬೇಕರಿ"], produce:["Fruit & veg","ಹಣ್ಣು ಮತ್ತು ತರಕಾರಿ"],
 };
+export function localCandidates(category:string,term:string) {
+  const normalized=shopKey(term);
+  return localRetail.filter(s=>{
+    if(!matchesLocalCategory(category,s.category)) return false;
+    const aliases=s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":"";
+    if(normalized && ![s.name,s.area,s.category,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
+    return true;
+  });
+}
+
 type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]};
 export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) {
   const engine=useNearbyEngine();
@@ -25,16 +39,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
   const [expanded,setExpanded]=useState(false);
   const [origin,setOrigin]=useState("");
   const [kind,setKind]=useState("");
-  const normalized=shopKey(term);
-  const candidates=localRetail.filter(s=>{
-    if(!matchesLocalCategory(category,s.category)) return false;
-    // Without gate coordinates, only include the band when even its far edge
-    // fits inside the selected apartment's search circle.
-
-    const aliases=s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":"";
-    if(normalized && ![s.name,s.area,s.category,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
-    return true;
-  });
+  const candidates=localCandidates(category,term);
   const matches=rankShops(engine,candidates,verified,term,radius,0,0,offset).map(hit=>hit.item);
   if(!matches.length) return null;
   const types=[...new Set(matches.map(s=>s.type))];
@@ -43,12 +48,12 @@ export function NearbyRetail({category,term="",radius,offset=0,verified}:Props) 
   return <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><Pin/><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
-    {types.length>6 ? <label className="retail-origin">{kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}
+    {types.length>6 ? <label className="retail-origin">{kn?"ಸ್ಥಳದ ಪ್ರಕಾರ":"Place type"}
       <select className="input" value={chosen??""} onChange={e=>{setKind(e.target.value);setExpanded(false)}}>
         <option value="">{kn?"ಎಲ್ಲ":"All"}</option>
         {types.map(type=><option key={type} value={type}>{labels[type][kn?1:0]}</option>)}
       </select>
-    </label> : types.length>1 && <div className="retail-types" role="group" aria-label={kn?"ಅಂಗಡಿಯ ಪ್ರಕಾರ":"Shop type"}>
+    </label> : types.length>1 && <div className="retail-types" role="group" aria-label={kn?"ಸ್ಥಳದ ಪ್ರಕಾರ":"Place type"}>
       {["",...types].map(type=><button type="button" key={type} className="chip"
         aria-pressed={(chosen??"")===type} onClick={()=>{setKind(type);setExpanded(false)}}>
         {type && <ShopIcon kind={type}/>}{type ? labels[type as keyof typeof labels][kn?1:0] : kn?"ಎಲ್ಲ":"All"}

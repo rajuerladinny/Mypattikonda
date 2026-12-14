@@ -34,14 +34,14 @@ function Coverage({kn}:{kn:boolean}){
       {[500,1000,3000].map(m=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>setRadius(m)}>{m<1000?"500 m":m/1000+" km"}</button>)}
     </div>
     <strong role="status">{included.length} / {directory.length} {kn?"ಸ್ಥಳೀಯ ಪಟ್ಟಿಗಳು":"local references"}</strong>
-    <p>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಂಗಡಿ ಮತ್ತು ಹೆಗ್ಗುರುತಿನ ಅಂದಾಜು ದೂರಗಳ ಮೊತ್ತದ ಆಧಾರದ ಮೇಲೆ. ಸಮೀಪದ ಕೆಲವು ಅಂಗಡಿಗಳು ತಪ್ಪಿರಬಹುದು.":"Estimates use each shop’s distance band plus the landmark’s approximate distance from Sowmya Sankalp. Nearby shops can be missed. Counts exclude the separate OpenStreetMap layer."}</p>
+    <p>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಂಗಡಿ ಮತ್ತು ಹೆಗ್ಗುರುತಿನ ಅಂದಾಜು ದೂರಗಳ ಮೊತ್ತದ ಆಧಾರದ ಮೇಲೆ. ಸಮೀಪದ ಕೆಲವು ಅಂಗಡಿಗಳು ತಪ್ಪಿರಬಹುದು.":"Estimates use each place’s distance band plus the landmark’s approximate distance from Sowmya Sankalp. Nearby places can be missed. Counts exclude the separate OpenStreetMap layer."}</p>
     {groupKeys.map(k=>{
       const entries=included.filter(s=>s.category===k);
       return <details key={home.name+k+radius}>
         <summary><ShopIcon kind={k}/>{groups[k][kn?1:0]}<b>{entries.length}</b></summary>
         {entries.map(s=><Result key={s.id} item={s} kn={kn}/>)}
         <Link className="guide-add" to={"/add-place?"+new URLSearchParams({category:k,landmark:home.name})}>
-          + {kn?"ತಪ್ಪಿದ ಅಂಗಡಿ ಸೇರಿಸಿ":"Report a missing shop"}</Link>
+          + {!["kirana","bakeries","fruit-veg-flowers","salons","restaurants","pharmacies","cafes-juice","auto-repair","stationery-gifts"].includes(k)?(kn?"ಸ್ಥಳ ಸೂಚಿಸಿ":"Suggest a place"):kn?"ತಪ್ಪಿದ ಅಂಗಡಿ ಸೇರಿಸಿ":"Report a missing shop"}</Link>
       </details>;
     })}
   </section>;
@@ -54,7 +54,7 @@ export function ShopGuide({kn,children}:{kn:boolean;children:ReactNode}){
   const engine=useQuery({queryKey:["kodigehalli-guide-search"],queryFn:createGuideSearch,
     enabled:!!query,staleTime:Infinity,retry:false});
   const hits=query?findEntries(query,engine.data):[];
-  const placeholder=kn?"ಅಂಗಡಿ, ರಸ್ತೆ ಅಥವಾ ಸೇವೆ ಹುಡುಕಿ":"Search shops, streets or services";
+  const placeholder=kn?"ಸ್ಥಳ, ಶಾಲೆ ಅಥವಾ ಸೇವೆ ಹುಡುಕಿ":"Search places, schools or services";
   return <>
     <div className="guide-search">
       <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>

@@ -21,6 +21,12 @@ export const lakeTypes = [
   ["malls-entertainment","Malls","ಮಾಲ್‌ಗಳು","M5 7h14l2 14H3zM9 10V5a3 3 0 0 1 6 0v5"],
   ["hospitals","Clinics","ಚಿಕಿತ್ಸಾಲಯಗಳು","M4 4h16v16H4zM12 8v8m-4-4h8"],
   ["pharmacies","Pharmacies","ಔಷಧ ಅಂಗಡಿಗಳು","M4 13l9-9a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7ZM9 8l7 7"],
+  ["tuition-preschools","Preschool & tuition","ಪೂರ್ವಶಾಲೆ ಮತ್ತು ಟ್ಯೂಷನ್","M4 5h16v14H4zM12 6v13"],
+  ["banks-atms","Banks & ATMs","ಬ್ಯಾಂಕ್ ಮತ್ತು ಎಟಿಎಂ","M2 9l10-6 10 6H2M5 12v6m7-6v6m7-6v6M3 21h18"],
+  ["gyms-yoga","Fitness & yoga","ಜಿಮ್ ಮತ್ತು ಯೋಗ","M2 10v4m3-7v10m14-10v10m3-7v4M5 12h14"],
+  ["pet-care","Pet care","ಸಾಕುಪ್ರಾಣಿ ಆರೈಕೆ","M7 13q5-7 10 0t-5 7Q2 20 7 13M4 8v1m5-5v2m6-2v2m5 2v1"],
+  ["transport-stops","Bus, metro & rail","ಸಾರಿಗೆ ನಿಲ್ದಾಣಗಳು","M5 18V6q0-3 7-3t7 3v12H5M5 12h14M8 15h1m6 0h1M7 18v3m10-3v3"],
+  ["parks","Parks","ಉದ್ಯಾನಗಳು","M12 21v-6m-7 6h14M12 3q-4 0-5 5-8 8 5 8t5-8q-1-5-5-5"],
 ] as const;
 
 export function lakeCategories(key: string | null) {
@@ -58,7 +64,7 @@ export function LakeGuide() {
         </Link>)}
     </div>
     <button type="button" aria-controls="lake-types" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
-      {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ 16 ವಿಭಾಗಗಳು ↓" : "All 16 categories ↓")}
+      {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ "+lakeTypes.length+" ವಿಭಾಗಗಳು ↓" : "All "+lakeTypes.length+" categories ↓")}
     </button>
     <Link className="btn m-3" to="/neighbourhood">{kn ? "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "My apartment"} →</Link>
     <CommunityLinks/>

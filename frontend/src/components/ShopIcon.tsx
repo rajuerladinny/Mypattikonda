@@ -1,6 +1,21 @@
+import { placePaths } from "./localPlaces";
 import type { ReactNode } from "react";
 
 const art:Record<string,[string,string,ReactNode]>={
+  ...Object.fromEntries(Object.entries(placePaths).map(([key,d],i)=>{
+    const [bg,ink]=[["#e4efff","#234f9e"],["#ffe9ed","#ac324e"],["#f0e9ff","#57349f"],["#fff0d6","#a7480b"],["#dcf5ef","#086343"]][i%5];
+    return [key,[bg,ink,<path transform="scale(1.333)" d={d}/>] as [string,string,ReactNode]];
+  })),
+  school:["#e4efff","#234f9e",<>
+    <path fill="#ffcc69" d="M16 11V3l8 2-8 2"/>
+    <path fill="white" d="M4 15h24v12H4z"/><path fill="#9bc4ff" d="M10 27V14l6-5 6 5v13z"/>
+    <path d="M7 19v3m18-3v3m-11 5v-6h4v6M3 27h26"/><circle cx="16" cy="16" r="1.5" fill="white"/>
+  </>],
+  college:["#f0e9ff","#57349f",<>
+    <path fill="#bba1ff" d="M7 15v8q9 6 18 0v-8"/>
+    <path fill="#fff" d="M2 12l14-7 14 7-14 7z"/><path d="M16 12l12 3v7"/>
+    <circle cx="28" cy="23" r="2" fill="#ffd573"/>
+  </>],
   grocery:["#fff0d6","#a7480b",<>
     <path fill="#83bf73" d="M8 16Q1 10 6 7q5 0 6 8M17 15Q17 5 24 6q3 5-5 10"/>
     <path fill="#ffbd60" d="M12 16V7a3 3 0 0 1 6 0v9M12 9h3m-3 3h2"/>
@@ -42,6 +57,18 @@ const art:Record<string,[string,string,ReactNode]>={
   </>],
 };
 const aliases:Record<string,string>={
+  apartment:"apartments",layout:"apartments",
+  gift:"stationery-gifts",stationery:"stationery-gifts",
+  stay:"hotels-lodges",hotel:"hotels-lodges",
+  temple:"places-of-worship",mosque:"places-of-worship",church:"places-of-worship",
+  mall:"malls-entertainment",
+  clinic:"hospitals",dental:"hospitals",hospital:"hospitals",
+  bank:"banks-atms",atm:"banks-atms",
+  gym:"gyms-yoga",yoga:"gyms-yoga",
+  grooming:"pet-care",boarding:"pet-care",
+  bus:"transport-stops",metro:"transport-stops",rail:"transport-stops",
+  park:"parks",
+  schools:"school",colleges:"college",pu:"college",preschool:"school",tuition:"school","tuition-preschools":"school",
   kirana:"grocery",pharmacies:"pharmacy",bakeries:"bakery",cakes:"bakery",home:"bakery",wholesale:"bakery",
   "fruit-veg-flowers":"produce",salons:"salon","auto-repair":"mechanic",bike:"mechanic",ev:"mechanic",
   restaurants:"restaurant",snacks:"restaurant",court:"restaurant",cloud:"restaurant",pizza:"restaurant",
