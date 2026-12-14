@@ -1,6 +1,9 @@
 // Public map references reviewed 14 Dec 2026. Approximate straight-line distance
 // bands in metres from Sowmya Sankalp. No admission or affiliation claims.
 export const localEducation = [
+  // OpenStreetMap (© OpenStreetMap contributors, ODbL), snapshot 13 December 2026 in backend/app/data/kodigehalli-osm.csv.
+  // Bands round the straight-line distance from Sowmya Sankalp up to the next 250 m. Not verified by Mana Ooru.
+  {"id":"osm-node-13070773910","name":"Gopalpur Primary School","category":"schools","type":"school","area":"Kodigehalli","band":1250},
   // Resident-reported, 14 December 2026: on or beside the lane next to Sri Balaji Rosewoods. No map ID, entrance pin,
   // hours or phone yet; band 1000 matches the listing opposite Sri Balaji Rosewoods and needs a field check.
   {"id":"resident-hello-kids-rosewoods","name":"Hello Kids Preschool","category":"tuition-preschools","type":"preschool","area":"Lane beside Sri Balaji Rosewoods","band":1000},
