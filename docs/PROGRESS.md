@@ -8,7 +8,7 @@ For what's still pending, see section 9 (updated 14 December 2026).
 
 ## Done so far (14 December 2026)
 
-Pull requests up to #170 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
+Pull requests up to #173 merged. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda is public; Bengaluru and the other towns are drafts.
 
 **Pattikonda town guide (#1–#23)**
 - Shops, schools, cinemas, temples, places to visit, buses and trains, doctors and OPD timings, banks with IFSC codes, emergency numbers.
@@ -81,6 +81,11 @@ Pull requests up to #170 merged. Live at https://mana-ooru.com since 12 December
 - The home, About and Contact pages now carry the same sentence in the text Google reads first (English, Telugu, Kannada): mana-ooru.com is independent, not connected to any other app or site named "Mana Ooru" (such as manaooru.co.in), and not a government site.
 - The home page's site data (WebSite JSON-LD) now has the same sentence as its description, plus a line saying it is an independent town guide at mana-ooru.com, not the app or site of any other "Mana Ooru".
 - Not added: "no app on Google Play" (an Android app is planned in `docs/ANDROID_APP.md`) or the other app's company name (not confirmed).
+
+**Kodigehalli map: category picker and tour (#173)**
+- The plain white category dropdown on the Sowmya Sankalp map page is now a green pill with the category's icon. It opens a sheet of 22 icon tiles (from the bottom on phones, in the middle on computers); the chosen tile is highlighted, the pill turns solid green, and "Show all categories" clears it. Links with `category=` work as before.
+- A guided tour of the page in English and Kannada, shown once per phone, with a "🧭 Take a tour" button to replay it. It covers 8 steps: the apartment, 1/3/5 km, search, list/map, category, open now, browse by type, and the results (with a note that many locations and hours aren't verified yet).
+- The home-page tour is now reusable for other pages. Finishing a replayed tour now keeps the page's other filters.
 
 What's still pending is in section 9.
 
@@ -394,7 +399,7 @@ The goal is ₹1,200 a month, enough to pay for hosting. The site never handles 
 
 ## 9. What's left (your side)
 
-Updated **14 December 2026**, after #170. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
+Updated **14 December 2026**, after #173. The site has been live at https://mana-ooru.com since 12 December. Pattikonda is the only public town; the others are drafts.
 
 The software for the Kodigehalli pilot is complete: coverage report, OpenStreetMap import, research leads, street survey, owner claims, apartment pages, residents' spaces and questions in four languages. What is left below is setup, content and fieldwork.
 
@@ -432,7 +437,7 @@ The software for the Kodigehalli pilot is complete: coverage report, OpenStreetM
 
 **Bengaluru and the Kodigehalli pilot** (details in `docs/KODIGEHALLI_PILOT.md`, sections 9–10)
 - [ ] Bengaluru is still a **draft**. Turn it on in Admin when the pilot has enough checked places. Its pages for Google (English and Kannada) and its on-screen text are ready (#161, #163, #165). After publishing, request indexing for `https://mana-ooru.com/bengaluru/` in Search Console; no new sitemap is needed.
-- [ ] Native speaker checks the new Kannada page titles and descriptions for Google (`KN_PAGES` in `backend/app/seo.py`) and the new Kannada About intro.
+- [ ] Native speaker checks the new Kannada page titles and descriptions for Google (`KN_PAGES` in `backend/app/seo.py`) and the new Kannada About intro, and the Kodigehalli map tour (`PILOT_TOUR` in `frontend/src/pages/MapPage.tsx`).
 - [ ] Residents confirm the imported drafts on Help check, or an editor publishes them. The coverage report counts only published, checked places (today: 0).
 - [ ] Fieldwork: visit each lead and record its entrance pin (from your own visit, not copied from Google Maps), address, PIN, reviewer and date; then **Add as draft** and publish.
 - [ ] Confirm streets and PIN codes, assign reviewers per street, test a real owner claim end to end.
