@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
-import { localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
+import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import "./nearby-retail.css";
 
 export const labels = {
@@ -26,8 +26,7 @@ export function localCandidates(category:string,term:string) {
   const normalized=shopKey(term);
   return localRetail.filter(s=>{
     if(!matchesLocalCategory(category,s.category)) return false;
-    const aliases=s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":"";
-    if(normalized && ![s.name,s.area,s.category,aliases,...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
+    if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
     return true;
   });
 }

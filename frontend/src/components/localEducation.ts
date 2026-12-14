@@ -36,6 +36,8 @@ export const localEducation = [
   {"id":"ChIJ4SXk7icRrjsRdFfWPd5zdhE","name":"Visionscape Kids Preschool","category":"tuition-preschools","type":"preschool","area":"Sonnenahalli Colony","band":1000},
   {"id":"ChIJGdiDp8cRrjsR9Ar1ywqHcKw","name":"EuroKids Preschool, Hoodi","category":"tuition-preschools","type":"preschool","area":"Saketha Nagar","band":1250},
   {"id":"ChIJJz4CEpIRrjsROLe-knbWAWI","name":"Gopalan International School","category":"schools","type":"school","area":"Seetharampalya · Hoodi","band":2750},
+  {"id":"ChIJ-9AZiNMRrjsR4jbN6lxnw04","name":"Kangaroo Kids International Preschool, Belathur Road","category":"tuition-preschools","type":"preschool","area":"Zonasha Retreat · Next to United Sai Arcade · Dommasandra East","band":1000},
+  {"id":"ChIJkZXEmmURrjsRJ_pq12D4D6Q","name":"Kangaroo Kids International Preschool, KR Puram","category":"tuition-preschools","type":"preschool","area":"4th Block · Ayyappa Nagar","band":2250},
 ] as const;
 
 export const isEducation=(category:string)=>localEducation.some(row=>row.category===category);

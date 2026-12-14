@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(251);
+    await expect(copy.locator("article")).toHaveCount(256);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -950,7 +950,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(22);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("209 / 251");
+  await expect(panel.getByRole("status")).toContainText("214 / 256");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1020,7 +1020,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
   const panel=page.locator(".near-retail");
   const cards=panel.locator("article");
   for(const km of [3,5,3]){
-    const count=km===3?23:32;
+    const count=km===3?26:35;
     await page.getByTestId("pilot-radius").getByRole("button",{name:km+" km",exact:true}).click();
     await expect(page.getByLabel("Place category")).toHaveValue("apartments");
     await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
@@ -1028,7 +1028,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
     await expect(cards).toHaveCount(count);
     await expect(cards.getByText("Oceanus Classic",{exact:true})).toBeVisible();
     await expect(panel.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
-    if(km===5) await expect(panel.getByText("23 within 3 km · 9 between 3 and 5 km")).toBeVisible();
+    if(km===5) await expect(panel.getByText("26 within 3 km · 9 between 3 and 5 km")).toBeVisible();
   }
 });
 
@@ -1066,5 +1066,30 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
       await expect(names).toHaveCount(expected.length);
       expect((await names.allTextContents()).sort()).toEqual(expected.map(row=>row.name).sort());
     }
+  }
+});
+
+test("Kodigehalli finds landmark apartments and the correct Kangaroo branch at 1 km",async({page})=>{
+  await page.route("**/api/places?**",route=>route.fulfill({json:{items:[],total:0}}));
+  const school="Kangaroo Kids International Preschool, Belathur Road";
+  const cases=[
+    ["apartments","United Sun City","United Suncity"],
+    ["apartments","beside kangaroo school","United Sai Arcade"],
+    ["apartments","Jeevika Medicals","Shilpitha Royal Apartment"],
+    ["tuition-preschools","kangaroo pre school",school],
+  ];
+  for(const [category,q,name] of cases){
+    const params=new URLSearchParams({category,q,lang:"en",pilot:"kodigehalli",radius:"1",view:"list"});
+    await page.goto("/bengaluru/map?"+params);
+    const cards=page.locator(".near-retail-list article");
+    await expect(cards.getByText(name,{exact:true})).toBeVisible();
+    await expect(cards.getByText(/Preschool, KR Puram/)).toHaveCount(0);
+  }
+  await page.getByRole("button",{name:"3 km",exact:true}).click();
+  await expect(page.locator(".near-retail-list").getByText(/Preschool, KR Puram/)).toBeVisible();
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  for(const [,q,name] of cases){
+    await page.locator(".guide-search input").fill(q);
+    await expect(page.locator(".guide-hits").getByText(name,{exact:true})).toBeVisible();
   }
 });

@@ -2,7 +2,7 @@
 // distances from Sowmya Sankalp, not walking distances or verification.
 export const localPlaces = [
   {"id":"ChIJRRBdl8URrjsRdT2xJpx08Eg","name":"Sowmya Sankalp Apartment","category":"apartments","type":"apartment","area":"Kodigehalli","band":100},
-  {"id":"ChIJff8x2NoRrjsRTasCJSQtQgI","name":"Shilpitha Royal Apartment","category":"apartments","type":"apartment","area":"Sadaramangala","band":500},
+  {"id":"ChIJff8x2NoRrjsRTasCJSQtQgI","name":"Shilpitha Royal Apartment","category":"apartments","type":"apartment","area":"Sadaramangala · Near Jeevika Medicals","band":500},
   {"id":"ChIJQVYvbQgRrjsRtgEPrXWF3sA","name":"Gifts and Decors by Shree","category":"stationery-gifts","type":"gift","area":"Casagrand Royce","band":1250},
   {"id":"ChIJJQ_eJl4RrjsRAGAQUfwhJhE","name":"Surya fancy & gift center","category":"stationery-gifts","type":"gift","area":"Kodigehalli Main Road","band":1250},
   {"id":"ChIJzUNGUvURrjsRw-dq--U-iX8","name":"Airi Creations","category":"stationery-gifts","type":"gift","area":"RJ Sthira Apartments","band":1000},
@@ -71,6 +71,9 @@ export const localPlaces = [
   {"name":"Midtown Raaga","id":"ChIJJcfSTMQRrjsR9VB2e4uXhr0","category":"apartments","area":"Kodigehalli","type":"apartment","band":100},
   {"name":"Sri Balaji White Woods","id":"ChIJlx0qjWMRrjsRtwc3CVEZJpo","category":"apartments","area":"Kodigehalli","type":"apartment","band":250},
   {"name":"Candeur Sunshine","id":"ChIJt4dHs-ERrjsRHCyDmCfYFoo","category":"apartments","area":"Kodigehalli","type":"apartment","band":250},
+  {"id":"ChIJrRAZVAARrjsRK7jkMl0f36o","name":"United Suncity","category":"apartments","type":"apartment","area":"Kodigehalli Main Road · Sadaramangala","band":750},
+  {"id":"ChIJ6XT4BAARrjsRpA5PmiTvVBo","name":"United Sai Arcade","category":"apartments","type":"apartment","area":"Beside Kangaroo Kids · Belathur Main Road","band":1000},
+  {"id":"ChIJ1Sozh8AXrjsRbeWOY96ukVE","name":"Shilpitha Royal Oak","category":"apartments","type":"apartment","area":"Opposite Skylark Arcadia · Sadaramangala","band":750},
   // Additional residential complexes. Round approximate map distances up to 250 m bands.
   {"id":"ChIJYU5bAPoRrjsR_--OvXYJTxY","name":"Jai Park Square","category":"apartments","type":"apartment","area":"Kodigehalli","band":500},
   {"id":"ChIJM0JYLAARrjsRDQCXUa291Gs","name":"Ramky Fortuna Apartments","category":"apartments","type":"apartment","area":"Kurudusonnenahalli","band":750},

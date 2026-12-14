@@ -1,5 +1,5 @@
 import { placeGroups } from "./localPlaces";
-import { localRetail, shopKey, walkingOrigins } from "./localRetail";
+import { localAliases, localRetail, shopKey, walkingOrigins } from "./localRetail";
 import { residentTips } from "./ResidentShops";
 
 export const groups={
@@ -24,7 +24,7 @@ export const directory:Entry[]=[
   ...localRetail,
 ];
 const index=directory.map(s=>[s.name,s.area,s.type,s.type==="pu"?"PU PUC pre university ಪಿಯು":s.type==="dairy"?"milk ಹಾಲು పాలు":"",...groups[s.category],
-  s.name==="Kavery Bakery"?"Kaveri Bakery":s.name==="ValueBasket"?"The Daily Shop":""]);
+  ...localAliases(s.name)]);
 export async function createGuideSearch(){
   // Separate Rust instance so querying this list cannot replace the town-wide search index.
   const {createSearchEngine}=await import("./smartSearch");
