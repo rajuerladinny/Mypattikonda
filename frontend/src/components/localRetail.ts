@@ -156,6 +156,7 @@ export function mapShopKind(category:string) {
 }
 // Shared by the map and offline-capable neighbourhood search.
 export function localAliases(name:string){
+  if(name==="PNC Cognitio School") return ["PNC Incognito School","PNC Cognito School","PNC school"];
   if(name.startsWith("Kangaroo Kids International Preschool")) return ["Kangaroo preschool","Kangaroo school","Kangaroo Kids preschool"];
   switch(name){
     case "United Suncity": return ["United Sun City Apartment"];
