@@ -32,6 +32,10 @@ export const localEducation = [
   // Resident-reported, 14 December 2026; name and address (Kodigehalli Main Road, Ayyappa Nagar) match the CBSE
   // affiliation record (saras.cbse.gov.in, no. 830420). Band copies the other Ayyappa Nagar school and needs a field check.
   {"id":"resident-diya-academy-of-learning","name":"Diya Academy of Learning","category":"schools","type":"school","area":"Kodigehalli Main Road · Ayyappa Nagar","band":2000},
+  // Resident-reported, 14 December 2026. School directories (Careers360, Uniapply) give the address as SRB Campus,
+  // opposite SRB Gardenia, Kumbena Agrahara, Kadugodi. Distance not measured: band 3500 sits just past the nearest
+  // Kadugodi listings (2750–3250), so it shows at 5 km but not 3 km until a field check gives a real pin.
+  {"id":"resident-pnc-cognitio-school","name":"PNC Cognitio School","category":"schools","type":"school","area":"SRB Campus · Kumbena Agrahara, Kadugodi","band":3500},
   {"id":"ChIJVVkLoQMRrjsRsq6-sPw2B9o","name":"Narayana Schools, KR Puram","category":"schools","type":"school","area":"Ayyappa Nagar","band":2000},
   {"id":"ChIJNUlx7oURrjsReODCZx4w8JQ","name":"Sri Chaitanya Techno School, Hoodi","category":"schools","type":"school","area":"ITPL Main Road · Hoodi","band":2000},
   {"id":"ChIJz2-KSKkRrjsRg82ZL75QVV4","name":"Cambridge School","category":"schools","type":"school","area":"Basavanapura Main Road","band":3000},
