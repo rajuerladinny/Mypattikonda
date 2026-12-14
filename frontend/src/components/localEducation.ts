@@ -4,6 +4,21 @@ export const localEducation = [
   // OpenStreetMap (© OpenStreetMap contributors, ODbL), snapshot 13 December 2026 in backend/app/data/kodigehalli-osm.csv.
   // Bands round the straight-line distance from Sowmya Sankalp up to the next 250 m. Not verified by Mana Ooru.
   {"id":"osm-node-13070773910","name":"Gopalpur Primary School","category":"schools","type":"school","area":"Kodigehalli","band":1250},
+  // More from the same OpenStreetMap snapshot (added 14 Dec 2026): schools, colleges and preschools beyond 1.25 km that
+  // the first import left out. Area is taken from the name where it says one; streets and entrances still need a field check.
+  {"id":"osm-way-1429161298","name":"Mar Thoma School","category":"schools","type":"school","area":"Near Kodigehalli","band":1500},
+  {"id":"osm-way-1280086981","name":"Mount Litera Zee School","category":"schools","type":"school","area":"Near Kodigehalli","band":1500},
+  {"id":"osm-way-391707444","name":"Hoodi Primary School","category":"schools","type":"school","area":"Hoodi","band":1750},
+  {"id":"osm-node-518624061","name":"Hoodi High School","category":"schools","type":"school","area":"Hoodi","band":2000},
+  {"id":"osm-way-1280086942","name":"National Public School Whitefield","category":"schools","type":"school","area":"Near Kodigehalli","band":2000},
+  {"id":"osm-way-1241563220","name":"Blossom International School","category":"schools","type":"school","area":"Near Kodigehalli","band":2500},
+  {"id":"osm-way-1429161430","name":"Guntur Oxford School","category":"schools","type":"school","area":"Near Kodigehalli","band":3000},
+  {"id":"osm-way-252086267","name":"Chaitanya School","category":"schools","type":"school","area":"Near Kodigehalli","band":3000},
+  {"id":"osm-way-239572655","name":"Government High School & Junior College, Belatur Colony","category":"colleges","type":"pu","area":"Belatur Colony","band":2750},
+  {"id":"osm-way-1429161313","name":"SEA College","category":"colleges","type":"college","area":"Near Kodigehalli","band":1750},
+  {"id":"osm-way-1144296232","name":"Jain University School of Allied Healthcare & Sciences","category":"colleges","type":"college","area":"Near Kodigehalli","band":2250},
+  {"id":"osm-way-977855818","name":"Bethany Toddlers Town","category":"tuition-preschools","type":"preschool","area":"Kodigehalli","band":1250},
+  {"id":"osm-node-10695073022","name":"Ani Bee","category":"tuition-preschools","type":"preschool","area":"Near Kodigehalli","band":3250},
   // Resident-reported, 14 December 2026: on or beside the lane next to Sri Balaji Rosewoods. No map ID, entrance pin,
   // hours or phone yet; band 1000 matches the listing opposite Sri Balaji Rosewoods and needs a field check.
   {"id":"resident-hello-kids-rosewoods","name":"Hello Kids Preschool","category":"tuition-preschools","type":"preschool","area":"Lane beside Sri Balaji Rosewoods","band":1000},
@@ -17,6 +32,10 @@ export const localEducation = [
   // Resident-reported, 14 December 2026; name and address (Kodigehalli Main Road, Ayyappa Nagar) match the CBSE
   // affiliation record (saras.cbse.gov.in, no. 830420). Band copies the other Ayyappa Nagar school and needs a field check.
   {"id":"resident-diya-academy-of-learning","name":"Diya Academy of Learning","category":"schools","type":"school","area":"Kodigehalli Main Road · Ayyappa Nagar","band":2000},
+  // Resident-reported, 14 December 2026. School directories (Careers360, Uniapply) give the address as SRB Campus,
+  // opposite SRB Gardenia, Kumbena Agrahara, Kadugodi. Distance not measured: band 3500 sits just past the nearest
+  // Kadugodi listings (2750–3250), so it shows at 5 km but not 3 km until a field check gives a real pin.
+  {"id":"resident-pnc-cognitio-school","name":"PNC Cognitio School","category":"schools","type":"school","area":"SRB Campus · Kumbena Agrahara, Kadugodi","band":3500},
   {"id":"ChIJVVkLoQMRrjsRsq6-sPw2B9o","name":"Narayana Schools, KR Puram","category":"schools","type":"school","area":"Ayyappa Nagar","band":2000},
   {"id":"ChIJNUlx7oURrjsReODCZx4w8JQ","name":"Sri Chaitanya Techno School, Hoodi","category":"schools","type":"school","area":"ITPL Main Road · Hoodi","band":2000},
   {"id":"ChIJz2-KSKkRrjsRg82ZL75QVV4","name":"Cambridge School","category":"schools","type":"school","area":"Basavanapura Main Road","band":3000},
