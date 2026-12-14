@@ -1229,3 +1229,15 @@ test("apartments without a position can be chosen and ask for I'm here at the ga
   await picker.selectOption({ label: "Sowmya Sankalp" });
   await expect(note).toHaveCount(0);
 });
+
+test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance groups", async ({ page }) => {
+  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const picker = page.locator(".near-retail").getByTestId("my-apartment");
+  await expect.poll(() => picker.locator("optgroup").evaluateAll(gs => gs.map(g => g.getAttribute("label")))).toEqual(["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km", "3 – 5 km"]);
+  const first = picker.locator("optgroup").first().locator("option");
+  await expect(first.first()).toHaveText("Midtown Raaga · no position yet");
+  await expect(first.filter({ hasText: "Oceanus Classic" })).toHaveCount(1);
+  await expect(picker.locator("optgroup").last().locator("option", { hasText: "Sattva East Crest" })).toHaveCount(1);
+  await expect(picker.locator("option").first()).toHaveText("Sowmya Sankalp");
+});

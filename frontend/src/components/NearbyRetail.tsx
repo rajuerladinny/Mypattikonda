@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
 import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
-import { ANCHOR, fromOrigin, hasPosition, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
+import { ANCHOR, fromOrigin, groupOrigins, hasPosition, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
 import "./nearby-retail.css";
 
@@ -59,7 +59,10 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     <header><Pin/><strong>{kn?home.name+" ಸುತ್ತಮುತ್ತ":"Around "+home.name}</strong><span>{rows.length}</span></header>
     <label className="retail-origin">{kn?"ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್":"My apartment"}
       <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{chooseHome(e.target.value);setExpanded(false)}}>
-        {origins.map(o=><option key={o.id} value={o.id}>{o.name}{hasPosition(o)?"":kn?" · ಸ್ಥಾನ ಇನ್ನೂ ಇಲ್ಲ":" · no position yet"}</option>)}
+        <option value={ANCHOR.id}>{ANCHOR.name}</option>
+        {groupOrigins(origins).map(g=><optgroup key={g.en} label={kn?g.kn:g.en}>
+          {g.items.map(o=><option key={o.id} value={o.id}>{o.name}{hasPosition(o)?"":kn?" · ಸ್ಥಾನ ಇನ್ನೂ ಇಲ್ಲ":" · no position yet"}</option>)}
+        </optgroup>)}
       </select>
     </label>
     {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">
