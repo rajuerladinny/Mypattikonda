@@ -1027,7 +1027,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
     await panel.getByRole("button",{name:"See all "+count,exact:true}).click();
     await expect(cards).toHaveCount(count);
     await expect(cards.getByText("Oceanus Classic",{exact:true})).toBeVisible();
-    await expect(panel.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
+    await expect(cards.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
     if(km===5) await expect(panel.getByText("80 within 3 km · 9 between 3 and 5 km")).toBeVisible();
   }
 });
@@ -1140,6 +1140,24 @@ test("Doctors page lists Kodigehalli clinics and pharmacies, not in Pattikonda",
   await page.goto("/pattikonda/doctors?lang=en");
   await expect(page.locator("main h1")).toBeVisible();
   await expect(local).toHaveCount(0);
+});
+
+test("choosing my apartment re-measures Kodigehalli places from it and is remembered", async ({ page }) => {
+  await page.route("**/api/doctors**", r => r.fulfill({ json: [] }));
+  await page.goto("/bengaluru/doctors?lang=en");
+  const local = page.getByTestId("doctors-local");
+  const first = local.locator(".near-retail").first();
+  await expect(first).toContainText("Around Sowmya Sankalp");
+  await expect(first.locator("article").first()).toContainText("Vishalya Clinic");
+  await first.getByTestId("my-apartment").selectOption({ label: "Vikyath Pride" });
+  await expect(first).toContainText("Around Vikyath Pride");
+  await expect(first.locator("article").first()).not.toContainText("Vishalya Clinic");
+  await page.reload();
+  await expect(local.locator(".near-retail").first()).toContainText("Around Vikyath Pride");
+  await local.getByTestId("my-apartment").first().selectOption({ label: "Sowmya Sankalp" });
+  await expect(first.locator("article").first()).toContainText("Vishalya Clinic");
+  await page.goto("/bengaluru/doctors?lang=kn");
+  await expect(local.locator(".near-retail").first()).toContainText("Sowmya Sankalp ಸುತ್ತಮುತ್ತ");
 });
 
 test("Kodigehalli lists fill Emergency, Banks, Temples and Buses; farm links and Telugu card stay out of Bengaluru", async ({ page }) => {

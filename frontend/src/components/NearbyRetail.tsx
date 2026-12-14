@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
 import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
+import { apartmentOrigins, fromOrigin, useMyApartment } from "./myApartment";
 import "./nearby-retail.css";
 
 export const labels = {
@@ -38,16 +39,26 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const [expanded,setExpanded]=useState(false);
   const [origin,setOrigin]=useState("");
   const [kind,setKind]=useState("");
-  const candidates=localCandidates(category,term).filter(s=>!only||only(s));
-  const matches=rankShops(engine,candidates,verified,term,radius,0,0,offset).map(hit=>hit.item);
+  const [home,chooseHome]=useMyApartment();
+  const moved=home.id!==apartmentOrigins[0].id;
+  const shift=moved?0:offset; // distances are from the chosen apartment itself
+  const candidates=fromOrigin(localCandidates(category,term).filter(s=>!only||only(s)),home);
+  const ranked=rankShops(engine,candidates,verified,term,radius,0,0,shift).map(hit=>hit.item);
+  // Places re-measured from the chosen apartment first; those still measured from Sowmya Sankalp after them.
+  const matches=[...ranked.filter(s=>!s.fromAnchor),...ranked.filter(s=>s.fromAnchor)];
   if(!matches.length) return null;
   const types=[...new Set(matches.map(s=>s.type))];
   const chosen=types.find(t=>t===kind);
   const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
   const innerRadius=radius===5?3:1;
-  const outerCount=rows.filter(s=>s.band/1000+offset>innerRadius).length;
+  const outerCount=rows.filter(s=>s.band/1000+shift>innerRadius).length;
   return <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
-    <header><Pin/><strong>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ ಸುತ್ತಮುತ್ತ":"Around Sowmya Sankalp"}</strong><span>{rows.length}</span></header>
+    <header><Pin/><strong>{kn?home.name+" ಸುತ್ತಮುತ್ತ":"Around "+home.name}</strong><span>{rows.length}</span></header>
+    <label className="retail-origin">{kn?"ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್":"My apartment"}
+      <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{chooseHome(e.target.value);setExpanded(false)}}>
+        {apartmentOrigins.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+    </label>
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
     {rows.some(s=>s.id.startsWith("osm-")) && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
@@ -75,12 +86,13 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     </label>
     <div className="near-retail-list">{rows.slice(0,expanded?undefined:4).map(s=>{
       const band=s.band<1000?s.band+" m":s.band/1000+" km";
+      const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
       return <article key={s.id}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type][kn?1:0]}</small>
           <strong>{s.name}</strong><span>{s.area}</span></div>
         <div className="shop-tools">
-          <span className="shop-band"><Pin/>{kn?band+" ಒಳಗೆ":"Within "+band}</span>
+          <span className="shop-band"><Pin/>{kn?band+" ಒಳಗೆ":"Within "+band}{far}</span>
           <Link className="shop-fix" to={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}
             aria-label={(kn?"ತಿದ್ದುಪಡಿ ":"Correct ")+s.name}>{kn?"ತಿದ್ದುಪಡಿ":"Edit info"}</Link>
         <a className="shop-map" target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
