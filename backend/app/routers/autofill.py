@@ -382,6 +382,11 @@ def resident_changes(days: int = Query(default=30, ge=1, le=180), db: Session = 
         if on and on >= since:
             out.append({"kind": "bus", "on": on, "slug": r.slug, "name": f"{r.origin} → {r.destination}", "before": None,
                         "after": d.departs.strftime("%H:%M")})
+    from ..models import ShopPosition
+
+    for pos in db.scalars(select(ShopPosition).where(ShopPosition.saved_on >= since)).all():
+        out.append({"kind": "position", "on": pos.saved_on, "slug": pos.ref_id, "name": pos.ref_id, "before": None,
+                    "after": f"{pos.lat:.5f}, {pos.lon:.5f} ({pos.source})"})
     from .. import commons_photos
 
     for ph in commons_photos.recent(db, since):

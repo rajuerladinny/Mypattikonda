@@ -1180,3 +1180,52 @@ test("Kodigehalli lists fill Emergency, Banks, Temples and Buses; farm links and
   await expect(page.locator("[data-testid^='kodigehalli-']")).toHaveCount(0);
   await expect(page.locator("footer a[href$='/farmers']")).toHaveCount(1);
 });
+
+test("I'm here saves a shop's position from the phone and re-measures it from my apartment", async ({ page, context }) => {
+  const SHOP = "ChIJHzz7gF8RrjsRWqB2fPIMgJo"; // Kaveri Provision Store
+  let saved: Record<string, [number, number]> = {};
+  const sent: unknown[] = [];
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 13.0049, longitude: 77.7304, accuracy: 10 });
+  await page.route("**/api/local-positions", r => r.fulfill({ json: saved }));
+  await page.route(`**/api/local-positions/${SHOP}`, r => {
+    sent.push(r.request().postDataJSON());
+    const second = sent.length > 1;
+    if (second) saved = { [SHOP]: [13.0049, 77.7304] };
+    return r.fulfill({ json: { saved: second, by: second ? "residents" : null, needed: second ? 0 : 1 } });
+  });
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const panel = page.locator(".near-retail");
+  const card = panel.locator("article", { hasText: "Kaveri Provision Store" });
+  await card.getByTestId("im-here").click();
+  await expect(card).toContainText("Are you standing at Kaveri Provision Store now?");
+  await card.getByTestId("im-here-yes").click();
+  await expect(card.getByTestId("im-here-result")).toContainText("one more phone");
+  expect(sent[0]).toMatchObject({ lat: 13.0049, lon: 77.7304, accuracy: 10 });
+  await page.reload();
+  await card.getByTestId("im-here").click();
+  await card.getByTestId("im-here-yes").click();
+  await expect(card.getByTestId("im-here-result")).toContainText("Saved");
+  await panel.getByTestId("my-apartment").selectOption({ label: "Vikyath Pride" });
+  await expect(card).not.toContainText("from Sowmya Sankalp");
+  await expect(card.getByTestId("im-here")).toHaveCount(0);
+  await expect(panel.locator("article", { hasText: "Balaji Milk Parlour" })).toContainText("from Sowmya Sankalp");
+});
+
+test("apartments without a position can be chosen and ask for I'm here at the gate", async ({ page }) => {
+  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const panel = page.locator(".near-retail");
+  const picker = panel.getByTestId("my-apartment");
+  for (const name of ["Oceanus Classic", "Midtown Raaga", "Sri Balaji White Woods", "Green Avenue Layout"])
+    await expect(picker.locator("option", { hasText: name })).toHaveText(`${name} · no position yet`);
+  await expect(picker.locator("option", { hasText: "Sowmya Sankalp" })).toHaveCount(1);
+  await picker.selectOption({ label: "Oceanus Classic · no position yet" });
+  const note = panel.getByTestId("apartment-unplaced");
+  await expect(note).toContainText("We don't know where Oceanus Classic is yet");
+  await expect(note.getByTestId("im-here")).toBeVisible();
+  await expect(panel).toContainText("Around Oceanus Classic");
+  await expect(panel.locator("article").first()).toContainText("Kaveri Provision Store");
+  await picker.selectOption({ label: "Sowmya Sankalp" });
+  await expect(note).toHaveCount(0);
+});

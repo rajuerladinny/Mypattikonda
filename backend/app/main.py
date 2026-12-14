@@ -24,6 +24,7 @@ from .routers import feedback as feedback_routes
 from .routers import push as push_routes
 from .routers import autofill as autofill_routes
 from .routers import journeys as journeys_routes
+from .routers import positions as positions_routes
 from .routers import volunteer as volunteer_routes
 from .routers import safety as safety_routes
 from .routers import city_transit
@@ -120,6 +121,7 @@ async def security_headers(request: Request, call_next):
 
 app.include_router(autofill_routes.router)  # before public: /api/buses/tips is not a route slug
 app.include_router(journeys_routes.router)
+app.include_router(positions_routes.router)
 app.include_router(volunteer_routes.router)
 app.include_router(safety_routes.router)
 app.include_router(city_transit.router)

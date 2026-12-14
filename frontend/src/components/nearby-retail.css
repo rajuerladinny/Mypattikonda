@@ -28,3 +28,8 @@
 .retail-origin{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:.86rem;font-weight:600;margin:12px 0}
 .retail-origin select.input{width:auto;max-width:100%;flex:1 1 150px}
 @media(max-width:360px){.shop-symbol{width:40px;height:40px}.shop-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-tools{gap:4px}.near-retail .shop-map{padding:0 9px}}
+.near-retail .shop-here{grid-column:1/-1;justify-self:start;min-height:36px;padding:0 12px;border:1px dashed #6f9a86;border-radius:999px;background:#f3f8f4;color:#2f5d4a;font-size:.78rem;font-weight:600;cursor:pointer}
+.near-retail .shop-here-ask{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.82rem;color:#2f5d4a}
+.near-retail .shop-here-msg{grid-column:1/-1;font-size:.8rem;color:#2f5d4a}
+.near-retail .apartment-unplaced{border:1px solid #cfe1d6;background:#f3f8f4;border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.near-retail .apartment-unplaced p{margin:0;font-size:.85rem;color:#2f5d4a}

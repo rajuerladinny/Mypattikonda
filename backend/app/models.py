@@ -2285,3 +2285,36 @@ class MarketPickup(LocationScoped, Base):
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     author_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     asker_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class ShopPositionTip(LocationScoped, Base):
+    """A resident standing at a shop from the Kodigehalli local list says "I'm here": the phone's own GPS fix.
+    Only our own reports are kept; nothing comes from Google. See routers/positions.py for when it counts."""
+
+    __tablename__ = "shop_position_tips"
+    __table_args__ = (UniqueConstraint("location_id", "ref_id", "voter_hash", name="uq_shop_position_tips_voter"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref_id: Mapped[str] = mapped_column(String(64), index=True)  # the local list's id (osm-…, ChIJ…, resident-…)
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    accuracy: Mapped[int] = mapped_column(Integer)  # metres, as the phone reported it
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)
+    used_on: Mapped[date | None] = mapped_column(Date)
+
+
+class ShopPosition(LocationScoped, Base):
+    """The accepted position of a local-list place: two phones agreeing on the spot, or an editor standing there."""
+
+    __tablename__ = "shop_positions"
+    __table_args__ = (UniqueConstraint("location_id", "ref_id", name="uq_shop_positions_ref"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref_id: Mapped[str] = mapped_column(String(64))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    source: Mapped[str] = mapped_column(String(20))  # "residents" or "editor"
+    saved_on: Mapped[date] = mapped_column(Date)
+    saved_by: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))

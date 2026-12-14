@@ -1,0 +1,134 @@
+"""Positions for the Kodigehalli local lists, from people standing at the place ("I'm at this shop").
+
+The local lists (frontend/src/components/local*.ts) name places but most have no position, so distances
+from a chosen apartment can't be worked out for them. Positions are never copied from Google: a person at
+the shop taps "I'm here" and the phone's own GPS fix is sent.
+
+* An editor's fix is saved at once.
+* A resident's fix counts when two different phones, on two different connections, put the place within
+  AGREE metres of each other inside WINDOW_DAYS. The saved position is their average.
+* Fixes worse than MAX_ACCURACY metres, or further than MAX_KM from Sowmya Sankalp, are refused.
+Editors see every saved position under "What residents changed" and can remove one.
+Only keyed hashes of the phone's random id and of the connection are kept.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from .. import locations
+from .. import services as svc
+from ..auth import require_editor, user_for
+from ..db import get_db
+from ..models import AdminUser, ShopPosition, ShopPositionTip
+from ..ratelimit import limit
+from .autofill import DEVICE, _net, _voter
+
+router = APIRouter(prefix="/api", tags=["positions"])
+ANCHOR = (13.004874, 77.730565)  # Sowmya Sankalp, the Kodigehalli pilot's pin
+TOWNS = {"bengaluru"}
+MAX_KM = 6.0
+MAX_ACCURACY = 50
+AGREE = 40
+WINDOW_DAYS = 30
+REF = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
+
+
+def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
+    p = math.radians
+    h = math.sin(p(b[0] - a[0]) / 2) ** 2 + math.cos(p(a[0])) * math.cos(p(b[0])) * math.sin(p(b[1] - a[1]) / 2) ** 2
+    return 2 * 6371000 * math.asin(math.sqrt(h))
+
+
+def _town_ok() -> None:
+    if locations.here().slug not in TOWNS:
+        raise HTTPException(404, "Place positions are only collected for Kodigehalli.")
+
+
+def _editor(request: Request, db: Session) -> AdminUser | None:
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("bearer "):
+        return None
+    user = user_for(db, auth[7:].strip())
+    if user is None or (user.location_id is not None and user.location_id != locations.here().id):
+        return None
+    return user
+
+
+@router.get("/local-positions")
+def positions(db: Session = Depends(get_db)) -> dict[str, list[float]]:
+    if locations.here().slug not in TOWNS:
+        return {}
+    return {p.ref_id: [round(p.lat, 5), round(p.lon, 5)] for p in db.scalars(select(ShopPosition)).all()}
+
+
+class PositionIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy: float = Field(ge=0, le=10000)
+
+
+def _save(db: Session, ref_id: str, lat: float, lon: float, source: str, by: int | None) -> None:
+    today = svc.local_today()
+    db.execute(insert(ShopPosition).values(ref_id=ref_id, lat=lat, lon=lon, source=source, saved_on=today, saved_by=by,
+                                           location_id=locations.here().id)
+               .on_conflict_do_update(constraint="uq_shop_positions_ref",
+                                      set_={"lat": lat, "lon": lon, "source": source, "saved_on": today, "saved_by": by}))
+
+
+@router.post("/local-positions/{ref_id}", dependencies=[Depends(limit("position-tip", 30, 3600))])
+def report(ref_id: str, data: PositionIn, request: Request, db: Session = Depends(get_db)):
+    _town_ok()
+    if not REF.match(ref_id):
+        raise HTTPException(404, "Unknown place.")
+    if data.accuracy > MAX_ACCURACY:
+        raise HTTPException(422, f"The phone's location is only accurate to {round(data.accuracy)} m. "
+                                 f"Step outside, wait a few seconds and try again (needs {MAX_ACCURACY} m or better).")
+    if metres(ANCHOR, (data.lat, data.lon)) > MAX_KM * 1000:
+        raise HTTPException(422, "You seem to be far from Kodigehalli. Tap this when you are standing at the shop.")
+    ed = _editor(request, db)
+    if ed is not None:
+        _save(db, ref_id, data.lat, data.lon, "editor", ed.id)
+        db.commit()
+        return {"saved": True, "by": "editor", "needed": 0}
+    today = svc.local_today()
+    db.execute(insert(ShopPositionTip).values(ref_id=ref_id, lat=data.lat, lon=data.lon, accuracy=round(data.accuracy),
+                                              voter_hash=_voter(data.device), ip_hash=_net(request), day=today,
+                                              location_id=locations.here().id)
+               .on_conflict_do_update(constraint="uq_shop_position_tips_voter",
+                                      set_={"lat": data.lat, "lon": data.lon, "accuracy": round(data.accuracy),
+                                            "day": today, "used_on": None}))
+    db.flush()
+    tips = db.scalars(select(ShopPositionTip).where(ShopPositionTip.ref_id == ref_id, ShopPositionTip.used_on.is_(None),
+                                                    ShopPositionTip.day >= today - timedelta(days=WINDOW_DAYS))).all()
+    mine = next(t for t in tips if t.voter_hash == _voter(data.device))
+    near = [t for t in tips if metres((mine.lat, mine.lon), (t.lat, t.lon)) <= AGREE]
+    saved = len({t.voter_hash for t in near}) >= 2 and len({t.ip_hash for t in near}) >= 2
+    if saved and db.scalar(select(ShopPosition.source).where(ShopPosition.ref_id == ref_id)) == "editor":
+        db.commit()  # keep the tip; an editor stood there already, so residents don't move it
+        return {"saved": True, "by": "editor", "needed": 0}
+    if saved:
+        _save(db, ref_id, sum(t.lat for t in near) / len(near), sum(t.lon for t in near) / len(near), "residents", None)
+        for t in near:
+            t.used_on = today
+    db.commit()
+    return {"saved": saved, "by": "residents" if saved else None, "needed": 0 if saved else 1}
+
+
+@router.delete("/admin/local-positions/{ref_id}", dependencies=[Depends(require_editor)])
+def remove(ref_id: str, db: Session = Depends(get_db)):
+    pos = db.scalar(select(ShopPosition).where(ShopPosition.ref_id == ref_id))
+    if pos is None:
+        raise HTTPException(404, "No saved position for this place.")
+    db.delete(pos)
+    db.commit()
+    return {"removed": ref_id}

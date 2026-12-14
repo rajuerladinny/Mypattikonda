@@ -1,12 +1,13 @@
 import { placeLabels } from "./localPlaces";
 import { ShopIcon, Pin } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
 import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
-import { apartmentOrigins, fromOrigin, useMyApartment } from "./myApartment";
+import { ANCHOR, fromOrigin, hasPosition, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
+import { ImHere } from "./ImHere";
 import "./nearby-retail.css";
 
 export const labels = {
@@ -39,10 +40,12 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const [expanded,setExpanded]=useState(false);
   const [origin,setOrigin]=useState("");
   const [kind,setKind]=useState("");
-  const [home,chooseHome]=useMyApartment();
-  const moved=home.id!==apartmentOrigins[0].id;
+  const positions=usePositions();
+  const origins=useMemo(()=>originsWith(positions),[positions]);
+  const [home,chooseHome]=useMyApartment(origins);
+  const moved=home.id!==ANCHOR.id&&hasPosition(home);
   const shift=moved?0:offset; // distances are from the chosen apartment itself
-  const candidates=fromOrigin(localCandidates(category,term).filter(s=>!only||only(s)),home);
+  const candidates=fromOrigin(withPositions(localCandidates(category,term).filter(s=>!only||only(s)),positions),home);
   const ranked=rankShops(engine,candidates,verified,term,radius,0,0,shift).map(hit=>hit.item);
   // Places re-measured from the chosen apartment first; those still measured from Sowmya Sankalp after them.
   const matches=[...ranked.filter(s=>!s.fromAnchor),...ranked.filter(s=>s.fromAnchor)];
@@ -56,9 +59,14 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     <header><Pin/><strong>{kn?home.name+" ಸುತ್ತಮುತ್ತ":"Around "+home.name}</strong><span>{rows.length}</span></header>
     <label className="retail-origin">{kn?"ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್":"My apartment"}
       <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{chooseHome(e.target.value);setExpanded(false)}}>
-        {apartmentOrigins.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
+        {origins.map(o=><option key={o.id} value={o.id}>{o.name}{hasPosition(o)?"":kn?" · ಸ್ಥಾನ ಇನ್ನೂ ಇಲ್ಲ":" · no position yet"}</option>)}
       </select>
     </label>
+    {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">
+      <p>{kn?`${home.name} ಎಲ್ಲಿದೆ ಎಂದು ನಮಗೆ ಇನ್ನೂ ಗೊತ್ತಿಲ್ಲ, ಆದ್ದರಿಂದ ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದಲೇ ಇವೆ. ಅದರ ಗೇಟ್ ಬಳಿ ಇದ್ದೀರಾ? ಒಮ್ಮೆ ಒತ್ತಿ.`
+        :`We don't know where ${home.name} is yet, so distances are still from Sowmya Sankalp. At its gate? Tap once to save it.`}</p>
+      <ImHere key={home.id} id={home.id} name={home.name} kn={kn} located={false}/>
+    </div>}
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
     {rows.some(s=>s.id.startsWith("osm-")) && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
@@ -99,6 +107,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
           href={origin?walkingRoute(origin,s.name,s.id):localMapUrl(s)}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
         </div>
+        <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>
       </article>;
     })}</div>
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>

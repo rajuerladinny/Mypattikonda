@@ -1,25 +1,66 @@
 import { useCallback, useEffect, useState } from "react";
 import { localRetail } from "./localRetail";
+import { request } from "../api";
 
 /* "My apartment" for the Kodigehalli lists. Distances were measured from one point, Sowmya Sankalp. When a resident
    picks another apartment that has an OpenStreetMap position, places that also have one are re-measured from it
    (straight line, rounded to the same 100 m / 250 m steps). Places without a position keep their Sowmya Sankalp
    distance and are marked as such. No positions come from Google Maps. */
 
-export type Origin = { id: string; name: string; lat: number; lon: number };
-export const ANCHOR: Origin = { id: "sowmya-sankalp", name: "Sowmya Sankalp", lat: 13.004874, lon: 77.730565 };
+export type Origin = { id: string; name: string; lat?: number; lon?: number };
+export type Placed = Origin & { lat: number; lon: number };
+export const hasPosition = (o: Origin): o is Placed => typeof o.lat === "number" && typeof o.lon === "number";
+export const ANCHOR: Placed = { id: "sowmya-sankalp", name: "Sowmya Sankalp", lat: 13.004874, lon: 77.730565 };
 
 type Row = { id: string; name: string; category: string; band: number };
 type Located = Row & { lat: number; lon: number };
 export const isLocated = (s: object): s is Located => typeof (s as { lat?: unknown }).lat === "number";
 
-/** Apartments a resident can pick: Sowmya Sankalp first, then every listed apartment with a position, by name. */
-export const apartmentOrigins: Origin[] = [
-  ANCHOR,
-  ...(localRetail as unknown as readonly (Row & { lat?: number; lon?: number })[])
-    .flatMap((s) => (s.category === "apartments" && typeof s.lat === "number" && typeof s.lon === "number" ? [{ id: s.id, name: s.name, lat: s.lat, lon: s.lon }] : []))
-    .sort((a, b) => a.name.localeCompare(b.name)),
-];
+/* Positions saved on the site by people standing at a place ("I'm here"), by list id. They are added to the
+   OpenStreetMap ones above and win over them. Loaded once per page and refreshed after a save. */
+export type Positions = Record<string, [number, number]>;
+let saved: Positions = {};
+let loading: Promise<void> | null = null;
+const POS_EVENT = "mana-ooru-positions";
+
+export function refreshPositions(): Promise<void> {
+  loading = request<Positions>("/local-positions")
+    .then((p) => { saved = p ?? {}; })
+    .catch(() => { /* offline: keep what we have */ })
+    .finally(() => window.dispatchEvent(new Event(POS_EVENT)));
+  return loading;
+}
+
+/** Saved positions, re-rendering when they arrive or change. */
+export function usePositions(): Positions {
+  const [pos, setPos] = useState<Positions>(saved);
+  useEffect(() => {
+    const sync = () => setPos(saved);
+    window.addEventListener(POS_EVENT, sync);
+    if (!loading) void refreshPositions();
+    return () => window.removeEventListener(POS_EVENT, sync);
+  }, []);
+  return pos;
+}
+
+/** Rows with the saved positions applied. */
+export function withPositions<T extends { id: string }>(rows: readonly T[], pos: Positions): T[] {
+  return rows.map((s) => (pos[s.id] ? { ...s, lat: pos[s.id][0], lon: pos[s.id][1] } : s));
+}
+
+/** Apartments a resident can pick: Sowmya Sankalp first, then every listed apartment by name. Those without a
+    position yet can still be picked; the list then asks someone at the gate to save it ("I'm here"). */
+export function originsWith(pos: Positions): Origin[] {
+  const seen = new Set([ANCHOR.name.toLowerCase(), "sowmya sankalp apartment"]);
+  return [
+    ANCHOR,
+    ...withPositions(localRetail as unknown as readonly (Row & { lat?: number; lon?: number })[], pos)
+      .filter((s) => s.category === "apartments" && !seen.has(s.name.toLowerCase()) && (seen.add(s.name.toLowerCase()), true))
+      .map((s): Origin => (typeof s.lat === "number" && typeof s.lon === "number" ? { id: s.id, name: s.name, lat: s.lat, lon: s.lon } : { id: s.id, name: s.name }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  ];
+}
+export const apartmentOrigins: Origin[] = originsWith({});
 
 export function metresBetween(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const r = Math.PI / 180, p1 = a.lat * r, p2 = b.lat * r;
@@ -32,29 +73,30 @@ export const bandFor = (m: number) => (m <= 100 ? 100 : Math.ceil(m / 250) * 250
 
 /** Rows re-measured from the chosen apartment. `fromAnchor` marks rows that keep their Sowmya Sankalp distance. */
 export function fromOrigin<T extends Row>(rows: readonly T[], origin: Origin): (T & { fromAnchor?: boolean })[] {
-  if (origin.id === ANCHOR.id) return [...rows];
+  if (origin.id === ANCHOR.id || !hasPosition(origin)) return [...rows];
   return rows.map((s) => (isLocated(s) ? { ...s, band: s.id === origin.id ? 100 : bandFor(metresBetween(origin, s)) } : { ...s, fromAnchor: true }));
 }
 
 const KEY = "mana-ooru-apartment:bengaluru";
 const EVENT = "mana-ooru-apartment";
 
-function read(): Origin {
+function read(origins: Origin[]): Origin {
   try {
     const id = localStorage.getItem(KEY);
-    return apartmentOrigins.find((o) => o.id === id) ?? ANCHOR;
+    return origins.find((o) => o.id === id) ?? ANCHOR;
   } catch { return ANCHOR; }
 }
 
 /** The chosen apartment, remembered on this phone and shared by every list on the page. */
-export function useMyApartment(): [Origin, (id: string) => void] {
-  const [origin, setOrigin] = useState<Origin>(read);
+export function useMyApartment(origins: Origin[] = apartmentOrigins): [Origin, (id: string) => void] {
+  const [origin, setOrigin] = useState<Origin>(() => read(origins));
   useEffect(() => {
-    const sync = () => setOrigin(read());
+    const sync = () => setOrigin(read(origins));
+    sync();
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener(EVENT, sync); window.removeEventListener("storage", sync); };
-  }, []);
+  }, [origins]);
   const choose = useCallback((id: string) => {
     try { if (id === ANCHOR.id) localStorage.removeItem(KEY); else localStorage.setItem(KEY, id); } catch { /* private mode */ }
     window.dispatchEvent(new Event(EVENT));
