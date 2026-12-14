@@ -1242,7 +1242,8 @@ test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance
   await expect(first.first()).toHaveText("Midtown Raaga");
   await expect(first.filter({ hasText: "Oceanus Classic" })).toHaveCount(1);
   await expect(picker.locator("optgroup").last().locator("option", { hasText: "Sattva East Crest" })).toHaveCount(1);
-  await expect(picker.locator("option").first()).toHaveText("Sowmya Sankalp");
+  await expect(picker.locator("option").first()).toHaveText("📍 Use my location");
+  await expect(picker.locator("option").nth(1)).toHaveText("Sowmya Sankalp");
 });
 
 test("My apartment only lists apartments inside the chosen 1, 3 or 5 km", async ({ page }) => {
@@ -1258,4 +1259,21 @@ test("My apartment only lists apartments inside the chosen 1, 3 or 5 km", async 
     await expect(picker.locator("option", { hasText: "Brigade Metropolis" })).toHaveCount(km === 5 ? 1 : 0);
     await expect(picker.locator("option", { hasText: "Oceanus Classic" })).toHaveCount(1);
   }
+});
+
+test("Use my location sorts Kodigehalli places from the phone's position and refuses far away", async ({ page, context }) => {
+  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 12.98886, longitude: 77.73029, accuracy: 15 }); // near Manipal Hospital Whitefield
+  await page.goto("/bengaluru/doctors?lang=en");
+  const first = page.getByTestId("doctors-local").locator(".near-retail").first();
+  await expect(first.locator("article").first()).toContainText("Vishalya Clinic");
+  await first.getByTestId("my-apartment").selectOption({ label: "📍 Use my location" });
+  await expect(first).toContainText("Around you");
+  await expect(first.locator("article").first()).not.toContainText("Vishalya Clinic");
+  await page.reload();
+  await expect(page.getByTestId("doctors-local").locator(".near-retail").first()).toContainText("Around you");
+  await context.setGeolocation({ latitude: 12.9716, longitude: 77.5946, accuracy: 15 }); // central Bengaluru
+  await first.getByTestId("my-apartment").selectOption({ label: "📍 Use my location" });
+  await expect(first.getByTestId("here-msg")).toContainText("more than 6 km from Kodigehalli");
 });

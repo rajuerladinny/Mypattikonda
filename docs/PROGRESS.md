@@ -590,3 +590,23 @@ Full steps: `docs/LOCAL_SETUP.md`.
 ### 13 December 2026 · Sowmya Sankalp reference point
 
 The map, area search, directory assistant, verification distances, coverage and future map imports share the new centre. Startup upgrades the previous seeded area coordinates and refreshes unchanged map distance hints. The six existing survey areas remain in the plan. The apartment remains subject to the normal review process.
+
+### Places at city scale (planned 14 December 2026)
+
+Kodigehalli's places live as hand-written lists in the frontend code. That cannot grow to all of Bengaluru, so the
+lists move to the database and fill themselves in. Positions are never copied from Google.
+
+1. **One place table with provenance.** Each place keeps its position, where it came from and how accurate it is.
+   Trust order: owner's pin > editor "I'm here" > two residents agreeing > OpenStreetMap / Overture Maps >
+   address estimate > locality centre.
+2. **Automatic area import.** For a new area, a job pulls OpenStreetMap and Overture Maps Places
+   (CDLA-Permissive-2.0), merges duplicates (same name, close by) and scores confidence. Confident places publish;
+   doubtful ones go to the Help check queue.
+3. **Distances from any starting point, worked out live**: an apartment, or the phone's own location.
+4. **Honest accuracy on screen** ("≈ 200 m" for estimates).
+5. **Self-filling loops for small shops**: owners drop their own pin when they claim a listing, residents confirm,
+   editors get a "nearest places missing a position" walking list.
+
+Done so far: 134 OpenStreetMap positions (#187), "I'm here" (#188), 24 Overture positions and 11 address
+estimates, "Use my location" (this PR). Kodigehalli coverage test: Overture covers about half the apartments and
+big places but only about 5% of small shops, so owner pins are the main route for groceries, bakeries and pharmacies.
