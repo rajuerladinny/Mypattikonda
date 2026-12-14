@@ -105,45 +105,45 @@ Generate a single local .ics event when a participant taps **Download calendar f
 - Open [Near home](https://mana-ooru.com/bengaluru/neighbourhood) and choose a category. Edit info opens a prefilled correction. Search or expand a coverage group to report a missing shop. Residents still submit the form for review.
 - The local guide searches across all 79 map references and one resident tip. An isolated Rust WebAssembly index handles spelling variants without replacing the town search index. Plain substring matching remains available while it loads or if it fails.
 - Offline copy downloads a static HTML snapshot of these references. Use Find in page offline. Download again for changes. Maps and submissions need a connection.
-- Coverage compares seven landmarks at 500 m, 1 km and 3 km. It adds an upper estimate of each landmark’s displacement from Sowmya Sankalp to each listing’s distance band. Shops near a boundary can be omitted. Counts exclude the separate OpenStreetMap layer and do not establish completeness or verified opening hours.
+- Coverage compares seven landmarks at 500 m, 1 km, 3 km and 5 km. It adds an upper estimate of each landmark’s displacement from Sowmya Sankalp to each listing’s distance band. Shops near a boundary can be omitted. Counts exclude the separate OpenStreetMap layer and do not establish completeness or verified opening hours.
 - Regression checks in frontend/e2e/bengaluru.spec.ts cover mobile and desktop layouts, form routing, multilingual queries, offline reading and switching landmarks independently of the saved home.
 
 ### M32 · Schools and colleges
 
 - [Near home](https://mana-ooru.com/bengaluru/neighbourhood) offers Schools, Colleges and Preschool & tuition. The [Education page](https://mana-ooru.com/bengaluru/education) includes the wider 5 km set. Map list, coverage, offline copy and the Rust search index use the same public references.
-- The [education data](../frontend/src/components/localEducation.ts) records Google Maps place IDs and approximate distance bands from Sowmya Sankalp, reviewed 14 December 2026. At 3 km the sample includes 11 schools, 10 higher education or PU institutions and 10 preschool or tuition entries. Four more institutions are in the wider 5 km set. Distinct programmes on the same campus can share an address.
+- The [education data](../frontend/src/components/localEducation.ts) records Google Maps place IDs and approximate distance bands from Sowmya Sankalp, reviewed 14 December 2026. At 3 km the sample includes 11 schools, 10 higher education or PU institutions and 10 preschool or tuition entries. The wider 5 km set adds two schools, four colleges and two preschools. Distinct programmes on the same campus can share an address.
 - These references do not supply verified map pins, hours, admission status or endorsements. They are excluded when filtering for open places. The 1 km college view offers a wider search. Before adding entries, check the campus and place ID, update the offline and coverage counts and run the Kodigehalli browser tests.
 
 ### M33 · Coverage audit
 
 The [neighbourhood guide](https://mana-ooru.com/bengaluru/neighbourhood) and [pilot list](https://mana-ooru.com/bengaluru/map?pilot=kodigehalli&view=list) now offer the same 22 categories. The home page shows six shortcuts before expansion. The neighbourhood picker also has an aggregate All shops option.
 
-The directory now has 184 public map references and one resident tip. At the default 3 km radius from Sowmya Sankalp, 181 references qualify. The wider search adds four college entries. The existing OpenStreetMap sample and verified database records remain separate. Coverage measures how many records we have, not how many places exist.
+The directory now has 250 public map references and one resident tip. From Sowmya Sankalp the list includes 144 entries at 1 km, 209 at the default 3 km and 251 at 5 km. The map shows the resident tip separately. Distances use approximate upper bounds. No college is currently listed within 1 km. The existing OpenStreetMap sample and verified database records remain separate. Coverage measures how many records we have, not how many places exist.
 
-| Category | 3 km | 5 km |
-|---|---:|---:|
-| Apartments and layouts | 8 | 8 |
-| Groceries including Q-Mart | 23 | 23 |
-| Bakeries | 16 | 16 |
-| Fruit and vegetables | 5 | 5 |
-| Restaurants | 11 | 11 |
-| Cafés and juice | 6 | 6 |
-| Salons | 8 | 8 |
-| Mechanics | 6 | 6 |
-| Pharmacies | 6 | 6 |
-| Schools | 11 | 11 |
-| Colleges | 10 | 14 |
-| Preschools and tuition | 10 | 10 |
-| Gifts and stationery | 7 | 7 |
-| Hotels and stays | 7 | 7 |
-| Places of worship | 10 | 10 |
-| Shopping centres | 3 | 3 |
-| Clinics and hospitals | 11 | 11 |
-| Banks and ATMs | 6 | 6 |
-| Fitness and yoga | 5 | 5 |
-| Pet care | 3 | 3 |
-| Transport stops | 5 | 5 |
-| Parks | 4 | 4 |
+| Category | 1 km | 3 km | 5 km |
+|---|---:|---:|---:|
+| Apartments and layouts | 15 | 23 | 32 |
+| Groceries including Q-Mart | 20 | 23 | 24 |
+| Bakeries | 16 | 17 | 18 |
+| Fruit and vegetables | 5 | 6 | 8 |
+| Restaurants | 11 | 13 | 15 |
+| Cafés and juice | 3 | 6 | 8 |
+| Salons | 8 | 9 | 11 |
+| Mechanics | 6 | 7 | 8 |
+| Pharmacies | 6 | 8 | 9 |
+| Schools | 4 | 11 | 13 |
+| Colleges | 0 | 10 | 14 |
+| Preschools and tuition | 9 | 10 | 12 |
+| Gifts and stationery | 4 | 7 | 8 |
+| Hotels and stays | 1 | 7 | 8 |
+| Places of worship | 10 | 11 | 12 |
+| Shopping centres | 1 | 3 | 5 |
+| Clinics and hospitals | 9 | 11 | 12 |
+| Banks and ATMs | 2 | 6 | 7 |
+| Fitness and yoga | 5 | 7 | 9 |
+| Pet care | 3 | 4 | 5 |
+| Transport stops | 2 | 5 | 7 |
+| Parks | 4 | 5 | 6 |
 
 - The [new local references](../frontend/src/components/localPlaces.ts) include place IDs for branch checks. Preserve separate campuses and remove duplicate entrances. Private apartment access, clinic capabilities, school admissions and opening times are not inferred.
 - Run the Kodigehalli and lake guide tests in frontend/e2e/bengaluru.spec.ts after changing categories. They compare both pickers, exercise each category with no verified records, check map links, radius expansion and offline totals, and keep city-specific results separate.

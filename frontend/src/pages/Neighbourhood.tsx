@@ -127,7 +127,7 @@ function Dashboard() {
           radius={radius} offset={offset} verified={nearby.data?.items??[]}/>}
         {osmKind && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
           radius={radius} expand={setRadius} kind={osmKind} verified={nearby.data?.items??[]}/>}
-        <div className="resident-row"><Link to={hub}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={retail && cat!=="shops"?"/add-place?category="+cat:"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
+        <div className="resident-row"><Link to={hub+"&radius="+radius+(cat==="shops"?"&group=shops":"&category="+cat)}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={retail && cat!=="shops"?"/add-place?category="+cat:"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
         </ShopGuide>
       </section>
       <section>

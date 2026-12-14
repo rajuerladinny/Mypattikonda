@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { localMapUrl } from "./localRetail";
 import { ShopIcon } from "./ShopIcon";
 import { createGuideSearch, directory, downloadGuide, findEntries, groupKeys, groups, landmarks, type Entry } from "./shopDirectory";
 import "./shop-guide.css";
@@ -13,7 +14,7 @@ function Result({item,kn}:{item:Entry;kn:boolean}){
       <Link to={"/contact?"+query}>{kn?"ತಿದ್ದುಪಡಿ":"Edit info"}</Link>
     </div>
     <a target="_blank" rel="noreferrer" aria-label={(kn?"ನಕ್ಷೆ ":"Map for ")+item.name+" · "+item.area}
-      href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(item.name+" Kodigehalli Bengaluru")+"&query_place_id="+item.id}>
+      href={localMapUrl(item)}>
       {kn?"ನಕ್ಷೆ":"Map"} ↗</a>
   </div>;
 }
@@ -31,7 +32,7 @@ function Coverage({kn}:{kn:boolean}){
       </select>
     </label>
     <div className="guide-radius">
-      {[500,1000,3000].map(m=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>setRadius(m)}>{m<1000?"500 m":m/1000+" km"}</button>)}
+      {[500,1000,3000,5000].map(m=><button type="button" key={m} aria-pressed={m===radius} onClick={()=>setRadius(m)}>{m<1000?"500 m":m/1000+" km"}</button>)}
     </div>
     <strong role="status">{included.length} / {directory.length} {kn?"ಸ್ಥಳೀಯ ಪಟ್ಟಿಗಳು":"local references"}</strong>
     <p>{kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಂಗಡಿ ಮತ್ತು ಹೆಗ್ಗುರುತಿನ ಅಂದಾಜು ದೂರಗಳ ಮೊತ್ತದ ಆಧಾರದ ಮೇಲೆ. ಸಮೀಪದ ಕೆಲವು ಅಂಗಡಿಗಳು ತಪ್ಪಿರಬಹುದು.":"Estimates use each place’s distance band plus the landmark’s approximate distance from Sowmya Sankalp. Nearby places can be missed. Counts exclude the separate OpenStreetMap layer."}</p>

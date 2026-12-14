@@ -83,6 +83,50 @@ export const localRetail = [
   {"name":"Lassi Venue","area":"Sonnenahalli","band":1500,"id":"ChIJzQBtSwARrjsRKA2IYA5Dj3I","type":"juice","category":"cafes-juice"},
   {"name":"Tender Coconut Shop","area":"Alfa Gardens · Ayyappa Nagar","band":1500,"id":"ChIJXZqVIAARrjsRPcTQmaZMnaI","type":"juice","category":"cafes-juice"},
   {"name":"Fresh Juice House","area":"Bethel Nagar · Kodigehalli Main Road","band":2000,"id":"ChIJDUG4XwARrjsRHg-Nu-T7E6c","type":"juice","category":"cafes-juice"},
+  // Map references around Sowmya Sankalp, 14 Dec 2026. Allow 50 m for
+  // rounded map distances, then use the next 250 m upper bound.
+  {"name":"Vydehi Hospital","id":"ChIJIy4WaPYRrjsRBZfcU6n_l3o","category":"hospitals","type":"hospital","area":"Nallurhalli","band":3250},
+  {"name":"The Deens Academy","id":"ChIJBeEWBP8RrjsRHkXtAdPEzrU","category":"schools","type":"school","area":"ECC Road","band":3500},
+  {"name":"Whitefield Global School","id":"ChIJd822Ww8OrjsRRgCSkK_YKpw","category":"schools","type":"school","area":"Hope Farm Circle","band":4000},
+  {"name":"Garudacharpalya Metro Station","id":"ChIJdXS8lmARrjsRMZjlQ12n39M","category":"transport-stops","type":"metro","area":"Mahadevapura","band":3250},
+  {"name":"Hope Farm Channasandra Metro Station","id":"ChIJy4p33VQPrjsRkCx1suPxNFI","category":"transport-stops","type":"metro","area":"Hope Farm","band":3250},
+  {"name":"Just Bake Hoodi Circle","id":"ChIJ--ic90ARrjsRXf429pe_r9s","category":"bakeries","type":"bakery","area":"Hoodi","band":2000},
+  {"name":"Magnolia Bakery","id":"ChIJLeY_yUoRrjsRCNPEwXe06gg","category":"bakeries","type":"bakery","area":"Phoenix Marketcity","band":4000},
+  {"name":"Barbeque Nation Whitefield","id":"ChIJB5Jt4-QRrjsRA8qETMLQX0Q","category":"restaurants","type":"restaurant","area":"Pattandur Agrahara","band":2250},
+  {"name":"Nandhana Palace Kadugodi","id":"ChIJbbx9CuoPrjsRbg6IIlHOqwE","category":"restaurants","type":"restaurant","area":"Belathur","band":3000},
+  {"name":"The Rameshwaram Cafe","id":"ChIJ2YeJ2coTrjsR89LHsFEKTU4","category":"restaurants","type":"restaurant","area":"Brookefield","band":4250},
+  {"name":"Absolute Barbecues Whitefield","id":"ChIJYyvApCASrjsRxZUjSiAynaU","category":"restaurants","type":"restaurant","area":"Whitefield","band":3250},
+  {"name":"Starbucks - Mahadevapura","id":"ChIJW6QnkTsRrjsRVVzQh-ibjwA","category":"cafes-juice","type":"cafe","area":"Mahadevapura","band":4000},
+  {"name":"Blue Tokai Coffee Roasters, Divyashree","id":"ChIJFSN05AoTrjsR0PTHn-vlsXo","category":"cafes-juice","type":"cafe","area":"Brookefield","band":4000},
+  {"name":"Keys Prima by Lemon Tree Hotels","id":"ChIJq4THKZgRrjsRTDCAPoICGTE","category":"hotels-lodges","type":"hotel","area":"Whitefield","band":3750},
+  {"name":"Lakme Salon","id":"ChIJrRMigZ4RrjsRxoQi_F97GXE","category":"salons","type":"salon","area":"Brigade Metropolis","band":3750},
+  {"name":"Naturals Salon Hoodi","id":"ChIJq5EQHJcRrjsR1Acvn_mw2vY","category":"salons","type":"salon","area":"Hoodi","band":2500},
+  {"name":"Enrich Salon K R Pura","id":"ChIJbw53KZoRrjsRktXTGGr5kwo","category":"salons","type":"salon","area":"Chikkabasavanapura","band":3500},
+  {"name":"More Supermarket","id":"ChIJx2UbdkUzGhkR4zmPQFnP1d8","category":"kirana","type":"supermarket","area":"AECS Layout · Brookefield","band":5000},
+  {"name":"Hamleys Mahadevapura","id":"ChIJ7TW3YQsRrjsRukdo8j_gRcc","category":"stationery-gifts","type":"gift","area":"Mahadevapura","band":3750},
+  {"name":"Cult Neo Gym Hoodi","id":"ChIJC2WI2IoRrjsR9UWCmBvJ1sw","category":"gyms-yoga","type":"gym","area":"Hoodi","band":3250},
+  {"name":"Gold's Gym Whitefield","id":"ChIJDQBKef4NrjsR-Qqszs9EBtg","category":"gyms-yoga","type":"gym","area":"Sathya Sai Layout","band":4250},
+  {"name":"Burnout Fitness Studio","id":"ChIJT6PBQgAPrjsRwkSMsBPdXJs","category":"gyms-yoga","type":"gym","area":"Kadugodi","band":2500},
+  {"name":"Cult Gym Ayyappa Nagar","id":"ChIJx0ki8BURrjsRsMkoQvceaco","category":"gyms-yoga","type":"gym","area":"Ayyappa Nagar","band":1750},
+  {"name":"Sri Anjaneya Swamy Temple","id":"ChIJW2Q00Y0RrjsRyXCF_EFofss","category":"places-of-worship","type":"temple","area":"Seetharampalya","band":3000},
+  {"name":"Our Lady Of Lourdes Church","id":"ChIJAzP2pwAOrjsR_Gr7SFxYhfY","category":"places-of-worship","type":"church","area":"Whitefield","band":4250},
+  {"name":"Kadugodi Tree Park","id":"ChIJ3yNOL9UPrjsRN88lnqgE8Tw","category":"parks","type":"park","area":"Kadugodi","band":2750},
+  {"name":"Seetharampalya Lake","id":"ChIJ4T2yo48RrjsRcbofq7NvOXc","category":"parks","type":"park","area":"Seetharampalya","band":3250},
+  {"name":"ICICI Bank Branch - Whitefield Borewell Road","id":"ChIJYZVliLsNrjsRTOcBsRaEOUA","category":"banks-atms","type":"bank","area":"Whitefield","band":4500},
+  {"name":"MedPlus Hoodi Circle","id":"ChIJ4RlFI7QRrjsRYRR2kfRdyjo","category":"pharmacies","type":"pharmacy","area":"Hoodi","band":2250},
+  {"name":"Apollo Pharmacy Basavanagar","id":"ChIJewvtH1cRrjsRsBxO7dOib-k","category":"pharmacies","type":"pharmacy","area":"Basavanna Nagar","band":2750},
+  {"name":"MedPlus Kundalahalli","id":"ChIJFfGoRvcTrjsRYWRuDrULowg","category":"pharmacies","type":"pharmacy","area":"AECS Layout","band":4750},
+  {"name":"Maruti Suzuki Service, Kalyani Motors","id":"ChIJCSeg4iMSrjsROnwOBhyVQGE","category":"auto-repair","type":"mechanic","area":"Brookefield","band":4500},
+  {"name":"Royal Enfield Service Center, Jagadamba","id":"ChIJs4yXjIMPrjsRwapScZz4NJw","category":"auto-repair","type":"bike","area":"Sadaramangala Main Road","band":1250},
+  {"name":"Heads Up For Tails Pet Store & Spa","id":"ChIJmdW_gg8RrjsR36uo0HzJH-s","category":"pet-care","type":"grooming","area":"Garudachar Palya","band":3500},
+  {"name":"Sd’s Pawspace","id":"ChIJ3RiROQARrjsR6Q7xJa2G4vA","category":"pet-care","type":"boarding","area":"Medahalli","band":2250},
+  {"name":"EuroKids Preschool Whitefield","id":"ChIJ00rmxfgNrjsRVi84NnEii8Q","category":"tuition-preschools","type":"preschool","area":"ECC Road","band":4000},
+  {"name":"KLAY Envision Technology Centre","id":"ChIJyflIDx4RrjsRcvdwbzvTsIw","category":"tuition-preschools","type":"preschool","area":"EPIP Zone","band":3250},
+  {"name":"Vegetable Market","id":"ChIJHRpmCJ4RrjsREDT9h9MCLRY","category":"fruit-veg-flowers","type":"produce","area":"Garudachar Palya","band":3750},
+  {"name":"HOPCOMS","id":"ChIJsawsfPwNrjsRTB-XRw0FTss","category":"fruit-veg-flowers","type":"produce","area":"Sathya Sai Layout","band":4750},
+  {"name":"Greens & exotic aura","id":"ChIJ64ElWX4RrjsRg09IpBJIRDA","category":"fruit-veg-flowers","type":"produce","area":"Basavanagar","band":2500},
+  {"name":"Phoenix Marketcity","id":"2557691","category":"malls-entertainment","type":"mall","area":"Mahadevapura","band":4000},
+  {"name":"VR Bengaluru","id":"10117267","category":"malls-entertainment","type":"mall","area":"Mahadevapura","band":4000},
   ...localEducation,
   ...localPlaces,
 ] as const;
@@ -122,13 +166,21 @@ export const walkingOrigins = [
   ["Candeur Sunshine","ChIJt4dHs-ERrjsRHCyDmCfYFoo"],
 ] as const;
 
+// Numeric directory references are not Google place IDs.
+export function localMapUrl(item:{name:string;area:string;id:string}){
+  const query=new URLSearchParams({api:"1",query:item.name+" "+item.area+" Bengaluru"});
+  if(item.id.startsWith("ChIJ")) query.set("query_place_id",item.id);
+  return "https://www.google.com/maps/search/?"+query;
+}
+
 export function walkingRoute(origin:string, name:string, id:string) {
   const place=walkingOrigins.find(([,key])=>key===origin);
   const query=new URLSearchParams({
     api:"1", travelmode:"walking",
     origin:place ? place[0]+" Kodigehalli Bengaluru" : "13.004874,77.730565",
-    destination:name+" Kodigehalli Bengaluru", destination_place_id:id,
+    destination:name+" Bengaluru",
   });
+  if(id.startsWith("ChIJ")) query.set("destination_place_id",id);
   if(place) query.set("origin_place_id",place[1]);
   return "https://www.google.com/maps/dir/?"+query;
 }

@@ -58,7 +58,9 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const retailCategory=category || (group==="shops" || group==="services" || group==="education" || group==="landmarks" || group==="movies" ? group : !group && params.get("q")?.trim() ? "all" : "");
   const osmKind=mapShopKind(retailCategory==="all"?"shops":retailCategory);
   const [geo, setGeo] = useState<Geo>({ state: "idle" });
-  const radius = params.get("radius") === "5" ? 5 : 3;
+  const requestedRadius = params.get("radius");
+  const radius: number = requestedRadius === "1" ? 1 : requestedRadius === "5" ? 5 : 3;
+  const nextRadius = radius === 1 ? 3 : 5;
   const list = Boolean(centre && params.get("view") === "list");
   const term = centre ? (params.get("q") ?? "").trim().slice(0,120) : "";
   const localCount=centre && !open ? localCandidates(retailCategory,term).filter(s=>s.band<=radius*1000).length : 0;
@@ -175,7 +177,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           <div className="text-sm">{tr("Straight-line distance from the apartment map pin","ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ನಕ್ಷೆಯ ಬಿಂದುವಿನಿಂದ ನೇರ ದೂರ")}</div>
         </div>
         <div className="flex gap-1 rounded-full bg-white p-1">
-          {[3,5].map(km => <button key={km} type="button" aria-pressed={km === radius}
+          {[1,3,5].map(km => <button key={km} type="button" aria-pressed={km === radius}
             className={"min-h-10 cursor-pointer rounded-full border-0 px-4 font-semibold " + (km === radius ? "bg-leaf-900 text-white" : "bg-white text-leaf-900")}
             onClick={() => setParams(filters(group,km,category), {replace:true,preventScrollReset:true})}>{km} {tr("km","ಕಿಮೀ")}</button>)}
         </div>
@@ -243,8 +245,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
               {tr("Search Google Maps (external)","Google Maps ನಲ್ಲಿ ಹುಡುಕಿ (ಬಾಹ್ಯ)")} ↗
             </a>
           </p>}
-          {q.data?.total === 0 && radius === 3 && <button className="btn btn-small btn-quiet mb-2 mr-2"
-            onClick={()=>setParams(filters(group,5,category),{preventScrollReset:true})}>{tr("Expand to 5 km","5 ಕಿಮೀ ವರೆಗೆ ಹುಡುಕಿ")}</button>}
+          {q.data?.total === 0 && radius < 5 && <button className="btn btn-small btn-quiet mb-2 mr-2"
+            onClick={()=>setParams(filters(group,nextRadius,category),{preventScrollReset:true})}>{tr("Expand to "+nextRadius+" km",nextRadius+" ಕಿಮೀ ವರೆಗೆ ಹುಡುಕಿ")}</button>}
           {q.isError && <button className="btn btn-small btn-quiet mr-2" onClick={()=>q.refetch()}>{tr("Try again","ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ")}</button>}
           {category==="apartments" ? <ApartmentRequest/> :
             <Link className="btn btn-small" to={hasLocalResults(category)?"/add-place?category="+category:"/add-place"}>{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>}
