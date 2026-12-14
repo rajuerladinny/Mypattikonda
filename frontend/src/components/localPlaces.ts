@@ -1,6 +1,13 @@
 // Public place IDs reviewed 14 December 2026. Bands are approximate straight-line
 // distances from Sowmya Sankalp, not walking distances or verification.
 export const localPlaces = [
+  // Resident-reported, 14 December 2026: on or beside the lane next to Sri Balaji Rosewoods. No map ID, entrance pin,
+  // hours or phone yet; band 1000 matches the listing opposite Sri Balaji Rosewoods and needs a field check.
+  {"id":"resident-sri-balaji-rosewoods","name":"Sri Balaji Rosewoods","category":"apartments","type":"apartment","area":"Kodigehalli","band":1000},
+  {"id":"resident-aryav-green-fields","name":"Aryav Green Fields","category":"apartments","type":"apartment","area":"Lane beside Sri Balaji Rosewoods","band":1000},
+  {"id":"resident-ramdev-pharmacy","name":"Ramdev Pharmacy","category":"pharmacies","type":"pharmacy","area":"Lane beside Sri Balaji Rosewoods","band":1000},
+  {"id":"resident-venugopala-swamy-temple","name":"Sri Venugopala Swamy Temple","category":"places-of-worship","type":"temple","area":"Lane beside Sri Balaji Rosewoods","band":1000},
+  {"id":"resident-anjaneya-swamy-temple-rosewoods","name":"Sri Anjaneya Swamy Temple","category":"places-of-worship","type":"temple","area":"Lane beside Sri Balaji Rosewoods","band":1000},
   {"id":"ChIJRRBdl8URrjsRdT2xJpx08Eg","name":"Sowmya Sankalp Apartment","category":"apartments","type":"apartment","area":"Kodigehalli","band":100},
   {"id":"ChIJff8x2NoRrjsRTasCJSQtQgI","name":"Shilpitha Royal Apartment","category":"apartments","type":"apartment","area":"Sadaramangala","band":500},
   {"id":"ChIJQVYvbQgRrjsRtgEPrXWF3sA","name":"Gifts and Decors by Shree","category":"stationery-gifts","type":"gift","area":"Casagrand Royce","band":1250},

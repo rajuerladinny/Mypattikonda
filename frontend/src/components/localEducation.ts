@@ -1,6 +1,10 @@
 // Public map references reviewed 14 Dec 2026. Approximate straight-line distance
 // bands in metres from Sowmya Sankalp. No admission or affiliation claims.
 export const localEducation = [
+  // Resident-reported, 14 December 2026: on or beside the lane next to Sri Balaji Rosewoods. No map ID, entrance pin,
+  // hours or phone yet; band 1000 matches the listing opposite Sri Balaji Rosewoods and needs a field check.
+  {"id":"resident-hello-kids-rosewoods","name":"Hello Kids Preschool","category":"tuition-preschools","type":"preschool","area":"Lane beside Sri Balaji Rosewoods","band":1000},
+  {"id":"resident-nrutya-dance-school","name":"Nrutya Dance School","category":"tuition-preschools","type":"tuition","area":"Lane beside Sri Balaji Rosewoods","band":1000},
   {"id":"ChIJbYq24LgRrjsRd8U1q0junJA","name":"Sristi Global School","category":"schools","type":"school","area":"Kaveri Layout · Kodigehalli","band":500},
   {"id":"ChIJKd3Xj44RrjsRnpC0fo35BpA","name":"St Thomas Public School","category":"schools","type":"school","area":"Kurudusonnenahalli","band":500},
   {"id":"ChIJV69Jqd0RrjsR8WHHbAJ-TJI","name":"Government Primary School","category":"schools","type":"school","area":"Sadaramangala Road","band":1000},
