@@ -3,6 +3,9 @@ import { isEducation, localEducation } from "./localEducation";
 
 // Public map references checked 2026-12-13. Bands are approximate upper distances
 // from the Sowmya Sankalp pin. No entrance coordinates, hours or contacts.
+// "lat"/"lon", where present, are OpenStreetMap feature positions (© OpenStreetMap contributors,
+// ODbL) for a feature with exactly the same name inside the expected band; used only to
+// re-measure distances from the apartment a resident picks. Never copied from Google.
 export const localRetail = [
   {"name":"Kaveri Provision Store","category":"kirana","area":"Kodigehalli Main Road","band":100,"type":"dairy","id":"ChIJHzz7gF8RrjsRWqB2fPIMgJo"},
   {"name":"Ashu’s Cakes and Bakes","category":"bakeries","area":"Midtown Raaga","band":100,"type":"cakes","id":"ChIJ9YYggnQRrjsR8Xwkkm9SY7s"},
@@ -87,14 +90,14 @@ export const localRetail = [
   // rounded map distances, then use the next 250 m upper bound.
   {"name":"Vydehi Hospital","id":"ChIJIy4WaPYRrjsRBZfcU6n_l3o","category":"hospitals","type":"hospital","area":"Nallurhalli","band":3250},
   {"name":"The Deens Academy","id":"ChIJBeEWBP8RrjsRHkXtAdPEzrU","category":"schools","type":"school","area":"ECC Road","band":3500},
-  {"name":"Whitefield Global School","id":"ChIJd822Ww8OrjsRRgCSkK_YKpw","category":"schools","type":"school","area":"Hope Farm Circle","band":4000},
+  {"name":"Whitefield Global School","id":"ChIJd822Ww8OrjsRRgCSkK_YKpw","category":"schools","type":"school","area":"Hope Farm Circle","band":4000,"lat":12.98189,"lon":77.75692},
   {"name":"Garudacharpalya Metro Station","id":"ChIJdXS8lmARrjsRMZjlQ12n39M","category":"transport-stops","type":"metro","area":"Mahadevapura","band":3250},
   {"name":"Hope Farm Channasandra Metro Station","id":"ChIJy4p33VQPrjsRkCx1suPxNFI","category":"transport-stops","type":"metro","area":"Hope Farm","band":3250},
   {"name":"Just Bake Hoodi Circle","id":"ChIJ--ic90ARrjsRXf429pe_r9s","category":"bakeries","type":"bakery","area":"Hoodi","band":2000},
   {"name":"Magnolia Bakery","id":"ChIJLeY_yUoRrjsRCNPEwXe06gg","category":"bakeries","type":"bakery","area":"Phoenix Marketcity","band":4000},
   {"name":"Barbeque Nation Whitefield","id":"ChIJB5Jt4-QRrjsRA8qETMLQX0Q","category":"restaurants","type":"restaurant","area":"Pattandur Agrahara","band":2250},
   {"name":"Nandhana Palace Kadugodi","id":"ChIJbbx9CuoPrjsRbg6IIlHOqwE","category":"restaurants","type":"restaurant","area":"Belathur","band":3000},
-  {"name":"The Rameshwaram Cafe","id":"ChIJ2YeJ2coTrjsR89LHsFEKTU4","category":"restaurants","type":"restaurant","area":"Brookefield","band":4250},
+  {"name":"The Rameshwaram Cafe","id":"ChIJ2YeJ2coTrjsR89LHsFEKTU4","category":"restaurants","type":"restaurant","area":"Brookefield","band":4250,"lat":12.97080,"lon":77.71260},
   {"name":"Absolute Barbecues Whitefield","id":"ChIJYyvApCASrjsRxZUjSiAynaU","category":"restaurants","type":"restaurant","area":"Whitefield","band":3250},
   {"name":"Starbucks - Mahadevapura","id":"ChIJW6QnkTsRrjsRVVzQh-ibjwA","category":"cafes-juice","type":"cafe","area":"Mahadevapura","band":4000},
   {"name":"Blue Tokai Coffee Roasters, Divyashree","id":"ChIJFSN05AoTrjsR0PTHn-vlsXo","category":"cafes-juice","type":"cafe","area":"Brookefield","band":4000},
@@ -109,7 +112,7 @@ export const localRetail = [
   {"name":"Burnout Fitness Studio","id":"ChIJT6PBQgAPrjsRwkSMsBPdXJs","category":"gyms-yoga","type":"gym","area":"Kadugodi","band":2500},
   {"name":"Cult Gym Ayyappa Nagar","id":"ChIJx0ki8BURrjsRsMkoQvceaco","category":"gyms-yoga","type":"gym","area":"Ayyappa Nagar","band":1750},
   {"name":"Sri Anjaneya Swamy Temple","id":"ChIJW2Q00Y0RrjsRyXCF_EFofss","category":"places-of-worship","type":"temple","area":"Seetharampalya","band":3000},
-  {"name":"Our Lady Of Lourdes Church","id":"ChIJAzP2pwAOrjsR_Gr7SFxYhfY","category":"places-of-worship","type":"church","area":"Whitefield","band":4250},
+  {"name":"Our Lady Of Lourdes Church","id":"ChIJAzP2pwAOrjsR_Gr7SFxYhfY","category":"places-of-worship","type":"church","area":"Whitefield","band":4250,"lat":12.97454,"lon":77.74998},
   {"name":"Kadugodi Tree Park","id":"ChIJ3yNOL9UPrjsRN88lnqgE8Tw","category":"parks","type":"park","area":"Kadugodi","band":2750},
   {"name":"Seetharampalya Lake","id":"ChIJ4T2yo48RrjsRcbofq7NvOXc","category":"parks","type":"park","area":"Seetharampalya","band":3250},
   {"name":"ICICI Bank Branch - Whitefield Borewell Road","id":"ChIJYZVliLsNrjsRTOcBsRaEOUA","category":"banks-atms","type":"bank","area":"Whitefield","band":4500},
@@ -126,7 +129,7 @@ export const localRetail = [
   {"name":"HOPCOMS","id":"ChIJsawsfPwNrjsRTB-XRw0FTss","category":"fruit-veg-flowers","type":"produce","area":"Sathya Sai Layout","band":4750},
   {"name":"Greens & exotic aura","id":"ChIJ64ElWX4RrjsRg09IpBJIRDA","category":"fruit-veg-flowers","type":"produce","area":"Basavanagar","band":2500},
   {"name":"Phoenix Marketcity","id":"2557691","category":"malls-entertainment","type":"mall","area":"Mahadevapura","band":4000},
-  {"name":"VR Bengaluru","id":"10117267","category":"malls-entertainment","type":"mall","area":"Mahadevapura","band":4000},
+  {"name":"VR Bengaluru","id":"10117267","category":"malls-entertainment","type":"mall","area":"Mahadevapura","band":4000,"lat":12.99650,"lon":77.69546},
   ...localEducation,
   ...localPlaces,
 ] as const;
