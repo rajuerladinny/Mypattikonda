@@ -169,7 +169,7 @@ export function TodayCardPage() {
   useTitle(title);
   const q = useQuery({ queryKey: ["today-card"], queryFn: () => request<Today>("/today"), refetchInterval: 15 * 60_000 });
   const [img, setImg] = useState<string | null>(null);
-  const [cardLang, setCardLang] = useState<"en" | "te">(lang === "te" ? "te" : "en");
+  const [cardLang, setCardLang] = useState<"en" | "te">(lang === "te" && town.second_lang !== "kn" ? "te" : "en");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     if (!q.data) return;
@@ -197,14 +197,14 @@ export function TodayCardPage() {
       <p className="lead">{pick("Today in {town} in one picture: prices, weather, power cuts, events and buses. Forward it to your family and groups.",
         "ఒకే చిత్రంలో నేటి {townTe}: ధరలు, వాతావరణం, కరెంట్ కోతలు, కార్యక్రమాలు, బస్సులు. మీ కుటుంబం, గ్రూపులకు పంపండి.")}</p>
       <div className="seg" role="group" aria-label={pick("Card language", "కార్డు భాష")} style={{ marginBottom: 12 }}>
-        <button type="button" aria-pressed={cardLang === "te"} onClick={() => setCardLang("te")}>తెలుగు</button>
+        {town.second_lang !== "kn" && <button type="button" aria-pressed={cardLang === "te"} onClick={() => setCardLang("te")}>తెలుగు</button>}
         <button type="button" aria-pressed={cardLang === "en"} onClick={() => setCardLang("en")}>English</button>
       </div>
       {!img && <div className="skeleton" style={{ aspectRatio: "4 / 5", maxWidth: 480 }} aria-hidden="true" />}
       {img && <img className="today-card-img" src={img} alt={pick("Today's card for {town}", "నేటి {townTe} కార్డు")} />}
       <div className="btn-row" style={{ marginTop: 16 }}>
         <button type="button" className="btn btn-whatsapp" onClick={share} disabled={!img}>{pick("Share the picture", "చిత్రాన్ని పంపండి")}</button>
-        {img && <a className="btn btn-secondary" href={download ?? img} download={`pattikonda-${q.data?.date}.png`}>{pick("Download", "డౌన్‌లోడ్")}</a>}
+        {img && <a className="btn btn-secondary" href={download ?? img} download={`${ooruSlug()}-${q.data?.date}.png`}>{pick("Download", "డౌన్‌లోడ్")}</a>}
         <Link className="btn btn-quiet" to="/alerts">🔔 {pick("Get alerts", "అలర్ట్‌లు")}</Link>
       </div>
       {q.data?.sponsor && (

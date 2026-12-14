@@ -10,7 +10,7 @@ import { useWeather, weatherLook } from "./Weather";
 import { usePopular } from "./popular";
 import { Logo } from "./Logo";
 import { useOoru } from "../ooru";
-import { useSections } from "../sections";
+import { FARM_PAGES, useSections } from "../sections";
 import { trackShare } from "./shareCount";
 
 type L = [string, Key];
@@ -114,7 +114,7 @@ export function Footer() {
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const { town } = useOoru();
   const { has } = useSections();
-  const ok = (to: string) => !OPTIONAL.includes(to) || has(to);
+  const ok = (to: string) => (!OPTIONAL.includes(to) && !FARM_PAGES.has(to)) || has(to); // farm pages: hidden in cities
   const tiles = useTiles(ok);
   const wide = useWide();
   const [open, setOpen] = useState<string | null>(null);

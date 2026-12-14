@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { request } from "./api";
+import { useOoru } from "./ooru";
 
 /** Which sections have published content. Menus, shortcuts and Home hide a section while it is
  *  still empty, so visitors never land on a blank page. The footer always lists every page. */
@@ -15,11 +16,16 @@ const KEY_FOR: Record<string, string> = {
 /** Pages that exist only in some towns (the metro, in Bengaluru), or once an admin switches them on (Padham). */
 const ONLY_SOME_TOWNS = new Set(["metro", "play", "studio", "contest", "quiz", "gold", "instagram", "mantralayam_route"]); // gold: once a jeweller gives a rate
 
+/** Farm pages don't fit a city (Bengaluru); they stay out of its menus and Home. */
+export const FARM_PAGES = new Set(["/farmers", "/agri", "/farm-hire"]);
+
 export function useSections() {
+  const city = useOoru().town.kind === "city";
   const q = useQuery({ queryKey: ["sections"], queryFn: () => request<Sections>("/sections"), staleTime: 5 * 60_000 });
   const data = q.data;
   /** True unless we know the section is empty (while loading, everything shows). */
   const has = (path: string) => {
+    if (city && FARM_PAGES.has(path.split("?")[0])) return false;
     const key = KEY_FOR[path.split("?")[0]];
     if (key && ONLY_SOME_TOWNS.has(key)) return (data?.[key] ?? 0) > 0; // never shown while loading
     return !data || !key || (data[key] ?? 1) > 0;
