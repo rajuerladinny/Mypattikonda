@@ -35,6 +35,37 @@ export function MapPage() {
 
 type Centre = { lat: number; lng: number };
 
+const Glyph = ({ d }: { d: string }) => <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8"
+  strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={d} /></svg>;
+
+/** The category picker: a pill showing the chosen category (green once one is on) that opens a sheet
+ *  of icon tiles. On phones the sheet rises from the bottom; on wider screens it opens in the middle. */
+function CategoryPicker({ value, onChange, tr }: { value: string; onChange: (id: string) => void; tr: (en: string, kn: string) => string }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const cur = lakeTypes.find(([id]) => id === value);
+  const pick = (id: string) => { sheet.current?.close(); if (id !== value) onChange(id); };
+  return <>
+    <button type="button" data-tour="category" aria-haspopup="dialog" className={"lake-cat" + (cur ? " is-set" : "")}
+      onClick={() => sheet.current?.showModal()}>
+      <Glyph d={cur ? cur[3] : "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"} />
+      <span>{cur ? tr(cur[1], cur[2]) : tr("Choose a category", "ವಿಭಾಗ ಆರಿಸಿ")}</span>
+      <Glyph d="m6 9 6 6 6-6" />
+    </button>
+    <dialog ref={sheet} className="cat-sheet" aria-labelledby="cat-sheet-title"
+      onClick={e => { if (e.target === sheet.current) sheet.current.close(); }}>
+      <div className="cat-sheet-head">
+        <h2 id="cat-sheet-title">{tr("What are you looking for?", "ನಿಮಗೆ ಏನು ಬೇಕು?")}</h2>
+        <button type="button" className="cat-close" aria-label={tr("Close", "ಮುಚ್ಚಿ")} onClick={() => sheet.current?.close()}>✕</button>
+      </div>
+      <div className="cat-grid">
+        {lakeTypes.map(([id, en, kn, d]) => <button key={id} type="button" aria-pressed={id === value} onClick={() => pick(id)}>
+          <Glyph d={d} /><span>{tr(en, kn)}</span></button>)}
+      </div>
+      {cur && <button type="button" className="btn btn-quiet cat-all" onClick={() => pick("")}>{tr("Show all categories", "ಎಲ್ಲಾ ವಿಭಾಗಗಳು")}</button>}
+    </dialog>
+  </>;
+}
+
 /** First-visit tour of the Sowmya Sankalp page (English and Kannada); "Take a tour" replays it. */
 const PILOT_TOUR: Step[] = [
   { en: ["Around your apartment", "Find shops, schools and services near Sowmya Sankalp. A quick tour?"],
@@ -230,11 +261,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         </div>
       </>}
       {centre && <div className="lake-tools">
-        <select data-tour="category" className={category ? "lake-cat is-set" : "lake-cat"} aria-label={tr("Place category","ಸ್ಥಳದ ವಿಭಾಗ")} value={category}
-          onChange={e=>setParams(filters("",radius,e.target.value),{preventScrollReset:true})}>
-          <option value="">{tr("Choose a category","ವಿಭಾಗ ಆರಿಸಿ")}</option>
-          {lakeTypes.map(([id,en,kn])=><option key={id} value={id}>{tr(en,kn)}</option>)}
-        </select>
+        <CategoryPicker value={category} tr={tr}
+          onChange={id=>setParams(filters("",radius,id),{preventScrollReset:true})} />
         <button type="button" data-tour="open" aria-pressed={open} className={open ? "btn" : "btn btn-quiet"}
           onClick={()=>setParams(filters(group,radius,category,!open),{preventScrollReset:true})}>
           {open && <span aria-hidden="true">✓ </span>}{tr("Open now","ಈಗ ತೆರೆದಿವೆ")}

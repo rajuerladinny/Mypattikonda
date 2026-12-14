@@ -18,16 +18,36 @@
 .lake-types a:hover { border-color:#19634d; box-shadow:0 4px 12px #174b3710; }
 .lake-tools { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
 .lake-tools select { max-width:100%; min-width:0; flex:1 1 210px; }
-/* The category picker stands out from the plain white buttons: a mint field with a green border and a
-   green arrow, and solid green with white text once a category is chosen. */
-.lake-tools select.lake-cat { appearance:none; -webkit-appearance:none; min-height:var(--touch,44px); padding:10px 44px 10px 16px;
-  border:2px solid var(--cobalt,#145a3e); border-radius:999px; background-color:#e3f1e8; color:var(--cobalt-dark,#0e4632); font-weight:700;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23145a3e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 16px center; cursor:pointer; }
-.lake-tools select.lake-cat:hover { background-color:#d3eadc; }
-.lake-tools select.lake-cat.is-set { background-color:var(--cobalt,#145a3e); color:#fff;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-.lake-tools select.lake-cat option { background:#fff; color:var(--ink,#241c15); font-weight:500; }
+/* Category picker: a green pill that opens a sheet of icon tiles (bottom sheet on phones). */
+.lake-cat { display:inline-flex; align-items:center; gap:10px; flex:1 1 210px; min-width:0; min-height:var(--touch,44px); padding:6px 16px 6px 6px;
+  border:2px solid var(--cobalt,#145a3e); border-radius:999px; background:#e3f1e8; color:var(--cobalt-dark,#0e4632); font:inherit; font-weight:700;
+  cursor:pointer; text-align:left; transition:background var(--ease,160ms ease), transform var(--ease,160ms ease); }
+.lake-cat:hover { background:#d3eadc; } .lake-cat:active { transform:scale(.98); }
+.lake-cat > svg:first-child { width:34px; height:34px; padding:7px; flex:none; border-radius:999px; background:#fff; color:var(--cobalt,#145a3e); }
+.lake-cat > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lake-cat > svg:last-child { width:16px; height:16px; flex:none; }
+.lake-cat.is-set { background:var(--cobalt,#145a3e); color:#fff; box-shadow:0 6px 16px rgb(20 90 62 / .25); }
+.cat-sheet { width:min(560px, calc(100vw - 24px)); max-height:min(80vh, 640px); padding:20px; border:0; border-radius:28px;
+  background:#fff; color:var(--ink,#241c15); box-shadow:0 24px 60px rgb(10 40 28 / .3); overflow:auto; }
+.cat-sheet::backdrop { background:rgb(10 30 20 / .55); backdrop-filter:blur(2px); }
+.cat-sheet[open] { animation:cat-in 220ms ease-out; }
+@keyframes cat-in { from { opacity:0; transform:translateY(24px); } }
+.cat-sheet-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.cat-sheet-head h2 { margin:0; font-size:1.2rem; }
+.cat-close { width:40px; height:40px; flex:none; border:0; border-radius:999px; background:#eef6f1; color:var(--cobalt,#145a3e); font-size:1rem; cursor:pointer; }
+.cat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.cat-grid button { display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 6px; border:1px solid #dce9e2; border-radius:18px;
+  background:#fff; color:#133e35; font:inherit; font-size:.88rem; font-weight:650; text-align:center; overflow-wrap:anywhere; cursor:pointer;
+  transition:border-color var(--ease,160ms ease), background var(--ease,160ms ease); }
+.cat-grid button:hover { border-color:var(--cobalt,#145a3e); background:#f4faf6; }
+.cat-grid svg { width:44px; height:44px; padding:10px; border-radius:14px; background:#e0f4ea; color:#17664d; }
+.cat-grid button[aria-pressed="true"] { border:2px solid var(--cobalt,#145a3e); background:#e3f1e8; }
+.cat-grid button[aria-pressed="true"] svg { background:var(--cobalt,#145a3e); color:#fff; }
+.cat-all { width:100%; margin-top:14px; }
+@media (min-width:640px) { .cat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (max-width:639px) {
+  .cat-sheet { margin:auto 0 0; width:100vw; max-width:100vw; border-radius:28px 28px 0 0; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+}
 .lake-map details.lake-ask { margin:16px 0; border:1px solid #dce9e2; border-radius:16px; padding:14px; background:#f7fbf8; }
 .lake-ask summary { color:#145741; cursor:pointer; font-weight:650; }
 .lake-map .map-box { height:clamp(320px,52vh,510px); border-radius:20px; }
