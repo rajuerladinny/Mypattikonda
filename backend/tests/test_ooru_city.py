@@ -227,3 +227,32 @@ def test_city_pages_have_no_pattikonda_or_andhra_text(client, db, tmp_path, monk
     assert '"addressRegion": "Karnataka"' in client.get("/bengaluru/places/lalbagh").text
     # Pattikonda keeps its own text.
     assert "About Pattikonda" in client.get("/").text and "Tomato price" in client.get("/").text
+
+
+def test_show_only_one_area_hides_the_others_and_brings_them_back(client, editor, writer, db):
+    from app.models import Town
+
+    def public():
+        return {a["slug"] for a in client.get("/api/towns", headers=BLR).json() if a["kind"] == "area"}
+
+    before, villages = public(), client.get("/api/towns").json()
+    assert {"kodigehalli-kr-puram", "whitefield", "koramangala"} <= before
+    # An area an editor had already taken down by hand stays down after "bring back".
+    with locations.using("bengaluru"):
+        db.query(Town).filter_by(slug="jayanagar").one().status = "draft"
+        db.commit()
+    assert client.post("/api/admin/towns/only/kodigehalli-kr-puram", headers={**writer, **BLR}).status_code == 403
+    r = client.post("/api/admin/towns/only/kodigehalli-kr-puram", headers={**editor, **BLR})
+    assert r.status_code == 200 and r.json()["kept"] == "kodigehalli-kr-puram"
+    assert public() == {"kodigehalli-kr-puram"}
+    assert "jayanagar" not in r.json()["hidden"] and "whitefield" in r.json()["hidden"]
+    assert client.get("/api/admin/towns/hidden-areas", headers={**editor, **BLR}).json()["slugs"] == r.json()["hidden"]
+    # Nothing is deleted, and Pattikonda's villages are untouched.
+    with locations.using("bengaluru"):
+        assert db.query(Town).filter_by(slug="whitefield").one().status == "draft"
+    assert client.get("/api/towns").json() == villages
+    assert client.post("/api/admin/towns/only/nowhere", headers={**editor, **BLR}).status_code == 404
+    back = client.post("/api/admin/towns/hidden-areas/restore", headers={**editor, **BLR}).json()["restored"]
+    assert "whitefield" in back
+    assert public() == before - {"jayanagar"}
+    assert client.get("/api/admin/towns/hidden-areas", headers={**editor, **BLR}).json()["slugs"] == []
