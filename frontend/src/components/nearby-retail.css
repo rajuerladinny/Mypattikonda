@@ -46,3 +46,21 @@
 .coverage-bar .cov-exact { background: #1b6b47; }
 .coverage-bar .cov-rough { background: #8fc3a5; }
 .coverage-strip .cov-new { color: #1b5e3a; font-weight: 600; }
+
+/* Colourful cards: each card takes its category's own tint (the icon's colours), the brand green stays for actions. */
+.near-retail-list article,.resident .near-retail-list article{position:relative;overflow:hidden;padding-left:18px;
+  background:linear-gradient(150deg,var(--tint,#eef6f1) 0,#fff 58%);border-color:color-mix(in srgb,var(--ink,#1b6b47) 16%,#fff);
+  box-shadow:0 1px 2px #1d50350d,0 10px 24px -16px color-mix(in srgb,var(--ink,#1b6b47) 55%,transparent);
+  transition:transform .15s ease,box-shadow .15s ease}
+.near-retail-list article::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--ink,#1b6b47);opacity:.85}
+.near-retail-list article:hover{transform:translateY(-2px);box-shadow:0 2px 4px #1d50350f,0 16px 30px -16px color-mix(in srgb,var(--ink,#1b6b47) 70%,transparent)}
+.near-retail-list article .shop-symbol{width:52px;height:52px;border-radius:17px;box-shadow:0 0 0 3px #fff,0 8px 16px -8px color-mix(in srgb,var(--ink,#1b6b47) 80%,transparent)}
+.near-retail-list .shop-info small{display:inline-block;padding:2px 9px;border-radius:999px;background:#fff;color:var(--ink,#287050);
+  border:1px solid color-mix(in srgb,var(--ink,#287050) 28%,#fff);font-size:.72rem;letter-spacing:.02em}
+.near-retail-list .shop-info strong{color:#10342b}
+.near-retail-list .shop-tools{border-top:1px dashed color-mix(in srgb,var(--ink,#1b6b47) 22%,#fff)}
+/* Distance chip: the closer, the stronger the green. */
+.near-retail-list article[data-near=near] .shop-band{background:#146145;color:#fff}
+.near-retail-list article[data-near=mid] .shop-band{background:#dff3e7;color:#0f5a3c}
+.near-retail-list article[data-near=far] .shop-band{background:#f1f4f2;color:#40564d}
+@media (prefers-reduced-motion:reduce){.near-retail-list article{transition:none}.near-retail-list article:hover{transform:none}}
