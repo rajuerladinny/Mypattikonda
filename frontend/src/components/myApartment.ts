@@ -82,9 +82,30 @@ export function fromOrigin<T extends Row>(rows: readonly T[], origin: Origin): (
 const KEY = "mana-ooru-apartment:bengaluru";
 const EVENT = "mana-ooru-apartment";
 
+/* "Use my location": the phone's own position as the starting point. It is kept only on this phone. */
+export const HERE_ID = "my-location";
+const HERE_KEY = "mana-ooru-here:bengaluru";
+export const HERE_MAX_KM = 6; // the Kodigehalli lists reach about 5 km from Sowmya Sankalp
+
+function readHere(): Origin | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(HERE_KEY) ?? "null") as { lat: number; lon: number } | null;
+    return v && typeof v.lat === "number" ? { id: HERE_ID, name: "My location", band: 0, lat: v.lat, lon: v.lon } : null;
+  } catch { return null; }
+}
+
+/** Saves the phone's position as the starting point. Returns false when it is too far from the area. */
+export function saveHere(lat: number, lon: number): boolean {
+  if (metresBetween(ANCHOR, { lat, lon }) > HERE_MAX_KM * 1000) return false;
+  try { localStorage.setItem(HERE_KEY, JSON.stringify({ lat, lon })); localStorage.setItem(KEY, HERE_ID); } catch { /* private mode */ }
+  window.dispatchEvent(new Event(EVENT));
+  return true;
+}
+
 function read(origins: Origin[]): Origin {
   try {
     const id = localStorage.getItem(KEY);
+    if (id === HERE_ID) return readHere() ?? ANCHOR;
     return origins.find((o) => o.id === id) ?? ANCHOR;
   } catch { return ANCHOR; }
 }

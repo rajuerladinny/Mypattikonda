@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { editorToken, type PlaceCard } from "../api";
 import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
-import { ANCHOR, fromOrigin, groupOrigins, hasPosition, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
+import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, groupOrigins, hasPosition, saveHere, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
 import "./nearby-retail.css";
 
@@ -44,6 +44,15 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const editor=!!editorToken.get(); // collecting positions is editors' field work; visitors see the plain cards
   const origins=useMemo(()=>originsWith(positions),[positions]);
   const [home,chooseHome]=useMyApartment(origins);
+  const [hereMsg,setHereMsg]=useState("");
+  const pickHere=()=>{
+    if(!("geolocation" in navigator)){setHereMsg(kn?"ಈ ಫೋನ್ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.":"This phone can't share its location.");return;}
+    setHereMsg(kn?"ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…":"Finding your location…");
+    navigator.geolocation.getCurrentPosition(p=>{
+      setHereMsg(saveHere(p.coords.latitude,p.coords.longitude)?"":(kn?`ನೀವು ಕೊಡಿಗೇಹಳ್ಳಿಯಿಂದ ${HERE_MAX_KM} ಕಿಮೀಗಿಂತ ದೂರದಲ್ಲಿದ್ದೀರಿ; ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ.`:`You're more than ${HERE_MAX_KM} km from Kodigehalli; pick an apartment instead.`));
+    },()=>setHereMsg(kn?"ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.":"Allow location for this site, then try again."),{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+  };
+  const homeName=home.id===HERE_ID?(kn?"ನಿಮ್ಮ":"you"):home.name;
   const moved=home.id!==ANCHOR.id&&hasPosition(home);
   const shift=moved?0:offset; // distances are from the chosen apartment itself
   const candidates=fromOrigin(withPositions(localCandidates(category,term).filter(s=>!only||only(s)),positions),home);
@@ -57,23 +66,27 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const innerRadius=radius===5?3:1;
   const outerCount=rows.filter(s=>s.band/1000+shift>innerRadius).length;
   return <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
-    <header><Pin/><strong>{kn?home.name+" ಸುತ್ತಮುತ್ತ":"Around "+home.name}</strong><span>{rows.length}</span></header>
+    <header><Pin/><strong>{kn?homeName+" ಸುತ್ತಮುತ್ತ":"Around "+homeName}</strong><span>{rows.length}</span></header>
     <label className="retail-origin">{kn?"ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್":"My apartment"}
-      <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{chooseHome(e.target.value);setExpanded(false)}}>
+      <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{setExpanded(false);if(e.target.value===HERE_ID){pickHere();return;}setHereMsg("");chooseHome(e.target.value)}}>
+        <option value={HERE_ID}>{kn?"📍 ನನ್ನ ಸ್ಥಳ ಬಳಸಿ":"📍 Use my location"}</option>
         <option value={ANCHOR.id}>{ANCHOR.name}</option>
         {groupOrigins(origins.filter(o=>o.id===home.id||o.band<=radius*1000)).map(g=><optgroup key={g.en} label={kn?g.kn:g.en}>
           {g.items.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
         </optgroup>)}
       </select>
     </label>
+    {hereMsg && <p className="small" role="status" data-testid="here-msg">{hereMsg}</p>}
     {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">
       <p>{kn?`${home.name} ಸ್ಥಾನ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ; ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ.`
         :`${home.name} isn't placed on the map yet, so distances are from Sowmya Sankalp.`}</p>
       {editor && <ImHere key={home.id} id={home.id} name={home.name} kn={kn} located={false}/>}
     </div>}
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
-    {rows.some(s=>s.id.startsWith("osm-")) && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
+    {rows.some(s=>s.id.startsWith("osm-")||(s as {src?:string}).src==="estimate") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
+    {rows.some(s=>(s as {src?:string}).src==="overture") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಾನಗಳು: ":"Some positions: "}
+      <a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)</p>}
     {radius>1 && <p aria-live="polite">
       {kn ? `${innerRadius} ಕಿಮೀ ಒಳಗೆ ${rows.length-outerCount} · ${innerRadius} ರಿಂದ ${radius} ಕಿಮೀ ನಡುವೆ ${outerCount}`
           : `${rows.length-outerCount} within ${innerRadius} km · ${outerCount} between ${innerRadius} and ${radius} km`}
