@@ -4,7 +4,7 @@ import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
-import type { PlaceCard } from "../api";
+import { editorToken, type PlaceCard } from "../api";
 import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import { ANCHOR, fromOrigin, groupOrigins, hasPosition, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
@@ -41,6 +41,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const [origin,setOrigin]=useState("");
   const [kind,setKind]=useState("");
   const positions=usePositions();
+  const editor=!!editorToken.get(); // collecting positions is editors' field work; visitors see the plain cards
   const origins=useMemo(()=>originsWith(positions),[positions]);
   const [home,chooseHome]=useMyApartment(origins);
   const moved=home.id!==ANCHOR.id&&hasPosition(home);
@@ -60,15 +61,15 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     <label className="retail-origin">{kn?"ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್":"My apartment"}
       <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{chooseHome(e.target.value);setExpanded(false)}}>
         <option value={ANCHOR.id}>{ANCHOR.name}</option>
-        {groupOrigins(origins).map(g=><optgroup key={g.en} label={kn?g.kn:g.en}>
-          {g.items.map(o=><option key={o.id} value={o.id}>{o.name}{hasPosition(o)?"":kn?" · ಸ್ಥಾನ ಇನ್ನೂ ಇಲ್ಲ":" · no position yet"}</option>)}
+        {groupOrigins(origins.filter(o=>o.id===home.id||o.band<=radius*1000)).map(g=><optgroup key={g.en} label={kn?g.kn:g.en}>
+          {g.items.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
         </optgroup>)}
       </select>
     </label>
     {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">
-      <p>{kn?`${home.name} ಎಲ್ಲಿದೆ ಎಂದು ನಮಗೆ ಇನ್ನೂ ಗೊತ್ತಿಲ್ಲ, ಆದ್ದರಿಂದ ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದಲೇ ಇವೆ. ಅದರ ಗೇಟ್ ಬಳಿ ಇದ್ದೀರಾ? ಒಮ್ಮೆ ಒತ್ತಿ.`
-        :`We don't know where ${home.name} is yet, so distances are still from Sowmya Sankalp. At its gate? Tap once to save it.`}</p>
-      <ImHere key={home.id} id={home.id} name={home.name} kn={kn} located={false}/>
+      <p>{kn?`${home.name} ಸ್ಥಾನ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ; ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ.`
+        :`${home.name} isn't placed on the map yet, so distances are from Sowmya Sankalp.`}</p>
+      {editor && <ImHere key={home.id} id={home.id} name={home.name} kn={kn} located={false}/>}
     </div>}
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
     {rows.some(s=>s.id.startsWith("osm-")) && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
@@ -110,7 +111,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
           href={origin?walkingRoute(origin,s.name,s.id):localMapUrl(s)}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
         </div>
-        <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>
+        {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
       </article>;
     })}</div>
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
