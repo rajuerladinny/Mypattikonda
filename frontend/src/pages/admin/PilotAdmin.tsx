@@ -9,6 +9,7 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { OsmStarter } from "./BulkImport";
 import { ooruSlug } from "../../ooru";
 import { FieldLeads, SurveyStreets } from "./PilotField";
+import { PositionsAdmin } from "./PositionsAdmin";
 import { ta, taPick } from "./adminLang";
 
 interface Group { key: string; en: string; kn: string; te: string; core: number; extended: number }
@@ -34,6 +35,7 @@ export function PilotAdmin() {
 const icons = [
   "M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   "M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3z M9 3v15m6-12v15",
+  "M12 2v4m0 12v4M2 12h4m12 0h4 M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   "M4 20h16M6 16v-5m6 5V4m6 12V8",
   "M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M17 4q6 3 0 7m1 4q4 1 4 6",
   "M12 16V3m-5 5 5-5 5 5M3 14v6h18v-6",
@@ -44,6 +46,7 @@ function PilotWorkspace() {
   const [view, setView] = useState(0);
   const labels = [
     taPick("Review places", "ప్రదేశాల పరిశీలన", "ಸ್ಥಳ ಪರಿಶೀಲನೆ"), ta("Street survey"),
+    taPick("Positions", "స్థానాలు", "ಸ್ಥಾನಗಳು"),
     taPick("Progress", "పురోగతి", "ಪ್ರಗತಿ"), taPick("Owner requests", "యజమానుల వినతులు", "ಮಾಲೀಕರ ಅರ್ಜಿಗಳು"),
     taPick("Map import", "మ్యాప్ దిగుమతి", "ನಕ್ಷೆ ಆಮದು"),
     taPick("How it works", "విధానం", "ವಿಧಾನ"),
@@ -66,7 +69,7 @@ function PilotWorkspace() {
         {label}
       </button>)}
     </div>
-    {[<FieldLeads/>, <SurveyStreets/>, <PilotCoverage/>, <Claims/>, <><OsmStarter pilot />
+    {[<FieldLeads/>, <SurveyStreets/>, <PositionsAdmin/>, <PilotCoverage/>, <Claims/>, <><OsmStarter pilot />
       <p className="small muted">{ta("Imported places start as drafts and don't count above until someone checks them: residents answer \"Is it there?\" on the Help check page, or an editor checks and publishes them in Listings.")}</p></>,
       <PilotGuide/>
     ].map((panel,i)=><section key={i} aria-label={labels[i]} hidden={view!==i} id={`pilot-view-${i}`}>{panel}</section>)}

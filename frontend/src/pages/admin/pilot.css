@@ -56,3 +56,11 @@
 @media (max-width:680px) {
   #pilot-leads .table-scroll > .admin-table { min-width:0 !important; width:100%; }
 }
+.positions-total { display:flex; flex-wrap:wrap; gap:10px 18px; margin:10px 0 14px; }
+.positions-total strong { font-size:1.4rem; color:var(--pine); }
+.positions-table td, .positions-table th { padding:4px 10px; text-align:left; }
+.positions-walk { padding-left:1.4em; display:grid; gap:10px; }
+.positions-walk li { border-bottom:1px solid var(--edge); padding-bottom:8px; }
+.positions-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.positions-confirm { margin-top:6px; padding:8px 10px; background:#eef6f1; border-radius:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.positions-confirm p { flex-basis:100%; margin:0; }

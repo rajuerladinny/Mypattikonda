@@ -4,7 +4,8 @@ The local lists (frontend/src/components/local*.ts) name places but most have no
 from a chosen apartment can't be worked out for them. Positions are never copied from Google: a person at
 the shop taps "I'm here" and the phone's own GPS fix is sent.
 
-* An editor's fix is saved at once.
+* An editor's fix is saved at once, from the phone's GPS or from the GPS a photo of the shop board recorded
+  (read on the editor's phone; the photo itself is never uploaded).
 * A resident's fix counts when two different phones, on two different connections, put the place within
   AGREE metres of each other inside WINDOW_DAYS. The saved position is their average.
 * Fixes worse than MAX_ACCURACY metres, or further than MAX_KM from Sowmya Sankalp, are refused.
@@ -13,6 +14,8 @@ Only keyed hashes of the phone's random id and of the connection are kept.
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 import math
 import re
@@ -95,6 +98,7 @@ class PositionIn(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     accuracy: float = Field(ge=0, le=10000)
+    via: Literal["gps", "photo"] = "gps"
 
 
 def _save(db: Session, ref_id: str, lat: float, lon: float, source: str, by: int | None) -> None:
@@ -116,8 +120,10 @@ def report(ref_id: str, data: PositionIn, request: Request, db: Session = Depend
     if metres(ANCHOR, (data.lat, data.lon)) > MAX_KM * 1000:
         raise HTTPException(422, "You seem to be far from Kodigehalli. Tap this when you are standing at the shop.")
     ed = _editor(request, db)
+    if data.via == "photo" and ed is None:
+        raise HTTPException(403, "Positions from photos are saved by editors. Tap I'm here at the shop instead.")
     if ed is not None:
-        _save(db, ref_id, data.lat, data.lon, "editor", ed.id)
+        _save(db, ref_id, data.lat, data.lon, "photo" if data.via == "photo" else "editor", ed.id)
         db.commit()
         return {"saved": True, "by": "editor", "needed": 0}
     today = svc.local_today()
@@ -133,7 +139,7 @@ def report(ref_id: str, data: PositionIn, request: Request, db: Session = Depend
     mine = next(t for t in tips if t.voter_hash == _voter(data.device))
     near = [t for t in tips if metres((mine.lat, mine.lon), (t.lat, t.lon)) <= AGREE]
     saved = len({t.voter_hash for t in near}) >= 2 and len({t.ip_hash for t in near}) >= 2
-    if saved and db.scalar(select(ShopPosition.source).where(ShopPosition.ref_id == ref_id)) == "editor":
+    if saved and db.scalar(select(ShopPosition.source).where(ShopPosition.ref_id == ref_id)) in ("editor", "photo"):
         db.commit()  # keep the tip; an editor stood there already, so residents don't move it
         return {"saved": True, "by": "editor", "needed": 0}
     if saved:
