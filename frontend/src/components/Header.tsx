@@ -74,7 +74,7 @@ export function Header() {
           <Logo size={40} />
           <span className="flex flex-col whitespace-nowrap">
             <b className="font-display text-[1.375rem] font-bold tracking-tight max-[419px]:text-lg max-[379px]:text-base">{lang === "en" ? town.name_en : town.name_te}</b>
-            <span className="text-sm font-medium text-ink-2 max-[419px]:text-xs max-[379px]:hidden">
+            <span className="text-sm font-medium text-ink-2 max-[419px]:text-xs max-[379px]:text-[0.6875rem] max-[339px]:hidden">
               {/* "Our town": Mana Ooru in Telugu, Namma Ooru in Kannada */}
               <span lang={town.second_lang ?? "te"} className="font-te">{town.second_lang === "kn" ? "ನಮ್ಮ ಊರು" : "మన ఊరు"}</span> · <span lang="en">Mana Ooru</span></span>
           </span>
