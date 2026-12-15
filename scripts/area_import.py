@@ -55,7 +55,7 @@ OSM_TYPE = [  # (key, value, type), first match wins
 ]
 # Overture basic_category → our category (and type). Apartments come from names (see APARTMENT_NAME).
 OVERTURE = {
-    "convenience_store": ("kirana", "general"), "food_and_beverage_store": ("kirana", "grocery"),
+    "convenience_store": ("kirana", "general"),  # food_and_beverage_store is too loose (KFC is one): names decide
     "supermarket": ("kirana", "supermarket"), "grocery_store": ("kirana", "grocery"),
     "bakery": ("bakeries", "bakery"), "personal_or_beauty_service": ("salons", "salon"),
     "restaurant": ("restaurants", "restaurant"), "casual_eatery": ("restaurants", "restaurant"),
