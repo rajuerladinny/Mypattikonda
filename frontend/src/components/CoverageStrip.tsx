@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { request } from "../api";
+import { addLink, isShopKind } from "./AddPlace";
 
 /* How complete a Kodigehalli list is, said plainly above it: how many places are listed, how many have a position
    checked to within 50 m, how many wait for neighbours to confirm, and how many residents confirmed this month.
@@ -9,16 +10,12 @@ import { request } from "../api";
 type Cat = { exact: number; estimate: number; none: number; listed: number; waiting: number; confirmed_30d: number };
 type Coverage = { area: string; categories: Record<string, Cat>; exact_within_m: number };
 
-const SHOP_KINDS = new Set(["kirana", "bakeries", "fruit-veg-flowers", "pharmacies", "restaurants", "cafes-juice", "salons",
-  "auto-repair", "stationery-gifts", "gyms-yoga"]);
-
 export const useCoverage = (area = "kodigehalli") =>
   useQuery({ queryKey: ["area-coverage", area], queryFn: () => request<Coverage>("/area-coverage", { params: { area } }),
     staleTime: 10 * 60_000, retry: false });
 
 const helpLink = (category: string) =>
-  SHOP_KINDS.has(category) ? `/help-check?category=${encodeURIComponent(category)}#add-shop`
-    : category === "apartments" ? "/help-check#add-apartment" : "/help-check";
+  isShopKind(category) ? addLink("shop", "", category) : category === "apartments" ? addLink("apartment") : "/help-check";
 
 export function CoverageStrip({ category, kn }: { category: string; kn: boolean }) {
   const q = useCoverage();

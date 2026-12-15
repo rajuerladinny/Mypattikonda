@@ -1515,7 +1515,7 @@ test("each Kodigehalli list says how complete it is and links to help complete i
   await page.reload();
   await expect(strip).toContainText("2 waiting for neighbours");
   await expect(strip).toContainText("+3 confirmed by residents this month");
-
+});
 
 test("a resident or owner adds a missing shop from the list; it waits as a shop card for neighbours", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
