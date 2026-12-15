@@ -1413,9 +1413,10 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
   const sheet = page.getByRole("dialog", { name: "Choose your apartment" });
   await sheet.getByTestId("apartment-search").fill(asked);
   await expect(sheet.getByRole("option")).toHaveCount(0); // not listed until it is checked
-  await expect(sheet.getByTestId("apartment-missing")).toContainText("Can't find your apartment?");
+  await expect(sheet.getByTestId("apartment-missing")).toContainText("Can't find your apartment? Add it");
   await sheet.getByTestId("apartment-missing").click();
-  await expect(page).toHaveURL(/help-check#apartments/);
+  await expect(page).toHaveURL(/help-check\?apartment=.+#add-apartment/);
+  await expect(page.getByTestId("add-apartment-name")).toHaveValue(asked); // what they searched for, ready to add
   const card = checks.getByTestId("apartment-check").filter({ hasText: asked }).first();
   await expect(card).toContainText("from Sowmya Sankalp");
   await expect(card.getByRole("link", { name: "See it on the map" })).toHaveAttribute("href", /openstreetmap\.org/);
@@ -1452,4 +1453,47 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
   await expect(sheet.getByRole("option").first()).toContainText(decided);
   await sheet.getByRole("option").first().click();
   await expect(panel).toContainText("Around " + decided);
+});
+
+test("a resident adds a missing apartment standing at it, then asks neighbours on WhatsApp", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 13.0062, longitude: 77.7321, accuracy: 12 });
+  // Answered here rather than saved, so other tests keep their apartment counts.
+  let sent: Record<string, unknown> = {};
+  await page.route("**/api/area-apartments", r => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { result: "waiting", id: "added-lakeview-nest-abc123", name: "Lakeview Nest", yes: 1, needed: 3, existing: false } });
+  });
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const panel = page.locator(".near-retail");
+  await panel.getByTestId("my-apartment").click();
+  const sheet = page.getByRole("dialog", { name: "Choose your apartment" });
+  await sheet.getByTestId("apartment-search").fill("Lakeview Nest");
+  await expect(sheet.getByRole("option")).toHaveCount(0);
+  await sheet.getByTestId("apartment-missing").click();
+  const add = page.getByTestId("add-apartment");
+  await expect(add).toBeInViewport();
+  await expect(add.getByTestId("add-apartment-name")).toHaveValue("Lakeview Nest");
+  await add.getByTestId("add-apartment-send").click();
+  const result = add.getByTestId("add-apartment-result");
+  await expect(result).toContainText("Added Lakeview Nest.");
+  await expect(result).toContainText("joins the list when 2 more neighbours confirm it");
+  expect(sent).toMatchObject({ name: "Lakeview Nest", area: "kodigehalli", lat: 13.0062, lon: 77.7321 });
+  const share = await add.getByTestId("add-apartment-share").getAttribute("href");
+  expect(share).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  expect(decodeURIComponent(share ?? "")).toContain("Is Lakeview Nest an apartment near Kodigehalli?");
+  expect(decodeURIComponent(share ?? "")).toContain("/help-check#apartments");
+
+  // Once neighbours confirm it, the server sends it with the list and it can be picked like any other apartment.
+  await page.route("**/api/area-places**", async r => {
+    const body = await (await r.fetch()).json();
+    return r.fulfill({ json: { ...body, added: [{ id: "added-lakeview-nest-abc123", name: "Lakeview Nest", category: "apartments",
+      type: "apartment", list: "places", area: "", band: 250, lat: 13.0062, lon: 77.7321, pos: "residents", acc: 30 }] } });
+  });
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  await panel.getByTestId("my-apartment").click();
+  await sheet.getByTestId("apartment-search").fill("Lakeview");
+  await expect(sheet.getByRole("option").first()).toContainText("Lakeview Nest");
+  await sheet.getByRole("option").first().click();
+  await expect(panel).toContainText("Around Lakeview Nest");
 });

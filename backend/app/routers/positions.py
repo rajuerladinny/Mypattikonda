@@ -88,8 +88,14 @@ def area_positions(area: str = "kodigehalli", db: Session = Depends(get_db)) -> 
     places = area_places.resolved(db, area)
     confirmed = db.scalars(select(AreaPlace.ref_id).where(AreaPlace.area == area, AreaPlace.active.is_(True),
                                                           AreaPlace.check.is_(True), AreaPlace.decided == "confirmed")).all()
+    # Apartments residents added on the site aren't in the bundled file, so confirmed ones come with their details.
+    added = [{"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list, "area": r.locality,
+              "band": r.band, "lat": r.lat, "lon": r.lon, "pos": "residents", "acc": r.pos_accuracy}
+             for r in db.scalars(select(AreaPlace).where(AreaPlace.area == area, AreaPlace.active.is_(True),
+                                                         AreaPlace.ref_id.startswith(area_places.ADDED),
+                                                         AreaPlace.decided == "confirmed").order_by(AreaPlace.band, AreaPlace.name))]
     return {"area": area, "positions": {p["id"]: [p["lat"], p["lon"], p["pos"], p["acc"]] for p in places if p["pos"]},
-            "confirmed": sorted(confirmed)}
+            "confirmed": sorted(confirmed), "added": added}
 
 
 # ---------- apartments waiting for a check ----------
@@ -126,7 +132,7 @@ def area_checks(device: str = Query(min_length=8, max_length=64, pattern=DEVICE)
         out.append({"id": r.ref_id, "name": r.name, "locality": r.locality, "band": r.band, "lat": r.lat, "lon": r.lon,
                     "map_url": f"https://www.openstreetmap.org/?mlat={r.lat}&mlon={r.lon}#map=19/{r.lat}/{r.lon}"
                     if r.lat is not None and r.lon is not None else None,
-                    "yes": t["yes"][0], "no": t["no"][0]})
+                    "yes": t["yes"][0], "no": t["no"][0], "added": r.ref_id.startswith(area_places.ADDED)})
     return {"area": area, "places": out, "waiting": waiting, "needed": NEEDED,
             "credit": "Overture Maps Places (CDLA-Permissive-2.0); map © OpenStreetMap contributors"}
 
@@ -164,6 +170,107 @@ def answer_area_check(ref_id: str, data: AreaCheckIn, request: Request, db: Sess
         place.decided, place.decided_on = result, today
     db.commit()
     return {"result": result, "yes": yes, "no": no, "needed": NEEDED}
+
+
+# ---------- "Can't find your apartment? Add it." ----------
+
+ADD_MAX_M = 5000  # the area lists reach 5 km from the anchor
+ADD_MAX_ACCURACY = 150  # metres: a phone that can't do better than this isn't standing at the apartment
+ADD_MAX_WAITING = 3  # apartments one phone has added that are still waiting
+_FILLER = re.compile(r"\b(the|apartments?|apts?|flats?|residency|residences?|enclave|homes?|block|phase|tower|towers)\b")
+_LINKY = re.compile(r"https?:|www\.|\.com\b|@|\d{6,}")
+
+
+def _key(name: str) -> str:
+    """A name reduced for spotting the same apartment written another way ("Sri Sai Residency" ~ "sri sai")."""
+    k = _FILLER.sub(" ", name.lower())
+    return re.sub(r"[\W_]+", "", k)  # keeps Kannada and Telugu letters
+
+
+def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
+    r = math.pi / 180
+    h = (math.sin((b[0] - a[0]) * r / 2) ** 2
+         + math.cos(a[0] * r) * math.cos(b[0] * r) * math.sin((b[1] - a[1]) * r / 2) ** 2)
+    return 2 * 6371000 * math.asin(math.sqrt(h))
+
+
+def _band(m: float) -> int:  # scripts/area_import.band: within 100 m, then 250 m steps
+    return 100 if m <= 100 else int(math.ceil(m / 250) * 250)
+
+
+class AreaAddIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    area: str = Field(default="kodigehalli", max_length=64)
+    name: str = Field(min_length=3, max_length=80)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy: float = Field(ge=0, le=10000)
+
+
+@router.post("/area-apartments", dependencies=[Depends(limit("area-add", 10, 86400))])
+def add_apartment(data: AreaAddIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    """A resident standing at (or near) an apartment the lists miss adds it. Their answer counts as the first "yes";
+    it joins the lists when residents agree like any other apartment waiting for a check (an editor's adds at once).
+    Only the apartment's position is kept (rounded to about 11 m), never who added it."""
+    _town_ok()
+    town = locations.here()
+    file = area_places.files().get(data.area)
+    if file is None or file.get("town") != town.slug:
+        raise HTTPException(404, "No apartment list for this area.")
+    name = re.sub(r"\s+", " ", data.name).strip()
+    if len(name) < 3 or _LINKY.search(name) or not re.search(r"[^\W\d_]", name):
+        raise HTTPException(422, "Please type just the apartment's name.")
+    key = _key(name)
+    if len(key) < 3:
+        raise HTTPException(422, "Please type the apartment's own name, not only \"apartment\".")
+    if data.accuracy > ADD_MAX_ACCURACY:
+        raise HTTPException(422, "Your phone's location is too rough. Step outside or turn on GPS, then try again.")
+    anchor = (file["anchor"]["lat"], file["anchor"]["lon"])
+    metres = _metres(anchor, (data.lat, data.lon))
+    if metres > ADD_MAX_M:
+        raise HTTPException(422, f"That's more than {ADD_MAX_M // 1000} km from {file['anchor']['name']}, outside this list.")
+
+    editor = _editor(request, db)
+    voter = _voter(data.device)
+    same = next((r for r in db.scalars(select(AreaPlace).where(AreaPlace.area == data.area, AreaPlace.active.is_(True),
+                                                               AreaPlace.category == "apartments"))
+                 if _key(r.name) == key), None)
+    if same is not None and area_places.shown(same):
+        return {"result": "listed", "id": same.ref_id, "name": same.name}
+    if same is not None and same.decided == "hidden" and editor is None:
+        raise HTTPException(409, f"Residents said \"{same.name}\" isn't an apartment here. An editor can still add it.")
+    if same is None and editor is None:
+        mine = db.scalar(select(func.count()).select_from(AreaPlaceCheck).join(AreaPlace, AreaPlace.id == AreaPlaceCheck.area_place_id)
+                         .where(AreaPlaceCheck.voter_hash == voter, AreaPlace.decided.is_(None),
+                                AreaPlace.ref_id.startswith(area_places.ADDED))) or 0
+        if mine >= ADD_MAX_WAITING:
+            raise HTTPException(429, "You've added a few apartments that are still waiting. Ask neighbours to confirm them first.")
+
+    today = svc.local_today()
+    place = same
+    if place is None:
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "apartment"
+        place = AreaPlace(ref_id=f"{area_places.ADDED}{slug}-{key_hash(key)[:6]}", area=data.area, list="places", name=name,
+                          category="apartments", type="apartment", locality="", band=_band(metres),
+                          lat=round(data.lat, TIP_DECIMALS), lon=round(data.lon, TIP_DECIMALS), pos_source="residents",
+                          pos_accuracy=max(30, round(data.accuracy)), active=True, check=True, location_id=town.id)
+        db.add(place)
+        db.flush()
+    if editor is not None:
+        place.decided, place.decided_on = "confirmed", today
+        db.commit()
+        return {"result": "confirmed", "id": place.ref_id, "name": place.name, "by": "editor"}
+    db.execute(insert(AreaPlaceCheck).values(area_place_id=place.id, answer="yes", voter_hash=voter, ip_hash=_net(request),
+                                             day=today, location_id=place.location_id)
+               .on_conflict_do_update(constraint="uq_area_place_checks_voter", set_={"answer": "yes", "day": today}))
+    db.flush()
+    t = _check_tally(db, place.id)
+    (yes, yes_nets), (no, _) = t["yes"], t["no"]
+    if yes >= NEEDED and yes_nets >= 2 and yes > no:
+        place.decided, place.decided_on = "confirmed", today
+    db.commit()
+    return {"result": place.decided or "waiting", "id": place.ref_id, "name": place.name, "yes": yes, "needed": NEEDED,
+            "existing": same is not None}
 
 
 @router.get("/admin/area-places/coverage", dependencies=[Depends(require_editor)])

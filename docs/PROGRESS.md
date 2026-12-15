@@ -637,3 +637,10 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - `backend/app/retention.py` lists every kind of short-lived personal data with how long it is kept. A clean-up runs at start-up and every 6 hours and deletes whatever is due, in every town.
 - "I'm here" readings are stored rounded to about 11 m, deleted as soon as two phones agree and the shop is placed, and never kept longer than 30 days. Owner pin links are deleted 30 days after use or expiry. Answers on "Is this an apartment?" are deleted as soon as the apartment is decided, or after a year if it never is.
 - The Privacy page's "Kept for a while" list comes from `GET /api/privacy/retention`, so the page always says what the code does. Add a new rule there when a new kind of temporary data is stored.
+
+## Milestone 2: "Can't find your apartment? Add it"
+
+- "My apartment" always offers "Can't find your apartment? Add it", carrying what the resident searched for to the form on Help check (`AddApartment`).
+- Standing at or near the gate, they tap "I'm here, add it". `POST /api/area-apartments` checks the phone is within 5 km of Sowmya Sankalp and accurate to 150 m, and that the name is a name (no links or phone numbers). It then adds an `added-…` place waiting for a check, with their answer as the first "yes". The position is rounded to about 11 m, and who added it is not kept.
+- Name variants ("Lakeview Nest Apartments" / "lakeview nest") count as the same place. Adding one that is already listed points to it, and adding one that is waiting counts as a "yes". One phone can have at most 3 additions waiting, and each connection can add at most 10 a day. An editor's addition is confirmed at once.
+- After adding, a WhatsApp button asks neighbours to confirm. When three phones on two connections agree, `/api/area-places` sends the place in `added` and it joins the lists and My apartment. Start-up sync never retires `added-` places.

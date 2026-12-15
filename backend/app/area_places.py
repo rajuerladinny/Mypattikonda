@@ -3,7 +3,7 @@
 Each file names one town's area (Kodigehalli in Bengaluru so far) and its places, each with where its
 position came from (``pos``) and how far off it may be (``acc``, metres). ``sync`` copies the files into
 the area_places table at start-up (app.bootstrap): new places are added, changed ones updated, and places
-gone from the file kept but marked inactive. A place marked "check" (found only by its name) waits for residents
+gone from the file kept but marked inactive (except apartments residents added on the site, ``added-`` ids). A place marked "check" (found only by its name) waits for residents
 or an editor to confirm it (app/routers/positions.py); ``resolved`` gives each place's best position: a saved
 ShopPosition (an editor, or two residents, standing there) beats the file. See data/places/README.md.
 """
@@ -25,6 +25,7 @@ DATA = Path(__file__).resolve().parents[2] / "data" / "places"
 TRUST = ("owner", "editor", "photo", "residents", "pilot", "osm", "overture", "estimate")
 SAVED_ACCURACY = {"owner": 15, "editor": 15, "photo": 20, "residents": 30}
 EXACT = 50  # metres: good enough to measure walking distance from an apartment
+ADDED = "added-"  # ref_id prefix of apartments residents added on the site (not in the file, never retired by sync)
 
 
 @lru_cache
@@ -71,7 +72,7 @@ def sync(db: Session) -> list[str]:
                     row.active = True
                     changed += 1
             for ref, row in have.items():
-                if ref not in seen and row.active:
+                if ref not in seen and row.active and not ref.startswith(ADDED):
                     row.active = False
                     gone += 1
             db.commit()
