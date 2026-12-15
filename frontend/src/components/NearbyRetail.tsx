@@ -2,7 +2,8 @@ import { CoverageStrip } from "./CoverageStrip";
 import { placeLabels } from "./localPlaces";
 import { ShopIcon, Pin, shopTint } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { CategoryHero } from "./CategoryHero";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { editorToken, type PlaceCard } from "../api";
@@ -37,8 +38,8 @@ export function localCandidates(category:string,term:string,confirmed:readonly L
   });
 }
 
-type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]; only?:(s:typeof localRetail[number])=>boolean};
-export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Props) {
+type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]; only?:(s:typeof localRetail[number])=>boolean; hero?:boolean};
+export function NearbyRetail({category,term="",radius,offset=0,verified,only,hero=false}:Props) {
   const engine=useNearbyEngine();
   const kn=useLang().lang==="kn";
   const [expanded,setExpanded]=useState(false);
@@ -50,6 +51,13 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const origins=useMemo(()=>originsWith(positions,confirmed),[positions,confirmed]);
   const [home,chooseHome]=useMyApartment(origins);
   const [hereMsg,setHereMsg]=useState("");
+  const [flash,setFlash]=useState("");
+  useEffect(()=>{ // a hero pick or mini-map dot: bring that card into view and light it up briefly
+    if(!flash) return;
+    const card=document.querySelector<HTMLElement>(`[data-place="${CSS.escape(flash)}"]`);
+    card?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
+    const t=setTimeout(()=>setFlash(""),2200); return ()=>clearTimeout(t);
+  },[flash]);
   const pickHere=()=>{
     if(!("geolocation" in navigator)){setHereMsg(kn?"ಈ ಫೋನ್ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.":"This phone can't share its location.");return;}
     setHereMsg(kn?"ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…":"Finding your location…");
@@ -72,7 +80,11 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
   const innerRadius=radius===5?3:1;
   const outerCount=rows.filter(s=>s.band/1000+shift>innerRadius).length;
-  return <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
+  return <>
+    {hero && !term && <CategoryHero category={category} rows={matches} radius={radius} kn={kn}
+      centre={hasPosition(home)?home:ANCHOR} centreLabel={home.id===HERE_ID?(kn?"ನೀವು":"You"):hasPosition(home)?home.name:"Sowmya Sankalp"}
+      typeLabel={t=>labels[t]?.[kn?1:0]??t} onPick={id=>{setKind("");setExpanded(true);setFlash(id);}}/>}
+  <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><Pin/><strong>{kn?homeName+" ಸುತ್ತಮುತ್ತ":"Around "+homeName}</strong><span>{rows.length}</span></header>
     <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
       onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}/>
@@ -117,7 +129,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
       const tint=shopTint(s.type);
       const near=s.band<=500?"near":s.band<=1500?"mid":"far";
-      return <article key={s.id} className={editor?"has-here":undefined} data-near={near}
+      return <article key={s.id} className={[editor&&"has-here",flash===s.id&&"is-flash"].filter(Boolean).join(" ")||undefined} data-near={near} data-place={s.id}
         style={{"--tint":tint.bg,"--ink":tint.ink} as CSSProperties}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type]?.[kn?1:0]??s.type}</small>
@@ -137,5 +149,5 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
       {expanded?(kn?"ಕಡಿಮೆ ತೋರಿಸಿ":"Show fewer"):(kn?"ಎಲ್ಲ "+rows.length+" ನೋಡಿ":"See all "+rows.length)}
     </button>}{(isShopKind(category)||category==="shops") && <Link className="near-add-shop" data-testid="add-shop-link" to={addLink("shop",term,category)}>
       {kn?"ಅಂಗಡಿ ಕಾಣೆಯಾಗಿದೆಯೇ? ಸೇರಿಸಿ":"Shop missing? Add it"}</Link>}<Link to="/contact?type=correction">{kn?"ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ":"Report a correction"}</Link></footer>
-  </section>;
+  </section></>;
 }

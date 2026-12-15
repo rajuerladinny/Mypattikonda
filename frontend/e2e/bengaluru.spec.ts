@@ -1601,3 +1601,26 @@ test("location first: outside the area it says how far, and the resident asks fo
   await card.getByTestId("locate-browse").click();
   await expect(page.getByTestId("locate-browsing")).toContainText("You're outside Kodigehalli for now.");
 });
+
+test("each Kodigehalli list opens with a drawn banner, closest picks and, where enough are placed, a mini-map", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=home-hardware&lang=en");
+  const hero = page.getByTestId("category-hero");
+  await expect(hero.getByRole("heading", { name: "Hardware and home shops nearby" })).toBeVisible();
+  await expect(hero.getByText(/\d+ places/)).toBeVisible();
+  await expect(page.getByTestId("hero-pick")).toHaveCount(3);
+  // A pick brings its card into view and lights it up.
+  const name = (await page.getByTestId("hero-pick").nth(2).locator("b").textContent())!;
+  await page.getByTestId("hero-pick").nth(2).click();
+  await expect(page.locator(".near-retail article.is-flash strong")).toHaveText(name);
+  // The mini-map draws only places with an exact position; a dot jumps to its card too.
+  await page.getByTestId("hero-map-toggle").click();
+  await expect(page.getByTestId("hero-map")).toBeVisible();
+  const dot = page.locator(".cat-hero-dot").first();
+  const label = (await dot.getAttribute("aria-label"))!.split(" · ")[0];
+  await dot.focus(); await page.keyboard.press("Enter");
+  await expect(page.locator(".near-retail article.is-flash strong")).toHaveText(label);
+  // Restaurants have too few exact positions for a map, so no map button.
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=en");
+  await expect(page.getByTestId("category-hero").getByRole("heading", { name: /Hungry\?/ })).toBeVisible();
+  await expect(page.getByTestId("hero-map-toggle")).toHaveCount(0);
+});
