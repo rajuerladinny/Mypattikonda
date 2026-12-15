@@ -15,7 +15,9 @@
 .shop-info small{font-weight:700;font-size:.76rem;color:#287050}
 .shop-info strong,.shop-info span{display:block;margin:3px 0 0}
 .shop-info strong{font-size:1.03rem;line-height:1.25;letter-spacing:-.015em}
-.shop-tools{grid-column:1/-1;border-top:1px solid #eaf0eb;padding-top:7px;flex-wrap:wrap}
+.shop-tools{grid-column:1/-1;border-top:1px solid #eaf0eb;padding-top:7px;flex-wrap:nowrap}
+.shop-tools .shop-band{flex:0 1 auto;min-width:0;line-height:1.3}
+.shop-tools .shop-map{flex:none}
 .shop-tools .shop-fix{margin-left:auto;display:grid;align-items:center;min-height:42px;font-size:.78rem;text-decoration:underline;text-underline-offset:3px;color:#42635b;padding-inline:3px}
 .shop-band{font-size:.75rem;padding:5px 7px;gap:3px}
 .near-retail .shop-map{min-height:42px;background:#135d47;color:white;font-weight:650;padding:0 13px;border-radius:13px;text-decoration:none;font-size:.86rem}
@@ -28,7 +30,9 @@
 .retail-origin{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:.86rem;font-weight:600;margin:12px 0}
 .retail-origin select.input{width:auto;max-width:100%;flex:1 1 150px}
 @media(max-width:360px){.shop-symbol{width:40px;height:40px}.shop-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-tools{gap:4px}.near-retail .shop-map{padding:0 9px}}
-.near-retail .shop-here{grid-column:1/-1;justify-self:start;min-height:36px;padding:0 12px;border:1px dashed #6f9a86;border-radius:999px;background:#f3f8f4;color:#2f5d4a;font-size:.78rem;font-weight:600;cursor:pointer}
+.near-retail-list article.has-here{grid-template-columns:auto minmax(0,1fr) auto}
+/* "I'm here" sits top right, beside the name, so the card stays short */
+.near-retail .shop-here{grid-column:3;grid-row:1;align-self:start;justify-self:end;min-height:32px;padding:0 12px;border:1px dashed #6f9a86;border-radius:999px;background:#f3f8f4;color:#2f5d4a;font-size:.78rem;font-weight:600;cursor:pointer}
 .near-retail .shop-here-ask{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.82rem;color:#2f5d4a}
 .near-retail .shop-here-msg{grid-column:1/-1;font-size:.8rem;color:#2f5d4a}
 .near-retail .apartment-unplaced{display:grid;gap:8px}

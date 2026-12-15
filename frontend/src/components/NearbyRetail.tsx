@@ -112,10 +112,11 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
       // Measured from an estimated position (worked out from the address, about 200 m off): say "about".
       const rough=moved&&!s.fromAnchor&&s.id!==home.id&&(homeRough||s.pos==="estimate");
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
-      return <article key={s.id}>
+      return <article key={s.id} className={editor?"has-here":undefined}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type][kn?1:0]}</small>
           <strong>{s.name}</strong><span>{s.area}</span></div>
+        {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
         <div className="shop-tools">
           <span className="shop-band"><Pin/>{rough?"≈ "+band:kn?band+" ಒಳಗೆ":"Within "+band}{far}</span>
           <Link className="shop-fix" to={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}
@@ -124,7 +125,6 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
           href={origin?walkingRoute(origin,s.name,s.id):localMapUrl(s)}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
         </div>
-        {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
       </article>;
     })}</div>
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
