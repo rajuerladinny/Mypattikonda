@@ -1932,3 +1932,7 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .add-apt-meter span.on { background: #1b6b47; }
 .aptc-added { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #e7f3ec; color: #1b5e3a; font-size: 0.75rem; font-weight: 600; vertical-align: middle; }
 .aptc-count { white-space: nowrap; }
+.add-apt-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.add-apt-kind { min-height: 36px; padding: 4px 12px; border: 1px solid #cfdcd4; border-radius: 999px; background: #fff; color: #1e2a24; font: inherit; font-size: 0.9rem; cursor: pointer; }
+.add-apt-kind[aria-checked="true"] { background: #1b6b47; border-color: #1b6b47; color: #fff; }
+.add-apt-label { font-weight: 600; margin: 8px 0 6px; }

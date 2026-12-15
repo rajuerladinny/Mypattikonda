@@ -292,3 +292,26 @@ def test_everyone_sees_how_complete_each_category_is(client, with_check, nets):
     assert after["waiting"] == 0 and after["confirmed_30d"] == 1
     assert after["listed"] == got["categories"]["apartments"]["listed"] + 1
     assert client.get("/api/area-coverage", headers={"X-Location": "pattikonda"}).json()["categories"] == {}
+
+
+def _add_shop(client, n, name, category="kirana", lat=AT[0], lon=AT[1], net=None, headers=None):
+    h = {"X-Location": BLR, "X-Forwarded-For": f"10.0.3.{net if net is not None else n}", **(headers or {})}
+    return client.post("/api/area-shops", headers=h, json={"device": f"phone-{n:04d}", "name": name, "category": category,
+                                                           "lat": lat, "lon": lon, "accuracy": 15})
+
+
+def test_a_resident_or_owner_adds_a_shop_and_branches_stay_apart(client, db, with_check, nets):
+    got = _add_shop(client, 1, "Sri Lakshmi Provision Stores").json()
+    assert got["result"] == "waiting" and got["yes"] == 1
+    ref = got["id"]
+    assert _add_shop(client, 2, "Sri Lakshmi Provision").json()["id"] == ref  # "Stores" or not, the same shop
+    far = _add_shop(client, 3, "Sri Lakshmi Provision", lat=AT[0] + 0.01).json()  # about 1.1 km away: another branch
+    assert far["id"] != ref and far["yes"] == 1
+    assert _add_shop(client, 4, "Sri Lakshmi Provision", category="bakeries").json()["id"] not in (ref, far["id"])
+    card = next(p for p in _checks(client, 9)["places"] if p["id"] == ref)
+    assert card["category"] == "kirana" and card["added"] is True
+    h = {"X-Location": BLR, "X-Forwarded-For": "10.0.3.50"}
+    assert client.post(f"/api/area-checks/{ref}", json={"device": "phone-0050", "answer": "yes"}, headers=h).json()["result"] == "confirmed"
+    row = next(a for a in client.get("/api/area-places", headers={"X-Location": BLR}).json()["added"] if a["id"] == ref)
+    assert row["list"] == "retail" and row["category"] == "kirana" and row["type"] == "grocery"
+    assert _add_shop(client, 1, "Anything", category="banks-atms").status_code == 422  # not a shop kind we take

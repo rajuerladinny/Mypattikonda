@@ -649,3 +649,10 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 
 - Every Kodigehalli category list now opens with a strip showing how complete it is: how many are listed, how many are placed within 50 m, how many roughly, how many not yet, how many wait for neighbours, and how many residents confirmed this month. A bar shows exact / rough / none. It ends with "This list isn't complete yet. Help complete it →", which goes to the add form for that kind.
 - The counts come from the public `GET /api/area-coverage` (counts only, no names or people), which uses the same rules as the editors' coverage page.
+
+## Milestone 3: shops from residents and owners
+
+- "Shop missing? Add it" is now in the Kodigehalli shop list footer and in the coverage guide's "Report a missing shop" links (for the 10 everyday kinds). It opens the form on Help check with the search and kind already filled in.
+- A resident, or the shop's owner, standing at the shop picks its kind and name and taps "I'm here, add it". `POST /api/area-shops` uses the same checks, privacy and limits as apartments. A shop with the same name more than 300 m away counts as another branch, and "Stores" or "Mart" in the name doesn't make a different shop.
+- Waiting shops sit with the apartments in "Apartments and shops waiting for a check", showing their kind and a "Yes, it's here" button. Once confirmed, they join the shop list and its distances like any other shop.
+- Owners can still be sent a one-time pin link by an editor to place their shop exactly.

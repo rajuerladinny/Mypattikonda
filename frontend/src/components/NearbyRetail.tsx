@@ -11,6 +11,7 @@ import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLoca
 import { ImHere } from "./ImHere";
 import { ApartmentPicker } from "./ApartmentPicker";
 import type { LocalRow } from "./areaData";
+import { addLink, isShopKind } from "./AddPlace";
 import "./nearby-retail.css";
 
 export const labels: Record<string, string[]> = {
@@ -31,7 +32,7 @@ export function localCandidates(category:string,term:string,confirmed:readonly L
   const normalized=shopKey(term);
   return [...localRetail,...(confirmed as unknown as typeof localRetail)].filter(s=>{
     if(!matchesLocalCategory(category,s.category)) return false;
-    if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
+    if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...(labels[s.type]??[])].some(v=>shopKey(v).includes(normalized))) return false;
     return true;
   });
 }
@@ -131,6 +132,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     })}</div>
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
       {expanded?(kn?"ಕಡಿಮೆ ತೋರಿಸಿ":"Show fewer"):(kn?"ಎಲ್ಲ "+rows.length+" ನೋಡಿ":"See all "+rows.length)}
-    </button>}<Link to="/contact?type=correction">{kn?"ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ":"Report a correction"}</Link></footer>
+    </button>}{(isShopKind(category)||category==="shops") && <Link className="near-add-shop" data-testid="add-shop-link" to={addLink("shop",term,category)}>
+      {kn?"ಅಂಗಡಿ ಕಾಣೆಯಾಗಿದೆಯೇ? ಸೇರಿಸಿ":"Shop missing? Add it"}</Link>}<Link to="/contact?type=correction">{kn?"ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ":"Report a correction"}</Link></footer>
   </section>;
 }
