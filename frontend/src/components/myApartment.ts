@@ -122,6 +122,11 @@ export function saveHere(lat: number, lon: number): boolean {
   return true;
 }
 
+/** Whether this phone has already chosen where distances start (an apartment or its location). */
+export function hasChosenStart(): boolean {
+  try { return localStorage.getItem(KEY) !== null; } catch { return false; }
+}
+
 function read(origins: Origin[]): Origin {
   try {
     const id = localStorage.getItem(KEY);

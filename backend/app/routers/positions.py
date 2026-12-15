@@ -31,11 +31,11 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import area_places, locations
+from .. import area_places, locations, retention
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
-from ..models import AdminUser, AreaPlace, AreaPlaceCheck, PinLink, ShopPosition, ShopPositionTip
+from ..models import AdminUser, AreaPlace, AreaPlaceCheck, AreaRequest, PinLink, ShopPosition, ShopPositionTip
 from ..security import key_hash, new_key
 from ..ratelimit import limit
 from .autofill import DEVICE, NEEDED, _net, _voter
@@ -349,6 +349,52 @@ def public_coverage(area: str = "kodigehalli", db: Session = Depends(get_db)) ->
         out[category] = {**c, "listed": c["exact"] + c["estimate"] + c["none"], "waiting": waiting.get(category, 0),
                          "confirmed_30d": added.get(category, 0)}
     return {"area": area, "categories": out, "exact_within_m": area_places.EXACT}
+
+
+# ---------- "Bring Mana Ooru to my area" ----------
+
+def _area_key(name: str) -> str:
+    k = re.sub(r"\b(layout|nagar|nagara|extension|stage|phase|sector|block|main|road|bengaluru|bangalore)\b", " ", name.lower())
+    return re.sub(r"[\W_]+", "", k) or re.sub(r"[\W_]+", "", name.lower())
+
+
+def _top_requests(db: Session, limit: int = 8) -> list[dict]:
+    rows = db.execute(select(AreaRequest.area_key, func.count(), func.min(AreaRequest.area_name))
+                      .group_by(AreaRequest.area_key).order_by(func.count().desc(), func.min(AreaRequest.area_name))
+                      .limit(limit)).all()
+    return [{"name": name, "count": n} for _, n, name in rows]
+
+
+@router.get("/area-requests")
+def area_requests(db: Session = Depends(get_db)) -> dict:
+    """The areas residents ask for most (names and counts only), so the next area to cover is chosen by demand."""
+    if locations.here().slug not in TOWNS:
+        return {"areas": []}
+    return {"areas": _top_requests(db), "kept_days": retention.REQUEST_DAYS}
+
+
+class AreaRequestIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    name: str = Field(min_length=2, max_length=60)
+
+
+@router.post("/area-requests", dependencies=[Depends(limit("area-request", 10, 86400))])
+def ask_for_area(data: AreaRequestIn, db: Session = Depends(get_db)) -> dict:
+    """A resident outside the covered areas names theirs. One phone counts once per area; no position is sent."""
+    _town_ok()
+    name = re.sub(r"\s+", " ", data.name).strip()
+    if len(name) < 2 or _LINKY.search(name) or not re.search(r"[^\W\d_]", name):
+        raise HTTPException(422, "Please type just your area's name.")
+    key = _area_key(name)[:80]
+    if len(key) < 2:
+        raise HTTPException(422, "Please type your area's name.")
+    known = db.scalar(select(func.min(AreaRequest.area_name)).where(AreaRequest.area_key == key))
+    db.execute(insert(AreaRequest).values(area_key=key, area_name=known or name[:80], voter_hash=_voter(data.device),
+                                          day=svc.local_today(), location_id=locations.here().id)
+               .on_conflict_do_nothing(constraint="uq_area_requests_voter"))
+    db.commit()
+    count = db.scalar(select(func.count()).select_from(AreaRequest).where(AreaRequest.area_key == key)) or 0
+    return {"name": known or name, "count": count, "areas": _top_requests(db)}
 
 
 class PositionIn(BaseModel):

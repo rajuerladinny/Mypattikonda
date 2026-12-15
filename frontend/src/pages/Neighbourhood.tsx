@@ -6,6 +6,7 @@ import { hasLocalResults, mapShopKind, localRetail, matchesLocalCategory } from 
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
+import { LocationFirst } from "../components/LocationFirst";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -79,6 +80,7 @@ function Dashboard() {
   const ready=!prefs.home || !!home;
   const hasReferences=offset!=null && localRetail.some(s=>matchesLocalCategory(cat,s.category) && s.band/1000+offset<=radius);
   return <div className="resident wrap">
+    <LocationFirst/>
     <section className="resident-hero">
       <span>{t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</span>
       <h1>{t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</h1>

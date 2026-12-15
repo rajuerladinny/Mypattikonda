@@ -1554,3 +1554,49 @@ test("a resident or owner adds a missing shop from the list; it waits as a shop 
   await expect(card).toContainText("Grocery");
   await expect(card.getByRole("button", { name: "Yes, it's here" })).toBeVisible();
 });
+
+test("location first: inside Kodigehalli the lists measure from the phone; picking an apartment hides the question", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 13.0062, longitude: 77.7321, accuracy: 20 }); // about 200 m from Sowmya Sankalp
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  const card = page.getByTestId("locate-first");
+  await expect(card).toContainText("Find shops and services near you");
+  await expect(card).toContainText("Your location stays on this phone");
+  await card.getByTestId("locate-use").click();
+  await expect(page.getByTestId("locate-here")).toContainText("Distances start from your phone's location");
+  await expect(page.locator(".near-retail").first()).toContainText("Around you");
+  await page.reload(); // remembered on this phone
+  await expect(page.getByTestId("locate-here")).toBeVisible();
+  await page.getByTestId("locate-here").getByRole("button", { name: "Change" }).click();
+  await expect(page.getByTestId("locate-first")).toBeVisible();
+  await page.getByTestId("locate-apartment").click();
+  await expect(page.getByTestId("locate-first")).toHaveCount(0);
+  await expect(page.locator("#home-pin")).toBeFocused();
+});
+
+test("location first: outside the area it says how far, and the resident asks for their area", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 12.9352, longitude: 77.6245, accuracy: 30 }); // south-east Bengaluru, well outside the 6 km area
+  let asked = "";
+  await page.route("**/api/area-requests", r => {
+    if (r.request().method() === "POST") {
+      asked = r.request().postDataJSON().name;
+      return r.fulfill({ json: { name: asked, count: 3, areas: [{ name: "Whitefield", count: 3 }, { name: "HSR Layout", count: 2 }] } });
+    }
+    return r.fulfill({ json: { areas: [{ name: "Whitefield", count: 3 }, { name: "HSR Layout", count: 2 }], kept_days: 180 } });
+  });
+  await page.goto("/bengaluru/neighbourhood?lang=en");
+  await page.getByTestId("locate-use").click();
+  const card = page.getByTestId("locate-outside");
+  await expect(card).toContainText(/You're about \d+ km from Kodigehalli/);
+  await card.getByRole("button", { name: "Whitefield" }).click(); // the most asked areas are quick picks
+  await expect(card.getByTestId("locate-area")).toHaveValue("Whitefield");
+  await card.getByTestId("locate-ask").click();
+  expect(asked).toBe("Whitefield");
+  await expect(card).toContainText("Whitefield is asked for");
+  await expect(card.getByTestId("locate-top")).toContainText("Whitefield · 3");
+  const share = decodeURIComponent((await card.getByTestId("locate-share").getAttribute("href")) ?? "");
+  expect(share).toContain("I asked Mana Ooru to cover Whitefield");
+  await card.getByTestId("locate-browse").click();
+  await expect(page.getByTestId("locate-browsing")).toContainText("You're outside Kodigehalli for now.");
+});

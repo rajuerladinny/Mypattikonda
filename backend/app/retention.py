@@ -20,7 +20,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from . import services as svc
-from .models import AreaPlace, AreaPlaceCheck, PinLink, ShopPositionTip
+from .models import AreaPlace, AreaPlaceCheck, AreaRequest, PinLink, ShopPositionTip
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -40,6 +40,7 @@ class Rule:
     due: Callable[[date], ColumnElement[bool]]  # rows to delete, given today
 
 
+REQUEST_DAYS = 180  # "Bring Mana Ooru to my area" counts recent demand
 _ap = AreaPlace.__table__
 VOTE_DAYS = 365  # an answer on an apartment nobody else has checked in a year is stale
 TIP_DAYS = 30  # routers/positions.WINDOW_DAYS: two phones must agree within this many days
@@ -79,6 +80,15 @@ RULES: tuple[Rule, ...] = (
          # raw table: an ORM select would be narrowed to the current town, and the clean-up covers every town
          lambda today: or_(AreaPlaceCheck.area_place_id.in_(select(_ap.c.id).where(_ap.c.decided.is_not(None))),
                            AreaPlaceCheck.day < today - timedelta(days=VOTE_DAYS))),
+    Rule("area-requests", REQUEST_DAYS,
+         "\"Bring Mana Ooru to my area\": the area name you typed and a one-way hash of the phone, so it counts once. No location.",
+         "\"ನನ್ನ ಪ್ರದೇಶಕ್ಕೆ ಮನ ಊರು ತನ್ನಿ\": ನೀವು ಬರೆದ ಪ್ರದೇಶದ ಹೆಸರು ಮತ್ತು ಒಮ್ಮೆ ಮಾತ್ರ ಎಣಿಸಲು ಫೋನ್‌ನ ಒಮ್ಮುಖ ಹ್ಯಾಶ್. ಸ್ಥಳ ಇಲ್ಲ.",
+         f"To see which areas people want next. Deleted after {REQUEST_DAYS} days, so the counts show recent demand.",
+         f"ಮುಂದೆ ಯಾವ ಪ್ರದೇಶ ಬೇಕು ಎಂದು ನೋಡಲು. {REQUEST_DAYS} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಎಣಿಕೆ ಇತ್ತೀಚಿನ ಬೇಡಿಕೆ ತೋರಿಸುತ್ತದೆ.",
+         "\"నా ప్రాంతానికి మన ఊరు తీసుకురండి\": మీరు రాసిన ప్రాంతం పేరు, ఒక్కసారే లెక్కించడానికి ఫోన్ యొక్క ఒకవైపు హ్యాష్. స్థానం ఉండదు.",
+         f"తర్వాత ఏ ప్రాంతాలు కావాలో చూడటానికి. {REQUEST_DAYS} రోజుల తర్వాత తొలగిస్తాం, కాబట్టి లెక్కలు ఇటీవలి డిమాండ్‌ను చూపిస్తాయి.",
+         AreaRequest,
+         lambda today: AreaRequest.day < today - timedelta(days=REQUEST_DAYS)),
 )
 
 last_run: dict[str, object] = {}

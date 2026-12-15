@@ -2382,3 +2382,18 @@ class PinLink(LocationScoped, Base):
     created_on: Mapped[date] = mapped_column(Date)
     expires_on: Mapped[date] = mapped_column(Date)
     used_on: Mapped[date | None] = mapped_column(Date)
+
+
+class AreaRequest(LocationScoped, Base):
+    """"Bring Mana Ooru to my area": a resident outside the covered areas names theirs. Only the area's name and a
+    keyed hash of the phone's random id (so one phone counts once per area) are kept; never a position. Deleted
+    after app/retention.REQUEST_DAYS."""
+
+    __tablename__ = "area_requests"
+    __table_args__ = (UniqueConstraint("area_key", "voter_hash", name="uq_area_requests_voter"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    area_key: Mapped[str] = mapped_column(String(80), index=True)  # the name reduced for counting ("hsr layout" ~ "HSR Layout")
+    area_name: Mapped[str] = mapped_column(String(80))  # as typed
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)

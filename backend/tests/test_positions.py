@@ -315,3 +315,29 @@ def test_a_resident_or_owner_adds_a_shop_and_branches_stay_apart(client, db, wit
     row = next(a for a in client.get("/api/area-places", headers={"X-Location": BLR}).json()["added"] if a["id"] == ref)
     assert row["list"] == "retail" and row["category"] == "kirana" and row["type"] == "grocery"
     assert _add_shop(client, 1, "Anything", category="banks-atms").status_code == 422  # not a shop kind we take
+
+
+def _ask(client, n, name, town=BLR):
+    return client.post("/api/area-requests", headers={"X-Location": town, "X-Forwarded-For": f"10.0.4.{n}"},
+                       json={"device": f"phone-{n:04d}", "name": name})
+
+
+def test_residents_outside_ask_for_their_area_counted_once_per_phone(client, db, nets):
+    assert _ask(client, 1, "HSR Layout").json()["count"] == 1
+    assert _ask(client, 1, "hsr  layout").json()["count"] == 1  # the same phone again
+    got = _ask(client, 2, "HSR").json()  # "Layout" or not, the same area; shown as first typed
+    assert got["name"] == "HSR Layout" and got["count"] == 2
+    _ask(client, 3, "Whitefield")
+    top = client.get("/api/area-requests", headers={"X-Location": BLR}).json()
+    assert top["areas"] == [{"name": "HSR Layout", "count": 2}, {"name": "Whitefield", "count": 1}] and top["kept_days"] == 180
+    assert _ask(client, 4, "www.example.com").status_code == 422
+    assert _ask(client, 4, "12345").status_code == 422
+    assert _ask(client, 4, "Whitefield", town="pattikonda").status_code == 404
+    from app import retention
+    from app.models import AreaRequest
+    with locations.using(BLR):
+        for r in db.scalars(select(AreaRequest)):
+            r.day = r.day - __import__("datetime").timedelta(days=retention.REQUEST_DAYS + 1)
+        db.commit()
+    assert retention.run(db)["area-requests"] == 3
+    assert client.get("/api/area-requests", headers={"X-Location": BLR}).json()["areas"] == []
