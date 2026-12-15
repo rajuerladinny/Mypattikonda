@@ -656,3 +656,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - A resident, or the shop's owner, standing at the shop picks its kind and name and taps "I'm here, add it". `POST /api/area-shops` uses the same checks, privacy and limits as apartments. A shop with the same name more than 300 m away counts as another branch, and "Stores" or "Mart" in the name doesn't make a different shop.
 - Waiting shops sit with the apartments in "Apartments and shops waiting for a check", showing their kind and a "Yes, it's here" button. Once confirmed, they join the shop list and its distances like any other shop.
 - Owners can still be sent a one-time pin link by an editor to place their shop exactly.
+
+## Location first
+
+- The Bengaluru neighbourhood page now opens with "Find shops and services near you". It offers two choices: "Use my location" or "Pick my apartment instead". There are badges for "Your location stays on this phone", "5 km around Kodigehalli" and "No sign-in". Motion is turned off when the phone asks for reduced motion.
+- Inside the area (within 6 km of Sowmya Sankalp), the lists measure from the phone. Every category and shop stays the same. Places that aren't on the map yet still measure from Sowmya Sankalp. A slim "Around you · Live" strip has a Change button.
+- Outside the area, it says how far away the phone is (for example, "You · 14 km · Kodigehalli"). The resident can type their area or pick a popular one, then ask for it. The thank-you screen has a WhatsApp share and the most-asked areas. Only the area name is sent (`POST /api/area-requests`), counted once per phone. The position never leaves the phone. Requests are deleted after 180 days, and the Privacy page lists this rule.
