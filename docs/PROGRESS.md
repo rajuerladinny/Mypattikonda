@@ -668,3 +668,13 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - The Kodigehalli "Home & hardware" list had only one shop, which a resident had added. **Why:** the list began as a hand-checked list, and the map import was only used to rescue apartments. The import also had no rule for hardware shops: OpenStreetMap's `shop=hardware` counted as "other retailers", and Overture's hardware category was ignored. So a category nobody had listed by hand stayed empty.
 - `scripts/area_import.py --fill home-hardware` added 118 places from OpenStreetMap and Overture. 93 are listed straight away (hardware, glass and plywood, paints, tiles, electricals, lights, furniture). 25 that Overture is less sure of wait for residents on Help check. Company offices, appliance showrooms, nurseries and builders are left out. The map data has no hardware shop within 1 km of Sowmya Sankalp; residents can add the ones they know.
 - Residents and owners can now add a hardware shop ("Shop missing? Add it" now offers Hardware). The list has filters for Hardware, Electricals, Lights & decoration, and Furniture & interiors.
+
+## List banners and mini-map
+- Each Kodigehalli list (map page list view and the resident page) opens with a banner in the category's colours:
+  a drawn scene (our own artwork, never a photo that could pass for a real shop), a headline in English and Kannada,
+  facts worked out from the list (how many places, the nearest, how many within 1 km) and the three closest places.
+  Tapping one opens the full list and lights up that card.
+- Lists with at least 8 exact map positions (not estimates, not places still measured from Sowmya Sankalp) get a
+  "Show on mini-map" button: a drawn map with rings and a dot per place, coloured by type. Dots can be tapped or
+  reached with the keyboard and jump to the card. No map tiles are loaded.
+- Stacked lists (doctors, education, the home page block) and searches leave the banner out.

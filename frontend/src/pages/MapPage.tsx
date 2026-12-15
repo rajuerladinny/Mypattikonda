@@ -309,7 +309,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         </ol>
         {centre && !open && (category==="kirana" || group==="shops" || (!category && !group && term.trim())) &&
           <ResidentShops term={term} verified={items}/>}
-        {centre && !open && hasLocalResults(retailCategory) && <NearbyRetail
+        {centre && !open && hasLocalResults(retailCategory) && <NearbyRetail hero
           key={"local-"+retailCategory+radius+term} category={retailCategory} radius={radius} term={term} verified={items}/>}
         {centre && !open && osmKind && <MapShops
           key={category+group+radius+term} lat={centre.lat} lng={centre.lng} radius={radius} kind={osmKind} term={term} verified={items}/>}

@@ -125,7 +125,7 @@ function Dashboard() {
             <button aria-pressed={prefs.saved.some(x=>x.slug===p.slug)} onClick={()=>togglePlace(p)}>{prefs.saved.some(x=>x.slug===p.slug)?t("Saved","ಉಳಿಸಲಾಗಿದೆ"):t("Save","ಉಳಿಸಿ")}</button>
           </div>)}
         {(cat==="kirana" || cat==="shops") && !prefs.home && <ResidentShops verified={nearby.data?.items??[]}/>}
-        {retail && ready && offset!=null && <NearbyRetail key={"local-"+cat+radius+prefs.home} category={cat}
+        {retail && ready && offset!=null && <NearbyRetail hero key={"local-"+cat+radius+prefs.home} category={cat}
           radius={radius} offset={offset} verified={nearby.data?.items??[]}/>}
         {osmKind && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
           radius={radius} expand={setRadius} kind={osmKind} verified={nearby.data?.items??[]}/>}
