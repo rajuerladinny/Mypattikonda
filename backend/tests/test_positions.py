@@ -72,16 +72,18 @@ def _area(client):
     return client.get("/api/area-places?area=kodigehalli", headers={"X-Location": BLR}).json()["positions"]
 
 
-def test_area_file_loads_every_place_with_its_source(db):
-    data = area_places.files()["kodigehalli"]
-    assert data["town"] == BLR and len(data["places"]) >= 379
-    assert len({p["id"] for p in data["places"]}) == len(data["places"])  # ids are unique
-    for p in data["places"]:
-        assert p["list"] in ("retail", "places", "education")
-        assert ("lat" in p) == ("pos" in p) == ("acc" in p)
-        if "pos" in p:
-            assert p["pos"] in area_places.TRUST and p["acc"] <= 210
-    assert area_places.sync(db) == [f"area kodigehalli: {len(data['places'])} added, 0 updated, 0 retired"]
+def test_area_files_load_every_place_with_its_source(db):
+    files = area_places.files()
+    assert len(files["kodigehalli"]["places"]) >= 379 and "ayyappa-nagar" in files
+    for area, data in files.items():
+        assert data["town"] == BLR and data["area"] == area
+        assert len({p["id"] for p in data["places"]}) == len(data["places"])  # ids are unique within an area
+        for p in data["places"]:
+            assert p["list"] in ("retail", "places", "education") and p["band"] > 0
+            assert ("lat" in p) == ("pos" in p) == ("acc" in p)
+            if "pos" in p:
+                assert p["pos"] in area_places.TRUST and p["acc"] <= 210
+    assert sorted(area_places.sync(db)) == sorted(f"area {a}: {len(d['places'])} added, 0 updated, 0 retired" for a, d in files.items())
     assert area_places.sync(db) == []  # nothing changed the second time
 
 
@@ -90,7 +92,7 @@ def test_sync_updates_and_retires(db, monkeypatch):
     area_places.sync(db)
     fake = {**real, "places": [{**real["places"][0], "name": "Renamed"}, *real["places"][2:]]}
     monkeypatch.setattr(area_places, "files", lambda: {"kodigehalli": fake})
-    assert area_places.sync(db) == ["area kodigehalli: 0 added, 1 updated, 1 retired"]
+    assert area_places.sync(db) == ["area kodigehalli: 0 added, 1 updated, 1 retired"]  # other areas untouched
     with locations.using(BLR):
         gone = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == real["places"][1]["id"]))
         assert gone.active is False

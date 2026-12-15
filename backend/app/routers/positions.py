@@ -175,7 +175,7 @@ class PinLinkIn(BaseModel):
 def make_pin_link(data: PinLinkIn, request: Request, db: Session = Depends(get_db)):
     """A one-time link for the owner of a list place. Shown once; any older unused link for the place stops working."""
     _town_ok()
-    place = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == data.ref_id, AreaPlace.active.is_(True)))
+    place = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == data.ref_id, AreaPlace.active.is_(True)).limit(1))  # the same place can be in two areas
     if place is None:
         raise HTTPException(404, "This place isn't in the area list.")
     for old in db.scalars(select(PinLink).where(PinLink.ref_id == data.ref_id, PinLink.used_on.is_(None))):
@@ -192,7 +192,7 @@ def _pin(db: Session, key: str) -> tuple[PinLink, AreaPlace]:
     link = db.scalar(select(PinLink).where(PinLink.key_hash == key_hash(key))) if key else None
     if link is None or link.used_on is not None or link.expires_on < svc.local_today():
         raise HTTPException(404, "This link has expired or was already used. Ask the editor for a new one.")
-    place = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == link.ref_id))
+    place = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == link.ref_id).limit(1))
     if place is None:
         raise HTTPException(404, "This place is no longer listed.")
     return link, place

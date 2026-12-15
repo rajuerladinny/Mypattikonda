@@ -6,8 +6,9 @@ import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { editorToken, type PlaceCard } from "../api";
 import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
-import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, groupOrigins, hasPosition, saveHere, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
+import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
+import { ApartmentPicker } from "./ApartmentPicker";
 import "./nearby-retail.css";
 
 export const labels: Record<string, string[]> = {
@@ -69,15 +70,8 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const outerCount=rows.filter(s=>s.band/1000+shift>innerRadius).length;
   return <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><Pin/><strong>{kn?homeName+" ಸುತ್ತಮುತ್ತ":"Around "+homeName}</strong><span>{rows.length}</span></header>
-    <label className="retail-origin">{kn?"ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್":"My apartment"}
-      <select className="input" data-testid="my-apartment" value={home.id} onChange={e=>{setExpanded(false);if(e.target.value===HERE_ID){pickHere();return;}setHereMsg("");chooseHome(e.target.value)}}>
-        <option value={HERE_ID}>{kn?"📍 ನನ್ನ ಸ್ಥಳ ಬಳಸಿ":"📍 Use my location"}</option>
-        <option value={ANCHOR.id}>{ANCHOR.name}</option>
-        {groupOrigins(origins.filter(o=>o.id===home.id||o.band<=radius*1000)).map(g=><optgroup key={g.en} label={kn?g.kn:g.en}>
-          {g.items.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}
-        </optgroup>)}
-      </select>
-    </label>
+    <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
+      onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}/>
     {hereMsg && <p className="small" role="status" data-testid="here-msg">{hereMsg}</p>}
     {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">
       <p>{kn?`${home.name} ಸ್ಥಾನ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ; ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ.`
