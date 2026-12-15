@@ -78,6 +78,11 @@ const aliases:Record<string,string>={
   restaurants:"restaurant",snacks:"restaurant",court:"restaurant",cloud:"restaurant",pizza:"restaurant",
   "cafes-juice":"cafe",juice:"cafe",tea:"cafe",
 };
+/** The category's soft background and ink, for tinting a whole card. */
+export function shopTint(kind:string):{bg:string;ink:string}{
+  const [bg,ink]=art[aliases[kind]??kind]??art.store;
+  return {bg,ink};
+}
 export function ShopIcon({kind}:{kind:string}){
   const [background,color,shape]=art[aliases[kind]??kind]??art.store;
   return <span className="shop-symbol" aria-hidden="true" style={{background,color}}>

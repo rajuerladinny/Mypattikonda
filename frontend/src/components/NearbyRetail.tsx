@@ -1,8 +1,8 @@
 import { CoverageStrip } from "./CoverageStrip";
 import { placeLabels } from "./localPlaces";
-import { ShopIcon, Pin } from "./ShopIcon";
+import { ShopIcon, Pin, shopTint } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { editorToken, type PlaceCard } from "../api";
@@ -115,7 +115,10 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
       // Measured from an estimated position (worked out from the address, about 200 m off): say "about".
       const rough=moved&&!s.fromAnchor&&s.id!==home.id&&(homeRough||s.pos==="estimate");
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
-      return <article key={s.id} className={editor?"has-here":undefined}>
+      const tint=shopTint(s.type);
+      const near=s.band<=500?"near":s.band<=1500?"mid":"far";
+      return <article key={s.id} className={editor?"has-here":undefined} data-near={near}
+        style={{"--tint":tint.bg,"--ink":tint.ink} as CSSProperties}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type]?.[kn?1:0]??s.type}</small>
           <strong>{s.name}</strong><span>{s.area}</span></div>
