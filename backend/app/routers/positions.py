@@ -132,7 +132,7 @@ def area_checks(device: str = Query(min_length=8, max_length=64, pattern=DEVICE)
         out.append({"id": r.ref_id, "name": r.name, "locality": r.locality, "band": r.band, "lat": r.lat, "lon": r.lon,
                     "map_url": f"https://www.openstreetmap.org/?mlat={r.lat}&mlon={r.lon}#map=19/{r.lat}/{r.lon}"
                     if r.lat is not None and r.lon is not None else None,
-                    "yes": t["yes"][0], "no": t["no"][0], "added": r.ref_id.startswith(area_places.ADDED)})
+                    "yes": t["yes"][0], "no": t["no"][0], "added": r.ref_id.startswith(area_places.ADDED), "category": r.category})
     return {"area": area, "places": out, "waiting": waiting, "needed": NEEDED,
             "credit": "Overture Maps Places (CDLA-Permissive-2.0); map © OpenStreetMap contributors"}
 
@@ -207,51 +207,90 @@ class AreaAddIn(BaseModel):
     accuracy: float = Field(ge=0, le=10000)
 
 
+# Shops residents (or owners) can add: the everyday categories of the area's shop list, each with its usual type.
+SHOP_TYPES = {"kirana": "grocery", "bakeries": "bakery", "fruit-veg-flowers": "produce", "pharmacies": "pharmacy",
+              "restaurants": "restaurant", "cafes-juice": "cafe", "salons": "salon", "auto-repair": "mechanic",
+              "stationery-gifts": "gift", "gyms-yoga": "gym"}
+SAME_SHOP_M = 300  # the same name further apart than this is another branch
+_SHOP_FILLER = re.compile(r"\b(the|shop|shops|store|stores|mart|centre|center|enterprises?|traders?|and|n)\b")
+
+
+def _shop_key(name: str) -> str:
+    return re.sub(r"[\W_]+", "", _SHOP_FILLER.sub(" ", name.lower()))
+
+
+class AreaShopIn(AreaAddIn):
+    category: str = Field(max_length=40)
+
+
 @router.post("/area-apartments", dependencies=[Depends(limit("area-add", 10, 86400))])
 def add_apartment(data: AreaAddIn, request: Request, db: Session = Depends(get_db)) -> dict:
     """A resident standing at (or near) an apartment the lists miss adds it. Their answer counts as the first "yes";
     it joins the lists when residents agree like any other apartment waiting for a check (an editor's adds at once).
     Only the apartment's position is kept (rounded to about 11 m), never who added it."""
+    return _add(data, request, db, category="apartments", type_="apartment", list_="places", noun="apartment")
+
+
+@router.post("/area-shops", dependencies=[Depends(limit("area-add", 10, 86400))])
+def add_shop(data: AreaShopIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    """The same for a shop the lists miss, added by a resident or its owner standing at it. A shop with the same name
+    more than 300 m away is another branch."""
+    if data.category not in SHOP_TYPES:
+        raise HTTPException(422, "Pick what kind of shop it is.")
+    return _add(data, request, db, category=data.category, type_=SHOP_TYPES[data.category], list_="retail", noun="shop")
+
+
+def _add(data: AreaAddIn, request: Request, db: Session, *, category: str, type_: str, list_: str, noun: str) -> dict:
     _town_ok()
     town = locations.here()
     file = area_places.files().get(data.area)
     if file is None or file.get("town") != town.slug:
-        raise HTTPException(404, "No apartment list for this area.")
+        raise HTTPException(404, "No list for this area.")
     name = re.sub(r"\s+", " ", data.name).strip()
     if len(name) < 3 or _LINKY.search(name) or not re.search(r"[^\W\d_]", name):
-        raise HTTPException(422, "Please type just the apartment's name.")
-    key = _key(name)
+        raise HTTPException(422, f"Please type just the {noun}'s name.")
+    keyer = _key if noun == "apartment" else _shop_key
+    key = keyer(name)
     if len(key) < 3:
-        raise HTTPException(422, "Please type the apartment's own name, not only \"apartment\".")
+        raise HTTPException(422, f"Please type the {noun}'s own name, not only \"{noun}\".")
     if data.accuracy > ADD_MAX_ACCURACY:
         raise HTTPException(422, "Your phone's location is too rough. Step outside or turn on GPS, then try again.")
     anchor = (file["anchor"]["lat"], file["anchor"]["lon"])
     metres = _metres(anchor, (data.lat, data.lon))
     if metres > ADD_MAX_M:
         raise HTTPException(422, f"That's more than {ADD_MAX_M // 1000} km from {file['anchor']['name']}, outside this list.")
+    band = _band(metres)
+
+    def same_place(r: AreaPlace) -> bool:
+        if keyer(r.name) != key:
+            return False
+        if noun == "apartment":
+            return True
+        if r.lat is not None and r.lon is not None:  # a chain's other branch is not the same shop
+            return _metres((r.lat, r.lon), (data.lat, data.lon)) <= SAME_SHOP_M
+        return abs(r.band - band) <= 500
 
     editor = _editor(request, db)
     voter = _voter(data.device)
     same = next((r for r in db.scalars(select(AreaPlace).where(AreaPlace.area == data.area, AreaPlace.active.is_(True),
-                                                               AreaPlace.category == "apartments"))
-                 if _key(r.name) == key), None)
+                                                               AreaPlace.category == category)) if same_place(r)), None)
     if same is not None and area_places.shown(same):
         return {"result": "listed", "id": same.ref_id, "name": same.name}
     if same is not None and same.decided == "hidden" and editor is None:
-        raise HTTPException(409, f"Residents said \"{same.name}\" isn't an apartment here. An editor can still add it.")
+        raise HTTPException(409, f"Residents said \"{same.name}\" isn't here. An editor can still add it.")
     if same is None and editor is None:
         mine = db.scalar(select(func.count()).select_from(AreaPlaceCheck).join(AreaPlace, AreaPlace.id == AreaPlaceCheck.area_place_id)
                          .where(AreaPlaceCheck.voter_hash == voter, AreaPlace.decided.is_(None),
                                 AreaPlace.ref_id.startswith(area_places.ADDED))) or 0
         if mine >= ADD_MAX_WAITING:
-            raise HTTPException(429, "You've added a few apartments that are still waiting. Ask neighbours to confirm them first.")
+            raise HTTPException(429, "You've added a few places that are still waiting. Ask neighbours to confirm them first.")
 
     today = svc.local_today()
     place = same
     if place is None:
-        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "apartment"
-        place = AreaPlace(ref_id=f"{area_places.ADDED}{slug}-{key_hash(key)[:6]}", area=data.area, list="places", name=name,
-                          category="apartments", type="apartment", locality="", band=_band(metres),
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or noun
+        place = AreaPlace(ref_id=f"{area_places.ADDED}{slug}-{key_hash(f'{category}:{key}:{band}')[:6]}", area=data.area,
+                          list=list_, name=name, category=category, type=type_, locality="", band=band,
                           lat=round(data.lat, TIP_DECIMALS), lon=round(data.lon, TIP_DECIMALS), pos_source="residents",
                           pos_accuracy=max(30, round(data.accuracy)), active=True, check=True, location_id=town.id)
         db.add(place)

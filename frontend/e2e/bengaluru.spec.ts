@@ -969,8 +969,8 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(page.locator("#home-pin")).toHaveValue("");
   await panel.locator("summary").first().click();
   await panel.getByRole("link",{name:/Report a missing shop/}).first().click();
-  await expect(page.locator("#ap-cat")).toHaveValue("kirana");
-  await expect(page.locator("#ap-mark")).toHaveValue("Green Avenue Layout");
+  await expect(page).toHaveURL(/help-check\?category=kirana#add-shop/); // added standing at it, then neighbours confirm
+  await expect(page.getByTestId("add-shop").getByRole("radio",{name:"Grocery"})).toHaveAttribute("aria-checked","true");
 });
 
 test("Kodigehalli education works without verified pins and respects radius and town",async({page})=>{
@@ -1496,4 +1496,42 @@ test("a resident adds a missing apartment standing at it, then asks neighbours o
   await expect(sheet.getByRole("option").first()).toContainText("Lakeview Nest");
   await sheet.getByRole("option").first().click();
   await expect(panel).toContainText("Around Lakeview Nest");
+});
+
+test("a resident or owner adds a missing shop from the list; it waits as a shop card for neighbours", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 13.0051, longitude: 77.7312, accuracy: 10 });
+  let sent: Record<string, unknown> = {};
+  await page.route("**/api/area-shops", r => {
+    sent = r.request().postDataJSON();
+    return r.fulfill({ json: { result: "waiting", id: "added-sri-lakshmi-provisions-abc123", name: "Sri Lakshmi Provisions", yes: 1, needed: 3, existing: false } });
+  });
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  await page.locator(".near-retail").getByTestId("add-shop-link").click();
+  const add = page.getByTestId("add-shop");
+  await expect(add).toBeInViewport();
+  await expect(add.getByRole("radio", { name: "Grocery" })).toHaveAttribute("aria-checked", "true");
+  await add.getByRole("radio", { name: "Bakery" }).click();
+  await add.getByRole("radio", { name: "Grocery" }).click();
+  await add.getByTestId("add-shop-name").fill("Sri Lakshmi Provisions");
+  await add.getByTestId("add-shop-send").click();
+  await expect(add.getByTestId("add-shop-result")).toContainText("Added Sri Lakshmi Provisions.");
+  expect(sent).toMatchObject({ name: "Sri Lakshmi Provisions", category: "kirana", area: "kodigehalli", lat: 13.0051 });
+  const share = decodeURIComponent((await add.getByTestId("add-shop-share").getAttribute("href")) ?? "");
+  expect(share).toContain("Do you know Sri Lakshmi Provisions near Kodigehalli?");
+
+  // A waiting shop shows with its kind and a shop question.
+  await page.route("**/api/area-checks?**", async r => {
+    const body = await (await r.fetch()).json();
+    return r.fulfill({ json: { ...body, waiting: body.waiting + 1, places: [{ id: "added-sri-lakshmi-provisions-abc123", name: "Sri Lakshmi Provisions",
+      locality: "", band: 100, lat: 13.0051, lon: 77.7312, map_url: "https://www.openstreetmap.org/?mlat=13.0051&mlon=77.7312", yes: 1, no: 0,
+      added: true, category: "kirana" }, ...body.places] } });
+  });
+  await page.goto("/bengaluru/help-check?lang=en");
+  const checks = page.getByTestId("apartment-checks");
+  await expect(checks).toContainText("Apartments and shops waiting for a check");
+  const card = checks.getByTestId("apartment-check").first();
+  await expect(card).toContainText("Sri Lakshmi Provisions");
+  await expect(card).toContainText("Grocery");
+  await expect(card.getByRole("button", { name: "Yes, it's here" })).toBeVisible();
 });

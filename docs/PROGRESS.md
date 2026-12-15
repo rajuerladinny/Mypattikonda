@@ -644,3 +644,10 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Standing at or near the gate, they tap "I'm here, add it". `POST /api/area-apartments` checks the phone is within 5 km of Sowmya Sankalp and accurate to 150 m, and that the name is a name (no links or phone numbers). It then adds an `added-…` place waiting for a check, with their answer as the first "yes". The position is rounded to about 11 m, and who added it is not kept.
 - Name variants ("Lakeview Nest Apartments" / "lakeview nest") count as the same place. Adding one that is already listed points to it, and adding one that is waiting counts as a "yes". One phone can have at most 3 additions waiting, and each connection can add at most 10 a day. An editor's addition is confirmed at once.
 - After adding, a WhatsApp button asks neighbours to confirm. When three phones on two connections agree, `/api/area-places` sends the place in `added` and it joins the lists and My apartment. Start-up sync never retires `added-` places.
+
+## Milestone 3: shops from residents and owners
+
+- "Shop missing? Add it" is now in the Kodigehalli shop list footer and in the coverage guide's "Report a missing shop" links (for the 10 everyday kinds). It opens the form on Help check with the search and kind already filled in.
+- A resident, or the shop's owner, standing at the shop picks its kind and name and taps "I'm here, add it". `POST /api/area-shops` uses the same checks, privacy and limits as apartments. A shop with the same name more than 300 m away counts as another branch, and "Stores" or "Mart" in the name doesn't make a different shop.
+- Waiting shops sit with the apartments in "Apartments and shops waiting for a check", showing their kind and a "Yes, it's here" button. Once confirmed, they join the shop list and its distances like any other shop.
+- Owners can still be sent a one-time pin link by an editor to place their shop exactly.

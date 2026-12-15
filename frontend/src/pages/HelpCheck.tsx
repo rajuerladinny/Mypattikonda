@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { request } from "../api";
 import { contestDevice } from "../components/contest";
 import { ApartmentChecks } from "../components/ApartmentChecks";
-import { AddApartment } from "../components/AddApartment";
+import { AddApartment, AddShop } from "../components/AddPlace";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
@@ -76,6 +76,7 @@ export function HelpCheck() {
         <p className="small muted">{say(`${q.data.confirmed_this_week} places confirmed by residents this week.`, `ఈ వారం నివాసితులు ${q.data.confirmed_this_week} స్థలాలను నిర్ధారించారు.`, `ಈ ವಾರ ನಿವಾಸಿಗಳು ${q.data.confirmed_this_week} ಸ್ಥಳಗಳನ್ನು ದೃಢಪಡಿಸಿದ್ದಾರೆ.`)}</p>
       )}
       {town.slug === "bengaluru" && <AddApartment />}
+      {town.slug === "bengaluru" && <AddShop />}
       {town.slug === "bengaluru" && <ApartmentChecks />}
       {last && <p className="notice notice-info" role="status">{last}{done > 1 ? ` (${done})` : ""}</p>}
       {q.isLoading && <div className="skeleton" style={{ height: 220 }} aria-hidden="true" />}
