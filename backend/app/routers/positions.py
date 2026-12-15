@@ -11,7 +11,8 @@ the shop taps "I'm here" and the phone's own GPS fix is sent.
 * Fixes worse than MAX_ACCURACY metres, or further than MAX_KM from Sowmya Sankalp, are refused.
 * A shop owner opens a one-time pin link an editor sent them (WhatsApp) at the shop; one tap saves its position.
 Editors see every saved position under "What residents changed" and can remove one.
-Only keyed hashes of the phone's random id and of the connection are kept.
+Only keyed hashes of the phone's random id and of the connection are kept. Residents' readings are stored rounded to
+about 11 m and deleted once used, or after WINDOW_DAYS (app/retention.py).
 """
 
 from __future__ import annotations
@@ -43,7 +44,8 @@ TOWNS = {"bengaluru"}
 MAX_KM = 6.0
 MAX_ACCURACY = 50
 AGREE = 40
-WINDOW_DAYS = 30
+WINDOW_DAYS = 30  # app/retention.py deletes readings older than this
+TIP_DECIMALS = 4  # resident readings are stored rounded to about 11 m
 REF = re.compile(r"^[A-Za-z0-9_-]{4,64}$")
 
 
@@ -129,11 +131,13 @@ def report(ref_id: str, data: PositionIn, request: Request, db: Session = Depend
         db.commit()
         return {"saved": True, "by": "editor", "needed": 0}
     today = svc.local_today()
-    db.execute(insert(ShopPositionTip).values(ref_id=ref_id, lat=data.lat, lon=data.lon, accuracy=round(data.accuracy),
+    # Keep no more than needed: about 11 m is plenty to tell whether two phones stood at the same shop (AGREE).
+    lat, lon = round(data.lat, TIP_DECIMALS), round(data.lon, TIP_DECIMALS)
+    db.execute(insert(ShopPositionTip).values(ref_id=ref_id, lat=lat, lon=lon, accuracy=round(data.accuracy),
                                               voter_hash=_voter(data.device), ip_hash=_net(request), day=today,
                                               location_id=locations.here().id)
                .on_conflict_do_update(constraint="uq_shop_position_tips_voter",
-                                      set_={"lat": data.lat, "lon": data.lon, "accuracy": round(data.accuracy),
+                                      set_={"lat": lat, "lon": lon, "accuracy": round(data.accuracy),
                                             "day": today, "used_on": None}))
     db.flush()
     tips = db.scalars(select(ShopPositionTip).where(ShopPositionTip.ref_id == ref_id, ShopPositionTip.used_on.is_(None),
@@ -142,12 +146,14 @@ def report(ref_id: str, data: PositionIn, request: Request, db: Session = Depend
     near = [t for t in tips if metres((mine.lat, mine.lon), (t.lat, t.lon)) <= AGREE]
     saved = len({t.voter_hash for t in near}) >= 2 and len({t.ip_hash for t in near}) >= 2
     if saved and db.scalar(select(ShopPosition.source).where(ShopPosition.ref_id == ref_id)) in ("owner", "editor", "photo"):
-        db.commit()  # keep the tip; an editor stood there already, so residents don't move it
+        for t in near:  # an editor stood there already, so residents don't move it; the readings aren't needed
+            db.delete(t)
+        db.commit()
         return {"saved": True, "by": "editor", "needed": 0}
     if saved:
         _save(db, ref_id, sum(t.lat for t in near) / len(near), sum(t.lon for t in near) / len(near), "residents", None)
-        for t in near:
-            t.used_on = today
+        for t in near:  # used: deleted at once (app/retention.py)
+            db.delete(t)
     db.commit()
     return {"saved": saved, "by": "residents" if saved else None, "needed": 0 if saved else 1}
 

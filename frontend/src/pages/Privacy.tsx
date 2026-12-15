@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, request } from "../api";
 import { setConsent, useConsent } from "../ads";
 import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
 
-const UPDATED = "2026-11-24";
+const UPDATED = "2026-12-15";
+
+type Retention = { rules: { key: string; days: number; what_en: string; what_kn: string; what_te: string; why_en: string; why_kn: string; why_te: string }[]; runs_every_hours: number };
 
 export function Privacy() {
   const { t, locale, pick } = useLang();
@@ -13,6 +15,10 @@ export function Privacy() {
   const consent = useConsent();
   const cfg = useQuery({ queryKey: ["site-config"], queryFn: api.siteConfig, staleTime: 30 * 60_000 });
   const google = !!cfg.data?.adsense.enabled;
+  // Straight from the server's retention rules (backend/app/retention.py), so this list is what the code does.
+  const kept = useQuery({ queryKey: ["privacy-retention"], queryFn: () => request<Retention>("/privacy/retention"), staleTime: 60 * 60_000, retry: false });
+  const { lang } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   return (
     <div className="wrap article">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("privacy.title")}</nav>
@@ -37,6 +43,15 @@ export function Privacy() {
       <h2>{pick("Community board, blood donors and shop owners", "కమ్యూనిటీ బోర్డు, రక్తదాతలు, దుకాణ యజమానులు")}</h2>
       <p>{pick("Board posts show the name and phone number you choose to show, until the post expires or you remove it. Blood donors' names and numbers are encrypted, never shown on the site, and seen only by our volunteers to call you when a patient needs your blood group; you can remove yourself any time on the Blood donors page. Shop owners' changes are checked by an editor before they go live. When you report a post, we keep a one-way code made from your internet address (not the address itself) only to stop the same person reporting a post many times. If something on a page breaks, your browser sends us the error message and the page address, nothing personal.",
         "బోర్డు పోస్టుల్లో మీరు చూపించమన్న పేరు, ఫోన్ నంబర్ పోస్ట్ ముగిసే వరకు లేదా మీరు తీసేసే వరకు కనిపిస్తాయి. రక్తదాతల పేర్లు, నంబర్లు ఎన్‌క్రిప్ట్ చేస్తాం, సైట్‌లో ఎప్పుడూ చూపించం; రోగికి మీ గ్రూప్ రక్తం అవసరమైనప్పుడు ఫోన్ చేయడానికి మా వాలంటీర్లు మాత్రమే చూస్తారు. రక్తదాతల పేజీలో ఎప్పుడైనా తొలగించుకోవచ్చు. దుకాణ యజమానుల మార్పులను ఎడిటర్ పరిశీలించాకే ప్రచురిస్తాం. మీరు పోస్టుపై ఫిర్యాదు చేసినప్పుడు, ఒకే వ్యక్తి పదే పదే ఫిర్యాదు చేయకుండా మీ ఇంటర్నెట్ చిరునామా నుంచి తయారైన ఒక కోడ్‌ను మాత్రమే (చిరునామాను కాదు) ఉంచుతాం. పేజీలో ఏదైనా లోపం వస్తే, మీ బ్రౌజర్ ఆ లోపం సందేశాన్ని, పేజీ చిరునామాను మాత్రమే పంపుతుంది; వ్యక్తిగతమైనది ఏదీ కాదు.")} <Link to="/blood">{pick("Blood donors", "రక్తదాతలు")}</Link></p>
+      <h2 id="kept">{say("Kept for a while, then deleted automatically", "కొంతకాలం ఉంచి, ఆ తర్వాత ఆటోమేటిక్‌గా తొలగిస్తాం", "ಸ್ವಲ್ಪ ಕಾಲ ಇಟ್ಟು, ನಂತರ ತಾನಾಗಿಯೇ ಅಳಿಸಲಾಗುತ್ತದೆ")}</h2>
+      <p>{say("Some things you send are only needed for a short time. A clean-up runs on its own every few hours and deletes each of these when its time is up. Nobody has to remember to do it.",
+        "మీరు పంపే కొన్ని వివరాలు కొద్దికాలం మాత్రమే అవసరం. ప్రతి కొన్ని గంటలకు ఒకసారి తనంతట తానే నడిచే శుభ్రపరిచే పని, గడువు ముగిసినవాటిని తొలగిస్తుంది. ఎవరూ గుర్తుపెట్టుకోవాల్సిన అవసరం లేదు.",
+        "ನೀವು ಕಳುಹಿಸುವ ಕೆಲವು ವಿವರಗಳು ಸ್ವಲ್ಪ ಕಾಲ ಮಾತ್ರ ಬೇಕು. ಕೆಲವು ಗಂಟೆಗಳಿಗೊಮ್ಮೆ ತಾನಾಗಿಯೇ ನಡೆಯುವ ಸ್ವಚ್ಛತಾ ಕೆಲಸ, ಅವಧಿ ಮುಗಿದವನ್ನು ಅಳಿಸುತ್ತದೆ. ಯಾರೂ ನೆನಪಿಟ್ಟುಕೊಳ್ಳಬೇಕಿಲ್ಲ.")}</p>
+      {kept.data ? <ul className="kept-list" data-testid="privacy-retention">{kept.data.rules.map((r) => (
+        <li key={r.key}><strong>{say(`Deleted within ${r.days} days`, `${r.days} రోజుల్లో తొలగింపు`, `${r.days} ದಿನಗಳೊಳಗೆ ಅಳಿಸಲಾಗುತ್ತದೆ`)}</strong>
+          <span>{say(r.what_en, r.what_te, r.what_kn)}</span>
+          <span className="muted">{say(r.why_en, r.why_te, r.why_kn)}</span></li>))}</ul>
+        : <p className="small muted">{say("\"I'm here\" readings are deleted once used, and always within 30 days.", "\"నేను ఇక్కడ ఉన్నాను\" సమాచారాన్ని ఉపయోగించిన వెంటనే, ఎలాగైనా 30 రోజుల్లో తొలగిస్తాం.", "\"ನಾನು ಇಲ್ಲಿದ್ದೇನೆ\" ಮಾಹಿತಿಯನ್ನು ಬಳಸಿದ ತಕ್ಷಣ, ಹೇಗಾದರೂ 30 ದಿನಗಳೊಳಗೆ ಅಳಿಸಲಾಗುತ್ತದೆ.")}</p>}
       <h2>{t("privacy.h5")}</h2><p>{t("privacy.p5")} <Link to="/contact?type=other">{t("nav.contact")}</Link></p>
     </div>
   );

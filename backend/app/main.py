@@ -42,6 +42,8 @@ if settings.environment == "production" and settings.secret_key == "dev-only-sec
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     tasks = []
+    from . import retention
+    tasks.append(asyncio.create_task(retention.loop()))  # always: deleting data on time is not optional
     if settings.news_auto_refresh:
         tasks.append(asyncio.create_task(news.refresh_loop(settings.news_refresh_minutes)))
         tasks.append(asyncio.create_task(tirumala.watch_loop()))
