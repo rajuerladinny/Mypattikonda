@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useAreaChecks } from "./ApartmentChecks";
+import { addLink } from "./AddPlace";
 import { ANCHOR, HERE_ID, groupOrigins, type Origin } from "./myApartment";
 
 /* "My apartment": a button that opens a sheet (from the bottom on phones, a card on wider screens) with a search
@@ -88,7 +89,7 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere }: Props) {
           </div>)}
           {!groups.length && !anchorShown && <p className="apt-empty">{t("No apartment by that name nearby.", "ಈ ಹೆಸರಿನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹತ್ತಿರ ಇಲ್ಲ.")}</p>}
         </div>
-        <Link className="apt-missing" to={`/help-check${q.trim() ? `?apartment=${encodeURIComponent(q.trim())}` : ""}#add-apartment`}
+        <Link className="apt-missing" to={addLink("apartment", q)}
           data-testid="apartment-missing" onClick={close}>
           <strong>{t("Can't find your apartment? Add it", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸಿಗಲಿಲ್ಲವೇ? ಸೇರಿಸಿ")}</strong>
           <span>{waiting > 0

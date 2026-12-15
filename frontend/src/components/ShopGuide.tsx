@@ -1,3 +1,4 @@
+import { addLink, isShopKind } from "./AddPlace";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -41,7 +42,7 @@ function Coverage({kn}:{kn:boolean}){
       return <details key={home.name+k+radius}>
         <summary><ShopIcon kind={k}/>{groups[k][kn?1:0]}<b>{entries.length}</b></summary>
         {entries.map(s=><Result key={s.id} item={s} kn={kn}/>)}
-        <Link className="guide-add" to={"/add-place?"+new URLSearchParams({category:k,landmark:home.name})}>
+        <Link className="guide-add" to={isShopKind(k)?addLink("shop","",k):"/add-place?"+new URLSearchParams({category:k,landmark:home.name})}>
           + {!["kirana","bakeries","fruit-veg-flowers","salons","restaurants","pharmacies","cafes-juice","auto-repair","stationery-gifts"].includes(k)?(kn?"ಸ್ಥಳ ಸೂಚಿಸಿ":"Suggest a place"):kn?"ತಪ್ಪಿದ ಅಂಗಡಿ ಸೇರಿಸಿ":"Report a missing shop"}</Link>
       </details>;
     })}
