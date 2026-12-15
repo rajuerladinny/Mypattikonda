@@ -11,6 +11,10 @@
 * Confidence: in both sources, or OSM alone (a named, tagged feature someone mapped) → "high";
   Overture alone with its confidence ≥ 0.9 → "medium"; anything else goes to the review file, not the list.
 * --compare <existing area file> measures the result against a hand-checked list instead of writing it.
+* --rescue <existing area file> adds the apartments the file is missing, marked "check": true. Overture often files
+  an apartment block as a "historic site", "real estate" or "construction" business; its name ("… Apartments",
+  "… Enclave", "… Meadows") gives it away. The site shows a "check" place only after residents (or an editor)
+  confirm it really is an apartment there.
 
 Nothing is taken from Google Maps. Phone numbers, hours and websites are not copied into the list.
 """
@@ -18,6 +22,7 @@ Nothing is taken from Google Maps. Phone numbers, hours and websites are not cop
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import csv
 import json
 import math
@@ -93,6 +98,30 @@ NAME_RULES = [
 ]
 
 
+# Names that say "apartment block" more surely than APARTMENT_NAME alone, and names that say "business".
+HOME_WORDS = re.compile(r"woods\b|palms\b|springs\b|nilay|nivas|vista\b|lake ?view|block\b|phase\b", re.I)
+NOT_HOME = re.compile(r"hotel|lodge|\bpg\b|paying guest|hostel|\boyo\b|co-?living|school|college|clinic|hospital|store|mart\b|"
+                      r"bakery|salon|restaurant|caf[eé]|realty|real estate|propert|developer|builder|construction|interior|"
+                      r"office|associates|enterprises?|agency|agencies|consult|plots?\b|layout|bbmp|services?\b|finance|bank|"
+                      r"furniture|furnish|hardware|tiles|traders|trade\b|solutions|technolog|events?\b|caterer|bar\b|kitchen|biryani|"
+                      r"\borg\b|group\b|pvt|ltd|labs?\b|projects|installation|wood ?works|toy|mantapa|kalyana|orphan|ashrama|"
+                      r"home ?stay|spot on|commercial|entry gate|ice plant|\bford\b|mobile|applications|capgemini|microsoft|"
+                      r"unilever|awfis|mbrdi|\bsap\b|cowork|\bit park|tech park|garden layout|showroom|insurance|agent\b|glass|plywood|"
+                      r"fashion|cent(re|er)\b|academy|brew|\bmall\b|\bvr bengaluru|magic garden|presidential tower|tech ?park|\bgate\b|"
+                      r"solution|welfare|society|\btcs\b|igate|cowrks|regus|trust\b|outlet|theat(er|re)|cinema|computer|"
+                      r"health|glow|club\b|pharmacy|\bfish\b|samskara|appnest|fitness|\bgym\b|\bmma\b|garage|\bauto\b|"
+                      r"automo|repair|food court|motioncounty", re.I)
+RESCUE_MIN_CONFIDENCE = 0.3  # below this an Overture point is too often a stale or wrong pin
+# Overture categories an apartment block is never filed under on purpose, but often by mistake.
+NEVER_HOME_SOURCES = {"hotel", "lodging", "resort", "motel", "restaurant", "casual_eatery", "bar", "cafe", "school", "hospital"}
+
+
+def looks_like_apartment(name: str, category: str) -> bool:
+    """An apartment block Overture filed under another category (a "historic site", "real estate", "construction")."""
+    return (category not in NEVER_HOME_SOURCES and bool(APARTMENT_NAME.search(name) or HOME_WORDS.search(name))
+            and not NOT_HOME.search(name))
+
+
 def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
     p = math.radians
     h = math.sin(p(b[0] - a[0]) / 2) ** 2 + math.cos(p(a[0])) * math.cos(p(b[0])) * math.sin(p(b[1] - a[1]) / 2) ** 2
@@ -152,8 +181,11 @@ def from_overture(path: Path, anchor, radius_m) -> list[dict]:
                 continue
             c = r["category"] or ""
             by_name = next(((cat_, t) for rx, cat_, t in NAME_RULES if rx.search(name)), None) if c in GENERIC else None
-            if c in APARTMENT_SOURCES and APARTMENT_NAME.search(name):
+            misfiled = False
+            if c in APARTMENT_SOURCES and APARTMENT_NAME.search(name) and not NOT_HOME.search(name):
                 cat, typ = "apartments", "apartment"
+            elif c not in OVERTURE and not by_name and looks_like_apartment(name, c):
+                cat, typ, misfiled = "apartments", "apartment", True
             elif by_name:
                 cat, typ = by_name
             elif c in OVERTURE and c != "apartment":
@@ -165,7 +197,7 @@ def from_overture(path: Path, anchor, radius_m) -> list[dict]:
             if d > radius_m:
                 continue
             out.append({"id": "ovt-" + r["id"][:24], "name": name, "category": cat, "type": typ, "lat": lat, "lon": lon,
-                        "dist": d, "locality": "", "src": {"overture"}, "conf": float(r["confidence"] or 0)})
+                        "dist": d, "locality": "", "src": {"overture"}, "conf": float(r["confidence"] or 0), "misfiled": misfiled})
     return out
 
 
@@ -180,12 +212,15 @@ def merge(rows: list[dict]) -> list[dict]:
         else:
             twin["src"] = twin["src"] | r["src"]
             twin["conf"] = max(twin["conf"], r["conf"])
+            twin["misfiled"] = twin.get("misfiled", False) and r.get("misfiled", False)
     return kept
 
 
 def confidence(r: dict) -> str | None:
     if "osm" in r["src"]:
         return "high"
+    if r.get("misfiled"):
+        return None  # only its name says apartment: residents check it first
     return "medium" if r["conf"] >= 0.9 else None
 
 
@@ -220,6 +255,53 @@ def compare(found: list[dict], hand: dict) -> None:
     print(f"places the import has that the hand list doesn't: {len(new)}  {dict(Counter(f['category'] for f in new).most_common(8))}")
 
 
+def rescue(merged: list[dict], area_file: Path, area_name: str, today: str) -> list[dict]:
+    """Apartments the area file is missing, appended to it marked "check": true (residents confirm them on the site)."""
+    raw = area_file.read_text(encoding="utf-8")
+    data = json.loads(raw)
+    have = [norm(p["name"]) for p in data["places"]]
+    ids = {p["id"] for p in data["places"]}
+    found = []
+    for r in sorted(merged, key=lambda r: r["dist"]):
+        if r["category"] != "apartments" or confidence(r) or r["id"] in ids:
+            continue
+        if NOT_HOME.search(r["name"]) or ("osm" not in r["src"] and r["conf"] < RESCUE_MIN_CONFIDENCE):
+            continue
+        key = norm(r["name"])
+        if len(key) < 4 or any(same_name(key, h) for h in have):
+            continue
+        have.append(key)
+        p = place(r, area_name)
+        p.pop("confidence")
+        p["check"] = True
+        found.append(p)
+    if not found:
+        return []
+    note = (f"Apartments the map data files under another category (often \"historic site\" or \"real estate\"), found by "
+            f"their names by scripts/area_import.py --rescue, {today}. Overture Maps Places (CDLA-Permissive-2.0). "
+            "Marked check: shown on the site only after residents or an editor confirm each one.")
+    data["notes"].append(note)
+    for p in found:
+        p["batch"] = len(data["notes"]) - 1
+    if '\n    {"id"' in raw:  # one place per line (the hand-kept lists): keep that layout
+        lines = raw.rstrip("\n").split("\n")
+        end = max(i for i, l in enumerate(lines) if l.startswith('    {"id"'))
+        notes_end = next(i for i, l in enumerate(lines) if l == "  ],")
+        lines[notes_end - 1] += ","
+        lines.insert(notes_end, "    " + json.dumps(note, ensure_ascii=False))
+        end += 1
+        lines[end] += ","
+        lines[end + 1:end + 1] = ["    " + json.dumps(p, ensure_ascii=False, separators=(",", ":")) + ("," if i < len(found) - 1 else "")
+                                  for i, p in enumerate(found)]
+        out = "\n".join(lines) + ("\n" if raw.endswith("\n") else "")
+    else:
+        data["places"].extend(found)
+        out = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+    assert json.loads(out)["places"][-len(found):] == found
+    area_file.write_text(out, encoding="utf-8")
+    return found
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--area", required=True)
@@ -233,6 +315,7 @@ def main() -> None:
     ap.add_argument("--overture", type=Path, help="CSV from scripts/overture_fetch.py")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--compare", type=Path)
+    ap.add_argument("--rescue", type=Path, help="an existing area file: append the apartments it is missing, marked check")
     a = ap.parse_args()
     anchor = tuple(float(x) for x in a.anchor.split(","))
     radius_m = int(a.radius * 1000)
@@ -256,6 +339,12 @@ def main() -> None:
     both = sum(len(r["src"]) > 1 for r in merged)
     print(f"merged: {len(merged)} places ({both} in both sources); list {len(good)}, review {len(review)}")
     print("by category:", dict(Counter(p["category"] for p in good).most_common()))
+    if a.rescue:
+        found = rescue(merged, a.rescue, a.name, date.today().isoformat())
+        print(f"rescue: {len(found)} apartments added to {a.rescue} for residents to check")
+        for p in found:
+            print(f"  {p['band']:>5} m  {p['name']}")
+        return
     if a.compare:
         compare(good, json.loads(a.compare.read_text(encoding="utf-8")))
         return

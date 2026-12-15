@@ -2342,6 +2342,31 @@ class AreaPlace(LocationScoped, Base):
     pos_source: Mapped[str | None] = mapped_column(String(20))  # pilot, osm, overture or estimate
     pos_accuracy: Mapped[int | None] = mapped_column(Integer)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # "check": found only by its name in the map data (scripts/area_import.py --rescue); shown once residents or an
+    # editor confirm it. decided: "confirmed" or "hidden", set by those answers and never by the file sync.
+    check: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    decided: Mapped[str | None] = mapped_column(String(10))
+    decided_on: Mapped[date | None] = mapped_column(Date)
+
+
+AREA_CHECK_ANSWERS = ("yes", "no")
+
+
+class AreaPlaceCheck(LocationScoped, Base):
+    """A resident's answer on an area place marked "check": is this really an apartment, here? Three phones from at
+    least two connections agreeing confirm it (or hide it); an editor's answer decides at once. Only keyed hashes of
+    the phone's random id and of the connection are kept."""
+
+    __tablename__ = "area_place_checks"
+    __table_args__ = (UniqueConstraint("area_place_id", "voter_hash", name="uq_area_place_checks_voter"),
+                      CheckConstraint(_in("answer", AREA_CHECK_ANSWERS), name="area_place_check_answer"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    area_place_id: Mapped[int] = mapped_column(ForeignKey("area_places.id", ondelete="CASCADE"), index=True)
+    answer: Mapped[str] = mapped_column(String(3))
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)
 
 
 class PinLink(LocationScoped, Base):
