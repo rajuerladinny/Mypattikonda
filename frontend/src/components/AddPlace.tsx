@@ -17,7 +17,7 @@ export const SHOP_KINDS: [string, string, string][] = [
   ["kirana", "Grocery", "ದಿನಸಿ"], ["bakeries", "Bakery", "ಬೇಕರಿ"], ["fruit-veg-flowers", "Fruit & veg", "ಹಣ್ಣು ತರಕಾರಿ"],
   ["pharmacies", "Pharmacy", "ಔಷಧಾಲಯ"], ["restaurants", "Restaurant", "ಉಪಾಹಾರ ಗೃಹ"], ["cafes-juice", "Juice & café", "ಜ್ಯೂಸ್ ಕೆಫೆ"],
   ["salons", "Salon", "ಸಲೂನ್"], ["auto-repair", "Mechanic", "ಮೆಕ್ಯಾನಿಕ್"], ["stationery-gifts", "Stationery & gifts", "ಸ್ಟೇಷನರಿ ಮತ್ತು ಉಡುಗೊರೆ"],
-  ["gyms-yoga", "Gym & yoga", "ಜಿಮ್ ಮತ್ತು ಯೋಗ"],
+  ["gyms-yoga", "Gym & yoga", "ಜಿಮ್ ಮತ್ತು ಯೋಗ"], ["home-hardware", "Hardware", "ಹಾರ್ಡ್‌ವೇರ್"],
 ];
 export const isShopKind = (c: string) => SHOP_KINDS.some(([k]) => k === c);
 /** Link to the add form, carrying what the resident searched for. */

@@ -103,3 +103,31 @@ def test_misfiled_apartments_go_to_review_and_rescue_marks_them_check(tmp_path):
     assert added["check"] is True and added["category"] == "apartments" and added["pos"] == "overture" and added["batch"] == 1
     assert "confidence" not in added and len(data["notes"]) == 2
     assert ai.rescue(merged, area, "T", "2026-12-15") == []  # running it again adds nothing
+
+
+def test_fill_adds_hardware_shops_the_list_is_missing(tmp_path):
+    rows = ai.from_osm([osm(1, "Pooja Hardware", 13.001, 77.7, shop="hardware"),
+                        osm(2, "Ultra Sofas", 13.002, 77.7, shop="furniture")], ANCHOR, 5000)
+    assert {r["name"]: (r["category"], r["type"]) for r in rows} == {
+        "Pooja Hardware": ("home-hardware", "hardware"), "Ultra Sofas": ("home-hardware", "furniture")}
+    ov = overture_csv(tmp_path, [
+        ["a" * 30, "Krishna Glass Plywood and Hardware", "hardware_home_and_garden_store", 13.003, 77.7, 0.68],
+        ["b" * 30, "Krishan Light and Electrical", "hardware_home_and_garden_store", 13.004, 77.7, 0.64],
+        ["c" * 30, "Mamatha Hardware", "hardware_home_and_garden_store", 13.005, 77.7, 0.4],  # unsure: residents check
+        ["d" * 30, "Neo Nippon Paint (India) Private Limited", "hardware_home_and_garden_store", 13.006, 77.7, 0.85],  # an office
+        ["e" * 30, "Conic Electronics", "hardware_home_and_garden_store", 13.007, 77.7, 0.9],  # not hardware
+        ["f" * 30, "Shivam Nursery", "hardware_home_and_garden_store", 13.008, 77.7, 0.9],
+        ["g" * 30, "Sri Ram Paints", "shopping", 13.009, 77.7, 0.6],  # a broad category: the name decides
+        ["h" * 30, "Old Hardware", "hardware_home_and_garden_store", 13.010, 77.7, 0.1]])  # too unsure
+    merged = ai.merge(rows + ai.from_overture(ov, ANCHOR, 5000))
+    area = tmp_path / "area.json"
+    area.write_text(json.dumps({"area": "t", "town": "bengaluru", "notes": ["first"], "places": [
+        {"id": "x", "name": "Pooja Hardware", "category": "home-hardware", "type": "hardware", "area": "T", "band": 250, "list": "retail"}]}))
+    found = ai.fill(merged, area, "T", "2026-12-15", "home-hardware")
+    by = {p["name"]: p for p in found}
+    assert set(by) == {"Ultra Sofas", "Krishna Glass Plywood and Hardware", "Krishan Light and Electrical", "Mamatha Hardware",
+                       "Sri Ram Paints"}  # Pooja Hardware is already listed
+    assert by["Krishan Light and Electrical"]["type"] == "lighting" and by["Sri Ram Paints"]["type"] == "hardware" and by["Ultra Sofas"]["pos"] == "osm"
+    assert by["Mamatha Hardware"]["check"] is True and "check" not in by["Krishna Glass Plywood and Hardware"]
+    assert all(p["list"] == "retail" and p["batch"] == 1 and "confidence" not in p for p in found)
+    assert ai.fill(merged, area, "T", "2026-12-15", "home-hardware") == []  # running it again adds nothing

@@ -47,6 +47,21 @@ apartment?" in the My apartment picker): three phones from two connections answe
 confirm it, and it joins the lists and My apartment by itself; three saying "no" hide it. An editor's answer decides
 at once. The decision lives in the database (`area_places.decided`), so later file syncs keep it.
 
+## Filling a shop category the list is missing
+
+The Kodigehalli list started as a hand-checked list, and the map import was only used to rescue apartments, so a
+category nobody hand-listed stayed empty. Home & hardware had one shop (December 2026), and the import had no rule
+for hardware shops either (OpenStreetMap's `shop=hardware` fell into "other retailers", Overture's
+`hardware_home_and_garden_store` was ignored). `scripts/area_import.py … --fill home-hardware --into
+data/places/<area>.json` appends the category's shops the file doesn't have:
+
+* OpenStreetMap shops (hardware, paint, electrical, lighting, tiles, building materials, furniture…) are listed;
+* Overture shops need a hardware or home word in the name (Overture files appliance showrooms, nurseries and design
+  studios under the same category). At least 50% sure: listed. 30–50%: marked `check` for residents;
+* company offices (Private Limited, factory, warehouse…) and services (construction, works, contractors) are left out.
+
+Run it again after new data: it adds only what is still missing.
+
 ### Apartments residents add on the site
 
 Places whose id starts with `added-` aren't in these files: residents added them from "Can't find your apartment? Add it" (`POST /api/area-apartments`). They wait for a check like the rescued apartments and are never retired by the start-up sync. To make one permanent, copy it into the file with the same id.

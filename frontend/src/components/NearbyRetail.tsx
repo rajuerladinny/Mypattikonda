@@ -95,12 +95,12 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     {types.length>6 ? <label className="retail-origin">{kn?"ಸ್ಥಳದ ಪ್ರಕಾರ":"Place type"}
       <select className="input" value={chosen??""} onChange={e=>{setKind(e.target.value);setExpanded(false)}}>
         <option value="">{kn?"ಎಲ್ಲ":"All"}</option>
-        {types.map(type=><option key={type} value={type}>{labels[type][kn?1:0]}</option>)}
+        {types.map(type=><option key={type} value={type}>{labels[type]?.[kn?1:0]??type}</option>)}
       </select>
     </label> : types.length>1 && <div className="retail-types" role="group" aria-label={kn?"ಸ್ಥಳದ ಪ್ರಕಾರ":"Place type"}>
       {["",...types].map(type=><button type="button" key={type} className="chip"
         aria-pressed={(chosen??"")===type} onClick={()=>{setKind(type);setExpanded(false)}}>
-        {type && <ShopIcon kind={type}/>}{type ? labels[type as keyof typeof labels][kn?1:0] : kn?"ಎಲ್ಲ":"All"}
+        {type && <ShopIcon kind={type}/>}{type ? (labels[type]?.[kn?1:0]??type) : kn?"ಎಲ್ಲ":"All"}
       </button>)}
     </div>}
     <label className="retail-origin">{kn?"ನಡಿಗೆ ಮಾರ್ಗದ ಆರಂಭ":"Walking directions from"}
@@ -117,7 +117,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
       return <article key={s.id} className={editor?"has-here":undefined}>
         <ShopIcon kind={s.type}/>
-        <div className="shop-info"><small>{labels[s.type][kn?1:0]}</small>
+        <div className="shop-info"><small>{labels[s.type]?.[kn?1:0]??s.type}</small>
           <strong>{s.name}</strong><span>{s.area}</span></div>
         {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
         <div className="shop-tools">

@@ -47,7 +47,26 @@ DEFAULT_TYPE = {
     "schools": "school", "transport-stops": "bus", "hotels-lodges": "hotel", "stationery-gifts": "stationery",
     "gyms-yoga": "gym", "places-of-worship": "temple", "parks": "park", "banks-atms": "bank", "pet-care": "grooming",
     "tuition-preschools": "preschool", "malls-entertainment": "mall", "apartments": "apartment", "colleges": "college",
+    "home-hardware": "hardware",
 }
+# Home & hardware. backend/app/osm_import.py files these OpenStreetMap shops as "other-retailers" (the town lists
+# have no such category), so the area import reads the shop tag itself.
+HARDWARE_OSM = {"hardware": "hardware", "doityourself": "hardware", "paint": "hardware", "electrical": "electrical",
+                "lighting": "lighting", "building_materials": "hardware", "tiles": "hardware", "bathroom_furnishing": "hardware",
+                "plumbing": "hardware", "trade": "hardware", "glaziery": "hardware", "furniture": "furniture",
+                "interior_decoration": "furniture", "curtain": "furniture", "flooring": "hardware"}
+# A company office, factory or depot filed as a store, not a shop a resident walks into.
+NOT_A_SHOP = re.compile(r"private limited|\bpvt\b|\bltd\b|\blimited\b|corporat|head ?office|\boffice\b|factory|manufactur|"
+                        r"warehouse|godown|industries|exports?\b|\bllp\b", re.I)
+# Overture files appliance showrooms, nurseries and design studios as "hardware, home and garden" too: an Overture-only
+# shop needs one of these words in its name to count as Home & hardware.
+HARDWARE_NAME = re.compile(r"hardware|\bpaints?\b|colou?r|electricals?\b|electric\b|plumbing|sanitar|\btiles?\b|ceramic|granite|marble|"
+                           r"ply ?woods?\b|plywoods?|glass|timber|laminate|\bpvc\b|doors?\b|aluminium|\btools?\b|pumps?\b|lights?\b|"
+                           r"lighting|furniture|furnitures|furnish|interiors?\b|curtains?\b|blinds\b|sofas?\b|mattress|decor\b|steel", re.I)
+NOT_A_HARDWARE_SHOP = re.compile(r"construction|engineering|\bcivil\b|painting service|\bworks\b|contractor|nursery|"
+                                 r"electronics|appliances?\b", re.I)
+HARDWARE_TYPE = [(re.compile(r"lights?\b|lighting|lamps?\b", re.I), "lighting"), (re.compile(r"electric", re.I), "electrical"),
+                 (re.compile(r"furniture|furnish|interior|modular|decor|sofa|mattress|curtain", re.I), "furniture")]
 OSM_TYPE = [  # (key, value, type), first match wins
     ("amenity", "hospital", "hospital"), ("amenity", "dentist", "dental"), ("healthcare", "laboratory", "lab"),
     ("healthcare", "physiotherapist", "physio"), ("amenity", "atm", "atm"), ("shop", "supermarket", "supermarket"),
@@ -81,6 +100,7 @@ OVERTURE = {
     "park": ("parks", "park"), "bank_or_credit_union": ("banks-atms", "bank"), "atm": ("banks-atms", "atm"),
     "animal_or_pet_service": ("pet-care", "grooming"), "shopping_mall": ("malls-entertainment", "mall"),
     "apartment": ("apartments", "apartment"),
+    "hardware_home_and_garden_store": ("home-hardware", "hardware"),
 }
 APARTMENT_SOURCES = {"apartment", "real_estate_service", ""}
 # Overture's broad categories say little ("shopping", "restaurant"); a clear word in the name says more.
@@ -95,6 +115,8 @@ NAME_RULES = [
     (re.compile(r"salon|beauty|parlou?r|unisex|barber|spa\b", re.I), "salons", "salon"),
     (re.compile(r"juice|chai|\btea\b|coffee|caf[eé]", re.I), "cafes-juice", "cafe"),
     (re.compile(r"vegetables?|fruits?|flowers?|florist", re.I), "fruit-veg-flowers", "produce"),
+    (re.compile(r"hardware|\bpaints?\b|electricals?\b|plumbing|sanitary|sanitar(y|ies)|\btiles\b|plywood|ply ?woods?\b|"
+                r"glass and|timber", re.I), "home-hardware", "hardware"),
 ]
 
 
@@ -153,7 +175,7 @@ def from_osm(elements: list[dict], anchor, radius_m) -> list[dict]:
         name = (tags.get("name:en") or tags.get("name") or "").strip()
         lat = el.get("lat", (el.get("center") or {}).get("lat"))
         lon = el.get("lon", (el.get("center") or {}).get("lon"))
-        cat = category_for(tags)
+        cat = "home-hardware" if tags.get("shop") in HARDWARE_OSM else category_for(tags)
         if not name or not norm(name) or lat is None or lon is None:
             continue
         if cat in (None, "other-retailers") and APARTMENT_NAME.search(name) and tags.get("building") in ("apartments", "residential"):
@@ -165,7 +187,7 @@ def from_osm(elements: list[dict], anchor, radius_m) -> list[dict]:
         d = metres(anchor, (lat, lon))
         if d > radius_m:
             continue
-        typ = next((t for k, v, t in OSM_TYPE if tags.get(k) == v), DEFAULT_TYPE[cat])
+        typ = HARDWARE_OSM[tags["shop"]] if cat == "home-hardware" else next((t for k, v, t in OSM_TYPE if tags.get(k) == v), DEFAULT_TYPE[cat])
         locality = (tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:place") or "").strip()
         out.append({"id": f"osm-{el['type']}-{el['id']}", "name": name, "category": cat, "type": typ, "lat": lat, "lon": lon,
                     "dist": d, "locality": locality, "src": {"osm"}, "conf": 1.0})
@@ -192,6 +214,8 @@ def from_overture(path: Path, anchor, radius_m) -> list[dict]:
                 cat, typ = OVERTURE[c]
             else:
                 continue
+            if cat == "home-hardware":
+                typ = next((t for rx, t in HARDWARE_TYPE if rx.search(name)), typ)
             lat, lon = float(r["lat"]), float(r["lon"])
             d = metres(anchor, (lat, lon))
             if d > radius_m:
@@ -255,31 +279,68 @@ def compare(found: list[dict], hand: dict) -> None:
     print(f"places the import has that the hand list doesn't: {len(new)}  {dict(Counter(f['category'] for f in new).most_common(8))}")
 
 
-def rescue(merged: list[dict], area_file: Path, area_name: str, today: str) -> list[dict]:
-    """Apartments the area file is missing, appended to it marked "check": true (residents confirm them on the site)."""
-    raw = area_file.read_text(encoding="utf-8")
-    data = json.loads(raw)
+def _missing(merged: list[dict], data: dict, category: str):
+    """Rows of one category the area file doesn't have yet (not the same id, nor the same name), nearest first."""
     have = [norm(p["name"]) for p in data["places"]]
     ids = {p["id"] for p in data["places"]}
-    found = []
     for r in sorted(merged, key=lambda r: r["dist"]):
-        if r["category"] != "apartments" or confidence(r) or r["id"] in ids:
-            continue
-        if NOT_HOME.search(r["name"]) or ("osm" not in r["src"] and r["conf"] < RESCUE_MIN_CONFIDENCE):
-            continue
         key = norm(r["name"])
-        if len(key) < 4 or any(same_name(key, h) for h in have):
+        if r["category"] != category or r["id"] in ids or len(key) < 4 or any(same_name(key, h) for h in have):
             continue
         have.append(key)
+        yield r
+
+
+def rescue(merged: list[dict], area_file: Path, area_name: str, today: str) -> list[dict]:
+    """Apartments the area file is missing, appended to it marked "check": true (residents confirm them on the site)."""
+    data = json.loads(area_file.read_text(encoding="utf-8"))
+    found = []
+    for r in _missing(merged, data, "apartments"):
+        if confidence(r) or NOT_HOME.search(r["name"]) or ("osm" not in r["src"] and r["conf"] < RESCUE_MIN_CONFIDENCE):
+            continue
         p = place(r, area_name)
         p.pop("confidence")
         p["check"] = True
         found.append(p)
-    if not found:
-        return []
     note = (f"Apartments the map data files under another category (often \"historic site\" or \"real estate\"), found by "
             f"their names by scripts/area_import.py --rescue, {today}. Overture Maps Places (CDLA-Permissive-2.0). "
             "Marked check: shown on the site only after residents or an editor confirm each one.")
+    return _append(area_file, found, note)
+
+
+FILL_SHOWN = 0.5  # --fill: Overture's confidence from which a shop is listed straight away; below, residents check it
+
+
+def fill(merged: list[dict], area_file: Path, area_name: str, today: str, category: str) -> list[dict]:
+    """Shops of one category the area file is missing. In OpenStreetMap, or Overture at least FILL_SHOWN sure: listed.
+    Overture less sure (down to RESCUE_MIN_CONFIDENCE): marked "check" for residents. Company offices are left out."""
+    data = json.loads(area_file.read_text(encoding="utf-8"))
+    found = []
+    for r in _missing(merged, data, category):
+        osm = "osm" in r["src"]
+        if NOT_A_SHOP.search(r["name"]):
+            continue
+        if category == "home-hardware" and (NOT_A_HARDWARE_SHOP.search(r["name"]) or not (osm or HARDWARE_NAME.search(r["name"]))):
+            continue
+        if not osm and r["conf"] < RESCUE_MIN_CONFIDENCE:
+            continue
+        p = place(r, area_name)
+        p.pop("confidence")
+        if not osm and r["conf"] < FILL_SHOWN:
+            p["check"] = True
+        found.append(p)
+    note = (f"{category} shops from OpenStreetMap (© OpenStreetMap contributors, ODbL) and Overture Maps Places "
+            f"(CDLA-Permissive-2.0), added by scripts/area_import.py --fill {category}, {today}. Not visited by Mana Ooru; "
+            f"positions are the map data's (≈30 m OSM, ≈50 m Overture). Places Overture is less than {int(FILL_SHOWN * 100)}% "
+            "sure of are marked check: shown only after residents or an editor confirm them. Company offices are left out.")
+    return _append(area_file, found, note)
+
+
+def _append(area_file: Path, found: list[dict], note: str) -> list[dict]:
+    if not found:
+        return []
+    raw = area_file.read_text(encoding="utf-8")
+    data = json.loads(raw)
     data["notes"].append(note)
     for p in found:
         p["batch"] = len(data["notes"]) - 1
@@ -316,6 +377,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--compare", type=Path)
     ap.add_argument("--rescue", type=Path, help="an existing area file: append the apartments it is missing, marked check")
+    ap.add_argument("--fill", metavar="CATEGORY", help="with --into: append that category's shops the area file is missing")
+    ap.add_argument("--into", type=Path, help="the area file --fill appends to")
     a = ap.parse_args()
     anchor = tuple(float(x) for x in a.anchor.split(","))
     radius_m = int(a.radius * 1000)
@@ -344,6 +407,12 @@ def main() -> None:
         print(f"rescue: {len(found)} apartments added to {a.rescue} for residents to check")
         for p in found:
             print(f"  {p['band']:>5} m  {p['name']}")
+        return
+    if a.fill:
+        found = fill(merged, a.into, a.name, date.today().isoformat(), a.fill)
+        print(f"fill: {len(found)} {a.fill} added to {a.into}, {sum(1 for p in found if p.get('check'))} marked check")
+        for p in found:
+            print(f"  {p['band']:>5} m  {'check ' if p.get('check') else 'listed'}  {p['type']:9} {p['name']}")
         return
     if a.compare:
         compare(good, json.loads(a.compare.read_text(encoding="utf-8")))

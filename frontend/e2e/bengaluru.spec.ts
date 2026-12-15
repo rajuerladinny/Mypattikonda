@@ -948,7 +948,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(383);
+    await expect(copy.locator("article")).toHaveCount(476);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -961,7 +961,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(23);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("335 / 383");
+  await expect(panel.getByRole("status")).toContainText("367 / 476");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1075,7 +1075,8 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
       if(expected.length>4) await panel.getByRole("button",{name:"See all "+expected.length,exact:true}).click();
       const names=panel.locator("article strong");
       await expect(names).toHaveCount(expected.length);
-      expect((await names.allTextContents()).sort()).toEqual(expected.map(row=>row.name).sort());
+      // Poll: two categories in a row can hold the same number of places, so the count alone can match the old list.
+      await expect.poll(async()=>(await names.allTextContents()).sort()).toEqual(expected.map(row=>row.name).sort());
     }
   }
 });
@@ -1405,7 +1406,7 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
   const checks = page.getByTestId("apartment-checks");
   const firstName = async () => (await checks.getByTestId("apartment-check").first().locator("strong").innerText()).trim();
   await page.goto("/bengaluru/help-check?lang=en");
-  await expect(checks).toContainText("Apartments waiting for a check");
+  await expect(checks).toContainText(/Apartments (and shops )?waiting for a check/);
   const asked = await firstName();
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   const panel = page.locator(".near-retail");
