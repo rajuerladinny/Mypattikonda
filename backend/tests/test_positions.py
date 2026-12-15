@@ -57,3 +57,66 @@ def test_editor_saves_at_once_residents_cannot_move_it_and_editor_can_remove(cli
     assert any(c["kind"] == "position" and c["slug"] == SHOP for c in changes)
     assert client.delete(f"/api/admin/local-positions/{SHOP}", headers={**editor, "X-Location": BLR}).status_code == 200
     assert _saved(client) == {}
+
+
+# --- Area reference lists (data/places/<area>.json) in the database, with where each position came from ---
+
+from app import area_places  # noqa: E402
+from app import locations  # noqa: E402
+from app.models import AreaPlace  # noqa: E402
+from sqlalchemy import select  # noqa: E402
+
+
+
+def _area(client):
+    return client.get("/api/area-places?area=kodigehalli", headers={"X-Location": BLR}).json()["positions"]
+
+
+def test_area_file_loads_every_place_with_its_source(db):
+    data = area_places.files()["kodigehalli"]
+    assert data["town"] == BLR and len(data["places"]) >= 379
+    assert len({p["id"] for p in data["places"]}) == len(data["places"])  # ids are unique
+    for p in data["places"]:
+        assert p["list"] in ("retail", "places", "education")
+        assert ("lat" in p) == ("pos" in p) == ("acc" in p)
+        if "pos" in p:
+            assert p["pos"] in area_places.TRUST and p["acc"] <= 210
+    assert area_places.sync(db) == [f"area kodigehalli: {len(data['places'])} added, 0 updated, 0 retired"]
+    assert area_places.sync(db) == []  # nothing changed the second time
+
+
+def test_sync_updates_and_retires(db, monkeypatch):
+    real = area_places.files()["kodigehalli"]
+    area_places.sync(db)
+    fake = {**real, "places": [{**real["places"][0], "name": "Renamed"}, *real["places"][2:]]}
+    monkeypatch.setattr(area_places, "files", lambda: {"kodigehalli": fake})
+    assert area_places.sync(db) == ["area kodigehalli: 0 added, 1 updated, 1 retired"]
+    with locations.using(BLR):
+        gone = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == real["places"][1]["id"]))
+        assert gone.active is False
+
+
+def test_area_positions_follow_the_trust_order(client, db, nets, editor):
+    area_places.sync(db)
+    got = _area(client)
+    placed = [p for p in area_places.files()["kodigehalli"]["places"] if "pos" in p]
+    assert len(got) == len(placed) and SHOP not in got
+    pilot = next(p for p in placed if p["pos"] == "pilot")
+    assert got[pilot["id"]][2:] == ["pilot", 10]
+    assert {v[2] for v in got.values()} == {"pilot", "osm", "overture", "estimate"}
+    _tip(client, 9, headers=editor)  # an editor stands at a shop the file has no position for
+    assert _area(client)[SHOP] == [round(AT[0], 5), round(AT[1], 5), "editor", 15]
+    assert client.get("/api/area-places", headers={"X-Location": "pattikonda"}).json()["positions"] == {}
+
+
+def test_coverage_counts_and_walking_list(client, db, editor):
+    area_places.sync(db)
+    assert client.get("/api/admin/area-places/coverage", headers={"X-Location": BLR}).status_code in (401, 403)
+    got = client.get("/api/admin/area-places/coverage", headers={**editor, "X-Location": BLR}).json()
+    places = area_places.files()["kodigehalli"]["places"]
+    assert sum(got["total"].values()) == len(places)
+    assert got["total"]["exact"] == sum(1 for p in places if p.get("acc", 999) <= 50)
+    assert got["total"]["estimate"] == sum(1 for p in places if 50 < p.get("acc", 0))
+    bands = [w["band"] for w in got["walk"]]
+    assert bands == sorted(bands) and len(got["walk"]) == got["total"]["estimate"] + got["total"]["none"]
+    assert set(got["categories"]["apartments"]) == {"exact", "estimate", "none"}

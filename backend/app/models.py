@@ -2318,3 +2318,27 @@ class ShopPosition(LocationScoped, Base):
     source: Mapped[str] = mapped_column(String(20))  # "residents" or "editor"
     saved_on: Mapped[date] = mapped_column(Date)
     saved_by: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+
+
+class AreaPlace(LocationScoped, Base):
+    """One place from an area's reference list (data/places/<area>.json), loaded at start-up by app.area_places.
+    The file says where its position came from (pos_source) and how far off it may be (pos_accuracy, metres);
+    a saved ShopPosition (editor or residents standing there) beats it. Rows dropped from the file are kept, inactive."""
+
+    __tablename__ = "area_places"
+    __table_args__ = (UniqueConstraint("location_id", "ref_id", name="uq_area_places_ref"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref_id: Mapped[str] = mapped_column(String(64))
+    area: Mapped[str] = mapped_column(String(64), index=True)
+    list: Mapped[str] = mapped_column(String(20))  # retail, places or education (which site list shows it)
+    name: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(40))
+    type: Mapped[str] = mapped_column(String(40))
+    locality: Mapped[str] = mapped_column(String(200))
+    band: Mapped[int] = mapped_column(Integer)  # metres from the area's anchor, rounded up
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
+    pos_source: Mapped[str | None] = mapped_column(String(20))  # pilot, osm, overture or estimate
+    pos_accuracy: Mapped[int | None] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)

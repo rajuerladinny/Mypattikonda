@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from .auth import hash_password
 from .db import SessionLocal
-from . import repo_photos
+from . import area_places, repo_photos
 from .models import AdminUser, Slide
 from .seed import dev_sample, seed
 
@@ -30,6 +30,7 @@ def run() -> list[str]:
         prepare_fieldwork(db)
         done.append("built-in content checked")
         done += [f"photo {line}" for line in repo_photos.sync(db)]
+        done += area_places.sync(db)
         email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         password = os.environ.get("ADMIN_PASSWORD", "")
         if email and password:

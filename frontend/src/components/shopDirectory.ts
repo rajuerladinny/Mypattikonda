@@ -21,7 +21,7 @@ export const groupKeys=Object.keys(groups) as Group[];
 export type Entry={name:string;area:string;category:Group;type:string;band:number;id:string;tip?:boolean};
 export const directory:Entry[]=[
   ...residentTips.map(s=>({name:s.name,area:s.landmark,id:s.placeId,type:"store",category:"kirana" as const,tip:true,band:100})),
-  ...localRetail,
+  ...(localRetail as unknown as Entry[]),
 ];
 const index=directory.map(s=>[s.name,s.area,s.type,s.type==="pu"?"PU PUC pre university ಪಿಯು":s.type==="dairy"?"milk ಹಾಲು పాలు":"",...groups[s.category],
   ...localAliases(s.name)]);

@@ -16,16 +16,17 @@ type Row = { id: string; name: string; category: string; band: number };
 type Located = Row & { lat: number; lon: number };
 export const isLocated = (s: object): s is Located => typeof (s as { lat?: unknown }).lat === "number";
 
-/* Positions saved on the site by people standing at a place ("I'm here"), by list id. They are added to the
-   OpenStreetMap ones above and win over them. Loaded once per page and refreshed after a save. */
-export type Positions = Record<string, [number, number]>;
+/* Best known positions from the server's area list (/api/area-places), by list id: [lat, lon, source, metres].
+   A position saved on the site by people standing at a place ("I'm here") wins over the bundled file's.
+   Loaded once per page and refreshed after a save. */
+export type Positions = Record<string, [number, number, string?, number?]>;
 let saved: Positions = {};
 let loading: Promise<void> | null = null;
 const POS_EVENT = "mana-ooru-positions";
 
 export function refreshPositions(): Promise<void> {
-  loading = request<Positions>("/local-positions")
-    .then((p) => { saved = p ?? {}; })
+  loading = request<{ positions: Positions }>("/area-places?area=kodigehalli")
+    .then((p) => { saved = p?.positions ?? {}; })
     .catch(() => { /* offline: keep what we have */ })
     .finally(() => window.dispatchEvent(new Event(POS_EVENT)));
   return loading;
@@ -45,7 +46,10 @@ export function usePositions(): Positions {
 
 /** Rows with the saved positions applied. */
 export function withPositions<T extends { id: string }>(rows: readonly T[], pos: Positions): T[] {
-  return rows.map((s) => (pos[s.id] ? { ...s, lat: pos[s.id][0], lon: pos[s.id][1] } : s));
+  return rows.map((s) => {
+    const p = pos[s.id];
+    return p ? { ...s, lat: p[0], lon: p[1], ...(p[2] ? { pos: p[2] } : {}) } : s;
+  });
 }
 
 /** Apartments a resident can pick: Sowmya Sankalp first, then every listed apartment, nearest to Sowmya Sankalp
