@@ -1341,3 +1341,50 @@ test("editors see position coverage and save a place's position from a photo's G
   expect(Math.abs(got.lat - 13.0049)).toBeLessThan(0.00001);
   expect(Math.abs(got.lon - 77.7304)).toBeLessThan(0.00001);
 });
+
+test("editors make a one-time owner pin link; the owner saves the shop's position from it", async ({ page, context }) => {
+  const SHOP = "ChIJHzz7gF8RrjsRWqB2fPIMgJo";
+  await page.route("**/api/admin/area-places/coverage**", r => r.fulfill({ json: {
+    area: "kodigehalli", total: { exact: 169, estimate: 10, none: 200 }, categories: { kirana: { exact: 4, estimate: 1, none: 18 } },
+    walk: [{ id: SHOP, name: "Kaveri Provision Store", category: "kirana", band: 250, pos: null }] } }));
+  let made: unknown = null;
+  await page.route("**/api/admin/pin-links", r => { made = r.request().postDataJSON();
+    return r.fulfill({ json: { url: "https://mana-ooru.com/bengaluru/pin#k3y-For-Test", name: "Kaveri Provision Store", expires_on: "2026-12-29" } }); });
+  await page.goto("/bengaluru/admin?tab=Pilot&lang=en");
+  await page.locator("#em").fill(EDITOR.email);
+  await page.locator("#pw").fill(EDITOR.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.locator(".pilot-nav").getByRole("button", { name: "Positions" }).click();
+  const row = page.getByTestId("walk-row").filter({ hasText: "Kaveri Provision Store" });
+  await row.getByRole("button", { name: "Owner link" }).click();
+  await expect(row.getByTestId("owner-link")).toContainText("2026-12-29");
+  expect(made).toEqual({ ref_id: SHOP });
+  const href = await row.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href");
+  expect(decodeURIComponent(href!.split("text=")[1])).toContain("https://mana-ooru.com/bengaluru/pin#k3y-For-Test");
+
+  // The owner opens the link at the shop.
+  const sent: { body: unknown; key: string | undefined }[] = [];
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 13.0049, longitude: 77.7304, accuracy: 8 });
+  await page.route("**/api/pin-link", r => {
+    const key = r.request().headers()["x-pin-key"];
+    if (r.request().method() === "GET") return r.fulfill({ json: { name: "Kaveri Provision Store", locality: "Kodigehalli Main Rd" } });
+    sent.push({ body: r.request().postDataJSON(), key });
+    return r.fulfill({ json: { saved: true, name: "Kaveri Provision Store" } });
+  });
+  await page.goto("/bengaluru/pin?lang=en#k3y-For-Test");
+  const pin = page.getByTestId("pin-place");
+  await expect(pin).toContainText("Kaveri Provision Store");
+  await pin.getByTestId("pin-save").click();
+  await expect(pin).toContainText("Saved. Thank you!");
+  expect(sent[0]).toEqual({ body: { lat: 13.0049, lon: 77.7304, accuracy: 8 }, key: "k3y-For-Test" });
+});
+
+test("an expired or incomplete owner pin link says so", async ({ page }) => {
+  await page.route("**/api/pin-link", r => r.fulfill({ status: 404, json: { detail: "This link has expired or was already used. Ask the editor for a new one." } }));
+  await page.goto("/bengaluru/pin?lang=en#old-key");
+  await expect(page.getByTestId("pin-place")).toContainText("expired or was already used");
+  await page.goto("/bengaluru/pin?lang=en");
+  await expect(page.getByTestId("pin-place")).toContainText("This link is incomplete");
+  await expect(page.getByTestId("pin-save")).toHaveCount(0);
+});

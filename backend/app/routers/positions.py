@@ -9,6 +9,7 @@ the shop taps "I'm here" and the phone's own GPS fix is sent.
 * A resident's fix counts when two different phones, on two different connections, put the place within
   AGREE metres of each other inside WINDOW_DAYS. The saved position is their average.
 * Fixes worse than MAX_ACCURACY metres, or further than MAX_KM from Sowmya Sankalp, are refused.
+* A shop owner opens a one-time pin link an editor sent them (WhatsApp) at the shop; one tap saves its position.
 Editors see every saved position under "What residents changed" and can remove one.
 Only keyed hashes of the phone's random id and of the connection are kept.
 """
@@ -21,7 +22,7 @@ import math
 import re
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -31,7 +32,8 @@ from .. import area_places, locations
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
-from ..models import AdminUser, ShopPosition, ShopPositionTip
+from ..models import AdminUser, AreaPlace, PinLink, ShopPosition, ShopPositionTip
+from ..security import key_hash, new_key
 from ..ratelimit import limit
 from .autofill import DEVICE, _net, _voter
 
@@ -139,7 +141,7 @@ def report(ref_id: str, data: PositionIn, request: Request, db: Session = Depend
     mine = next(t for t in tips if t.voter_hash == _voter(data.device))
     near = [t for t in tips if metres((mine.lat, mine.lon), (t.lat, t.lon)) <= AGREE]
     saved = len({t.voter_hash for t in near}) >= 2 and len({t.ip_hash for t in near}) >= 2
-    if saved and db.scalar(select(ShopPosition.source).where(ShopPosition.ref_id == ref_id)) in ("editor", "photo"):
+    if saved and db.scalar(select(ShopPosition.source).where(ShopPosition.ref_id == ref_id)) in ("owner", "editor", "photo"):
         db.commit()  # keep the tip; an editor stood there already, so residents don't move it
         return {"saved": True, "by": "editor", "needed": 0}
     if saved:
@@ -158,3 +160,67 @@ def remove(ref_id: str, db: Session = Depends(get_db)):
     db.delete(pos)
     db.commit()
     return {"removed": ref_id}
+
+
+# ---------- owner pin links ----------
+
+PIN_DAYS = 14
+
+
+class PinLinkIn(BaseModel):
+    ref_id: str = Field(pattern=REF.pattern)
+
+
+@router.post("/admin/pin-links", dependencies=[Depends(require_editor)])
+def make_pin_link(data: PinLinkIn, request: Request, db: Session = Depends(get_db)):
+    """A one-time link for the owner of a list place. Shown once; any older unused link for the place stops working."""
+    _town_ok()
+    place = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == data.ref_id, AreaPlace.active.is_(True)))
+    if place is None:
+        raise HTTPException(404, "This place isn't in the area list.")
+    for old in db.scalars(select(PinLink).where(PinLink.ref_id == data.ref_id, PinLink.used_on.is_(None))):
+        db.delete(old)
+    key, today = new_key(), svc.local_today()
+    ed = _editor(request, db)
+    db.add(PinLink(key_hash=key_hash(key), ref_id=data.ref_id, created_by=ed.id if ed else None, created_on=today,
+                   expires_on=today + timedelta(days=PIN_DAYS), location_id=locations.here().id))
+    db.commit()
+    return {"url": locations.link("/pin", key), "name": place.name, "expires_on": (today + timedelta(days=PIN_DAYS)).isoformat()}
+
+
+def _pin(db: Session, key: str) -> tuple[PinLink, AreaPlace]:
+    link = db.scalar(select(PinLink).where(PinLink.key_hash == key_hash(key))) if key else None
+    if link is None or link.used_on is not None or link.expires_on < svc.local_today():
+        raise HTTPException(404, "This link has expired or was already used. Ask the editor for a new one.")
+    place = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == link.ref_id))
+    if place is None:
+        raise HTTPException(404, "This place is no longer listed.")
+    return link, place
+
+
+@router.get("/pin-link")
+def pin_link(x_pin_key: str = Header(default=""), db: Session = Depends(get_db)):
+    _town_ok()
+    _, place = _pin(db, x_pin_key)
+    return {"name": place.name, "locality": place.locality}
+
+
+class PinIn(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy: float = Field(ge=0, le=10000)
+
+
+@router.post("/pin-link", dependencies=[Depends(limit("pin-link", 10, 3600))])
+def use_pin_link(data: PinIn, x_pin_key: str = Header(default=""), db: Session = Depends(get_db)):
+    _town_ok()
+    link, place = _pin(db, x_pin_key)
+    if data.accuracy > MAX_ACCURACY:
+        raise HTTPException(422, f"The phone's location is only accurate to {round(data.accuracy)} m. "
+                                 f"Step outside the shop, wait a few seconds and try again (needs {MAX_ACCURACY} m or better).")
+    if metres(ANCHOR, (data.lat, data.lon)) > MAX_KM * 1000:
+        raise HTTPException(422, "You seem to be far from Kodigehalli. Open this link when you are at your shop.")
+    _save(db, link.ref_id, data.lat, data.lon, "owner", None)
+    link.used_on = svc.local_today()
+    db.commit()
+    return {"saved": True, "name": place.name}

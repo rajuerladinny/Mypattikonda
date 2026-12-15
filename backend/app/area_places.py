@@ -20,9 +20,9 @@ from . import locations
 from .models import AreaPlace, ShopPosition
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "places"
-# Most trusted first. editor, photo (an editor's photo of the board) and residents come from shop_positions, the rest from the file.
-TRUST = ("editor", "photo", "residents", "pilot", "osm", "overture", "estimate")
-SAVED_ACCURACY = {"editor": 15, "photo": 20, "residents": 30}
+# Most trusted first. owner (one-time pin link), editor, photo (an editor's photo of the board) and residents come from shop_positions, the rest from the file.
+TRUST = ("owner", "editor", "photo", "residents", "pilot", "osm", "overture", "estimate")
+SAVED_ACCURACY = {"owner": 15, "editor": 15, "photo": 20, "residents": 30}
 EXACT = 50  # metres: good enough to measure walking distance from an apartment
 
 
