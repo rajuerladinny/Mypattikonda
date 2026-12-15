@@ -9,7 +9,8 @@
  "about": "Ayyappa Nagar: places within 3 km, imported from OpenStreetMap and Overture Maps Places by scripts/area_import.py. Positions only; not visited or verified by Mana Ooru.",
  "notes": [
   "OpenStreetMap © OpenStreetMap contributors (ODbL).",
-  "Overture Maps Places (CDLA-Permissive-2.0; Apache-2.0 / CC0 for some records)."
+  "Overture Maps Places (CDLA-Permissive-2.0; Apache-2.0 / CC0 for some records).",
+  "Apartments the map data files under another category (often \"historic site\" or \"real estate\"), found by their names by scripts/area_import.py --rescue, 2026-12-15. Overture Maps Places (CDLA-Permissive-2.0). Marked check: shown on the site only after residents or an editor confirm each one."
  ],
  "places": [
   {
@@ -13937,6 +13938,1986 @@
    "sources": [
     "overture"
    ]
+  },
+  {
+   "id": "ovt-35f07580-b095-4881-bbbc-",
+   "name": "OSR Dream Homes",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 500,
+   "list": "places",
+   "lat": 13.003272,
+   "lon": 77.712547,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-50f8b58e-5841-471a-82fa-",
+   "name": "Elite Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 500,
+   "list": "places",
+   "lat": 13.005618,
+   "lon": 77.710728,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-aab3a87e-ecfb-4958-8b01-",
+   "name": "Sai Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 500,
+   "list": "places",
+   "lat": 13.00199,
+   "lon": 77.713219,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-00e239d1-45b9-4cb9-8422-",
+   "name": "Bhagyas Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 500,
+   "list": "places",
+   "lat": 13.001546,
+   "lon": 77.713284,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-74f5f38f-50c5-4952-a1ba-",
+   "name": "Sapna apartment block 1",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 750,
+   "list": "places",
+   "lat": 13.006479,
+   "lon": 77.712082,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-f299895b-a0b7-4cf5-8619-",
+   "name": "Sri Balaji Enclave",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 750,
+   "list": "places",
+   "lat": 13.007183,
+   "lon": 77.711403,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-666556bf-44d5-4d1d-aed8-",
+   "name": "Sampada Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 750,
+   "list": "places",
+   "lat": 13.002946,
+   "lon": 77.714355,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-88799641-8661-45af-a033-",
+   "name": "Parvathamma Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 750,
+   "list": "places",
+   "lat": 13.0046,
+   "lon": 77.703991,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-6c335251-b531-423d-b286-",
+   "name": "51,Sri nilaya, Deja view park",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 750,
+   "list": "places",
+   "lat": 13.000281,
+   "lon": 77.715179,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-553cf2a6-d222-4e6d-90b1-",
+   "name": "Ankshu Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1000,
+   "list": "places",
+   "lat": 13.00612,
+   "lon": 77.715916,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-d67c89c8-a2ab-4f0d-a479-",
+   "name": "Teja Residency One",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1000,
+   "list": "places",
+   "lat": 13.003995,
+   "lon": 77.716896,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-67a2d29f-9f0b-4c0d-9e69-",
+   "name": "Sri Lakshmi Venkateshwaraswamy Nilaya",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 13.010395,
+   "lon": 77.704437,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-bbedc30d-df57-4735-97b9-",
+   "name": "Sapthagiri SandalWoods",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 13.010626,
+   "lon": 77.703678,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-709ebcc9-5f08-4663-ba9d-",
+   "name": "Svs Ramanasri maples apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 13.010395,
+   "lon": 77.703323,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-ac010ce8-7981-45b1-93c6-",
+   "name": "Godrej United, Bangalore",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 12.994308,
+   "lon": 77.704494,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-a2287c72-9e0d-4dbc-9154-",
+   "name": "Sai Ram Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 13.009703,
+   "lon": 77.717518,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-cc3afb2a-5dca-4cd8-aa90-",
+   "name": "Sneha Splendour",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 12.992975,
+   "lon": 77.713787,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-f949743d-adb5-4b15-8019-",
+   "name": "Sai Nitya Meadows Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 12.998555,
+   "lon": 77.719555,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-99fddb16-ecb2-4cd4-82f9-",
+   "name": "Cambridge Garden",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 13.004728,
+   "lon": 77.720371,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-61b79159-1e59-4c26-9d74-",
+   "name": "LVS Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 13.007171,
+   "lon": 77.719601,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-e320f499-bc33-4044-bf4c-",
+   "name": "Optimum Rose Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1250,
+   "list": "places",
+   "lat": 13.004672,
+   "lon": 77.720394,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-dcd26ed7-a738-4de5-8632-",
+   "name": "Sreepadam Nivasa",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.01195,
+   "lon": 77.702713,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-c05e4edf-bf54-4642-9167-",
+   "name": "Dhruvika Mogra Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 12.992133,
+   "lon": 77.713501,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-48418418-9c1e-4986-bd23-",
+   "name": "Sri Sai Nilayam Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.005849,
+   "lon": 77.720795,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-9adc9e70-82ed-4c44-b314-",
+   "name": "V4 Bliss Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.014228,
+   "lon": 77.706753,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-44c41b51-b1b4-4c0a-a27a-",
+   "name": "Prestige Leela Residences",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 12.993656,
+   "lon": 77.70171,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-aa02436a-6026-4981-9110-",
+   "name": "Purvi Meadows",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 12.99348,
+   "lon": 77.717392,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-f6a8560e-188f-4c7a-b782-",
+   "name": "HV Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.014641,
+   "lon": 77.706703,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-3707f39b-bbc1-46c1-a42a-",
+   "name": "Dwaraka Trinity Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.013909,
+   "lon": 77.714474,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-03b025fb-1b20-41cd-a585-",
+   "name": "Samhita Royal Splendor",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.013901,
+   "lon": 77.714787,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-b11edde1-79fc-45e1-bcb8-",
+   "name": "Lalithya Mansion Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.007318,
+   "lon": 77.721268,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-987f52cd-7574-4c45-be34-",
+   "name": "BSR Sai Garden",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.012824,
+   "lon": 77.71714,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-99019d2c-a0eb-4feb-9e23-",
+   "name": "Shriram Gardenia",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 12.990452,
+   "lon": 77.713051,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-cd53aed7-63d2-41cb-a226-",
+   "name": "Advaitham Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.001668,
+   "lon": 77.722729,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-508f3433-6483-4455-9c1c-",
+   "name": "VRR Vista Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 12.998704,
+   "lon": 77.722237,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-04158556-6f06-46be-a3af-",
+   "name": "Keerthi Surya Shakti Towers",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 12.993097,
+   "lon": 77.718616,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-1ecb6fc8-e238-4fe9-bbbc-",
+   "name": "Salarpuria Magnificia",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1500,
+   "list": "places",
+   "lat": 13.011002,
+   "lon": 77.698509,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-177b642a-8954-49e6-b66f-",
+   "name": "Eagle Homes",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 13.009744,
+   "lon": 77.697338,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-687782df-093b-48d8-8030-",
+   "name": "Golden Star Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.989943,
+   "lon": 77.71455,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-9e8258ec-0009-42d0-b512-",
+   "name": "Skylark Ithaca Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 13.010329,
+   "lon": 77.697586,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-060ed661-f689-4bf2-bd16-",
+   "name": "Dwarka Trinity Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 13.010329,
+   "lon": 77.697586,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-837bc321-bedf-46a7-9601-",
+   "name": "Eden Heights",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.989834,
+   "lon": 77.715145,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-2566927c-5821-487e-840e-",
+   "name": "Mahaveer Tuscan Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.990761,
+   "lon": 77.71719,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-40696a95-9461-46f3-ae3a-",
+   "name": "Godrej Air, Bangalore",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.988513,
+   "lon": 77.711674,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-476b7585-28b3-4db4-96a0-",
+   "name": "Teja Nivas Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 13.017267,
+   "lon": 77.709522,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-14e1c86c-1bba-4067-90da-",
+   "name": "Metro Eleganzsa Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.993193,
+   "lon": 77.698093,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-ba5f43b3-13d1-403b-b065-",
+   "name": "Sai Brundavan Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 13.016027,
+   "lon": 77.716209,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-920ed377-9977-4f4c-a204-",
+   "name": "Spoorthi Saahithya Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.997638,
+   "lon": 77.695023,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-12f9bf6c-5b88-4d54-84c2-",
+   "name": "Sai KSD Serenity Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.999701,
+   "lon": 77.724464,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-3b5fe7fe-d1d2-4d87-a3e1-",
+   "name": "Agasa Residence",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 13.008331,
+   "lon": 77.695141,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-62f98bf6-859e-4512-bb7f-",
+   "name": "Lohit Paradise Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.98874,
+   "lon": 77.715973,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-cefd3a1e-8d86-4dce-a5d0-",
+   "name": "Gopalan Urban Woods",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 1750,
+   "list": "places",
+   "lat": 12.988261,
+   "lon": 77.703915,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-5f884846-8303-4a1d-bc05-",
+   "name": "Godrej Air Hoodi Circle Whitefield Bangalore",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2000,
+   "list": "places",
+   "lat": 12.986837,
+   "lon": 77.710785,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-84f87366-2501-42ba-a675-",
+   "name": "Olive Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2000,
+   "list": "places",
+   "lat": 12.9877,
+   "lon": 77.715931,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-b84e5a95-7fd5-4515-8a5f-",
+   "name": "Mahaveer Dazzle Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2000,
+   "list": "places",
+   "lat": 12.98868,
+   "lon": 77.71825,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-c1242b2c-3300-48da-ae6e-",
+   "name": "Lake View Garden-Bhattarahalli",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2000,
+   "list": "places",
+   "lat": 13.019341,
+   "lon": 77.709728,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-183e2423-bae5-4f4d-8dfb-",
+   "name": "Ohana 857 Apartment - Bangalore",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2000,
+   "list": "places",
+   "lat": 13.019956,
+   "lon": 77.709785,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-21005e0c-d587-4ebb-8ed5-",
+   "name": "Hebron Tower9",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2000,
+   "list": "places",
+   "lat": 13.020759,
+   "lon": 77.709667,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-4481bbbf-070b-40c1-b99d-",
+   "name": "Sumadhura's Srinivasam",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 12.9849,
+   "lon": 77.7122,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-78431aa4-56ef-4762-b91a-",
+   "name": "JMD Enclave",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.014051,
+   "lon": 77.694885,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-61ad1926-70a1-419c-ab61-",
+   "name": "Twilling Enclave",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.018635,
+   "lon": 77.718639,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-82d8ea2e-6451-480c-b436-",
+   "name": "Pm Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.017912,
+   "lon": 77.719852,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-ea64b369-f5cd-4825-b323-",
+   "name": "Amrutha Sparkling Nest",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 12.987893,
+   "lon": 77.698605,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-5688e8ba-6130-4a14-a3a9-",
+   "name": "Lake Enclave Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.019986,
+   "lon": 77.702656,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-07339c19-b619-4864-ba6f-",
+   "name": "Salarpuria East Crest",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 12.989895,
+   "lon": 77.723228,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-578c3c37-e5a8-4bba-89b9-",
+   "name": "Lake City Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.020168,
+   "lon": 77.702076,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-c1b2c1cd-77e6-4913-a9c6-",
+   "name": "Muniyappa Garden",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.0144,
+   "lon": 77.694199,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-02745d6a-a4a4-4b7f-ad13-",
+   "name": "Carmel Heights",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 12.997129,
+   "lon": 77.690777,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-de62447c-eb3e-473a-81a0-",
+   "name": "Sree Adithya Elite",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.015571,
+   "lon": 77.724045,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-d0855157-13a5-4b7b-85dc-",
+   "name": "Sumadhuras Vasantham Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 12.983637,
+   "lon": 77.708801,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-96d06e2c-e4e3-4c9b-b9e2-",
+   "name": "Garuda Royal Homes",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.022209,
+   "lon": 77.712803,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-5467fb7e-59d6-481f-9c89-",
+   "name": "Pashmina Waterforz Phase 1",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2250,
+   "list": "places",
+   "lat": 13.02253,
+   "lon": 77.713242,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-e7f077d0-0ab4-41c1-b36a-",
+   "name": "Sri Revana Siddeshwara Nilaya",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 12.984989,
+   "lon": 77.719566,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-f33a3b62-9f84-43a1-91a8-",
+   "name": "Shriram Blue",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 13.013883,
+   "lon": 77.727283,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-67809004-47b1-4303-b9ce-",
+   "name": "Bhawin Homes",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 13.022788,
+   "lon": 77.714859,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-906b9820-bb4d-4b50-9e77-",
+   "name": "Aakruthi Homes",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 12.99125,
+   "lon": 77.691387,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-9bd51a97-c220-4e5b-bcab-",
+   "name": "Prestige Xclusive - TC Palya",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 13.021746,
+   "lon": 77.699356,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-0279c1ce-04ef-4187-bff2-",
+   "name": "NS Paradise Township",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 13.020711,
+   "lon": 77.696915,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-fb87087a-3b68-4ce9-ab91-",
+   "name": "Aratt Premier Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 12.981072,
+   "lon": 77.709629,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-32411d29-0b6e-4480-8d53-",
+   "name": "MC Sarovar Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 13.023371,
+   "lon": 77.716743,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-8a393a14-9d69-4669-8918-",
+   "name": "DSR Elite",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2500,
+   "list": "places",
+   "lat": 12.993602,
+   "lon": 77.689041,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-b3453fed-6349-445f-ad74-",
+   "name": "Himalayan Enclave",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 13.02251,
+   "lon": 77.698063,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-e5e78195-513f-40d4-b54f-",
+   "name": "Sunny Dew Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.994326,
+   "lon": 77.687859,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-a83b4c84-4343-45c4-a6e8-",
+   "name": "Olive Meadows",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 13.022712,
+   "lon": 77.698208,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-3db40713-0a2e-4485-abdf-",
+   "name": "MSR Gangothri Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 13.012316,
+   "lon": 77.730942,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-568a6518-ea61-4321-bc46-",
+   "name": "Prestige Santi Niketan",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.989987,
+   "lon": 77.729134,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-f387adda-1655-45d2-aa85-",
+   "name": "My Home Garden",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 13.022449,
+   "lon": 77.697025,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-19b88f5d-dc80-41e0-ac0d-",
+   "name": "SJR Primecorp Vogue Residences",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.981064,
+   "lon": 77.71748,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-0c485705-2a93-4126-b900-",
+   "name": "Dhaaruni Residences",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.988978,
+   "lon": 77.689713,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-da4f4e01-7099-4896-820c-",
+   "name": "J N Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.997061,
+   "lon": 77.685734,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-b33d2177-35dc-4937-b6f9-",
+   "name": "Maa Nandanam Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.979176,
+   "lon": 77.713272,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-4b32edae-46d6-4a2f-9616-",
+   "name": "Prestige Shantiniketan Crescent 3",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.990797,
+   "lon": 77.730682,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-3eab6eaa-9f02-4c48-942a-",
+   "name": "JRK Gardens Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 13.022561,
+   "lon": 77.694576,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-4e173d8e-f0f0-471d-a1b6-",
+   "name": "Prestige Shantiniketan Crescent 2",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.990134,
+   "lon": 77.730968,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-cd35d74a-741e-46b2-8249-",
+   "name": "Citrine Block",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.984312,
+   "lon": 77.692883,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-ba821033-c41f-481b-92da-",
+   "name": "Vanya Homes",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 2750,
+   "list": "places",
+   "lat": 12.978115,
+   "lon": 77.710819,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-edae6289-1832-403a-b783-",
+   "name": "LVS Elite",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 13.021466,
+   "lon": 77.692478,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-4068a411-6de2-44f2-9cdc-",
+   "name": "Garuda Star Field Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.98717,
+   "lon": 77.689354,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-5fc1ea12-1252-4cec-bf17-",
+   "name": "Hummingbird - Nagarjuna Green Woods",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.983768,
+   "lon": 77.692291,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-edf22704-719d-4a5b-a8f1-",
+   "name": "Prestige Shantiniketan Bangalore Whitefield",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.982213,
+   "lon": 77.693779,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-9ab0e6b7-275d-4fc8-b0c9-",
+   "name": "B Block NCC Ivory Heights",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.993569,
+   "lon": 77.684509,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-7cd717c0-1da0-4978-aa5d-",
+   "name": "Vintage Rose Apartments",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.991611,
+   "lon": 77.684967,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-a39d4651-ee2d-4149-80bb-",
+   "name": "Kanya Kumari Tower",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.984172,
+   "lon": 77.72868,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-f8e9289e-3810-4b66-a313-",
+   "name": "Leela Residency",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.990465,
+   "lon": 77.685398,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-9a176019-626d-47b4-9111-",
+   "name": "Sobha Windsor",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.984119,
+   "lon": 77.728775,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-0385619f-b125-4312-82cc-",
+   "name": "Crystal Apartment",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 13.029188,
+   "lon": 77.705971,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-e4feb267-2618-4806-9cdc-",
+   "name": "Zonasha Paradise",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.976564,
+   "lon": 77.704433,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-a3f20b3a-9dea-43b0-a024-",
+   "name": "Ferns Paradise",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.978102,
+   "lon": 77.698711,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-094e1d00-3e0b-4158-9505-",
+   "name": "Flushing Meadows",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.978271,
+   "lon": 77.69809,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
+  },
+  {
+   "id": "ovt-5771ef9c-2516-407e-8c37-",
+   "name": "Nagarjuna Maple Heights",
+   "category": "apartments",
+   "type": "apartment",
+   "area": "Ayyappa Nagar",
+   "band": 3000,
+   "list": "places",
+   "lat": 12.993757,
+   "lon": 77.683384,
+   "pos": "overture",
+   "acc": 50,
+   "sources": [
+    "overture"
+   ],
+   "check": true,
+   "batch": 2
   }
  ]
 }

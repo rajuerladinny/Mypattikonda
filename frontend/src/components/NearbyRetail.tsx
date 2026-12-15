@@ -6,9 +6,10 @@ import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { editorToken, type PlaceCard } from "../api";
 import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
-import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useMyApartment, usePositions, withPositions } from "./myApartment";
+import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
 import { ApartmentPicker } from "./ApartmentPicker";
+import type { LocalRow } from "./areaData";
 import "./nearby-retail.css";
 
 export const labels: Record<string, string[]> = {
@@ -25,9 +26,9 @@ export const labels: Record<string, string[]> = {
   cakes:["Cake shop","ಕೇಕ್ ಅಂಗಡಿ"], bakery:["Bakery","ಬೇಕರಿ"], home:["Home baker","ಮನೆ ಬೇಕರಿ"],
   wholesale:["Wholesale bakery","ಸಗಟು ಬೇಕರಿ"], produce:["Fruit & veg","ಹಣ್ಣು ಮತ್ತು ತರಕಾರಿ"],
 };
-export function localCandidates(category:string,term:string) {
+export function localCandidates(category:string,term:string,confirmed:readonly LocalRow[]=[]) {
   const normalized=shopKey(term);
-  return localRetail.filter(s=>{
+  return [...localRetail,...(confirmed as unknown as typeof localRetail)].filter(s=>{
     if(!matchesLocalCategory(category,s.category)) return false;
     if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...labels[s.type]].some(v=>shopKey(v).includes(normalized))) return false;
     return true;
@@ -43,7 +44,8 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   const [kind,setKind]=useState("");
   const positions=usePositions();
   const editor=!!editorToken.get(); // collecting positions is editors' field work; visitors see the plain cards
-  const origins=useMemo(()=>originsWith(positions),[positions]);
+  const confirmed=useConfirmedRows();
+  const origins=useMemo(()=>originsWith(positions,confirmed),[positions,confirmed]);
   const [home,chooseHome]=useMyApartment(origins);
   const [hereMsg,setHereMsg]=useState("");
   const pickHere=()=>{
@@ -58,7 +60,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   // An apartment placed only by estimate makes every distance from it rough too.
   const homeRough=moved&&(positions[home.id]?.[2]??localRetail.find(r=>r.id===home.id)?.pos)==="estimate";
   const shift=moved?0:offset; // distances are from the chosen apartment itself
-  const candidates=fromOrigin(withPositions(localCandidates(category,term).filter(s=>!only||only(s)),positions),home);
+  const candidates=fromOrigin(withPositions(localCandidates(category,term,confirmed).filter(s=>!only||only(s)),positions),home);
   const ranked=rankShops(engine,candidates,verified,term,radius,0,0,shift).map(hit=>hit.item);
   // Places re-measured from the chosen apartment first; those still measured from Sowmya Sankalp after them.
   const matches=[...ranked.filter(s=>!s.fromAnchor),...ranked.filter(s=>s.fromAnchor)];
@@ -110,10 +112,11 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
       // Measured from an estimated position (worked out from the address, about 200 m off): say "about".
       const rough=moved&&!s.fromAnchor&&s.id!==home.id&&(homeRough||s.pos==="estimate");
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
-      return <article key={s.id}>
+      return <article key={s.id} className={editor?"has-here":undefined}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type][kn?1:0]}</small>
           <strong>{s.name}</strong><span>{s.area}</span></div>
+        {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
         <div className="shop-tools">
           <span className="shop-band"><Pin/>{rough?"≈ "+band:kn?band+" ಒಳಗೆ":"Within "+band}{far}</span>
           <Link className="shop-fix" to={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}
@@ -122,7 +125,6 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
           href={origin?walkingRoute(origin,s.name,s.id):localMapUrl(s)}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
         </div>
-        {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
       </article>;
     })}</div>
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>

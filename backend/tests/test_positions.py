@@ -101,7 +101,7 @@ def test_sync_updates_and_retires(db, monkeypatch):
 def test_area_positions_follow_the_trust_order(client, db, nets, editor):
     area_places.sync(db)
     got = _area(client)
-    placed = [p for p in area_places.files()["kodigehalli"]["places"] if "pos" in p]
+    placed = [p for p in area_places.files()["kodigehalli"]["places"] if "pos" in p and not p.get("check")]
     assert len(got) == len(placed) and SHOP not in got
     pilot = next(p for p in placed if p["pos"] == "pilot")
     assert got[pilot["id"]][2:] == ["pilot", 10]
@@ -115,8 +115,9 @@ def test_coverage_counts_and_walking_list(client, db, editor):
     area_places.sync(db)
     assert client.get("/api/admin/area-places/coverage", headers={"X-Location": BLR}).status_code in (401, 403)
     got = client.get("/api/admin/area-places/coverage", headers={**editor, "X-Location": BLR}).json()
-    places = area_places.files()["kodigehalli"]["places"]
+    places = [p for p in area_places.files()["kodigehalli"]["places"] if not p.get("check")]
     assert sum(got["total"].values()) == len(places)
+    assert got["waiting"] == sum(1 for p in area_places.files()["kodigehalli"]["places"] if p.get("check"))
     assert got["total"]["exact"] == sum(1 for p in places if p.get("acc", 999) <= 50)
     assert got["total"]["estimate"] == sum(1 for p in places if 50 < p.get("acc", 0))
     bands = [w["band"] for w in got["walk"]]
@@ -173,3 +174,58 @@ def test_pin_links_expire_are_replaced_and_need_a_listed_place(client, db, edito
     later = svc.local_today() + __import__("datetime").timedelta(days=15)
     monkeypatch.setattr(svc, "local_today", lambda: later)
     assert client.get("/api/pin-link", headers={"X-Location": BLR, "X-Pin-Key": second}).status_code == 404  # expired
+
+
+CHECK = {"id": "ovt-test-check-apartment", "name": "Test Meadows Apartment", "category": "apartments", "type": "apartment",
+         "area": "Kodigehalli", "band": 750, "list": "places", "lat": 13.0080, "lon": 77.7350, "pos": "overture", "acc": 50,
+         "check": True}
+
+
+@pytest.fixture
+def with_check(db, monkeypatch):
+    real = area_places.files()["kodigehalli"]
+    fake = {**real, "places": [p for p in real["places"] if not p.get("check")] + [CHECK]}
+    monkeypatch.setattr(area_places, "files", lambda: {"kodigehalli": fake})
+    area_places.sync(db)
+
+
+def _checks(client, n):
+    return client.get(f"/api/area-checks?device=phone-{n:04d}", headers={"X-Location": BLR}).json()
+
+
+def _answer(client, n, answer, net=None, headers=None):
+    h = {"X-Location": BLR, "X-Forwarded-For": f"10.0.0.{net if net is not None else n}", **(headers or {})}
+    return client.post(f"/api/area-checks/{CHECK['id']}", json={"device": f"phone-{n:04d}", "answer": answer}, headers=h)
+
+
+def test_check_apartments_wait_until_three_phones_on_two_connections_say_yes(client, with_check, nets):
+    assert CHECK["id"] not in _area(client)  # not on the site yet
+    got = _checks(client, 1)
+    assert got["waiting"] == 1 and got["needed"] == 3 and got["places"][0]["id"] == CHECK["id"]
+    assert got["places"][0]["map_url"].startswith("https://www.openstreetmap.org/")
+    assert _answer(client, 1, "yes").json()["result"] is None
+    assert _checks(client, 1)["places"] == []  # this phone answered; others still see it
+    assert _answer(client, 2, "yes", net=1).json()["result"] is None
+    assert _answer(client, 2, "yes", net=1).json()["yes"] == 2  # the same phone twice counts once
+    got = _answer(client, 3, "yes", net=1).json()
+    assert got["result"] is None  # three phones, but one connection
+    assert _answer(client, 4, "yes").json()["result"] == "confirmed"
+    body = client.get("/api/area-places?area=kodigehalli", headers={"X-Location": BLR}).json()
+    assert body["confirmed"] == [CHECK["id"]] and body["positions"][CHECK["id"]][2] == "overture"
+    assert _checks(client, 9)["waiting"] == 0
+    assert _answer(client, 5, "no").status_code == 404  # already decided
+
+
+def test_check_apartments_residents_can_hide_and_editors_decide_at_once(client, db, with_check, nets, editor):
+    for n in (1, 2, 3):
+        _answer(client, n, "no")
+    with locations.using(BLR):
+        row = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == CHECK["id"]))
+        assert row.decided == "hidden"
+        row.decided = None
+        db.commit()
+    assert _answer(client, 9, "yes", headers=editor).json() == {"result": "confirmed", "by": "editor"}
+    area_places.sync(db)  # a later start-up keeps the decision
+    assert client.get("/api/area-places", headers={"X-Location": BLR}).json()["confirmed"] == [CHECK["id"]]
+    assert client.get("/api/area-checks?device=phone-0001", headers={"X-Location": "pattikonda"}).json()["places"] == []
+    assert _answer(client, 1, "maybe").status_code == 422

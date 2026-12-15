@@ -9,6 +9,8 @@ the shop taps "I'm here" and the phone's own GPS fix is sent.
 * A resident's fix counts when two different phones, on two different connections, put the place within
   AGREE metres of each other inside WINDOW_DAYS. The saved position is their average.
 * Fixes worse than MAX_ACCURACY metres, or further than MAX_KM from Sowmya Sankalp, are refused.
+* Apartments the map data files under another category are listed "check" (scripts/area_import.py --rescue):
+  three phones from two connections answering "yes, an apartment, here" confirm one; an editor decides at once.
 * A shop owner opens a one-time pin link an editor sent them (WhatsApp) at the shop; one tap saves its position.
 Editors see every saved position under "What residents changed" and can remove one.
 Only keyed hashes of the phone's random id and of the connection are kept. Residents' readings are stored rounded to
@@ -23,9 +25,9 @@ import math
 import re
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -33,10 +35,10 @@ from .. import area_places, locations
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
-from ..models import AdminUser, AreaPlace, PinLink, ShopPosition, ShopPositionTip
+from ..models import AdminUser, AreaPlace, AreaPlaceCheck, PinLink, ShopPosition, ShopPositionTip
 from ..security import key_hash, new_key
 from ..ratelimit import limit
-from .autofill import DEVICE, _net, _voter
+from .autofill import DEVICE, NEEDED, _net, _voter
 
 router = APIRouter(prefix="/api", tags=["positions"])
 ANCHOR = (13.004874, 77.730565)  # Sowmya Sankalp, the Kodigehalli pilot's pin
@@ -84,7 +86,84 @@ def area_positions(area: str = "kodigehalli", db: Session = Depends(get_db)) -> 
     if locations.here().slug not in TOWNS:
         return {"area": area, "positions": {}}
     places = area_places.resolved(db, area)
-    return {"area": area, "positions": {p["id"]: [p["lat"], p["lon"], p["pos"], p["acc"]] for p in places if p["pos"]}}
+    confirmed = db.scalars(select(AreaPlace.ref_id).where(AreaPlace.area == area, AreaPlace.active.is_(True),
+                                                          AreaPlace.check.is_(True), AreaPlace.decided == "confirmed")).all()
+    return {"area": area, "positions": {p["id"]: [p["lat"], p["lon"], p["pos"], p["acc"]] for p in places if p["pos"]},
+            "confirmed": sorted(confirmed)}
+
+
+# ---------- apartments waiting for a check ----------
+# The map data files many apartment blocks as a "historic site" or a "real estate" business; scripts/area_import.py
+# --rescue finds them by name and marks them "check". Residents answer "is this an apartment, here?": three phones
+# from two connections agreeing confirm it (it joins the lists and My apartment) or hide it. An editor decides at once.
+
+def _waiting(area: str):
+    return select(AreaPlace).where(AreaPlace.area == area, AreaPlace.active.is_(True), AreaPlace.check.is_(True),
+                                   AreaPlace.decided.is_(None))
+
+
+def _check_tally(db: Session, place_id: int) -> dict[str, tuple[int, int]]:
+    rows = db.execute(select(AreaPlaceCheck.answer, func.count(func.distinct(AreaPlaceCheck.voter_hash)),
+                             func.count(func.distinct(AreaPlaceCheck.ip_hash)))
+                      .where(AreaPlaceCheck.area_place_id == place_id).group_by(AreaPlaceCheck.answer)).all()
+    out = {"yes": (0, 0), "no": (0, 0)}
+    out.update({a: (n, nets) for a, n, nets in rows})
+    return out
+
+
+@router.get("/area-checks")
+def area_checks(device: str = Query(min_length=8, max_length=64, pattern=DEVICE), area: str = "kodigehalli",
+                db: Session = Depends(get_db)) -> dict:
+    """Apartments waiting for a check that this phone hasn't answered, nearest to the area's anchor first."""
+    if locations.here().slug not in TOWNS:
+        return {"area": area, "places": [], "waiting": 0, "needed": NEEDED}
+    answered = select(AreaPlaceCheck.area_place_id).where(AreaPlaceCheck.voter_hash == _voter(device))
+    rows = db.scalars(_waiting(area).where(AreaPlace.id.not_in(answered)).order_by(AreaPlace.band, AreaPlace.name)).all()
+    waiting = db.scalar(select(func.count()).select_from(_waiting(area).subquery())) or 0
+    out = []
+    for r in rows:
+        t = _check_tally(db, r.id)
+        out.append({"id": r.ref_id, "name": r.name, "locality": r.locality, "band": r.band, "lat": r.lat, "lon": r.lon,
+                    "map_url": f"https://www.openstreetmap.org/?mlat={r.lat}&mlon={r.lon}#map=19/{r.lat}/{r.lon}"
+                    if r.lat is not None and r.lon is not None else None,
+                    "yes": t["yes"][0], "no": t["no"][0]})
+    return {"area": area, "places": out, "waiting": waiting, "needed": NEEDED,
+            "credit": "Overture Maps Places (CDLA-Permissive-2.0); map © OpenStreetMap contributors"}
+
+
+class AreaCheckIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    answer: Literal["yes", "no"]
+    area: str = Field(default="kodigehalli", max_length=64)
+
+
+@router.post("/area-checks/{ref_id}", dependencies=[Depends(limit("area-check", 60, 3600))])
+def answer_area_check(ref_id: str, data: AreaCheckIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    _town_ok()
+    place = db.scalars(_waiting(data.area).where(AreaPlace.ref_id == ref_id).limit(1)).first()
+    if place is None:
+        raise HTTPException(404, "This apartment has already been checked.")
+    today = svc.local_today()
+    editor = _editor(request, db)
+    if editor is not None:  # an editor decides at once
+        place.decided, place.decided_on = ("confirmed" if data.answer == "yes" else "hidden"), today
+        db.commit()
+        return {"result": place.decided, "by": "editor"}
+    db.execute(insert(AreaPlaceCheck).values(area_place_id=place.id, answer=data.answer, voter_hash=_voter(data.device),
+                                             ip_hash=_net(request), day=today, location_id=place.location_id)
+               .on_conflict_do_update(constraint="uq_area_place_checks_voter", set_={"answer": data.answer, "day": today}))
+    db.flush()
+    t = _check_tally(db, place.id)
+    (yes, yes_nets), (no, no_nets) = t["yes"], t["no"]
+    result = None
+    if yes >= NEEDED and yes_nets >= 2 and yes > no:
+        result = "confirmed"
+    elif no >= NEEDED and no_nets >= 2 and no > yes:
+        result = "hidden"
+    if result:
+        place.decided, place.decided_on = result, today
+    db.commit()
+    return {"result": result, "yes": yes, "no": no, "needed": NEEDED}
 
 
 @router.get("/admin/area-places/coverage", dependencies=[Depends(require_editor)])
@@ -94,7 +173,8 @@ def area_coverage(area: str = "kodigehalli", db: Session = Depends(get_db)) -> d
     places = area_places.resolved(db, area)
     if not places:
         raise HTTPException(404, "No reference list for this area.")
-    return {"area": area, **area_places.coverage(places)}
+    waiting = db.scalar(select(func.count()).select_from(_waiting(area).subquery())) or 0
+    return {"area": area, **area_places.coverage(places), "waiting": waiting}
 
 
 class PositionIn(BaseModel):

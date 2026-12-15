@@ -620,6 +620,12 @@ WhatsApp (Kannada + English message). The owner opens it at the shop and taps "I
 source `owner`, the most trusted. Links work once, for 14 days; only their hash is kept and the key stays after `#`. Milestone B, step 1: `scripts/area_import.py` builds a new area's list automatically from OpenStreetMap and Overture
 (see data/places/README.md). On Kodigehalli it finds 46% of the hand-checked list (hospitals 84%, schools 79%,
 apartments 42%, groceries 4%) plus about 1,700 more places. Second area: **Ayyappa Nagar** (anchor: the OpenStreetMap locality point, 13.00279, 77.70943; 3 km for now because the
+
+**Milestone 1 of the missing-places plan: apartments the map data files wrongly.** Overture lists many apartment blocks
+as a "historic site" or a "real estate" business, so the import skipped them. `area_import.py --rescue` finds them by name:
+246 near Kodigehalli (5 km) and 110 near Ayyappa Nagar (3 km), each marked "check". Residents answer "is this an apartment,
+here?" on the Help check page (linked from the My apartment picker); three phones from two connections confirm one and it
+joins the lists and My apartment by itself. Editors decide at once. Next: Milestone 2, "Can't find your apartment? Add it".
 saved OSM/Overture data covers that circle; 5 km once Overpass is reachable). 813 places: 569 in OpenStreetMap (105 of
 them also in Overture), 244 from Overture alone; 1,323 doubtful ones in data/places/review/. Not on the site yet: next
 step is choosing the area on the site.

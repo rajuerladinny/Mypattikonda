@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
+import { useAreaChecks } from "./ApartmentChecks";
 import { ANCHOR, HERE_ID, groupOrigins, type Origin } from "./myApartment";
 
 /* "My apartment": a button that opens a sheet (from the bottom on phones, a card on wider screens) with a search
@@ -22,6 +24,7 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere }: Props) {
   const trigger = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const t = (en: string, k: string) => (kn ? k : en);
+  const waiting = useAreaChecks("kodigehalli", open).data?.waiting ?? 0;
 
   const close = () => { setOpen(false); setQ(""); trigger.current?.focus(); };
   const pick = (id: string) => { close(); onPick(id); };
@@ -85,6 +88,10 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere }: Props) {
           </div>)}
           {!groups.length && !anchorShown && <p className="apt-empty">{t("No apartment by that name nearby.", "ಈ ಹೆಸರಿನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹತ್ತಿರ ಇಲ್ಲ.")}</p>}
         </div>
+        {waiting > 0 && <Link className="apt-missing" to="/help-check#apartments" data-testid="apartment-missing" onClick={close}>
+          <strong>{t("Can't find your apartment?", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸಿಗಲಿಲ್ಲವೇ?")}</strong>
+          <span>{t(`${waiting} more are waiting for residents to check them →`, `ಇನ್ನೂ ${waiting} ನಿವಾಸಿಗಳ ಪರಿಶೀಲನೆಗೆ ಕಾಯುತ್ತಿವೆ →`)}</span>
+        </Link>}
         <p className="apt-foot">{t("Distances from Sowmya Sankalp. Change 1 / 3 / 5 km above to see more.",
           "ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ. ಇನ್ನಷ್ಟು ನೋಡಲು ಮೇಲೆ 1 / 3 / 5 ಕಿಮೀ ಬದಲಿಸಿ.")}</p>
       </div>

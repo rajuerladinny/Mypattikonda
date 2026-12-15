@@ -1400,3 +1400,56 @@ test("an expired or incomplete owner pin link says so", async ({ page }) => {
   await expect(page.getByTestId("pin-place")).toContainText("This link is incomplete");
   await expect(page.getByTestId("pin-save")).toHaveCount(0);
 });
+
+test("apartments found only by name wait for a check; an editor's yes adds one to My apartment", async ({ page }) => {
+  const checks = page.getByTestId("apartment-checks");
+  const firstName = async () => (await checks.getByTestId("apartment-check").first().locator("strong").innerText()).trim();
+  await page.goto("/bengaluru/help-check?lang=en");
+  await expect(checks).toContainText("Apartments waiting for a check");
+  const asked = await firstName();
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const panel = page.locator(".near-retail");
+  await panel.getByTestId("my-apartment").click();
+  const sheet = page.getByRole("dialog", { name: "Choose your apartment" });
+  await sheet.getByTestId("apartment-search").fill(asked);
+  await expect(sheet.getByRole("option")).toHaveCount(0); // not listed until it is checked
+  await expect(sheet.getByTestId("apartment-missing")).toContainText("Can't find your apartment?");
+  await sheet.getByTestId("apartment-missing").click();
+  await expect(page).toHaveURL(/help-check#apartments/);
+  const card = checks.getByTestId("apartment-check").filter({ hasText: asked }).first();
+  await expect(card).toContainText("from Sowmya Sankalp");
+  await expect(card.getByRole("link", { name: "See it on the map" })).toHaveAttribute("href", /openstreetmap\.org/);
+  await card.getByRole("button", { name: "Yes, an apartment here" }).click();
+  await expect(checks.getByRole("status")).toContainText("Your answer is counted"); // one resident is not enough
+  await expect(checks.getByTestId("apartment-check").first().locator("strong")).not.toHaveText(asked);
+
+  await page.goto("/bengaluru/admin?lang=en");
+  await page.locator("#em").fill(EDITOR.email);
+  await page.locator("#pw").fill(EDITOR.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("tablist")).toBeVisible();
+  // The editor's "yes" is answered here rather than saved, so other tests keep their apartment counts.
+  let decidedId = "";
+  await page.route("**/api/area-checks/*", r => {
+    decidedId = decodeURIComponent(new URL(r.request().url()).pathname.split("/").pop() ?? "");
+    expect(r.request().headers()["authorization"]).toMatch(/^Bearer /);
+    return r.fulfill({ json: { result: "confirmed", by: "editor" } });
+  });
+  await page.route("**/api/area-places**", async r => {
+    const body = await (await r.fetch()).json();
+    return r.fulfill({ json: { ...body, confirmed: decidedId ? [decidedId] : [] } });
+  });
+  await page.goto("/bengaluru/help-check?lang=en");
+  await expect(checks).toContainText("your answer decides at once");
+  const decided = await firstName();
+  await checks.getByTestId("apartment-check").first().getByRole("button", { name: "Yes, an apartment here" }).click();
+  await expect(checks.getByRole("status")).toContainText(`${decided} is now in the apartment list`);
+
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  await page.getByRole("button", { name: "5 km", exact: true }).click();
+  await panel.getByTestId("my-apartment").click();
+  await sheet.getByTestId("apartment-search").fill(decided);
+  await expect(sheet.getByRole("option").first()).toContainText(decided);
+  await sheet.getByRole("option").first().click();
+  await expect(panel).toContainText("Around " + decided);
+});

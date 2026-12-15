@@ -79,3 +79,27 @@ def test_written_file_is_a_valid_area_file(tmp_path, monkeypatch):
                  "band": 250, "list": "education", "lat": 13.001, "lon": 77.7, "pos": "osm", "acc": 30, "confidence": "high",
                  "sources": ["osm"]}
     assert json.loads((out.parent / "review" / "testpur.json").read_text()) == []
+
+
+def test_misfiled_apartments_go_to_review_and_rescue_marks_them_check(tmp_path):
+    ov = overture_csv(tmp_path, [
+        ["e" * 30, "Advaitham Apartments", "historic_site", 13.008, 77.7, 0.56],  # an apartment filed as a historic site
+        ["f" * 30, "Sunrise Realty Homes", "real_estate_service", 13.009, 77.7, 0.9],  # an estate agent: never
+        ["g" * 30, "Sai Residency", "hotel", 13.010, 77.7, 0.9],  # a hotel's category is believed
+        ["h" * 30, "Blue Meadows", "historic_site", 13.011, 77.7, 0.1],  # too unsure to ask residents about
+        ["i" * 30, "Old Fort Woods", "", 13.012, 77.7, 0.5]])
+    merged = ai.merge(ai.from_overture(ov, ANCHOR, 5000))
+    by = {r["name"]: r for r in merged}
+    assert by["Advaitham Apartments"]["misfiled"] and ai.confidence(by["Advaitham Apartments"]) is None
+    assert "Sunrise Realty Homes" not in by or ai.confidence(by["Sunrise Realty Homes"]) is None
+    assert by["Sai Residency"]["category"] == "hotels-lodges"  # a hotel stays a hotel
+    area = tmp_path / "area.json"
+    area.write_text(json.dumps({"area": "t", "town": "bengaluru", "notes": ["first"], "places": [
+        {"id": "x", "name": "Old Fort Woods", "category": "apartments", "type": "apartment", "area": "T", "band": 1500, "list": "places"}]}))
+    found = ai.rescue(merged, area, "T", "2026-12-15")
+    assert [p["name"] for p in found] == ["Advaitham Apartments"]  # Old Fort Woods is already listed
+    data = json.loads(area.read_text())
+    added = data["places"][-1]
+    assert added["check"] is True and added["category"] == "apartments" and added["pos"] == "overture" and added["batch"] == 1
+    assert "confidence" not in added and len(data["notes"]) == 2
+    assert ai.rescue(merged, area, "T", "2026-12-15") == []  # running it again adds nothing

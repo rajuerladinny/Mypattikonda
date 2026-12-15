@@ -33,3 +33,16 @@ that Overture is at least 90% sure of. The rest go to `data/places/review/<area>
 Measured on Kodigehalli (December 2026): the import finds 46% of the hand-checked list — most hospitals (42 of 50),
 schools (19 of 24), hotels and banks, about 40% of apartments, but almost no small shops (1 of 23 groceries) — and
 about 1,700 places the hand list doesn't have. Small shops still need owner pins, photo pins and field visits.
+
+## Apartments waiting for a check
+
+Overture files many apartment blocks under the wrong category, most often "historic site", "real estate" or
+"construction" (Ravoos Nandan was one). `scripts/area_import.py … --rescue data/places/<area>.json` finds them by
+their names ("… Apartments", "… Enclave", "… Residency", "… Meadows", builder names), skips names that say business
+(offices, agents, shops, PGs, hotels), and appends the ones the file doesn't have, marked `"check": true`. Run it
+again after new data: it adds only what is still missing.
+
+A `check` place is not shown on the site. Residents see it on the Help check page (and from "Can't find your
+apartment?" in the My apartment picker): three phones from two connections answering "yes, an apartment here"
+confirm it, and it joins the lists and My apartment by itself; three saying "no" hide it. An editor's answer decides
+at once. The decision lives in the database (`area_places.decided`), so later file syncs keep it.
