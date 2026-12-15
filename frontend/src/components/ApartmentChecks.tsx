@@ -9,7 +9,7 @@ import { refreshPositions } from "./myApartment";
    found by their names (scripts/area_import.py --rescue). Residents answer "is this an apartment, here?": when
    three phones agree it joins the lists and My apartment by itself; an editor's answer decides at once. */
 
-export type AreaCheck = { id: string; name: string; locality: string; band: number; lat: number | null; lon: number | null; map_url: string | null; yes: number; no: number };
+export type AreaCheck = { id: string; name: string; locality: string; band: number; lat: number | null; lon: number | null; map_url: string | null; yes: number; no: number; added?: boolean };
 export type AreaChecksData = { area: string; places: AreaCheck[]; waiting: number; needed: number; credit?: string };
 
 export const areaChecks = (area = "kodigehalli") =>
@@ -58,7 +58,7 @@ export function ApartmentChecks({ area = "kodigehalli" }: { area?: string }) {
         {places.slice(0, shown).map((p) => (
           <li key={p.id} className="aptc-card" data-testid="apartment-check">
             <div className="aptc-head">
-              <strong>{p.name}</strong>
+              <strong>{p.name}{p.added && <small className="aptc-added">{t("Added by a resident", "ನಿವಾಸಿ ಸೇರಿಸಿದ್ದು")}</small>}</strong>
               <span className="apt-dist">≈ {km(p.band)}</span>
             </div>
             <p className="small muted">{t(`About ${km(p.band)} from Sowmya Sankalp`, `ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಸುಮಾರು ${km(p.band)}`)}

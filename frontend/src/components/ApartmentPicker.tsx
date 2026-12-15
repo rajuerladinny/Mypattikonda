@@ -88,10 +88,13 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere }: Props) {
           </div>)}
           {!groups.length && !anchorShown && <p className="apt-empty">{t("No apartment by that name nearby.", "ಈ ಹೆಸರಿನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹತ್ತಿರ ಇಲ್ಲ.")}</p>}
         </div>
-        {waiting > 0 && <Link className="apt-missing" to="/help-check#apartments" data-testid="apartment-missing" onClick={close}>
-          <strong>{t("Can't find your apartment?", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸಿಗಲಿಲ್ಲವೇ?")}</strong>
-          <span>{t(`${waiting} more are waiting for residents to check them →`, `ಇನ್ನೂ ${waiting} ನಿವಾಸಿಗಳ ಪರಿಶೀಲನೆಗೆ ಕಾಯುತ್ತಿವೆ →`)}</span>
-        </Link>}
+        <Link className="apt-missing" to={`/help-check${q.trim() ? `?apartment=${encodeURIComponent(q.trim())}` : ""}#add-apartment`}
+          data-testid="apartment-missing" onClick={close}>
+          <strong>{t("Can't find your apartment? Add it", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸಿಗಲಿಲ್ಲವೇ? ಸೇರಿಸಿ")}</strong>
+          <span>{waiting > 0
+            ? t(`Or check the ${waiting} waiting for residents →`, `ಅಥವಾ ನಿವಾಸಿಗಳ ಪರಿಶೀಲನೆಗೆ ಕಾಯುತ್ತಿರುವ ${waiting} ನೋಡಿ →`)
+            : t("Takes a minute, standing at its gate →", "ಅದರ ಗೇಟಿನಲ್ಲಿ ನಿಂತು, ಒಂದು ನಿಮಿಷ →")}</span>
+        </Link>
         <p className="apt-foot">{t("Distances from Sowmya Sankalp. Change 1 / 3 / 5 km above to see more.",
           "ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ. ಇನ್ನಷ್ಟು ನೋಡಲು ಮೇಲೆ 1 / 3 / 5 ಕಿಮೀ ಬದಲಿಸಿ.")}</p>
       </div>

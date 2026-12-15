@@ -229,3 +229,53 @@ def test_check_apartments_residents_can_hide_and_editors_decide_at_once(client, 
     assert client.get("/api/area-places", headers={"X-Location": BLR}).json()["confirmed"] == [CHECK["id"]]
     assert client.get("/api/area-checks?device=phone-0001", headers={"X-Location": "pattikonda"}).json()["places"] == []
     assert _answer(client, 1, "maybe").status_code == 422
+
+
+# ---------- residents add an apartment the lists miss ----------
+
+def _add(client, n, name, lat=AT[0], lon=AT[1], acc=15, net=None, headers=None, town=BLR):
+    h = {"X-Location": town, "X-Forwarded-For": f"10.0.2.{net if net is not None else n}", **(headers or {})}
+    return client.post("/api/area-apartments", headers=h,
+                       json={"device": f"phone-{n:04d}", "name": name, "lat": lat, "lon": lon, "accuracy": acc})
+
+
+def test_a_resident_adds_an_apartment_and_neighbours_confirm_it(client, db, with_check, nets):
+    got = _add(client, 1, "  Lakeview   Nest ").json()
+    assert got["result"] == "waiting" and got["yes"] == 1 and got["needed"] == 3 and got["name"] == "Lakeview Nest"
+    ref = got["id"]
+    assert ref.startswith("added-lakeview-nest-")
+    assert _add(client, 1, "Lakeview Nest Apartments").json()["yes"] == 1  # same phone, same place (name variant)
+    card = next(p for p in _checks(client, 2)["places"] if p["id"] == ref)
+    assert card["added"] is True and card["band"] == 100 and card["lat"] == round(AT[0], 4)
+    assert _checks(client, 1)["places"] == [p for p in _checks(client, 1)["places"] if p["id"] != ref]  # answered
+    again = _add(client, 2, "lakeview nest").json()  # another phone adding the same name counts as a second "yes"
+    assert again["id"] == ref and again["yes"] == 2 and again["existing"] is True and again["result"] == "waiting"
+    h = {"X-Location": BLR, "X-Forwarded-For": "10.0.2.3"}
+    assert client.post(f"/api/area-checks/{ref}", json={"device": "phone-0003", "answer": "yes"}, headers=h).json()["result"] == "confirmed"
+    body = client.get("/api/area-places?area=kodigehalli", headers={"X-Location": BLR}).json()
+    row = next(a for a in body["added"] if a["id"] == ref)
+    assert row["name"] == "Lakeview Nest" and row["category"] == "apartments" and row["pos"] == "residents"
+    assert body["positions"][ref][:2] == [round(AT[0], 4), round(AT[1], 4)]
+    area_places.sync(db)  # a later start-up doesn't retire it (it isn't in the file)
+    assert any(a["id"] == ref for a in client.get("/api/area-places", headers={"X-Location": BLR}).json()["added"])
+    assert _add(client, 4, "Lakeview Nest").json() == {"result": "listed", "id": ref, "name": "Lakeview Nest"}
+
+
+def test_adding_an_apartment_already_listed_points_to_it(client, with_check, nets):
+    listed = next(p for p in area_places.files()["kodigehalli"]["places"] if p["category"] == "apartments" and not p.get("check"))
+    got = _add(client, 1, listed["name"].upper()).json()
+    assert got == {"result": "listed", "id": listed["id"], "name": listed["name"]}
+
+
+def test_adding_an_apartment_refuses_rough_far_and_odd_entries(client, with_check, nets, editor):
+    assert _add(client, 1, "Green Nest", acc=400, net=11).status_code == 422  # too rough to be standing there
+    assert _add(client, 1, "Green Nest", lat=12.90, lon=77.60, net=12).status_code == 422  # central Bengaluru
+    assert _add(client, 1, "Call 9876543210", net=13).status_code == 422
+    assert _add(client, 1, "www.example.com", net=14).status_code == 422
+    assert _add(client, 1, "The Apartments", net=15).status_code == 422  # no name of its own
+    assert _add(client, 1, "Green Nest", town="pattikonda", net=16).status_code == 404
+    for i, name in enumerate(("Nest One", "Nest Two", "Nest Three")):
+        assert _add(client, 5, name, net=20 + i).json()["result"] == "waiting"
+    assert _add(client, 5, "Nest Four", net=30).status_code == 429  # a few still waiting from this phone
+    got = _add(client, 9, "Nest Four", headers=editor).json()
+    assert got["result"] == "confirmed" and got["by"] == "editor"

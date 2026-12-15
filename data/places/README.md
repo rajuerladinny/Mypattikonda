@@ -46,3 +46,7 @@ A `check` place is not shown on the site. Residents see it on the Help check pag
 apartment?" in the My apartment picker): three phones from two connections answering "yes, an apartment here"
 confirm it, and it joins the lists and My apartment by itself; three saying "no" hide it. An editor's answer decides
 at once. The decision lives in the database (`area_places.decided`), so later file syncs keep it.
+
+### Apartments residents add on the site
+
+Places whose id starts with `added-` aren't in these files: residents added them from "Can't find your apartment? Add it" (`POST /api/area-apartments`). They wait for a check like the rescued apartments and are never retired by the start-up sync. To make one permanent, copy it into the file with the same id.

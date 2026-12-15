@@ -23,12 +23,13 @@ export const isLocated = (s: object): s is Located => typeof (s as { lat?: unkno
 export type Positions = Record<string, [number, number, string?, number?]>;
 let saved: Positions = {};
 let confirmedIds: string[] = [];
+let addedRows: LocalRow[] = []; // apartments residents added on the site and confirmed (not in the bundled file)
 let loading: Promise<void> | null = null;
 const POS_EVENT = "mana-ooru-positions";
 
 export function refreshPositions(): Promise<void> {
-  loading = request<{ positions: Positions; confirmed?: string[] }>("/area-places?area=kodigehalli")
-    .then((p) => { saved = p?.positions ?? {}; confirmedIds = p?.confirmed ?? []; })
+  loading = request<{ positions: Positions; confirmed?: string[]; added?: LocalRow[] }>("/area-places?area=kodigehalli")
+    .then((p) => { saved = p?.positions ?? {}; confirmedIds = p?.confirmed ?? []; addedRows = p?.added ?? []; })
     .catch(() => { /* offline: keep what we have */ })
     .finally(() => window.dispatchEvent(new Event(POS_EVENT)));
   return loading;
@@ -48,14 +49,15 @@ export function usePositions(): Positions {
 
 /** Apartments found only by name that residents (or an editor) have confirmed: they join the lists like any other. */
 export function useConfirmedRows(): LocalRow[] {
-  const [ids, setIds] = useState<string[]>(confirmedIds);
+  const [got, setGot] = useState({ ids: confirmedIds, added: addedRows });
   useEffect(() => {
-    const sync = () => setIds(confirmedIds);
+    const sync = () => setGot({ ids: confirmedIds, added: addedRows });
     window.addEventListener(POS_EVENT, sync);
     if (!loading) void refreshPositions();
     return () => window.removeEventListener(POS_EVENT, sync);
   }, []);
-  return useMemo(() => CHECK_ROWS.filter((r) => ids.includes(r.id)), [ids]);
+  // Bundled "check" rows residents confirmed, then apartments residents added on the site.
+  return useMemo(() => [...CHECK_ROWS.filter((r) => got.ids.includes(r.id)), ...got.added], [got]);
 }
 
 /** Rows with the saved positions applied. */
