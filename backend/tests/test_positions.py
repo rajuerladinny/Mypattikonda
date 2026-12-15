@@ -120,3 +120,16 @@ def test_coverage_counts_and_walking_list(client, db, editor):
     bands = [w["band"] for w in got["walk"]]
     assert bands == sorted(bands) and len(got["walk"]) == got["total"]["estimate"] + got["total"]["none"]
     assert set(got["categories"]["apartments"]) == {"exact", "estimate", "none"}
+
+
+def test_photo_positions_are_for_editors_and_beat_residents(client, db, nets, editor):
+    area_places.sync(db)
+    assert _tip(client, 1, headers=None).json()["saved"] is False
+    body = {"device": "phone-0009", "lat": AT[0], "lon": AT[1], "accuracy": 20, "via": "photo"}
+    h = {"X-Forwarded-For": "10.0.1.9", "X-Location": BLR}
+    assert client.post(f"/api/local-positions/{SHOP}", json=body, headers=h).status_code == 403  # residents can't
+    assert client.post(f"/api/local-positions/{SHOP}", json=body, headers={**h, **editor}).json()["saved"] is True
+    assert _area(client)[SHOP][2:] == ["photo", 20]
+    _tip(client, 2, lat=AT[0] + 0.002)
+    _tip(client, 3, lat=AT[0] + 0.002)
+    assert _area(client)[SHOP][0] == round(AT[0], 5)  # two residents agreeing elsewhere don't move it

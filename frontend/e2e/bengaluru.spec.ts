@@ -1277,3 +1277,67 @@ test("Use my location sorts Kodigehalli places from the phone's position and ref
   await first.getByTestId("my-apartment").selectOption({ label: "📍 Use my location" });
   await expect(first.getByTestId("here-msg")).toContainText("more than 6 km from Kodigehalli");
 });
+
+test("distances from an estimated position say about (≈), exact ones say within", async ({ page }) => {
+  const SHOP = "ChIJHzz7gF8RrjsRWqB2fPIMgJo"; // Kaveri Provision Store
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: { [SHOP]: [13.0049, 77.7304, "estimate", 210] } } }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const panel = page.locator(".near-retail");
+  const card = panel.locator("article", { hasText: "Kaveri Provision Store" });
+  await expect(card).toContainText("Within"); // from Sowmya Sankalp the list's own band is shown
+  await panel.getByTestId("my-apartment").selectOption({ label: "Vikyath Pride" });
+  await expect(card.locator(".shop-band")).toContainText("≈");
+  await expect(card).not.toContainText("Within");
+});
+
+// A tiny JPEG holding only EXIF GPS (latitude/longitude as degrees, minutes, seconds), like a phone camera writes.
+function jpegWithGps(lat: number, lon: number): Buffer {
+  const dms = (d: number) => { const a = Math.abs(d), deg = Math.floor(a), m = Math.floor((a - deg) * 60); return [deg, m, Math.round(((a - deg) * 60 - m) * 60 * 1000)]; };
+  const t = Buffer.alloc(8 + 2 + 12 + 4 + 2 + 4 * 12 + 4 + 48);
+  t.write("II", 0); t.writeUInt16LE(42, 2); t.writeUInt32LE(8, 4);
+  t.writeUInt16LE(1, 8); t.writeUInt16LE(0x8825, 10); t.writeUInt16LE(4, 12); t.writeUInt32LE(1, 14); t.writeUInt32LE(26, 18); t.writeUInt32LE(0, 22);
+  const gps = 26, data = gps + 2 + 4 * 12 + 4;
+  t.writeUInt16LE(4, gps);
+  const entry = (i: number, tag: number, type: number, count: number, value: number | string) => {
+    const e = gps + 2 + i * 12; t.writeUInt16LE(tag, e); t.writeUInt16LE(type, e + 2); t.writeUInt32LE(count, e + 4);
+    if (typeof value === "string") t.write(value, e + 8); else t.writeUInt32LE(value, e + 8);
+  };
+  entry(0, 1, 2, 2, lat < 0 ? "S" : "N"); entry(1, 2, 5, 3, data);
+  entry(2, 3, 2, 2, lon < 0 ? "W" : "E"); entry(3, 4, 5, 3, data + 24);
+  [...dms(lat), ...dms(lon)].forEach((n, i) => { t.writeUInt32LE(n, data + i * 8); t.writeUInt32LE(i % 3 === 2 ? 1000 : 1, data + i * 8 + 4); });
+  const app1 = Buffer.concat([Buffer.from("Exif\0\0", "binary"), t]);
+  const head = Buffer.alloc(4); head.writeUInt16BE(0xffe1, 0); head.writeUInt16BE(app1.length + 2, 2);
+  return Buffer.concat([Buffer.from([0xff, 0xd8]), head, app1, Buffer.from([0xff, 0xd9])]);
+}
+
+test("editors see position coverage and save a place's position from a photo's GPS", async ({ page }) => {
+  const sent: unknown[] = [];
+  let saved = false;
+  await page.route("**/api/admin/area-places/coverage**", r => r.fulfill({ json: {
+    area: "kodigehalli", total: { exact: saved ? 170 : 169, estimate: 10, none: saved ? 199 : 200 },
+    categories: { apartments: { exact: 60, estimate: 5, none: 25 }, kirana: { exact: 4, estimate: 1, none: 18 } },
+    walk: saved ? [] : [{ id: "ChIJHzz7gF8RrjsRWqB2fPIMgJo", name: "Kaveri Provision Store", category: "kirana", band: 250, pos: null }],
+  } }));
+  await page.route("**/api/local-positions/ChIJHzz7gF8RrjsRWqB2fPIMgJo", r => {
+    sent.push(r.request().postDataJSON()); saved = true;
+    return r.fulfill({ json: { saved: true, by: "editor", needed: 0 } });
+  });
+  await page.goto("/bengaluru/admin?tab=Pilot&lang=en");
+  await page.locator("#em").fill(EDITOR.email);
+  await page.locator("#pw").fill(EDITOR.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.locator(".pilot-nav").getByRole("button", { name: "Positions" }).click();
+  await expect(page.getByTestId("positions-total")).toContainText("169 exact");
+  const row = page.getByTestId("walk-row").filter({ hasText: "Kaveri Provision Store" });
+  await row.getByTestId("walk-photo").setInputFiles({ name: "board.jpg", mimeType: "image/jpeg", buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) });
+  await expect(row).toContainText("This photo has no location");
+  await row.getByTestId("walk-photo").setInputFiles({ name: "board2.jpg", mimeType: "image/jpeg", buffer: jpegWithGps(13.0049, 77.7304) });
+  await expect(row).toContainText("from Sowmya Sankalp");
+  await expect(row).toContainText("accuracy not recorded");
+  await row.getByRole("button", { name: "Save this position" }).click();
+  await expect(page.getByTestId("positions-total")).toContainText("170 exact");
+  expect(sent[0]).toMatchObject({ via: "photo", accuracy: 25 });
+  const got = sent[0] as { lat: number; lon: number };
+  expect(Math.abs(got.lat - 13.0049)).toBeLessThan(0.00001);
+  expect(Math.abs(got.lon - 77.7304)).toBeLessThan(0.00001);
+});

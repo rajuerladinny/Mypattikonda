@@ -2315,7 +2315,7 @@ class ShopPosition(LocationScoped, Base):
     ref_id: Mapped[str] = mapped_column(String(64))
     lat: Mapped[float] = mapped_column(Float)
     lon: Mapped[float] = mapped_column(Float)
-    source: Mapped[str] = mapped_column(String(20))  # "residents" or "editor"
+    source: Mapped[str] = mapped_column(String(20))  # "editor", "photo" (an editor's photo of the board) or "residents"
     saved_on: Mapped[date] = mapped_column(Date)
     saved_by: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
 

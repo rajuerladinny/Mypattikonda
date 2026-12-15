@@ -612,5 +612,8 @@ estimates, "Use my location" (#190). Step 1 (this PR): the Kodigehalli lists are
 `data/places/kodigehalli.json`, with each position's source (`pos`) and expected error (`acc`, metres). The site bundles
 it; the server loads it into the `area_places` table at start-up and serves `/api/area-places`, where a position saved by
 an editor or two residents beats the file. `/api/admin/area-places/coverage` counts exact / estimated / missing positions
-per category and lists the places to visit, nearest first. Kodigehalli coverage test: Overture covers about half the apartments and
+per category and lists the places to visit, nearest first. Milestone A (next PR): that report is the editors' **Pilot →
+Positions** tab, with "I'm here" and **From photo** on each place (the GPS a phone camera wrote into a JPEG of the
+name board is read on the editor's phone; only the position is sent, saved as source `photo`, ≈20 m, editors only).
+Residents now see "≈ 600 m" instead of "Within 600 m" when a distance uses an estimated position. Kodigehalli coverage test: Overture covers about half the apartments and
 big places but only about 5% of small shops, so owner pins are the main route for groceries, bakeries and pharmacies.

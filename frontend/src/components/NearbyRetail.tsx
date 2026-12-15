@@ -54,6 +54,8 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
   };
   const homeName=home.id===HERE_ID?(kn?"ನಿಮ್ಮ":"you"):home.name;
   const moved=home.id!==ANCHOR.id&&hasPosition(home);
+  // An apartment placed only by estimate makes every distance from it rough too.
+  const homeRough=moved&&(positions[home.id]?.[2]??localRetail.find(r=>r.id===home.id)?.pos)==="estimate";
   const shift=moved?0:offset; // distances are from the chosen apartment itself
   const candidates=fromOrigin(withPositions(localCandidates(category,term).filter(s=>!only||only(s)),positions),home);
   const ranked=rankShops(engine,candidates,verified,term,radius,0,0,shift).map(hit=>hit.item);
@@ -111,13 +113,15 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     </label>
     <div className="near-retail-list">{rows.slice(0,expanded?undefined:4).map(s=>{
       const band=s.band<1000?s.band+" m":s.band/1000+" km";
+      // Measured from an estimated position (worked out from the address, about 200 m off): say "about".
+      const rough=moved&&!s.fromAnchor&&s.id!==home.id&&(homeRough||s.pos==="estimate");
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
       return <article key={s.id}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type][kn?1:0]}</small>
           <strong>{s.name}</strong><span>{s.area}</span></div>
         <div className="shop-tools">
-          <span className="shop-band"><Pin/>{kn?band+" ಒಳಗೆ":"Within "+band}{far}</span>
+          <span className="shop-band"><Pin/>{rough?"≈ "+band:kn?band+" ಒಳಗೆ":"Within "+band}{far}</span>
           <Link className="shop-fix" to={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}
             aria-label={(kn?"ತಿದ್ದುಪಡಿ ":"Correct ")+s.name}>{kn?"ತಿದ್ದುಪಡಿ":"Edit info"}</Link>
         <a className="shop-map" target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
