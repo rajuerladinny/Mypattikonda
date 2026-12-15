@@ -1075,7 +1075,8 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
       if(expected.length>4) await panel.getByRole("button",{name:"See all "+expected.length,exact:true}).click();
       const names=panel.locator("article strong");
       await expect(names).toHaveCount(expected.length);
-      expect((await names.allTextContents()).sort()).toEqual(expected.map(row=>row.name).sort());
+      // Poll: two categories in a row can hold the same number of places, so the count alone can match the old list.
+      await expect.poll(async()=>(await names.allTextContents()).sort()).toEqual(expected.map(row=>row.name).sort());
     }
   }
 });
