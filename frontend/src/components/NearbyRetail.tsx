@@ -10,7 +10,7 @@ import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, groupOrigins, hasPosition, sa
 import { ImHere } from "./ImHere";
 import "./nearby-retail.css";
 
-export const labels = {
+export const labels: Record<string, string[]> = {
   ...placeLabels,
   school:["School","ಶಾಲೆ"], college:["Higher education","ಉನ್ನತ ಶಿಕ್ಷಣ"], pu:["PU college","ಪಿಯು ಕಾಲೇಜು"],
   preschool:["Preschool","ಪೂರ್ವಶಾಲೆ"], tuition:["Tuition","ಟ್ಯೂಷನ್"],
@@ -83,9 +83,9 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
       {editor && <ImHere key={home.id} id={home.id} name={home.name} kn={kn} located={false}/>}
     </div>}
     <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
-    {rows.some(s=>s.id.startsWith("osm-")||(s as {src?:string}).src==="estimate") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
+    {rows.some(s=>s.id.startsWith("osm-")||s.pos==="estimate") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
-    {rows.some(s=>(s as {src?:string}).src==="overture") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಾನಗಳು: ":"Some positions: "}
+    {rows.some(s=>s.pos==="overture") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಾನಗಳು: ":"Some positions: "}
       <a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)</p>}
     {radius>1 && <p aria-live="polite">
       {kn ? `${innerRadius} ಕಿಮೀ ಒಳಗೆ ${rows.length-outerCount} · ${innerRadius} ರಿಂದ ${radius} ಕಿಮೀ ನಡುವೆ ${outerCount}`

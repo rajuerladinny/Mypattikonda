@@ -1188,7 +1188,7 @@ test("I'm here saves a shop's position from the phone and re-measures it from my
   await page.addInitScript(() => sessionStorage.setItem("ptk-editor-token", "e2e-editor"));
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 13.0049, longitude: 77.7304, accuracy: 10 });
-  await page.route("**/api/local-positions", r => r.fulfill({ json: saved }));
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: saved } }));
   await page.route(`**/api/local-positions/${SHOP}`, r => {
     sent.push(r.request().postDataJSON());
     const second = sent.length > 1;
@@ -1214,7 +1214,7 @@ test("I'm here saves a shop's position from the phone and re-measures it from my
 });
 
 test("apartments without a position can be chosen; visitors see no I'm here buttons", async ({ page }) => {
-  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   const panel = page.locator(".near-retail");
   const picker = panel.getByTestId("my-apartment");
@@ -1233,7 +1233,7 @@ test("apartments without a position can be chosen; visitors see no I'm here butt
 });
 
 test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance groups", async ({ page }) => {
-  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   await page.getByTestId("pilot-radius").getByRole("button", { name: "5 km", exact: true }).click();
   const picker = page.locator(".near-retail").getByTestId("my-apartment");
@@ -1247,7 +1247,7 @@ test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance
 });
 
 test("My apartment only lists apartments inside the chosen 1, 3 or 5 km", async ({ page }) => {
-  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await page.route("**/api/places?**", r => r.fulfill({ json: { items: [], total: 0 } }));
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=apartments&view=list&lang=en");
   const picker = page.locator(".near-retail").getByTestId("my-apartment");
@@ -1262,7 +1262,7 @@ test("My apartment only lists apartments inside the chosen 1, 3 or 5 km", async 
 });
 
 test("Use my location sorts Kodigehalli places from the phone's position and refuses far away", async ({ page, context }) => {
-  await page.route("**/api/local-positions", r => r.fulfill({ json: {} }));
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 12.98886, longitude: 77.73029, accuracy: 15 }); // near Manipal Hospital Whitefield
   await page.goto("/bengaluru/doctors?lang=en");

@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import area_places, locations
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
@@ -68,6 +68,26 @@ def positions(db: Session = Depends(get_db)) -> dict[str, list[float]]:
     if locations.here().slug not in TOWNS:
         return {}
     return {p.ref_id: [round(p.lat, 5), round(p.lon, 5)] for p in db.scalars(select(ShopPosition)).all()}
+
+
+@router.get("/area-places")
+def area_positions(area: str = "kodigehalli", db: Session = Depends(get_db)) -> dict:
+    """Best known position of every placed spot in an area list, with where it came from and its accuracy in metres.
+    The site bundles the list itself (data/places/<area>.json); this adds saved positions without a redeploy."""
+    if locations.here().slug not in TOWNS:
+        return {"area": area, "positions": {}}
+    places = area_places.resolved(db, area)
+    return {"area": area, "positions": {p["id"]: [p["lat"], p["lon"], p["pos"], p["acc"]] for p in places if p["pos"]}}
+
+
+@router.get("/admin/area-places/coverage", dependencies=[Depends(require_editor)])
+def area_coverage(area: str = "kodigehalli", db: Session = Depends(get_db)) -> dict:
+    """Per category: places with an exact position, a rough estimate or none; then the ones to visit, nearest first."""
+    _town_ok()
+    places = area_places.resolved(db, area)
+    if not places:
+        raise HTTPException(404, "No reference list for this area.")
+    return {"area": area, **area_places.coverage(places)}
 
 
 class PositionIn(BaseModel):

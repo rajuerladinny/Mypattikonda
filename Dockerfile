@@ -5,6 +5,7 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+COPY data/ /data/
 RUN npm run build
 
 # The server's text engine (wasm/textkit, Rust): spelling-tolerant matching for the WhatsApp bot,
@@ -25,6 +26,7 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install -r requirements.txt
 COPY backend/ .
+COPY data/ /data/
 COPY --from=web /web/dist /app/frontend-dist
 COPY --from=textkit /src/wasm/textkit/target/release/textkit /usr/local/bin/textkit
 RUN useradd --create-home app && mkdir -p /app/media /app/backups && chown -R app /app/media /app/backups

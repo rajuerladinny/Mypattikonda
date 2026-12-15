@@ -32,7 +32,9 @@ def test_bootstrap_without_settings_only_checks_content(db, monkeypatch):
         monkeypatch.delenv(k, raising=False)
     out = bootstrap.run()
     assert out[0] == "built-in content checked"
-    assert all(line.startswith("photo ") and line.endswith(": shown") for line in out[1:])
+    assert all((line.startswith("photo ") and line.endswith(": shown")) or line.startswith("area ") for line in out[1:])
+    assert any(line.startswith("area kodigehalli: ") for line in out)  # the area place list is loaded too
+    assert not any(line.startswith("area ") for line in bootstrap.run())  # and only reported when it changes
     # Only repository photos make slides; no sample slides are added
     assert all(s.photo.is_static for s in db.scalars(select(Slide)).all())
     assert db.scalar(select(Place.id).where(Place.slug == "srisailam")) is not None
