@@ -71,7 +71,7 @@ const aliases:Record<string,string>={
   grooming:"pet-care",boarding:"pet-care",
   bus:"transport-stops",metro:"transport-stops",rail:"transport-stops",
   park:"parks",
-  lighting:"home-hardware",hardware:"home-hardware",furniture:"home-hardware",
+  lighting:"home-hardware",hardware:"home-hardware",furniture:"home-hardware",electrical:"home-hardware",
   schools:"school",colleges:"college",pu:"college",preschool:"school",tuition:"school","tuition-preschools":"school",
   kirana:"grocery",pharmacies:"pharmacy",bakeries:"bakery",cakes:"bakery",home:"bakery",wholesale:"bakery",
   "fruit-veg-flowers":"produce",salons:"salon","auto-repair":"mechanic",bike:"mechanic",ev:"mechanic",

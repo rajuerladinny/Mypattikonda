@@ -210,7 +210,7 @@ class AreaAddIn(BaseModel):
 # Shops residents (or owners) can add: the everyday categories of the area's shop list, each with its usual type.
 SHOP_TYPES = {"kirana": "grocery", "bakeries": "bakery", "fruit-veg-flowers": "produce", "pharmacies": "pharmacy",
               "restaurants": "restaurant", "cafes-juice": "cafe", "salons": "salon", "auto-repair": "mechanic",
-              "stationery-gifts": "gift", "gyms-yoga": "gym"}
+              "stationery-gifts": "gift", "gyms-yoga": "gym", "home-hardware": "hardware"}
 SAME_SHOP_M = 300  # the same name further apart than this is another branch
 _SHOP_FILLER = re.compile(r"\b(the|shop|shops|store|stores|mart|centre|center|enterprises?|traders?|and|n)\b")
 
