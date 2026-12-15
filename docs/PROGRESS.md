@@ -617,5 +617,11 @@ Positions** tab, with "I'm here" and **From photo** on each place (the GPS a pho
 name board is read on the editor's phone; only the position is sent, saved as source `photo`, ≈20 m, editors only).
 Residents now see "≈ 600 m" instead of "Within 600 m" when a distance uses an estimated position. **Owner pin links** (the PR after): an editor taps **Owner link** on a place and sends the one-time link on
 WhatsApp (Kannada + English message). The owner opens it at the shop and taps "I'm at my shop now"; the position is saved as
-source `owner`, the most trusted. Links work once, for 14 days; only their hash is kept and the key stays after `#`. Kodigehalli coverage test: Overture covers about half the apartments and
+source `owner`, the most trusted. Links work once, for 14 days; only their hash is kept and the key stays after `#`. Milestone B, step 1: `scripts/area_import.py` builds a new area's list automatically from OpenStreetMap and Overture
+(see data/places/README.md). On Kodigehalli it finds 46% of the hand-checked list (hospitals 84%, schools 79%,
+apartments 42%, groceries 4%) plus about 1,700 more places. Second area: **Ayyappa Nagar** (anchor: the OpenStreetMap locality point, 13.00279, 77.70943; 3 km for now because the
+saved OSM/Overture data covers that circle; 5 km once Overpass is reachable). 813 places: 569 in OpenStreetMap (105 of
+them also in Overture), 244 from Overture alone; 1,323 doubtful ones in data/places/review/. Not on the site yet: next
+step is choosing the area on the site.
+Kodigehalli coverage test: Overture covers about half the apartments and
 big places but only about 5% of small shops, so owner pins are the main route for groceries, bakeries and pharmacies.
