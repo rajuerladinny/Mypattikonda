@@ -3,7 +3,8 @@
 Each file names one town's area (Kodigehalli in Bengaluru so far) and its places, each with where its
 position came from (``pos``) and how far off it may be (``acc``, metres). ``sync`` copies the files into
 the area_places table at start-up (app.bootstrap): new places are added, changed ones updated, and places
-gone from the file kept but marked inactive. ``resolved`` gives each place's best position: a saved
+gone from the file kept but marked inactive. A place marked "check" (found only by its name) waits for residents
+or an editor to confirm it (app/routers/positions.py); ``resolved`` gives each place's best position: a saved
 ShopPosition (an editor, or two residents, standing there) beats the file. See data/places/README.md.
 """
 
@@ -39,7 +40,12 @@ def files() -> dict[str, dict]:
 def _row(p: dict) -> dict:
     return {"list": p["list"], "name": p["name"], "category": p["category"], "type": p["type"],
             "locality": p.get("area", ""), "band": int(p["band"]), "lat": p.get("lat"), "lon": p.get("lon"),
-            "pos_source": p.get("pos"), "pos_accuracy": p.get("acc")}
+            "pos_source": p.get("pos"), "pos_accuracy": p.get("acc"), "check": bool(p.get("check"))}
+
+
+def shown(r: AreaPlace) -> bool:
+    """On the site: a listed place, or a "check" place residents (or an editor) confirmed."""
+    return r.active and (not r.check or r.decided == "confirmed")
 
 
 def sync(db: Session) -> list[str]:
@@ -79,6 +85,8 @@ def resolved(db: Session, area: str) -> list[dict]:
     saved = {p.ref_id: p for p in db.scalars(select(ShopPosition))}
     out = []
     for r in db.scalars(select(AreaPlace).where(AreaPlace.area == area, AreaPlace.active.is_(True)).order_by(AreaPlace.id)):
+        if not shown(r):
+            continue
         s = saved.get(r.ref_id)
         if s is not None:
             lat, lon, pos, acc = s.lat, s.lon, s.source, SAVED_ACCURACY.get(s.source, 30)

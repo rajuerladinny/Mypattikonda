@@ -8,10 +8,15 @@ export type PositionSource = "editor" | "residents" | "pilot" | "osm" | "overtur
 export type LocalRow = {
   id: string; name: string; category: string; type: string; area: string; band: number; list: string;
   lat?: number; lon?: number; pos?: PositionSource; acc?: number; batch?: number; note?: string;
+  /** Found only by its name in the map data: shown once residents (or an editor) confirm it. */
+  check?: boolean;
 };
 
 export const AREA = kodigehalli as unknown as {
   area: string; town: string; anchor: { name: string; lat: number; lon: number }; notes: string[]; places: LocalRow[];
 };
 
-export const rowsOf = (list: string): readonly LocalRow[] => AREA.places.filter((p) => p.list === list);
+export const rowsOf = (list: string): readonly LocalRow[] => AREA.places.filter((p) => p.list === list && !p.check);
+
+/** Apartments waiting for residents to confirm them (see ApartmentChecks); the server says which are confirmed. */
+export const CHECK_ROWS: readonly LocalRow[] = AREA.places.filter((p) => p.check);

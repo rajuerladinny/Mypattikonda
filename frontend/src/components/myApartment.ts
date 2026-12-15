@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { localRetail } from "./localRetail";
+import { CHECK_ROWS, type LocalRow } from "./areaData";
 import { request } from "../api";
 
 /* "My apartment" for the Kodigehalli lists. Distances were measured from one point, Sowmya Sankalp. When a resident
@@ -21,12 +22,13 @@ export const isLocated = (s: object): s is Located => typeof (s as { lat?: unkno
    Loaded once per page and refreshed after a save. */
 export type Positions = Record<string, [number, number, string?, number?]>;
 let saved: Positions = {};
+let confirmedIds: string[] = [];
 let loading: Promise<void> | null = null;
 const POS_EVENT = "mana-ooru-positions";
 
 export function refreshPositions(): Promise<void> {
-  loading = request<{ positions: Positions }>("/area-places?area=kodigehalli")
-    .then((p) => { saved = p?.positions ?? {}; })
+  loading = request<{ positions: Positions; confirmed?: string[] }>("/area-places?area=kodigehalli")
+    .then((p) => { saved = p?.positions ?? {}; confirmedIds = p?.confirmed ?? []; })
     .catch(() => { /* offline: keep what we have */ })
     .finally(() => window.dispatchEvent(new Event(POS_EVENT)));
   return loading;
@@ -44,6 +46,18 @@ export function usePositions(): Positions {
   return pos;
 }
 
+/** Apartments found only by name that residents (or an editor) have confirmed: they join the lists like any other. */
+export function useConfirmedRows(): LocalRow[] {
+  const [ids, setIds] = useState<string[]>(confirmedIds);
+  useEffect(() => {
+    const sync = () => setIds(confirmedIds);
+    window.addEventListener(POS_EVENT, sync);
+    if (!loading) void refreshPositions();
+    return () => window.removeEventListener(POS_EVENT, sync);
+  }, []);
+  return useMemo(() => CHECK_ROWS.filter((r) => ids.includes(r.id)), [ids]);
+}
+
 /** Rows with the saved positions applied. */
 export function withPositions<T extends { id: string }>(rows: readonly T[], pos: Positions): T[] {
   return rows.map((s) => {
@@ -55,11 +69,11 @@ export function withPositions<T extends { id: string }>(rows: readonly T[], pos:
 /** Apartments a resident can pick: Sowmya Sankalp first, then every listed apartment, nearest to Sowmya Sankalp
     first (then by name). Those without a position yet can still be picked; the list then asks someone at the gate
     to save it ("I'm here"). */
-export function originsWith(pos: Positions): Origin[] {
+export function originsWith(pos: Positions, confirmed: readonly LocalRow[] = []): Origin[] {
   const seen = new Set([ANCHOR.name.toLowerCase(), "sowmya sankalp apartment"]);
   return [
     ANCHOR,
-    ...withPositions(localRetail as unknown as readonly (Row & { lat?: number; lon?: number })[], pos)
+    ...withPositions([...localRetail, ...confirmed] as unknown as readonly (Row & { lat?: number; lon?: number })[], pos)
       .filter((s) => s.category === "apartments" && !seen.has(s.name.toLowerCase()) && (seen.add(s.name.toLowerCase()), true))
       .map((s): Origin => (typeof s.lat === "number" && typeof s.lon === "number"
         ? { id: s.id, name: s.name, band: s.band, lat: s.lat, lon: s.lon } : { id: s.id, name: s.name, band: s.band }))
