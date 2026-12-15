@@ -133,3 +133,41 @@ def test_photo_positions_are_for_editors_and_beat_residents(client, db, nets, ed
     _tip(client, 2, lat=AT[0] + 0.002)
     _tip(client, 3, lat=AT[0] + 0.002)
     assert _area(client)[SHOP][0] == round(AT[0], 5)  # two residents agreeing elsewhere don't move it
+
+
+# --- One-time owner pin links ---
+
+def _make_link(client, editor, ref=SHOP):
+    return client.post("/api/admin/pin-links", json={"ref_id": ref}, headers={**editor, "X-Location": BLR})
+
+
+def test_owner_pin_link_saves_once_and_beats_residents(client, db, nets, editor):
+    area_places.sync(db)
+    assert client.post("/api/admin/pin-links", json={"ref_id": SHOP}, headers={"X-Location": BLR}).status_code in (401, 403)
+    got = _make_link(client, editor).json()
+    assert got["name"] == "Kaveri Provision Store" and "/bengaluru/pin#" in got["url"]
+    key = got["url"].split("#", 1)[1]
+    h = {"X-Location": BLR, "X-Pin-Key": key}
+    assert client.get("/api/pin-link", headers=h).json()["name"] == "Kaveri Provision Store"
+    assert client.post("/api/pin-link", json={"lat": AT[0], "lon": AT[1], "accuracy": 90}, headers=h).status_code == 422
+    assert client.post("/api/pin-link", json={"lat": 12.90, "lon": 77.60, "accuracy": 10}, headers=h).status_code == 422
+    assert client.post("/api/pin-link", json={"lat": AT[0], "lon": AT[1], "accuracy": 10}, headers=h).json()["saved"] is True
+    assert _area(client)[SHOP] == [round(AT[0], 5), round(AT[1], 5), "owner", 15]
+    assert client.get("/api/pin-link", headers=h).status_code == 404  # used once
+    assert client.post("/api/pin-link", json={"lat": AT[0], "lon": AT[1], "accuracy": 10}, headers=h).status_code == 404
+    _tip(client, 2, lat=AT[0] + 0.002)
+    _tip(client, 3, lat=AT[0] + 0.002)
+    assert _area(client)[SHOP][2] == "owner"  # residents don't move the owner's pin
+
+
+def test_pin_links_expire_are_replaced_and_need_a_listed_place(client, db, editor, monkeypatch):
+    area_places.sync(db)
+    assert _make_link(client, editor, ref="not-a-listed-place").status_code == 404
+    first = _make_link(client, editor).json()["url"].split("#", 1)[1]
+    second = _make_link(client, editor).json()["url"].split("#", 1)[1]
+    assert client.get("/api/pin-link", headers={"X-Location": BLR, "X-Pin-Key": first}).status_code == 404  # replaced
+    assert client.get("/api/pin-link", headers={"X-Location": BLR, "X-Pin-Key": second}).status_code == 200
+    assert client.get("/api/pin-link", headers={"X-Location": BLR}).status_code == 404  # no key
+    later = svc.local_today() + __import__("datetime").timedelta(days=15)
+    monkeypatch.setattr(svc, "local_today", lambda: later)
+    assert client.get("/api/pin-link", headers={"X-Location": BLR, "X-Pin-Key": second}).status_code == 404  # expired

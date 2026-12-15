@@ -54,7 +54,12 @@ export function PositionsAdmin() {
   </div>;
 }
 
-type State = { busy: true } | { photo: PhotoGps; far: number } | { done: string } | { error: string } | null;
+type State = { busy: true } | { photo: PhotoGps; far: number } | { done: string } | { error: string } | { link: string; until: string } | null;
+
+// The WhatsApp message for a shop owner, in Kannada and English. The link works once, for 14 days.
+const ownerMessage = (name: string, url: string) =>
+  `ನಮಸ್ಕಾರ! ಮನ ಊರು ನಕ್ಷೆಯಲ್ಲಿ ${name} ಸರಿಯಾದ ಸ್ಥಳದಲ್ಲಿ ಕಾಣಲು, ಅಂಗಡಿಯ ಬಳಿ ನಿಂತು ಈ ಲಿಂಕ್ ತೆರೆಯಿರಿ ಮತ್ತು ಒಂದು ಬಟನ್ ಒತ್ತಿ:\n` +
+  `Hello! To put ${name} at the right spot on the Mana Ooru map, open this link at your shop and tap the button:\n${url}`;
 
 function WalkRow({ w, onSaved }: { w: Walk; onSaved: () => void }) {
   const [state, setState] = useState<State>(null);
@@ -75,6 +80,15 @@ function WalkRow({ w, onSaved }: { w: Walk; onSaved: () => void }) {
     navigator.geolocation.getCurrentPosition((p) => void send(p.coords.latitude, p.coords.longitude, p.coords.accuracy, "gps"),
       () => setState({ error: ta("Allow location for this site, then tap again.") }), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   };
+  const ownerLink = async () => {
+    setState({ busy: true });
+    try {
+      const r = await request<{ url: string; expires_on: string }>("/admin/pin-links", { ...auth, body: { ref_id: w.id } });
+      setState({ link: r.url, until: r.expires_on });
+    } catch (e) {
+      setState({ error: e instanceof Error ? e.message : ta("Couldn't make a link. Try again.") });
+    }
+  };
   const photo = async (file: File | undefined) => {
     if (!file) return;
     const gps = readPhotoGps(await file.arrayBuffer());
@@ -86,12 +100,18 @@ function WalkRow({ w, onSaved }: { w: Walk; onSaved: () => void }) {
       {w.pos === "estimate" && <> · {ta("estimate")}</>}</span></div>
     <div className="positions-tools">
       <button type="button" className="btn btn-small" onClick={here}>{ta("I'm here")}</button>
+      <button type="button" className="btn btn-small btn-quiet" onClick={() => void ownerLink()}>{ta("Owner link")}</button>
       <label className="btn btn-small btn-quiet">{ta("From photo")}
         <input type="file" accept="image/jpeg" hidden data-testid="walk-photo" onChange={(e) => void photo(e.target.files?.[0])} /></label>
     </div>
     {state && "busy" in state && <p className="small muted" role="status">{ta("Saving…")}</p>}
     {state && "done" in state && <p className="small" role="status">{state.done}</p>}
     {state && "error" in state && <p className="small error-box" role="alert">{state.error}</p>}
+    {state && "link" in state && <div className="positions-confirm" data-testid="owner-link">
+      <p className="small">{ta("One-time link for the owner, valid until")} {state.until}. {ta("It is shown only now; making a new one cancels this one.")}</p>
+      <a className="btn btn-small" target="_blank" rel="noreferrer" href={"https://wa.me/?text=" + encodeURIComponent(ownerMessage(w.name, state.link))}>{ta("Send on WhatsApp")}</a>
+      <button type="button" className="btn btn-small btn-quiet" onClick={() => void navigator.clipboard?.writeText(state.link)}>{ta("Copy link")}</button>
+    </div>}
     {state && "photo" in state && <div className="positions-confirm" role="group" aria-label={ta("Photo position")}>
       <p className="small">{ta("Photo taken")} {state.photo.taken ?? ta("(no date)")} · {dist(state.far)} {ta("from Sowmya Sankalp")}
         {" · "}{state.photo.accuracy != null ? `± ${Math.round(state.photo.accuracy)} m` : ta("accuracy not recorded")}

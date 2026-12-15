@@ -50,6 +50,7 @@ const load = {
   timings: () => import("./pages/Timings"),
   holidays: () => import("./pages/Holidays"),
   clinicToken: () => import("./pages/ClinicToken"),
+  pinPlace: () => import("./pages/PinPlace"),
   thisWeek: () => import("./pages/ThisWeek"),
   trains: () => import("./pages/Trains"),
   tirumala: () => import("./pages/Tirumala"),
@@ -145,6 +146,7 @@ export const P = {
   Timings: page(load.timings, "Timings"),
   Holidays: page(load.holidays, "Holidays"),
   ClinicToken: page(load.clinicToken, "ClinicToken"),
+  PinPlace: page(load.pinPlace, "PinPlace"),
   ThisWeek: page(load.thisWeek, "ThisWeek"),
   Trains: page(load.trains, "Trains"),
   Tirumala: page(load.tirumala, "Tirumala"),
@@ -222,7 +224,7 @@ const BY_SECTION: Record<string, Loader> = {
   owner: load.community, wishes: load.wishes, "local-news": load.localNews, ask: load.ask, missing: load.ask,
   polls: load.ask, directory: load.directory, guides: load.directory, banks: load.banks,
   weddings: load.weddings, farmers: load.farm, "farm-hire": load.farm, offers: load.business,
-  neighbourhood: load.neighbourhood, rentals: load.property, property: load.property, plots: load.property, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, "mantralayam-route": load.mantralayamRoute, tech: load.techHub, agri: load.agri, nipah: load.nipah, "90s": load.nineties, "home-services": load.homeServices, feedback: load.feedback, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, me: load.me, society: load.society, "clinic-token": load.clinicToken, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
+  neighbourhood: load.neighbourhood, rentals: load.property, property: load.property, plots: load.property, timings: load.timings, holidays: load.holidays, "this-week": load.thisWeek, trains: load.trains, tirumala: load.tirumala, "mantralayam-route": load.mantralayamRoute, tech: load.techHub, agri: load.agri, nipah: load.nipah, "90s": load.nineties, "home-services": load.homeServices, feedback: load.feedback, deadlines: load.deadlines, metro: load.metro, play: load.play, "get-a-website": load.studio, "photo-contest": load.photoContest, quiz: load.quiz, me: load.me, society: load.society, "clinic-token": load.clinicToken, pin: load.pinPlace, "ad-report": load.adReport, advertise: load.business, sports: load.sports, posters: load.posters, today: load.today, map: load.map,
 };
 const started = new Set<Loader>();
 

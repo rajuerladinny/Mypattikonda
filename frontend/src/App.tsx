@@ -217,6 +217,7 @@ export function App() {
           <Route path="/society" element={<P.Society />} />
           <Route path="/society/space" element={<P.SocietySpace />} />
           <Route path="/clinic-token" element={<P.ClinicToken />} />
+          <Route path="/pin" element={<P.PinPlace />} />
           <Route path="/ad-report" element={<P.AdReport />} />
           <Route path="/rentals/post" element={<P.PostRental />} />
           <Route path="/blood" element={<P.Blood />} />

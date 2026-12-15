@@ -615,5 +615,7 @@ an editor or two residents beats the file. `/api/admin/area-places/coverage` cou
 per category and lists the places to visit, nearest first. Milestone A (next PR): that report is the editors' **Pilot →
 Positions** tab, with "I'm here" and **From photo** on each place (the GPS a phone camera wrote into a JPEG of the
 name board is read on the editor's phone; only the position is sent, saved as source `photo`, ≈20 m, editors only).
-Residents now see "≈ 600 m" instead of "Within 600 m" when a distance uses an estimated position. Kodigehalli coverage test: Overture covers about half the apartments and
+Residents now see "≈ 600 m" instead of "Within 600 m" when a distance uses an estimated position. **Owner pin links** (the PR after): an editor taps **Owner link** on a place and sends the one-time link on
+WhatsApp (Kannada + English message). The owner opens it at the shop and taps "I'm at my shop now"; the position is saved as
+source `owner`, the most trusted. Links work once, for 14 days; only their hash is kept and the key stays after `#`. Kodigehalli coverage test: Overture covers about half the apartments and
 big places but only about 5% of small shops, so owner pins are the main route for groceries, bakeries and pharmacies.

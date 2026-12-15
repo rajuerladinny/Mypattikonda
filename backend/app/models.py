@@ -2342,3 +2342,18 @@ class AreaPlace(LocationScoped, Base):
     pos_source: Mapped[str | None] = mapped_column(String(20))  # pilot, osm, overture or estimate
     pos_accuracy: Mapped[int | None] = mapped_column(Integer)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class PinLink(LocationScoped, Base):
+    """A one-time link an editor sends a shop owner (WhatsApp): opened at the shop, one tap saves its position.
+    Only the SHA-256 of the key is kept; the key travels after "#" so it never reaches server logs."""
+
+    __tablename__ = "pin_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    ref_id: Mapped[str] = mapped_column(String(64), index=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    created_on: Mapped[date] = mapped_column(Date)
+    expires_on: Mapped[date] = mapped_column(Date)
+    used_on: Mapped[date | None] = mapped_column(Date)
