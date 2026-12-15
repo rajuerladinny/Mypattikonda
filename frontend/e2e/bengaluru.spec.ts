@@ -1428,6 +1428,17 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
   await page.locator("#pw").fill(EDITOR.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("tablist")).toBeVisible();
+  // The editor's "yes" is answered here rather than saved, so other tests keep their apartment counts.
+  let decidedId = "";
+  await page.route("**/api/area-checks/*", r => {
+    decidedId = decodeURIComponent(new URL(r.request().url()).pathname.split("/").pop() ?? "");
+    expect(r.request().headers()["authorization"]).toMatch(/^Bearer /);
+    return r.fulfill({ json: { result: "confirmed", by: "editor" } });
+  });
+  await page.route("**/api/area-places**", async r => {
+    const body = await (await r.fetch()).json();
+    return r.fulfill({ json: { ...body, confirmed: decidedId ? [decidedId] : [] } });
+  });
   await page.goto("/bengaluru/help-check?lang=en");
   await expect(checks).toContainText("your answer decides at once");
   const decided = await firstName();
