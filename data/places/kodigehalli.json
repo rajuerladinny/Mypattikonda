@@ -12,7 +12,8 @@
     "More from the same OpenStreetMap snapshot (added 14 Dec 2026): schools, colleges and preschools beyond 1.25 km that the first import left out. Area is taken from the name where it says one; streets and entrances still need a field check.",
     "Resident-reported, 14 December 2026: on or beside the lane next to Sri Balaji Rosewoods. No map ID, entrance pin, hours or phone yet; band 1000 matches the listing opposite Sri Balaji Rosewoods and needs a field check.",
     "Resident-reported, 14 December 2026; name and address (Kodigehalli Main Road, Ayyappa Nagar) match the CBSE affiliation record (saras.cbse.gov.in, no. 830420). Band copies the other Ayyappa Nagar school and needs a field check.",
-    "Resident-reported, 14 December 2026. School directories (Careers360, Uniapply) give the address as SRB Campus, opposite SRB Gardenia, Kumbena Agrahara, Kadugodi. Distance not measured: band 3500 sits just past the nearest Kadugodi listings (2750–3250), so it shows at 5 km but not 3 km until a field check gives a real pin."
+    "Resident-reported, 14 December 2026. School directories (Careers360, Uniapply) give the address as SRB Campus, opposite SRB Gardenia, Kumbena Agrahara, Kadugodi. Distance not measured: band 3500 sits just past the nearest Kadugodi listings (2750–3250), so it shows at 5 km but not 3 km until a field check gives a real pin.",
+    "Resident-reported, 15 December 2026: three apartments on Belathur Main Road, named by a resident with drive distances from Sowmya Sankalp (Ravoos Nandan 1.3 km, GCN Brindavan 1.3 km, Whitestone Milano 1.2 km). Ravoos Nandan's position is Overture's point for that name (CDLA-Permissive-2.0), about 990 m straight-line. The other two are not in OpenStreetMap or Overture: they sit beside Ravoos Nandan and United Sai Arcade, so their band copies those (1000) until an entrance pin is saved."
   ],
   "places": [
     {"id":"ChIJHzz7gF8RrjsRWqB2fPIMgJo","name":"Kaveri Provision Store","category":"kirana","type":"dairy","area":"Kodigehalli Main Road","band":100,"list":"retail"},
@@ -393,6 +394,9 @@
     {"id":"ChIJGdiDp8cRrjsR9Ar1ywqHcKw","name":"EuroKids Preschool, Hoodi","category":"tuition-preschools","type":"preschool","area":"Saketha Nagar","band":1250,"list":"education","batch":8},
     {"id":"ChIJJz4CEpIRrjsROLe-knbWAWI","name":"Gopalan International School","category":"schools","type":"school","area":"Seetharampalya · Hoodi","band":2750,"list":"education","lat":12.98511,"lon":77.7173,"pos":"osm","acc":30,"batch":8},
     {"id":"ChIJ-9AZiNMRrjsR4jbN6lxnw04","name":"Kangaroo Kids International Preschool, Belathur Road","category":"tuition-preschools","type":"preschool","area":"Zonasha Retreat · Next to United Sai Arcade · Dommasandra East","band":1000,"list":"education","lat":13.00828,"lon":77.73747,"pos":"estimate","acc":210,"batch":8},
-    {"id":"ChIJkZXEmmURrjsRJ_pq12D4D6Q","name":"Kangaroo Kids International Preschool, KR Puram","category":"tuition-preschools","type":"preschool","area":"4th Block · Ayyappa Nagar","band":2250,"list":"education","batch":8}
+    {"id":"ChIJkZXEmmURrjsRJ_pq12D4D6Q","name":"Kangaroo Kids International Preschool, KR Puram","category":"tuition-preschools","type":"preschool","area":"4th Block · Ayyappa Nagar","band":2250,"list":"education","batch":8},
+    {"id":"overture-ravoos-nandan","name":"Ravoos Nandan","category":"apartments","type":"apartment","area":"Belathur Main Road","band":1000,"list":"places","lat":13.008821,"lon":77.738789,"pos":"overture","acc":50,"batch":9},
+    {"id":"resident-gcn-brindavan","name":"GCN Brindavan","category":"apartments","type":"apartment","area":"Belathur Main Road · beside Ravoos Nandan","band":1000,"list":"places","batch":9},
+    {"id":"resident-whitestone-milano","name":"Whitestone Milano","category":"apartments","type":"apartment","area":"Belathur Main Road","band":1000,"list":"places","batch":9}
   ]
 }

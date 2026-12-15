@@ -937,7 +937,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(380);
+    await expect(copy.locator("article")).toHaveCount(383);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -950,7 +950,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(23);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("332 / 380");
+  await expect(panel.getByRole("status")).toContainText("335 / 383");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1020,7 +1020,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
   const panel=page.locator(".near-retail");
   const cards=panel.locator("article");
   for(const km of [3,5,3]){
-    const count=km===3?81:90;
+    const count=km===3?84:93;
     await page.getByTestId("pilot-radius").getByRole("button",{name:km+" km",exact:true}).click();
     await expect(page.getByTestId("category-picker")).toHaveAttribute("data-value","apartments");
     await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
@@ -1028,7 +1028,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
     await expect(cards).toHaveCount(count);
     await expect(cards.getByText("Oceanus Classic",{exact:true})).toBeVisible();
     await expect(cards.getByText("Brigade Metropolis",{exact:true})).toHaveCount(km===5?1:0);
-    if(km===5) await expect(panel.getByText("81 within 3 km · 9 between 3 and 5 km")).toBeVisible();
+    if(km===5) await expect(panel.getByText("84 within 3 km · 9 between 3 and 5 km")).toBeVisible();
   }
 });
 
