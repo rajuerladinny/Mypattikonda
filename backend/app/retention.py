@@ -20,7 +20,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from . import services as svc
-from .models import PinLink, ShopPositionTip
+from .models import AreaPlace, AreaPlaceCheck, PinLink, ShopPositionTip
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -40,6 +40,8 @@ class Rule:
     due: Callable[[date], ColumnElement[bool]]  # rows to delete, given today
 
 
+_ap = AreaPlace.__table__
+VOTE_DAYS = 365  # an answer on an apartment nobody else has checked in a year is stale
 TIP_DAYS = 30  # routers/positions.WINDOW_DAYS: two phones must agree within this many days
 
 RULES: tuple[Rule, ...] = (
@@ -65,6 +67,18 @@ RULES: tuple[Rule, ...] = (
          "లింక్‌ను ఒక్కసారి అంగీకరించడానికి. ఉపయోగించిన లేదా గడువు ముగిసిన 30 రోజుల తర్వాత తొలగిస్తాం.",
          PinLink,
          lambda today: func.coalesce(PinLink.used_on, PinLink.expires_on) < today - timedelta(days=30)),
+    Rule("apartment-checks", VOTE_DAYS,
+         "Answers on \"Is this an apartment?\": yes or no, the date, and one-way hashes of the phone and connection.",
+         "\"ಇದು ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹೌದೇ?\" ಉತ್ತರಗಳು: ಹೌದು ಅಥವಾ ಇಲ್ಲ, ದಿನಾಂಕ, ಮತ್ತು ಫೋನ್ ಹಾಗೂ ಸಂಪರ್ಕದ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು.",
+         "To count three different phones before an apartment is added or hidden. Deleted as soon as it is decided, "
+         f"and after {VOTE_DAYS} days if it never is.",
+         f"ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸೇರಿಸುವ ಅಥವಾ ಮರೆಮಾಡುವ ಮೊದಲು ಮೂರು ಫೋನ್‌ಗಳನ್ನು ಎಣಿಸಲು. ತೀರ್ಮಾನವಾದ ತಕ್ಷಣ, ಇಲ್ಲವೇ {VOTE_DAYS} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "\"ఇది అపార్ట్‌మెంటేనా?\" సమాధానాలు: అవును లేదా కాదు, తేదీ, ఫోన్ మరియు కనెక్షన్ యొక్క ఒకవైపు హ్యాష్‌లు.",
+         f"అపార్ట్‌మెంట్‌ను చేర్చే లేదా దాచే ముందు మూడు ఫోన్లను లెక్కించడానికి. నిర్ణయం అయిన వెంటనే, లేదా {VOTE_DAYS} రోజుల తర్వాత తొలగిస్తాం.",
+         AreaPlaceCheck,
+         # raw table: an ORM select would be narrowed to the current town, and the clean-up covers every town
+         lambda today: or_(AreaPlaceCheck.area_place_id.in_(select(_ap.c.id).where(_ap.c.decided.is_not(None))),
+                           AreaPlaceCheck.day < today - timedelta(days=VOTE_DAYS))),
 )
 
 last_run: dict[str, object] = {}
