@@ -1498,6 +1498,25 @@ test("a resident adds a missing apartment standing at it, then asks neighbours o
   await expect(panel).toContainText("Around Lakeview Nest");
 });
 
+test("each Kodigehalli list says how complete it is and links to help complete it", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  const strip = page.locator(".near-retail").getByTestId("coverage-strip");
+  await expect(strip).toContainText(/\d+ listed · \d+ placed within 50 m/);
+  await expect(strip).toContainText("This list isn't complete yet.");
+  await expect(strip.getByTestId("coverage-help")).toHaveAttribute("href", "/bengaluru/help-check?category=kirana#add-shop");
+  const bar = strip.getByRole("img");
+  await expect(bar).toHaveAttribute("aria-label", /\d+ of \d+ placed within 50 m/);
+  // Residents' confirmations this month show up too.
+  await page.route("**/api/area-coverage**", async r => {
+    const body = await (await r.fetch()).json();
+    body.categories.kirana = { ...body.categories.kirana, waiting: 2, confirmed_30d: 3 };
+    return r.fulfill({ json: body });
+  });
+  await page.reload();
+  await expect(strip).toContainText("2 waiting for neighbours");
+  await expect(strip).toContainText("+3 confirmed by residents this month");
+});
+
 test("a resident or owner adds a missing shop from the list; it waits as a shop card for neighbours", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 13.0051, longitude: 77.7312, accuracy: 10 });

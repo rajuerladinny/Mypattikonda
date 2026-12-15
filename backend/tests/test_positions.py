@@ -281,6 +281,19 @@ def test_adding_an_apartment_refuses_rough_far_and_odd_entries(client, with_chec
     assert got["result"] == "confirmed" and got["by"] == "editor"
 
 
+def test_everyone_sees_how_complete_each_category_is(client, with_check, nets):
+    got = client.get("/api/area-coverage?area=kodigehalli", headers={"X-Location": BLR}).json()
+    k = got["categories"]["kirana"]
+    assert k["listed"] == k["exact"] + k["estimate"] + k["none"] > 0 and k["waiting"] == 0
+    assert got["categories"]["apartments"]["waiting"] == 1 and got["exact_within_m"] == 50
+    for n in (1, 2, 3):
+        _answer(client, n, "yes")
+    after = client.get("/api/area-coverage", headers={"X-Location": BLR}).json()["categories"]["apartments"]
+    assert after["waiting"] == 0 and after["confirmed_30d"] == 1
+    assert after["listed"] == got["categories"]["apartments"]["listed"] + 1
+    assert client.get("/api/area-coverage", headers={"X-Location": "pattikonda"}).json()["categories"] == {}
+
+
 def _add_shop(client, n, name, category="kirana", lat=AT[0], lon=AT[1], net=None, headers=None):
     h = {"X-Location": BLR, "X-Forwarded-For": f"10.0.3.{net if net is not None else n}", **(headers or {})}
     return client.post("/api/area-shops", headers=h, json={"device": f"phone-{n:04d}", "name": name, "category": category,
