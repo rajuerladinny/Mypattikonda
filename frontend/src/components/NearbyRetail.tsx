@@ -1,3 +1,4 @@
+import { CoverageStrip } from "./CoverageStrip";
 import { placeLabels } from "./localPlaces";
 import { ShopIcon, Pin } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
@@ -75,6 +76,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only}:Pr
     <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
       onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}/>
     {hereMsg && <p className="small" role="status" data-testid="here-msg">{hereMsg}</p>}
+    <CoverageStrip category={category} kn={kn}/>
     {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">
       <p>{kn?`${home.name} ಸ್ಥಾನ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ; ದೂರಗಳು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ.`
         :`${home.name} isn't placed on the map yet, so distances are from Sowmya Sankalp.`}</p>

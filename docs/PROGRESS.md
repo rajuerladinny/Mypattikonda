@@ -644,3 +644,8 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Standing at or near the gate, they tap "I'm here, add it". `POST /api/area-apartments` checks the phone is within 5 km of Sowmya Sankalp and accurate to 150 m, and that the name is a name (no links or phone numbers). It then adds an `added-…` place waiting for a check, with their answer as the first "yes". The position is rounded to about 11 m, and who added it is not kept.
 - Name variants ("Lakeview Nest Apartments" / "lakeview nest") count as the same place. Adding one that is already listed points to it, and adding one that is waiting counts as a "yes". One phone can have at most 3 additions waiting, and each connection can add at most 10 a day. An editor's addition is confirmed at once.
 - After adding, a WhatsApp button asks neighbours to confirm. When three phones on two connections agree, `/api/area-places` sends the place in `added` and it joins the lists and My apartment. Start-up sync never retires `added-` places.
+
+## Milestone 4: show coverage honestly
+
+- Every Kodigehalli category list now opens with a strip showing how complete it is: how many are listed, how many are placed within 50 m, how many roughly, how many not yet, how many wait for neighbours, and how many residents confirmed this month. A bar shows exact / rough / none. It ends with "This list isn't complete yet. Help complete it →", which goes to the add form for that kind.
+- The counts come from the public `GET /api/area-coverage` (counts only, no names or people), which uses the same rules as the editors' coverage page.

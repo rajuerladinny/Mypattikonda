@@ -284,6 +284,34 @@ def area_coverage(area: str = "kodigehalli", db: Session = Depends(get_db)) -> d
     return {"area": area, **area_places.coverage(places), "waiting": waiting}
 
 
+@router.get("/area-coverage")
+def public_coverage(area: str = "kodigehalli", db: Session = Depends(get_db)) -> dict:
+    """How complete each category of an area list is, for everyone: places with an exact position (within 50 m), a
+    rough one, none yet, and how many wait for residents to check them. Counts only; the site shows them so nobody
+    mistakes the list for complete."""
+    if locations.here().slug not in TOWNS:
+        return {"area": area, "categories": {}}
+    places = area_places.resolved(db, area)
+    if not places:
+        raise HTTPException(404, "No reference list for this area.")
+    cats = area_places.coverage(places)["categories"]
+    waiting: dict[str, int] = {}
+    for category, n in db.execute(select(AreaPlace.category, func.count()).where(
+            AreaPlace.area == area, AreaPlace.active.is_(True), AreaPlace.check.is_(True), AreaPlace.decided.is_(None))
+            .group_by(AreaPlace.category)).all():
+        waiting[category] = n
+    since = svc.local_today() - timedelta(days=30)
+    added = dict(db.execute(select(AreaPlace.category, func.count()).where(
+        AreaPlace.area == area, AreaPlace.active.is_(True), AreaPlace.decided == "confirmed", AreaPlace.decided_on >= since)
+        .group_by(AreaPlace.category)).all())
+    out = {}
+    for category in sorted(set(cats) | set(waiting)):
+        c = cats.get(category, {"exact": 0, "estimate": 0, "none": 0})
+        out[category] = {**c, "listed": c["exact"] + c["estimate"] + c["none"], "waiting": waiting.get(category, 0),
+                         "confirmed_30d": added.get(category, 0)}
+    return {"area": area, "categories": out, "exact_within_m": area_places.EXACT}
+
+
 class PositionIn(BaseModel):
     device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
     lat: float = Field(ge=-90, le=90)
