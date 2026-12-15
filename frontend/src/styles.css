@@ -1899,6 +1899,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .apt-empty { color:var(--ink-2); padding:16px 4px; }
 .apt-foot { margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line); color:var(--ink-2); font-size:.8rem; }
 
+/* Privacy: what is kept for a while and when it is deleted (from /api/privacy/retention) */
+.kept-list { list-style: none; padding: 0; margin: 8px 0 16px; display: grid; gap: 10px; }
+.kept-list li { display: grid; gap: 4px; border: 1px solid #dfe9e3; border-left: 4px solid #1b6b47; border-radius: 12px; padding: 12px 14px; background: #fbfdfb; }
+.kept-list strong { color: #1b5e3a; }
+.kept-list .muted { font-size: 0.9rem; }
 /* Apartments waiting for residents to check them (ApartmentChecks) and the picker's "Can't find your apartment?" */
 .apt-checks { margin: 16px 0; scroll-margin-top: 80px; }
 .apt-checks h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1.15rem; }

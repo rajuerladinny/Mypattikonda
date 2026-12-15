@@ -631,3 +631,9 @@ them also in Overture), 244 from Overture alone; 1,323 doubtful ones in data/pla
 step is choosing the area on the site.
 Kodigehalli coverage test: Overture covers about half the apartments and
 big places but only about 5% of small shops, so owner pins are the main route for groceries, bakeries and pharmacies.
+
+## Data retention (automatic deletion)
+
+- `backend/app/retention.py` lists every kind of short-lived personal data with how long it is kept. A clean-up runs at start-up and every 6 hours and deletes whatever is due, in every town.
+- "I'm here" readings are stored rounded to about 11 m, deleted as soon as two phones agree and the shop is placed, and never kept longer than 30 days. Owner pin links are deleted 30 days after use or expiry. Answers on "Is this an apartment?" are deleted as soon as the apartment is decided, or after a year if it never is.
+- The Privacy page's "Kept for a while" list comes from `GET /api/privacy/retention`, so the page always says what the code does. Add a new rule there when a new kind of temporary data is stored.

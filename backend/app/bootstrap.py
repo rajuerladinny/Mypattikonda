@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from .auth import hash_password
 from .db import SessionLocal
-from . import area_places, repo_photos
+from . import area_places, repo_photos, retention
 from .models import AdminUser, Slide
 from .seed import dev_sample, seed
 
@@ -31,6 +31,9 @@ def run() -> list[str]:
         done.append("built-in content checked")
         done += [f"photo {line}" for line in repo_photos.sync(db)]
         done += area_places.sync(db)
+        gone = retention.run(db)
+        if any(gone.values()):
+            done.append("retention: deleted " + ", ".join(f"{n} {k}" for k, n in gone.items() if n))
         email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         password = os.environ.get("ADMIN_PASSWORD", "")
         if email and password:

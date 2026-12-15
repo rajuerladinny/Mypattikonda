@@ -536,3 +536,11 @@ def commodities(market: str | None = None, db: Session = Depends(get_db)):
                              .where(MarketPrice.market == market).group_by(MarketPrice.commodity)).all())
     return [{"slug": slug, "name_en": en, "name_te": te, "unit": unit, "latest": latest[slug].isoformat()}
             for slug, (en, te, unit, _) in mandi.COMMODITIES.items() if slug in latest]
+
+
+@router.get("/privacy/retention")
+def privacy_retention() -> dict:
+    """What the site keeps about people for a while, why, and when it is deleted (app/retention.py). The Privacy page
+    shows this list, so the page always matches what the code does."""
+    from .. import retention
+    return {"rules": retention.describe(), "runs_every_hours": retention.EVERY_HOURS}

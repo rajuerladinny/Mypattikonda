@@ -1,0 +1,125 @@
+"""How long Mana Ooru keeps data people send, and the job that deletes it when that time is up.
+
+Each rule names a table, what it holds, why it is kept, and when a row goes. ``run`` deletes what is due in every
+town; it runs at start-up (app.bootstrap) and every few hours inside the web process (app.main). The Privacy page
+shows these same rules (GET /api/privacy/retention), so what the page says is what the code does.
+
+Add a rule here whenever a feature starts storing something about a person (a position, a vote, a phone or
+connection hash) that is only needed for a while.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Callable
+
+from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy.orm import Session
+
+from . import services as svc
+from .models import AreaPlace, AreaPlaceCheck, PinLink, ShopPositionTip
+
+log = logging.getLogger(__name__)
+EVERY_HOURS = 6
+
+
+@dataclass(frozen=True)
+class Rule:
+    key: str
+    days: int
+    what_en: str
+    what_kn: str
+    why_en: str
+    why_kn: str
+    what_te: str
+    why_te: str
+    table: type
+    due: Callable[[date], ColumnElement[bool]]  # rows to delete, given today
+
+
+_ap = AreaPlace.__table__
+VOTE_DAYS = 365  # an answer on an apartment nobody else has checked in a year is stale
+TIP_DAYS = 30  # routers/positions.WINDOW_DAYS: two phones must agree within this many days
+
+RULES: tuple[Rule, ...] = (
+    Rule("im-here", TIP_DAYS,
+         "\"I'm here\" readings: the GPS position of a shop a resident stood at (rounded to about 11 m), the date, "
+         "and one-way hashes of the phone and connection. No name, phone number or time of day.",
+         "\"ನಾನು ಇಲ್ಲಿದ್ದೇನೆ\" ಮಾಹಿತಿ: ನಿವಾಸಿ ನಿಂತಿದ್ದ ಅಂಗಡಿಯ GPS ಸ್ಥಾನ (ಸುಮಾರು 11 ಮೀ.ಗೆ ಸುತ್ತಿದ), ದಿನಾಂಕ, ಮತ್ತು ಫೋನ್ "
+         "ಹಾಗೂ ಸಂಪರ್ಕದ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು. ಹೆಸರು, ಫೋನ್ ಸಂಖ್ಯೆ ಅಥವಾ ಸಮಯ ಇಲ್ಲ.",
+         "To wait for a second phone to agree before a shop's position is saved. Deleted as soon as it has been used, "
+         f"and in any case after {TIP_DAYS} days.",
+         f"ಅಂಗಡಿಯ ಸ್ಥಾನ ಉಳಿಸುವ ಮೊದಲು ಇನ್ನೊಂದು ಫೋನ್ ಒಪ್ಪುವವರೆಗೆ ಕಾಯಲು. ಬಳಸಿದ ತಕ್ಷಣ, ಇಲ್ಲವೇ {TIP_DAYS} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "\"నేను ఇక్కడ ఉన్నాను\" సమాచారం: నివాసి నిలబడిన దుకాణం GPS స్థానం (సుమారు 11 మీ.కు గుండ్రంగా), తేదీ, ఫోన్ మరియు "
+         "కనెక్షన్ యొక్క ఒకవైపు హ్యాష్‌లు. పేరు, ఫోన్ నంబర్ లేదా సమయం ఉండదు.",
+         f"దుకాణం స్థానాన్ని సేవ్ చేసే ముందు మరో ఫోన్ ఒప్పుకునే వరకు వేచి ఉండటానికి. ఉపయోగించిన వెంటనే, లేదా {TIP_DAYS} రోజుల తర్వాత తొలగిస్తాం.",
+         ShopPositionTip,
+         lambda today: or_(ShopPositionTip.used_on.is_not(None), ShopPositionTip.day < today - timedelta(days=TIP_DAYS))),
+    Rule("pin-links", 30,
+         "Owner pin links: a fingerprint of the one-time link an editor sent a shop owner, and which shop it was for.",
+         "ಮಾಲೀಕರ ಪಿನ್ ಲಿಂಕ್‌ಗಳು: ಸಂಪಾದಕರು ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ಕಳುಹಿಸಿದ ಒಂದು ಬಾರಿಯ ಲಿಂಕ್‌ನ ಗುರುತು, ಮತ್ತು ಯಾವ ಅಂಗಡಿಗೆ.",
+         "To accept the link once. Deleted 30 days after it was used or ran out.",
+         "ಲಿಂಕ್ ಅನ್ನು ಒಮ್ಮೆ ಸ್ವೀಕರಿಸಲು. ಬಳಸಿದ ಅಥವಾ ಅವಧಿ ಮುಗಿದ 30 ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "యజమాని పిన్ లింకులు: ఎడిటర్ దుకాణ యజమానికి పంపిన ఒకసారి లింక్ గుర్తు, అది ఏ దుకాణానికో.",
+         "లింక్‌ను ఒక్కసారి అంగీకరించడానికి. ఉపయోగించిన లేదా గడువు ముగిసిన 30 రోజుల తర్వాత తొలగిస్తాం.",
+         PinLink,
+         lambda today: func.coalesce(PinLink.used_on, PinLink.expires_on) < today - timedelta(days=30)),
+    Rule("apartment-checks", VOTE_DAYS,
+         "Answers on \"Is this an apartment?\": yes or no, the date, and one-way hashes of the phone and connection.",
+         "\"ಇದು ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹೌದೇ?\" ಉತ್ತರಗಳು: ಹೌದು ಅಥವಾ ಇಲ್ಲ, ದಿನಾಂಕ, ಮತ್ತು ಫೋನ್ ಹಾಗೂ ಸಂಪರ್ಕದ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು.",
+         "To count three different phones before an apartment is added or hidden. Deleted as soon as it is decided, "
+         f"and after {VOTE_DAYS} days if it never is.",
+         f"ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸೇರಿಸುವ ಅಥವಾ ಮರೆಮಾಡುವ ಮೊದಲು ಮೂರು ಫೋನ್‌ಗಳನ್ನು ಎಣಿಸಲು. ತೀರ್ಮಾನವಾದ ತಕ್ಷಣ, ಇಲ್ಲವೇ {VOTE_DAYS} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "\"ఇది అపార్ట్‌మెంటేనా?\" సమాధానాలు: అవును లేదా కాదు, తేదీ, ఫోన్ మరియు కనెక్షన్ యొక్క ఒకవైపు హ్యాష్‌లు.",
+         f"అపార్ట్‌మెంట్‌ను చేర్చే లేదా దాచే ముందు మూడు ఫోన్లను లెక్కించడానికి. నిర్ణయం అయిన వెంటనే, లేదా {VOTE_DAYS} రోజుల తర్వాత తొలగిస్తాం.",
+         AreaPlaceCheck,
+         # raw table: an ORM select would be narrowed to the current town, and the clean-up covers every town
+         lambda today: or_(AreaPlaceCheck.area_place_id.in_(select(_ap.c.id).where(_ap.c.decided.is_not(None))),
+                           AreaPlaceCheck.day < today - timedelta(days=VOTE_DAYS))),
+)
+
+last_run: dict[str, object] = {}
+
+
+def due_count(db: Session, rule: Rule, today: date | None = None) -> int:
+    today = today or svc.local_today()
+    t = rule.table.__table__
+    return db.execute(select(func.count()).select_from(t).where(rule.due(today))).scalar_one()
+
+
+def run(db: Session, today: date | None = None) -> dict[str, int]:
+    """Delete what each rule says is due, in every town (core statements, so the per-town filter doesn't apply)."""
+    today = today or svc.local_today()
+    done = {}
+    for rule in RULES:
+        res = db.execute(delete(rule.table.__table__).where(rule.due(today)))
+        done[rule.key] = res.rowcount or 0
+    db.commit()
+    last_run.update({"on": today.isoformat(), "deleted": done})
+    return done
+
+
+def describe() -> list[dict]:
+    return [{"key": r.key, "days": r.days, "what_en": r.what_en, "what_kn": r.what_kn, "why_en": r.why_en, "why_kn": r.why_kn,
+             "what_te": r.what_te, "why_te": r.why_te}
+            for r in RULES]
+
+
+def _run_once() -> None:
+    from .db import SessionLocal
+    with SessionLocal() as db:
+        done = run(db)
+    if any(done.values()):
+        log.info("retention: deleted %s", done)
+
+
+async def loop(every_hours: int = EVERY_HOURS) -> None:
+    while True:
+        try:
+            await asyncio.to_thread(_run_once)
+        except Exception:  # a failed clean-up must never stop the site; it tries again next time
+            log.exception("retention run failed")
+        await asyncio.sleep(every_hours * 3600)
