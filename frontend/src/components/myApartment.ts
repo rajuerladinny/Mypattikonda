@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { localRetail } from "./localRetail";
-import { CHECK_ROWS, type LocalRow } from "./areaData";
+import { CHECK_ROWS, useFarPlaces, type LocalRow } from "./areaData";
 import { request } from "../api";
 
 /* "My apartment" for the Kodigehalli lists. Distances were measured from one point, Sowmya Sankalp. When a resident
@@ -56,8 +56,10 @@ export function useConfirmedRows(): LocalRow[] {
     if (!loading) void refreshPositions();
     return () => window.removeEventListener(POS_EVENT, sync);
   }, []);
+  // A new array when the far places arrive, so every list built from it is measured again.
+  const far = useFarPlaces();
   // Bundled "check" rows residents confirmed, then apartments residents added on the site.
-  return useMemo(() => [...CHECK_ROWS.filter((r) => got.ids.includes(r.id)), ...got.added], [got]);
+  return useMemo(() => [...CHECK_ROWS.filter((r) => got.ids.includes(r.id)), ...got.added], [got, far]);
 }
 
 /** Rows with the saved positions applied. */

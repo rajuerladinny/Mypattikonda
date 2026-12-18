@@ -721,6 +721,12 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - The lists on these pages no longer show their own "Choose your apartment" button (the block's Change opens the same sheet). The old shortcut row and km row on My apartment are gone; the full category list stays in the block's dropdown.
 - Doctors in Bengaluru: the old area bar, OPD-now tick box and the empty "No doctors listed yet" box are hidden; the km choice is kept in the link (`&km=3`).
 
+## Faster pages: Kodigehalli places load in two halves
+- Before: every page, Pattikonda included, downloaded the whole Kodigehalli list up front (600 KB, 122 KB compressed), because the home page's "Help check" card imported the Help check page and with it the lists. The card now lives in `pages/HelpCheckCard.tsx`; the main bundle went from 270 KB to 196 KB (83 → 61 KB compressed) and other towns load no Kodigehalli data.
+- Kodigehalli pages get the places within 3 km of Sowmya Sankalp plus every apartment (278 KB, 54 KB compressed). The other ~2,000 places (385 KB, 71 KB compressed) load only when needed: 5 km, a starting point away from Sowmya Sankalp, search, coverage, the offline copy and the Doctors page (5 km by default).
+- How: `slimAreaLists` in `vite.config.ts` serves `kodigehalli.json?near` to `areaData.ts` and builds `?far` as its own file; `loadFarPlaces()` / `useFarPlaces(need)` in `areaData.ts` fill the same lists in place and re-render (through `useConfirmedRows`). Node and the tests still read the whole file.
+- Test: "places beyond 3 km load only when a list can reach them…".
+
 ## Fix: a Coorg OYO listed as a Kodigehalli café
 - Overture had "OYO 10918 Home Coorg Coffee Nest" (a closed hotel in Coorg) pinned 300 m from Sowmya Sankalp with no category; `--fill cafes-juice` made it a café from the word "Coffee", and Overture's 85% score let it show without residents checking it. The Map button then searched Google by name and opened Coorg.
 - Removed it and two office canteens (Accenture, Ericsson cafeterias). 16 more places that Overture filed with no category are now `check: true`: hidden until residents confirm them.

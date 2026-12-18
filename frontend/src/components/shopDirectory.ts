@@ -1,3 +1,4 @@
+import { loadFarPlaces, onFarPlaces } from "./areaData";
 import { placeGroups } from "./localPlaces";
 import { localAliases, localRetail, shopKey, walkingOrigins } from "./localRetail";
 import { residentTips } from "./ResidentShops";
@@ -23,9 +24,16 @@ export const directory:Entry[]=[
   ...residentTips.map(s=>({name:s.name,area:s.landmark,id:s.placeId,type:"store",category:"kirana" as const,tip:true,band:100})),
   ...(localRetail as unknown as Entry[]),
 ];
-const index=directory.map(s=>[s.name,s.area,s.type,s.type==="pu"?"PU PUC pre university ಪಿಯು":s.type==="dairy"?"milk ಹಾಲು పాలు":"",...groups[s.category],
-  ...localAliases(s.name)]);
+const indexRow=(s:Entry)=>[s.name,s.area,s.type,s.type==="pu"?"PU PUC pre university ಪಿಯು":s.type==="dairy"?"milk ಹಾಲು పాలు":"",...groups[s.category],
+  ...localAliases(s.name)];
+const index=directory.map(indexRow);
+// The far places (see areaData) join the directory and its search index when they arrive.
+onFarPlaces(rows=>{
+  const add=rows.filter(p=>!p.check && ["retail","education","places"].includes(p.list)) as unknown as Entry[];
+  directory.push(...add); index.push(...add.map(indexRow));
+});
 export async function createGuideSearch(){
+  await loadFarPlaces();
   // Separate Rust instance so querying this list cannot replace the town-wide search index.
   const {createSearchEngine}=await import("./smartSearch");
   const engine=await createSearchEngine();
@@ -53,7 +61,8 @@ export const landmarks=[{name:"Sowmya Sankalp",offset:0},...walkingOrigins.map((
 function escapeHTML(text:string){
   return text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 }
-export function downloadGuide(kn:boolean){
+export async function downloadGuide(kn:boolean){
+  await loadFarPlaces();
   const title=kn?"ಕೊಡಿಗೇಹಳ್ಳಿ · ಸ್ಥಳೀಯ ಮಾಹಿತಿ":"Kodigehalli · Local directory";
   const body=groupKeys.map(key=>{
     const rows=directory.filter(s=>s.category===key);

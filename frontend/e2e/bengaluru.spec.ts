@@ -665,6 +665,7 @@ test("Kodigehalli everyday shops include near-apartment groceries, bakeries and 
 });
 
 test("Kodigehalli service coverage stays separate from verified listings",async({page})=>{
+  test.setTimeout(120000); // checks a walking link for every one of the ~3,200 places
   const {localRetail,walkingOrigins,walkingRoute,matchesLocalCategory}=await import("../src/components/localRetail");
   expect(new Set(localRetail.map(s=>s.id)).size).toBe(localRetail.length);
   const minimum={kirana:21,bakeries:16,"fruit-veg-flowers":5,pharmacies:6,salons:8,restaurants:11,"cafes-juice":6,"auto-repair":6};
@@ -1702,4 +1703,18 @@ test("tailors, laundry and repairs have their own list, pill and add form", asyn
   await expect(page.getByTestId("near-ask")).toContainText("within 1 km of Sowmya Sankalp");
   await page.getByTestId("near-ask-add").click();
   await expect(page.getByTestId("add-shop").getByRole("radio", { name: "Tailor, laundry or repair" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("places beyond 3 km load only when a list can reach them, and other towns load no Kodigehalli list", async ({ page }) => {
+  const got: string[] = [];
+  page.on("request", r => { const m = /\/assets\/(areaData|kodigehalli)-[\w-]+\.js$/.exec(r.url()); if (m && !r.url().includes("kodigehalli-shops")) got.push(m[1]); });
+  await page.goto("/pattikonda?lang=en");
+  await expect(page.locator("main h1").first()).toBeVisible();
+  expect(got).toEqual([]); // the home page of another town carries none of it
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=pharmacies&radius=3&lang=en");
+  await expect(page.locator(".near-retail article").first()).toBeVisible();
+  expect(got).toEqual(["areaData"]); // within 3 km: only the near half
+  await page.getByTestId("pilot-radius").getByRole("button", { name: "5 km", exact: true }).click();
+  await expect.poll(() => got).toContain("kodigehalli");
+  await expect(page.getByText(/\d+ places on our list/)).toBeVisible();
 });

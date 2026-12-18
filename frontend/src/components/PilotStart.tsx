@@ -6,6 +6,7 @@ import { ShopIcon } from "./ShopIcon";
 import { lakeTypes } from "./LakeGuide";
 import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, metresBetween, originsWith, saveHere,
   useConfirmedRows, useMyApartment, usePositions, withPositions, type Origin } from "./myApartment";
+import { useFarPlaces } from "./areaData";
 import "./pilot-start.css";
 
 /* The top of the Kodigehalli guide: where distances start (with Change), category pills with live counts,
@@ -45,6 +46,7 @@ function useNearby(categories: readonly string[], radius: number) {
   const positions = usePositions();
   const confirmed = useConfirmedRows();
   const [home] = useStart();
+  useFarPlaces(radius > 3 || (home.id !== ANCHOR.id && hasPosition(home)));
   return useMemo(() => Object.fromEntries(categories.map((c) => [c,
     fromOrigin(withPositions(localCandidates(c, "", confirmed), positions), home)
       .filter((r) => r.band <= radius * 1000).sort((a, b) => a.band - b.band)])),
