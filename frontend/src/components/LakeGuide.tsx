@@ -10,6 +10,7 @@ export const lakeTypes = [
   ["bakeries","Bakeries","ಬೇಕರಿಗಳು","M3 17h18v4H3zM4 17v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6M4 13q2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0M12 9V6m0-3v1"],
   ["restaurants","Restaurants","ಉಪಾಹಾರ ಗೃಹಗಳು","M4 3v6q0 4 4 4t4-4V3M8 3v18M20 3v18m0-18q-5 2-5 11h5"],
   ["schools","Schools","ಶಾಲೆಗಳು","M2 9l10-6 10 6M4 9v12h16V9M9 21v-6h6v6M12 9v2"],
+  ["repairs-services","Tailors, laundry & repairs","ಟೈಲರ್, ಲಾಂಡ್ರಿ ಮತ್ತು ದುರಸ್ತಿ","M4 20 15 9m-2-2 4-4 4 4-4 4M6 4q3 0 3 3t-3 3-3-3 3-3M14 15l5 5"],
   ["salons","Salons","ಸಲೂನ್‌ಗಳು","M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 12M8 16 21 4"],
   ["auto-repair","Mechanics","ಮೆಕ್ಯಾನಿಕ್‌ಗಳು","M20 5l-5 5-2-2 5-5a6 6 0 0 0-8 7L3 17a3 3 0 0 0 4 4l7-7a6 6 0 0 0 6-9Z"],
   ["colleges","Colleges","ಕಾಲೇಜುಗಳು","M2 8l10-5 10 5-10 5zM6 10v7q6 4 12 0v-7M22 8v9"],

@@ -5,6 +5,7 @@ export const localPlaces = rowsOf("places");
 
 export const placeGroups={
   "apartments":["Apartments","ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು","అపార్ట్‌మెంట్లు","apartment society layout flats"],
+  "repairs-services":["Tailors, laundry & repairs","ಟೈಲರ್, ಲಾಂಡ್ರಿ ಮತ್ತು ದುರಸ್ತಿ","టైలర్, లాండ్రీ, రిపేర్","tailor stitching alteration blouse laundry ironing iron press dry clean wash mobile phone repair screen keys key duplicate cobbler shoe repair electrician plumber ಟೈಲರ್ ಇಸ್ತ್ರಿ ಮೊಬೈಲ್ ರಿಪೇರಿ టైలర్ ఇస్త్రీ"],
   "home-hardware":["Home & hardware","ಮನೆ ಮತ್ತು ಹಾರ್ಡ್‌ವೇರ್","ఇల్లు, హార్డ్‌వేర్","hardware tiles curtains curtain rods mosquito mesh furniture interiors lights lighting decoration"],
   "stationery-gifts":["Gifts & stationery","ಉಡುಗೊರೆ ಮತ್ತು ಲೇಖನ ಸಾಮಗ್ರಿ","బహుమతులు","gift stationery fancy"],
   "hotels-lodges":["Hotels & stays","ಹೋಟೆಲ್‌ಗಳು","హోటళ్లు","hotel lodge stay rooms"],
@@ -27,6 +28,13 @@ export const placeLabels={
   hardware:["Hardware","ಹಾರ್ಡ್‌ವೇರ್"],
   electrical:["Electricals","ಎಲೆಕ್ಟ್ರಿಕಲ್ಸ್"],
   furniture:["Furniture & interiors","ಪೀಠೋಪಕರಣ ಮತ್ತು ಒಳಾಂಗಣ"],
+  tailor:["Tailor","ಟೈಲರ್"],
+  laundry:["Laundry & ironing","ಲಾಂಡ್ರಿ ಮತ್ತು ಇಸ್ತ್ರಿ"],
+  mobile:["Mobile shop & repair","ಮೊಬೈಲ್ ಅಂಗಡಿ ಮತ್ತು ರಿಪೇರಿ"],
+  keys:["Keys & shoe repair","ಕೀ ಮತ್ತು ಚಪ್ಪಲಿ ರಿಪೇರಿ"],
+  electrician:["Electrician","ಎಲೆಕ್ಟ್ರಿಷಿಯನ್"],
+  plumber:["Plumber","ಪ್ಲಂಬರ್"],
+  repair:["Repairs & services","ದುರಸ್ತಿ ಮತ್ತು ಸೇವೆ"],
   hotel:["Hotel","ಹೋಟೆಲ್"],
   stay:["Serviced stay","ವಸತಿ"],
   temple:["Temple","ದೇವಾಲಯ"],
@@ -51,6 +59,7 @@ export const placeLabels={
 };
 
 export const placePaths={
+  "repairs-services":"M4 20 15 9m-2-2 4-4 4 4-4 4M6 4q3 0 3 3t-3 3-3-3 3-3M14 15l5 5",
   "apartments":"M5 21V3h14v18M3 21h18M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5",
   "stationery-gifts":"M3 9h18v4H3zM5 13v8h14v-8M12 21V9q-9-1-6-5 4-3 6 5 2-8 6-5 3 4-6 5",
   "hotels-lodges":"M3 5v16m18 0v-9q0-3-3-3h-6v7M3 16h18M9 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0",

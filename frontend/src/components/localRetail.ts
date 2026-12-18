@@ -6,7 +6,7 @@ import { rowsOf } from "./areaData";
 // and position provenance). Shops first, then education, then places, as before.
 export const localRetail = [...rowsOf("retail"), ...localEducation, ...localPlaces];
 
-const services = new Set(["salons","auto-repair","pharmacies","hospitals","banks-atms","gyms-yoga","pet-care"]);
+const services = new Set(["repairs-services","salons","auto-repair","pharmacies","hospitals","banks-atms","gyms-yoga","pet-care"]);
 const landmarks = new Set(["apartments","places-of-worship","transport-stops","parks"]);
 export function matchesLocalCategory(filter:string, category:string) {
   if(filter==="all") return true;

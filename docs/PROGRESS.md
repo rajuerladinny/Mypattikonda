@@ -709,3 +709,8 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Neighbours get credit: "N added by neighbours so far". `/api/area-coverage` now counts resident-added places per category (`added_by_residents`, waiting or confirmed).
 - Lists with enough near home (groceries: 19 within 1 km) show no card.
 - `scripts/e2e.sh` no longer hangs when it starts the server itself (`setsid -f`).
+
+## Tailors, laundry & repairs
+- A new Kodigehalli category with its own pill, banner, icon and list filters: Tailor, Laundry & ironing, Mobile shop & repair, Keys & shoe repair, Electrician, Plumber.
+- `scripts/area_import.py --fill repairs-services` added 88 places from OpenStreetMap (shop=tailor/laundry/dry_cleaning/mobile_phone, craft=key_cutter/shoemaker/electrician/plumber…) and Overture (laundry service; tailors and phone shops by name in broad categories). 28 wait for residents to check. App-development companies, car washes, institutes and names containing phone numbers are left out.
+- Only one is within 1 km of Sowmya Sankalp, so the list shows "Know a shop near you?". Residents can add one ("Tailor, laundry or repair" in the add form); the server picks the kind from the name (phone → mobile, iron → laundry, tailor → tailor…), otherwise "Repairs & services".

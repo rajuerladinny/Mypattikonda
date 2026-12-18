@@ -140,3 +140,16 @@ def test_fill_leaves_out_street_names_web_addresses_and_misfiled_shops():
         assert ai.FILL_SKIP.search(name), name
     for name in ("Meghana Foods", "Sri Venkateshwara Provision Store", "Apollo Pharmacy", "Cafe Coffee Day"):
         assert not ai.FILL_SKIP.search(name), name
+
+
+def test_tailors_laundry_and_phone_repair_are_found_by_tag_and_name():
+    assert ai.repairs_type("laundry_service", "Spin Cycles") == "laundry"
+    assert ai.repairs_type("shopping", "Vivek Tailors") == "tailor"
+    assert ai.repairs_type("electronics_store", "Sri Durga mobiles") == "mobile"
+    assert ai.repairs_type("shopping", "Sigosoft Mobile Apps") is None  # software company
+    assert ai.repairs_type("automotive_service", "Sparkle Car Wash") is None
+    assert ai.repairs_type("restaurant", "Mobile Dosa Cart") is None  # only broad categories are read by name
+    rows = ai.from_osm([{"type": "node", "id": 1, "lat": 13.0050, "lon": 77.7306, "tags": {"name": "Raju Tailors", "shop": "tailor"}},
+                        {"type": "node", "id": 2, "lat": 13.0051, "lon": 77.7306, "tags": {"name": "Emmanuel Electrical Service", "shop": "mobile_phone"}}],
+                       (13.004874, 77.730565), 5000)
+    assert [(r["category"], r["type"]) for r in rows] == [("repairs-services", "tailor"), ("repairs-services", "electrician")]
