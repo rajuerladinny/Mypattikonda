@@ -136,9 +136,10 @@ def test_fill_adds_hardware_shops_the_list_is_missing(tmp_path):
 def test_fill_leaves_out_street_names_web_addresses_and_misfiled_shops():
     assert ai.only_a_place_name("Ramamurthy Nagar") and not ai.only_a_place_name("Celeb's")
     assert not ai.only_a_place_name("Biggies Burger: AECS Layout")
-    for name in ("gonative.live", "Lenskart.com", "SMOOR Chocolates", "Priya Cycle Mart", "Cue Hunter Snooker Lounge"):
+    for name in ("gonative.live", "Lenskart.com", "SMOOR Chocolates", "Priya Cycle Mart", "Cue Hunter Snooker Lounge",
+                 "OYO 10918 Home Coorg Coffee Nest", "Green Valley Homestay"):
         assert ai.FILL_SKIP.search(name), name
-    for name in ("Meghana Foods", "Sri Venkateshwara Provision Store", "Apollo Pharmacy", "Cafe Coffee Day"):
+    for name in ("Meghana Foods", "Sri Venkateshwara Provision Store", "Apollo Pharmacy", "Cafe Coffee Day", "Coorg Bakery and Sweets", "Joyous Toys"):
         assert not ai.FILL_SKIP.search(name), name
 
 
@@ -153,3 +154,13 @@ def test_tailors_laundry_and_phone_repair_are_found_by_tag_and_name():
                         {"type": "node", "id": 2, "lat": 13.0051, "lon": 77.7306, "tags": {"name": "Emmanuel Electrical Service", "shop": "mobile_phone"}}],
                        (13.004874, 77.730565), 5000)
     assert [(r["category"], r["type"]) for r in rows] == [("repairs-services", "tailor"), ("repairs-services", "electrician")]
+
+
+def test_a_kind_guessed_only_from_the_name_waits_for_residents(tmp_path):
+    """Overture had a Coorg OYO pinned in Kodigehalli with no category; "Coffee" in its name made it a café."""
+    csv_file = tmp_path / "o.csv"
+    csv_file.write_text("id,name,category,lat,lon,confidence\n"
+                        "a1,Vidur Cafe,,13.0050,77.7306,0.85\n"
+                        "a2,Cafe Coffee Day,cafe,13.0051,77.7307,0.85\n", encoding="utf-8")
+    rows = {r["name"]: r for r in ai.from_overture(csv_file, (13.004874, 77.730565), 5000)}
+    assert rows["Vidur Cafe"]["guessed"] and not rows["Cafe Coffee Day"]["guessed"]

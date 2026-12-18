@@ -720,3 +720,8 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - One starting point everywhere: My apartment used its own dropdown of checked apartments (`#home-pin`), separate from the map's choice. It now uses `useStart()`, so picking an apartment or "Use my location" on any page carries to the others.
 - The lists on these pages no longer show their own "Choose your apartment" button (the block's Change opens the same sheet). The old shortcut row and km row on My apartment are gone; the full category list stays in the block's dropdown.
 - Doctors in Bengaluru: the old area bar, OPD-now tick box and the empty "No doctors listed yet" box are hidden; the km choice is kept in the link (`&km=3`).
+
+## Fix: a Coorg OYO listed as a Kodigehalli café
+- Overture had "OYO 10918 Home Coorg Coffee Nest" (a closed hotel in Coorg) pinned 300 m from Sowmya Sankalp with no category; `--fill cafes-juice` made it a café from the word "Coffee", and Overture's 85% score let it show without residents checking it. The Map button then searched Google by name and opened Coorg.
+- Removed it and two office canteens (Accenture, Ericsson cafeterias). 16 more places that Overture filed with no category are now `check: true`: hidden until residents confirm them.
+- `area_import.py`: rows whose kind is only guessed from the name (no Overture category) are marked check, even when Overture is sure; OYO, homestay and any "cafeteria" names are skipped.

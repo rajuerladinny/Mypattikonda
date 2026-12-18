@@ -257,7 +257,9 @@ def from_overture(path: Path, anchor, radius_m) -> list[dict]:
             if d > radius_m:
                 continue
             out.append({"id": "ovt-" + r["id"][:24], "name": name, "category": cat, "type": typ, "lat": lat, "lon": lon,
-                        "dist": d, "locality": "", "src": {"overture"}, "conf": float(r["confidence"] or 0), "misfiled": misfiled})
+                        "dist": d, "locality": "", "src": {"overture"}, "conf": float(r["confidence"] or 0), "misfiled": misfiled,
+                        # Overture gave no category at all; ours is only a guess from the name (a Coorg OYO became a café)
+                        "guessed": not c})
     return out
 
 
@@ -273,6 +275,7 @@ def merge(rows: list[dict]) -> list[dict]:
             twin["src"] = twin["src"] | r["src"]
             twin["conf"] = max(twin["conf"], r["conf"])
             twin["misfiled"] = twin.get("misfiled", False) and r.get("misfiled", False)
+            twin["guessed"] = twin.get("guessed", False) and r.get("guessed", False)
     return kept
 
 
@@ -346,8 +349,10 @@ def rescue(merged: list[dict], area_file: Path, area_name: str, today: str) -> l
 
 # --fill: names that aren't the category's shop whatever the map data files them under (web addresses, a chocolate or
 # optician's shop filed as a restaurant or clinic, a cycle shop as a grocery, a car company's technical centre…).
-FILL_SKIP = re.compile(r"\.(com|in|live|net|org)\b|^cafeteria$|lenskart|optic|chocolate|cycle mart|snooker|\bshoe|"
-                       r"samsung|technical cent|computer hardware|jewel|catering services|\d{6,}", re.I)
+FILL_SKIP = re.compile(r"\.(com|in|live|net|org)\b|cafeteria|lenskart|optic|chocolate|cycle mart|snooker|\bshoe|"
+                       r"samsung|technical cent|computer hardware|jewel|catering services|\d{6,}|"
+                       # OYO and homestay listings: often pinned in the wrong city (a Coorg OYO sat in Kodigehalli)
+                       r"\boyo\b|home ?stay", re.I)
 PLACE_WORDS = re.compile(r"\b(nagar|layout|colony|road|cross|main|block|phase|stage)\b", re.I)
 
 
@@ -376,8 +381,8 @@ def fill(merged: list[dict], area_file: Path, area_name: str, today: str, catego
         p.pop("confidence")
         if p["type"] == "lab" and re.match(r"dr\b", r["name"], re.I):
             p["type"] = "clinic"  # a doctor Overture files under "diagnostics"
-        if not osm and r["conf"] < FILL_SHOWN:
-            p["check"] = True
+        if not osm and (r["conf"] < FILL_SHOWN or r.get("guessed")):
+            p["check"] = True  # residents confirm it first: Overture unsure, or the kind is only guessed from the name
         found.append(p)
     note = (f"{category} shops from OpenStreetMap (© OpenStreetMap contributors, ODbL) and Overture Maps Places "
             f"(CDLA-Permissive-2.0), added by scripts/area_import.py --fill {category}, {today}. Not visited by Mana Ooru; "
