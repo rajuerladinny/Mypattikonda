@@ -726,3 +726,8 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Kodigehalli pages get the places within 3 km of Sowmya Sankalp plus every apartment (278 KB, 54 KB compressed). The other ~2,000 places (385 KB, 71 KB compressed) load only when needed: 5 km, a starting point away from Sowmya Sankalp, search, coverage, the offline copy and the Doctors page (5 km by default).
 - How: `slimAreaLists` in `vite.config.ts` serves `kodigehalli.json?near` to `areaData.ts` and builds `?far` as its own file; `loadFarPlaces()` / `useFarPlaces(need)` in `areaData.ts` fill the same lists in place and re-render (through `useConfirmedRows`). Node and the tests still read the whole file.
 - Test: "places beyond 3 km load only when a list can reach them…".
+
+## Fix: a Coorg OYO listed as a Kodigehalli café
+- Overture had "OYO 10918 Home Coorg Coffee Nest" (a closed hotel in Coorg) pinned 300 m from Sowmya Sankalp with no category; `--fill cafes-juice` made it a café from the word "Coffee", and Overture's 85% score let it show without residents checking it. The Map button then searched Google by name and opened Coorg.
+- Removed it and two office canteens (Accenture, Ericsson cafeterias). 16 more places that Overture filed with no category are now `check: true`: hidden until residents confirm them.
+- `area_import.py`: rows whose kind is only guessed from the name (no Overture category) are marked check, even when Overture is sure; OYO, homestay and any "cafeteria" names are skipped.
