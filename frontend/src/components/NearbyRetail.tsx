@@ -38,8 +38,8 @@ export function localCandidates(category:string,term:string,confirmed:readonly L
   });
 }
 
-type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]; only?:(s:typeof localRetail[number])=>boolean; hero?:boolean};
-export function NearbyRetail({category,term="",radius,offset=0,verified,only,hero=false}:Props) {
+type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]; only?:(s:typeof localRetail[number])=>boolean; hero?:boolean; picker?:boolean};
+export function NearbyRetail({category,term="",radius,offset=0,verified,only,hero=false,picker=true}:Props) {
   const engine=useNearbyEngine();
   const kn=useLang().lang==="kn";
   const [expanded,setExpanded]=useState(false);
@@ -86,8 +86,8 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       typeLabel={t=>labels[t]?.[kn?1:0]??t} onPick={id=>{setKind("");setExpanded(true);setFlash(id);}}/>}
   <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><Pin/><strong>{kn?homeName+" ಸುತ್ತಮುತ್ತ":"Around "+homeName}</strong><span>{rows.length}</span></header>
-    <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
-      onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}/>
+    {picker && <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
+      onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}/>}
     {hereMsg && <p className="small" role="status" data-testid="here-msg">{hereMsg}</p>}
     <CoverageStrip category={category} kn={kn}/>
     {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">

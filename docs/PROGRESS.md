@@ -679,6 +679,17 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   reached with the keyboard and jump to the card. No map tiles are loaded.
 - Stacked lists (doctors, education, the home page block) and searches leave the banner out.
 
+## Kodigehalli page top: one block
+- The dark "Sowmya Sankalp Apartment" card, the List/Map/Copy link/Take a tour row, the category dropdown with
+  Open now, and the Shops/Education chips are replaced by one green block: "Distances measured from <place> ·
+  Change", 1/3/5 km, List/Map, ⋯ (copy link, tour, apartment page, city map), search, and a swipeable row of
+  category pills with live counts ("All categories" opens the full sheet, which also holds the Shops/Education types).
+- Change opens the apartment sheet: use my location, pick an apartment, or back to Sowmya Sankalp. Every count,
+  pick, banner and card re-measures from there. Apartments not on the map yet say so and keep Sowmya Sankalp distances.
+- Before anything is chosen, "Popular near you" shows the closest food, grocery, pharmacy and school instead of
+  "No verified pins". Open now and Clear filters appear only once a category, type or search is on.
+- On the map page the list no longer has its own apartment picker (the page's Change line is the one place).
+
 ## Kodigehalli lists filled from the map data
 
 - Most lists began as hand-checked lists, so only hardware had been filled from the map data. Food had 15 places, cafés 8, groceries 23. `scripts/area_import.py --fill` now ran for 15 categories (groceries, medicines, bakeries, fruit & veg, food, cafés, clinics & hospitals, schools, tuition & preschools, salons, gyms, stationery, vehicle repair, banks, pet care): **2,381 places** from OpenStreetMap and Overture, of which 330 that Overture is less sure of wait for residents on Help check.
