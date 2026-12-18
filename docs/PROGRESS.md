@@ -678,3 +678,14 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   "Show on mini-map" button: a drawn map with rings and a dot per place, coloured by type. Dots can be tapped or
   reached with the keyboard and jump to the card. No map tiles are loaded.
 - Stacked lists (doctors, education, the home page block) and searches leave the banner out.
+
+## Kodigehalli page top: one block
+- The dark "Sowmya Sankalp Apartment" card, the List/Map/Copy link/Take a tour row, the category dropdown with
+  Open now, and the Shops/Education chips are replaced by one green block: "Distances measured from <place> ·
+  Change", 1/3/5 km, List/Map, ⋯ (copy link, tour, apartment page, city map), search, and a swipeable row of
+  category pills with live counts ("All categories" opens the full sheet, which also holds the Shops/Education types).
+- Change opens the apartment sheet: use my location, pick an apartment, or back to Sowmya Sankalp. Every count,
+  pick, banner and card re-measures from there. Apartments not on the map yet say so and keep Sowmya Sankalp distances.
+- Before anything is chosen, "Popular near you" shows the closest food, grocery, pharmacy and school instead of
+  "No verified pins". Open now and Clear filters appear only once a category, type or search is on.
+- On the map page the list no longer has its own apartment picker (the page's Change line is the one place).

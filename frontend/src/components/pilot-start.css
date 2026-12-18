@@ -1,0 +1,73 @@
+/* Top of the Kodigehalli guide: one green block (start, km, view, search, categories) and "Popular near you". */
+.start-title{margin:0 0 10px;font-size:1.35rem;line-height:1.2}
+.start-head{margin:0 0 14px;padding:14px;border-radius:22px;color:#fff;
+  background:linear-gradient(135deg,#0f3d2e,#146145);box-shadow:0 14px 28px -20px #0f3d2e}
+.start-head button{font:inherit;cursor:pointer}
+.start-line{display:flex;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left}
+.start-line-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.14)}
+.start-line-text{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.2}
+.start-line-text small{font-size:.78rem;opacity:.82}
+.start-line-text strong{font-size:1.06rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.start-line-text em{font-style:normal;font-size:.74rem;opacity:.82;margin-top:2px}
+.start-line-change{flex:none;padding:8px 14px;border-radius:999px;background:#fff;color:#146145;font-weight:700;font-size:.88rem}
+.start-line:focus-visible{outline:3px solid #ffd77a;outline-offset:3px;border-radius:14px}
+.start-msg{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.12);font-size:.85rem;line-height:1.35}
+.start-msg a{color:#fff;font-weight:700}
+.start-row{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.start-km,.start-view{display:flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.14)}
+.start-km button,.start-view button{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;color:#fff;font-weight:700;font-size:.88rem}
+.start-km button[aria-pressed=true],.start-view button[aria-pressed=true]{background:#fff;color:#146145}
+.start-km button:focus-visible,.start-view button:focus-visible{outline:2px solid #ffd77a;outline-offset:1px}
+.start-more{position:relative;margin-left:auto}
+.start-more summary{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.14);
+  list-style:none;cursor:pointer;font-size:1.3rem;font-weight:800;line-height:1}
+.start-more summary::-webkit-details-marker{display:none}
+.start-more summary:focus-visible{outline:2px solid #ffd77a;outline-offset:2px}
+.start-menu{position:absolute;right:0;top:46px;z-index:30;min-width:210px;padding:6px;border-radius:16px;background:#fff;
+  box-shadow:0 16px 34px -12px rgba(15,61,46,.45);display:flex;flex-direction:column}
+.start-menu a,.start-menu button{display:block;padding:11px 12px;border:0;border-radius:10px;background:none;color:#17322a;
+  text-align:left;text-decoration:none;font-weight:600;font-size:.92rem}
+.start-menu a:hover,.start-menu button:hover{background:#eef6f1}
+.start-search{display:flex;align-items:center;gap:8px;margin-top:12px;padding:4px 4px 4px 14px;border-radius:16px;background:#fff;color:#5f7169}
+.start-search input{flex:1;min-width:0;min-height:42px;border:0;background:none;font:inherit;color:#17322a;outline:none}
+.start-search:focus-within{box-shadow:0 0 0 3px #ffd77a}
+.start-go{flex:none;min-height:38px;padding:0 14px;border:0;border-radius:12px;background:#146145;color:#fff;font-weight:700}
+.start-pills{display:flex;gap:8px;margin:12px -14px 0;padding:2px 14px 4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.start-pills::-webkit-scrollbar{display:none}
+.start-pills>*{scroll-snap-align:start}
+.start-pill,.start-pills .lake-cat{display:inline-flex;align-items:center;gap:8px;flex:none;height:52px;min-height:0;padding:0 14px 0 6px;
+  border-radius:999px;border:1px solid rgba(255,255,255,.2);background:#fff;color:#17322a;line-height:1.15;text-align:left}
+.start-pills .lake-cat{background:rgba(255,255,255,.14);color:#fff;font-weight:700;max-width:220px}
+.start-pills .lake-cat.is-set{background:#ffd77a;color:#10261f}
+.start-pills .lake-cat>svg:first-child{width:40px;height:40px;padding:9px}
+.start-pills .lake-cat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.start-pill .shop-symbol{width:40px;height:40px;border-radius:50%}
+.start-pill span{display:flex;flex-direction:column}
+.start-pill b{font-size:.86rem;white-space:nowrap}
+.start-pill small{font-size:.74rem;color:#5f7169;white-space:nowrap}
+.start-pill[aria-pressed=true]{background:#ffd77a;border-color:#ffd77a}
+.start-pill:focus-visible,.start-pills .lake-cat:focus-visible{outline:3px solid #ffd77a;outline-offset:2px}
+.start-filters{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.start-filters .btn{background:#fff;color:#146145;border-color:#fff}
+.start-filters .btn[aria-pressed=true]{background:#ffd77a;border-color:#ffd77a;color:#10261f}
+.start-copied{margin:8px 0 0;font-size:.85rem}
+.cat-types{margin:0 0 12px;flex-wrap:wrap}
+.start-popular{margin:0 0 16px}
+.start-popular h2{margin:0 2px 8px;font-size:1.1rem;line-height:1.3}
+.start-popular h2 small{margin-left:6px;font-weight:500;font-size:.78rem;color:#5f7169}
+.start-pop{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:10px 12px;border-radius:16px;
+  border:1px solid #e3ece7;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.start-pop:hover{transform:translateY(-1px);box-shadow:0 8px 18px -14px #0f3d2e}
+.start-pop:focus-visible{outline:3px solid #146145;outline-offset:2px}
+.start-pop .shop-symbol{width:44px;height:44px;border-radius:14px}
+.start-pop-text{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}
+.start-pop-text small{font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#146145}
+.start-pop-text b{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+.start-pop-text span{font-size:.8rem;color:#5f7169}
+.start-pop i{flex:none;padding:4px 10px;border-radius:999px;background:#dff3e7;color:#146145;font-style:normal;font-weight:700;font-size:.8rem}
+@media (prefers-reduced-motion:reduce){.start-pop{transition:none}.start-pop:hover{transform:none}}
+.start-top{display:flex;align-items:center;gap:8px}
+.start-top>.start-line{flex:1;min-width:0}
+.start-top .start-more{margin-left:0;flex:none}
+.start-line-change{padding:7px 12px}
+.start-pills .lake-cat{flex:none}

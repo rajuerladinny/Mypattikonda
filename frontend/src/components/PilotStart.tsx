@@ -1,0 +1,115 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ApartmentPicker } from "./ApartmentPicker";
+import { labels as typeLabels, localCandidates } from "./NearbyRetail";
+import { ShopIcon } from "./ShopIcon";
+import { lakeTypes } from "./LakeGuide";
+import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, metresBetween, originsWith, saveHere,
+  useConfirmedRows, useMyApartment, usePositions, withPositions, type Origin } from "./myApartment";
+import "./pilot-start.css";
+
+/* The top of the Kodigehalli guide: where distances start (with Change), category pills with live counts,
+   and, before anything is chosen, the closest place in a few everyday categories. Every number comes from
+   the same lists the cards use, measured from the chosen starting point. */
+
+// Categories offered as pills, in this order. The full set stays in the "All categories" sheet.
+export const PILL_CATEGORIES = ["restaurants", "kirana", "pharmacies", "schools", "bakeries", "hospitals",
+  "home-hardware", "salons", "cafes-juice", "fruit-veg-flowers", "apartments"] as const;
+const POPULAR = ["restaurants", "kirana", "pharmacies", "schools"] as const;
+const SHORT: Record<string, [string, string]> = {
+  restaurants: ["Food", "ಊಟ"], kirana: ["Groceries", "ದಿನಸಿ"], pharmacies: ["Medicines", "ಔಷಧ"],
+  hospitals: ["Clinics", "ಕ್ಲಿನಿಕ್"], "home-hardware": ["Hardware", "ಹಾರ್ಡ್‌ವೇರ್"], "cafes-juice": ["Cafés", "ಕೆಫೆ"],
+  "fruit-veg-flowers": ["Fruit & veg", "ಹಣ್ಣು ತರಕಾರಿ"],
+};
+// Icon kinds for category keys the shop icons don't know by that name.
+const ICON: Record<string, string> = { hospitals: "pharmacy", "tuition-preschools": "school", apartments: "apartment", parks: "park" };
+export const categoryIcon = (c: string) => ICON[c] ?? c;
+const label = (c: string, kn: boolean) => {
+  const s = SHORT[c] ?? lakeTypes.find(([id]) => id === c)?.slice(1, 3) as [string, string] | undefined;
+  return s ? s[kn ? 1 : 0] : c;
+};
+const km = (m: number) => (m < 1000 ? `${m} m` : `${m / 1000} km`);
+
+/** The starting point every Kodigehalli list measures from, shared by every list on the page. */
+export function useStart(): [Origin, (id: string) => void, Origin[]] {
+  const positions = usePositions();
+  const confirmed = useConfirmedRows();
+  const origins = useMemo(() => originsWith(positions, confirmed), [positions, confirmed]);
+  const [home, choose] = useMyApartment(origins);
+  return [home, choose, origins];
+}
+
+/** Places of each category within the radius, measured from the starting point, nearest first. */
+function useNearby(categories: readonly string[], radius: number) {
+  const positions = usePositions();
+  const confirmed = useConfirmedRows();
+  const [home] = useStart();
+  return useMemo(() => Object.fromEntries(categories.map((c) => [c,
+    fromOrigin(withPositions(localCandidates(c, "", confirmed), positions), home)
+      .filter((r) => r.band <= radius * 1000).sort((a, b) => a.band - b.band)])),
+  [categories, radius, positions, confirmed, home]);
+}
+
+export function StartLine({ kn, radius }: { kn: boolean; radius: number }) {
+  const [home, choose, origins] = useStart();
+  const [msg, setMsg] = useState<{ text: string; away?: boolean }>();
+  const t = (en: string, k: string) => (kn ? k : en);
+  const here = home.id === HERE_ID;
+  const placed = hasPosition(home);
+  const locate = () => {
+    if (!("geolocation" in navigator)) { setMsg({ text: t("This phone can't share its location. Pick your apartment instead.", "ಈ ಫೋನ್ ಸ್ಥಳ ಹಂಚಿಕೊಳ್ಳಲು ಆಗದು. ಬದಲಿಗೆ ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ.") }); return; }
+    setMsg({ text: t("Finding your location…", "ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…") });
+    navigator.geolocation.getCurrentPosition((p) => {
+      const { latitude: lat, longitude: lon } = p.coords;
+      if (saveHere(lat, lon)) { setMsg(undefined); return; }
+      const away = Math.max(1, Math.round(metresBetween(ANCHOR, { lat, lon }) / 1000));
+      setMsg({ away: true, text: t(`You're about ${away} km from Kodigehalli, more than the ${HERE_MAX_KM} km we cover. Pick an apartment instead, or ask for your area.`,
+        `ನೀವು ಕೊಡಿಗೇಹಳ್ಳಿಯಿಂದ ಸುಮಾರು ${away} ಕಿಮೀ ದೂರದಲ್ಲಿದ್ದೀರಿ (ನಾವು ${HERE_MAX_KM} ಕಿಮೀ ಮಾತ್ರ). ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ಕೇಳಿ.`) });
+    }, () => setMsg({ text: t("Location is off for this site. Allow it and try again, or pick your apartment.", "ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ. ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ.") }),
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  };
+  return <>
+    <ApartmentPicker kn={kn} home={home} variant="start" onHere={locate} onPick={(id) => { setMsg(undefined); choose(id); }}
+      origins={origins.filter((o) => o.id !== ANCHOR.id && (o.id === home.id || o.band <= radius * 1000))}
+      title={here ? t("Your location", "ನಿಮ್ಮ ಸ್ಥಳ") : home.name}
+      note={!placed ? t("Not on the map yet · measuring from Sowmya Sankalp", "ಇನ್ನೂ ನಕ್ಷೆಯಲ್ಲಿಲ್ಲ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಳತೆ") : undefined} />
+    {msg && <p className="start-msg" role="status" data-testid="start-msg">{msg.text}
+      {msg.away && <> <Link to="/neighbourhood">{t("Ask for your area →", "ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ಕೇಳಿ →")}</Link></>}</p>}
+  </>;
+}
+
+/** One swipeable row of category pills with how many places each has within the radius. */
+export function CategoryPills({ kn, radius, value, onPick, all }: {
+  kn: boolean; radius: number; value: string; onPick: (id: string) => void; all: React.ReactNode;
+}) {
+  const near = useNearby(PILL_CATEGORIES, radius);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { row.current?.scrollTo({ left: 0 }); }, [value]); // the chosen one moves to the front
+  const order = value && PILL_CATEGORIES.includes(value as never) ? [value, ...PILL_CATEGORIES.filter((c) => c !== value)] : PILL_CATEGORIES;
+  return <div ref={row} className="start-pills" role="group" aria-label={kn ? "ವಿಭಾಗಗಳು" : "Categories"} data-tour="category">
+    {all}
+    {order.map((c) => <button type="button" key={c} className="start-pill" aria-pressed={c === value} data-pill={c}
+      onClick={() => onPick(c === value ? "" : c)}>
+      <ShopIcon kind={categoryIcon(c)} />
+      <span><b>{label(c, kn)}</b><small>{near[c].length} {kn ? "ಸ್ಥಳ" : near[c].length === 1 ? "place" : "places"}</small></span>
+    </button>)}
+  </div>;
+}
+
+/** Before a category is chosen: the closest place in a few everyday categories. */
+export function PopularNear({ kn, radius, onPick }: { kn: boolean; radius: number; onPick: (category: string) => void }) {
+  const near = useNearby(POPULAR, radius);
+  const picks = POPULAR.map((c) => [c, near[c][0]] as const).filter(([, r]) => r);
+  if (!picks.length) return null;
+  return <section className="start-popular" data-testid="popular-near" aria-labelledby="popular-title">
+    <h2 id="popular-title">{kn ? "ನಿಮ್ಮ ಹತ್ತಿರ ಜನಪ್ರಿಯ" : "Popular near you"}
+      <small>{kn ? `ಪ್ರತಿಯೊಂದರಲ್ಲಿ ಅತಿ ಹತ್ತಿರದ್ದು, ${radius} ಕಿಮೀ ಒಳಗೆ` : `closest in each, within ${radius} km`}</small></h2>
+    {picks.map(([c, r]) => <button type="button" key={c} className="start-pop" onClick={() => onPick(c)} data-testid="popular-pick"
+      aria-label={`${label(c, kn)}: ${r.name}, ${km(r.band)}. ${kn ? "ಎಲ್ಲವನ್ನೂ ನೋಡಿ" : "See all"}`}>
+      <ShopIcon kind={r.type} />
+      <span className="start-pop-text"><small>{label(c, kn)}</small><b>{r.name}</b>
+        <span>{typeLabels[r.type]?.[kn ? 1 : 0] ?? r.area}</span></span>
+      <i>{r.fromAnchor ? "≈ " : ""}{km(r.band)}</i>
+    </button>)}
+  </section>;
+}
