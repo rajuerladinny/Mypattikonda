@@ -315,6 +315,8 @@ def test_a_resident_or_owner_adds_a_shop_and_branches_stay_apart(client, db, wit
     row = next(a for a in client.get("/api/area-places", headers={"X-Location": BLR}).json()["added"] if a["id"] == ref)
     assert row["list"] == "retail" and row["category"] == "kirana" and row["type"] == "grocery"
     assert _add_shop(client, 1, "Anything", category="banks-atms").status_code == 422  # not a shop kind we take
+    kirana = client.get("/api/area-coverage", headers={"X-Location": BLR}).json()["categories"]["kirana"]
+    assert kirana["added_by_residents"] == 2  # both branches; the lists credit neighbours
 
 
 def _ask(client, n, name, town=BLR):

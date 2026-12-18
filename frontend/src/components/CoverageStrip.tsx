@@ -7,7 +7,7 @@ import { addLink, isShopKind } from "./AddPlace";
    checked to within 50 m, how many wait for neighbours to confirm, and how many residents confirmed this month.
    The bar shows exact / rough / no position. Counts come from /api/area-coverage; offline, nothing is shown. */
 
-type Cat = { exact: number; estimate: number; none: number; listed: number; waiting: number; confirmed_30d: number };
+type Cat = { exact: number; estimate: number; none: number; listed: number; waiting: number; confirmed_30d: number; added_by_residents?: number };
 type Coverage = { area: string; categories: Record<string, Cat>; exact_within_m: number };
 
 export const useCoverage = (area = "kodigehalli") =>

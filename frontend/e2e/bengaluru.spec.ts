@@ -1670,3 +1670,20 @@ test("the Kodigehalli page opens with where distances start, category pills and 
   await expect(page.getByTestId("category-hero")).toBeVisible();
   await expect(head.locator("[data-pill=restaurants]")).toHaveAttribute("aria-pressed", "true");
 });
+
+test("a thin list near home asks residents to add the shops they walk past", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=cafes-juice&lang=en");
+  const ask = page.getByTestId("near-ask");
+  await expect(ask).toContainText(/Cafés: only \d+ within 1 km of Sowmya Sankalp on our list\./);
+  await expect(ask.getByTestId("near-ask-add")).toHaveAttribute("href", /help-check\?category=cafes-juice#add-shop/);
+  const wa = decodeURIComponent((await ask.getByTestId("near-ask-share").getAttribute("href")) ?? "");
+  expect(wa).toContain("Help list the shops near Sowmya Sankalp on Namma Ooru");
+  expect(wa).toContain("/bengaluru/help-check?checks=shops");
+  // Groceries have enough near home: no ask.
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=kirana&lang=en");
+  await expect(page.locator(".near-retail article").first()).toBeVisible();
+  await expect(page.getByTestId("near-ask")).toHaveCount(0);
+  // In Kannada too.
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=cafes-juice&lang=kn");
+  await expect(page.getByTestId("near-ask-add")).toHaveText("ಹತ್ತಿರದ ಅಂಗಡಿ ಸೇರಿಸಿ");
+});

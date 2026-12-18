@@ -13,6 +13,7 @@ import { ImHere } from "./ImHere";
 import { ApartmentPicker } from "./ApartmentPicker";
 import type { LocalRow } from "./areaData";
 import { addLink, isShopKind } from "./AddPlace";
+import { NEAR_FEW, NearHomeAsk } from "./NearHomeAsk";
 import "./nearby-retail.css";
 
 export const labels: Record<string, string[]> = {
@@ -79,6 +80,9 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   const chosen=types.find(t=>t===kind);
   const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
   const innerRadius=radius===5?3:1;
+  // Within 1 km of the starting point (places not re-measured from it count only when it is Sowmya Sankalp itself).
+  const nearCount=matches.filter(s=>s.band<=1000&&(!moved||!s.fromAnchor)).length;
+  const askNear=isShopKind(category)&&!term&&nearCount<NEAR_FEW;
   const outerCount=rows.filter(s=>s.band/1000+shift>innerRadius).length;
   return <>
     {hero && !term && <CategoryHero category={category} rows={matches} radius={radius} kn={kn}
@@ -145,6 +149,8 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
         </div>
       </article>;
     })}</div>
+    {askNear && <NearHomeAsk category={category} near={nearCount} kn={kn}
+      home={home.id===HERE_ID?(kn?"ನಿಮ್ಮ ಸ್ಥಳ":"you"):home.id===ANCHOR.id&&kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್":home.name}/>}
     <footer>{rows.length>4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
       {expanded?(kn?"ಕಡಿಮೆ ತೋರಿಸಿ":"Show fewer"):(kn?"ಎಲ್ಲ "+rows.length+" ನೋಡಿ":"See all "+rows.length)}
     </button>}{(isShopKind(category)||category==="shops") && <Link className="near-add-shop" data-testid="add-shop-link" to={addLink("shop",term,category)}>
