@@ -131,3 +131,12 @@ def test_fill_adds_hardware_shops_the_list_is_missing(tmp_path):
     assert by["Mamatha Hardware"]["check"] is True and "check" not in by["Krishna Glass Plywood and Hardware"]
     assert all(p["list"] == "retail" and p["batch"] == 1 and "confidence" not in p for p in found)
     assert ai.fill(merged, area, "T", "2026-12-15", "home-hardware") == []  # running it again adds nothing
+
+
+def test_fill_leaves_out_street_names_web_addresses_and_misfiled_shops():
+    assert ai.only_a_place_name("Ramamurthy Nagar") and not ai.only_a_place_name("Celeb's")
+    assert not ai.only_a_place_name("Biggies Burger: AECS Layout")
+    for name in ("gonative.live", "Lenskart.com", "SMOOR Chocolates", "Priya Cycle Mart", "Cue Hunter Snooker Lounge"):
+        assert ai.FILL_SKIP.search(name), name
+    for name in ("Meghana Foods", "Sri Venkateshwara Provision Store", "Apollo Pharmacy", "Cafe Coffee Day"):
+        assert not ai.FILL_SKIP.search(name), name

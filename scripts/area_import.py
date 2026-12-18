@@ -187,7 +187,8 @@ def from_osm(elements: list[dict], anchor, radius_m) -> list[dict]:
         d = metres(anchor, (lat, lon))
         if d > radius_m:
             continue
-        typ = HARDWARE_OSM[tags["shop"]] if cat == "home-hardware" else next((t for k, v, t in OSM_TYPE if tags.get(k) == v), DEFAULT_TYPE[cat])
+        typ = HARDWARE_OSM[tags["shop"]] if cat == "home-hardware" else next(
+            (t for k, v, t in OSM_TYPE if tags.get(k) == v and (k != "religion" or cat == "places-of-worship")), DEFAULT_TYPE[cat])
         locality = (tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:place") or "").strip()
         out.append({"id": f"osm-{el['type']}-{el['id']}", "name": name, "category": cat, "type": typ, "lat": lat, "lon": lon,
                     "dist": d, "locality": locality, "src": {"osm"}, "conf": 1.0})
@@ -308,6 +309,18 @@ def rescue(merged: list[dict], area_file: Path, area_name: str, today: str) -> l
     return _append(area_file, found, note)
 
 
+# --fill: names that aren't the category's shop whatever the map data files them under (web addresses, a chocolate or
+# optician's shop filed as a restaurant or clinic, a cycle shop as a grocery, a car company's technical centre…).
+FILL_SKIP = re.compile(r"\.(com|in|live|net|org)\b|^cafeteria$|lenskart|optic|chocolate|cycle mart|snooker|\bshoe|"
+                       r"samsung|technical cent|computer hardware|jewel|catering services", re.I)
+PLACE_WORDS = re.compile(r"\b(nagar|layout|colony|road|cross|main|block|phase|stage)\b", re.I)
+
+
+def only_a_place_name(name: str) -> bool:
+    """"Ramamurthy Nagar": a street or area name filed as a shop."""
+    return bool(PLACE_WORDS.search(name)) and len(PLACE_WORDS.sub(" ", name).split()) <= 1
+
+
 FILL_SHOWN = 0.5  # --fill: Overture's confidence from which a shop is listed straight away; below, residents check it
 
 
@@ -318,7 +331,7 @@ def fill(merged: list[dict], area_file: Path, area_name: str, today: str, catego
     found = []
     for r in _missing(merged, data, category):
         osm = "osm" in r["src"]
-        if NOT_A_SHOP.search(r["name"]):
+        if NOT_A_SHOP.search(r["name"]) or FILL_SKIP.search(r["name"]) or only_a_place_name(r["name"]):
             continue
         if category == "home-hardware" and (NOT_A_HARDWARE_SHOP.search(r["name"]) or not (osm or HARDWARE_NAME.search(r["name"]))):
             continue
@@ -326,6 +339,8 @@ def fill(merged: list[dict], area_file: Path, area_name: str, today: str, catego
             continue
         p = place(r, area_name)
         p.pop("confidence")
+        if p["type"] == "lab" and re.match(r"dr\b", r["name"], re.I):
+            p["type"] = "clinic"  # a doctor Overture files under "diagnostics"
         if not osm and r["conf"] < FILL_SHOWN:
             p["check"] = True
         found.append(p)
