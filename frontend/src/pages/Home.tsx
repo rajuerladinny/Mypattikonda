@@ -23,7 +23,7 @@ import { QuizTeaser } from "../components/quizTeaser";
 import { InstaTeaser } from "../components/InstaTeaser";
 import { ForYou } from "../components/forYou";
 import { ChannelNudge } from "../components/Footer";
-import { HelpCheckCard } from "./HelpCheck";
+import { HelpCheckCard } from "./HelpCheckCard";
 import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
