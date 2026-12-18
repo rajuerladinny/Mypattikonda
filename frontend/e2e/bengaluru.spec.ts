@@ -1557,10 +1557,27 @@ test("a resident or owner adds a missing shop from the list; it waits as a shop 
   await page.goto("/bengaluru/help-check?lang=en");
   const checks = page.getByTestId("apartment-checks");
   await expect(checks).toContainText("Apartments and shops waiting for a check");
+  // Apartments and shops are two tabs; the shop tab has kinds and puts the nearest first.
+  await expect(checks.locator('[data-testid="checks-tab"][data-kind="apartments"]')).toHaveAttribute("aria-pressed", "true");
+  await checks.locator('[data-testid="checks-tab"][data-kind="shops"]').click();
+  await expect(checks).toContainText("Nearest to Sowmya Sankalp first.");
+  await checks.locator('[data-testid="checks-cat"][data-cat="kirana"]').click();
+  await expect(checks.getByTestId("apartment-check").locator(".aptc-added").filter({ hasText: "Groceries" }).first()).toBeVisible();
   const card = checks.getByTestId("apartment-check").first();
   await expect(card).toContainText("Sri Lakshmi Provisions");
-  await expect(card).toContainText("Grocery");
+  await expect(card).toContainText("Groceries");
   await expect(card.getByRole("button", { name: "Yes, it's here" })).toBeVisible();
+  // Measured from the resident's own apartment once they choose one.
+  await page.evaluate(() => {
+    localStorage.setItem("mana-ooru-here:bengaluru", JSON.stringify({ lat: 13.0051, lon: 77.7312 }));
+    localStorage.setItem("mana-ooru-apartment:bengaluru", "my-location");
+  });
+  await page.goto("/bengaluru/help-check?checks=shops&lang=en");
+  await expect(checks.locator('[data-testid="checks-tab"][data-kind="shops"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(checks).toContainText("Nearest to My location first.");
+  await expect(checks.getByTestId("apartment-check").first()).toContainText("Sri Lakshmi Provisions");
+  await expect(checks.getByTestId("apartment-check").first()).toContainText("About 50 m from My location");
+
 });
 
 test("location first: inside Kodigehalli the lists measure from the phone; picking an apartment hides the question", async ({ page, context }) => {

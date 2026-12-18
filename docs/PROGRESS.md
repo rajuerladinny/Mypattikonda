@@ -697,3 +697,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Within 3 km the lists grew a lot (food 13 → 205, clinics 46 → 135, salons 10 → 55). Within 1 km they hardly changed: the map data has few shops right around Sowmya Sankalp, so those still come from residents ("Shop missing? Add it").
 - The site bundle leaves out the server-only fields (sources, import batches, notes), so the bigger list costs ≈118 KB zipped on the Kodigehalli pages only.
 - OSM data came from the official OpenStreetMap map API in small tiles (Overpass was unreachable). No Google Maps data.
+
+## Help check: Apartments / Shops & services
+- After the map-data fill, 341 shops waited for a check next to 246 apartments, so the apartments were buried. Help check now has two tabs, **Apartments** and **Shops & services**, each with its count. The shop tab has kind chips (Food, Salons, Groceries…) with counts.
+- Everything is measured from the resident's own starting point (their apartment or saved location) and sorted nearest first: "About 50 m from My location". Without a starting point it measures from Sowmya Sankalp as before.
+- Coming from "Can't find your apartment?" opens the Apartments tab; `?checks=shops` opens the shop tab (for sharing).
+- Answer messages now say "is now on the list" for a shop instead of "in the apartment list".
