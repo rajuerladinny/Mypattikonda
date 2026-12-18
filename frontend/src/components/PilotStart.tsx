@@ -79,6 +79,22 @@ export function StartLine({ kn, radius }: { kn: boolean; radius: number }) {
   </>;
 }
 
+/** The green top block for pages other than the map: where distances start (with Change), how far,
+    then whatever the page filters by (category pills, specialties). Same look and same starting point as the map. */
+export function StartHead({ kn, radius, onRadius, testid, children }: {
+  kn: boolean; radius: number; onRadius: (km: number) => void; testid: string; children?: React.ReactNode;
+}) {
+  return <section className="start-head" data-testid={testid}>
+    <div className="start-top"><StartLine kn={kn} radius={radius} /></div>
+    <div className="start-row">
+      <div className="start-km" role="group" aria-label={kn ? "ಎಷ್ಟು ದೂರ" : "How far"}>
+        {[1, 3, 5].map((k) => <button key={k} type="button" aria-pressed={k === radius} onClick={() => onRadius(k)}>{k} {kn ? "ಕಿಮೀ" : "km"}</button>)}
+      </div>
+    </div>
+    {children}
+  </section>;
+}
+
 /** One swipeable row of category pills with how many places each has within the radius. */
 export function CategoryPills({ kn, radius, value, onPick, all }: {
   kn: boolean; radius: number; value: string; onPick: (id: string) => void; all: React.ReactNode;

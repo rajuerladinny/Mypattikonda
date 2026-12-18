@@ -1,12 +1,13 @@
 import { placeGroups } from "../components/localPlaces";
 import { ShopGuide } from "../components/ShopGuide";
-import { ShopIcon } from "../components/ShopIcon";
 import { NearbyRetail } from "../components/NearbyRetail";
 import { hasLocalResults, mapShopKind, localRetail, matchesLocalCategory } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
 import { LocationFirst } from "../components/LocationFirst";
+import { CategoryPills, PILL_CATEGORIES, StartHead, useStart } from "../components/PilotStart";
+import { ANCHOR, hasPosition } from "../components/myApartment";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -14,13 +15,14 @@ import { api, request } from "../api";
 import { useAreas } from "../components/AreaBar";
 import { AskDirectory } from "../components/AskDirectory";
 import { useLang } from "../i18n";
-import { kmBetween, useOoru } from "../ooru";
+import { useOoru } from "../ooru";
 import { toggle, togglePlace, update, useResident } from "../resident";
 import { placePath, useTitle, formatShow } from "../util";
 import type { Offer } from "./Business";
 import "./neighbourhood.css";
 
 const pilot = "kodigehalli-kr-puram";
+const pillCats: readonly string[] = PILL_CATEGORIES;
 const hub = "/map?pilot=kodigehalli&view=list";
 const sections = [
   ["near","Nearby","ಹತ್ತಿರ"], ["saved","Saved","ಉಳಿಸಿದವು"], ["board","Community","ಸಮುದಾಯ"],
@@ -48,18 +50,14 @@ function Dashboard() {
   const [cat,setCat]=useState<string>("kirana");
   const [radius,setRadius]=useState(3);
   const area=useAreas().find(a=>a.slug===pilot);
-  const apartments=useQuery({
-    queryKey:["resident-apartments",area?.latitude,area?.longitude],
-    enabled:area?.latitude!=null && area.longitude!=null,
-    queryFn:()=>api.places({category:["apartments"],near_lat:area!.latitude!,near_lng:area!.longitude!,radius_km:5,mapped:"true",verified:"true",limit:100}),
-    staleTime:300000,
-  });
-  const home=apartments.data?.items.find(a=>a.slug===prefs.home);
-  const lat=home?.latitude ?? area?.latitude, lng=home?.longitude ?? area?.longitude;
-  const areaSlug=home?.area?.slug ?? pilot;
+  // Distances start from the same place as the Kodigehalli map: an apartment, the phone's location, or Sowmya Sankalp.
+  const [home]=useStart();
+  const moved=home.id!==ANCHOR.id && hasPosition(home);
+  const lat=moved ? home.lat : area?.latitude, lng=moved ? home.lon : area?.longitude;
+  const areaSlug=pilot;
   const nearby=useQuery({
     queryKey:["resident-near",lat,lng,cat,radius],
-    enabled:tab==="near" && lat!=null && lng!=null && (!prefs.home || !!home),
+    enabled:tab==="near" && lat!=null && lng!=null,
     queryFn:()=>api.places({near_lat:lat!,near_lng:lng!,...(cat==="shops"?{group:"shops" as const}:{category:[cat]}),radius_km:radius,verified:"true",mapped:"true",limit:20}),
     staleTime:60000,
   });
@@ -73,61 +71,46 @@ function Dashboard() {
     .sort((a,b)=>Number(prefs.coupons.includes(b.id))-Number(prefs.coupons.includes(a.id)));
   const retail=hasLocalResults(cat);
   const osmKind=mapShopKind(cat);
-  const offset=lat!=null && lng!=null && area?.latitude!=null && area.longitude!=null
-    ? kmBetween({latitude:lat,longitude:lng},{latitude:area.latitude,longitude:area.longitude}) : null;
+  const offset=area?.latitude!=null && area.longitude!=null ? 0 : null; // the lists measure from the starting point themselves
   const education=["schools","colleges","tuition-preschools"].includes(cat);
   const unavailable=t("Could not refresh. Please check your connection.","ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.");
-  const ready=!prefs.home || !!home;
+  const ready=true;
   const hasReferences=offset!=null && localRetail.some(s=>matchesLocalCategory(cat,s.category) && s.band/1000+offset<=radius);
   return <div className="resident wrap">
     <LocationFirst/>
-    <section className="resident-hero">
-      <span>{t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</span>
-      <h1>{t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</h1>
-      <label htmlFor="home-pin">{t("Measure distances from","ದೂರ ಅಳೆಯುವ ಸ್ಥಳ")}</label>
-      <select className="input" id="home-pin" value={prefs.home} onChange={e=>update({home:e.target.value})}>
-        <option value="">{t("Sowmya Sankalp · map pin","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್ · ನಕ್ಷೆಯ ಬಿಂದು")}</option>
-        {!ready && <option value={prefs.home}>{t("Saved apartment unavailable","ಉಳಿಸಿದ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಲಭ್ಯವಿಲ್ಲ")}</option>}
-        {apartments.data?.items.map(a=><option key={a.slug} value={a.slug}>{pick(a.name_en,a.name_te)}</option>)}
-      </select>
-      <small>{t("Saved on this device. No flat number needed.","ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ ಅಗತ್ಯವಿಲ್ಲ.")}</small>
-      <ApartmentRequest/>
-    </section>
+    <p className="resident-kicker">{t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</p>
+    <h1 className="start-title">{t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</h1>
+    <StartHead kn={lang==="kn"} radius={radius} onRadius={setRadius} testid="resident-start">
+      {tab==="near" && <CategoryPills kn={lang==="kn"} radius={radius} value={cat} onPick={c=>c && setCat(c)}
+        all={<select className="start-all" aria-label={t("Nearby category","ವಿಭಾಗ")} value={pillCats.includes(cat)?"":cat} onChange={e=>e.target.value && setCat(e.target.value)}>
+          <option value="" disabled hidden>{t("All categories","ಎಲ್ಲಾ ವಿಭಾಗಗಳು")}</option>
+          {categories.map(([k,en,kn])=><option key={k} value={k}>{t(en,kn)}</option>)}
+        </select>}/>}
+      <small className="start-note">{t("Saved on this phone. No flat number needed.","ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ ಅಗತ್ಯವಿಲ್ಲ.")}</small>
+    </StartHead>
+    <ApartmentRequest/>
     <nav className="resident-nav">{sections.map(([id,en,kn])=>
       <button key={id} aria-pressed={tab===id} onClick={()=>setParams({tab:id},{preventScrollReset:true})}>{t(en,kn)}</button>)}</nav>
     {tab==="near" && <>
       <section>
         <h2>{t("Near home","ಮನೆಯ ಹತ್ತಿರ")}</h2>
         <ShopGuide kn={lang==="kn"}>
-        <div className="shop-shortcuts">
-          {([["kirana","Groceries","ದಿನಸಿ"],["pharmacies","Pharmacy","ಔಷಧಾಲಯ"],["bakeries","Bakery","ಬೇಕರಿ"],["restaurants","Food","ಊಟ"],
-            ["schools","Schools","ಶಾಲೆಗಳು"],["colleges","Colleges","ಕಾಲೇಜುಗಳು"],["tuition-preschools","Preschool & tuition","ಪೂರ್ವಶಾಲೆ"],["salons","Salons","ಸಲೂನ್‌ಗಳು"]] as const).map(([key,en,kn])=>
-            <button key={key} type="button" aria-pressed={cat===key} onClick={()=>setCat(key)}>
-              <ShopIcon kind={key}/>{t(en,kn)}
-            </button>)}
-        </div>
-        <div className="resident-row resident-distance">
-          <select className="input" aria-label={t("Nearby category","ವಿಭಾಗ")} value={cat} onChange={e=>setCat(e.target.value)}>
-            {categories.map(([k,en,kn])=><option key={k} value={k}>{t(en,kn)}</option>)}
-          </select>
-          {[1,3,5].map(r=><button key={r} aria-pressed={radius===r} onClick={()=>setRadius(r)}>{r} km</button>)}
-        </div>
         {education && <details><summary>{t("Admissions checklist","ಪ್ರವೇಶ ಪರಿಶೀಲನಾ ಪಟ್ಟಿ")}</summary>
           <p>{t("Confirm availability directly with each institution.","ಪ್ರವೇಶ ಲಭ್ಯತೆಯನ್ನು ಸಂಸ್ಥೆಯೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿ.")}</p>
           {[["dates","Dates & eligibility","ದಿನಾಂಕ ಮತ್ತು ಅರ್ಹತೆ"],["fees","Fees & transport","ಶುಲ್ಕ ಮತ್ತು ಸಾರಿಗೆ"],["visit","Campus visit","ಭೇಟಿ"]].map(([k,en,kn])=>
             <label key={k} className="block"><input type="checkbox" checked={prefs.schools.includes(cat+k)} onChange={()=>update({schools:toggle(prefs.schools,cat+k)})}/> {t(en,kn)}</label>)}
         </details>}
-        {nearby.isError || apartments.isError || !ready && !apartments.isPending ? <p role="alert">{unavailable}</p> :
+        {nearby.isError || !ready ? <p role="alert">{unavailable}</p> :
           lat==null || nearby.isPending ? <p role="status">{t("Finding places…","ಹುಡುಕಲಾಗುತ್ತಿದೆ…")}</p> :
           nearby.data.items.length===0 ? osmKind || hasReferences ? null : retail && radius<5 ? <button className="btn btn-small" onClick={()=>setRadius(radius===1?3:5)}>{t("No matches here. Search within ","ಇಲ್ಲಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ. ಹುಡುಕಿ ")}{radius===1?3:5} km</button> : <p>{t("No verified listings in this radius yet.","ಇಲ್ಲಿ ಇನ್ನೂ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳಿಲ್ಲ. ದೂರ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ಸ್ಥಳ ಸೂಚಿಸಿ.")}</p> :
           nearby.data.items.map(p=><div className="resident-item" key={p.slug}>
             <Link to={placePath(p)}>{pick(p.name_en,p.name_te)} · {p.distance_km} km</Link>
             <button aria-pressed={prefs.saved.some(x=>x.slug===p.slug)} onClick={()=>togglePlace(p)}>{prefs.saved.some(x=>x.slug===p.slug)?t("Saved","ಉಳಿಸಲಾಗಿದೆ"):t("Save","ಉಳಿಸಿ")}</button>
           </div>)}
-        {(cat==="kirana" || cat==="shops") && !prefs.home && <ResidentShops verified={nearby.data?.items??[]}/>}
-        {retail && ready && offset!=null && <NearbyRetail hero key={"local-"+cat+radius+prefs.home} category={cat}
+        {(cat==="kirana" || cat==="shops") && home.id===ANCHOR.id && <ResidentShops verified={nearby.data?.items??[]}/>}
+        {retail && ready && offset!=null && <NearbyRetail hero picker={false} key={"local-"+cat+radius+home.id} category={cat}
           radius={radius} offset={offset} verified={nearby.data?.items??[]}/>}
-        {osmKind && ready && lat!=null && lng!=null && <MapShops key={cat+radius+prefs.home} lat={lat} lng={lng}
+        {osmKind && ready && lat!=null && lng!=null && <MapShops key={cat+radius+home.id} lat={lat} lng={lng}
           radius={radius} expand={setRadius} kind={osmKind} verified={nearby.data?.items??[]}/>}
         <div className="resident-row"><Link to={hub+"&radius="+radius+(cat==="shops"?"&group=shops":"&category="+cat)}>{t("Search from Sowmya Sankalp","ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಹುಡುಕಿ")} →</Link><Link to={retail && cat!=="shops"?"/add-place?category="+cat:"/add-place"}>{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link></div>
         </ShopGuide>

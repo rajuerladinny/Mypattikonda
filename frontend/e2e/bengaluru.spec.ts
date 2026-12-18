@@ -541,12 +541,15 @@ test("resident dashboard uses a checked apartment and remembers personal choices
   expect((await page.goto("/bengaluru/neighbourhood?lang=en"))?.status()).toBe(200);
   const dash=page.locator(".resident");
   const tab=(name:string)=>dash.getByRole("button",{name,exact:true}).first().click();
-  const query=page.waitForRequest(r=>r.url().includes("/api/places?") && r.url().includes("near_lat=13.01"));
-  await dash.locator("#home-pin").selectOption("test-court");
+  const start=dash.getByTestId("resident-start").getByTestId("start-change");
+  await expect(start).toContainText("Sowmya Sankalp");
+  const query=page.waitForRequest(r=>r.url().includes("/api/places?") && r.url().includes("near_lat=") && !r.url().includes("category=apartments"));
+  await pickApartment(dash, "Vikyath Pride");
   await query;
+  await expect(start).toContainText("Vikyath Pride");
   await tab("Save");
   await page.reload();
-  await expect(dash.locator("#home-pin")).toHaveValue("test-court");
+  await expect(start).toContainText("Vikyath Pride"); // the same starting point as the map, remembered on this phone
   await tab("Saved");
   await expect(dash.getByRole("link",{name:"Example Store"})).toBeVisible();
   await tab("Remove");
@@ -594,7 +597,6 @@ test("Kodigehalli shops and apartment onboarding stay independent of verificatio
   await dash.getByLabel("Public road or landmark").fill("Example Road");
   await dash.getByRole("button",{name:"Send to editors"}).click();
   await expect(dash.getByText(/Thanks. Editors check/)).toBeVisible();
-  await expect(dash.locator("#home-pin option")).toHaveCount(1);
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=kirana&lang=en");
   await expect(page.locator(".map-shops")).toBeVisible();
   await page.getByRole("button",{name:"Open now"}).click();
@@ -917,9 +919,9 @@ test("pickup dashboard sorts by time and records each participant separately",as
 
 test("Kodigehalli illustrated cards route corrections and missing shops for review",async({page})=>{
   await page.goto("/bengaluru/neighbourhood?lang=en");
-  const shortcuts=page.locator(".shop-shortcuts");
-  await expect(shortcuts.locator("svg")).toHaveCount(8);
-  await shortcuts.getByRole("button",{name:"Pharmacy"}).click();
+  const pills=page.getByTestId("resident-start");
+  await expect(pills.locator(".start-pill svg").first()).toBeVisible();
+  await pills.locator("[data-pill=pharmacies]").click();
   const first=page.locator(".near-retail-list article").first();
   await expect(first.getByText("Life Plus Pharma")).toBeVisible();
   await expect(first.locator(".shop-symbol svg")).toBeVisible();
@@ -970,7 +972,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
   await expect(panel.getByRole("status")).not.toHaveText(initial);
-  await expect(page.locator("#home-pin")).toHaveValue("");
+  await expect(page.getByTestId("start-change")).toContainText("Sowmya Sankalp");
   await panel.locator("summary").first().click();
   await panel.getByRole("link",{name:/Report a missing shop/}).first().click();
   await expect(page).toHaveURL(/help-check\?category=kirana#add-shop/); // added standing at it, then neighbours confirm
@@ -981,11 +983,10 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
   await page.goto("/bengaluru/neighbourhood?lang=en");
   const panel=page.locator(".near-retail");
-  const shortcuts=page.locator(".shop-shortcuts");
-  await shortcuts.getByRole("button",{name:"Schools",exact:true}).click();
+  await page.getByTestId("resident-start").locator("[data-pill=schools]").click();
   await expect(panel.getByText("Sristi Global School")).toBeVisible();
   await expect(panel.getByText("St Thomas Public School")).toBeVisible();
-  await shortcuts.getByRole("button",{name:"Colleges"}).click();
+  await page.getByLabel("Nearby category").selectOption("colleges");
   await expect(panel.getByText("Government Pre University College Hoodi")).toBeVisible();
   await page.getByRole("button",{name:"1 km",exact:true}).click();
   await expect(panel).toHaveCount(0);
@@ -1018,9 +1019,9 @@ test("Kodigehalli every neighbourhood category has local coverage at 3 km",async
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en");
   await expect(page.getByTestId("category-picker")).toBeVisible();
   const mapOptions=await page.locator(".cat-grid button[data-cat]").evaluateAll(nodes=>nodes.map(node=>(node as HTMLElement).dataset.cat||"").filter(Boolean));
-  expect(mapOptions.sort()).toEqual(options.filter(x=>x!=="shops").sort());
+  expect(mapOptions.sort()).toEqual(options.filter(x=>x && x!=="shops").sort());
   await page.goto("/bengaluru/neighbourhood?lang=en");
-  for(const category of options){
+  for(const category of options.filter(Boolean)){
     await picker.selectOption(category);
     const cards=page.locator(".near-retail-list article");
     await expect(cards.first(),category).toBeVisible();
@@ -1293,7 +1294,7 @@ test("Use my location sorts Kodigehalli places from the phone's position and ref
   await expect(page.getByTestId("doctors-local").locator(".near-retail").first()).toContainText("Around you");
   await context.setGeolocation({ latitude: 12.9716, longitude: 77.5946, accuracy: 15 }); // central Bengaluru
   await pickApartment(first, "📍 Use my location");
-  await expect(first.getByTestId("here-msg")).toContainText("more than 6 km from Kodigehalli");
+  await expect(page.getByTestId("start-msg")).toContainText("more than the 6 km we cover");
 });
 
 test("distances from an estimated position say about (≈), exact ones say within", async ({ page }) => {
@@ -1596,7 +1597,7 @@ test("location first: inside Kodigehalli the lists measure from the phone; picki
   await expect(page.getByTestId("locate-first")).toBeVisible();
   await page.getByTestId("locate-apartment").click();
   await expect(page.getByTestId("locate-first")).toHaveCount(0);
-  await expect(page.locator("#home-pin")).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Measure distances from…" })).toBeVisible(); // the green block's sheet opens
 });
 
 test("location first: outside the area it says how far, and the resident asks for their area", async ({ page, context }) => {

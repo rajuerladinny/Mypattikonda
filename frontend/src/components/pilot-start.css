@@ -71,3 +71,12 @@
 .start-top .start-more{margin-left:0;flex:none}
 .start-line-change{padding:7px 12px}
 .start-pills .lake-cat{flex:none}
+.start-chips{display:flex;gap:8px;margin:12px -14px 0;padding:2px 14px 4px;overflow-x:auto;scrollbar-width:none}
+.start-chips::-webkit-scrollbar{display:none}
+.start-chips button{flex:none;min-height:38px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:.86rem;white-space:nowrap}
+.start-chips button[aria-pressed=true]{background:#ffd77a;color:#10261f}
+.start-chips button:focus-visible{outline:2px solid #ffd77a;outline-offset:1px}
+.start-head .start-all{flex:none;height:52px;max-width:200px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:700}
+.start-head .start-all option{color:#17322a}
+.start-note{display:block;margin-top:10px;font-size:.78rem;opacity:.82}

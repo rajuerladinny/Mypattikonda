@@ -714,3 +714,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - A new Kodigehalli category with its own pill, banner, icon and list filters: Tailor, Laundry & ironing, Mobile shop & repair, Keys & shoe repair, Electrician, Plumber.
 - `scripts/area_import.py --fill repairs-services` added 88 places from OpenStreetMap (shop=tailor/laundry/dry_cleaning/mobile_phone, craft=key_cutter/shoemaker/electrician/plumber…) and Overture (laundry service; tailors and phone shops by name in broad categories). 28 wait for residents to check. App-development companies, car washes, institutes and names containing phone numbers are left out.
 - Only one is within 1 km of Sowmya Sankalp, so the list shows "Know a shop near you?". Residents can add one ("Tailor, laundry or repair" in the add form); the server picks the kind from the name (phone → mobile, iron → laundry, tailor → tailor…), otherwise "Repairs & services".
+
+## One page top for My apartment and Doctors
+- The My apartment page and the Bengaluru Doctors page now open with the same green block as the Kodigehalli map: "Distances measured from … Change", 1/3/5 km, then category pills (My apartment) or specialties (Doctors). Shared component `StartHead` in `PilotStart.tsx`.
+- One starting point everywhere: My apartment used its own dropdown of checked apartments (`#home-pin`), separate from the map's choice. It now uses `useStart()`, so picking an apartment or "Use my location" on any page carries to the others.
+- The lists on these pages no longer show their own "Choose your apartment" button (the block's Change opens the same sheet). The old shortcut row and km row on My apartment are gone; the full category list stays in the block's dropdown.
+- Doctors in Bengaluru: the old area bar, OPD-now tick box and the empty "No doctors listed yet" box are hidden; the km choice is kept in the link (`&km=3`).
