@@ -57,8 +57,8 @@ export function LocationFirst() {
   };
   const pickApartment = () => {
     set({ step: "apartment" });
-    const el = document.getElementById("home-pin");
-    el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true });
+    // Open the "Measure distances from…" sheet of the page's green top block.
+    setTimeout(() => (document.querySelector('[data-testid="start-change"]') as HTMLButtonElement | null)?.click(), 0);
   };
   const restart = () => { if (home.id === HERE_ID) choose(ANCHOR.id); setFresh(false); set(null); };
 

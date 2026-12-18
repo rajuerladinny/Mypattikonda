@@ -4,6 +4,7 @@ import { api, type ClinicTokenNow, type Doctor } from "../api";
 import { AreaBar, useMyArea } from "../components/AreaBar";
 import { HoursList } from "../components/HoursList";
 import { NearbyRetail } from "../components/NearbyRetail";
+import { StartHead } from "../components/PilotStart";
 import { forSpecialty, onlyMulti } from "../components/localDoctors";
 import { localRetail } from "../components/localRetail";
 import { useOoru } from "../ooru";
@@ -20,15 +21,18 @@ export function Doctors() {
   const [params, setParams] = useSearchParams();
   const sp = params.get("s") ?? "";
   const now = params.get("now") === "1";
+  const radius = [1, 3, 5].includes(Number(params.get("km"))) ? Number(params.get("km")) : 5;
   const [area] = useMyArea();
   const q = useQuery({ queryKey: ["doctors", sp, now, area], queryFn: () => api.doctors(sp || undefined, now, area),
     // While any clinic shows a live token, refresh every minute.
     refetchInterval: (query) => (query.state.data?.some((d) => d.token && d.token.state !== "closed") ? 60_000 : false) });
-  const set = (next: { s?: string; now?: boolean }) => {
+  const set = (next: { s?: string; now?: boolean; km?: number }) => {
     const p = new URLSearchParams();
     const s = next.s ?? sp;
     if (s) p.set("s", s);
     if (next.now ?? now) p.set("now", "1");
+    const k = next.km ?? radius;
+    if (bengaluru && k !== 5) p.set("km", String(k));
     setParams(p, { replace: true });
   };
   return (
@@ -36,6 +40,12 @@ export function Doctors() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("doc.short")}</nav>
       <h1>{t("doc.title")}</h1>
       <p style={{ maxWidth: 720 }}>{t("doc.intro")} <Link to="/emergency">{t("emg.button")}</Link></p>
+      {bengaluru ? <StartHead kn={kn} radius={radius} onRadius={(km) => set({ km })} testid="doctors-start">
+        <div className="start-chips" role="group" aria-label={t("shops.filters")}>
+          <button type="button" aria-pressed={!sp} onClick={() => set({ s: "" })}>{t("doc.all")}</button>
+          {SPECIALTIES.map((s) => <button type="button" key={s} aria-pressed={sp === s} onClick={() => set({ s })}>{t(`sp.${s}` as Key)}</button>)}
+        </div>
+      </StartHead> : <>
       <AreaBar />
       <ul className="chips" aria-label={t("shops.filters")} style={{ marginBottom: 12 }}>
         <li><button type="button" className={`chip${!sp ? " chip-on" : ""}`} aria-pressed={!sp} onClick={() => set({ s: "" })}>{t("doc.all")}</button></li>
@@ -47,9 +57,10 @@ export function Doctors() {
         <input type="checkbox" checked={now} onChange={() => set({ now: !now })} />
         <span><strong>{t("doc.nowOnly")}</strong> <span className="muted small">{t("doc.nowNote")}</span></span>
       </label>
+      </>}
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
-      {q.data?.length === 0 && (now || area) && <p className="panel panel-mist">{t(now ? "doc.noneNow" : "doc.noneArea")}</p>}
-      {q.data?.length === 0 && !now && !area && <p className="panel panel-mist">{t("doc.none")} <Link to="/contact?type=new_listing">{t("doc.suggest")}</Link></p>}
+      {!bengaluru && q.data?.length === 0 && (now || area) && <p className="panel panel-mist">{t(now ? "doc.noneNow" : "doc.noneArea")}</p>}
+      {!bengaluru && q.data?.length === 0 && !now && !area && <p className="panel panel-mist">{t("doc.none")} <Link to="/contact?type=new_listing">{t("doc.suggest")}</Link></p>}
       <ul className="cards-grid">{q.data?.map((d) => <li key={d.id}><DoctorCard d={d} /></li>)}</ul>
       {bengaluru && (
         /* Bengaluru has no doctor entries yet; until clinics send names and OPD times, list the clinics, hospitals and
@@ -61,10 +72,10 @@ export function Doctors() {
           {onlyMulti(sp, localRetail) && <p className="panel panel-mist" data-testid="doctors-multi-note">{kn
             ? "ಈ ವಿಭಾಗಕ್ಕೆ ಪ್ರತ್ಯೇಕ ಕ್ಲಿನಿಕ್ ನಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ. ಹತ್ತಿರದ ಬಹು-ವಿಶೇಷ ಆಸ್ಪತ್ರೆಗಳು ಕೆಳಗಿವೆ; ಈ ವಿಭಾಗ ಇದೆಯೇ ಎಂದು ಕರೆ ಮಾಡಿ ಕೇಳಿ."
             : "No clinic just for this is in our list yet. The multi-speciality hospitals nearby are below; call to check they have this department."}</p>}
-          <NearbyRetail key={sp} category="hospitals" radius={5} verified={[]} only={forSpecialty(sp)} />
+          <NearbyRetail key={sp + radius} picker={false} category="hospitals" radius={radius} verified={[]} only={forSpecialty(sp)} />
           {!sp && <>
             <h3>{kn ? "ಔಷಧ ಅಂಗಡಿಗಳು" : "Pharmacies"}</h3>
-            <NearbyRetail category="pharmacies" radius={5} verified={[]} />
+            <NearbyRetail key={radius} picker={false} category="pharmacies" radius={radius} verified={[]} />
           </>}
         </section>
       )}
