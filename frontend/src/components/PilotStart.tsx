@@ -24,6 +24,7 @@ const SHORT: Record<string, [string, string]> = {
 // Icon kinds for category keys the shop icons don't know by that name.
 const ICON: Record<string, string> = { hospitals: "pharmacy", "tuition-preschools": "school", apartments: "apartment", parks: "park" };
 export const categoryIcon = (c: string) => ICON[c] ?? c;
+export const categoryLabel = (c: string, kn: boolean) => label(c, kn);
 const label = (c: string, kn: boolean) => {
   const s = SHORT[c] ?? lakeTypes.find(([id]) => id === c)?.slice(1, 3) as [string, string] | undefined;
   return s ? s[kn ? 1 : 0] : c;
