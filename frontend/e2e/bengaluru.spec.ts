@@ -948,7 +948,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(476);
+    await expect(copy.locator("article")).toHaveCount(2541);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -961,7 +961,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(23);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("367 / 476");
+  await expect(panel.getByRole("status")).toContainText("952 / 2541");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -993,7 +993,7 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await expect(panel.getByText(/Garden City/)).toBeVisible();
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=schools&lang=en");
   await expect(panel.getByText("Sristi Global School")).toBeVisible();
-  await expect(page.getByText(/21 local references · Verified/)).toBeVisible();
+  await expect(page.getByText(/\d+ (local references|places on our list) · Verified/)).toBeVisible();
   await page.getByRole("button",{name:"Open now"}).click();
   await expect(panel).toHaveCount(0);
   await page.goto("/bengaluru/education?lang=en");
@@ -1136,7 +1136,7 @@ test("Doctors page lists Kodigehalli clinics and pharmacies, not in Pattikonda",
   await page.goto("/bengaluru/doctors?lang=en");
   const local = page.getByTestId("doctors-local");
   await expect(local).toContainText("Clinics and hospitals near Kodigehalli");
-  await expect(local).toContainText("Care Clinic");
+  await expect(local).toContainText("Vishalya Clinic");
   await expect(local).toContainText("Pharmacies");
   await page.goto("/bengaluru/doctors?lang=en&s=gynaecology");
   await expect(local).toContainText("Cloud Nine Hospital");
@@ -1222,6 +1222,7 @@ test("I'm here saves a shop's position from the phone and re-measures it from my
   await pickApartment(panel, "Vikyath Pride");
   await expect(card).not.toContainText("from Sowmya Sankalp");
   await expect(card.getByTestId("im-here")).toHaveCount(0);
+  await panel.getByRole("button", { name: /^See all/ }).click();
   await expect(panel.locator("article", { hasText: "Balaji Milk Parlour" })).toContainText("from Sowmya Sankalp");
 });
 
@@ -1404,7 +1405,9 @@ test("an expired or incomplete owner pin link says so", async ({ page }) => {
 
 test("apartments found only by name wait for a check; an editor's yes adds one to My apartment", async ({ page }) => {
   const checks = page.getByTestId("apartment-checks");
-  const firstName = async () => (await checks.getByTestId("apartment-check").first().locator("strong").innerText()).trim();
+  // Shops wait for a check too; this test asks about the first apartment.
+  const firstName = async () => (await checks.getByTestId("apartment-check")
+    .filter({ has: page.getByRole("button", { name: "Yes, an apartment here" }) }).first().locator("strong").innerText()).trim();
   await page.goto("/bengaluru/help-check?lang=en");
   await expect(checks).toContainText(/Apartments (and shops )?waiting for a check/);
   const asked = await firstName();
@@ -1444,7 +1447,7 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
   await page.goto("/bengaluru/help-check?lang=en");
   await expect(checks).toContainText("your answer decides at once");
   const decided = await firstName();
-  await checks.getByTestId("apartment-check").first().getByRole("button", { name: "Yes, an apartment here" }).click();
+  await checks.getByTestId("apartment-check").filter({ hasText: decided }).first().getByRole("button", { name: "Yes, an apartment here" }).click();
   await expect(checks.getByRole("status")).toContainText(`${decided} is now in the apartment list`);
 
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
@@ -1619,8 +1622,8 @@ test("each Kodigehalli list opens with a drawn banner, closest picks and, where 
   const label = (await dot.getAttribute("aria-label"))!.split(" · ")[0];
   await dot.focus(); await page.keyboard.press("Enter");
   await expect(page.locator(".near-retail article.is-flash strong")).toHaveText(label);
-  // Restaurants have too few exact positions for a map, so no map button.
-  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=en");
-  await expect(page.getByTestId("category-hero").getByRole("heading", { name: /Hungry\?/ })).toBeVisible();
+  // Places of worship have too few exact positions for a map, so no map button.
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=places-of-worship&lang=en");
+  await expect(page.getByTestId("category-hero").getByRole("heading", { name: "Places of worship nearby" })).toBeVisible();
   await expect(page.getByTestId("hero-map-toggle")).toHaveCount(0);
 });

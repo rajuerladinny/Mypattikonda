@@ -60,7 +60,8 @@ data/places/<area>.json` appends the category's shops the file doesn't have:
   studios under the same category). At least 50% sure: listed. 30–50%: marked `check` for residents;
 * company offices (Private Limited, factory, warehouse…) and services (construction, works, contractors) are left out.
 
-Run it again after new data: it adds only what is still missing.
+Run it again after new data: it adds only what is still missing. Any shop category works the same way (December 2026: groceries, food, cafés, clinics, salons and 10 more). Web
+addresses, street names and shops the map data files under the wrong category are left out.
 
 ### Apartments residents add on the site
 

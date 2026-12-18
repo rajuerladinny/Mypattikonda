@@ -678,3 +678,11 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   "Show on mini-map" button: a drawn map with rings and a dot per place, coloured by type. Dots can be tapped or
   reached with the keyboard and jump to the card. No map tiles are loaded.
 - Stacked lists (doctors, education, the home page block) and searches leave the banner out.
+
+## Kodigehalli lists filled from the map data
+
+- Most lists began as hand-checked lists, so only hardware had been filled from the map data. Food had 15 places, cafés 8, groceries 23. `scripts/area_import.py --fill` now ran for 15 categories (groceries, medicines, bakeries, fruit & veg, food, cafés, clinics & hospitals, schools, tuition & preschools, salons, gyms, stationery, vehicle repair, banks, pet care): **2,381 places** from OpenStreetMap and Overture, of which 330 that Overture is less sure of wait for residents on Help check.
+- New filters leave out web addresses, street names filed as shops ("Ramamurthy Nagar"), and shops filed under the wrong category (chocolate shops as restaurants, opticians as hospitals, cycle shops as groceries, snooker, car-company offices). A doctor Overture files as a lab shows as a clinic. OpenStreetMap's religion tag no longer turns a convent school into a church.
+- Within 3 km the lists grew a lot (food 13 → 205, clinics 46 → 135, salons 10 → 55). Within 1 km they hardly changed: the map data has few shops right around Sowmya Sankalp, so those still come from residents ("Shop missing? Add it").
+- The site bundle leaves out the server-only fields (sources, import batches, notes), so the bigger list costs ≈118 KB zipped on the Kodigehalli pages only.
+- OSM data came from the official OpenStreetMap map API in small tiles (Overpass was unreachable). No Google Maps data.
