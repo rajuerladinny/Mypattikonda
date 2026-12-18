@@ -703,3 +703,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Everything is measured from the resident's own starting point (their apartment or saved location) and sorted nearest first: "About 50 m from My location". Without a starting point it measures from Sowmya Sankalp as before.
 - Coming from "Can't find your apartment?" opens the Apartments tab; `?checks=shops` opens the shop tab (for sharing).
 - Answer messages now say "is now on the list" for a shop instead of "in the apartment list".
+
+## Near home: "Know a shop near you?"
+- The map data has few shops right around Sowmya Sankalp. When a shop list has fewer than 10 places within 1 km of the resident's starting point, a green card under the list says so plainly ("Only 4 cafés within 1 km of Sowmya Sankalp on our list") and offers **Add a shop near you** (the add form for that kind) and **Ask neighbours** (a WhatsApp message linking to the shop checks).
+- Neighbours get credit: "N added by neighbours so far". `/api/area-coverage` now counts resident-added places per category (`added_by_residents`, waiting or confirmed).
+- Lists with enough near home (groceries: 19 within 1 km) show no card.
+- `scripts/e2e.sh` no longer hangs when it starts the server itself (`setsid -f`).

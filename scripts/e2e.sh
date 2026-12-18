@@ -17,7 +17,7 @@ fi
 if ! curl -sf -o /dev/null localhost:8001/api/health; then
   (cd "$ROOT/backend" && DATABASE_URL="$DB" .venv/bin/python -m app.bootstrap >"$LOG/bootstrap.log" 2>&1)
   (cd "$ROOT/backend" && DATABASE_URL="$DB" FRONTEND_DIST=../frontend/dist RATE_LIMITS_ENABLED=false \
-    nohup .venv/bin/uvicorn app.main:app --port 8001 >"$LOG/server.log" 2>&1 &)
+    setsid -f .venv/bin/uvicorn app.main:app --port 8001 >"$LOG/server.log" 2>&1 </dev/null)
   for _ in $(seq 1 20); do curl -sf -o /dev/null localhost:8001/api/health && break; sleep 1; done
 fi
 curl -sf -o /dev/null localhost:8001/api/health || { echo "SERVER DID NOT START"; tail -20 "$LOG/server.log"; exit 1; }

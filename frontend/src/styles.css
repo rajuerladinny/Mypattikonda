@@ -1946,3 +1946,11 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .add-apt-kind { min-height: 36px; padding: 4px 12px; border: 1px solid #cfdcd4; border-radius: 999px; background: #fff; color: #1e2a24; font: inherit; font-size: 0.9rem; cursor: pointer; }
 .add-apt-kind[aria-checked="true"] { background: #1b6b47; border-color: #1b6b47; color: #fff; }
 .add-apt-label { font-weight: 600; margin: 8px 0 6px; }
+
+/* "Know a shop near you?" under a thin list (NearHomeAsk) */
+.near-ask { margin: 14px 0 4px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, #e7f3ec, #f4faf6);
+  border: 1px solid #cfe5d7; }
+.near-ask p { margin: 0 0 6px; }
+.near-ask-title { color: #1b5e3a; font-size: 1rem; }
+.near-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.near-ask-credit { margin-top: 8px !important; color: #1b5e3a; font-weight: 600; }

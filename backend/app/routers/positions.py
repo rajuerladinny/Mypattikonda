@@ -27,7 +27,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -343,11 +343,15 @@ def public_coverage(area: str = "kodigehalli", db: Session = Depends(get_db)) ->
     added = dict(db.execute(select(AreaPlace.category, func.count()).where(
         AreaPlace.area == area, AreaPlace.active.is_(True), AreaPlace.decided == "confirmed", AreaPlace.decided_on >= since)
         .group_by(AreaPlace.category)).all())
+    # Places residents added themselves ("Shop missing? Add it"), waiting or confirmed: the lists credit neighbours.
+    by_residents = dict(db.execute(select(AreaPlace.category, func.count()).where(
+        AreaPlace.area == area, AreaPlace.active.is_(True), AreaPlace.ref_id.startswith(area_places.ADDED),
+        or_(AreaPlace.decided.is_(None), AreaPlace.decided == "confirmed")).group_by(AreaPlace.category)).all())
     out = {}
-    for category in sorted(set(cats) | set(waiting)):
+    for category in sorted(set(cats) | set(waiting) | set(by_residents)):
         c = cats.get(category, {"exact": 0, "estimate": 0, "none": 0})
         out[category] = {**c, "listed": c["exact"] + c["estimate"] + c["none"], "waiting": waiting.get(category, 0),
-                         "confirmed_30d": added.get(category, 0)}
+                         "confirmed_30d": added.get(category, 0), "added_by_residents": by_residents.get(category, 0)}
     return {"area": area, "categories": out, "exact_within_m": area_places.EXACT}
 
 
