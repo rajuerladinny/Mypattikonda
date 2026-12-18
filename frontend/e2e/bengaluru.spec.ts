@@ -1,10 +1,12 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { EDITOR, watchErrors } from "./helpers";
 
-// "My apartment" opens a sheet: pick an apartment by name, or "📍 Use my location".
+// "My apartment" opens a sheet: pick an apartment by name, or "📍 Use my location". On the Kodigehalli map page the
+// list has no picker of its own: the page's "Distances measured from … Change" line opens the same sheet.
 async function pickApartment(panel: Locator, name: string) {
-  await panel.getByTestId("my-apartment").click();
-  const sheet = panel.page().getByRole("dialog", { name: "Choose your apartment" });
+  const own = panel.getByTestId("my-apartment");
+  await (await own.count() ? own : panel.page().getByTestId("start-change")).click();
+  const sheet = panel.page().getByRole("dialog", { name: /Choose your apartment|Measure distances from/ });
   if (name === "📍 Use my location") await sheet.getByTestId("apartment-here").click();
   else await sheet.getByRole("option").filter({ hasText: new RegExp("^" + name) }).first().click();
   await expect(sheet).toHaveCount(0);
@@ -361,7 +363,8 @@ test("Kodigehalli pilot uses the Sowmya Sankalp anchor, radius and verified plac
   await expect(page.locator(".leaflet-overlay-pane path")).toHaveCount(2);
   await expect(page.getByText("Open Sowmya Sankalp map pin")).toBeVisible();
   await page.getByRole("button",{name:"5 km",exact:true}).click();
-  await page.locator('.seg a[href*="group=shops"]').click();
+  await page.getByTestId("category-picker").click();
+  await page.locator('.cat-types a[href*="group=shops"]').click();
   await expect(page).toHaveURL(/pilot=kodigehalli&radius=5&group=shops/);
   await page.reload();
   await expect(page.getByText(/Verified places within 5 km/)).toBeVisible();
@@ -505,6 +508,7 @@ test("Kodigehalli list search avoids tiles and preserves filters across views", 
   await expect(page.getByRole("link",{name:/Search Google Maps/})).toHaveAttribute("href",/Oceanus%20Classic/);
   await page.getByRole("button",{name:"Expand to 5 km"}).click();
   await expect(page.getByText(/Verified places within 5 km/)).toBeVisible();
+  await page.getByLabel("More options").click();
   await page.getByRole("button",{name:"Copy link"}).click();
   await expect(page.getByText("Link copied")).toBeVisible();
   const url = new URL(await page.evaluate(()=>sessionStorage.getItem("test-copy")!));
@@ -993,7 +997,7 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await expect(panel.getByText(/Garden City/)).toBeVisible();
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=schools&lang=en");
   await expect(panel.getByText("Sristi Global School")).toBeVisible();
-  await expect(page.getByText(/21 local references · Verified/)).toBeVisible();
+  await expect(page.getByText(/21 places on our list · Verified/)).toBeVisible();
   await page.getByRole("button",{name:"Open now"}).click();
   await expect(panel).toHaveCount(0);
   await page.goto("/bengaluru/education?lang=en");
@@ -1034,7 +1038,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
     const count=km===3?84:93;
     await page.getByTestId("pilot-radius").getByRole("button",{name:km+" km",exact:true}).click();
     await expect(page.getByTestId("category-picker")).toHaveAttribute("data-value","apartments");
-    await expect(page.getByText(count+" local references",{exact:false})).toBeVisible();
+    await expect(page.getByText(count+" places on our list",{exact:false})).toBeVisible();
     await panel.getByRole("button",{name:"See all "+count,exact:true}).click();
     await expect(cards).toHaveCount(count);
     await expect(cards.getByText("Oceanus Classic",{exact:true})).toBeVisible();
@@ -1240,8 +1244,8 @@ test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance
   await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   await page.getByTestId("pilot-radius").getByRole("button", { name: "5 km", exact: true }).click();
-  await page.locator(".near-retail").getByTestId("my-apartment").click();
-  const sheet = page.getByRole("dialog", { name: "Choose your apartment" });
+  await page.getByTestId("start-change").click();
+  const sheet = page.getByRole("dialog", { name: "Measure distances from…" });
   await expect.poll(() => sheetGroups(page)).toEqual(["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km", "3 – 5 km"]);
   const first = sheet.getByRole("group").first().getByRole("option");
   await expect(first.first()).toContainText("Midtown Raaga");
@@ -1261,8 +1265,8 @@ test("My apartment only lists apartments inside the chosen 1, 3 or 5 km", async 
   await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await page.route("**/api/places?**", r => r.fulfill({ json: { items: [], total: 0 } }));
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=apartments&view=list&lang=en");
-  const trigger = page.locator(".near-retail").getByTestId("my-apartment");
-  const sheet = page.getByRole("dialog", { name: "Choose your apartment" });
+  const trigger = page.getByTestId("start-change");
+  const sheet = page.getByRole("dialog", { name: "Measure distances from…" });
   for (const [km, groups] of [[1, ["Within 500 m", "500 m – 1 km"]], [3, ["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km"]],
     [5, ["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km", "3 – 5 km"]]] as const) {
     await page.getByTestId("pilot-radius").getByRole("button", { name: km + " km", exact: true }).click();
@@ -1410,8 +1414,8 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
   const asked = await firstName();
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   const panel = page.locator(".near-retail");
-  await panel.getByTestId("my-apartment").click();
-  const sheet = page.getByRole("dialog", { name: "Choose your apartment" });
+  await page.getByTestId("start-change").click();
+  const sheet = page.getByRole("dialog", { name: "Measure distances from…" });
   await sheet.getByTestId("apartment-search").fill(asked);
   await expect(sheet.getByRole("option")).toHaveCount(0); // not listed until it is checked
   await expect(sheet.getByTestId("apartment-missing")).toContainText("Can't find your apartment? Add it");
@@ -1449,7 +1453,7 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
 
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   await page.getByRole("button", { name: "5 km", exact: true }).click();
-  await panel.getByTestId("my-apartment").click();
+  await page.getByTestId("start-change").click();
   await sheet.getByTestId("apartment-search").fill(decided);
   await expect(sheet.getByRole("option").first()).toContainText(decided);
   await sheet.getByRole("option").first().click();
@@ -1467,8 +1471,8 @@ test("a resident adds a missing apartment standing at it, then asks neighbours o
   });
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   const panel = page.locator(".near-retail");
-  await panel.getByTestId("my-apartment").click();
-  const sheet = page.getByRole("dialog", { name: "Choose your apartment" });
+  await page.getByTestId("start-change").click();
+  const sheet = page.getByRole("dialog", { name: "Measure distances from…" });
   await sheet.getByTestId("apartment-search").fill("Lakeview Nest");
   await expect(sheet.getByRole("option")).toHaveCount(0);
   await sheet.getByTestId("apartment-missing").click();
@@ -1492,7 +1496,7 @@ test("a resident adds a missing apartment standing at it, then asks neighbours o
       type: "apartment", list: "places", area: "", band: 250, lat: 13.0062, lon: 77.7321, pos: "residents", acc: 30 }] } });
   });
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
-  await panel.getByTestId("my-apartment").click();
+  await page.getByTestId("start-change").click();
   await sheet.getByTestId("apartment-search").fill("Lakeview");
   await expect(sheet.getByRole("option").first()).toContainText("Lakeview Nest");
   await sheet.getByRole("option").first().click();
@@ -1623,4 +1627,26 @@ test("each Kodigehalli list opens with a drawn banner, closest picks and, where 
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=en");
   await expect(page.getByTestId("category-hero").getByRole("heading", { name: /Hungry\?/ })).toBeVisible();
   await expect(page.getByTestId("hero-map-toggle")).toHaveCount(0);
+});
+
+test("the Kodigehalli page opens with where distances start, category pills and popular places", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&radius=1&lang=en");
+  const head = page.getByTestId("pilot-radius");
+  await expect(head.getByTestId("start-change")).toContainText("Sowmya Sankalp");
+  await expect(page.getByText(/No verified pins/)).toHaveCount(0);
+  const popular = page.getByTestId("popular-near");
+  await expect(popular.getByTestId("popular-pick")).toHaveCount(4);
+  await expect(head.locator("[data-pill=kirana]")).toContainText(/\d+ places?/);
+  // Change: pick an apartment; the line says where distances now start.
+  await head.getByTestId("start-change").click();
+  const sheet = page.getByRole("dialog", { name: "Measure distances from…" });
+  await sheet.getByRole("option").filter({ hasText: /^Chaitra Greenwoods/ }).first().click();
+  await expect(head.getByTestId("start-change")).toContainText("Chaitra Greenwoods");
+  await expect(head.getByTestId("start-change")).toContainText("Not on the map yet");
+  // A popular pick opens that category's list.
+  await popular.getByTestId("popular-pick").first().click();
+  await expect(page).toHaveURL(/category=restaurants/);
+  await expect(page.getByTestId("popular-near")).toHaveCount(0);
+  await expect(page.getByTestId("category-hero")).toBeVisible();
+  await expect(head.locator("[data-pill=restaurants]")).toHaveAttribute("aria-pressed", "true");
 });
