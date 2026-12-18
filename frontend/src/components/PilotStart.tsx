@@ -14,12 +14,12 @@ import "./pilot-start.css";
 
 // Categories offered as pills, in this order. The full set stays in the "All categories" sheet.
 export const PILL_CATEGORIES = ["restaurants", "kirana", "pharmacies", "schools", "bakeries", "hospitals",
-  "home-hardware", "salons", "cafes-juice", "fruit-veg-flowers", "apartments"] as const;
+  "home-hardware", "salons", "repairs-services", "cafes-juice", "fruit-veg-flowers", "apartments"] as const;
 const POPULAR = ["restaurants", "kirana", "pharmacies", "schools"] as const;
 const SHORT: Record<string, [string, string]> = {
   restaurants: ["Food", "ಊಟ"], kirana: ["Groceries", "ದಿನಸಿ"], pharmacies: ["Medicines", "ಔಷಧ"],
   hospitals: ["Clinics", "ಕ್ಲಿನಿಕ್"], "home-hardware": ["Hardware", "ಹಾರ್ಡ್‌ವೇರ್"], "cafes-juice": ["Cafés", "ಕೆಫೆ"],
-  "fruit-veg-flowers": ["Fruit & veg", "ಹಣ್ಣು ತರಕಾರಿ"],
+  "fruit-veg-flowers": ["Fruit & veg", "ಹಣ್ಣು ತರಕಾರಿ"], "repairs-services": ["Tailor & repairs", "ಟೈಲರ್ ದುರಸ್ತಿ"],
 };
 // Icon kinds for category keys the shop icons don't know by that name.
 const ICON: Record<string, string> = { hospitals: "pharmacy", "tuition-preschools": "school", apartments: "apartment", parks: "park" };

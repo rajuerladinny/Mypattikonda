@@ -39,7 +39,8 @@ from app.osm_import import APARTMENT_NAME, category_for, fetch  # noqa: E402
 SAME_PLACE_M = 100
 EDUCATION = {"schools", "colleges", "tuition-preschools"}
 RETAIL = {"kirana", "bakeries", "salons", "restaurants", "auto-repair", "pharmacies", "cafes-juice", "fruit-veg-flowers",
-          "stationery-gifts", "gyms-yoga", "pet-care", "home-hardware", "malls-entertainment"}
+          "stationery-gifts", "gyms-yoga", "pet-care", "home-hardware", "malls-entertainment",
+          "repairs-services"}
 # Categories the site's local lists show, with the place type used when nothing more specific is known.
 DEFAULT_TYPE = {
     "kirana": "grocery", "bakeries": "bakery", "salons": "salon", "restaurants": "restaurant", "auto-repair": "mechanic",
@@ -47,7 +48,7 @@ DEFAULT_TYPE = {
     "schools": "school", "transport-stops": "bus", "hotels-lodges": "hotel", "stationery-gifts": "stationery",
     "gyms-yoga": "gym", "places-of-worship": "temple", "parks": "park", "banks-atms": "bank", "pet-care": "grooming",
     "tuition-preschools": "preschool", "malls-entertainment": "mall", "apartments": "apartment", "colleges": "college",
-    "home-hardware": "hardware",
+    "home-hardware": "hardware", "repairs-services": "repair",
 }
 # Home & hardware. backend/app/osm_import.py files these OpenStreetMap shops as "other-retailers" (the town lists
 # have no such category), so the area import reads the shop tag itself.
@@ -55,6 +56,34 @@ HARDWARE_OSM = {"hardware": "hardware", "doityourself": "hardware", "paint": "ha
                 "lighting": "lighting", "building_materials": "hardware", "tiles": "hardware", "bathroom_furnishing": "hardware",
                 "plumbing": "hardware", "trade": "hardware", "glaziery": "hardware", "furniture": "furniture",
                 "interior_decoration": "furniture", "curtain": "furniture", "flooring": "hardware"}
+# Tailors, laundry & repairs. OpenStreetMap tags these shop= or craft=; backend/app/osm_import.py has no such
+# category, so the area import reads the tags itself.
+REPAIRS_OSM = {("shop", "tailor"): "tailor", ("craft", "tailor"): "tailor", ("shop", "laundry"): "laundry",
+               ("shop", "dry_cleaning"): "laundry", ("shop", "mobile_phone"): "mobile", ("craft", "electronics_repair"): "mobile",
+               ("shop", "repair"): "repair", ("craft", "key_cutter"): "keys", ("craft", "shoemaker"): "keys",
+               ("shop", "shoe_repair"): "keys", ("craft", "electrician"): "electrician", ("craft", "plumber"): "plumber"}
+# Overture files tailors and phone shops under broad categories ("shopping", "fashion and apparel", "electronics");
+# in those, a clear word in the name decides.
+REPAIRS_SOURCES = {"shopping", "fashion_and_apparel_store", "electronics_store", "home_service", "technical_service",
+                   "specialty_store", "professional_service", "retail", "", "laundry_service", "mobile_phone_store"}
+REPAIRS_NAME = [(re.compile(r"tailor|stitch|alteration", re.I), "tailor"),
+                (re.compile(r"laundr|ironing|\biron\b|dry ?clean|wash ?(and|&|n) ?(fold|iron)", re.I), "laundry"),
+                (re.compile(r"mobile|phone|\bcell\b|smartphone", re.I), "mobile"),
+                (re.compile(r"\bkeys?\b|cobbler|shoe repair", re.I), "keys"),
+                (re.compile(r"electrician|electrical (service|works?)|electric works?", re.I), "electrician"),
+                (re.compile(r"plumb", re.I), "plumber")]
+NOT_A_REPAIR_SHOP = re.compile(r"car wash|bike wash|auto|motor|vehicle|garage|hotel|resort|hospital|school|bank|"
+                               r"\bapps?\b|application|software|development|saas|\bweb\b|institute|academy", re.I)
+
+
+def repairs_type(source: str, name: str) -> str | None:
+    if source not in REPAIRS_SOURCES or NOT_A_REPAIR_SHOP.search(name):
+        return None
+    if source == "laundry_service":
+        return "laundry"
+    return next((t for rx, t in REPAIRS_NAME if rx.search(name)), None)
+
+
 # A company office, factory or depot filed as a store, not a shop a resident walks into.
 NOT_A_SHOP = re.compile(r"private limited|\bpvt\b|\bltd\b|\blimited\b|corporat|head ?office|\boffice\b|factory|manufactur|"
                         r"warehouse|godown|industries|exports?\b|\bllp\b", re.I)
@@ -175,7 +204,10 @@ def from_osm(elements: list[dict], anchor, radius_m) -> list[dict]:
         name = (tags.get("name:en") or tags.get("name") or "").strip()
         lat = el.get("lat", (el.get("center") or {}).get("lat"))
         lon = el.get("lon", (el.get("center") or {}).get("lon"))
-        cat = "home-hardware" if tags.get("shop") in HARDWARE_OSM else category_for(tags)
+        repair = next((t for (k, v), t in REPAIRS_OSM.items() if tags.get(k) == v), None)
+        if repair:  # the name says more than a broad tag ("Electrical Service" tagged as a phone shop)
+            repair = None if NOT_A_REPAIR_SHOP.search(name) else next((t for rx, t in REPAIRS_NAME if rx.search(name)), repair)
+        cat = "home-hardware" if tags.get("shop") in HARDWARE_OSM else "repairs-services" if repair else category_for(tags)
         if not name or not norm(name) or lat is None or lon is None:
             continue
         if cat in (None, "other-retailers") and APARTMENT_NAME.search(name) and tags.get("building") in ("apartments", "residential"):
@@ -187,7 +219,7 @@ def from_osm(elements: list[dict], anchor, radius_m) -> list[dict]:
         d = metres(anchor, (lat, lon))
         if d > radius_m:
             continue
-        typ = HARDWARE_OSM[tags["shop"]] if cat == "home-hardware" else next(
+        typ = HARDWARE_OSM[tags["shop"]] if cat == "home-hardware" else repair if cat == "repairs-services" else next(
             (t for k, v, t in OSM_TYPE if tags.get(k) == v and (k != "religion" or cat == "places-of-worship")), DEFAULT_TYPE[cat])
         locality = (tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:place") or "").strip()
         out.append({"id": f"osm-{el['type']}-{el['id']}", "name": name, "category": cat, "type": typ, "lat": lat, "lon": lon,
@@ -205,7 +237,10 @@ def from_overture(path: Path, anchor, radius_m) -> list[dict]:
             c = r["category"] or ""
             by_name = next(((cat_, t) for rx, cat_, t in NAME_RULES if rx.search(name)), None) if c in GENERIC else None
             misfiled = False
-            if c in APARTMENT_SOURCES and APARTMENT_NAME.search(name) and not NOT_HOME.search(name):
+            repair = repairs_type(c, name)
+            if repair:
+                cat, typ = "repairs-services", repair
+            elif c in APARTMENT_SOURCES and APARTMENT_NAME.search(name) and not NOT_HOME.search(name):
                 cat, typ = "apartments", "apartment"
             elif c not in OVERTURE and not by_name and looks_like_apartment(name, c):
                 cat, typ, misfiled = "apartments", "apartment", True
@@ -312,7 +347,7 @@ def rescue(merged: list[dict], area_file: Path, area_name: str, today: str) -> l
 # --fill: names that aren't the category's shop whatever the map data files them under (web addresses, a chocolate or
 # optician's shop filed as a restaurant or clinic, a cycle shop as a grocery, a car company's technical centre…).
 FILL_SKIP = re.compile(r"\.(com|in|live|net|org)\b|^cafeteria$|lenskart|optic|chocolate|cycle mart|snooker|\bshoe|"
-                       r"samsung|technical cent|computer hardware|jewel|catering services", re.I)
+                       r"samsung|technical cent|computer hardware|jewel|catering services|\d{6,}", re.I)
 PLACE_WORDS = re.compile(r"\b(nagar|layout|colony|road|cross|main|block|phase|stage)\b", re.I)
 
 

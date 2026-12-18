@@ -26,6 +26,7 @@ const HEAD: Record<string, [string, string]> = {
   "home-hardware": ["Hardware and home shops nearby", "ಹತ್ತಿರದ ಹಾರ್ಡ್‌ವೇರ್ ಮತ್ತು ಮನೆ ಅಂಗಡಿಗಳು"],
   apartments: ["Apartments around you", "ನಿಮ್ಮ ಸುತ್ತಲಿನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು"],
   salons: ["Salons nearby", "ಹತ್ತಿರದ ಸಲೂನ್‌ಗಳು"],
+  "repairs-services": ["Tailors, laundry and repairs nearby", "ಹತ್ತಿರದ ಟೈಲರ್, ಲಾಂಡ್ರಿ ಮತ್ತು ದುರಸ್ತಿ"],
   "auto-repair": ["Mechanics nearby", "ಹತ್ತಿರದ ಮೆಕ್ಯಾನಿಕ್‌ಗಳು"],
   "fruit-veg-flowers": ["Fresh fruit, vegetables and flowers", "ತಾಜಾ ಹಣ್ಣು, ತರಕಾರಿ, ಹೂವು"],
   "stationery-gifts": ["Gifts and stationery nearby", "ಹತ್ತಿರದ ಉಡುಗೊರೆ ಮತ್ತು ಲೇಖನ ಸಾಮಗ್ರಿ"],

@@ -210,7 +210,20 @@ class AreaAddIn(BaseModel):
 # Shops residents (or owners) can add: the everyday categories of the area's shop list, each with its usual type.
 SHOP_TYPES = {"kirana": "grocery", "bakeries": "bakery", "fruit-veg-flowers": "produce", "pharmacies": "pharmacy",
               "restaurants": "restaurant", "cafes-juice": "cafe", "salons": "salon", "auto-repair": "mechanic",
-              "stationery-gifts": "gift", "gyms-yoga": "gym", "home-hardware": "hardware"}
+              "stationery-gifts": "gift", "gyms-yoga": "gym", "home-hardware": "hardware",
+              "repairs-services": "repair"}
+# Tailors, laundry & repairs hold several kinds of shop: the name tells which, or it stays a plain "repair".
+REPAIR_TYPES = [(re.compile(r"mobile|phone|cell|smart ?phone|screen", re.I), "mobile"),
+                (re.compile(r"laundr|iron|press\b|dry ?clean|wash", re.I), "laundry"),
+                (re.compile(r"\bkeys?\b|cobbler|shoe|chappal|footwear repair", re.I), "keys"),
+                (re.compile(r"electric", re.I), "electrician"), (re.compile(r"plumb", re.I), "plumber"),
+                (re.compile(r"tailor|stitch|alteration|boutique|blouse", re.I), "tailor")]
+
+
+def shop_type(category: str, name: str) -> str:
+    if category == "repairs-services":
+        return next((t for rx, t in REPAIR_TYPES if rx.search(name)), "repair")
+    return SHOP_TYPES[category]
 SAME_SHOP_M = 300  # the same name further apart than this is another branch
 _SHOP_FILLER = re.compile(r"\b(the|shop|shops|store|stores|mart|centre|center|enterprises?|traders?|and|n)\b")
 
@@ -237,7 +250,7 @@ def add_shop(data: AreaShopIn, request: Request, db: Session = Depends(get_db)) 
     more than 300 m away is another branch."""
     if data.category not in SHOP_TYPES:
         raise HTTPException(422, "Pick what kind of shop it is.")
-    return _add(data, request, db, category=data.category, type_=SHOP_TYPES[data.category], list_="retail", noun="shop")
+    return _add(data, request, db, category=data.category, type_=shop_type(data.category, data.name), list_="retail", noun="shop")
 
 
 def _add(data: AreaAddIn, request: Request, db: Session, *, category: str, type_: str, list_: str, noun: str) -> dict:

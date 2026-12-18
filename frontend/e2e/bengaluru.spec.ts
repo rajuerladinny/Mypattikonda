@@ -440,8 +440,8 @@ test("lake guide connects residents to verified categories and local contributio
   await page.goto("/bengaluru/?lang=en");
   await page.locator("#area-pick").selectOption("whitefield");
   const guide = page.locator(".lake-guide");
-  await guide.getByRole("button",{name:/All 23/}).click();
-  await expect(guide.locator(".lake-types a")).toHaveCount(23);
+  await guide.getByRole("button",{name:/All 24/}).click();
+  await expect(guide.locator(".lake-types a")).toHaveCount(24);
   for (const path of ["/society","/society/space","/list-your-shop","/contact?type=correction"]) {
     await expect(guide.locator(`a[href="/bengaluru${path}"]`)).toBeVisible();
   }
@@ -952,7 +952,7 @@ test("Kodigehalli multilingual Rust search and offline guide",async({page,contex
   await context.setOffline(true);
   try{
     await copy.setContent(html);
-    await expect(copy.locator("article")).toHaveCount(2541);
+    await expect(copy.locator("article")).toHaveCount(2601);
     await expect(copy.getByText("Q-Mart",{exact:true})).toBeVisible();
     await expect(copy.getByText("Life Plus Pharma",{exact:true})).toBeVisible();
   }finally{await context.setOffline(false);await copy.close()}
@@ -963,9 +963,9 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await page.getByRole("button",{name:"Apartment coverage"}).click();
   const panel=page.locator(".guide-coverage");
   await expect(panel.locator("option")).toHaveCount(7);
-  await expect(panel.locator("details")).toHaveCount(23);
+  await expect(panel.locator("details")).toHaveCount(24);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("952 / 2541");
+  await expect(panel.getByRole("status")).toContainText("965 / 2601");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -1059,7 +1059,7 @@ test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
   await page.getByRole("button",{name:"Expand to 3 km",exact:true}).click();
   await expect(panel.getByText("Government Pre University College Hoodi")).toBeVisible();
   const keys=[...new Set(localRetail.map(row=>row.category))];
-  expect(keys).toHaveLength(23);
+  expect(keys).toHaveLength(24);
   for(const km of [1,3,5]){
     const range=controls.getByRole("button",{name:km+" km",exact:true});
     await range.click();
@@ -1686,4 +1686,19 @@ test("a thin list near home asks residents to add the shops they walk past", asy
   // In Kannada too.
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=cafes-juice&lang=kn");
   await expect(page.getByTestId("near-ask-add")).toHaveText("ಹತ್ತಿರದ ಅಂಗಡಿ ಸೇರಿಸಿ");
+});
+
+test("tailors, laundry and repairs have their own list, pill and add form", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&lang=en");
+  await page.locator('[data-pill="repairs-services"]').click();
+  await expect(page.getByTestId("category-hero").getByRole("heading", { name: "Tailors, laundry and repairs nearby" })).toBeVisible();
+  await page.getByRole("button", { name: "5 km", exact: true }).click();
+  const list = page.locator(".near-retail");
+  await expect(list.getByRole("button", { name: "Laundry & ironing" })).toBeVisible();
+  await list.getByRole("button", { name: "Laundry & ironing" }).click();
+  await expect(list.locator("article").first()).toContainText("Laundry & ironing");
+  // Only one within 1 km so far: the list asks neighbours to add theirs.
+  await expect(page.getByTestId("near-ask")).toContainText("within 1 km of Sowmya Sankalp");
+  await page.getByTestId("near-ask-add").click();
+  await expect(page.getByTestId("add-shop").getByRole("radio", { name: "Tailor, laundry or repair" })).toHaveAttribute("aria-checked", "true");
 });
