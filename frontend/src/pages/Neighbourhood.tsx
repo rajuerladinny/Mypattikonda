@@ -8,6 +8,7 @@ import { ApartmentRequest } from "../components/ApartmentRequest";
 import { LocationFirst } from "../components/LocationFirst";
 import { CategoryPills, PILL_CATEGORIES, StartHead, useStart } from "../components/PilotStart";
 import { ANCHOR, hasPosition } from "../components/myApartment";
+import { useFarPlaces } from "../components/areaData";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -53,6 +54,7 @@ function Dashboard() {
   // Distances start from the same place as the Kodigehalli map: an apartment, the phone's location, or Sowmya Sankalp.
   const [home]=useStart();
   const moved=home.id!==ANCHOR.id && hasPosition(home);
+  useFarPlaces(radius>3 || moved);
   const lat=moved ? home.lat : area?.latitude, lng=moved ? home.lon : area?.longitude;
   const areaSlug=pilot;
   const nearby=useQuery({

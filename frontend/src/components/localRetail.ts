@@ -1,10 +1,12 @@
 import { localPlaces } from "./localPlaces";
 import { isEducation, localEducation } from "./localEducation";
-import { rowsOf } from "./areaData";
+import { onFarPlaces, rowsOf } from "./areaData";
 
 // The Kodigehalli local reference list: data/places/kodigehalli.json (see data/places/README.md for sources
 // and position provenance). Shops first, then education, then places, as before.
 export const localRetail = [...rowsOf("retail"), ...localEducation, ...localPlaces];
+// The far places (see areaData) join this copy too when they arrive.
+onFarPlaces((rows) => { localRetail.push(...rows.filter((p) => !p.check && ["retail", "education", "places"].includes(p.list))); });
 
 const services = new Set(["repairs-services","salons","auto-repair","pharmacies","hospitals","banks-atms","gyms-yoga","pet-care"]);
 const landmarks = new Set(["apartments","places-of-worship","transport-stops","parks"]);

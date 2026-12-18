@@ -1,6 +1,8 @@
 import { NearbyRetail, localCandidates } from "../components/NearbyRetail";
 import { useConfirmedRows } from "../components/myApartment";
-import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine } from "../components/PilotStart";
+import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine, useStart } from "../components/PilotStart";
+import { useFarPlaces } from "../components/areaData";
+import { ANCHOR, hasPosition } from "../components/myApartment";
 import { hasLocalResults, mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
@@ -114,6 +116,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const list = Boolean(centre && params.get("view") === "list");
   const term = centre ? (params.get("q") ?? "").trim().slice(0,120) : "";
   const confirmedRows = useConfirmedRows();
+  const [start] = useStart();
+  useFarPlaces(Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start))));
   const localCount=centre && !open ? localCandidates(retailCategory,term,confirmedRows).filter(s=>s.band<=radius*1000).length : 0;
   const showLocal=localCount>0;
   const chosen=Boolean(category || group || term || open); // before anything is chosen the page shows "Popular near you"

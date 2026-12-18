@@ -33,7 +33,8 @@ export function KodigehalliHits({ q, onCount }: { q: string; onCount?: (n: numbe
   useEffect(() => {
     if (!city || lists) return;
     let live = true;
-    Promise.all([import("./localRetail"), import("./LakeGuide"), import("./ResidentShops")]).then(([r, g, t]) => {
+    // Search covers every place, so the far ones (see areaData) are loaded first.
+    Promise.all([import("./localRetail"), import("./LakeGuide"), import("./ResidentShops"), import("./areaData").then((a) => a.loadFarPlaces())]).then(([r, g, t]) => {
       // Resident tips (e.g. Q-Mart, opposite Sowmya Sankalp) are shown as tips, with no category of their own.
       const tips: Row[] = t.residentTips.map((x) => ({ name: x.name, category: "resident-tip", area: x.landmark, band: 100 }));
       if (live) setLists({ rows: [...(r.localRetail as readonly Row[]), ...tips], aliases: r.localAliases, key: r.shopKey, types: g.lakeTypes });

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { localMapUrl } from "./localRetail";
 import { ShopIcon } from "./ShopIcon";
+import { useFarPlaces } from "./areaData";
 import { createGuideSearch, directory, downloadGuide, findEntries, groupKeys, groups, landmarks, type Entry } from "./shopDirectory";
 import "./shop-guide.css";
 
@@ -24,6 +25,7 @@ function Coverage({kn}:{kn:boolean}){
   const [origin,setOrigin]=useState(0);
   const [radius,setRadius]=useState(1000);
   const home=landmarks[origin];
+  useFarPlaces(true); // coverage counts every place, not only the nearby ones
   const included=directory.filter(s=>s.band+home.offset<=radius);
   return <section className="guide-coverage">
     <h3>{kn?"ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ವ್ಯಾಪ್ತಿ":"Apartment coverage"}</h3>

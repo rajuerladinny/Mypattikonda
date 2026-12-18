@@ -11,7 +11,7 @@ import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, 
 import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
 import { ApartmentPicker } from "./ApartmentPicker";
-import type { LocalRow } from "./areaData";
+import { useFarPlaces, type LocalRow } from "./areaData";
 import { addLink, isShopKind } from "./AddPlace";
 import { NEAR_FEW, NearHomeAsk } from "./NearHomeAsk";
 import "./nearby-retail.css";
@@ -68,6 +68,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   };
   const homeName=home.id===HERE_ID?(kn?"ನಿಮ್ಮ":"you"):home.name;
   const moved=home.id!==ANCHOR.id&&hasPosition(home);
+  useFarPlaces(radius>3||moved||!!term); // places beyond 3 km of Sowmya Sankalp load only when this list can reach them
   // An apartment placed only by estimate makes every distance from it rough too.
   const homeRough=moved&&(positions[home.id]?.[2]??localRetail.find(r=>r.id===home.id)?.pos)==="estimate";
   const shift=moved?0:offset; // distances are from the chosen apartment itself
