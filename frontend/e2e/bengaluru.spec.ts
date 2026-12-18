@@ -1674,7 +1674,7 @@ test("the Kodigehalli page opens with where distances start, category pills and 
 test("a thin list near home asks residents to add the shops they walk past", async ({ page }) => {
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=cafes-juice&lang=en");
   const ask = page.getByTestId("near-ask");
-  await expect(ask).toContainText(/Only \d+ cafés within 1 km of Sowmya Sankalp on our list\./);
+  await expect(ask).toContainText(/Cafés: only \d+ within 1 km of Sowmya Sankalp on our list\./);
   await expect(ask.getByTestId("near-ask-add")).toHaveAttribute("href", /help-check\?category=cafes-juice#add-shop/);
   const wa = decodeURIComponent((await ask.getByTestId("near-ask-share").getAttribute("href")) ?? "");
   expect(wa).toContain("Help list the shops near Sowmya Sankalp on Namma Ooru");
