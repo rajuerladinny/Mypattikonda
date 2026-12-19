@@ -11,6 +11,7 @@ import { exactSpot, localAliases, localMapUrl, localRetail, matchesLocalCategory
 import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
 import { CardMore } from "./CardMore";
+import { openNow, phoneOf, phoneText } from "./placeDetails";
 import { SECTION_TEXT, sectionOf, toggleFavourite, travelTime, useFavourites, type Section } from "./favourites";
 import { ApartmentPicker } from "./ApartmentPicker";
 import { useFarPlaces, type LocalRow } from "./areaData";
@@ -145,16 +146,22 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       const near=s.band<=500?"near":s.band<=1500?"mid":"far";
       const sec=sectionOf(s.band), head=sectioned&&!headed.has(sec)&&(headed.add(sec),true);
       const fav=favourites.includes(s.id);
+      const open=openNow(s.id,kn), phone=phoneOf(s.id);
       return <Fragment key={s.id}>{head && <h3 className="near-section" data-testid="near-section">
         {SECTION_TEXT[sec][kn?2:0]} <small>{SECTION_TEXT[sec][kn?3:1]}</small></h3>}
       <article className={[editor&&"has-here",flash===s.id&&"is-flash"].filter(Boolean).join(" ")||undefined} data-near={near} data-place={s.id}
         style={{"--tint":tint.bg,"--ink":tint.ink} as CSSProperties}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type]?.[kn?1:0]??s.type}</small>
-          <strong>{s.name}</strong><span>{s.area}</span></div>
+          <strong>{s.name}</strong><span>{s.area}</span>
+          {open && <em className={"shop-open"+(open.open?" is-open":"")} data-testid="open-now">{open.text}</em>}</div>
         {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
         <div className="shop-tools">
           <span className="shop-band" title={kn?band+" ಒಳಗೆ":"Within "+band}><Walk auto={s.band>1500}/>{rough?"≈ ":""}{travelTime(s.band,kn)}{far}</span>
+        {phone && <a className="shop-call" href={"tel:"+phone} data-testid="call"
+          aria-label={(kn?"ಕರೆ ಮಾಡಿ: ":"Call ")+s.name+" · "+phoneText(phone)} title={phoneText(phone)}>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 2.8h2.6l1.3 3.6-1.8 1.2a9.5 9.5 0 0 0 4.8 4.8l1.2-1.8 3.6 1.3v2.6a1.8 1.8 0 0 1-2 1.8A14.5 14.5 0 0 1 3.7 4.8a1.8 1.8 0 0 1 1.8-2z"/></svg>
+          <span>{kn?"ಕರೆ":"Call"}</span></a>}
         <a className="shop-map" target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
           href={origin?walkingRoute(origin,s.name,s.id,exactSpot(s)):localMapUrl(s)} data-exact={exactSpot(s)?"":undefined}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
@@ -178,6 +185,9 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
       {rows.some(s=>s.id.startsWith("osm-")||s.pos==="estimate") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
+      {rows.some(s=>phoneOf(s.id)||openNow(s.id,kn)) && <p className="small muted">{kn
+        ?"ಸಮಯ ಮತ್ತು ಫೋನ್: OpenStreetMap ಮತ್ತು Overture ನಿಂದ. ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ."
+        :"Hours and phone numbers come from OpenStreetMap and Overture. Call ahead to be sure."}</p>}
       {rows.some(s=>s.pos==="overture") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಾನಗಳು: ":"Some positions: "}
         <a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)</p>}
       {radius>1 && <p aria-live="polite">

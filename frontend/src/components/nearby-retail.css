@@ -120,3 +120,14 @@
 /* Editors' "I'm here" sits on its own line under the name, clear of the ★ and ⋯ corner buttons. */
 .near-retail-list article.has-here{grid-template-columns:auto minmax(0,1fr)}
 .near-retail .near-retail-list .shop-here{grid-column:2;grid-row:auto;justify-self:start;margin-top:-4px}
+/* Open now badge and Call button (hours: OpenStreetMap; phones: OpenStreetMap / Overture). */
+.shop-open{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-style:normal;font-size:.78rem;font-weight:700;color:#7a4b0c}
+.shop-open::before{content:"";width:7px;height:7px;border-radius:50%;background:#c9821b}
+.shop-open.is-open{color:#146145}
+.shop-open.is-open::before{background:#1f9d5c;box-shadow:0 0 0 3px #1f9d5c26}
+.near-retail-list .shop-tools{gap:8px}
+.near-retail-list .shop-tools .shop-band{margin-right:auto}
+.near-retail .shop-call{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid #135d47;color:#135d47;font-weight:650;font-size:.86rem;text-decoration:none;flex:none}
+.near-retail .shop-call:hover{background:#eef6f1}
+.near-retail .shop-call:focus-visible{outline:3px solid #146145;outline-offset:2px}
+@media(max-width:380px){.near-retail .shop-call span{display:none}.near-retail .shop-call{padding:0 11px}}

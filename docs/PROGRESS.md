@@ -780,3 +780,20 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - A ☆ on each card saves the place to **My places** (kept only on the phone, `favourites.ts`); the row sits at the top of
   that category's list with walking times, and tapping a place scrolls to its card.
 - Editors' "I'm here" button moved under the place name so the corner buttons don't cover it. Kannada text throughout.
+
+## Open now and Call on Kodigehalli cards
+- New `scripts/place_details.py` collects, for the places already in the list, OpenStreetMap opening hours and phone
+  numbers (Overpass) and Overture Maps phone numbers (public S3 release). Nothing from Google Maps. Result:
+  `data/places/details/kodigehalli.json`, one place per line: 1,610 places, **83 with hours, 1,565 with a phone**.
+  Phones are only kept for shops and services (never apartments, parks, temples or stops), and only if they look like
+  real Indian numbers (+91 mobile or landline with STD code).
+- `openingHours.ts` reads the common OSM forms (24/7, day ranges, split shifts, past midnight, "Su off"; PH skipped) in
+  Indian time, whatever the phone's own clock zone. Anything it can't read for certain (week-of-month like Sa[2,4],
+  typos like "12.00-1.00") shows **no badge** rather than a wrong one: 78 of the 83 are readable.
+- Cards show **Open · till 11 pm** (green dot), **Closed · opens tomorrow 7 am** (amber dot) or **Open 24 hours**, and a
+  **Call** button (`tel:`) next to Map. Kannada: ತೆರೆದಿದೆ · ರಾತ್ರಿ 10ರವರೆಗೆ / ಮುಚ್ಚಿದೆ · ನಾಳೆ ಬೆಳಿಗ್ಗೆ 9ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ / ಕರೆ.
+  The list's credits say where hours and phones come from and to call ahead.
+- The details live in `data/places/details/`, which the server's area loader doesn't read (it loads `data/places/*.json`).
+- Tests: e2e with a fixed clock (Monday noon and 11:30 pm, English and Kannada), unreadable hours show nothing,
+  apartments never get Call.
+- Next: Veg / Non-veg and the type of food on restaurant cards (OSM `diet:*` and `cuisine`, Overture categories).

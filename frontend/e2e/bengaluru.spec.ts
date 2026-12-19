@@ -1782,3 +1782,31 @@ test("Kannada cards say walking time and headings in Kannada", async ({ page }) 
   await page.locator(".near-retail footer").getByRole("button").first().click();
   await expect(page.getByTestId("near-section").first()).toContainText("ಪಕ್ಕದಲ್ಲೇ");
 });
+
+test("cards with posted hours say Open now or when they open, and places with a phone get a Call button", async ({ page }) => {
+  // Monday 12:00 noon in India. Khaaja Chowk's OpenStreetMap hours: 07:00-23:00; its phone is in the same OSM entry.
+  await page.clock.setFixedTime(new Date("2026-12-21T06:30:00Z"));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=en");
+  await page.locator(".near-retail footer").getByRole("button", { name: /See all/ }).click();
+  const card = page.locator(".near-retail-list article", { hasText: "Khaaja Chowk" });
+  await expect(card.getByTestId("open-now")).toHaveText("Open · till 11 pm");
+  await expect(card.getByTestId("open-now")).toHaveClass(/is-open/);
+  const call = card.getByRole("link", { name: /^Call Khaaja Chowk/ });
+  await expect(call).toHaveAttribute("href", "tel:+917846094310");
+  await expect(page.getByTestId("near-credits")).toContainText("Hours and phone numbers come from OpenStreetMap and Overture");
+  // Entries we can't read for certain (here a typo in the OSM hours) show no badge.
+  await expect(page.locator(".near-retail-list article", { hasText: "Dot Yum" }).getByTestId("open-now")).toHaveCount(0);
+  // Apartments never get a Call button.
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=apartments&lang=en");
+  await expect(page.locator(".near-retail-list article").first()).toBeVisible();
+  await expect(page.locator(".near-retail-list").getByTestId("call")).toHaveCount(0);
+});
+
+test("late at night the badge says when the place opens, in Kannada too", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T18:00:00Z")); // Monday 11:30 pm in India
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=kn");
+  await page.locator(".near-retail footer").getByRole("button").first().click();
+  const card = page.locator(".near-retail-list article", { hasText: "Khaaja Chowk" });
+  await expect(card.getByTestId("open-now")).toHaveText("ಮುಚ್ಚಿದೆ · ನಾಳೆ ಬೆಳಿಗ್ಗೆ 7ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ");
+  await expect(card.getByRole("link", { name: /^ಕರೆ ಮಾಡಿ: Khaaja Chowk/ })).toBeVisible();
+});
