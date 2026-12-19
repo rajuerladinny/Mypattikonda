@@ -55,3 +55,11 @@
 .edu-pair legend{font-weight:700}
 .hg .shop-here,.hg .shop-here-ask button{color:#115b45;background:#e4f3ea;padding:6px 12px;border-radius:14px}
 @media(max-width:385px){.hg nav{gap:3px}.hg nav button{font-size:.82rem}}
+
+.hg .retail form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.hg .retail select,.hg .retail input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #9db5a8;border-radius:12px;font:inherit;background:white;color:inherit}
+.retail-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.retail-fields label{min-width:0}
+.retail .hg-box b{font-size:1.35rem;color:#115b45}
+.retail .hg-links{flex-wrap:wrap}
+.retail button:disabled{opacity:.55}
