@@ -11,7 +11,7 @@ import { exactSpot, localAliases, localMapUrl, localRetail, matchesLocalCategory
 import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
 import { CardMore } from "./CardMore";
-import { openNow, phoneOf, phoneText } from "./placeDetails";
+import { openNow, phoneOf, phoneText, DIET_TEXT, dietOf, foodOf, foodText, FOOD_TEXT, matchesFood } from "./placeDetails";
 import { SECTION_TEXT, sectionOf, toggleFavourite, travelTime, useFavourites, type Section } from "./favourites";
 import { ApartmentPicker } from "./ApartmentPicker";
 import { useFarPlaces, type LocalRow } from "./areaData";
@@ -42,7 +42,7 @@ export function localCandidates(category:string,term:string,confirmed:readonly L
   const normalized=shopKey(term);
   return [...localRetail,...(confirmed as unknown as typeof localRetail)].filter(s=>{
     if(!matchesLocalCategory(category,s.category)) return false;
-    if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...(labels[s.type]??[])].some(v=>shopKey(v).includes(normalized))) return false;
+    if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...(labels[s.type]??[]),...foodOf(s.id).flatMap(k=>FOOD_TEXT[k]??[])].some(v=>shopKey(v).includes(normalized))) return false;
     return true;
   });
 }
@@ -54,6 +54,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   const [expanded,setExpanded]=useState(false);
   const [origin,setOrigin]=useState("");
   const [kind,setKind]=useState("");
+  const [food,setFood]=useState(""); // veg / non-veg / a kind of food, on food lists
   const positions=usePositions();
   const editor=!!editorToken.get(); // collecting positions is editors' field work; visitors see the plain cards
   const confirmed=useConfirmedRows();
@@ -88,7 +89,14 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   if(!matches.length) return null;
   const types=[...new Set(matches.map(s=>s.type))];
   const chosen=types.find(t=>t===kind);
-  const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
+  const typed=chosen ? matches.filter(s=>s.type===chosen) : matches;
+  // Food chips (Pure veg, Non-veg, then the commonest kinds of food) where enough places say what they serve.
+  const kindCount=new Map<string,number>();
+  for(const s of typed) for(const k of foodOf(s.id)) kindCount.set(k,(kindCount.get(k)??0)+1);
+  const foodChips=[...(typed.some(s=>dietOf(s.id)==="veg")?["veg"]:[]),...(typed.some(s=>matchesFood(s.id,"non-veg"))?["non-veg"]:[]),
+    ...[...kindCount].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([k])=>k)];
+  const foodPick=foodChips.length>=3&&foodChips.includes(food)?food:"";
+  const rows=foodPick ? typed.filter(s=>matchesFood(s.id,foodPick)) : typed;
   const mine=rows.filter(s=>favourites.includes(s.id)).sort((a,b)=>a.band-b.band).slice(0,8);
   const shown=rows.slice(0,expanded?undefined:4);
   // Distance headings (Next door / Short walk / Auto ride) when the list runs by distance and spans more than one.
@@ -125,6 +133,16 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
         {type && <ShopIcon kind={type}/>}{type ? (labels[type]?.[kn?1:0]??type) : kn?"ಎಲ್ಲ":"All"}
       </button>)}
     </div>}
+    {foodChips.length>=3 && <div className="retail-types food-chips" role="group" aria-label={kn?"ಆಹಾರದ ಪ್ರಕಾರ":"Type of food"} data-testid="food-chips">
+      {["",...foodChips].map(k=><button type="button" key={k} className={"chip"+(k==="veg"||k==="non-veg"?" diet-chip is-"+k:"")}
+        aria-pressed={foodPick===k} onClick={()=>{setFood(k);setExpanded(false)}}>
+        {(k==="veg"||k==="non-veg") && <b className="diet-mark" aria-hidden="true"/>}
+        {k==="" ? (kn?"ಎಲ್ಲ":"All") : k==="veg" ? DIET_TEXT.veg[kn?1:0] : k==="non-veg" ? DIET_TEXT["non-veg"][kn?1:0] : foodText(k,kn)}
+      </button>)}
+    </div>}
+    {foodPick && <p className="small food-note" data-testid="food-note">{kn
+      ?"ಏನು ಸಿಗುತ್ತದೆ ಎಂದು ತಿಳಿದಿರುವ ಸ್ಥಳಗಳು ಮಾತ್ರ (OpenStreetMap, Overture, ಅಥವಾ ಹೆಸರಿನಲ್ಲೇ ಇದ್ದರೆ)."
+      :"Only places whose food is known (from OpenStreetMap, Overture, or the place's own name)."}</p>}
     <label className="retail-origin">{kn?"ನಡಿಗೆ ಮಾರ್ಗದ ಆರಂಭ":"Walking directions from"}
       <select className="input" value={origin} onChange={e=>setOrigin(e.target.value)}>
         <option value="">{kn?"ನಕ್ಷೆ ಮಾತ್ರ":"Map only"}</option>
@@ -146,13 +164,17 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       const near=s.band<=500?"near":s.band<=1500?"mid":"far";
       const sec=sectionOf(s.band), head=sectioned&&!headed.has(sec)&&(headed.add(sec),true);
       const fav=favourites.includes(s.id);
-      const open=openNow(s.id,kn), phone=phoneOf(s.id);
+      const open=openNow(s.id,kn), phone=phoneOf(s.id), diet=dietOf(s.id), foods=foodOf(s.id);
+      const typeText=labels[s.type]?.[kn?1:0]??s.type;
+      // "Biryani · Andhra" says more than "Restaurant"; other places keep their type in front ("Cafe · Juice").
+      const label=!foods.length?typeText:[...(s.type==="restaurant"?[]:[typeText]),...foods.map(k=>foodText(k,kn))].slice(0,2).join(" · ");
       return <Fragment key={s.id}>{head && <h3 className="near-section" data-testid="near-section">
         {SECTION_TEXT[sec][kn?2:0]} <small>{SECTION_TEXT[sec][kn?3:1]}</small></h3>}
       <article className={[editor&&"has-here",flash===s.id&&"is-flash"].filter(Boolean).join(" ")||undefined} data-near={near} data-place={s.id}
         style={{"--tint":tint.bg,"--ink":tint.ink} as CSSProperties}>
         <ShopIcon kind={s.type}/>
-        <div className="shop-info"><small>{labels[s.type]?.[kn?1:0]??s.type}</small>
+        <div className="shop-info"><small>{label}</small>
+          {diet && <i className={"shop-diet is-"+diet} data-testid="diet"><b className="diet-mark" aria-hidden="true"/>{DIET_TEXT[diet][kn?1:0]}</i>}
           <strong>{s.name}</strong><span>{s.area}</span>
           {open && <em className={"shop-open"+(open.open?" is-open":"")} data-testid="open-now">{open.text}</em>}</div>
         {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
@@ -188,6 +210,9 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       {rows.some(s=>phoneOf(s.id)||openNow(s.id,kn)) && <p className="small muted">{kn
         ?"ಸಮಯ ಮತ್ತು ಫೋನ್: OpenStreetMap ಮತ್ತು Overture ನಿಂದ. ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ."
         :"Hours and phone numbers come from OpenStreetMap and Overture. Call ahead to be sure."}</p>}
+      {rows.some(s=>dietOf(s.id)||foodOf(s.id).length) && <p className="small muted" data-testid="food-credits">{kn
+        ?"ಸಸ್ಯ/ಮಾಂಸಾಹಾರ ಮತ್ತು ಆಹಾರದ ಪ್ರಕಾರ: OpenStreetMap, Overture, ಅಥವಾ ಸ್ಥಳದ ಹೆಸರಿನಿಂದ (ಉದಾ. \"Pure Veg\"). ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಲು ಕೇಳಿ."
+        :"Veg / non-veg and the type of food come from OpenStreetMap, Overture, or the place's own name (e.g. \"Pure Veg\"). Ask to be sure."}</p>}
       {rows.some(s=>s.pos==="overture") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಾನಗಳು: ":"Some positions: "}
         <a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)</p>}
       {radius>1 && <p aria-live="polite">

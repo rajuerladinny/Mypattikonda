@@ -160,6 +160,9 @@ and how far.
   walking distance and groups places as within 500 m, 1 km, 2 km and so on.
 - **Open now and Call:** cards show "Open · till 11 pm" or "Closed · opens 9 am" from OpenStreetMap hours, and a
   Call button where OpenStreetMap or Overture has the shop's phone number (never for apartments).
+- **Veg / non-veg and type of food:** food cards carry the green "Pure veg" or brown "Non-veg" mark and say what they
+  serve ("Biryani", "South Indian", "Momos"), with filter chips on the list. From OpenStreetMap, Overture, or what the
+  place's own name says outright.
 - **Walking time and ★ My places:** cards say "7 min walk" (or "6 min by auto" further out) under Next door /
   Short walk / Auto ride headings; star a place to keep it in **My places** at the top of the list, saved on your phone.
 - **Clean place cards:** each card shows the type, name, area and distance, with one **Map** button that opens the

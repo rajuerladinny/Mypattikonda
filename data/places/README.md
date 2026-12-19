@@ -67,10 +67,16 @@ addresses, street names and shops the map data files under the wrong category ar
 
 Places whose id starts with `added-` aren't in these files: residents added them from "Can't find your apartment? Add it" (`POST /api/area-apartments`). They wait for a check like the rescued apartments and are never retired by the start-up sync. To make one permanent, copy it into the file with the same id.
 
-## details/ (opening hours and phone numbers)
+## details/ (opening hours, phone numbers and food)
 
 `details/<area>.json` holds, per place id, OpenStreetMap opening hours (`hours`) and a phone number (`phone`, from
 OpenStreetMap or Overture Maps), one place per line. It is made by `scripts/place_details.py` and bundled by the site
 (`frontend/src/components/placeDetails.ts`), which shows an Open now / Closed badge and a Call button. Nothing comes
 from Google Maps. Apartments, parks, places of worship and stops never get a phone. Hours the site can't read for
 certain show no badge. The server does not read this folder.
+
+Restaurants, cafes and bakeries can also have `diet` (`veg` = pure veg, `both`, `veg-options`, `non-veg`), `food`
+(up to two kinds such as `south_indian`, `biryani`, `chinese`) and `fsrc` (where those came from: `osm`, `overture`,
+`name`, or a mix). Order of trust: OSM `diet:*` / `cuisine` tags, then the Overture category, then only what the
+place's own name says outright ("Pure Veg", "Chicken", "Biryani"). Veg / non-veg is never guessed from words like
+"Udupi" or "Biryani".
