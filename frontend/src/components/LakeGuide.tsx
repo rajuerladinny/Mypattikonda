@@ -69,6 +69,7 @@ export function LakeGuide() {
       {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ "+lakeTypes.length+" ವಿಭಾಗಗಳು ↓" : "All "+lakeTypes.length+" categories ↓")}
     </button>
     <Link className="btn m-3" to="/neighbourhood">{kn ? "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "My apartment"} →</Link>
+    <Link className="btn btn-secondary m-3" to="/neighbourhood?tab=home">{kn ? "ನನ್ನ ಸುತ್ತಮುತ್ತ" : "My neighbourhood"} →</Link>
     <CommunityLinks/>
   </section>;
 }
