@@ -100,3 +100,23 @@
 @keyframes shop-more-in{from{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.shop-more-menu{animation:none}}
 .near-retail-list .not-here{margin-top:0}
+/* Walking time, distance headings and ★ My places (Dec 2026). */
+.near-section{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin:8px 2px -2px;font-size:.98rem;font-weight:800;color:#10342b;letter-spacing:-.01em}
+.near-section:first-child{margin-top:0}
+.near-section small{font-size:.78rem;font-weight:600;color:#6a7c74}
+.shop-fav{position:absolute;top:8px;right:46px;z-index:2;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:none;color:#9aaba3;cursor:pointer}
+.shop-fav:hover{background:#f0f3f1;color:#50645c}
+.shop-fav.is-on{color:#d99a00}
+.shop-fav:focus-visible{outline:3px solid #146145;outline-offset:2px}
+.near-retail-list .shop-info{padding-right:72px}
+.my-places{margin:4px 0 14px;padding:12px;border-radius:16px;background:#f3f8f5;border:1px solid #e1ece5}
+.my-places h3{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:.92rem;font-weight:800;color:#10342b}
+.my-places h3 span{color:#d99a00}
+.my-places div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.my-places button{flex:none;display:flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border:1px solid #dfe8e2;border-radius:999px;background:#fff;font:inherit;font-size:.84rem;font-weight:600;color:#1f3a32;cursor:pointer;white-space:nowrap}
+.my-places button b{color:#146145;font-weight:700}
+.my-places button:hover{border-color:#b9cfc3}
+.my-places button:focus-visible{outline:3px solid #146145;outline-offset:2px}
+/* Editors' "I'm here" sits on its own line under the name, clear of the ★ and ⋯ corner buttons. */
+.near-retail-list article.has-here{grid-template-columns:auto minmax(0,1fr)}
+.near-retail .near-retail-list .shop-here{grid-column:2;grid-row:auto;justify-self:start;margin-top:-4px}

@@ -2,7 +2,7 @@ import { CoverageStrip } from "./CoverageStrip";
 import { placeLabels } from "./localPlaces";
 import { ShopIcon, Pin, shopTint } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { CategoryHero } from "./CategoryHero";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -11,11 +11,17 @@ import { exactSpot, localAliases, localMapUrl, localRetail, matchesLocalCategory
 import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
 import { CardMore } from "./CardMore";
+import { SECTION_TEXT, sectionOf, toggleFavourite, travelTime, useFavourites, type Section } from "./favourites";
 import { ApartmentPicker } from "./ApartmentPicker";
 import { useFarPlaces, type LocalRow } from "./areaData";
 import { addLink, isShopKind } from "./AddPlace";
 import { NEAR_FEW, NearHomeAsk } from "./NearHomeAsk";
 import "./nearby-retail.css";
+
+// Walking figure for walkable places; a clock for the ones an auto ride away.
+const Walk=({auto}:{auto:boolean})=>auto
+  ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg>
+  : <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="2.6" r="1.4" fill="currentColor" stroke="none"/><path d="M8.6 5.2 6.8 9.2l2.4 1.6.8 3.6M8.6 5.2l2.2 2.6 2 .6M6.8 9.2l-1.6 4.4M8.2 5.4 5.6 6.6l-.8 2.2"/></svg>;
 
 export const labels: Record<string, string[]> = {
   ...placeLabels,
@@ -54,6 +60,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   const [home,chooseHome]=useMyApartment(origins);
   const [hereMsg,setHereMsg]=useState("");
   const [flash,setFlash]=useState("");
+  const favourites=useFavourites();
   useEffect(()=>{ // a hero pick or mini-map dot: bring that card into view and light it up briefly
     if(!flash) return;
     const card=document.querySelector<HTMLElement>(`[data-place="${CSS.escape(flash)}"]`);
@@ -81,6 +88,11 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   const types=[...new Set(matches.map(s=>s.type))];
   const chosen=types.find(t=>t===kind);
   const rows=chosen ? matches.filter(s=>s.type===chosen) : matches;
+  const mine=rows.filter(s=>favourites.includes(s.id)).sort((a,b)=>a.band-b.band).slice(0,8);
+  const shown=rows.slice(0,expanded?undefined:4);
+  // Distance headings (Next door / Short walk / Auto ride) when the list runs by distance and spans more than one.
+  const sectioned=!term&&new Set(shown.map(s=>sectionOf(s.band))).size>1;
+  const headed=new Set<Section>();
   const innerRadius=radius===5?3:1;
   // Within 1 km of the starting point (places not re-measured from it count only when it is Sowmya Sankalp itself).
   const nearCount=matches.filter(s=>s.band<=1000&&(!moved||!s.fromAnchor)).length;
@@ -119,28 +131,41 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
         {walkingOrigins.map(([name,id])=><option key={id} value={id}>{name}</option>)}
       </select>
     </label>
-    <div className="near-retail-list">{rows.slice(0,expanded?undefined:4).map(s=>{
+    {mine.length>0 && <div className="my-places" data-testid="my-places">
+      <h3><span aria-hidden="true">★</span> {kn?"ನನ್ನ ಸ್ಥಳಗಳು":"My places"}</h3>
+      <div>{mine.map(s=><button type="button" key={s.id} onClick={()=>{setExpanded(true);setFlash(s.id);}}>
+        {s.name}<b>{travelTime(s.band,kn)}</b></button>)}</div>
+    </div>}
+    <div className="near-retail-list">{shown.map(s=>{
       const band=s.band<1000?s.band+" m":s.band/1000+" km";
       // Measured from an estimated position (worked out from the address, about 200 m off): say "about".
       const rough=moved&&!s.fromAnchor&&s.id!==home.id&&(homeRough||s.pos==="estimate");
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
       const tint=shopTint(s.type);
       const near=s.band<=500?"near":s.band<=1500?"mid":"far";
-      return <article key={s.id} className={[editor&&"has-here",flash===s.id&&"is-flash"].filter(Boolean).join(" ")||undefined} data-near={near} data-place={s.id}
+      const sec=sectionOf(s.band), head=sectioned&&!headed.has(sec)&&(headed.add(sec),true);
+      const fav=favourites.includes(s.id);
+      return <Fragment key={s.id}>{head && <h3 className="near-section" data-testid="near-section">
+        {SECTION_TEXT[sec][kn?2:0]} <small>{SECTION_TEXT[sec][kn?3:1]}</small></h3>}
+      <article className={[editor&&"has-here",flash===s.id&&"is-flash"].filter(Boolean).join(" ")||undefined} data-near={near} data-place={s.id}
         style={{"--tint":tint.bg,"--ink":tint.ink} as CSSProperties}>
         <ShopIcon kind={s.type}/>
         <div className="shop-info"><small>{labels[s.type]?.[kn?1:0]??s.type}</small>
           <strong>{s.name}</strong><span>{s.area}</span></div>
         {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
         <div className="shop-tools">
-          <span className="shop-band"><Pin/>{rough?"≈ "+band:kn?band+" ಒಳಗೆ":"Within "+band}{far}</span>
+          <span className="shop-band" title={kn?band+" ಒಳಗೆ":"Within "+band}><Walk auto={s.band>1500}/>{rough?"≈ ":""}{travelTime(s.band,kn)}{far}</span>
         <a className="shop-map" target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
           href={origin?walkingRoute(origin,s.name,s.id,exactSpot(s)):localMapUrl(s)} data-exact={exactSpot(s)?"":undefined}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
         </div>
+        <button type="button" className={"shop-fav"+(fav?" is-on":"")} aria-pressed={fav} onClick={()=>toggleFavourite(s.id)}
+          aria-label={(kn?"ನನ್ನ ಸ್ಥಳಗಳಿಗೆ ಸೇರಿಸಿ: ":"Save to My places: ")+s.name}>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill={fav?"currentColor":"none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="M10 2.6l2.3 4.7 5.1.7-3.7 3.6.9 5.1L10 14.3l-4.6 2.4.9-5.1L2.6 8l5.1-.7z"/></svg>
+        </button>
         <CardMore id={s.id} name={s.name} kn={kn} canReport={s.id!==home.id&&s.id!==HERE_ID&&!s.fromAnchor&&s.id!==ANCHOR.id}
           fixTo={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}/>
-      </article>;
+      </article></Fragment>;
     })}</div>
     {askNear && <NearHomeAsk category={category} near={nearCount} kn={kn}
       home={home.id===HERE_ID?(kn?"ನಿಮ್ಮ ಸ್ಥಳ":"you"):home.id===ANCHOR.id&&kn?"ಸೌಮ್ಯ ಸಂಕಲ್ಪ್":home.name}/>}

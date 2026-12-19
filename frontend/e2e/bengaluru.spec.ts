@@ -1299,16 +1299,15 @@ test("Use my location sorts Kodigehalli places from the phone's position and ref
   await expect(page.getByTestId("start-msg")).toContainText("more than the 6 km we cover");
 });
 
-test("distances from an estimated position say about (≈), exact ones say within", async ({ page }) => {
+test("distances from an estimated position say about (≈), exact ones give the walking time", async ({ page }) => {
   const SHOP = "ChIJHzz7gF8RrjsRWqB2fPIMgJo"; // Kaveri Provision Store
   await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: { [SHOP]: [13.0049, 77.7304, "estimate", 210] } } }));
   await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
   const panel = page.locator(".near-retail");
   const card = panel.locator("article", { hasText: "Kaveri Provision Store" });
-  await expect(card).toContainText("Within"); // from Sowmya Sankalp the list's own band is shown
+  await expect(card.locator(".shop-band")).toHaveText(/^\d+ min walk/); // from Sowmya Sankalp the list's own band is shown
   await pickApartment(panel, "Vikyath Pride");
-  await expect(card.locator(".shop-band")).toContainText("≈");
-  await expect(card).not.toContainText("Within");
+  await expect(card.locator(".shop-band")).toHaveText(/^≈ \d+ min/);
 });
 
 // A tiny JPEG holding only EXIF GPS (latitude/longitude as degrees, minutes, seconds), like a phone camera writes.
@@ -1744,4 +1743,42 @@ test("the Map button opens the exact spot, and a card can be reported closed or 
   await expect(report).toContainText("hidden once 3 neighbours say the same (1/3 so far)");
   await report.getByRole("button", { name: "Undo" }).click();
   await expect(card.getByTestId("not-here")).toHaveCount(0);
+});
+
+test("cards show walking time under distance headings, and starred places collect in My places", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=en");
+  const list = page.locator(".near-retail-list");
+  await expect(list.locator("article").first()).toBeVisible();
+  await page.locator(".near-retail footer").getByRole("button", { name: /See all/ }).click();
+  // Walking time replaces "Within …" (the band stays as the tooltip); farther places say "by auto".
+  await expect(list.locator(".shop-band").first()).toHaveText(/^(≈ )?\d+ min walk/);
+  await expect(list.locator(".shop-band").first()).toHaveAttribute("title", /^Within \d/);
+  // Headings run nearest first, once each.
+  const heads = await page.getByTestId("near-section").allTextContents();
+  expect(heads[0]).toMatch(/^Next door/);
+  expect(new Set(heads).size).toBe(heads.length);
+  // Star the second card: it appears in My places; tapping it brings the card back into view; unstar removes it.
+  await expect(page.getByTestId("my-places")).toHaveCount(0);
+  const second = list.locator("article").nth(1);
+  const name = (await second.locator(".shop-info strong").textContent())!;
+  await second.getByRole("button", { name: `Save to My places: ${name}` }).click();
+  await expect(second.getByRole("button", { name: `Save to My places: ${name}` })).toHaveAttribute("aria-pressed", "true");
+  const mine = page.getByTestId("my-places");
+  await expect(mine).toContainText(name);
+  await expect(mine).toContainText(/min walk/);
+  await page.reload();
+  await expect(page.getByTestId("my-places")).toContainText(name); // kept on this phone
+  await page.getByTestId("my-places").getByRole("button", { name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).click();
+  const card = page.locator(".near-retail-list article", { hasText: name }).first();
+  await expect(card).toBeInViewport();
+  await card.getByRole("button", { name: `Save to My places: ${name}` }).click();
+  await expect(page.getByTestId("my-places")).toHaveCount(0);
+});
+
+test("Kannada cards say walking time and headings in Kannada", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=kn");
+  const list = page.locator(".near-retail-list");
+  await expect(list.locator(".shop-band").first()).toHaveText(/ನಿಮಿಷ ನಡಿಗೆ/);
+  await page.locator(".near-retail footer").getByRole("button").first().click();
+  await expect(page.getByTestId("near-section").first()).toContainText("ಪಕ್ಕದಲ್ಲೇ");
 });

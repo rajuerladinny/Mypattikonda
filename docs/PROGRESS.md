@@ -772,3 +772,11 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   type, name, area, then distance + Map. Choosing Not here opens its two choices along the bottom of the card.
 - README: Bengaluru (Namma Ooru) and the Kodigehalli pilot in Status, "Recently added" and the roadmap, with three
   new phone screenshots in `docs/images/`.
+
+## Walking time, distance headings and ★ My places
+- Cards show a rough travel time instead of "Within …": "7 min walk" (about 80 m a minute, from the list's distance band)
+  up to 1.5 km, then "6 min by auto" (about 18 km/h). The band stays as the tooltip; estimated positions keep "≈".
+- Lists sorted by distance get headings: Next door (under 500 m), Short walk (up to 1.5 km), Auto ride (beyond 1.5 km).
+- A ☆ on each card saves the place to **My places** (kept only on the phone, `favourites.ts`); the row sits at the top of
+  that category's list with walking times, and tapping a place scrolls to its card.
+- Editors' "I'm here" button moved under the place name so the corner buttons don't cover it. Kannada text throughout.
