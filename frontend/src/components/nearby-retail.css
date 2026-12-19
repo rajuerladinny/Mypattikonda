@@ -73,3 +73,30 @@
 .not-here-link{border:0;background:none;padding:4px 0;font:inherit;color:#5f7169;text-decoration:underline;cursor:pointer}
 .not-here-link:focus-visible{outline:3px solid #146145;outline-offset:2px}
 .not-here-err{color:#b42318}
+/* Modern card (Dec 2026): no side bar or dashed rule; the type is a small coloured label, distance + Map share one row,
+   and Edit info / Not here sit behind the ⋯ corner button. */
+.near-retail-list article,.resident .near-retail-list article{padding:14px 14px 12px;gap:10px 12px;border-radius:18px;
+  background:#fff;border:1px solid #e6ebe8;box-shadow:0 1px 2px #0f2a2008}
+.near-retail-list article:hover{transform:none;border-color:#cfdcd5;box-shadow:0 2px 8px #0f2a200f}
+.near-retail-list article::before{content:none}
+.near-retail-list article .shop-symbol{width:48px;height:48px;border-radius:14px;align-self:start;background:var(--tint,#eef6f1);box-shadow:none}
+.near-retail-list .shop-info{padding-right:34px}
+.near-retail-list .shop-info small{padding:0;border:0;background:none;text-transform:uppercase;letter-spacing:.07em;font-size:.68rem;font-weight:800}
+.near-retail-list .shop-info strong{font-size:1.04rem;margin-top:2px}
+.near-retail-list .shop-info span{margin:2px 0 0;font-size:.84rem}
+.near-retail-list .shop-tools{border-top:0;padding-top:2px;justify-content:space-between}
+.near-retail .near-retail-list .shop-map{min-height:40px;border-radius:999px;padding:0 16px;box-shadow:none}
+.near-retail-list .shop-band{border-radius:999px;padding:6px 10px}
+.shop-more{position:absolute;top:8px;right:8px;z-index:2}
+.shop-more-btn{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#50645c;cursor:pointer}
+.shop-more-btn:hover,.shop-more-btn[aria-expanded=true]{background:#f0f3f1;color:#10342b}
+.shop-more-btn:focus-visible,.shop-more-menu :focus-visible{outline:3px solid #146145;outline-offset:2px}
+.shop-more-menu{position:absolute;top:40px;right:0;min-width:200px;padding:6px;border-radius:14px;background:#fff;
+  border:1px solid #e3ebe6;box-shadow:0 8px 24px -10px #0d2b2233;display:grid;gap:2px;animation:shop-more-in .12s ease-out}
+.shop-more-menu a,.shop-more-menu button{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border:0;border-radius:10px;
+  background:none;font:inherit;font-size:.88rem;font-weight:600;color:#1f3a32;text-decoration:none;text-align:left;cursor:pointer}
+.shop-more-menu a:hover,.shop-more-menu button:hover{background:#f1f6f3}
+.shop-more-menu svg{color:var(--ink,#1b6b47);flex:none}
+@keyframes shop-more-in{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.shop-more-menu{animation:none}}
+.near-retail-list .not-here{margin-top:0}

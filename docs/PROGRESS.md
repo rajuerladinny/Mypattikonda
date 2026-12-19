@@ -764,3 +764,11 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - The hospital banner (a ward in Spain) and the auto-repair banner (tyre repair in Cameroon) visibly showed another country.
   Replaced with a blood-pressure check in Howrah, West Bengal (Biswarup Ganguly, CC BY 3.0) and a roadside tyre shop in
   Tamil Nadu (Superbmust, CC BY-SA 3.0). The three close-ups shot abroad (tea, pencils, a dog) stay, since nothing in them looks foreign.
+
+## Cleaner place cards; README brought up to date
+- Cards are flat and white: no pink wash, coloured glow or side bar; a thin grey border and a faint shadow.
+  Colour stays in the icon tile and the small type label.
+- Edit info and Not here / closed? moved behind a ⋯ corner button (`CardMore.tsx`), so each card is one row shorter:
+  type, name, area, then distance + Map. Choosing Not here opens its two choices along the bottom of the card.
+- README: Bengaluru (Namma Ooru) and the Kodigehalli pilot in Status, "Recently added" and the roadmap, with three
+  new phone screenshots in `docs/images/`.
