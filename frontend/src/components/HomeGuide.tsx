@@ -12,6 +12,7 @@ import { placeMatcher } from "./placeMatch";
 import { interpret } from "./localIntent";
 import { BusinessReview } from "./BusinessReview";
 import { CompareEducation } from "./CompareEducation";
+import { tools, NeighbourTools, type Tool } from "./NeighbourTools";
 import "./home-guide.css";
 
 const everyday=["kirana","pharmacies","schools","restaurants","colleges","bakeries"];
@@ -33,7 +34,10 @@ function select(rows:LocalRow[], intent:Intent, radius:number, kn:boolean){
 export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;setRadius:(n:number)=>void;back:()=>void}){
   const t=(en:string,k:string)=>kn?k:en;
   const [home]=useStart(), positions=usePositions(), confirmed=useConfirmedRows(), far=useFarPlaces(true);
-  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review">(()=>new URLSearchParams(location.search).get("show")==="compare"?"compare":"home");
+  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review"|Tool>(()=>{
+    const selected=new URLSearchParams(location.search).get("show");
+    return selected==="compare"?"compare":tools.find(([key])=>key===selected)?.[0]??"home";
+  });
   const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
   const [limit,setLimit]=useState(3);
   const stars=useFavourites();
@@ -84,6 +88,12 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     </div>
     <nav>{(["home","ask","compare","check"] as const).map((m,i)=><button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{[t("Overview","ನೋಟ"),t("Ask local","ಕೇಳಿ"),t("Compare","ಹೋಲಿಕೆ"),t("Gaps","ಕೊರತೆ")][i]}</button>)}</nav>
     {!far && <small role="status">{t("Showing the available nearby list while the full directory loads.","ಪಟ್ಟಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ.")}</small>}
+    {(mode==="home"||tools.some(([key])=>key===mode))&&<div className="nt-launch">
+      {tools.map(([key,en,k,path])=><button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" aria-hidden="true"><path d={path}/></svg>
+        {t(en,k)}</button>)}
+    </div>}
+    {tools.map(([key])=>mode===key?<NeighbourTools key={key} mode={key} rows={local} card={card} radius={radius} home={home} kn={kn}/>:null)}
     {mode==="home" && <>
       <h2>{t("Daily essentials","ದೈನಂದಿನ ಅಗತ್ಯಗಳು")}</h2>
       <div className="hg-grid">{everyday.map(c=>{

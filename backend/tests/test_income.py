@@ -32,6 +32,9 @@ def test_owner_offer_waits_for_editor_and_records_payment(client, editor, writer
     client.post(f"/api/admin/offers/{oid}/publish", headers=writer, json={"amount_rupees": 99})
     live = client.get("/api/offers").json()
     assert live[0]["title"] == "Diwali sale: 20% off" and live[0]["place"]["slug"] == slug
+    shop = db.scalar(select(Place).where(Place.slug == slug))
+    assert live[0]["place"]["latitude"] == shop.latitude
+    assert live[0]["place"]["longitude"] == shop.longitude
     assert client.get(f"/api/offers?place={slug}").json()[0]["id"] == oid
     assert client.get("/api/sections").json()["offers"] == 1
     feed = client.get("/api/live").json()["items"]

@@ -25,7 +25,10 @@ export function placeMatcher(term:string){
     const fields=[row.name,...aliases,row.area];
     if(!keys.some(k=>/^[0-9]+$/.test(k)) && fields.some(field=>words(field).join("").includes(needle)))return true;
     if(keys.every(w=>w.length<5)&&keys.length===1)return false;
-    const tokens=fields.flatMap(words);
-    return keys.every(k=>tokens.some(w=>close(k,w)));
+    // Match all terms in one field. A bakery in Kaveri Layout is not necessarily Kaveri Bakery.
+    return fields.some(field=>{
+      const tokens=words(field);
+      return keys.every(k=>tokens.some(w=>close(k,w)));
+    });
   };
 }
