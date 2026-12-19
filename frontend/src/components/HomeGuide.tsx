@@ -1,3 +1,4 @@
+import { BeforeRent } from "./BeforeRent";
 import { AskVoice } from "./AskVoice";
 import { priceQuestion } from "./priceQuestion";
 import { RetailPrices } from "./RetailPrices";
@@ -46,9 +47,9 @@ function select(rows:LocalRow[], intent:Intent, radius:number, kn:boolean){
 export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;setRadius:(n:number)=>void;back:()=>void}){
   const t=(en:string,k:string)=>kn?k:en;
   const [home]=useStart(), positions=usePositions(), confirmed=useConfirmedRows(), far=useFarPlaces(true);
-  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review"|"prices"|Tool>(()=>{
+  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review"|"prices"|"rent"|Tool>(()=>{
     const selected=new URLSearchParams(location.search).get("show");
-    return selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
+    return selected==="rent"||selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
   });
   const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
   const [limit,setLimit]=useState(3);
@@ -63,8 +64,9 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
   }
   const [,tick]=useState(0);
   useEffect(()=>{const id=setInterval(()=>tick(i=>i+1),60000);return ()=>clearInterval(id);},[]);
-  const rows=useMemo(()=>fromOrigin(withPositions([...localRetail,...confirmed],positions),home)
-    .filter(r=>!r.fromAnchor && r.id!==home.id).sort((a,b)=>a.band-b.band),[positions,confirmed,home,far]);
+  const directory=useMemo(()=>withPositions([...localRetail,...confirmed],positions),[positions,confirmed,far]);
+  const rows=useMemo(()=>fromOrigin(directory,home)
+    .filter(r=>!r.fromAnchor && r.id!==home.id).sort((a,b)=>a.band-b.band),[directory,home]);
   const local=rows.filter(r=>r.band<=radius*1000);
   const saved=local.filter(r=>stars.includes(r.id));
   const [intent,setIntent]=useState(()=>interpret(""));
@@ -116,7 +118,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     <button className="hg-back" onClick={back}>← {t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</button>
     <h1>{t("My neighbourhood","ನನ್ನ ಸುತ್ತಮುತ್ತ")}</h1>
     <div className="hg-hero">
-      <StartLine kn={kn} radius={radius}/>
+      {mode==="rent"?<strong>{t("Radius around each home","ಪ್ರತಿ ಮನೆಯ ಸುತ್ತಲಿನ ವ್ಯಾಪ್ತಿ")}</strong>:<StartLine kn={kn} radius={radius}/>}
       <div className="hg-range">{[1,3,5].map(k=><button key={k} aria-pressed={radius===k} onClick={()=>{setRadius(k);setLimit(3);}}>{k} km</button>)}</div>
     </div>
     <nav>{(["home","ask","compare","check"] as const).map((m,i)=><button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{[t("Overview","ನೋಟ"),t("Ask local","ಕೇಳಿ"),t("Compare","ಹೋಲಿಕೆ"),t("Gaps","ಕೊರತೆ")][i]}</button>)}</nav>
@@ -128,6 +130,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     </div>}
     {tools.map(([key])=>mode===key?<NeighbourTools key={key} mode={key} rows={local} card={card} radius={radius} home={home} kn={kn}/>:null)}
     {mode==="home" && <>
+      <button className="hg-cta" onClick={()=>setMode("rent")}>{t("Before you rent · Compare homes","ಬಾಡಿಗೆಗೆ ಮುನ್ನ ಮನೆ ಹೋಲಿಸಿ")} →</button>
       <h2>{t("Daily essentials","ದೈನಂದಿನ ಅಗತ್ಯಗಳು")}</h2>
       <div className="hg-chips">
         <button aria-expanded={editing} onClick={()=>setEditing(!editing)}>{editing?t("Done","ಆಯಿತು"):t("Personalise shortcuts","ಆಯ್ಕೆ ಬದಲಿಸಿ")}</button>
@@ -181,6 +184,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
       </>}</div>}
       <p>{t("Answers use local listings. Unanswered searches share only a category, radius and reason with editors.","ಸ್ಥಳೀಯ ಪಟ್ಟಿಯಿಂದ ಉತ್ತರಗಳು. ಫಲಿತಾಂಶ ಇಲ್ಲದಾಗ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಕಾರಣ ಮಾತ್ರ ಹಂಚಲಾಗುತ್ತದೆ.")}</p>
     </>}
+    {mode==="rent"&&<BeforeRent rows={directory} homeId={home.id} kn={kn} radius={radius}/>}
     {mode==="prices" && <RetailPrices initial={priceItem} rows={local} kn={kn}/>}
     {mode==="compare" && <CompareEducation rows={local} kn={kn}/>}
     {mode==="review" && <BusinessReview rows={local} kn={kn}/>}
