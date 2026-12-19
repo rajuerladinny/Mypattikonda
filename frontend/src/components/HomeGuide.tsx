@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useFarPlaces, type LocalRow } from "./areaData";
-import { useStart, StartLine, categoryLabel, categoryIcon } from "./PilotStart";
+import { PILL_CATEGORIES, useStart, StartLine, categoryLabel, categoryIcon } from "./PilotStart";
 import { fromOrigin, useConfirmedRows, withPositions, usePositions } from "./myApartment";
 import { localRetail, localMapUrl, localAliases, exactSpot } from "./localRetail";
 import { openNow, dietOf, foodOf, phoneOf } from "./placeDetails";
@@ -19,6 +19,15 @@ import { tools, NeighbourTools, type Tool } from "./NeighbourTools";
 import "./home-guide.css";
 
 const everyday=["kirana","pharmacies","schools","restaurants","colleges","bakeries"];
+const choices=[...new Set([...everyday,...PILL_CATEGORIES,"tuition-preschools","places-of-worship"])];
+const shortcutKey="mana.kodigehalli.essentials.v1";
+function readShortcuts():string[]{
+  try{
+    const ids=JSON.parse(localStorage.getItem(shortcutKey)||"null");
+    if(Array.isArray(ids)&&ids.length>0&&ids.length<=6&&new Set(ids).size===ids.length&&ids.every(id=>choices.includes(id)))return ids;
+  }catch{/* Browser storage may be disabled. */}
+  return everyday;
+}
 const band=(m:number)=>m<1000?m+" m":m/1000+" km";
 const map="/map?pilot=kodigehalli&view=list";
 type Intent=ReturnType<typeof interpret>;
@@ -44,6 +53,14 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
   const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
   const [limit,setLimit]=useState(3);
   const stars=useFavourites();
+  const [shortcuts,setShortcuts]=useState(readShortcuts);
+  const [editing,setEditing]=useState(false);
+  const [temporary,setTemporary]=useState(false);
+  function changeShortcuts(ids:string[]){
+    setShortcuts(ids);
+    try{localStorage.setItem(shortcutKey,JSON.stringify(ids));setTemporary(false);}
+    catch{setTemporary(true);}
+  }
   const [,tick]=useState(0);
   useEffect(()=>{const id=setInterval(()=>tick(i=>i+1),60000);return ()=>clearInterval(id);},[]);
   const rows=useMemo(()=>fromOrigin(withPositions([...localRetail,...confirmed],positions),home)
@@ -112,7 +129,23 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     {tools.map(([key])=>mode===key?<NeighbourTools key={key} mode={key} rows={local} card={card} radius={radius} home={home} kn={kn}/>:null)}
     {mode==="home" && <>
       <h2>{t("Daily essentials","ದೈನಂದಿನ ಅಗತ್ಯಗಳು")}</h2>
-      <div className="hg-grid">{everyday.map(c=>{
+      <div className="hg-chips">
+        <button aria-expanded={editing} onClick={()=>setEditing(!editing)}>{editing?t("Done","ಆಯಿತು"):t("Personalise shortcuts","ಆಯ್ಕೆ ಬದಲಿಸಿ")}</button>
+        {editing&&<button onClick={()=>changeShortcuts(everyday)}>{t("Restore defaults","ಮರುಹೊಂದಿಸಿ")}</button>}
+      </div>
+      {editing&&<div className="hg-box">
+        <strong>{shortcuts.length}/6 · {t("Pick in display order","ಕ್ರಮದಲ್ಲಿ ಆಯ್ಕೆ ಮಾಡಿ")}</strong>
+        <small>{t("Keep at least one. Saved in this browser.","ಕನಿಷ್ಠ ಒಂದು ಇರಲಿ. ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.")}</small>
+        <div className="hg-chips">{choices.map(id=>{
+          const index=shortcuts.indexOf(id);
+          return <button key={id} aria-pressed={index>=0} disabled={index<0?shortcuts.length>=6:shortcuts.length<=1}
+            className="disabled:opacity-50"
+            onClick={()=>changeShortcuts(index<0?[...shortcuts,id]:shortcuts.filter(c=>c!==id))}>
+            {index>=0&&(index+1)+" · "}{categoryLabel(id,kn)}</button>;
+        })}</div>
+      </div>}
+      {temporary&&<small role="alert">{t("Only saved until you leave.","ತಾತ್ಕಾಲಿಕ ಆಯ್ಕೆ.")}</small>}
+      <div className="hg-grid">{shortcuts.map(c=>{
         const items=local.filter(r=>r.category===c);
         return <Link key={c} to={links(c)}><ShopIcon kind={categoryIcon(c)}/><strong>{items.length}</strong>
           <span>{categoryLabel(c,kn)}</span><small>{items[0]?t("Within ","ಒಳಗೆ ")+band(items[0].band):t("No listings","ಪಟ್ಟಿ ಇಲ್ಲ")}</small></Link>;
