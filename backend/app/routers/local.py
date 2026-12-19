@@ -839,3 +839,55 @@ def guide_miss(miss: GuideMiss, db: Session = Depends(get_db)):
         raise HTTPException(404)
     record_search(db, f"kodigehalli · {miss.category} · {miss.radius} km · {miss.reason}", 0)
     return {"ok": True}
+
+
+class NeedVote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    week: date
+    token: str = Field(pattern=r"^[a-f0-9]{32}$")
+    category: Literal["kirana", "pharmacies", "schools", "colleges", "tuition-preschools",
+                      "bakeries", "fruit-veg-flowers", "hospitals", "auto-repair", "transport-stops"] | None
+    radius: Literal[1, 3, 5]
+
+
+def _need_week() -> date:
+    if locations.here().slug != "bengaluru":
+        raise HTTPException(404)
+    now = svc.local_today()
+    return now - timedelta(days=now.weekday())
+
+
+@router.get("/neighbour-needs")
+def needs(radius: int, db: Session = Depends(get_db)):
+    """Aggregate voluntary requests only. Search history stays editor-only."""
+    from ..models import NeighbourNeed as N
+
+    week = _need_week()
+    if radius not in (1, 3, 5):
+        raise HTTPException(422, "Choose 1, 3 or 5 km.")
+    count = func.count(N.id)
+    query = (select(N.category, count).where(N.location_id == locations.here().id, N.week == week, N.radius == radius)
+             .group_by(N.category).having(count >= 3).order_by(count.desc(), N.category))
+    return {"week": week, "through": week + timedelta(days=6),
+            "needs": [{"category": c, "count": n} for c, n in db.execute(query)]}
+
+
+@router.post("/neighbour-needs", dependencies=[Depends(limit("neighbour-needs", 24, 3600))])
+def vote_need(data: NeedVote, db: Session = Depends(get_db)):
+    from sqlalchemy import delete
+    from sqlalchemy.dialects.postgresql import insert
+    from ..models import NeighbourNeed as N
+
+    week = _need_week()
+    if data.week != week:
+        raise HTTPException(409, "A new week has started. Refresh before voting.")
+    town = locations.here().id
+    token = key_hash(f"needs/{week}/{data.token}")
+    if data.category is None:
+        db.execute(delete(N).where(N.location_id == town, N.week == week, N.token_hash == token))
+    else:
+        fields = {"category": data.category, "radius": data.radius}
+        stmt = insert(N).values(location_id=town, week=week, token_hash=token, **fields)
+        db.execute(stmt.on_conflict_do_update(constraint="uq_neighbour_need", set_=fields))
+    db.commit()
+    return {"ok": True}

@@ -2433,3 +2433,14 @@ class RetailQuote(LocationScoped, Base):
     paise: Mapped[int] = mapped_column(Integer)
     grams: Mapped[int] = mapped_column(Integer)
     checked_on: Mapped[date] = mapped_column(Date)
+
+
+class NeighbourNeed(LocationScoped, Base):
+    """One opt-in category per browser key per weekly Kodigehalli poll."""
+    __tablename__ = "neighbour_needs"
+    __table_args__ = (UniqueConstraint("location_id", "week", "token_hash", name="uq_neighbour_need"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week: Mapped[date] = mapped_column(Date)
+    token_hash: Mapped[str] = mapped_column(String(64))
+    category: Mapped[str] = mapped_column(String(32))
+    radius: Mapped[int] = mapped_column(Integer)

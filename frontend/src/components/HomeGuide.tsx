@@ -14,6 +14,7 @@ import { ShopIcon } from "./ShopIcon";
 import { placeMatcher } from "./placeMatch";
 import { followUp, interpret } from "./localIntent";
 import { BusinessReview } from "./BusinessReview";
+import { DemandRadar } from "./DemandRadar";
 import { CompareEducation } from "./CompareEducation";
 import { tools, NeighbourTools, type Tool } from "./NeighbourTools";
 import "./home-guide.css";
@@ -152,6 +153,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
       })}</div>
       <button className="hg-cta" onClick={()=>{setPriceItem("tomato");setMode("prices");}}>{t("Compare grocery prices","ದಿನಸಿ ಬೆಲೆ ಹೋಲಿಸಿ")} <span>→</span></button>
       <button className="hg-cta" onClick={()=>setMode("ask")}>{t("Ask about nearby places","ಹತ್ತಿರದ ಸ್ಥಳಗಳ ಬಗ್ಗೆ ಕೇಳಿ")} <span>→</span></button>
+      <button className="hg-cta" onClick={()=>setMode("check")}>{t("Neighbourhood demand radar","ಸ್ಥಳೀಯ ಬೇಡಿಕೆ")} →</button>
       <h2>{t("Saved nearby","ಉಳಿಸಿದ ಸ್ಥಳಗಳು")} · {saved.length}</h2>
       {saved.length?saved.map(card):<p>{t("Tap ☆ on a place to keep it here on this phone.","ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲು ☆ ಒತ್ತಿ.")}</p>}
       <h2>{t("Closest to you","ಅತಿ ಹತ್ತಿರ")}</h2>{local.filter(r=>r.category!=="apartments").slice(0,4).map(card)}
@@ -185,6 +187,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     {mode==="compare" && <CompareEducation rows={local} kn={kn}/>}
     {mode==="review" && <BusinessReview rows={local} kn={kn}/>}
     {mode==="check" && <>
+      <DemandRadar kn={kn} radius={radius}/>
       <button className="hg-cta" onClick={()=>setMode("review")}>{t("Check businesses & duplicates","ಅಂಗಡಿ ಮತ್ತು ನಕಲು ಪರಿಶೀಲಿಸಿ")} →</button>
       <h2>{t("Directory gaps","ಪಟ್ಟಿಯ ಕೊರತೆಗಳು")}</h2>
       <p>{t("Help neighbours check places within","ಸ್ಥಳ ಪರಿಶೀಲಿಸಲು ಸಹಾಯ ಮಾಡಿ")} {radius} km.</p>
