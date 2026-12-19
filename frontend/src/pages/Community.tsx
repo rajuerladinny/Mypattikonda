@@ -5,7 +5,8 @@ import { request, type Notice } from "../api";
 import { NoticeItem } from "../components/NoticeList";
 import { OwnerOffers } from "./Business";
 import { OwnerGoldRates } from "../components/OwnerGoldRates";
-import { HighlightOffer, OwnerReport, trackTap } from "../components/Promo";
+import { OwnerDashboard } from "../components/OwnerDashboard";
+import { HighlightOffer, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
 import { useLang } from "../i18n";
@@ -505,7 +506,7 @@ export function OwnerPortal() {
   useEffect(() => {
     // The key is in the address after "#", so it never reaches server logs. Keep it for this tab only.
     const h = window.location.hash.slice(1);
-    if (h) { sessionStorage.setItem("ptk-owner", h); history.replaceState(null, "", "/owner"); }
+    if (h) { sessionStorage.setItem("ptk-owner", h); history.replaceState(history.state, "", window.location.pathname+window.location.search); }
     setKey(h || sessionStorage.getItem("ptk-owner") || "");
   }, []);
   const opts = { headers: { "X-Owner-Key": key, "X-Location": ooruSlug() } };
@@ -530,6 +531,7 @@ export function OwnerPortal() {
   return (
     <div className="wrap" style={{ maxWidth: 640 }}>
       <h1>{q.data.name_en}</h1>
+      <OwnerDashboard ownerKey={key} current={q.data.current} pending={!!q.data.pending_at}/>
       <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
         "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p>
       <OwnerGoldRates ownerKey={key} />
@@ -548,7 +550,6 @@ export function OwnerPortal() {
         {save.isSuccess && <p className="success" role="status">{pick("Sent! An editor will check and publish it.", "పంపాం! ఎడిటర్ పరిశీలించి ప్రచురిస్తారు.")}</p>}
         <div><button className="btn" disabled={save.isPending}>{pick("Send changes", "మార్పులు పంపండి")}</button></div>
       </form>
-      <OwnerReport ownerKey={key} />
       <OwnerEnquiries ownerKey={key} />
       <OwnerHallCalendar ownerKey={key} />
       <OwnerOffers ownerKey={key} />
