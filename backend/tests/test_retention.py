@@ -37,11 +37,11 @@ def test_old_and_used_readings_and_spent_pin_links_are_deleted_in_every_town(db)
                             expires_on=today - timedelta(days=36))])
         db.commit()
     assert retention.due_count(db, retention.RULES[0]) == 3
-    assert retention.run(db) == {"im-here": 3, "pin-links": 2, "apartment-checks": 0, "area-requests": 0}
+    assert retention.run(db) == {"im-here": 3, "pin-links": 2, "apartment-checks": 0, "closed-reports": 0, "area-requests": 0}
     assert [r.voter_hash for r in _all(db, ShopPositionTip)] == ["fresh"]
     assert [r.key_hash for r in _all(db, PinLink)] == ["a" * 64]
-    assert retention.run(db) == {"im-here": 0, "pin-links": 0, "apartment-checks": 0, "area-requests": 0}  # nothing left to do
-    assert retention.last_run["deleted"] == {"im-here": 0, "pin-links": 0, "apartment-checks": 0, "area-requests": 0}
+    assert retention.run(db) == {"im-here": 0, "pin-links": 0, "apartment-checks": 0, "closed-reports": 0, "area-requests": 0}  # nothing left to do
+    assert retention.last_run["deleted"] == {"im-here": 0, "pin-links": 0, "apartment-checks": 0, "closed-reports": 0, "area-requests": 0}
 
 
 def test_apartment_answers_go_once_decided_or_after_a_year(db):
@@ -72,7 +72,7 @@ def test_apartment_answers_go_once_decided_or_after_a_year(db):
 
 def test_privacy_page_lists_the_rules(client):
     got = client.get("/api/privacy/retention").json()
-    assert [r["key"] for r in got["rules"]] == ["im-here", "pin-links", "apartment-checks", "area-requests"]
+    assert [r["key"] for r in got["rules"]] == ["im-here", "pin-links", "apartment-checks", "closed-reports", "area-requests"]
     tip = got["rules"][0]
     assert tip["days"] == 30 and "11 m" in tip["what_en"] and "Deleted as soon as it has been used" in tip["why_en"]
     assert tip["what_kn"] and tip["why_kn"] and tip["what_te"] and tip["why_te"] and got["runs_every_hours"] == 6

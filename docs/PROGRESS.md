@@ -742,3 +742,14 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   Chosen without shop names or brand logos (a developer's advert and a named hospital were rejected).
 - The data notes (OpenStreetMap / Overture credits, "not verified" line, distance counts) moved from the top of the
   list to the bottom, in smaller text.
+
+## Map opens the exact spot; "Not here / closed?" on every card
+
+- Map button: places with a known position (OpenStreetMap, Overture, pilot pin, people standing there — about 93% of
+  the Kodigehalli list) open Google Maps at those coordinates instead of a name search; Walk uses them as the
+  destination. Places without a position (or only an estimate) still search by name. Only our own coordinates are sent.
+- "Not here / closed?" under each card: Closed for good / Not at this spot. Three phones on two connections hide the
+  place (kept, not deleted); an editor's report hides it at once. A phone can take its report back.
+  Hidden places are left out of every list (`withPositions`) and show under "Changed without an editor" with Restore.
+- Backend: `area_places.gone_on/gone_by`, table `area_place_gone` (migration 0083), `POST/DELETE /api/area-gone/{ref}`,
+  `POST /api/admin/area-gone/{ref}/restore`; reports deleted once hidden or after a year (privacy page lists it).
