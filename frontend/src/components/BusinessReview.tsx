@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { LocalRow } from "./areaData";
 import { exactSpot, localMapUrl, shopKey } from "./localRetail";
@@ -8,12 +8,35 @@ import { phoneOf, openNow } from "./placeDetails";
 import { placeMatcher } from "./placeMatch";
 import { isShopKind } from "./AddPlace";
 
+// One character inserted, deleted or substituted. Preserve numeric branch IDs.
+function spellingVariant(a:string,b:string):boolean{
+  if(a.length>b.length)return spellingVariant(b,a);
+  if(a.length<8||b.length-a.length>1||a===b||a.replace(/\D/g,"")!==b.replace(/\D/g,""))return false;
+  let i=0;
+  while(i<a.length&&a[i]===b[i])i++;
+  return a.slice(i+Number(a.length===b.length))===b.slice(i+1);
+}
 function pairs(rows:LocalRow[]){
   const groups=new Map<string,LocalRow[]>();
-  const hits:{a:LocalRow;b:LocalRow;distance?:number}[]=[];
+  const sites=new Map<string,LocalRow[]>();
+  const hits:{a:LocalRow;b:LocalRow;distance?:number;variant?:boolean}[]=[];
   for(const b of rows){
     const name=shopKey(b.name);
     if(name.length<4)continue;
+    const pin=exactSpot(b);
+    if(pin&&name.length>=8){
+      // Block by category and rounded length before checking precise coordinates.
+      for(const len of [name.length-1,name.length,name.length+1]){
+        for(const a of sites.get(b.category+"/"+len)??[]){
+          if(a.id===b.id||!spellingVariant(shopKey(a.name),name))continue;
+          const other=exactSpot(a)!;
+          const metres=metresBetween({lat:other[0],lon:other[1]},{lat:pin[0],lon:pin[1]});
+          if(metres<=50)hits.push({a,b,distance:Math.round(metres),variant:true});
+        }
+      }
+      const bucket=b.category+"/"+name.length;
+      sites.set(bucket,[...(sites.get(bucket)??[]),b]);
+    }
     const key=b.category+"/"+name;
     const group=groups.get(key)??[];
     for(const a of group){
@@ -28,7 +51,7 @@ function pairs(rows:LocalRow[]){
     group.push(b);
     groups.set(key,group);
   }
-  return hits;
+  return hits.sort((a,b)=>Number(!!b.variant)-Number(!!a.variant));
 }
 
 export function correction(row:LocalRow,topic:string,other?:LocalRow){
@@ -42,15 +65,23 @@ export function BusinessReview({rows,kn}:{rows:LocalRow[];kn:boolean}){
   const [query,setQuery]=useState("");
   const [page,setPage]=useState(5);
   const businesses=rows.filter(r=>isShopKind(r.category));
-  const matches=pairs(businesses);
+  const matches=useMemo(()=>pairs(businesses),[rows]);
+  const [variants,setVariants]=useState(false);
+  const review=variants?matches.filter(x=>x.variant):matches;
   const search=placeMatcher(query);
   const list=businesses.filter(r=>!query.trim()||search(r));
   return <>
     <h2>{t("Check a business","ಅಂಗಡಿ ಪರಿಶೀಲಿಸಿ")}</h2>
     <p>{t("Same names can mean separate branches. Editors review each report before making changes.","ಒಂದೇ ಹೆಸರಿನ ಬೇರೆ ಶಾಖೆಗಳಿರಬಹುದು. ಸಂಪಾದಕರು ವರದಿ ಪರಿಶೀಲಿಸುತ್ತಾರೆ.")}</p>
     <h3>{t("Possible duplicates","ಒಂದೇ ರೀತಿಯ ಹೆಸರುಗಳು")} · {matches.length}</h3>
-    {matches.map(({a,b,distance})=><div key={a.id+b.id} className="hg-box">
+    <div className="hg-chips">
+      <button aria-pressed={!variants} onClick={()=>setVariants(false)}>{t("All pairs","ಎಲ್ಲ ಜೋಡಿ")}</button>
+      <button aria-pressed={variants} onClick={()=>setVariants(true)}>{t("Similar spelling","ಸಮಾನ ಹೆಸರು")} · {matches.filter(x=>x.variant).length}</button>
+    </div>
+    {variants&&!review.length&&<p>{t("No spelling variants with pins within 50 m.","50 ಮೀ ಒಳಗೆ ಸಮಾನ ಹೆಸರುಗಳಿಲ್ಲ.")}</p>}
+    {review.map(({a,b,distance,variant})=><div key={a.id+b.id} className="hg-box">
       <strong>{a.name}</strong>
+      {variant&&<><small>{t("One character differs","ಒಂದು ಅಕ್ಷರ ವ್ಯತ್ಯಾಸ")}</small><strong>{b.name}</strong></>}
       <small>{distance===undefined?t("Same name · location check needed","ಒಂದೇ ಹೆಸರು · ಸ್ಥಳ ಪರಿಶೀಲಿಸಿ"):t("Pins apart by ","ಅಂತರ ")+distance+" m"}</small>
       {[a,b].map(r=><a key={r.id} className="hg-branch" target="_blank" rel="noreferrer" href={localMapUrl(r)}>{r.area} ↗</a>)}
       <Link className="hg-action" to={correction(a,"duplicate",b)}>{t("Report as duplicate","ನಕಲು ಎಂದು ವರದಿ ಮಾಡಿ")} →</Link>
