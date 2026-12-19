@@ -18,6 +18,7 @@ export function Education() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.education")}</nav>
       <h1>{t("edu.title")}</h1>
+      {bengaluru&&<Link className="btn" to="/neighbourhood?tab=home&show=compare">{lang==="kn"?"ಶಾಲೆ ಮತ್ತು ಕಾಲೇಜು ಹೋಲಿಸಿ":"Compare schools and colleges"} →</Link>}
       {cats.data?.map((c) => {
         const items = places.data?.items.filter((p) => p.category.slug === c.slug) ?? [];
         const local=bengaluru && isEducation(c.slug);

@@ -1,3 +1,4 @@
+import { placeMatcher } from "./placeMatch";
 import { loadFarPlaces, onFarPlaces } from "./areaData";
 import { placeGroups } from "./localPlaces";
 import { localAliases, localRetail, shopKey, walkingOrigins } from "./localRetail";
@@ -43,10 +44,11 @@ export async function createGuideSearch(){
 export function findEntries(term:string,engine?:Awaited<ReturnType<typeof createGuideSearch>>){
   const key=shopKey(term);
   if(!key)return [];
+  const smart=placeMatcher(term);
   const hits=engine?.query(term,directory.length)??[];
   const ids=new Set<number>();
   for(const h of hits)if(h.score>=hits[0].score-25)ids.add(Number(h.id));
-  index.forEach((fields,i)=>{if(fields.some(x=>shopKey(x).includes(key)))ids.add(i)});
+  index.forEach((fields,i)=>{if(fields.some(x=>shopKey(x).includes(key)) || smart(directory[i],localAliases(directory[i].name)))ids.add(i)});
   return [...ids].map(i=>directory[i]);
 }
 

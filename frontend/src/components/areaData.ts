@@ -11,7 +11,7 @@ import kodigehalli from "../../../data/places/kodigehalli.json" with { type: "js
    the 5 km view, a starting point away from Sowmya Sankalp, search, coverage and the offline copy. The lists below
    are filled in place when they arrive, and every list hook re-renders. */
 
-export type PositionSource = "editor" | "residents" | "pilot" | "osm" | "overture" | "estimate";
+export type PositionSource = "owner" | "photo" | "editor" | "residents" | "pilot" | "osm" | "overture" | "estimate";
 export type LocalRow = {
   id: string; name: string; category: string; type: string; area: string; band: number; list: string;
   lat?: number; lon?: number; pos?: PositionSource; acc?: number; batch?: number; note?: string;

@@ -38,3 +38,20 @@
 .hg-fix{gap:10px}
 @media(max-width:360px){.hg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hg .start-line-text small{color:#d6f1e3}.hg .hg-cta span{font-family:Arial,sans-serif}
+.hg .hg-branch{display:block;padding:8px 0;font-weight:500}
+.hg .hg-action{display:block;border-top:1px solid #dbe6df;margin-top:6px;padding-top:12px}
+.hg h3{font-size:1rem;margin:16px 0 9px}
+.hg-find,.edu-columns select{display:block;border:1px solid #9db5a8;border-radius:12px;background:white;font:inherit;color:#164334;width:100%;padding:11px;margin:6px 0 12px}
+.hg .hg-chips button[aria-pressed=true]{background:#115b45;color:white}
+.edu-pair{overflow-wrap:anywhere}
+.edu-pair h3{background:#e6f2eb;font-size:.83rem;padding:6px 10px;border-radius:9px}
+.edu-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:0 6px;font-size:.92rem}
+.edu-columns>*{min-width:0}
+.edu-columns strong,.edu-columns small{display:block}
+.edu-columns select{font-size:16px;text-overflow:ellipsis}
+.edu-pair details{padding:15px;border-radius:14px;background:white;margin:15px 0;border:1px solid #dbe6df}
+.edu-pair summary{cursor:pointer;font-weight:700}
+.edu-pair fieldset{min-width:0;margin:12px 0;border:none;padding:0}
+.edu-pair legend{font-weight:700}
+.hg .shop-here,.hg .shop-here-ask button{color:#115b45;background:#e4f3ea;padding:6px 12px;border-radius:14px}
+@media(max-width:385px){.hg nav{gap:3px}.hg nav button{font-size:.82rem}}

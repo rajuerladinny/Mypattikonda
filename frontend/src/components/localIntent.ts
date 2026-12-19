@@ -26,7 +26,7 @@ const samples = Object.entries(examples).flatMap(([category,list]) =>
   list.split("|").map(word=>({category,word,features:grams(word)}))).sort((a,b)=>b.word.length-a.word.length);
 
 export function interpret(question:string) {
-  const text = question.toLowerCase().normalize().replace(/(\d)\.(\d)/g,"$1decimal$2").replace(/[?!.,]/g," ").replace(/\s+/g," ").trim();
+  const text = question.toLowerCase().normalize().replace(/\b(skool|scool)\b/g,"school").replace(/(\d)\.(\d)/g,"$1decimal$2").replace(/[?!.,]/g," ").replace(/\s+/g," ").trim();
   const range = text.match(/(\d+)\s*(?:km|kilomet(?:re|er)s?|ಕಿಮೀ|కి\s*మీ|కిమీ)/);
   const radius = range ? Number(range[1]) : undefined;
   const open = /\bopen\b|ತೆರೆದ|ತೆರೆಯ|ఓపెన్|తెరిచ/.test(text);
