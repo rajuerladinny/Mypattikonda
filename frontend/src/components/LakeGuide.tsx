@@ -69,7 +69,12 @@ export function LakeGuide() {
       {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ "+lakeTypes.length+" ವಿಭಾಗಗಳು ↓" : "All "+lakeTypes.length+" categories ↓")}
     </button>
     <Link className="btn m-3" to="/neighbourhood">{kn ? "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "My apartment"} →</Link>
-    <Link className="btn btn-secondary m-3" to="/neighbourhood?tab=home">{kn ? "ನನ್ನ ಸುತ್ತಮುತ್ತ" : "My neighbourhood"} →</Link>
+    <Link className="btn m-3 border-[#e7af43] bg-[#ffdb92] font-bold text-[#103e35] shadow-md hover:bg-[#ffcf70] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#105943]" to="/neighbourhood?tab=home">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 21h20M4 21V9l5-4 5 4v12M8 21v-6h2v6M14 11h6v10M8 10h2m7 5h.5m-.5 3h.5"/>
+      </svg>
+      {kn ? "ನನ್ನ ಸುತ್ತಮುತ್ತ" : "My neighbourhood"} <span aria-hidden="true">→</span>
+    </Link>
     <CommunityLinks/>
   </section>;
 }
