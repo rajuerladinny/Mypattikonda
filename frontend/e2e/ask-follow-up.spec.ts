@@ -1,0 +1,30 @@
+import { test, expect } from "@playwright/test";
+
+test("local follow-ups preserve the landmark, allow a new subject and reset",async({page})=>{
+  await page.goto("/bengaluru/neighbourhood?tab=home&lang=en");
+  const guide=page.locator(".hg");
+  const click=(name:string)=>guide.getByRole("button",{name,exact:true}).click();
+  await click("Ask local");
+  const input=guide.getByLabel("Question");
+  const answer=guide.locator("[aria-live]");
+  const ask=async(value:string)=>{await input.fill(value);await input.press("Enter");};
+  await ask("schools beside Rose Woods");
+  await ask("What about 5 km?");
+  await expect(answer.locator("h2")).toHaveText(/Education .*5 km/);
+  await expect(answer).toContainText("Hello Kids Preschool");
+  await ask("1 ಕಿಮೀ ಒಳಗೆ");
+  await expect(answer.locator("h2")).toHaveText(/Education .*1 km/);
+  await ask("Groceries");
+  await expect(answer).not.toContainText("Rose Woods");
+  await ask("ఇప్పుడు ఓపెన్");
+  await expect(answer).toContainText("Only places with hours");
+  await click("Try 3 km");
+  await expect(answer).toContainText("Only places with hours");
+  await click("Any hours");
+  await expect(answer).not.toContainText("Only places with hours");
+  await click("New search");
+  await expect(answer).toHaveCount(0);
+  await ask("Schools");
+  await ask("within 2 km");
+  await expect(answer).toContainText("can’t confirm");
+});

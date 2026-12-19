@@ -53,3 +53,16 @@ export function interpret(question:string) {
   const name=(" "+cleaned+" ").replace(" "+token+" "," ").replace(/\b(restaurants?|biryani|breakfast)\b|బిర్యానీ|ಟಿಫಿನ್|ತಿಂಡಿ/g," ").trim();
   return {category:category || (veg || food ? "restaurants" : ""),name,open,radius,veg,food,unsupported};
 }
+
+// Only complete filter-only replies can inherit a search. A new name,
+// category or unsupported constraint must never silently reuse old results.
+export function followUp(value:string, previous:ReturnType<typeof interpret>){
+  if(previous.unsupported || !(previous.category || previous.name)) return;
+  const text=value.normalize().toLowerCase().replace(/[?.!]+$/,"").trim().replace(/\s+/g," ");
+  const range=text.match(/^(?:(?:what about|how about|expand to|within|try|show within) )?([135])\s*(?:km|kilomet(?:re|er)s?|ಕಿಮೀ|కి\s*మీ|కిమీ)(?: ಒಳಗೆ| లోపు)?$/);
+  if(range) return {...previous,radius:Number(range[1])};
+  if(/^(?:(?:only )?open now(?: only)?|which (?:are|ones are) open(?: now)?|ಈಗ ತೆರೆದಿರುವುದು|ఇప్పుడు ఓపెన్)$/.test(text))
+    return {...previous,open:true,radius:undefined};
+  if(/^(?:any hours|show all hours|ಎಲ್ಲ ಸಮಯ|అన్ని సమయాలు)$/.test(text))
+    return {...previous,open:false,radius:undefined};
+}

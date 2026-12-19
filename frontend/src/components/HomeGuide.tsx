@@ -10,7 +10,7 @@ import { openNow, dietOf, foodOf, phoneOf } from "./placeDetails";
 import { useFavourites, toggleFavourite } from "./favourites";
 import { ShopIcon } from "./ShopIcon";
 import { placeMatcher } from "./placeMatch";
-import { interpret } from "./localIntent";
+import { followUp, interpret } from "./localIntent";
 import { BusinessReview } from "./BusinessReview";
 import { CompareEducation } from "./CompareEducation";
 import { tools, NeighbourTools, type Tool } from "./NeighbourTools";
@@ -48,7 +48,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     .filter(r=>!r.fromAnchor && r.id!==home.id).sort((a,b)=>a.band-b.band),[positions,confirmed,home,far]);
   const local=rows.filter(r=>r.band<=radius*1000);
   const saved=local.filter(r=>stars.includes(r.id));
-  const intent=interpret(question);
+  const [intent,setIntent]=useState(()=>interpret(""));
   const results=select(local,intent,radius,kn);
   const [checkHours,setCheckHours]=useState(false);
   const shops=local.filter(r=>["kirana","pharmacies","restaurants","bakeries"].includes(r.category));
@@ -57,9 +57,11 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
   const missing=everyday.filter(c=>!local.some(r=>r.category===c));
   const ask=(value:string)=>{
     if(!value.trim())return;
-    const parsed=interpret(value);
+    const reply=followUp(value,intent);
+    const parsed=reply??interpret(value);
+    setIntent(parsed);
     const km=parsed.unsupported?radius:parsed.radius??radius;
-    setRadius(km);setQuestion(value);setDraft(value);setLimit(3);setMode("ask");
+    setRadius(km);if(!reply)setQuestion(value);setDraft("");setLimit(3);setMode("ask");
     if(!far||parsed.unsupported||select(rows,parsed,km,kn).length||!(parsed.name||parsed.category||parsed.open))return;
     const base=select(rows,{...parsed,open:false},km,kn);
     if(parsed.open && base.length && base.every(r=>openNow(r.id,kn)))return;
@@ -116,6 +118,14 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
       <small>English · ಕನ್ನಡ · తెలుగు</small>
       {question && <div aria-live="polite">{intent.unsupported?<p>{t("I can check names, categories and opening hours within 1, 3 or 5 km. I can’t confirm that request.","ಹೆಸರು, ವಿಭಾಗ ಮತ್ತು ಸಮಯ ಮಾತ್ರ ಲಭ್ಯ.")}</p>:<>
         <h2>{intent.category?intent.category==="schools"&&intent.name?t("Education","ಶಿಕ್ಷಣ"):categoryLabel(intent.category,kn):t("Matches","ಫಲಿತಾಂಶಗಳು")} · {results.length} · {radius} km</h2>
+        <small>{t("Search","ಹುಡುಕಾಟ")} · {question}</small>
+        <div className="hg-chips">
+          {(intent.category||intent.name)&&<>
+            {[1,3,5].filter(k=>k!==radius).map(k=><button key={k} onClick={()=>ask(k+" km")}>{t("Try","ಪ್ರಯತ್ನಿಸಿ")} {k} km</button>)}
+            <button onClick={()=>ask(intent.open?"Any hours":"Open now")}>{intent.open?t("Any hours","ಎಲ್ಲ ಸಮಯ"):t("Open now","ಈಗ ತೆರೆದಿರುವುದು")}</button>
+          </>}
+          <button onClick={()=>{setIntent(interpret(""));setQuestion("");setDraft("");setLimit(3);}}>{t("New search","ಹೊಸ ಹುಡುಕಾಟ")}</button>
+        </div>
         {intent.open && <small>{t("Only places with hours confirming they are open now.","ಈಗ ತೆರೆದಿರುವುದು ಖಚಿತವಾದ ಸ್ಥಳಗಳು ಮಾತ್ರ.")}</small>}
         {!results.length && <div className="hg-box">{t("No match in the available data. Try a wider range or suggest a place.","ಪಟ್ಟಿಯಲ್ಲಿ ಫಲಿತಾಂಶ ಇಲ್ಲ. ವ್ಯಾಪ್ತಿ ಹೆಚ್ಚಿಸಿ.")} <Link to="/add-place">{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")} →</Link></div>}
         {results.slice(0,limit).map(card)}
