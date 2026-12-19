@@ -1002,7 +1002,8 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await expect(panel.getByText("Sristi Global School")).toBeVisible();
   await expect(page.getByText(/\d+ places on our list · Verified/)).toBeVisible();
   await page.getByRole("button",{name:"Open now"}).click();
-  await expect(panel).toHaveCount(0);
+  await expect(panel.getByText("Sristi Global School")).toHaveCount(0);
+  await expect(panel.locator("article:not(:has(.shop-open.is-open))")).toHaveCount(0);
   await page.goto("/bengaluru/education?lang=en");
   await expect(page.getByText("Sristi Global School")).toBeVisible();
   await expect(page.getByText("SEA College",{exact:true})).toBeVisible();
@@ -1843,4 +1844,26 @@ test("late at night the badge says when the place opens, in Kannada too", async 
   const card = page.locator(".near-retail-list article", { hasText: "Khaaja Chowk" });
   await expect(card.getByTestId("open-now")).toHaveText("ಮುಚ್ಚಿದೆ · ನಾಳೆ ಬೆಳಿಗ್ಗೆ 7ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ");
   await expect(card.getByRole("link", { name: /^ಕರೆ ಮಾಡಿ: Khaaja Chowk/ })).toBeVisible();
+});
+
+test("Open now keeps local shops within the selected radius and excludes closed or unknown hours", async ({page}) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T06:30:00Z"));
+  const url = "/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=en&radius=3&open=1&q=";
+  const panel = page.locator(".near-retail-list");
+  await page.goto(url + "Khaaja+Chowk");
+  await expect(panel.getByText("Khaaja Chowk", {exact:true})).toBeVisible();
+  await expect(panel.locator(".shop-open.is-open")).toHaveCount(1);
+  await page.getByRole("button", {name:"1 km", exact:true}).click();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("button", {name:"5 km", exact:true}).click();
+  await expect(panel.getByText("Khaaja Chowk", {exact:true})).toBeVisible();
+  await page.goto(url + "Dot+Yum");
+  await expect(page.getByText(/Only places with known hours/)).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("button", {name:"Open now", exact:true}).click();
+  await expect(panel.getByText("Dot Yum", {exact:true})).toBeVisible();
+  await page.clock.setFixedTime(new Date("2026-12-21T19:30:00Z"));
+  await page.goto(url + "Khaaja+Chowk");
+  await expect(page.getByText(/Only places with known hours/)).toBeVisible();
+  await expect(panel).toHaveCount(0);
 });

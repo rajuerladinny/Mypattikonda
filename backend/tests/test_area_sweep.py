@@ -18,7 +18,7 @@ def test_another_town_in_the_address_drops_the_place():
 def test_a_distant_part_of_bengaluru_or_a_branch_name_needs_residents():
     assert sw.address_verdict("Okinawa", "Block 4, Dr Rajkumar Road, Rajajinagar Bengaluru") == "far"
     assert sw.address_verdict("Nandhini Restaurant Jayanagar", "Bengaluru IN-KA") == "far"
-    assert sw.address_verdict("Kanakapur", "MYSORE MAIN ROAD", "562117") is not None
+    assert sw.address_verdict("Kanakapur", "MYSORE MAIN ROAD", "562117") == "other-town"
 
 
 def test_local_places_and_food_styles_are_left_alone():
@@ -31,8 +31,24 @@ def test_local_places_and_food_styles_are_left_alone():
 
 
 def test_the_swept_places_are_gone_or_hidden_in_the_kodigehalli_list():
-    places = {p["name"]: p for p in json.loads((ROOT / "data/places/kodigehalli.json").read_text())["places"]}
-    for name in ("Apollo Pharmacy JN Road Dandeli", "Bank of Maharashtra", "Fresh and Honest Cafe"):
-        assert name not in places
+    rows = json.loads((ROOT / "data/places/kodigehalli.json").read_text())["places"]
+    places = {p["name"]: p for p in rows}
+    assert not {p["id"] for p in rows} & {k for k, (v, _) in sw.REVIEWED.items() if v == "other-town"}
+    # These specific Apollo and Bank branches were out of town. Other branches may be local.
+    assert not {p["id"] for p in rows} & {"ovt-5742a370-7e46-4640-8b5e-", "ovt-2fb118e3-f999-46a0-9d31-"}
     for name in ("Gobble Grill", "Marudhar Pharma", "Narayana Hrudayalaya", "Okinawa"):
         assert places[name].get("check") is True
+
+
+def test_reviews_do_not_transfer_to_same_named_branches():
+    old = "ovt-96a50ee3-10a4-4d46-8f98-"
+    rows = [{"id": old, "name": "Fresh Mart"}, {"id": "ovt-local", "name": "Fresh Mart"},
+            {"id": "added-shop", "name": "Local"}, {"id": "ovt-verified", "name": "Local", "verified": True}]
+    addr = {p["id"]: {"text": "Hassan", "postcode": ""} for p in rows[2:]}
+    assert set(sw.sweep_verdicts(rows, addr)) == {old}
+
+
+def test_pin_or_road_name_alone_cannot_hide_a_local_place():
+    assert sw.address_verdict("Grocery", "Whitefield", "562117") is None
+    assert sw.address_verdict("Grocery", "Old Mysore Road, Bengaluru") is None
+    assert sw.address_verdict("Grocery", "Mysore Road, Hassan") == "other-town"

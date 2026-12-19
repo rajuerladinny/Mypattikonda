@@ -7,7 +7,7 @@ Overture Maps sometimes pins a place near the area while its address is in anoth
 Pharmacy in Dandeli) or a distant part of Bengaluru. Reads the addresses of the list's Overture rows from the public
 Overture release (needs pyarrow) and applies `address_verdict`:
 * another town in the address: the place is removed (with its line in data/places/details/<area>.json);
-* a distant part of Bengaluru, a 562xxx PIN or a branch name ("... Jayanagar"): marked "check", hidden until residents
+* a distant part of Bengaluru, a branch name ("... Jayanagar"): marked "check", hidden until residents
   or an editor confirm it is really here.
 REVIEWED holds the few addresses no rule can read safely, each looked at by hand. Ids from residents (added-…) and
 places already confirmed by residents are never touched. Nothing comes from Google Maps.
@@ -36,22 +36,34 @@ FAR_AREA = re.compile(r"\b(ulsoor|halasuru|cambridge (main )?road|rajajinagar|dr
 
 def address_verdict(name: str, address: str, postcode: str = "") -> str | None:
     """"other-town" (drop it), "far" (residents check it) or None, from a place's own name and address."""
-    if OTHER_TOWN.search(address):
+    # Postcodes are unreliable. A road named after a town alone is ambiguous.
+    if re.search(r"\bmysore main road\b", address, re.I) and postcode.strip() == "562117":
         return "other-town"
-    if FAR_AREA.search(address) or FAR_AREA.search(name) or re.fullmatch(r"562\d{3}", postcode.strip()):
+    towns = re.sub(r"\b(?:mysore|mysuru|tumkur|tumakuru|chennai|hyderabad|mumbai) (?:main )?(?:road|rd)\b", "", address, flags=re.I)
+    if OTHER_TOWN.search(towns):
+        return "other-town"
+    if FAR_AREA.search(address) or FAR_AREA.search(name):
         return "far"
     return None
 
 # Looked at by hand: the address is plainly elsewhere, but no rule word says so.
+# Key manual decisions by source ID. A new branch can share the same name.
 REVIEWED = {
-    "Fresh Mart": ("other-town", "New Satara CHS, Sector 14, PIN 400709: Navi Mumbai"),
-    "Fresh and Honest Cafe": ("other-town", "Saibaba Colony, PIN 641011: Coimbatore"),
-    "Kesari punjab": ("other-town", "Maharaj Street, PIN 341125: Rajasthan"),
-    "Narayana Hrudayalaya": ("far", "258/A is the Bommasandra campus, about 25 km away"),
+    # Fresh Mart
+    "ovt-96a50ee3-10a4-4d46-8f98-": ("other-town", "New Satara CHS, Sector 14, PIN 400709: Navi Mumbai"),
+    # Fresh and Honest Cafe
+    "ovt-09372ca0-18c0-4fb6-8942-": ("other-town", "Saibaba Colony, PIN 641011: Coimbatore"),
+    # Kesari punjab
+    "ovt-495683c6-dcb1-4fb0-a635-": ("other-town", "Maharaj Street, PIN 341125: Rajasthan"),
+    # Narayana Hrudayalaya
+    "ovt-22ee218b-65c9-4eb4-afb1-": ("far", "258/A is the Bommasandra campus, about 25 km away"),
     # Rule words that are only landmarks or other branches here: kept.
-    "S R Child and Family Health Care": ("keep", "'Near Udupi Parkk Hotel' is a hotel's name"),
-    "Amuktamalyada - Telugu Meals & Biryani": ("keep", "Kundalahalli Gate, 'opposite Mysore Cafe'"),
-    "Mooch Marod": ("keep", "address lists all its branches, Whitefield among them"),
+    # S R Child and Family Health Care
+    "ovt-d998798c-f161-4044-afef-": ("keep", "'Near Udupi Parkk Hotel' is a hotel's name"),
+    # Amuktamalyada - Telugu Meals & Biryani
+    "ovt-5aa62874-be75-4ae1-b5b1-": ("keep", "Kundalahalli Gate, 'opposite Mysore Cafe'"),
+    # Mooch Marod
+    "ovt-b39ac634-2c77-43db-bd73-": ("keep", "address lists all its branches, Whitefield among them"),
 }
 
 
@@ -80,6 +92,20 @@ def overture_addresses(ids: set[str], anchor: tuple[float, float], radius_km: fl
     return out
 
 
+def sweep_verdicts(rows, addr):
+    verdicts = {}
+    for p in rows:
+        if not p["id"].startswith("ovt-") or p.get("confirmed") or p.get("verified"):
+            continue
+        got = addr.get(p["id"], {"text": "", "postcode": ""})
+        if p["id"] in REVIEWED:
+            if REVIEWED[p["id"]][0] != "keep":
+                verdicts[p["id"]] = REVIEWED[p["id"]]
+        elif v := address_verdict(p["name"], got["text"], got["postcode"]):
+            verdicts[p["id"]] = (v, (got["text"] or p["name"])[:90])
+    return verdicts
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--area", type=Path, required=True)
@@ -90,16 +116,7 @@ def main() -> None:
     data = json.loads(a.area.read_text(encoding="utf-8"))
     rows = [p for p in data["places"] if p["id"].startswith("ovt-")]
     addr = overture_addresses({p["id"] for p in rows}, (data["anchor"]["lat"], data["anchor"]["lon"]), a.radius, a.release)
-    verdicts = {}
-    for p in rows:
-        if p.get("confirmed") or p.get("verified"):
-            continue
-        got = addr.get(p["id"], {"text": "", "postcode": ""})
-        if p["name"] in REVIEWED:
-            if REVIEWED[p["name"]][0] != "keep":
-                verdicts[p["id"]] = REVIEWED[p["name"]]
-        elif v := address_verdict(p["name"], got["text"], got["postcode"]):
-            verdicts[p["id"]] = (v, (got["text"] or p["name"])[:90])
+    verdicts = sweep_verdicts(rows, addr)
     by_id = {p["id"]: p for p in data["places"]}
     for kind in ("other-town", "far"):
         print(f"\n{kind}: {sum(v[0] == kind for v in verdicts.values())}")
