@@ -34,6 +34,7 @@ const slimAreaLists: Plugin = {
     const m = /[\\/]data[\\/]places[\\/][^\\/?]+\.json(?:\?(near|far))?$/.exec(id);
     if (!m) return null;
     const data = JSON.parse(code);
+    if (!Array.isArray(data.places)) return null; // not a place list
     data.notes = [];
     data.places = data.places
       .filter((p: { band: number; category: string }) => !m[1] || (m[1] === "near") === isNear(p))
