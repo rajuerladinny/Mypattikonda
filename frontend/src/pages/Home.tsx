@@ -127,11 +127,14 @@ function DayStrip() {
   );
 }
 
+const AreaHome = lazy(() => import("../components/AreaHome"));
 const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
 
 export function Home() {
   const { t, pick, lang } = useLang();
   const { town } = useOoru();
+  const [areaSlug] = useMyArea();
+  const pilot = town.slug==="bengaluru" && ["","whitefield","kr-puram","kodigehalli-kr-puram"].includes(areaSlug);
   useTitle("");
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
@@ -154,8 +157,9 @@ export function Home() {
   return (
     <>
       <WelcomeTour />
-      <HomeHero gallery={gallery} />
-      <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
+      {pilot ? <Suspense fallback={<div className="wrap skeleton min-h-96" aria-busy="true" />}><AreaHome /></Suspense> : <HomeHero gallery={gallery} />}
+      {pilot && gallery.length>0 && <div className="town-gallery wrap mt-4 mb-10"><HeroSlides slides={gallery} /></div>}
+      <div className={pilot?"wrap mt-4":"wrap -mt-6 relative z-10"}><TownTicker /><PriceCardButton compact /></div>
       {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
