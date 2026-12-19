@@ -33,8 +33,7 @@ These are resized copies (1280 px wide) of the originals.
 ## Category banners (24 photos, Bengaluru place lists)
 
 Shown at the top of each Kodigehalli list (`CategoryHero.tsx`, list in `frontend/src/components/categoryPhotos.ts`).
-Files: `frontend/public/assets/photos/categories/<category>-480.webp` and `-960.webp`, resized from the Commons originals.
-Each banner says "Sample photo, not a listed place" and credits the photographer and licence with a link to the Commons page.
+Banners use 480px and 960px WebP files in `frontend/public/assets/photos/categories/`. Commons photos link to the original and credit the photographer and licence. The tailoring and laundry banner uses an AI-generated sample of a sewing machine and pressed shirts, labelled in English and Kannada.
 Picked to show the kind of place, without shop names or brand logos.
 
 | Category | Photographer | Licence | Commons page |
@@ -48,7 +47,7 @@ Picked to show the kind of place, without shop names or brand logos.
 | schools | Parvathisri | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:A_class_room.jpg) |
 | home-hardware | Bhaskaranaidu | Public domain | [link](https://commons.wikimedia.org/wiki/File:Household_articles.JPG) |
 | salons | Christopher John SSF from Stroud, NSW, Australia | CC BY 2.0 | [link](https://commons.wikimedia.org/wiki/File:Barbershop_at_Paharganj_%28Friar%27s_Balsam_Flickr%29.jpg) |
-| repairs-services | Kiran Jonnalagadda from Bangalore, India | CC BY-SA 2.0 | [link](https://commons.wikimedia.org/wiki/File:Roadside_Cobbler_in_Mcleodganj_in_2008.jpg) |
+| repairs-services | AI-generated sample | — | `tailoring-laundry` |
 | fruit-veg-flowers | Prof. Mohamed Shareef from Mysore | CC BY-SA 2.0 | [link](https://commons.wikimedia.org/wiki/File:Gudalur_fruit_stand%2C_India.jpg) |
 | gyms-yoga | Ramesh lalwani | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:A_group_of_people_performing_Yoga.jpg) |
 | pet-care | Lakshays | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:A_spitz_dog_born_in_India%2C_raised_in_Canada-_Shows_that_they_are_very_adaptable_to_the_environment-_2013-04-03_11-45.jpg) |

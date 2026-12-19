@@ -1,7 +1,10 @@
-/* Category banner photos: freely licensed pictures from Wikimedia Commons, self-hosted as webp under
+/* Category banner photos: Commons photos and labelled AI samples, self-hosted as webp under
    public/assets/photos/categories/<file>-480|960.webp. Generic scenes only: no shop names or brand logos, shown with
    a "Sample photo" label so no one takes them for a listed place. Sources and licences: docs/PHOTO_SOURCES.md. */
-export type CategoryPhoto = { file: string; alt: string; author: string; licence: string; source: string; focus?: string };
+export type CategoryPhoto = { file: string; alt: string; focus?: string } & (
+  | { generated: true; altKn: string }
+  | { generated?: false; author: string; licence: string; source: string }
+);
 
 export const CATEGORY_PHOTOS: Record<string, CategoryPhoto> = {
   "kirana": { file: "kirana", alt: "Sacks of dried red chillies and pulses in a provision shop", author: "Timothy A. Gonsalves", licence: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Pulses_Red_Chillies_Ooty_Market_Nilgiris_Aug25_A7CR_07122.jpg" },
@@ -13,7 +16,7 @@ export const CATEGORY_PHOTOS: Record<string, CategoryPhoto> = {
   "schools": { file: "schools", alt: "A classroom with benches, school bags and paper bunting", author: "Parvathisri", licence: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:A_class_room.jpg" },
   "home-hardware": { file: "home-hardware", alt: "Knives, sickles and stone grinders at a market stall", author: "Bhaskaranaidu", licence: "Public domain", source: "https://commons.wikimedia.org/wiki/File:Household_articles.JPG" },
   "salons": { file: "salons", alt: "Inside a neighbourhood barber shop", author: "Christopher John SSF from Stroud, NSW, Australia", licence: "CC BY 2.0", source: "https://commons.wikimedia.org/wiki/File:Barbershop_at_Paharganj_%28Friar%27s_Balsam_Flickr%29.jpg" },
-  "repairs-services": { file: "repairs-services", alt: "A roadside cobbler mending a shoe", author: "Kiran Jonnalagadda from Bangalore, India", licence: "CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Roadside_Cobbler_in_Mcleodganj_in_2008.jpg" },
+  "repairs-services": { file: "tailoring-laundry", generated: true, alt: "Sewing machine, thread and freshly pressed shirts", altKn: "ಹೊಲಿಗೆ ಯಂತ್ರ, ದಾರ ಮತ್ತು ಇಸ್ತ್ರಿ ಮಾಡಿದ ಅಂಗಿಗಳು" },
   "fruit-veg-flowers": { file: "fruit-veg-flowers", alt: "A stall piled with fresh vegetables", author: "Prof. Mohamed Shareef from Mysore", licence: "CC BY-SA 2.0", source: "https://commons.wikimedia.org/wiki/File:Gudalur_fruit_stand%2C_India.jpg" },
   "gyms-yoga": { file: "gyms-yoga", alt: "A group doing yoga in a park", author: "Ramesh lalwani", licence: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:A_group_of_people_performing_Yoga.jpg" },
   "pet-care": { file: "pet-care", alt: "A smiling white Spitz dog", author: "Lakshays", licence: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:A_spitz_dog_born_in_India%2C_raised_in_Canada-_Shows_that_they_are_very_adaptable_to_the_environment-_2013-04-03_11-45.jpg" },
