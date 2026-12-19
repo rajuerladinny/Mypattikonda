@@ -18,7 +18,7 @@ const path="/society/space/pool";
 const money=(p:number)=>"₹"+(p/100).toLocaleString("en-IN",{maximumFractionDigits:2});
 
 export function CollectiveBuy(props:Props){
-  const [open,setOpen]=useState(()=>["buy","savings"].includes(new URLSearchParams(location.search).get("show")??""));
+  const [open,setOpen]=useState(false);
   return <section className="panel my-4" aria-label="Collective buying">
     <button className="flex w-full items-center justify-between font-bold" aria-expanded={open} onClick={()=>setOpen(!open)}>
       {props.T(["Buy together","కలిసి కొందాం","ಒಟ್ಟಿಗೆ ಖರೀದಿಸಿ"])} <span>{open?"−":"+"}</span>

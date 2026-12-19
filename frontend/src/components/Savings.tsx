@@ -18,28 +18,17 @@ const valid = (r: Entry, names: Props["names"]) =>
   [r.paid, r.fees, r.rate ?? 0].every((x) => Number.isSafeInteger(x) && x >= 0 && x <= 100000000) &&
   (r.rate === null || r.rate > 0);
 
-async function ledgerKey(member:string){
-  const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode("mana-savings-v1/"+member));
-  return "mana-savings-"+Array.from(new Uint8Array(hash)).join("-");
-}
-
-export async function monthSavings(member:string){
-  const key=await ledgerKey(member);
-  const rows:Entry[]=JSON.parse(localStorage.getItem(key)??"[]");
-  const compared=rows.filter(row=>row.date.startsWith(today().slice(0,7))&&row.rate!==null);
-  if(!compared.length)return null;
-  const total=compared.reduce((sum,r)=>sum+(delta(r)??0),0);
-  return Number.isSafeInteger(total)?{amount:rupees(Math.abs(total)),extra:total<0}:null;
-}
-
 export function Savings({ member, ...props }: Props) {
   const [scope, setScope] = useState("");
   useEffect(() => {
     let active = true;
     async function prepare() {
       try {
-        const key=await ledgerKey(member);
-        if(active)setScope(key);
+        const hash = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode("mana-savings-v1/" + member),
+        );
+        if (active) setScope("mana-savings-" + Array.from(new Uint8Array(hash)).join("-"));
       } catch {
         if (active) setScope("error");
       }
@@ -53,7 +42,7 @@ export function Savings({ member, ...props }: Props) {
   if (scope === "error")
     return <p>{props.T(["Device storage unavailable", "నిల్వ అందుబాటులో లేదు", "ಸಂಗ್ರಹಣೆ ಲಭ್ಯವಿಲ್ಲ"])}</p>;
   return (
-    <details open={new URLSearchParams(location.search).get("show")==="savings"||undefined} className="mt-4 border-t pt-3">
+    <details className="mt-4 border-t pt-3">
       <summary className="cursor-pointer font-bold">
         {props.T(["My savings", "నా పొదుపు", "ನನ್ನ ಉಳಿತಾಯ"])}
       </summary>

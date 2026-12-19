@@ -52,7 +52,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
   const [home]=useStart(), positions=usePositions(), confirmed=useConfirmedRows(), far=useFarPlaces(true);
   const [mode,setMode]=useState<"home"|"ask"|"check"|"pulse"|"opportunities"|"compare"|"review"|"prices"|"rent"|Tool>(()=>{
     const selected=new URLSearchParams(location.search).get("show");
-    return selected==="check"||selected==="pulse"||selected==="opportunities"||selected==="rent"||selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
+    return selected==="pulse"||selected==="opportunities"||selected==="rent"||selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
   });
   const [requestCategory,setRequestCategory]=useState("");
   const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
