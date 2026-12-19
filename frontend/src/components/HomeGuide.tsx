@@ -1,3 +1,5 @@
+import { AskVoice } from "./AskVoice";
+import { priceQuestion } from "./priceQuestion";
 import { RetailPrices } from "./RetailPrices";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -55,7 +57,18 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
   const unknown=shops.filter(r=>!openNow(r.id,kn));
   const pins=local.filter(r=>!exactSpot(r));
   const missing=everyday.filter(c=>!local.some(r=>r.category===c));
+  const [priceItem,setPriceItem]=useState("tomato");
   const ask=(value:string)=>{
+    const price=priceQuestion(value);
+    if(price){
+      if(price.km)setRadius(price.km);
+      setPriceItem(price.id);
+      setMode("prices");
+      setDraft("");
+      setQuestion("");
+      setIntent(interpret(""));
+      return;
+    }
     if(!value.trim())return;
     const reply=followUp(value,intent);
     const parsed=reply??interpret(value);
@@ -104,7 +117,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
         return <Link key={c} to={links(c)}><ShopIcon kind={categoryIcon(c)}/><strong>{items.length}</strong>
           <span>{categoryLabel(c,kn)}</span><small>{items[0]?t("Within ","ಒಳಗೆ ")+band(items[0].band):t("No listings","ಪಟ್ಟಿ ಇಲ್ಲ")}</small></Link>;
       })}</div>
-      <button className="hg-cta" onClick={()=>setMode("prices")}>{t("Compare grocery prices","ದಿನಸಿ ಬೆಲೆ ಹೋಲಿಸಿ")} <span>→</span></button>
+      <button className="hg-cta" onClick={()=>{setPriceItem("tomato");setMode("prices");}}>{t("Compare grocery prices","ದಿನಸಿ ಬೆಲೆ ಹೋಲಿಸಿ")} <span>→</span></button>
       <button className="hg-cta" onClick={()=>setMode("ask")}>{t("Ask about nearby places","ಹತ್ತಿರದ ಸ್ಥಳಗಳ ಬಗ್ಗೆ ಕೇಳಿ")} <span>→</span></button>
       <h2>{t("Saved nearby","ಉಳಿಸಿದ ಸ್ಥಳಗಳು")} · {saved.length}</h2>
       {saved.length?saved.map(card):<p>{t("Tap ☆ on a place to keep it here on this phone.","ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲು ☆ ಒತ್ತಿ.")}</p>}
@@ -116,6 +129,8 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
       <form onSubmit={e=>{e.preventDefault();ask(draft);}}><input required maxLength={120} aria-label={t("Question","ಪ್ರಶ್ನೆ")} placeholder={t("Try “Schools within 1 km”","ಹತ್ತಿರದ ಶಾಲೆಗಳು")} value={draft} onChange={e=>setDraft(e.target.value)}/><button>{t("Ask","ಕೇಳಿ")} →</button></form>
       <div className="hg-chips">{prompts.map(p=><button key={p} onClick={()=>ask(p)}>{p}</button>)}</div>
       <small>English · ಕನ್ನಡ · తెలుగు</small>
+      <AskVoice kn={kn} fill={value=>{setDraft(value);if(intent.unsupported)setQuestion("");}}/>
+      <div className="hg-chips"><button onClick={()=>ask("Cheapest tomatoes today")}>{t("Cheapest tomatoes today","ಇಂದು ಟೊಮೇಟೊ ಬೆಲೆ")}</button></div>
       {question && <div aria-live="polite">{intent.unsupported?<p>{t("I can check names, categories and opening hours within 1, 3 or 5 km. I can’t confirm that request.","ಹೆಸರು, ವಿಭಾಗ ಮತ್ತು ಸಮಯ ಮಾತ್ರ ಲಭ್ಯ.")}</p>:<>
         <h2>{intent.category?intent.category==="schools"&&intent.name?t("Education","ಶಿಕ್ಷಣ"):categoryLabel(intent.category,kn):t("Matches","ಫಲಿತಾಂಶಗಳು")} · {results.length} · {radius} km</h2>
         <small>{t("Search","ಹುಡುಕಾಟ")} · {question}</small>
@@ -133,7 +148,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
       </>}</div>}
       <p>{t("Answers use local listings. Unanswered searches share only a category, radius and reason with editors.","ಸ್ಥಳೀಯ ಪಟ್ಟಿಯಿಂದ ಉತ್ತರಗಳು. ಫಲಿತಾಂಶ ಇಲ್ಲದಾಗ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಕಾರಣ ಮಾತ್ರ ಹಂಚಲಾಗುತ್ತದೆ.")}</p>
     </>}
-    {mode==="prices" && <RetailPrices rows={local} kn={kn}/>}
+    {mode==="prices" && <RetailPrices initial={priceItem} rows={local} kn={kn}/>}
     {mode==="compare" && <CompareEducation rows={local} kn={kn}/>}
     {mode==="review" && <BusinessReview rows={local} kn={kn}/>}
     {mode==="check" && <>

@@ -24,14 +24,14 @@ function readNotes(day:string):Quote[] {
   return [];
 }
 
-export function RetailPrices({rows,kn}:{rows:LocalRow[];kn:boolean}) {
+export function RetailPrices({rows,kn,initial="tomato"}:{rows:LocalRow[];kn:boolean;initial?:string}) {
   const day = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
-  return <Prices key={day} day={day} rows={rows} kn={kn}/>;
+  return <Prices key={day+initial} initial={initial} day={day} rows={rows} kn={kn}/>;
 }
 
-function Prices({day,rows,kn}:{day:string;rows:LocalRow[];kn:boolean}) {
+function Prices({initial,day,rows,kn}:{initial:string;day:string;rows:LocalRow[];kn:boolean}) {
   const t=(en:string,k:string)=>kn?k:en;
-  const [product,setProduct]=useState("tomato");
+  const [product,setProduct]=useState(initial);
   const [shop,setShop]=useState("");
   const [grams,setGrams]=useState("1000");
   const [price,setPrice]=useState("");
