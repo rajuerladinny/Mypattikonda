@@ -52,6 +52,31 @@ def test_unknown_pages_are_real_404s(client, site):
     assert 'content="noindex' in client.get("/search?q=x").text
 
 
+def test_every_app_page_is_known_to_the_server():
+    """A page the app shows but the server doesn't know gets a 404 status, and Google reports it as Not found."""
+    from pathlib import Path
+
+    from app import locations, seo
+
+    app_tsx = Path(__file__).resolve().parents[2] / "frontend" / "src" / "App.tsx"
+    if not app_tsx.exists():
+        pytest.skip("frontend not checked out")
+    for route in re.findall(r'path="([^"]+)"', app_tsx.read_text()):
+        if route == "*":
+            continue
+        parts = [p for p in route.strip("/").split("/") if p]
+        head = parts[0] if parts else ""
+        assert head in seo.ROUTES, route
+        assert max(len(parts) - 1, 0) in seo.ROUTES[head], route
+        assert not head or head in locations.RESERVED, route
+
+
+def test_owner_pin_link_opens_and_stays_out_of_search(client, site):
+    r = client.get("/pin")
+    assert r.status_code == 200
+    assert 'content="noindex' in r.text
+
+
 def test_place_page_content_and_breadcrumbs(client, site):
     page = client.get("/visit/mantralayam").text
     data = _jsonld(page)
