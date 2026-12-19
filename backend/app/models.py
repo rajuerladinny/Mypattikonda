@@ -2465,3 +2465,17 @@ class PoolQuote(LocationScoped, Base):
     product: Mapped[str] = mapped_column(String(24))
     minimum_kg: Mapped[int] = mapped_column(Integer)
     paise_per_kg: Mapped[int] = mapped_column(Integer)
+
+
+class PulseTotal(LocationScoped, Base):
+    """Completed weeks only. No individual keys or sub-threshold totals."""
+    __tablename__ = "pulse_totals"
+    __table_args__ = (
+        UniqueConstraint("location_id", "week", "radius", "category", name="uq_pulse_total"),
+        CheckConstraint("requests >= 3", name="pulse_public_minimum"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week: Mapped[date] = mapped_column(Date)
+    radius: Mapped[int] = mapped_column(Integer)
+    category: Mapped[str] = mapped_column(String(32))
+    requests: Mapped[int] = mapped_column(Integer)

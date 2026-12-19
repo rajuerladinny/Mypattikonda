@@ -21,11 +21,11 @@ export function useDemand(radius:number){
     queryFn:()=>request<Poll>("/neighbour-needs",{params:{radius}}),refetchInterval:60000,retry:1});
 }
 
-export function DemandRadar({kn,radius}:{kn:boolean;radius:number}){
+export function DemandRadar({kn,radius,initial=""}:{kn:boolean;radius:number;initial?:string}){
   const t=(en:string,k:string)=>kn?k:en;
   const client=useQueryClient();
   const [saved,setSaved]=useState(receipt);
-  const [category,setCategory]=useState("");
+  const [category,setCategory]=useState(initial);
   const query=useDemand(radius);
   const poll=query.data;
   const mine=saved?.week===poll?.week?saved:null;

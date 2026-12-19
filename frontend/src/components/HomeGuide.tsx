@@ -1,3 +1,4 @@
+import { Pulse, PulseLink } from "./Pulse";
 import { OpportunityMap } from "./OpportunityMap";
 import { BeforeRent } from "./BeforeRent";
 import { AskVoice } from "./AskVoice";
@@ -49,10 +50,11 @@ function select(rows:LocalRow[], intent:Intent, radius:number, kn:boolean){
 export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;setRadius:(n:number)=>void;back:()=>void}){
   const t=(en:string,k:string)=>kn?k:en;
   const [home]=useStart(), positions=usePositions(), confirmed=useConfirmedRows(), far=useFarPlaces(true);
-  const [mode,setMode]=useState<"home"|"ask"|"check"|"opportunities"|"compare"|"review"|"prices"|"rent"|Tool>(()=>{
+  const [mode,setMode]=useState<"home"|"ask"|"check"|"pulse"|"opportunities"|"compare"|"review"|"prices"|"rent"|Tool>(()=>{
     const selected=new URLSearchParams(location.search).get("show");
-    return selected==="opportunities"||selected==="rent"||selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
+    return selected==="pulse"||selected==="opportunities"||selected==="rent"||selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
   });
+  const [requestCategory,setRequestCategory]=useState("");
   const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
   const [limit,setLimit]=useState(3);
   const stars=useFavourites();
@@ -116,6 +118,8 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
   };
   const prompts=kn?["ಹತ್ತಿರದ ಶಾಲೆಗಳು","ಔಷಧಾಲಯ","ಕಿರಾಣಿ"]:["Schools near me","Open pharmacies","Groceries"];
   const links=(category:string)=>map+"&radius="+radius+"&category="+category;
+  if(mode==="pulse")return <Pulse kn={kn} radius={radius} setRadius={setRadius} back={()=>setMode("home")}
+    map={()=>setMode("opportunities")} ask={category=>{setRequestCategory(category);setMode("check");}}/>;
   return <div className="hg">
     <button className="hg-back" onClick={back}>← {t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</button>
     <h1>{t("My neighbourhood","ನನ್ನ ಸುತ್ತಮುತ್ತ")}</h1>
@@ -132,6 +136,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     </div>}
     {tools.map(([key])=>mode===key?<NeighbourTools key={key} mode={key} rows={local} card={card} radius={radius} home={home} kn={kn}/>:null)}
     {mode==="home" && <>
+      <PulseLink kn={kn} open={()=>setMode("pulse")}/>
       <button className="hg-cta" onClick={()=>setMode("rent")}>{t("Before you rent · Compare homes","ಬಾಡಿಗೆಗೆ ಮುನ್ನ ಮನೆ ಹೋಲಿಸಿ")} →</button>
       <h2>{t("Daily essentials","ದೈನಂದಿನ ಅಗತ್ಯಗಳು")}</h2>
       <div className="hg-chips">
@@ -195,7 +200,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     {mode==="opportunities" && <OpportunityMap kn={kn} radius={radius} rows={directory} ready={radius<=3||!!far} radar={()=>setMode("check")}/>}
     {mode==="check" && <>
       <button className="hg-cta" onClick={()=>setMode("opportunities")}>{t("Business opportunity map","ವ್ಯಾಪಾರ ಅವಕಾಶಗಳ ನಕ್ಷೆ")} →</button>
-      <DemandRadar kn={kn} radius={radius}/>
+      <DemandRadar initial={requestCategory} kn={kn} radius={radius}/>
       <button className="hg-cta" onClick={()=>setMode("review")}>{t("Check businesses & duplicates","ಅಂಗಡಿ ಮತ್ತು ನಕಲು ಪರಿಶೀಲಿಸಿ")} →</button>
       <h2>{t("Directory gaps","ಪಟ್ಟಿಯ ಕೊರತೆಗಳು")}</h2>
       <p>{t("Help neighbours check places within","ಸ್ಥಳ ಪರಿಶೀಲಿಸಲು ಸಹಾಯ ಮಾಡಿ")} {radius} km.</p>
