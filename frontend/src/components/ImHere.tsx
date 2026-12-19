@@ -9,7 +9,7 @@ import { refreshPositions } from "./myApartment";
 
 type State = "idle" | "ask" | "busy" | { done: string } | { error: string };
 
-export function ImHere({ id, name, kn, located }: { id: string; name: string; kn: boolean; located: boolean }) {
+export function ImHere({ id, name, kn, located, onSubmitted }: { id: string; name: string; kn: boolean; located: boolean; onSubmitted?:(saved:boolean)=>void }) {
   const [state, setState] = useState<State>("idle");
   const t = (en: string, k: string) => (kn ? k : en);
 
@@ -22,6 +22,7 @@ export function ImHere({ id, name, kn, located }: { id: string; name: string; kn
           body: { device: contestDevice(), lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy },
           auth: !!editorToken.get(),
         });
+        onSubmitted?.(r.saved);
         if (r.saved) await refreshPositions();
         setState({ done: r.saved
           ? t("Saved. Distances to this place now use its position.", "ಉಳಿಸಲಾಗಿದೆ. ಈ ಸ್ಥಳದ ದೂರವನ್ನು ಈಗ ಅದರ ಸ್ಥಾನದಿಂದ ಅಳೆಯಲಾಗುತ್ತದೆ.")
