@@ -29,12 +29,13 @@ residents check the information themselves, so a town doesn't need a full-time e
 <a id="status"></a>
 
 > **Status:** Live at **[mana-ooru.com](https://mana-ooru.com)** since 12 December 2026. Pattikonda (Kurnool
-> district, Andhra Pradesh) is the first town. Adoni, Kurnool, Guntakal, Gooty, Anantapur and Bengaluru are
-> set up as drafts. Screenshots are from the live site; the editor screen shows sample content.
+> district, Andhra Pradesh) is the first town. **Bengaluru** is live as **Namma Ooru** (ನಮ್ಮ ಊರು) in Kannada and
+> English, with a neighbourhood pilot in **Kodigehalli**. Adoni, Kurnool, Guntakal, Gooty and Anantapur are set up
+> as drafts. Screenshots are from the live site; the editor screen shows sample content.
 
 **What it does:** Residents find shops, today's market prices, the next bus, doctors' OPD timings, temple
 timings, emergency numbers, town notices, local and trending news, health alerts and farming advice, by
-typing or speaking in English or Telugu. They can send news,
+typing or speaking in English, Telugu or Kannada. They can send news,
 wishes, jobs, photos and corrections. Editors check what comes in before it goes public, and residents confirm
 places and bus times that came from the map.
 
@@ -140,12 +141,40 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the
 
 ## Recently added
 
+### Bengaluru pilot: Kodigehalli
+
+A neighbourhood guide for the streets around Kodigehalli, in Kannada and English: what's near **your** apartment,
+and how far.
+
+<p align="center">
+  <img src="docs/images/kodigehalli-list.webp" alt="Restaurants near Kodigehalli with a photo banner and closest picks" width="250">
+  &nbsp;
+  <img src="docs/images/kodigehalli-cards.webp" alt="Place cards with distance, Map button and the ⋯ menu open" width="250">
+  &nbsp;
+  <img src="docs/images/bengaluru-kannada.webp" alt="Bengaluru home page in Kannada" width="250">
+</p>
+
+- **3,200+ places in 24 groups** (food, groceries, doctors, schools, apartments, repairs and more) from
+  OpenStreetMap and Overture Maps, about 93% with an exact map position. Nothing is copied from Google Maps.
+- **Distances from where you live:** pick your apartment or use your phone's location; every list re-sorts by
+  walking distance and groups places as within 500 m, 1 km, 2 km and so on.
+- **Clean place cards:** each card shows the type, name, area and distance, with one **Map** button that opens the
+  exact spot (or **Walk** for directions from your apartment). **Edit info** and **Not here / closed?** sit
+  behind the ⋯ button.
+- **Residents keep it right:** three phones saying a place has closed or moved hide it (an editor can restore it);
+  anyone can add a missing shop or apartment, and neighbours confirm it.
+- **Photo banners for every category,** freely licensed from Wikimedia Commons, marked "Sample photo, not a listed
+  place", with the photographer's credit.
+- **Search engines:** every page the app shows is known to the server, so Google never gets a false
+  "Not found"; private pages and forms stay out of search.
+
+### Earlier
+
 - **Health alerts (`/nipah`):** when health news is fresh (under 10 days old), a banner on Home and News and
   the first line of the town ticker point to a page with precautions, symptoms, when to go to hospital and
-  live news. The first alert covers the Nipah virus cases in Telangana and Andhra Pradesh (December 2026).
-- **Trending news, fixed:** trending headlines now keep Google News' own order instead of newest-first, add
-  Andhra Pradesh, Telangana and Karnataka feeds, and pin a **big story** when six or more publishers carry
-  the same name (a person, place or event) within 48 hours.
+  live news.
+- **Trending news:** keeps Google News' own order, adds Andhra Pradesh, Telangana and Karnataka feeds, and pins
+  a **big story** when six or more publishers carry the same name within 48 hours.
 - **Modern farming for young people (`/agri`):** natural and organic farming basics, small agri business
   ideas, free training, government schemes and live farming news.
 - **Market prices from data.gov.in:** with a free `DATA_GOV_API_KEY`, Agmarknet prices import automatically
@@ -178,6 +207,9 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the
 - [x] Health alerts, trending news with a pinned big story, and a farming section for young people
 - [x] Browser tests for every public page, and a production image check on GitHub
 - [x] Go live at mana-ooru.com (12 December 2026)
+- [x] Bengaluru live as Namma Ooru, with the Kodigehalli neighbourhood pilot (3,200+ places, distances from your apartment)
+- [x] Residents report closed or moved places; exact map spots; photo banners for every category
+- [ ] Opening hours and quick checks by residents for Kodigehalli places
 - [ ] First editors in Pattikonda, and the Facebook and Instagram pages
 - [ ] Telugu review of all text by a native speaker
 - [ ] Publish Adoni, then the other draft towns

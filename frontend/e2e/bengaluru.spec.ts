@@ -508,7 +508,7 @@ test("Kodigehalli list search avoids tiles and preserves filters across views", 
   await expect(page.getByRole("link",{name:/Search Google Maps/})).toHaveAttribute("href",/Oceanus%20Classic/);
   await page.getByRole("button",{name:"Expand to 5 km"}).click();
   await expect(page.getByText(/Verified places within 5 km/)).toBeVisible();
-  await page.getByLabel("More options").click();
+  await page.getByLabel("More options", { exact: true }).click();
   await page.getByRole("button",{name:"Copy link"}).click();
   await expect(page.getByText("Link copied")).toBeVisible();
   const url = new URL(await page.evaluate(()=>sessionStorage.getItem("test-copy")!));
@@ -926,6 +926,7 @@ test("Kodigehalli illustrated cards route corrections and missing shops for revi
   const first=page.locator(".near-retail-list article").first();
   await expect(first.getByText("Life Plus Pharma")).toBeVisible();
   await expect(first.locator(".shop-symbol svg")).toBeVisible();
+  await first.getByRole("button",{name:"More options for Life Plus Pharma"}).click();
   await first.getByRole("link",{name:"Correct Life Plus Pharma"}).click();
   await expect(page.locator("#msg")).toHaveValue(/Life Plus Pharma.*Sadaramangala Road/);
   await page.goto("/bengaluru/neighbourhood?lang=en");
@@ -1733,10 +1734,14 @@ test("the Map button opens the exact spot, and a card can be reported closed or 
   await page.locator(".near-retail footer").getByRole("button", { name: /See all/ }).click();
   const exact = page.locator(".near-retail-list .shop-map[data-exact]").first();
   expect(await exact.getAttribute("href")).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=1[23]\.\d+%2C77\.\d+$/);
+  // Edit info and Not here sit behind the card's ⋯ button.
+  await expect(card.getByRole("link", { name: /^Correct / })).toHaveCount(0);
+  await card.getByRole("button", { name: /^More options for / }).click();
+  await expect(card.getByRole("link", { name: /^Correct / })).toBeVisible();
+  await card.getByRole("button", { name: /Not here or closed/ }).click();
   const report = card.getByTestId("not-here");
-  await report.getByRole("button", { name: /Not here or closed/ }).click();
   await report.getByRole("button", { name: "Closed for good" }).click();
   await expect(report).toContainText("hidden once 3 neighbours say the same (1/3 so far)");
   await report.getByRole("button", { name: "Undo" }).click();
-  await expect(report.getByRole("button", { name: /Not here or closed/ })).toBeVisible();
+  await expect(card.getByTestId("not-here")).toHaveCount(0);
 });
