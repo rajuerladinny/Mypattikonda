@@ -11,7 +11,17 @@
 | M21 · Collective buying | Approved residents pool quantities and compare an association quote. No checkout or payment | Merged in #240 |
 | M22 · Local savings | Monthly receipt comparisons including fees, stored in the member’s browser | Merged in #241 |
 | M23 · Opportunity map | Compare requests against mapped services at 1, 3 and 5 km around Sowmya Sankalp | Merged in #242 |
-| M24 · Neighbourhood Pulse | Responsive weekly dashboard, completed-week comparisons and reviewed directory changes | Included in this revision |
+| M24 · Neighbourhood Pulse | Responsive weekly dashboard, completed-week comparisons and reviewed directory changes | Merged in #243 |
+| M25 · Neighbourhood homepage | First-screen neighbourhood and map actions, six shortcuts, weekly summary and mobile navigation | Included in this revision |
+
+### M25 release notes
+
+- The [Bengaluru home page](https://mana-ooru.com/bengaluru/) leads with the Kodigehalli pilot when no area is saved or when Whitefield, KR Puram or Kodigehalli is selected. Other area selections keep the city home page.
+- The hub opens Pulse, Buy together, My savings, Demand radar, Before you rent and Opportunity map. The 24-category directory and community links remain below it.
+- Published weekly requests and verified changes use a fixed 3 km radius around Sowmya Sankalp. Active mapped offers use 3 km around the selected starting point. Unavailable numbers stay hidden.
+- Buy together and My savings use the existing approval flow. Members explicitly reveal the current month's comparison in their browser. No receipt data goes into the public dashboard.
+- The Bengaluru mobile bar provides Home, Nearby, My Area, Market and More. It leaves space for device safe areas and hides during text input and modal interactions.
+- Regression checks in `frontend/e2e/area-home.spec.ts` cover the phone viewport in English and Kannada, shortcuts, member privacy, location picker and desktop layout. No schema changes.
 
 ### M24 release notes
 

@@ -143,6 +143,12 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the
 
 ### Bengaluru pilot: Kodigehalli
 
+**[Explore the Bengaluru homepage](https://mana-ooru.com/bengaluru/)**
+
+In the Kodigehalli pilot, **My neighbourhood** and **Map** are above the category grid. Change the starting apartment in the banner. The six shortcuts take you to Pulse, member buying pools, personal savings, weekly requests, home comparisons and the opportunity map. On mobile, use **My Area** to return to the neighbourhood guide.
+
+The weekly summary shows published requests and verified changes within 3 km of Sowmya Sankalp. The nearby offers count follows the selected starting point. Personal savings remain hidden until an approved member chooses to see them on their own device.
+
 **[Open Neighbourhood Pulse](https://mana-ooru.com/bengaluru/neighbourhood?tab=home&show=pulse&lang=en)** · [Progress and release notes](docs/PROGRESS.md)
 
 Choose 1, 3 or 5 km around Sowmya Sankalp. Pulse brings together this week's public requests, newly confirmed places and updated map pins. Open a place for directions or select a previous request to review it before voting again. The Opportunity Map compares demand and directory coverage. A missing listing alone cannot establish a business opportunity.

@@ -12,7 +12,7 @@ import { ANCHOR, hasPosition } from "../components/myApartment";
 import { useFarPlaces } from "../components/areaData";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { api, request } from "../api";
 import { useAreas } from "../components/AreaBar";
 import { AskDirectory } from "../components/AskDirectory";
@@ -43,6 +43,7 @@ export function Neighbourhood() {
 }
 
 function Dashboard() {
+  const navigation=useLocation();
   const {lang,pick,locale}=useLang();
   const t=(en:string,kn:string)=>lang==="kn"?kn:en;
   useTitle(t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್"));
@@ -79,7 +80,7 @@ function Dashboard() {
   const unavailable=t("Could not refresh. Please check your connection.","ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.");
   const ready=true;
   const hasReferences=offset!=null && localRetail.some(s=>matchesLocalCategory(cat,s.category) && s.band/1000+offset<=radius);
-  if(params.get("tab")==="home")return <HomeGuide kn={lang==="kn"} radius={radius} setRadius={setRadius} back={()=>setParams({tab:"near"})}/>;
+  if(params.get("tab")==="home")return <HomeGuide key={navigation.key} kn={lang==="kn"} radius={radius} setRadius={setRadius} back={()=>setParams({tab:"near"})}/>;
   return <div className="resident wrap">
     <LocationFirst/>
     <p className="resident-kicker">{t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</p>

@@ -36,28 +36,12 @@ export function lakeCategories(key: string | null) {
   return key === "places-of-worship" ? [key,"temples"] : [key];
 }
 
-export function LakeGuide() {
+export function LakeGuide({after}:{after?:import("react").ReactNode}) {
   const kn = useLang().lang === "kn";
   const [expanded, setExpanded] = useState(false);
   const map = "/map?pilot=kodigehalli";
   return <section className="lake-guide" lang={kn ? "kn" : "en"} aria-labelledby="lake-heading">
-    <div className="lake-scene">
-      <div>
-        <span>{kn ? "ವೈಟ್‌ಫೀಲ್ಡ್ · ಕೆಆರ್ ಪುರಂ" : "Whitefield · KR Puram"}</span>
-        <h3 id="lake-heading">{kn ? "ಕೊಡಿಗೇಹಳ್ಳಿ ಸುತ್ತಮುತ್ತ" : "Explore Kodigehalli"}</h3>
-        <p>{kn ? "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ನಿಂದ 1, 3 ಅಥವಾ 5 ಕಿಮೀ ಒಳಗಿನ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ." : "Find checked places within 1, 3 or 5 km of Sowmya Sankalp Apartment."}</p>
-        <Link to={map}>{kn ? "ಕೊಡಿಗೇಹಳ್ಳಿ ನಕ್ಷೆ" : "Kodigehalli map"} <span aria-hidden>↗</span></Link>
-      </div>
-      <svg preserveAspectRatio="xMaxYMax slice" viewBox="0 0 420 200" aria-hidden="true">
-        <circle cx="287" cy="75" r="52" fill="#ffce79"/>
-        <path fill="#639c88" d="M30 145V99h41v46h12V68h32v75h32V92h16v-9h22v63h41V72h30v75h18v-37h43v35h26V89h38v53h39v45H30z"/>
-        <path fill="#205744" d="M0 160Q17 115 62 134Q90 79 145 134Q205 92 237 136Q265 112 311 133Q329 86 371 118Q391 74 420 103V170H0Z"/>
-        <path fill="#76bca8" d="M0 150Q100 136 208 150T420 144V200H0Z"/>
-        <path stroke="#ffe6a6" strokeWidth="3" strokeLinecap="round" d="M267 162h46m-60 8h42m-14 9h46m-69 10h39"/>
-        <path fill="#103f37" d="M0 150q80 11 161 50H0ZM420 163q-61 11-88 37h88Z"/>
-        <path fill="none" stroke="#164336" strokeWidth="3" strokeLinecap="round" d="M153 45q8-3 14 5 4-9 14-10m6 22q6-2 10 4 4-7 11-8"/>
-      </svg>
-    </div>
+    <h2 id="lake-heading">{kn?"ಕೊಡಿಗೇಹಳ್ಳಿ ಸುತ್ತಮುತ್ತ":"Explore Kodigehalli"}</h2>
     <div className="lake-types" id="lake-types">
       {lakeTypes.slice(0,expanded ? undefined : 6).map(([id,en,local,path]) =>
         <Link key={id} to={map+"&view=list&category="+id}>
@@ -68,8 +52,7 @@ export function LakeGuide() {
     <button type="button" aria-controls="lake-types" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>
       {expanded ? (kn ? "ಕಡಿಮೆ ತೋರಿಸಿ ↑" : "Show fewer ↑") : (kn ? "ಎಲ್ಲ "+lakeTypes.length+" ವಿಭಾಗಗಳು ↓" : "All "+lakeTypes.length+" categories ↓")}
     </button>
-    <Link className="btn m-3" to="/neighbourhood">{kn ? "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "My apartment"} →</Link>
-    <Link className="btn btn-secondary m-3" to="/neighbourhood?tab=home">{kn ? "ನನ್ನ ಸುತ್ತಮುತ್ತ" : "My neighbourhood"} →</Link>
+    {after}
     <CommunityLinks/>
   </section>;
 }

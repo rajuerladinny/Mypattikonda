@@ -57,12 +57,17 @@ export function SocietySpace() {
     setWho(member ? { "X-Member-Key": member } : assoc ? { "X-Society-Key": assoc } : {});
   }, []);
   if (!who) return null;
+  const shortcut = new URLSearchParams(location.search).get("show");
   return (
     <div className="wrap" style={{ maxWidth: 720 }}>
       <h1>🏢 {T(["Members space", "సభ్యుల స్థలం", "ಸದಸ್ಯರ ಸ್ಥಳ"])}</h1>
       <p className="small muted">{T(["Only approved residents of your association can see this page. Don't share flat numbers, door codes or other private details.",
         "మీ సంఘం ఆమోదించిన నివాసితులు మాత్రమే ఈ పేజీ చూడగలరు. ఫ్లాట్ నంబర్లు, డోర్ కోడ్‌లు లాంటి ప్రైవేట్ వివరాలు పంచుకోకండి.",
         "ನಿಮ್ಮ ಸಂಘ ಅನುಮೋದಿಸಿದ ನಿವಾಸಿಗಳು ಮಾತ್ರ ಈ ಪುಟ ನೋಡಬಹುದು. ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ, ಬಾಗಿಲು ಕೋಡ್ ಮುಂತಾದ ಖಾಸಗಿ ವಿವರ ಹಂಚಬೇಡಿ."])}</p>
+      {ooruSlug()==="bengaluru" && !("X-Member-Key" in who) && (shortcut==="savings" || (shortcut==="buy" && !Object.keys(who).length)) &&
+        <p className="panel panel-mist">{shortcut==="savings"
+          ? T(["My savings opens with an approved resident link. Purchase history stays in the browser where you recorded it.","నా పొదుపు కోసం ఆమోదించిన సభ్యుల లింక్ అవసరం. చరిత్ర మీ బ్రౌజర్‌లో ఉంటుంది.","ನನ್ನ ಉಳಿತಾಯ ನೋಡಲು ಅನುಮೋದಿತ ನಿವಾಸಿಯ ಲಿಂಕ್ ಬೇಕು. ಖರೀದಿಯ ವಿವರಗಳು ದಾಖಲಿಸಿದ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ."])
+          : T(["Join your apartment community to buy together. Your association must approve your membership first.","కలిసి కొనడానికి సంఘం ఆమోదం అవసరం.","ಒಟ್ಟಿಗೆ ಖರೀದಿಸಲು ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸಂಘದ ಅನುಮೋದನೆ ಬೇಕು."])}</p>}
       {Object.keys(who).length ? <Board who={who} onForget={() => { save(MEMBER_STORE, ""); setWho({}); }} /> : <>{ooruSlug()==="bengaluru" && <AssociationSteps resident/>}<JoinSpace /></>}
     </div>
   );
