@@ -20,7 +20,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from . import services as svc
-from .models import NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPositionTip
+from .models import PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPositionTip
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -108,6 +108,14 @@ RULES: tuple[Rule, ...] = (
          "వారపు విభాగం, దూరం, బ్రౌజర్ కీ హ్యాష్.",
          "కీకి ఒక ఓటు. వారం తర్వాత తొలగిస్తాం.",
          NeighbourNeed, lambda today: NeighbourNeed.week <= today - timedelta(days=7)),
+    Rule("pool-interest", 7, "Member grocery quantities.", "ಸದಸ್ಯರ ದಿನಸಿ ಪ್ರಮಾಣ.",
+         "Combine quantities until Sunday. Delete after the week ends.", "ವಾರದ ಬಳಿಕ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "సభ్యుల సరుకు పరిమాణం.", "వారం తర్వాత తొలగిస్తాం.",
+         PoolInterest, lambda today: PoolInterest.week <= today - timedelta(days=7)),
+    Rule("pool-quotes", 7, "Association price and minimum quantity.", "ಸಂಘದ ಬೆಲೆ ಮತ್ತು ಕನಿಷ್ಠ ಪ್ರಮಾಣ.",
+         "Show this week's volume price. Delete after the week ends.", "ವಾರದ ಬಳಿಕ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "సంఘం ధర, కనీస పరిమాణం.", "వారం తర్వాత తొలగిస్తాం.",
+         PoolQuote, lambda today: PoolQuote.week <= today - timedelta(days=7)),
 )
 
 last_run: dict[str, object] = {}

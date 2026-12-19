@@ -1,3 +1,4 @@
+import { CollectiveBuy } from "../components/CollectiveBuy";
 import { AskPrivately, EnquiryInbox, type Enquiry, type EnquiryAction } from "./MarketEnquiries";
 import { ListingCard, ListingFields, MarketFilters, emptyFilter, listingData, matchesMarket, type Market } from "./MemberMarket";
 import { AssociationSteps } from "../components/LocalOnboarding";
@@ -160,6 +161,7 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
           {compose?T(["Cancel","రద్దు","ರದ್ದು"]):T(["List an item","వస్తువును చేర్చండి","ವಸ್ತು ಸೇರಿಸಿ"])}
         </button>
       </div>}
+      {market && !compose && ooruSlug()==="bengaluru" && <CollectiveBuy who={who} admin={isAssoc} T={T}/>}
       {market && !compose && <EnquiryInbox {...controls} rows={enquiries} locale={locale}
         error={enquiry.variables?.kind!=="ask"?enquiry.error?.message:undefined}/>}
       {(!market || compose) && <form className="panel form" style={{ maxWidth: "none" }} onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); post.mutate(new FormData(e.currentTarget)); }}>
