@@ -43,7 +43,7 @@ Picked to show the kind of place, without shop names or brand logos.
 | restaurants | Kashmira3091 | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Chitpavan_Brahmin_Thali.jpg) |
 | cafes-juice | Andy Li | CC0 | [link](https://commons.wikimedia.org/wiki/File:Chai_latte_%28before_straining%29_-_ease_2025-08-29.jpg) |
 | bakeries | Forestowlet | CC0 | [link](https://commons.wikimedia.org/wiki/File:Breadmaking122.JPG) |
-| hospitals | Ncsi24 | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Instal%C2%B7lacions_de_l%27Hospital_de_Sant_Joan_Desp%C3%AD.jpg) |
+| hospitals | Biswarup Ganguly | CC BY 3.0 | [link](https://commons.wikimedia.org/wiki/File:Blood_Pressure_Check_-_Howrah_-_2015-04-12_7599.JPG) |
 | tuition-preschools | Pamathai | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:A_nursery_in_Ambejogai%2C_Maharshtra.jpg) |
 | schools | Parvathisri | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:A_class_room.jpg) |
 | home-hardware | Bhaskaranaidu | Public domain | [link](https://commons.wikimedia.org/wiki/File:Household_articles.JPG) |
@@ -62,7 +62,7 @@ Picked to show the kind of place, without shop names or brand logos.
 | malls-entertainment | Ganesh Mohan T | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:City_centre_mall_Guwahati_02.jpg) |
 | banks-atms | Bhaskaranaidu | Public domain | [link](https://commons.wikimedia.org/wiki/File:11_types_of_coins.JPG) |
 | transport-stops | Sherwin1995 | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:Bangaloreee_metero.jpg) |
-| auto-repair | Gtankam | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Collage_pneus2.jpg) |
+| auto-repair | Superbmust | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:Tire_shop_by_the_highway%2C_Tamil_Nadu.jpg) |
 
 ## Optional extras on Commons (not added)
 

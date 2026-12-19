@@ -759,3 +759,8 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   Hidden places are left out of every list (`withPositions`) and show under "Changed without an editor" with Restore.
 - Backend: `area_places.gone_on/gone_by`, table `area_place_gone` (migration 0083), `POST/DELETE /api/area-gone/{ref}`,
   `POST /api/admin/area-gone/{ref}/restore`; reports deleted once hidden or after a year (privacy page lists it).
+
+## Hospitals and auto-repair banners now photographed in India
+- The hospital banner (a ward in Spain) and the auto-repair banner (tyre repair in Cameroon) visibly showed another country.
+  Replaced with a blood-pressure check in Howrah, West Bengal (Biswarup Ganguly, CC BY 3.0) and a roadside tyre shop in
+  Tamil Nadu (Superbmust, CC BY-SA 3.0). The three close-ups shot abroad (tea, pencils, a dog) stay, since nothing in them looks foreign.

@@ -8,7 +8,7 @@ export const CATEGORY_PHOTOS: Record<string, CategoryPhoto> = {
   "restaurants": { file: "restaurants", alt: "A vegetarian meal served on a banana leaf", author: "Kashmira3091", licence: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Chitpavan_Brahmin_Thali.jpg" },
   "cafes-juice": { file: "cafes-juice", alt: "Tea brewing in a café", author: "Andy Li", licence: "CC0", source: "https://commons.wikimedia.org/wiki/File:Chai_latte_%28before_straining%29_-_ease_2025-08-29.jpg" },
   "bakeries": { file: "bakeries", alt: "Fresh bread buns stacked in a bakery", author: "Forestowlet", licence: "CC0", source: "https://commons.wikimedia.org/wiki/File:Breadmaking122.JPG" },
-  "hospitals": { file: "hospitals", alt: "A clean hospital ward with beds", author: "Ncsi24", licence: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Instal%C2%B7lacions_de_l%27Hospital_de_Sant_Joan_Desp%C3%AD.jpg" },
+  "hospitals": { file: "hospitals", alt: "A doctor checking a patient's blood pressure with a stethoscope", author: "Biswarup Ganguly", licence: "CC BY 3.0", source: "https://commons.wikimedia.org/wiki/File:Blood_Pressure_Check_-_Howrah_-_2015-04-12_7599.JPG" },
   "tuition-preschools": { file: "tuition-preschools", alt: "Young children with slates in a nursery class", author: "Pamathai", licence: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:A_nursery_in_Ambejogai%2C_Maharshtra.jpg" },
   "schools": { file: "schools", alt: "A classroom with benches, school bags and paper bunting", author: "Parvathisri", licence: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:A_class_room.jpg" },
   "home-hardware": { file: "home-hardware", alt: "Knives, sickles and stone grinders at a market stall", author: "Bhaskaranaidu", licence: "Public domain", source: "https://commons.wikimedia.org/wiki/File:Household_articles.JPG" },
@@ -27,5 +27,5 @@ export const CATEGORY_PHOTOS: Record<string, CategoryPhoto> = {
   "malls-entertainment": { file: "malls-entertainment", alt: "Inside a shopping mall", author: "Ganesh Mohan T", licence: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:City_centre_mall_Guwahati_02.jpg" },
   "banks-atms": { file: "banks-atms", alt: "Indian rupee coins", author: "Bhaskaranaidu", licence: "Public domain", source: "https://commons.wikimedia.org/wiki/File:11_types_of_coins.JPG" },
   "transport-stops": { file: "transport-stops", alt: "A Namma Metro train on its viaduct", author: "Sherwin1995", licence: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Bangaloreee_metero.jpg" },
-  "auto-repair": { file: "auto-repair", alt: "A woman repairing a tyre beside stacked tyres", author: "Gtankam", licence: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Collage_pneus2.jpg" },
+  "auto-repair": { file: "auto-repair", alt: "Stacked tyres at a roadside tyre shop", author: "Superbmust", licence: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Tire_shop_by_the_highway%2C_Tamil_Nadu.jpg" },
 };
