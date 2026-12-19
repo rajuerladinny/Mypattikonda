@@ -4,9 +4,7 @@ import { metresBetween, type Placed } from "./myApartment";
 import { CATEGORY_PHOTOS, type CategoryPhoto } from "./categoryPhotos";
 import "./category-hero.css";
 
-/* The banner at the top of a Kodigehalli list: a freely licensed photo of the kind of place (Wikimedia Commons,
-   credited on the photo, chosen without shop names or brand logos and labelled as a sample so it is never read as a
-   listed shop), facts worked out from the list itself, the three closest places, and, for lists with enough exact
+/* The banner at the top of a Kodigehalli list: a labelled sample image (with credit for Commons photos), facts worked out from the list itself, the three closest places, and, for lists with enough exact
    positions, a drawn mini-map whose dots are the real map positions. Categories without a photo keep the drawn scene. */
 
 export type HeroRow = { id: string; name: string; type: string; band: number; lat?: number; lon?: number; pos?: string; fromAnchor?: boolean };
@@ -96,12 +94,16 @@ function HeroPhoto({ photo, kn }: { photo: CategoryPhoto; kn: boolean }) {
   return (
     <figure className="cat-hero-photo" data-testid="hero-photo">
       <img src={src(960)} srcSet={`${src(480)} 480w, ${src(960)} 960w`} sizes="(max-width: 720px) 100vw, 720px"
-        alt={photo.alt} width={960} height={400} loading="eager" decoding="async"
+        alt={kn && photo.generated ? photo.altKn : photo.alt} width={960} height={400} loading="eager" decoding="async"
         style={photo.focus ? { objectPosition: photo.focus } : undefined} />
       <figcaption>
-        <span>{kn ? "ಮಾದರಿ ಚಿತ್ರ, ಪಟ್ಟಿಯ ಅಂಗಡಿ ಅಲ್ಲ" : "Sample photo, not a listed place"}</span>
-        <a href={photo.source} target="_blank" rel="noopener noreferrer" data-testid="hero-photo-credit">
-          {photo.author} · {photo.licence} · Wikimedia Commons</a>
+        {photo.generated ? (
+          <span>{kn ? "AI ರಚಿತ ಮಾದರಿ ಚಿತ್ರ, ಪಟ್ಟಿಯ ಅಂಗಡಿ ಅಲ್ಲ" : "AI-generated sample, not a listed place"}</span>
+        ) : <>
+          <span>{kn ? "ಮಾದರಿ ಚಿತ್ರ, ಪಟ್ಟಿಯ ಅಂಗಡಿ ಅಲ್ಲ" : "Sample photo, not a listed place"}</span>
+          <a href={photo.source} target="_blank" rel="noopener noreferrer" data-testid="hero-photo-credit">
+            {photo.author} · {photo.licence} · Wikimedia Commons</a>
+        </>}
       </figcaption>
     </figure>
   );

@@ -1701,6 +1701,10 @@ test("tailors, laundry and repairs have their own list, pill and add form", asyn
   await page.goto("/bengaluru/map?pilot=kodigehalli&lang=en");
   await page.locator('[data-pill="repairs-services"]').click();
   await expect(page.getByTestId("category-hero").getByRole("heading", { name: "Tailors, laundry and repairs nearby" })).toBeVisible();
+  const banner = page.getByTestId("hero-photo");
+  await expect(banner).toContainText("AI-generated sample");
+  await expect(banner.getByTestId("hero-photo-credit")).toHaveCount(0);
+  await expect.poll(() => banner.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await page.getByRole("button", { name: "5 km", exact: true }).click();
   const list = page.locator(".near-retail");
   await expect(list.getByRole("button", { name: "Laundry & ironing" })).toBeVisible();
