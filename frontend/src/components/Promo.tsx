@@ -76,7 +76,10 @@ export function OwnerReport({ ownerKey }: { ownerKey: string }) {
   const { pick, locale } = useLang();
   const q = useQuery({ queryKey: ["owner-report", ownerKey], retry: false, queryFn: () => request<Report>("/owner/report", { headers: { "X-Owner-Key": ownerKey } }) });
   const r = q.data;
+  if(q.isError)return <p role="alert">{pick("Report unavailable.","నివేదిక అందుబాటులో లేదు.")} <button onClick={()=>q.refetch()}>{pick("Retry","మళ్ళీ ప్రయత్నించండి")}</button></p>;
   if (!r) return null;
+  const views=r.offers.reduce((n,o)=>n+o.views,0);
+  const clicks=r.offers.reduce((n,o)=>n+o.clicks,0);
   const tile = (label: string, value: number | string) => (
     <li className="rounded-2xl border border-clay bg-white p-4 text-center shadow-sm">
       <span className="block font-display text-3xl font-extrabold text-leaf-700">{value}</span><span className="text-sm text-ink-2">{label}</span></li>);
@@ -86,6 +89,10 @@ export function OwnerReport({ ownerKey }: { ownerKey: string }) {
       <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
         {tile(pick("page views", "పేజీ వీక్షణలు"), r.page_views)}
         {tile(pick("taps on Call / WhatsApp", "కాల్ / వాట్సాప్ నొక్కినవారు"), r.taps)}
+        {r.plan && tile(pick("offers left this month","ఈ నెల మిగిలిన ఆఫర్లు"),r.plan.offers_left+" / "+r.plan.offers_per_month)}
+        {!!r.offers.length && tile(pick("offer views","ఆఫర్ వీక్షణలు"),views)}
+        {!!r.offers.length && tile(pick("offer taps","ఆఫర్ ట్యాపులు"),clicks)}
+        {views>0 && tile(pick("offer taps per 100 views","100 వీక్షణలకు ట్యాపులు"),(100*clicks/views).toFixed(1))}
         {r.featured_until && tile(pick("times shown at the top of Shop Listings", "షాప్ లిస్టింగ్స్ పైన కనిపించిన సార్లు"), r.featured_views)}
       </ul>
       {r.offers.length > 0 && (
