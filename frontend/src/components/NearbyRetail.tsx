@@ -38,11 +38,13 @@ export const labels: Record<string, string[]> = {
   cakes:["Cake shop","ಕೇಕ್ ಅಂಗಡಿ"], bakery:["Bakery","ಬೇಕರಿ"], home:["Home baker","ಮನೆ ಬೇಕರಿ"],
   wholesale:["Wholesale bakery","ಸಗಟು ಬೇಕರಿ"], produce:["Fruit & veg","ಹಣ್ಣು ಮತ್ತು ತರಕಾರಿ"],
 };
+import { placeMatcher } from "./placeMatch";
 export function localCandidates(category:string,term:string,confirmed:readonly LocalRow[]=[]) {
   const normalized=shopKey(term);
+  const smart=placeMatcher(term);
   return [...localRetail,...(confirmed as unknown as typeof localRetail)].filter(s=>{
     if(!matchesLocalCategory(category,s.category)) return false;
-    if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...(labels[s.type]??[]),...foodOf(s.id).flatMap(k=>FOOD_TEXT[k]??[])].some(v=>shopKey(v).includes(normalized))) return false;
+    if(normalized && ![s.name,s.area,s.category,...localAliases(s.name),...(labels[s.type]??[]),...foodOf(s.id).flatMap(k=>FOOD_TEXT[k]??[])].some(v=>shopKey(v).includes(normalized)) && !smart(s,localAliases(s.name))) return false;
     return true;
   });
 }

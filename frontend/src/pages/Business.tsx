@@ -18,12 +18,12 @@ export interface Prices {
 }
 export interface Offer {
   id: number; title: string; title_te: string | null; details: string | null; starts_on: string; ends_on: string;
-  place: { slug: string; name_en: string; name_te: string | null; group: string; category: string; landmark: string | null; phone: string | null; whatsapp: string | null };
+  place: { latitude?: number | null; longitude?: number | null; slug: string; name_en: string; name_te: string | null; group: string; category: string; landmark: string | null; phone: string | null; whatsapp: string | null };
 }
 
 export const usePrices = () => useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices"), staleTime: 10 * 60_000 });
 
-function shopPath(p: Offer["place"]) {
+export function shopPath(p: Offer["place"]) {
   if (p.category === "pattikonda-temples") return `/temples/${p.slug}`;
   const prefix: Record<string, string> = { shops: "shops", education: "education", movies: "cinemas", visit: "visit" };
   return `/${prefix[p.group] ?? "places"}/${p.slug}`;

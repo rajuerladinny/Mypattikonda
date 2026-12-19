@@ -1,0 +1,144 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { request } from "../api";
+import { useFarPlaces, type LocalRow } from "./areaData";
+import { useStart, StartLine, categoryLabel, categoryIcon } from "./PilotStart";
+import { fromOrigin, useConfirmedRows, withPositions, usePositions } from "./myApartment";
+import { localRetail, localMapUrl, localAliases, exactSpot } from "./localRetail";
+import { openNow, dietOf, foodOf, phoneOf } from "./placeDetails";
+import { useFavourites, toggleFavourite } from "./favourites";
+import { ShopIcon } from "./ShopIcon";
+import { placeMatcher } from "./placeMatch";
+import { interpret } from "./localIntent";
+import { BusinessReview } from "./BusinessReview";
+import { CompareEducation } from "./CompareEducation";
+import { tools, NeighbourTools, type Tool } from "./NeighbourTools";
+import "./home-guide.css";
+
+const everyday=["kirana","pharmacies","schools","restaurants","colleges","bakeries"];
+const band=(m:number)=>m<1000?m+" m":m/1000+" km";
+const map="/map?pilot=kodigehalli&view=list";
+type Intent=ReturnType<typeof interpret>;
+
+function select(rows:LocalRow[], intent:Intent, radius:number, kn:boolean){
+  const {category,name,veg,food,open,unsupported}=intent;
+  if(unsupported || !(category||name||open)) return [];
+  const smart=placeMatcher(name);
+  return rows.filter(r=>r.band<=radius*1000 && (!category||r.category===category||
+    (category==="schools" && !!name && r.category==="tuition-preschools"))
+    && (!name||smart(r,localAliases(r.name)))
+    && (!veg||dietOf(r.id)==="veg") && (!food||foodOf(r.id).includes(food))
+    && (!open||openNow(r.id,kn)?.open));
+}
+
+export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;setRadius:(n:number)=>void;back:()=>void}){
+  const t=(en:string,k:string)=>kn?k:en;
+  const [home]=useStart(), positions=usePositions(), confirmed=useConfirmedRows(), far=useFarPlaces(true);
+  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review"|Tool>(()=>{
+    const selected=new URLSearchParams(location.search).get("show");
+    return selected==="compare"?"compare":tools.find(([key])=>key===selected)?.[0]??"home";
+  });
+  const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
+  const [limit,setLimit]=useState(3);
+  const stars=useFavourites();
+  const [,tick]=useState(0);
+  useEffect(()=>{const id=setInterval(()=>tick(i=>i+1),60000);return ()=>clearInterval(id);},[]);
+  const rows=useMemo(()=>fromOrigin(withPositions([...localRetail,...confirmed],positions),home)
+    .filter(r=>!r.fromAnchor && r.id!==home.id).sort((a,b)=>a.band-b.band),[positions,confirmed,home,far]);
+  const local=rows.filter(r=>r.band<=radius*1000);
+  const saved=local.filter(r=>stars.includes(r.id));
+  const intent=interpret(question);
+  const results=select(local,intent,radius,kn);
+  const [checkHours,setCheckHours]=useState(false);
+  const shops=local.filter(r=>["kirana","pharmacies","restaurants","bakeries"].includes(r.category));
+  const unknown=shops.filter(r=>!openNow(r.id,kn));
+  const pins=local.filter(r=>!exactSpot(r));
+  const missing=everyday.filter(c=>!local.some(r=>r.category===c));
+  const ask=(value:string)=>{
+    if(!value.trim())return;
+    const parsed=interpret(value);
+    const km=parsed.unsupported?radius:parsed.radius??radius;
+    setRadius(km);setQuestion(value);setDraft(value);setLimit(3);setMode("ask");
+    if(!far||parsed.unsupported||select(rows,parsed,km,kn).length||!(parsed.name||parsed.category||parsed.open))return;
+    const base=select(rows,{...parsed,open:false},km,kn);
+    if(parsed.open && base.length && base.every(r=>openNow(r.id,kn)))return;
+    const reason=parsed.open && base.length?"hours unknown":parsed.food||parsed.veg?"food info":"no match";
+    void request("/guide-miss",{body:{category:parsed.category||"other",radius:km,reason}}).catch(()=>{});
+  };
+  const card=(r:LocalRow)=>{
+    const badge=openNow(r.id,kn), star=stars.includes(r.id), phone=phoneOf(r.id);
+    return <article key={r.id} className="hg-row">
+      <ShopIcon kind={categoryIcon(r.category)}/>
+      <div><strong>{r.name}</strong><small>{r.area}</small>
+        <small>{t("Within","ಒಳಗೆ")} {band(r.band)} · {exactSpot(r)?t("Map pin","ನಕ್ಷೆ"):t("Approximate","ಅಂದಾಜು")}</small>
+        {badge && <b className={badge.open?"hg-on":""}>{badge.text}</b>}
+        <div className="hg-links"><a href={localMapUrl(r)} target="_blank" rel="noreferrer">{t("Map","ನಕ್ಷೆ")} →</a>{phone&&<a href={"tel:"+phone}>{t("Call","ಕರೆ")}</a>}</div>
+      </div>
+      <button aria-pressed={star} aria-label={t("Save ","ಉಳಿಸಿ ")+r.name} onClick={()=>toggleFavourite(r.id)}>{star?"★":"☆"}</button>
+    </article>;
+  };
+  const prompts=kn?["ಹತ್ತಿರದ ಶಾಲೆಗಳು","ಔಷಧಾಲಯ","ಕಿರಾಣಿ"]:["Schools near me","Open pharmacies","Groceries"];
+  const links=(category:string)=>map+"&radius="+radius+"&category="+category;
+  return <div className="hg">
+    <button className="hg-back" onClick={back}>← {t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</button>
+    <h1>{t("My neighbourhood","ನನ್ನ ಸುತ್ತಮುತ್ತ")}</h1>
+    <div className="hg-hero">
+      <StartLine kn={kn} radius={radius}/>
+      <div className="hg-range">{[1,3,5].map(k=><button key={k} aria-pressed={radius===k} onClick={()=>{setRadius(k);setLimit(3);}}>{k} km</button>)}</div>
+    </div>
+    <nav>{(["home","ask","compare","check"] as const).map((m,i)=><button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{[t("Overview","ನೋಟ"),t("Ask local","ಕೇಳಿ"),t("Compare","ಹೋಲಿಕೆ"),t("Gaps","ಕೊರತೆ")][i]}</button>)}</nav>
+    {!far && <small role="status">{t("Showing the available nearby list while the full directory loads.","ಪಟ್ಟಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ.")}</small>}
+    {(mode==="home"||tools.some(([key])=>key===mode))&&<div className="nt-launch">
+      {tools.map(([key,en,k,path])=><button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" aria-hidden="true"><path d={path}/></svg>
+        {t(en,k)}</button>)}
+    </div>}
+    {tools.map(([key])=>mode===key?<NeighbourTools key={key} mode={key} rows={local} card={card} radius={radius} home={home} kn={kn}/>:null)}
+    {mode==="home" && <>
+      <h2>{t("Daily essentials","ದೈನಂದಿನ ಅಗತ್ಯಗಳು")}</h2>
+      <div className="hg-grid">{everyday.map(c=>{
+        const items=local.filter(r=>r.category===c);
+        return <Link key={c} to={links(c)}><ShopIcon kind={categoryIcon(c)}/><strong>{items.length}</strong>
+          <span>{categoryLabel(c,kn)}</span><small>{items[0]?t("Within ","ಒಳಗೆ ")+band(items[0].band):t("No listings","ಪಟ್ಟಿ ಇಲ್ಲ")}</small></Link>;
+      })}</div>
+      <button className="hg-cta" onClick={()=>setMode("ask")}>{t("Ask about nearby places","ಹತ್ತಿರದ ಸ್ಥಳಗಳ ಬಗ್ಗೆ ಕೇಳಿ")} <span>→</span></button>
+      <h2>{t("Saved nearby","ಉಳಿಸಿದ ಸ್ಥಳಗಳು")} · {saved.length}</h2>
+      {saved.length?saved.map(card):<p>{t("Tap ☆ on a place to keep it here on this phone.","ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲು ☆ ಒತ್ತಿ.")}</p>}
+      <h2>{t("Closest to you","ಅತಿ ಹತ್ತಿರ")}</h2>{local.filter(r=>r.category!=="apartments").slice(0,4).map(card)}
+      <div className="hg-links">{["offers","alerts","board"].map((tab,i)=><Link key={tab} to={"?tab="+tab}>{[t("Offers","ಆಫರ್‌ಗಳು"),t("Alerts","ಸೂಚನೆಗಳು"),t("Community","ಸಮುದಾಯ")][i]}</Link>)}</div>
+    </>}
+    {mode==="ask" && <>
+      <h2>{t("What do you need?","ಏನು ಬೇಕು?")}</h2>
+      <form onSubmit={e=>{e.preventDefault();ask(draft);}}><input required maxLength={120} aria-label={t("Question","ಪ್ರಶ್ನೆ")} placeholder={t("Try “Schools within 1 km”","ಹತ್ತಿರದ ಶಾಲೆಗಳು")} value={draft} onChange={e=>setDraft(e.target.value)}/><button>{t("Ask","ಕೇಳಿ")} →</button></form>
+      <div className="hg-chips">{prompts.map(p=><button key={p} onClick={()=>ask(p)}>{p}</button>)}</div>
+      <small>English · ಕನ್ನಡ · తెలుగు</small>
+      {question && <div aria-live="polite">{intent.unsupported?<p>{t("I can check names, categories and opening hours within 1, 3 or 5 km. I can’t confirm that request.","ಹೆಸರು, ವಿಭಾಗ ಮತ್ತು ಸಮಯ ಮಾತ್ರ ಲಭ್ಯ.")}</p>:<>
+        <h2>{intent.category?intent.category==="schools"&&intent.name?t("Education","ಶಿಕ್ಷಣ"):categoryLabel(intent.category,kn):t("Matches","ಫಲಿತಾಂಶಗಳು")} · {results.length} · {radius} km</h2>
+        {intent.open && <small>{t("Only places with hours confirming they are open now.","ಈಗ ತೆರೆದಿರುವುದು ಖಚಿತವಾದ ಸ್ಥಳಗಳು ಮಾತ್ರ.")}</small>}
+        {!results.length && <div className="hg-box">{t("No match in the available data. Try a wider range or suggest a place.","ಪಟ್ಟಿಯಲ್ಲಿ ಫಲಿತಾಂಶ ಇಲ್ಲ. ವ್ಯಾಪ್ತಿ ಹೆಚ್ಚಿಸಿ.")} <Link to="/add-place">{t("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")} →</Link></div>}
+        {results.slice(0,limit).map(card)}
+        {results.length>limit&&<button className="hg-cta" onClick={()=>setLimit(n=>n+10)}>{t("Show more","ಇನ್ನಷ್ಟು")}</button>}
+      </>}</div>}
+      <p>{t("Answers use local listings. Unanswered searches share only a category, radius and reason with editors.","ಸ್ಥಳೀಯ ಪಟ್ಟಿಯಿಂದ ಉತ್ತರಗಳು. ಫಲಿತಾಂಶ ಇಲ್ಲದಾಗ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಕಾರಣ ಮಾತ್ರ ಹಂಚಲಾಗುತ್ತದೆ.")}</p>
+    </>}
+    {mode==="compare" && <CompareEducation rows={local} kn={kn}/>}
+    {mode==="review" && <BusinessReview rows={local} kn={kn}/>}
+    {mode==="check" && <>
+      <button className="hg-cta" onClick={()=>setMode("review")}>{t("Check businesses & duplicates","ಅಂಗಡಿ ಮತ್ತು ನಕಲು ಪರಿಶೀಲಿಸಿ")} →</button>
+      <h2>{t("Directory gaps","ಪಟ್ಟಿಯ ಕೊರತೆಗಳು")}</h2>
+      <p>{t("Help neighbours check places within","ಸ್ಥಳ ಪರಿಶೀಲಿಸಲು ಸಹಾಯ ಮಾಡಿ")} {radius} km.</p>
+      <div className="hg-box"><strong>{pins.length} {t("pins to check","ಸ್ಥಳ ಪರಿಶೀಲನೆಗಳು")}</strong>
+        <small>{t("Missing or approximate positions","ಅಂದಾಜು ಅಥವಾ ಕಾಣೆಯಾದ ಸ್ಥಳಗಳು")}</small>
+        <Link to="/help-check">{t("Help verify places","ಪರಿಶೀಲಿಸಲು ಸಹಾಯ ಮಾಡಿ")} →</Link></div>
+      <div className="hg-box"><strong>{unknown.length} / {shops.length} {t("without clear hours","ಸಮಯ ತಿಳಿದಿಲ್ಲ")}</strong>
+        <small>{t("Groceries, pharmacies, restaurants and bakeries","ದಿನಸಿ, ಔಷಧಾಲಯ, ಹೋಟೆಲ್ ಮತ್ತು ಬೇಕರಿ")}</small>
+        <button style={{padding:0,textDecoration:"underline"}} onClick={()=>setCheckHours(v=>!v)}>{checkHours?t("Show nearest six","ಆರು ಸ್ಥಳಗಳು"):t("Review all hours","ಎಲ್ಲ ಸಮಯ ಪರಿಶೀಲಿಸಿ")} →</button></div>
+      {missing.length>0&&<p>{t("No entries yet","ಪಟ್ಟಿ ಇಲ್ಲ")} · {missing.map(c=>categoryLabel(c,kn)).join(", ")}</p>}
+      <Link to="/add-place">{t("Suggest a missing place","ಸ್ಥಳ ಸೂಚಿಸಿ")} →</Link>
+      <h2>{t("Help fill in hours","ಸಮಯ ತಿಳಿಸಿ")}</h2>
+      {unknown.slice(0,checkHours?unknown.length:6).map(r=><Link className="hg-fix" key={r.id} to={"/contact?"+new URLSearchParams({type:"correction",shop:r.name,locality:r.area,mapRef:r.id})}>{r.name} <span>→</span></Link>)}
+    </>}
+    <p>{t("Approximate straight-line distances. Places without a usable distance from your chosen start are excluded.","ಅಂದಾಜು ನೇರ ದೂರ. ದೂರ ಲಭ್ಯವಿಲ್ಲದ ಸ್ಥಳಗಳನ್ನು ಹೊರಗಿಡಲಾಗಿದೆ.")}</p>
+    <small>© OpenStreetMap contributors · Overture Maps</small>
+  </div>;
+}

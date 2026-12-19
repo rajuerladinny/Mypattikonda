@@ -1,3 +1,4 @@
+import { HomeGuide } from "../components/HomeGuide";
 import { placeGroups } from "../components/localPlaces";
 import { ShopGuide } from "../components/ShopGuide";
 import { NearbyRetail } from "../components/NearbyRetail";
@@ -59,7 +60,7 @@ function Dashboard() {
   const areaSlug=pilot;
   const nearby=useQuery({
     queryKey:["resident-near",lat,lng,cat,radius],
-    enabled:tab==="near" && lat!=null && lng!=null,
+    enabled:params.get("tab")!=="home" && tab==="near" && lat!=null && lng!=null,
     queryFn:()=>api.places({near_lat:lat!,near_lng:lng!,...(cat==="shops"?{group:"shops" as const}:{category:[cat]}),radius_km:radius,verified:"true",mapped:"true",limit:20}),
     staleTime:60000,
   });
@@ -78,6 +79,7 @@ function Dashboard() {
   const unavailable=t("Could not refresh. Please check your connection.","ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.");
   const ready=true;
   const hasReferences=offset!=null && localRetail.some(s=>matchesLocalCategory(cat,s.category) && s.band/1000+offset<=radius);
+  if(params.get("tab")==="home")return <HomeGuide kn={lang==="kn"} radius={radius} setRadius={setRadius} back={()=>setParams({tab:"near"})}/>;
   return <div className="resident wrap">
     <LocationFirst/>
     <p className="resident-kicker">{t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</p>
@@ -91,6 +93,7 @@ function Dashboard() {
       <small className="start-note">{t("Saved on this phone. No flat number needed.","ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ ಅಗತ್ಯವಿಲ್ಲ.")}</small>
     </StartHead>
     <ApartmentRequest/>
+    <Link className="btn btn-secondary" to="?tab=home">{t("My neighbourhood","ನನ್ನ ಸುತ್ತಮುತ್ತ")} →</Link>
     <nav className="resident-nav">{sections.map(([id,en,kn])=>
       <button key={id} aria-pressed={tab===id} onClick={()=>setParams({tab:id},{preventScrollReset:true})}>{t(en,kn)}</button>)}</nav>
     {tab==="near" && <>

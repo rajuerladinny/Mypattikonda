@@ -22,6 +22,14 @@ export function Contact() {
     if(initialKind==="correction" && shop){
       const area=params.get("locality")?.slice(0,100);
       const ref=params.get("mapRef")?.slice(0,60);
+      const review=params.get("review");
+      const title=[shop,area,ref].filter(Boolean).join(" · ")+"\n";
+      if(review==="duplicate" && params.get("otherId")){
+        const other=[params.get("otherArea")?.slice(0,100),params.get("otherId")?.slice(0,60)].filter(Boolean).join(" · ");
+        return title+(lang==="kn"?"ಸಂಭವನೀಯ ನಕಲು":"Possible duplicate")+" — "+other+"\n"+(lang==="kn"?"ಕಾರಣ":"Reason to check")+" — ";
+      }
+      if(review==="business") return title+(lang==="kn"?"ಸಮಯ, ಫೋನ್ ಅಥವಾ ವಿಳಾಸ ಮತ್ತು ಮಾಹಿತಿ ಮೂಲ":"Correct hours, phone or address and how you checked")+" — ";
+      if(review==="education") return title+(lang==="kn"?"ತರಗತಿ, ವರ್ಷ ಮತ್ತು ಅಧಿಕೃತ ಮೂಲ":"Include grade, year and official source")+" — ";
       return [shop,area,ref].filter(Boolean).join(" · ")+"\n"+(lang==="kn"?"ಸರಿಯಾದ ಮಾಹಿತಿ — ":"Correct location or details — ");
     }
     const plan = params.get("plan");

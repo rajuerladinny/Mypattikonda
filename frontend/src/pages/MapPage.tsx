@@ -1,5 +1,7 @@
 import { NearbyRetail, localCandidates } from "../components/NearbyRetail";
-import { useConfirmedRows } from "../components/myApartment";
+import { fromOrigin, useConfirmedRows, usePositions, withPositions } from "../components/myApartment";
+import { rankShops } from "../components/nearbyEngine";
+import { openNow } from "../components/placeDetails";
 import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine, useStart } from "../components/PilotStart";
 import { useFarPlaces } from "../components/areaData";
 import { ANCHOR, hasPosition } from "../components/myApartment";
@@ -107,7 +109,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const open = Boolean(centre && params.get("open") === "1");
   const requestedGroup = params.get("group") as Group | null;
   const group = !categories && requestedGroup && Object.hasOwn(GROUP_COLOR, requestedGroup) ? requestedGroup : "";
-  const retailCategory=category || (group==="shops" || group==="services" || group==="education" || group==="landmarks" || group==="movies" ? group : !group && params.get("q")?.trim() ? "all" : "");
+  const retailCategory=category || (group==="shops" || group==="services" || group==="education" || group==="landmarks" || group==="movies" ? group : !group && (open || params.get("q")?.trim()) ? "all" : "");
   const osmKind=mapShopKind(retailCategory==="all"?"shops":retailCategory);
   const [geo, setGeo] = useState<Geo>({ state: "idle" });
   const requestedRadius = params.get("radius");
@@ -118,8 +120,15 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const confirmedRows = useConfirmedRows();
   const [start] = useStart();
   useFarPlaces(Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start))));
-  const localCount=centre && !open ? localCandidates(retailCategory,term,confirmedRows).filter(s=>s.band<=radius*1000).length : 0;
-  const showLocal=localCount>0;
+  const positions = usePositions();
+  // Refresh the filter and badges when a shop opens or closes while the list stays on screen.
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setInterval(() => setMinute(m => m + 1), 60000);
+    return () => window.clearInterval(timer);
+  }, [open]);
+  const onlyOpen = open ? (row: {id: string}) => openNow(row.id, false)?.open === true : undefined;
   const chosen=Boolean(category || group || term || open); // before anything is chosen the page shows "Popular near you"
   const [copy, setCopy] = useState<{url:string, ok:boolean}>();
   const filters = (id:string, km = radius, type = "", onlyOpen = open, search = term, listOnly = list) => new URLSearchParams({
@@ -140,6 +149,11 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     queryFn: () => api.places({ mapped: "true", group: group || undefined, limit: 100, ...near }),
   });
   const items = q.data?.items ?? [];
+  // Count using the same home, corrected pins, opening status and duplicate rules as the cards.
+  const localRows = centre && chosen ? localCandidates(retailCategory, term, confirmedRows) : [];
+  const candidates = onlyOpen ? localRows.filter(onlyOpen) : localRows;
+  const localCount = rankShops(null, fromOrigin(withPositions(candidates, positions), start), items, term, radius).length;
+  const showLocal = localCount > 0;
 
   const [tilesFailed, setTilesFailed] = useState(false);
   const mapEl = useRef<HTMLDivElement>(null);
@@ -248,6 +262,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         {!list && <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />}
         <div>
         {centre && chosen && <div className="mb-3 rounded-2xl border border-clay bg-white p-4">
+          {open && <p className="mt-0">{tr("Only places with known hours are shown. Turn off Open now to see more.", "ಸಮಯ ತಿಳಿದಿರುವ ಸ್ಥಳಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ. ಇನ್ನಷ್ಟು ನೋಡಲು ಈಗ ತೆರೆದಿವೆ ಆಯ್ಕೆಯನ್ನು ತೆಗೆದುಹಾಕಿ.")}</p>}
           {q.data?.total === 0 && !showLocal && <p className="mt-0">{tr("No verified pins match this search yet.", "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಇನ್ನೂ ಇಲ್ಲ.")}</p>}
           {q.data?.total === 0 && (term || (!showLocal && category)) && <p>
             <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/search/?api=1&query=" +
@@ -266,8 +281,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         </ol>
         {centre && !open && (category==="kirana" || group==="shops" || (!category && !group && term.trim())) &&
           <ResidentShops term={term} verified={items}/>}
-        {centre && !open && hasLocalResults(retailCategory) && <NearbyRetail hero picker={false}
-          key={"local-"+retailCategory+radius+term} category={retailCategory} radius={radius} term={term} verified={items}/>}
+        {centre && (hasLocalResults(retailCategory) || showLocal) && <NearbyRetail hero picker={false} only={onlyOpen}
+          key={"local-"+retailCategory+radius+term+"-"+open} category={retailCategory} radius={radius} term={term} verified={items}/>}
         {centre && !open && osmKind && <MapShops
           key={category+group+radius+term} lat={centre.lat} lng={centre.lng} radius={radius} kind={osmKind} term={term} verified={items}/>}
         </div>

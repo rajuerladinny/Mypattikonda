@@ -817,3 +817,25 @@ def price_summary(market: str | None = None, db: Session = Depends(get_db)):
     en, te = mandi.MARKETS[market]
     h = locations.here()
     return {"market": market, "market_en": en, "market_te": te, "town_en": h.name_en, "town_te": h.name_te, "items": items}
+
+
+class GuideMiss(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category: Literal["pharmacies", "kirana", "schools", "colleges", "tuition-preschools", "restaurants",
+                      "bakeries", "apartments", "hospitals", "places-of-worship", "cafes-juice", "salons",
+                      "banks-atms", "auto-repair", "fruit-veg-flowers", "gyms-yoga", "parks", "pet-care",
+                      "transport-stops", "repairs-services", "home-hardware", "hotels-lodges",
+                      "stationery-gifts", "malls-entertainment", "other"]
+    radius: Literal[1, 3, 5]
+    reason: Literal["no match", "hours unknown", "food info"]
+
+
+@router.post("/guide-miss", dependencies=[Depends(limit("guide-miss", 15, 3600))])
+def guide_miss(miss: GuideMiss, db: Session = Depends(get_db)):
+    """Aggregate only allowlisted labels in the existing editor search report."""
+    from .community import record_search
+
+    if locations.here().slug != "bengaluru":
+        raise HTTPException(404)
+    record_search(db, f"kodigehalli · {miss.category} · {miss.radius} km · {miss.reason}", 0)
+    return {"ok": True}

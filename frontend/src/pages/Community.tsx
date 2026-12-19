@@ -11,6 +11,7 @@ import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
 import { useLang } from "../i18n";
 import { formatDate, telHref, todayIST, useTitle } from "../util";
 import { ReportButton, ShareButton } from "../components/Share";
+import { dailyNeeds } from "../components/dailyNeeds";
 import { ooruSlug } from "../ooru";
 
 /* Round 8 pages: community board, blood donors, schemes, exams, towns and the shop owner page.
@@ -101,7 +102,13 @@ export function PostBoard() {
   const { pick, lang } = useLang();
   const title = pick("Post on the board", "బోర్డులో పెట్టండి");
   useTitle(title);
-  const [f, setF] = useState({ kind: "lost" as Kind, title: "", description: "", area: "", price: "", contact_name: "", contact_phone: "", days_open: "30", agree: false, website: "", town_slug: "" });
+  const [params]=useSearchParams();
+  const guide=ooruSlug()==="bengaluru"?params.get("guide"):null;
+  const need=dailyNeeds.find(n=>n.id===guide);
+  const local=!!need||guide==="notice";
+  const [f, setF] = useState({ kind: (need?"buy":local?"notice":"lost") as Kind,
+    title: need?"Wanted: "+need.request+" in Kodigehalli":"", description: "", area: local?"Kodigehalli":"", price: "",
+    contact_name: "", contact_phone: "", days_open: "30", agree: false, website: "", town_slug: local?"kodigehalli-kr-puram":"" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({
     mutationFn: () => request<{ reference: string; manage_key: string }>("/board", { body: {

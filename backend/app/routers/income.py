@@ -169,6 +169,7 @@ def offer_out(o: ShopOffer) -> dict:
     return {"id": o.id, "title": o.title, "title_te": o.title_te, "details": o.details, "starts_on": o.starts_on,
             "ends_on": o.ends_on, "place": {"slug": p.slug, "name_en": p.name_en, "name_te": p.name_te,
                                             "group": p.category.group_key, "category": p.category.slug,
+                                            "latitude": p.latitude, "longitude": p.longitude,
                                             "landmark": p.landmark, "phone": p.phone, "whatsapp": p.whatsapp}}
 
 

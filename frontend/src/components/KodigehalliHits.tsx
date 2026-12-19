@@ -6,6 +6,7 @@ import { useOoru } from "../ooru";
 /** Bengaluru only: places from the Kodigehalli reference lists (shops, apartments, schools, temples…)
  *  that match the search. They live in the page code, not the database, so the normal search can't see
  *  them. The lists are loaded only for Bengaluru searches. Each result opens the Kodigehalli map. */
+import { placeMatcher } from "./placeMatch";
 type Row = { name: string; category: string; area: string; band: number };
 type Lists = { rows: readonly Row[]; aliases: (name: string) => string[]; key: (s: string) => string; types: readonly (readonly string[])[] };
 
@@ -13,13 +14,14 @@ export function matchLocal(q: string, lists: Lists, max = 12): Row[] {
   const whole = lists.key(q);
   if (whole.length < 2) return [];
   const words = q.split(/\s+/).map(lists.key).filter((w) => w.length >= 2);
+  const smart=placeMatcher(q);
   const score = (r: Row) => {
     const names = [r.name, ...lists.aliases(r.name)].map(lists.key);
     if (names.some((n) => n === whole)) return 0;
     if (names.some((n) => n.startsWith(whole))) return 1;
     if (names.some((n) => n.includes(whole))) return 2;
     if (words.length > 1 && names.some((n) => words.every((w) => n.includes(w)))) return 3;
-    return -1;
+    return smart(r,lists.aliases(r.name)) ? 4 : -1;
   };
   return lists.rows.map((r) => [score(r), r] as const).filter(([s]) => s >= 0)
     .sort((a, b) => a[0] - b[0] || a[1].band - b[1].band || a[1].name.localeCompare(b[1].name))
