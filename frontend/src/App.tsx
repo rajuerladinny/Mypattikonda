@@ -1,4 +1,3 @@
-import { AreaNav } from "./components/AreaNav";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
@@ -234,7 +233,6 @@ export function App() {
         </PageShell>
       </main>
       <Footer />
-      <AreaNav />
       <ScriptTyping />
       <ConsentBanner />
       <InstallPrompt />
