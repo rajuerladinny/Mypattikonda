@@ -1,3 +1,4 @@
+import { ErrandPair } from "./ErrandPair";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -150,7 +151,7 @@ function Deals({kn,home,radius}:Props){
 }
 
 const taskKey="mana-ooru:kodigehalli:daily";
-function Daily({kn,rows,card}:Props){
+function Daily({kn,rows,card,home,radius}:Props){
   const t=text(kn),day=today();
   const [need,pick]=useState(dailyNeeds[0]);
   const [tasks,setTasks]=useState<string[]>(()=>{
@@ -172,6 +173,7 @@ function Daily({kn,rows,card}:Props){
   };
   return <section className="nt">
     <h2>{t("Daily needs","ದೈನಂದಿನ ಅಗತ್ಯ")}</h2>
+    <ErrandPair home={home} rows={rows} radius={radius} kn={kn}/>
     <div className="hg-chips">{dailyNeeds.map(n=><button key={n.id} aria-pressed={need.id===n.id} onClick={()=>{pick(n);show(4);}}>{tasks.includes(n.id)?"✓ ":""}{t(n.en,n.kn)}</button>)}</div>
     <div className="nt-panel">
       <div className="nt-between"><strong>{t(need.en,need.kn)}</strong><button aria-pressed={done} onClick={finish}>{done?t("✓ Done · Undo","✓ ರದ್ದುಮಾಡಿ"):t("Mark done","ಪೂರ್ಣಗೊಳಿಸಿ")}</button></div>
