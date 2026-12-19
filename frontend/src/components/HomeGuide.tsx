@@ -1,3 +1,4 @@
+import { RetailPrices } from "./RetailPrices";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
@@ -34,9 +35,9 @@ function select(rows:LocalRow[], intent:Intent, radius:number, kn:boolean){
 export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;setRadius:(n:number)=>void;back:()=>void}){
   const t=(en:string,k:string)=>kn?k:en;
   const [home]=useStart(), positions=usePositions(), confirmed=useConfirmedRows(), far=useFarPlaces(true);
-  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review"|Tool>(()=>{
+  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review"|"prices"|Tool>(()=>{
     const selected=new URLSearchParams(location.search).get("show");
-    return selected==="compare"?"compare":tools.find(([key])=>key===selected)?.[0]??"home";
+    return selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
   });
   const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
   const [limit,setLimit]=useState(3);
@@ -101,6 +102,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
         return <Link key={c} to={links(c)}><ShopIcon kind={categoryIcon(c)}/><strong>{items.length}</strong>
           <span>{categoryLabel(c,kn)}</span><small>{items[0]?t("Within ","ಒಳಗೆ ")+band(items[0].band):t("No listings","ಪಟ್ಟಿ ಇಲ್ಲ")}</small></Link>;
       })}</div>
+      <button className="hg-cta" onClick={()=>setMode("prices")}>{t("Compare grocery prices","ದಿನಸಿ ಬೆಲೆ ಹೋಲಿಸಿ")} <span>→</span></button>
       <button className="hg-cta" onClick={()=>setMode("ask")}>{t("Ask about nearby places","ಹತ್ತಿರದ ಸ್ಥಳಗಳ ಬಗ್ಗೆ ಕೇಳಿ")} <span>→</span></button>
       <h2>{t("Saved nearby","ಉಳಿಸಿದ ಸ್ಥಳಗಳು")} · {saved.length}</h2>
       {saved.length?saved.map(card):<p>{t("Tap ☆ on a place to keep it here on this phone.","ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಸಲು ☆ ಒತ್ತಿ.")}</p>}
@@ -121,6 +123,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
       </>}</div>}
       <p>{t("Answers use local listings. Unanswered searches share only a category, radius and reason with editors.","ಸ್ಥಳೀಯ ಪಟ್ಟಿಯಿಂದ ಉತ್ತರಗಳು. ಫಲಿತಾಂಶ ಇಲ್ಲದಾಗ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಕಾರಣ ಮಾತ್ರ ಹಂಚಲಾಗುತ್ತದೆ.")}</p>
     </>}
+    {mode==="prices" && <RetailPrices rows={local} kn={kn}/>}
     {mode==="compare" && <CompareEducation rows={local} kn={kn}/>}
     {mode==="review" && <BusinessReview rows={local} kn={kn}/>}
     {mode==="check" && <>

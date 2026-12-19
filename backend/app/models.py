@@ -2421,3 +2421,15 @@ class AreaRequest(LocationScoped, Base):
     area_name: Mapped[str] = mapped_column(String(80))  # as typed
     voter_hash: Mapped[str] = mapped_column(String(64))
     day: Mapped[date] = mapped_column(Date)
+
+
+class RetailQuote(LocationScoped, Base):
+    """Most recent checked pack price at a Kodigehalli shop, stored in paise."""
+    __tablename__ = "retail_quotes"
+    __table_args__ = (UniqueConstraint("location_id", "area_place_id", "product", name="uq_retail_quote"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    area_place_id: Mapped[int] = mapped_column(ForeignKey("area_places.id", ondelete="CASCADE"))
+    product: Mapped[str] = mapped_column(String(24))
+    paise: Mapped[int] = mapped_column(Integer)
+    grams: Mapped[int] = mapped_column(Integer)
+    checked_on: Mapped[date] = mapped_column(Date)
