@@ -497,7 +497,10 @@ function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
     return { ...x, problem: next.join(", ") };
   });
   const phoneOk = f.phone.replace(/\D/g, "").slice(-10).length === 10;
-  const canNext = [f.problem.trim().length >= 5, !!slot, f.name.trim().length >= 2 && phoneOk, true][step];
+  const available=w.days.flatMap(d=>Object.entries(d.slots).filter(([,state])=>state==="free")
+    .map(([time])=>({date:d.day,time}))).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const validSlot=available.some(x=>x.date===day&&x.time===slot);
+  const canNext = [f.problem.trim().length >= 5, validSlot, f.name.trim().length >= 2 && phoneOk && validSlot, validSlot][step];
   const titles: [string, string][] = [["Problem", "సమస్య"], ["Time", "సమయం"], ["Your details", "మీ వివరాలు"], ["Confirm", "నిర్ధారించండి"]];
   const next = () => { if (!canNext) return; if (step < 3) { setStep(step + 1); document.getElementById("hs-book")?.scrollIntoView({ behavior: "smooth", block: "start" }); } else m.mutate(); };
 
@@ -511,6 +514,18 @@ function BookingForm({ w }: { w: Worker & { days: Day[] } }) {
           </li>))}
       </ol>
 
+      {step>0&&slot&&!validSlot&&<p role="alert">{pick("This slot is no longer available. Choose another time.","మరో సమయం ఎంచుకోండి.")}</p>}
+      {step===0&&<section className="rounded-2xl bg-leaf-50 p-4">
+        <strong>{pickKn("ಮುಂದಿನ ಸಮಯಗಳು","Next available times","మొదటి ఖాళీ సమయాలు")}</strong>
+        <p className="small">{pickKn("ಸಮಯ ಆರಿಸಿ. ದೃಢೀಕರಣ ಬಾಕಿ.","Pick a time now or choose later. This does not reserve it.","సమయం ఎంచుకోండి. ఇది బుకింగ్ కాదు.")}</p>
+        <div className="hs-chips">
+          {available.slice(0,3).map(({date,time})=><button type="button" className="chip" key={date+time}
+            aria-pressed={date===day&&time===slot} onClick={()=>{setDay(date);setSlot(time);}}>
+            {dayLabel(date)} · {slotLabel(time)}
+          </button>)}
+          {!available.length&&<Link to={"/home-services?skill="+encodeURIComponent(skill)}>{pick("Try another worker","మరొకరిని చూడండి")} →</Link>}
+        </div>
+      </section>}
       {step === 0 && <>
         {w.skills.length > 1 && (
           <div className="field"><span className="label">{pick("What work?", "ఏ పని?")}</span>
