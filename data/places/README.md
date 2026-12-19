@@ -80,3 +80,12 @@ Restaurants, cafes and bakeries can also have `diet` (`veg` = pure veg, `both`, 
 `name`, or a mix). Order of trust: OSM `diet:*` / `cuisine` tags, then the Overture category, then only what the
 place's own name says outright ("Pure Veg", "Chicken", "Biryani"). Veg / non-veg is never guessed from words like
 "Udupi" or "Biryani".
+
+## Wrong-place sweep
+
+Overture sometimes pins a place near the area while its own address is somewhere else (a Coorg OYO, an Apollo
+Pharmacy in Dandeli). `scripts/area_sweep.py --area <file>` reads the Overture addresses of the list's rows and reports
+them. With `--apply`, a place whose address names another town is removed (and its line in `details/`), and one whose
+address is in a distant part of Bengaluru (Ulsoor, Rajajinagar, JP Nagar, Hennur, Yelahanka, ...), has a 562xxx PIN
+or a branch name ("... Jayanagar") gets `check: true`, hidden until residents or an editor confirm it. Addresses no
+rule can read safely are decided by hand in `REVIEWED`. Run it after every import or `--fill`.

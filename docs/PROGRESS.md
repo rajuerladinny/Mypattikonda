@@ -816,3 +816,22 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   finds places that serve it. The credits under the list say where food details come from.
 - Tests: e2e for the marks, labels, chips (Pure veg, Biryani, All), search by food, and Kannada.
 - Next: real place photos only where an honest, licensed one exists; the wrong-place sweep (M3).
+
+## Wrong-place sweep (Kodigehalli)
+- New `scripts/area_sweep.py` looks for more cases like the Coorg OYO: places Overture pins near Sowmya Sankalp whose
+  **own address** is elsewhere. It reads the addresses of all 1,971 Overture rows in the list from the public Overture
+  release. (Overture's `operating_status` marks nothing closed here, so that check finds nothing yet.)
+- **11 removed**, address in another town: Apollo Pharmacy (Dandeli, Davanagere), Bank of Maharashtra (Hassan), a car
+  shop (Shimoga), an electrical shop (Udupi), a medical store (Devanahalli town), a garage on Mysore Main Road
+  (Kanakapura), Fresh Mart (Navi Mumbai), Fresh and Honest Cafe (Coimbatore), Kesari punjab (Rajasthan), and a
+  person's name filed as a restaurant ("…, Chittoor AP").
+- **20 more hidden** (`check: true`, shown again once residents or an editor confirm), address in a distant part of
+  Bengaluru: e.g. Gobble Grill and Marudhar Pharma (Cambridge Road, Ulsoor), both shown just 750 m away before; Okinawa
+  (Rajajinagar), Narayana Hrudayalaya (its 258/A address is the Bommasandra campus), Sarvodaya (JP Nagar), Kadai
+  (Hennur), Karma & Kurry (Yelahanka), Max Muller High School (Girinagar), "Nandhini Restaurant Jayanagar".
+- Honest limits: PIN codes alone are not used (Overture gives local places wrong ones, such as 560097), and names like
+  "Udupi" or "Hyderabad" are food styles, never a reason. Three rule hits were checked by hand and kept (a hotel name
+  "Udupi Parkk" as a landmark, "opposite Mysore Cafe", a chain listing all its branches).
+- Tests: `backend/tests/test_area_sweep.py` (rules, local places left alone, the swept places gone or hidden).
+  The area-data skill now says to run the sweep after every import.
+- List now 3,201 places. Next: real place photos only where an honest, licensed one exists.

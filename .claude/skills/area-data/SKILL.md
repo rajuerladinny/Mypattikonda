@@ -17,6 +17,7 @@ Rules
 
 Commands
 - Fill a category the list is missing: `python scripts/area_import.py --fill <category> --into data/places/kodigehalli.json` (see README "Filling a shop category the list is missing"). OSM dumps can be passed with `--osm`.
+- After any import or fill, run the wrong-place sweep: `python3 scripts/area_sweep.py --area data/places/kodigehalli.json` (report), then `--apply`. Another town in a place's own Overture address → removed; a distant part of Bengaluru or a branch name → `check`. Add hand-checked exceptions to `REVIEWED`.
 - Overpass (overpass-api.de) is blocked by the proxy here; use a saved OSM dump or Overture.
 - After changing data: `backend/.venv/bin/pytest backend/tests/test_area_import.py -q`, then update e2e counts if a test counts rows.
 - Live coverage check: `curl -s -H "X-Location: bengaluru" https://mana-ooru.com/api/...`.
