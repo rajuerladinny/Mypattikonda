@@ -2444,3 +2444,24 @@ class NeighbourNeed(LocationScoped, Base):
     token_hash: Mapped[str] = mapped_column(String(64))
     category: Mapped[str] = mapped_column(String(32))
     radius: Mapped[int] = mapped_column(Integer)
+
+
+class PoolInterest(LocationScoped, Base):
+    __tablename__ = "pool_interests"
+    __table_args__ = (UniqueConstraint("location_id", "member_id", "week", "product", name="uq_pool_interest"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("society_members.id", ondelete="CASCADE"))
+    week: Mapped[date] = mapped_column(Date)
+    product: Mapped[str] = mapped_column(String(24))
+    kg: Mapped[int] = mapped_column(Integer)
+
+
+class PoolQuote(LocationScoped, Base):
+    __tablename__ = "pool_quotes"
+    __table_args__ = (UniqueConstraint("location_id", "society_id", "week", "product", name="uq_pool_quote"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    society_id: Mapped[int] = mapped_column(ForeignKey("societies.id", ondelete="CASCADE"))
+    week: Mapped[date] = mapped_column(Date)
+    product: Mapped[str] = mapped_column(String(24))
+    minimum_kg: Mapped[int] = mapped_column(Integer)
+    paise_per_kg: Mapped[int] = mapped_column(Integer)
