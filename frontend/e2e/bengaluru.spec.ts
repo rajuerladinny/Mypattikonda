@@ -1802,6 +1802,40 @@ test("cards with posted hours say Open now or when they open, and places with a 
   await expect(page.locator(".near-retail-list").getByTestId("call")).toHaveCount(0);
 });
 
+test("food cards show veg / non-veg and the type of food, and the food chips filter the list", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=en");
+  const list = page.locator(".near-retail-list");
+  // Only what the sources or the place's own name say: "Kaveri Vaibhav Pure Veg", "Rahman Bhai Biryani House".
+  const kaveri = list.locator("article", { hasText: "Kaveri Vaibhav Pure Veg" });
+  await expect(kaveri.getByTestId("diet")).toHaveText("Pure veg");
+  await expect(kaveri.getByTestId("diet")).toHaveClass(/is-veg/);
+  await expect(list.locator("article", { hasText: "Steamy Delights Momo Corner" }).locator(".shop-info small")).toHaveText("Snacks · Momos");
+  await expect(list.locator("article", { hasText: "Rahman Bhai Biryani House" }).getByTestId("diet")).toHaveCount(0);
+  await expect(page.getByTestId("food-credits")).toContainText("the place's own name");
+  const chips = page.getByTestId("food-chips");
+  await chips.getByRole("button", { name: "Pure veg" }).click();
+  await expect(chips.getByRole("button", { name: "Pure veg" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("food-note")).toBeVisible();
+  await expect(list.locator("article").first()).toContainText("Kaveri Vaibhav Pure Veg");
+  await expect(list.getByTestId("diet")).toHaveText(Array(await list.locator("article").count()).fill("Pure veg"));
+  await chips.getByRole("button", { name: "Biryani" }).click();
+  await expect(list.locator("article").first()).toContainText("Biryani");
+  await expect(list.locator("article", { hasText: "Kaveri Vaibhav" })).toHaveCount(0);
+  await chips.getByRole("button", { name: "All", exact: true }).click();
+  await expect(list.locator("article", { hasText: "Kaveri Vaibhav" })).toHaveCount(1);
+  // Typing a kind of food finds places that serve it.
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&q=momos&lang=en");
+  await expect(page.locator(".near-retail-list article", { hasText: "Steamy Delights" })).toBeVisible();
+});
+
+test("Kannada food cards say veg and the type of food in Kannada", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=kn");
+  const list = page.locator(".near-retail-list");
+  await expect(list.locator("article", { hasText: "Kaveri Vaibhav Pure Veg" }).getByTestId("diet")).toHaveText("ಶುದ್ಧ ಸಸ್ಯಾಹಾರ");
+  await expect(list.locator("article", { hasText: "Rahman Bhai Biryani House" }).locator(".shop-info small")).toContainText("ಬಿರಿಯಾನಿ");
+  await expect(page.getByTestId("food-chips").getByRole("button", { name: "ಮಾಂಸಾಹಾರ" })).toBeVisible();
+});
+
 test("late at night the badge says when the place opens, in Kannada too", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-21T18:00:00Z")); // Monday 11:30 pm in India
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=kn");

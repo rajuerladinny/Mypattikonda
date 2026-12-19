@@ -797,3 +797,22 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Tests: e2e with a fixed clock (Monday noon and 11:30 pm, English and Kannada), unreadable hours show nothing,
   apartments never get Call.
 - Next: Veg / Non-veg and the type of food on restaurant cards (OSM `diet:*` and `cuisine`, Overture categories).
+
+## Veg / non-veg and type of food on Kodigehalli food cards
+- `scripts/place_details.py` now also collects food details for restaurants, cafes and bakeries: OSM `cuisine` and
+  `diet:*` tags (Overpass), the Overture category (e.g. `indian_restaurant`, `vegetarian_restaurant`,
+  `chicken_restaurant`), and, only where neither source says, what the place's own name says outright.
+  Result in `data/places/details/kodigehalli.json`: **584 of 1,018 food places** now have a type of food or a veg mark
+  (558 with a type of food, 90 with veg / non-veg: 21 pure veg, 31 veg options, 6 veg & non-veg, 32 non-veg).
+  Sources: 283 Overture, 144 OSM, 133 name only, 24 mixed. Hours and phones did not change (83 / 1,565).
+- Honest rules: "Pure veg" only from OSM `diet:vegetarian=only`, Overture's vegetarian category, or a name with
+  "Veg" / "Pure Veg" / "Vegetarian" / "Jain"; "Non-veg" only from OSM or a name with chicken, mutton, meat, fish,
+  kebab, shawarma, military or non-veg. "Udupi", "Biryani" or "Grill" never decide veg / non-veg.
+- Cards show the familiar mark (green square and dot, or brown square and triangle) with "Pure veg", "Veg options",
+  "Veg & non-veg" or "Non-veg", and the small label says what they serve ("Biryani", "Snacks · Momos") instead of a
+  plain "Restaurant". Kannada: ಶುದ್ಧ ಸಸ್ಯಾಹಾರ / ಮಾಂಸಾಹಾರ / ಬಿರಿಯಾನಿ / ದಕ್ಷಿಣ ಭಾರತೀಯ.
+- Food lists get a chip row: All · Pure veg · Non-veg · the commonest kinds of food (Indian, Biryani, South Indian, …).
+  A picked chip shows a note that only places whose food is known are listed. Typing "momos" or "biryani" in search
+  finds places that serve it. The credits under the list say where food details come from.
+- Tests: e2e for the marks, labels, chips (Pure veg, Biryani, All), search by food, and Kannada.
+- Next: real place photos only where an honest, licensed one exists; the wrong-place sweep (M3).
