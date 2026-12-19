@@ -24,12 +24,13 @@ export type Positions = Record<string, [number, number, string?, number?]>;
 let saved: Positions = {};
 let confirmedIds: string[] = [];
 let addedRows: LocalRow[] = []; // apartments residents added on the site and confirmed (not in the bundled file)
+let goneIds = new Set<string>(); // places residents (three phones) or an editor reported closed / not there: left out everywhere
 let loading: Promise<void> | null = null;
 const POS_EVENT = "mana-ooru-positions";
 
 export function refreshPositions(): Promise<void> {
-  loading = request<{ positions: Positions; confirmed?: string[]; added?: LocalRow[] }>("/area-places?area=kodigehalli")
-    .then((p) => { saved = p?.positions ?? {}; confirmedIds = p?.confirmed ?? []; addedRows = p?.added ?? []; })
+  loading = request<{ positions: Positions; confirmed?: string[]; added?: LocalRow[]; gone?: string[] }>("/area-places?area=kodigehalli")
+    .then((p) => { saved = p?.positions ?? {}; confirmedIds = p?.confirmed ?? []; addedRows = p?.added ?? []; goneIds = new Set(p?.gone ?? []); })
     .catch(() => { /* offline: keep what we have */ })
     .finally(() => window.dispatchEvent(new Event(POS_EVENT)));
   return loading;
@@ -62,9 +63,9 @@ export function useConfirmedRows(): LocalRow[] {
   return useMemo(() => [...CHECK_ROWS.filter((r) => got.ids.includes(r.id)), ...got.added], [got, far]);
 }
 
-/** Rows with the saved positions applied. */
+/** Rows with the saved positions applied, leaving out places reported closed or not there. */
 export function withPositions<T extends { id: string }>(rows: readonly T[], pos: Positions): T[] {
-  return rows.map((s) => {
+  return rows.filter((s) => !goneIds.has(s.id)).map((s) => {
     const p = pos[s.id];
     return p ? { ...s, lat: p[0], lon: p[1], ...(p[2] ? { pos: p[2] } : {}) } : s;
   });

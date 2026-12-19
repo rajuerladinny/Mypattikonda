@@ -35,7 +35,7 @@ from .. import area_places, locations, retention
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
-from ..models import AdminUser, AreaPlace, AreaPlaceCheck, AreaRequest, PinLink, ShopPosition, ShopPositionTip
+from ..models import AdminUser, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPosition, ShopPositionTip
 from ..security import key_hash, new_key
 from ..ratelimit import limit
 from .autofill import DEVICE, NEEDED, _net, _voter
@@ -94,8 +94,9 @@ def area_positions(area: str = "kodigehalli", db: Session = Depends(get_db)) -> 
              for r in db.scalars(select(AreaPlace).where(AreaPlace.area == area, AreaPlace.active.is_(True),
                                                          AreaPlace.ref_id.startswith(area_places.ADDED),
                                                          AreaPlace.decided == "confirmed").order_by(AreaPlace.band, AreaPlace.name))]
+    gone = db.scalars(select(AreaPlace.ref_id).where(AreaPlace.area == area, AreaPlace.gone_on.is_not(None))).all()
     return {"area": area, "positions": {p["id"]: [p["lat"], p["lon"], p["pos"], p["acc"]] for p in places if p["pos"]},
-            "confirmed": sorted(confirmed), "added": added}
+            "confirmed": sorted(confirmed), "added": added, "gone": sorted(gone)}
 
 
 # ---------- apartments waiting for a check ----------
@@ -170,6 +171,76 @@ def answer_area_check(ref_id: str, data: AreaCheckIn, request: Request, db: Sess
         place.decided, place.decided_on = result, today
     db.commit()
     return {"result": result, "yes": yes, "no": no, "needed": NEEDED}
+
+
+# ---------- "Not here / closed" ----------
+# Any card in a Kodigehalli list can be reported closed for good, or not at the spot shown. Three phones from at
+# least two connections hide it (kept, not deleted); an editor hides at once and can restore it under
+# "Changed without an editor". A phone can take its report back.
+
+def _listed(db: Session, area: str, ref_id: str) -> AreaPlace:
+    place = db.scalars(select(AreaPlace).where(AreaPlace.area == area, AreaPlace.ref_id == ref_id,
+                                               AreaPlace.active.is_(True)).limit(1)).first()
+    if place is None:
+        raise HTTPException(404, "This place isn't on the list.")
+    return place
+
+
+def _gone_tally(db: Session, place_id: int) -> tuple[int, int]:
+    n, nets = db.execute(select(func.count(func.distinct(AreaPlaceGone.voter_hash)), func.count(func.distinct(AreaPlaceGone.ip_hash)))
+                         .where(AreaPlaceGone.area_place_id == place_id)).one()
+    return n or 0, nets or 0
+
+
+class AreaGoneIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    reason: Literal["closed", "moved"]
+    area: str = Field(default="kodigehalli", max_length=64)
+
+
+@router.post("/area-gone/{ref_id}", dependencies=[Depends(limit("area-gone", 30, 3600))])
+def report_gone(ref_id: str, data: AreaGoneIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    _town_ok()
+    place = _listed(db, data.area, ref_id)
+    today = svc.local_today()
+    if place.gone_on is not None:
+        return {"hidden": True, "reports": NEEDED, "needed": NEEDED}
+    if _editor(request, db) is not None:  # an editor hides at once
+        place.gone_on, place.gone_by = today, "editor"
+        db.commit()
+        return {"hidden": True, "by": "editor", "reports": NEEDED, "needed": NEEDED}
+    db.execute(insert(AreaPlaceGone).values(area_place_id=place.id, reason=data.reason, voter_hash=_voter(data.device),
+                                            ip_hash=_net(request), day=today, location_id=place.location_id)
+               .on_conflict_do_update(constraint="uq_area_place_gone_voter", set_={"reason": data.reason, "day": today}))
+    db.flush()
+    n, nets = _gone_tally(db, place.id)
+    hidden = n >= NEEDED and nets >= 2
+    if hidden:
+        place.gone_on, place.gone_by = today, "residents"
+    db.commit()
+    return {"hidden": hidden, "reports": n, "needed": NEEDED}
+
+
+@router.delete("/area-gone/{ref_id}")
+def withdraw_gone(ref_id: str, device: str = Query(min_length=8, max_length=64, pattern=DEVICE), area: str = "kodigehalli",
+                  db: Session = Depends(get_db)) -> dict:
+    """A phone takes back its own report (only while the place is still shown)."""
+    _town_ok()
+    place = _listed(db, area, ref_id)
+    if place.gone_on is None:
+        db.execute(AreaPlaceGone.__table__.delete().where(AreaPlaceGone.area_place_id == place.id,
+                                                          AreaPlaceGone.voter_hash == _voter(device)))
+        db.commit()
+    return {"hidden": place.gone_on is not None, "reports": _gone_tally(db, place.id)[0], "needed": NEEDED}
+
+
+@router.post("/admin/area-gone/{ref_id}/restore", dependencies=[Depends(require_editor)])
+def restore_gone(ref_id: str, area: str = "kodigehalli", db: Session = Depends(get_db)) -> dict:
+    place = _listed(db, area, ref_id)
+    place.gone_on = place.gone_by = None
+    db.execute(AreaPlaceGone.__table__.delete().where(AreaPlaceGone.area_place_id == place.id))
+    db.commit()
+    return {"restored": ref_id}
 
 
 # ---------- "Can't find your apartment? Add it." ----------

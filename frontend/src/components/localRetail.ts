@@ -55,8 +55,17 @@ export const walkingOrigins = [
   ["Candeur Sunshine","ChIJt4dHs-ERrjsRHCyDmCfYFoo"],
 ] as const;
 
+/* A place has an exact spot when its position came from OpenStreetMap, Overture, the pilot pin or people standing
+   there; "estimate" positions (worked out from the address) are not exact. Only our own coordinates are sent. */
+type Spot={lat?:number;lon?:number;pos?:string;fromAnchor?:boolean};
+export const exactSpot=(s:Spot):[number,number]|null=>
+  typeof s.lat==="number"&&typeof s.lon==="number"&&s.pos!=="estimate"&&!s.fromAnchor?[+s.lat.toFixed(6),+s.lon.toFixed(6)]:null;
+
+// The Map button: the exact spot when we have one, otherwise a search for the name.
 // Numeric directory references are not Google place IDs.
-export function localMapUrl(item:{name:string;area:string;id:string}){
+export function localMapUrl(item:{name:string;area:string;id:string}&Spot){
+  const spot=exactSpot(item);
+  if(spot) return "https://www.google.com/maps/search/?"+new URLSearchParams({api:"1",query:spot.join(",")});
   const osm=/^osm-(node|way|relation)-(\d+)$/.exec(item.id);
   if(osm) return `https://www.openstreetmap.org/${osm[1]}/${osm[2]}`; // OpenStreetMap references open on OpenStreetMap
   const query=new URLSearchParams({api:"1",query:item.name+" "+item.area+" Bengaluru"});
@@ -64,14 +73,14 @@ export function localMapUrl(item:{name:string;area:string;id:string}){
   return "https://www.google.com/maps/search/?"+query;
 }
 
-export function walkingRoute(origin:string, name:string, id:string) {
+export function walkingRoute(origin:string, name:string, id:string, spot:[number,number]|null=null) {
   const place=walkingOrigins.find(([,key])=>key===origin);
   const query=new URLSearchParams({
     api:"1", travelmode:"walking",
     origin:place ? place[0]+" Kodigehalli Bengaluru" : "13.004874,77.730565",
-    destination:name+" Bengaluru",
+    destination:spot ? spot.join(",") : name+" Bengaluru",
   });
-  if(id.startsWith("ChIJ")) query.set("destination_place_id",id);
+  if(!spot&&id.startsWith("ChIJ")) query.set("destination_place_id",id);
   if(place) query.set("origin_place_id",place[1]);
   return "https://www.google.com/maps/dir/?"+query;
 }

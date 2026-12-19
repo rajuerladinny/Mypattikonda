@@ -7,9 +7,10 @@ import { CategoryHero } from "./CategoryHero";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { editorToken, type PlaceCard } from "../api";
-import { localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
+import { exactSpot, localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { ImHere } from "./ImHere";
+import { NotHere } from "./NotHere";
 import { ApartmentPicker } from "./ApartmentPicker";
 import { useFarPlaces, type LocalRow } from "./areaData";
 import { addLink, isShopKind } from "./AddPlace";
@@ -136,9 +137,10 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
           <Link className="shop-fix" to={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}
             aria-label={(kn?"ತಿದ್ದುಪಡಿ ":"Correct ")+s.name}>{kn?"ತಿದ್ದುಪಡಿ":"Edit info"}</Link>
         <a className="shop-map" target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
-          href={origin?walkingRoute(origin,s.name,s.id):localMapUrl(s)}>
+          href={origin?walkingRoute(origin,s.name,s.id,exactSpot(s)):localMapUrl(s)} data-exact={exactSpot(s)?"":undefined}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
         </div>
+        {s.id!==home.id&&s.id!==HERE_ID&&!s.fromAnchor&&<NotHere id={s.id} name={s.name} kn={kn}/>}
       </article>;
     })}</div>
     {askNear && <NearHomeAsk category={category} near={nearCount} kn={kn}

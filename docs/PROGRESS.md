@@ -748,3 +748,14 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Found one real 404: the shop-owner pin link `/pin` (and `/bengaluru/pin`) worked in the app but the server answered 404, because `pin` was missing from the server's route list. It's now a known page and marked noindex (private one-time link).
 - New test: every page in `App.tsx` must be known to the server (`seo.ROUTES` + `locations.RESERVED`), so a new page can't quietly return 404 again.
 - "Blocked by robots.txt" covers form and private pages that are blocked on purpose (search results, post forms, society space, owner pages). No change needed.
+
+## Map opens the exact spot; "Not here / closed?" on every card
+
+- Map button: places with a known position (OpenStreetMap, Overture, pilot pin, people standing there — about 93% of
+  the Kodigehalli list) open Google Maps at those coordinates instead of a name search; Walk uses them as the
+  destination. Places without a position (or only an estimate) still search by name. Only our own coordinates are sent.
+- "Not here / closed?" under each card: Closed for good / Not at this spot. Three phones on two connections hide the
+  place (kept, not deleted); an editor's report hides it at once. A phone can take its report back.
+  Hidden places are left out of every list (`withPositions`) and show under "Changed without an editor" with Restore.
+- Backend: `area_places.gone_on/gone_by`, table `area_place_gone` (migration 0083), `POST/DELETE /api/area-gone/{ref}`,
+  `POST /api/admin/area-gone/{ref}/restore`; reports deleted once hidden or after a year (privacy page lists it).
