@@ -103,6 +103,9 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
   const [topic,setTopic]=useState(()=>new URLSearchParams(location.search).get("market")==="1"?"buy-sell":"");
   const market=topic==="buy-sell";
   const [filters,setFilters]=useState(emptyFilter);
+  // Keep private listing IDs only in this mounted members board.
+  const [picks,setPicks]=useState<number[]>([]);
+  const [onlyPicks,setOnlyPicks]=useState(false);
   const [compose,setCompose]=useState(false);
   const [f,setF]=useState({kind:market?"buy-sell":isAssoc?"announcement":"discussion",body:""});
   const q=useQuery({queryKey:["society-space",who,market],refetchInterval:market?60000:false,retry:false,gcTime:0,refetchOnMount:"always",
@@ -144,7 +147,9 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
   const enquiries=d.enquiries??[];
   const pending=new Set(enquiries.filter(e=>e.sent && !e.reply).map(e=>e.post));
   const controls={T,busy:enquiry.isPending,act:enquiry.mutate};
-  const visible=d.posts.filter(p=>(!topic || p.kind===topic) && (!market || matchesMarket(p,filters)));
+  const selected=d.posts.filter(p=>p.market&&p.kind==="buy-sell"&&picks.includes(p.id));
+  const compare=market&&onlyPicks&&selected.length>0;
+  const visible=compare?selected:d.posts.filter(p=>(!topic || p.kind===topic) && (!market || matchesMarket(p,filters)));
   const kinds = KINDS.filter(([k]) => isAssoc || !ASSOCIATION_ONLY.has(k));
   return (
     <>
@@ -166,12 +171,20 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
         <button className="btn" disabled={post.isPending}>{T(["Post", "పోస్ట్ చేయండి", "ಪೋಸ್ಟ್ ಮಾಡಿ"])}</button>
         {post.isError && <p className="error-box" role="alert">{post.error.message}</p>}
       </form>}
-      <select className="input" aria-label={T(["Filter posts","పోస్టులు","ಪೋಸ್ಟ್‌ಗಳು"])} value={topic} onChange={e=>{setTopic(e.target.value);setCompose(false);setFilters(emptyFilter)}}>
+      <select className="input" aria-label={T(["Filter posts","పోస్టులు","ಪೋಸ್ಟ್‌ಗಳು"])} value={topic} onChange={e=>{setTopic(e.target.value);setOnlyPicks(false);setCompose(false);setFilters(emptyFilter)}}>
         <option value="">{T(["All posts","అన్ని పోస్టులు","ಎಲ್ಲ ಪೋಸ್ಟ್‌ಗಳು"])}</option>
         {KINDS.map(([k,icon,label])=><option key={k} value={k}>{icon} {T(label)} ({d.posts.filter(p=>p.kind===k).length})</option>)}
       </select>
       {market && <>
-        <MarketFilters value={filters} onChange={setFilters} T={T}/>
+        <div className="panel panel-mist my-3">
+          <strong>{T(["My shortlist","నా ఎంపికలు","ನನ್ನ ಆಯ್ಕೆ"])} · {selected.length}/3</strong>
+          <p className="small">{T(["Compare up to three items here. Leaving the members page clears your picks.","మూడు వస్తువులు పోల్చండి. పేజీ వదిలితే ఎంపికలు పోతాయి.","ಮೂರು ವಸ್ತು ಹೋಲಿಸಿ. ಪುಟ ಬಿಟ್ಟಾಗ ಆಯ್ಕೆಗಳು ಅಳಿಯುತ್ತವೆ."])}</p>
+          {!!selected.length&&<div className="btn-row">
+            <button className="btn" aria-pressed={compare} onClick={()=>setOnlyPicks(!compare)}>{compare?T(["Back to listings","ప్రకటనలు","ಪಟ್ಟಿಗೆ ಹಿಂತಿರುಗಿ"]):T(["Compare picks","పోల్చండి","ಹೋಲಿಸಿ"])}</button>
+            <button className="btn btn-quiet" onClick={()=>{setPicks([]);setOnlyPicks(false);}}>{T(["Clear picks","తొలగించు","ಅಳಿಸಿ"])}</button>
+          </div>}
+        </div>
+        {!compare&&<MarketFilters value={filters} onChange={setFilters} T={T}/>}
         <p className="small muted" role="status">{visible.length} / {d.posts.length} · {T(["Latest 50 listings","తాజా 50 ప్రకటనలు","ಇತ್ತೀಚಿನ 50 ಪ್ರಕಟಣೆಗಳು"])}</p>
       </>}
       {(availability.isError || remove.isError) && <p className="error-box" role="alert">{availability.error?.message || remove.error?.message}</p>}
@@ -180,6 +193,13 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
         const k = KINDS.find(([x]) => x === p.kind);
         return <li key={p.id} className="border-b border-clay py-3">
           <div className="small muted">{k?.[1]} {k ? T(k[2]) : p.kind} · {p.by ?? T(["Association", "సంఘం", "ಸಂಘ"])} · {formatShow(p.created_at, locale)}</div>
+          {market&&p.market&&<button className="btn btn-quiet" aria-pressed={picks.includes(p.id)}
+            disabled={selected.length>=3&&!picks.includes(p.id)}
+            onClick={()=>{
+              const ids=selected.map(item=>item.id);
+              setPicks(ids.includes(p.id)?ids.filter(id=>id!==p.id):[...ids,p.id]);
+              if(ids.length===1&&ids.includes(p.id))setOnlyPicks(false);
+            }}>{picks.includes(p.id)?T(["Remove pick","తీసివేయి","ತೆಗೆದುಹಾಕಿ"]):T(["Shortlist","ఎంచుకోండి","ಆಯ್ಕೆ ಮಾಡಿ"])} · {p.market.title}</button>}
           <ListingCard post={p} who={who} T={T} change={status=>availability.mutate({id:p.id,status})} busy={availability.isPending}/>
           <p style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}>{p.body}</p>
           {market && !isAssoc && !p.mine && p.market?.status==="available" &&
