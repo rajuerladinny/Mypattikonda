@@ -731,3 +731,14 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Overture had "OYO 10918 Home Coorg Coffee Nest" (a closed hotel in Coorg) pinned 300 m from Sowmya Sankalp with no category; `--fill cafes-juice` made it a café from the word "Coffee", and Overture's 85% score let it show without residents checking it. The Map button then searched Google by name and opened Coorg.
 - Removed it and two office canteens (Accenture, Ericsson cafeterias). 16 more places that Overture filed with no category are now `check: true`: hidden until residents confirm them.
 - `area_import.py`: rows whose kind is only guessed from the name (no Overture category) are marked check, even when Overture is sure; OYO, homestay and any "cafeteria" names are skipped.
+
+## Real photos on the category banners, credits at the bottom
+
+- Every Kodigehalli list banner now opens with a real photo of that kind of place instead of the drawn art (24 categories).
+  Photos are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), self-hosted as webp
+  (`frontend/public/assets/photos/categories/`, 480 and 960 px), listed in `frontend/src/components/categoryPhotos.ts`
+  and in `docs/PHOTO_SOURCES.md`.
+- Each photo carries "Sample photo, not a listed place" and the photographer, licence and a link to its Commons page.
+  Chosen without shop names or brand logos (a developer's advert and a named hospital were rejected).
+- The data notes (OpenStreetMap / Overture credits, "not verified" line, distance counts) moved from the top of the
+  list to the bottom, in smaller text.

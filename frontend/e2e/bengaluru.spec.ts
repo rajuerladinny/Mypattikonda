@@ -1628,10 +1628,16 @@ test("location first: outside the area it says how far, and the resident asks fo
   await expect(page.getByTestId("locate-browsing")).toContainText("You're outside Kodigehalli for now.");
 });
 
-test("each Kodigehalli list opens with a drawn banner, closest picks and, where enough are placed, a mini-map", async ({ page }) => {
+test("each Kodigehalli list opens with a credited photo banner, closest picks and, where enough are placed, a mini-map", async ({ page }) => {
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=home-hardware&lang=en");
   const hero = page.getByTestId("category-hero");
   await expect(hero.getByRole("heading", { name: "Hardware and home shops nearby" })).toBeVisible();
+  // The photo is a freely licensed sample, labelled so and credited with a link to its Commons page.
+  const photo = hero.getByTestId("hero-photo");
+  await expect(photo.locator("img")).toHaveJSProperty("complete", true);
+  expect(await photo.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await expect(photo).toContainText("Sample photo, not a listed place");
+  await expect(hero.getByTestId("hero-photo-credit")).toHaveAttribute("href", /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
   await expect(hero.getByText(/\d+ places/)).toBeVisible();
   await expect(page.getByTestId("hero-pick")).toHaveCount(3);
   // A pick brings its card into view and lights it up.

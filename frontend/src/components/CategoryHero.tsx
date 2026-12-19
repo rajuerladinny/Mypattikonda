@@ -1,11 +1,13 @@
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { ShopIcon, shopTint } from "./ShopIcon";
 import { metresBetween, type Placed } from "./myApartment";
+import { CATEGORY_PHOTOS, type CategoryPhoto } from "./categoryPhotos";
 import "./category-hero.css";
 
-/* The banner at the top of a Kodigehalli list: a drawn scene in the category's colours (our own artwork, never a
-   photo that could pass for a real shop), facts worked out from the list itself, the three closest places, and,
-   for lists with enough exact positions, a drawn mini-map whose dots are the real map positions. */
+/* The banner at the top of a Kodigehalli list: a freely licensed photo of the kind of place (Wikimedia Commons,
+   credited on the photo, chosen without shop names or brand logos and labelled as a sample so it is never read as a
+   listed shop), facts worked out from the list itself, the three closest places, and, for lists with enough exact
+   positions, a drawn mini-map whose dots are the real map positions. Categories without a photo keep the drawn scene. */
 
 export type HeroRow = { id: string; name: string; type: string; band: number; lat?: number; lon?: number; pos?: string; fromAnchor?: boolean };
 type Props = {
@@ -56,10 +58,12 @@ export function CategoryHero({ category, rows, radius, kn, centre, centreLabel, 
   const placed = rows.filter((r): r is HeroRow & { lat: number; lon: number } =>
     typeof r.lat === "number" && typeof r.lon === "number" && r.pos !== "estimate" && !r.fromAnchor);
   const style = { "--tint": tint.bg, "--ink": tint.ink } as CSSProperties;
+  const photo = CATEGORY_PHOTOS[category];
   return (
-    <div className="cat-hero" style={style} data-testid="category-hero">
+    <div className={photo ? "cat-hero has-photo" : "cat-hero"} style={style} data-testid="category-hero">
+      {photo && <HeroPhoto photo={photo} kn={kn} />}
       <div className="cat-hero-top">
-        <div className="cat-hero-art" aria-hidden="true">{scene(category)}</div>
+        {!photo && <div className="cat-hero-art" aria-hidden="true">{scene(category)}</div>}
         <div className="cat-hero-text">
           <h3>{kn ? kan : en}</h3>
           <ul className="cat-hero-facts" aria-label={kn ? "ಸಂಕ್ಷಿಪ್ತ" : "At a glance"}>
@@ -84,6 +88,22 @@ export function CategoryHero({ category, rows, radius, kn, centre, centreLabel, 
       </div>
       {showMap && <MiniMap rows={placed} radius={radius} centre={centre} centreLabel={centreLabel} kn={kn} typeLabel={typeLabel} onPick={onPick} />}
     </div>
+  );
+}
+
+function HeroPhoto({ photo, kn }: { photo: CategoryPhoto; kn: boolean }) {
+  const src = (w: number) => `/assets/photos/categories/${photo.file}-${w}.webp`;
+  return (
+    <figure className="cat-hero-photo" data-testid="hero-photo">
+      <img src={src(960)} srcSet={`${src(480)} 480w, ${src(960)} 960w`} sizes="(max-width: 720px) 100vw, 720px"
+        alt={photo.alt} width={960} height={400} loading="eager" decoding="async"
+        style={photo.focus ? { objectPosition: photo.focus } : undefined} />
+      <figcaption>
+        <span>{kn ? "ಮಾದರಿ ಚಿತ್ರ, ಪಟ್ಟಿಯ ಅಂಗಡಿ ಅಲ್ಲ" : "Sample photo, not a listed place"}</span>
+        <a href={photo.source} target="_blank" rel="noopener noreferrer" data-testid="hero-photo-credit">
+          {photo.author} · {photo.licence} · Wikimedia Commons</a>
+      </figcaption>
+    </figure>
   );
 }
 

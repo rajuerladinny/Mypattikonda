@@ -100,15 +100,6 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
         :`${home.name} isn't placed on the map yet, so distances are from Sowmya Sankalp.`}</p>
       {editor && <ImHere key={home.id} id={home.id} name={home.name} kn={kn} located={false}/>}
     </div>}
-    <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
-    {rows.some(s=>s.id.startsWith("osm-")||s.pos==="estimate") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
-    {rows.some(s=>s.pos==="overture") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಾನಗಳು: ":"Some positions: "}
-      <a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)</p>}
-    {radius>1 && <p aria-live="polite">
-      {kn ? `${innerRadius} ಕಿಮೀ ಒಳಗೆ ${rows.length-outerCount} · ${innerRadius} ರಿಂದ ${radius} ಕಿಮೀ ನಡುವೆ ${outerCount}`
-          : `${rows.length-outerCount} within ${innerRadius} km · ${outerCount} between ${innerRadius} and ${radius} km`}
-    </p>}
     {types.length>6 ? <label className="retail-origin">{kn?"ಸ್ಥಳದ ಪ್ರಕಾರ":"Place type"}
       <select className="input" value={chosen??""} onChange={e=>{setKind(e.target.value);setExpanded(false)}}>
         <option value="">{kn?"ಎಲ್ಲ":"All"}</option>
@@ -156,5 +147,17 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       {expanded?(kn?"ಕಡಿಮೆ ತೋರಿಸಿ":"Show fewer"):(kn?"ಎಲ್ಲ "+rows.length+" ನೋಡಿ":"See all "+rows.length)}
     </button>}{(isShopKind(category)||category==="shops") && <Link className="near-add-shop" data-testid="add-shop-link" to={addLink("shop",term,category)}>
       {kn?"ಅಂಗಡಿ ಕಾಣೆಯಾಗಿದೆಯೇ? ಸೇರಿಸಿ":"Shop missing? Add it"}</Link>}<Link to="/contact?type=correction">{kn?"ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ":"Report a correction"}</Link></footer>
+    {/* Counts, sources and the "not verified" note: kept under the list so the cards come first. */}
+    <div className="near-credits" data-testid="near-credits">
+      <p>{kn?"ನಕ್ಷೆಯ ಅಂದಾಜು ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.":"Approximate range from the apartment pin. Locations and hours haven’t been verified by Mana Ooru."}</p>
+      {rows.some(s=>s.id.startsWith("osm-")||s.pos==="estimate") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಳಗಳು: ":"Some places: "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>}
+      {rows.some(s=>s.pos==="overture") && <p className="small muted">{kn?"ಕೆಲವು ಸ್ಥಾನಗಳು: ":"Some positions: "}
+        <a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)</p>}
+      {radius>1 && <p aria-live="polite">
+        {kn ? `${innerRadius} ಕಿಮೀ ಒಳಗೆ ${rows.length-outerCount} · ${innerRadius} ರಿಂದ ${radius} ಕಿಮೀ ನಡುವೆ ${outerCount}`
+            : `${rows.length-outerCount} within ${innerRadius} km · ${outerCount} between ${innerRadius} and ${radius} km`}
+      </p>}
+    </div>
   </section></>;
 }

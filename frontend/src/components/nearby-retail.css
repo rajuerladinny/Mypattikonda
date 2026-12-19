@@ -64,3 +64,4 @@
 .near-retail-list article[data-near=mid] .shop-band{background:#dff3e7;color:#0f5a3c}
 .near-retail-list article[data-near=far] .shop-band{background:#f1f4f2;color:#40564d}
 @media (prefers-reduced-motion:reduce){.near-retail-list article{transition:none}.near-retail-list article:hover{transform:none}}
+.near-retail .near-credits p{font-size:.74rem;line-height:1.4;margin:0 0 4px;color:#6a7c75}

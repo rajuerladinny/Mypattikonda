@@ -1954,3 +1954,7 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .near-ask-title { color: #1b5e3a; font-size: 1rem; }
 .near-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .near-ask-credit { margin-top: 8px !important; color: #1b5e3a; font-weight: 600; }
+
+.near-credits{margin-top:14px;padding-top:10px;border-top:1px dashed #dce6df;font-size:.8rem;color:#5f7169;line-height:1.4}
+.near-credits p{margin:0 0 4px}
+.near-credits a{color:inherit}
