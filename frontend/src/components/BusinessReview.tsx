@@ -1,3 +1,4 @@
+import { StreetPins } from "./StreetPins";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { LocalRow } from "./areaData";
@@ -73,6 +74,7 @@ export function BusinessReview({rows,kn}:{rows:LocalRow[];kn:boolean}){
   return <>
     <h2>{t("Check a business","ಅಂಗಡಿ ಪರಿಶೀಲಿಸಿ")}</h2>
     <p>{t("Same names can mean separate branches. Editors review each report before making changes.","ಒಂದೇ ಹೆಸರಿನ ಬೇರೆ ಶಾಖೆಗಳಿರಬಹುದು. ಸಂಪಾದಕರು ವರದಿ ಪರಿಶೀಲಿಸುತ್ತಾರೆ.")}</p>
+    <StreetPins rows={businesses} kn={kn}/>
     <h3>{t("Possible duplicates","ಒಂದೇ ರೀತಿಯ ಹೆಸರುಗಳು")} · {matches.length}</h3>
     <div className="hg-chips">
       <button aria-pressed={!variants} onClick={()=>setVariants(false)}>{t("All pairs","ಎಲ್ಲ ಜೋಡಿ")}</button>
