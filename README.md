@@ -143,6 +143,16 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the
 
 ### Bengaluru pilot: Kodigehalli
 
+**[Open Neighbourhood Pulse](https://mana-ooru.com/bengaluru/neighbourhood?tab=home&show=pulse&lang=en)** · [Progress and release notes](docs/PROGRESS.md)
+
+Choose 1, 3 or 5 km around Sowmya Sankalp. Pulse brings together this week's public requests, newly confirmed places and updated map pins. Open a place for directions or select a previous request to review it before voting again. The Opportunity Map compares demand and directory coverage. A missing listing alone cannot establish a business opportunity.
+
+The chart covers eight completed weeks, Monday to Sunday in India. A category appears when three or more browser keys request it at the same radius. Missing bars have no published value. The current partial week stays out of the comparison. No search terms, voter locations or apartment buying activity appear in Pulse.
+
+**For developers** apply Alembic migration `0087`. The existing retention job snapshots public totals during cleanup. No separate scheduler is needed. The Bengaluru endpoint is `GET /api/neighbour-needs/pulse?radius=3` with `X-Location: bengaluru`. Run `pytest tests/test_pulse.py` from the backend and `npm run e2e -- e2e/pulse.spec.ts` from the frontend with the [browser test server](frontend/e2e/README.md) running.
+
+#### More ways to explore the neighbourhood
+
 A neighbourhood guide for the streets around Kodigehalli, in Kannada and English: what's near **your** apartment,
 and how far.
 
@@ -216,6 +226,8 @@ and how far.
 - [x] Go live at mana-ooru.com (12 December 2026)
 - [x] Bengaluru live as Namma Ooru, with the Kodigehalli neighbourhood pilot (3,200+ places, distances from your apartment)
 - [x] Residents report closed or moved places; exact map spots; photo banners for every category
+- [x] Weekly demand radar, opportunity map and Neighbourhood Pulse
+- [x] Member buying pools and a personal savings tracker
 - [ ] Opening hours and quick checks by residents for Kodigehalli places
 - [ ] First editors in Pattikonda, and the Facebook and Instagram pages
 - [ ] Telugu review of all text by a native speaker

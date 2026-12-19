@@ -18,9 +18,10 @@ from typing import Callable
 
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPositionTip
+from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPositionTip
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -103,10 +104,10 @@ RULES: tuple[Rule, ...] = (
     Rule("neighbour-needs", 7,
          "Weekly category, chosen radius and a hash of a random browser key.",
          "ವಾರದ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಯಾದೃಚ್ಛಿಕ ಕೀಲಿಯ ಹ್ಯಾಶ್.",
-         "Count one request per browser key. Cleared after the week ends.",
-         "ಪ್ರತಿ ಕೀಲಿಗೆ ಒಂದು ಆಯ್ಕೆ. ವಾರ ಮುಗಿದಾಗ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "Count one request per browser key. Keys cleared after the week ends. Public totals of 3 or more stay for eight completed weeks.",
+         "ಪ್ರತಿ ಕೀಲಿಗೆ ಒಂದು ಆಯ್ಕೆ. ವಾರ ಮುಗಿದಾಗ ಕೀ ಅಳಿಸಲಾಗುತ್ತದೆ. 3 ಅಥವಾ ಹೆಚ್ಚಿನ ವಿನಂತಿಗಳ ಒಟ್ಟು ಎಂಟು ವಾರ ಉಳಿಯುತ್ತದೆ.",
          "వారపు విభాగం, దూరం, బ్రౌజర్ కీ హ్యాష్.",
-         "కీకి ఒక ఓటు. వారం తర్వాత తొలగిస్తాం.",
+         "కీకి ఒక ఓటు. వారం తర్వాత కీ తొలగిస్తాం. 3 లేదా ఎక్కువ ఓట్ల మొత్తాలు ఎనిమిది వారాలు ఉంటాయి.",
          NeighbourNeed, lambda today: NeighbourNeed.week <= today - timedelta(days=7)),
     Rule("pool-interest", 7, "Member grocery quantities.", "ಸದಸ್ಯರ ದಿನಸಿ ಪ್ರಮಾಣ.",
          "Combine quantities until Sunday. Delete after the week ends.", "ವಾರದ ಬಳಿಕ ಅಳಿಸಲಾಗುತ್ತದೆ.",
@@ -130,6 +131,19 @@ def due_count(db: Session, rule: Rule, today: date | None = None) -> int:
 def run(db: Session, today: date | None = None) -> dict[str, int]:
     """Delete what each rule says is due, in every town (core statements, so the per-town filter doesn't apply)."""
     today = today or svc.local_today()
+    # Snapshot and delete in one transaction. Core tables keep scheduled cleanup
+    # independent of the request's town. Concurrent workers can safely retry.
+    week = today - timedelta(days=today.weekday())
+    cutoff = week - timedelta(weeks=8)
+    raw, history = NeighbourNeed.__table__, PulseTotal.__table__
+    c = raw.c
+    group = (c.location_id, c.week, c.radius, c.category)
+    published = (select(*group, func.count()).where(c.week >= cutoff, c.week < week)
+                 .group_by(*group).having(func.count() >= 3))
+    db.execute(insert(history).from_select(
+        ["location_id", "week", "radius", "category", "requests"], published
+    ).on_conflict_do_nothing(constraint="uq_pulse_total"))
+    db.execute(delete(history).where(history.c.week < cutoff))
     done = {}
     for rule in RULES:
         res = db.execute(delete(rule.table.__table__).where(rule.due(today)))

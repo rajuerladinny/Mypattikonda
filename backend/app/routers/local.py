@@ -891,3 +891,43 @@ def vote_need(data: NeedVote, db: Session = Depends(get_db)):
         db.execute(stmt.on_conflict_do_update(constraint="uq_neighbour_need", set_=fields))
     db.commit()
     return {"ok": True}
+
+
+@router.get("/neighbour-needs/pulse", dependencies=[Depends(limit("pulse-read", 240, 3600))])
+def weekly_pulse(radius: int, db: Session = Depends(get_db)):
+    """Current published needs, closed weeks and this week's approved directory changes."""
+    from sqlalchemy import and_, or_
+    from ..models import AreaPlace as A, PulseTotal as P, ShopPosition as S
+    from .positions import ANCHOR, _metres
+
+    current = needs(radius, db)
+    week = current["week"]
+    today = svc.local_today()
+    town = locations.here().id
+    history = db.scalars(select(P).where(
+        P.location_id == town, P.radius == radius, P.week < week,
+        P.week >= week - timedelta(weeks=8), P.requests >= 3,
+    ).order_by(P.week.desc(), P.requests.desc(), P.category))
+    totals = [{"week": h.week, "category": h.category, "count": h.requests} for h in history]
+    approved = and_(A.decided == "confirmed", A.decided_on.between(week, today))
+    changes = (select(A, S).outerjoin(S, and_(A.location_id == S.location_id, A.ref_id == S.ref_id))
+               .where(A.location_id == town, A.area == "kodigehalli", A.active.is_(True),
+                      A.gone_on.is_(None), or_(A.decided == "confirmed",
+                                             and_(A.check.is_(False), A.decided.is_(None))),
+                      or_(approved, S.saved_on.between(week, today))))
+    updates = []
+    for place, pin in db.execute(changes):
+        if pin is None and (place.pos_source == "estimate" or place.lat is None or place.lon is None):
+            continue
+        point = pin or place
+        distance = _metres(ANCHOR, (point.lat, point.lon))
+        if distance > radius * 1000:
+            continue
+        new = place.decided == "confirmed" and place.decided_on and place.decided_on >= week
+        updates.append({"id": place.ref_id, "name": place.name, "area": place.locality,
+                        "lat": round(point.lat, 5), "lon": round(point.lon, 5),
+                        "kind": "confirmed" if new else "pin",
+                        "day": place.decided_on if new else pin.saved_on})
+    updates.sort(key=lambda u: (u["day"], u["name"]), reverse=True)
+    return {**current, "history": totals, "updates": updates,
+            "as_of": datetime.now(timezone.utc)}

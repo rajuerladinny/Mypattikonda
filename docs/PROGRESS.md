@@ -1,12 +1,35 @@
-# Pattikonda (పత్తికొండ) website: what we've built
+# Mana Ooru progress
 
-Live at https://mana-ooru.com since 12 December 2026. The timeline below covers the first 13 pull requests; later work is in the pull request history.
-For what's still pending, see section 9 (updated 14 December 2026).
+## Kodigehalli pilot · 19 December 2026
+
+[Production](https://mana-ooru.com/) · [Repository guide](../README.md) · [Pull requests](https://github.com/rajuerladinny/Mypattikonda/pulls)
+
+| Milestone | Delivered | Release |
+| --- | --- | --- |
+| Housing and daily trips | Compare rent, upkeep and travel, check street pins and combine two errands | Merged in #236–238 |
+| M20 · Demand radar | Opt-in requests by category and radius with a minimum public count of three | Merged in #239 |
+| M21 · Collective buying | Approved residents pool quantities and compare an association quote. No checkout or payment | Merged in #240 |
+| M22 · Local savings | Monthly receipt comparisons including fees, stored in the member’s browser | Merged in #241 |
+| M23 · Opportunity map | Compare requests against mapped services at 1, 3 and 5 km around Sowmya Sankalp | Merged in #242 |
+| M24 · Neighbourhood Pulse | Responsive weekly dashboard, completed-week comparisons and reviewed directory changes | Included in this revision |
+
+### M24 release notes
+
+- Open **My neighbourhood → Neighbourhood Pulse**. English and Kannada are available. The radius changes the published requests and approved place updates together.
+- Weekly requests are voluntary. Totals for one radius must never be added to another. The chart leaves missing or suppressed weeks blank. It compares the two most recent completed weeks only when both have a publishable total for the same category.
+- A confirmed place or corrected pin may be unrelated to a request. A previous request can be raised again after review. The app never assumes it was resolved or automatically submits a vote.
+- Apply migration `0087` after `0086`. The existing cleanup job runs on startup and every six hours. It saves qualifying totals before deleting expired keys in the same transaction. Only eight completed weeks are retained.
+- **Validation** covers the Sunday to Monday boundary in India, repeated cleanup, expiry, hidden places, radius changes, minimum counts, gaps in history and review before submission. See `backend/tests/test_pulse.py` and `frontend/e2e/pulse.spec.ts`.
+- **After rollout** check the first Monday snapshot. A trend requires two consecutive qualifying weeks. Review coverage after four weeks of pilot use before expanding. Do not backfill from private searches.
+
+## Earlier project notes
+
+The dated entries and task lists below record the state at the time of writing. See the current release table above for recent Bengaluru work.
 
 **Stack:** React + TypeScript (website), FastAPI + PostgreSQL (server), Docker / Render (hosting).
-**Languages:** every public page in English and Telugu; the editor screens too.
+**Languages:** English and Telugu in Pattikonda, English and Kannada in Bengaluru.
 
-## Done so far (14 December 2026)
+## Snapshot from 14 December 2026
 
 Pull requests up to #183 merged; #184 (Doctors page) is open. Live at https://mana-ooru.com since 12 December (Neon database, Cloudflare R2 and DNS, Render). Pattikonda and Bengaluru (Kodigehalli only) are public; the other towns are drafts.
 
