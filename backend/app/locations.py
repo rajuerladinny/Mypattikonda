@@ -35,7 +35,7 @@ RESERVED = frozenset({
     "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy", "services", "notices",
     "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters", "today", "wishes",
     "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "advertise",
-    "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "help-check", "journey", "add-place", "volunteer", "gold", "links", "admin", "api",
+    "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "help-check", "journey", "add-place", "volunteer", "gold", "links", "pin", "admin", "api",
     "media", "assets", "icons", "docs", "openapi.json", "robots.txt", "sitemap.xml", "sw.js", "manifest.webmanifest",
     "favicon.svg", "og-default.png", "ads.txt", "health", "well-known", ".well-known",
 })

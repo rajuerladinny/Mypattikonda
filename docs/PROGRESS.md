@@ -742,3 +742,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   Chosen without shop names or brand logos (a developer's advert and a named hospital were rejected).
 - The data notes (OpenStreetMap / Overture credits, "not verified" line, distance counts) moved from the top of the
   list to the bottom, in smaller text.
+
+## Search Console: Not found (404) and Blocked by robots.txt
+- Checked the live site: all 318 sitemap addresses (364 pages after following links) return 200, and none are blocked by robots.txt.
+- Found one real 404: the shop-owner pin link `/pin` (and `/bengaluru/pin`) worked in the app but the server answered 404, because `pin` was missing from the server's route list. It's now a known page and marked noindex (private one-time link).
+- New test: every page in `App.tsx` must be known to the server (`seo.ROUTES` + `locations.RESERVED`), so a new page can't quietly return 404 again.
+- "Blocked by robots.txt" covers form and private pages that are blocked on purpose (search results, post forms, society space, owner pages). No change needed.
