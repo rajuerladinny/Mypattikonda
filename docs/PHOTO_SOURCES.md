@@ -33,7 +33,7 @@ These are resized copies (1280 px wide) of the originals.
 ## Category banners (24 photos, Bengaluru place lists)
 
 Shown at the top of each Kodigehalli list (`CategoryHero.tsx`, list in `frontend/src/components/categoryPhotos.ts`).
-Banners use 480px and 960px WebP files in `frontend/public/assets/photos/categories/`. Commons photos link to the original and credit the photographer and licence. The tailoring and laundry banner uses an AI-generated sample of a sewing machine and pressed shirts, labelled in English and Kannada.
+Banners use 480px and 960px WebP files in `frontend/public/assets/photos/categories/`. Commons photos link to the original and credit the photographer and licence. The bakery and tailoring banners use AI-generated samples, labelled in English and Kannada.
 Picked to show the kind of place, without shop names or brand logos.
 
 | Category | Photographer | Licence | Commons page |
@@ -41,7 +41,7 @@ Picked to show the kind of place, without shop names or brand logos.
 | kirana | Timothy A. Gonsalves | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Pulses_Red_Chillies_Ooty_Market_Nilgiris_Aug25_A7CR_07122.jpg) |
 | restaurants | Kashmira3091 | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Chitpavan_Brahmin_Thali.jpg) |
 | cafes-juice | Andy Li | CC0 | [link](https://commons.wikimedia.org/wiki/File:Chai_latte_%28before_straining%29_-_ease_2025-08-29.jpg) |
-| bakeries | Forestowlet | CC0 | [link](https://commons.wikimedia.org/wiki/File:Breadmaking122.JPG) |
+| bakeries | AI-generated sample | — | `bakery-counter` |
 | hospitals | Biswarup Ganguly | CC BY 3.0 | [link](https://commons.wikimedia.org/wiki/File:Blood_Pressure_Check_-_Howrah_-_2015-04-12_7599.JPG) |
 | tuition-preschools | Pamathai | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:A_nursery_in_Ambejogai%2C_Maharshtra.jpg) |
 | schools | Parvathisri | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:A_class_room.jpg) |
