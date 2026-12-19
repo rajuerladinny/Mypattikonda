@@ -1,3 +1,4 @@
+import {Savings} from "./Savings";
 import {useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {request} from "../api";
@@ -40,6 +41,7 @@ function WeeklyPool(props:Props){
       {Object.entries(products).map(([key,words])=><option key={key} value={key}>{T(words)} · {pool.totals[key]?.kg??0} kg</option>)}
     </select>
     <PoolItem key={pool.week+product} {...props} pool={pool} product={product}/>
+    {!props.admin && who["X-Member-Key"] && <Savings key={who["X-Member-Key"]} member={who["X-Member-Key"]} names={products} product={product} T={T}/>}
   </>;
 }
 
