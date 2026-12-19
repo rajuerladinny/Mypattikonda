@@ -68,8 +68,18 @@ function Community({kn}:{kn:boolean}){
   const [topic,setTopic]=useState("all");
   const [scope,setScope]=useState("local");
   const posts=useQuery({queryKey:["guide-board",area,scope],queryFn:()=>request<Post[]>("/board",{params:{area:scope==="local"?area:undefined}}),staleTime:60000});
-  const notices=useQuery({queryKey:["resident-notices"],queryFn:api.notices,staleTime:60000});
-  const current=notices.data?.current.filter(n=>!n.town||n.town.slug===area)??[];
+  const notices=useQuery({queryKey:["resident-notices"],queryFn:api.notices,staleTime:15000,refetchInterval:60000,refetchOnWindowFocus:"always"});
+  const [upcoming,setUpcoming]=useState(false);
+  const [expanded,setExpanded]=useState(false);
+  const now=Date.now();
+  const alerts=[...(notices.data?.current??[]),...(notices.data?.upcoming??[])]
+    .filter(n=>(!n.town||n.town.slug===area)&&(!n.ends_at||Date.parse(n.ends_at)>now))
+    .filter((n,i,all)=>all.findIndex(x=>x.id===n.id)===i)
+    .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+  const later=alerts.filter(n=>Date.parse(n.starts_at)>now);
+  const active=alerts.filter(n=>Date.parse(n.starts_at)<=now).reverse();
+  const current=upcoming?later:active;
+  const time=(stamp:number)=>new Date(stamp).toLocaleString(kn?"kn-IN":"en-IN",{timeZone:"Asia/Kolkata",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   const live=posts.data?.filter(p=>!p.resolved_at&&p.expires_on>=today()&&
     (topic==="all"||(topic==="lost"?["lost","found"].includes(p.kind):topic==="market"?["buy","sell","rent"].includes(p.kind):p.kind===topic)))??[];
   return <section className="nt">
@@ -79,7 +89,24 @@ function Community({kn}:{kn:boolean}){
       <div className="hg-links"><Link to="/society/space">{t("Members space","ಸದಸ್ಯರ ಸ್ಥಳ")} →</Link><Link to="/society/space?market=1">{t("Marketplace","ಮಾರುಕಟ್ಟೆ")} →</Link></div>
     </div>
     <div className="nt-between"><h3>{t("Area alerts","ಪ್ರದೇಶ ಸೂಚನೆಗಳು")}</h3><Link to="?tab=alerts">{t("Manage","ನಿರ್ವಹಿಸಿ")} →</Link></div>
-    {notices.isError?<p>{t("Alerts unavailable.","ಸೂಚನೆಗಳು ಲಭ್ಯವಿಲ್ಲ.")}</p>:notices.isPending?"…":current.length?current.slice(0,3).map(n=><Link className="hg-fix" key={n.id} to={"/notices?kind="+encodeURIComponent(n.kind)}>{kn&&n.title_te||n.title_en} →</Link>):<small>{t("No current area alerts.","ಸದ್ಯ ಸೂಚನೆಗಳಿಲ್ಲ.")}</small>}
+    <div className="hg-chips">
+      <button aria-pressed={!upcoming} onClick={()=>{setUpcoming(false);setExpanded(false);}}>{t("Now","ಈಗ")} · {active.length}</button>
+      <button aria-pressed={upcoming} onClick={()=>{setUpcoming(true);setExpanded(false);}}>{t("Upcoming","ಮುಂದೆ")} · {later.length}</button>
+      <button disabled={notices.isFetching} onClick={()=>notices.refetch()}>{t("Refresh","ನವೀಕರಿಸಿ")} ↻</button>
+    </div>
+    <small>{t("Checks every minute while open","ತೆರೆದಾಗ ಪ್ರತಿ ನಿಮಿಷ ಪರಿಶೀಲನೆ")}{!!notices.dataUpdatedAt&&" · "+time(notices.dataUpdatedAt)+" IST"}</small>
+    {notices.isError&&<p role="alert">{t("Could not refresh. Saved alerts may be outdated.","ನವೀಕರಣ ವಿಫಲವಾಗಿದೆ.")}</p>}
+    <div aria-live="polite">
+      {notices.isPending?"…":current.length?current.slice(0,expanded?current.length:3).map(n=>
+        <details key={n.id} className="hg-box">
+          <summary className="cursor-pointer font-bold">{kn&&n.title_te||n.title_en}</summary>
+          <small>{n.area||n.town?.name_en||t("Citywide","ನಗರದಾದ್ಯಂತ")} · {time(Date.parse(n.starts_at))}{n.ends_at&&" – "+time(Date.parse(n.ends_at))} IST</small>
+          <p>{kn&&n.body_te||n.body_en}</p>
+          {n.source&&<small>{n.source}</small>}
+          <Link to={"/notices?kind="+encodeURIComponent(n.kind)}>{t("Related notices","ಸಂಬಂಧಿತ ಸೂಚನೆಗಳು")} →</Link>
+        </details>):!notices.isError&&<small>{upcoming?t("No upcoming alerts.","ಮುಂದಿನ ಸೂಚನೆಗಳಿಲ್ಲ."):t("No current area alerts.","ಸದ್ಯ ಸೂಚನೆಗಳಿಲ್ಲ.")}</small>}
+    </div>
+    {!expanded&&current.length>3&&<button className="hg-cta" onClick={()=>setExpanded(true)}>{t("Show all alerts","ಎಲ್ಲ ಸೂಚನೆಗಳು")}</button>}
     <div className="nt-between"><h3>{t("Public board","ಸಾರ್ವಜನಿಕ ಫಲಕ")}</h3><Link to="/board/post?guide=notice">{t("New post","ಹೊಸ ಪ್ರಕಟಣೆ")} +</Link></div>
     <select aria-label={t("Board area","ಪ್ರದೇಶ")} className="hg-find" value={scope} onChange={e=>setScope(e.target.value)}>
       <option value="local">{t("Kodigehalli · KR Puram","ಕೊಡಿಗೇಹಳ್ಳಿ · ಕೆಆರ್ ಪುರಂ")}</option><option value="city">{t("All Bengaluru","ಬೆಂಗಳೂರು")}</option>
