@@ -349,3 +349,38 @@ def test_residents_outside_ask_for_their_area_counted_once_per_phone(client, db,
         db.commit()
     assert retention.run(db)["area-requests"] == 3
     assert client.get("/api/area-requests", headers={"X-Location": BLR}).json()["areas"] == []
+
+
+# ---------- "Not here / closed" ----------
+
+def _gone(client, ref, n, net=None, headers=None, reason="closed"):
+    h = {"X-Location": BLR, "X-Forwarded-For": f"10.0.3.{net if net is not None else n}", **(headers or {})}
+    return client.post(f"/api/area-gone/{ref}", json={"device": f"phone-{n:04d}", "reason": reason}, headers=h)
+
+
+def test_three_phones_on_two_connections_hide_a_closed_place_and_an_editor_restores_it(client, db, nets, editor):
+    area_places.sync(db)
+    ref = next(p["id"] for p in area_places.files()["kodigehalli"]["places"] if p["id"].startswith("osm-"))
+    gone = lambda: client.get("/api/area-places", headers={"X-Location": BLR}).json()["gone"]  # noqa: E731
+    assert _gone(client, ref, 1).json() == {"hidden": False, "reports": 1, "needed": 3}
+    assert _gone(client, ref, 1, reason="moved").json()["reports"] == 1  # the same phone counts once
+    # A phone can take its report back.
+    assert client.delete(f"/api/area-gone/{ref}?device=phone-0001", headers={"X-Location": BLR}).json()["reports"] == 0
+    for n in (1, 2, 3):
+        got = _gone(client, ref, n, net=7).json()
+    assert got == {"hidden": False, "reports": 3, "needed": 3}  # three phones, one connection
+    assert ref not in gone()
+    assert _gone(client, ref, 4).json()["hidden"] is True
+    assert gone() == [ref]
+    area_places.sync(db)  # a later start-up keeps it hidden
+    assert gone() == [ref]
+    changes = client.get("/api/admin/resident-changes", headers={**editor, "X-Location": BLR}).json()
+    assert any(c["kind"] == "gone" and c["slug"] == ref and c["after"] == "residents" for c in changes)
+    assert client.post(f"/api/admin/area-gone/{ref}/restore", headers={**editor, "X-Location": BLR}).status_code == 200
+    assert gone() == []
+    # An editor hides at once; other towns, unknown places and odd reasons are refused.
+    assert _gone(client, ref, 9, headers=editor).json()["by"] == "editor"
+    assert _gone(client, "osm-node-0", 5).status_code == 404
+    assert _gone(client, ref, 5, reason="rude").status_code == 422
+    assert client.post(f"/api/area-gone/{ref}", json={"device": "phone-0005", "reason": "closed"},
+                       headers={"X-Location": "pattikonda"}).status_code == 404

@@ -20,7 +20,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from . import services as svc
-from .models import AreaPlace, AreaPlaceCheck, AreaRequest, PinLink, ShopPositionTip
+from .models import AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPositionTip
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -80,6 +80,17 @@ RULES: tuple[Rule, ...] = (
          # raw table: an ORM select would be narrowed to the current town, and the clean-up covers every town
          lambda today: or_(AreaPlaceCheck.area_place_id.in_(select(_ap.c.id).where(_ap.c.decided.is_not(None))),
                            AreaPlaceCheck.day < today - timedelta(days=VOTE_DAYS))),
+    Rule("closed-reports", VOTE_DAYS,
+         "\"Not here / closed\" reports: closed or moved, the date, and one-way hashes of the phone and connection.",
+         "\"ಇಲ್ಲಿಲ್ಲ / ಮುಚ್ಚಿದೆ\" ವರದಿಗಳು: ಮುಚ್ಚಿದೆ ಅಥವಾ ಸ್ಥಳಾಂತರ, ದಿನಾಂಕ, ಮತ್ತು ಫೋನ್ ಹಾಗೂ ಸಂಪರ್ಕದ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು.",
+         "To count three different phones before a place is hidden. Deleted as soon as it is hidden, "
+         f"and after {VOTE_DAYS} days if it never is.",
+         f"ಸ್ಥಳವನ್ನು ಮರೆಮಾಡುವ ಮೊದಲು ಮೂರು ಫೋನ್‌ಗಳನ್ನು ಎಣಿಸಲು. ಮರೆಮಾಡಿದ ತಕ್ಷಣ, ಇಲ್ಲವೇ {VOTE_DAYS} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "\"ఇక్కడ లేదు / మూసేశారు\" నివేదికలు: మూసేశారు లేదా మారింది, తేదీ, ఫోన్ మరియు కనెక్షన్ యొక్క ఒకవైపు హ్యాష్‌లు.",
+         f"ఒక స్థలాన్ని దాచే ముందు మూడు ఫోన్లను లెక్కించడానికి. దాచిన వెంటనే, లేదా {VOTE_DAYS} రోజుల తర్వాత తొలగిస్తాం.",
+         AreaPlaceGone,
+         lambda today: or_(AreaPlaceGone.area_place_id.in_(select(_ap.c.id).where(_ap.c.gone_on.is_not(None))),
+                           AreaPlaceGone.day < today - timedelta(days=VOTE_DAYS))),
     Rule("area-requests", REQUEST_DAYS,
          "\"Bring Mana Ooru to my area\": the area name you typed and a one-way hash of the phone, so it counts once. No location.",
          "\"ನನ್ನ ಪ್ರದೇಶಕ್ಕೆ ಮನ ಊರು ತನ್ನಿ\": ನೀವು ಬರೆದ ಪ್ರದೇಶದ ಹೆಸರು ಮತ್ತು ಒಮ್ಮೆ ಮಾತ್ರ ಎಣಿಸಲು ಫೋನ್‌ನ ಒಮ್ಮುಖ ಹ್ಯಾಶ್. ಸ್ಥಳ ಇಲ್ಲ.",

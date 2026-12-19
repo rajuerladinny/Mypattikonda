@@ -1724,3 +1724,19 @@ test("places beyond 3 km load only when a list can reach them, and other towns l
   await expect.poll(() => got).toContain("kodigehalli");
   await expect(page.getByText(/\d+ places on our list/)).toBeVisible();
 });
+
+test("the Map button opens the exact spot, and a card can be reported closed or not there, then taken back", async ({ page }) => {
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=schools&lang=en");
+  const card = page.locator(".near-retail-list article").first();
+  await expect(card).toBeVisible();
+  // A place with a known position opens at its coordinates, not a name search (those without one still search by name).
+  await page.locator(".near-retail footer").getByRole("button", { name: /See all/ }).click();
+  const exact = page.locator(".near-retail-list .shop-map[data-exact]").first();
+  expect(await exact.getAttribute("href")).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=1[23]\.\d+%2C77\.\d+$/);
+  const report = card.getByTestId("not-here");
+  await report.getByRole("button", { name: /Not here or closed/ }).click();
+  await report.getByRole("button", { name: "Closed for good" }).click();
+  await expect(report).toContainText("hidden once 3 neighbours say the same (1/3 so far)");
+  await report.getByRole("button", { name: "Undo" }).click();
+  await expect(report.getByRole("button", { name: /Not here or closed/ })).toBeVisible();
+});

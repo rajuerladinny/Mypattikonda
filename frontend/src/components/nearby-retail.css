@@ -65,3 +65,11 @@
 .near-retail-list article[data-near=far] .shop-band{background:#f1f4f2;color:#40564d}
 @media (prefers-reduced-motion:reduce){.near-retail-list article{transition:none}.near-retail-list article:hover{transform:none}}
 .near-retail .near-credits p{font-size:.74rem;line-height:1.4;margin:0 0 4px;color:#6a7c75}
+/* "Not here / closed?" under each card: quiet until tapped. */
+.not-here{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:-2px;font-size:.78rem;color:#5f7169}
+.not-here.is-open{padding:8px;border-radius:12px;background:#f6f8f6}
+.not-here.is-done{color:#146145}
+.not-here .chip{font-size:.78rem;min-height:32px;padding:0 10px}
+.not-here-link{border:0;background:none;padding:4px 0;font:inherit;color:#5f7169;text-decoration:underline;cursor:pointer}
+.not-here-link:focus-visible{outline:3px solid #146145;outline-offset:2px}
+.not-here-err{color:#b42318}

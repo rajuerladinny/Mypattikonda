@@ -2347,6 +2347,10 @@ class AreaPlace(LocationScoped, Base):
     check: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     decided: Mapped[str | None] = mapped_column(String(10))
     decided_on: Mapped[date | None] = mapped_column(Date)
+    # Hidden because three phones (two connections) said it's closed or not at that spot, or an editor did.
+    # Kept, not deleted, so an editor can restore it; the file sync never touches these.
+    gone_on: Mapped[date | None] = mapped_column(Date)
+    gone_by: Mapped[str | None] = mapped_column(String(10))  # residents or editor
 
 
 AREA_CHECK_ANSWERS = ("yes", "no")
@@ -2382,6 +2386,26 @@ class PinLink(LocationScoped, Base):
     created_on: Mapped[date] = mapped_column(Date)
     expires_on: Mapped[date] = mapped_column(Date)
     used_on: Mapped[date | None] = mapped_column(Date)
+
+
+AREA_GONE_REASONS = ("closed", "moved")
+
+
+class AreaPlaceGone(LocationScoped, Base):
+    """A resident's "Not here / closed" on a listed place: closed for good, or not at the spot shown. Three phones
+    from at least two connections hide the place; an editor hides or restores at once. Only keyed hashes of the
+    phone's random id and of the connection are kept."""
+
+    __tablename__ = "area_place_gone"
+    __table_args__ = (UniqueConstraint("area_place_id", "voter_hash", name="uq_area_place_gone_voter"),
+                      CheckConstraint(_in("reason", AREA_GONE_REASONS), name="area_place_gone_reason"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    area_place_id: Mapped[int] = mapped_column(ForeignKey("area_places.id", ondelete="CASCADE"), index=True)
+    reason: Mapped[str] = mapped_column(String(8))
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    day: Mapped[date] = mapped_column(Date)
 
 
 class AreaRequest(LocationScoped, Base):
