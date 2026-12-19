@@ -7,7 +7,7 @@ import {categoryLabel} from "./PilotStart";
 type Entry={category:string;count:number};
 type Poll={week:string;through:string;needs:Entry[]};
 type Receipt={week:string;token:string;category:string|null;radius:number};
-const categories=["kirana","pharmacies","schools","colleges","tuition-preschools","bakeries","fruit-veg-flowers","hospitals","auto-repair","transport-stops"];
+export const categories=["kirana","pharmacies","schools","colleges","tuition-preschools","bakeries","fruit-veg-flowers","hospitals","auto-repair","transport-stops"];
 const storage="mana.kodigehalli.request.v1";
 function receipt():Receipt|null{
   try{
@@ -16,13 +16,17 @@ function receipt():Receipt|null{
   }catch{return null;}
 }
 
+export function useDemand(radius:number){
+  return useQuery({queryKey:["neighbour-needs","bengaluru",radius],
+    queryFn:()=>request<Poll>("/neighbour-needs",{params:{radius}}),refetchInterval:60000,retry:1});
+}
+
 export function DemandRadar({kn,radius}:{kn:boolean;radius:number}){
   const t=(en:string,k:string)=>kn?k:en;
   const client=useQueryClient();
   const [saved,setSaved]=useState(receipt);
   const [category,setCategory]=useState("");
-  const query=useQuery({queryKey:["neighbour-needs","bengaluru",radius],
-    queryFn:()=>request<Poll>("/neighbour-needs",{params:{radius}}),refetchInterval:60000,retry:1});
+  const query=useDemand(radius);
   const poll=query.data;
   const mine=saved?.week===poll?.week?saved:null;
   const change=useMutation({

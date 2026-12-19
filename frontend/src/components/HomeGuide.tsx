@@ -1,3 +1,4 @@
+import { OpportunityMap } from "./OpportunityMap";
 import { BeforeRent } from "./BeforeRent";
 import { AskVoice } from "./AskVoice";
 import { priceQuestion } from "./priceQuestion";
@@ -48,9 +49,9 @@ function select(rows:LocalRow[], intent:Intent, radius:number, kn:boolean){
 export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;setRadius:(n:number)=>void;back:()=>void}){
   const t=(en:string,k:string)=>kn?k:en;
   const [home]=useStart(), positions=usePositions(), confirmed=useConfirmedRows(), far=useFarPlaces(true);
-  const [mode,setMode]=useState<"home"|"ask"|"check"|"compare"|"review"|"prices"|"rent"|Tool>(()=>{
+  const [mode,setMode]=useState<"home"|"ask"|"check"|"opportunities"|"compare"|"review"|"prices"|"rent"|Tool>(()=>{
     const selected=new URLSearchParams(location.search).get("show");
-    return selected==="rent"||selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
+    return selected==="opportunities"||selected==="rent"||selected==="prices"||selected==="compare"?selected:tools.find(([key])=>key===selected)?.[0]??"home";
   });
   const [draft,setDraft]=useState(""), [question,setQuestion]=useState("");
   const [limit,setLimit]=useState(3);
@@ -119,7 +120,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     <button className="hg-back" onClick={back}>← {t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</button>
     <h1>{t("My neighbourhood","ನನ್ನ ಸುತ್ತಮುತ್ತ")}</h1>
     <div className="hg-hero">
-      {mode==="rent"?<strong>{t("Radius around each home","ಪ್ರತಿ ಮನೆಯ ಸುತ್ತಲಿನ ವ್ಯಾಪ್ತಿ")}</strong>:<StartLine kn={kn} radius={radius}/>}
+      {mode==="opportunities"?<strong>{t("Pilot centre · Sowmya Sankalp","ಕೇಂದ್ರ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ")}</strong>:mode==="rent"?<strong>{t("Radius around each home","ಪ್ರತಿ ಮನೆಯ ಸುತ್ತಲಿನ ವ್ಯಾಪ್ತಿ")}</strong>:<StartLine kn={kn} radius={radius}/>}
       <div className="hg-range">{[1,3,5].map(k=><button key={k} aria-pressed={radius===k} onClick={()=>{setRadius(k);setLimit(3);}}>{k} km</button>)}</div>
     </div>
     <nav>{(["home","ask","compare","check"] as const).map((m,i)=><button key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{[t("Overview","ನೋಟ"),t("Ask local","ಕೇಳಿ"),t("Compare","ಹೋಲಿಕೆ"),t("Gaps","ಕೊರತೆ")][i]}</button>)}</nav>
@@ -155,6 +156,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
           <span>{categoryLabel(c,kn)}</span><small>{items[0]?t("Within ","ಒಳಗೆ ")+band(items[0].band):t("No listings","ಪಟ್ಟಿ ಇಲ್ಲ")}</small></Link>;
       })}</div>
       <button className="hg-cta" onClick={()=>{setPriceItem("tomato");setMode("prices");}}>{t("Compare grocery prices","ದಿನಸಿ ಬೆಲೆ ಹೋಲಿಸಿ")} <span>→</span></button>
+      <button className="hg-cta" onClick={()=>setMode("opportunities")}>{t("Business opportunity map","ವ್ಯಾಪಾರ ಅವಕಾಶಗಳ ನಕ್ಷೆ")} →</button>
       <button className="hg-cta" onClick={()=>setMode("ask")}>{t("Ask about nearby places","ಹತ್ತಿರದ ಸ್ಥಳಗಳ ಬಗ್ಗೆ ಕೇಳಿ")} <span>→</span></button>
       <button className="hg-cta" onClick={()=>setMode("check")}>{t("Neighbourhood demand radar","ಸ್ಥಳೀಯ ಬೇಡಿಕೆ")} →</button>
       <h2>{t("Saved nearby","ಉಳಿಸಿದ ಸ್ಥಳಗಳು")} · {saved.length}</h2>
@@ -190,7 +192,9 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
     {mode==="prices" && <RetailPrices initial={priceItem} rows={local} kn={kn}/>}
     {mode==="compare" && <CompareEducation rows={local} kn={kn}/>}
     {mode==="review" && <BusinessReview rows={local} kn={kn}/>}
+    {mode==="opportunities" && <OpportunityMap kn={kn} radius={radius} rows={directory} ready={radius<=3||!!far} radar={()=>setMode("check")}/>}
     {mode==="check" && <>
+      <button className="hg-cta" onClick={()=>setMode("opportunities")}>{t("Business opportunity map","ವ್ಯಾಪಾರ ಅವಕಾಶಗಳ ನಕ್ಷೆ")} →</button>
       <DemandRadar kn={kn} radius={radius}/>
       <button className="hg-cta" onClick={()=>setMode("review")}>{t("Check businesses & duplicates","ಅಂಗಡಿ ಮತ್ತು ನಕಲು ಪರಿಶೀಲಿಸಿ")} →</button>
       <h2>{t("Directory gaps","ಪಟ್ಟಿಯ ಕೊರತೆಗಳು")}</h2>
