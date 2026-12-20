@@ -369,7 +369,7 @@ address, for example `/` for Pattikonda and `/adoni/...` for a draft town.
 | `/journey` | Journey planner: bus and train connections with changes (Rust/WebAssembly) |
 | `/metro` | Namma Metro planner (Bengaluru only) |
 | `/visit`, `/visit/{slug}`, `/visit/trips/{slug}` | Places to visit nearby, with timings, festivals, tips, directions and suggested trips |
-| `/tirumala`, `/mantralayam-route` | How to book Tirumala darshan and TTD news; food, fuel and rest stops on the way to Mantralayam |
+| `/tirumala`, `/mantralayam-route` | Tirumala bookings and TTD news, with a Vaikunta Ekadasi guide linking to official queue reports and entry rules on 20–29 December 2026 IST; food, fuel and rest stops on the way to Mantralayam |
 
 ### Farming and money
 

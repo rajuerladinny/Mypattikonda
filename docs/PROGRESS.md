@@ -1,5 +1,11 @@
 # Mana Ooru progress
 
+## Tirumala · 20 December 2026
+
+- Added a home link and Vaikunta Ekadasi guide on `/tirumala` in English, Telugu and Kannada for 20–29 December 2026 IST. Regular entry advice returns on 30 December.
+- [TTD festival notice](https://news.tirumala.org/elaborate-arrangements-in-offing-for-vaikuntha-dwara-darshanams-eo/) covers token dates, reporting slots and planned attendance. [Daily queue reports](https://news.tirumala.org/category/darshan/) and [temple rules](https://www.tirumala.org/Dos_Donot.aspx) open directly on TTD. No wait time is cached or inferred.
+- Verified the frontend build, phone layouts in all three languages, English desktop and the IST boundaries in `e2e/dwara.spec.ts`.
+
 ## Bengaluru launch · 20 December 2026
 
 | Priority | Change | How to check |

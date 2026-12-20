@@ -1931,7 +1931,9 @@ test("directory counts submitted searches without logging search text or filter 
   await search.fill("Sristi Global School");
   await search.press("Enter");
   await expect.poll(()=>events).toEqual([{category:"schools",radius:3,found:true}]);
-  await page.getByRole("button",{name:"1 km",exact:true}).click();
+  const oneKm = page.getByRole("button",{name:"1 km",exact:true});
+  await oneKm.click();
+  await expect(oneKm).toHaveAttribute("aria-pressed","true"); // the new radius is in place before the next search
   await search.fill("examplemissingxyz");
   await search.press("Enter");
   await expect.poll(()=>events).toEqual([{category:"schools",radius:3,found:true},{category:"schools",radius:1,found:false}]);
