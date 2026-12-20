@@ -124,6 +124,7 @@
 .shop-open{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-style:normal;font-size:.78rem;font-weight:700;color:#7a4b0c}
 .shop-open::before{content:"";width:7px;height:7px;border-radius:50%;background:#c9821b}
 .shop-open.is-open{color:#146145}
+.shop-unplaced{display:block;margin-top:4px;font-style:normal;font-size:.74rem;font-weight:600;color:#6b7a73}
 .shop-open.is-open::before{background:#1f9d5c;box-shadow:0 0 0 3px #1f9d5c26}
 .near-retail-list .shop-tools{gap:8px}
 .near-retail-list .shop-tools .shop-band{margin-right:auto}

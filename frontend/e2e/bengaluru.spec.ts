@@ -1313,6 +1313,25 @@ test("distances from an estimated position say about (≈), exact ones give the 
   await expect(card.locator(".shop-band")).toHaveText(/^≈ \d+ min/);
 });
 
+test("places not on the map show only a rough distance; Diya Academy sits in Short walk from its Overture position", async ({ page }) => {
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=schools&view=list&radius=3&lang=en");
+  const panel = page.locator(".near-retail");
+  await panel.locator("footer").getByRole("button", { name: /See all/ }).click();
+  const diya = panel.locator("article", { hasText: "Diya Academy of Learning" });
+  await expect(diya.locator(".shop-band")).toHaveText("19 min walk"); // 1.29 km straight line, was "7 min by auto"
+  await expect(diya.getByTestId("unplaced")).toHaveCount(0);
+  const heads = page.getByTestId("near-section");
+  const walkHead = heads.filter({ hasText: "Short walk" });
+  const autoHead = heads.filter({ hasText: "Auto ride" });
+  expect(await walkHead.evaluate((h, d) => !!(h.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING), await diya.elementHandle())).toBe(true);
+  expect(await autoHead.evaluate((h, d) => !!(h.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_PRECEDING), await diya.elementHandle())).toBe(true);
+  // Narayana Schools, KR Puram has no position yet: "≈ 2 km" and a note, never a confident "7 min by auto".
+  const rough = panel.locator("article", { hasText: "Narayana Schools, KR Puram" });
+  await expect(rough.locator(".shop-band")).toHaveText("≈ 2 km");
+  await expect(rough.getByTestId("unplaced")).toHaveText("Not on the map yet · rough distance");
+});
+
 // A tiny JPEG holding only EXIF GPS (latitude/longitude as degrees, minutes, seconds), like a phone camera writes.
 function jpegWithGps(lat: number, lon: number): Buffer {
   const dms = (d: number) => { const a = Math.abs(d), deg = Math.floor(a), m = Math.floor((a - deg) * 60); return [deg, m, Math.round(((a - deg) * 60 - m) * 60 * 1000)]; };

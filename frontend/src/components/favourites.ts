@@ -44,6 +44,12 @@ export function travelTime(band: number, kn: boolean): string {
   return kn ? `ಆಟೋದಲ್ಲಿ ${min} ನಿಮಿಷ` : `${min} min by auto`;
 }
 
+/* A place that isn't on the map yet has only a rough distance from the list (someone's estimate, often off by
+   500 m or more), so its card shows that distance with "≈" and no travel time. */
+export function roughDistance(band: number, kn: boolean): string {
+  return "≈ " + (band < 1000 ? band + (kn ? " ಮೀ" : " m") : band / 1000 + (kn ? " ಕಿಮೀ" : " km"));
+}
+
 export type Section = "door" | "walk" | "auto";
 export const sectionOf = (band: number): Section => band <= 500 ? "door" : band <= 1500 ? "walk" : "auto";
 export const SECTION_TEXT: Record<Section, [string, string, string, string]> = {
