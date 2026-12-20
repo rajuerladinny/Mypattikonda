@@ -877,3 +877,13 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Tests: `backend/tests/test_area_sweep.py` (rules, local places left alone, the swept places gone or hidden).
   The area-data skill now says to run the sweep after every import.
 - List now 3,201 places. Next: real place photos only where an honest, licensed one exists.
+
+## Distances you can trust (Dec 2026)
+- Cause of "Diya Academy says 7 min by auto, but it's 1.4 km": 212 visible Kodigehalli places had no map position,
+  only a rough distance someone estimated (Diya: 2 km). Cards showed that guess as an exact travel time and section.
+- Data: 5 of them now have Overture positions (strict match: near-exact name, the only one within 7 km, within 1 km
+  of the old guess). Diya Academy is 1.29 km from Sowmya Sankalp, so it's "19 min walk" under Short walk. Oceanus
+  Classic's match was a real-estate office, so it stays as the owner gave it. 13 placed rows had a band 250–500 m
+  off their own position; bands now always follow the position.
+- Cards: a place not on the map shows "≈ 2 km" and "Not on the map yet · rough distance" (Kannada too), never a
+  travel time. "I'm here" gives it an exact position. e2e covers Diya and an unplaced school.
