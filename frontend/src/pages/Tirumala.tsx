@@ -76,7 +76,7 @@ export function Tirumala() {
   const T = (x: T3) => x[i];
   useTitle(T(["Tirumala darshan: how to book, and TTD news", "తిరుమల దర్శనం: ఎలా బుక్ చేయాలి, టీటీడీ వార్తలు", "ತಿರುಮಲ ದರ್ಶನ: ಹೇಗೆ ಬುಕ್ ಮಾಡುವುದು, ಟಿಟಿಡಿ ಸುದ್ದಿ"]));
   const q = useQuery({ queryKey: ["tirumala"], queryFn: () => request<Data>("/tirumala"), refetchInterval: 5 * 60_000 });
-  const news = useQuery({ queryKey: ["news", "tirumala"], queryFn: () => api.news("tirumala", undefined, 30), staleTime: 10 * 60_000 });
+  const news = useQuery({ queryKey: ["news", "tirumala"], queryFn: () => api.news("tirumala", undefined, 30), staleTime: 10 * 60_000, enabled: !festival });
   const official = q.data?.official ?? "https://ttdevasthanams.ap.gov.in";
   const items = [...(news.data?.items ?? [])].sort((a, b) => Number(b.language === lang) - Number(a.language === lang)).slice(0, 15);
   const month = (d: string) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
@@ -119,7 +119,7 @@ export function Tirumala() {
         <p className="small" style={{ marginBottom: 0 }}>🔔 <Link to="/alerts?topic=tirumala">{T(["Get a phone alert the evening before booking opens", "బుకింగ్ తెరిచే ముందు రోజు సాయంత్రం ఫోన్‌కు అలర్ట్ పొందండి", "ಬುಕಿಂಗ್ ತೆರೆಯುವ ಹಿಂದಿನ ಸಂಜೆ ಫೋನ್‌ಗೆ ಅಲರ್ಟ್ ಪಡೆಯಿರಿ"])}</Link></p>
       </section>
 
-      {(q.data?.fees.length ?? 0) > 0 && (
+      {!festival && (q.data?.fees.length ?? 0) > 0 && (
         <section aria-labelledby="fees-h" style={{ marginBottom: 24 }}>
           <h2 id="fees-h">💰 {T(["TTD fees", "టీటీడీ రుసుములు", "ಟಿಟಿಡಿ ಶುಲ್ಕಗಳು"])}</h2>
           <ul className="panel m-0 list-none" style={{ padding: "4px 20px" }}>{q.data!.fees.map((f) => (
@@ -161,12 +161,12 @@ export function Tirumala() {
             : ""}{" "}<Link to="/contact?type=correction">{T(["Report a mistake", "తప్పు తెలపండి", "ತಪ್ಪು ತಿಳಿಸಿ"])}</Link></p>
       </section>
 
-      <section aria-labelledby="news-h">
+      {!festival && <section aria-labelledby="news-h">
         <h2 id="news-h">📰 {T(["TTD news", "టీటీడీ వార్తలు", "ಟಿಟಿಡಿ ಸುದ್ದಿ"])}</h2>
         {news.isLoading && <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />}
         {news.data && items.length === 0 && <p className="muted">{T(["No headlines yet. They appear here as TTD and news sites publish them.", "ఇంకా వార్తలు లేవు. టీటీడీ, వార్తా సైట్లు ప్రచురించగానే ఇక్కడ కనిపిస్తాయి.", "ಇನ್ನೂ ಸುದ್ದಿ ಇಲ್ಲ. ಟಿಟಿಡಿ ಮತ್ತು ಸುದ್ದಿ ಸೈಟ್‌ಗಳು ಪ್ರಕಟಿಸಿದಂತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."])}</p>}
         {items.length > 0 && <Headlines items={items} />}
-      </section>
+      </section>}
       <div className="post-actions" style={{ marginTop: 16 }}><ShareButton text={T(["🛕 Tirumala darshan: how to book TTD tickets, and when bookings open", "🛕 తిరుమల దర్శనం: టీటీడీ టికెట్లు ఎలా బుక్ చేయాలి, బుకింగ్ ఎప్పుడు", "🛕 ತಿರುಮಲ ದರ್ಶನ: ಟಿಟಿಡಿ ಟಿಕೆಟ್ ಹೇಗೆ ಬುಕ್ ಮಾಡುವುದು, ಬುಕಿಂಗ್ ಯಾವಾಗ"])} path="/tirumala" /></div>
     </div>
   );
