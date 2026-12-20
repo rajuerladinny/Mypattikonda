@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useAreaChecks } from "./ApartmentChecks";
 import { addLink } from "./AddPlace";
-import { ANCHOR, HERE_ID, groupOrigins, type Origin } from "./myApartment";
+import { ANCHOR, AREA_PREFIX, HERE_ID, groupOrigins, isAway, type Locality, type Origin } from "./myApartment";
+import { POPULAR_AREAS, findAreas, useLocalities } from "./cityNearby";
 
 /* "My apartment": a button that opens a sheet (from the bottom on phones, a card on wider screens) with a search
    box, "Use my location", and apartments grouped by distance from Sowmya Sankalp, nearest first. Replaces the
@@ -17,13 +18,15 @@ type Props = {
   origins: Origin[]; // already limited to the chosen 1, 3 or 5 km
   onPick: (id: string) => void;
   onHere: () => void;
+  /** "Choose your area": any neighbourhood in Bengaluru, by name. */
+  onArea?: (l: Locality) => void;
   /** "start": the trigger is the page's "Distances measured from …" line rather than the list's button. */
   variant?: "start";
   title?: string;
   note?: string;
 };
 
-export function ApartmentPicker({ kn, home, origins, onPick, onHere, variant, title, note }: Props) {
+export function ApartmentPicker({ kn, home, origins, onPick, onHere, onArea, variant, title, note }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
@@ -33,6 +36,8 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere, variant, ti
 
   const close = () => { setOpen(false); setQ(""); trigger.current?.focus(); };
   const pick = (id: string) => { close(); onPick(id); };
+  const pickArea = (l: Locality) => { close(); onArea?.(l); };
+  const localities = useLocalities(open && !!onArea).data ?? [];
 
   useEffect(() => {
     if (!open) return;
@@ -50,6 +55,10 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere, variant, ti
   const groups = useMemo(() => groupOrigins(origins.filter((o) => !term || o.name.toLowerCase().includes(term))), [origins, term]);
   const anchorShown = !term || ANCHOR.name.toLowerCase().includes(term);
   const here = home.id === HERE_ID;
+  const inArea = home.id.startsWith(AREA_PREFIX);
+  const areaHits = useMemo(() => findAreas(localities, q), [localities, q]);
+  const popular = useMemo(() => POPULAR_AREAS.map((n) => localities.find((l) => l.name === n)).filter((l): l is Locality => !!l), [localities]);
+  const areaName = (l: Locality) => (kn && l.name_kn ? l.name_kn : l.name);
 
   const option = (o: Origin, tag?: string) => {
     const selected = o.id === home.id;
@@ -61,7 +70,9 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere, variant, ti
   };
 
   const start = variant === "start";
-  const heading = start ? t("Measure distances from…", "ದೂರ ಎಲ್ಲಿಂದ ಅಳೆಯಬೇಕು?") : t("Choose your apartment", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ");
+  const heading = start ? t("Measure distances from…", "ದೂರ ಎಲ್ಲಿಂದ ಅಳೆಯಬೇಕು?")
+    : onArea ? t("Where are you?", "ನೀವು ಎಲ್ಲಿದ್ದೀರಿ?") : t("Choose your apartment", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ");
+  const searchText = onArea ? t("Search an area or apartment", "ಪ್ರದೇಶ ಅಥವಾ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹುಡುಕಿ") : t("Search apartments", "ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹುಡುಕಿ");
   return <>
     {start ? <button type="button" ref={trigger} className="start-line" data-testid="start-change" aria-haspopup="dialog" aria-expanded={open}
       onClick={() => setOpen(true)}>
@@ -72,9 +83,9 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere, variant, ti
     </button> :
     <button type="button" ref={trigger} className="apt-trigger" data-testid="my-apartment" aria-haspopup="dialog" aria-expanded={open}
       onClick={() => setOpen(true)}>
-      <span className="apt-trigger-icon" aria-hidden="true">{here ? <Locate /> : <Building />}</span>
-      <span className="apt-trigger-text"><small>{t("My apartment", "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</small>
-        <strong>{here ? t("My location", "ನನ್ನ ಸ್ಥಳ") : home.name}</strong></span>
+      <span className="apt-trigger-icon" aria-hidden="true">{here ? <Locate /> : inArea ? <Pin /> : <Building />}</span>
+      <span className="apt-trigger-text"><small>{inArea || isAway(home) ? t("Starting from", "ಆರಂಭ") : t("My apartment", "ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</small>
+        <strong>{here ? t("My location", "ನನ್ನ ಸ್ಥಳ") : kn && home.name_kn ? home.name_kn : home.name}</strong></span>
       <span className="apt-trigger-change">{t("Change", "ಬದಲಿಸಿ")}<Chevron /></span>
     </button>}
     {open && createPortal(<div className="apt-backdrop" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
@@ -87,20 +98,38 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere, variant, ti
         <label className="apt-search">
           <Search />
           <input ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)} data-testid="apartment-search"
-            placeholder={t("Search apartments", "ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹುಡುಕಿ")} aria-label={t("Search apartments", "ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹುಡುಕಿ")} />
+            placeholder={searchText} aria-label={searchText} />
         </label>
         <button type="button" className="apt-here" data-testid="apartment-here" aria-pressed={here} onClick={() => { close(); onHere(); }}>
           <span className="apt-here-icon" aria-hidden="true"><Locate /></span>
           <span><strong>{t("Use my location", "ನನ್ನ ಸ್ಥಳ ಬಳಸಿ")}</strong>
-            <small>{t("Sort places from where you are now", "ನೀವು ಈಗ ಇರುವಲ್ಲಿಂದ ಸ್ಥಳಗಳನ್ನು ವಿಂಗಡಿಸಿ")}</small></span>
+            <small>{onArea ? t("Anywhere in Bengaluru", "ಬೆಂಗಳೂರಿನ ಎಲ್ಲಿಯಾದರೂ") : t("Sort places from where you are now", "ನೀವು ಈಗ ಇರುವಲ್ಲಿಂದ ಸ್ಥಳಗಳನ್ನು ವಿಂಗಡಿಸಿ")}</small></span>
         </button>
+        {onArea && <div className="apt-areas" data-testid="area-picker">
+          {term.length >= 2 ? areaHits.length > 0 && <div role="group" aria-label={t("Areas in Bengaluru", "ಬೆಂಗಳೂರಿನ ಪ್ರದೇಶಗಳು")} className="apt-group">
+            <h3>{t("Areas in Bengaluru", "ಬೆಂಗಳೂರಿನ ಪ್ರದೇಶಗಳು")}</h3>
+            {areaHits.map((l) => <button type="button" key={l.name + l.lat} className="apt-option apt-area" data-testid="area-option"
+              aria-pressed={home.id === AREA_PREFIX + l.name.toLowerCase()} onClick={() => pickArea(l)}>
+              <span className="apt-area-icon" aria-hidden="true"><Pin /></span>
+              <span className="apt-option-name">{areaName(l)}{kn && l.name_kn ? <small>{l.name}</small> : l.name_kn && <small lang="kn">{l.name_kn}</small>}</span>
+            </button>)}
+          </div> : popular.length > 0 && <>
+            <h3>{t("Or choose your area", "ಅಥವಾ ನಿಮ್ಮ ಪ್ರದೇಶ ಆರಿಸಿ")}</h3>
+            <div className="apt-area-chips" role="group" aria-label={t("Popular areas", "ಜನಪ್ರಿಯ ಪ್ರದೇಶಗಳು")}>
+              {popular.map((l) => <button type="button" key={l.name} className="apt-area-chip" data-testid="area-chip"
+                aria-pressed={home.id === AREA_PREFIX + l.name.toLowerCase()} onClick={() => pickArea(l)}>{areaName(l)}</button>)}
+            </div>
+            <small className="apt-area-hint">{t("Type any area: Hoodi, Bellandur, Banashankari…", "ಯಾವುದೇ ಪ್ರದೇಶ ಬರೆಯಿರಿ: ಹೂಡಿ, ಬೆಳ್ಳಂದೂರು, ಬನಶಂಕರಿ…")}</small>
+          </>}
+        </div>}
         <div className="apt-list" role="listbox" aria-label={t("Apartments", "ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು")}>
+          {onArea && groups.length + (anchorShown ? 1 : 0) > 0 && <h3 className="apt-list-head">{t("Apartments near Kodigehalli", "ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು")}</h3>}
           {anchorShown && option(ANCHOR, start ? t("Default", "ಮೂಲ") : t("Pilot pin", "ಪ್ರಾಯೋಗಿಕ ಪಿನ್"))}
           {groups.map((g) => <div role="group" key={g.en} aria-label={kn ? g.kn : g.en} className="apt-group">
             <h3>{kn ? g.kn : g.en}</h3>
             {g.items.map((o) => option(o))}
           </div>)}
-          {!groups.length && !anchorShown && <p className="apt-empty">{t("No apartment by that name nearby.", "ಈ ಹೆಸರಿನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹತ್ತಿರ ಇಲ್ಲ.")}</p>}
+          {!groups.length && !anchorShown && !areaHits.length && <p className="apt-empty">{t("No apartment by that name nearby.", "ಈ ಹೆಸರಿನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹತ್ತಿರ ಇಲ್ಲ.")}</p>}
         </div>
         <Link className="apt-missing" to={addLink("apartment", q)}
           data-testid="apartment-missing" onClick={close}>

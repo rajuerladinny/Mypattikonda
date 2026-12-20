@@ -9,7 +9,10 @@ import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { editorToken, type PlaceCard } from "../api";
 import { exactSpot, localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
-import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
+import { ANCHOR, HERE_ID, fromOrigin, hasPosition, saveHere, saveArea, isAway, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
+import { CityRetail } from "./CityRetail";
+import type { Placed } from "./myApartment";
+import type { CityRow } from "./cityNearby";
 import { ImHere } from "./ImHere";
 import { CardMore } from "./CardMore";
 import { openNow, phoneOf, phoneText, DIET_TEXT, dietOf, foodOf, foodText, FOOD_TEXT, matchesFood } from "./placeDetails";
@@ -76,15 +79,21 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
     if(!("geolocation" in navigator)){setHereMsg(kn?"ಈ ಫೋನ್ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.":"This phone can't share its location.");return;}
     setHereMsg(kn?"ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…":"Finding your location…");
     navigator.geolocation.getCurrentPosition(p=>{
-      setHereMsg(saveHere(p.coords.latitude,p.coords.longitude)?"":(kn?`ನೀವು ಕೊಡಿಗೇಹಳ್ಳಿಯಿಂದ ${HERE_MAX_KM} ಕಿಮೀಗಿಂತ ದೂರದಲ್ಲಿದ್ದೀರಿ; ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ.`:`You're more than ${HERE_MAX_KM} km from Kodigehalli; pick an apartment instead.`));
+      setHereMsg(saveHere(p.coords.latitude,p.coords.longitude)?"":(kn?"ನೀವು ಬೆಂಗಳೂರಿನ ಹೊರಗೆ ಇದ್ದೀರಿ; ಪ್ರದೇಶವನ್ನು ಹೆಸರಿನಿಂದ ಆರಿಸಿ.":"You're outside Bengaluru; choose an area by name instead."));
     },()=>setHereMsg(kn?"ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.":"Allow location for this site, then try again."),{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
   };
   const homeName=home.id===HERE_ID?(kn?"ನಿಮ್ಮ":"you"):home.name;
+  const away=isAway(home); // anywhere else in Bengaluru: the whole-city list from the server
   const moved=home.id!==ANCHOR.id&&hasPosition(home);
-  useFarPlaces(radius>3||moved||!!term); // places beyond 3 km of Sowmya Sankalp load only when this list can reach them
+  useFarPlaces(!away&&(radius>3||moved||!!term)); // places beyond 3 km of Sowmya Sankalp load only when this list can reach them
   // An apartment placed only by estimate makes every distance from it rough too.
   const homeRough=moved&&(positions[home.id]?.[2]??localRetail.find(r=>r.id===home.id)?.pos)==="estimate";
   const shift=moved?0:offset; // distances are from the chosen apartment itself
+  const pickerEl=picker && <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
+    onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}
+    onArea={l=>{setExpanded(false);setHereMsg("");saveArea(l);}}/>;
+  if(away) return <CityRetail category={category} term={term} radius={radius} home={home as Placed} kn={kn} hero={hero} labels={labels}
+    only={only as ((s:CityRow)=>boolean)|undefined} picker={<>{pickerEl}{hereMsg && <p className="small" role="status" data-testid="here-msg">{hereMsg}</p>}</>}/>;
   const candidates=fromOrigin(withPositions(localCandidates(category,term,confirmed).filter(s=>!only||only(s)),positions),home);
   const ranked=rankShops(engine,candidates,verified,term,radius,0,0,shift).map(hit=>hit.item);
   // Places re-measured from the chosen apartment first; those still measured from Sowmya Sankalp after them.
@@ -116,8 +125,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       typeLabel={t=>labels[t]?.[kn?1:0]??t} onPick={id=>{setKind("");setExpanded(true);setFlash(id);}}/>}
   <section className="near-retail" data-engine={engine?"rust":"js"} aria-label={kn?"ಸ್ಥಳೀಯ ನಕ್ಷೆ ಫಲಿತಾಂಶಗಳು":"Local map results"}>
     <header><Pin/><strong>{kn?homeName+" ಸುತ್ತಮುತ್ತ":"Around "+homeName}</strong><span>{rows.length}</span></header>
-    {picker && <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
-      onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}/>}
+    {pickerEl}
     {hereMsg && <p className="small" role="status" data-testid="here-msg">{hereMsg}</p>}
     <CoverageStrip category={category} kn={kn}/>
     {!hasPosition(home) && <div className="apartment-unplaced" data-testid="apartment-unplaced">

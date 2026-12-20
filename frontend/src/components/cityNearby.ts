@@ -1,0 +1,72 @@
+import { useQuery } from "@tanstack/react-query";
+import { request } from "../api";
+import { matchesLocalCategory } from "./localRetail";
+import type { Locality, Placed } from "./myApartment";
+import type { PositionSource } from "./areaData";
+
+/* Lists for a starting point anywhere in Bengaluru, from the server's whole-city list (/api/nearby): OpenStreetMap and
+   Overture positions plus the hand-checked area lists. Distances are straight-line from the starting point. */
+
+export type CityRow = {
+  id: string; name: string; category: string; type: string; list: string; area: string | null;
+  lat: number; lon: number; pos: PositionSource; acc: number | null; dist: number; band: number; curated: boolean;
+};
+type Summary = { counts: Record<string, number>; nearest: Record<string, CityRow>; total: number; covered: boolean };
+
+const at = (o: Placed) => ({ lat: o.lat.toFixed(5), lon: o.lon.toFixed(5) });
+
+/** Per category: how many places are within the radius (km) of the starting point, and the nearest one. */
+export function useCitySummary(origin: Placed | null, radius: number) {
+  return useQuery({
+    queryKey: ["nearby-summary", origin && at(origin), radius],
+    enabled: !!origin,
+    staleTime: 10 * 60_000,
+    queryFn: () => request<Summary>("/nearby/summary", { params: { ...at(origin!), radius: radius * 1000 } }),
+  });
+}
+
+/** The categories a list filter ("shops", "education", "pharmacies"…) covers, of those found around the point. */
+export const cityCategories = (filter: string, counts: Record<string, number>) =>
+  Object.keys(counts).filter((c) => matchesLocalCategory(filter, c)).sort();
+
+/** Places of a list filter within the radius (km), nearest first. */
+export function useCityPlaces(origin: Placed | null, filter: string, radius: number) {
+  const summary = useCitySummary(origin, radius);
+  const cats = cityCategories(filter, summary.data?.counts ?? {});
+  const places = useQuery({
+    queryKey: ["nearby", origin && at(origin), radius, cats.join(",")],
+    enabled: !!origin && cats.length > 0,
+    staleTime: 10 * 60_000,
+    queryFn: () => request<{ places: CityRow[] }>("/nearby", {
+      params: { ...at(origin!), radius: radius * 1000, category: cats.join(","), limit: 1000 },
+    }).then((r) => r.places),
+  });
+  const loading = summary.isLoading || (cats.length > 0 && places.isLoading);
+  return { rows: cats.length ? places.data ?? [] : [], loading, failed: summary.isError || places.isError };
+}
+
+/** The city's neighbourhoods for "Choose your area", loaded the first time the picker opens. */
+export function useLocalities(enabled: boolean) {
+  return useQuery({
+    queryKey: ["localities"],
+    enabled,
+    staleTime: Infinity,
+    queryFn: () => request<{ localities: Locality[] }>("/localities").then((r) => r.localities),
+  });
+}
+
+/** Names that mean the same area ("K R Puram", "Krishnarajapuram") compare equal. */
+const fold = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[\s.\-'’]+/g, "");
+
+/** Neighbourhoods matching what was typed (English or Kannada), names starting with it first. */
+export function findAreas(all: readonly Locality[], term: string, max = 8): Locality[] {
+  const q = fold(term);
+  if (q.length < 2) return [];
+  const hits = all.filter((l) => fold(l.name).includes(q) || (l.name_kn && fold(l.name_kn).includes(q)));
+  const starts = (l: Locality) => (fold(l.name).startsWith(q) || (!!l.name_kn && fold(l.name_kn).startsWith(q)) ? 0 : 1);
+  return hits.sort((a, b) => starts(a) - starts(b) || a.name.length - b.name.length || a.name.localeCompare(b.name)).slice(0, max);
+}
+
+/** Well-known areas offered before anything is typed (only those in the city's list are shown). */
+export const POPULAR_AREAS = ["Whitefield", "KR Puram", "Hoodi", "Marathahalli", "Indiranagar", "Koramangala",
+  "HSR Layout", "Electronic City", "Hebbal", "Yelahanka", "Jayanagar", "Malleshwaram"];

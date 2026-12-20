@@ -926,3 +926,20 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   point; the Kodigehalli list is merged in and wins over the same place in the city list. Outside the city it
   answers `covered: false`. `GET /api/localities` lists the areas. 20–40 ms for one category, < 0.5 s for all.
 - No screen changes yet. The locality picker is step B2 (see ROADMAP.md, "Coming next").
+
+## Whole of Bengaluru, step B2: Choose your area
+
+- The "Measure distances from…" sheet now has **Or choose your area**: quick picks (Whitefield, KR Puram, Hoodi,
+  Marathahalli, Indiranagar…) and a search over all 1,719 Bengaluru localities, in English or Kannada ("indira",
+  "ಹೂಡಿ"). The choice is remembered on the phone, like an apartment.
+- **Use my location** now works anywhere in Bengaluru (within 30 km of the centre), not only within 6 km of
+  Kodigehalli. Outside the city it says how far away you are and offers "Ask for your town".
+- Starting points more than 2 km from Sowmya Sankalp use the whole-city list (`/api/nearby`): the same cards
+  (type chips, walking/auto time, Map, Call where known, My places star, "Shop missing? Add it"), a note that
+  the data is open map data not yet visited by Mana Ooru, and Overture/OSM credits. Places from the
+  hand-checked Kodigehalli list are marked "Local list". Nearer starting points keep the bundled Kodigehalli list.
+- Category pills and "Popular near you" count from the new `GET /api/nearby/summary` (per category: count and
+  nearest). `/api/nearby` takes several categories at once (`category=schools,colleges`).
+- Places in the Kodigehalli list labelled only "Kodigehalli" now show their nearest real neighbourhood
+  (e.g. Whitefield) in the city lists.
+- Still to do: page titles/breadcrumbs say "Kodigehalli" (B3 brings per-locality pages); OSM for the whole city (B4).

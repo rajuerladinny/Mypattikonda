@@ -4,8 +4,9 @@ import { ApartmentPicker } from "./ApartmentPicker";
 import { labels as typeLabels, localCandidates } from "./NearbyRetail";
 import { ShopIcon } from "./ShopIcon";
 import { lakeTypes } from "./LakeGuide";
-import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, metresBetween, originsWith, saveHere,
-  useConfirmedRows, useMyApartment, usePositions, withPositions, type Origin } from "./myApartment";
+import { ANCHOR, AREA_PREFIX, HERE_ID, fromOrigin, hasPosition, isAway, metresBetween, originsWith, saveArea, saveHere,
+  useConfirmedRows, useMyApartment, usePositions, withPositions, CITY_CENTRE, type Origin, type Placed } from "./myApartment";
+import { cityCategories, useCitySummary } from "./cityNearby";
 import { useFarPlaces } from "./areaData";
 import "./pilot-start.css";
 
@@ -41,16 +42,26 @@ export function useStart(): [Origin, (id: string) => void, Origin[]] {
   return [home, choose, origins];
 }
 
-/** Places of each category within the radius, measured from the starting point, nearest first. */
-function useNearby(categories: readonly string[], radius: number) {
+type Near = { name: string; type: string; area: string; band: number; fromAnchor?: boolean };
+/** Per category within the radius, measured from the starting point: how many, and the nearest. Away from
+    Kodigehalli the numbers come from the whole-city list on the server. */
+function useNearby(categories: readonly string[], radius: number): Record<string, { n: number; first?: Near }> {
   const positions = usePositions();
   const confirmed = useConfirmedRows();
   const [home] = useStart();
-  useFarPlaces(radius > 3 || (home.id !== ANCHOR.id && hasPosition(home)));
-  return useMemo(() => Object.fromEntries(categories.map((c) => [c,
-    fromOrigin(withPositions(localCandidates(c, "", confirmed), positions), home)
-      .filter((r) => r.band <= radius * 1000).sort((a, b) => a.band - b.band)])),
-  [categories, radius, positions, confirmed, home]);
+  const away = isAway(home);
+  const city = useCitySummary(away ? (home as Placed) : null, radius).data;
+  useFarPlaces(!away && (radius > 3 || (home.id !== ANCHOR.id && hasPosition(home))));
+  return useMemo(() => Object.fromEntries(categories.map((c) => {
+    if (away) {
+      const cats = cityCategories(c, city?.counts ?? {});
+      const first = cats.map((k) => city!.nearest[k]).sort((a, b) => a.dist - b.dist)[0];
+      return [c, { n: cats.reduce((sum, k) => sum + city!.counts[k], 0), first: first && { ...first, area: first.area ?? "" } }];
+    }
+    const rows = fromOrigin(withPositions(localCandidates(c, "", confirmed), positions), home)
+      .filter((r) => r.band <= radius * 1000).sort((a, b) => a.band - b.band);
+    return [c, { n: rows.length, first: rows[0] }];
+  })), [categories, radius, positions, confirmed, home, away, city]);
 }
 
 export function StartLine({ kn, radius }: { kn: boolean; radius: number }) {
@@ -65,19 +76,22 @@ export function StartLine({ kn, radius }: { kn: boolean; radius: number }) {
     navigator.geolocation.getCurrentPosition((p) => {
       const { latitude: lat, longitude: lon } = p.coords;
       if (saveHere(lat, lon)) { setMsg(undefined); return; }
-      const away = Math.max(1, Math.round(metresBetween(ANCHOR, { lat, lon }) / 1000));
-      setMsg({ away: true, text: t(`You're about ${away} km from Kodigehalli, more than the ${HERE_MAX_KM} km we cover. Pick an apartment instead, or ask for your area.`,
-        `ನೀವು ಕೊಡಿಗೇಹಳ್ಳಿಯಿಂದ ಸುಮಾರು ${away} ಕಿಮೀ ದೂರದಲ್ಲಿದ್ದೀರಿ (ನಾವು ${HERE_MAX_KM} ಕಿಮೀ ಮಾತ್ರ). ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ಕೇಳಿ.`) });
+      const away = Math.max(1, Math.round(metresBetween(CITY_CENTRE, { lat, lon }) / 1000));
+      setMsg({ away: true, text: t(`You're about ${away} km from Bengaluru's centre, outside the city we cover so far. Choose an area by name, or ask for your town.`,
+        `ನೀವು ಬೆಂಗಳೂರು ಕೇಂದ್ರದಿಂದ ಸುಮಾರು ${away} ಕಿಮೀ ದೂರದಲ್ಲಿದ್ದೀರಿ, ನಾವು ಈಗ ಒಳಗೊಂಡಿರುವ ನಗರದ ಹೊರಗೆ. ಪ್ರದೇಶವನ್ನು ಹೆಸರಿನಿಂದ ಆರಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಊರಿಗೆ ಕೇಳಿ.`) });
     }, () => setMsg({ text: t("Location is off for this site. Allow it and try again, or pick your apartment.", "ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ. ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ.") }),
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
   };
   return <>
     <ApartmentPicker kn={kn} home={home} variant="start" onHere={locate} onPick={(id) => { setMsg(undefined); choose(id); }}
+      onArea={(l) => { setMsg(undefined); saveArea(l); }}
       origins={origins.filter((o) => o.id !== ANCHOR.id && (o.id === home.id || o.band <= radius * 1000))}
-      title={here ? t("Your location", "ನಿಮ್ಮ ಸ್ಥಳ") : home.name}
-      note={!placed ? t("Not on the map yet · measuring from Sowmya Sankalp", "ಇನ್ನೂ ನಕ್ಷೆಯಲ್ಲಿಲ್ಲ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಳತೆ") : undefined} />
+      title={here ? t("Your location", "ನಿಮ್ಮ ಸ್ಥಳ") : kn && home.name_kn ? home.name_kn : home.name}
+      note={!placed ? t("Not on the map yet · measuring from Sowmya Sankalp", "ಇನ್ನೂ ನಕ್ಷೆಯಲ್ಲಿಲ್ಲ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಳತೆ")
+        : isAway(home) ? t("Bengaluru-wide map data", "ಬೆಂಗಳೂರಿನಾದ್ಯಂತದ ನಕ್ಷೆ ಮಾಹಿತಿ")
+        : home.id.startsWith(AREA_PREFIX) ? t("Near Kodigehalli · local list", "ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿ · ಸ್ಥಳೀಯ ಪಟ್ಟಿ") : undefined} />
     {msg && <p className="start-msg" role="status" data-testid="start-msg">{msg.text}
-      {msg.away && <> <Link to="/neighbourhood">{t("Ask for your area →", "ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ಕೇಳಿ →")}</Link></>}</p>}
+      {msg.away && <> <Link to="/neighbourhood">{t("Ask for your town →", "ನಿಮ್ಮ ಊರಿಗೆ ಕೇಳಿ →")}</Link></>}</p>}
   </>;
 }
 
@@ -110,7 +124,7 @@ export function CategoryPills({ kn, radius, value, onPick, all }: {
     {order.map((c) => <button type="button" key={c} className="start-pill" aria-pressed={c === value} data-pill={c}
       onClick={() => onPick(c === value ? "" : c)}>
       <ShopIcon kind={categoryIcon(c)} />
-      <span><b>{label(c, kn)}</b><small>{near[c].length} {kn ? "ಸ್ಥಳ" : near[c].length === 1 ? "place" : "places"}</small></span>
+      <span><b>{label(c, kn)}</b><small>{near[c].n} {kn ? "ಸ್ಥಳ" : near[c].n === 1 ? "place" : "places"}</small></span>
     </button>)}
   </div>;
 }
@@ -118,7 +132,7 @@ export function CategoryPills({ kn, radius, value, onPick, all }: {
 /** Before a category is chosen: the closest place in a few everyday categories. */
 export function PopularNear({ kn, radius, onPick }: { kn: boolean; radius: number; onPick: (category: string) => void }) {
   const near = useNearby(POPULAR, radius);
-  const picks = POPULAR.map((c) => [c, near[c][0]] as const).filter(([, r]) => r);
+  const picks = POPULAR.map((c) => [c, near[c].first] as const).filter((p): p is readonly [typeof POPULAR[number], Near] => !!p[1]);
   if (!picks.length) return null;
   return <section className="start-popular" data-testid="popular-near" aria-labelledby="popular-title">
     <h2 id="popular-title">{kn ? "ನಿಮ್ಮ ಹತ್ತಿರ ಜನಪ್ರಿಯ" : "Popular near you"}

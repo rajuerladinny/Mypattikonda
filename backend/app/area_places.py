@@ -25,6 +25,7 @@ DATA = Path(__file__).resolve().parents[2] / "data" / "places"
 TRUST = ("owner", "editor", "photo", "residents", "pilot", "osm", "overture", "estimate")
 SAVED_ACCURACY = {"owner": 15, "editor": 15, "photo": 20, "residents": 30}
 EXACT = 50  # metres: good enough to measure walking distance from an apartment
+AREA_LABELS = ("Kodigehalli", "Ayyappa Nagar")  # labels area lists give places that have no street or locality of their own
 ADDED = "added-"  # ref_id prefix of apartments residents added on the site (not in the file, never retired by sync)
 
 
@@ -268,6 +269,28 @@ def sync_city(db: Session) -> list[str]:
     return done
 
 
+LOCALITY_CELL = 0.02  # about 2 km
+LOCALITY_REACH_M = 3000
+
+
+@lru_cache(maxsize=8)
+def _locality_grid(town_slug: str) -> dict[tuple[int, int], list[tuple[float, float, str]]]:
+    city = city_of(town_slug)
+    grid: dict[tuple[int, int], list[tuple[float, float, str]]] = {}
+    for loc in city["localities"] if city else []:
+        grid.setdefault((int(loc["lat"] // LOCALITY_CELL), int(loc["lon"] // LOCALITY_CELL)), []).append((loc["lat"], loc["lon"], loc["name"]))
+    return grid
+
+
+def nearest_locality(town_slug: str, lat: float, lon: float) -> str | None:
+    """The closest neighbourhood of the city list (within 3 km), for places whose own label is only the area's name."""
+    grid = _locality_grid(town_slug)
+    ci, cj = int(lat // LOCALITY_CELL), int(lon // LOCALITY_CELL)
+    best = min(((_metres(lat, lon, a, b), n) for i in range(ci - 2, ci + 3) for j in range(cj - 2, cj + 3)
+                for a, b, n in grid.get((i, j), ())), default=None)
+    return best[1] if best and best[0] <= LOCALITY_REACH_M else None
+
+
 def _metres(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     import math
 
@@ -285,8 +308,8 @@ def _norm(name: str) -> str:
     return "".join(c for c in s if c.isalnum())
 
 
-def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | None = None,
-           limit: int = 300) -> list[dict]:
+def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | list[str] | None = None,
+           limit: int | None = 300) -> list[dict]:
     """Places of the current town within radius_m of a point, nearest first: the city list and every area list,
     each with its best position (a saved one beats the file), hidden ones left out. The same place in an area list
     and the city list (same name within 100 m) is shown once, from the area list."""
@@ -297,7 +320,7 @@ def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | N
     q = select(AreaPlace).where(AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None),
                                 AreaPlace.lat.between(lat - dlat, lat + dlat), AreaPlace.lon.between(lon - dlon, lon + dlon))
     if category:
-        q = q.where(AreaPlace.category == category)
+        q = q.where(AreaPlace.category.in_([category] if isinstance(category, str) else category))
     rows = [r for r in db.scalars(q) if shown(r)]
     refs = {r.ref_id for r in rows}
     saved = {p.ref_id: p for p in db.scalars(select(ShopPosition).where(ShopPosition.ref_id.in_(refs)))} if refs else {}
@@ -310,13 +333,29 @@ def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | N
             found.append((d, not r.area.endswith("-city"), r, plat, plon, pos, acc))
     out: list[dict] = []
     kept: dict[str, list[tuple[float, float]]] = {}
+    town = locations.here().slug
+    # Area lists label most places only with the area's name ("Kodigehalli"), wherever in its 5 km they are.
+    generic = {_norm(a) for a in AREA_LABELS} | {_norm("near " + a) for a in AREA_LABELS}
     for d, curated, r, plat, plon, pos, acc in sorted(found, key=lambda t: not t[1]):  # area lists first
         key = _norm(r.name)
         if any(_metres(plat, plon, klat, klon) <= 100 for klat, klon in kept.get(key, ())):
             continue
         kept.setdefault(key, []).append((plat, plon))
+        label = r.locality
+        if curated and (not label or _norm(label) in generic):
+            label = nearest_locality(town, plat, plon) or label
         out.append({"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list,
-                    "area": r.locality, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
+                    "area": label, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
                     "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated})
     out.sort(key=lambda p: (p["dist"], p["name"]))
-    return out[:limit]
+    return out[:limit] if limit else out
+
+
+def nearby_summary(db: Session, lat: float, lon: float, radius_m: int) -> dict:
+    """How many places of each category are within radius_m of a point, and the nearest one of each."""
+    counts: dict[str, int] = {}
+    nearest: dict[str, dict] = {}
+    for p in nearby(db, lat, lon, radius_m, limit=None):
+        counts[p["category"]] = counts.get(p["category"], 0) + 1
+        nearest.setdefault(p["category"], p)
+    return {"counts": counts, "nearest": nearest, "total": sum(counts.values())}

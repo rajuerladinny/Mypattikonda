@@ -7,13 +7,13 @@ import { CATEGORY_PHOTOS } from "../src/components/categoryPhotos";
 async function pickApartment(panel: Locator, name: string) {
   const own = panel.getByTestId("my-apartment");
   await (await own.count() ? own : panel.page().getByTestId("start-change")).click();
-  const sheet = panel.page().getByRole("dialog", { name: /Choose your apartment|Measure distances from/ });
+  const sheet = panel.page().getByRole("dialog", { name: /Choose your apartment|Where are you|Measure distances from/ });
   if (name === "📍 Use my location") await sheet.getByTestId("apartment-here").click();
   else await sheet.getByRole("option").filter({ hasText: new RegExp("^" + name) }).first().click();
   await expect(sheet).toHaveCount(0);
 }
 const sheetGroups = (page: import("@playwright/test").Page) =>
-  page.getByRole("dialog").getByRole("group").evaluateAll(gs => gs.map(g => g.getAttribute("aria-label")));
+  page.getByRole("dialog").getByRole("listbox").getByRole("group").evaluateAll(gs => gs.map(g => g.getAttribute("aria-label")));
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("mana-ooru-tour-done", "1"));
@@ -1254,10 +1254,10 @@ test("My apartment lists apartments nearest to Sowmya Sankalp first, in distance
   await page.getByTestId("start-change").click();
   const sheet = page.getByRole("dialog", { name: "Measure distances from…" });
   await expect.poll(() => sheetGroups(page)).toEqual(["Within 500 m", "500 m – 1 km", "1 – 2 km", "2 – 3 km", "3 – 5 km"]);
-  const first = sheet.getByRole("group").first().getByRole("option");
+  const first = sheet.getByRole("listbox").getByRole("group").first().getByRole("option");
   await expect(first.first()).toContainText("Midtown Raaga");
   await expect(first.filter({ hasText: "Oceanus Classic" })).toHaveCount(1);
-  await expect(sheet.getByRole("group").last().getByRole("option", { name: /Sattva East Crest/ })).toHaveCount(1);
+  await expect(sheet.getByRole("listbox").getByRole("group").last().getByRole("option", { name: /Sattva East Crest/ })).toHaveCount(1);
   await expect(sheet.getByTestId("apartment-here")).toContainText("Use my location");
   await expect(sheet.getByRole("option").first()).toContainText("Sowmya Sankalp");
   await expect(sheet.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
@@ -1285,6 +1285,50 @@ test("My apartment only lists apartments inside the chosen 1, 3 or 5 km", async 
   }
 });
 
+const CITY_ROW = (id: string, name: string, category: string, type: string, dist: number) => ({
+  id, name, category, type, list: "retail", area: "Indiranagar", lat: 12.9784, lon: 77.6408, pos: "overture", acc: 50,
+  dist, band: dist <= 100 ? 100 : Math.ceil(dist / 250) * 250, curated: false });
+const CITY = [CITY_ROW("ovt-1", "Indiranagar Test Clinic", "hospitals", "clinic", 180), CITY_ROW("ovt-2", "Test Pharmacy 100 Feet Road", "pharmacies", "pharmacy", 420),
+  CITY_ROW("ovt-3", "Test Darshini", "restaurants", "restaurant", 300)];
+async function mockCity(page: import("@playwright/test").Page) {
+  await page.route("**/api/nearby/summary**", r => r.fulfill({ json: { covered: true, total: 3, counts: { hospitals: 1, pharmacies: 1, restaurants: 1 },
+    nearest: { hospitals: CITY[0], pharmacies: CITY[1], restaurants: CITY[2] } } }));
+  await page.route(/\/api\/nearby\?/, r => {
+    const cats = (new URL(r.request().url()).searchParams.get("category") ?? "").split(",");
+    return r.fulfill({ json: { covered: true, places: CITY.filter(p => cats.includes(p.category)) } });
+  });
+  await page.route("**/api/localities", r => r.fulfill({ json: { localities: [
+    { name: "Indiranagar", name_kn: "ಇಂದಿರಾನಗರ", lat: 12.9784, lon: 77.6408 }, { name: "Indiranagar 2nd Stage", name_kn: null, lat: 12.97, lon: 77.64 },
+    { name: "Whitefield", name_kn: "ವೈಟ್‌ಫೀಲ್ಡ್", lat: 12.9698, lon: 77.7500 }, { name: "Hoodi", name_kn: "ಹೂಡಿ", lat: 12.9998, lon: 77.7142 }] } }));
+}
+
+test("choose your area: any Bengaluru neighbourhood by name fills the lists from the whole-city list", async ({ page }) => {
+  await mockCity(page);
+  await page.goto("/bengaluru/doctors?lang=en");
+  const first = page.getByTestId("doctors-local").locator(".near-retail").first();
+  await expect(first.locator("article").first()).toContainText("Vishalya Clinic");
+  await page.getByTestId("start-change").click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByTestId("area-chip")).toHaveText(["Whitefield", "Hoodi", "Indiranagar"]); // popular areas, in the list's order
+  await sheet.getByTestId("apartment-search").fill("indira");
+  await expect(sheet.getByTestId("area-option")).toHaveCount(2);
+  await sheet.getByTestId("area-option").first().click();
+  await expect(page.getByTestId("doctors-start")).toContainText("Indiranagar");
+  await expect(page.getByTestId("doctors-start")).toContainText("Bengaluru-wide map data");
+  await expect(first).toHaveAttribute("data-source", "city");
+  await expect(first).toContainText("Around Indiranagar");
+  await expect(first.locator("article").first()).toContainText("Indiranagar Test Clinic");
+  await expect(first.getByTestId("city-note")).toContainText("OpenStreetMap and Overture");
+  await page.reload(); // remembered on this phone
+  await expect(page.getByTestId("doctors-local").locator(".near-retail").first()).toContainText("Around Indiranagar");
+  await page.goto("/bengaluru/doctors?lang=kn");
+  await expect(page.getByTestId("doctors-start")).toContainText("ಇಂದಿರಾನಗರ");
+  // An area next to Kodigehalli keeps the hand-checked local list.
+  await page.getByTestId("start-change").click();
+  await page.getByRole("dialog").getByTestId("area-chip").filter({ hasText: "ಹೂಡಿ" }).click();
+  await expect(page.getByTestId("doctors-local").locator(".near-retail").first()).not.toHaveAttribute("data-source", "city");
+});
+
 test("Use my location sorts Kodigehalli places from the phone's position and refuses far away", async ({ page, context }) => {
   await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await context.grantPermissions(["geolocation"]);
@@ -1297,9 +1341,15 @@ test("Use my location sorts Kodigehalli places from the phone's position and ref
   await expect(first.locator("article").first()).not.toContainText("Vishalya Clinic");
   await page.reload();
   await expect(page.getByTestId("doctors-local").locator(".near-retail").first()).toContainText("Around you");
-  await context.setGeolocation({ latitude: 12.9716, longitude: 77.5946, accuracy: 15 }); // central Bengaluru
+  await mockCity(page);
+  await context.setGeolocation({ latitude: 12.9784, longitude: 77.6408, accuracy: 15 }); // Indiranagar: the whole-city list
   await pickApartment(first, "📍 Use my location");
-  await expect(page.getByTestId("start-msg")).toContainText("more than the 6 km we cover");
+  await expect(first).toHaveAttribute("data-source", "city");
+  await expect(first.locator("article").first()).toContainText("Indiranagar Test Clinic");
+  await page.reload(); // the browser keeps the last position for a minute (maximumAge) within a page
+  await context.setGeolocation({ latitude: 12.2958, longitude: 76.6394, accuracy: 15 }); // Mysuru, outside Bengaluru
+  await pickApartment(page.getByTestId("doctors-local").locator(".near-retail").first(), "📍 Use my location");
+  await expect(page.getByTestId("start-msg")).toContainText("outside the city we cover");
 });
 
 test("distances from an estimated position say about (≈), exact ones give the walking time", async ({ page }) => {
@@ -1625,7 +1675,7 @@ test("location first: inside Kodigehalli the lists measure from the phone; picki
 
 test("location first: outside the area it says how far, and the resident asks for their area", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation({ latitude: 12.9352, longitude: 77.6245, accuracy: 30 }); // south-east Bengaluru, well outside the 6 km area
+  await context.setGeolocation({ latitude: 12.2958, longitude: 76.6394, accuracy: 30 }); // Mysuru, outside Bengaluru
   let asked = "";
   await page.route("**/api/area-requests", r => {
     if (r.request().method() === "POST") {
@@ -1637,7 +1687,7 @@ test("location first: outside the area it says how far, and the resident asks fo
   await page.goto("/bengaluru/neighbourhood?lang=en");
   await page.getByTestId("locate-use").click();
   const card = page.getByTestId("locate-outside");
-  await expect(card).toContainText(/You're about \d+ km from Kodigehalli/);
+  await expect(card).toContainText(/You're about \d+ km from Bengaluru/);
   await card.getByRole("button", { name: "Whitefield" }).click(); // the most asked areas are quick picks
   await expect(card.getByTestId("locate-area")).toHaveValue("Whitefield");
   await card.getByTestId("locate-ask").click();
@@ -1647,7 +1697,7 @@ test("location first: outside the area it says how far, and the resident asks fo
   const share = decodeURIComponent((await card.getByTestId("locate-share").getAttribute("href")) ?? "");
   expect(share).toContain("I asked Mana Ooru to cover Whitefield");
   await card.getByTestId("locate-browse").click();
-  await expect(page.getByTestId("locate-browsing")).toContainText("You're outside Kodigehalli for now.");
+  await expect(page.getByTestId("locate-browsing")).toContainText("You're outside Bengaluru for now.");
 });
 
 test("all Kodigehalli categories have distinct bilingual banners at both sizes", async ({ request }) => {
