@@ -37,11 +37,13 @@ def city(tmp_path, monkeypatch):
             "places": places}).encode()))
         area_places.city_files.cache_clear()
         area_places._city_meta.cache_clear()
+        area_places._locality_grid.cache_clear()
     monkeypatch.setattr(area_places, "CITY", tmp_path)
     write(PLACES)
     yield write
     area_places.city_files.cache_clear()
     area_places._city_meta.cache_clear()
+    area_places._locality_grid.cache_clear()
 
 
 def test_city_file_loads_in_bulk_updates_and_retires(db, city):
@@ -71,6 +73,19 @@ def test_nearby_is_nearest_first_from_any_point(client, db, city):
     assert client.get("/api/nearby", params={"lat": 15.4, "lon": 77.5}).json() == {"places": [], "covered": False}
 
 
+def test_nearby_takes_several_categories_and_sums_them_up(client, db, city):
+    area_places.sync_city(db)
+    at = {"lat": HOODI[0], "lon": HOODI[1], "radius": 1000}
+    both = client.get("/api/nearby", params={**at, "category": "pharmacies,restaurants"}, headers=BLR).json()["places"]
+    assert [p["id"] for p in both] == ["ovt-a", "ovt-d", "ovt-b"]
+    assert client.get("/api/nearby", params={**at, "category": "pharmacies,"}, headers=BLR).status_code == 422
+    s = client.get("/api/nearby/summary", params=at, headers=BLR).json()
+    assert s["covered"] and s["counts"] == {"pharmacies": 2, "restaurants": 1} and s["total"] == 3
+    assert s["nearest"]["pharmacies"]["id"] == "ovt-a" and s["nearest"]["restaurants"]["id"] == "ovt-d"
+    away = client.get("/api/nearby/summary", params={"lat": 8.0883, "lon": 77.5385}, headers=BLR).json()
+    assert away == {"counts": {}, "nearest": {}, "total": 0, "covered": False}
+
+
 def test_nearby_hides_closed_places_and_uses_saved_positions(client, db, city):
     area_places.sync_city(db)
     with locations.using(locations.get("bengaluru")):
@@ -93,6 +108,18 @@ def test_area_list_wins_over_the_same_place_in_the_city_list(client, db, city):
     places = client.get("/api/nearby", params={"lat": k.lat, "lon": k.lon, "radius": 300}, headers=BLR).json()["places"]
     twins = [p for p in places if p["name"] == k.name]
     assert [(p["id"], p["curated"]) for p in twins] == [(k.ref_id, True)]
+
+
+def test_area_list_places_labelled_only_kodigehalli_get_the_nearest_neighbourhood(client, db, city):
+    area_places.sync(db)
+    with locations.using(locations.get("bengaluru")):
+        k = db.scalar(select(AreaPlace).where(AreaPlace.area == "kodigehalli", AreaPlace.locality == "Kodigehalli",
+                                              AreaPlace.lat.is_not(None), AreaPlace.check.is_(False)).order_by(AreaPlace.id))
+    near = client.get("/api/nearby", params={"lat": k.lat, "lon": k.lon, "radius": 100}, headers=BLR).json()["places"]
+    row = next(p for p in near if p["id"] == k.ref_id)
+    # The fixture's only neighbourhood is Hoodi: within 3 km it names the place, farther away the label stays.
+    from app.area_places import _metres
+    assert row["area"] == ("Hoodi" if _metres(k.lat, k.lon, *HOODI) <= 3000 else "Kodigehalli")
 
 
 def test_localities_list(client, city):

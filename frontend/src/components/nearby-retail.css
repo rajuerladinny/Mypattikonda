@@ -146,3 +146,11 @@
 .food-chips .diet-chip.is-non-veg .diet-mark{color:#8b3a12}
 .food-note{margin:4px 0 8px;font-size:.8rem;color:#52665f}
 .food-chips .diet-chip[aria-pressed="true"] .diet-mark{color:#fff}
+
+/* Lists for anywhere else in Bengaluru (CityRetail) */
+.near-retail .city-note { margin:6px 0 10px; padding:8px 12px; border-radius:12px; background:#f1f8f4; color:var(--ink-2); font-size:.82rem; line-height:1.4; }
+.near-retail .is-skeleton { min-height:72px; opacity:.55; animation:city-pulse 1.2s ease-in-out infinite alternate; }
+.near-retail .is-skeleton small, .near-retail .is-skeleton strong { display:block; height:10px; width:40%; border-radius:6px; background:var(--line); margin:4px 0; }
+.near-retail .is-skeleton strong { width:70%; height:14px; }
+@keyframes city-pulse { to { opacity:.25; } }
+@media (prefers-reduced-motion:reduce) { .near-retail .is-skeleton { animation:none; } }

@@ -4,7 +4,7 @@ import { request } from "../api";
 import { contestDevice } from "./contest";
 import { waLink } from "./DigestText";
 import { useLang } from "../i18n";
-import { ANCHOR, HERE_ID, HERE_MAX_KM, hasChosenStart, metresBetween, saveHere, useMyApartment } from "./myApartment";
+import { ANCHOR, CITY_CENTRE, HERE_ID, HERE_MAX_KM, hasChosenStart, isAway, metresBetween, saveHere, useMyApartment } from "./myApartment";
 
 /* "Location first" for the Kodigehalli guide. On a first visit it offers to measure from where the phone is.
    Inside the area the lists re-measure from the phone (the same "Use my location" as My apartment; places without
@@ -49,7 +49,7 @@ export function LocationFirst() {
       setBusy(false);
       const { latitude: lat, longitude: lon } = p.coords;
       if (saveHere(lat, lon)) set({ step: "here" });
-      else set({ step: "outside", km: Math.max(1, Math.round(metresBetween(ANCHOR, { lat, lon }) / 1000)) });
+      else set({ step: "outside", km: Math.max(1, Math.round(metresBetween(CITY_CENTRE, { lat, lon }) / 1000)) });
     }, () => {
       setBusy(false);
       setError(say("Location is off for this site. Allow it and tap again, or pick your apartment.", "ఈ సైట్‌కు స్థానం ఆఫ్‌లో ఉంది. అనుమతించి మళ్లీ నొక్కండి, లేదా మీ అపార్ట్‌మెంట్‌ను ఎంచుకోండి.", "ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ. ಅನುಮತಿಸಿ ಮತ್ತೆ ಒತ್ತಿ, ಅಥವಾ ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ."));
@@ -86,8 +86,8 @@ export function LocationFirst() {
         <button type="button" className="locate-tile" onClick={pickApartment} data-testid="locate-apartment">
           <span className="locate-ico" aria-hidden="true"><Building /></span>
           <span className="locate-tile-text">
-            <b>{say("Pick my apartment instead", "బదులుగా నా అపార్ట్‌మెంట్ ఎంచుకుంటాను", "ಬದಲಿಗೆ ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸುತ್ತೇನೆ")}</b>
-            <small>{say("Measure from your home's gate", "మీ ఇంటి గేటు నుంచి కొలవండి", "ನಿಮ್ಮ ಮನೆಯ ಗೇಟಿನಿಂದ ಅಳೆಯಿರಿ")}</small>
+            <b>{say("Choose my area or apartment", "నా ప్రాంతం లేదా అపార్ట్‌మెంట్ ఎంచుకుంటాను", "ನನ್ನ ಪ್ರದೇಶ ಅಥವಾ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸುತ್ತೇನೆ")}</b>
+            <small>{say("Hoodi, Whitefield, Indiranagar… or your home's gate", "హూడి, వైట్‌ఫీల్డ్, ఇందిరానగర్… లేదా మీ ఇంటి గేటు", "ಹೂಡಿ, ವೈಟ್‌ಫೀಲ್ಡ್, ಇಂದಿರಾನಗರ… ಅಥವಾ ನಿಮ್ಮ ಮನೆಯ ಗೇಟು")}</small>
           </span>
           <span className="locate-arrow" aria-hidden="true">→</span>
         </button>
@@ -95,12 +95,12 @@ export function LocationFirst() {
       {error && <p className="locate-error" role="alert">{error}</p>}
       <ul className="locate-trust">
         <li><Lock />{say("Your location stays on this phone", "మీ స్థానం ఈ ఫోన్‌లోనే", "ನಿಮ್ಮ ಸ್ಥಳ ಈ ಫೋನ್‌ನಲ್ಲೇ")}</li>
-        <li><Ring />{say("5 km around Kodigehalli", "కొడిగేహళ్లి చుట్టూ 5 కి.మీ.", "ಕೊಡಿಗೇಹಳ್ಳಿ ಸುತ್ತ 5 ಕಿಮೀ")}</li>
+        <li><Ring />{say("Anywhere in Bengaluru", "బెంగళూరులో ఎక్కడైనా", "ಬೆಂಗಳೂರಿನ ಎಲ್ಲಿಯಾದರೂ")}</li>
         <li><Check />{say("No sign-in", "లాగిన్ అక్కర్లేదు", "ಲಾಗಿನ್ ಬೇಡ")}</li>
       </ul>
-      <p className="locate-note">{say("We never save your location. For now we cover Kodigehalli, KR Puram and Belathur.",
-        "మేం మీ స్థానాన్ని సేవ్ చేయం. ప్రస్తుతం కొడిగేహళ్లి, కేఆర్ పురం, బెళతూరు మాత్రమే.",
-        "ನಾವು ನಿಮ್ಮ ಸ್ಥಳ ಉಳಿಸುವುದಿಲ್ಲ. ಸದ್ಯಕ್ಕೆ ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆಆರ್ ಪುರಂ, ಬೆಳತೂರು ಮಾತ್ರ.")}</p>
+      <p className="locate-note">{say("We never save your location. Kodigehalli has a hand-checked list; the rest of Bengaluru comes from open map data.",
+        "మేం మీ స్థానాన్ని సేవ్ చేయం. కొడిగేహళ్లికి చేతితో చూసిన జాబితా ఉంది; మిగతా బెంగళూరు ఓపెన్ మ్యాప్ డేటా నుంచి.",
+        "ನಾವು ನಿಮ್ಮ ಸ್ಥಳ ಉಳಿಸುವುದಿಲ್ಲ. ಕೊಡಿಗೇಹಳ್ಳಿಗೆ ಕೈಯಿಂದ ಪರಿಶೀಲಿಸಿದ ಪಟ್ಟಿ ಇದೆ; ಉಳಿದ ಬೆಂಗಳೂರು ಮುಕ್ತ ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ.")}</p>
     </section>);
 
   if (saved.step === "here") return home.id === HERE_ID ? (
@@ -108,7 +108,7 @@ export function LocationFirst() {
       <span className="locate-pulse" aria-hidden="true" />
       <span className="locate-strip-text">
         <strong>{say("Around you", "మీ చుట్టూ", "ನಿಮ್ಮ ಸುತ್ತ")} <em>{say("Live", "ప్రత్యక్షం", "ಲೈವ್")}</em></strong>
-        <span>{say(`Distances start from your phone's location (within ${HERE_MAX_KM} km of Sowmya Sankalp). Places not on the map yet measure from Sowmya Sankalp.`,
+        <span>{isAway(home) ? say("Distances start from your phone's location. Places come from Bengaluru-wide open map data.", "దూరాలు మీ ఫోన్ స్థానం నుంచి. చోట్లు బెంగళూరు ఓపెన్ మ్యాప్ డేటా నుంచి.", "ದೂರಗಳು ನಿಮ್ಮ ಫೋನ್ ಸ್ಥಳದಿಂದ. ಸ್ಥಳಗಳು ಬೆಂಗಳೂರಿನಾದ್ಯಂತದ ಮುಕ್ತ ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ.") : say(`Distances start from your phone's location (within ${HERE_MAX_KM} km of Sowmya Sankalp). Places not on the map yet measure from Sowmya Sankalp.`,
           `దూరాలు మీ ఫోన్ స్థానం నుంచి మొదలవుతాయి. మ్యాప్‌లో ఇంకా గుర్తించని చోట్లు సౌమ్య సంకల్ప్ నుంచి కొలుస్తాం.`,
           `ದೂರಗಳು ನಿಮ್ಮ ಫೋನ್ ಸ್ಥಳದಿಂದ ಆರಂಭ. ನಕ್ಷೆಯಲ್ಲಿ ಇನ್ನೂ ಗುರುತಿಸದ ಸ್ಥಳಗಳನ್ನು ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಳೆಯಲಾಗುತ್ತದೆ.`)}</span>
       </span>
@@ -118,7 +118,7 @@ export function LocationFirst() {
   if (saved.step === "browsing") return (
     <div className="locate-strip" data-testid="locate-browsing">
       <span className="locate-strip-ico" aria-hidden="true"><Ring /></span>
-      <span className="locate-strip-text"><span>{say("You're outside Kodigehalli for now.", "మీరు ప్రస్తుతం కొడిగేహళ్లి బయట ఉన్నారు.", "ನೀವು ಸದ್ಯ ಕೊಡಿಗೇಹಳ್ಳಿಯ ಹೊರಗೆ ಇದ್ದೀರಿ.")}</span></span>
+      <span className="locate-strip-text"><span>{say("You're outside Bengaluru for now.", "మీరు ప్రస్తుతం బెంగళూరు బయట ఉన్నారు.", "ನೀವು ಸದ್ಯ ಬೆಂಗಳೂರಿನ ಹೊರಗೆ ಇದ್ದೀರಿ.")}</span></span>
       <button type="button" className="locate-chip" onClick={restart}>{say("Check again", "మళ్లీ చూడండి", "ಮತ್ತೆ ನೋಡಿ")}</button>
     </div>);
 
@@ -136,17 +136,17 @@ export function LocationFirst() {
       {o.step === "outside" && <div className="locate-gap" aria-hidden="true">
         <span className="locate-gap-end"><i />{say("You", "మీరు", "ನೀವು")}</span>
         <span className="locate-gap-line"><b>{km} km</b></span>
-        <span className="locate-gap-end locate-gap-home"><i />{say("Kodigehalli", "కొడిగేహళ్లి", "ಕೊಡಿಗೇಹಳ್ಳಿ")}</span>
+        <span className="locate-gap-end locate-gap-home"><i />{say("Bengaluru", "బెంగళూరు", "ಬೆಂಗಳೂರು")}</span>
       </div>}
       {o.step === "asked" && fresh && <span className="locate-done" aria-hidden="true"><Check /></span>}
       {o.step === "outside" || fresh ? <>
         <span className="locate-eyebrow">{o.step === "asked" ? say("Thank you", "ధన్యవాదాలు", "ಧನ್ಯವಾದ") : say("Outside our area for now", "ప్రస్తుతానికి మా ప్రాంతం బయట", "ಸದ್ಯಕ್ಕೆ ನಮ್ಮ ಪ್ರದೇಶದ ಹೊರಗೆ")}</span>
         <h2 id="locate-title">{o.step === "asked"
           ? say(`${o.area} is asked for`, `${o.area} కోసం అడిగారు`, `${o.area}ಗೆ ಕೇಳಲಾಗಿದೆ`)
-          : say(`You're about ${km} km from Kodigehalli`, `మీరు కొడిగేహళ్లి నుంచి సుమారు ${km} కి.మీ. దూరంలో ఉన్నారు`, `ನೀವು ಕೊಡಿಗೇಹಳ್ಳಿಯಿಂದ ಸುಮಾರು ${km} ಕಿಮೀ ದೂರದಲ್ಲಿದ್ದೀರಿ`)}</h2>
+          : say(`You're about ${km} km from Bengaluru`, `మీరు బెంగళూరు నుంచి సుమారు ${km} కి.మీ. దూరంలో ఉన్నారు`, `ನೀವು ಬೆಂಗಳೂರಿನಿಂದ ಸುಮಾರು ${km} ಕಿಮೀ ದೂರದಲ್ಲಿದ್ದೀರಿ`)}</h2>
         <p>{o.step === "asked"
           ? say("Share it with neighbours: the areas most people ask for come next.", "పొరుగువారితో పంచుకోండి: ఎక్కువ మంది అడిగిన ప్రాంతాలు ముందు వస్తాయి.", "ನೆರೆಹೊರೆಯವರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ: ಹೆಚ್ಚು ಜನ ಕೇಳಿದ ಪ್ರದೇಶಗಳು ಮೊದಲು ಬರುತ್ತವೆ.")
-          : say("Mana Ooru covers Kodigehalli (KR Puram) today. Tell us your area and we'll add the areas most people ask for.", "మన ఊరు ప్రస్తుతం కొడిగేహళ్లి (కేఆర్ పురం)ని కవర్ చేస్తుంది. మీ ప్రాంతం చెప్పండి, ఎక్కువ మంది అడిగినవి జోడిస్తాం.", "ಮನ ಊರು ಇಂದು ಕೊಡಿಗೇಹಳ್ಳಿ (ಕೆಆರ್ ಪುರಂ) ಮಾತ್ರ. ನಿಮ್ಮ ಪ್ರದೇಶ ತಿಳಿಸಿ, ಹೆಚ್ಚು ಜನ ಕೇಳಿದವನ್ನು ಸೇರಿಸುತ್ತೇವೆ.")}</p>
+          : say("Mana Ooru covers Bengaluru today. Tell us your town or area and we'll add the places most people ask for.", "మన ఊరు ప్రస్తుతం బెంగళూరును కవర్ చేస్తుంది. మీ ఊరు లేదా ప్రాంతం చెప్పండి, ఎక్కువ మంది అడిగినవి జోడిస్తాం.", "ಮನ ಊರು ಇಂದು ಬೆಂಗಳೂರು ಮಾತ್ರ. ನಿಮ್ಮ ಊರು ಅಥವಾ ಪ್ರದೇಶ ತಿಳಿಸಿ, ಹೆಚ್ಚು ಜನ ಕೇಳಿದವನ್ನು ಸೇರಿಸುತ್ತೇವೆ.")}</p>
       </> : <>
         <span className="locate-eyebrow">{say("Outside our area for now", "ప్రస్తుతానికి మా ప్రాంతం బయట", "ಸದ್ಯಕ್ಕೆ ನಮ್ಮ ಪ್ರದೇಶದ ಹೊರಗೆ")}</span>
         <h2 id="locate-title">{say(`You asked for ${o.area}`, `మీరు ${o.area} కోసం అడిగారు`, `ನೀವು ${o.area}ಗೆ ಕೇಳಿದ್ದೀರಿ`)}</h2>

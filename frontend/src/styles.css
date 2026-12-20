@@ -1897,6 +1897,20 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .apt-option[aria-selected="true"] .apt-dist { background:#fff; color:var(--cobalt); }
 .apt-check { flex:none; width:20px; color:var(--cobalt); }
 .apt-empty { color:var(--ink-2); padding:16px 4px; }
+/* "Choose your area": any neighbourhood in Bengaluru (cityNearby.ts) */
+.apt-areas { margin:4px 0 6px; }
+.apt-areas > h3, .apt-list-head { margin:8px 2px 6px; color:var(--leaf); font:700 .74rem/1.2 var(--font-body); letter-spacing:.08em; text-transform:uppercase; }
+.apt-area-chips { display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; scrollbar-width:none; }
+.apt-area-chips::-webkit-scrollbar { display:none; }
+.apt-area-chip { flex:none; min-height:40px; padding:0 14px; border:1.5px solid #cfe5d9; border-radius:999px; background:#fff; color:var(--ink);
+  font:inherit; font-size:.9rem; cursor:pointer; }
+.apt-area-chip:hover { border-color:var(--leaf); }
+.apt-area-chip[aria-pressed="true"] { background:var(--leaf); border-color:var(--leaf); color:#fff; font-weight:600; }
+.apt-area-hint { display:block; color:var(--ink-2); font-size:.78rem; padding:0 2px; }
+.apt-area[aria-pressed="true"] { background:#e7f3ec; font-weight:600; }
+.apt-area-icon { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:50%; background:#e7f3ec; color:var(--leaf); }
+.apt-area-icon svg { width:17px; height:17px; }
+.apt-list-head { margin-top:10px; }
 .apt-foot { margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line); color:var(--ink-2); font-size:.8rem; }
 
 /* Privacy: what is kept for a while and when it is deleted (from /api/privacy/retention) */

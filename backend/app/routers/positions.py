@@ -107,17 +107,35 @@ def area_positions(area: str = "kodigehalli", db: Session = Depends(get_db)) -> 
 @router.get("/nearby", dependencies=[Depends(limit("nearby", 120, 60))])
 def nearby_places(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
                   radius: int = Query(default=2000, ge=100, le=area_places.NEARBY_MAX_M),
-                  category: str | None = Query(default=None, max_length=40, pattern=r"^[a-z-]+$"),
+                  category: str | None = Query(default=None, max_length=600, pattern=r"^[a-z-]+(,[a-z-]+)*$"),
                   limit_: int = Query(default=300, ge=1, le=1000, alias="limit"), db: Session = Depends(get_db)) -> dict:
-    """Places within ``radius`` metres of a point, nearest first, with the distance from that point."""
+    """Places within ``radius`` metres of a point, nearest first, with the distance from that point.
+    ``category`` may list several, comma-separated."""
+    if not _city_covers(lat, lon):
+        return {"places": [], "covered": False}
+    cats = category.split(",") if category else None
+    return {"places": area_places.nearby(db, lat, lon, radius, cats, limit_), "covered": True, "radius": radius,
+            "credit": CITY_CREDIT}
+
+
+@router.get("/nearby/summary", dependencies=[Depends(limit("nearby", 120, 60))])
+def nearby_summary(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                   radius: int = Query(default=2000, ge=100, le=area_places.NEARBY_MAX_M), db: Session = Depends(get_db)) -> dict:
+    """Per category: how many places are within ``radius`` metres of a point, and the nearest one."""
+    if not _city_covers(lat, lon):
+        return {"counts": {}, "nearest": {}, "total": 0, "covered": False}
+    return {**area_places.nearby_summary(db, lat, lon, radius), "covered": True, "radius": radius, "credit": CITY_CREDIT}
+
+
+CITY_CREDIT = "Overture Maps Places (CDLA-Permissive-2.0); © OpenStreetMap contributors (ODbL)"
+
+
+def _city_covers(lat: float, lon: float) -> bool:
     city = area_places.city_of(locations.here().slug)
     if city is None:
-        return {"places": [], "covered": False}
+        return False
     c = city["anchor"]
-    covered = area_places._metres(lat, lon, c["lat"], c["lon"]) <= CITY_REACH_M
-    places = area_places.nearby(db, lat, lon, radius, category, limit_) if covered else []
-    return {"places": places, "covered": covered, "radius": radius,
-            "credit": "Overture Maps Places (CDLA-Permissive-2.0); © OpenStreetMap contributors (ODbL)"}
+    return area_places._metres(lat, lon, c["lat"], c["lon"]) <= CITY_REACH_M
 
 
 @router.get("/localities")
