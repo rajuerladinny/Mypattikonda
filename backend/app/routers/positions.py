@@ -42,6 +42,7 @@ from .autofill import DEVICE, NEEDED, _net, _voter
 
 router = APIRouter(prefix="/api", tags=["positions"])
 ANCHOR = (13.004874, 77.730565)  # Sowmya Sankalp, the Kodigehalli pilot's pin
+CITY_REACH_M = 30000  # /api/nearby answers within this distance of the city centre (the import covers ~28 km to the corners)
 TOWNS = {"bengaluru"}
 MAX_KM = 6.0
 MAX_ACCURACY = 50
@@ -97,6 +98,33 @@ def area_positions(area: str = "kodigehalli", db: Session = Depends(get_db)) -> 
     gone = db.scalars(select(AreaPlace.ref_id).where(AreaPlace.area == area, AreaPlace.gone_on.is_not(None))).all()
     return {"area": area, "positions": {p["id"]: [p["lat"], p["lon"], p["pos"], p["acc"]] for p in places if p["pos"]},
             "confirmed": sorted(confirmed), "added": added, "gone": sorted(gone)}
+
+
+# ---------- any point in the city ----------
+# The whole-city list (data/places/city, scripts/city_import.py) plus the area lists, around wherever the person is:
+# their phone's position or a locality they chose. Positions only; distances are straight-line.
+
+@router.get("/nearby", dependencies=[Depends(limit("nearby", 120, 60))])
+def nearby_places(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                  radius: int = Query(default=2000, ge=100, le=area_places.NEARBY_MAX_M),
+                  category: str | None = Query(default=None, max_length=40, pattern=r"^[a-z-]+$"),
+                  limit_: int = Query(default=300, ge=1, le=1000, alias="limit"), db: Session = Depends(get_db)) -> dict:
+    """Places within ``radius`` metres of a point, nearest first, with the distance from that point."""
+    city = area_places.city_of(locations.here().slug)
+    if city is None:
+        return {"places": [], "covered": False}
+    c = city["anchor"]
+    covered = area_places._metres(lat, lon, c["lat"], c["lon"]) <= CITY_REACH_M
+    places = area_places.nearby(db, lat, lon, radius, category, limit_) if covered else []
+    return {"places": places, "covered": covered, "radius": radius,
+            "credit": "Overture Maps Places (CDLA-Permissive-2.0); © OpenStreetMap contributors (ODbL)"}
+
+
+@router.get("/localities")
+def city_localities() -> dict:
+    """The city's neighbourhoods, suburbs and villages (name, Kannada name, centre), for "choose your area"."""
+    city = area_places.city_of(locations.here().slug)
+    return {"localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
 
 
 # ---------- apartments waiting for a check ----------

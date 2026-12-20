@@ -910,3 +910,19 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   plus a schema.org `ItemList` (Restaurant, Pharmacy, School…; positions only from OpenStreetMap/Overture). It is
   the same list the app shows, with no hidden text. Places residents marked closed drop out.
 - After deploy: resubmit the sitemap in Google Search Console.
+
+## Whole of Bengaluru, step B1: city data and nearby API
+
+- `data/places/city/bengaluru.json.gz` (2.1 MB): 50,607 places within ~28 km of the city centre, from Overture Maps
+  Places with the Kodigehalli rules (confidence ≥ 0.5, no name-only guesses), plus 1,719 localities (Overture
+  divisions) with Kannada names: Hoodi ಹೂಡಿ, Whitefield ವೈಟ್‌ಫೀಲ್ಡ್, KR Puram ಕೃಷ್ಣರಾಜಪುರ, Immadihalli ಇಮ್ಮಡಿಹಳ್ಳಿ…
+  Each place's "area" is its nearest locality.
+- Scripts: `scripts/city_import.py` (grid merge, 15 s for the city), `scripts/overture_fetch.py --localities`,
+  `scripts/osm_tiles.py` (OSM tile by tile; the public Overpass server refused this machine, so OSM isn't in yet).
+- Server: the city list loads into `area_places` as area `bengaluru-city` (bulk sync, ~2 s first time, 0.4 s when
+  unchanged; migration 0088 indexes position). "Not here", "I'm here" and saved positions work for every place.
+  The web process keeps only the localities in memory.
+- `GET /api/nearby?lat&lon&radius&category`: places around any point, nearest first, with the distance from that
+  point; the Kodigehalli list is merged in and wins over the same place in the city list. Outside the city it
+  answers `covered: false`. `GET /api/localities` lists the areas. 20–40 ms for one category, < 0.5 s for all.
+- No screen changes yet. The locality picker is step B2 (see ROADMAP.md, "Coming next").

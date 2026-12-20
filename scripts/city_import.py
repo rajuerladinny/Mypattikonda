@@ -1,0 +1,199 @@
+"""Build a whole city's place list (data/places/city/<town>.json.gz) from OpenStreetMap and Overture Maps Places.
+
+    python scripts/overture_fetch.py --anchor 12.9716,77.5946 --radius 20 --out cache/bengaluru-overture.csv
+    python scripts/overture_fetch.py --anchor 12.9716,77.5946 --radius 20 --localities --out cache/bengaluru-localities.csv
+    backend/.venv/bin/python scripts/osm_tiles.py --anchor 12.9716,77.5946 --radius 20 --out cache/bengaluru-osm.json  # optional
+    backend/.venv/bin/python scripts/city_import.py --town bengaluru --name Bengaluru --anchor 12.9716,77.5946 \
+        --radius 20 --overture cache/bengaluru-overture.csv --localities cache/bengaluru-localities.csv [--osm cache/bengaluru-osm.json]
+
+The same mapping and merging rules as scripts/area_import.py (it reuses them), at city scale:
+
+* Kept: every place in OpenStreetMap (a named, tagged feature someone mapped), and Overture places it is at least
+  50% sure of (the bar the Kodigehalli list uses for shops, area_import.FILL_SHOWN). Overture places whose category
+  was only guessed from the name, or apartments found only by their name, are left out (they need residents to
+  check them, which the area lists do).
+* The same place in both sources (same name within 100 m) is merged; OSM's position wins. Merging is done per
+  ~200 m grid cell, so a city of 100,000 places takes seconds.
+* Each place's "area" is its street from OSM when known, else the nearest locality within 3 km. Localities
+  (neighbourhoods, suburbs, villages, with Kannada names) come from Overture's divisions (--localities) and OSM's
+  place nodes; they are written to the file too, for the site's "choose your area" list.
+* OpenStreetMap (--osm) is optional: the public Overpass server doesn't always answer a city-sized job. The
+  hand-checked area lists (data/places/<area>.json, e.g. Kodigehalli) keep their OSM places either way, and the
+  server merges them in (app/area_places.nearby).
+* "band" is the distance from the city centre (the field is required); the server measures distances from
+  wherever the person is (app/area_places.nearby).
+
+Nothing is taken from Google Maps. Phone numbers, hours and websites are not copied.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import json
+import math
+import sys
+from collections import Counter, defaultdict
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import area_import as ai  # noqa: E402
+
+MIN_OVERTURE = ai.FILL_SHOWN
+CELL = 0.002  # degrees (~220 m): merge candidates are looked up in the 3×3 cells around a place
+LOCALITY_KINDS = ("suburb", "neighbourhood", "quarter", "village", "hamlet", "locality", "town")
+LOCALITY_MAX_M = 3000
+
+
+def merge(rows: list[dict]) -> list[dict]:
+    """area_import.merge with a grid index: OSM rows first, so OSM's position and id win."""
+    grid: dict[tuple[int, int], list[dict]] = defaultdict(list)
+    kept: list[dict] = []
+    for r in sorted(rows, key=lambda r: ("osm" not in r["src"], -r["conf"])):
+        gi, gj = int(r["lat"] / CELL), int(r["lon"] / CELL)
+        key = ai.norm(r["name"])
+        twin = None
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                for k in grid.get((gi + di, gj + dj), ()):
+                    if ai.same_name(k["_norm"], key) and ai.metres((k["lat"], k["lon"]), (r["lat"], r["lon"])) <= ai.SAME_PLACE_M:
+                        twin = k
+                        break
+                if twin:
+                    break
+            if twin:
+                break
+        if twin is None:
+            row = dict(r, _norm=key)
+            kept.append(row)
+            grid[(gi, gj)].append(row)
+        else:
+            twin["src"] = twin["src"] | r["src"]
+            twin["conf"] = max(twin["conf"], r["conf"])
+    return kept
+
+
+def keep(r: dict) -> bool:
+    if "osm" in r["src"]:
+        return True
+    if r.get("misfiled") or r.get("guessed"):
+        return False
+    return r["conf"] >= (0.9 if r["category"] == "apartments" else MIN_OVERTURE)
+
+
+RANK = {"macrohood": 0, "town": 0, "suburb": 0, "locality": 1, "village": 1, "quarter": 2, "neighborhood": 2,
+        "neighbourhood": 2, "microhood": 3, "hamlet": 3}
+
+
+def localities(elements: list[dict], csv_path: Path | None) -> list[dict]:
+    """Every named locality point (for naming places) — the picker list dedupes by name later."""
+    out = []
+    if csv_path:
+        with csv_path.open(newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                name = " ".join((r["name"] or "").split())
+                if not name:
+                    continue
+                row = {"name": name, "kind": r["kind"], "lat": float(r["lat"]), "lon": float(r["lon"])}
+                if r.get("name_kn", "").strip():
+                    row["name_kn"] = " ".join(r["name_kn"].split())
+                out.append(row)
+    out += osm_localities(elements)
+    return out
+
+
+def picker(locs: list[dict], anchor, radius_m: int) -> list[dict]:
+    """One entry per name (the broadest kind wins: a macrohood over its neighbourhood points), inside the city."""
+    best: dict[str, dict] = {}
+    for r in locs:
+        if ai.metres(anchor, (r["lat"], r["lon"])) > radius_m:
+            continue
+        key = r["name"].casefold()
+        if key not in best or RANK.get(r["kind"], 4) < RANK.get(best[key]["kind"], 4):
+            best[key] = r
+    return sorted(({k: v for k, v in r.items() if k != "kind"} | {"lat": round(r["lat"], 5), "lon": round(r["lon"], 5)}
+                   for r in best.values()), key=lambda r: r["name"].casefold())
+
+
+def osm_localities(elements: list[dict]) -> list[dict]:
+    out, seen = [], set()
+    for el in elements:
+        tags = el.get("tags") or {}
+        if el.get("type") != "node" or tags.get("place") not in LOCALITY_KINDS:
+            continue
+        name = (tags.get("name:en") or tags.get("name") or "").strip()
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        row = {"name": name, "kind": tags["place"], "lat": round(el["lat"], 6), "lon": round(el["lon"], 6)}
+        if tags.get("name:kn"):
+            row["name_kn"] = tags["name:kn"]
+        out.append(row)
+    return out
+
+
+def nearest_locality(lat: float, lon: float, locs: list[dict], grid: dict) -> str:
+    gi, gj = int(lat / 0.03), int(lon / 0.03)
+    best, best_m = "", LOCALITY_MAX_M
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            for loc in grid.get((gi + di, gj + dj), ()):
+                m = ai.metres((lat, lon), (loc["lat"], loc["lon"]))
+                if m < best_m:
+                    best, best_m = loc["name"], m
+    return best
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--town", required=True)
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--anchor", required=True, help="lat,lon of the city centre")
+    ap.add_argument("--radius", type=float, default=20, help="km")
+    ap.add_argument("--osm", type=Path, help="from scripts/osm_tiles.py (optional)")
+    ap.add_argument("--overture", type=Path, required=True, help="from scripts/overture_fetch.py")
+    ap.add_argument("--localities", type=Path, help="from scripts/overture_fetch.py --localities")
+    ap.add_argument("--out", type=Path)
+    a = ap.parse_args()
+    anchor = tuple(float(x) for x in a.anchor.split(","))
+    radius_m = int(a.radius * 1000 * math.sqrt(2))  # the fetched square's corners
+    elements = json.loads(a.osm.read_text(encoding="utf-8")) if a.osm else []
+    locs = localities(elements, a.localities)
+    lgrid: dict = defaultdict(list)
+    for loc in locs:
+        lgrid[(int(loc["lat"] / 0.03), int(loc["lon"] / 0.03))].append(loc)
+    osm = ai.from_osm(elements, anchor, radius_m)
+    ov = ai.from_overture(a.overture, anchor, radius_m)
+    print(f"OpenStreetMap: {len(osm)} places, {len(locs)} localities; Overture: {len(ov)} places in our categories")
+    merged = merge(osm + ov)
+    good = [r for r in merged if keep(r)]
+    print(f"merged: {len(merged)}; kept {len(good)} ({sum(len(r['src']) > 1 for r in good)} in both sources)")
+    places = []
+    for r in good:
+        p = ai.place(r, "")
+        p.pop("confidence", None)
+        p.pop("sources", None)
+        p["area"] = r["locality"] or nearest_locality(r["lat"], r["lon"], locs, lgrid) or a.name
+        places.append(p)
+    places.sort(key=lambda p: (p["band"], p["category"], p["name"]))
+    print("by category:", dict(Counter(p["category"] for p in places).most_common()))
+    out = a.out or ROOT / "data" / "places" / "city" / f"{a.town}.json.gz"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    data = {"area": f"{a.town}-city", "town": a.town, "kind": "city",
+            "anchor": {"name": a.name, "lat": anchor[0], "lon": anchor[1]},
+            "about": f"{a.name}: places within about {a.radius:g} km of the centre, imported on {date.today().isoformat()} from "
+                     "OpenStreetMap and Overture Maps Places by scripts/city_import.py. Positions only; not visited or "
+                     "verified by Mana Ooru.",
+            "notes": ["OpenStreetMap © OpenStreetMap contributors (ODbL).",
+                      "Overture Maps Places (CDLA-Permissive-2.0; Apache-2.0 / CC0 for some records)."],
+            "localities": picker(locs, anchor, radius_m), "places": places}
+    with gzip.open(out, "wt", encoding="utf-8", compresslevel=9) as fh:
+        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"wrote {out}: {len(places)} places, {len(data['localities'])} localities, {out.stat().st_size / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

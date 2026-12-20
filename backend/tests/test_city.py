@@ -1,0 +1,110 @@
+"""Whole-city place lists (data/places/city): loading, and /api/nearby around any point in Bengaluru."""
+
+import gzip
+import json
+
+import pytest
+from sqlalchemy import func, select
+
+from app import area_places, locations
+from app import services as svc
+from app.models import AreaPlace, ShopPosition
+
+BLR = {"X-Location": "bengaluru"}
+HOODI = (12.9998, 77.7142)
+
+
+def _place(id_, name, cat, lat, lon, list_="retail"):
+    return {"id": id_, "name": name, "category": cat, "type": "shop", "area": "Hoodi", "band": 9000, "list": list_,
+            "lat": lat, "lon": lon, "pos": "overture", "acc": 50}
+
+
+PLACES = [
+    _place("ovt-a", "Hoodi Medicals", "pharmacies", 12.9999, 77.7143),         # ~15 m from HOODI
+    _place("ovt-b", "Circle Pharmacy", "pharmacies", 13.0040, 77.7142),        # ~470 m
+    _place("ovt-c", "Far Away Chemist", "pharmacies", 13.0400, 77.7142),       # ~4.5 km
+    _place("ovt-d", "Hoodi Darshini", "restaurants", 13.0005, 77.7150),
+]
+
+
+@pytest.fixture
+def city(tmp_path, monkeypatch):
+    def write(places):
+        (tmp_path / "bengaluru.json.gz").write_bytes(gzip.compress(json.dumps({
+            "area": "bengaluru-city", "town": "bengaluru", "kind": "city",
+            "anchor": {"name": "Bengaluru", "lat": 12.9716, "lon": 77.5946},
+            "localities": [{"name": "Hoodi", "name_kn": "ಹೂಡಿ", "lat": HOODI[0], "lon": HOODI[1]}],
+            "places": places}).encode()))
+        area_places.city_files.cache_clear()
+        area_places._city_meta.cache_clear()
+    monkeypatch.setattr(area_places, "CITY", tmp_path)
+    write(PLACES)
+    yield write
+    area_places.city_files.cache_clear()
+    area_places._city_meta.cache_clear()
+
+
+def test_city_file_loads_in_bulk_updates_and_retires(db, city):
+    assert area_places.sync_city(db) == ["city bengaluru-city: 4 added, 0 updated, 0 retired"]
+    assert area_places.sync_city(db) == []  # unchanged file: nothing written
+    city([dict(PLACES[0], name="Hoodi Medicals & General"), *PLACES[1:3]])
+    assert area_places.sync_city(db) == ["city bengaluru-city: 0 added, 1 updated, 1 retired"]
+    with locations.using(locations.get("bengaluru")):
+        assert db.scalar(select(func.count()).select_from(AreaPlace).where(AreaPlace.active.is_(True))) == 3
+    with locations.using(locations.get("pattikonda")):  # other towns see nothing
+        assert db.scalar(select(func.count()).select_from(AreaPlace)) == 0
+
+
+def test_nearby_is_nearest_first_from_any_point(client, db, city):
+    area_places.sync_city(db)
+    r = client.get("/api/nearby", params={"lat": HOODI[0], "lon": HOODI[1], "radius": 1000}, headers=BLR).json()
+    assert r["covered"] and [p["name"] for p in r["places"]] == ["Hoodi Medicals", "Hoodi Darshini", "Circle Pharmacy"]
+    first = r["places"][0]
+    assert first["dist"] < 30 and first["band"] == 100 and first["pos"] == "overture" and not first["curated"]
+    only = client.get("/api/nearby", params={"lat": HOODI[0], "lon": HOODI[1], "radius": 5000, "category": "pharmacies"},
+                      headers=BLR).json()["places"]
+    assert [p["id"] for p in only] == ["ovt-a", "ovt-b", "ovt-c"] and only[2]["band"] == 4500
+    # Far outside the city: nothing, and the app is told so.
+    out = client.get("/api/nearby", params={"lat": 8.0883, "lon": 77.5385}, headers=BLR).json()  # Kanyakumari
+    assert out == {**out, "places": [], "covered": False}
+    # Towns without a city list answer empty.
+    assert client.get("/api/nearby", params={"lat": 15.4, "lon": 77.5}).json() == {"places": [], "covered": False}
+
+
+def test_nearby_hides_closed_places_and_uses_saved_positions(client, db, city):
+    area_places.sync_city(db)
+    with locations.using(locations.get("bengaluru")):
+        row = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == "ovt-a"))
+        row.gone_on = svc.local_today()
+        db.add(ShopPosition(ref_id="ovt-b", lat=12.9999, lon=77.7142, source="editor", saved_on=svc.local_today()))
+        db.commit()
+    places = client.get("/api/nearby", params={"lat": HOODI[0], "lon": HOODI[1], "radius": 1000, "category": "pharmacies"},
+                        headers=BLR).json()["places"]
+    assert [(p["id"], p["pos"]) for p in places] == [("ovt-b", "editor")] and places[0]["dist"] < 20
+
+
+def test_area_list_wins_over_the_same_place_in_the_city_list(client, db, city):
+    area_places.sync(db)  # the hand-checked Kodigehalli list
+    with locations.using(locations.get("bengaluru")):
+        k = db.scalar(select(AreaPlace).where(AreaPlace.area == "kodigehalli", AreaPlace.lat.is_not(None),
+                                              AreaPlace.check.is_(False)).order_by(AreaPlace.id))
+    city([*PLACES, _place("ovt-twin", k.name, k.category, k.lat + 0.0002, k.lon)])  # ~22 m away, same name
+    area_places.sync_city(db)
+    places = client.get("/api/nearby", params={"lat": k.lat, "lon": k.lon, "radius": 300}, headers=BLR).json()["places"]
+    twins = [p for p in places if p["name"] == k.name]
+    assert [(p["id"], p["curated"]) for p in twins] == [(k.ref_id, True)]
+
+
+def test_localities_list(client, city):
+    r = client.get("/api/localities", headers=BLR).json()
+    assert r["localities"][0] == {"name": "Hoodi", "name_kn": "ಹೂಡಿ", "lat": HOODI[0], "lon": HOODI[1]}
+    assert client.get("/api/localities").json()["localities"] == []
+
+
+def test_the_real_bengaluru_file_covers_the_city():
+    data = area_places.city_of("bengaluru")
+    assert data and data["count"] > 40000 and "places" not in data
+    names = {loc["name"] for loc in data["localities"]}
+    assert {"Hoodi", "Whitefield", "Immadihalli", "KR Puram", "Indiranagar", "Marathahalli"} <= names
+    places = area_places.city_files()["bengaluru-city"]["places"]
+    assert all(p["lat"] is not None and p["pos"] in ("osm", "overture") for p in places)

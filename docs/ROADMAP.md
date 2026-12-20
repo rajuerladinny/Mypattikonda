@@ -1,5 +1,33 @@
 # Pattikonda (పత్తికొండ) roadmap
 
+## Coming next (updated 20 December 2026)
+
+The live list of upcoming features. Finished work moves to [PROGRESS.md](PROGRESS.md).
+
+### A. Whole of Bengaluru ("works wherever you are")
+Today the Bengaluru lists cover about 5 km around Sowmya Sankalp, Kodigehalli. Next, any place in the city: Hoodi,
+Whitefield, KR Puram, Immadihalli, Indiranagar and the rest.
+
+| Step | What you get | Status |
+| --- | --- | --- |
+| **B1 · City data and API** | 50,607 places across ~28 km of Bengaluru (Overture Maps) and 1,719 localities with Kannada names; `/api/nearby` (any point, nearest first, real distance) and `/api/localities`. The Kodigehalli list and its resident checks are merged in and win | In review (PR) |
+| **B2 · Choose your area** | A locality picker (type "Hoodi" or "ಹೂಡಿ") plus "My location" anywhere in the city; the lists, cards and distances come from the new API. Kodigehalli keeps its richer hand-checked list | Next |
+| **B3 · Search pages per locality** | Pages such as "Pharmacies near Hoodi", "Schools in Whitefield", only where a locality has enough real places, plus their own sitemap | After B2 |
+| **B4 · OpenStreetMap for the whole city** | Add OSM places (hand-mapped shops, bus stops, apartments) to the city list. The public Overpass server refuses big jobs from our build machine, so this runs from another machine or a mirror | When a source is available |
+| **B5 · Monthly refresh** | Re-run the city import each month (new Overture release), so closed shops leave and new ones arrive | After B2 |
+
+### B. Beyond Bengaluru (later)
+- Other cities and towns the same way (Kerala, Tamil Nadu, Andhra, Telangana): state by state.
+- Malayalam and Tamil screens. All India probably needs Neon's paid storage (about $19/month). Measure before deciding.
+
+### C. Other open items
+- **Add a photo of this place**: residents add a shop's board photo (needs the owner's decision on moderation).
+- **www redirect check** for the domain.
+- **Kannada review** of the new search titles and category names by a native speaker.
+- **Ayyappa Nagar list**: on hold until the owner asks (the city list already covers the area itself).
+
+---
+
 **What's built, what's left before launch, and what to add next.**
 Status as of 25 November 2026 (rounds 5–7 merged or in review; see below).
 
