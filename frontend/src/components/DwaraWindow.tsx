@@ -26,7 +26,8 @@ export function DwaraLink() {
   return <div className="wrap mt-4">
     <Link to="/tirumala" className="flex items-center gap-3 rounded-2xl bg-amber-50 p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-100">
       <span aria-hidden="true" className="text-2xl">🛕</span>
-      <span>{lang === "te" ? "తిరుమల వైకుంఠ ఏకాదశి · టోకెన్లు, రద్దీ" : lang === "kn" ? "ತಿರುಮಲ ವೈಕುಂಠ ಏಕಾದಶಿ · ಟೋಕನ್ ಮತ್ತು ಜನದಟ್ಟಣೆ" : "Tirumala Vaikunta Ekadasi · Tokens and queues"}</span>
+      <span>{lang === "te" ? "తిరుమల వైకుంఠ ఏకాదశి · టోకెన్లు, రద్దీ" : lang === "kn" ? "ತಿರುಮಲ ವೈಕುಂಠ ಏಕಾದಶಿ · ಟೋಕನ್ ಮತ್ತು ಜನದಟ್ಟಣೆ" : "Tirumala Vaikunta Ekadasi · Tokens and queues"}
+        <span data-testid="dwara-wish" className="block text-sm font-semibold text-amber-800">{lang === "te" ? "వైకుంఠ ఏకాదశి శుభాకాంక్షలు. దర్శనానికి వెళ్లే అందరికీ స్వామివారి ఆశీస్సులు లభించాలి." : lang === "kn" ? "ವೈಕುಂಠ ಏಕಾದಶಿಯ ಶುಭಾಶಯಗಳು. ದರ್ಶನಕ್ಕೆ ಹೋಗುವ ಎಲ್ಲರಿಗೂ ಸ್ವಾಮಿಯ ಆಶೀರ್ವಾದ ದೊರೆಯಲಿ." : "Vaikunta Ekadasi wishes! Blessings to all of you going for darshan."}</span></span>
       <span className="ml-auto" aria-hidden="true">→</span>
     </Link>
   </div>;

@@ -877,3 +877,7 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Tests: `backend/tests/test_area_sweep.py` (rules, local places left alone, the swept places gone or hidden).
   The area-data skill now says to run the sweep after every import.
 - List now 3,201 places. Next: real place photos only where an honest, licensed one exists.
+
+## Vaikunta Ekadasi wishes (Dec 2026)
+- The festival card on the Tirumala page and the Home link (shown 20–29 Dec 2026) now carry Vaikunta Ekadasi
+  wishes and blessings for everyone going for darshan, in English, Telugu and Kannada. e2e checks both.
