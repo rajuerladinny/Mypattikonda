@@ -1,6 +1,6 @@
 # Photos: what's added and what's still needed
 
-All photos live in `frontend/public/assets/photos/` and are listed in `photos.json`
+Local landmark photos live in `frontend/public/assets/photos/` and are listed in `photos.json`
 (see the README in that folder for how to add one).
 
 ## Added (17 photos, free licences from Wikimedia Commons)
@@ -30,38 +30,11 @@ credit line if you crop or edit a photo. For CC BY-SA photos, edited versions mu
 
 These are resized copies (1280 px wide) of the originals.
 
-## Category banners (24 photos, Bengaluru place lists)
+## Category banners (24 Bengaluru place lists)
 
-Shown at the top of each Kodigehalli list (`CategoryHero.tsx`, list in `frontend/src/components/categoryPhotos.ts`).
-Banners use 480px and 960px WebP files in `frontend/public/assets/photos/categories/`. Commons photos link to the original and credit the photographer and licence. The bakery and tailoring banners use AI-generated samples, labelled in English and Kannada.
-Picked to show the kind of place, without shop names or brand logos.
+The 24 Kodigehalli directory banners are AI-generated examples. They do not depict the businesses in the results. Each card identifies the sample in English or Kannada.
 
-| Category | Photographer | Licence | Commons page |
-| --- | --- | --- | --- |
-| kirana | Timothy A. Gonsalves | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Pulses_Red_Chillies_Ooty_Market_Nilgiris_Aug25_A7CR_07122.jpg) |
-| restaurants | Kashmira3091 | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:Chitpavan_Brahmin_Thali.jpg) |
-| cafes-juice | Andy Li | CC0 | [link](https://commons.wikimedia.org/wiki/File:Chai_latte_%28before_straining%29_-_ease_2025-08-29.jpg) |
-| bakeries | AI-generated sample | — | `bakery-counter` |
-| hospitals | Biswarup Ganguly | CC BY 3.0 | [link](https://commons.wikimedia.org/wiki/File:Blood_Pressure_Check_-_Howrah_-_2015-04-12_7599.JPG) |
-| tuition-preschools | Pamathai | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:A_nursery_in_Ambejogai%2C_Maharshtra.jpg) |
-| schools | Parvathisri | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:A_class_room.jpg) |
-| home-hardware | Bhaskaranaidu | Public domain | [link](https://commons.wikimedia.org/wiki/File:Household_articles.JPG) |
-| salons | Christopher John SSF from Stroud, NSW, Australia | CC BY 2.0 | [link](https://commons.wikimedia.org/wiki/File:Barbershop_at_Paharganj_%28Friar%27s_Balsam_Flickr%29.jpg) |
-| repairs-services | AI-generated sample | — | `tailoring-laundry` |
-| fruit-veg-flowers | Prof. Mohamed Shareef from Mysore | CC BY-SA 2.0 | [link](https://commons.wikimedia.org/wiki/File:Gudalur_fruit_stand%2C_India.jpg) |
-| gyms-yoga | Ramesh lalwani | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:A_group_of_people_performing_Yoga.jpg) |
-| pet-care | Lakshays | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:A_spitz_dog_born_in_India%2C_raised_in_Canada-_Shows_that_they_are_very_adaptable_to_the_environment-_2013-04-03_11-45.jpg) |
-| parks | N. Vivekananthamoorthy | CC BY 4.0 | [link](https://commons.wikimedia.org/wiki/File:Band-Stand-Cubbon-Park-Bengaluru-karnataka-India.jpg) |
-| hotels-lodges | tshrinivasan | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:Hotel_room_at_GRT_Temple_Bay_Resorts%2C_Mahabalipuram.jpeg) |
-| colleges | Pravega | CC0 | [link](https://commons.wikimedia.org/wiki/File:IISC_Bangalore_01.jpg) |
-| apartments | Deepak | CC BY-SA 2.0 de | [link](https://commons.wikimedia.org/wiki/File:Apartmentingurgaon.JPG) |
-| pharmacies | Suzchisum | CC0 | [link](https://commons.wikimedia.org/wiki/File:Pharmacy_Products_on_Shelves_in_Chandigarh%2C_India.jpg) |
-| stationery-gifts | Andrés Nieto Porras from Palma de Mallorca, España | CC BY-SA 2.0 | [link](https://commons.wikimedia.org/wiki/File:303_365_Experimentos..._%286295747158%29.jpg) |
-| places-of-worship | Thamizhpparithi Maari | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:A_garland_of_flowers_%28%E0%AE%AE%E0%AE%BE%E0%AE%B2%E0%AF%88%29.jpg) |
-| malls-entertainment | Ganesh Mohan T | CC BY-SA 4.0 | [link](https://commons.wikimedia.org/wiki/File:City_centre_mall_Guwahati_02.jpg) |
-| banks-atms | Bhaskaranaidu | Public domain | [link](https://commons.wikimedia.org/wiki/File:11_types_of_coins.JPG) |
-| transport-stops | Sherwin1995 | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:Bangaloreee_metero.jpg) |
-| auto-repair | Superbmust | CC BY-SA 3.0 | [link](https://commons.wikimedia.org/wiki/File:Tire_shop_by_the_highway%2C_Tamil_Nadu.jpg) |
+The category keys, file names and descriptions are in `frontend/src/components/categoryPhotos.ts`. Each entry uses `<file>-480.webp` and `<file>-960.webp` in `frontend/public/assets/photos/categories/`. These banners are separate from the Wikimedia photos elsewhere on the site.
 
 ## Optional extras on Commons (not added)
 

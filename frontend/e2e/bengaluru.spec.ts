@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { EDITOR, watchErrors } from "./helpers";
+import { CATEGORY_PHOTOS } from "../src/components/categoryPhotos";
 
 // "My apartment" opens a sheet: pick an apartment by name, or "📍 Use my location". On the Kodigehalli map page the
 // list has no picker of its own: the page's "Distances measured from … Change" line opens the same sheet.
@@ -1629,16 +1630,31 @@ test("location first: outside the area it says how far, and the resident asks fo
   await expect(page.getByTestId("locate-browsing")).toContainText("You're outside Kodigehalli for now.");
 });
 
-test("each Kodigehalli list opens with a credited photo banner, closest picks and, where enough are placed, a mini-map", async ({ page }) => {
+test("all Kodigehalli categories have distinct bilingual banners at both sizes", async ({ request }) => {
+  const photos = Object.values(CATEGORY_PHOTOS);
+  expect(photos).toHaveLength(24);
+  expect(new Set(photos.map(photo => photo.file)).size).toBe(photos.length);
+  for (const { file, alt, altKn } of photos) {
+    expect(alt).toMatch(/[a-z]/i);
+    expect(altKn).toMatch(/[ಅ-ಹ]/);
+    for (const width of [480, 960]) {
+      const image = await request.get(`/assets/photos/categories/${file}-${width}.webp`);
+      expect(image.ok(), image.url()).toBeTruthy();
+      expect(image.headers()["content-type"]).toContain("image/webp");
+      await image.dispose();
+    }
+  }
+});
+
+test("each Kodigehalli list opens with a labelled sample banner, closest picks and, where enough are placed, a mini-map", async ({ page }) => {
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=home-hardware&lang=en");
   const hero = page.getByTestId("category-hero");
   await expect(hero.getByRole("heading", { name: "Hardware and home shops nearby" })).toBeVisible();
-  // The photo is a freely licensed sample, labelled so and credited with a link to its Commons page.
   const photo = hero.getByTestId("hero-photo");
   await expect(photo.locator("img")).toHaveJSProperty("complete", true);
   expect(await photo.locator("img").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
-  await expect(photo).toContainText("Sample photo, not a listed place");
-  await expect(hero.getByTestId("hero-photo-credit")).toHaveAttribute("href", /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+  await expect(photo).toContainText("AI-generated sample");
+  await expect(hero.getByTestId("hero-photo-credit")).toHaveCount(0);
   await expect(hero.getByText(/\d+ places/)).toBeVisible();
   await expect(page.getByTestId("hero-pick")).toHaveCount(3);
   // A pick brings its card into view and lights it up.
@@ -1655,6 +1671,8 @@ test("each Kodigehalli list opens with a credited photo banner, closest picks an
   // Places of worship have too few exact positions for a map, so no map button.
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=places-of-worship&lang=en");
   await expect(page.getByTestId("category-hero").getByRole("heading", { name: "Places of worship nearby" })).toBeVisible();
+  await expect(photo).toContainText("AI-generated sample");
+  await expect(photo.locator("img")).toHaveAttribute("src", "/assets/photos/categories/places-of-worship-sample-960.webp");
   await expect(page.getByTestId("hero-map-toggle")).toHaveCount(0);
 });
 
