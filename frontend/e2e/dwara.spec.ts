@@ -25,3 +25,16 @@ test("Home wishes Vaikunta Ekadasi in Kannada during the festival", async ({ pag
   await page.goto("/bengaluru?lang=kn");
   await expect(page.getByTestId("dwara-wish")).toContainText("ವೈಕುಂಠ ಏಕಾದಶಿಯ ಶುಭಾಶಯಗಳು");
 });
+
+test("Tirumala page shows Vaikunta Ekadasi across India during the festival, with temple links and a local link", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-21T06:00:00Z") });
+  await page.goto("/pattikonda/tirumala?lang=te");
+  const india = page.getByTestId("ekadasi-india");
+  await expect(india.getByRole("heading", { level: 2 })).toHaveText(/దేశమంతటా వైకుంఠ ఏకాదశి/);
+  await expect(india.locator("article")).toHaveCount(4);
+  await expect(india.locator("[data-temple=srirangam] a")).toHaveAttribute("href", "https://srirangamranganathar.hrce.tn.gov.in/");
+  await expect(india.locator("[data-temple=bhadrachalam] a")).toHaveAttribute("href", "https://bhadradritemple.telangana.gov.in/");
+  await expect(india.getByRole("link", { name: /మీ దగ్గర ఆలయాలు/ })).toHaveAttribute("href", /\/temples$/);
+  await page.clock.fastForward(10 * 86400000);
+  await expect(india).toHaveCount(0);
+});

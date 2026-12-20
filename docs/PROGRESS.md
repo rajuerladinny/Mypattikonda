@@ -881,3 +881,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 ## Vaikunta Ekadasi wishes (Dec 2026)
 - The festival card on the Tirumala page and the Home link (shown 20–29 Dec 2026) now carry Vaikunta Ekadasi
   wishes and blessings for everyone going for darshan, in English, Telugu and Kannada. e2e checks both.
+
+## Vaikunta Ekadasi across India (Dec 2026)
+- During the festival window the Tirumala page adds "Vaikunta Ekadasi across India": Tirumala, Srirangam,
+  Bhadrachalam and Parthasarathy Temple (Chennai), in English, Telugu and Kannada, plus a "Temples near you" link
+  to the town's own temples list. Facts are from Wikipedia; links go to the temples' own sites where Wikipedia
+  lists one that works (Parthasarathy's is dead, so it links to Wikipedia). No timings or crowd figures. Leaves on 30 Dec.
