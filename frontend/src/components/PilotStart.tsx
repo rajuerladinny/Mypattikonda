@@ -4,7 +4,7 @@ import { ApartmentPicker } from "./ApartmentPicker";
 import { labels as typeLabels, localCandidates } from "./NearbyRetail";
 import { ShopIcon } from "./ShopIcon";
 import { lakeTypes } from "./LakeGuide";
-import { ANCHOR, AREA_PREFIX, HERE_ID, fromOrigin, hasPosition, isAway, metresBetween, originsWith, saveArea, saveHere,
+import { ANCHOR, HERE_ID, fromOrigin, hasPosition, isAway, metresBetween, originsWith, saveArea, saveHere,
   useConfirmedRows, useMyApartment, usePositions, withPositions, CITY_CENTRE, type Origin, type Placed } from "./myApartment";
 import { cityCategories, useCitySummary } from "./cityNearby";
 import { useFarPlaces } from "./areaData";
@@ -89,7 +89,7 @@ export function StartLine({ kn, radius }: { kn: boolean; radius: number }) {
       title={here ? t("Your location", "ನಿಮ್ಮ ಸ್ಥಳ") : kn && home.name_kn ? home.name_kn : home.name}
       note={!placed ? t("Not on the map yet · measuring from Sowmya Sankalp", "ಇನ್ನೂ ನಕ್ಷೆಯಲ್ಲಿಲ್ಲ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ ಅಳತೆ")
         : isAway(home) ? t("Bengaluru-wide map data", "ಬೆಂಗಳೂರಿನಾದ್ಯಂತದ ನಕ್ಷೆ ಮಾಹಿತಿ")
-        : home.id.startsWith(AREA_PREFIX) ? t("Near Kodigehalli · local list", "ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿ · ಸ್ಥಳೀಯ ಪಟ್ಟಿ") : undefined} />
+ : undefined} />
     {msg && <p className="start-msg" role="status" data-testid="start-msg">{msg.text}
       {msg.away && <> <Link to="/neighbourhood">{t("Ask for your town →", "ನಿಮ್ಮ ಊರಿಗೆ ಕೇಳಿ →")}</Link></>}</p>}
   </>;

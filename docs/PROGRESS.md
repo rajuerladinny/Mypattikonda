@@ -943,3 +943,21 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Places in the Kodigehalli list labelled only "Kodigehalli" now show their nearest real neighbourhood
   (e.g. Whitefield) in the city lists.
 - Still to do: page titles/breadcrumbs say "Kodigehalli" (B3 brings per-locality pages); OSM for the whole city (B4).
+
+## Whole of Bengaluru, step B3: search pages per area
+
+- New pages `/bengaluru/near/<area>` ("Shops, schools and hospitals near Whitefield") and
+  `/bengaluru/near/<area>/<category>` ("Pharmacies and medical stores near Hoodi, Bengaluru"), in English and
+  Kannada (`?lang=kn`: "ಹೂಡಿ ಬಳಿಯ ಔಷಧಾಲಯಗಳು").
+- Only where the open map data has enough real places: an area needs 100+ places within 3 km and a real area name
+  (with a Kannada name; no "2nd Stage", "Block", "Ward" or numbered names); a category page needs 10+ places.
+  Areas whose centres are within 400 m share one page (the better-known name). Today: ~715 areas, ~6,400
+  category pages across 10 everyday categories (pharmacies, hospitals, schools, restaurants, groceries, bakeries,
+  salons, gyms, preschools, banks).
+- Search engines read the nearest 40 places with locality and distance, links to the area's other categories
+  and to nearby areas, the OpenStreetMap/Overture credit and a schema.org ItemList. Figures are exact counts.
+- In the app, an area page starts distances from that area (the same as "Choose your area"; Change undoes it) and
+  shows the usual cards. `GET /api/near/<slug>` gives the area, its category counts and nearby areas.
+- Any area chosen by name now uses the whole-city list (it includes the Kodigehalli places, marked "Local list");
+  apartments and "My location" near Kodigehalli keep the bundled list.
+- After deploy: resubmit the sitemap in Google Search Console.

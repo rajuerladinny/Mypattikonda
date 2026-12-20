@@ -38,12 +38,14 @@ def city(tmp_path, monkeypatch):
         area_places.city_files.cache_clear()
         area_places._city_meta.cache_clear()
         area_places._locality_grid.cache_clear()
+        area_places._near_cache.clear()
     monkeypatch.setattr(area_places, "CITY", tmp_path)
     write(PLACES)
     yield write
     area_places.city_files.cache_clear()
     area_places._city_meta.cache_clear()
     area_places._locality_grid.cache_clear()
+    area_places._near_cache.clear()
 
 
 def test_city_file_loads_in_bulk_updates_and_retires(db, city):

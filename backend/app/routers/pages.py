@@ -247,6 +247,12 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
         urls.append((f"/schemes/{sc.slug}", sc.updated_at.date().isoformat()))
     for t in db.scalars(select(Town).where(Town.status == "published")).all():
         urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
+    # area pages of the whole-city list (B3): "Pharmacies near Hoodi"
+    from .. import area_places
+
+    for area in area_places.near_pages(db):
+        urls.append((f"/near/{area['slug']}", None))
+        urls.extend((f"/near/{area['slug']}/{c}", None) for c in area["counts"])
     # a page per crop that has had a price at the town's market in the last 30 days
     from ..models import MarketPrice
     since = svc.local_today() - timedelta(days=30)

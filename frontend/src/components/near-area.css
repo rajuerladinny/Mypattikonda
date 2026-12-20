@@ -1,0 +1,14 @@
+/* Area pages (pages/NearArea.tsx): "Pharmacies near Hoodi" */
+.near-page h1 { margin-bottom: 12px; }
+.near-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 16px 0; }
+.near-cat { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1.5px solid #cfe5d9; border-radius: 16px;
+  background: #fff; color: var(--ink); text-decoration: none; min-height: 64px; }
+.near-cat:hover { border-color: var(--leaf); background: #f1f8f4; }
+.near-cat span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.near-cat small { color: var(--ink-2); font-size: .8rem; }
+.near-areas { margin: 24px 0 8px; }
+.near-areas h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.near-areas div { display: flex; flex-wrap: wrap; gap: 8px; }
+.near-areas a { padding: 8px 14px; border: 1.5px solid #cfe5d9; border-radius: 999px; background: #fff; color: var(--ink);
+  text-decoration: none; font-size: .92rem; }
+.near-areas a:hover { border-color: var(--leaf); }
