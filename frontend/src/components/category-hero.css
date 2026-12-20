@@ -69,6 +69,4 @@
 .cat-hero-photo figcaption{position:absolute;z-index:1;inset:auto 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;
   gap:.15rem .75rem;padding:.4rem .7rem;font-size:.7rem;line-height:1.3;color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .cat-hero-photo figcaption span{font-weight:600}
-.cat-hero-photo figcaption a{color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.cat-hero-photo figcaption a:hover{text-decoration:underline}
 @media (max-width:560px){.cat-hero-photo{aspect-ratio:16/8}}

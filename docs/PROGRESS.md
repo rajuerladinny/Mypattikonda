@@ -755,14 +755,10 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Removed it and two office canteens (Accenture, Ericsson cafeterias). 16 more places that Overture filed with no category are now `check: true`: hidden until residents confirm them.
 - `area_import.py`: rows whose kind is only guessed from the name (no Overture category) are marked check, even when Overture is sure; OYO, homestay and any "cafeteria" names are skipped.
 
-## Real photos on the category banners, credits at the bottom
+## Kodigehalli category banners · 20 December 2026
 
-- Every Kodigehalli list banner now opens with a real photo of that kind of place instead of the drawn art (24 categories).
-  Photos are freely licensed from Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), self-hosted as webp
-  (`frontend/public/assets/photos/categories/`, 480 and 960 px), listed in `frontend/src/components/categoryPhotos.ts`
-  and in `docs/PHOTO_SOURCES.md`.
-- Each photo carries "Sample photo, not a listed place" and the photographer, licence and a link to its Commons page.
-  Chosen without shop names or brand logos (a developer's advert and a named hospital were rejected).
+- All 24 categories use AI-generated sample scenes with bilingual captions and alternative text.
+- The directory serves 480px and 960px WebP files. See [image sources](PHOTO_SOURCES.md) for details.
 - The data notes (OpenStreetMap / Overture credits, "not verified" line, distance counts) moved from the top of the
   list to the bottom, in smaller text.
 
