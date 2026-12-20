@@ -1,3 +1,4 @@
+import { ListingShare } from "./ListingShare";
 import { CoverageStrip } from "./CoverageStrip";
 import { placeLabels } from "./localPlaces";
 import { ShopIcon, Pin, shopTint } from "./ShopIcon";
@@ -175,7 +176,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
       <article className={[editor&&"has-here",flash===s.id&&"is-flash"].filter(Boolean).join(" ")||undefined} data-near={near} data-place={s.id}
         style={{"--tint":tint.bg,"--ink":tint.ink} as CSSProperties}>
         <ShopIcon kind={s.type}/>
-        <div className="shop-info"><small>{label}</small>
+        <div className="shop-info"><small>{label}</small>{hero && <i className="pilot-local">{kn ? "ಸ್ಥಳೀಯ ಪಟ್ಟಿ" : "Local list"}</i>}
           {diet && <i className={"shop-diet is-"+diet} data-testid="diet"><b className="diet-mark" aria-hidden="true"/>{DIET_TEXT[diet][kn?1:0]}</i>}
           <strong>{s.name}</strong><span>{s.area}</span>
           {open && <em className={"shop-open"+(open.open?" is-open":"")} data-testid="open-now">{open.text}</em>}</div>
@@ -186,6 +187,9 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
           aria-label={(kn?"ಕರೆ ಮಾಡಿ: ":"Call ")+s.name+" · "+phoneText(phone)} title={phoneText(phone)}>
           <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 2.8h2.6l1.3 3.6-1.8 1.2a9.5 9.5 0 0 0 4.8 4.8l1.2-1.8 3.6 1.3v2.6a1.8 1.8 0 0 1-2 1.8A14.5 14.5 0 0 1 3.7 4.8a1.8 1.8 0 0 1 1.8-2z"/></svg>
           <span>{kn?"ಕರೆ":"Call"}</span></a>}
+        {hero && <ListingShare name={s.name} kn={kn} path={"/map?" + new URLSearchParams({
+          pilot:"kodigehalli", view:"list", radius:"5", q:s.name, lang:kn?"kn":"en"
+        })}/>}
         <a className="shop-map" target="_blank" rel="noreferrer" aria-label={(origin?(kn?"ನಡಿಗೆ ":"Walk to "):(kn?"ನಕ್ಷೆ ":"Map for "))+s.name+" · "+s.area}
           href={origin?walkingRoute(origin,s.name,s.id,exactSpot(s)):localMapUrl(s)} data-exact={exactSpot(s)?"":undefined}>
           {origin?(kn?"ನಡಿಗೆ":"Walk"):(kn?"ನಕ್ಷೆ" :"Map")} <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>

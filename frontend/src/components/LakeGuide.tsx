@@ -43,9 +43,9 @@ export function LakeGuide() {
   return <section className="lake-guide" lang={kn ? "kn" : "en"} aria-labelledby="lake-heading">
     <div className="lake-scene">
       <div>
-        <span>{kn ? "ವೈಟ್‌ಫೀಲ್ಡ್ · ಕೆಆರ್ ಪುರಂ" : "Whitefield · KR Puram"}</span>
+        <span>{kn ? "ಪ್ರಾಯೋಗಿಕ ಸೇವೆ · ಕೆಆರ್ ಪುರಂ" : "Pilot area · KR Puram"}</span>
         <h3 id="lake-heading">{kn ? "ಕೊಡಿಗೇಹಳ್ಳಿ ಸುತ್ತಮುತ್ತ" : "Explore Kodigehalli"}</h3>
-        <p>{kn ? "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ನಿಂದ 1, 3 ಅಥವಾ 5 ಕಿಮೀ ಒಳಗಿನ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ." : "Find checked places within 1, 3 or 5 km of Sowmya Sankalp Apartment."}</p>
+        <p>{kn ? "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ನಿಂದ 1, 3 ಅಥವಾ 5 ಕಿಮೀ ಒಳಗಿನ ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ." : "Explore places within 1, 3 or 5 km of Sowmya Sankalp Apartment."}</p>
         <Link to={map}>{kn ? "ಕೊಡಿಗೇಹಳ್ಳಿ ನಕ್ಷೆ" : "Kodigehalli map"} <span aria-hidden>↗</span></Link>
       </div>
       <svg preserveAspectRatio="xMaxYMax slice" viewBox="0 0 420 200" aria-hidden="true">

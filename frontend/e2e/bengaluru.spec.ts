@@ -1001,7 +1001,8 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await expect(panel.getByText(/Garden City/)).toBeVisible();
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=schools&lang=en");
   await expect(panel.getByText("Sristi Global School")).toBeVisible();
-  await expect(page.getByText(/\d+ places on our list · Verified/)).toBeVisible();
+  await expect(page.getByText(/\d+ places on our list/)).toBeVisible();
+  await expect(page.getByText(/Local listings may be unverified/)).toBeVisible();
   await page.getByRole("button",{name:"Open now"}).click();
   await expect(panel.getByText("Sristi Global School")).toHaveCount(0);
   await expect(panel.locator("article:not(:has(.shop-open.is-open))")).toHaveCount(0);
@@ -1888,4 +1889,50 @@ test("Open now keeps local shops within the selected radius and excludes closed 
   await page.goto(url + "Khaaja+Chowk");
   await expect(page.getByText(/Only places with known hours/)).toBeVisible();
   await expect(panel).toHaveCount(0);
+});
+
+test("Bengaluru launch shows pilot limits, separates sources and only replays the map tour on demand", async ({ page }) => {
+  await page.goto("/bengaluru/?lang=en");
+  await expect(page.getByTestId("pilot-coverage")).toContainText("Kodigehalli (KR Puram) only");
+  await expect(page.locator(".lake-guide")).not.toContainText("Find checked places");
+  await page.route("**/api/places?**", r => r.fulfill({json: {total: 1, items: [{
+    name_en: "Verified Court", slug: "verified-court", verified: true, is_fictional: false,
+    category: {slug: "apartments", group: "shops", name_en: "Apartment"}, distance_km: 0.3,
+  }]}}));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=apartments&lang=en");
+  await expect(page.locator(".pilot-counts")).toContainText("Verified places within 3 km · 1");
+  await expect(page.locator(".pilot-counts")).toContainText("places on our list");
+  await expect(page.locator(".map-list .pilot-verified")).toContainText("✓ Verified");
+  const card = page.locator(".near-retail article").first();
+  await expect(card.locator(".pilot-local")).toHaveText("Local list");
+  const share = new URL((await card.getByTestId("listing-share").getAttribute("href"))!);
+  expect(share.hostname).toBe("wa.me");
+  const destination = new URL(share.searchParams.get("text")!.split("\n").at(-1)!);
+  expect(destination.pathname).toBe("/bengaluru/map");
+  expect(destination.searchParams.get("q")).toBe(await card.locator("strong").innerText());
+  expect([...destination.searchParams.keys()]).toEqual(["pilot","view","radius","q","lang"]);
+  await expect(page.locator("#tour-title")).toHaveCount(0);
+  await page.getByLabel("More options", {exact:true}).click();
+  await page.getByRole("button",{name:/Take a tour/}).click();
+  await expect(page.locator("#tour-title")).toContainText("Around your apartment");
+  await page.getByRole("button",{name:"No thanks"}).click();
+  await expect(page.locator("#tour-title")).toHaveCount(0);
+});
+
+test("directory counts submitted searches without logging search text or filter changes", async ({ page }) => {
+  const events: unknown[] = [];
+  await page.route("**/api/guide-search", r => {
+    events.push(r.request().postDataJSON());
+    return r.fulfill({json:{ok:true}});
+  });
+  await page.route("**/api/places?**", r => r.fulfill({json:{items:[],total:0}}));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=schools&lang=en");
+  const search = page.getByRole("searchbox",{name:"Place name"});
+  await search.fill("Sristi Global School");
+  await search.press("Enter");
+  await expect.poll(()=>events).toEqual([{category:"schools",radius:3,found:true}]);
+  await page.getByRole("button",{name:"1 km",exact:true}).click();
+  await search.fill("examplemissingxyz");
+  await search.press("Enter");
+  await expect.poll(()=>events).toEqual([{category:"schools",radius:3,found:true},{category:"schools",radius:1,found:false}]);
 });

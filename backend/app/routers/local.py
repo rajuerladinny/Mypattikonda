@@ -819,7 +819,7 @@ def price_summary(market: str | None = None, db: Session = Depends(get_db)):
     return {"market": market, "market_en": en, "market_te": te, "town_en": h.name_en, "town_te": h.name_te, "items": items}
 
 
-class GuideMiss(BaseModel):
+class GuideFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
     category: Literal["pharmacies", "kirana", "schools", "colleges", "tuition-preschools", "restaurants",
                       "bakeries", "apartments", "hospitals", "places-of-worship", "cafes-juice", "salons",
@@ -827,6 +827,9 @@ class GuideMiss(BaseModel):
                       "transport-stops", "repairs-services", "home-hardware", "hotels-lodges",
                       "stationery-gifts", "malls-entertainment", "other"]
     radius: Literal[1, 3, 5]
+
+
+class GuideMiss(GuideFilter):
     reason: Literal["no match", "hours unknown", "food info"]
 
 
@@ -839,6 +842,54 @@ def guide_miss(miss: GuideMiss, db: Session = Depends(get_db)):
         raise HTTPException(404)
     record_search(db, f"kodigehalli · {miss.category} · {miss.radius} km · {miss.reason}", 0)
     return {"ok": True}
+
+
+class GuideSearch(GuideFilter):
+    found: bool = Field(strict=True)
+
+
+@router.post("/guide-search", dependencies=[Depends(limit("guide-search", 60, 3600))])
+def guide_search(search: GuideSearch, db: Session = Depends(get_db)):
+    """A directory search outcome. No search words, listing IDs or coordinates."""
+    from .community import record_search
+
+    if locations.here().slug != "bengaluru":
+        raise HTTPException(404)
+    outcome = "match" if search.found else "no match"
+    record_search(db, f"kodigehalli map · {search.category} · {search.radius} km · {outcome}", int(search.found))
+    return {"ok": True}
+
+
+@admin_router.get("/launch-stats", dependencies=[editor])
+def launch_stats(days: int = 7, db: Session = Depends(get_db)):
+    """Aggregate only this city's activity, using the same India dates as Stats."""
+    from ..models import SearchStat, Submission, VisitStat
+    from .growth import shares
+
+    city = locations.here()
+    if city.slug != "bengaluru":
+        raise HTTPException(404)
+    if days not in (7, 30, 90):
+        raise HTTPException(422, "Choose 7, 30 or 90 days.")
+    today = svc.local_today()
+    since = today - timedelta(days=days - 1)
+    midnight = datetime.combine(since, datetime.min.time(), tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    contacts = dict(db.execute(select(Submission.kind, func.count(Submission.id)).where(
+        Submission.location_id == city.id, Submission.created_at >= midnight,
+        Submission.created_at < midnight + timedelta(days=days),
+        Submission.kind.in_(["correction", "new_listing"])).group_by(Submission.kind)).all())
+    visits, returning = db.execute(select(func.sum(VisitStat.visitors), func.sum(VisitStat.returning)).where(
+        VisitStat.location_id == city.id, VisitStat.day.between(since, today))).one()
+    directory = SearchStat.query.startswith("kodigehalli map · ")
+    guide = SearchStat.query.startswith("kodigehalli · ")
+    searches, misses, gaps = db.execute(select(
+        func.sum(SearchStat.searches).filter(directory),
+        func.sum(SearchStat.searches).filter(directory, SearchStat.results == 0),
+        func.sum(SearchStat.searches).filter(guide, SearchStat.results == 0),
+    ).where(SearchStat.location_id == city.id, SearchStat.day.between(since, today), directory | guide)).one()
+    return {"visits": visits or 0, "returning": returning or 0, "searches": searches or 0,
+            "misses": misses or 0, "guide_gaps": gaps or 0, "corrections": contacts.get("correction", 0),
+            "suggestions": contacts.get("new_listing", 0), "shares": shares(db, since).get("directory", 0)}
 
 
 class NeedVote(BaseModel):

@@ -44,10 +44,13 @@ function ScrollToTop() {
 function dailyVisit(): "new" | "returning" | undefined {
   try {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-    if (localStorage.getItem("ptk-last-visit") === today) return undefined;
-    const first = localStorage.getItem("ptk-first-visit");
-    localStorage.setItem("ptk-last-visit", today);
-    if (!first) localStorage.setItem("ptk-first-visit", today);
+    const town = townPath("/");
+    const suffix = town === "/" ? "" : ":" + town;
+    const firstKey = "ptk-first-visit" + suffix, lastKey = "ptk-last-visit" + suffix;
+    if (localStorage.getItem(lastKey) === today) return undefined;
+    const first = localStorage.getItem(firstKey);
+    localStorage.setItem(lastKey, today);
+    if (!first) localStorage.setItem(firstKey, today);
     return first && first < today ? "returning" : "new";
   } catch { return undefined; }
 }

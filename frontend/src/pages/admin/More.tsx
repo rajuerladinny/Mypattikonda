@@ -6,6 +6,7 @@ import guideEn from "../../content/editor-guide.en.md?raw";
 import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { useOoru } from "../../ooru";
 import { TownSelect } from "../../components/TownSelect";
 import { CopyToTowns, ReportLink } from "./Campaigns";
 import { useAreas } from "../../components/AreaBar";
@@ -203,7 +204,38 @@ export function JobsAdmin() {
 
 interface Stats { recent?: { day: string; visitors: number; views: number; shares: number }[]; days: number; total_views: number; daily: { day: string; views: number }[]; top_pages: { key: string; count: number }[]; top_searches: { query: string; searches: number; results: number }[]; no_result_searches: { query: string; searches: number; results: number }[] }
 
+type LaunchCounts = Record<"visits" | "returning" | "searches" | "misses" | "guide_gaps" | "corrections" | "suggestions" | "shares", number>;
+
+function LaunchStats({ days }: { days: number }) {
+  const report = useQuery({
+    queryKey: ["launch-stats", "bengaluru", days],
+    queryFn: () => request<LaunchCounts>("/admin/launch-stats", { ...auth, params: { days } }),
+  });
+  const metrics: [keyof LaunchCounts, string][] = [
+    ["visits", "Daily visitors summed"], ["returning", "Returning visits"],
+    ["searches", "Directory searches"], ["misses", "Searches with no match"],
+    ["guide_gaps", "Unanswered guide requests"], ["corrections", "Correction messages"],
+    ["suggestions", "New listing messages"], ["shares", "WhatsApp taps"],
+  ];
+  return <section className="mb-6 rounded-2xl border border-clay bg-white p-4" aria-labelledby="launch-title">
+    <h3 id="launch-title" className="mt-0">Bengaluru launch · {days} days</h3>
+    {report.isError ? <button className="btn btn-small" onClick={() => report.refetch()}>Retry launch report</button> :
+      !report.data ? <p role="status">Loading launch figures…</p> : <>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {metrics.map(([key, label]) => <div key={key} className="rounded-xl bg-leaf-50 p-3">
+            <dt className="text-sm">{label}</dt>
+            <dd className="m-0 text-2xl font-bold text-leaf-900">{report.data[key].toLocaleString("en-IN")}</dd>
+          </div>)}
+        </dl>
+        <p className="small muted">Visitors count once per browser per day in Bengaluru. Messages come from Contact Us.
+          Directory searches and WhatsApp taps cover the Kodigehalli pilot. Taps do not confirm delivery.
+          See searches below for missing categories and distances.</p>
+      </>}
+  </section>;
+}
+
 export function StatsAdmin() {
+  const { town } = useOoru();
   const [days, setDays] = useState(30);
   const q = useQuery({ queryKey: ["admin-stats", days], queryFn: () => request<Stats>("/admin/stats", { ...auth, params: { days } }) });
   const d = q.data;
@@ -214,6 +246,7 @@ export function StatsAdmin() {
       <div className="seg" role="group" aria-label="Period" style={{ marginBottom: 16 }}>
         {[7, 30, 90].map((n) => <a key={n} href="#" aria-current={days === n} onClick={(e) => { e.preventDefault(); setDays(n); }}>Last {n} days</a>)}
       </div>
+      {town.slug === "bengaluru" && <LaunchStats days={days} />}
       {d?.recent && d.recent.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 16 }}>
           {d.recent.map((r, n) => (
