@@ -1907,6 +1907,7 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .apt-area-chip:hover { border-color:var(--leaf); }
 .apt-area-chip[aria-pressed="true"] { background:var(--leaf); border-color:var(--leaf); color:#fff; font-weight:600; }
 .apt-area-hint { display:block; color:var(--ink-2); font-size:.78rem; padding:0 2px; }
+.apt-all-areas { display:inline-block; margin-top:8px; font-size:.9rem; color:var(--leaf); font-weight:600; text-decoration:none; }
 .apt-area[aria-pressed="true"] { background:#e7f3ec; font-weight:600; }
 .apt-area-icon { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:50%; background:#e7f3ec; color:var(--leaf); }
 .apt-area-icon svg { width:17px; height:17px; }

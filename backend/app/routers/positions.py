@@ -145,6 +145,12 @@ def city_localities() -> dict:
     return {"localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
 
 
+@router.get("/near")
+def near_areas(db: Session = Depends(get_db)) -> dict:
+    """Every area page, A to Z (the "All areas" page)."""
+    return {"groups": [{"letter": k, "areas": v} for k, v in area_places.near_index(db)]}
+
+
 @router.get("/near/{slug}")
 def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     """An area page (B3): the neighbourhood, how many places of each everyday category are around it, nearby areas."""

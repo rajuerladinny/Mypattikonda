@@ -156,6 +156,7 @@ def main() -> None:
     ap.add_argument("--osm", type=Path, help="from scripts/osm_tiles.py (optional)")
     ap.add_argument("--overture", type=Path, required=True, help="from scripts/overture_fetch.py")
     ap.add_argument("--localities", type=Path, help="from scripts/overture_fetch.py --localities")
+    ap.add_argument("--release", default="", help="the Overture release the CSVs came from (recorded in the file)")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
     anchor = tuple(float(x) for x in a.anchor.split(","))
@@ -183,9 +184,11 @@ def main() -> None:
     out = a.out or ROOT / "data" / "places" / "city" / f"{a.town}.json.gz"
     out.parent.mkdir(parents=True, exist_ok=True)
     data = {"area": f"{a.town}-city", "town": a.town, "kind": "city",
-            "anchor": {"name": a.name, "lat": anchor[0], "lon": anchor[1]},
+            "anchor": {"name": a.name, "lat": anchor[0], "lon": anchor[1]}, "radius_km": a.radius,
+            **({"release": a.release} if a.release else {}),
             "about": f"{a.name}: places within about {a.radius:g} km of the centre, imported on {date.today().isoformat()} from "
-                     "OpenStreetMap and Overture Maps Places by scripts/city_import.py. Positions only; not visited or "
+                     "OpenStreetMap and Overture Maps Places by scripts/city_import.py"
+                     f"{' (Overture release ' + a.release + ')' if a.release else ''}. Positions only; not visited or "
                      "verified by Mana Ooru.",
             "notes": ["OpenStreetMap © OpenStreetMap contributors (ODbL).",
                       "Overture Maps Places (CDLA-Permissive-2.0; Apache-2.0 / CC0 for some records)."],

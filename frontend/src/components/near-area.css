@@ -12,3 +12,24 @@
 .near-areas a { padding: 8px 14px; border: 1.5px solid #cfe5d9; border-radius: 999px; background: #fff; color: var(--ink);
   text-decoration: none; font-size: .92rem; }
 .near-areas a:hover { border-color: var(--leaf); }
+
+/* All areas (/near) */
+.near-all { margin: 18px 0 4px; }
+.near-all a { color: var(--leaf); font-weight: 600; text-decoration: none; }
+.near-all-intro { color: var(--ink-2); margin: 0 0 14px; }
+.near-all-search { width: 100%; box-sizing: border-box; padding: 12px 16px; border: 1.5px solid #cfe5d9; border-radius: 14px;
+  font-size: 1rem; background: #fff; }
+.near-all-search:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px rgba(22, 128, 74, .15); }
+.near-popular { margin-top: 18px; }
+.near-letters { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; margin: 18px 0 6px; position: sticky; top: 0; z-index: 2;
+  background: var(--bg, #fff); padding: 8px 0; }
+.near-letters a { flex: none; min-width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: #eef7f1; color: var(--leaf); font-weight: 700; text-decoration: none; font-size: .9rem; }
+.near-letters a:hover { background: var(--leaf); color: #fff; }
+.near-letter { scroll-margin-top: 60px; }
+.near-letter h2 { font-size: 1.15rem; color: var(--leaf); margin: 20px 0 8px; border-bottom: 1.5px solid #e3f0e8; padding-bottom: 4px; }
+.near-letter ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
+.near-letter a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 10px; color: var(--ink); text-decoration: none; line-height: 1.25; }
+.near-letter a:hover { background: #f1f8f4; }
+.near-letter small { color: var(--ink-2); font-size: .8rem; }
+.near-all-none { color: var(--ink-2); margin: 16px 0; }

@@ -445,3 +445,13 @@ def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = 
     others = [p for p in near_pages(db) if p["slug"] != page["slug"] and (not category or category in p["counts"])]
     others.sort(key=lambda p: _metres(page["lat"], page["lon"], p["lat"], p["lon"]))
     return others[:n]
+
+
+def near_index(db: Session) -> list[tuple[str, list[dict]]]:
+    """The area pages A to Z, grouped by first letter: [("A", [{slug, name, name_kn}, …]), …]."""
+    out: dict[str, list[dict]] = {}
+    for a in sorted(near_pages(db), key=lambda a: a["name"].casefold()):
+        letter = a["name"][:1].upper()
+        out.setdefault(letter if letter.isalpha() else "#", []).append(
+            {"slug": a["slug"], "name": a["name"], "name_kn": a["name_kn"]})
+    return sorted(out.items(), key=lambda kv: (kv[0] == "#", kv[0]))
