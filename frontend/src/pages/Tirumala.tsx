@@ -1,4 +1,5 @@
 import { DwaraGuide } from "../components/DwaraGuide";
+import { EkadasiIndia } from "../components/EkadasiIndia";
 import { useDwaraWindow } from "../components/DwaraWindow";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -91,6 +92,7 @@ export function Tirumala() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {T(["Tirumala", "తిరుమల", "ತಿರುಮಲ"])}</nav>
       <h1>🛕 {T(["Tirumala darshan", "తిరుమల దర్శనం", "ತಿರುಮಲ ದರ್ಶನ"])}</h1>
       {festival && <DwaraGuide />}
+      {festival && <EkadasiIndia />}
       <p className="muted">{T(["How to get darshan and book TTD tickets, when bookings open, and the latest TTD news. We don't sell tickets: every booking is on TTD's own site.",
         "దర్శనం ఎలా పొందాలి, టీటీడీ టికెట్లు ఎలా బుక్ చేయాలి, బుకింగ్ ఎప్పుడు తెరుస్తారు, తాజా టీటీడీ వార్తలు. మేము టికెట్లు అమ్మం: బుకింగ్ అంతా టీటీడీ సైట్‌లోనే.",
         "ದರ್ಶನ ಹೇಗೆ ಪಡೆಯುವುದು, ಟಿಟಿಡಿ ಟಿಕೆಟ್ ಹೇಗೆ ಬುಕ್ ಮಾಡುವುದು, ಬುಕಿಂಗ್ ಯಾವಾಗ ತೆರೆಯುತ್ತದೆ, ಇತ್ತೀಚಿನ ಟಿಟಿಡಿ ಸುದ್ದಿ. ನಾವು ಟಿಕೆಟ್ ಮಾರುವುದಿಲ್ಲ: ಎಲ್ಲಾ ಬುಕಿಂಗ್ ಟಿಟಿಡಿ ಸೈಟ್‌ನಲ್ಲೇ."])}</p>

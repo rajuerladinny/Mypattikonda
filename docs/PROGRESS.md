@@ -890,3 +890,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   off their own position; bands now always follow the position.
 - Cards: a place not on the map shows "≈ 2 km" and "Not on the map yet · rough distance" (Kannada too), never a
   travel time. "I'm here" gives it an exact position. e2e covers Diya and an unplaced school.
+
+## Vaikunta Ekadasi across India (Dec 2026)
+- During the festival window the Tirumala page adds "Vaikunta Ekadasi across India": Tirumala, Srirangam,
+  Bhadrachalam and Parthasarathy Temple (Chennai), in English, Telugu and Kannada, plus a "Temples near you" link
+  to the town's own temples list. Facts are from Wikipedia; links go to the temples' own sites where Wikipedia
+  lists one that works (Parthasarathy's is dead, so it links to Wikipedia). No timings or crowd figures. Leaves on 30 Dec.
