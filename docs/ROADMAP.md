@@ -11,8 +11,8 @@ Whitefield, KR Puram, Immadihalli, Indiranagar and the rest.
 | Step | What you get | Status |
 | --- | --- | --- |
 | **B1 · City data and API** | 50,607 places across ~28 km of Bengaluru (Overture Maps) and 1,719 localities with Kannada names; `/api/nearby` (any point, nearest first, real distance) and `/api/localities`. The Kodigehalli list and its resident checks are merged in and win | Done (live, PR #257) |
-| **B2 · Choose your area** | A locality picker (type "Hoodi" or "ಹೂಡಿ") plus "My location" anywhere in the city; the lists, cards and distances come from the new API. Kodigehalli keeps its richer hand-checked list | In review (PR) |
-| **B3 · Search pages per locality** | Pages such as "Pharmacies near Hoodi", "Schools in Whitefield", only where a locality has enough real places, plus their own sitemap | After B2 |
+| **B2 · Choose your area** | A locality picker (type "Hoodi" or "ಹೂಡಿ") plus "My location" anywhere in the city; the lists, cards and distances come from the new API. Kodigehalli keeps its richer hand-checked list | Done (live, PR #258) |
+| **B3 · Search pages per locality** | Pages such as "Pharmacies near Hoodi", "Schools in Whitefield", only where a locality has enough real places, plus their own sitemap | In review (PR) |
 | **B4 · OpenStreetMap for the whole city** | Add OSM places (hand-mapped shops, bus stops, apartments) to the city list. The public Overpass server refuses big jobs from our build machine, so this runs from another machine or a mirror | When a source is available |
 | **B5 · Monthly refresh** | Re-run the city import each month (new Overture release), so closed shops leave and new ones arrive | After B2 |
 

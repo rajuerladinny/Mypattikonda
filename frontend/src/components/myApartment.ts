@@ -121,15 +121,17 @@ function readHere(): Origin | null {
    Kodigehalli. Lists then come from the whole-city list on the server (/api/nearby), not the bundled Kodigehalli one. */
 export const CITY_CENTRE = { lat: 12.9716, lon: 77.5946 };
 export const CITY_REACH_KM = 30; // the server's whole-city list answers this far from the centre
-const CITY_MODE_M = 2000; // starting points this close to Sowmya Sankalp keep the hand-checked Kodigehalli list
+const CITY_MODE_M = 2000; // the phone this close to Sowmya Sankalp keeps the hand-checked Kodigehalli list
 export const AREA_PREFIX = "area:";
 const AREA_KEY = "mana-ooru-area:bengaluru";
 export type Locality = { name: string; name_kn?: string | null; lat: number; lon: number };
 
 export const inCity = (p: { lat: number; lon: number }) => metresBetween(CITY_CENTRE, p) <= CITY_REACH_KM * 1000;
 /** A starting point away from Kodigehalli: its lists come from the whole-city list. */
+/** A starting point whose lists come from the whole-city list: any area chosen by name (the city list has the
+    Kodigehalli places in it too), or the phone's position away from Kodigehalli. */
 export const isAway = (o: Origin): boolean =>
-  hasPosition(o) && (o.id === HERE_ID || o.id.startsWith(AREA_PREFIX)) && metresBetween(ANCHOR, o) > CITY_MODE_M;
+  hasPosition(o) && (o.id.startsWith(AREA_PREFIX) || (o.id === HERE_ID && metresBetween(ANCHOR, o) > CITY_MODE_M));
 
 function readArea(): Origin | null {
   try {

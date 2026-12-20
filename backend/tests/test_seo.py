@@ -244,3 +244,63 @@ def test_area_lists_fill_bengaluru_shops_schools_and_doctors_for_search(client, 
     assert f"<li>{name} " not in client.get("/bengaluru/shops").text.replace("&amp;", "&")
     # Pattikonda pages are unchanged.
     assert "Kodigehalli" not in client.get("/shops").text
+
+
+def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
+    """B3: "Pharmacies near Hoodi" pages, only where the open map data has enough real places."""
+    from sqlalchemy import update
+
+    from app import area_places, locations
+    from app.models import Location
+    from tests.test_city import HOODI, _place
+
+    db.execute(update(Location).where(Location.slug == "bengaluru").values(status="published"))
+    db.commit()
+    locations.refresh(db)
+    site_dir = svc.get_settings().frontend_dist
+    import gzip
+    import json as _json
+    places = ([_place(f"ovt-p{i}", f"Test Medicals {i}", "pharmacies", HOODI[0] + i * 0.0005, HOODI[1]) for i in range(12)]
+              + [_place(f"ovt-r{i}", f"Test Darshini {i}", "restaurants", HOODI[0], HOODI[1] + i * 0.0002) for i in range(95)]
+              + [_place(f"ovt-s{i}", f"Test School {i}", "schools", HOODI[0] - 0.001, HOODI[1]) for i in range(3)])
+    localities = [{"name": "Hoodi", "name_kn": "ಹೂಡಿ", "lat": HOODI[0], "lon": HOODI[1]},
+                  {"name": "Quiet Village", "name_kn": "ಶಾಂತ ಗ್ರಾಮ", "lat": 12.80, "lon": 77.40},  # nothing around: no page
+                  {"name": "Hoodi 2nd Stage", "name_kn": "ಹೂಡಿ ೨", "lat": HOODI[0], "lon": HOODI[1] + 0.01}]  # not an area name
+    cdir = site_dir / "city"
+    cdir.mkdir()
+    (cdir / "bengaluru.json.gz").write_bytes(gzip.compress(_json.dumps({
+        "area": "bengaluru-city", "town": "bengaluru", "kind": "city", "anchor": {"name": "Bengaluru", "lat": 12.9716, "lon": 77.5946},
+        "localities": localities, "places": places}).encode()))
+    monkeypatch.setattr(area_places, "CITY", cdir)
+    for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
+        f.cache_clear()
+    area_places._near_cache.clear()
+    try:
+        area_places.sync_city(db)
+        with locations.using(locations.get("bengaluru")):
+            assert [p["slug"] for p in area_places.near_pages(db)] == ["hoodi"]
+            assert area_places.near_page(db, "hoodi")["counts"] == {"pharmacies": 12, "restaurants": 95}  # schools: too few
+        xml = client.get("/sitemap.xml").text
+        assert "<loc>https://pattikonda.example/bengaluru/near/hoodi</loc>" in xml
+        assert "<loc>https://pattikonda.example/bengaluru/near/hoodi/pharmacies?lang=kn</loc>" in xml
+        assert "/near/hoodi/schools" not in xml and "quiet-village" not in xml and "2nd-stage" not in xml
+        page = client.get("/bengaluru/near/hoodi/pharmacies").text
+        assert 'name="robots"' not in page
+        assert re.search(r"<title>(.*?)</title>", page).group(1).startswith("Pharmacies and medical stores near Hoodi, Bengaluru")
+        root = re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)
+        assert "Test Medicals 0" in root and "OpenStreetMap" in root and "/bengaluru/near/hoodi/restaurants" in root
+        assert [d for d in _jsonld(page) if d["@type"] == "ItemList"][0]["itemListElement"][0]["item"]["@type"] == "Pharmacy"
+        kn = client.get("/bengaluru/near/hoodi/pharmacies?lang=kn").text
+        assert "ಹೂಡಿ ಬಳಿಯ ಔಷಧಾಲಯಗಳು" in kn
+        overview = client.get("/bengaluru/near/hoodi").text
+        assert "95 restaurants" in overview and "12 pharmacies" in overview
+        assert client.get("/bengaluru/near/hoodi/schools").status_code == 404
+        assert client.get("/bengaluru/near/quiet-village").status_code == 404
+        assert client.get("/near/hoodi").status_code == 404  # Pattikonda has no city list
+        api = client.get("/api/near/hoodi", headers={"X-Location": "bengaluru"}).json()
+        assert api["name_kn"] == "ಹೂಡಿ" and api["counts"] == {"pharmacies": 12, "restaurants": 95} and api["radius"] == 3000
+        assert client.get("/api/near/nowhere", headers={"X-Location": "bengaluru"}).status_code == 404
+    finally:
+        for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
+            f.cache_clear()
+        area_places._near_cache.clear()

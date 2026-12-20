@@ -1323,10 +1323,32 @@ test("choose your area: any Bengaluru neighbourhood by name fills the lists from
   await expect(page.getByTestId("doctors-local").locator(".near-retail").first()).toContainText("Around Indiranagar");
   await page.goto("/bengaluru/doctors?lang=kn");
   await expect(page.getByTestId("doctors-start")).toContainText("ಇಂದಿರಾನಗರ");
-  // An area next to Kodigehalli keeps the hand-checked local list.
+  // Back to the apartment: the hand-checked Kodigehalli list again.
   await page.getByTestId("start-change").click();
-  await page.getByRole("dialog").getByTestId("area-chip").filter({ hasText: "ಹೂಡಿ" }).click();
+  await page.getByRole("dialog").getByRole("option").filter({ hasText: /^ಸೌಮ್ಯ|^Sowmya/ }).first().click();
   await expect(page.getByTestId("doctors-local").locator(".near-retail").first()).not.toHaveAttribute("data-source", "city");
+});
+
+test("area pages: Pharmacies near Indiranagar measures from Indiranagar and links to nearby areas", async ({ page }) => {
+  await mockCity(page);
+  await page.route("**/api/near/indiranagar", r => r.fulfill({ json: { slug: "indiranagar", name: "Indiranagar", name_kn: "ಇಂದಿರಾನಗರ",
+    lat: 12.9784, lon: 77.6408, radius: 3000, total: 900, counts: { pharmacies: 17, restaurants: 228 },
+    neighbours: [{ slug: "domlur", name: "Domlur", name_kn: "ದೊಮ್ಮಲೂರು" }] } }));
+  await page.route("**/api/near/nowhere", r => r.fulfill({ status: 404, json: { detail: "No page for this area." } }));
+  await page.goto("/bengaluru/near/indiranagar/pharmacies?lang=en");
+  await expect(page.getByTestId("near-title")).toHaveText("Pharmacies near Indiranagar");
+  await expect(page.getByTestId("near-start")).toContainText("Indiranagar"); // distances now start from the area
+  const list = page.locator(".near-retail").first();
+  await expect(list).toHaveAttribute("data-source", "city");
+  await expect(list.locator("article").first()).toContainText("Test Pharmacy 100 Feet Road");
+  await expect(page.getByTestId("near-areas").getByRole("link", { name: "Domlur" })).toHaveAttribute("href", "/bengaluru/near/domlur/pharmacies");
+  await page.goto("/bengaluru/near/indiranagar?lang=kn");
+  await expect(page.getByTestId("near-title")).toHaveText("ಇಂದಿರಾನಗರ ಬಳಿ");
+  await expect(page.getByTestId("near-cats").getByRole("link")).toHaveCount(2);
+  await page.getByTestId("near-cats").getByRole("link").first().click(); // restaurants: the biggest first
+  await expect(page).toHaveURL(/\/near\/indiranagar\/restaurants/);
+  await page.goto("/bengaluru/near/indiranagar/parks?lang=en"); // no page for a category without enough places
+  await expect(page.getByTestId("near-title")).toHaveCount(0);
 });
 
 test("Use my location sorts Kodigehalli places from the phone's position and refuses far away", async ({ page, context }) => {

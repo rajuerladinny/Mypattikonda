@@ -359,3 +359,89 @@ def nearby_summary(db: Session, lat: float, lon: float, radius_m: int) -> dict:
         counts[p["category"]] = counts.get(p["category"], 0) + 1
         nearest.setdefault(p["category"], p)
     return {"counts": counts, "nearest": nearest, "total": sum(counts.values())}
+
+
+# ---------- area pages for search (B3): "Pharmacies near Hoodi" ----------
+# A page per well-known neighbourhood of the city list, and per everyday category there, only where the open map
+# data has enough real places: no empty or near-identical pages. Lists are the same /api/nearby the app uses.
+
+NEAR_RADIUS_M = 3000
+NEAR_MIN_TOTAL = 100  # places within NEAR_RADIUS_M for an area page
+NEAR_MIN_CATEGORY = 10  # places of one category for its own page
+NEAR_SAME_M = 400  # areas whose centres are this close make one page (the better-known name)
+NEAR_CATEGORIES = ("pharmacies", "hospitals", "schools", "restaurants", "kirana", "bakeries", "salons", "gyms-yoga",
+                   "tuition-preschools", "banks-atms")
+NEAR_CACHE_S = 6 * 3600
+_NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
+_near_cache: dict[str, tuple[float, list[dict]]] = {}
+
+
+def slugify(name: str) -> str:
+    import re
+
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def near_pages(db: Session) -> list[dict]:
+    """The current town's area pages: {slug, name, name_kn, lat, lon, total, counts}, best-known areas first.
+    Counted on a ~550 m grid (good enough to decide which pages exist); kept for six hours."""
+    import math
+    import re
+    import time
+    from collections import Counter
+
+    from sqlalchemy import func, or_
+
+    town = locations.here().slug
+    hit = _near_cache.get(town)
+    if hit and time.monotonic() - hit[0] < NEAR_CACHE_S:
+        return hit[1]
+    city = city_of(town)
+    out: list[dict] = []
+    if city:
+        cell = 0.005
+        grid: dict[tuple[int, int], Counter] = {}
+        rows = db.execute(select(AreaPlace.lat, AreaPlace.lon, AreaPlace.category).where(
+            AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None), AreaPlace.lat.is_not(None), AreaPlace.lon.is_not(None),
+            or_(AreaPlace.check.is_(False), AreaPlace.decided == "confirmed")))
+        for lat, lon, cat in rows:
+            grid.setdefault((int(lat // cell), int(lon // cell)), Counter())[cat] += 1
+        # How many places the city list names after each area: a fair measure of how well known the name is.
+        known = dict(db.execute(select(AreaPlace.locality, func.count()).where(AreaPlace.area == city["area"])
+                                .group_by(AreaPlace.locality)).all())
+        slugs = Counter(slugify(loc["name"]) for loc in city["localities"])
+        reach = math.ceil(NEAR_RADIUS_M / 111320 / cell) + 1
+        cands = []
+        for loc in city["localities"]:
+            s = slugify(loc["name"])
+            if (not loc.get("name_kn") or slugs[s] > 1 or s == town or re.search(_NOT_AN_AREA, loc["name"], re.I)):
+                continue
+            i, j = int(loc["lat"] // cell), int(loc["lon"] // cell)
+            counts: Counter = Counter()
+            for a in range(i - reach, i + reach + 1):
+                for b in range(j - reach, j + reach + 1):
+                    c = grid.get((a, b))
+                    if c and _metres(loc["lat"], loc["lon"], (a + 0.5) * cell, (b + 0.5) * cell) <= NEAR_RADIUS_M:
+                        counts += c
+            total = sum(counts.values())
+            if total >= NEAR_MIN_TOTAL:
+                cands.append((known.get(loc["name"], 0), total, s, loc, counts))
+        cands.sort(key=lambda t: (-t[0], -t[1], t[2]))
+        for _known, total, s, loc, counts in cands:
+            if any(_metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_SAME_M for p in out):
+                continue
+            out.append({"slug": s, "name": loc["name"], "name_kn": loc["name_kn"], "lat": loc["lat"], "lon": loc["lon"],
+                        "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if counts[c] >= NEAR_MIN_CATEGORY}})
+    _near_cache[town] = (time.monotonic(), out)
+    return out
+
+
+def near_page(db: Session, slug: str) -> dict | None:
+    return next((p for p in near_pages(db) if p["slug"] == slug), None)
+
+
+def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = None) -> list[dict]:
+    """Other area pages nearest to this one (with a page for the category, when given)."""
+    others = [p for p in near_pages(db) if p["slug"] != page["slug"] and (not category or category in p["counts"])]
+    others.sort(key=lambda p: _metres(page["lat"], page["lon"], p["lat"], p["lon"]))
+    return others[:n]

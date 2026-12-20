@@ -145,6 +145,17 @@ def city_localities() -> dict:
     return {"localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
 
 
+@router.get("/near/{slug}")
+def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
+    """An area page (B3): the neighbourhood, how many places of each everyday category are around it, nearby areas."""
+    page = area_places.near_page(db, slug) if re.fullmatch(r"[a-z0-9-]{1,80}", slug) else None
+    if page is None:
+        raise HTTPException(404, "No page for this area.")
+    exact = area_places.nearby_summary(db, page["lat"], page["lon"], area_places.NEAR_RADIUS_M)["counts"]
+    return {**page, "counts": {c: exact.get(c, 0) for c in page["counts"]}, "radius": area_places.NEAR_RADIUS_M,
+            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_kn": p["name_kn"]} for p in area_places.near_neighbours(db, page)]}
+
+
 # ---------- apartments waiting for a check ----------
 # The map data files many apartment blocks as a "historic site" or a "real estate" business; scripts/area_import.py
 # --rescue finds them by name and marks them "check". Residents answer "is this an apartment, here?": three phones

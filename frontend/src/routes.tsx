@@ -84,6 +84,7 @@ const load = {
   posters: () => import("./pages/Posters"),
   today: () => import("./pages/TodayCard"),
   neighbourhood: () => import("./pages/Neighbourhood"),
+  nearArea: () => import("./pages/NearArea"),
   map: () => import("./pages/MapPage"),
   admin: () => import("./pages/admin/Admin"),
 } satisfies Record<string, Loader>;
@@ -209,6 +210,7 @@ export const P = {
   Posters: page(load.posters, "Posters"),
   TodayCardPage: page(load.today, "TodayCardPage"),
   Neighbourhood: page(load.neighbourhood, "Neighbourhood"),
+  NearArea: page(load.nearArea, "NearArea"),
   MapPage: page(load.map, "MapPage"),
   Admin: page(load.admin, "Admin"),
 };
