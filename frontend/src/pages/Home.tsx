@@ -158,6 +158,12 @@ export function Home() {
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       {has("/tirumala") && <DwaraLink />}
+      <div className="wrap mt-4">
+        <Link to="/pilgrimage" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-50">
+          <span>{lang === "te" ? "పుణ్యక్షేత్రాలు, ఉత్సవ సమాచారం" : lang === "kn" ? "ತೀರ್ಥಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಉತ್ಸವ ಮಾಹಿತಿ" : "Pilgrimage & Festival Updates"}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
       {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />

@@ -1,3 +1,4 @@
+import { NearbyTirumala, nearbyTitle, title as pilgrimageTitle } from "../components/Pilgrimage";
 import { DwaraGuide } from "../components/DwaraGuide";
 import { EkadasiIndia } from "../components/EkadasiIndia";
 import { useDwaraWindow } from "../components/DwaraWindow";
@@ -89,8 +90,9 @@ export function Tirumala() {
   };
   return (
     <div className="wrap" style={{ maxWidth: 860 }}>
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {T(["Tirumala", "తిరుమల", "ತಿರುಮಲ"])}</nav>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/pilgrimage">{T(pilgrimageTitle)}</Link> / {T(["Tirumala", "తిరుమల", "ತಿರುಮಲ"])}</nav>
       <h1>🛕 {T(["Tirumala darshan", "తిరుమల దర్శనం", "ತಿರುಮಲ ದರ್ಶನ"])}</h1>
+      <Link className="inline-block py-2 font-bold" to="#nearby">{T(nearbyTitle)} ↓</Link>
       {festival && <DwaraGuide />}
       {festival && <EkadasiIndia />}
       <p className="muted">{T(["How to get darshan and book TTD tickets, when bookings open, and the latest TTD news. We don't sell tickets: every booking is on TTD's own site.",
@@ -167,6 +169,7 @@ export function Tirumala() {
         {news.data && items.length === 0 && <p className="muted">{T(["No headlines yet. They appear here as TTD and news sites publish them.", "ఇంకా వార్తలు లేవు. టీటీడీ, వార్తా సైట్లు ప్రచురించగానే ఇక్కడ కనిపిస్తాయి.", "ಇನ್ನೂ ಸುದ್ದಿ ಇಲ್ಲ. ಟಿಟಿಡಿ ಮತ್ತು ಸುದ್ದಿ ಸೈಟ್‌ಗಳು ಪ್ರಕಟಿಸಿದಂತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."])}</p>}
         {items.length > 0 && <Headlines items={items} />}
       </section>
+      <NearbyTirumala />
       <div className="post-actions" style={{ marginTop: 16 }}><ShareButton text={T(["🛕 Tirumala darshan: how to book TTD tickets, and when bookings open", "🛕 తిరుమల దర్శనం: టీటీడీ టికెట్లు ఎలా బుక్ చేయాలి, బుకింగ్ ఎప్పుడు", "🛕 ತಿರುಮಲ ದರ್ಶನ: ಟಿಟಿಡಿ ಟಿಕೆಟ್ ಹೇಗೆ ಬುಕ್ ಮಾಡುವುದು, ಬುಕಿಂಗ್ ಯಾವಾಗ"])} path="/tirumala" /></div>
     </div>
   );
