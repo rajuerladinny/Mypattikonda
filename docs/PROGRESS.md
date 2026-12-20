@@ -896,3 +896,17 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   Bhadrachalam and Parthasarathy Temple (Chennai), in English, Telugu and Kannada, plus a "Temples near you" link
   to the town's own temples list. Facts are from Wikipedia; links go to the temples' own sites where Wikipedia
   lists one that works (Parthasarathy's is dead, so it links to Wikipedia). No timings or crowd figures. Leaves on 30 Dec.
+
+## Bengaluru lists in search (sitemap fix)
+
+- Bug: `/bengaluru/shops`, `/education` and `/doctors` were left out of the sitemap and marked `noindex`. The
+  "empty section" check (`seo.empty_pages`) counted only the `places` table, but the Kodigehalli lists live in
+  `area_places`, so the pages looked empty to search engines.
+- Fix: `area_places.section_counts` adds the Kodigehalli list (only that area: `SEO_AREA`; Ayyappa Nagar stays
+  off) to the check. The three pages are back in the sitemap, each with its Kannada address (`?lang=kn`).
+- Search text: titles and descriptions name Kodigehalli and KR Puram, with live counts ("1,707 places … 631
+  restaurants"). The page HTML search engines read first lists the nearest 25 places of each category under
+  headings such as "Pharmacies and medical stores near Kodigehalli, KR Puram", with locality and rough distance,
+  plus a schema.org `ItemList` (Restaurant, Pharmacy, School…; positions only from OpenStreetMap/Overture). It is
+  the same list the app shows, with no hidden text. Places residents marked closed drop out.
+- After deploy: resubmit the sitemap in Google Search Console.

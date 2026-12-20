@@ -12,6 +12,7 @@ Unknown addresses return a real 404 instead of an empty page with status 200.
 from __future__ import annotations
 
 import html
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -419,6 +420,14 @@ KN_PAGES: dict[str, tuple[str, str]] = {
     "alerts": ("ಬೆಂಗಳೂರು ಫೋನ್ ಎಚ್ಚರಿಕೆಗಳು", "ವಿದ್ಯುತ್ ಕಡಿತ, ನೀರಿನ ಸಮಯ ಮತ್ತು ಹಬ್ಬಗಳ ಎಚ್ಚರಿಕೆಗಳನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಪಡೆಯಿರಿ."),
     "list-your-shop": ("ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಬೆಂಗಳೂರು ಪುಟದಲ್ಲಿ ಸೇರಿಸಿ",
                        "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಬಹುದಾದ ಅಂಗಡಿ ಪುಟ: ಸಮಯ, ಫೋಟೋಗಳು, ಕರೆ ಮತ್ತು ದಾರಿ ಬಟನ್‌ಗಳೊಂದಿಗೆ."),
+    "shops": ("ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ಅಂಗಡಿಗಳು: ದಿನಸಿ, ಹೋಟೆಲ್, ಔಷಧ ಅಂಗಡಿ · ಬೆಂಗಳೂರು",
+              "ಕೊಡಿಗೇಹಳ್ಳಿ ಮತ್ತು ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ದಿನಸಿ, ಹೋಟೆಲ್, ಔಷಧ ಅಂಗಡಿ, ಸಲೂನ್, ಬೇಕರಿ ಮತ್ತು ರಿಪೇರಿ ಅಂಗಡಿಗಳು: "
+              "ನಡೆದು ಹೋಗುವ ದೂರ, ಈಗ ತೆರೆದಿದೆಯೇ ಮತ್ತು ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಕರೆ."),
+    "education": ("ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ಶಾಲೆಗಳು, ಕಾಲೇಜುಗಳು ಮತ್ತು ಪ್ರಿಸ್ಕೂಲ್‌ಗಳು · ಬೆಂಗಳೂರು",
+                  "ಕೊಡಿಗೇಹಳ್ಳಿ ಮತ್ತು ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ಶಾಲೆಗಳು, ಕಾಲೇಜುಗಳು, ಪ್ರಿಸ್ಕೂಲ್ ಮತ್ತು ಟ್ಯೂಷನ್ ಕೇಂದ್ರಗಳು, ಹತ್ತಿರದವು ಮೊದಲು."),
+    "doctors": ("ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ಆಸ್ಪತ್ರೆಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು ಮತ್ತು ಔಷಧ ಅಂಗಡಿಗಳು · ಬೆಂಗಳೂರು",
+                "ಕೊಡಿಗೇಹಳ್ಳಿ ಮತ್ತು ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ಆಸ್ಪತ್ರೆಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು ಮತ್ತು ಔಷಧ ಅಂಗಡಿಗಳು, ಹತ್ತಿರದವು ಮೊದಲು. "
+                "ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 108 ಗೆ ಕರೆ ಮಾಡಿ."),
     "polls": ("ಬೆಂಗಳೂರು ಸಮೀಕ್ಷೆಗಳು", "ಬೆಂಗಳೂರಿನ ಪ್ರಶ್ನೆಗಳ ಬಗ್ಗೆ ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಒಂದು ಮತ."),
 }
 
@@ -492,6 +501,16 @@ def page_text(head: str) -> tuple[str, str, str, str]:
                       "Today in Bengaluru in one card: weather, power and water notices, events and market prices. Share it on WhatsApp."),
             "holidays": ("Holidays and festivals in Bengaluru this year",
                          "Karnataka government holidays, optional holidays, bank holidays and festival days for the year, with the next holiday."),
+            # The Kodigehalli lists (data/places/kodigehalli.json); the description is replaced by one with counts.
+            "shops": ("Shops near Kodigehalli, KR Puram: groceries, restaurants, pharmacies · Bengaluru",
+                      "Groceries, restaurants, pharmacies, salons, bakeries and repair shops near Kodigehalli and KR Puram, "
+                      "Bengaluru, with walking distance, open now and one-tap call."),
+            "education": ("Schools, colleges and preschools near Kodigehalli, KR Puram · Bengaluru",
+                          "Schools, colleges, preschools and tuition centres near Kodigehalli and KR Puram, Bengaluru, "
+                          "nearest first, with walking distance."),
+            "doctors": ("Hospitals, clinics and pharmacies near Kodigehalli, KR Puram · Bengaluru",
+                        "Hospitals, clinics and pharmacies near Kodigehalli and KR Puram, Bengaluru, nearest first, "
+                        "with walking distance and one-tap call. In an emergency call 108."),
             "farmers": ("Farmer corner near Bengaluru: spray and sowing advice, MSP",
                         "Farm advice from the Bengaluru weather forecast, with minimum support prices."),
         }
@@ -824,8 +843,11 @@ def empty_pages(db: Session) -> frozenset[str]:
     """Paths from EMPTY_WHEN whose section has nothing published in the current town."""
     from .routers.site import sections
 
+    from .area_places import section_counts
+
     counts = sections(db)
-    return frozenset(p for p, key in EMPTY_WHEN.items() if not counts.get(key))
+    area = section_counts(db)  # the area lists (Kodigehalli) fill Shops, Education and Doctors too
+    return frozenset(p for p, key in EMPTY_WHEN.items() if not counts.get(key) and not area.get(p))
 
 
 def build(path: str, db: Session, lang: str) -> Page:
@@ -1078,6 +1100,8 @@ def build(path: str, db: Session, lang: str) -> Page:
         arts = db.scalars(select(Article).where(Article.status == "published").order_by(Article.published_at.desc())).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/learn/' + a.slug, _pick(lang, a.title_en, a.title_te), lang)} — "
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
+    if rest == 0 and head in ("shops", "education", "doctors"):
+        _area_lists(page, db, head, lang)
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
     if not parts or (rest == 0 and head in ("about", "contact")):
@@ -1088,6 +1112,63 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.jsonld.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_for(p, lang)} for i, (n, p) in enumerate(page.crumbs)]})
     return page
+
+
+# schema.org type of an area category (anything else is a LocalBusiness).
+AREA_TYPES = {"restaurants": "Restaurant", "bakeries": "Bakery", "cafes-juice": "CafeOrCoffeeShop", "kirana": "GroceryStore",
+              "fruit-veg-flowers": "GroceryStore", "pharmacies": "Pharmacy", "hospitals": "MedicalClinic", "schools": "School",
+              "colleges": "CollegeOrUniversity", "tuition-preschools": "Preschool", "salons": "BeautySalon",
+              "gyms-yoga": "ExerciseGym", "auto-repair": "AutoRepair", "banks-atms": "BankOrCreditUnion",
+              "home-hardware": "HardwareStore", "hotels-lodges": "LodgingBusiness", "pet-care": "PetStore",
+              "stationery-gifts": "Store", "places-of-worship": "PlaceOfWorship", "parks": "Park",
+              "malls-entertainment": "ShoppingCenter", "transport-stops": "BusStop"}
+
+
+def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
+    """The town's area lists (Kodigehalli) on its Shops, Education and Doctors pages: the nearest places of each
+    group as plain text, the same lists the app shows, plus a schema.org ItemList. Positions and names come from
+    OpenStreetMap and Overture Maps (data/places), never from Google."""
+    from .area_places import SEO_AREA, section_groups
+
+    groups = section_groups(db, head)
+    if not groups:
+        return
+    kodigehalli = SEO_AREA.get(locations.here().slug) == "kodigehalli"
+    near = "Kodigehalli, KR Puram" if kodigehalli else locations.here().name_en
+    near_kn = "ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆ.ಆರ್. ಪುರಂ" if kodigehalli else near
+    kn = lang == "kn"
+    total = sum(n for _en, _kn, n, _rows in groups)
+    if not kn:
+        names = ", ".join(f"{n} {en.split(' and ')[0].split(',')[0].lower()}" for en, _kn, n, _rows in groups[:3])
+        more = " and more" if len(groups) > 3 else ""
+        page.description = (f"{total:,} places near {near}, Bengaluru: {names}{more}. Nearest first, with walking "
+                            "distance and directions. Free, in Kannada and English.")
+
+    def dist(band: int) -> str:
+        return "≈ " + (f"{band} m" if band < 1000 else f"{band / 1000:g} km")
+
+    parts = [f"<p>{e(page.description if not kn else (kt[1] if (kt := kn_text('/' + head)) else page.description))}</p>",
+             "<p>" + e(f"ದೂರವನ್ನು {near_kn} ಇಂದ ಅಳೆಯಲಾಗಿದೆ. ಮಾಹಿತಿ: OpenStreetMap ಮತ್ತು Overture Maps." if kn else
+                       f"Distances are measured from {near}. Place data: OpenStreetMap contributors and Overture Maps.") + "</p>"]
+    items = []
+    for en, kn_head, count, rows in groups:
+        heading = f"{kn_head} · {near_kn}" if kn else f"{en} near {near}"
+        slug = re.sub(r"[^a-z0-9]+", "-", en.lower()).strip("-")
+        lis = "".join(f"<li>{e(r.name)}" + (f" — {e(r.locality)}" if r.locality else "") + f" · {dist(r.band)}</li>" for r in rows)
+        more = (f"<p>{e(f'ಹತ್ತಿರದ {len(rows)} (ಒಟ್ಟು {count})' if kn else f'The nearest {len(rows)} of {count}.')}</p>"
+                if count > len(rows) else "")
+        parts.append(f'<section id="{slug}"><h2>{e(heading)}</h2><ul>{lis}</ul>{more}</section>')
+        for r in rows[:10]:
+            thing = {"@type": AREA_TYPES.get(r.category, "LocalBusiness"), "name": r.name,
+                     "address": {"@type": "PostalAddress", "addressLocality": r.locality or near,
+                                 "addressRegion": "Karnataka", "addressCountry": "IN"}}
+            if r.lat is not None and r.lon is not None and r.pos_source in ("osm", "overture", "pilot"):
+                thing["geo"] = {"@type": "GeoCoordinates", "latitude": round(r.lat, 5), "longitude": round(r.lon, 5)}
+            items.append(thing)
+    page.body = "".join(parts) + page.body
+    page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,
+                        "numberOfItems": len(items),
+                        "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
 
 
 def _events(page: Page, db: Session, lang: str) -> None:
