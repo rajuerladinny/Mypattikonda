@@ -89,3 +89,11 @@ them. With `--apply`, a place whose address names another town is removed (and i
 address is in a distant part of Bengaluru (Ulsoor, Rajajinagar, JP Nagar, Hennur, Yelahanka, ...), has a 562xxx PIN
 or a branch name ("... Jayanagar") gets `check: true`, hidden until residents or an editor confirm it. Addresses no
 rule can read safely are decided by hand in `REVIEWED`. Run it after every import or `--fill`.
+
+## Whole-city lists (`city/<town>.json.gz`)
+
+`scripts/city_import.py` builds a whole city's list (Bengaluru: ~50,000 places, ~28 km from the centre) from Overture
+Maps Places (and OpenStreetMap via `scripts/osm_tiles.py` when Overpass answers), with the localities (Overture
+divisions, Kannada names) for "choose your area". The file is gzipped and **not** bundled by the site: the server
+loads it into `area_places` as area `<town>-city` (`area_places.sync_city`) and answers `/api/nearby` for any point,
+merging in the hand-checked area lists, which win. Re-run the import to refresh (monthly, with a new Overture release).

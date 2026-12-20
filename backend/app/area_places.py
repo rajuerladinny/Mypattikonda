@@ -190,3 +190,133 @@ def section_groups(db: Session, section: str, per_group: int = 25) -> list[tuple
         places.sort(key=lambda r: (r.band, r.name.lower()))
         out.append((en, kn, len(places), places[:per_group]))
     return out
+
+
+# ---------- whole-city lists (data/places/city/<town>.json.gz) ----------
+# A city's places from scripts/city_import.py (Overture Maps, plus OpenStreetMap when fetched): tens of thousands of
+# rows, so not bundled by the site. They load into area_places as one more area ("<town>-city"), so "Not here",
+# "I'm here" positions and the rest work for them as for the hand-checked area lists, and /api/nearby answers for
+# any point in the city, merging in the area lists (which win: they carry the checks and the OSM places).
+
+CITY = DATA / "city"
+NEARBY_MAX_M = 5000
+
+
+@lru_cache
+def city_files() -> dict[str, dict]:
+    import gzip
+
+    out = {}
+    for path in sorted(CITY.glob("*.json.gz")) if CITY.is_dir() else []:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            data = json.load(fh)
+        out[data["area"]] = data
+    return out
+
+
+@lru_cache
+def _city_meta() -> tuple[dict, ...]:
+    """Each city file without its places (anchor, localities): what the web server keeps in memory. The places
+    themselves are read only by sync_city, at start-up (app.bootstrap, its own process)."""
+    import gzip
+
+    out = []
+    for path in sorted(CITY.glob("*.json.gz")) if CITY.is_dir() else []:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            data = json.load(fh)
+        out.append({k: v for k, v in data.items() if k != "places"} | {"count": len(data["places"])})
+    return tuple(out)
+
+
+def city_of(town_slug: str) -> dict | None:
+    return next((d for d in _city_meta() if d["town"] == town_slug), None)
+
+
+def sync_city(db: Session) -> list[str]:
+    """Like sync, for the big city files: compares plain tuples and writes in bulk (50,000 rows in seconds)."""
+    from sqlalchemy import insert, update
+
+    cols = ("list", "name", "category", "type", "locality", "band", "lat", "lon", "pos_source", "pos_accuracy", "check")
+    done = []
+    for area, data in city_files().items():
+        town = locations.get(data["town"])
+        if town is None:
+            continue
+        with locations.using(town):
+            have = {r.ref_id: r for r in db.execute(select(AreaPlace.id, AreaPlace.ref_id, AreaPlace.active,
+                                                           *(getattr(AreaPlace, c) for c in cols))
+                                                    .where(AreaPlace.area == area))}
+            new, changed, seen = [], [], set()
+            for p in data["places"]:
+                seen.add(p["id"])
+                want = _row(p)
+                row = have.get(p["id"])
+                if row is None:
+                    new.append({"ref_id": p["id"], "area": area, "location_id": town.id, "active": True, **want})
+                elif not row.active or any(getattr(row, c) != want[c] for c in cols):
+                    changed.append({"id": row.id, "active": True, **want})
+            retired = [r.id for ref, r in have.items() if ref not in seen and r.active and not ref.startswith(ADDED)]
+            for i in range(0, len(new), 5000):
+                db.execute(insert(AreaPlace), new[i:i + 5000])
+            if changed:
+                db.execute(update(AreaPlace), changed)
+            if retired:
+                db.execute(update(AreaPlace).where(AreaPlace.id.in_(retired)).values(active=False))
+            db.commit()
+        if new or changed or retired:
+            done.append(f"city {area}: {len(new)} added, {len(changed)} updated, {len(retired)} retired")
+    return done
+
+
+def _metres(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    import math
+
+    p = math.radians
+    h = math.sin(p(lat2 - lat1) / 2) ** 2 + math.cos(p(lat1)) * math.cos(p(lat2)) * math.sin(p(lon2 - lon1) / 2) ** 2
+    return 2 * 6371000 * math.asin(math.sqrt(h))
+
+
+def _norm(name: str) -> str:
+    import re
+    import unicodedata
+
+    s = unicodedata.normalize("NFKC", name).casefold()
+    s = re.sub(r"\b(the|sri|shri|shree|apartments?|apts?|pvt|ltd|private|limited)\b", " ", s)
+    return "".join(c for c in s if c.isalnum())
+
+
+def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | None = None,
+           limit: int = 300) -> list[dict]:
+    """Places of the current town within radius_m of a point, nearest first: the city list and every area list,
+    each with its best position (a saved one beats the file), hidden ones left out. The same place in an area list
+    and the city list (same name within 100 m) is shown once, from the area list."""
+    import math
+
+    dlat = radius_m / 111320
+    dlon = radius_m / (111320 * max(0.2, math.cos(math.radians(lat))))
+    q = select(AreaPlace).where(AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None),
+                                AreaPlace.lat.between(lat - dlat, lat + dlat), AreaPlace.lon.between(lon - dlon, lon + dlon))
+    if category:
+        q = q.where(AreaPlace.category == category)
+    rows = [r for r in db.scalars(q) if shown(r)]
+    refs = {r.ref_id for r in rows}
+    saved = {p.ref_id: p for p in db.scalars(select(ShopPosition).where(ShopPosition.ref_id.in_(refs)))} if refs else {}
+    found = []
+    for r in rows:
+        s = saved.get(r.ref_id)
+        plat, plon, pos, acc = (s.lat, s.lon, s.source, SAVED_ACCURACY.get(s.source, 30)) if s else (r.lat, r.lon, r.pos_source, r.pos_accuracy)
+        d = _metres(lat, lon, plat, plon)
+        if d <= radius_m:
+            found.append((d, not r.area.endswith("-city"), r, plat, plon, pos, acc))
+    out: list[dict] = []
+    kept: dict[str, list[tuple[float, float]]] = {}
+    for d, curated, r, plat, plon, pos, acc in sorted(found, key=lambda t: not t[1]):  # area lists first
+        key = _norm(r.name)
+        if any(_metres(plat, plon, klat, klon) <= 100 for klat, klon in kept.get(key, ())):
+            continue
+        kept.setdefault(key, []).append((plat, plon))
+        out.append({"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list,
+                    "area": r.locality, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
+                    "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated})
+    out.sort(key=lambda p: (p["dist"], p["name"]))
+    return out[:limit]

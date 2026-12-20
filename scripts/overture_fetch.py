@@ -1,6 +1,10 @@
 """Overture Maps Places around a point, as a CSV for scripts/area_import.py.
 
     python scripts/overture_fetch.py --anchor 13.0358,77.5970 --radius 5 --out cache/hebbal-overture.csv
+    python scripts/overture_fetch.py --anchor 12.9716,77.5946 --radius 20 --localities --out cache/bengaluru-localities.csv
+
+--localities reads Overture's divisions instead (neighbourhoods, suburbs, villages: name, Kannada name, centre), for
+scripts/city_import.py's "choose your area" list and the area name of each place.
 
 Reads the public Overture release on S3 anonymously (needs pyarrow: pip install pyarrow) and keeps only the
 row groups whose bounding boxes overlap the area, so it downloads a few hundred MB, not the whole world.
@@ -17,6 +21,7 @@ import pyarrow.fs as pfs
 import pyarrow.parquet as pq
 
 RELEASE = "2026-11-18.0"
+LOCALITY_SUBTYPES = ("neighborhood", "microhood", "macrohood", "locality")
 
 
 def main() -> None:
@@ -25,13 +30,15 @@ def main() -> None:
     ap.add_argument("--radius", type=float, default=5.0, help="km")
     ap.add_argument("--release", default=RELEASE)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--localities", action="store_true", help="divisions (neighbourhoods…) instead of places")
     a = ap.parse_args()
     lat, lon = (float(x) for x in a.anchor.split(","))
     dlat = a.radius / 111.32
     dlon = a.radius / (111.32 * math.cos(math.radians(lat)))
     S, N, W, E = lat - dlat, lat + dlat, lon - dlon, lon + dlon
     fs = pfs.S3FileSystem(anonymous=True, region="us-west-2")
-    files = fs.get_file_info(pfs.FileSelector(f"overturemaps-us-west-2/release/{a.release}/theme=places/type=place/"))
+    theme = "theme=divisions/type=division" if a.localities else "theme=places/type=place"
+    files = fs.get_file_info(pfs.FileSelector(f"overturemaps-us-west-2/release/{a.release}/{theme}/"))
     rows = []
     for fi in files:
         pf = pq.ParquetFile(fi.path, filesystem=fs)
@@ -46,15 +53,23 @@ def main() -> None:
             keep.append(g)
         if not keep:
             continue
-        for r in pf.read_row_groups(keep, columns=["id", "names", "basic_category", "bbox", "confidence"]).to_pylist():
+        cols = ["id", "names", "subtype", "bbox"] if a.localities else ["id", "names", "basic_category", "bbox", "confidence"]
+        for r in pf.read_row_groups(keep, columns=cols).to_pylist():
             b = r["bbox"]
+            if a.localities:
+                if r["subtype"] in LOCALITY_SUBTYPES and W <= b["xmin"] <= E and S <= b["ymin"] <= N:
+                    names = r["names"] or {}
+                    common = dict(names.get("common") or [])
+                    rows.append([r["id"], names.get("primary"), common.get("kn") or "", r["subtype"],
+                                 round((b["ymin"] + b["ymax"]) / 2, 6), round((b["xmin"] + b["xmax"]) / 2, 6)])
+                continue
             if W <= b["xmin"] <= E and S <= b["ymin"] <= N:
                 rows.append([r["id"], (r["names"] or {}).get("primary"), r["basic_category"],
                              round((b["ymin"] + b["ymax"]) / 2, 6), round((b["xmin"] + b["xmax"]) / 2, 6), r["confidence"]])
         print(fi.path.rsplit("/", 1)[-1], len(keep), "row groups,", len(rows), "places so far", flush=True)
     with open(a.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["id", "name", "category", "lat", "lon", "confidence"])
+        w.writerow(["id", "name", "name_kn", "kind", "lat", "lon"] if a.localities else ["id", "name", "category", "lat", "lon", "confidence"])
         w.writerows(rows)
     print("places:", len(rows))
 

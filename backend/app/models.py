@@ -2326,7 +2326,8 @@ class AreaPlace(LocationScoped, Base):
     a saved ShopPosition (editor or residents standing there) beats it. Rows dropped from the file are kept, inactive."""
 
     __tablename__ = "area_places"
-    __table_args__ = (UniqueConstraint("location_id", "area", "ref_id", name="uq_area_places_area_ref"),)  # a place can be in two nearby areas
+    __table_args__ = (UniqueConstraint("location_id", "area", "ref_id", name="uq_area_places_area_ref"),  # a place can be in two nearby areas
+                      Index("ix_area_places_geo", "location_id", "lat", "lon"))  # /api/nearby
 
     id: Mapped[int] = mapped_column(primary_key=True)
     ref_id: Mapped[str] = mapped_column(String(64))
