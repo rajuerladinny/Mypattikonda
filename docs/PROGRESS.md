@@ -878,6 +878,9 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   The area-data skill now says to run the sweep after every import.
 - List now 3,201 places. Next: real place photos only where an honest, licensed one exists.
 
+## Vaikunta Ekadasi wishes (Dec 2026)
+- The festival card on the Tirumala page and the Home link (shown 20–29 Dec 2026) now carry Vaikunta Ekadasi
+  wishes and blessings for everyone going for darshan, in English, Telugu and Kannada. e2e checks both.
 ## Distances you can trust (Dec 2026)
 - Cause of "Diya Academy says 7 min by auto, but it's 1.4 km": 212 visible Kodigehalli places had no map position,
   only a rough distance someone estimated (Diya: 2 km). Cards showed that guess as an exact travel time and section.

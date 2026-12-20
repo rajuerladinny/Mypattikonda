@@ -13,6 +13,10 @@ export function DwaraGuide() {
       <strong className="text-sm tracking-wide text-amber-200">20–29 {dec} 2026 · {tr("Tirumala", "తిరుమల", "ತಿರುಮಲ")}</strong>
       <h2 id="dwara-title" style={{ color: "white", margin: "6px 0" }}>{tr("Vaikunta Ekadasi", "వైకుంఠ ఏకాదశి", "ವೈಕುಂಠ ಏಕಾದಶಿ")}</h2>
       <span className="text-amber-50">{tr("Vaikunta Dwara Darshanam", "వైకుంఠ ద్వార దర్శనం", "ವೈಕುಂಠ ದ್ವಾರ ದರ್ಶನ")}</span>
+      <p data-testid="dwara-wishes" className="mt-3 mb-0 rounded-2xl bg-white/10 p-3 text-amber-50">🙏 {tr(
+        "Vaikunta Ekadasi wishes to everyone. May all of you going for darshan have a safe journey and receive the Lord's blessings.",
+        "అందరికీ వైకుంఠ ఏకాదశి శుభాకాంక్షలు. దర్శనానికి వెళ్తున్న వారందరికీ ప్రయాణం సురక్షితంగా సాగాలని, స్వామివారి ఆశీస్సులు లభించాలని కోరుకుంటున్నాం.",
+        "ಎಲ್ಲರಿಗೂ ವೈಕುಂಠ ಏಕಾದಶಿಯ ಶುಭಾಶಯಗಳು. ದರ್ಶನಕ್ಕೆ ಹೋಗುತ್ತಿರುವ ಎಲ್ಲರ ಪ್ರಯಾಣ ಸುರಕ್ಷಿತವಾಗಿರಲಿ, ಸ್ವಾಮಿಯ ಆಶೀರ್ವಾದ ದೊರೆಯಲಿ.")}</p>
     </div>
     <div className="space-y-4 p-5 sm:p-7">
       <div className="flex items-start gap-3">
