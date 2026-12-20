@@ -13,7 +13,7 @@ import { ANCHOR, HERE_ID, HERE_MAX_KM, fromOrigin, hasPosition, saveHere, isLoca
 import { ImHere } from "./ImHere";
 import { CardMore } from "./CardMore";
 import { openNow, phoneOf, phoneText, DIET_TEXT, dietOf, foodOf, foodText, FOOD_TEXT, matchesFood } from "./placeDetails";
-import { SECTION_TEXT, sectionOf, toggleFavourite, travelTime, useFavourites, type Section } from "./favourites";
+import { SECTION_TEXT, roughDistance, sectionOf, toggleFavourite, travelTime, useFavourites, type Section } from "./favourites";
 import { ApartmentPicker } from "./ApartmentPicker";
 import { useFarPlaces, type LocalRow } from "./areaData";
 import { addLink, isShopKind } from "./AddPlace";
@@ -156,12 +156,14 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
     {mine.length>0 && <div className="my-places" data-testid="my-places">
       <h3><span aria-hidden="true">★</span> {kn?"ನನ್ನ ಸ್ಥಳಗಳು":"My places"}</h3>
       <div>{mine.map(s=><button type="button" key={s.id} onClick={()=>{setExpanded(true);setFlash(s.id);}}>
-        {s.name}<b>{travelTime(s.band,kn)}</b></button>)}</div>
+        {s.name}<b>{isLocated(s)?travelTime(s.band,kn):roughDistance(s.band,kn)}</b></button>)}</div>
     </div>}
     <div className="near-retail-list">{shown.map(s=>{
       const band=s.band<1000?s.band+" m":s.band/1000+" km";
       // Measured from an estimated position (worked out from the address, about 200 m off): say "about".
       const rough=moved&&!s.fromAnchor&&s.id!==home.id&&(homeRough||s.pos==="estimate");
+      // Not on the map yet: only a rough distance, so no travel time (it could be wrong by a section or more).
+      const unplaced=!isLocated(s)&&s.id!==home.id&&s.id!==HERE_ID&&s.id!==ANCHOR.id;
       const far=s.fromAnchor?(kn?" · ಸೌಮ್ಯ ಸಂಕಲ್ಪ್‌ನಿಂದ":" · from Sowmya Sankalp"):"";
       const tint=shopTint(s.type);
       const near=s.band<=500?"near":s.band<=1500?"mid":"far";
@@ -179,10 +181,11 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
         <div className="shop-info"><small>{label}</small>{hero && <i className="pilot-local">{kn ? "ಸ್ಥಳೀಯ ಪಟ್ಟಿ" : "Local list"}</i>}
           {diet && <i className={"shop-diet is-"+diet} data-testid="diet"><b className="diet-mark" aria-hidden="true"/>{DIET_TEXT[diet][kn?1:0]}</i>}
           <strong>{s.name}</strong><span>{s.area}</span>
+          {unplaced && <em className="shop-unplaced" data-testid="unplaced">{kn?"ನಕ್ಷೆಯಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ · ದೂರ ಅಂದಾಜು":"Not on the map yet · rough distance"}</em>}
           {open && <em className={"shop-open"+(open.open?" is-open":"")} data-testid="open-now">{open.text}</em>}</div>
         {editor && <ImHere id={s.id} name={s.name} kn={kn} located={isLocated(s)}/>}
         <div className="shop-tools">
-          <span className="shop-band" title={kn?band+" ಒಳಗೆ":"Within "+band}><Walk auto={s.band>1500}/>{rough?"≈ ":""}{travelTime(s.band,kn)}{far}</span>
+          <span className="shop-band" title={kn?band+" ಒಳಗೆ":"Within "+band}><Walk auto={s.band>1500}/>{unplaced?roughDistance(s.band,kn):(rough?"≈ ":"")+travelTime(s.band,kn)}{far}</span>
         {phone && <a className="shop-call" href={"tel:"+phone} data-testid="call"
           aria-label={(kn?"ಕರೆ ಮಾಡಿ: ":"Call ")+s.name+" · "+phoneText(phone)} title={phoneText(phone)}>
           <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 2.8h2.6l1.3 3.6-1.8 1.2a9.5 9.5 0 0 0 4.8 4.8l1.2-1.8 3.6 1.3v2.6a1.8 1.8 0 0 1-2 1.8A14.5 14.5 0 0 1 3.7 4.8a1.8 1.8 0 0 1 1.8-2z"/></svg>

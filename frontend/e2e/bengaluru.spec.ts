@@ -970,7 +970,7 @@ test("Kodigehalli coverage compares seven landmarks without changing home",async
   await expect(panel.locator("option")).toHaveCount(7);
   await expect(panel.locator("details")).toHaveCount(24);
   await panel.getByRole("button",{name:"3 km"}).click();
-  await expect(panel.getByRole("status")).toContainText("946 / 2552");
+  await expect(panel.getByRole("status")).toContainText("945 / 2552");
   await panel.getByRole("button",{name:"500 m"}).click();
   const initial=await panel.getByRole("status").innerText();
   await panel.locator("select").selectOption({label:"Green Avenue Layout"});
@@ -994,7 +994,7 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await page.getByRole("button",{name:"1 km",exact:true}).click();
   await expect(panel).toHaveCount(0);
   await page.getByRole("button",{name:/No matches here/}).click();
-  await panel.getByRole("button",{name:"See all 13"}).click();
+  await panel.getByRole("button",{name:"See all 12"}).click();
   await expect(panel.getByText(/Garden City/)).toHaveCount(0);
   await page.getByRole("button",{name:"5 km",exact:true}).click();
   await panel.getByRole("button",{name:"See all 17"}).click();
@@ -1311,6 +1311,25 @@ test("distances from an estimated position say about (≈), exact ones give the 
   await expect(card.locator(".shop-band")).toHaveText(/^\d+ min walk/); // from Sowmya Sankalp the list's own band is shown
   await pickApartment(panel, "Vikyath Pride");
   await expect(card.locator(".shop-band")).toHaveText(/^≈ \d+ min/);
+});
+
+test("places not on the map show only a rough distance; Diya Academy sits in Short walk from its Overture position", async ({ page }) => {
+  await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=schools&view=list&radius=3&lang=en");
+  const panel = page.locator(".near-retail");
+  await panel.locator("footer").getByRole("button", { name: /See all/ }).click();
+  const diya = panel.locator("article", { hasText: "Diya Academy of Learning" });
+  await expect(diya.locator(".shop-band")).toHaveText("19 min walk"); // 1.29 km straight line, was "7 min by auto"
+  await expect(diya.getByTestId("unplaced")).toHaveCount(0);
+  const heads = page.getByTestId("near-section");
+  const walkHead = heads.filter({ hasText: "Short walk" });
+  const autoHead = heads.filter({ hasText: "Auto ride" });
+  expect(await walkHead.evaluate((h, d) => !!(h.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING), await diya.elementHandle())).toBe(true);
+  expect(await autoHead.evaluate((h, d) => !!(h.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_PRECEDING), await diya.elementHandle())).toBe(true);
+  // Narayana Schools, KR Puram has no position yet: "≈ 2 km" and a note, never a confident "7 min by auto".
+  const rough = panel.locator("article", { hasText: "Narayana Schools, KR Puram" });
+  await expect(rough.locator(".shop-band")).toHaveText("≈ 2 km");
+  await expect(rough.getByTestId("unplaced")).toHaveText("Not on the map yet · rough distance");
 });
 
 // A tiny JPEG holding only EXIF GPS (latitude/longitude as degrees, minutes, seconds), like a phone camera writes.
@@ -1775,15 +1794,15 @@ test("cards show walking time under distance headings, and starred places collec
   await expect(list.locator("article").first()).toBeVisible();
   await page.locator(".near-retail footer").getByRole("button", { name: /See all/ }).click();
   // Walking time replaces "Within …" (the band stays as the tooltip); farther places say "by auto".
-  await expect(list.locator(".shop-band").first()).toHaveText(/^(≈ )?\d+ min walk/);
-  await expect(list.locator(".shop-band").first()).toHaveAttribute("title", /^Within \d/);
+  await expect(list.locator("article:not(:has([data-testid=unplaced])) .shop-band").first()).toHaveText(/^(≈ )?\d+ min walk/); // places on the map
+  await expect(list.locator("article:not(:has([data-testid=unplaced])) .shop-band").first()).toHaveAttribute("title", /^Within \d/);
   // Headings run nearest first, once each.
   const heads = await page.getByTestId("near-section").allTextContents();
   expect(heads[0]).toMatch(/^Next door/);
   expect(new Set(heads).size).toBe(heads.length);
   // Star the second card: it appears in My places; tapping it brings the card back into view; unstar removes it.
   await expect(page.getByTestId("my-places")).toHaveCount(0);
-  const second = list.locator("article").nth(1);
+  const second = list.locator("article:not(:has([data-testid=unplaced]))").nth(1);
   const name = (await second.locator(".shop-info strong").textContent())!;
   await second.getByRole("button", { name: `Save to My places: ${name}` }).click();
   await expect(second.getByRole("button", { name: `Save to My places: ${name}` })).toHaveAttribute("aria-pressed", "true");
@@ -1802,8 +1821,8 @@ test("cards show walking time under distance headings, and starred places collec
 test("Kannada cards say walking time and headings in Kannada", async ({ page }) => {
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=restaurants&lang=kn");
   const list = page.locator(".near-retail-list");
-  await expect(list.locator(".shop-band").first()).toHaveText(/ನಿಮಿಷ ನಡಿಗೆ/);
   await page.locator(".near-retail footer").getByRole("button").first().click();
+  await expect(list.locator("article:not(:has([data-testid=unplaced])) .shop-band").first()).toHaveText(/ನಿಮಿಷ ನಡಿಗೆ/);
   await expect(page.getByTestId("near-section").first()).toContainText("ಪಕ್ಕದಲ್ಲೇ");
 });
 

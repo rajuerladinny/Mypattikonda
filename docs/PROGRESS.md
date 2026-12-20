@@ -881,6 +881,15 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 ## Vaikunta Ekadasi wishes (Dec 2026)
 - The festival card on the Tirumala page and the Home link (shown 20–29 Dec 2026) now carry Vaikunta Ekadasi
   wishes and blessings for everyone going for darshan, in English, Telugu and Kannada. e2e checks both.
+## Distances you can trust (Dec 2026)
+- Cause of "Diya Academy says 7 min by auto, but it's 1.4 km": 212 visible Kodigehalli places had no map position,
+  only a rough distance someone estimated (Diya: 2 km). Cards showed that guess as an exact travel time and section.
+- Data: 5 of them now have Overture positions (strict match: near-exact name, the only one within 7 km, within 1 km
+  of the old guess). Diya Academy is 1.29 km from Sowmya Sankalp, so it's "19 min walk" under Short walk. Oceanus
+  Classic's match was a real-estate office, so it stays as the owner gave it. 13 placed rows had a band 250–500 m
+  off their own position; bands now always follow the position.
+- Cards: a place not on the map shows "≈ 2 km" and "Not on the map yet · rough distance" (Kannada too), never a
+  travel time. "I'm here" gives it an exact position. e2e covers Diya and an unplaced school.
 
 ## Vaikunta Ekadasi across India (Dec 2026)
 - During the festival window the Tirumala page adds "Vaikunta Ekadasi across India": Tirumala, Srirangam,
