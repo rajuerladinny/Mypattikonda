@@ -180,6 +180,7 @@ and how far.
   behind the ⋯ button.
 - **Residents keep it right:** three phones saying a place has closed or moved hide it (an editor can restore it);
   anyone can add a missing shop or apartment, and neighbours confirm it.
+- **Bengaluru pilot** covers Kodigehalli (KR Puram) near Sowmya Sankalp. Cards distinguish local and editor-verified listings and offer WhatsApp sharing. See [launch metrics and checks](docs/PROGRESS.md) for the editor report.
 - **Category banners** use 24 AI-generated examples with English and Kannada descriptions. Each banner identifies the image as a sample.
 - **Search engines:** every page the app shows is known to the server, so Google never gets a false
   "Not found"; private pages and forms stay out of search.

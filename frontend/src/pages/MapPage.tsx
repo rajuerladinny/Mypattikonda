@@ -3,6 +3,7 @@ import { fromOrigin, useConfirmedRows, usePositions, withPositions } from "../co
 import { rankShops } from "../components/nearbyEngine";
 import { openNow } from "../components/placeDetails";
 import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine, useStart } from "../components/PilotStart";
+import { ListingShare } from "../components/ListingShare";
 import { useFarPlaces } from "../components/areaData";
 import { ANCHOR, hasPosition } from "../components/myApartment";
 import { hasLocalResults, mapShopKind } from "../components/localRetail";
@@ -16,8 +17,8 @@ import { AskDirectory } from "../components/AskDirectory";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { api, type Group, type PlaceCard as Place } from "../api";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { api, request, type Group, type PlaceCard as Place } from "../api";
 import { OpenBadge } from "../components/OpenBadge";
 import { GuidedTour, type Step } from "../components/WelcomeTour";
 import { useLang, type Key } from "../i18n";
@@ -74,7 +75,7 @@ function CategoryPicker({ value, onChange, tr, label, plain, extra }: { value: s
   </>;
 }
 
-/** First-visit tour of the Sowmya Sankalp page (English and Kannada); "Take a tour" replays it. */
+/** On-demand tour of the Sowmya Sankalp page (English and Kannada); "Take a tour" replays it. */
 const PILOT_TOUR: Step[] = [
   { en: ["Around your apartment", "Find shops, schools and services near you in Kodigehalli. A quick tour?"],
     kn: ["ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸುತ್ತಮುತ್ತ", "ಕೊಡಿಗೇಹಳ್ಳಿಯಲ್ಲಿ ನಿಮ್ಮ ಹತ್ತಿರದ ಅಂಗಡಿಗಳು, ಶಾಲೆಗಳು ಮತ್ತು ಸೇವೆಗಳನ್ನು ಹುಡುಕಿ. ಒಂದು ಚಿಕ್ಕ ಪರಿಚಯ ನೋಡುತ್ತೀರಾ?"] },
@@ -119,7 +120,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const term = centre ? (params.get("q") ?? "").trim().slice(0,120) : "";
   const confirmedRows = useConfirmedRows();
   const [start] = useStart();
-  useFarPlaces(Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start))));
+  const far = useFarPlaces(Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start))));
   const positions = usePositions();
   // Refresh the filter and badges when a shop opens or closes while the list stays on screen.
   const [, setMinute] = useState(0);
@@ -154,6 +155,22 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const candidates = onlyOpen ? localRows.filter(onlyOpen) : localRows;
   const localCount = rankShops(null, fromOrigin(withPositions(candidates, positions), start), items, term, radius).length;
   const showLocal = localCount > 0;
+  // Only a submitted search counts. Opening a shared URL or changing filters does not.
+  const submission = useRef<string | undefined>(undefined);
+  const setSubmitted = (key?: string) => { submission.current = key; };
+  const navigation = useLocation().key;
+  useEffect(() => {
+    const submitted = submission.current;
+    if (!submitted) return;
+    if (submitted !== params.toString() || !term || q.isError) {
+      submission.current = undefined;
+      return;
+    }
+    if (!far || !q.data || q.isFetching) return;
+    submission.current = undefined;
+    void request("/guide-search", {body: {category: category || "other", radius,
+      found: showLocal || q.data.total > 0}}).catch(() => {});
+  }, [navigation, params, term, far, q.data, q.isFetching, q.isError, category, radius, showLocal]);
 
   const [tilesFailed, setTilesFailed] = useState(false);
   const mapEl = useRef<HTMLDivElement>(null);
@@ -235,9 +252,9 @@ function DirectoryMap({centre}: {centre?:Centre}) {
 
   return (
     <div className={centre ? "wrap lake-map" : "wrap"}>
-      {centre && <GuidedTour steps={PILOT_TOUR} doneKey="mana-ooru-tour-kodigehalli-done" />}
+      {centre && params.get("tour")==="1" && <GuidedTour steps={PILOT_TOUR} doneKey="mana-ooru-tour-kodigehalli-done" />}
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("map.title")}</nav>
-      {centre ? <PilotHead {...{tr, kn:lang==="kn", radius, list, term, category, open, group, filters, setParams, copyLink, copy, shareUrl, params}}/> : <>
+      {centre ? <PilotHead {...{tr, kn:lang==="kn", radius, list, term, category, open, group, filters, setParams, copyLink, copy, shareUrl, params, setSubmitted}}/> : <>
       <div className="section-head">
         <h1 style={{ margin: 0 }}>{title}</h1>
         <button type="button" className="btn" onClick={locate} disabled={geo.state === "locating"}>📍 {t("map.nearMe")}</button>
@@ -248,13 +265,16 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             onClick={(e) => { e.preventDefault(); setParams(filters(f.id), { replace:true, preventScrollReset:true }); }}>{t(f.key)}</Link>
         ))}
       </div></>}
-      {(!centre || chosen) && <p className="small muted" data-tour={centre ? "results" : undefined} aria-live="polite" style={{ margin: "0 0 8px" }}>
-        {centre ? q.isError ? tr("Listings unavailable","ಪಟ್ಟಿಗಳು ಲಭ್ಯವಿಲ್ಲ") : !q.data ? t("loading") :
-          (showLocal && !q.data.total ? tr(localCount+" places on our list · ",localCount+" ಪಟ್ಟಿಯಲ್ಲಿನ ಸ್ಥಳಗಳು · ") : "") +
-          tr(`Verified places within ${radius} km · ${q.data.total}`, `${radius} ಕಿಮೀ ಒಳಗಿನ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು · ${q.data.total}`) +
-          (q.data.total > items.length ? tr(" · Nearest 100 shown", " · ಹತ್ತಿರದ 100 ಸ್ಥಳಗಳು") : "") :
-          geo.state === "locating" ? t("map.locating") : geo.state === "denied" ? t("map.denied") : geo.state === "ok" ? t("map.privacy") : t("map.notOnMap")}
+      {!centre && <p className="small muted" aria-live="polite">
+        {geo.state === "locating" ? t("map.locating") : geo.state === "denied" ? t("map.denied") : geo.state === "ok" ? t("map.privacy") : t("map.notOnMap")}
       </p>}
+      {centre && chosen && <div className="pilot-counts" data-tour="results" aria-live="polite">
+        {showLocal && <span>{tr(localCount===1 ? "1 place on our list" : localCount+" places on our list",localCount+" ಪಟ್ಟಿಯಲ್ಲಿನ ಸ್ಥಳಗಳು")}</span>}
+        <span className={q.data?.total ? "has-verified" : ""}>{q.isError ? tr("Verified listings unavailable","ಪರಿಶೀಲಿಸಿದ ಪಟ್ಟಿ ಲಭ್ಯವಿಲ್ಲ") : !q.data ? t("loading") :
+          tr(`Verified places within ${radius} km · ${q.data.total}`, `${radius} ಕಿಮೀ ಒಳಗಿನ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು · ${q.data.total}`) +
+          (q.data.total > items.length ? tr(" · Nearest 100 shown", " · ಹತ್ತಿರದ 100 ಸ್ಥಳಗಳು") : "")}</span>
+        {showLocal && <small>{tr("Local listings may be unverified. Only places marked Verified have been checked by our editors.", "ಸ್ಥಳೀಯ ಪಟ್ಟಿಯ ಎಲ್ಲ ವಿವರಗಳನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ. ಪರಿಶೀಲಿಸಲಾಗಿದೆ ಎಂಬ ಗುರುತಿರುವ ಸ್ಥಳಗಳನ್ನು ಮಾತ್ರ ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದ್ದಾರೆ.")}</small>}
+      </div>}
       {centre && !chosen && <PopularNear kn={lang==="kn"} radius={radius} onPick={c=>setParams(filters("",radius,c,false,"",true),{preventScrollReset:true})}/>}
       {centre && !list && tilesFailed && <p role="status">{tr("Some map tiles could not load.", "ನಕ್ಷೆಯ ಕೆಲವು ಭಾಗಗಳು ಲೋಡ್ ಆಗಿಲ್ಲ.")}{" "}
         <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${centre.lat},${centre.lng}`}>{tr("Open Sowmya Sankalp map pin","ಸೌಮ್ಯ ಸಂಕಲ್ಪ ನಕ್ಷೆ ನೋಡಿ")} ↗</a></p>}
@@ -302,17 +322,19 @@ type HeadProps = {
   tr: (en: string, kn: string) => string; kn: boolean; radius: number; list: boolean; term: string; category: string; open: boolean;
   group: Group | ""; params: URLSearchParams; shareUrl: string; copy?: { url: string; ok: boolean }; copyLink: () => void;
   filters: (id: string, km?: number, type?: string, onlyOpen?: boolean, search?: string, listOnly?: boolean) => URLSearchParams;
+  setSubmitted: (key: string | undefined) => void;
   setParams: ReturnType<typeof useSearchParams>[1];
 };
 
 /** The top of the Kodigehalli guide: where distances start, how far, search, and what to look for, in one block. */
-function PilotHead({ tr, kn, radius, list, term, category, open, group, params, shareUrl, copy, copyLink, filters, setParams }: HeadProps) {
+function PilotHead({ tr, kn, radius, list, term, category, open, group, params, shareUrl, copy, copyLink, filters, setParams, setSubmitted }: HeadProps) {
   const { t } = useLang();
   const go = (p: URLSearchParams, replace = false) => setParams(p, { replace, preventScrollReset: true });
   const more = useRef<HTMLDetailsElement>(null);
   const groupName = FILTERS.find(f => f.id && f.id === group);
   return <>
     <h1 className="start-title">{tr("Kodigehalli · KR Puram", "ಕೊಡಿಗೇಹಳ್ಳಿ · ಕೆಆರ್ ಪುರಂ")}</h1>
+    <p className="pilot-scope">{tr("Pilot area · Local coverage up to 5 km around Sowmya Sankalp", "ಪ್ರಾಯೋಗಿಕ ಸೇವೆ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಸುತ್ತ 5 ಕಿಮೀ ವರೆಗೆ")}</p>
     <section className="start-head" data-testid="pilot-radius" data-tour="radius">
       <div className="start-top">
         <StartLine kn={kn} radius={radius} />
@@ -340,7 +362,9 @@ function PilotHead({ tr, kn, radius, list, term, category, open, group, params, 
         e.preventDefault();
         const value = String(new FormData(e.currentTarget).get("name") ?? "").trim();
         remember(value);
-        go(filters(group,radius,category,open,value));
+        const next = filters(group,radius,category,open,value);
+        setSubmitted(value ? next.toString() : undefined);
+        go(next);
       }}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input key={term} type="search" name="name" maxLength={120} aria-label={tr("Place name","ಸ್ಥಳದ ಹೆಸರು")} defaultValue={term}
@@ -378,6 +402,10 @@ function MapListItem({ p, pilot }: { p: Place; pilot:boolean }) {
       <span className="map-dot" style={{ background: GROUP_COLOR[p.category.group] }} aria-hidden="true" />
       <div style={{ minWidth: 0 }}>
         <Link to={placePath(p)}><strong>{pick(p.name_en, p.name_te)}</strong></Link>
+        {pilot && <div className="pilot-verified">
+          <span>✓ {kn ? "ಪರಿಶೀಲಿಸಲಾಗಿದೆ" : "Verified"}</span>
+          <ListingShare name={pick(p.name_en, p.name_te)} path={placePath(p)} kn={kn}/>
+        </div>}
         {pilot && <button className="btn btn-quiet btn-small ml-2" aria-pressed={saved} onClick={()=>togglePlace(p)}>
           {saved ? (kn?"★ ಉಳಿಸಲಾಗಿದೆ":"★ Saved") : (kn?"☆ ಉಳಿಸಿ":"☆ Save")}</button>}
         <div className="small muted">{pick(p.category.name_en, p.category.name_te)}{p.landmark && ` · ${p.landmark}`}</div>

@@ -1,5 +1,22 @@
 # Mana Ooru progress
 
+## Bengaluru launch · 20 December 2026
+
+| Priority | Change | How to check |
+| --- | --- | --- |
+| P0 | Local listings and editor-verified results have separate counts and labels. An unavailable verification service is distinct from zero matches. | Open Schools and switch between 1, 3 and 5 km. |
+| P0 | The map tour is opt-in. The homepage retains its one-time introduction. | Open the pilot from Home, then use More options → Take a tour. |
+| P0 | The Bengaluru homepage identifies the Kodigehalli (KR Puram) pilot and links to the guide. | Check the English and Kannada pages. The directory covers up to 5 km around Sowmya Sankalp. |
+| P1 | Public listing cards offer WhatsApp sharing. | Check the destination includes the place name or detail page and excludes the sender’s starting point. |
+| P1 | Admin → Stats shows the Bengaluru launch report over 7, 30 or 90 days. | Compare directory searches, no matches, guide gaps, Contact Us messages, WhatsApp taps and returning visits. |
+
+### Reading the launch figures
+
+- Counts start when the relevant tracking is deployed. Each browser counts once per town per India calendar day. The first visit after switching to town-specific storage starts a new history. Totals across days are visitor-days.
+- Search outcomes use the category, radius and a match flag. Opening shared links and changing filters do not count as intentional searches. Failed lookups are excluded. Guide gaps are separate and include unknown hours and missing food details.
+- Message totals cover submitted corrections and new listing requests through Contact Us. They exclude drafts and separate community votes. WhatsApp taps measure intent. No delivery confirmation is available.
+- The pilot uses existing daily statistics and submissions. No schema migration or historical backfill is needed. Field verification of individual businesses remains ongoing.
+
 ## Kodigehalli pilot · 19 December 2026
 
 [Production](https://mana-ooru.com/) · [Repository guide](../README.md) · [Pull requests](https://github.com/rajuerladinny/Mypattikonda/pulls)
