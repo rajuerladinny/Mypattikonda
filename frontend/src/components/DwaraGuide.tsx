@@ -1,6 +1,7 @@
 import { useLang } from "../i18n";
 
-const notice = "https://news.tirumala.org/elaborate-arrangements-in-offing-for-vaikuntha-dwara-darshanams-eo/";
+const notice = "https://news.tirumala.org/%E0%B0%B5%E0%B1%88%E0%B0%95%E0%B1%81%E0%B0%82%E0%B0%A0-%E0%B0%8F%E0%B0%95%E0%B0%BE%E0%B0%A6%E0%B0%B6%E0%B0%BF-%E0%B0%AA%E0%B0%B0%E0%B1%8D%E0%B0%B5%E0%B0%A6%E0%B0%BF%E0%B0%A8%E0%B0%BE%E0%B0%B2%E0%B0%95/";
+const crowdReport = "https://news.tirumala.org/total-pilgrims-who-had-darshan-on-19-12-2026-72652/";
 const queues = "https://news.tirumala.org/category/darshan/";
 const rules = "https://www.tirumala.org/Dos_Donot.aspx";
 
@@ -22,18 +23,23 @@ export function DwaraGuide() {
       <div className="flex items-start gap-3">
         <strong className="shrink-0 rounded-xl bg-amber-100 px-2 py-1 text-sm text-amber-950">20–21 {dec}</strong>
         <div><strong>{tr("Token required", "టోకెన్ తప్పనిసరి", "ಟೋಕನ್ ಕಡ್ಡಾಯ")}</strong><br/>
-          {tr("Arrive only at the time on your ticket or token.", "టికెట్ లేదా టోకెన్‌పై ఉన్న సమయానికే రండి.", "ಟಿಕೆಟ್ ಅಥವಾ ಟೋಕನ್‌ನಲ್ಲಿ ನೀಡಿದ ಸಮಯಕ್ಕೆ ಮಾತ್ರ ಬನ್ನಿ.")}</div>
+          {tr("Only pilgrims with a valid TTD festival token may enter. Arrive at your assigned slot; no tokenless entry on these dates.", "చెల్లుబాటు అయ్యే టీటీడీ పండుగ టోకెన్ ఉన్నవారికే ప్రవేశం. కేటాయించిన సమయానికే రండి; ఈ తేదీల్లో టోకెన్ లేకుండా ప్రవేశం లేదు.", "ಮಾನ್ಯ ಟಿಟಿಡಿ ಉತ್ಸವ ಟೋಕನ್ ಇರುವವರಿಗೆ ಮಾತ್ರ ಪ್ರವೇಶ. ನಿಗದಿತ ಸಮಯಕ್ಕೆ ಬನ್ನಿ; ಈ ದಿನಗಳಲ್ಲಿ ಟೋಕನ್ ಇಲ್ಲದೆ ಪ್ರವೇಶವಿಲ್ಲ.")}</div>
       </div>
       <div className="flex items-start gap-3">
         <strong className="shrink-0 rounded-xl bg-emerald-100 px-2 py-1 text-sm text-emerald-950">22–29 {dec}</strong>
-        <div><strong>{tr("No token? You can join the queue.", "టోకెన్ లేకున్నా క్యూలో చేరవచ్చు.", "ಟೋಕನ್ ಇಲ್ಲದಿದ್ದರೂ ಸರದಿ ಸೇರಬಹುದು.")}</strong></div>
+        <div><strong>{tr("Free Sarva Darshan: you can join the queue without a token.", "ఉచిత సర్వదర్శనం: టోకెన్ లేకుండా క్యూలో చేరవచ్చు.", "ಉಚಿತ ಸರ್ವದರ್ಶನ: ಟೋಕನ್ ಇಲ್ಲದೆಯೂ ಸರದಿಗೆ ಸೇರಬಹುದು.")}</strong></div>
       </div>
-      <a className="inline-block text-sm font-bold" href={notice}>{tr("TTD festival notice", "టీటీడీ ప్రకటన", "ಟಿಟಿಡಿ ಪ್ರಕಟಣೆ")} · 10 {dec} 2026 ↗</a>
+      <a className="inline-block text-sm font-bold" href={notice}>{tr("TTD festival notice", "టీటీడీ ప్రకటన", "ಟಿಟಿಡಿ ಪ್ರಕಟಣೆ")} · 17 {dec} 2026 ↗</a>
       <div className="rounded-2xl bg-amber-50 p-4 text-amber-950">
         <strong>{tr("How busy is Tirumala?", "తిరుమలలో రద్దీ ఎలా ఉంది?", "ತಿರುಮಲದಲ್ಲಿ ಜನದಟ್ಟಣೆ ಎಷ್ಟಿದೆ?")}</strong>
-        <div className="my-2 text-sm">{tr("TTD planned for 8.34 lakh pilgrims over 10 days. For a wait estimate, check the date and queue type in TTD’s report. This page has no live wait time.",
-          "పది రోజుల్లో 8.34 లక్షల మందికి దర్శనం కల్పించాలని టీటీడీ ప్రణాళిక. ఇక్కడ ప్రత్యక్ష సమాచారం లేదు. వేచి ఉండే సమయం కోసం టీటీడీ నివేదికలో తేదీ, క్యూ రకం చూడండి.",
-          "ಹತ್ತು ದಿನಗಳಲ್ಲಿ 8.34 ಲಕ್ಷ ಮಂದಿಗೆ ದರ್ಶನ ಕಲ್ಪಿಸಲು ಟಿಟಿಡಿ ಯೋಜಿಸಿದೆ. ಇಲ್ಲಿ ನೇರ ಮಾಹಿತಿ ಇಲ್ಲ. ಕಾಯುವ ಅವಧಿಗಾಗಿ ಟಿಟಿಡಿ ವರದಿಯಲ್ಲಿ ದಿನಾಂಕ ಮತ್ತು ಸರದಿ ಪ್ರಕಾರ ಪರಿಶೀಲಿಸಿ.")}</div>
+        <p className="my-2 text-sm">{tr("TTD planned darshan for 8.34 lakh pilgrims over ten days. That is a target, not a headcount or queue estimate.",
+          "పది రోజుల్లో 8.34 లక్షల మందికి దర్శనం కల్పించాలని టీటీడీ ప్రణాళిక. ఇది లక్ష్యం మాత్రమే; మొత్తం హాజరు లేదా క్యూ అంచనా కాదు.",
+          "ಹತ್ತು ದಿನಗಳಲ್ಲಿ 8.34 ಲಕ್ಷ ಮಂದಿಗೆ ದರ್ಶನ ನೀಡುವುದು ಟಿಟಿಡಿಯ ಗುರಿ. ಇದು ಹಾಜರಾತಿ ಅಥವಾ ಸರದಿಯ ಅಂದಾಜು ಅಲ್ಲ.")}</p>
+        <p data-testid="dwara-crowd-report" className="my-2 text-sm">{tr(
+          "20 Dec TTD report: approximately 8–10 hours at the time of the report. TTD did not identify which category of queue this was. This is not a live wait, a wait for your slot, or permission to enter without a token.",
+          "డిసెంబర్ 20 టీటీడీ నివేదిక: నివేదిక సమయానికి సుమారు 8–10 గంటలు. ఇది ఏ రకం క్యూ అనేది టీటీడీ పేర్కొనలేదు. ఇది ప్రస్తుత నిరీక్షణ సమయం కాదు, మీ స్లాట్‌కు వర్తించే అంచనా కాదు, టోకెన్ లేకుండా ప్రవేశానికి అనుమతి కాదు.",
+          "ಡಿಸೆಂಬರ್ 20ರ ಟಿಟಿಡಿ ವರದಿ: ವರದಿಯ ಸಮಯದಲ್ಲಿ ಸುಮಾರು 8–10 ಗಂಟೆಗಳು. ಅದು ಯಾವ ಸರದಿ ಎಂಬುದನ್ನು ಟಿಟಿಡಿ ತಿಳಿಸಿಲ್ಲ. ಇದು ಈಗಿನ ಕಾಯುವ ಅವಧಿಯಲ್ಲ, ನಿಮ್ಮ ಸಮಯದ ಸ್ಲಾಟ್‌ನ ಅಂದಾಜಲ್ಲ, ಟೋಕನ್ ಇಲ್ಲದೆ ಪ್ರವೇಶಿಸಲು ಅನುಮತಿಯೂ ಅಲ್ಲ.")}{" "}
+          <a className="font-bold" href={crowdReport}>{tr("Read the 20 Dec report", "డిసెంబర్ 20 నివేదిక", "ಡಿಸೆಂಬರ್ 20ರ ವರದಿ")} ↗</a></p>
         <a className="font-bold" href={queues}>{tr("Check TTD queue reports", "టీటీడీ రద్దీ నివేదికలు చూడండి", "ಟಿಟಿಡಿ ಸರದಿ ವರದಿ ನೋಡಿ")} ↗</a>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
