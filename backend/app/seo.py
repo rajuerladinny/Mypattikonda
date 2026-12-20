@@ -251,6 +251,9 @@ PAGES.update({
     "trains": ("Train timings at Pattikonda's nearest station", "పత్తికొండ దగ్గరి స్టేషన్ రైళ్ల సమయాలు",
                "Trains stopping at the station: arrival and departure times, days and platform, from the railway timetable.",
                "స్టేషన్‌లో ఆగే రైళ్లు: రాక, బయలుదేరే సమయాలు, రోజులు, ప్లాట్‌ఫాం."),
+    "pilgrimage": ("Pilgrimage & Festival Updates", "పుణ్యక్షేత్రాలు, ఉత్సవ సమాచారం",
+                   "Find places near Tirumala temple, festival notices and guides to Srisailam, Mantralayam and Yaganti.",
+                   "తిరుమల ఆలయం సమీపంలోని ప్రదేశాలు, ఉత్సవ ప్రకటనలు, శ్రీశైలం, మంత్రాలయం, యాగంటి సమాచారం."),
     "tirumala": ("Tirumala darshan: how to book TTD tickets, and TTD news", "తిరుమల దర్శనం: టీటీడీ టికెట్లు ఎలా బుక్ చేయాలి, టీటీడీ వార్తలు",
                  "How to get Tirumala darshan: free SSD tokens, ₹300 special entry, seniors, sevas and rooms; when TTD opens bookings; and the latest TTD news.",
                  "తిరుమల దర్శనం ఎలా: ఉచిత ఎస్ఎస్‌డీ టోకెన్లు, ₹300 ప్రత్యేక ప్రవేశం, వృద్ధులు, సేవలు, గదులు; టీటీడీ బుకింగ్ తేదీలు; తాజా టీటీడీ వార్తలు."),
@@ -301,7 +304,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "services": {0}, "notices": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "gold": {0}, "links": {0}, "pin": {0},
 }
 
