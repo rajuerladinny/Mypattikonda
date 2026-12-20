@@ -199,3 +199,48 @@ def test_independent_note_in_page_text_and_site_data():
         site = next(j for j in seo.build("/", db, "en").jsonld if j.get("@type") == "WebSite")
         assert "independent" in site["description"] and "disambiguatingDescription" in site
         assert "independent site" not in seo.build("/buses", db, "en").body
+
+
+def test_area_lists_fill_bengaluru_shops_schools_and_doctors_for_search(client, site, db):
+    """The Kodigehalli lists live in area_places, not places: the pages must not look empty to search engines."""
+    from sqlalchemy import update
+
+    from app import area_places, locations
+    from app.models import Location
+
+    db.execute(update(Location).where(Location.slug == "bengaluru").values(status="published"))
+    db.commit()
+    locations.refresh(db)
+    xml = client.get("/sitemap.xml").text
+    assert "/bengaluru/shops</loc>" not in xml  # nothing loaded yet
+    area_places.sync(db)
+    xml = client.get("/sitemap.xml").text
+    for head in ("shops", "education", "doctors"):
+        assert f"<loc>https://pattikonda.example/bengaluru/{head}</loc>" in xml, head
+        assert f"<loc>https://pattikonda.example/bengaluru/{head}?lang=kn</loc>" in xml, head
+        page = client.get(f"/bengaluru/{head}").text
+        assert 'name="robots"' not in page, head
+        assert "Kodigehalli" in re.search(r"<title>(.*?)</title>", page).group(1), head
+        root = re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)
+        assert "near Kodigehalli, KR Puram</h2>" in root and "OpenStreetMap" in root, head
+        lists = [d for d in _jsonld(page) if d["@type"] == "ItemList"]
+        assert lists and lists[0]["itemListElement"], head
+    shops = client.get("/bengaluru/shops").text
+    assert "Restaurants and tiffin centres near Kodigehalli" in shops and "Hospitals and clinics near" not in shops
+    assert '"@type": "Restaurant"' in shops or '"@type":"Restaurant"' in shops
+    schools = client.get("/bengaluru/education").text
+    assert "<h2>Schools near Kodigehalli" in schools
+    assert "Pharmacies and medical stores near Kodigehalli" in client.get("/bengaluru/doctors").text
+    kn = client.get("/bengaluru/shops?lang=kn").text
+    assert "ಕೊಡಿಗೇಹಳ್ಳಿ" in re.search(r"<title>(.*?)</title>", kn).group(1)
+    # A place residents marked closed leaves the page.
+    with locations.using(locations.get("bengaluru")):
+        from app.models import AreaPlace
+        from sqlalchemy import select
+        first = db.scalars(select(AreaPlace).where(AreaPlace.category == "restaurants").order_by(AreaPlace.band, AreaPlace.name)).first()
+        name = first.name
+        first.gone_on = svc.local_today()
+        db.commit()
+    assert f"<li>{name} " not in client.get("/bengaluru/shops").text.replace("&amp;", "&")
+    # Pattikonda pages are unchanged.
+    assert "Kodigehalli" not in client.get("/shops").text
