@@ -1,3 +1,4 @@
+import { DwaraLink } from "../components/DwaraWindow";
 import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
 import { WeatherWarnings } from "../components/Weather";
 import { HealthAlert } from "../components/HealthAlert";
@@ -156,6 +157,7 @@ export function Home() {
       <WelcomeTour />
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
+      {has("/tirumala") && <DwaraLink />}
       {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />

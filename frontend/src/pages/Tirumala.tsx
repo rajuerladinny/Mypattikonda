@@ -1,3 +1,5 @@
+import { DwaraGuide } from "../components/DwaraGuide";
+import { useDwaraWindow } from "../components/DwaraWindow";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, request } from "../api";
@@ -67,6 +69,7 @@ const TIPS: T3[] = [
 ];
 
 export function Tirumala() {
+  const festival = useDwaraWindow();
   const { lang, locale, t } = useLang();
   const i = lang === "en" ? 0 : lang === "te" ? 1 : 2;
   const T = (x: T3) => x[i];
@@ -87,6 +90,7 @@ export function Tirumala() {
     <div className="wrap" style={{ maxWidth: 860 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {T(["Tirumala", "తిరుమల", "ತಿರುಮಲ"])}</nav>
       <h1>🛕 {T(["Tirumala darshan", "తిరుమల దర్శనం", "ತಿರುಮಲ ದರ್ಶನ"])}</h1>
+      {festival && <DwaraGuide />}
       <p className="muted">{T(["How to get darshan and book TTD tickets, when bookings open, and the latest TTD news. We don't sell tickets: every booking is on TTD's own site.",
         "దర్శనం ఎలా పొందాలి, టీటీడీ టికెట్లు ఎలా బుక్ చేయాలి, బుకింగ్ ఎప్పుడు తెరుస్తారు, తాజా టీటీడీ వార్తలు. మేము టికెట్లు అమ్మం: బుకింగ్ అంతా టీటీడీ సైట్‌లోనే.",
         "ದರ್ಶನ ಹೇಗೆ ಪಡೆಯುವುದು, ಟಿಟಿಡಿ ಟಿಕೆಟ್ ಹೇಗೆ ಬುಕ್ ಮಾಡುವುದು, ಬುಕಿಂಗ್ ಯಾವಾಗ ತೆರೆಯುತ್ತದೆ, ಇತ್ತೀಚಿನ ಟಿಟಿಡಿ ಸುದ್ದಿ. ನಾವು ಟಿಕೆಟ್ ಮಾರುವುದಿಲ್ಲ: ಎಲ್ಲಾ ಬುಕಿಂಗ್ ಟಿಟಿಡಿ ಸೈಟ್‌ನಲ್ಲೇ."])}</p>
@@ -135,6 +139,7 @@ export function Tirumala() {
         </section>
       )}
 
+      {!festival && (
       <section aria-labelledby="ways-h">
         <h2 id="ways-h">{T(["Ways to get darshan", "దర్శనం పొందే మార్గాలు", "ದರ್ಶನ ಪಡೆಯುವ ಮಾರ್ಗಗಳು"])}</h2>
         <div className="grid gap-3 sm:grid-cols-2">{WAYS.map((w) => (
@@ -143,7 +148,7 @@ export function Tirumala() {
             <p className="small">{T(w.body)}</p>
             <p className="small" style={{ marginBottom: 0 }}><strong>{T(["How", "ఎలా", "ಹೇಗೆ"])}:</strong> {T(w.how)}</p>
           </article>))}</div>
-      </section>
+      </section>)}
 
       <section aria-labelledby="tips-h">
         <h2 id="tips-h">{T(["Before you go", "వెళ్లే ముందు", "ಹೋಗುವ ಮೊದಲು"])}</h2>
