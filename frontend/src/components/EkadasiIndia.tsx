@@ -30,7 +30,7 @@ const TEMPLES: Temple[] = [
     text: ["Vaikunta Ekadasi in the month of Margazhi draws large crowds of pilgrims to one of Chennai's oldest temples.",
       "మార్గళి మాసంలో వచ్చే వైకుంఠ ఏకాదశికి చెన్నైలోని ఈ అతి పురాతన ఆలయానికి భక్తులు పెద్ద సంఖ్యలో వస్తారు.",
       "ಮಾರ್ಗಳಿ ಮಾಸದ ವೈಕುಂಠ ಏಕಾದಶಿಗೆ ಚೆನ್ನೈನ ಈ ಅತಿ ಪುರಾತನ ದೇವಾಲಯಕ್ಕೆ ಭಕ್ತರು ದೊಡ್ಡ ಸಂಖ್ಯೆಯಲ್ಲಿ ಬರುತ್ತಾರೆ."],
-    href: "https://en.wikipedia.org/wiki/Parthasarathy_Temple,_Chennai", site: ["About the temple", "ఆలయం గురించి", "ದೇವಾಲಯದ ಬಗ್ಗೆ"] },
+    href: "https://parthasarathy.hrce.tn.gov.in/hrcehome/index_temple.php?tid=5", site: ["Official temple website", "ఆలయ అధికారిక వెబ్‌సైట్", "ಅಧಿಕೃತ ದೇವಾಲಯದ ವೆಬ್‌ಸೈಟ್"] },
 ];
 
 export function EkadasiIndia() {
