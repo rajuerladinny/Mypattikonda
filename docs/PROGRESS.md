@@ -993,4 +993,7 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - **Area spellings.** "Bellandur"/"Bellanduru", "JP Nagar"/"J.P Nagar", "Shanti Nagar"/"Shanthinagar" and 11 more
   pairs (centres within 2.5 km) now share one page (718 → 704 pages); the usual English spelling wins
   ("Bellandur", "Rajarajeshwari Nagar") and the other address redirects (301). Same names far apart (two
-  "Ambedkar Nagar"s) stay separate. "Adugodi" and "A Adugodi" are different places and both keep their pages.
+  "Ambedkar Nagar"s) stay separate.
+- **Owner's corrections of area names** (`area_places.AREA_FIXES`): "A Adugodi" is not a place, it is Adugodi
+  (near Koramangala). It leaves "choose your area" and the area pages (`/near/a-adugodi` redirects to
+  `/near/adugodi`), and its 60 places are labelled Adugodi. The city import applies the same list.

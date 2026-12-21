@@ -200,6 +200,19 @@ def section_groups(db: Session, section: str, per_group: int = 25) -> list[tuple
 # any point in the city, merging in the area lists (which win: they carry the checks and the OSM places).
 
 CITY = DATA / "city"
+
+# Area names in the map data that the owner corrected: the wrong name → the real area. The wrong one leaves the
+# "choose your area" list and the area pages (its old address redirects), and places labelled with it get the real one.
+AREA_FIXES = {"A Adugodi": "Adugodi"}
+
+
+def fix_areas(data: dict) -> dict:
+    """A city file with AREA_FIXES applied (scripts/city_import.py writes files this way; older files are fixed here)."""
+    data["localities"] = [loc for loc in data.get("localities", []) if loc["name"] not in AREA_FIXES]
+    for p in data.get("places", []):
+        if p.get("area") in AREA_FIXES:
+            p["area"] = AREA_FIXES[p["area"]]
+    return data
 NEARBY_MAX_M = 5000
 
 
@@ -210,7 +223,7 @@ def city_files() -> dict[str, dict]:
     out = {}
     for path in sorted(CITY.glob("*.json.gz")) if CITY.is_dir() else []:
         with gzip.open(path, "rt", encoding="utf-8") as fh:
-            data = json.load(fh)
+            data = fix_areas(json.load(fh))
         out[data["area"]] = data
     return out
 
@@ -224,7 +237,7 @@ def _city_meta() -> tuple[dict, ...]:
     out = []
     for path in sorted(CITY.glob("*.json.gz")) if CITY.is_dir() else []:
         with gzip.open(path, "rt", encoding="utf-8") as fh:
-            data = json.load(fh)
+            data = fix_areas(json.load(fh))
         out.append({k: v for k, v in data.items() if k != "places"} | {"count": len(data["places"])})
     return tuple(out)
 
@@ -399,7 +412,8 @@ def _alias_key(name: str) -> str:
 def near_alias(db: Session, slug: str) -> str | None:
     """The page an area's other spelling was folded into (for a redirect), or None."""
     near_pages(db)
-    return _near_alias.get(locations.here().slug, {}).get(slug)
+    fixed = next((slugify(good) for bad, good in AREA_FIXES.items() if slugify(bad) == slug), None)
+    return fixed or _near_alias.get(locations.here().slug, {}).get(slug)
 
 
 def near_pages(db: Session) -> list[dict]:

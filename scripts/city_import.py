@@ -196,6 +196,9 @@ def main() -> None:
             "notes": ["OpenStreetMap © OpenStreetMap contributors (ODbL).",
                       "Overture Maps Places (CDLA-Permissive-2.0; Apache-2.0 / CC0 for some records)."],
             "localities": picker(locs, anchor, radius_m), "places": places}
+    from app.area_places import fix_areas  # the owner's corrections of area names ("A Adugodi" is Adugodi)
+
+    data = fix_areas(data)
     with gzip.open(out, "wt", encoding="utf-8", compresslevel=9) as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"wrote {out}: {len(places)} places, {len(data['localities'])} localities, {out.stat().st_size / 1e6:.1f} MB")
