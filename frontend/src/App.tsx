@@ -4,6 +4,7 @@ import { ConsentBanner } from "./components/ConsentBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
 import { ScriptTyping } from "./components/ScriptTyping";
+import { MyOoru } from "./components/MyOoru";
 import { Header } from "./components/Header";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { useLang } from "./i18n";
@@ -79,7 +80,7 @@ function PageShell({ children }: { children: ReactNode }) {
         <div className="btn-row"><button className="btn" onClick={retry}>{pick("Try again", "మళ్ళీ ప్రయత్నించండి")}</button>
           <a className="btn btn-secondary" href={townPath("/")}>{pick("Home", "హోమ్")}</a></div>
       </div>)}>
-      <Suspense fallback={<div className="wrap skeleton" aria-busy="true" style={{ height: 240, marginTop: 32 }} />}>{children}</Suspense>
+      <Suspense fallback={<div className="wrap skeleton" role="status" aria-label={pick("Loading", "లోడ్ అవుతోంది")} aria-busy="true" style={{ height: 240, marginTop: 32 }} />}>{children}</Suspense>
     </ErrorBoundary>
   );
 }
@@ -239,6 +240,7 @@ export function App() {
         </Routes>
         </PageShell>
       </main>
+      <MyOoru navigationOnly />
       <Footer />
       <ScriptTyping />
       <ConsentBanner />

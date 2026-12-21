@@ -132,3 +132,24 @@
   /* editor tables scroll sideways on phones instead of squashing columns */
   .table-scroll > .admin-table { @apply min-w-[640px]; }
 }
+
+/* Shared surfaces follow the device. Keep white text on solid action buttons
+   separate from white page surfaces. Preserve photos and map tiles. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper:#14271f; --cream:#0c1b16; --mist:#203a2e; --line:#395649;
+    --ink:#f1faf5; --ink-2:#bdd1c5;
+    --color-ink:var(--ink); --color-ink-2:var(--ink-2);
+    --color-cream:var(--cream); --color-sand:var(--mist); --color-clay:var(--line);
+  }
+  body { background:var(--cream); color:var(--ink) }
+  .site-header, .bg-white, .panel:not(.panel-mist), .card, .stat, .btn-secondary {
+    background-color:var(--paper); color:var(--ink); border-color:var(--line)
+  }
+  .site-header :is(button,a):hover, .btn-secondary:hover { color:#103624; background:#c6f1d9 }
+  a:where(:not([class])) { color:#a4edc8 }
+  .bg-leaf-50, .tag-ok, .notice, .success, .error-box, .btn-on-dark { color:#173629 }
+  .skeleton, .hs-skeleton { background-image:linear-gradient(90deg,var(--mist),#345547,var(--mist)) }
+  .site-header input, .field input, .field select, .field textarea { background:var(--paper); color:var(--ink) }
+}

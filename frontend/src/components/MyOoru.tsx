@@ -1,11 +1,14 @@
-import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { lazy, Suspense, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { toggle, update, useResident } from "../resident";
 import { useSections } from "../sections";
 import { areaName, useAreas, useMyArea } from "./AreaBar";
+import { useFavourites } from "./favourites";
 import "./my-ooru.css";
+
+const StarSuggestions = lazy(() => import("./StarSuggestions").catch(() => ({ default: () => null })));
 
 const paths = {
   home: "M3 11 12 3l9 8v10h-6v-7H9v7H3Z",
@@ -28,14 +31,16 @@ function Icon({ id }: { id: keyof typeof paths }) {
     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[id]} /></svg>;
 }
 
-export function MyOoru() {
+export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean }) {
+  const { pathname, hash } = useLocation();
+  const stars = useFavourites();
   const { lang } = useLang();
   const { town } = useOoru();
   const { has } = useSections();
   const [area] = useMyArea();
   const chosen = useAreas().find(a => a.slug === area);
   const prefs = useResident();
-  const [view, setView] = useState<"home" | "mine" | "edit">("home");
+  const [view, setView] = useState<"home" | "mine" | "edit">(hash === "#my-ooru" ? "mine" : "home");
   const heading = useRef<HTMLHeadingElement>(null);
   const switchView = (next: typeof view) => {
     setView(next);
@@ -62,14 +67,37 @@ export function MyOoru() {
   const title = t("My shortcuts","నా షార్ట్‌కట్‌లు","ನನ್ನ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು");
   const nearby = town.slug === "bengaluru" && (!chosen || chosen.slug === "kodigehalli-kr-puram")
     ? "/map?pilot=kodigehalli&view=list" : chosen ? "/shops?area=" + encodeURIComponent(chosen.slug) : "/map";
-  return <section className="wrap mo-home" aria-label={mine} data-testid="my-ooru">
-    <div className="mo-panel">
+  const related = {
+    shops: ["/offers", t("Local offers","స్థానిక ఆఫర్లు","ಸ್ಥಳೀಯ ಕೊಡುಗೆಗಳು")],
+    journey: ["/trains", t("Trains","రైళ్లు","ರೈಲುಗಳು")],
+    weather: ["/alerts", t("Local alerts","స్థానిక హెచ్చరికలు","ಸ್ಥಳೀಯ ಎಚ್ಚರಿಕೆಗಳು")],
+    prices: ["/farmers", t("For farmers","రైతుల కోసం","ರೈತರಿಗೆ")],
+    notices: ["/events", t("Events","కార్యక్రమాలు","ಕಾರ್ಯಕ್ರಮಗಳು")],
+    services: ["/directory", t("Directory","డైరెక్టరీ","ಡೈರೆಕ್ಟರಿ")],
+    pilgrimage: ["/temples", t("Temples","ఆలయాలు","ದೇವಾಲಯಗಳು")],
+    buses: ["/journey", t("Plan a trip","ప్రయాణ ప్రణాళిక","ಪ್ರಯಾಣ ಯೋಜನೆ")],
+    health: ["/emergency", t("Emergency contacts","అత్యవసర నంబర్లు","ತುರ್ತು ಸಂಖ್ಯೆಗಳು")],
+  };
+  const suggestions = picked.flatMap(x => {
+    const [to, label] = related[x.id];
+    return has(to) && !tiles.some(tile => tile.to === to) ? [{ to, label, source: x.name }] : [];
+  }).slice(0, 2);
+  const pilot = town.slug === "bengaluru" && (!chosen || chosen.slug === "kodigehalli-kr-puram");
+  const navigation = (
       <nav aria-label={t("Quick navigation","త్వరిత నావిగేషన్","ತ್ವರಿತ ನ್ಯಾವಿಗೇಷನ್")}>
-        <button aria-pressed={view !== "mine"} onClick={() => switchView("home")}><Icon id="home" />{t("Home","హోమ్","ಮುಖಪುಟ")}</button>
-        <Link to={nearby}><Icon id="nearby" />{t("Nearby","సమీపంలో","ಹತ್ತಿರ")}</Link>
-        <Link to="/board"><Icon id="people" />{t("Community","సమాజం","ಸಮುದಾಯ")}</Link>
-        <button aria-pressed={view === "mine"} onClick={() => switchView("mine")}><Icon id="saved" />{mine}</button>
+        {navigationOnly ? <Link to="/"><Icon id="home" />{t("Home","హోమ్","ಮುಖಪುಟ")}</Link> :
+        <button aria-pressed={view !== "mine"} onClick={() => switchView("home")}><Icon id="home" />{t("Home","హోమ్","ಮುಖಪುಟ")}</button>}
+        <Link to={nearby} aria-current={navigationOnly && pathname === "/map" ? "page" : undefined}><Icon id="nearby" />{t("Nearby","సమీపంలో","ಹತ್ತಿರ")}</Link>
+        <Link to="/board" aria-current={pathname === "/board" ? "page" : undefined}><Icon id="people" />{t("Community","సమాజం","ಸಮುದಾಯ")}</Link>
+        {navigationOnly ? <Link to="/#my-ooru"><Icon id="saved" />{mine}</Link> :
+        <button aria-pressed={view === "mine"} onClick={() => switchView("mine")}><Icon id="saved" />{mine}</button>}
       </nav>
+  );
+  if (navigationOnly) return pathname === "/" || pathname.startsWith("/admin") ? null :
+    <div className="wrap mo-home"><div className="mo-panel">{navigation}</div></div>;
+  return <section id="my-ooru" className="wrap mo-home" aria-label={mine} data-testid="my-ooru">
+    <div className="mo-panel">
+      {navigation}
       <div className="mo-body">
         {view === "home" && <>
           <div className="mo-line"><h2 ref={heading} tabIndex={-1}>{title}</h2>
@@ -80,6 +108,10 @@ export function MyOoru() {
           {chosen && <p>{areaName(chosen, lang)}</p>}
           <div className="mo-tiles">{tiles.map(x => <Link key={x.id} to={x.to}>
             <span><Icon id={x.id} /></span>{x.name}</Link>)}</div>
+          {!!suggestions.length && <div className="mo-suggest">
+            <h3>{t("Based on your shortcuts","మీ షార్ట్‌కట్‌ల ఆధారంగా","ನಿಮ್ಮ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳ ಆಧಾರದಲ್ಲಿ")}</h3>
+            {suggestions.map(s => <Link key={s.to} to={s.to}><small>{s.source}</small>{s.label} →</Link>)}
+          </div>}
         </>}
         {view === "edit" && <>
           <div className="mo-line"><h2 ref={heading} tabIndex={-1}>{title}</h2><span aria-live="polite">{draft.length} / 4</span></div>
@@ -100,6 +132,9 @@ export function MyOoru() {
           {prefs.saved.map(x => <div className="mo-line" key={x.slug}><Link to={x.path}>{x.name}</Link>
             <button onClick={() => update({saved: prefs.saved.filter(s => s.slug !== x.slug)})}>
               {t("Remove","తొలగించు","ತೆಗೆದುಹಾಕಿ")}</button></div>)}
+          {pilot && stars.length > 0 && <Suspense fallback={<div className="skeleton" aria-busy="true" style={{height:88}} />}>
+            <StarSuggestions stars={stars} />
+          </Suspense>}
           {town.slug === "bengaluru" && <Link className="mo-more" to="/neighbourhood">{t("Neighbourhood dashboard","పరిసరాల సమాచారం","ನೆರೆಹೊರೆಯ ಮಾಹಿತಿ")} →</Link>}
           <div className="mo-line"><h2>{t("Recently viewed","ఇటీవల చూసినవి","ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದು")}</h2>
             {!!prefs.viewed.length && <button onClick={() => update({viewed: []})}>{t("Clear","తొలగించు","ಅಳಿಸಿ")}</button>}
