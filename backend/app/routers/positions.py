@@ -154,7 +154,8 @@ def near_areas(db: Session = Depends(get_db)) -> dict:
 @router.get("/near/{slug}")
 def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     """An area page (B3): the neighbourhood, how many places of each everyday category are around it, nearby areas."""
-    page = area_places.near_page(db, slug) if re.fullmatch(r"[a-z0-9-]{1,80}", slug) else None
+    ok = re.fullmatch(r"[a-z0-9-]{1,80}", slug)
+    page = area_places.near_page(db, area_places.near_alias(db, slug) or slug) if ok else None
     if page is None:
         raise HTTPException(404, "No page for this area.")
     exact = area_places.nearby_summary(db, page["lat"], page["lon"], area_places.NEAR_RADIUS_M)["counts"]

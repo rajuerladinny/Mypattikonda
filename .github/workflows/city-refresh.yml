@@ -1,13 +1,19 @@
 name: City refresh
 
 # Once a month: rebuild the Bengaluru city list (data/places/city/bengaluru.json.gz) from the newest Overture Maps
-# release and open a pull request with a summary (new, gone, moved places per category). Nothing reaches the site
-# until the owner merges it. Overture publishes mid-month, so this runs on the 22nd (08:15 IST); it can also be
-# started by hand from the Actions tab. If there is no new release it stops without changes.
+# release and OpenStreetMap (fetched tile by tile from the public Overpass server, which answers GitHub's machines
+# but not Claude's build container), and open a pull request with a summary (new, gone, moved places per category).
+# Nothing reaches the site until the owner merges it. Overture publishes mid-month, so this runs on the 22nd
+# (08:15 IST); it can also be started by hand from the Actions tab.
 on:
   schedule:
     - cron: "45 2 22 * *"
   workflow_dispatch:
+    inputs:
+      osm:
+        description: "Also fetch OpenStreetMap (about 30 minutes)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write       # push the data branch
@@ -21,7 +27,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,8 +37,12 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install
         run: pip install -r backend/requirements.txt pyarrow
-      - name: Refresh from the newest Overture release
-        run: python scripts/city_refresh.py --town bengaluru --summary "$RUNNER_TEMP/refresh.md"
+      - name: Refresh from the newest Overture release and OpenStreetMap
+        env:
+          WITH_OSM: ${{ github.event_name == 'schedule' || inputs.osm }}
+        run: |
+          python scripts/city_refresh.py --town bengaluru --summary "$RUNNER_TEMP/refresh.md" \
+            $([ "$WITH_OSM" = "true" ] && echo --fetch-osm)
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,14 +52,14 @@ jobs:
             exit 0
           fi
           release=$(python -c "import gzip,json;print(json.load(gzip.open('data/places/city/bengaluru.json.gz'))['release'])")
-          branch="data/city-refresh-$release"
+          branch="data/city-refresh-$release-$(date +%Y%m%d)"
           git switch -c "$branch"
           git add data/places/city
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Bengaluru city list: Overture release $release"
+            commit -m "Bengaluru city list: Overture release $release and OpenStreetMap"
           git push origin "$branch"
           cat "$RUNNER_TEMP/refresh.md" >> "$GITHUB_STEP_SUMMARY"
-          if gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Monthly refresh: Bengaluru places (Overture $release)" \
+          if gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Monthly refresh: Bengaluru places (Overture $release, OpenStreetMap $(date "+%-d %b"))" \
                -f head="$branch" -f base=main -F body=@"$RUNNER_TEMP/refresh.md" --jq .html_url; then
             gh workflow run ci.yml --ref "$branch"
           else

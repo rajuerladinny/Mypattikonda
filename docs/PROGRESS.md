@@ -978,3 +978,19 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - **All areas page** `/bengaluru/near`: the 718 area pages A to Z, with English/Kannada search, popular areas and a
   letter bar; server-rendered for search engines (in the sitemap, Kannada alternate), linked from every area page
   (breadcrumb and footer link) and from "Where are you?" ("Browse all areas, A to Z"). API: `GET /api/near`.
+
+## Whole of Bengaluru, step B4: OpenStreetMap in the city list, and one page per area spelling
+
+- **OpenStreetMap for the whole city.** `scripts/city_refresh.py --fetch-osm` fetches OSM tile by tile
+  (`scripts/osm_tiles.py`, public Overpass server) and merges it with Overture: the same place in both keeps OSM's
+  position; OSM-only places (small shops, bus stops, apartment blocks) join the list. Overpass refuses Claude's build
+  container, so the monthly GitHub job (`.github/workflows/city-refresh.yml`) does it; it can also be started by hand
+  (Actions → City refresh → Run workflow). If OSM can't be fetched and the current list has OSM places, nothing is
+  written (no place is dropped).
+- **Ids kept across sources.** A place that comes back under another id (Overture renumbering, or OSM's id after a
+  merge) keeps its old id when the name matches loosely within 150 m, so saved positions stay. Tried with an OSM
+  download of north-east Bengaluru: +3,303 OSM positions, 608 ids kept, only 62 places gone.
+- **Area spellings.** "Bellandur"/"Bellanduru", "JP Nagar"/"J.P Nagar", "Shanti Nagar"/"Shanthinagar" and 11 more
+  pairs (centres within 2.5 km) now share one page (718 → 704 pages); the usual English spelling wins
+  ("Bellandur", "Rajarajeshwari Nagar") and the other address redirects (301). Same names far apart (two
+  "Ambedkar Nagar"s) stay separate. "Adugodi" and "A Adugodi" are different places and both keep their pages.

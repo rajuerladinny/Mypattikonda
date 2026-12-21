@@ -308,5 +308,11 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
     if (alias := ALIASES.get(path.strip("/"))) is not None:
         query = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(locations.path(alias) + query, status_code=301)
+    if (m := re.fullmatch(r"near/([a-z0-9-]{1,80})(/[a-z-]{1,40})?/?", path)) is not None:
+        from .. import area_places
+
+        if (to := area_places.near_alias(db, m.group(1))) is not None:  # another spelling of an area with a page
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(locations.path(f"/near/{to}{m.group(2) or ''}") + query, status_code=301)
     body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"))
     return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache"})

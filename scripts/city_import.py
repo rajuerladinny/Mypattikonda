@@ -162,6 +162,8 @@ def main() -> None:
     anchor = tuple(float(x) for x in a.anchor.split(","))
     radius_m = int(a.radius * 1000 * math.sqrt(2))  # the fetched square's corners
     elements = json.loads(a.osm.read_text(encoding="utf-8")) if a.osm else []
+    if isinstance(elements, dict):  # a raw Overpass answer rather than scripts/osm_tiles.py's list
+        elements = elements.get("elements", [])
     locs = localities(elements, a.localities)
     lgrid: dict = defaultdict(list)
     for loc in locs:
@@ -186,6 +188,7 @@ def main() -> None:
     data = {"area": f"{a.town}-city", "town": a.town, "kind": "city",
             "anchor": {"name": a.name, "lat": anchor[0], "lon": anchor[1]}, "radius_km": a.radius,
             **({"release": a.release} if a.release else {}),
+            **({"osm_date": date.today().isoformat()} if elements else {}),
             "about": f"{a.name}: places within about {a.radius:g} km of the centre, imported on {date.today().isoformat()} from "
                      "OpenStreetMap and Overture Maps Places by scripts/city_import.py"
                      f"{' (Overture release ' + a.release + ')' if a.release else ''}. Positions only; not visited or "

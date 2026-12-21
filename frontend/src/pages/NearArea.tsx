@@ -42,6 +42,11 @@ export function NearArea() {
   const label = category ? NEAR_LABELS[category]?.[kn ? 1 : 0] : undefined;
   useTitle(area ? (label ? (kn ? `${name} ಬಳಿಯ ${label}` : `${label} near ${name}`) : (kn ? `${name} ಬಳಿ` : `Near ${name}`)) : "");
 
+  // Another spelling of an area ("Bellanduru") answers with the area's page ("bellandur"): show its own address.
+  useEffect(() => {
+    if (area && area.slug !== slug) navigate(`/near/${area.slug}${category ? "/" + category : ""}`, { replace: true });
+  }, [area?.slug, slug]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Opening an area page measures from that area (once per area; the visitor can Change it back).
   useEffect(() => {
     if (area && home.id !== AREA_PREFIX + area.name.toLowerCase()) saveArea(area);
