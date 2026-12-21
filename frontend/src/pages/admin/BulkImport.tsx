@@ -10,8 +10,8 @@ import { ta } from "./adminLang";
 interface Result { dry_run: boolean; added: { line: number; name: string; slug?: string; number?: string }[]; problems: { line: number; name: string; problem: string }[] }
 
 const SAMPLES = {
-  places: "name_en,name_te,category,area,landmark,phone,whatsapp,opening_hours,latitude,longitude,source\n"
-    + "Sri Lakshmi Medicals,శ్రీ లక్ష్మి మెడికల్స్,pharmacies,,Near bus stand,08512 250000,,Mon-Sat 09:00-21:00,,,Visited 3 Dec\n",
+  places: "name_en,name_te,category,area,landmark,phone,whatsapp,opening_hours,latitude,longitude,source,source_id\n"
+    + "Sri Lakshmi Medicals,శ్రీ లక్ష్మి మెడికల్స్,pharmacies,,Near bus stand,08512 250000,,Mon-Sat 09:00-21:00,,,Town survey,branch-001\n",
   numbers: "label_en,label_te,number,scope,is_emergency,note_en\nTown police station,పోలీస్ స్టేషన్,08512 250000,local,yes,Checked by phone 3 Dec\n",
 };
 
@@ -28,7 +28,7 @@ export function BulkImport({ kind }: { kind: "places" | "numbers" }) {
       <summary><strong>📥 {ta("Bulk import")}</strong>: {what} · {town.name_en}</summary>
       <p className="muted">{ta("Keep a sheet in Google Sheets or Excel, download it as CSV, and paste it here. The first line must be the column names. Rows are added as drafts in this town: check each one and publish it.")}</p>
       <p className="small">{ta("Columns")}: <code>{SAMPLES[kind].split("\n")[0]}</code>
-        {kind === "places" && <> · {ta("category and area use their address (slug), e.g. pharmacies, whitefield")}</>}</p>
+        {kind === "places" && <> · {ta("category and area use their address (slug), e.g. pharmacies, whitefield")} · Use the same source and source_id for each repeat import. Give separate branches different IDs.</>}</p>
       <div className="field"><label htmlFor={`imp-${kind}`}>CSV</label>
         <textarea id={`imp-${kind}`} className="input" rows={8} value={csv} placeholder={SAMPLES[kind]} onChange={(e) => { setCsv(e.target.value); setResult(null); }}
           style={{ fontFamily: "monospace", fontSize: 13 }} /></div>

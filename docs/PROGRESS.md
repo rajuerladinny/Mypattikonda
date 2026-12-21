@@ -1101,3 +1101,11 @@ Telugu cities:
 - Use the same Bengaluru alias groups for submitted directory, city, neighbourhood and resident-tip searches. Keep apartment directions local. Q-Mart retains its resident landmark without an assumed distance.
 - Include corrected pins in Nearby even when imported coordinates were outside the circle or missing. Exercise 2,999 m and 3,001 m from Sowmya Sankalp, moved pins, hidden records and a wider 5 km query with synthetic fixtures.
 - Read explicit daily AM/PM ranges from existing schedules. No new hours or positions were inferred. Broader coverage still requires posted source data.
+
+## M3 · Listing quality
+
+- M1 recovery and monitoring (#272–273) and M2 city search through aliases and radius consistency (#274–277) merged. M1 notifications, provider trends and M2 recent queries and broader transliteration remain open.
+- Migration 0089 adds optional town-scoped import identity and field reviews on places. Existing rows have no import key. Check older imports manually before resubmitting. An unchanged CSV row or the same source and source_id is skipped after its first keyed import. A changed row without a stable key may become a separate draft.
+- Editor → Listing quality shows draft and published listings by category, current field evidence, pending claims, owner changes and corrections. Map closures stay separate from directory identities. Existing Inbox, Shop owners and Activity handle decisions and undo.
+- Check names, contact details, hours or map coordinates separately. Source and date appear on public details, with private reasons kept in the editor. Changed values invalidate checks. After 90 days a reviewed schedule needs a new check. General listing verification cannot confirm individual fields.
+- Next validate deployment, link older imports carefully, expand localisation of editor controls and continue with M4 personalised home.

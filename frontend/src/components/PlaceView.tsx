@@ -73,6 +73,24 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           {place.verified && <span className="tag tag-ok">{t("place.checked")}</span>}
           {place.is_fictional && <span className="tag tag-demo">{t("place.sampleListing")}</span>}
         </div>
+        {!!place.field_checks?.length && <section className="my-3 rounded-xl border border-stone-200 bg-white p-3 text-sm">
+          <strong>{lang === "kn" ? "ವಿವರಗಳ ಪರಿಶೀಲನೆ" : pick("Listing checks", "వివరాల తనిఖీ")}</strong>
+          {place.field_checks.map(check => {
+            const labels: Record<string, string[]> = {
+              name: ["Name", "పేరు", "ಹೆಸರು"], contact: ["Contact", "సంప్రదింపు", "ಸಂಪರ್ಕ"],
+              hours: ["Hours", "పని వేళలు", "ಸಮಯ"], pin: ["Map pin", "మ్యాప్ పిన్", "ನಕ್ಷೆ ಪಿನ್"],
+              editor: ["Editor", "ఎడిటర్", "ಸಂಪಾದಕ"], owner: ["Owner", "యజమాని", "ಮಾಲೀಕ"],
+              resident: ["Resident", "నివాసి", "ನಿವಾಸಿ"], review: ["Needs review", "తనిఖీ అవసరం", "ಪರಿಶೀಲನೆ ಅಗತ್ಯ"],
+            };
+            const label = (key: string) => labels[key]?.[lang === "kn" ? 2 : lang === "te" ? 1 : 0] ?? key;
+            return <div key={check.field} className="mt-1 flex flex-wrap justify-between gap-2">
+              <span>{label(check.field)}</span>
+              {check.state === "checked" && check.source && check.date
+                ? <span>{label(check.source)} · {formatDate(check.date, locale)}</span>
+                : <strong className="text-amber-800">{label("review")}</strong>}
+            </div>;
+          })}
+        </section>}
         {!preview && <PlaceOffers slug={place.slug} />}
         {!preview && WEDDING_CATEGORIES.includes(place.category.slug) && <EnquiryForm slug={place.slug} name={pick(place.name_en, place.name_te)} />}
         {!preview && place.category.slug === "function-halls" && <HallAvailability slug={place.slug} />}
