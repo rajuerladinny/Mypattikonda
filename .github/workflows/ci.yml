@@ -186,6 +186,13 @@ jobs:
       - name: Browser tests
         working-directory: frontend
         run: npm run e2e
+      - name: Search phone previews
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: search-phone-previews
+          path: frontend/search-previews/*.png
+          retention-days: 3
       - name: Server log
         if: failure()
         run: tail -100 "$RUNNER_TEMP/server.log"

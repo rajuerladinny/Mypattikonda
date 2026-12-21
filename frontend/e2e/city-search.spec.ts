@@ -114,3 +114,23 @@ test("a resident alias shows the landmark without an invented distance", async (
   await page.goto("/bengaluru/search?q=The+Daily+Shop&lang=en");
   await expect(page.getByTestId("kodigehalli-hits")).toContainText("ValueBasket");
 });
+
+test("phone previews of published search controls and local matches", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T06:30:00Z"));
+  const local = page.getByTestId("kodigehalli-hits");
+  for (const [query, name, file] of [
+    ["Q Mart", "Q-Mart", "Q-Mart"],
+    ["The Daily Shop", "ValueBasket", "ValueBasket"],
+    ["Khaaja Chowk", "Khaaja Chowk", "Open-now"],
+  ]) {
+    await page.goto("/bengaluru/search?q=" + encodeURIComponent(query) + "&lang=en");
+    await expect(local).toContainText(name);
+    if (file === "Open-now") {
+      await page.getByRole("button", { name: "Open now", exact: true }).click();
+      await expect(local).toContainText("Open · till 11 pm");
+    }
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    await page.screenshot({ path: "search-previews/" + file + ".png", animations: "disabled", scale: "css" });
+  }
+});
