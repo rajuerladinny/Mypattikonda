@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.osm_import import KEYS, RULES  # noqa: E402
 
-URL = "https://overpass-api.de/api/interpreter"
+# The main public Overpass server, then a second public instance (both listed on the OSM wiki) for retries.
+URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 
 
 def tile_query(s: float, w: float, n: float, e: float) -> str:
@@ -54,7 +55,12 @@ def main() -> None:
     s0, w0 = lat - a.radius * dlat, lon - a.radius * dlon
     part = a.out.with_suffix(a.out.suffix + ".part")
     done: dict[str, list[dict]] = json.loads(part.read_text()) if part.exists() else {}
-    client = httpx.Client(timeout=240, headers={"User-Agent": "mana-ooru-city-import/1.0 (+https://mana-ooru.com)"})
+    # IPv4 only: GitHub's runners have no IPv6 route, and the first address tried was IPv6 ("Network is unreachable").
+    client = httpx.Client(
+        timeout=240,
+        transport=httpx.HTTPTransport(local_address="0.0.0.0", retries=2),
+        headers={"User-Agent": "mana-ooru-city-import/1.0 (+https://mana-ooru.com)"},
+    )
     for i in range(steps):
         for j in range(steps):
             key = f"{i},{j}"
@@ -64,7 +70,7 @@ def main() -> None:
             q = tile_query(s, w, s + a.tile * dlat, w + a.tile * dlon)
             for attempt in range(4):
                 try:
-                    r = client.post(URL, data={"data": q})
+                    r = client.post(URLS[attempt % len(URLS)], data={"data": q})
                     r.raise_for_status()
                     data = r.json()
                     if "elements" not in data:
