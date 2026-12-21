@@ -1038,3 +1038,24 @@ After the move to Render Postgres the restore recreated the `public` schema as t
 in as another user of the same database, so it saw no tables ("no schema has been selected to create in") and the site
 returned 502. `app.backup` now re-grants the public schema, its tables and future tables to every login after a restore,
 and `FIX_GRANTS=1` on the backup job does only that, without touching data. The database accepts internal connections only.
+
+## Outage alarm, database health and Telugu city launch prep (21 Dec 2026)
+
+After the Neon outage (site down about 2 hours, noticed only from a screenshot):
+- **Outage alarm** `.github/workflows/uptime.yml`, run by GitHub every 10 minutes: `/api/health` must answer 200
+  (five tries, 30 s apart). A failed run makes GitHub email the owner (Settings → Notifications → Actions, email on).
+- **Morning check** (08:47 IST, and on "Run workflow"): the nightly backup is under 30 hours old, the database is
+  under 80% of its disk, and `www.mana-ooru.com` and `http://` both end at `https://mana-ooru.com/`.
+- **`GET /api/health/status`** (`app/ops.py`): database size against the plan's disk (`DB_LIMIT_GB`, default 5),
+  time and age of the last backup. The backup job records each backup in `site_settings["ops_status"]`.
+- **Database**: production now runs on Render Postgres `manaooru-db` (Basic-256mb, Singapore, PostgreSQL 17). The
+  website and the backup job use the same Internal Database URL. Restored from the 02:01 IST backup of 21 Dec.
+
+Telugu cities:
+- **Vijayawada and Visakhapatnam live as drafts** (PR #267): 4,097 and 5,342 places, 28 and 62 area pages.
+- **Market prices**: checked on data.gov.in. Agmarknet lists "Vijayawada APMC" under district **NTR**, not
+  Krishna, so the town now imports from NTR (existing databases are corrected once, only if they still say
+  Krishna). Visakhapatnam is "Visakhapatnam APMC" in district Visakhapatnam, already right.
+- **Launch checklist** `docs/CITY_LAUNCH.md` and **Telugu review sheets** `docs/telugu-review/<city>.csv`
+  (every area, its Telugu name now, whether it has a page, an empty column for the corrected name), made by
+  `python3 scripts/city_review.py`. Hyderabad 258, Vijayawada 92 and Visakhapatnam 90 areas have Telugu names.

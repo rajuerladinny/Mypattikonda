@@ -1,0 +1,53 @@
+name: Outage alarm
+
+# Checks the live site from GitHub's servers. A failed run makes GitHub send an email to the repository owner
+# (Settings → Notifications → Actions: "Send notifications for failed workflows only" must have Email ticked).
+#   every 10 minutes: the site and its database answer (/api/health), retried for about 2 minutes first
+#   every morning:    the nightly backup is under 30 hours old, the database is under 80% of its disk,
+#                     and www.mana-ooru.com and http:// both send visitors to https://mana-ooru.com
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+    - cron: "17 3 * * *" # 08:47 IST, after the 02:01 IST backup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+env:
+  SITE: https://mana-ooru.com
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Site and database answer
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -m 30 -w "%{http_code}" "$SITE/api/health" || true)
+            echo "try $i: /api/health $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 30
+          done
+          echo "::error::mana-ooru.com is down: /api/health answered $code five times in a row"
+          exit 1
+
+      - name: Backup, database size and redirects (morning run)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *'
+        run: |
+          fail=0
+          status=$(curl -s -m 30 "$SITE/api/health/status")
+          echo "$status"
+          echo "$status" | jq -e '.backup_ok' >/dev/null || { echo "::error::Last backup is missing or over 30 hours old ($(echo "$status" | jq -r '.last_backup_at'))"; fail=1; }
+          echo "$status" | jq -e '.size_ok' >/dev/null || { echo "::error::Database is at $(echo "$status" | jq -r '.db_used_pct')% of its disk"; fail=1; }
+          for url in https://www.mana-ooru.com/ http://www.mana-ooru.com/ http://mana-ooru.com/; do
+            final=$(curl -s -o /dev/null -L -m 30 -w "%{url_effective} %{http_code}" "$url" || true)
+            echo "$url -> $final"
+            case "$final" in "https://mana-ooru.com/ 200") ;; *) echo "::error::$url does not end at https://mana-ooru.com/ ($final)"; fail=1 ;; esac
+          done
+          exit $fail

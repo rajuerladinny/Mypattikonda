@@ -72,7 +72,7 @@ STARTER_LOCATIONS = (
     # Agmarknet still files its market under Krishna district.
     {"slug": "vijayawada", "name_en": "Vijayawada", "name_te": "విజయవాడ", "district": "NTR",
      "district_te": "ఎన్టీఆర్", "state": "Andhra Pradesh", "latitude": 16.5144, "longitude": 80.6192,
-     "mandi_market": "Vijayawada", "mandi_district": "Krishna", "kind": "city", "second_lang": "te",
+     "mandi_market": "Vijayawada", "mandi_district": "NTR", "kind": "city", "second_lang": "te",
      "status": "draft", "sort_order": 8},
     {"slug": "visakhapatnam", "name_en": "Visakhapatnam", "name_te": "విశాఖపట్నం", "district": "Visakhapatnam",
      "district_te": "విశాఖపట్నం", "state": "Andhra Pradesh", "latitude": 17.6939, "longitude": 83.2922,
@@ -95,12 +95,25 @@ STARTER_LOCATIONS = (
 )
 
 
+# Known mistakes in starter values that already reached a database: (slug, field, wrong value, right value). A row is
+# corrected only while it still holds the wrong value, so an editor's own change is never overwritten.
+STARTER_FIXES = (
+    # Agmarknet lists "Vijayawada APMC" under district NTR (split from Krishna in 2022), checked on data.gov.in.
+    ("vijayawada", "mandi_district", "Krishna", "NTR"),
+)
+
+
 def ensure_starter_locations(db: Session) -> None:
-    """Add the starter towns if they're missing (fresh databases and tests). Never edits existing ones."""
+    """Add the starter towns if they're missing (fresh databases and tests). Never edits existing ones, apart from the
+    narrow STARTER_FIXES."""
     have = set(db.scalars(select(Location.slug)).all())
     for data in STARTER_LOCATIONS:
         if data["slug"] not in have:
             db.add(Location(**data))
+    for slug, field, wrong, right in STARTER_FIXES:
+        row = db.scalar(select(Location).where(Location.slug == slug))
+        if row is not None and getattr(row, field) == wrong:
+            setattr(row, field, right)
     db.flush()
 
 

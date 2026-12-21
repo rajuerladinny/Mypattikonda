@@ -190,6 +190,16 @@ def health():
     return {"ok": True}
 
 
+@app.get("/api/health/status")
+def health_status():
+    """Database size against the plan's disk, and how old the last backup is. Read by the outage alarm."""
+    from . import ops
+    from .db import SessionLocal
+
+    with SessionLocal() as db:
+        return ops.status(db)
+
+
 # Must be last: catch-all that serves the built frontend with share-preview tags.
 if settings.frontend_dist:
     app.mount("/assets", StaticFiles(directory=settings.frontend_dist / "assets"), name="assets")

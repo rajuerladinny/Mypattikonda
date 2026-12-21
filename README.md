@@ -10,7 +10,8 @@
 [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg?logo=react&logoColor=white)](frontend/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6.svg?logo=typescript&logoColor=white)](frontend/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688.svg?logo=fastapi&logoColor=white)](backend/)
-[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1.svg?logo=postgresql&logoColor=white)](backend/)
+[![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1.svg?logo=postgresql&logoColor=white)](backend/)
+[![Outage alarm](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/uptime.yml/badge.svg)](https://github.com/rajuerladinny/Mypattikonda/actions/workflows/uptime.yml)
 [![Rust + WebAssembly](https://img.shields.io/badge/Rust-WebAssembly-B7410E.svg?logo=rust&logoColor=white)](wasm/)
 [![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%81%E0%B0%97%E0%B1%81%20%C2%B7%20%E0%B2%95%E0%B2%A8%E0%B3%8D%E0%B2%A8%E0%B2%A1-2ea44f.svg)](#how-it-works)
 [![Status: live](https://img.shields.io/badge/status-live-2ea44f.svg)](https://mana-ooru.com)
@@ -30,8 +31,9 @@ residents check the information themselves, so a town doesn't need a full-time e
 
 > **Status:** Live at **[mana-ooru.com](https://mana-ooru.com)** since 12 December 2026. Pattikonda (Kurnool
 > district, Andhra Pradesh) is the first town. **Bengaluru** is live as **Namma Ooru** (ನಮ್ಮ ಊರು) in Kannada and
-> English, with a neighbourhood pilot in **Kodigehalli**. Adoni, Kurnool, Guntakal, Gooty and Anantapur are set up
-> as drafts. Screenshots are from the live site; the editor screen shows sample content.
+> English, with a neighbourhood pilot in **Kodigehalli**. **Hyderabad**, **Vijayawada** and **Visakhapatnam** are set up
+> as Telugu city drafts with area pages, and Adoni, Kurnool, Guntakal, Gooty and Anantapur as town drafts. Screenshots
+> are from the live site; the editor screen shows sample content.
 
 **What it does:** Residents find shops, today's market prices, the next bus, doctors' OPD timings, temple
 timings, emergency numbers, town notices, local and trending news, health alerts and farming advice, by
@@ -40,8 +42,8 @@ wishes, jobs, photos and corrections. Editors check what comes in before it goes
 places and bus times that came from the map.
 
 **Technology:** React 19 · TypeScript · Vite · TanStack Query · Tailwind CSS · Python · FastAPI · SQLAlchemy ·
-Alembic · PostgreSQL 16 · Rust compiled to WebAssembly (search, journey planner, photo shrinker, word game) ·
-Playwright browser tests · Docker · Render · Cloudflare R2.
+Alembic · PostgreSQL 17 · Rust compiled to WebAssembly (search, journey planner, photo shrinker, word game) ·
+Playwright browser tests · Docker · Render (web, cron and Postgres) · Cloudflare R2.
 
 **Get involved:** See [CONTRIBUTING.md](CONTRIBUTING.md). Please use sample data only, never real residents'
 phone numbers or photos without permission. The code uses the Apache License 2.0; see [LICENSE](LICENSE). Photos
@@ -141,6 +143,20 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the
 
 ## Recently added
 
+### Telugu cities and an outage alarm (December 2026)
+
+- **Hyderabad, Vijayawada and Visakhapatnam** (drafts): whole-city place lists from OpenStreetMap and Overture
+  (40,253, 4,097 and 5,342 places), a Telugu home page, and area pages such as
+  [Pharmacies near Patamata](https://mana-ooru.com/vijayawada/near/patamata/pharmacies). Each city has its own
+  emblem (Charminar, Prakasam Barrage, a lighthouse) and temple trips (Kanaka Durga, Simhachalam, Annavaram).
+  Launch steps are in [docs/CITY_LAUNCH.md](docs/CITY_LAUNCH.md); Telugu area names wait for a native speaker's check
+  in [docs/telugu-review/](docs/telugu-review/).
+- **Outage alarm:** GitHub checks the site every 10 minutes and emails the owner if it stops answering; every
+  morning it also checks the nightly backup, the database size and the `www` redirect
+  ([workflow](.github/workflows/uptime.yml), status at `/api/health/status`).
+- **Database on Render Postgres** since 21 December 2026, restored from the nightly backup after the old host ran
+  out of quota.
+
 ### Bengaluru pilot: Kodigehalli
 
 **[Open Neighbourhood Pulse](https://mana-ooru.com/bengaluru/neighbourhood?tab=home&show=pulse&lang=en)** · [Progress and release notes](docs/PROGRESS.md)
@@ -231,6 +247,9 @@ and how far.
 - [ ] Opening hours and quick checks by residents for Kodigehalli places
 - [ ] First editors in Pattikonda, and the Facebook and Instagram pages
 - [ ] Telugu review of all text by a native speaker
+- [x] Hyderabad, Vijayawada and Visakhapatnam as Telugu city drafts with area pages
+- [x] Outage alarm, backup and database-size checks; database on Render Postgres
+- [ ] Publish the Telugu cities after the Telugu name review ([docs/CITY_LAUNCH.md](docs/CITY_LAUNCH.md))
 - [ ] Publish Adoni, then the other draft towns
 - [ ] Paid shop pages and local ads (built, switched on after launch)
 - [ ] Android app in the Play Store ([docs/ANDROID_APP.md](docs/ANDROID_APP.md))
@@ -483,7 +502,10 @@ S3-compatible bucket such as Cloudflare R2 with `STORAGE_BACKEND=s3` (see [DEPLO
 ## Deploying
 
 See [DEPLOY.md](DEPLOY.md): Docker image, Render blueprint, photo storage on S3-compatible buckets,
-and daily database backups (`python -m app.backup`).
+and daily database backups (`python -m app.backup`). Production runs on Render: the web service, the backup cron
+job (02:01 IST) and the `manaooru-db` Postgres database share one `DATABASE_URL`. Moving to a new database:
+set `RESTORE_LATEST=1` on the backup job and run it once (see `backend/app/backup.py`). The outage alarm
+(`.github/workflows/uptime.yml`) emails the owner when the site, the backup or the database size needs attention.
 
 ## Still to do after launch
 

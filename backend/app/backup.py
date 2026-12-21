@@ -65,6 +65,19 @@ def run(now: datetime | None = None, client=None) -> str:
     return str(path)
 
 
+def record_status(where: str) -> None:
+    """Note the backup in site_settings for /api/health/status. A failure here never fails the backup itself."""
+    try:
+        from . import ops
+        from .db import SessionLocal
+
+        with SessionLocal() as db:
+            info = ops.record_backup(db, where)
+        print(f"Database size: {info['db_bytes'] / 1024**2:.0f} MB")
+    except Exception as exc:  # noqa: BLE001
+        print("Could not record the backup status:", exc)
+
+
 def table_count() -> int:
     import psycopg
 
@@ -142,4 +155,6 @@ if __name__ == "__main__":
     elif os.environ.get("RESTORE_LATEST") == "1":
         print(restore_latest(replace=os.environ.get("RESTORE_REPLACE") == "yes"))
     else:
-        print("Backup written to", run())
+        where = run()
+        print("Backup written to", where)
+        record_status(where)
