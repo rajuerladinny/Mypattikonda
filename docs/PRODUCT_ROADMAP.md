@@ -1,6 +1,6 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated 21 December 2026 against [#270](https://github.com/rajuerladinny/Mypattikonda/pull/270). **M1 is in progress.** The synthetic [recovery drill](RELEASE_CHECKLIST.md#recovery-drill) passed in #272. Next verify [runtime monitoring](RUNTIME_HEALTH.md) and notification delivery. M2–M16 are planned enhancements to existing services.
+Updated 21 December 2026 against [#270](https://github.com/rajuerladinny/Mypattikonda/pull/270). **M2 is in progress alongside the remaining M1 checks.** The synthetic [recovery drill](RELEASE_CHECKLIST.md#recovery-drill) passed in #272. Next verify [runtime monitoring](RUNTIME_HEALTH.md) and notification delivery. M2–M16 are planned enhancements to existing services.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
@@ -20,7 +20,8 @@ Exit when a failed restore cannot pass, a good restore is usable by the app, and
 
 ### M2 · Search all eligible places
 
-- [ ] Reconcile the general search, local lists and city index. Keep the offline index small and fetch city results on demand. Respect publication and town boundaries.
+- [x] **M2.1** Add submitted city searches with separate town caches, saved map pins, multilingual category matching and optional 1/2/3/5/10 km filters. Keep the offline index small. Respect publication and town boundaries.
+- [ ] **M2.2** Reconcile aliases and hours across the full directory, local tips and city results. Review matches across the Kodigehalli boundary.
 - [ ] Support English, Telugu, Kannada, spelling variants, transliteration, recent queries on device and natural phrases. Offer 1, 2, 3, 5 and 10 km filters, known opening hours and useful alternatives for empty results.
 
 Exit when the same place resolves from search and nearby in each city fixture. Test the Kodigehalli boundary, duplicate names, widening radii, unknown hours, offline mode and zero results. Draft city fixtures stay out of public discovery.

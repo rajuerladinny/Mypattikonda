@@ -1077,3 +1077,9 @@ Telugu cities:
 - [#272](https://github.com/rajuerladinny/Mypattikonda/pull/272) passed all five checks. [PostgreSQL 17 drill](https://github.com/rajuerladinny/Mypattikonda/actions/runs/50793919575/job/156750818158) restored a 437,133-byte synthetic archive with 106 tables in 0.56 seconds. The simulated snapshot age was 2.29 seconds. These figures are not production recovery targets. Backend suite passed 642 tests.
 - [Runtime health](RUNTIME_HEALTH.md) adds a bounded process-local API sample, connection use, four worker cycle monitors, admin-only details, an outage workflow check and a retryable panel in Admin → Stats. Local simulations covered an alert followed by recovery.
 - Next verify notification receipt, source-level freshness and failure handling. Review provider cost inputs before adding historical spend. A private production-backup exercise remains separate.
+
+## M2.1 · Search published city lists
+
+- Extend the submitted search page with up to 24 city matches. Match words across names, locality, type and translated category terms. Group close copies, keep separate branches and prefer corrected map positions.
+- By default the request carries no origin. With a valid city origin the visitor can choose 1, 2, 3, 5 or 10 km. The radius applies to the city section. Existing directory, Kodigehalli, bus and offline suggestion flows remain separate.
+- Test synthetic data across all four cities and keep draft city discovery disabled. No town publication changes or migrations. Remaining work includes broader spelling, hours and result reconciliation. M1 alert delivery and cost history remain open.

@@ -4,10 +4,9 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 
 /** Bengaluru only: places from the Kodigehalli reference lists (shops, apartments, schools, temples…)
- *  that match the search. They live in the page code, not the database, so the normal search can't see
- *  them. The lists are loaded only for Bengaluru searches. Each result opens the Kodigehalli map. */
+ *  that match the search. Includes bundled aliases and resident tips. The lists are loaded only for Bengaluru searches. Each result opens the Kodigehalli map. */
 import { placeMatcher } from "./placeMatch";
-type Row = { name: string; category: string; area: string; band: number };
+type Row = { id?: string; name: string; category: string; area: string; band: number };
 type Lists = { rows: readonly Row[]; aliases: (name: string) => string[]; key: (s: string) => string; types: readonly (readonly string[])[] };
 
 export function matchLocal(q: string, lists: Lists, max = 12): Row[] {
@@ -28,7 +27,7 @@ export function matchLocal(q: string, lists: Lists, max = 12): Row[] {
     .slice(0, max).map(([, r]) => r);
 }
 
-export function KodigehalliHits({ q, onCount }: { q: string; onCount?: (n: number) => void }) {
+export function KodigehalliHits({ q, onCount }: { q: string; onCount?: (ids: string[]) => void }) {
   const { lang } = useLang();
   const city = useOoru().town.slug === "bengaluru";
   const [lists, setLists] = useState<Lists | null>(null);
@@ -44,7 +43,8 @@ export function KodigehalliHits({ q, onCount }: { q: string; onCount?: (n: numbe
     return () => { live = false; };
   }, [city, lists]);
   const hits = city && lists ? matchLocal(q, lists) : [];
-  useEffect(() => { onCount?.(hits.length); }, [hits.length, onCount]);
+  const ids = JSON.stringify(hits.map(h => h.id ?? h.name));
+  useEffect(() => { onCount?.(JSON.parse(ids)); }, [ids, onCount]);
   if (!hits.length || !lists) return null;
   const kn = lang === "kn";
   const label = (c: string) => { if (c === "resident-tip") return kn ? "ನಿವಾಸಿಗಳ ಮಾಹಿತಿ" : "Resident tip"; const t = lists.types.find(([id]) => id === c); return t ? (kn ? t[2] : t[1]) : c; };
