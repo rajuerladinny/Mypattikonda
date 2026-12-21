@@ -5,10 +5,13 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { hasPosition, HERE_ID, inCity, useMyApartment } from "./myApartment";
 
-type Hit = { id: string; name: string; category: string; area: string; lat: number; lon: number; metres: number | null };
-type Props = { queryKey: string; q: string; localIds: string[]; onEmpty: (key: string | null) => void };
+import { alreadyShown, type SearchPoint } from "./searchPlaces";
+import { openLabel } from "./openingHours";
 
-export default function CitySearch({ queryKey, q, localIds, onEmpty }: Props) {
+type Hit = { hours?: string; id: string; name: string; category: string; area: string; lat: number; lon: number; metres: number | null };
+type Props = { queryKey: string; q: string; shown: SearchPoint[]; openOnly: boolean; onEmpty: (key: string | null) => void };
+
+export default function CitySearch({ queryKey, q, shown, openOnly, onEmpty }: Props) {
   const { town } = useOoru();
   const { lang } = useLang();
   const tr = (en: string, te: string, kn: string) => lang === "te" ? te : lang === "kn" ? kn : en;
@@ -21,13 +24,16 @@ export default function CitySearch({ queryKey, q, localIds, onEmpty }: Props) {
   // Send the origin only when a distance is explicitly selected.
   const filter = origin && km ? { lat: origin.lat, lon: origin.lon, km } : {};
   const results = useQuery({
-    queryKey: ["city-search", town.slug, q, lang, filter],
-    queryFn: () => request<{ items: Hit[] }>("/city-search", { method: "POST", body: { q, lang, ...filter } }),
+    queryKey: ["city-search", town.slug, q, lang, filter, openOnly],
+    queryFn: () => request<{ items: Hit[] }>("/city-search", { method: "POST", body: { q, lang, with_hours: openOnly, ...filter } }),
     staleTime: 60_000,
     retry: false,
   });
-  const items = results.data?.items.filter(row => km || !localIds.includes(row.id)) ?? [];
-  const empty = results.isError || results.isPaused || results.data?.items.length === 0;
+  const matches = (results.data?.items ?? []).map(row => ({
+    ...row, status: openLabel(row.hours, lang === "kn"),
+  })).filter(row => !openOnly || row.status?.open);
+  const items = matches.filter(row => !alreadyShown(row, shown)).slice(0, 24);
+  const empty = results.isError || results.isPaused || (!results.isPending && !matches.length);
   useEffect(() => { onEmpty(empty && !km ? queryKey : null); }, [empty, km, queryKey, onEmpty]);
   return <section className="section" aria-labelledby="city-search-title" data-testid="city-search">
     <h2 id="city-search-title">{tr("Across the city", "నగరమంతటా", "ನಗರದಾದ್ಯಂತ")} · {lang === "en" ? town.name_en : town.name_te || town.name_en}</h2>
@@ -44,15 +50,18 @@ export default function CitySearch({ queryKey, q, localIds, onEmpty }: Props) {
       {results.isError || results.isPaused ? tr("City search unavailable. Try again when online.", "నగర శోధన అందుబాటులో లేదు. మళ్లీ ప్రయత్నించండి.", "ನಗರ ಹುಡುಕಾಟ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.") :
         results.isPending ? tr("Searching…", "వెతుకుతున్నాం…", "ಹುಡುಕಲಾಗುತ್ತಿದೆ…") :
         items.length ? tr("Map listings may be unverified.", "మ్యాప్ వివరాలు ధృవీకరించి ఉండకపోవచ్చు.", "ನಕ್ಷೆಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸದೇ ಇರಬಹುದು.") :
+        matches.length ? tr("Matching places are listed above.", "ఫలితాలు పైన ఉన్నాయి.", "ಫಲಿತಾಂಶಗಳು ಮೇಲಿವೆ.") :
+        openOnly ? tr("No confirmed open matches. Turn off Open now to see all.", "తెరిచి ఉన్నట్లు తెలిసిన ఫలితాలు లేవు. ఫిల్టర్ తీసివేయండి.", "ತೆರೆದಿರುವ ಫಲಿತಾಂಶಗಳಿಲ್ಲ. ಫಿಲ್ಟರ್ ತೆಗೆದುಹಾಕಿ.") :
         km ? tr("Try a wider radius.", "దూరం పెంచి చూడండి.", "ಹುಡುಕಾಟದ ವ್ಯಾಪ್ತಿ ಹೆಚ್ಚಿಸಿ.") :
-        localIds.length ? tr("No additional matches.", "మరిన్ని ఫలితాలు లేవు.", "ಹೆಚ್ಚುವರಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ.") :
+        shown.length ? tr("No additional matches.", "మరిన్ని ఫలితాలు లేవు.", "ಹೆಚ್ಚುವರಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ.") :
         tr("No city matches.", "నగరంలో ఫలితాలు లేవు.", "ನಗರದಲ್ಲಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ.")}
     </div>
     {items.length > 0 && <>
       <ul className="route-list">
         {items.map(row => <li key={row.id}><a href={`https://www.google.com/maps/search/?api=1&query=${row.lat},${row.lon}`}
           target="_blank" rel="noopener noreferrer" className="flex flex-wrap items-center justify-between gap-2 p-3">
-          <span><strong>{row.name}</strong><span className="block small muted">{row.category}{row.area && " · " + row.area}</span></span>
+          <span><strong>{row.name}</strong><span className="block small muted">{row.category}{row.area && " · " + row.area}</span>
+            {row.status && <span className="block small">{lang === "te" ? (row.status.open ? "తెరిచి ఉంది" : "మూసి ఉంది") : row.status.text}</span>}</span>
           <span>{row.metres !== null && (row.metres < 1000 ? row.metres + " m · " : (row.metres / 1000).toFixed(1) + " km · ")}
             {tr("Map", "మ్యాప్", "ನಕ್ಷೆ")} ↗</span>
         </a></li>)}

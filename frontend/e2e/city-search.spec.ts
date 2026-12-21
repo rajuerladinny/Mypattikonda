@@ -1,3 +1,4 @@
+import { alreadyShown } from "../src/components/searchPlaces";
 import { placeMatcher } from "../src/components/placeMatch";
 import { expect, test } from "@playwright/test";
 
@@ -49,4 +50,46 @@ test("distinguish the name of a bakery from an address fragment", () => {
   expect(placeMatcher("bakery near Kaveri")(row)).toBe(true);
   expect(placeMatcher("Kaveri Layout bakery")(row)).toBe(true);
   expect(placeMatcher("Kaveri Bakery")({ ...row, name: "Kavery Bakery" }, ["Kaveri Bakery"])).toBe(true);
+});
+
+test("search respects posted hours and restores unknown hours when cleared", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-21T06:30:00Z"));
+  await page.route("**/api/location", async route => {
+    const original = await route.fetch();
+    await route.fulfill({ json: { ...await original.json(), status: "published" } });
+  });
+  const requests: boolean[] = [];
+  await page.route("**/api/places?**", route => route.fulfill({ json: { items: [], total: 0 } }));
+  await page.route("**/api/city-search", route => {
+    requests.push(route.request().postDataJSON().with_hours);
+    const base = { category: "Food", area: "Example", lat: 13, lon: 77, metres: null };
+    return route.fulfill({ json: { items: [
+      { ...base, id: "day", name: "Day fixture", hours: "09:00-18:00" },
+      { ...base, id: "night", name: "Night fixture", hours: "19:00-01:00" },
+      { ...base, id: "unknown", name: "Unknown fixture" },
+    ] } });
+  });
+  await page.goto("/bengaluru/search?q=Khaaja+Chowk&lang=en");
+  const local = page.getByTestId("kodigehalli-hits");
+  const city = page.getByTestId("city-search");
+  await expect(local).toContainText("Open · till 11 pm");
+  await expect(city.getByRole("link")).toHaveCount(3);
+  await expect(city).toContainText("Closed · opens 7 pm");
+  const toggle = page.getByRole("button", { name: "Open now", exact: true });
+  await toggle.click();
+  await expect(city.getByRole("link")).toHaveCount(1);
+  await expect(city).toContainText("Day fixture");
+  await expect(local).toContainText("Khaaja Chowk");
+  expect(requests).toContain(true);
+  await toggle.click();
+  await expect(city.getByRole("link")).toHaveCount(3);
+});
+
+test("duplicate detection needs an ID or both a matching name and close position", () => {
+  const point = { id: "a", name: "Blue-Mart", lat: 13, lon: 77 };
+  expect(alreadyShown({ id: "a", name: "Blue" }, [point])).toBe(true);
+  expect(alreadyShown({ name: "Blue Mart", lat: 13.0001, lon: 77 }, [point])).toBe(true);
+  expect(alreadyShown({ name: "Blue Mart", lat: 13.01, lon: 77 }, [point])).toBe(false);
+  expect(alreadyShown({ name: "Blue Mart" }, [point])).toBe(false);
+  expect(alreadyShown({ name: "Green Mart", lat: 13, lon: 77 }, [point])).toBe(false);
 });
