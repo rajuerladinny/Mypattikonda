@@ -129,6 +129,9 @@ function DayStrip() {
 }
 
 const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
+// Other cities with a whole-city list (Hyderabad): choose your area, then what is nearby.
+const CityHome = lazy(() => import("../components/CityHome").then(m => ({ default: m.CityHome })));
+const WHOLE_CITY = new Set(["hyderabad"]);
 
 export function Home() {
   const { t, pick, lang } = useLang();
@@ -165,6 +168,7 @@ export function Home() {
         </Link>
       </div>
       {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
+      {WHOLE_CITY.has(town.slug) && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-64" aria-busy="true" />}><CityHome /></Suspense>}
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
       <TopNews className="wrap mt-4" />

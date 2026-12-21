@@ -1331,9 +1331,9 @@ test("choose your area: any Bengaluru neighbourhood by name fills the lists from
 
 test("area pages: Pharmacies near Indiranagar measures from Indiranagar and links to nearby areas", async ({ page }) => {
   await mockCity(page);
-  await page.route("**/api/near/indiranagar", r => r.fulfill({ json: { slug: "indiranagar", name: "Indiranagar", name_kn: "ಇಂದಿರಾನಗರ",
+  await page.route("**/api/near/indiranagar", r => r.fulfill({ json: { slug: "indiranagar", name: "Indiranagar", name_local: "ಇಂದಿರಾನಗರ",
     lat: 12.9784, lon: 77.6408, radius: 3000, total: 900, counts: { pharmacies: 17, restaurants: 228 },
-    neighbours: [{ slug: "domlur", name: "Domlur", name_kn: "ದೊಮ್ಮಲೂರು" }] } }));
+    neighbours: [{ slug: "domlur", name: "Domlur", name_local: "ದೊಮ್ಮಲೂರು" }] } }));
   await page.route("**/api/near/nowhere", r => r.fulfill({ status: 404, json: { detail: "No page for this area." } }));
   await page.goto("/bengaluru/near/indiranagar/pharmacies?lang=en");
   await expect(page.getByTestId("near-title")).toHaveText("Pharmacies near Indiranagar");
@@ -1354,9 +1354,9 @@ test("area pages: Pharmacies near Indiranagar measures from Indiranagar and link
 test("all areas: A to Z with search and popular areas, linked from area pages", async ({ page }) => {
   await mockCity(page);
   await page.route("**/api/near", r => r.fulfill({ json: { groups: [
-    { letter: "H", areas: [{ slug: "hoodi", name: "Hoodi", name_kn: "ಹೂಡಿ" }, { slug: "hsr-layout", name: "HSR Layout", name_kn: "ಎಚ್‌ಎಸ್‌ಆರ್ ಬಡಾವಣೆ" }] },
-    { letter: "I", areas: [{ slug: "indiranagar", name: "Indiranagar", name_kn: "ಇಂದಿರಾನಗರ" }] },
-    { letter: "K", areas: [{ slug: "kodigehalli", name: "Kodigehalli", name_kn: "ಕೊಡಿಗೇಹಳ್ಳಿ" }] }] } }));
+    { letter: "H", areas: [{ slug: "hoodi", name: "Hoodi", name_local: "ಹೂಡಿ" }, { slug: "hsr-layout", name: "HSR Layout", name_local: "ಎಚ್‌ಎಸ್‌ಆರ್ ಬಡಾವಣೆ" }] },
+    { letter: "I", areas: [{ slug: "indiranagar", name: "Indiranagar", name_local: "ಇಂದಿರಾನಗರ" }] },
+    { letter: "K", areas: [{ slug: "kodigehalli", name: "Kodigehalli", name_local: "ಕೊಡಿಗೇಹಳ್ಳಿ" }] }] } }));
   await page.goto("/bengaluru/near?lang=en");
   await expect(page.getByTestId("near-all-title")).toHaveText("All areas of Bengaluru");
   await expect(page.locator(".near-popular a")).toHaveText(["Hoodi", "Indiranagar", "HSR Layout"]); // in POPULAR_AREAS order
@@ -1368,7 +1368,7 @@ test("all areas: A to Z with search and popular areas, linked from area pages", 
   await page.getByTestId("near-all-search").fill("zzz");
   await expect(page.locator(".near-all-none")).toBeVisible();
   await page.getByTestId("near-all-search").fill("hood");
-  await page.route("**/api/near/hoodi", r => r.fulfill({ json: { slug: "hoodi", name: "Hoodi", name_kn: "ಹೂಡಿ", lat: 12.9919, lon: 77.7162,
+  await page.route("**/api/near/hoodi", r => r.fulfill({ json: { slug: "hoodi", name: "Hoodi", name_local: "ಹೂಡಿ", lat: 12.9919, lon: 77.7162,
     radius: 3000, counts: { pharmacies: 61 }, neighbours: [] } }));
   await list.getByRole("link", { name: /Hoodi/ }).click();
   await expect(page.getByTestId("near-title")).toHaveText("Near Hoodi");

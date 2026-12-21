@@ -1,6 +1,6 @@
 name: City refresh
 
-# Once a month: rebuild the Bengaluru city list (data/places/city/bengaluru.json.gz) from the newest Overture Maps
+# Once a month: rebuild the city lists (data/places/city/bengaluru.json.gz, hyderabad.json.gz) from the newest Overture Maps
 # release and OpenStreetMap (fetched tile by tile from the public Overpass server, which answers GitHub's machines
 # but not Claude's build container), and open a pull request with a summary (new, gone, moved places per category).
 # Nothing reaches the site until the owner merges it. Overture publishes mid-month, so this runs on the 22nd
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180  # two cities, each with its OpenStreetMap download
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -47,9 +47,18 @@ jobs:
       - name: Refresh from the newest Overture release and OpenStreetMap
         env:
           WITH_OSM: ${{ github.event_name == 'schedule' || inputs.osm }}
+          CITIES: bengaluru hyderabad
         run: |
-          python scripts/city_refresh.py --town bengaluru --cache .city-cache --summary "$RUNNER_TEMP/refresh.md" \
-            $([ "$WITH_OSM" = "true" ] && echo --fetch-osm)
+          # Each city on its own: one that stops (a big drop, OpenStreetMap not answering) doesn't hold up the other.
+          : > "$RUNNER_TEMP/refresh.md"
+          for town in $CITIES; do
+            if ! python scripts/city_refresh.py --town "$town" --cache .city-cache --summary "$RUNNER_TEMP/$town.md" \
+                $([ "$WITH_OSM" = "true" ] && echo --fetch-osm); then
+              echo "::warning::$town: the refresh stopped; its list is unchanged (see the log above)"
+              printf '## %s\n\nThe refresh stopped; the list is unchanged. See the Actions log.\n\n' "$town" >> "$RUNNER_TEMP/refresh.md"
+            fi
+            if [ -f "$RUNNER_TEMP/$town.md" ]; then printf "## %s\n\n" "${town^}" | cat - "$RUNNER_TEMP/$town.md" >> "$RUNNER_TEMP/refresh.md"; echo >> "$RUNNER_TEMP/refresh.md"; fi
+          done
       - name: Keep the OpenStreetMap tiles fetched so far
         if: always() && hashFiles('.city-cache/*-osm.json.part') != ''
         uses: actions/cache/save@v4
@@ -62,6 +71,7 @@ jobs:
         run: |
           if git diff --quiet -- data/places/city; then
             echo "No new Overture release: nothing to do." >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/refresh.md" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           release=$(python -c "import gzip,json;print(json.load(gzip.open('data/places/city/bengaluru.json.gz'))['release'])")
@@ -69,10 +79,10 @@ jobs:
           git switch -c "$branch"
           git add data/places/city
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Bengaluru city list: Overture release $release and OpenStreetMap"
+            commit -m "City lists: Overture release $release and OpenStreetMap"
           git push origin "$branch"
           cat "$RUNNER_TEMP/refresh.md" >> "$GITHUB_STEP_SUMMARY"
-          if gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Monthly refresh: Bengaluru places (Overture $release, OpenStreetMap $(date "+%-d %b"))" \
+          if gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Monthly refresh: Bengaluru and Hyderabad places (Overture $release, OpenStreetMap $(date "+%-d %b"))" \
                -f head="$branch" -f base=main -F body=@"$RUNNER_TEMP/refresh.md" --jq .html_url; then
             gh workflow run ci.yml --ref "$branch"
           else

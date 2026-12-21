@@ -997,3 +997,18 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - **Owner's corrections of area names** (`area_places.AREA_FIXES`): "A Adugodi" is not a place, it is Adugodi
   (near Koramangala). It leaves "choose your area" and the area pages (`/near/a-adugodi` redirects to
   `/near/adugodi`), and its 60 places are labelled Adugodi. The city import applies the same list.
+
+## Second city: Hyderabad (Telugu and English)
+
+- **City list.** `data/places/city/hyderabad.json.gz`: 40,253 places within 20 km of the centre (Overture
+  2026-12-16.0) and 1,566 localities, 258 with Telugu names (Overture/OSM `name:te`). The import scripts take
+  `--lang te`; the file records `"lang"`, and the monthly job (`city-refresh.yml`) now refreshes Bengaluru and
+  Hyderabad one after the other (one town failing doesn't stop the other).
+- **Town.** `hyderabad` starter town (Telangana, second language Telugu, market prices from Bowenpally), created as a
+  **draft**: reachable at `/hyderabad`, but noindex and out of the sitemap until published in admin → Towns.
+- **Home.** "Where are you?" area search (English or Telugu), popular areas, "Use my location", category chips and a
+  1/2/3/5 km radius; the list is the same whole-city list as Bengaluru's. Saved area and position are kept per town.
+- **Area pages** `/hyderabad/near/<area>/<category>` and `/hyderabad/near` (A to Z) in Telugu and English (211
+  areas), server-rendered, with their own sitemap entries once the town is published.
+- Area pages now prefer well-known areas when two localities are close together (`NEAR_PREFER`), so Madhapur gets its
+  page instead of Kavuri Hills. In Bengaluru this gives Jayanagar a page and drops Byrasandra (still 703 pages).

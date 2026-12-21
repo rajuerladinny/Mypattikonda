@@ -183,6 +183,7 @@ def main() -> None:
     anchor = old["anchor"]
     radius = str(old.get("radius_km", 20))
     centre = f"{anchor['lat']},{anchor['lon']}"
+    lang = old.get("lang", "kn")  # the language of area names: Kannada (Bengaluru), Telugu (Hyderabad)
     with tempfile.TemporaryDirectory() as tmp:
         cache = a.cache or Path(tmp)
         cache.mkdir(parents=True, exist_ok=True)
@@ -193,7 +194,7 @@ def main() -> None:
         if not places.exists():
             subprocess.run(run + ["--out", str(places)], check=True)
         if not locs.exists():
-            subprocess.run(run + ["--localities", "--out", str(locs)], check=True)
+            subprocess.run(run + ["--localities", "--lang", lang, "--out", str(locs)], check=True)
         osm, osm_note = a.osm, ""
         if a.fetch_osm and not osm:
             osm = cache / f"{a.town}-osm.json"
@@ -212,7 +213,7 @@ def main() -> None:
             raise SystemExit(f"refusing to write: {osm_note} The current list has {had_osm:,} OpenStreetMap places.")
         subprocess.run([sys.executable, str(SCRIPTS / "city_import.py"), "--town", a.town, "--name", anchor["name"],
                         "--anchor", centre, "--radius", radius, "--overture", str(places), "--localities", str(locs),
-                        "--release", release, "--out", str(out), *(["--osm", str(osm)] if osm else [])], check=True)
+                        "--release", release, "--lang", lang, "--out", str(out), *(["--osm", str(osm)] if osm else [])], check=True)
         new = load(out)
         kept = keep_ids(old, new)
         d = compare(old, new) | {"kept_ids": kept, "osm_before": had_osm,

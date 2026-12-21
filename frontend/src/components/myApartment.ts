@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { localRetail } from "./localRetail";
 import { CHECK_ROWS, useFarPlaces, type LocalRow } from "./areaData";
 import { request } from "../api";
+import { ooruSlug } from "../ooru";
 
 /* "My apartment" for the Kodigehalli lists. Distances were measured from one point, Sowmya Sankalp. When a resident
    picks another apartment that has an OpenStreetMap position, places that also have one are re-measured from it
    (straight line, rounded to the same 100 m / 250 m steps). Places without a position keep their Sowmya Sankalp
    distance and are marked as such. No positions come from Google Maps. */
 
-export type Origin = { id: string; name: string; band: number; lat?: number; lon?: number; name_kn?: string };
+export type Origin = { id: string; name: string; band: number; lat?: number; lon?: number; name_kn?: string; name_local?: string };
 export type Placed = Origin & { lat: number; lon: number };
 export const hasPosition = (o: Origin): o is Placed => typeof o.lat === "number" && typeof o.lon === "number";
 export const ANCHOR: Placed = { id: "sowmya-sankalp", name: "Sowmya Sankalp", band: 0, lat: 13.004874, lon: 77.730565 };
@@ -102,17 +103,18 @@ export function fromOrigin<T extends Row>(rows: readonly T[], origin: Origin): (
   return rows.map((s) => (isLocated(s) ? { ...s, band: s.id === origin.id ? 100 : bandFor(metresBetween(origin, s)) } : { ...s, fromAnchor: true }));
 }
 
-const KEY = "mana-ooru-apartment:bengaluru";
+// Each city keeps its own starting point on the phone ("…:bengaluru", "…:hyderabad"), read at the moment of use.
+const KEY_ = () => "mana-ooru-apartment:" + ooruSlug();
 const EVENT = "mana-ooru-apartment";
 
 /* "Use my location": the phone's own position as the starting point. It is kept only on this phone. */
 export const HERE_ID = "my-location";
-const HERE_KEY = "mana-ooru-here:bengaluru";
+const HERE_KEY_ = () => "mana-ooru-here:" + ooruSlug();
 export const HERE_MAX_KM = 6; // the Kodigehalli lists reach about 5 km from Sowmya Sankalp
 
 function readHere(): Origin | null {
   try {
-    const v = JSON.parse(localStorage.getItem(HERE_KEY) ?? "null") as { lat: number; lon: number } | null;
+    const v = JSON.parse(localStorage.getItem(HERE_KEY_()) ?? "null") as { lat: number; lon: number } | null;
     return v && typeof v.lat === "number" ? { id: HERE_ID, name: "My location", band: 0, lat: v.lat, lon: v.lon } : null;
   } catch { return null; }
 }
@@ -120,13 +122,16 @@ function readHere(): Origin | null {
 /* Anywhere else in Bengaluru: a neighbourhood picked by name ("Choose your area") or the phone's position away from
    Kodigehalli. Lists then come from the whole-city list on the server (/api/nearby), not the bundled Kodigehalli one. */
 export const CITY_CENTRE = { lat: 12.9716, lon: 77.5946 };
+/** The centre of each city with a whole-city list (the server's data/places/city files). */
+export const CITY_CENTRES: Record<string, { lat: number; lon: number }> = { bengaluru: CITY_CENTRE, hyderabad: { lat: 17.385, lon: 78.4867 } };
+export const cityCentre = () => CITY_CENTRES[ooruSlug()] ?? CITY_CENTRE;
 export const CITY_REACH_KM = 30; // the server's whole-city list answers this far from the centre
 const CITY_MODE_M = 2000; // the phone this close to Sowmya Sankalp keeps the hand-checked Kodigehalli list
 export const AREA_PREFIX = "area:";
-const AREA_KEY = "mana-ooru-area:bengaluru";
-export type Locality = { name: string; name_kn?: string | null; lat: number; lon: number };
+const AREA_KEY_ = () => "mana-ooru-area:" + ooruSlug();
+export type Locality = { name: string; name_kn?: string | null; name_local?: string | null; lat: number; lon: number };
 
-export const inCity = (p: { lat: number; lon: number }) => metresBetween(CITY_CENTRE, p) <= CITY_REACH_KM * 1000;
+export const inCity = (p: { lat: number; lon: number }) => metresBetween(cityCentre(), p) <= CITY_REACH_KM * 1000;
 /** A starting point away from Kodigehalli: its lists come from the whole-city list. */
 /** A starting point whose lists come from the whole-city list: any area chosen by name (the city list has the
     Kodigehalli places in it too), or the phone's position away from Kodigehalli. */
@@ -135,17 +140,18 @@ export const isAway = (o: Origin): boolean =>
 
 function readArea(): Origin | null {
   try {
-    const v = JSON.parse(localStorage.getItem(AREA_KEY) ?? "null") as Locality | null;
+    const v = JSON.parse(localStorage.getItem(AREA_KEY_()) ?? "null") as Locality | null;
     return v && typeof v.lat === "number"
-      ? { id: AREA_PREFIX + v.name.toLowerCase(), name: v.name, name_kn: v.name_kn ?? undefined, band: 0, lat: v.lat, lon: v.lon } : null;
+      ? { id: AREA_PREFIX + v.name.toLowerCase(), name: v.name, name_kn: v.name_kn ?? undefined, name_local: v.name_local ?? v.name_kn ?? undefined,
+          band: 0, lat: v.lat, lon: v.lon } : null;
   } catch { return null; }
 }
 
 /** Saves a neighbourhood (from /api/localities) as the starting point. */
 export function saveArea(l: Locality) {
   try {
-    localStorage.setItem(AREA_KEY, JSON.stringify({ name: l.name, name_kn: l.name_kn ?? null, lat: l.lat, lon: l.lon }));
-    localStorage.setItem(KEY, AREA_PREFIX + l.name.toLowerCase());
+    localStorage.setItem(AREA_KEY_(), JSON.stringify({ name: l.name, name_kn: l.name_kn ?? null, name_local: l.name_local ?? null, lat: l.lat, lon: l.lon }));
+    localStorage.setItem(KEY_(), AREA_PREFIX + l.name.toLowerCase());
   } catch { /* private mode */ }
   window.dispatchEvent(new Event(EVENT));
 }
@@ -153,19 +159,19 @@ export function saveArea(l: Locality) {
 /** Saves the phone's position as the starting point. Returns false when it is outside Bengaluru. */
 export function saveHere(lat: number, lon: number): boolean {
   if (metresBetween(ANCHOR, { lat, lon }) > HERE_MAX_KM * 1000 && !inCity({ lat, lon })) return false;
-  try { localStorage.setItem(HERE_KEY, JSON.stringify({ lat, lon })); localStorage.setItem(KEY, HERE_ID); } catch { /* private mode */ }
+  try { localStorage.setItem(HERE_KEY_(), JSON.stringify({ lat, lon })); localStorage.setItem(KEY_(), HERE_ID); } catch { /* private mode */ }
   window.dispatchEvent(new Event(EVENT));
   return true;
 }
 
 /** Whether this phone has already chosen where distances start (an apartment or its location). */
 export function hasChosenStart(): boolean {
-  try { return localStorage.getItem(KEY) !== null; } catch { return false; }
+  try { return localStorage.getItem(KEY_()) !== null; } catch { return false; }
 }
 
 function read(origins: Origin[]): Origin {
   try {
-    const id = localStorage.getItem(KEY);
+    const id = localStorage.getItem(KEY_());
     if (id === HERE_ID) return readHere() ?? ANCHOR;
     if (id?.startsWith(AREA_PREFIX)) return readArea() ?? ANCHOR;
     return origins.find((o) => o.id === id) ?? ANCHOR;
@@ -183,7 +189,7 @@ export function useMyApartment(origins: Origin[] = apartmentOrigins): [Origin, (
     return () => { window.removeEventListener(EVENT, sync); window.removeEventListener("storage", sync); };
   }, [origins]);
   const choose = useCallback((id: string) => {
-    try { if (id === ANCHOR.id) localStorage.removeItem(KEY); else localStorage.setItem(KEY, id); } catch { /* private mode */ }
+    try { if (id === ANCHOR.id) localStorage.removeItem(KEY_()); else localStorage.setItem(KEY_(), id); } catch { /* private mode */ }
     window.dispatchEvent(new Event(EVENT));
   }, []);
   return [origin, choose];
