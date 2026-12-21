@@ -56,3 +56,19 @@ def test_s3_backup_upload_and_retention(aws_env, monkeypatch):
         out = backup.run(now=future, client=client)
         keys = [o["Key"] for o in client.list_objects_v2(Bucket="private-backups", Prefix="backups/")["Contents"]]
         assert out.startswith("s3://private-backups/backups/pattikonda-") and keys == [out.split("private-backups/")[1]]
+
+
+def test_restore_picks_newest_backup_and_never_touches_a_database_with_tables(aws_env, monkeypatch):
+    import pytest
+
+    s = get_settings()
+    monkeypatch.setattr(s, "backup_bucket", "private-backups")
+    with mock_aws():
+        client = boto3.client("s3", region_name="ap-south-1")
+        client.create_bucket(Bucket="private-backups", CreateBucketConfiguration={"LocationConstraint": "ap-south-1"})
+        for name in ("pattikonda-2026-12-19-2031.dump", "pattikonda-2026-12-20-2031.dump"):
+            client.put_object(Bucket="private-backups", Key="backups/" + name, Body=b"PGDMP")
+        assert backup.latest_key(client, "private-backups") == "backups/pattikonda-2026-12-20-2031.dump"
+        assert backup.table_count() > 0  # the test database
+        with pytest.raises(SystemExit, match="refusing to restore"):
+            backup.restore_latest(client=client)

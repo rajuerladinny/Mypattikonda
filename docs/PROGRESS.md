@@ -1012,3 +1012,11 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   areas), server-rendered, with their own sitemap entries once the town is published.
 - Area pages now prefer well-known areas when two localities are close together (`NEAR_PREFER`), so Madhapur gets its
   page instead of Kavuri Hills. In Bengaluru this gives Jayanagar a page and drops Byrasandra (still 703 pages).
+
+## Database moved from Neon to Render Postgres
+
+- 21 Dec 2026, 13:54 IST: Neon's free plan refused all connections ("exceeded the quota"), so the site returned 502.
+- New database `manaooru-db` on Render (Basic-256mb, Singapore, PostgreSQL 17, 5 GB), next to the website.
+- `python -m app.backup` with `RESTORE_LATEST=1` restores the newest nightly backup from the private R2 bucket into an
+  empty database (refuses a database that already has tables). Tried locally: 106 tables, 113,228 place rows.
+- Lost: whatever residents/editors added between the 02:01 IST backup and the outage.
