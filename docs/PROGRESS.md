@@ -1024,3 +1024,17 @@ big places but only about 5% of small shops, so owner pins are the main route fo
   Visakhapatnam (an area needs a Telugu name and 100+ places within 3 km). Benz Circle, Governorpet and One Town are
   not in Overture's area list, so they have no page yet.
 - Telugu "in the city" text: a joiner only after a final ్ (హైదరాబాద్‌లోని, విజయవాడలోని).
+
+## Database moved from Neon to Render Postgres
+
+- 21 Dec 2026, 13:54 IST: Neon's free plan refused all connections ("exceeded the quota"), so the site returned 502.
+- New database `manaooru-db` on Render (Basic-256mb, Singapore, PostgreSQL 17, 5 GB), next to the website.
+- `python -m app.backup` with `RESTORE_LATEST=1` restores the newest nightly backup from the private R2 bucket into an
+  empty database (refuses a database that already has tables). Tried locally: 106 tables, 113,228 place rows.
+- Lost: whatever residents/editors added between the 02:01 IST backup and the outage.
+
+## Database restore: schema rights for the website
+After the move to Render Postgres the restore recreated the `public` schema as the backup job's login. The website logs
+in as another user of the same database, so it saw no tables ("no schema has been selected to create in") and the site
+returned 502. `app.backup` now re-grants the public schema, its tables and future tables to every login after a restore,
+and `FIX_GRANTS=1` on the backup job does only that, without touching data. The database accepts internal connections only.
