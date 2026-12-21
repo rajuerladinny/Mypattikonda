@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
 import { SearchBox } from "../components/SearchBox";
 import { KodigehalliHits } from "../components/KodigehalliHits";
 import { useSmartSearch } from "../components/smartSearch";
+import { directoryPoints, type SearchPoint } from "../components/searchPlaces";
 import { useSections } from "../sections";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
@@ -19,16 +20,27 @@ export function Search() {
   const q = params.get("q") ?? "";
   const { town } = useOoru();
   const city = town.kind === "city" && town.status !== "draft" && q.trim().length >= 2 && q.trim().length <= 120;
-  const key = JSON.stringify([town.slug, lang, q]);
+  const [openOnly, setOpenOnly] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!q) return;
+    const timer = window.setInterval(() => tick(n => n + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, [q]);
+  const searchKey = JSON.stringify([town.slug, lang, q]);
+  const key = JSON.stringify([searchKey, openOnly]);
   useTitle(q ? `${t("search.button")}: ${q}` : t("search.button"));
-  const places = useQuery({ queryKey: ["places", town.slug, { q }], queryFn: () => api.places({ q, limit: 48 }), enabled: !!q });
+  const filters = { q, limit: 48, open_now: openOnly ? "true" : undefined };
+  const places = useQuery({ queryKey: ["places", town.slug, filters], queryFn: () => api.places(filters),
+    enabled: !!q, refetchInterval: q && openOnly ? 60_000 : false });
+  const directory = directoryPoints(places.data?.items ?? []);
   const routes = useQuery({ queryKey: ["bus-routes", town.slug, q], queryFn: () => api.busRoutes(q), enabled: !!q });
   // Bengaluru: matches from the Kodigehalli reference lists count as results too.
-  const [localIds, setLocal] = useState<string[]>([]);
-  const local = town.slug === "bengaluru" ? localIds.length : 0;
+  const [localHits, setLocal] = useState<SearchPoint[]>([]);
+  const local = town.slug === "bengaluru" ? localHits.length : 0;
   const [emptyKey, setEmptyKey] = useState<string | null>(null);
   const checked = !city || emptyKey === key;
-  const none = places.data?.total === 0 && routes.data?.length === 0 && local === 0 && checked;
+  const none = !openOnly && places.data?.total === 0 && routes.data?.length === 0 && local === 0 && checked;
   // Nothing spelled exactly like that: close matches, worked out on the phone (spelling, Telugu/English letters).
   const { has } = useSections();
   const smart = useSmartSearch(none, has, lang);
@@ -37,15 +49,23 @@ export function Search() {
   return (
     <div className="wrap">
       <SearchBox initial={q} />
+      {q && <div className="mt-4">
+        <button type="button" aria-pressed={openOnly} className={openOnly ? "btn btn-primary" : "btn btn-secondary"}
+          onClick={() => setOpenOnly(value => !value)}>{lang === "kn" ? "ಈಗ ತೆರೆದಿದೆ" : pick("Open now", "ఇప్పుడు తెరిచి ఉంది")}</button>
+        {openOnly && <p className="small muted" role="status">
+          {lang === "kn" ? "ಸಮಯ ತಿಳಿದಿರುವ ಸ್ಥಳಗಳು ಮಾತ್ರ. ಬಸ್ ಮಾರ್ಗಗಳು ಬದಲಾಗುವುದಿಲ್ಲ." :
+            pick("Only places with known hours. Bus routes are unchanged.", "సమయాలు తెలిసిన ప్రదేశాలు మాత్రమే. బస్సు మార్గాలు మారవు.")}
+        </p>}
+      </div>}
       <div aria-live="polite" style={{ marginTop: 32 }}>
         {q && places.data && (places.data.total > 0 || (local === 0 && checked)) && <h1 style={{ fontSize: "1.5rem" }}>{t("search.places", { n: places.data.total, q })}</h1>}
       </div>
       {places.data && places.data.items.length > 0 && (
         <ul className="cards-grid grid-3">{places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
       )}
-      {q && <KodigehalliHits q={q} onCount={setLocal} />}
+      {q && <KodigehalliHits q={q} openOnly={openOnly} directory={directory} onCount={setLocal} />}
       {city && <Suspense fallback={<div className="skeleton h-20" aria-busy="true" />}>
-        <CitySearch key={key} queryKey={key} q={q.trim()} localIds={localIds} onEmpty={setEmptyKey} />
+        <CitySearch key={searchKey} queryKey={key} q={q.trim()} openOnly={openOnly} shown={[...directory, ...localHits]} onEmpty={setEmptyKey} />
       </Suspense>}
       {routes.data && routes.data.length > 0 && (
         <section className="section" aria-labelledby="routes-h">

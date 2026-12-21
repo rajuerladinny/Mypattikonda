@@ -85,3 +85,24 @@ def test_smart_keywords_keep_locality_and_reject_empty_intent(db):
         assert ids("grocery store near Whitefield") == set()
         assert ids("near me") == ids("nearby") == ids("pharmacy 87") == set()
         assert ids("pharmacy near me") == {"blue", "other"}
+
+
+def test_hours_and_category_rank(db, monkeypatch):
+    monkeypatch.setattr(city_search, "BENGALURU_HOURS", {"known": "09:00-18:00"})
+    with locations.using(replace(locations.get("bengaluru"), status="published")):
+        add(db, "incidental", 12, name="A college of pharmacy", category="colleges")
+        add(db, "known", 12.02, name="Zen")
+        add(db, "hidden", 12, name="Zed", decided="hidden")
+        for i in range(25):
+            add(db, f"other-{i}", 12, name=f"Blue {i}")
+        hits = city_search.search(db, city_search.CityQuery(q="pharmacy"))
+        assert len(hits) == 24
+        assert all(hit["id"].startswith("other-") for hit in hits)
+        query = city_search.CityQuery(q="pharmacy", with_hours=True)
+        assert [(hit["id"], hit["hours"]) for hit in city_search.search(db, query)] == [
+            ("known", "09:00-18:00")]
+        assert not city_search.search(db, city_search.CityQuery(q="pharmacy", with_hours=True,
+                                                               lat=12, lon=77, km=1))
+    with locations.using(replace(locations.get("hyderabad"), status="published")):
+        add(db, "known", 12)
+        assert not city_search.search(db, query)

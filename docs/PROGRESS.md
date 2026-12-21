@@ -1088,3 +1088,10 @@ Telugu cities:
 
 - Share data/search-keywords.json between city search and the Kodigehalli list. Recognise everyday phrases, local-language terms and common misspellings. Limit automatic spelling expansion to long Latin category words.
 - “Near me” removes filler words only. City distance filtering still requires an explicit radius. Opening hours, directory-wide aliases and cross-section reconciliation remain open.
+
+## M2.2b · Hours, ranking and repeated listings
+
+- Open now uses directory hours and readable Bengaluru schedules in Indian time. Unknown hours stay visible in ordinary search. Bus results are independent.
+- Prefer category hits over incidental mentions after exact and prefix name matches. Check city schedules before the 24-card display limit, with up to 96 posted candidates.
+- Prefer the directory, then neighbourhood results, then city matches for the same map ID or normalised name and pins within 50 metres. Preserve distant branches and unlocated names.
+- More city schedules, full alias reconciliation and field checks near Kodigehalli remain open.

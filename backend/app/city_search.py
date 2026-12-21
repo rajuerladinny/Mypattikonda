@@ -17,6 +17,7 @@ class CityQuery(BaseModel):
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
     km: Literal[1, 2, 3, 5, 10] | None = None
+    with_hours: bool = False
     lang: Literal["en", "te", "kn"] = "en"
 
     @model_validator(mode="after")
@@ -66,6 +67,16 @@ def categories(word: str) -> list[str]:
     return sorted(matches)
 
 
+# Keep one parser for raw OSM hours in the browser, shared with the map.
+def _posted_hours() -> dict[str, str]:
+    source = area_places.DATA / "details" / "kodigehalli.json"
+    return {ref: item["hours"] for ref, item in json.loads(source.read_text(encoding="utf-8")).items()
+            if item.get("hours")}
+
+
+BENGALURU_HOURS = _posted_hours()
+
+
 def search(db: Session, query: CityQuery) -> list[dict]:
     town = locations.here()
     if town.kind != "city" or town.status != "published":
@@ -90,9 +101,17 @@ def search(db: Session, query: CityQuery) -> list[dict]:
         or_(a.check.is_(False), a.decided == "confirmed"),
         a.decided.is_distinct_from("hidden"), lat.is_not(None), lon.is_not(None),
     ]
+    hours = BENGALURU_HOURS if town.slug == "bengaluru" else {}
+    if query.with_hours:
+        if not hours:
+            return []
+        conditions.append(a.ref_id.in_(hours))
     # Bind all input and escape SQL wildcards. Every word must match a name, area, type or category.
+    category_hits = []
     for word in words:
         cats = categories(word) if len(word) > 1 else []
+        if cats:
+            category_hits.append(a.category.in_(cats))
         conditions.append(or_(func.lower(a.name).contains(word, autoescape=True),
                               func.lower(a.locality).contains(word, autoescape=True),
                               func.lower(a.type).contains(word, autoescape=True),
@@ -100,6 +119,9 @@ def search(db: Session, query: CityQuery) -> list[dict]:
     rank = case((func.lower(a.name) == term, 0),
                 (func.lower(a.name).startswith(term, autoescape=True), 1), else_=2)
     order = [rank]
+    # Prefer category matches over incidental words, e.g. pharmacy before college of pharmacy.
+    if category_hits:
+        order.append(case((and_(*category_hits), 0), else_=1))
     if query.lat is not None:
         # Haversine's intermediate value is monotone in distance. Filter before limiting.
         h = (func.power(func.sin(func.radians(lat - query.lat) / 2), 2) +
@@ -123,5 +145,7 @@ def search(db: Session, query: CityQuery) -> list[dict]:
         distance = None if query.lat is None else round(area_places._metres(query.lat, query.lon, y, x))
         kept[index] = dict(key=key, id=row.ref_id, name=row.name, area=row.locality,
                            category=area_places.category_label(row.category, query.lang),
-                           lat=y, lon=x, metres=distance)
-    return [{k: v for k, v in kept[i].items() if k != "key"} for i in sorted(kept)[:24]]
+                           lat=y, lon=x, metres=distance, hours=hours.get(row.ref_id))
+    # Let the browser evaluate all posted candidates before taking the first 24.
+    limit = 96 if query.with_hours else 24
+    return [{k: v for k, v in kept[i].items() if k != "key"} for i in sorted(kept)[:limit]]
