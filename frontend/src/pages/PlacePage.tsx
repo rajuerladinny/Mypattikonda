@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useResident, rememberView, togglePlace } from "../resident";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { ApiError, api } from "../api";
@@ -9,11 +11,25 @@ import { useTitle } from "../util";
 export function PlacePage({ slug: fixedSlug }: { slug?: string }) {
   const params = useParams();
   const slug = fixedSlug ?? params.slug!;
-  const { t, pick } = useLang();
+  const { t, pick, lang } = useLang();
   const q = useQuery({ queryKey: ["place", slug], queryFn: () => api.place(slug), retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2 });
+  const saved = useResident().saved.some(x => x.slug === slug);
+  useEffect(() => {
+    if (q.data && !q.isError && q.data.slug === slug) rememberView(q.data);
+  }, [q.data, q.isError, slug]);
   useTitle(q.data ? pick(q.data.name_en, q.data.name_te) : "");
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
   if (q.error) return <div className="wrap"><p className="error-box">{t("err.load")}</p></div>;
   if (!q.data) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
-  return <PlaceView place={q.data} />;
+  const place = q.data;
+  return <>
+    <div className="wrap mt-4 flex justify-end">
+      <button type="button" className="btn btn-small btn-quiet" aria-pressed={saved} onClick={() => togglePlace(place)}>
+        <span aria-hidden="true">{saved ? "★" : "☆"}</span>
+        {saved ? (lang === "kn" ? "ನನ್ನ ಊರಿನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ" : pick("Saved in My Ooru", "నా ఊరిలో సేవ్ అయింది"))
+          : (lang === "kn" ? "ನನ್ನ ಊರಿಗೆ ಉಳಿಸಿ" : pick("Save to My Ooru", "నా ఊరిలో సేవ్ చేయండి"))}
+      </button>
+    </div>
+    <PlaceView place={place} />
+  </>;
 }

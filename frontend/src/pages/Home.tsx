@@ -1,3 +1,4 @@
+import { MyOoru } from "../components/MyOoru";
 import { DwaraLink } from "../components/DwaraWindow";
 import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
 import { WeatherWarnings } from "../components/Weather";
@@ -160,6 +161,7 @@ export function Home() {
       <WelcomeTour />
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
+      <MyOoru />
       {has("/tirumala") && <DwaraLink />}
       <div className="wrap mt-4">
         <Link to="/pilgrimage" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-50">

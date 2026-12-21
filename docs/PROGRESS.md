@@ -1109,3 +1109,9 @@ Telugu cities:
 - Editor → Listing quality shows draft and published listings by category, current field evidence, pending claims, owner changes and corrections. Map closures stay separate from directory identities. Existing Inbox, Shop owners and Activity handle decisions and undo.
 - Check names, contact details, hours or map coordinates separately. Source and date appear on public details, with private reasons kept in the editor. Changed values invalidate checks. After 90 days a reviewed schedule needs a new check. General listing verification cannot confirm individual fields.
 - Next validate deployment, link older imports carefully, expand localisation of editor controls and continue with M4 personalised home.
+
+## M4.1 · Personalised home
+
+- Keep search first. Add Home, Nearby, Community and My Ooru below the hero, with up to four ordered shortcuts and a reset. Hide unavailable sections. A selected city area links to its shops, with the Bengaluru pilot retained for Kodigehalli.
+- Preserve the existing Bengaluru resident storage key and separate other towns. Saved directory listings and six optional recent views stay on the device. Disabling history clears it without touching bookmarks or the separate neighbourhood search history.
+- Phone tests exercise keyboard selection, cross-town isolation, language changes, resetting, saving and erasing views. Dark colours apply to the new panel only. The next step is M4.2, followed by M5 local answers.
