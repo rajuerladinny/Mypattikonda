@@ -10,6 +10,7 @@ Moving to a new, empty database: set RESTORE_LATEST=1 on the backup job (with DA
 database) and run it once. It downloads the newest backup from BACKUP_BUCKET and restores it, and refuses to touch a
 database that already has tables, unless RESTORE_REPLACE=yes is set too: then everything in the public schema is
 dropped first (for a database the website has only just filled with its built-in content). Remove RESTORE_LATEST afterwards so the job goes back to making backups.
+FIX_GRANTS=1 only re-grants the public schema and its tables to every login (see open_public_schema).
 Photos are already in object storage; enable versioning on that bucket to protect them too.
 """
 
@@ -85,6 +86,27 @@ def drop_public_schema() -> None:
     with psycopg.connect(libpq_url(get_settings().database_url), autocommit=True) as conn:
         conn.execute("drop schema public cascade")
         conn.execute("create schema public")
+    open_public_schema()
+
+
+GRANTS = (
+    "grant usage, create on schema public to public",
+    "grant all on all tables in schema public to public",
+    "grant all on all sequences in schema public to public",
+    "alter default privileges in schema public grant all on tables to public",
+    "alter default privileges in schema public grant all on sequences to public",
+)
+
+
+def open_public_schema() -> None:
+    """Let every login of this database use the public schema and its tables. A schema made with `create schema`
+    (and tables restored with --no-owner) belong to the job's login only, so a website logging in as another user
+    of the same database would see no tables at all. Render databases only accept internal connections."""
+    import psycopg
+
+    with psycopg.connect(libpq_url(get_settings().database_url), autocommit=True) as conn:
+        for sql in GRANTS:
+            conn.execute(sql)
 
 
 def restore_latest(client=None, replace: bool = False) -> str:
@@ -109,11 +131,15 @@ def restore_latest(client=None, replace: bool = False) -> str:
                               capture_output=True, text=True)
         if done.returncode:
             print("pg_restore reported:", done.stderr[-4000:])
+    open_public_schema()
     return f"restored s3://{s.backup_bucket}/{key}: {table_count()} tables"
 
 
 if __name__ == "__main__":
-    if os.environ.get("RESTORE_LATEST") == "1":
+    if os.environ.get("FIX_GRANTS") == "1":
+        open_public_schema()
+        print("public schema opened to every login of this database")
+    elif os.environ.get("RESTORE_LATEST") == "1":
         print(restore_latest(replace=os.environ.get("RESTORE_REPLACE") == "yes"))
     else:
         print("Backup written to", run())

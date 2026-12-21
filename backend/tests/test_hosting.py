@@ -72,3 +72,12 @@ def test_restore_picks_newest_backup_and_never_touches_a_database_with_tables(aw
         assert backup.table_count() > 0  # the test database
         with pytest.raises(SystemExit, match="refusing to restore"):
             backup.restore_latest(client=client)
+
+
+def test_open_public_schema_lets_every_login_use_the_tables():
+    import psycopg
+
+    backup.open_public_schema()
+    with psycopg.connect(backup.libpq_url(get_settings().database_url)) as conn:
+        acl = conn.execute("select nspacl::text from pg_namespace where nspname = 'public'").fetchone()[0]
+        assert "=UC/" in acl  # usage and create for PUBLIC, i.e. every login
