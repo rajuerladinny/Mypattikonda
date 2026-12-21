@@ -1,4 +1,4 @@
-import vocab from "../../../data/search-keywords.json";
+import vocab from "../../../data/search-keywords.json" with { type: "json" };
 
 // Short words and numbers must match exactly. Allow a single edit or adjacent swap
 // in a longer Latin word, so similar branch numbers never become interchangeable.
