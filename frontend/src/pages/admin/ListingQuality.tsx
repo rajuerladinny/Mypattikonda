@@ -30,10 +30,10 @@ function Review({ row, field }: { row: Row; field: Check }) {
     },
   });
   const blocked = note.trim().length < 3 || save.isPending;
-  return <details className="border-b border-stone-200 py-3">
+  return <details className="border-b border-stone-200 py-3 has-[input:focus]:pb-20">
     <summary className="cursor-pointer"><strong>{names[field.field]}</strong> · {field.state}</summary>
     <p className="my-2 break-words">{field.value || "Add this information in Edit listing."}</p>
-    {field.source && <p className="small muted">{field.source} · {field.date} · {field.note}</p>}
+    {field.source && <p className="small muted">{[field.source, field.date, field.note].filter(Boolean).join(" · ")}</p>}
     {field.state !== "missing" && <div className="grid gap-2">
       <label>Evidence source<select className="input" value={source} onChange={e => setSource(e.target.value)}>
         <option value="editor">Editor check</option><option value="owner">Approved owner</option>
@@ -100,12 +100,12 @@ export function ListingQuality() {
         className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-950">{labels[flag]}</span>)}</div>
       <details><summary className="cursor-pointer font-semibold text-emerald-800">Review details</summary>
         <p className="small muted mt-2 break-words">Source · {r.source || "Not recorded"}</p>
-        {r.fields.map(field => <Review key={field.version + field.field} row={r} field={field} />)}
         <div className="btn-row mt-3">
           <a className="btn btn-quiet" href={"?tab=Listings&listing=" + encodeURIComponent(r.slug)}>Edit listing</a>
-          {(r.claims > 0 || r.flags.includes("owner")) && <a href="?tab=Shop+owners">Shop owners ({r.claims} claims)</a>}
-          {r.reports > 0 && <a href="?tab=Inbox">Inbox ({r.reports} corrections)</a>}
+          {(r.claims > 0 || r.flags.includes("owner")) && <a href="?tab=Shop+owners">Shop owners ({r.claims} {r.claims === 1 ? "claim" : "claims"})</a>}
+          {r.reports > 0 && <a href="?tab=Inbox">Inbox ({r.reports} {r.reports === 1 ? "correction" : "corrections"})</a>}
         </div>
+        {r.fields.map(field => <Review key={field.version + field.field} row={r} field={field} />)}
       </details>
     </article>)}
     {matches.length > limit && <button className="btn" onClick={() => setLimit(limit + 10)}>Show more</button>}

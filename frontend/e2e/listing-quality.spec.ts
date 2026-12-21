@@ -36,6 +36,8 @@ test("listing quality filters conflicts and records a field decision", async ({ 
   await card.getByText("Review details", {exact:true}).click();
   await card.locator("summary").filter({hasText: "Hours"}).click();
   await card.locator("details[open] > .grid").getByLabel("Private review reason").fill("Posted times differ from the listing");
+  await card.getByRole("button", { name: "Confirm field" }).focus();
+  await expect(page.locator(".script-typing")).toHaveCount(0);
   await card.screenshot({ path: "search-previews/Field-review.png", animations: "disabled", scale: "css" });
   await card.getByRole("button", { name: "Flag dispute" }).click();
   await expect(card).toContainText("Disputed or changed");
