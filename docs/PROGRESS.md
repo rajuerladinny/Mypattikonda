@@ -1083,3 +1083,8 @@ Telugu cities:
 - Extend the submitted search page with up to 24 city matches. Match words across names, locality, type and translated category terms. Group close copies, keep separate branches and prefer corrected map positions.
 - By default the request carries no origin. With a valid city origin the visitor can choose 1, 2, 3, 5 or 10 km. The radius applies to the city section. Existing directory, Kodigehalli, bus and offline suggestion flows remain separate.
 - Test synthetic data across all four cities and keep draft city discovery disabled. No town publication changes or migrations. Remaining work includes broader spelling, hours and result reconciliation. M1 alert delivery and cost history remain open.
+
+## M2.2 · Smarter category keywords
+
+- Share data/search-keywords.json between city search and the Kodigehalli list. Recognise everyday phrases, local-language terms and common misspellings. Limit automatic spelling expansion to long Latin category words.
+- “Near me” removes filler words only. City distance filtering still requires an explicit radius. Opening hours, directory-wide aliases and cross-section reconciliation remain open.

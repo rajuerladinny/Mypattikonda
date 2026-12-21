@@ -1,4 +1,5 @@
 """On-demand search of published city listings. Keep the phone's offline index small."""
+import json
 import math
 import unicodedata
 from typing import Literal
@@ -25,20 +26,44 @@ class CityQuery(BaseModel):
         return self
 
 
-ALIASES = {
-    "pharmacies": "pharmacy chemist medical shop మందుల దుకాణం ఫార్మసీ ಮೆಡಿಕಲ್",
-    "kirana": "groceries supermarket కిరాణా ಸೂಪರ್ ಮಾರ್ಕೆಟ್",
-    "schools": "school స్కూల్ పాఠశాల ಶಾಲೆ",
-    "colleges": "college కళాశాల ಕಾಲೇಜು",
-    "bakeries": "bakery బేకరీ ಬೇಕರಿ",
-    "restaurants": "hotel food భోజనం ಹೋಟೆಲ್",
-    "apartments": "apartment flats అపార్ట్మెంట్ ಅಪಾರ್ಟ್ಮೆಂಟ್",
-}
+# The browser uses the same vocabulary for the bundled neighbourhood list.
+VOCAB = json.loads((area_places.DATA.parent / "search-keywords.json").read_text(encoding="utf-8"))
+
+
+def keywords(term: str) -> list[str]:
+    # Match whole phrases only. Keep literal names, numbers and SQL wildcard escaping.
+    padded = f" {term} "
+    for phrase in VOCAB["ignore"]:
+        padded = padded.replace(f" {phrase} ", " ")
+    for phrase, key in VOCAB["phrases"].items():
+        padded = padded.replace(f" {phrase} ", f" {key} ")
+    return list(dict.fromkeys(padded.split()))
+
+
+def _close(word: str, key: str) -> bool:
+    """One substitution, insertion, deletion or adjacent swap in a long category."""
+    if not (word.isascii() and word.isalpha() and key.isascii() and key.isalpha()):
+        return False
+    if min(len(word), len(key)) < 5 or max(len(word), len(key)) < 6 or abs(len(word) - len(key)) > 1:
+        return False
+    i = next((i for i, (a, b) in enumerate(zip(word, key)) if a != b), min(len(word), len(key)))
+    if len(word) != len(key):
+        longer, shorter = sorted((word, key), key=len, reverse=True)
+        return longer[i + 1:] == shorter[i:]
+    return word[i + 1:] == key[i + 1:] or (
+        word[i:i + 2] == key[i:i + 2][::-1] and word[i + 2:] == key[i + 2:])
 
 
 def categories(word: str) -> list[str]:
-    return [key for key in sorted(area_places.CATEGORY_LABELS.keys() | ALIASES.keys())
-            if word in " ".join((key, *area_places.CATEGORY_LABELS.get(key, ()), area_places.CATEGORY_TE.get(key, ""), ALIASES.get(key, ""))).casefold()]
+    aliases = VOCAB["categories"]
+    matches = {key for key, words in aliases.items() if word in words}
+    for key, labels in area_places.CATEGORY_LABELS.items():
+        label = " ".join((key, *labels, area_places.CATEGORY_TE.get(key, ""))).casefold()
+        if word in label.replace("-", " ").replace(",", " ").split() or (len(word) >= 3 and word in label):
+            matches.add(key)
+    if not matches:
+        matches.update(key for key, words in aliases.items() if any(_close(word, w) for w in words))
+    return sorted(matches)
 
 
 def search(db: Session, query: CityQuery) -> list[dict]:
@@ -55,6 +80,9 @@ def search(db: Session, query: CityQuery) -> list[dict]:
             local = loc.get("name_local") or loc.get("name_kn")
             if local and local in term.split():
                 term = term.replace(local, loc["name"].casefold())
+    words = keywords(term)
+    if sum(c.isalnum() for word in words for c in word) < 2:
+        return []
     a, pin = AreaPlace, ShopPosition
     lat, lon = func.coalesce(pin.lat, a.lat), func.coalesce(pin.lon, a.lon)
     conditions = [
@@ -63,7 +91,7 @@ def search(db: Session, query: CityQuery) -> list[dict]:
         a.decided.is_distinct_from("hidden"), lat.is_not(None), lon.is_not(None),
     ]
     # Bind all input and escape SQL wildcards. Every word must match a name, area, type or category.
-    for word in dict.fromkeys(term.split()):
+    for word in words:
         cats = categories(word) if len(word) > 1 else []
         conditions.append(or_(func.lower(a.name).contains(word, autoescape=True),
                               func.lower(a.locality).contains(word, autoescape=True),

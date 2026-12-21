@@ -1,0 +1,42 @@
+{
+  "ignore": ["near me", "nearby", "near", "around", "in", "at", "beside", "opposite", "next to", "దగ్గర", "సమీపంలో", "ಹತ್ತಿರ", "ಬಳಿ"],
+  "phrases": {
+    "medical shop": "pharmacy",
+    "medical shops": "pharmacy",
+    "medical store": "pharmacy",
+    "medical stores": "pharmacy",
+    "medicine shop": "pharmacy",
+    "drug store": "pharmacy",
+    "chemist shop": "pharmacy",
+    "grocery store": "grocery",
+    "grocery shop": "grocery",
+    "kirana store": "kirana",
+    "kirana shop": "kirana",
+    "super market": "supermarket",
+    "hair cut": "haircut",
+    "beauty parlour": "salon",
+    "bike repair": "mechanic",
+    "car repair": "mechanic",
+    "juice shop": "juice",
+    "మందుల దుకాణం": "ఫార్మసీ",
+    "మందుల షాపు": "ఫార్మసీ",
+    "ಮೆಡಿಕಲ್ ಸ್ಟೋರ್": "ಮೆಡಿಕಲ್",
+    "ಸೂಪರ್ ಮಾರ್ಕೆಟ್": "ದಿನಸಿ"
+  },
+  "categories": {
+    "pharmacies": ["pharmacy", "pharmacies", "medical", "medicals", "chemist", "chemists", "medicine", "medicines", "drugstore", "మందులు", "మందుల", "ఫార్మసీ", "మెడికల్", "మెడికల్స్", "ಮೆಡಿಕಲ್", "ಔಷಧಾಲಯ", "ಔಷಧಿ"],
+    "kirana": ["kirana", "grocery", "groceries", "supermarket", "supermarkets", "కిరాణా", "సరుకులు", "ದಿನಸಿ", "ಕಿರಾಣಿ"],
+    "schools": ["school", "schools", "skool", "skools", "scool", "scools", "స్కూల్", "పాఠశాల", "బడి", "ಶಾಲೆ"],
+    "tuition-preschools": ["school", "schools", "skool", "skools", "scool", "scools", "preschool", "tuition", "స్కూల్", "పాఠశాల", "బడి", "ಶಾಲೆ"],
+    "colleges": ["college", "colleges", "కాలేజ్", "కళాశాల", "ಕಾಲೇಜು"],
+    "salons": ["salon", "salons", "saloon", "saloons", "haircut", "barber", "barbers", "parlour", "సెలూన్", "క్షవరం", "ಸಲೂನ್"],
+    "auto-repair": ["mechanic", "mechanics", "మెకానిక్", "ಮೆಕ್ಯಾನಿಕ್"],
+    "bakeries": ["bakery", "bakeries", "బేకరీ", "ಬೇಕರಿ"],
+    "restaurants": ["restaurant", "restaurants", "hotel", "food", "tiffin", "tiffins", "భోజనం", "టిఫిన్", "ಹೋಟೆಲ್"],
+    "cafes-juice": ["juice", "cafe", "cafés", "tea", "జ్యూస్", "ಜ್ಯೂಸ್"],
+    "hospitals": ["clinic", "clinics", "hospital", "hospitals", "ఆసుపత్రి", "హాస్పిటల్", "ಆಸ್ಪತ್ರೆ"],
+    "apartments": ["apartment", "apartments", "flat", "flats", "అపార్ట్మెంట్", "ಅಪಾರ್ಟ್ಮೆಂಟ್"],
+    "fruit-veg-flowers": ["vegetables", "veggies", "fruits", "కూరగాయలు", "ತರಕಾರಿ"],
+    "stationery-gifts": ["stationery", "gifts", "గిఫ్ట్", "ಉಡುಗೊರೆ"]
+  }
+}

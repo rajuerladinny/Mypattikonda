@@ -64,3 +64,24 @@ def test_search_endpoint(client, db, monkeypatch):
     for extra in ({"km": 1}, {"lat": 12}, {"lat": 12, "lon": 77, "km": 8}):
         assert client.post("/api/city-search", headers=headers, json={"q": "fixture", **extra}).status_code == 422
     assert client.post("/api/city-search", json={"q": "fixture"}).json()["items"] == []
+
+
+def test_smart_keywords_keep_locality_and_reject_empty_intent(db):
+    with locations.using(replace(locations.get("bengaluru"), status="published")):
+        add(db, "blue", 12, locality="Hoodi")
+        add(db, "other", 12.02, locality="Whitefield")
+        add(db, "books", 12, locality="Hoodi", category="schools", name="Green Academy")
+        add(db, "food", 12, locality="Hoodi", category="kirana", name="Value Basket")
+
+        def ids(q):
+            return {row["id"] for row in city_search.search(db, city_search.CityQuery(q=q))}
+
+        for query in ("medical shop near Hoodi", "PHARMACYY in Hoodi", "pharmcy Hoodi",
+                      "Hoodi pharamcy", "medicine nearby Hoodi", "మందుల షాపు Hoodi",
+                      "ಮೆಡಿಕಲ್ ಸ್ಟೋರ್ Hoodi", "chemist near Hoodi"):
+            assert ids(query) == {"blue"}, query
+        assert ids("super market near me") == {"food"}
+        assert ids("scools around Hoodi") == {"books"}
+        assert ids("grocery store near Whitefield") == set()
+        assert ids("near me") == ids("nearby") == ids("pharmacy 87") == set()
+        assert ids("pharmacy near me") == {"blue", "other"}
