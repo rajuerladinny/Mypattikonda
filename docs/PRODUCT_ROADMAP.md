@@ -1,0 +1,124 @@
+# Mana Ooru 2.0 delivery plan
+
+Updated 21 December 2026 against [#270](https://github.com/rajuerladinny/Mypattikonda/pull/270). **M1 is in progress.** Start with the [recovery drill](RELEASE_CHECKLIST.md#recovery-drill). M2–M16 are planned enhancements to existing services.
+
+The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
+
+## Phase 1 · Reliability and search
+
+### M1 · Keep services available and recoverable
+
+- [x] Move to Render PostgreSQL and restore schema access after migration (#268–269).
+- [x] Add scheduled uptime checks, morning backup age, storage and redirect checks (#270). Confirm delivery of alarms separately.
+- [x] Correct Vijayawada APMC to NTR and generate Telugu launch review sheets (#270).
+- [ ] **M1.1** Run a disposable PostgreSQL 17 recovery drill. Verify the app login, schema, migration revision and sample counts. Test invalid archives. Treat failed restores as failures even when tables exist. Record elapsed time and the potential data loss window.
+- [ ] **M1.2** Track connection pressure, API latency, errors, job failures and last successful refresh. Test alert delivery and recovery with simulated failures.
+- [ ] **M1.3** Show health and cost trends to authorised admins. On dependency failure show dated cached results or an unavailable state. Test both paths.
+
+Exit when a failed restore cannot pass, a good restore is usable by the app, and operators can detect, diagnose and recover from a simulated outage. Record results in [PROGRESS.md](PROGRESS.md).
+
+### M2 · Search all eligible places
+
+- [ ] Reconcile the general search, local lists and city index. Keep the offline index small and fetch city results on demand. Respect publication and town boundaries.
+- [ ] Support English, Telugu, Kannada, spelling variants, transliteration, recent queries on device and natural phrases. Offer 1, 2, 3, 5 and 10 km filters, known opening hours and useful alternatives for empty results.
+
+Exit when the same place resolves from search and nearby in each city fixture. Test the Kodigehalli boundary, duplicate names, widening radii, unknown hours, offline mode and zero results. Draft city fixtures stay out of public discovery.
+
+### M3 · Make listings dependable
+
+- [ ] Reconcile identities, owner claims, resident reports and closures under the [data policy](DATA_QUALITY.md). Show source and confirmation date per field.
+- [ ] Give editors a queue for conflicts, missing contacts, stale hours and unmapped neighbourhoods.
+
+Exit when a repeat import preserves verified changes, disputed edits are reversible and separate branches stay distinct.
+
+## Phase 2 · Daily experience
+
+### M4 · Personalised home
+
+- [ ] Pilot Home, Nearby, Mana AI, Community and My Ooru navigation. Keep unfinished destinations hidden. Unify icons, typography, loading states and dark mode.
+- [ ] Offer optional interests, saved places, recent views and neighbourhood shortcuts on device.
+
+Exit when users can switch language, reset preferences and reach existing services on a small phone or keyboard without losing deep links.
+
+### M5 · Mana AI
+
+- [ ] Pilot [grounded local answers](AI_ARCHITECTURE.md) for nearby places, crop prices and darshan guidance. Reuse voice input, support follow-ups and link to actions.
+
+Exit when multilingual evaluations check every factual claim against retrieved records, missing data produces a clear fallback and a budget limit disables model use cleanly.
+
+### M6 · Neighbourhood updates
+
+- [ ] Combine notices, outages, road changes, clinic tokens, local events and neighbourhood posts. Add moderation, source, expiry and opt-in alerts by area.
+
+Exit when expired and out-of-area notices disappear, duplicate alerts are suppressed and residents can unsubscribe.
+
+## Phase 3 · Location and commerce
+
+### M7 · Interactive map
+
+- [ ] Extend the map with clusters, category markers, viewport search, distance circles, saved origins, comparisons and multi-stop planning.
+
+Exit when map and list agree under identical filters and route estimates are distinguished from straight-line distances.
+
+### M8 · Local availability and prices
+
+- [ ] Pilot merchant stock updates, comparable units, offers, shopping lists, reservation requests, WhatsApp enquiries and price alerts.
+
+Exit when stale stock requires confirmation, incompatible pack sizes are flagged and only merchant acceptance confirms a reservation.
+
+### M9 · Travel and pilgrimage planning
+
+- [ ] Combine journey and pilgrimage guides with official notices, travel times, family preferences, weather, lodging links, dated cost estimates and shareable itineraries.
+- [ ] Start with Tirumala, Srisailam, Mantralayam and Yaganti. Review sources for Ahobilam, Mahanandi, Lepakshi, Kanipakam, Srikalahasti and Arunachalam before adding each.
+
+Exit when closed festival windows disappear on IST boundaries and unknown availability or travel times stay explicit.
+
+## Phase 4 · Community and revenue
+
+### M10 · Civic issues and participation
+
+- [ ] Pilot moderated issue reports, location and photo controls, community confirmations, official complaint links, status history, volunteers, polls and contribution badges.
+
+Exit when residents can correct or withdraw a report and community updates are clearly distinguished from authority decisions.
+
+### M11 · Merchant tools
+
+- [ ] Extend the owner portal with enquiries, aggregate analytics, approved AI drafts, business cards, QR links and subscription controls.
+- [ ] Test willingness to pay for free, ₹199, ₹499 and ₹999 monthly tiers before enabling billing. Label sponsorship separately from verification and organic ranking.
+
+Exit when merchants can see only their own data, review promotional drafts and understand what each tier provides.
+
+### M12 · Insights and expansion
+
+- [ ] Aggregate demand, unanswered searches and market trends. Evaluate predictions against a simple baseline and suppress small samples.
+- [ ] Automate city onboarding and language review using the [city checklist](CITY_LAUNCH.md).
+
+Exit when each new city passes data, coverage, storage and editorial checks. Publish only after local review.
+
+## Phase 5 · Product quality and distribution
+
+Apply performance, accessibility, privacy and security checks to every change. These milestones extend them across the product.
+
+### M13 · Performance
+
+- [ ] Measure cold and repeat visits on constrained networks. Set budgets for images, bundles, API latency and caching. Add a low-data mode.
+
+Exit with before/after measurements and automated regression checks.
+
+### M14 · Android and offline use
+
+- [ ] Improve existing PWA and Android flows for deep links, offline reading, updates and notification preferences.
+
+Exit after device tests for fresh install, upgrade, lost connectivity and denied permissions.
+
+### M15 · Discovery and growth
+
+- [ ] Expand multilingual structured data, sitemaps, share previews and opt-in referrals.
+
+Exit when canonical URLs resolve, drafts stay excluded and shared links retain the intended language and area.
+
+### M16 · Security and privacy review
+
+- [ ] Audit permissions, abuse controls, consent, retention, account deletion and incident handling across roles and towns.
+
+Exit when automated tests cover cross-town isolation and sensitive actions, and a recovery exercise has a recorded outcome.
