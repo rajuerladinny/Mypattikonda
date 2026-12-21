@@ -40,13 +40,18 @@ export function placeMatcher(term:string){
   const keys = parts.filter((_, i) => !filters[i].length);
   const required = filters.filter(matches => matches.length);
   const needle = keys.join("");
+  // A leading name followed by a category can be a business name. Only
+  // accept a complete locality here, unless the visitor used a preposition.
+  const nameFirst = required.length > 0 && !filters[0].length &&
+    !words(term).some(w => filler.has(w) || vocab.ignore.includes(w));
   return (row:Place,aliases:string[]=[])=>{
     if (!required.every(matches => matches.includes(row.category))) return false;
     if (!needle) return required.length > 0;
-    const fields=[row.name,...aliases,row.area];
+    if (nameFirst && words(row.area).join("") === needle) return true;
+    const fields = nameFirst ? [row.name, ...aliases] : [row.name, ...aliases, row.area];
     if(!keys.some(k=>/^[0-9]+$/.test(k)) && fields.some(field=>words(field).join("").includes(needle)))return true;
     if(!required.length && keys.every(w=>w.length<5)&&keys.length===1)return false;
-    // Match all terms in one field. A bakery in Kaveri Layout is not necessarily Kaveri Bakery.
+    // Match all remaining terms in one field.
     return fields.some(field=>{
       const tokens=words(field);
       return keys.every(k=>tokens.some(w=>close(k,w)));

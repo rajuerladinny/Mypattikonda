@@ -42,3 +42,11 @@ test("neighbourhood keywords preserve area and category constraints", () => {
   }
   expect(placeMatcher("scools nearby")({ ...row, category: "schools" })).toBe(true);
 });
+
+test("distinguish the name of a bakery from an address fragment", () => {
+  const row = { name: "Blue", area: "Kaveri Layout", category: "bakeries" };
+  expect(placeMatcher("Kaveri Bakery")(row)).toBe(false);
+  expect(placeMatcher("bakery near Kaveri")(row)).toBe(true);
+  expect(placeMatcher("Kaveri Layout bakery")(row)).toBe(true);
+  expect(placeMatcher("Kaveri Bakery")({ ...row, name: "Kavery Bakery" }, ["Kaveri Bakery"])).toBe(true);
+});
