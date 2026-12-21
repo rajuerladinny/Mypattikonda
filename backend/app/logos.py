@@ -31,6 +31,7 @@ MOTIFS: dict[str, tuple[str, str]] = {
     "hillfort": ("Hill fort", "A fort on a hill above the town."),
     "groundnut": ("Groundnut", "Groundnut farming country."),
     "temple": ("Temple tower", "A temple town."),
+    "charminar": ("Charminar", "Four minarets and a great arch: Hyderabad's old-city landmark."),
     "letter": ("First letter", "The town's initial, when no picture fits yet."),
 }
 
@@ -43,7 +44,7 @@ BUILT_IN: dict[str, tuple[str, str]] = {
     "guntakal": ("railway", "#22456E"),
     "gooty": ("hillfort", "#9A5B1E"),
     "anantapur": ("groundnut", "#A66A0B"),
-    "hyderabad": ("letter", "#6B4C9A"),  # its initial until a fitting picture is drawn
+    "hyderabad": ("charminar", "#6B4C9A"),
 }
 PALETTE = ("#145A3E", "#2F6690", "#8C2F39", "#6B4C9A", "#9A5B1E", "#1F6F78", "#A13D63", "#4F6D1F")
 
@@ -132,6 +133,18 @@ def shapes(motif: str, letter: str = "") -> list[tuple]:
         s += [("poly", [(20, 52), (44, 52), (40, 40), (24, 40)], WHITE), ("poly", [(23, 41), (41, 41), (37.5, 30), (26.5, 30)], WHITE),
               ("poly", [(26, 31), (38, 31), (35, 21), (29, 21)], WHITE), ("poly", [(28.5, 22), (35.5, 22), (32, 12)], WHITE),
               ("rect", 14, 52, 36, 3.5, WHITE), ("rect", 29, 44, 6, 8, "bg")]
+    elif motif == "charminar":
+        bands = [("rect", 14.5, 27, 7, 2, WHITE), ("rect", 14.5, 39, 7, 2, WHITE)]
+        for x in (15.5, 44):  # the two front minarets, each with a balcony band, a dome and a spire
+            cx = x + 2.25
+            s += [("rect", x, 17, 4.5, 36, WHITE), ("circle", cx, 16, 3.2, WHITE),
+                  ("poly", [(cx - 0.9, 13.5), (cx + 0.9, 13.5), (cx, 7.5)], WHITE)]
+            s += [(k, bx + (x - 15.5), by, w, h, f) for k, bx, by, w, h, f in bands]
+        s += [("rect", 20, 23.5, 24, 2, WHITE), ("rect", 20, 25.5, 24, 5.5, WHITE),  # parapet and upper gallery
+              ("rect", 20, 31.8, 24, 20.7, WHITE), ("rect", 15, 52, 34, 3.5, WHITE)]  # body and plinth
+        s += [("rect", x, 27.5, 3, 3.5, "bg") for x in (23, 30.5, 38)]
+        s += [("circle", x + 1.5, 27.5, 1.5, "bg") for x in (23, 30.5, 38)]
+        s += [("rect", 27, 40, 10, 12, "bg"), ("circle", 32, 40, 5, "bg")]  # the great arch
     else:
         s.append(("letter", (letter or "?")[:1].upper(), WHITE))
     return s
