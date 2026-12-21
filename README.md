@@ -230,7 +230,7 @@ and how far.
 ## Roadmap
 
 Follow the [Mana Ooru 2.0 delivery plan](docs/PRODUCT_ROADMAP.md) for the 16 milestones and acceptance checks.
-The next task after #270 is the [isolated recovery drill](docs/RELEASE_CHECKLIST.md#recovery-drill).
+The [isolated recovery drill](docs/RELEASE_CHECKLIST.md#recovery-drill) passed in #272. See [system health](docs/RUNTIME_HEALTH.md) for monitoring and alert checks.
 See [project context](docs/PROJECT_CONTEXT.md) for code locations and [pilot comparisons](docs/COMPETITOR_ANALYSIS.md) for evaluation tasks.
 
 - [x] Directory of shops, schools, cinemas, offices and temples, with Open-now and a map

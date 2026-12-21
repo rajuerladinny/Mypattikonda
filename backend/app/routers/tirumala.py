@@ -320,9 +320,11 @@ def check_if_due() -> None:
 
 async def watch_loop(every_seconds: int = 3600) -> None:
     """Once a day, re-read the official pages behind the fees. Runs where outbound fetching is on."""
+    from ..runtime_health import tracked
+
     while True:
         try:
-            await asyncio.to_thread(check_if_due)
+            await asyncio.to_thread(tracked("fee_check", check_if_due))
         except Exception:  # noqa: BLE001
             log.exception("ttd fee page check failed")
         await asyncio.sleep(every_seconds)

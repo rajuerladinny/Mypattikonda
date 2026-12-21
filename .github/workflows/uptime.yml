@@ -37,8 +37,17 @@ jobs:
           echo "::error::mana-ooru.com is down: /api/health answered $code five times in a row"
           exit 1
 
+      - name: Check runtime warnings
+        run: |
+          status=$(curl -fsS --max-time 20 "$SITE/api/health/status")
+          # Older versions may still be serving during the first rollout.
+          echo "$status" | jq -e '(.runtime_alerts // []) | length == 0' >/dev/null || {
+            echo "::error::Runtime warning. Check Admin → Stats → System health"
+            exit 1
+          }
+
       - name: Backup, database size and redirects (morning run)
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *'
+        if: "!cancelled() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *')"
         run: |
           fail=0
           status=$(curl -s -m 30 "$SITE/api/health/status")

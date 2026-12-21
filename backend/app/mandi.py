@@ -231,12 +231,14 @@ async def refresh_loop(every_hours: int = 6) -> None:
 
     from .db import SessionLocal
 
+    from .runtime_health import tracked
+
     while True:
         try:
             def run():
                 with SessionLocal() as db:
                     log.info("mandi import: %s", import_from_api(db))
-            await asyncio.to_thread(run)
+            await asyncio.to_thread(tracked("prices", run))
         except Exception:  # noqa: BLE001
             log.exception("mandi import failed")
         await asyncio.sleep(every_hours * 3600)

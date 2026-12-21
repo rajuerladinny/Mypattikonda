@@ -165,9 +165,11 @@ def refresh_all(db: Session, client: httpx.Client | None = None) -> dict[str, in
 
 
 async def refresh_loop(every_minutes: int = 30) -> None:
+    from .runtime_health import tracked
+
     while True:
         try:
-            await asyncio.to_thread(_refresh_once)
+            await asyncio.to_thread(tracked("news", _refresh_once))
         except Exception:  # noqa: BLE001
             log.exception("news refresh failed")
         await asyncio.sleep(every_minutes * 60)

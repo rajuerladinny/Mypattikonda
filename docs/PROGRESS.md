@@ -1071,3 +1071,9 @@ Telugu cities:
 - Added a disposable PostgreSQL 17 CI job using synthetic records, a local archive and a separate application login. It checks the revision, counts, edited names, health, nearby search, town boundaries, draft visibility and reversible writes.
 - The job rejects nonempty targets and truncated archives. Restore failures now stop the job without printing connection details. Explicit replacement downloads and preflights the archive before dropping the schema. The drop itself remains outside the restore transaction.
 - Run evidence belongs in the recovery job log. This exercise does not access a production database or test private storage.
+
+## M1.1 results and M1.2 runtime monitoring
+
+- [#272](https://github.com/rajuerladinny/Mypattikonda/pull/272) passed all five checks. [PostgreSQL 17 drill](https://github.com/rajuerladinny/Mypattikonda/actions/runs/50793919575/job/156750818158) restored a 437,133-byte synthetic archive with 106 tables in 0.56 seconds. The simulated snapshot age was 2.29 seconds. These figures are not production recovery targets. Backend suite passed 642 tests.
+- [Runtime health](RUNTIME_HEALTH.md) adds a bounded process-local API sample, connection use, four worker cycle monitors, admin-only details, an outage workflow check and a retryable panel in Admin → Stats. Local simulations covered an alert followed by recovery.
+- Next verify notification receipt, source-level freshness and failure handling. Review provider cost inputs before adding historical spend. A private production-backup exercise remains separate.

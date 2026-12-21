@@ -16,4 +16,4 @@ Baseline on 21 December 2026 is [#270](https://github.com/rajuerladinny/Mypattik
 
 The November launch notes in [ROADMAP.md](ROADMAP.md) provide background. Bengaluru has city-wide discovery. Hyderabad, Vijayawada and Visakhapatnam were introduced as drafts. Check publication state and [city launch tasks](CITY_LAUNCH.md) before announcing them. Imported counts are snapshots, not verified active businesses.
 
-Start M1.1 with a synthetic archive and a disposable database. Review the nonzero return path in restore_latest and add failure tests before changing runtime behaviour. Keep migration and recovery work separate from city publication.
+M1.1 passed with synthetic data in #272. For M1.2 and M1.3 see [runtime health](RUNTIME_HEALTH.md) and the [recovery checklist](RELEASE_CHECKLIST.md). Keep private-backup verification separate from city publication.

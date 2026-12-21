@@ -1,3 +1,4 @@
+import { RuntimeHealth } from "./RuntimeHealth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -140,7 +141,7 @@ export function Admin() {
         {tab === "Re-check" && <RecheckAdmin />}
         {tab === "Help" && <HelpAdmin />}
         {tab === "Account" && <><AccountAdmin /><PasswordAdmin /></>}
-        {tab === "Stats" && <><WeeklyAdmin /><StatsAdmin /></>}
+        {tab === "Stats" && <>{isAdmin && <RuntimeHealth />}<WeeklyAdmin /><StatsAdmin /></>}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
         {tab === "Users" && isAdmin && <><UsersAdmin /><SiteContactAdmin /><WishPaymentsAdmin /></>}
         {tab === "News" && <NewsAdmin />}

@@ -1,6 +1,6 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated 21 December 2026 against [#270](https://github.com/rajuerladinny/Mypattikonda/pull/270). **M1 is in progress.** Start with the [recovery drill](RELEASE_CHECKLIST.md#recovery-drill). M2–M16 are planned enhancements to existing services.
+Updated 21 December 2026 against [#270](https://github.com/rajuerladinny/Mypattikonda/pull/270). **M1 is in progress.** The synthetic [recovery drill](RELEASE_CHECKLIST.md#recovery-drill) passed in #272. Next verify [runtime monitoring](RUNTIME_HEALTH.md) and notification delivery. M2–M16 are planned enhancements to existing services.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
@@ -11,8 +11,9 @@ The goal is for residents to find a useful, trustworthy answer and take an actio
 - [x] Move to Render PostgreSQL and restore schema access after migration (#268–269).
 - [x] Add scheduled uptime checks, morning backup age, storage and redirect checks (#270). Confirm delivery of alarms separately.
 - [x] Correct Vijayawada APMC to NTR and generate Telugu launch review sheets (#270).
-- [ ] **M1.1** Verify the [disposable PostgreSQL 17 recovery job](../backend/recovery_drill.py) in CI. Verify the app login, schema, migration revision and sample counts. Test invalid archives. Treat failed restores as failures even when tables exist. Record elapsed time and the potential data loss window.
-- [ ] **M1.2** Track connection pressure, API latency, errors, job failures and last successful refresh. Test alert delivery and recovery with simulated failures.
+- [x] **M1.1** Verify the [disposable PostgreSQL 17 recovery job](../backend/recovery_drill.py) in CI. Verify the app login, schema, migration revision and sample counts. Test invalid archives. Treat failed restores as failures even when tables exist. Record elapsed time and the potential data loss window.
+- [x] **M1.2a** Add [process-level monitoring](RUNTIME_HEALTH.md) for connection pressure, API latency, server errors and worker cycles. Simulate alert and recovery conditions.
+- [ ] **M1.2b** Verify notification receipt and recovery in an authorised test channel. Distinguish upstream freshness from worker completion.
 - [ ] **M1.3** Show health and cost trends to authorised admins. On dependency failure show dated cached results or an unavailable state. Test both paths.
 
 Exit when a failed restore cannot pass, a good restore is usable by the app, and operators can detect, diagnose and recover from a simulated outage. Record results in [PROGRESS.md](PROGRESS.md).
