@@ -1,3 +1,4 @@
+import { placeMatcher } from "../src/components/placeMatch";
 import { expect, test } from "@playwright/test";
 
 test("submitted city search uses the saved point only for radius filters", async ({ page }) => {
@@ -27,4 +28,25 @@ test("submitted city search uses the saved point only for radius filters", async
   await page.goto("/search?q=Fixture&lang=en");
   await expect(page.locator('form[role="search"]').first()).toBeVisible();
   await expect(city).toHaveCount(0);
+});
+
+test("neighbourhood keywords preserve area and category constraints", () => {
+  const row = { name: "Blue", area: "Hoodi", category: "pharmacies" };
+  for (const query of ["medical shop near Hoodi", "pharamcy Hoodi", "chemist near me",
+    "మందుల షాపు Hoodi", "ಮೆಡಿಕಲ್ ಸ್ಟೋರ್ Hoodi", "PHARMACYY", "pharmcy"]) {
+    expect(placeMatcher(query)(row), query).toBe(true);
+    expect(placeMatcher(query)({ ...row, category: "schools" }), query).toBe(false);
+  }
+  for (const query of ["near me", "chemist Whitefield", "pharmacy 87", "scools"]) {
+    expect(placeMatcher(query)(row), query).toBe(false);
+  }
+  expect(placeMatcher("scools nearby")({ ...row, category: "schools" })).toBe(true);
+});
+
+test("distinguish the name of a bakery from an address fragment", () => {
+  const row = { name: "Blue", area: "Kaveri Layout", category: "bakeries" };
+  expect(placeMatcher("Kaveri Bakery")(row)).toBe(false);
+  expect(placeMatcher("bakery near Kaveri")(row)).toBe(true);
+  expect(placeMatcher("Kaveri Layout bakery")(row)).toBe(true);
+  expect(placeMatcher("Kaveri Bakery")({ ...row, name: "Kavery Bakery" }, ["Kaveri Bakery"])).toBe(true);
 });

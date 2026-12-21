@@ -21,7 +21,8 @@ Exit when a failed restore cannot pass, a good restore is usable by the app, and
 ### M2 · Search all eligible places
 
 - [x] **M2.1** Add submitted city searches with separate town caches, saved map pins, multilingual category matching and optional 1/2/3/5/10 km filters. Keep the offline index small. Respect publication and town boundaries.
-- [ ] **M2.2** Reconcile aliases and hours across the full directory, local tips and city results. Review matches across the Kodigehalli boundary.
+- [x] **M2.2a** Share category keywords, natural phrases and spelling variants across city and bundled neighbourhood results.
+- [ ] **M2.2b** Reconcile aliases and hours across the full directory, local tips and city results. Review matches across the Kodigehalli boundary.
 - [ ] Support English, Telugu, Kannada, spelling variants, transliteration, recent queries on device and natural phrases. Offer 1, 2, 3, 5 and 10 km filters, known opening hours and useful alternatives for empty results.
 
 Exit when the same place resolves from search and nearby in each city fixture. Test the Kodigehalli boundary, duplicate names, widening radii, unknown hours, offline mode and zero results. Draft city fixtures stay out of public discovery.
