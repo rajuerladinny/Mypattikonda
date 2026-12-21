@@ -1,6 +1,6 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated after [#277](https://github.com/rajuerladinny/Mypattikonda/pull/277). **M1 recovery and monitoring and M2.1–M2.2c search are merged. M3 introduces listing checks.** Finish M1 alert delivery and cost tracking and the remaining M2 search work alongside editor rollout. M4 is the next planned product milestone.
+Updated after [#278](https://github.com/rajuerladinny/Mypattikonda/pull/278). M3 listing quality is merged. M4.1 starts home personalisation. Keep remaining M1 monitoring, M2 search and M3 rollout tasks open.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
@@ -41,8 +41,8 @@ Exit when a repeat import preserves verified changes, disputed edits are reversi
 
 ### M4 · Personalised home
 
-- [ ] Pilot Home, Nearby, Mana AI, Community and My Ooru navigation. Keep unfinished destinations hidden. Unify icons, typography, loading states and dark mode.
-- [ ] Offer optional interests, saved places, recent views and neighbourhood shortcuts on device.
+- [x] **M4.1** Offer Home, Nearby, Community and My Ooru in the homepage panel. Save up to four shortcuts, directory bookmarks and optional recent views per town on this device. Follow the device colour scheme in the panel.
+- [ ] **M4.2** Unify navigation, icons, typography, loading states and dark mode across pages. Bring neighbourhood stars and interests into recommendations. Activate Mana AI only after M5 has a working destination.
 
 Exit when users can switch language, reset preferences and reach existing services on a small phone or keyboard without losing deep links.
 
