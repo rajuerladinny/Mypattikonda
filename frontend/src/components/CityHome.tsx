@@ -4,7 +4,7 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { CityRetail } from "./CityRetail";
 import { findAreas, useLocalities } from "./cityNearby";
-import { POPULAR_BY_CITY, makeTr } from "./cityText";
+import { POPULAR_BY_CITY, exampleArea, makeTr } from "./cityText";
 import { HERE_ID, hasPosition, inCity, isAway, metresBetween, cityCentre, saveArea, saveHere, useMyApartment, type Locality, type Placed } from "./myApartment";
 import { labels } from "./NearbyRetail";
 import { ShopIcon } from "./ShopIcon";
@@ -27,6 +27,7 @@ const CATS: [string, string, string, string][] = [
 export function CityHome() {
   const { lang } = useLang();
   const town = useOoru().town;
+  const ex = exampleArea(town.slug);
   const t = makeTr(lang);
   const te = lang === "te";
   const [home] = useMyApartment();
@@ -61,7 +62,7 @@ export function CityHome() {
   const picker = <div className="city-pick" data-testid="city-pick">
     <input type="search" className="input w-full" value={term} onChange={(e) => setTerm(e.target.value)} autoFocus={picking}
       data-testid="city-area-search" aria-label={t("Search your area", "", "మీ ప్రాంతం వెతకండి")}
-      placeholder={t("Type your area: Madhapur, మాదాపూర్…", "", "మీ ప్రాంతం టైప్ చేయండి: మాదాపూర్, Madhapur…")} />
+      placeholder={t(`Type your area: ${ex[0]}, ${ex[1]}…`, "", `మీ ప్రాంతం టైప్ చేయండి: ${ex[1]}, ${ex[0]}…`)} />
     {term.trim().length >= 2 ? <ul className="city-pick-list" data-testid="city-area-hits">
       {hits.map((l) => <li key={l.name + l.lat}><button type="button" onClick={() => pick(l)}>
         <b>{local(l)}</b>{l.name_local && <small lang={te ? "en" : "te"}>{te ? l.name : l.name_local}</small>}</button></li>)}

@@ -68,6 +68,16 @@ STARTER_LOCATIONS = (
      "district_te": "హైదరాబాద్", "state": "Telangana", "latitude": 17.385, "longitude": 78.4867,
      "mandi_market": "Bowenpally", "mandi_district": "Hyderabad", "kind": "city", "second_lang": "te",
      "status": "draft", "sort_order": 7},
+    # More Telugu cities the same way. Centres: Wikipedia's coordinates. Vijayawada is in NTR district since 2022;
+    # Agmarknet still files its market under Krishna district.
+    {"slug": "vijayawada", "name_en": "Vijayawada", "name_te": "విజయవాడ", "district": "NTR",
+     "district_te": "ఎన్టీఆర్", "state": "Andhra Pradesh", "latitude": 16.5144, "longitude": 80.6192,
+     "mandi_market": "Vijayawada", "mandi_district": "Krishna", "kind": "city", "second_lang": "te",
+     "status": "draft", "sort_order": 8},
+    {"slug": "visakhapatnam", "name_en": "Visakhapatnam", "name_te": "విశాఖపట్నం", "district": "Visakhapatnam",
+     "district_te": "విశాఖపట్నం", "state": "Andhra Pradesh", "latitude": 17.6939, "longitude": 83.2922,
+     "mandi_market": "Visakhapatnam", "mandi_district": "Visakhapatnam", "kind": "city", "second_lang": "te",
+     "status": "draft", "sort_order": 9},
     # Rayalaseema towns, drafts until each has local editors. Guntakal, Gooty and Anantapur are in
     # Anantapur district (Anantapuramu); Agmarknet calls the district "Anantapur".
     {"slug": "kurnool", "name_en": "Kurnool", "name_te": "కర్నూలు", "district": "Kurnool", "district_te": "కర్నూలు",

@@ -129,9 +129,9 @@ function DayStrip() {
 }
 
 const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
-// Other cities with a whole-city list (Hyderabad): choose your area, then what is nearby.
+// Other cities with a whole-city list (Hyderabad, Vijayawada, Visakhapatnam): choose your area, then what is nearby.
 const CityHome = lazy(() => import("../components/CityHome").then(m => ({ default: m.CityHome })));
-const WHOLE_CITY = new Set(["hyderabad"]);
+const WHOLE_CITY = new Set(["hyderabad", "vijayawada", "visakhapatnam"]);
 
 export function Home() {
   const { t, pick, lang } = useLang();
