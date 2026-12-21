@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import schemas as s
 from . import hours as hrs
-from . import locations
+from . import locations, place_aliases
 from .config import get_settings
 from .models import (
     BusRoute,
@@ -93,6 +93,9 @@ def search_condition(q: str):
     conds = [f.ilike(like) for f in fields]
     if squashed:
         conds += [norm(f).contains(squashed) for f in fields]
+    aliases = place_aliases.names(locations.here().slug, term)
+    if aliases:
+        conds.append(func.lower(Place.name_en).in_(aliases))
     conds.append(Category.name_en.ilike(like))
     return or_(*conds)
 

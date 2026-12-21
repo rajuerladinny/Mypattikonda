@@ -38,6 +38,15 @@ function times(s: string): Span[] | null {
 /** The week's open spans, or null when the text isn't one we can read for certain. */
 export function parseHours(text: string): Span[] | null {
   const t = text.trim().replace(/\bSun\b/g, "Su");
+  // Accept an explicit daily 12-hour range. Never infer a missing AM/PM.
+  const daily = /^Monday\s*[-–]\s*Sunday:\s*(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)\s*[-–]\s*(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)$/i.exec(t);
+  if (daily) {
+    const time = (i: number) => {
+      const h = Number(daily[i]) % 12 + (daily[i + 2].toUpperCase() === "PM" ? 12 : 0);
+      return String(h).padStart(2, "0") + ":" + daily[i + 1];
+    };
+    return time(1) === time(4) ? null : parseHours(time(1) + "-" + time(4));
+  }
   if (t === "24/7") return [[0, WEEK]];
   const perDay: (Span[] | undefined)[] = Array(7).fill(undefined);
   let any = false;

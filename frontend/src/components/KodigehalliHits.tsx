@@ -38,7 +38,7 @@ export function KodigehalliHits({ q, onCount, openOnly, directory }: { q: string
     // Search covers every place, so the far ones (see areaData) are loaded first.
     Promise.all([import("./localRetail"), import("./LakeGuide"), import("./ResidentShops"), import("./placeDetails"), import("./areaData").then((a) => a.loadFarPlaces())]).then(([r, g, t, details]) => {
       // Resident tips (e.g. Q-Mart, opposite Sowmya Sankalp) are shown as tips, with no category of their own.
-      const tips: Row[] = t.residentTips.map((x) => ({ name: x.name, category: "resident-tip", area: x.landmark, band: 100 }));
+      const tips: Row[] = t.residentTips.map((x) => ({ name: x.name, category: "resident-tip", area: x.landmark, band: Infinity }));
       if (live) setLists({ openNow: details.openNow, rows: [...(r.localRetail as readonly Row[]), ...tips], aliases: r.localAliases, key: r.shopKey, types: g.lakeTypes });
     });
     return () => { live = false; };
@@ -58,10 +58,10 @@ export function KodigehalliHits({ q, onCount, openOnly, directory }: { q: string
       <ul className="route-list">
         {hits.map((h) => (
           <li key={h.id ?? h.name + h.category}>
-            <Link to={`/map?${new URLSearchParams({ pilot: "kodigehalli", view: "list", radius: h.band > 3000 ? "5" : h.band > 1000 ? "3" : "1", q: h.name })}`}>
+            <Link to={`/map?${new URLSearchParams({ pilot: "kodigehalli", view: "list", ...(h.category === "resident-tip" ? {} : { radius: h.band > 3000 ? "5" : h.band > 1000 ? "3" : "1" }), q: h.name })}`}>
               <span><strong>{h.name}</strong> <span className="small muted">· {label(h.category)}</span>
                 {h.id && <span className="block small">{lists.openNow(h.id, kn)?.text}</span>}</span>
-              <span className="small muted">{h.area} · {far(h.band)}</span>
+              <span className="small muted">{h.area}{h.category !== "resident-tip" && " · " + far(h.band)}</span>
             </Link>
           </li>))}
       </ul>
