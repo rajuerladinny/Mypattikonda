@@ -23,8 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.osm_import import KEYS, RULES  # noqa: E402
 
-# The main public Overpass server, then a second public instance (both listed on the OSM wiki) for retries.
-URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+# The main public Overpass server, then other public instances (all listed on the OSM wiki) for retries.
+URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter"]
+TRIES = 9  # three rounds over the servers; a busy public server often answers 502 for a few minutes
 
 
 def tile_query(s: float, w: float, n: float, e: float) -> str:
@@ -54,7 +56,11 @@ def main() -> None:
     steps = max(1, math.ceil(2 * a.radius / a.tile))
     s0, w0 = lat - a.radius * dlat, lon - a.radius * dlon
     part = a.out.with_suffix(a.out.suffix + ".part")
-    done: dict[str, list[dict]] = json.loads(part.read_text()) if part.exists() else {}
+    # Tiles already fetched by an earlier, interrupted run (kept for 3 days, so a month-old copy is never reused).
+    fresh = part.exists() and time.time() - part.stat().st_mtime < 3 * 86400
+    done: dict[str, list[dict]] = json.loads(part.read_text()) if fresh else {}
+    if done:
+        print(f"resuming: {len(done)} tiles from an earlier run", flush=True)
     # IPv4 only: GitHub's runners have no IPv6 route, and the first address tried was IPv6 ("Network is unreachable").
     client = httpx.Client(
         timeout=240,
@@ -68,18 +74,22 @@ def main() -> None:
                 continue
             s, w = s0 + i * a.tile * dlat, w0 + j * a.tile * dlon
             q = tile_query(s, w, s + a.tile * dlat, w + a.tile * dlon)
-            for attempt in range(4):
+            for attempt in range(TRIES):
+                url = URLS[attempt % len(URLS)]
                 try:
-                    r = client.post(URLS[attempt % len(URLS)], data={"data": q})
+                    r = client.post(url, data={"data": q})
                     r.raise_for_status()
-                    data = r.json()
+                    try:
+                        data = r.json()
+                    except ValueError:
+                        raise ValueError(f"not JSON from {url}: {r.text[:100]!r}") from None
                     if "elements" not in data:
                         raise ValueError(str(data.get("remark") or data)[:200])
                     done[key] = data["elements"]
                     break
                 except (httpx.HTTPError, ValueError) as exc:
                     print(f"tile {key}: {exc!s:.120} (retry {attempt + 1})", flush=True)
-                    time.sleep(30 * (attempt + 1))
+                    time.sleep(min(30 * (attempt // len(URLS) + 1), 120))
             else:
                 raise SystemExit(f"tile {key} kept failing; run again to resume")
             part.write_text(json.dumps(done))
