@@ -43,5 +43,7 @@ test("Bengaluru saved places remain readable on a narrow phone", async ({ page }
   await expect(nav.locator('[aria-pressed=true]')).toHaveCSS("background-color","rgb(183, 239, 209)");
   const saved = page.locator(".resident > section").filter({hasText:"Saved places"}).last();
   await expect(saved).toHaveCSS("background-color","rgb(20, 39, 31)");
+  await expect(nav.locator('[aria-pressed=false]').first()).toHaveCSS("background-color","rgb(20, 39, 31)");
+  await nav.screenshot({path:"search-previews/Neighbourhood-tabs.png", animations:"disabled", scale:"css"});
   expect(await saved.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
 });
