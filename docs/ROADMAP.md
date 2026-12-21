@@ -20,7 +20,9 @@ Whitefield, KR Puram, Immadihalli, Indiranagar and the rest.
 - **Hyderabad** (Telugu + English): the same whole-city list (40,253 places within 20 km, 1,566 localities, 258 with
   Telugu names), choose-your-area home, area pages in Telugu and English, monthly refresh. In review (PR); a draft
   town until the owner publishes it in admin → Towns. Telugu text needs a native speaker's check.
-- Other cities and towns the same way (Kerala, Tamil Nadu, Andhra, Telangana): state by state.
+- **Vijayawada and Visakhapatnam** (Telugu + English): the same way as Hyderabad, with 4,097 and 5,342 places from Overture (no OSM
+  yet; the monthly job adds it), 28 and 62 area pages. In review (PR); drafts until published.
+- Other cities and towns the same way (Kerala, Tamil Nadu, Warangal, Tirupati…): state by state.
 - Malayalam and Tamil screens. All India probably needs Neon's paid storage (about $19/month). Measure before deciding.
 
 ### C. Other open items

@@ -137,3 +137,23 @@ def test_the_real_bengaluru_file_covers_the_city():
     assert {"Hoodi", "Whitefield", "Immadihalli", "KR Puram", "Indiranagar", "Marathahalli"} <= names
     places = area_places.city_files()["bengaluru-city"]["places"]
     assert all(p["lat"] is not None and p["pos"] in ("osm", "overture") for p in places)
+
+
+def test_telugu_city_files_for_vijayawada_and_visakhapatnam():
+    """The bundled city lists of the Andhra cities: Telugu area names, their own area, places near their centre."""
+    import gzip
+    import json
+    import math
+    from pathlib import Path
+
+    from app import locations
+
+    towns = {t["slug"]: t for t in locations.STARTER_LOCATIONS}
+    for slug in ("vijayawada", "visakhapatnam"):
+        t = towns[slug]
+        assert t["second_lang"] == "te" and t["kind"] == "city" and t["status"] == "draft"
+        data = json.load(gzip.open(Path(__file__).parents[2] / "data/places/city" / f"{slug}.json.gz"))
+        assert data["area"] == f"{slug}-city" and data["lang"] == "te" and len(data["places"]) > 3000
+        assert sum(1 for loc in data["localities"] if loc.get("name_te")) > 50
+        far = max(math.dist((p["lat"], p["lon"]), (t["latitude"], t["longitude"])) for p in data["places"])
+        assert far < 0.2  # within about 20 km of the centre

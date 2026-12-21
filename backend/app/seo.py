@@ -486,7 +486,7 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
 
 
 # "Of the city" / "in the city" in its language, for the titles above ({city_in}).
-CITY_IN = {"bengaluru": "ಬೆಂಗಳೂರಿನ", "hyderabad": "హైదరాబాద్‌లోని"}
+CITY_IN = {"bengaluru": "ಬೆಂಗಳೂರಿನ", "hyderabad": "హైదరాబాద్‌లోని", "vijayawada": "విజయవాడలోని", "visakhapatnam": "విశాఖపట్నంలోని"}
 
 
 def _city_in() -> str:
@@ -1332,7 +1332,9 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
 
 # Well-known areas named in the "All areas" description, per city (only those with a page are named).
 KNOWN_AREAS = {"bengaluru": ("Whitefield", "Koramangala", "Hoodi", "Jayanagar", "Indiranagar", "Hebbal"),
-               "hyderabad": ("Madhapur", "Gachibowli", "Kukatpally", "Banjara Hills", "Ameerpet", "Secunderabad")}
+               "hyderabad": ("Madhapur", "Gachibowli", "Kukatpally", "Banjara Hills", "Ameerpet", "Secunderabad"),
+               "vijayawada": ("Patamata", "Krishna Lanka", "Kanuru", "Gollapudi", "Labbipet", "Gunadala"),
+               "visakhapatnam": ("MVP Colony", "Gajuwaka", "Maddilapalem", "Rushikonda", "Pendurthi", "Marripalem")}
 
 
 def _near_index(page: Page, db: Session, lang: str) -> bool:

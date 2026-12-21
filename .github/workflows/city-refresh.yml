@@ -1,6 +1,6 @@
 name: City refresh
 
-# Once a month: rebuild the city lists (data/places/city/bengaluru.json.gz, hyderabad.json.gz) from the newest Overture Maps
+# Once a month: rebuild the city lists (data/places/city/*.json.gz: Bengaluru, Hyderabad, Vijayawada, Visakhapatnam) from the newest Overture Maps
 # release and OpenStreetMap (fetched tile by tile from the public Overpass server, which answers GitHub's machines
 # but not Claude's build container), and open a pull request with a summary (new, gone, moved places per category).
 # Nothing reaches the site until the owner merges it. Overture publishes mid-month, so this runs on the 22nd
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180  # two cities, each with its OpenStreetMap download
+    timeout-minutes: 300  # four cities, each with its OpenStreetMap download
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -47,7 +47,7 @@ jobs:
       - name: Refresh from the newest Overture release and OpenStreetMap
         env:
           WITH_OSM: ${{ github.event_name == 'schedule' || inputs.osm }}
-          CITIES: bengaluru hyderabad
+          CITIES: bengaluru hyderabad vijayawada visakhapatnam
         run: |
           # Each city on its own: one that stops (a big drop, OpenStreetMap not answering) doesn't hold up the other.
           : > "$RUNNER_TEMP/refresh.md"
@@ -82,7 +82,7 @@ jobs:
             commit -m "City lists: Overture release $release and OpenStreetMap"
           git push origin "$branch"
           cat "$RUNNER_TEMP/refresh.md" >> "$GITHUB_STEP_SUMMARY"
-          if gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Monthly refresh: Bengaluru and Hyderabad places (Overture $release, OpenStreetMap $(date "+%-d %b"))" \
+          if gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Monthly refresh: city places (Overture $release, OpenStreetMap $(date "+%-d %b"))" \
                -f head="$branch" -f base=main -F body=@"$RUNNER_TEMP/refresh.md" --jq .html_url; then
             gh workflow run ci.yml --ref "$branch"
           else

@@ -1013,6 +1013,18 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Area pages now prefer well-known areas when two localities are close together (`NEAR_PREFER`), so Madhapur gets its
   page instead of Kavuri Hills. In Bengaluru this gives Jayanagar a page and drops Byrasandra (still 703 pages).
 
+## More Telugu cities: Vijayawada and Visakhapatnam
+
+- **City lists** `data/places/city/vijayawada.json.gz` (14 km around the centre: 4,097 places, 230 areas, 92 with Telugu
+  names) and `visakhapatnam.json.gz` (16 km: 5,342 places, 416 areas, 90 with Telugu names), from Overture
+  2026-12-16.0. OpenStreetMap comes with the monthly refresh, which now covers all four cities (timeout 5 hours).
+- **Towns** `vijayawada` (NTR district; Agmarknet market "Vijayawada", district "Krishna") and `visakhapatnam`, both
+  Telugu, **draft**. Emblems: Prakasam Barrage with Indrakeeladri hill (Vijayawada), a lighthouse (Visakhapatnam).
+- Same home ("Where are you?"), lists and area pages as Hyderabad: 28 area pages in Vijayawada and 62 in
+  Visakhapatnam (an area needs a Telugu name and 100+ places within 3 km). Benz Circle, Governorpet and One Town are
+  not in Overture's area list, so they have no page yet.
+- Telugu "in the city" text: a joiner only after a final ్ (హైదరాబాద్‌లోని, విజయవాడలోని).
+
 ## Database moved from Neon to Render Postgres
 
 - 21 Dec 2026, 13:54 IST: Neon's free plan refused all connections ("exceeded the quota"), so the site returned 502.

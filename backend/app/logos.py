@@ -31,6 +31,8 @@ MOTIFS: dict[str, tuple[str, str]] = {
     "hillfort": ("Hill fort", "A fort on a hill above the town."),
     "groundnut": ("Groundnut", "Groundnut farming country."),
     "temple": ("Temple tower", "A temple town."),
+    "barrage": ("River barrage", "A long barrage of arches across a river, a temple hill behind."),
+    "lighthouse": ("Lighthouse", "A port city by the sea."),
     "charminar": ("Charminar", "Four minarets and a great arch: Hyderabad's old-city landmark."),
     "letter": ("First letter", "The town's initial, when no picture fits yet."),
 }
@@ -45,6 +47,8 @@ BUILT_IN: dict[str, tuple[str, str]] = {
     "gooty": ("hillfort", "#9A5B1E"),
     "anantapur": ("groundnut", "#A66A0B"),
     "hyderabad": ("charminar", "#6B4C9A"),
+    "vijayawada": ("barrage", "#1F6F78"),  # Prakasam Barrage on the Krishna, Indrakeeladri hill behind
+    "visakhapatnam": ("lighthouse", "#0E5E9C"),  # by the Bay of Bengal
 }
 PALETTE = ("#145A3E", "#2F6690", "#8C2F39", "#6B4C9A", "#9A5B1E", "#1F6F78", "#A13D63", "#4F6D1F")
 
@@ -133,6 +137,23 @@ def shapes(motif: str, letter: str = "") -> list[tuple]:
         s += [("poly", [(20, 52), (44, 52), (40, 40), (24, 40)], WHITE), ("poly", [(23, 41), (41, 41), (37.5, 30), (26.5, 30)], WHITE),
               ("poly", [(26, 31), (38, 31), (35, 21), (29, 21)], WHITE), ("poly", [(28.5, 22), (35.5, 22), (32, 12)], WHITE),
               ("rect", 14, 52, 36, 3.5, WHITE), ("rect", 29, 44, 6, 8, "bg")]
+    elif motif == "barrage":
+        s += [("poly", [(9, 34), (20, 18), (27, 24), (33, 21), (45, 34)], WHITE),  # the hill
+              ("rect", 18.6, 13.5, 2.8, 5, WHITE), ("poly", [(18, 14), (22, 14), (20, 9.5)], WHITE),  # temple on top
+              ("rect", 4, 33.5, 56, 4, WHITE), ("rect", 6, 37, 52, 9, WHITE)]  # deck and piers
+        xs = [10.5 + i * 8.6 for i in range(6)]
+        s += [("rect", x - 3.2, 41.5, 6.4, 4.6, "bg") for x in xs] + [("circle", x, 41.5, 3.2, "bg") for x in xs]
+        s += [("rect", 12, 49.5, 40, 2.2, WHITE), ("rect", 19, 54.5, 26, 2.2, WHITE)]  # the river
+    elif motif == "lighthouse":
+        def lx(y: float, side: int) -> float:  # the tower narrows from 12 wide at y 52 to 7 wide at y 22
+            return 32 + side * (3.5 + 2.5 * (y - 22) / 30)
+        s += [("poly", [(lx(52, -1), 52), (lx(52, 1), 52), (lx(22, 1), 22), (lx(22, -1), 22)], WHITE)]
+        for y0, y1 in ((29, 32.5), (39, 42.5)):
+            s.append(("poly", [(lx(y1, -1), y1), (lx(y1, 1), y1), (lx(y0, 1), y0), (lx(y0, -1), y0)], "bg"))
+        s += [("rect", 26.5, 19.5, 11, 2.5, WHITE), ("rect", 29, 13, 6, 6.5, WHITE), ("rect", 30.6, 14.5, 2.8, 3.5, "bg"),
+              ("poly", [(28, 13.2), (36, 13.2), (32, 8.5)], WHITE),
+              ("poly", [(36, 15.5), (52, 10.5), (52, 20.5)], WHITE), ("poly", [(28, 15.5), (12, 10.5), (12, 20.5)], WHITE),
+              ("rect", 14, 52, 36, 3.5, WHITE), ("rect", 19, 57.5, 26, 2.2, WHITE)]  # the shore and a wave
     elif motif == "charminar":
         bands = [("rect", 14.5, 27, 7, 2, WHITE), ("rect", 14.5, 39, 7, 2, WHITE)]
         for x in (15.5, 44):  # the two front minarets, each with a balcony band, a dome and a spire

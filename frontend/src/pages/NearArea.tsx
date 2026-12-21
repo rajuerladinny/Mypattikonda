@@ -11,7 +11,7 @@ import { categoryIcon } from "../components/PilotStart";
 import "../components/near-area.css";
 import { AREA_PREFIX, saveArea, useMyApartment } from "../components/myApartment";
 import { CityRetail } from "../components/CityRetail";
-import { POPULAR_BY_CITY, makeTr } from "../components/cityText";
+import { POPULAR_BY_CITY, exampleArea, makeTr, teIn } from "../components/cityText";
 import { labels } from "../components/NearbyRetail";
 import { useOoru } from "../ooru";
 import type { Placed } from "../components/myApartment";
@@ -90,7 +90,7 @@ export function NearArea() {
         <h2>{t("Nearby areas", "ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು", "దగ్గరి ప్రాంతాలు")}</h2>
         <div>{area.neighbours.map((n) => <Link key={n.slug} to={`/near/${n.slug}${category ? "/" + category : ""}`}>{local && n.name_local ? n.name_local : n.name}</Link>)}</div>
       </section>}
-      <p className="near-all"><Link to="/near" data-testid="near-all">{t(`All areas of ${town.name_en}, A to Z →`, "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು →", `${town.name_te}\u200cలోని అన్ని ప్రాంతాలు →`)}</Link></p>
+      <p className="near-all"><Link to="/near" data-testid="near-all">{t(`All areas of ${town.name_en}, A to Z →`, "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು →", `${teIn(town.name_te)} అన్ని ప్రాంతాలు →`)}</Link></p>
     </>}
   </div>;
 }
@@ -110,7 +110,7 @@ export function NearAll() {
   const t = makeTr(lang);
   const q = useQuery({ queryKey: ["near-index"], queryFn: () => request<NearIndex>("/near"), retry: false, staleTime: 30 * 60_000 });
   const [term, setTerm] = useState("");
-  const heading = t(`All areas of ${town.name_en}`, "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು", `${town.name_te}\u200cలోని అన్ని ప్రాంతాలు`);
+  const heading = t(`All areas of ${town.name_en}`, "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು", `${teIn(town.name_te)} అన్ని ప్రాంతాలు`);
   useTitle(heading);
   const groups = q.data?.groups ?? [];
   const all = useMemo(() => groups.flatMap((g) => g.areas), [groups]);
@@ -130,7 +130,7 @@ export function NearAll() {
       `${all.length} ప్రాంతాలు. మీ ప్రాంతం తెరవండి: దగ్గరి మందుల షాపులు, ఆసుపత్రులు, బడులు, కిరాణా ఇంకా చాలా, దగ్గరివి ముందు.`) : "…"}</p>
     <input className="near-all-search" type="search" value={term} onChange={(e) => setTerm(e.target.value)} data-testid="near-all-search"
       placeholder={town.slug === "bengaluru" ? t("Search an area: Hoodi, ಹೂಡಿ…", "ಪ್ರದೇಶ ಹುಡುಕಿ: ಹೂಡಿ, Hoodi…")
-        : t("Search an area: Madhapur, Kukatpally…", "", "ప్రాంతం వెతకండి: మాదాపూర్, Madhapur…")}
+        : t(`Search an area: ${exampleArea(town.slug)[0]}, ${exampleArea(town.slug)[1]}…`, "", `ప్రాంతం వెతకండి: ${exampleArea(town.slug)[1]}, ${exampleArea(town.slug)[0]}…`)}
       aria-label={t("Search an area", "ಪ್ರದೇಶ ಹುಡುಕಿ", "ప్రాంతం వెతకండి")} />
     {!f && popular.length > 0 && <section className="near-areas near-popular">
       <h2>{t("Popular areas", "ಜನಪ್ರಿಯ ಪ್ರದೇಶಗಳು", "ప్రసిద్ధ ప్రాంతాలు")}</h2>

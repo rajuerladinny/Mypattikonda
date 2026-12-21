@@ -95,6 +95,8 @@ MARKETS: dict[str, tuple[str, str]] = {
     "Anantapur": ("Anantapur", "అనంతపురం"),
     "Bangalore": ("Bengaluru", "ಬೆಂಗಳೂರು"),
     "Bowenpally": ("Bowenpally", "బోయిన్‌పల్లి"),
+    "Vijayawada": ("Vijayawada", "విజయవాడ"),
+    "Visakhapatnam": ("Visakhapatnam", "విశాఖపట్నం"),
 }
 
 

@@ -24,4 +24,17 @@ export const POPULAR_BY_CITY: Record<string, string[]> = {
     "HSR Layout", "Electronic City", "Hebbal", "Yelahanka", "Jayanagar", "Malleshwaram"],
   hyderabad: ["Madhapur", "Gachibowli", "Kukatpally", "Ameerpet", "Banjara Hills", "Jubilee Hills",
     "Secunderabad", "Kondapur", "Miyapur", "Dilsukh Nagar", "Uppal", "Begumpet"],
+  vijayawada: ["Patamata", "Labbipet", "Gunadala", "Auto Nagar", "Bhavanipuram", "Ajit Singh Nagar",
+    "Kanuru", "Gollapudi", "Machavaram", "Poranki", "Krishna Lanka", "Ramavarappadu"],
+  visakhapatnam: ["MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhurawada", "Maddilapalem", "Rushikonda",
+    "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"],
 };
+
+/** One area per city for the search box's hint: [English, Telugu]. */
+const EXAMPLE_AREA: Record<string, [string, string]> = {
+  hyderabad: ["Madhapur", "మాదాపూర్"], vijayawada: ["Patamata", "పటమట"], visakhapatnam: ["Gajuwaka", "గాజువాక"],
+};
+export const exampleArea = (slug: string): [string, string] => EXAMPLE_AREA[slug] ?? EXAMPLE_AREA.hyderabad;
+
+/** "In <city>" in Telugu: హైదరాబాద్‌లోని (a joiner after a final ్ ), విజయవాడలోని. */
+export const teIn = (name: string) => name + (name.endsWith("\u0c4d") ? "\u200c" : "") + "లోని";
