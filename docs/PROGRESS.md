@@ -1065,3 +1065,9 @@ Telugu cities:
 - Added the [16-milestone plan](PRODUCT_ROADMAP.md), [project context](PROJECT_CONTEXT.md), [pilot comparisons](COMPETITOR_ANALYSIS.md), [listing quality rules](DATA_QUALITY.md), [Mana AI proposal](AI_ARCHITECTURE.md) and [release checks](RELEASE_CHECKLIST.md).
 - #270 merged monitoring, the Vijayawada market correction and Telugu review preparation. Publishing the draft cities and confirming alert delivery are separate tasks.
 - M1.1 next. Exercise successful and failed restores in isolation. No recovery drill or deployment is claimed by this planning update.
+
+## M1.1 · Recovery checks
+
+- Added a disposable PostgreSQL 17 CI job using synthetic records, a local archive and a separate application login. It checks the revision, counts, edited names, health, nearby search, town boundaries, draft visibility and reversible writes.
+- The job rejects nonempty targets and truncated archives. Restore failures now stop the job without printing connection details. Explicit replacement downloads and preflights the archive before dropping the schema. The drop itself remains outside the restore transaction.
+- Run evidence belongs in the recovery job log. This exercise does not access a production database or test private storage.

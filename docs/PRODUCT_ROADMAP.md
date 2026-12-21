@@ -11,7 +11,7 @@ The goal is for residents to find a useful, trustworthy answer and take an actio
 - [x] Move to Render PostgreSQL and restore schema access after migration (#268–269).
 - [x] Add scheduled uptime checks, morning backup age, storage and redirect checks (#270). Confirm delivery of alarms separately.
 - [x] Correct Vijayawada APMC to NTR and generate Telugu launch review sheets (#270).
-- [ ] **M1.1** Run a disposable PostgreSQL 17 recovery drill. Verify the app login, schema, migration revision and sample counts. Test invalid archives. Treat failed restores as failures even when tables exist. Record elapsed time and the potential data loss window.
+- [ ] **M1.1** Verify the [disposable PostgreSQL 17 recovery job](../backend/recovery_drill.py) in CI. Verify the app login, schema, migration revision and sample counts. Test invalid archives. Treat failed restores as failures even when tables exist. Record elapsed time and the potential data loss window.
 - [ ] **M1.2** Track connection pressure, API latency, errors, job failures and last successful refresh. Test alert delivery and recovery with simulated failures.
 - [ ] **M1.3** Show health and cost trends to authorised admins. On dependency failure show dated cached results or an unavailable state. Test both paths.
 

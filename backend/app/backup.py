@@ -4,12 +4,13 @@
 
 Runs pg_dump (custom format) and keeps it either in BACKUP_DIR or, when BACKUP_BUCKET is set,
 in that private S3-compatible bucket under backups/. Backups older than BACKUP_KEEP_DAYS are
-deleted. Restore with: pg_restore --clean --no-owner -d "$DATABASE_URL" pattikonda-YYYY-MM-DD.dump
+deleted. See docs/RELEASE_CHECKLIST.md for the isolated recovery drill.
 
 Moving to a new, empty database: set RESTORE_LATEST=1 on the backup job (with DATABASE_URL pointing at the new
 database) and run it once. It downloads the newest backup from BACKUP_BUCKET and restores it, and refuses to touch a
 database that already has tables, unless RESTORE_REPLACE=yes is set too: then everything in the public schema is
-dropped first (for a database the website has only just filled with its built-in content). Remove RESTORE_LATEST afterwards so the job goes back to making backups.
+dropped after archive preflight. That drop is separate from the restore transaction. Only use replacement on a
+disposable target. Remove both flags afterwards so the job goes back to making backups.
 FIX_GRANTS=1 only re-grants the public schema and its tables to every login (see open_public_schema).
 Photos are already in object storage; enable versioning on that bucket to protect them too.
 """
@@ -122,6 +123,14 @@ def open_public_schema() -> None:
             conn.execute(sql)
 
 
+def _pg_restore(args: list[str], archive: Path, stage: str) -> bytes:
+    # Never include the command (database credentials) or stderr (possibly row data) in job logs.
+    result = subprocess.run(["pg_restore", *args, str(archive)], capture_output=True)
+    if result.returncode:
+        raise SystemExit(f"pg_restore {stage} failed (exit {result.returncode})")
+    return result.stdout
+
+
 def restore_latest(client=None, replace: bool = False) -> str:
     """Restore the newest backup from the bucket into an EMPTY database (moving to a new host). With replace,
     the database's public schema is dropped first."""
@@ -134,18 +143,23 @@ def restore_latest(client=None, replace: bool = False) -> str:
 
     client = client or boto3.client("s3", endpoint_url=s.s3_endpoint_url or None, region_name=s.s3_region or None)
     key = latest_key(client, s.backup_bucket)
-    if replace:
-        drop_public_schema()
     with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / Path(key).name
+        path = Path(tmp) / "backup.dump"
         client.download_file(s.backup_bucket, key, str(path))
-        # --no-owner/--no-acl: the old host's roles don't exist here. Errors about such extras are reported, not fatal.
-        done = subprocess.run(["pg_restore", "--no-owner", "--no-acl", "-d", libpq_url(s.database_url), str(path)],
-                              capture_output=True, text=True)
-        if done.returncode:
-            print("pg_restore reported:", done.stderr[-4000:])
+        options = ["--no-owner", "--no-acl", "--exit-on-error"]
+        if replace:
+            catalogue = _pg_restore(["--list"], path, "catalogue")
+            if not any(b" TABLE public alembic_version " in line for line in catalogue.splitlines()):
+                raise SystemExit("refusing replacement: archive lacks the migration table")
+            # Read the data blocks too. A truncated dump may still have a valid catalogue.
+            _pg_restore([*options, "--file", os.devnull], path, "preflight")
+            drop_public_schema()
+        _pg_restore([*options, "--single-transaction", "-d", libpq_url(s.database_url)], path, "restore")
+    restored = table_count()
+    if not restored:
+        raise SystemExit("restore failed: no public tables found")
     open_public_schema()
-    return f"restored s3://{s.backup_bucket}/{key}: {table_count()} tables"
+    return f"restored s3://{s.backup_bucket}/{key}: {restored} tables"
 
 
 if __name__ == "__main__":
