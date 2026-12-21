@@ -10,12 +10,15 @@ kept in Google Sheets or Excel can be exported as CSV and pasted as it is.
 from __future__ import annotations
 
 import csv
+import hashlib
+import json
 import io
 import re
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import services as svc
@@ -29,7 +32,7 @@ MAX_ROWS = 500
 PHONE = re.compile(r"^\+?[\d\s-]{3,20}$")
 
 PLACE_COLUMNS = ("name_en", "name_te", "category", "area", "landmark", "locality", "address", "phone", "whatsapp",
-                 "opening_hours", "latitude", "longitude", "summary", "source")
+                 "opening_hours", "latitude", "longitude", "summary", "source", "source_id")
 NUMBER_COLUMNS = ("label_en", "label_te", "number", "note_en", "note_te", "scope", "is_emergency")
 
 
@@ -68,13 +71,15 @@ def _float(v: str, lo: float, hi: float) -> float | None:
 def import_places(data: ImportIn, db: Session = Depends(get_db)):
     """Columns: name_en and category (required); name_te, area (village or city area address), landmark,
     locality, address, phone, whatsapp, opening_hours (e.g. "Mon-Sat 09:00-21:00"), latitude, longitude,
-    summary, source. Rows become draft listings."""
+    summary, source, source_id. Reuse a stable source and source_id for each branch."""
     from ..hours import HoursError, parse_spec
 
     rows = _rows(data.csv, ("name_en", "category"))
     cats = {c.slug: c for c in db.scalars(select(Category)).all()}
     areas = {t.slug: t.id for t in db.scalars(select(Town)).all()}
-    taken = set(db.scalars(select(Place.slug)).all())
+    existing = db.execute(select(Place.slug, Place.import_key)).all()
+    taken = {slug for slug, _ in existing}
+    identities = {key: slug for slug, key in existing if key}
     added, problems = [], []
     for n, r in enumerate(rows, start=2):  # line numbers as seen in the spreadsheet (line 1 = headings)
         try:
@@ -97,21 +102,38 @@ def import_places(data: ImportIn, db: Session = Depends(get_db)):
         except (ValueError, HoursError) as exc:
             problems.append({"line": n, "name": r.get("name_en", ""), "problem": str(exc)})
             continue
+        # A provider ID identifies one branch. Without it, recognise only an
+        # exact repeat of this row. Never use the shop name alone as an ID.
+        if r.get("source_id") and not r.get("source"):
+            problems.append({"line": n, "name": name, "problem": "source is required with source_id"})
+            continue
+        identity = (["id", r["source"], r["source_id"]] if r.get("source_id") else
+                    ["row", {k: r[k] for k in PLACE_COLUMNS if r.get(k)}])
+        key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+        if key in identities:
+            problems.append({"line": n, "name": name,
+                             "problem": f"Already imported as {identities[key]}. Review that listing. No overwrite."})
+            continue
         slug, i = svc.slugify(name) or "listing", 2
         base = slug
         while slug in taken:
             slug, i = f"{base}-{i}", i + 1
         taken.add(slug)
+        identities[key] = slug
         added.append({"line": n, "name": name, "slug": slug, "category": cat.slug, "area": area or None})
         if not data.dry_run:
-            db.add(Place(slug=slug, name_en=name, name_te=r.get("name_te") or None, category=cat, town_id=areas.get(area),
+            db.add(Place(import_key=key, slug=slug, name_en=name, name_te=r.get("name_te") or None, category=cat, town_id=areas.get(area),
                          landmark=r.get("landmark") or None, locality=r.get("locality") or None,
                          address=r.get("address") or None, phone=r.get("phone") or None,
                          whatsapp=r.get("whatsapp") or None, summary=r.get("summary") or None,
                          latitude=lat, longitude=lng, opening_hours=hours, status="draft",
                          source=r.get("source") or "Bulk import by an editor"))
     if not data.dry_run and added:
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(409, "Import conflict. Check the rows again before retrying.") from exc
     return {"dry_run": data.dry_run, "added": added, "problems": problems}
 
 

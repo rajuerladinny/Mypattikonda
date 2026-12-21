@@ -1,3 +1,4 @@
+import { ListingQuality } from "./ListingQuality";
 import { RuntimeHealth } from "./RuntimeHealth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -53,7 +54,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Feedback", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "90s memories", "Home services", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Shop owners", "Pilot", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Feedback", "Re-check", "Notices", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "90s memories", "Home services", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Listing quality", "Shop owners", "Pilot", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
@@ -126,6 +127,7 @@ export function Admin() {
         {tab === "Towns" && <TownsAdmin />}
         {tab === "Mana Ooru towns" && isAdmin && <OoruAdmin />}
         {tab === "WhatsApp" && <WhatsAppAdmin isAdmin={isAdmin} />}
+        {tab === "Listing quality" && <ListingQuality />}
         {tab === "Listings" && <><Listings /><OsmStarter /><BulkImport kind="places" /></>}
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
@@ -207,7 +209,7 @@ export function useAct(keys: string[][]) {
     onSuccess: () => {
       keys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
       // Public pages read through TanStack Query too: refresh them after any edit.
-      ["places", "place", "categories", "slides", "screenings", "bus-routes", "admin-activity", "admin-stats"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ["listing-quality", "places", "place", "categories", "slides", "screenings", "bus-routes", "admin-activity", "admin-stats"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     },
   });
 }
@@ -284,7 +286,8 @@ function Inbox() {
 function Listings() {
   const [filter, setFilter] = useState("");
   const q = useQuery({ queryKey: ["admin-places", filter], queryFn: () => request<AdminPlace[]>("/admin/places", { ...auth, params: { status_filter: filter || undefined } }) });
-  const [open, setOpen] = useState<string | null>(null);
+  const requested = new URLSearchParams(window.location.search).get("listing");
+  const [open, setOpen] = useState<string | null>(requested);
   return (
     <>
       <div className="btn-row" style={{ alignItems: "center", marginBottom: 16 }}>
@@ -300,7 +303,7 @@ function Listings() {
         <table className="admin-table">
           <thead><tr><th>{ta("Listing")}</th><th>{ta("Category")}</th><th>{ta("Status")}</th><th>{ta("Last checked")}</th><th>{ta("Owner / term")}</th><th /></tr></thead>
           <tbody>
-            {q.data?.map((p) => (
+            {q.data?.filter(p => !open || open !== requested || p.public.slug === open).map((p) => (
               <ListingRow key={p.id} p={p} open={open === p.public.slug} onToggle={() => setOpen(open === p.public.slug ? null : p.public.slug)} />
             ))}
           </tbody>

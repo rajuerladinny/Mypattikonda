@@ -73,6 +73,7 @@ export interface Screening {
   theatre_name_te: string | null;
 }
 export interface PlaceDetail extends PlaceCard {
+  field_checks?: { field: string; state: string; source: string | null; date: string | null }[];
   alt_names: string[];
   description: string | null;
   address: string | null;

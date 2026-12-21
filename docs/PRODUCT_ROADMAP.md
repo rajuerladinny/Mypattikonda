@@ -1,6 +1,6 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated 21 December 2026 against [#270](https://github.com/rajuerladinny/Mypattikonda/pull/270). **M2 is in progress alongside the remaining M1 checks.** The synthetic [recovery drill](RELEASE_CHECKLIST.md#recovery-drill) passed in #272. Next verify [runtime monitoring](RUNTIME_HEALTH.md) and notification delivery. M2–M16 are planned enhancements to existing services.
+Updated after [#277](https://github.com/rajuerladinny/Mypattikonda/pull/277). **M1 recovery and monitoring and M2.1–M2.2c search are merged. M3 introduces listing checks.** Finish M1 alert delivery and cost tracking and the remaining M2 search work alongside editor rollout. M4 is the next planned product milestone.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
@@ -30,8 +30,10 @@ Exit when the same place resolves from search and nearby in each city fixture. T
 
 ### M3 · Make listings dependable
 
-- [ ] Reconcile identities, owner claims, resident reports and closures under the [data policy](DATA_QUALITY.md). Show source and confirmation date per field.
-- [ ] Give editors a queue for conflicts, missing contacts, stale hours and unmapped neighbourhoods.
+- [x] **M3.1** Protect CSV repeats with town-scoped source IDs and exact-row fallback. Never merge branches by name.
+- [x] **M3.2** Give editors a queue for pending claims, owner updates, corrections, disputes, missing contacts and pins, hours and map closure reports.
+- [x] **M3.3** Confirm or dispute individual fields with a reason. Show source and date for current checks. Keep private evidence off public pages and use Activity for undo.
+- [ ] **Rollout** Apply migration 0089, review legacy CSV keys, test against each town's real coverage, and validate the 90-day hours threshold with editors. Keep the [data policy](DATA_QUALITY.md) current.
 
 Exit when a repeat import preserves verified changes, disputed edits are reversible and separate branches stay distinct.
 

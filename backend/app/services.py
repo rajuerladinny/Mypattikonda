@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from . import schemas as s
 from . import hours as hrs
 from . import locations, place_aliases
+from .listing_evidence import public_checks
 from .config import get_settings
 from .models import (
     BusRoute,
@@ -143,12 +144,14 @@ def category_ref(c: Category) -> s.CategoryRef:
 
 def is_verified(place: Place) -> bool:
     # Editor verification only. Payment never sets verified_at.
-    return place.verified_at is not None and not place.is_fictional
+    return (place.verified_at is not None and not place.is_fictional and
+            not any(c["state"] != "checked" for c in public_checks(place, local_today())))
 
 
 def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
     photos = public_photos(place, include_drafts=include_drafts)
     cover = next((p for p in photos if p.kind in ("storefront", "landmark")), photos[0] if photos else None)
+    hours_ok = all(c["state"] == "checked" for c in public_checks(place, local_today()) if c["field"] == "hours")
     return s.PlaceCard(
         slug=place.slug,
         name_en=place.name_en,
@@ -160,7 +163,7 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         cover=photo_out(cover) if cover else None,
         is_fictional=place.is_fictional,
         verified=is_verified(place),
-        open_status=hrs.open_status(place.opening_hours or [], local_now()),
+        open_status=hrs.open_status(place.opening_hours or [], local_now()) if hours_ok else None,
         latitude=place.latitude,
         longitude=place.longitude,
         town_km=town_km(place),
@@ -195,6 +198,7 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
     now = local_now()
     return s.PlaceDetail(
         **card.model_dump(),
+        field_checks=public_checks(place, now.date()),
         alt_names=place.alt_names or [],
         upi_id=place.upi_id,
         upi_link=_upi_link(place),

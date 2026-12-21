@@ -166,9 +166,13 @@ place_delivery_areas = Table(
 
 class Place(LocationScoped, TimestampMixin, Base):
     __tablename__ = "places"
-    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_places_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="place_status"),)
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_places_location_slug"),
+                      UniqueConstraint("location_id", "import_key", name="uq_place_import_key"),
+                      CheckConstraint(_in("status", PUBLICATION_STATUSES), name="place_status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    import_key: Mapped[str | None] = mapped_column(String(64))
+    field_reviews: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     slug: Mapped[str] = mapped_column(String(160))
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
 

@@ -157,7 +157,15 @@ class ScreeningOut(Schema):
     theatre_name_te: str | None
 
 
+class FieldCheck(BaseModel):
+    field: str
+    state: str
+    source: str | None
+    date: date | None
+
+
 class PlaceDetail(PlaceCard):
+    field_checks: list[FieldCheck] = []
     alt_names: list[str]
     description: str | None
     address: str | None

@@ -14,6 +14,7 @@ from .security import content_security_policy
 from .runtime_health import ApiTiming, monitor
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
+from .routers import listing_quality
 from .routers import admin, admin_extra, ads, community, gold, pages, property as property_routes, public
 from .routers import instagram as instagram_routes
 from .routers import nineties as nineties_routes
@@ -133,6 +134,7 @@ app.include_router(safety_routes.router)
 app.include_router(city_transit.router)
 app.include_router(public.router)
 app.include_router(admin.router)
+app.include_router(listing_quality.router)
 app.include_router(community.router)
 app.include_router(admin_extra.router)
 app.include_router(ads.router)
