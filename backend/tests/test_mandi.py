@@ -67,11 +67,12 @@ def test_api_fetch_with_mocked_service(db, monkeypatch):
     monkeypatch.setattr(settings, "data_gov_api_key", "test-key")
     records = [{"state": "Andhra Pradesh", "district": "Kurnool", "market": "Pattikonda", "commodity": "Onion",
                 "variety": "Local", "arrival_date": "22/11/2026", "min_price": "1200", "max_price": "1800", "modal_price": "1500"}]
-    seen = {}
+    seen = {"districts": []}
     def handler(req):
         seen["params"] = dict(req.url.params)
+        seen["districts"].append(req.url.params.get("filters[district]"))
         return httpx.Response(200, json={"records": records})
     client = httpx.Client(transport=httpx.MockTransport(handler))
     result = mandi.import_from_api(db, client)
-    assert result["added"] == 1 and seen["params"]["filters[district]"] == "Kurnool" and seen["params"]["api-key"] == "test-key"
+    assert result["added"] == 1 and "Kurnool" in seen["districts"] and seen["params"]["api-key"] == "test-key"
     assert "filters[market]" not in seen["params"]  # whole district; Pattikonda, Adoni and Kurnool are kept

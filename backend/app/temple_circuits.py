@@ -148,6 +148,62 @@ MORE_TEMPLES: list[dict] = [
             sources=[dict(title="Ranganathaswamy Temple, Srirangapatna — Wikipedia", url=WIKI + "Ranganathaswamy_Temple,_Srirangapatna")],
         ),
     ),
+    dict(
+        slug="kanaka-durga-vijayawada", name_en="Kanaka Durga Temple, Vijayawada", name_te="కనకదుర్గ ఆలయం, విజయవాడ",
+        alt_names=["Kanaka Durga", "Durga temple Vijayawada", "Indrakeeladri", "Sri Durga Malleswara Swamyvarla Devasthanam"],
+        summary="Temple of Goddess Kanaka Durga on Indrakeeladri hill, on the banks of the Krishna in Vijayawada.",
+        description=("Officially Sri Durga Malleswara Swamyvarla Devasthanam, the temple is dedicated to Kanaka Durga and "
+                     "stands on the Indrakeeladri hill on the banks of the Krishna River in Vijayawada. The deity is "
+                     "shown in her eight-armed form, standing over the demon Mahishasura."),
+        locality="Vijayawada", latitude=16.5190, longitude=80.6215,
+        travel=dict(
+            deity_en="Goddess Kanaka Durga", deity_te="శ్రీ కనకదుర్గ అమ్మవారు",
+            district="NTR", state="Andhra Pradesh",
+            highlights_en=["Indrakeeladri hill above the Krishna River", "The eight-armed form of the goddess"],
+            highlights_te=["కృష్ణా నది ఒడ్డున ఇంద్రకీలాద్రి కొండ", "ఎనిమిది చేతుల అమ్మవారి రూపం"],
+            tips_en=COMMON_TIPS_EN, tips_te=COMMON_TIPS_TE,
+            sources=[dict(title="Kanaka Durga Temple — Wikipedia", url=WIKI + "Kanaka_Durga_Temple")],
+        ),
+    ),
+    dict(
+        slug="simhachalam", name_en="Varaha Lakshmi Narasimha Temple, Simhachalam",
+        name_te="శ్రీ వరాహ లక్ష్మీ నరసింహ స్వామి ఆలయం, సింహాచలం",
+        alt_names=["Simhachalam", "Simhachalam temple", "Varaha Narasimha"],
+        summary="13th-century temple of Varaha Narasimha on the Simhachalam hills in Visakhapatnam.",
+        description=("A temple of Vishnu, worshipped as Varaha Narasimha, on the Simhachalam hill range in Visakhapatnam. "
+                     "The present temple was built in the Kalinga style in the 13th century under the Eastern Ganga king "
+                     "Narasingha Deva I and consecrated in 1268. Except on Akshaya Tritiya, the idol is covered with "
+                     "sandalwood paste all year."),
+        locality="Visakhapatnam", latitude=17.7664, longitude=83.2505,
+        travel=dict(
+            deity_en="Sri Varaha Lakshmi Narasimha Swamy (Vishnu)", deity_te="శ్రీ వరాహ లక్ష్మీ నరసింహ స్వామి",
+            district="Visakhapatnam", state="Andhra Pradesh",
+            highlights_en=["The 13th-century Kalinga-style temple", "Nijaroopa darshan on Akshaya Tritiya, when the sandalwood paste is removed"],
+            highlights_te=["13వ శతాబ్దపు కళింగ శైలి ఆలయం", "అక్షయ తృతీయ నాడు చందనం తీసి నిజరూప దర్శనం"],
+            tips_en=COMMON_TIPS_EN, tips_te=COMMON_TIPS_TE,
+            sources=[dict(title="Varaha Lakshmi Narasimha temple, Simhachalam — Wikipedia",
+                          url=WIKI + "Varaha_Lakshmi_Narasimha_temple,_Simhachalam")],
+        ),
+    ),
+    dict(
+        slug="annavaram-satyanarayana", name_en="Sri Veera Venkata Satyanarayana Swamy Temple, Annavaram",
+        name_te="శ్రీ వీర వెంకట సత్యనారాయణ స్వామి ఆలయం, అన్నవరం",
+        alt_names=["Annavaram", "Annavaram temple", "Satyanarayana Swamy temple"],
+        summary="Temple of Lord Satyanarayana on Ratnagiri hill at Annavaram, known for the Satyanarayana Vratam.",
+        description=("The temple of Lord Satyanarayana, a form of Vishnu, stands on Ratnagiri hill at Annavaram in "
+                     "Kakinada district. It was first built in 1891 and rebuilt in 1933–34. Its collective Satyanarayana "
+                     "Vratam draws thousands of devotees, above all in the month of Karthika. Annavaram is about 120 km "
+                     "from Visakhapatnam on National Highway 16 and has a railway station."),
+        locality="Annavaram", latitude=17.2833, longitude=82.3833,
+        travel=dict(
+            deity_en="Sri Veera Venkata Satyanarayana Swamy (Vishnu)", deity_te="శ్రీ వీర వెంకట సత్యనారాయణ స్వామి",
+            district="Kakinada", state="Andhra Pradesh",
+            highlights_en=["Ratnagiri hill", "The collective Satyanarayana Vratam, busiest in Karthika masam"],
+            highlights_te=["రత్నగిరి కొండ", "సామూహిక సత్యనారాయణ వ్రతం, కార్తీక మాసంలో ఎక్కువ రద్దీ"],
+            tips_en=COMMON_TIPS_EN, tips_te=COMMON_TIPS_TE,
+            sources=[dict(title="Annavaram — Wikipedia", url=WIKI + "Annavaram")],
+        ),
+    ),
 ]
 
 # Kannada names of temples that are within reach of a Kannada-speaking town.
@@ -206,6 +262,16 @@ CIRCUITS: list[dict] = [
          summary_en="Lord Ranganatha at Srirangapatna, then Cheluvanarayana Swamy at Melukote.",
          summary_te="శ్రీరంగపట్నంలో రంగనాథ స్వామి, తర్వాత మేలుకోటెలో చెలువనారాయణ స్వామి.",
          summary_kn="ಶ್ರೀರಂಗಪಟ್ಟಣದಲ್ಲಿ ರಂಗನಾಥ ಸ್ವಾಮಿ, ನಂತರ ಮೇಲುಕೋಟೆಯಲ್ಲಿ ಚೆಲುವನಾರಾಯಣ ಸ್ವಾಮಿ."),
+    dict(slug="kanaka-durga-darshan", stops=["kanaka-durga-vijayawada"], days=1, sort_order=70,
+         title_en="Kanaka Durga on Indrakeeladri", title_te="ఇంద్రకీలాద్రిపై కనకదుర్గ దర్శనం",
+         summary_en="Darshan of Goddess Kanaka Durga on Indrakeeladri hill, above the Krishna at Vijayawada.",
+         summary_te="విజయవాడలో కృష్ణా నది పైన ఇంద్రకీలాద్రి కొండపై శ్రీ కనకదుర్గ అమ్మవారి దర్శనం."),
+    dict(slug="simhachalam-annavaram", stops=["simhachalam", "annavaram-satyanarayana"], days=1, sort_order=75,
+         title_en="Simhachalam and Annavaram", title_te="సింహాచలం, అన్నవరం",
+         summary_en="Varaha Narasimha at Simhachalam, then Lord Satyanarayana on Ratnagiri hill at Annavaram.",
+         summary_te="సింహాచలంలో వరాహ నరసింహ స్వామి, తర్వాత అన్నవరం రత్నగిరిపై శ్రీ సత్యనారాయణ స్వామి.",
+         notes_en="Annavaram is busiest in Karthika masam; allow extra time.",
+         notes_te="కార్తీక మాసంలో అన్నవరంలో రద్దీ ఎక్కువ; ఎక్కువ సమయం కేటాయించండి."),
 ]
 
 
