@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     backup_bucket: str | None = None
     backup_dir: Path = Path("./backups")
     backup_keep_days: int = 30
+    # Disk of the database plan (Render basic_256mb: 5 GB). /api/health/status warns from 80%.
+    db_limit_gb: float = 5.0
 
     # One address, several separated by commas, or a JSON list.
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
