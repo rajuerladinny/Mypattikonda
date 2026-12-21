@@ -48,3 +48,5 @@
 .mo-suggest small { font-weight:500; color:var(--mo-muted); font-size:.8rem }
 .mo-line a { min-width:0; text-align:start }
 @media (prefers-reduced-motion:reduce) { .skeleton { animation:none } }
+
+.mo-suggest a:only-of-type { grid-column:1/-1 }

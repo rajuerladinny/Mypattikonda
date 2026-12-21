@@ -22,6 +22,10 @@ test("home shortcuts are ordered, local to a town and resettable", async ({ page
   await page.reload();
   await expect(home.locator(".mo-tiles a")).toHaveText(["Weather", "Travel"]);
   await expect(home.locator(".mo-suggest a").first()).toBeVisible();
+  // Let the hero, fonts and ticker settle after reload before Playwright measures the panel.
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  await home.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(home.locator(".mo-suggest a").last()).toBeInViewport({ ratio: 0.95 });
   await home.screenshot({ path: "search-previews/Shortcut-suggestions.png", animations: "disabled", scale: "css" });
   await page.goto("/bengaluru/?lang=en");
   await expect(home.locator(".mo-suggest")).toHaveCount(0);
