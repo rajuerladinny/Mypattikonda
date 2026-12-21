@@ -5,6 +5,10 @@
 Runs pg_dump (custom format) and keeps it either in BACKUP_DIR or, when BACKUP_BUCKET is set,
 in that private S3-compatible bucket under backups/. Backups older than BACKUP_KEEP_DAYS are
 deleted. Restore with: pg_restore --clean --no-owner -d "$DATABASE_URL" pattikonda-YYYY-MM-DD.dump
+
+Moving to a new, empty database: set RESTORE_LATEST=1 on the backup job (with DATABASE_URL pointing at the new
+database) and run it once. It downloads the newest backup from BACKUP_BUCKET and restores it, and refuses to touch a
+database that already has tables. Remove RESTORE_LATEST afterwards so the job goes back to making backups.
 Photos are already in object storage; enable versioning on that bucket to protect them too.
 """
 
@@ -59,5 +63,45 @@ def run(now: datetime | None = None, client=None) -> str:
     return str(path)
 
 
+def table_count() -> int:
+    import psycopg
+
+    with psycopg.connect(libpq_url(get_settings().database_url)) as conn:
+        return conn.execute("select count(*) from information_schema.tables where table_schema = 'public'").fetchone()[0]
+
+
+def latest_key(client, bucket: str) -> str:
+    listing = client.list_objects_v2(Bucket=bucket, Prefix=PREFIX).get("Contents", [])
+    dumps = [o for o in listing if o["Key"].endswith(".dump")]
+    if not dumps:
+        raise SystemExit(f"no backups in s3://{bucket}/{PREFIX}")
+    return max(dumps, key=lambda o: (o["LastModified"], o["Key"]))["Key"]  # names carry the date too
+
+
+def restore_latest(client=None) -> str:
+    """Restore the newest backup from the bucket into an EMPTY database (moving to a new host)."""
+    s = get_settings()
+    if not s.backup_bucket:
+        raise SystemExit("BACKUP_BUCKET is not set")
+    if (n := table_count()) > 0:
+        raise SystemExit(f"refusing to restore: the database already has {n} tables")
+    import boto3
+
+    client = client or boto3.client("s3", endpoint_url=s.s3_endpoint_url or None, region_name=s.s3_region or None)
+    key = latest_key(client, s.backup_bucket)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / Path(key).name
+        client.download_file(s.backup_bucket, key, str(path))
+        # --no-owner/--no-acl: the old host's roles don't exist here. Errors about such extras are reported, not fatal.
+        done = subprocess.run(["pg_restore", "--no-owner", "--no-acl", "-d", libpq_url(s.database_url), str(path)],
+                              capture_output=True, text=True)
+        if done.returncode:
+            print("pg_restore reported:", done.stderr[-4000:])
+    return f"restored s3://{s.backup_bucket}/{key}: {table_count()} tables"
+
+
 if __name__ == "__main__":
-    print("Backup written to", run())
+    if os.environ.get("RESTORE_LATEST") == "1":
+        print(restore_latest())
+    else:
+        print("Backup written to", run())

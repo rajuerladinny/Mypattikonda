@@ -1,9 +1,10 @@
 # Render Blueprint: New > Blueprint, pick this repository. Check plan names and prices on
 # render.com before applying.
 #
-# The database is not on Render: it is a Neon project (free plan, Singapore). Paste its connection
-# string into DATABASE_URL for both the website and the backup job when the Blueprint asks
-# (Neon → Connect → turn OFF "Connection pooling" → copy). Photos and backups go to Cloudflare R2.
+# The database is a Render Postgres (manaooru-db: Basic-256mb, Singapore, PostgreSQL 17; moved from Neon's
+# free plan in December 2026 when it hit its quota). Paste its Internal Database URL into DATABASE_URL for both
+# the website and the backup job. Photos and backups go to Cloudflare R2. Moving to another empty database:
+# set RESTORE_LATEST=1 on the backup job, run it once, then remove it (see app/backup.py).
 # Step by step: DEPLOY.md → "Option A".
 
 services:
@@ -17,7 +18,7 @@ services:
       - key: ENVIRONMENT
         value: production    # HTTPS-only header, API explorer off, refuses a default secret key
       - key: DATABASE_URL
-        sync: false          # Neon connection string (direct, not pooled), the same for the backup job
+        sync: false          # manaooru-db Internal Database URL, the same for the backup job
       - key: SECRET_KEY
         generateValue: true
       - key: DATA_KEY          # encrypts blood donor details; generated once, never change it
@@ -67,7 +68,7 @@ services:
     dockerCommand: python -m app.backup
     envVars:
       - key: DATABASE_URL
-        sync: false          # the same Neon connection string as the website
+        sync: false          # the same database URL as the website
       - key: SECRET_KEY
         generateValue: true
       - key: BACKUP_BUCKET
