@@ -1,3 +1,4 @@
+import { ActionIcon } from "../components/ActionIcon";
 import { Link } from "react-router-dom";
 import { useDwaraWindow } from "../components/DwaraWindow";
 import { MapLink, nearbyTitle, title, useLabel, type Label } from "../components/Pilgrimage";
@@ -42,7 +43,7 @@ export function Pilgrimage() {
       "వైకుంఠ ఏకాదశి · తిరుమల · 20–29 డిసెంబర్ 2026",
       "ವೈಕುಂಠ ಏಕಾದಶಿ · ತಿರುಮಲ · 20–29 ಡಿಸೆಂಬರ್ 2026"] },
   ];
-  return <div className="wrap" style={{ maxWidth: 960 }}>
+  return <div className="wrap pilgrimage-page" style={{ maxWidth: 960 }}>
     <nav className="crumbs"><Link to="/">{t("nav.home")}</Link> / {tr(title)}</nav>
     <h1>{tr(title)}</h1>
     {events.filter(event => event.active).map(event =>
@@ -51,13 +52,13 @@ export function Pilgrimage() {
         <span className="mt-2 block text-amber-100">{tr(["Entry rules and TTD queue reports", "ప్రవేశ నియమాలు, టీటీడీ క్యూల సమాచారం", "ಪ್ರವೇಶ ನಿಯಮಗಳು ಮತ್ತು ಟಿಟಿಡಿ ಸರದಿ ವರದಿಗಳು"])} →</span>
       </Link>)}
     <div className="my-5 grid gap-4 sm:grid-cols-2">
-      {guides.map(g => <article key={g.name[0]} className="flex flex-col rounded-3xl bg-white p-5 shadow-card ring-1 ring-amber-200">
+      {guides.map(g => <article key={g.name[0]} className="temple-guide flex flex-col rounded-3xl bg-white p-5 shadow-card ring-1 ring-amber-200">
         <h2 className="text-amber-950">{tr(g.name)}</h2>
         <p className="muted">{tr(g.shrine)}</p>
         {g.path && g.action && has(g.path) && <Link className="py-2 font-bold" to={g.path}>{tr(g.action)} →</Link>}
         {g.nearby && <Link className="py-2 font-bold" to={g.nearby}>{tr(nearbyTitle)} →</Link>}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-3 text-sm">
-          <a className="py-3" href={g.source}>{tr(["Official information", "అధికారిక సమాచారం", "ಅಧಿಕೃತ ಮಾಹಿತಿ"])} ↗</a>
+          <a className="inline-flex items-center gap-1 py-3" href={g.source}>{tr(["Official information", "అధికారిక సమాచారం", "ಅಧಿಕೃತ ಮಾಹಿತಿ"])} <ActionIcon name="external" /></a>
           <MapLink query={g.shrine[0] + ", " + g.name[0] + ", Andhra Pradesh"} />
         </div>
       </article>)}

@@ -1,3 +1,4 @@
+import { ActionIcon } from "./ActionIcon";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -67,7 +68,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     <form role="search" className={`search search-${variant}`} onSubmit={submit} style={{ position: "relative" }}>
       <label htmlFor={id} className={variant === "default" ? undefined : "visually-hidden"}>{t("search.label")}</label>
       <div className="search-row">
-        {variant !== "default" && <span className="search-icon" aria-hidden="true">🔍</span>}
+        {variant !== "default" && <span className="search-icon" aria-hidden="true"><ActionIcon name="search" /></span>}
         <input id={id} type="search" value={q} placeholder={t("search.placeholder")}
           onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(-1); }}
           onFocus={() => { setUsed(true); setOpen(true); }}
@@ -84,7 +85,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
         {SpeechRec && (
           <button type="button" className={`mic-btn${listening ? " on" : ""}`} onClick={listen} aria-pressed={listening}
             aria-label={listening ? t("voice.stop") : t("voice.start")} title={listening ? t("voice.stop") : t("voice.start")}>
-            <span aria-hidden="true">🎤</span>
+            <span aria-hidden="true"><ActionIcon name="mic" /></span>
           </button>
         )}
         <button className="btn" type="submit">{t("search.button")}</button>

@@ -1,3 +1,4 @@
+import { LoadingPanel } from "../components/LoadingPanel";
 import { NearbyTirumala, nearbyTitle, title as pilgrimageTitle } from "../components/Pilgrimage";
 import { DwaraGuide } from "../components/DwaraGuide";
 import { EkadasiIndia } from "../components/EkadasiIndia";
@@ -89,7 +90,7 @@ export function Tirumala() {
     return T([`in ${d} days`, `${d} రోజుల్లో`, `${d} ದಿನಗಳಲ್ಲಿ`]);
   };
   return (
-    <div className="wrap" style={{ maxWidth: 860 }}>
+    <div className="wrap pilgrimage-page" style={{ maxWidth: 860 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/pilgrimage">{T(pilgrimageTitle)}</Link> / {T(["Tirumala", "తిరుమల", "ತಿರುಮಲ"])}</nav>
       <h1>🛕 {T(["Tirumala darshan", "తిరుమల దర్శనం", "ತಿರುಮಲ ದರ್ಶನ"])}</h1>
       <Link className="inline-block py-2 font-bold" to="#nearby">{T(nearbyTitle)} ↓</Link>
@@ -105,7 +106,7 @@ export function Tirumala() {
 
       <section aria-labelledby="rel-h" className="panel" style={{ marginBottom: 24 }}>
         <h2 id="rel-h" style={{ marginTop: 0 }}>📅 {T(["When TTD opens bookings", "టీటీడీ బుకింగ్ ఎప్పుడు తెరుస్తుంది", "ಟಿಟಿಡಿ ಬುಕಿಂಗ್ ಯಾವಾಗ ತೆರೆಯುತ್ತದೆ"])}</h2>
-        {q.isLoading && <div className="skeleton" style={{ height: 80 }} aria-hidden="true" />}
+        {q.isLoading && <LoadingPanel height={80} />}
         {q.data && q.data.releases.length === 0 && <p className="muted">{T(["No dates listed right now. Our editors add them from TTD's announcements as soon as they are out.",
           "ప్రస్తుతం తేదీలు లేవు. టీటీడీ ప్రకటించగానే మా ఎడిటర్లు చేరుస్తారు.", "ಈಗ ಯಾವುದೇ ದಿನಾಂಕಗಳಿಲ್ಲ. ಟಿಟಿಡಿ ಪ್ರಕಟಿಸಿದ ತಕ್ಷಣ ನಮ್ಮ ಸಂಪಾದಕರು ಸೇರಿಸುತ್ತಾರೆ."])}</p>}
         <ul className="m-0 list-none p-0">{q.data?.releases.map((r) => (
@@ -165,7 +166,7 @@ export function Tirumala() {
 
       {!festival && <section aria-labelledby="news-h">
         <h2 id="news-h">📰 {T(["TTD news", "టీటీడీ వార్తలు", "ಟಿಟಿಡಿ ಸುದ್ದಿ"])}</h2>
-        {news.isLoading && <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />}
+        {news.isLoading && <LoadingPanel height={160} />}
         {news.data && items.length === 0 && <p className="muted">{T(["No headlines yet. They appear here as TTD and news sites publish them.", "ఇంకా వార్తలు లేవు. టీటీడీ, వార్తా సైట్లు ప్రచురించగానే ఇక్కడ కనిపిస్తాయి.", "ಇನ್ನೂ ಸುದ್ದಿ ಇಲ್ಲ. ಟಿಟಿಡಿ ಮತ್ತು ಸುದ್ದಿ ಸೈಟ್‌ಗಳು ಪ್ರಕಟಿಸಿದಂತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."])}</p>}
         {items.length > 0 && <Headlines items={items} />}
       </section>}

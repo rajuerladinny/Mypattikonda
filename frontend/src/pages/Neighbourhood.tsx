@@ -1,3 +1,4 @@
+import { LoadingPanel } from "../components/LoadingPanel";
 import { HomeGuide } from "../components/HomeGuide";
 import { placeGroups } from "../components/localPlaces";
 import { ShopGuide } from "../components/ShopGuide";
@@ -145,7 +146,7 @@ function Dashboard() {
     </section>}
     {tab==="offers" && <section>
       <h2>{t("Bengaluru offers","ಬೆಂಗಳೂರು ಆಫರ್‌ಗಳು")}</h2>
-      {offers.isError ? unavailable : !active ? "…" : !active.length ? t("No active offers today.","ಇಂದು ಸಕ್ರಿಯ ಆಫರ್‌ಗಳಿಲ್ಲ.") : active.map(o=>{
+      {offers.isError ? unavailable : !active ? <LoadingPanel /> : !active.length ? t("No active offers today.","ಇಂದು ಸಕ್ರಿಯ ಆಫರ್‌ಗಳಿಲ್ಲ.") : active.map(o=>{
         const code=o.details?.match(/^Coupon:\s*([A-Z0-9_-]{2,32})\s*$/im)?.[1];
         const saved=prefs.coupons.includes(o.id);
         return <article key={o.id}><h3>{pick(o.title,o.title_te)}</h3>
@@ -158,7 +159,7 @@ function Dashboard() {
       <h2>{t("Area alerts","ಪ್ರದೇಶದ ಸೂಚನೆಗಳು")}</h2>
       <div className="resident-row">{[["power","Power","ವಿದ್ಯುತ್"],["water","Water","ನೀರು"],["road","Roads","ರಸ್ತೆ"]].map(([id,en,kn])=>
         <button key={id} aria-pressed={prefs.topics.includes(id)} onClick={()=>update({topics:toggle(prefs.topics,id)})}>{t(en,kn)}</button>)}</div>
-      {notices.isError || !ready ? unavailable : notices.isPending ? "…" : !prefs.topics.length ? t("Choose a topic.","ವಿಷಯ ಆರಿಸಿ.") : !relevant.length ? <p>{t("No matching notices posted.","ಹೊಂದುವ ಸೂಚನೆಗಳಿಲ್ಲ.")}</p> :
+      {notices.isError || !ready ? unavailable : notices.isPending ? <LoadingPanel /> : !prefs.topics.length ? t("Choose a topic.","ವಿಷಯ ಆರಿಸಿ.") : !relevant.length ? <p>{t("No matching notices posted.","ಹೊಂದುವ ಸೂಚನೆಗಳಿಲ್ಲ.")}</p> :
         relevant.map(n=><article key={n.id}><h3>{pick(n.title_en,n.title_te)}</h3>{formatShow(n.starts_at,locale)}<p>{pick(n.body_en??"",n.body_te)}</p></article>)}
       <p><Link to="/alerts">{t("Manage notifications","ಅಧಿಸೂಚನೆಗಳ ನಿರ್ವಹಣೆ")} →</Link></p>
     </section>}

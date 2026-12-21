@@ -111,3 +111,21 @@
 }
 
 .resident-kicker{margin:0 0 4px;font-size:.74rem;letter-spacing:.12em;color:#146145;font-weight:700}
+
+@media (prefers-color-scheme:dark) {
+  .resident.wrap { color:var(--ink) }
+  .resident .resident-kicker { color:var(--ink-2) }
+  .resident > section:not(.start-head,.locate-card,.resident-hero),
+  .resident .resident-nav button[aria-pressed=false],
+  .resident .resident-item button, .resident section:not(.start-head) > button:not(.btn),
+  .resident .resident-row button[aria-pressed=false] {
+    background:var(--paper); color:var(--ink); border-color:var(--line)
+  }
+  .resident .resident-nav button[aria-pressed=true], .resident .resident-row button[aria-pressed=true] {
+    background:#b7efd1; border-color:#b7efd1; color:#103b28
+  }
+  .resident :is(.resident-item,article) { border-color:var(--line) }
+  .resident :is(details,code), .resident .resident-grid a { background:var(--mist); color:var(--ink) }
+  .resident > section:not(.start-head,.locate-card) > a:not(.btn),
+  .resident .resident-row a:not(.btn), .resident .resident-item a { color:#a4edc8 }
+}

@@ -1,3 +1,4 @@
+import { LoadingPanel } from "../components/LoadingPanel";
 import { ResidentShops } from "../components/ResidentShops";
 import { useOoru } from "../ooru";
 import { NearbyRetail } from "../components/NearbyRetail";
@@ -138,8 +139,8 @@ export function Shops() {
         <div>
           <div className="result-bar" aria-live="polite">
             <p style={{ margin: 0 }} className="muted">
-              {places.data ? (places.data.total === 1 ? t("shops.count1") : t("shops.count", { n: places.data.total })) : t("loading")}
-              {q && <> {t("shops.matching", { q })}</>}
+              {places.data ? (places.data.total === 1 ? t("shops.count1") : t("shops.count", { n: places.data.total })) : null}
+              {places.data && q && <> {t("shops.matching", { q })}</>}
             </p>
             <Link to="/shops/demo/">{t("home.demoShop")}</Link>
           </div>
@@ -152,6 +153,7 @@ export function Shops() {
             {(retailCategory==="kirana" || retailCategory==="shops") && <ResidentShops term={q} verified={places.data?.items??[]}/>}
             <NearbyRetail category={retailCategory} key={q+retailCategory} term={q} radius={3} verified={places.data?.items??[]}/>
           </>}
+          {places.isLoading && <LoadingPanel />}
           {places.isError && <p role="alert">{places.error.message}</p>}
           {places.data?.total === 0 && (
             <div className="panel panel-mist">

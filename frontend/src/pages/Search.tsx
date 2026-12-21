@@ -1,3 +1,4 @@
+import { LoadingPanel } from "../components/LoadingPanel";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -60,11 +61,12 @@ export function Search() {
       <div aria-live="polite" style={{ marginTop: 32 }}>
         {q && places.data && (places.data.total > 0 || (local === 0 && checked)) && <h1 style={{ fontSize: "1.5rem" }}>{t("search.places", { n: places.data.total, q })}</h1>}
       </div>
+      {q && places.isLoading && <LoadingPanel />}
       {places.data && places.data.items.length > 0 && (
         <ul className="cards-grid grid-3">{places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
       )}
       {q && <KodigehalliHits q={q} openOnly={openOnly} directory={directory} onCount={setLocal} />}
-      {city && <Suspense fallback={<div className="skeleton h-20" aria-busy="true" />}>
+      {city && <Suspense fallback={<LoadingPanel />}>
         <CitySearch key={searchKey} queryKey={key} q={q.trim()} openOnly={openOnly} shown={[...directory, ...localHits]} onEmpty={setEmptyKey} />
       </Suspense>}
       {routes.data && routes.data.length > 0 && (
