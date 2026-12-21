@@ -152,6 +152,7 @@ export function App() {
           <Route path="/jobs" element={<P.Jobs />} />
           <Route path="/jobs/post" element={<P.PostJob />} />
           <Route path="/neighbourhood" element={<P.Neighbourhood />} />
+          <Route path="/near" element={<P.NearAll />} />
           <Route path="/near/:slug" element={<P.NearArea />} />
           <Route path="/near/:slug/:category" element={<P.NearArea />} />
           <Route path="/map" element={<P.MapPage />} />

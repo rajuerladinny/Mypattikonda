@@ -250,6 +250,8 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     # area pages of the whole-city list (B3): "Pharmacies near Hoodi"
     from .. import area_places
 
+    if area_places.near_pages(db):
+        urls.append(("/near", None))
     for area in area_places.near_pages(db):
         urls.append((f"/near/{area['slug']}", None))
         urls.extend((f"/near/{area['slug']}/{c}", None) for c in area["counts"])

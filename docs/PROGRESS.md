@@ -961,3 +961,20 @@ big places but only about 5% of small shops, so owner pins are the main route fo
 - Any area chosen by name now uses the whole-city list (it includes the Kodigehalli places, marked "Local list");
   apartments and "My location" near Kodigehalli keep the bundled list.
 - After deploy: resubmit the sitemap in Google Search Console.
+
+## Whole of Bengaluru, step B5: monthly refresh, and an "All areas" page
+
+- **Monthly refresh.** `scripts/city_refresh.py` finds the newest Overture Maps release, fetches Bengaluru's places
+  and localities, rebuilds the city list with the same rules (`city_import.py`) and compares it with the current one:
+  new, gone, moved (100 m+), renamed, per category. A place Overture gave a new id (same name and category within
+  150 m) keeps its old id, so saved positions and checks stay with it. It refuses to write a list that lost more than
+  15% of the places (or of a big category). The city file now records its `release`.
+- **GitHub Action** `.github/workflows/city-refresh.yml` runs it on the 22nd of each month (or by hand from the
+  Actions tab) and opens a pull request with the summary; nothing changes on the site until the owner merges.
+  Needs the repository setting "Allow GitHub Actions to create and approve pull requests" (otherwise it pushes the
+  branch and says so).
+- **First refresh (in this PR):** release 2026-11-18.0 → 2026-12-16.0: 50,607 → 56,308 places (+8,791 new,
+  −3,090 gone, 108 kept their old id). The site adds and retires them at deploy (`app.bootstrap`).
+- **All areas page** `/bengaluru/near`: the 718 area pages A to Z, with English/Kannada search, popular areas and a
+  letter bar; server-rendered for search engines (in the sitemap, Kannada alternate), linked from every area page
+  (breadcrumb and footer link) and from "Where are you?" ("Browse all areas, A to Z"). API: `GET /api/near`.

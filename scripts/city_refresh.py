@@ -1,0 +1,194 @@
+"""Monthly refresh of a city's place list (data/places/city/<town>.json.gz) from the newest Overture Maps release.
+
+    python scripts/city_refresh.py --town bengaluru                 # newest release; writes the file if it changed
+    python scripts/city_refresh.py --town bengaluru --dry-run       # report only
+    python scripts/city_refresh.py --town bengaluru --release 2026-12-16.0 --summary refresh.md
+
+Steps: find the newest release on Overture's public S3 bucket; stop if the file already has it; fetch the places and
+localities around the city's anchor (scripts/overture_fetch.py); rebuild the list with the same rules
+(scripts/city_import.py); compare it with the current file; write it.
+
+The comparison (printed, and written to --summary as Markdown for the pull request) counts places that are new,
+gone, moved more than 100 m or renamed, overall and per category. It refuses to write a list that lost more than
+15% of the places or of a big category: a broken release should not empty the site. --force overrides.
+
+The site picks the new file up at its next deploy: app.bootstrap adds new places and retires the ones that are gone
+(their saved positions and checks stay in the database).
+
+Overture Maps Places: CDLA-Permissive-2.0 (Apache-2.0 / CC0 for some records). Nothing from Google Maps.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import math
+import re
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+BUCKET = "overturemaps-us-west-2/release/"
+MAX_LOSS = 0.15  # refuse a list that lost more than this share of places (overall, or of a category with 200+)
+BIG_CATEGORY = 200
+MOVED_M = 100
+SAME_M = 150
+
+
+def latest_release() -> str:
+    import pyarrow.fs as pfs
+
+    fs = pfs.S3FileSystem(anonymous=True, region="us-west-2")
+    names = [f.base_name for f in fs.get_file_info(pfs.FileSelector(BUCKET))]
+    releases = sorted(n for n in names if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.\d+", n))
+    if not releases:
+        raise SystemExit("no Overture release found")
+    return releases[-1]
+
+
+def load(path: Path) -> dict:
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def metres(a: dict, b: dict) -> float:
+    dlat = math.radians(b["lat"] - a["lat"])
+    dlon = math.radians(b["lon"] - a["lon"]) * math.cos(math.radians((a["lat"] + b["lat"]) / 2))
+    return 6371000 * math.hypot(dlat, dlon)
+
+
+def keep_ids(old: dict, new: dict) -> int:
+    """Overture sometimes gives a place a new id between releases. A new place with the same name and category as a
+    gone one within SAME_M keeps the old id, so the site sees one place (saved positions and checks stay with it)."""
+    now_ids = {p["id"] for p in new["places"]}
+    gone: dict = {}
+    for p in old["places"]:
+        if p["id"] not in now_ids:
+            gone.setdefault((p["name"].casefold().strip(), p["category"]), []).append(p)
+    old_ids = {p["id"] for p in old["places"]}
+    kept = 0
+    for p in new["places"]:
+        if p["id"] in old_ids:
+            continue
+        cands = gone.get((p["name"].casefold().strip(), p["category"]))
+        if not cands:
+            continue
+        best = min(cands, key=lambda o: metres(o, p))
+        if metres(best, p) <= SAME_M:
+            cands.remove(best)
+            p["id"] = best["id"]
+            kept += 1
+    return kept
+
+
+def compare(old: dict, new: dict) -> dict:
+    """What changed between two city files, overall and per category."""
+    was = {p["id"]: p for p in old["places"]}
+    now = {p["id"]: p for p in new["places"]}
+    added = [now[i] for i in now.keys() - was.keys()]
+    gone = [was[i] for i in was.keys() - now.keys()]
+    both = [(was[i], now[i]) for i in was.keys() & now.keys()]
+    moved = [n for o, n in both if metres(o, n) > MOVED_M]
+    renamed = [n for o, n in both if o["name"] != n["name"]]
+    recat = [n for o, n in both if o["category"] != n["category"]]
+    before, after = Counter(p["category"] for p in old["places"]), Counter(p["category"] for p in new["places"])
+    cats = sorted(before.keys() | after.keys(), key=lambda c: -max(before[c], after[c]))
+    per = {c: {"before": before[c], "after": after[c],
+               "new": sum(p["category"] == c for p in added), "gone": sum(p["category"] == c for p in gone)}
+           for c in cats}
+    lost = [c for c, v in per.items() if v["before"] >= BIG_CATEGORY and v["after"] < v["before"] * (1 - MAX_LOSS)]
+    if len(new["places"]) < len(old["places"]) * (1 - MAX_LOSS):
+        lost.insert(0, "all places")
+    loc_was = {x["name"] for x in old.get("localities", [])}
+    loc_now = {x["name"] for x in new.get("localities", [])}
+    return {"before": len(old["places"]), "after": len(new["places"]), "new": len(added), "gone": len(gone),
+            "moved": len(moved), "renamed": len(renamed), "recategorised": len(recat), "per_category": per,
+            "localities": {"before": len(loc_was), "after": len(loc_now), "new": sorted(loc_now - loc_was),
+                           "gone": sorted(loc_was - loc_now)},
+            "examples": {"new": sorted((p["name"], p["area"]) for p in added)[:10],
+                         "gone": sorted((p["name"], p["area"]) for p in gone)[:10]},
+            "too_big_a_loss": lost}
+
+
+def summary_md(town: str, old_release: str, release: str, d: dict) -> str:
+    lines = [f"Monthly refresh of the {town.title()} city list: Overture Maps release **{release}** "
+             f"(was {old_release or 'not recorded'}).", "",
+             f"- Places: {d['before']:,} → **{d['after']:,}** ({d['after'] - d['before']:+,})",
+             f"- New: {d['new']:,} · Gone (closed or no longer listed): {d['gone']:,}",
+             f"- Moved more than {MOVED_M} m: {d['moved']:,} · Renamed: {d['renamed']:,} · "
+             f"Changed category: {d['recategorised']:,}",
+             f"- Same place under a new Overture id (kept the old one): {d.get('kept_ids', 0):,}",
+             f"- Areas in the picker: {d['localities']['before']:,} → {d['localities']['after']:,}"
+             f" (+{len(d['localities']['new'])}, −{len(d['localities']['gone'])})", ""]
+    if d["too_big_a_loss"]:
+        lines += [f"⚠️ **Big drop in: {', '.join(d['too_big_a_loss'])}.** Check before merging.", ""]
+    lines += ["| Category | Before | After | New | Gone |", "| --- | ---: | ---: | ---: | ---: |"]
+    for c, v in d["per_category"].items():
+        lines.append(f"| {c} | {v['before']:,} | {v['after']:,} | {v['new']:,} | {v['gone']:,} |")
+    for key, label in (("new", "Some new places"), ("gone", "Some places gone")):
+        if d["examples"][key]:
+            lines += ["", f"{label}: " + "; ".join(f"{n} ({a})" for n, a in d["examples"][key])]
+    for key, label in (("new", "New areas"), ("gone", "Areas gone")):
+        if d["localities"][key]:
+            lines += ["", f"{label}: " + ", ".join(d["localities"][key][:30])
+                      + (" …" if len(d["localities"][key]) > 30 else "")]
+    lines += ["", "The site adds the new places and retires the gone ones at its next deploy (app.bootstrap). "
+              "Positions only, from Overture Maps Places; not visited by Mana Ooru. Made by scripts/city_refresh.py."]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--town", default="bengaluru")
+    ap.add_argument("--release", help="an Overture release such as 2026-12-16.0 (default: the newest)")
+    ap.add_argument("--cache", type=Path, help="keep the fetched CSVs here (default: a temporary folder)")
+    ap.add_argument("--summary", type=Path, help="write the Markdown summary here")
+    ap.add_argument("--dry-run", action="store_true", help="compare only; don't write the city file")
+    ap.add_argument("--force", action="store_true", help="refresh even if the release is the same or the drop is big")
+    a = ap.parse_args()
+    path = ROOT / "data" / "places" / "city" / f"{a.town}.json.gz"
+    old = load(path)
+    release = a.release or latest_release()
+    old_release = old.get("release", "")
+    if release == old_release and not a.force:
+        print(f"{a.town}: already on Overture release {release}; nothing to do")
+        return
+    anchor = old["anchor"]
+    radius = str(old.get("radius_km", 20))
+    centre = f"{anchor['lat']},{anchor['lon']}"
+    with tempfile.TemporaryDirectory() as tmp:
+        cache = a.cache or Path(tmp)
+        cache.mkdir(parents=True, exist_ok=True)
+        places, locs, out = cache / f"{a.town}-{release}-places.csv", cache / f"{a.town}-{release}-localities.csv", \
+            Path(tmp) / f"{a.town}.json.gz"
+        run = [sys.executable, str(SCRIPTS / "overture_fetch.py"), "--anchor", centre, "--radius", radius,
+               "--release", release]
+        if not places.exists():
+            subprocess.run(run + ["--out", str(places)], check=True)
+        if not locs.exists():
+            subprocess.run(run + ["--localities", "--out", str(locs)], check=True)
+        subprocess.run([sys.executable, str(SCRIPTS / "city_import.py"), "--town", a.town, "--name", anchor["name"],
+                        "--anchor", centre, "--radius", radius, "--overture", str(places), "--localities", str(locs),
+                        "--release", release, "--out", str(out)], check=True)
+        new = load(out)
+        kept = keep_ids(old, new)
+        d = compare(old, new) | {"kept_ids": kept}
+        text = summary_md(a.town, old_release, release, d)
+        print(text)
+        if a.summary:
+            a.summary.write_text(text, encoding="utf-8")
+        if d["too_big_a_loss"] and not a.force:
+            raise SystemExit(f"refusing to write: big drop in {', '.join(d['too_big_a_loss'])} (use --force)")
+        if not a.dry_run:
+            with gzip.open(path, "wt", encoding="utf-8", compresslevel=9) as fh:
+                json.dump(new, fh, ensure_ascii=False, separators=(",", ":"))
+            print(f"wrote {path}")
+
+
+if __name__ == "__main__":
+    main()

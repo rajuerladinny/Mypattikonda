@@ -211,6 +211,7 @@ export const P = {
   TodayCardPage: page(load.today, "TodayCardPage"),
   Neighbourhood: page(load.neighbourhood, "Neighbourhood"),
   NearArea: page(load.nearArea, "NearArea"),
+  NearAll: page(load.nearArea, "NearAll"),
   MapPage: page(load.map, "MapPage"),
   Admin: page(load.admin, "Admin"),
 };

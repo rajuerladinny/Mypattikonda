@@ -307,7 +307,7 @@ ROUTES: dict[str, set[int]] = {
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "gold": {0}, "links": {0}, "pin": {0},
-    "near": {1, 2},
+    "near": {0, 1, 2},
 }
 
 NAV = [("", "Home", "హోమ్"), ("about", "About Pattikonda", "పత్తికొండ గురించి"), ("market-prices", "Tomato price", "టమాటా ధర"), ("temples", "Temples", "దేవాలయాలు"),
@@ -460,7 +460,10 @@ def _near_meta(slug: str) -> dict | None:
 def near_kn(rest: list[str]) -> tuple[str, str] | None:
     from .area_places import CATEGORY_LABELS, NEAR_CATEGORIES, NEAR_RADIUS_M
 
-    loc = _near_meta(rest[0]) if rest else None
+    if not rest:
+        return ("ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು: ಹತ್ತಿರದ ಅಂಗಡಿ, ಶಾಲೆ ಮತ್ತು ಆಸ್ಪತ್ರೆಗಳು",
+                "ಬೆಂಗಳೂರಿನ ಪ್ರದೇಶಗಳು A ಯಿಂದ Z ವರೆಗೆ: ಪ್ರತಿ ಪ್ರದೇಶದ ಬಳಿಯ ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ, ಶಾಲೆ ಮತ್ತು ದಿನಸಿ. ಉಚಿತ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.")
+    loc = _near_meta(rest[0])
     if not loc or not loc.get("name_kn") or len(rest) > 2 or (len(rest) == 2 and rest[1] not in NEAR_CATEGORIES):
         return None
     km = NEAR_RADIUS_M // 1000
@@ -1205,6 +1208,8 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     the area's other categories and to nearby areas; a schema.org ItemList. Only pages area_places.near_pages allows."""
     from .area_places import CATEGORY_LABELS, NEAR_RADIUS_M, near_neighbours, near_page, nearby, nearby_summary
 
+    if not rest:
+        return _near_index(page, db, lang)
     area = near_page(db, rest[0])
     cat = rest[1] if len(rest) == 2 else None
     if area is None or (cat and cat not in area["counts"]):
@@ -1225,7 +1230,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
 
     credit = ("<p>" + e("ಮಾಹಿತಿ: OpenStreetMap ಮತ್ತು Overture Maps. ಮನ ಊರು ಈ ಸ್ಥಳಗಳಿಗೆ ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ." if kn else
                         "Place data: OpenStreetMap contributors and Overture Maps. Not yet visited by Mana Ooru; check before you go.") + "</p>")
-    page.crumbs = [(town_name(lang), "/"), (name, base)]
+    page.crumbs = [(town_name(lang), "/"), ("ಎಲ್ಲ ಪ್ರದೇಶಗಳು" if kn else "All areas", "/near"), (name, base)]
     if cat is None:
         exact = nearby_summary(db, area["lat"], area["lon"], NEAR_RADIUS_M)["counts"]  # the page's figures: exact, not the grid's
         cats = sorted(area["counts"], key=lambda c: -exact.get(c, 0))
@@ -1272,7 +1277,35 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
                  + "".join("<li>" + _link("/near/" + p["slug"] + ("/" + cat if cat else ""), p["name_kn"] if kn else p["name"], lang) + "</li>"
                            for p in near)
                  + "</ul>")
+    body += "<p>" + _link("/near", "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು" if kn else "All areas of Bengaluru, A to Z", lang) + "</p>"
     page.body = f"<p>{e(page.description)}</p>" + credit + body
+    return True
+
+
+def _near_index(page: Page, db: Session, lang: str) -> bool:
+    """All areas of the city list with a page, A to Z (B3): one link each, so people and search engines find them."""
+    from .area_places import near_index
+
+    groups = near_index(db)
+    if not groups:
+        return False
+    kn = lang == "kn"
+    count = sum(len(g) for _, g in groups)
+    if kn:
+        page.title, page.description = near_kn([]) or (page.title, page.description)
+    else:
+        page.title = "All areas of Bengaluru: shops, schools and hospitals near you"
+        have = {a["name"] for _, g in groups for a in g}
+        known = [n for n in ("Whitefield", "Koramangala", "Hoodi", "Jayanagar", "Indiranagar", "Hebbal") if n in have][:4]
+        page.description = (f"{count} Bengaluru neighbourhoods from A to Z" + (f", including {', '.join(known)}" if known else "")
+                            + ": pharmacies, hospitals, schools and groceries near each, nearest first. "
+                            "Free, in Kannada and English.")
+    page.crumbs = [(town_name(lang), "/"), ("ಎಲ್ಲ ಪ್ರದೇಶಗಳು" if kn else "All areas", "/near")]
+    body = "".join(f"<section><h2>{e(letter)}</h2><ul>"
+                   + "".join("<li>" + _link("/near/" + a["slug"], a["name_kn"] if kn else a["name"], lang)
+                             + e(f" ({a['name'] if kn else a['name_kn']})") + "</li>" for a in areas)
+                   + "</ul></section>" for letter, areas in groups)
+    page.body = f"<p>{e(page.description)}</p>" + body
     return True
 
 

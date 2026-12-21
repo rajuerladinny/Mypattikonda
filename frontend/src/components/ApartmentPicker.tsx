@@ -120,6 +120,8 @@ export function ApartmentPicker({ kn, home, origins, onPick, onHere, onArea, var
                 aria-pressed={home.id === AREA_PREFIX + l.name.toLowerCase()} onClick={() => pickArea(l)}>{areaName(l)}</button>)}
             </div>
             <small className="apt-area-hint">{t("Type any area: Hoodi, Bellandur, Banashankari…", "ಯಾವುದೇ ಪ್ರದೇಶ ಬರೆಯಿರಿ: ಹೂಡಿ, ಬೆಳ್ಳಂದೂರು, ಬನಶಂಕರಿ…")}</small>
+            <Link to="/near" className="apt-all-areas" data-testid="all-areas-link" onClick={close}>
+              {t("Browse all areas, A to Z →", "ಎಲ್ಲ ಪ್ರದೇಶಗಳು, A ಯಿಂದ Z →")}</Link>
           </>}
         </div>}
         <div className="apt-list" role="listbox" aria-label={t("Apartments", "ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು")}>

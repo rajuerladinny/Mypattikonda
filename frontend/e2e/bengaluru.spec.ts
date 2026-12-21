@@ -1351,6 +1351,34 @@ test("area pages: Pharmacies near Indiranagar measures from Indiranagar and link
   await expect(page.getByTestId("near-title")).toHaveCount(0);
 });
 
+test("all areas: A to Z with search and popular areas, linked from area pages", async ({ page }) => {
+  await mockCity(page);
+  await page.route("**/api/near", r => r.fulfill({ json: { groups: [
+    { letter: "H", areas: [{ slug: "hoodi", name: "Hoodi", name_kn: "ಹೂಡಿ" }, { slug: "hsr-layout", name: "HSR Layout", name_kn: "ಎಚ್‌ಎಸ್‌ಆರ್ ಬಡಾವಣೆ" }] },
+    { letter: "I", areas: [{ slug: "indiranagar", name: "Indiranagar", name_kn: "ಇಂದಿರಾನಗರ" }] },
+    { letter: "K", areas: [{ slug: "kodigehalli", name: "Kodigehalli", name_kn: "ಕೊಡಿಗೇಹಳ್ಳಿ" }] }] } }));
+  await page.goto("/bengaluru/near?lang=en");
+  await expect(page.getByTestId("near-all-title")).toHaveText("All areas of Bengaluru");
+  await expect(page.locator(".near-popular a")).toHaveText(["Hoodi", "Indiranagar", "HSR Layout"]); // in POPULAR_AREAS order
+  await expect(page.locator(".near-letters a")).toHaveText(["H", "I", "K"]);
+  const list = page.getByTestId("near-all-list");
+  await expect(list.getByRole("link")).toHaveCount(4);
+  await page.getByTestId("near-all-search").fill("ಇಂದಿ"); // Kannada works too
+  await expect(list.getByRole("link")).toHaveCount(1);
+  await page.getByTestId("near-all-search").fill("zzz");
+  await expect(page.locator(".near-all-none")).toBeVisible();
+  await page.getByTestId("near-all-search").fill("hood");
+  await page.route("**/api/near/hoodi", r => r.fulfill({ json: { slug: "hoodi", name: "Hoodi", name_kn: "ಹೂಡಿ", lat: 12.9919, lon: 77.7162,
+    radius: 3000, counts: { pharmacies: 61 }, neighbours: [] } }));
+  await list.getByRole("link", { name: /Hoodi/ }).click();
+  await expect(page.getByTestId("near-title")).toHaveText("Near Hoodi");
+  await page.getByTestId("near-all").click(); // back to the index from the area page
+  await expect(page.getByTestId("near-all-title")).toBeVisible();
+  await page.goto("/bengaluru/near?lang=kn");
+  await expect(page.getByTestId("near-all-title")).toHaveText("ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು");
+  await expect(page.getByTestId("near-all-list").getByRole("link").first()).toContainText("ಹೂಡಿ");
+});
+
 test("Use my location sorts Kodigehalli places from the phone's position and refuses far away", async ({ page, context }) => {
   await page.route("**/api/area-places**", r => r.fulfill({ json: { positions: {} } }));
   await context.grantPermissions(["geolocation"]);
