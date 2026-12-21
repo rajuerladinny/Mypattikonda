@@ -306,6 +306,12 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         assert r.status_code == 301 and r.headers["location"] == "/bengaluru/near/hoodi/pharmacies?lang=kn"
         assert client.get("/api/near/hudi", headers={"X-Location": "bengaluru"}).json()["slug"] == "hoodi"
         assert "/near/hudi" not in client.get("/sitemap.xml").text
+        area_places.AREA_FIXES["Hoody"] = "Hoodi"  # an owner's correction of a wrong area name redirects too
+        try:
+            r = client.get("/bengaluru/near/hoody", follow_redirects=False)
+            assert r.status_code == 301 and r.headers["location"] == "/bengaluru/near/hoodi"
+        finally:
+            area_places.AREA_FIXES.pop("Hoody")
         # the "All areas" page: A to Z, linked from each area page and the sitemap
         index = client.get("/bengaluru/near").text
         assert "<title>All areas of Bengaluru" in index and "/bengaluru/near/hoodi" in index and "ಹೂಡಿ" in index
@@ -327,3 +333,12 @@ def test_area_spellings_share_a_key():
     assert _alias_key("J.P Nagar") == _alias_key("JP Nagar")
     assert _alias_key("Shanthinagar") == _alias_key("Shanti Nagar")
     assert _alias_key("Adugodi") != _alias_key("A Adugodi") != _alias_key("Kadugodi")
+
+
+def test_owner_area_fixes():
+    from app.area_places import fix_areas
+
+    data = fix_areas({"localities": [{"name": "A Adugodi"}, {"name": "Adugodi"}],
+                      "places": [{"area": "A Adugodi"}, {"area": "Koramangala"}]})
+    assert [loc["name"] for loc in data["localities"]] == ["Adugodi"]
+    assert [p["area"] for p in data["places"]] == ["Adugodi", "Koramangala"]
