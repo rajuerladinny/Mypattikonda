@@ -382,6 +382,26 @@ def slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+NEAR_ALIAS_M = 2500  # two spellings of one area ("Bellandur", "Bellanduru") this close share one page
+_near_alias: dict[str, dict[str, str]] = {}
+
+
+def _alias_key(name: str) -> str:
+    """One key for the spellings of an area name: "J.P Nagar"/"JP Nagar", "Shanti Nagar"/"Shanthinagar",
+    "Bellandur"/"Bellanduru" (the Kannada final vowel), "Doddanekundi"/"Doddanekkundi" stays apart."""
+    import re
+
+    k = re.sub(r"[^a-z]", "", name.lower())
+    k = k.replace("hally", "halli").replace("th", "t").replace("oo", "u").replace("ee", "i").replace("w", "v")
+    return re.sub(r"[aeu]$", "", k)
+
+
+def near_alias(db: Session, slug: str) -> str | None:
+    """The page an area's other spelling was folded into (for a redirect), or None."""
+    near_pages(db)
+    return _near_alias.get(locations.here().slug, {}).get(slug)
+
+
 def near_pages(db: Session) -> list[dict]:
     """The current town's area pages: {slug, name, name_kn, lat, lon, total, counts}, best-known areas first.
     Counted on a ~550 m grid (good enough to decide which pages exist); kept for six hours."""
@@ -427,11 +447,25 @@ def near_pages(db: Session) -> list[dict]:
             if total >= NEAR_MIN_TOTAL:
                 cands.append((known.get(loc["name"], 0), total, s, loc, counts))
         cands.sort(key=lambda t: (-t[0], -t[1], t[2]))
+        aliases: dict[str, str] = {}
         for _known, total, s, loc, counts in cands:
+            key = _alias_key(loc["name"])
+            twin = next((p for p in out if _alias_key(p["name"]) == key
+                         and _metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_ALIAS_M), None)
+            if twin:  # another spelling of an area that already has a page: send its address there
+                mine, theirs = (re.sub(r"[^a-z]", "", n.lower()) for n in (loc["name"], twin["name"]))
+                if theirs[:-1] == mine and theirs[-1:] in ("a", "u"):
+                    # the page takes the shorter, usual English spelling ("Bellandur", not "Bellanduru")
+                    aliases = {k: (s if v == twin["slug"] else v) for k, v in aliases.items()} | {twin["slug"]: s}
+                    twin.update(slug=s, name=loc["name"], name_kn=loc["name_kn"])
+                else:
+                    aliases[s] = twin["slug"]
+                continue
             if any(_metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_SAME_M for p in out):
                 continue
             out.append({"slug": s, "name": loc["name"], "name_kn": loc["name_kn"], "lat": loc["lat"], "lon": loc["lon"],
                         "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if counts[c] >= NEAR_MIN_CATEGORY}})
+        _near_alias[town] = aliases
     _near_cache[town] = (time.monotonic(), out)
     return out
 

@@ -62,27 +62,43 @@ def metres(a: dict, b: dict) -> float:
     return 6371000 * math.hypot(dlat, dlon)
 
 
+def _norm(name: str) -> str:
+    """area_import.norm: the name without case, spaces, punctuation and filler words ("Sri", "Pvt Ltd")."""
+    import unicodedata
+
+    t = unicodedata.normalize("NFKC", name).casefold()
+    t = re.sub(r"\b(the|sri|shri|shree|apartments?|apts?|pvt|ltd|private|limited)\b", " ", t)
+    return "".join(c for c in t if c.isalnum())
+
+
+def _same_name(a: str, b: str) -> bool:
+    return a == b or (min(len(a), len(b)) >= 6 and (a in b or b in a))
+
+
 def keep_ids(old: dict, new: dict) -> int:
-    """Overture sometimes gives a place a new id between releases. A new place with the same name and category as a
-    gone one within SAME_M keeps the old id, so the site sees one place (saved positions and checks stay with it)."""
-    now_ids = {p["id"] for p in new["places"]}
-    gone: dict = {}
+    """A place can come back under a new id: Overture renumbers some places between releases, and a place found in
+    OpenStreetMap too takes OSM's id. A new place with the same name (area_import's loose match) as a gone one within
+    SAME_M keeps the old id, so the site sees one place (saved positions and checks stay with it). The same category
+    and the nearest win when there are several."""
+    old_ids, now_ids = {p["id"] for p in old["places"]}, {p["id"] for p in new["places"]}
+    grid: dict = {}
     for p in old["places"]:
         if p["id"] not in now_ids:
-            gone.setdefault((p["name"].casefold().strip(), p["category"]), []).append(p)
-    old_ids = {p["id"] for p in old["places"]}
+            grid.setdefault((int(p["lat"] / 0.002), int(p["lon"] / 0.002)), []).append((_norm(p["name"]), p))
+    taken: set = set()
     kept = 0
     for p in new["places"]:
         if p["id"] in old_ids:
             continue
-        cands = gone.get((p["name"].casefold().strip(), p["category"]))
+        key, gi, gj = _norm(p["name"]), int(p["lat"] / 0.002), int(p["lon"] / 0.002)
+        cands = [o for di in (-1, 0, 1) for dj in (-1, 0, 1) for k, o in grid.get((gi + di, gj + dj), ())
+                 if o["id"] not in taken and _same_name(k, key) and metres(o, p) <= SAME_M]
         if not cands:
             continue
-        best = min(cands, key=lambda o: metres(o, p))
-        if metres(best, p) <= SAME_M:
-            cands.remove(best)
-            p["id"] = best["id"]
-            kept += 1
+        best = min(cands, key=lambda o: (o["category"] != p["category"], metres(o, p)))
+        taken.add(best["id"])
+        p["id"] = best["id"]
+        kept += 1
     return kept
 
 
@@ -122,7 +138,9 @@ def summary_md(town: str, old_release: str, release: str, d: dict) -> str:
              f"- New: {d['new']:,} · Gone (closed or no longer listed): {d['gone']:,}",
              f"- Moved more than {MOVED_M} m: {d['moved']:,} · Renamed: {d['renamed']:,} · "
              f"Changed category: {d['recategorised']:,}",
-             f"- Same place under a new Overture id (kept the old one): {d.get('kept_ids', 0):,}",
+             f"- Same place under a new id (kept the old one): {d.get('kept_ids', 0):,}",
+             f"- Positions from OpenStreetMap: {d.get('osm_before', 0):,} → {d.get('osm_after', 0):,}"
+             + (f" ({d['osm_note']})" if d.get("osm_note") else ""),
              f"- Areas in the picker: {d['localities']['before']:,} → {d['localities']['after']:,}"
              f" (+{len(d['localities']['new'])}, −{len(d['localities']['gone'])})", ""]
     if d["too_big_a_loss"]:
@@ -138,7 +156,7 @@ def summary_md(town: str, old_release: str, release: str, d: dict) -> str:
             lines += ["", f"{label}: " + ", ".join(d["localities"][key][:30])
                       + (" …" if len(d["localities"][key]) > 30 else "")]
     lines += ["", "The site adds the new places and retires the gone ones at its next deploy (app.bootstrap). "
-              "Positions only, from Overture Maps Places; not visited by Mana Ooru. Made by scripts/city_refresh.py."]
+              "Positions only, from Overture Maps Places and OpenStreetMap; not visited by Mana Ooru. Made by scripts/city_refresh.py."]
     return "\n".join(lines) + "\n"
 
 
@@ -150,12 +168,16 @@ def main() -> None:
     ap.add_argument("--summary", type=Path, help="write the Markdown summary here")
     ap.add_argument("--dry-run", action="store_true", help="compare only; don't write the city file")
     ap.add_argument("--force", action="store_true", help="refresh even if the release is the same or the drop is big")
+    ap.add_argument("--osm", type=Path, help="OpenStreetMap elements already fetched (scripts/osm_tiles.py output)")
+    ap.add_argument("--fetch-osm", action="store_true",
+                    help="fetch OpenStreetMap for the city with scripts/osm_tiles.py (public Overpass server; ~30 min)")
     a = ap.parse_args()
     path = ROOT / "data" / "places" / "city" / f"{a.town}.json.gz"
     old = load(path)
     release = a.release or latest_release()
     old_release = old.get("release", "")
-    if release == old_release and not a.force:
+    with_osm = bool(a.osm or a.fetch_osm)
+    if release == old_release and not a.force and not with_osm:
         print(f"{a.town}: already on Overture release {release}; nothing to do")
         return
     anchor = old["anchor"]
@@ -172,12 +194,29 @@ def main() -> None:
             subprocess.run(run + ["--out", str(places)], check=True)
         if not locs.exists():
             subprocess.run(run + ["--localities", "--out", str(locs)], check=True)
+        osm, osm_note = a.osm, ""
+        if a.fetch_osm and not osm:
+            osm = cache / f"{a.town}-osm.json"
+            if not osm.exists():
+                try:
+                    subprocess.run([sys.executable, str(SCRIPTS / "osm_tiles.py"), "--anchor", centre, "--radius", radius,
+                                    "--out", str(osm)], check=True)
+                except subprocess.CalledProcessError:
+                    osm, osm_note = None, "OpenStreetMap could not be fetched this time (Overpass refused or timed out)."
+        had_osm = sum(p.get("pos") == "osm" for p in old["places"])
+        if osm is None and release == old_release and not a.force:
+            print(f"{a.town}: {osm_note} Overture is still on {release}; nothing to do")
+            return
+        if osm is None and had_osm and not a.force:
+            # Without OSM the rebuilt list would drop every OSM place: keep the current list until OSM answers again.
+            raise SystemExit(f"refusing to write: {osm_note} The current list has {had_osm:,} OpenStreetMap places.")
         subprocess.run([sys.executable, str(SCRIPTS / "city_import.py"), "--town", a.town, "--name", anchor["name"],
                         "--anchor", centre, "--radius", radius, "--overture", str(places), "--localities", str(locs),
-                        "--release", release, "--out", str(out)], check=True)
+                        "--release", release, "--out", str(out), *(["--osm", str(osm)] if osm else [])], check=True)
         new = load(out)
         kept = keep_ids(old, new)
-        d = compare(old, new) | {"kept_ids": kept}
+        d = compare(old, new) | {"kept_ids": kept, "osm_before": had_osm,
+                                 "osm_after": sum(p.get("pos") == "osm" for p in new["places"]), "osm_note": osm_note}
         text = summary_md(a.town, old_release, release, d)
         print(text)
         if a.summary:

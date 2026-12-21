@@ -265,7 +265,8 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
               + [_place(f"ovt-s{i}", f"Test School {i}", "schools", HOODI[0] - 0.001, HOODI[1]) for i in range(3)])
     localities = [{"name": "Hoodi", "name_kn": "ಹೂಡಿ", "lat": HOODI[0], "lon": HOODI[1]},
                   {"name": "Quiet Village", "name_kn": "ಶಾಂತ ಗ್ರಾಮ", "lat": 12.80, "lon": 77.40},  # nothing around: no page
-                  {"name": "Hoodi 2nd Stage", "name_kn": "ಹೂಡಿ ೨", "lat": HOODI[0], "lon": HOODI[1] + 0.01}]  # not an area name
+                  {"name": "Hoodi 2nd Stage", "name_kn": "ಹೂಡಿ ೨", "lat": HOODI[0], "lon": HOODI[1] + 0.01},  # not an area name
+                  {"name": "Hudi", "name_kn": "ಹೂಡಿ", "lat": HOODI[0], "lon": HOODI[1] + 0.006}]  # another spelling, 650 m on
     cdir = site_dir / "city"
     cdir.mkdir()
     (cdir / "bengaluru.json.gz").write_bytes(gzip.compress(_json.dumps({
@@ -300,6 +301,11 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         api = client.get("/api/near/hoodi", headers={"X-Location": "bengaluru"}).json()
         assert api["name_kn"] == "ಹೂಡಿ" and api["counts"] == {"pharmacies": 12, "restaurants": 95} and api["radius"] == 3000
         assert client.get("/api/near/nowhere", headers={"X-Location": "bengaluru"}).status_code == 404
+        # another spelling of an area with a page is sent to that page
+        r = client.get("/bengaluru/near/hudi/pharmacies?lang=kn", follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == "/bengaluru/near/hoodi/pharmacies?lang=kn"
+        assert client.get("/api/near/hudi", headers={"X-Location": "bengaluru"}).json()["slug"] == "hoodi"
+        assert "/near/hudi" not in client.get("/sitemap.xml").text
         # the "All areas" page: A to Z, linked from each area page and the sitemap
         index = client.get("/bengaluru/near").text
         assert "<title>All areas of Bengaluru" in index and "/bengaluru/near/hoodi" in index and "ಹೂಡಿ" in index
@@ -312,3 +318,12 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
             f.cache_clear()
         area_places._near_cache.clear()
+
+
+def test_area_spellings_share_a_key():
+    from app.area_places import _alias_key
+
+    assert _alias_key("Bellanduru") == _alias_key("Bellandur")
+    assert _alias_key("J.P Nagar") == _alias_key("JP Nagar")
+    assert _alias_key("Shanthinagar") == _alias_key("Shanti Nagar")
+    assert _alias_key("Adugodi") != _alias_key("A Adugodi") != _alias_key("Kadugodi")
