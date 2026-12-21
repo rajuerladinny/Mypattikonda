@@ -1,3 +1,4 @@
+import { businessAliases } from "./businessAliases";
 import { localPlaces } from "./localPlaces";
 import { isEducation, localEducation } from "./localEducation";
 import { onFarPlaces, rowsOf } from "./areaData";
@@ -33,15 +34,11 @@ export function mapShopKind(category:string) {
 }
 // Shared by the map and offline-capable neighbourhood search.
 export function localAliases(name:string){
-  if(name==="PNC Cognitio School") return ["PNC Incognito School","PNC Cognito School","PNC school"];
-  if(name.startsWith("Kangaroo Kids International Preschool")) return ["Kangaroo preschool","Kangaroo school","Kangaroo Kids preschool"];
-  switch(name){
-    case "United Suncity": return ["United Sun City Apartment"];
-    case "United Sai Arcade": return ["United Sai Arcade Apartment","Beside Kangaroo School","Next to Kangaroo Preschool"];
-    case "Kavery Bakery": return ["Kaveri Bakery"];
-    case "ValueBasket": return ["The Daily Shop"];
-    default: return [];
-  }
+  const aliases = businessAliases(name);
+  // Apartment directions belong only in local landmark search.
+  return name === "United Sai Arcade"
+    ? [...aliases, "Beside Kangaroo School", "Next to Kangaroo Preschool"]
+    : aliases;
 }
 export const shopKey=(text:string)=>text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu,"");
 

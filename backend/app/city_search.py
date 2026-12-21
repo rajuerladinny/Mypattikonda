@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
-from . import area_places, locations
+from . import area_places, locations, place_aliases
 from .models import AreaPlace, ShopPosition
 
 
@@ -107,15 +107,19 @@ def search(db: Session, query: CityQuery) -> list[dict]:
             return []
         conditions.append(a.ref_id.in_(hours))
     # Bind all input and escape SQL wildcards. Every word must match a name, area, type or category.
+    word_hits = []
     category_hits = []
     for word in words:
         cats = categories(word) if len(word) > 1 else []
         if cats:
             category_hits.append(a.category.in_(cats))
-        conditions.append(or_(func.lower(a.name).contains(word, autoescape=True),
+        word_hits.append(or_(func.lower(a.name).contains(word, autoescape=True),
                               func.lower(a.locality).contains(word, autoescape=True),
                               func.lower(a.type).contains(word, autoescape=True),
                               a.category.in_(cats)))
+    aliases = place_aliases.names(town.slug, term)
+    match = and_(*word_hits)
+    conditions.append(or_(match, func.lower(a.name).in_(aliases)) if aliases else match)
     rank = case((func.lower(a.name) == term, 0),
                 (func.lower(a.name).startswith(term, autoescape=True), 1), else_=2)
     order = [rank]

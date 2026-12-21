@@ -106,3 +106,52 @@ def test_hours_and_category_rank(db, monkeypatch):
     with locations.using(replace(locations.get("hyderabad"), status="published")):
         add(db, "known", 12)
         assert not city_search.search(db, query)
+
+
+def test_corrected_positions_at_kodigehalli_boundary(db):
+    import math
+
+    lat, lon = 13.004874, 77.730565
+
+    def north(metres):
+        return lat + math.degrees(metres / 6371000)
+
+    with locations.using(replace(locations.get("bengaluru"), status="published")):
+        for ref, original, corrected in [
+            ("edge", 2999, None), ("outside", 3001, None),
+            ("moved-in", 4500, 500), ("moved-out", 100, 3500), ("new-pin", None, 900),
+        ]:
+            add(db, ref, north(original) if original else None, lon=lon, name="Boundary " + ref)
+            if corrected:
+                db.add(ShopPosition(ref_id=ref, lat=north(corrected), lon=lon,
+                                    source="editor", saved_on=date.today()))
+        add(db, "suppressed", north(100), lon=lon, name="Boundary hidden", decided="hidden")
+        db.flush()
+        for km, expected in [(3, {"edge", "moved-in", "new-pin"}),
+                             (5, {"edge", "outside", "moved-in", "moved-out", "new-pin"})]:
+            query = city_search.CityQuery(q="Boundary", lat=lat, lon=lon, km=km)
+            assert {h["id"] for h in city_search.search(db, query)} == expected
+            assert {h["id"] for h in area_places.nearby(db, lat, lon, km * 1000)
+                    if h["name"].startswith("Boundary ")} == expected
+
+
+def test_alias_scope_and_publication(db):
+    from sqlalchemy import select
+    from app import services
+    from app.models import Category, Place
+
+    for slug in ("bengaluru", "hyderabad"):
+        with locations.using(replace(locations.get(slug), status="published")):
+            add(db, "value", 12, name="ValueBasket")
+            add(db, "hidden-value", 13, name="ValueBasket", decided="hidden")
+            category = db.scalar(select(Category).where(Category.status == "published"))
+            for status in ("published", "draft"):
+                db.add(Place(name_en="ValueBasket", status=status, category_id=category.id,
+                             slug="value-" + status))
+            db.flush()
+            term = "The Daily Shop"
+            hits = city_search.search(db, city_search.CityQuery(q=term))
+            assert [row["id"] for row in hits] == (["value"] if slug == "bengaluru" else [])
+            stmt = services.public_places_query().where(services.search_condition(term))
+            assert [row.slug for row in db.scalars(stmt).unique()] == (
+                ["value-published"] if slug == "bengaluru" else [])

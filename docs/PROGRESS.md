@@ -1095,3 +1095,9 @@ Telugu cities:
 - Prefer category hits over incidental mentions after exact and prefix name matches. Check city schedules before the 24-card display limit, with up to 96 posted candidates.
 - Prefer the directory, then neighbourhood results, then city matches for the same map ID or normalised name and pins within 50 metres. Preserve distant branches and unlocated names.
 - More city schedules, full alias reconciliation and field checks near Kodigehalli remain open.
+
+## M2.2c · Bengaluru aliases and radius consistency
+
+- Use the same Bengaluru alias groups for submitted directory, city, neighbourhood and resident-tip searches. Keep apartment directions local. Q-Mart retains its resident landmark without an assumed distance.
+- Include corrected pins in Nearby even when imported coordinates were outside the circle or missing. Exercise 2,999 m and 3,001 m from Sowmya Sankalp, moved pins, hidden records and a wider 5 km query with synthetic fixtures.
+- Read explicit daily AM/PM ranges from existing schedules. No new hours or positions were inferred. Broader coverage still requires posted source data.

@@ -23,7 +23,7 @@ Exit when a failed restore cannot pass, a good restore is usable by the app, and
 - [x] **M2.1** Add submitted city searches with separate town caches, saved map pins, multilingual category matching and optional 1/2/3/5/10 km filters. Keep the offline index small. Respect publication and town boundaries.
 - [x] **M2.2a** Share category keywords, natural phrases and spelling variants across city and bundled neighbourhood results.
 - [x] **M2.2b** Filter places by known opening hours, prefer category matches and suppress repeat listings across search sections.
-- [ ] **M2.2c** Reconcile remaining directory and resident aliases, review results near the Kodigehalli boundary and expand posted hours coverage.
+- [x] **M2.2c** Share known Bengaluru business aliases, check corrected pins around the 3 km Kodigehalli boundary and read explicit Monday–Sunday AM/PM hours. Additional schedules require source data.
 - [ ] Support English, Telugu, Kannada, spelling variants, transliteration, recent queries on device and natural phrases. Offer 1, 2, 3, 5 and 10 km filters, known opening hours and useful alternatives for empty results.
 
 Exit when the same place resolves from search and nearby in each city fixture. Test the Kodigehalli boundary, duplicate names, widening radii, unknown hours, offline mode and zero results. Draft city fixtures stay out of public discovery.

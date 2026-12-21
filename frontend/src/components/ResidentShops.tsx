@@ -1,3 +1,4 @@
+import { businessAliases } from "./businessAliases";
 import { ShopIcon } from "./ShopIcon";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
@@ -10,7 +11,7 @@ export const residentTips = [{
 const key=(s:string)=>s.toLowerCase().replace(/[\s.-]+/g,"");
 export function ResidentShops({term="",verified}:{term?:string;verified:PlaceCard[]}) {
   const kn=useLang().lang==="kn";
-  const matches=residentTips.filter(s=>key(s.name).includes(key(term)) && !verified.some(v=>key(v.name_en)===key(s.name)));
+  const matches=residentTips.filter(s=>[s.name, ...businessAliases(s.name)].some(n => key(n).includes(key(term))) && !verified.some(v=>key(v.name_en)===key(s.name)));
   if(!matches.length) return null;
   return <aside className="my-4 rounded-2xl border border-clay bg-white p-4" data-testid="resident-shops">
     <small className="muted">{kn?"ನಿವಾಸಿಗಳ ಮಾಹಿತಿ · ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ":"Resident tip · Not yet verified"}</small>

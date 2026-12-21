@@ -1,3 +1,4 @@
+import { openLabel } from "../src/components/openingHours";
 import { alreadyShown } from "../src/components/searchPlaces";
 import { placeMatcher } from "../src/components/placeMatch";
 import { expect, test } from "@playwright/test";
@@ -92,4 +93,24 @@ test("duplicate detection needs an ID or both a matching name and close position
   expect(alreadyShown({ name: "Blue Mart", lat: 13.01, lon: 77 }, [point])).toBe(false);
   expect(alreadyShown({ name: "Blue Mart" }, [point])).toBe(false);
   expect(alreadyShown({ name: "Green Mart", lat: 13, lon: 77 }, [point])).toBe(false);
+});
+
+test("daily AM/PM ranges respect noon, midnight and malformed schedules", () => {
+  const schedule = "Monday–Sunday: 10:00 AM – 10:00 PM";
+  expect(openLabel(schedule, false, 599)?.open).toBe(false);
+  expect(openLabel(schedule, false, 600)?.open).toBe(true);
+  expect(openLabel(schedule, false, 1320)?.open).toBe(false);
+  expect(openLabel("Monday-Sunday: 12:00 PM - 12:00 AM", false, 720)?.open).toBe(true);
+  expect(openLabel("Monday-Sunday: 12:00 PM - 12:00 AM", false, 0)?.open).toBe(false);
+  expect(openLabel("Monday-Sunday: 10:00 - 10:00 PM", false, 600)).toBeNull();
+});
+
+test("a resident alias shows the landmark without an invented distance", async ({ page }) => {
+  await page.goto("/bengaluru/search?q=" + encodeURIComponent("ಕ್ಯೂ ಮಾರ್ಟ್") + "&lang=en");
+  const tip = page.getByTestId("kodigehalli-hits").getByRole("link", { name: /Q-Mart/ });
+  await expect(tip).toContainText("Opposite Sowmya Sankalp Apartment");
+  await expect(tip).not.toContainText("within 100 m");
+  await expect(tip).not.toHaveAttribute("href", /radius=/);
+  await page.goto("/bengaluru/search?q=The+Daily+Shop&lang=en");
+  await expect(page.getByTestId("kodigehalli-hits")).toContainText("ValueBasket");
 });

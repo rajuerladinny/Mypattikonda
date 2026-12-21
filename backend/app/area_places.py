@@ -352,10 +352,20 @@ def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | l
     and the city list (same name within 100 m) is shown once, from the area list."""
     import math
 
-    dlat = radius_m / 111320
-    dlon = radius_m / (111320 * max(0.2, math.cos(math.radians(lat))))
+    # Keep the outermost metres of the circle using the same radius as _metres.
+    dlat = math.degrees(radius_m / 6371000)
+    dlon = dlat / max(0.01, math.cos(math.radians(abs(lat) + dlat)))
+
+    def in_box(model):
+        return (model.lat.between(lat - dlat, lat + dlat) &
+                model.lon.between(lon - dlon, lon + dlon))
+
+    # Saved pins may be inside even if the imported position is missing or outside.
+    moved = select(ShopPosition.ref_id).where(
+        ShopPosition.location_id == locations.here().id, in_box(ShopPosition))
     q = select(AreaPlace).where(AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None),
-                                AreaPlace.lat.between(lat - dlat, lat + dlat), AreaPlace.lon.between(lon - dlon, lon + dlon))
+                                AreaPlace.decided.is_distinct_from("hidden"),
+                                in_box(AreaPlace) | AreaPlace.ref_id.in_(moved))
     if category:
         q = q.where(AreaPlace.category.in_([category] if isinstance(category, str) else category))
     rows = [r for r in db.scalars(q) if shown(r)]
