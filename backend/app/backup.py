@@ -8,7 +8,8 @@ deleted. Restore with: pg_restore --clean --no-owner -d "$DATABASE_URL" pattikon
 
 Moving to a new, empty database: set RESTORE_LATEST=1 on the backup job (with DATABASE_URL pointing at the new
 database) and run it once. It downloads the newest backup from BACKUP_BUCKET and restores it, and refuses to touch a
-database that already has tables. Remove RESTORE_LATEST afterwards so the job goes back to making backups.
+database that already has tables, unless RESTORE_REPLACE=yes is set too: then everything in the public schema is
+dropped first (for a database the website has only just filled with its built-in content). Remove RESTORE_LATEST afterwards so the job goes back to making backups.
 Photos are already in object storage; enable versioning on that bucket to protect them too.
 """
 
@@ -78,17 +79,28 @@ def latest_key(client, bucket: str) -> str:
     return max(dumps, key=lambda o: (o["LastModified"], o["Key"]))["Key"]  # names carry the date too
 
 
-def restore_latest(client=None) -> str:
-    """Restore the newest backup from the bucket into an EMPTY database (moving to a new host)."""
+def drop_public_schema() -> None:
+    import psycopg
+
+    with psycopg.connect(libpq_url(get_settings().database_url), autocommit=True) as conn:
+        conn.execute("drop schema public cascade")
+        conn.execute("create schema public")
+
+
+def restore_latest(client=None, replace: bool = False) -> str:
+    """Restore the newest backup from the bucket into an EMPTY database (moving to a new host). With replace,
+    the database's public schema is dropped first."""
     s = get_settings()
     if not s.backup_bucket:
         raise SystemExit("BACKUP_BUCKET is not set")
-    if (n := table_count()) > 0:
+    if (n := table_count()) > 0 and not replace:
         raise SystemExit(f"refusing to restore: the database already has {n} tables")
     import boto3
 
     client = client or boto3.client("s3", endpoint_url=s.s3_endpoint_url or None, region_name=s.s3_region or None)
     key = latest_key(client, s.backup_bucket)
+    if replace:
+        drop_public_schema()
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / Path(key).name
         client.download_file(s.backup_bucket, key, str(path))
@@ -102,6 +114,6 @@ def restore_latest(client=None) -> str:
 
 if __name__ == "__main__":
     if os.environ.get("RESTORE_LATEST") == "1":
-        print(restore_latest())
+        print(restore_latest(replace=os.environ.get("RESTORE_REPLACE") == "yes"))
     else:
         print("Backup written to", run())
