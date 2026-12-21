@@ -37,12 +37,25 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install
         run: pip install -r backend/requirements.txt pyarrow
+      # OpenStreetMap tiles fetched by an earlier run that stopped part-way (busy public server): start from those.
+      - name: Restore OpenStreetMap tiles from an earlier run
+        uses: actions/cache/restore@v4
+        with:
+          path: .city-cache/*-osm.json.part
+          key: osm-tiles-${{ github.run_id }}
+          restore-keys: osm-tiles-
       - name: Refresh from the newest Overture release and OpenStreetMap
         env:
           WITH_OSM: ${{ github.event_name == 'schedule' || inputs.osm }}
         run: |
-          python scripts/city_refresh.py --town bengaluru --summary "$RUNNER_TEMP/refresh.md" \
+          python scripts/city_refresh.py --town bengaluru --cache .city-cache --summary "$RUNNER_TEMP/refresh.md" \
             $([ "$WITH_OSM" = "true" ] && echo --fetch-osm)
+      - name: Keep the OpenStreetMap tiles fetched so far
+        if: always() && hashFiles('.city-cache/*-osm.json.part') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .city-cache/*-osm.json.part
+          key: osm-tiles-${{ github.run_id }}
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
