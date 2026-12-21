@@ -21,7 +21,14 @@ test("home shortcuts are ordered, local to a town and resettable", async ({ page
   await home.getByRole("button", {name:"Save shortcuts"}).click();
   await page.reload();
   await expect(home.locator(".mo-tiles a")).toHaveText(["Weather", "Travel"]);
+  await expect(home.locator(".mo-suggest a").first()).toBeVisible();
+  // Let the hero, fonts and ticker settle after reload before Playwright measures the panel.
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  await home.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(home.locator(".mo-suggest a").last()).toBeInViewport({ ratio: 0.95 });
+  await home.screenshot({ path: "search-previews/Shortcut-suggestions.png", animations: "disabled", scale: "css" });
   await page.goto("/bengaluru/?lang=en");
+  await expect(home.locator(".mo-suggest")).toHaveCount(0);
   await expect(home.locator(".mo-tiles a")).toHaveCount(4);
   await expect(home.getByRole("link", { name: "Nearby" })).toHaveAttribute("href", /bengaluru\/map\?pilot=kodigehalli/);
   await page.goto("/?ooru=pattikonda&lang=te");
@@ -59,4 +66,33 @@ test("recent views require opt-in and can be erased separately from saved places
   await expect(home.locator(".mo-more")).toHaveCount(0);
   await home.getByRole("button", {name:"Remove"}).click();
   await expect(home.getByText("Save a place from its listing to find it here.")).toBeVisible();
+});
+
+test("dark quick navigation returns to My Ooru and honours local stars", async ({ page }) => {
+  await freshStart(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.evaluate(() => localStorage.setItem("mana-ooru-favourites", JSON.stringify(["ChIJHzz7gF8RrjsRWqB2fPIMgJo", "missing"])));
+  await page.goto("/bengaluru/board?lang=en");
+  const nav = page.getByRole("navigation", { name: "Quick navigation", exact: true });
+  await expect(nav.getByRole("link", { name: "Community" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(12, 27, 22)");
+  await nav.getByRole("link", { name: "My Ooru" }).click();
+  const home = page.getByTestId("my-ooru");
+  const star = home.getByRole("link", { name: "Kaveri Provision Store", exact: true });
+  await expect(star).toHaveAttribute("href", /map.*q=Kaveri\+Provision\+Store/);
+  await expect(home.locator(".mo-suggest a")).toHaveCount(1);
+  await expect(home.locator(".mo-suggest a")).not.toHaveAttribute("href", /q=Kaveri/);
+  await expect(home.getByRole("checkbox")).not.toBeChecked();
+  await home.screenshot({path:"search-previews/Starred-dark.png", animations:"disabled", scale:"css"});
+  await page.goto("/?ooru=pattikonda&lang=en#my-ooru");
+  await expect(home.getByText("Saved places")).toBeVisible();
+  await expect(star).toHaveCount(0);
+  await page.goto("/bengaluru/?lang=en#my-ooru");
+  await home.getByRole("button", { name: "Unstar Kaveri Provision Store" }).click();
+  await page.reload();
+  await expect(home.getByText("Saved places")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("mana-ooru-favourites"))).toBe('["missing"]');
+  await expect(star).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("body")).not.toHaveCSS("background-color", "rgb(12, 27, 22)");
 });
