@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .locations import LocationMiddleware
 from .security import content_security_policy
+from .runtime_health import ApiTiming, monitor
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
 from .routers import admin, admin_extra, ads, community, gold, pages, property as property_routes, public
@@ -197,7 +198,7 @@ def health_status():
     from .db import SessionLocal
 
     with SessionLocal() as db:
-        return ops.status(db)
+        return {**ops.status(db), "runtime_alerts": monitor.snapshot(db)["alerts"]}
 
 
 # Must be last: catch-all that serves the built frontend with share-preview tags.
@@ -238,3 +239,4 @@ class HeadAsGet:
 
 
 app.add_middleware(HeadAsGet)
+app.add_middleware(ApiTiming)

@@ -168,9 +168,11 @@ def _run_once() -> None:
 
 
 async def loop(every_hours: int = EVERY_HOURS) -> None:
+    from .runtime_health import tracked
+
     while True:
         try:
-            await asyncio.to_thread(_run_once)
+            await asyncio.to_thread(tracked("cleanup", _run_once))
         except Exception:  # a failed clean-up must never stop the site; it tries again next time
             log.exception("retention run failed")
         await asyncio.sleep(every_hours * 3600)

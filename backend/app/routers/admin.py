@@ -952,3 +952,11 @@ def fetch_prices(db: Session = Depends(get_db)):
         return mandi.import_from_api(db)
     except Exception as exc:  # noqa: BLE001 - shown to the editor
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Couldn't fetch prices: {exc}") from exc
+
+
+@router.get("/runtime-health", dependencies=[Depends(require_admin)])
+def runtime_health(db: Session = Depends(get_db)):
+    from .. import ops
+    from ..runtime_health import monitor
+
+    return {**ops.status(db), **monitor.snapshot(db)}

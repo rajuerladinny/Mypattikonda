@@ -3,7 +3,7 @@
 ## Current priorities · 21 December 2026
 
 Use the [16-milestone delivery plan](PRODUCT_ROADMAP.md) for upcoming work and [progress](PROGRESS.md) for completed changes.
-M1 is in progress. The database migration and monitoring work merged in #268–270. Next, verify recovery in isolation.
+M1 is in progress. The database migration and monitoring work merged in #268–270. Synthetic recovery passed in #272. Next, verify runtime alarms and service recovery.
 
 ### A. Bengaluru coverage
 
