@@ -1059,3 +1059,9 @@ Telugu cities:
 - **Launch checklist** `docs/CITY_LAUNCH.md` and **Telugu review sheets** `docs/telugu-review/<city>.csv`
   (every area, its Telugu name now, whether it has a page, an empty column for the corrected name), made by
   `python3 scripts/city_review.py`. Hyderabad 258, Vijayawada 92 and Visakhapatnam 90 areas have Telugu names.
+
+## Delivery plan after #270 · 21 December 2026
+
+- Added the [16-milestone plan](PRODUCT_ROADMAP.md), [project context](PROJECT_CONTEXT.md), [pilot comparisons](COMPETITOR_ANALYSIS.md), [listing quality rules](DATA_QUALITY.md), [Mana AI proposal](AI_ARCHITECTURE.md) and [release checks](RELEASE_CHECKLIST.md).
+- #270 merged monitoring, the Vijayawada market correction and Telugu review preparation. Publishing the draft cities and confirming alert delivery are separate tasks.
+- M1.1 next. Exercise successful and failed restores in isolation. No recovery drill or deployment is claimed by this planning update.

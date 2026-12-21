@@ -1,12 +1,13 @@
-# Pattikonda (పత్తికొండ) roadmap
+# Mana Ooru roadmap and launch history
 
-## Coming next (updated 20 December 2026)
+## Current priorities · 21 December 2026
 
-The live list of upcoming features. Finished work moves to [PROGRESS.md](PROGRESS.md).
+Use the [16-milestone delivery plan](PRODUCT_ROADMAP.md) for upcoming work and [progress](PROGRESS.md) for completed changes.
+M1 is in progress. The database migration and monitoring work merged in #268–270. Next, verify recovery in isolation.
 
-### A. Whole of Bengaluru ("works wherever you are")
-Today the Bengaluru lists cover about 5 km around Sowmya Sankalp, Kodigehalli. Next, any place in the city: Hoodi,
-Whitefield, KR Puram, Immadihalli, Indiranagar and the rest.
+### A. Bengaluru coverage
+
+City-wide nearby search extends the original Kodigehalli pilot. The curated list remains useful for local corrections.
 
 | Step | What you get | Status |
 | --- | --- | --- |
@@ -16,24 +17,24 @@ Whitefield, KR Puram, Immadihalli, Indiranagar and the rest.
 | **B4 · OpenStreetMap for the whole city** | Add OSM places (hand-mapped shops, bus stops, apartments) to the city list. The public Overpass server refuses big jobs from our build machine, so the monthly GitHub job fetches it (GitHub's machines can reach it) | Merged (PRs #261, #263); the monthly job is still getting OSM through busy Overpass servers (retries and resume: PR #264) |
 | **B5 · Monthly refresh** | Re-run the city import each month (new Overture release), so closed shops leave and new ones arrive. A GitHub Action on the 22nd opens a pull request with a summary; the owner merges it | Done (live, PR #260) |
 
-### B. Beyond Bengaluru (later)
+### B. Telugu cities and expansion
 - **Hyderabad** (Telugu + English): the same whole-city list (40,253 places within 20 km, 1,566 localities, 258 with
-  Telugu names), choose-your-area home, area pages in Telugu and English, monthly refresh. In review (PR); a draft
+  Telugu names), choose-your-area home, area pages in Telugu and English, monthly refresh. Merged (#265–266). A draft
   town until the owner publishes it in admin → Towns. Telugu text needs a native speaker's check.
 - **Vijayawada and Visakhapatnam** (Telugu + English): the same way as Hyderabad, with 4,097 and 5,342 places from Overture (no OSM
-  yet; the monthly job adds it), 28 and 62 area pages. In review (PR); drafts until published.
+  yet; the monthly job adds it), 28 and 62 area pages. Merged (#267). Follow the [city checklist](CITY_LAUNCH.md) before publishing.
 - Other cities and towns the same way (Kerala, Tamil Nadu, Warangal, Tirupati…): state by state.
-- Malayalam and Tamil screens. All India probably needs Neon's paid storage (about $19/month). Measure before deciding.
+- Malayalam and Tamil screens. Measure Render PostgreSQL storage, import time and search latency before expanding.
 
 ### C. Other open items
 - **Add a photo of this place**: residents add a shop's board photo (needs the owner's decision on moderation).
-- **www redirect check** for the domain.
+- **Redirect monitoring** merged in #270. Verify the morning run and delivery of alerts.
 - **Kannada and Telugu review** of the new search titles and category names by a native speaker.
 - **Ayyappa Nagar list**: on hold until the owner asks (the city list already covers the area itself).
 
 ---
 
-**What's built, what's left before launch, and what to add next.**
+## Historical launch notes and earlier proposals
 Status as of 25 November 2026 (rounds 5–7 merged or in review; see below).
 
 **Built in round 5:** weather and rain forecast (MET Norway), doctors and OPD timings, public event

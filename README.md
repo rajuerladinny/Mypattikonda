@@ -229,6 +229,10 @@ and how far.
 
 ## Roadmap
 
+Follow the [Mana Ooru 2.0 delivery plan](docs/PRODUCT_ROADMAP.md) for the 16 milestones and acceptance checks.
+The next task after #270 is the [isolated recovery drill](docs/RELEASE_CHECKLIST.md#recovery-drill).
+See [project context](docs/PROJECT_CONTEXT.md) for code locations and [pilot comparisons](docs/COMPETITOR_ANALYSIS.md) for evaluation tasks.
+
 - [x] Directory of shops, schools, cinemas, offices and temples, with Open-now and a map
 - [x] Market prices for 12 crops with charts, price alerts on the phone, and WhatsApp sharing
 - [x] Bus and train timetables, and a journey planner in Rust/WebAssembly
