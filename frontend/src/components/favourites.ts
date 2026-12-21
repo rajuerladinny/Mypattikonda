@@ -35,13 +35,13 @@ export function useFavourites(): string[] {
 
 /* Rough travel time from the list's distance band (an upper bound): walking at about 80 m a minute, and an auto at
    about 18 km/h for places beyond 1.5 km. Always shown as approximate. */
-export function travelTime(band: number, kn: boolean): string {
+export function travelTime(band: number, kn: boolean, te = false): string {
   if (band <= 1500) {
     const min = Math.max(1, Math.ceil(band / 80));
-    return kn ? `${min} ನಿಮಿಷ ನಡಿಗೆ` : `${min} min walk`;
+    return kn ? `${min} ನಿಮಿಷ ನಡಿಗೆ` : te ? `${min} నిమిషాల నడక` : `${min} min walk`;
   }
   const min = Math.ceil(band / 300);
-  return kn ? `ಆಟೋದಲ್ಲಿ ${min} ನಿಮಿಷ` : `${min} min by auto`;
+  return kn ? `ಆಟೋದಲ್ಲಿ ${min} ನಿಮಿಷ` : te ? `ఆటోలో ${min} నిమిషాలు` : `${min} min by auto`;
 }
 
 /* A place that isn't on the map yet has only a rough distance from the list (someone's estimate, often off by

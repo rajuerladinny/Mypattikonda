@@ -126,7 +126,7 @@ def test_area_list_places_labelled_only_kodigehalli_get_the_nearest_neighbourhoo
 
 def test_localities_list(client, city):
     r = client.get("/api/localities", headers=BLR).json()
-    assert r["localities"][0] == {"name": "Hoodi", "name_kn": "ಹೂಡಿ", "lat": HOODI[0], "lon": HOODI[1]}
+    assert r["localities"][0] == {"name": "Hoodi", "name_kn": "ಹೂಡಿ", "lat": HOODI[0], "lon": HOODI[1], "name_local": "ಹೂಡಿ"}
     assert client.get("/api/localities").json()["localities"] == []
 
 

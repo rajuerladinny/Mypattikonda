@@ -4,7 +4,7 @@ import { matchesLocalCategory } from "./localRetail";
 import type { Locality, Placed } from "./myApartment";
 import type { PositionSource } from "./areaData";
 
-/* Lists for a starting point anywhere in Bengaluru, from the server's whole-city list (/api/nearby): OpenStreetMap and
+/* Lists for a starting point anywhere in the city (Bengaluru, Hyderabad), from the server's whole-city list (/api/nearby): OpenStreetMap and
    Overture positions plus the hand-checked area lists. Distances are straight-line from the starting point. */
 
 export type CityRow = {
@@ -58,12 +58,13 @@ export function useLocalities(enabled: boolean) {
 /** Names that mean the same area ("K R Puram", "Krishnarajapuram") compare equal. */
 const fold = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[\s.\-'’]+/g, "");
 
-/** Neighbourhoods matching what was typed (English or Kannada), names starting with it first. */
+/** Neighbourhoods matching what was typed (English or the city's language), names starting with it first. */
 export function findAreas(all: readonly Locality[], term: string, max = 8): Locality[] {
   const q = fold(term);
   if (q.length < 2) return [];
-  const hits = all.filter((l) => fold(l.name).includes(q) || (l.name_kn && fold(l.name_kn).includes(q)));
-  const starts = (l: Locality) => (fold(l.name).startsWith(q) || (!!l.name_kn && fold(l.name_kn).startsWith(q)) ? 0 : 1);
+  const local = (l: Locality) => l.name_local ?? l.name_kn;
+  const hits = all.filter((l) => fold(l.name).includes(q) || (local(l) && fold(local(l)!).includes(q)));
+  const starts = (l: Locality) => (fold(l.name).startsWith(q) || (!!local(l) && fold(local(l)!).startsWith(q)) ? 0 : 1);
   return hits.sort((a, b) => starts(a) - starts(b) || a.name.length - b.name.length || a.name.localeCompare(b.name)).slice(0, max);
 }
 

@@ -140,7 +140,7 @@ def _city_covers(lat: float, lon: float) -> bool:
 
 @router.get("/localities")
 def city_localities() -> dict:
-    """The city's neighbourhoods, suburbs and villages (name, Kannada name, centre), for "choose your area"."""
+    """The city's neighbourhoods, suburbs and villages (name, name in the city's language, centre), for "choose your area"."""
     city = area_places.city_of(locations.here().slug)
     return {"localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
 
@@ -160,7 +160,7 @@ def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
         raise HTTPException(404, "No page for this area.")
     exact = area_places.nearby_summary(db, page["lat"], page["lon"], area_places.NEAR_RADIUS_M)["counts"]
     return {**page, "counts": {c: exact.get(c, 0) for c in page["counts"]}, "radius": area_places.NEAR_RADIUS_M,
-            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_kn": p["name_kn"]} for p in area_places.near_neighbours(db, page)]}
+            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"]} for p in area_places.near_neighbours(db, page)]}
 
 
 # ---------- apartments waiting for a check ----------

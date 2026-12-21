@@ -33,3 +33,20 @@
 .near-letter a:hover { background: #f1f8f4; }
 .near-letter small { color: var(--ink-2); font-size: .8rem; }
 .near-all-none { color: var(--ink-2); margin: 16px 0; }
+
+/* Hyderabad (and other whole-city lists without the green Kodigehalli banner): distance buttons and categories
+   on a white card. */
+.city-km { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: #eef6f1; margin: 12px 0 4px; }
+.city-km button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #146145; font-weight: 700; font-size: .88rem; }
+.city-km button[aria-pressed=true] { background: #146145; color: #fff; }
+.city-km button:focus-visible { outline: 2px solid var(--leaf); outline-offset: 1px; }
+.city-cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.city-cats button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 6px; border: 1.5px solid #cfe5d9;
+  border-radius: 22px; background: #fff; color: var(--ink); font-weight: 600; font-size: .86rem; }
+.city-cats button .shop-icon, .city-cats button svg { width: 28px; height: 28px; }
+.city-cats button[aria-pressed=true] { background: #146145; border-color: #146145; color: #fff; }
+.city-pick-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.city-pick-list button { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 12px;
+  border: 1.5px solid #cfe5d9; border-radius: 12px; background: #fff; text-align: left; }
+.city-pick-list small { color: var(--ink-2); }
+.city-pick-popular { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

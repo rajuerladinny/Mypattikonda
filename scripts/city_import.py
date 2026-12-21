@@ -15,7 +15,7 @@ The same mapping and merging rules as scripts/area_import.py (it reuses them), a
 * The same place in both sources (same name within 100 m) is merged; OSM's position wins. Merging is done per
   ~200 m grid cell, so a city of 100,000 places takes seconds.
 * Each place's "area" is its street from OSM when known, else the nearest locality within 3 km. Localities
-  (neighbourhoods, suburbs, villages, with Kannada names) come from Overture's divisions (--localities) and OSM's
+  (neighbourhoods, suburbs, villages, with names in the city's language, --lang) come from Overture's divisions (--localities) and OSM's
   place nodes; they are written to the file too, for the site's "choose your area" list.
 * OpenStreetMap (--osm) is optional: the public Overpass server doesn't always answer a city-sized job. The
   hand-checked area lists (data/places/<area>.json, e.g. Kodigehalli) keep their OSM places either way, and the
@@ -88,8 +88,9 @@ RANK = {"macrohood": 0, "town": 0, "suburb": 0, "locality": 1, "village": 1, "qu
         "neighbourhood": 2, "microhood": 3, "hamlet": 3}
 
 
-def localities(elements: list[dict], csv_path: Path | None) -> list[dict]:
-    """Every named locality point (for naming places) — the picker list dedupes by name later."""
+def localities(elements: list[dict], csv_path: Path | None, lang: str = "kn") -> list[dict]:
+    """Every named locality point (for naming places) — the picker list dedupes by name later. Each keeps its name in
+    the city's own language as name_<lang> (name_kn in Bengaluru, name_te in Hyderabad)."""
     out = []
     if csv_path:
         with csv_path.open(newline="", encoding="utf-8") as fh:
@@ -98,10 +99,10 @@ def localities(elements: list[dict], csv_path: Path | None) -> list[dict]:
                 if not name:
                     continue
                 row = {"name": name, "kind": r["kind"], "lat": float(r["lat"]), "lon": float(r["lon"])}
-                if r.get("name_kn", "").strip():
-                    row["name_kn"] = " ".join(r["name_kn"].split())
+                if r.get(f"name_{lang}", "").strip():
+                    row[f"name_{lang}"] = " ".join(r[f"name_{lang}"].split())
                 out.append(row)
-    out += osm_localities(elements)
+    out += osm_localities(elements, lang)
     return out
 
 
@@ -118,7 +119,7 @@ def picker(locs: list[dict], anchor, radius_m: int) -> list[dict]:
                    for r in best.values()), key=lambda r: r["name"].casefold())
 
 
-def osm_localities(elements: list[dict]) -> list[dict]:
+def osm_localities(elements: list[dict], lang: str = "kn") -> list[dict]:
     out, seen = [], set()
     for el in elements:
         tags = el.get("tags") or {}
@@ -129,8 +130,8 @@ def osm_localities(elements: list[dict]) -> list[dict]:
             continue
         seen.add(name.casefold())
         row = {"name": name, "kind": tags["place"], "lat": round(el["lat"], 6), "lon": round(el["lon"], 6)}
-        if tags.get("name:kn"):
-            row["name_kn"] = tags["name:kn"]
+        if tags.get(f"name:{lang}"):
+            row[f"name_{lang}"] = tags[f"name:{lang}"]
         out.append(row)
     return out
 
@@ -157,6 +158,7 @@ def main() -> None:
     ap.add_argument("--overture", type=Path, required=True, help="from scripts/overture_fetch.py")
     ap.add_argument("--localities", type=Path, help="from scripts/overture_fetch.py --localities")
     ap.add_argument("--release", default="", help="the Overture release the CSVs came from (recorded in the file)")
+    ap.add_argument("--lang", default="kn", help="the city's own language for area names (kn, te…)")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
     anchor = tuple(float(x) for x in a.anchor.split(","))
@@ -164,7 +166,7 @@ def main() -> None:
     elements = json.loads(a.osm.read_text(encoding="utf-8")) if a.osm else []
     if isinstance(elements, dict):  # a raw Overpass answer rather than scripts/osm_tiles.py's list
         elements = elements.get("elements", [])
-    locs = localities(elements, a.localities)
+    locs = localities(elements, a.localities, a.lang)
     lgrid: dict = defaultdict(list)
     for loc in locs:
         lgrid[(int(loc["lat"] / 0.03), int(loc["lon"] / 0.03))].append(loc)
@@ -185,7 +187,7 @@ def main() -> None:
     print("by category:", dict(Counter(p["category"] for p in places).most_common()))
     out = a.out or ROOT / "data" / "places" / "city" / f"{a.town}.json.gz"
     out.parent.mkdir(parents=True, exist_ok=True)
-    data = {"area": f"{a.town}-city", "town": a.town, "kind": "city",
+    data = {"area": f"{a.town}-city", "town": a.town, "kind": "city", "lang": a.lang,
             "anchor": {"name": a.name, "lat": anchor[0], "lon": anchor[1]}, "radius_km": a.radius,
             **({"release": a.release} if a.release else {}),
             **({"osm_date": date.today().isoformat()} if elements else {}),

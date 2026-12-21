@@ -62,6 +62,12 @@ STARTER_LOCATIONS = (
      "district_te": "ಬೆಂಗಳೂರು ನಗರ", "state": "Karnataka", "latitude": 12.97, "longitude": 77.59,
      "mandi_market": "Bangalore", "mandi_district": "Bangalore", "kind": "city", "second_lang": "kn",
      "status": "draft", "sort_order": 2},
+    # The second city, in Telugu and English, organised in areas like Bengaluru (its place list: data/places/city).
+    # Centre: Wikipedia's coordinates for Hyderabad. Market prices: Bowenpally vegetable market (Agmarknet).
+    {"slug": "hyderabad", "name_en": "Hyderabad", "name_te": "హైదరాబాద్", "district": "Hyderabad",
+     "district_te": "హైదరాబాద్", "state": "Telangana", "latitude": 17.385, "longitude": 78.4867,
+     "mandi_market": "Bowenpally", "mandi_district": "Hyderabad", "kind": "city", "second_lang": "te",
+     "status": "draft", "sort_order": 7},
     # Rayalaseema towns, drafts until each has local editors. Guntakal, Gooty and Anantapur are in
     # Anantapur district (Anantapuramu); Agmarknet calls the district "Anantapur".
     {"slug": "kurnool", "name_en": "Kurnool", "name_te": "కర్నూలు", "district": "Kurnool", "district_te": "కర్నూలు",

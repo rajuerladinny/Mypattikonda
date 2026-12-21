@@ -299,7 +299,7 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         assert client.get("/bengaluru/near/quiet-village").status_code == 404
         assert client.get("/near/hoodi").status_code == 404  # Pattikonda has no city list
         api = client.get("/api/near/hoodi", headers={"X-Location": "bengaluru"}).json()
-        assert api["name_kn"] == "ಹೂಡಿ" and api["counts"] == {"pharmacies": 12, "restaurants": 95} and api["radius"] == 3000
+        assert api["name_local"] == "ಹೂಡಿ" and api["counts"] == {"pharmacies": 12, "restaurants": 95} and api["radius"] == 3000
         assert client.get("/api/near/nowhere", headers={"X-Location": "bengaluru"}).status_code == 404
         # another spelling of an area with a page is sent to that page
         r = client.get("/bengaluru/near/hudi/pharmacies?lang=kn", follow_redirects=False)
@@ -319,7 +319,60 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         assert "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು" in client.get("/bengaluru/near?lang=kn").text
         assert client.get("/near").status_code == 404
         assert client.get("/api/near", headers={"X-Location": "bengaluru"}).json() == {
-            "groups": [{"letter": "H", "areas": [{"slug": "hoodi", "name": "Hoodi", "name_kn": "ಹೂಡಿ"}]}]}
+            "groups": [{"letter": "H", "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}]}
+    finally:
+        for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
+            f.cache_clear()
+        area_places._near_cache.clear()
+
+
+def test_area_pages_for_hyderabad_in_telugu(client, site, db, monkeypatch):
+    """The second city: Hyderabad's area pages work like Bengaluru's, in Telugu and English, with its own areas only."""
+    from sqlalchemy import update
+
+    from app import area_places, locations
+    from app.models import Location
+    from tests.test_city import _place
+
+    madhapur = (17.4483, 78.3915)
+    db.execute(update(Location).where(Location.slug == "hyderabad").values(status="published"))
+    db.commit()
+    locations.refresh(db)
+    import gzip
+    import json as _json
+    places = ([_place(f"ovt-hp{i}", f"Hitec Medicals {i}", "pharmacies", madhapur[0] + i * 0.0005, madhapur[1]) for i in range(12)]
+              + [_place(f"ovt-hr{i}", f"Biryani House {i}", "restaurants", madhapur[0], madhapur[1] + i * 0.0002) for i in range(95)])
+    cdir = svc.get_settings().frontend_dist / "city"
+    cdir.mkdir()
+    (cdir / "hyderabad.json.gz").write_bytes(gzip.compress(_json.dumps({
+        "area": "hyderabad-city", "town": "hyderabad", "kind": "city", "lang": "te",
+        "anchor": {"name": "Hyderabad", "lat": 17.385, "lon": 78.4867},
+        "localities": [{"name": "Madhapur", "name_te": "మాదాపూర్", "lat": madhapur[0], "lon": madhapur[1]}],
+        "places": places}).encode()))
+    monkeypatch.setattr(area_places, "CITY", cdir)
+    for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
+        f.cache_clear()
+    area_places._near_cache.clear()
+    try:
+        area_places.sync_city(db)
+        hyd = {"X-Location": "hyderabad"}
+        assert client.get("/api/localities", headers=hyd).json()["localities"][0]["name_local"] == "మాదాపూర్"
+        api = client.get("/api/near/madhapur", headers=hyd).json()
+        assert api["name_local"] == "మాదాపూర్" and api["counts"] == {"pharmacies": 12, "restaurants": 95}
+        assert client.get("/api/near/madhapur", headers={"X-Location": "bengaluru"}).status_code == 404  # each city its own
+        page = client.get("/hyderabad/near/madhapur/pharmacies").text
+        assert re.search(r"<title>(.*?)</title>", page).group(1).startswith("Pharmacies and medical stores near Madhapur, Hyderabad")
+        assert "Telugu and English" in page and "Hitec Medicals 0" in page
+        item = [d for d in _jsonld(page) if d["@type"] == "ItemList"][0]["itemListElement"][0]["item"]
+        assert item["address"]["addressRegion"] == "Telangana"
+        te = client.get("/hyderabad/near/madhapur/pharmacies?lang=te").text
+        assert "మాదాపూర్ దగ్గరి మందుల షాపులు" in te and "ಬಳಿಯ" not in te
+        assert "మాదాపూర్ దగ్గరి దుకాణాలు" in client.get("/hyderabad/near/madhapur?lang=te").text
+        index = client.get("/hyderabad/near").text
+        assert "<title>All areas of Hyderabad" in index and "/hyderabad/near/madhapur" in index
+        assert "హైదరాబాద్‌లోని అన్ని ప్రాంతాలు" in client.get("/hyderabad/near?lang=te").text
+        xml = client.get("/sitemap.xml").text
+        assert "<loc>https://pattikonda.example/hyderabad/near/madhapur/pharmacies?lang=te</loc>" in xml
     finally:
         for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
             f.cache_clear()

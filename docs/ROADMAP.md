@@ -13,17 +13,20 @@ Whitefield, KR Puram, Immadihalli, Indiranagar and the rest.
 | **B1 · City data and API** | 50,607 places across ~28 km of Bengaluru (Overture Maps) and 1,719 localities with Kannada names; `/api/nearby` (any point, nearest first, real distance) and `/api/localities`. The Kodigehalli list and its resident checks are merged in and win | Done (live, PR #257) |
 | **B2 · Choose your area** | A locality picker (type "Hoodi" or "ಹೂಡಿ") plus "My location" anywhere in the city; the lists, cards and distances come from the new API. Kodigehalli keeps its richer hand-checked list | Done (live, PR #258) |
 | **B3 · Search pages per locality** | Pages such as "Pharmacies near Hoodi", "Schools in Whitefield", only where a locality has enough real places, plus their own sitemap, and an "All areas" page (A to Z, with search); spellings of one area ("Bellandur"/"Bellanduru") share one page | Done (live, PRs #259, #260) |
-| **B4 · OpenStreetMap for the whole city** | Add OSM places (hand-mapped shops, bus stops, apartments) to the city list. The public Overpass server refuses big jobs from our build machine, so the monthly GitHub job fetches it (GitHub's machines can reach it) | In review (PR); first full run after merge |
+| **B4 · OpenStreetMap for the whole city** | Add OSM places (hand-mapped shops, bus stops, apartments) to the city list. The public Overpass server refuses big jobs from our build machine, so the monthly GitHub job fetches it (GitHub's machines can reach it) | Merged (PRs #261, #263); the monthly job is still getting OSM through busy Overpass servers (retries and resume: PR #264) |
 | **B5 · Monthly refresh** | Re-run the city import each month (new Overture release), so closed shops leave and new ones arrive. A GitHub Action on the 22nd opens a pull request with a summary; the owner merges it | Done (live, PR #260) |
 
 ### B. Beyond Bengaluru (later)
+- **Hyderabad** (Telugu + English): the same whole-city list (40,253 places within 20 km, 1,566 localities, 258 with
+  Telugu names), choose-your-area home, area pages in Telugu and English, monthly refresh. In review (PR); a draft
+  town until the owner publishes it in admin → Towns. Telugu text needs a native speaker's check.
 - Other cities and towns the same way (Kerala, Tamil Nadu, Andhra, Telangana): state by state.
 - Malayalam and Tamil screens. All India probably needs Neon's paid storage (about $19/month). Measure before deciding.
 
 ### C. Other open items
 - **Add a photo of this place**: residents add a shop's board photo (needs the owner's decision on moderation).
 - **www redirect check** for the domain.
-- **Kannada review** of the new search titles and category names by a native speaker.
+- **Kannada and Telugu review** of the new search titles and category names by a native speaker.
 - **Ayyappa Nagar list**: on hold until the owner asks (the city list already covers the area itself).
 
 ---

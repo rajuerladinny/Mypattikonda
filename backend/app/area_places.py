@@ -178,6 +178,26 @@ CATEGORY_LABELS: dict[str, tuple[str, str]] = {
 }
 
 
+# The same headings in Telugu, for Hyderabad's area pages. To be checked by a native speaker.
+CATEGORY_TE: dict[str, str] = {
+    "kirana": "కిరాణా దుకాణాలు", "restaurants": "హోటళ్లు, టిఫిన్ సెంటర్లు", "cafes-juice": "కాఫీ, టీ, జ్యూస్ షాపులు",
+    "bakeries": "బేకరీలు, స్వీట్ షాపులు", "fruit-veg-flowers": "పండ్లు, కూరగాయలు, పూల దుకాణాలు",
+    "pharmacies": "మందుల షాపులు", "hospitals": "ఆసుపత్రులు, క్లినిక్‌లు", "schools": "బడులు",
+    "colleges": "కాలేజీలు", "tuition-preschools": "ప్రీస్కూళ్లు, ట్యూషన్ సెంటర్లు", "salons": "సెలూన్లు, బ్యూటీ పార్లర్లు",
+    "auto-repair": "బైక్, కార్ మెకానిక్‌లు", "repairs-services": "రిపేర్ షాపులు, సేవలు",
+    "home-hardware": "హార్డ్‌వేర్, పెయింట్, ఇంటి సామాన్ల దుకాణాలు", "gyms-yoga": "జిమ్‌లు, యోగా కేంద్రాలు",
+    "banks-atms": "బ్యాంకులు, ఏటీఎంలు", "stationery-gifts": "స్టేషనరీ, గిఫ్ట్ షాపులు", "pet-care": "పెట్ షాపులు, పశువైద్యులు",
+    "hotels-lodges": "హోటళ్లు, లాడ్జీలు", "places-of-worship": "గుడులు, చర్చిలు, మసీదులు",
+    "malls-entertainment": "మాల్స్, వినోదం", "parks": "పార్కులు", "transport-stops": "బస్ స్టాపులు, మెట్రో స్టేషన్లు",
+}
+
+
+def category_label(category: str, lang: str = "en") -> str:
+    """A category's heading in English, Kannada or Telugu."""
+    en, kn = CATEGORY_LABELS.get(category, (category.replace("-", " ").capitalize(), category.replace("-", " ")))
+    return CATEGORY_TE.get(category, en) if lang == "te" else kn if lang == "kn" else en
+
+
 def section_groups(db: Session, section: str, per_group: int = 25) -> list[tuple[str, str, int, list[AreaPlace]]]:
     """(English heading, Kannada heading, places in the category, nearest places) for one section page, the biggest
     category first; nearest first within it, at most ``per_group`` each."""
@@ -207,8 +227,12 @@ AREA_FIXES = {"A Adugodi": "Adugodi"}
 
 
 def fix_areas(data: dict) -> dict:
-    """A city file with AREA_FIXES applied (scripts/city_import.py writes files this way; older files are fixed here)."""
-    data["localities"] = [loc for loc in data.get("localities", []) if loc["name"] not in AREA_FIXES]
+    """A city file with AREA_FIXES applied (scripts/city_import.py writes files this way; older files are fixed here).
+    Each locality also gets ``name_local``: its name in the city's own language (``lang``: Kannada in Bengaluru, Telugu
+    in Hyderabad; files without ``lang`` are Kannada)."""
+    lang = data.get("lang") or "kn"
+    data["localities"] = [loc | {"name_local": loc.get(f"name_{lang}")} for loc in data.get("localities", [])
+                          if loc["name"] not in AREA_FIXES]
     for p in data.get("places", []):
         if p.get("area") in AREA_FIXES:
             p["area"] = AREA_FIXES[p["area"]]
@@ -385,6 +409,14 @@ NEAR_SAME_M = 400  # areas whose centres are this close make one page (the bette
 NEAR_CATEGORIES = ("pharmacies", "hospitals", "schools", "restaurants", "kirana", "bakeries", "salons", "gyms-yoga",
                    "tuition-preschools", "banks-atms")
 NEAR_CACHE_S = 6 * 3600
+# Areas everybody knows, per city: they get their page first, so a smaller neighbour a few hundred metres away
+# (Kavuri Hills next to Madhapur) never takes their place. The same lists as the site's "Popular areas".
+NEAR_PREFER: dict[str, tuple[str, ...]] = {
+    "bengaluru": ("Whitefield", "KR Puram", "Hoodi", "Marathahalli", "Indiranagar", "Koramangala", "HSR Layout",
+                  "Electronic City", "Hebbal", "Yelahanka", "Jayanagar", "Malleshwaram"),
+    "hyderabad": ("Madhapur", "Gachibowli", "Kukatpally", "Ameerpet", "Banjara Hills", "Jubilee Hills", "Secunderabad",
+                  "Kondapur", "Miyapur", "Dilsukh Nagar", "Uppal", "Begumpet"),
+}
 _NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
 _near_cache: dict[str, tuple[float, list[dict]]] = {}
 
@@ -417,7 +449,7 @@ def near_alias(db: Session, slug: str) -> str | None:
 
 
 def near_pages(db: Session) -> list[dict]:
-    """The current town's area pages: {slug, name, name_kn, lat, lon, total, counts}, best-known areas first.
+    """The current town's area pages: {slug, name, name_local, lat, lon, total, counts}, best-known areas first.
     Counted on a ~550 m grid (good enough to decide which pages exist); kept for six hours."""
     import math
     import re
@@ -448,7 +480,7 @@ def near_pages(db: Session) -> list[dict]:
         cands = []
         for loc in city["localities"]:
             s = slugify(loc["name"])
-            if (not loc.get("name_kn") or slugs[s] > 1 or s == town or re.search(_NOT_AN_AREA, loc["name"], re.I)):
+            if (not loc.get("name_local") or slugs[s] > 1 or s == town or re.search(_NOT_AN_AREA, loc["name"], re.I)):
                 continue
             i, j = int(loc["lat"] // cell), int(loc["lon"] // cell)
             counts: Counter = Counter()
@@ -460,7 +492,8 @@ def near_pages(db: Session) -> list[dict]:
             total = sum(counts.values())
             if total >= NEAR_MIN_TOTAL:
                 cands.append((known.get(loc["name"], 0), total, s, loc, counts))
-        cands.sort(key=lambda t: (-t[0], -t[1], t[2]))
+        prefer = {n.casefold() for n in NEAR_PREFER.get(town, ())}
+        cands.sort(key=lambda t: (t[3]["name"].casefold() not in prefer, -t[0], -t[1], t[2]))
         aliases: dict[str, str] = {}
         for _known, total, s, loc, counts in cands:
             key = _alias_key(loc["name"])
@@ -471,13 +504,13 @@ def near_pages(db: Session) -> list[dict]:
                 if theirs[:-1] == mine and theirs[-1:] in ("a", "u"):
                     # the page takes the shorter, usual English spelling ("Bellandur", not "Bellanduru")
                     aliases = {k: (s if v == twin["slug"] else v) for k, v in aliases.items()} | {twin["slug"]: s}
-                    twin.update(slug=s, name=loc["name"], name_kn=loc["name_kn"])
+                    twin.update(slug=s, name=loc["name"], name_local=loc["name_local"])
                 else:
                     aliases[s] = twin["slug"]
                 continue
             if any(_metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_SAME_M for p in out):
                 continue
-            out.append({"slug": s, "name": loc["name"], "name_kn": loc["name_kn"], "lat": loc["lat"], "lon": loc["lon"],
+            out.append({"slug": s, "name": loc["name"], "name_local": loc["name_local"], "lat": loc["lat"], "lon": loc["lon"],
                         "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if counts[c] >= NEAR_MIN_CATEGORY}})
         _near_alias[town] = aliases
     _near_cache[town] = (time.monotonic(), out)
@@ -496,10 +529,10 @@ def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = 
 
 
 def near_index(db: Session) -> list[tuple[str, list[dict]]]:
-    """The area pages A to Z, grouped by first letter: [("A", [{slug, name, name_kn}, …]), …]."""
+    """The area pages A to Z, grouped by first letter: [("A", [{slug, name, name_local}, …]), …]."""
     out: dict[str, list[dict]] = {}
     for a in sorted(near_pages(db), key=lambda a: a["name"].casefold()):
         letter = a["name"][:1].upper()
         out.setdefault(letter if letter.isalpha() else "#", []).append(
-            {"slug": a["slug"], "name": a["name"], "name_kn": a["name_kn"]})
+            {"slug": a["slug"], "name": a["name"], "name_local": a["name_local"]})
     return sorted(out.items(), key=lambda kv: (kv[0] == "#", kv[0]))

@@ -85,7 +85,7 @@ def _num(text: str | None) -> float | None:
 
 
 # Markets we show: stored name -> (English, the local language). Kurnool district's markets in Telugu;
-# Bengaluru's (Agmarknet calls the city's market and district "Bangalore") in Kannada.
+# Hyderabad's Bowenpally vegetable market in Telugu; Bengaluru's (Agmarknet calls the city's market and district "Bangalore") in Kannada.
 MARKETS: dict[str, tuple[str, str]] = {
     "Pattikonda": ("Pattikonda", "పత్తికొండ"),
     "Adoni": ("Adoni", "ఆదోని"),
@@ -94,6 +94,7 @@ MARKETS: dict[str, tuple[str, str]] = {
     "Gooty": ("Gooty", "గుత్తి"),
     "Anantapur": ("Anantapur", "అనంతపురం"),
     "Bangalore": ("Bengaluru", "ಬೆಂಗಳೂರು"),
+    "Bowenpally": ("Bowenpally", "బోయిన్‌పల్లి"),
 }
 
 
