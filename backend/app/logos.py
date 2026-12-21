@@ -43,7 +43,7 @@ BUILT_IN: dict[str, tuple[str, str]] = {
     "guntakal": ("railway", "#22456E"),
     "gooty": ("hillfort", "#9A5B1E"),
     "anantapur": ("groundnut", "#A66A0B"),
-    "hyderabad": ("tower", "#6B4C9A"),
+    "hyderabad": ("letter", "#6B4C9A"),  # its initial until a fitting picture is drawn
 }
 PALETTE = ("#145A3E", "#2F6690", "#8C2F39", "#6B4C9A", "#9A5B1E", "#1F6F78", "#A13D63", "#4F6D1F")
 

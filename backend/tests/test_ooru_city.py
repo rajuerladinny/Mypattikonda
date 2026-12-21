@@ -83,9 +83,10 @@ def test_city_pages_for_search_engines_in_english_and_kannada(client, db, tmp_pa
 
 
 def test_prices_are_imported_for_every_towns_district():
-    assert mandi.districts() == ["Anantapur", "Bangalore", "Kurnool"]
+    assert mandi.districts() == ["Anantapur", "Bangalore", "Hyderabad", "Kurnool"]
     assert mandi.market_name("Gooty") == "Gooty" and mandi.market_name("Anantapur") == "Anantapur"
     assert mandi.market_name("Bangalore") == "Bangalore"
+    assert mandi.market_name("Bowenpally") == "Bowenpally"
 
 
 def test_alerts_in_english_for_kannada_towns(db, monkeypatch):
