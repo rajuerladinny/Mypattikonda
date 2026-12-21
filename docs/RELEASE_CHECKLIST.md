@@ -9,7 +9,7 @@
 
 ## Recovery drill
 
-M1.1 is pending. This is a test procedure, not a production restore command.
+The recovery job in [CI](../.github/workflows/ci.yml) runs [the synthetic exercise](../backend/recovery_drill.py) against a disposable service. Inspect the job log for the archive size, table count, restore duration and synthetic snapshot age. These timings apply only to the fixture. A private-backup exercise remains separate.
 
 1. Create two disposable PostgreSQL 17 databases in an isolated test environment with no production credentials or outbound jobs. Use separate restore and application roles. Verify the target is empty and belongs to this run. Stop on any uncertainty.
 2. Migrate the source and seed synthetic records for two towns, including an edited business and a draft. Capture the migration revision, expected counts by town and sample identifiers.

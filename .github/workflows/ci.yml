@@ -22,6 +22,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: python:3.12-trixie
+    services:
+      drilldb:
+        image: postgres:17
+        env:
+          POSTGRES_USER: drill_restore
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: drill_source
+        options: >-
+          --health-cmd "pg_isready -U drill_restore -d drill_source"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PostgreSQL 17 tools and server dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends postgresql-client-17
+          pip install -r requirements.txt
+      - name: Restore synthetic archive and check failure paths
+        run: python recovery_drill.py
+
   backend:
     runs-on: ubuntu-24.04
     services:
