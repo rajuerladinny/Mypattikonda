@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session
 
 from .. import services as svc
 from ..db import get_db
+from .. import city_search
+from ..ratelimit import limit
 from ..models import BusRoute, Doctor
 
 router = APIRouter(prefix="/api", tags=["search"])
@@ -64,3 +66,10 @@ def build(db: Session) -> list[dict]:
 def search_index(response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "public, max-age=600"
     return {"items": build(db)}
+
+
+@router.post("/city-search", dependencies=[Depends(limit("city-search", 60, 60))])
+def city_results(query: city_search.CityQuery, response: Response, db: Session = Depends(get_db)):
+    # Keep search terms and optional coordinates out of request URLs and shared caches.
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"items": city_search.search(db, query)}
