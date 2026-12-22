@@ -1,7 +1,8 @@
+import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api";
 import { matchesLocalCategory } from "./localRetail";
-import type { Locality, Placed } from "./myApartment";
+import { HERE_ID, bandFor, forServer, metresBetween, type Locality, type Placed } from "./myApartment";
 import type { PositionSource } from "./areaData";
 
 /* Lists for a starting point anywhere in the city (Bengaluru, Hyderabad), from the server's whole-city list (/api/nearby): OpenStreetMap and
@@ -13,15 +14,21 @@ export type CityRow = {
 };
 type Summary = { counts: Record<string, number>; nearest: Record<string, CityRow>; total: number; covered: boolean };
 
-const at = (o: Placed) => ({ lat: o.lat.toFixed(5), lon: o.lon.toFixed(5) });
+/** The server measures from the phone's rounded position (forServer); the phone measures again from the exact one. */
+const measured = (origin: Placed, r: CityRow): CityRow => {
+  if (origin.id !== HERE_ID) return r;
+  const dist = Math.round(metresBetween(origin, r));
+  return { ...r, dist, band: bandFor(dist) };
+};
 
 /** Per category: how many places are within the radius (km) of the starting point, and the nearest one. */
 export function useCitySummary(origin: Placed | null, radius: number) {
   return useQuery({
-    queryKey: ["nearby-summary", origin && at(origin), radius],
+    queryKey: ["nearby-summary", origin && forServer(origin), radius],
     enabled: !!origin,
     staleTime: 10 * 60_000,
-    queryFn: () => request<Summary>("/nearby/summary", { params: { ...at(origin!), radius: radius * 1000 } }),
+    queryFn: () => request<Summary>("/nearby/summary", { params: { ...forServer(origin!), radius: radius * 1000 } }),
+    select: useCallback((s: Summary) => ({ ...s, nearest: Object.fromEntries(Object.entries(s.nearest).map(([c, r]) => [c, measured(origin!, r)])) }), [origin]),
   });
 }
 
@@ -34,12 +41,13 @@ export function useCityPlaces(origin: Placed | null, filter: string, radius: num
   const summary = useCitySummary(origin, radius);
   const cats = cityCategories(filter, summary.data?.counts ?? {});
   const places = useQuery({
-    queryKey: ["nearby", origin && at(origin), radius, cats.join(",")],
+    queryKey: ["nearby", origin && forServer(origin), radius, cats.join(",")],
     enabled: !!origin && cats.length > 0,
     staleTime: 10 * 60_000,
     queryFn: () => request<{ places: CityRow[] }>("/nearby", {
-      params: { ...at(origin!), radius: radius * 1000, category: cats.join(","), limit: 1000 },
+      params: { ...forServer(origin!), radius: radius * 1000, category: cats.join(","), limit: 1000 },
     }).then((r) => r.places),
+    select: useCallback((rows: CityRow[]) => origin?.id === HERE_ID ? rows.map((r) => measured(origin, r)).sort((a, b) => a.dist - b.dist) : rows, [origin]),
   });
   const loading = summary.isLoading || (cats.length > 0 && places.isLoading);
   return { rows: cats.length ? places.data ?? [] : [], loading, failed: summary.isError || places.isError };

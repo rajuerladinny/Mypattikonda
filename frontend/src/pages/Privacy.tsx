@@ -5,7 +5,7 @@ import { setConsent, useConsent } from "../ads";
 import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
 
-const UPDATED = "2026-12-15";
+const UPDATED = "2026-12-22";
 
 type Retention = { rules: { key: string; days: number; what_en: string; what_kn: string; what_te: string; why_en: string; why_kn: string; why_te: string }[]; runs_every_hours: number };
 

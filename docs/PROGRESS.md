@@ -1327,7 +1327,7 @@ Telugu cities:
 - [ ] Try the enquiry alert on a real phone. Native speakers check the Telugu and Kannada text.
 - Next, part 2: pricing trial (free, ₹199, ₹499, ₹999), plan controls, and clear labels on paid listings.
 
-## 22 December 2026 · Bengaluru's home page shows where you are (in review)
+## 22 December 2026 · Bengaluru's home page shows where you are (released)
 
 - The home page said "Pilot · Kodigehalli (KR Puram) only" to everyone, wherever they were. That dated from before the lists covered all of Bengaluru.
 - It now says "Find places near you". One tap asks for the phone's location, then it names the nearest area ("Near Ferns Habitat") and opens the places around it. On later visits it looks again, only if location is already allowed, so it follows people who move. Without location it offers the list of areas.
@@ -1335,7 +1335,7 @@ Telugu cities:
 - The location card said "Your location stays on this phone". Away from Kodigehalli the position is sent to our server to find nearby places, so the card now says what it is used for.
 - Map: a pin's popup no longer closes by itself when the pins are redrawn (places arriving late on a slow connection, or a zoom). Closing it yourself keeps it closed. Found by a browser test that failed on this branch.
 
-## 22 December 2026 · M11, part 2: plans, prices and paid labels (in review)
+## 22 December 2026 · M11, part 2: plans, prices and paid labels (released)
 
 - **Your plan.** An owner sees their plan and its last day on their private page. They can ask for Plus or Premium for 1 to 12 months, ask to stop, or cancel the request. Asking starts nothing and takes no money: an editor calls first, then starts or stops the plan. Requests are on the editor's Today list and in the Income tab.
 - **Price question.** Owners are asked which they would really pay for each month: only the free listing, ₹199, ₹499 or ₹999 (docs/KODIGEHALLI_PILOT.md, section 8). It says these are ideas and not on sale. Editors see totals only, and the page says so when there are fewer than 10 answers. Sample listings don't count.
@@ -1344,3 +1344,10 @@ Telugu cities:
 - Fixed: stopping a plan left the shop at the top until the plan's old last day. It now comes down at once, unless a longer place was bought separately.
 - Migration `0098` adds two tables. Both go with the listing.
 - [ ] Ask real shop owners the price question. Native speakers check the Telugu and Kannada text.
+
+## 22 December 2026 · Your exact location stays on your phone (in review)
+
+- Finding places near you now sends our server the phone's position rounded to about 100 metres. Before, the whole-city lists, the maps of other towns, "My apartment" and "Ask the directory" sent it exactly, so it could end up in server logs.
+- The distances shown are still exact: the phone works them out itself.
+- The privacy page and the map said the location stays on the phone. They now say what is sent. Marking where a place is still sends the exact spot, because that is what gets saved.
+- [ ] A native speaker checks the new Telugu text.

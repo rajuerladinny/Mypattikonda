@@ -97,6 +97,11 @@ export function metresBetween(a: { lat: number; lon: number }, b: { lat: number;
 /** The same steps the lists already use: within 100 m, then every 250 m. */
 export const bandFor = (m: number) => (m <= 100 ? 100 : Math.ceil(m / 250) * 250);
 
+/** What the server is asked about: the phone's own position rounded to about 100 m, any other starting point as it is.
+    The exact position stays on the phone, which works out the distances it shows itself. */
+export const forServer = (o: Placed): { lat: number; lon: number } => (o.id === HERE_ID ? roughly(o) : { lat: +o.lat.toFixed(5), lon: +o.lon.toFixed(5) });
+export const roughly = (o: { lat: number; lon: number }) => ({ lat: +o.lat.toFixed(3), lon: +o.lon.toFixed(3) });
+
 /** Rows re-measured from the chosen apartment. `fromAnchor` marks rows that keep their Sowmya Sankalp distance. */
 export function fromOrigin<T extends Row>(rows: readonly T[], origin: Origin): (T & { fromAnchor?: boolean })[] {
   if (origin.id === ANCHOR.id || !hasPosition(origin)) return [...rows];
