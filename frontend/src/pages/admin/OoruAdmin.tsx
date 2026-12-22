@@ -120,6 +120,7 @@ export function OoruAdmin() {
                     {" · "}{t.health.stale > 0 ? <a href={`${t.address}admin?tab=Re-check`}>⏳ {t.health.stale} {ta("listings not checked for a year")}</a> : <>⏳ 0 {ta("listings not checked for a year")}</>}</p>
                   {t.health.missed_searches.length > 0 && (
                     <p className="m-0">🔍 {ta("Searched for, not found")}: {t.health.missed_searches.map((m) => `${m.query} (${m.searches})`).join(", ")}</p>)}
+                  <p className="m-0"><a href={`${t.address}admin?tab=Stats`}>📈 {ta("How it is doing")} →</a></p>
                 </div>)}
               <p className="mb-2 mt-4 font-semibold">{ta("Ready for launch")}: {ready}/{t.readiness.length}</p>
               <ul className="m-0 grid list-none gap-1 p-0 text-sm sm:grid-cols-2">
