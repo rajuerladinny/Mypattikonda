@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -676,7 +677,7 @@ def _place_list(places: list[Place], lang: str) -> str:
     return "<ul>" + "".join(items) + "</ul>" if items else ""
 
 
-def _places(db: Session, *, group: str | None = None, category: str | None = None, limit: int = 60) -> list[Place]:
+def _places(db: Session, *, group: str | None = None, category: str | None = None, limit: int = 300) -> list[Place]:
     q = svc.public_places_query()  # already joins Category
     if group:
         q = q.where(Category.group_key == group)
@@ -897,6 +898,13 @@ GUIDE: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
 }
 
 
+def _other_places(db: Session, lang: str) -> str:
+    """Places under none of the section pages (a railway station, a park), for the directory: nothing else led to them."""
+    places = [p for p in db.scalars(svc.public_places_query().order_by(Place.name_en)).unique().all()
+              if not p.is_fictional and svc.place_path(p).startswith("/places/") and p.category.group_key != "services"]
+    return f"<h2>{e(_pick(lang, 'Places', 'ప్రదేశాలు'))}</h2>{_place_list(places, lang)}" if places else ""
+
+
 def _guide(head: str, lang: str) -> str:
     """The GUIDE text for a section page in English or Telugu (nothing for Kannada pages)."""
     g = GUIDE.get(head)
@@ -1025,12 +1033,9 @@ def build(path: str, db: Session, lang: str) -> Page:
         if not _article(page, db, parts[1], lang):
             return _not_found(lang)
     elif head == "news" and rest == 1:
-        if parts[1] not in ("cricket", "cinema", "trending", "tech", "jobs", "agri", "health"):
+        if parts[1] not in NEWS_NAMES:
             return _not_found(lang)
-        label = {"cricket": ("Cricket news", "క్రికెట్ వార్తలు"), "cinema": ("Telugu cinema news", "తెలుగు సినిమా వార్తలు"),
-                 "trending": ("Trending", "ట్రెండింగ్"), "tech": ("AI and tech news", "ఏఐ, టెక్ వార్తలు"),
-                 "jobs": ("Job notifications", "ఉద్యోగ నోటిఫికేషన్లు"), "agri": ("Farming news", "వ్యవసాయ వార్తలు"), "health": ("Health alerts", "ఆరోగ్య హెచ్చరికలు")}[parts[1]]
-        page.title = _pick(lang, *label)
+        page.title = _pick(lang, *NEWS_NAMES[parts[1]])
         page.description = "Headlines linking to the original publishers."
     elif head in ("events", "jobs") and rest == 1:
         if parts[1] not in ("submit", "post"):
@@ -1047,6 +1052,12 @@ def build(path: str, db: Session, lang: str) -> Page:
     elif head in ("visit", "temples"):
         places = _places(db, group="visit") if head == "visit" else _places(db, category="pattikonda-temples")
         page.body = _place_list(places, lang)
+        if head == "visit":
+            from .models import TripPlan
+            trips = db.scalars(select(TripPlan).where(TripPlan.status == "published").order_by(TripPlan.id)).all()
+            if trips:
+                page.body += (f"<h2>{e(_pick(lang, 'Suggested trips', 'సూచించిన యాత్రలు'))}</h2><ul>"
+                              + "".join(f"<li>{_link('/visit/trips/' + t.slug, _pick(lang, t.title_en, t.title_te), lang)}</li>" for t in trips) + "</ul>")
     elif head in ("shops", "education", "cinemas", "services"):
         group = {"cinemas": "movies"}.get(head, head)
         page.body = _place_list(_places(db, group=group), lang)
@@ -1239,6 +1250,8 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body = f"<p>{e(page.description)}</p>"
     if not parts or (rest == 0 and head in ("about", "contact")):
         page.body += _independent(lang)
+    if rest == 0 and head == "directory":
+        page.body += _other_places(db, lang)
     if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
         page.body += _lists(head, db, lang) + _guide(head, lang)
     if page.crumbs and len(page.crumbs) > 1:
@@ -1480,6 +1493,57 @@ def _independent(lang: str) -> str:
     return f"<div data-nosnippet><p>{e(INDEPENDENT.get(lang, INDEPENDENT['en']))}</p></div>"
 
 
+NEWS_NAMES = {
+    "cricket": ("Cricket news", "క్రికెట్ వార్తలు"), "cinema": ("Telugu cinema news", "తెలుగు సినిమా వార్తలు"),
+    "trending": ("Trending", "ట్రెండింగ్"), "tech": ("AI and tech news", "ఏఐ, టెక్ వార్తలు"),
+    "jobs": ("Job notifications", "ఉద్యోగ నోటిఫికేషన్లు"), "agri": ("Farming news", "వ్యవసాయ వార్తలు"), "health": ("Health alerts", "ఆరోగ్య హెచ్చరికలు"),
+}
+SECTIONS_KEEP_S = 600  # which sections have something in them changes rarely, and every home page view needs it
+_sections_kept: dict[str, tuple[float, list[str]]] = {}
+
+
+def _sections(db: Session) -> list[str]:
+    from .routers.pages import section_paths
+
+    town = locations.here().slug
+    hit = _sections_kept.get(town)
+    if hit is None or time.monotonic() - hit[0] >= SECTIONS_KEEP_S:
+        _sections_kept[town] = hit = (time.monotonic(), section_paths(db))
+    return hit[1]
+
+
+def _all_sections(db: Session, lang: str) -> str:
+    """A link from the home page to every section that has something in it. Without these, search engines met most
+    sections (and the scheme, guide and bank pages under them) only in the sitemap, with no page leading there."""
+    in_nav = {p for p, _, _ in NAV}
+    items = "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in _sections(db)
+                    if p not in in_nav and (lang != "kn" or kn_text(p)))  # pages without Kannada text are on the English home page
+    title = {"te": "ఇంకా ఉన్నవి", "kn": "ಇನ್ನಷ್ಟು"}.get(lang, f"More in {locations.here().name_en}")
+    return f"<h2>{e(title)}</h2><ul>{items}</ul>" if items else ""
+
+
+def _section_name(path: str, lang: str) -> str:
+    if path.startswith("news/"):
+        return _pick(lang, *NEWS_NAMES[path.removeprefix("news/")])
+    kn = kn_text(path) if lang == "kn" else None
+    title = kn[0] if kn else page_text(path)[1 if lang == "te" else 0]
+    return title.split(" · ")[0].split(":")[0]
+
+
+def _top_areas(db: Session, lang: str) -> str:
+    """A city's best-known areas, and the way to all of them ("/near")."""
+    from .area_places import near_top
+
+    areas = near_top(db)
+    if not areas:
+        return ""
+    local = near_lang(lang)
+    items = "".join(f"<li>{_link('/near/' + a['slug'], (a['name_local'] or a['name']) if local else a['name'], lang)}</li>" for a in areas)
+    here = locations.here()
+    title = {"te": f"{here.name_te}: ప్రాంతాలు", "kn": f"{here.name_te}: ಪ್ರದೇಶಗಳು"}.get(local or "", f"Areas of {here.name_en}")
+    return f"<h2>{e(title)}</h2><ul>{items}<li>{_link('/near', NEAR_TEXT[local]['all_areas'] if local else 'All areas, A to Z', lang)}</li></ul>"
+
+
 def _home(page: Page, db: Session, lang: str) -> None:
     h = locations.here()
     # The site's name for search results. "Mana Ooru" ("our town") is a common phrase that another app
@@ -1524,9 +1588,10 @@ def _home(page: Page, db: Session, lang: str) -> None:
     if visit:
         bits.append(f"<h2>{e(f'Places to visit near {h.name_en}' if lang != 'te' else f'{h.name_te} దగ్గర దర్శనీయ స్థలాలు')}</h2>"
                     + _place_list(visit, lang))
+    bits.append(_all_sections(db, lang) + _top_areas(db, lang))
     others = [t for t in locations.published() if t.slug != h.slug]
     if others:  # one step from any town's home page to every other open town, for people and search engines
-        links = "".join(f'<li><a href="{e("/" if t.slug == locations.DEFAULT_SLUG else f"/{t.slug}/")}">{e(t.name_te if lang == "te" and t.second_lang == "te" else t.name_en)}</a></li>'
+        links = "".join(f'<li><a href="{e(("/" if t.slug == locations.DEFAULT_SLUG else f"/{t.slug}/") + ("?lang=te" if lang == "te" and t.second_lang == "te" else ""))}">{e(t.name_te if lang == "te" and t.second_lang == "te" else t.name_en)}</a></li>'
                         for t in others)
         bits.append(f"<h2>{'ఇతర ఊళ్లు' if lang == 'te' else 'Other towns and cities'}</h2><ul>{links}</ul>")
     page.body = "".join(bits)
