@@ -54,7 +54,6 @@ function CabCheck({t}:{t:(v:Text)=>string}) {
 const periods: Text[] = [["Morning","ఉదయం","ಬೆಳಿಗ್ಗೆ"],["Afternoon","మధ్యాహ్నం","ಮಧ್ಯಾಹ್ನ"],["Evening","సాయంత్రం","ಸಂಜೆ"],["Night","రాత్రి","ರಾತ್ರಿ"]];
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value:string) {
-  const visits = useVisits(start);
   const date = new Date(value+"T00:00:00Z");
   return datePattern.test(value) && Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? value : "";
 }
@@ -67,6 +66,7 @@ export default function Hyderabad() {
   useTitle(city + " · " + t(["4-day trip","4 రోజుల యాత్ర","4 ದಿನಗಳ ಪ್ರವಾಸ"]));
   const idx = Math.max(0,days.findIndex((_,i)=>String(i+1)===params.get("day")));
   const start = validDate(params.get("start") ?? "");
+  const visits = useVisits(start);
   const date = (i:number) => start ? new Date(Date.parse(start+"T00:00:00Z")+i*86400000) : null;
   const stamp = (i:number) => date(i)?.toLocaleDateString(locale,{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}) ?? "";
   const label = (i:number) => t([`Day ${i+1}`,`${i+1}వ రోజు`,`ದಿನ ${i+1}`]);
