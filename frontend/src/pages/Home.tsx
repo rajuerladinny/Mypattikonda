@@ -131,6 +131,7 @@ function DayStrip() {
 
 const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
 // Other cities with a whole-city list (Hyderabad, Vijayawada, Visakhapatnam): choose your area, then what is nearby.
+const NearYou = lazy(() => import("../components/NearYou").then(m => ({ default: m.NearYou })));
 const CityHome = lazy(() => import("../components/CityHome").then(m => ({ default: m.CityHome })));
 const WHOLE_CITY = new Set(["hyderabad", "vijayawada", "visakhapatnam"]);
 
@@ -431,10 +432,7 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
           {lang === "en" ? town.name_en : town.name_te}{" "}
           <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
         </h1>
-        {town.slug === "bengaluru" && areas.some(a => a.slug === "kodigehalli-kr-puram") && <Link data-testid="pilot-coverage" to="/map?pilot=kodigehalli&view=list"
-          className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-turmeric-200 px-4 py-2 font-bold text-leaf-900 no-underline">
-          {lang === "kn" ? "ಸ್ಥಳೀಯ ಮಾರ್ಗದರ್ಶಿ · ಕೊಡಿಗೇಹಳ್ಳಿ (ಕೆಆರ್ ಪುರಂ) ಸುತ್ತ ಮಾತ್ರ" : "Pilot · Kodigehalli (KR Puram) only"} →
-        </Link>}
+        {town.slug === "bengaluru" && <Suspense fallback={<div className="mb-3 min-h-11" aria-hidden="true" />}><NearYou /></Suspense>}
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
         <p className="mb-6 hidden max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85 sm:block">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
         <div className="max-w-2xl" data-tour="search"><SearchBox variant="hero" /></div>

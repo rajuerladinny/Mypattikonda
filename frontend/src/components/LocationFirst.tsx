@@ -40,7 +40,11 @@ export function LocationFirst() {
   });
 
   // Someone who picks an apartment in the lists has answered the question too.
-  useEffect(() => { if (!saved && hasChosenStart() && home.id !== HERE_ID) set({ step: "apartment" }); }, [home.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // So has someone who shared their location on the home page.
+  useEffect(() => {
+    if (!hasChosenStart()) return;
+    if (home.id === HERE_ID ? saved?.step !== "here" && saved?.step !== "apartment" : !saved) set({ step: home.id === HERE_ID ? "here" : "apartment" });
+  }, [home.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locate = () => {
     if (!("geolocation" in navigator)) { setError(say("This phone can't share its location. Pick your apartment instead.", "ఈ ఫోన్ స్థానాన్ని పంచుకోలేదు. బదులుగా మీ అపార్ట్‌మెంట్‌ను ఎంచుకోండి.", "ಈ ಫೋನ್ ಸ್ಥಳ ಹಂಚಿಕೊಳ್ಳಲು ಆಗದು. ಬದಲಿಗೆ ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ.")); return; }
@@ -69,7 +73,7 @@ export function LocationFirst() {
       <div className="locate-head">
         <Radar />
         <div>
-          <span className="locate-eyebrow">{say("Bengaluru · Kodigehalli", "బెంగళూరు · కొడిగేహళ్లి", "ಬೆಂಗಳೂರು · ಕೊಡಿಗೇಹಳ್ಳಿ")}</span>
+          <span className="locate-eyebrow">{say("Bengaluru", "బెంగళూరు", "ಬೆಂಗಳೂರು")}</span>
           <h2 id="locate-title">{say("Find shops and services near you", "మీ దగ్గర దుకాణాలు, సేవలు చూడండి", "ನಿಮ್ಮ ಹತ್ತಿರದ ಅಂಗಡಿ ಮತ್ತು ಸೇವೆಗಳು")}</h2>
         </div>
       </div>
@@ -94,13 +98,13 @@ export function LocationFirst() {
       </div>
       {error && <p className="locate-error" role="alert">{error}</p>}
       <ul className="locate-trust">
-        <li><Lock />{say("Your location stays on this phone", "మీ స్థానం ఈ ఫోన్‌లోనే", "ನಿಮ್ಮ ಸ್ಥಳ ಈ ಫೋನ್‌ನಲ್ಲೇ")}</li>
+        <li><Lock />{say("Used only to find places near you", "మీ దగ్గరి చోట్లు చూపడానికే వాడతాం", "ನಿಮ್ಮ ಹತ್ತಿರದ ಸ್ಥಳ ಹುಡುಕಲು ಮಾತ್ರ")}</li>
         <li><Ring />{say("Anywhere in Bengaluru", "బెంగళూరులో ఎక్కడైనా", "ಬೆಂಗಳೂರಿನ ಎಲ್ಲಿಯಾದರೂ")}</li>
         <li><Check />{say("No sign-in", "లాగిన్ అక్కర్లేదు", "ಲಾಗಿನ್ ಬೇಡ")}</li>
       </ul>
-      <p className="locate-note">{say("We never save your location. Kodigehalli has a hand-checked list; the rest of Bengaluru comes from open map data.",
-        "మేం మీ స్థానాన్ని సేవ్ చేయం. కొడిగేహళ్లికి చేతితో చూసిన జాబితా ఉంది; మిగతా బెంగళూరు ఓపెన్ మ్యాప్ డేటా నుంచి.",
-        "ನಾವು ನಿಮ್ಮ ಸ್ಥಳ ಉಳಿಸುವುದಿಲ್ಲ. ಕೊಡಿಗೇಹಳ್ಳಿಗೆ ಕೈಯಿಂದ ಪರಿಶೀಲಿಸಿದ ಪಟ್ಟಿ ಇದೆ; ಉಳಿದ ಬೆಂಗಳೂರು ಮುಕ್ತ ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ.")}</p>
+      <p className="locate-note">{say("Your location isn't linked to you. Kodigehalli has a hand-checked list; the rest of Bengaluru comes from open map data.",
+        "మీ స్థానాన్ని మీ పేరుతో ముడిపెట్టం. కొడిగేహళ్లికి చేతితో చూసిన జాబితా ఉంది; మిగతా బెంగళూరు ఓపెన్ మ్యాప్ డేటా నుంచి.",
+        "ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ನಿಮ್ಮ ಹೆಸರಿಗೆ ಜೋಡಿಸುವುದಿಲ್ಲ. ಕೊಡಿಗೇಹಳ್ಳಿಗೆ ಕೈಯಿಂದ ಪರಿಶೀಲಿಸಿದ ಪಟ್ಟಿ ಇದೆ; ಉಳಿದ ಬೆಂಗಳೂರು ಮುಕ್ತ ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ.")}</p>
     </section>);
 
   if (saved.step === "here") return home.id === HERE_ID ? (
