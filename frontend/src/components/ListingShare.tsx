@@ -1,9 +1,11 @@
-import { siteUrl } from "../ooru";
+import { useLang } from "../i18n";
 import { trackShare } from "./shareCount";
+import { shareLink } from "./shareLink";
 
 // Only a public listing name and link. Never include the visitor's origin or route.
 export function ListingShare({ name, path, kn }: { name: string; path: string; kn: boolean }) {
-  const message = name + " · Mana Ooru Bengaluru\n" + siteUrl(path);
+  const { lang } = useLang();
+  const message = name + " · Mana Ooru Bengaluru\n" + shareLink(path, lang);
   return <a className="listing-share" data-testid="listing-share" target="_blank" rel="noopener noreferrer"
     aria-label={kn ? name + " ಅನ್ನು WhatsApp ಮೂಲಕ ಹಂಚಿಕೊಳ್ಳಿ" : "Share " + name + " on WhatsApp"}
     href={"https://wa.me/?text=" + encodeURIComponent(message)} onClick={() => trackShare("directory")}>

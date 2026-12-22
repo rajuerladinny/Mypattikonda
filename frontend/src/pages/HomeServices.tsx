@@ -11,6 +11,7 @@ import { HS_KN, HS_KN_WORDS } from "./homeServicesKn";
 import { AreaBar, useAreas, useMyArea, areaName } from "../components/AreaBar";
 import { siteUrl, useOoru } from "../ooru";
 import { useTitle } from "../util";
+import { shareLink } from "../components/shareLink";
 
 /** Like the site's useLang, plus Kannada: in a Kannada town, text comes from HS_KN (or the Kannada given to
  *  pickKn for text with names and numbers in it), never Telugu. */
@@ -215,7 +216,7 @@ export function HomeServices() {
   const skillName = useSkill();
   useTitle(pick("Home services: plumber, electrician and more", "ఇంటి సేవలు: ప్లంబర్, ఎలక్ట్రీషియన్ ఇంకా"));
   const [params, setParams] = useSearchParams();
-  const area = city ? params.get("area") ?? selectedArea : "";
+  const area = city ? selectedArea : "";
   const skill = params.get("skill") ?? "";
   const verified = city && params.get("verified") === "1";
   const [query, setQuery] = useState("");
@@ -272,7 +273,7 @@ export function HomeServices() {
         </ol>
       </section>
       {city && <div className="my-4">
-        <AreaBar />
+        <AreaBar share="/home-services" />
         <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="accent-emerald-800"
           checked={verified} onChange={e => setParams({...(params.has("area") ? {area} : {}), ...(skill ? {skill} : {}), ...(e.target.checked ? {verified:"1"} : {})}, {replace:true})} />
           {lang === "kn" ? "ಗುರುತಿನ ಚೀಟಿ ಪರಿಶೀಲಿಸಿದವರು ಮಾತ್ರ" : "ID-checked workers only"}</label>
@@ -325,7 +326,7 @@ export function HomeServices() {
           </div> : <p style={{ marginTop: 0 }}><strong>{skill ? pickKn(`ಇನ್ನೂ ಯಾವ ${skillName(skill)} ಸೇರಿಲ್ಲ.`, `No ${skillName(skill).toLowerCase()} has joined yet.`, `ఇంకా ${skillName(skill)} ఎవరూ చేరలేదు.`) : pick("No workers have joined yet.", "ఇంకా పనివారు ఎవరూ చేరలేదు.")}</strong></p>}
           {city && <DirectoryFallback category={SKILLS[skill]?.en ?? "Home services"} />}
           <p className="small">{pick("Know a good worker? Send them this page so they can join for free.", "మంచి పనివారు తెలుసా? ఉచితంగా చేరడానికి ఈ పేజీ వారికి పంపండి.")}</p>
-          <a className="btn btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick("Get home-service bookings from people in our town on Mana Ooru, free: ", "మన ఊరులో మా ఊరి వారి నుండి ఇంటి పని బుకింగ్‌లు ఉచితంగా పొందండి: ") + siteUrl("/home-services/join"))}`} target="_blank" rel="noreferrer">
+          <a className="btn btn-small" href={`https://wa.me/?text=${encodeURIComponent(pick("Get home-service bookings from people in our town on Mana Ooru, free: ", "మన ఊరులో మా ఊరి వారి నుండి ఇంటి పని బుకింగ్‌లు ఉచితంగా పొందండి: ") + shareLink("/home-services/join", lang))}`} target="_blank" rel="noreferrer">
             {pick("Send on WhatsApp", "వాట్సాప్‌లో పంపండి")}</a>
         </div>
       )}
@@ -815,8 +816,7 @@ export function JoinServices() {
 /* ---------- worker's own page ---------- */
 
 export function MyServices() {
-  const { pick, pickKn } = useLang();
-  const skillName = useSkill();
+  const { pick, pickKn, lang } = useLang();  const skillName = useSkill();
   const dayLabel = useDayLabel();
   const slotLabel = useSlot();
   const qc = useQueryClient();
@@ -896,7 +896,7 @@ export function MyServices() {
         {me.status === "published" && (
           <div className="btn-row" style={{ marginTop: 12 }}>
             <Link className="btn btn-quiet btn-small" to={`/home-services/w/${me.id}`}>{pick("See my public profile", "నా పబ్లిక్ ప్రొఫైల్")}</Link>
-            <a className="btn btn-quiet btn-small" href={`https://wa.me/?text=${encodeURIComponent(pickKn(`ಮನ ಊರುನಲ್ಲಿ ನನ್ನನ್ನು ಬುಕ್ ಮಾಡಿ: `, `Book me for ${me.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")} on Mana Ooru: `, `మన ఊరులో నన్ను బుక్ చేయండి: `) + siteUrl(`/home-services/w/${me.id}`))}`} target="_blank" rel="noreferrer">
+            <a className="btn btn-quiet btn-small" href={`https://wa.me/?text=${encodeURIComponent(pickKn(`ಮನ ಊರುನಲ್ಲಿ ನನ್ನನ್ನು ಬುಕ್ ಮಾಡಿ: `, `Book me for ${me.skills.map((s) => SKILLS[s]?.en ?? s).join(", ")} on Mana Ooru: `, `మన ఊరులో నన్ను బుక్ చేయండి: `) + shareLink(`/home-services/w/${me.id}`, lang))}`} target="_blank" rel="noreferrer">
               {pick("Share my profile", "నా ప్రొఫైల్ షేర్")}</a>
           </div>)}
         <div className="hs-tiles">

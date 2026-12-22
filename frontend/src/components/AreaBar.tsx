@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { kmBetween, useOoru } from "../ooru";
+import { ShareButton } from "./Share";
 
 /* Areas of a city (Whitefield, Koramangala…): pick one, or let the phone find yours, and lists of shops
    and services show that area. Like choosing your area in a delivery app. The choice is remembered on
@@ -22,32 +24,40 @@ export function useAreas() {
   return areas;
 }
 
-/** The area chosen on this phone for the current city ("" = the whole city). */
+/** The area the page shows ("" = the whole city): the one in the address (?area=, from a shared link), else the one chosen
+ *  on this phone. A shared link never changes the phone's own choice; choosing an area does, and drops the link's. */
 export function useMyArea(): [string, (slug: string) => void] {
   const { town } = useOoru();
+  const areas = useAreas();
+  const [params, setParams] = useSearchParams();
   const read = useCallback(() => { try { return localStorage.getItem(key(town.slug)) ?? ""; } catch { return ""; } }, [town.slug]);
-  const [area, setAreaState] = useState(read);
+  const [saved, setSaved] = useState(read);
   useEffect(() => {
-    const sync = () => setAreaState(read());
+    const sync = () => setSaved(read());
     listeners.add(sync);
     return () => { listeners.delete(sync); };
   }, [read]);
+  const linked = town.kind === "city" ? params.get("area") : null;
+  const known = linked !== null && (linked === "" || areas.length === 0 || areas.some((a) => a.slug === linked));
   const setArea = useCallback((slug: string) => {
     try { if (slug) localStorage.setItem(key(town.slug), slug); else localStorage.removeItem(key(town.slug)); } catch { /* private mode */ }
     listeners.forEach((l) => l()); // every AreaBar and the home page follow at once
-  }, [town.slug]);
-  return [area, setArea];
+    if (linked !== null) setParams((p) => { const next = new URLSearchParams(p); next.delete("area"); return next; }, { replace: true, preventScrollReset: true });
+  }, [town.slug, linked, setParams]);
+  return [known ? linked : saved, setArea];
 }
 
 export function areaName(a: Pick<Area, "name_en" | "name_te">, lang: string) {
   return lang === "en" ? a.name_en : a.name_te ?? a.name_en;
 }
 
-/** "📍 Area: [All of Bengaluru ▾]  🧭 Find my area". Renders nothing outside cities. */
-export function AreaBar() {
+/** "📍 Area: [All of Bengaluru ▾]  🧭 Find my area". Renders nothing outside cities.
+ *  `share`: the page's address, on lists that show one area: a button to send that area's list to someone. */
+export function AreaBar({ share }: { share?: string }) {
   const { pick: pick2, lang } = useLang();
   // English, Telugu, and Kannada for Kannada cities (pick() alone would fall back to English there).
   const KN: Record<string, string> = {
+    "Send this area's list to someone": "ಈ ಪ್ರದೇಶದ ಪಟ್ಟಿಯನ್ನು ಯಾರಿಗಾದರೂ ಕಳುಹಿಸಿ",
     "Your area": "ನಿಮ್ಮ ಪ್ರದೇಶ", "Find my area": "ನನ್ನ ಪ್ರದೇಶ", "Finding…": "ಹುಡುಕುತ್ತಿದೆ…",
     "Location isn't available on this phone.": "ಈ ಫೋನ್‌ನಲ್ಲಿ ಸ್ಥಳ ಲಭ್ಯವಿಲ್ಲ.",
     "You don't seem to be near any area we list yet. Choose one from the list.": "ನಾವು ತೋರಿಸುವ ಯಾವುದೇ ಪ್ರದೇಶದ ಬಳಿ ನೀವು ಇಲ್ಲ. ಪಟ್ಟಿಯಿಂದ ಆರಿಸಿ.",
@@ -59,6 +69,7 @@ export function AreaBar() {
   const [area, setArea] = useMyArea();
   const [note, setNote] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
+  const chosen = areas.find((a) => a.slug === area);
   if (areas.length === 0) return null;
   const find = () => {
     if (!("geolocation" in navigator)) { setNote(pick("Location isn't available on this phone.", "ఈ ఫోన్‌లో లొకేషన్ లేదు.")); return; }
@@ -86,6 +97,9 @@ export function AreaBar() {
       <button type="button" className="btn btn-quiet btn-small" onClick={find} disabled={finding}>
         🧭 {finding ? pick("Finding…", "వెతుకుతోంది…") : pick("Find my area", "నా ప్రాంతం")}</button>
       {note && <p className="small muted m-0 w-full" role="status">{note}</p>}
+      {share && chosen && <div className="w-full" data-testid="area-share">
+        <p className="small muted m-0 mb-1">{pick("Send this area's list to someone", "ఈ ప్రాంతం జాబితా ఎవరికైనా పంపండి")}</p>
+        <ShareButton path={share} area={area} text={`📍 ${areaName(chosen, lang)}, ${lang === "en" ? town.name_en : town.name_te || town.name_en}`} /></div>}
     </div>
   );
 }

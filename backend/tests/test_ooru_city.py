@@ -7,6 +7,7 @@ from app import services as svc
 from app.guides_content import GUIDES
 from app.models import Guide, Location
 from app.services import local_today
+from tests.sitemaps import whole_sitemap
 
 BLR = {"X-Location": "bengaluru"}
 
@@ -73,7 +74,7 @@ def test_city_pages_for_search_engines_in_english_and_kannada(client, db, tmp_pa
     # Pages without Kannada text stay English, with no Kannada address.
     detail = client.get("/bengaluru/places/lalbagh?lang=kn").text
     assert '<html lang="en"' in detail and "kn-IN" not in detail
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     assert "/bengaluru/buses</loc>" in xml and "/bengaluru/buses?lang=te" not in xml
     assert "<loc>http://localhost:8000/bengaluru/buses?lang=kn</loc>" in xml
     assert 'hreflang="kn-IN" href="http://localhost:8000/bengaluru/buses?lang=kn"' in xml

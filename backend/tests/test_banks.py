@@ -2,6 +2,7 @@
 
 from app.bank_data import BRANCHES
 from app.models import BankBranch
+from tests.sitemaps import whole_sitemap
 
 
 def _load(db):
@@ -36,7 +37,7 @@ def test_public_list_and_branch_page(client, db):
     with SessionLocal() as s:
         page = seo.build("/banks/SBIN0000981", s, "en")
     assert page.found and "SBIN0000981" in page.title and "518002582" in page.description
-    assert "/banks/HDFC0008786" in client.get("/sitemap.xml").text
+    assert "/banks/HDFC0008786" in whole_sitemap(client)
 
 
 def test_editors_add_check_and_publish(client, editor):

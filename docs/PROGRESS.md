@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M13 · Performance and low data mode. M8 waits for its first real shop. M14 · Android and offline use is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is under way: part 1 is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1402,7 +1402,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Still shown: photos of missing people, sponsors' pictures and payment QR codes.
 - [ ] A native speaker checks the new Telugu and Kannada text. Try it on a real phone with data saver on.
 
-## 22 December 2026 · M14: Android and offline use (in review)
+## 22 December 2026 · M14: Android and offline use (released, PR #308)
 
 - **Weak signal.** When the network doesn't answer in 6 seconds (8 for lists), a saved copy opens. Before, the page hung until the network gave up.
 - **Saved copies say their age.** The bar at the top gives the time the oldest part of the page was saved, so an old price isn't taken for today's.
@@ -1415,3 +1415,16 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Home page photo.** Phones sometimes fetched the banner photo twice, the second a 256 KB laptop size. An old background behind the slider asked for it.
 - [ ] Device tests on real phones: the list is in `android/README.md`. The milestone closes after them.
 - [ ] A native speaker checks the new Telugu and Kannada text.
+
+## 22 December 2026 · M15, part 1: search and sharing (in review)
+
+- **Shared links keep the language.** A page read in Telugu or Kannada is shared in that language, whatever the other phone is set to. An English page opens in the reader's own choice. All share buttons use one helper (`shareLink.ts`).
+- **Shared links keep the town.** Links for the quiz, badges and "is this shop there?" sent people from Bengaluru to Pattikonda's page. They now keep their town.
+- **Links for one area.** In a city, a list for one area has "Send this area's list to someone". The link (`?area=whitefield`) shows that area without changing the reader's own. Other share buttons never include the area, because it can tell people where the sender lives.
+- **The browser's own Share** sent the first page opened, not the one on screen. It now follows the reader.
+- **Sitemap.** `/sitemap.xml` is now a short list of one file per live town, plus one for each city's area pages. Making the single file took 12 seconds on the test machine and 25 on the live server; now no file takes a second on the test machine once the area lists are made at start-up. Drafts stay out. Nothing to submit again.
+- **Share picture** in Telugu or Kannada for links in that language. The server needs the FriBiDi library to join the letters (added to the Dockerfile); without it the English picture is used.
+- **Search results.** Area page descriptions fit in 160 characters. Bank branches have a Telugu title and structured data (IFSC, address, phone). Events, places, trips and articles give their Telugu name on Telugu pages.
+- **Tests.** `test_discovery.py` opens every address in the sitemap and checks that it exists, names itself and may be indexed. `share-links.spec.ts` checks the links.
+- [ ] A native speaker checks the new Telugu and Kannada text, including the words on the share pictures.
+- [ ] Part 2: opt-in invites.

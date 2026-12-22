@@ -4,6 +4,7 @@ import { useLang } from "../i18n";
 import { useOoru, siteUrl } from "../ooru";
 import { logoUrl } from "./Logo";
 import { trackShare } from "./shareCount";
+import { shareLink } from "./shareLink";
 
 /** An Instagram Story picture (1080 × 1920), drawn on the phone in the site's green, with the town's
  *  emblem. The phone's share sheet sends it straight to Instagram (Story, post or Direct); the page's
@@ -143,7 +144,7 @@ export function StoryButton({ make, file, small = false }: { make: (te: boolean)
     setBusy(true);
     try {
       const s = make(te);
-      const link = siteUrl(s.path);
+      const link = shareLink(s.path, lang);
       try { await navigator.clipboard.writeText(link); } catch { /* the link is shown below as well */ }
       const c = await drawStory(s, town, te);
       trackShare("story");

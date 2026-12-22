@@ -8,6 +8,7 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 import { trackShare } from "../components/shareCount";
+import { shareLink } from "../components/shareLink";
 
 /* The weekly town quiz: five questions made from the site's own checked information (prices, buses,
    holidays, history, places), the same for everyone, new every Monday. Each answer links to its page. */
@@ -95,7 +96,7 @@ export function Quiz() {
     const score = saved.picks.filter((p, i) => p === qs[i]?.answer).length;
     const grid = saved.picks.map((p, i) => (p === qs[i]?.answer ? "🟩" : "🟥")).join("");
     const stats = result.data ?? saved.stats;
-    const url = `${location.origin}/quiz`;
+    const url = shareLink("/quiz", lang);
     const share = `🧠 ${name} quiz #${data.number}\n${grid} ${score}/${qs.length} · ${saved.seconds}s\n${say("How well do you know our town?", "మన ఊరు మీకెంత తెలుసు?", "ನಮ್ಮ ಊರು ನಿಮಗೆಷ್ಟು ಗೊತ್ತು?")} ${url}`;
     const days = Math.max(0, Math.ceil((new Date(`${data.next}T00:00:00+05:30`).getTime() - Date.now()) / 86_400_000));
     return (

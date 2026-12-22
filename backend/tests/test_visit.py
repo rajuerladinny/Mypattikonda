@@ -3,6 +3,7 @@ import re
 from urllib.parse import parse_qs, urlparse
 
 from app import services as svc
+from tests.sitemaps import whole_sitemap
 
 
 def test_destinations_sorted_by_distance_with_sources(client):
@@ -59,7 +60,7 @@ def test_visit_pages_seo(client, tmp_path, monkeypatch):
     data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page).group(1))
     assert data["@type"] == "HinduTemple" and data["alternateName"] == "శ్రీశైలం"
     assert "Day trip to Mantralayam" in client.get("/visit/trips/mantralayam-day-trip").text
-    sitemap = client.get("/sitemap.xml").text
+    sitemap = whole_sitemap(client)
     assert "/visit/srisailam</loc>" in sitemap and "/visit/trips/nandyal-temple-circuit</loc>" in sitemap
 
 
@@ -117,7 +118,7 @@ def test_town_temples_are_drafts_until_checked(client, editor):
     assert [p["slug"] for p in items] == ["sri-kasi-visweswara-swamy-temple"]
     detail = client.get("/api/places/sri-kasi-visweswara-swamy-temple").json()
     assert detail["travel"]["rituals_en"] == ["Abhishekam: 6:00 am daily"]
-    assert "/temples/sri-kasi-visweswara-swamy-temple" in client.get("/sitemap.xml").text
+    assert "/temples/sri-kasi-visweswara-swamy-temple" in whole_sitemap(client)
 
 
 def test_timings_with_sources(client):

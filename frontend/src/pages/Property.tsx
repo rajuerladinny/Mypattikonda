@@ -87,7 +87,7 @@ export function PropertyList({ start = "all" }: { start?: "all" | "rent" | "plot
             <option value="high">{tr(["Price: high to low", "ధర: ఎక్కువ నుంచి", "ಬೆಲೆ: ಹೆಚ್ಚಿನಿಂದ"])}</option>
           </select></label>
       </div>
-      <AreaBar />
+      <AreaBar share="/property" />
       <AdSlot placement="property" />
 
       {q.isLoading && <div className="prop-grid" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 320, borderRadius: 24 }} />)}</div>}

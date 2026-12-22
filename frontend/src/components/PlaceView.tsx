@@ -17,6 +17,7 @@ import { ConfirmedByResidents, StillRight } from "./stillRight";
 import { ApartmentOverview } from "./ApartmentOverview";
 import { request } from "../api";
 import { contestDevice } from "./contest";
+import { thisPageLink } from "./shareLink";
 
 const SECTION = {
   shops: { key: "nav.shops", to: "/shops" },
@@ -46,7 +47,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
     place.name_en + (place.name_te ? ` (${place.name_te})` : ""),
     place.landmark && `${t("place.near")}: ${place.landmark}`,
     place.directions_url && `${t("place.directions")}: ${place.directions_url}`,
-    typeof window !== "undefined" ? window.location.href.split("?")[0] : "",
+    thisPageLink(lang),
   ].filter(Boolean).join("\n");
 
   return (

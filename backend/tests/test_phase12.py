@@ -3,6 +3,7 @@ import re
 from datetime import timedelta
 
 from app import services as svc
+from tests.sitemaps import whole_sitemap
 
 
 # ---------- roles & users ----------
@@ -93,7 +94,7 @@ def test_page_views_and_searches(client, editor):
 
 def test_robots_and_sitemap(client):
     assert "Disallow: /admin" in client.get("/robots.txt").text
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     assert "<loc>http://localhost:8000/learn/what-is-ai</loc>" in xml
     assert "/shops/demo" not in xml and "lakshmi-theatre" not in xml  # fictional demo and drafts excluded
 

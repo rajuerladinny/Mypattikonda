@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from app import services as svc
 from app import suntimes
 from tests.test_ads import _create
+from tests.sitemaps import whole_sitemap
 
 BLR = {"X-Location": "bengaluru"}
 ADONI = {"X-Location": "adoni"}
@@ -98,7 +99,7 @@ def test_report_page_is_private(client, tmp_path, monkeypatch):
     monkeypatch.setattr(get_settings(), "frontend_dist", tmp_path)
     assert "noindex" in client.get("/ad-report").text
     assert "Disallow: /ad-report" in client.get("/robots.txt").text
-    assert "/ad-report" not in client.get("/sitemap.xml").text
+    assert "/ad-report" not in whole_sitemap(client)
 
 
 # ---------- sunrise, sunset, Rahu kalam ----------
@@ -133,4 +134,4 @@ def test_timings_page_and_api(client, tmp_path, monkeypatch):
     (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
     monkeypatch.setattr(get_settings(), "frontend_dist", tmp_path)
     assert "Rahu kalam today in Pattikonda" in client.get("/timings").text
-    assert "/timings</loc>" in client.get("/sitemap.xml").text
+    assert "/timings</loc>" in whole_sitemap(client)

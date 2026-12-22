@@ -5,6 +5,7 @@ from datetime import datetime, time, timedelta
 from app import auto_alerts, locations, price_trends, push
 from app import services as svc
 from app.models import MarketPrice
+from tests.sitemaps import whole_sitemap
 
 
 def _prices(db, crop: str, days_and_paise: list[tuple[int, int]], market: str = "Pattikonda"):
@@ -84,8 +85,8 @@ def test_crop_page_for_search(client, db, tmp_path, monkeypatch):
     assert "వేరుశనగ ధర ఈరోజు" in te
     assert client.get("/market-prices/cotton").status_code == 404  # no prices: no page
     assert client.get("/market-prices/mangoes").status_code == 404
-    sm = client.get("/sitemap.xml").text
+    sm = whole_sitemap(client)
     assert "/market-prices/groundnut" in sm and "/market-prices/cotton" not in sm
     _prices(db, "tomato", [(0, 2200)])
-    assert "/market-prices/tomato" not in client.get("/sitemap.xml").text  # the main prices page already is tomato
+    assert "/market-prices/tomato" not in whole_sitemap(client)  # the main prices page already is tomato
     assert 'rel="canonical" href="https://pattikonda.example/market-prices"' in client.get("/market-prices/tomato").text

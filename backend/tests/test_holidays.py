@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from app import morning
 from app import services as svc
+from tests.sitemaps import whole_sitemap
 
 BLR = {"X-Location": "bengaluru"}
 SRC = "G.O.Rt.No. 1, General Administration Department"
@@ -67,4 +68,4 @@ def test_holidays_page_for_search_engines(client, tmp_path, monkeypatch):
     (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
     monkeypatch.setattr(get_settings(), "frontend_dist", tmp_path)
     assert "Holidays and festivals in Pattikonda this year" in client.get("/holidays").text
-    assert "/holidays</loc>" in client.get("/sitemap.xml").text
+    assert "/holidays</loc>" in whole_sitemap(client)

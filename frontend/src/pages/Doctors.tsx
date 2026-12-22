@@ -46,7 +46,7 @@ export function Doctors() {
           {SPECIALTIES.map((s) => <button type="button" key={s} aria-pressed={sp === s} onClick={() => set({ s })}>{t(`sp.${s}` as Key)}</button>)}
         </div>
       </StartHead> : <>
-      <AreaBar />
+      <AreaBar share="/doctors" />
       <ul className="chips" aria-label={t("shops.filters")} style={{ marginBottom: 12 }}>
         <li><button type="button" className={`chip${!sp ? " chip-on" : ""}`} aria-pressed={!sp} onClick={() => set({ s: "" })}>{t("doc.all")}</button></li>
         {SPECIALTIES.map((s) => (

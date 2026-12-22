@@ -20,9 +20,9 @@ export function Services() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("svc.title")}</nav>
       <h1>{t("svc.title")}</h1>
       <p style={{ maxWidth: 720 }}>{t("svc.intro")}</p>
-      <AreaBar />
+      <AreaBar share="/services" />
       <div className="btn-row" style={{ alignItems: "center" }}>
-        <label className="check"><input type="checkbox" checked={openNow} onChange={() => setParams(openNow ? {} : { open: "1" }, { replace: true })} /> <strong>{t("shops.openNow")}</strong></label>
+        <label className="check"><input type="checkbox" checked={openNow} onChange={() => setParams((p) => { const next = new URLSearchParams(p); if (openNow) next.delete("open"); else next.set("open", "1"); return next; }, { replace: true })} /> <strong>{t("shops.openNow")}</strong></label>
         <Link className="btn btn-secondary" to="/emergency">{t("emg.button")}</Link>
         <Link className="btn btn-quiet" to="/map">{t("cat.map")}</Link>
       </div>

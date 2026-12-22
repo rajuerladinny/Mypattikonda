@@ -3,6 +3,7 @@
 import io
 
 from PIL import Image
+from tests.sitemaps import whole_sitemap
 
 MEMORY = {"body": "We watched the cricket on one black and white TV near the bus stand.", "place": "Bus stand",
           "year_text": "around 1996", "name": "Ravi", "contact_phone": "9876543210", "confirm": "true", "lang": "en"}
@@ -51,4 +52,4 @@ def test_honeypot_saves_nothing(client, editor):
 def test_ninety_page_is_reserved_and_in_sitemap(client):
     from app import locations
     assert "90s" in locations.RESERVED
-    assert "/90s" in client.get("/sitemap.xml").text
+    assert "/90s" in whole_sitemap(client)

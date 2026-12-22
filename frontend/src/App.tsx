@@ -4,6 +4,7 @@ import { LowDataBar } from "./components/lowData";
 import { LoadingPanel } from "./components/LoadingPanel";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
+import { CanonicalInStep } from "./components/shareLink";
 import { ConsentBanner } from "./components/ConsentBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
@@ -110,6 +111,7 @@ export function App() {
   return (
     <>
       <ScrollToTop />
+      <CanonicalInStep />
       <Header />
       <main id="main" tabIndex={-1}>
         <LowDataBar />

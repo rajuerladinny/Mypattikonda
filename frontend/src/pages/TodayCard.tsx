@@ -9,6 +9,7 @@ import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { ooruSlug, siteUrl, useOoru } from "../ooru";
 import { trackShare } from "../components/shareCount";
+import { shareLink } from "../components/shareLink";
 
 /* "Good morning Pattikonda" (శుభోదయం పత్తికొండ): today's prices, weather, notices, events,
    buses and wishes in one image, made to be forwarded on WhatsApp every morning. */
@@ -187,7 +188,7 @@ export function TodayCardPage() {
   const share = async () => {
     if (!canvasRef.current || !q.data) return;
     trackShare("morning");
-    const url = await shareCanvas(canvasRef.current, `${ooruSlug()}-${q.data.date}.png`, `${title}: ${siteUrl("/today")}`);
+    const url = await shareCanvas(canvasRef.current, `${ooruSlug()}-${q.data.date}.png`, `${title}: ${shareLink("/today", lang)}`);
     if (url) setDownload(url);
   };
   return (

@@ -83,7 +83,7 @@ export function Shops() {
         </select>
         {browse && <Link className="small" to={browse.demo}>{pick("See a demo page", "డెమో పేజీ చూడండి")} →</Link>}
       </div>
-      <AreaBar />
+      <AreaBar share="/shops" />
       <ShopSlider />
       <form
         role="search"
@@ -130,7 +130,7 @@ export function Shops() {
             </fieldset>
             {(selected.length > 0 || q || verified || openNow) && (
               <button type="button" className="btn btn-quiet" style={{ marginTop: 8, width: "100%" }}
-                onClick={() => { setDraftQ(""); setParams(new URLSearchParams(), { replace: true }); }}>
+                onClick={() => { setDraftQ(""); setParams((p) => new URLSearchParams(p.has("area") ? { area: p.get("area")! } : {}), { replace: true }); }}>
                 {t("shops.clear")}
               </button>
             )}

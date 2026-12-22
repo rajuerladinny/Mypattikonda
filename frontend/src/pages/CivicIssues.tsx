@@ -124,7 +124,7 @@ export function LocalIssues() {
       "ಊರಿನಲ್ಲಿ ಸರಿಯಾಗದೆ ಉಳಿದವು: ನಿವಾಸಿಗಳು ತಿಳಿಸಿದವು, ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದವು. ಮುಂದೆ ಏನಾಯಿತು ನೋಡಿ, ಅಥವಾ ನೀವೂ ನೋಡಿದ್ದೀರಿ ಎಂದು ತಿಳಿಸಿ.")}</p>
     <div className="ci-top"><Link className="btn" to="/issues/report">➕ {w("Report an issue", "సమస్య తెలియజేయండి", "ಸಮಸ್ಯೆ ತಿಳಿಸಿ")}</Link>
       <Link className="btn btn-quiet" to="/issues/mine">{w("My reports", "నేను తెలిపినవి", "ನನ್ನ ವರದಿಗಳು")}</Link></div>
-    <AreaBar />
+    <AreaBar share="/issues" />
     {kinds.length > 1 && <div className="field"><label htmlFor="ci-kind">{w("Show", "చూపించు", "ತೋರಿಸಿ")}</label>
       <select id="ci-kind" value={kind} onChange={(e) => setKind(e.target.value as Kind | "")}><option value="">{w("All kinds", "అన్ని రకాలు", "ಎಲ್ಲಾ ವಿಧ")}</option>
         {kinds.map((k) => <option key={k} value={k}>{kindIcon(k)} {kindName(k, w)}</option>)}</select></div>}

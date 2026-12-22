@@ -32,6 +32,7 @@ import { useLang, type Key } from "../i18n";
 import { placePath, useTitle } from "../util";
 import { useAreas } from "../components/AreaBar";
 import { townPath, useOoru } from "../ooru";
+import { shareLink } from "../components/shareLink";
 
 const GROUP_COLOR: Record<Group, string> = { shops: "#174AC6", services: "#C23B22", education: "#3C7A4A", movies: "#7A1F4B", landmarks: "#B07A12", visit: "#E0782B" };
 const FILTERS: { id: Group | ""; key: Key }[] = [
@@ -184,7 +185,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     ...(search ? {q:search} : {}), ...(listOnly ? {view:"list"} : {}),
     ...(centre && params.has("lang") ? {lang} : {}),
   });
-  const shareUrl = new URL(townPath("/map") + "?" + filters(group,radius,category), window.location.origin).href;
+  const shareUrl = shareLink("/map?" + filters(group,radius,category), lang);
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(shareUrl); setCopy({url:shareUrl,ok:true}); }
     catch { setCopy({url:shareUrl,ok:false}); }

@@ -11,6 +11,7 @@ import { useOoru } from "../ooru";
 import { useSections } from "../sections";
 import { useTitle } from "../util";
 import { trackShare } from "../components/shareCount";
+import { shareLink } from "../components/shareLink";
 
 /* "My badges": streaks, scores and badges from the games, kept on this phone only (no account). */
 
@@ -36,7 +37,7 @@ export function Me() {
   const next = LEVELS.find((l) => l.at > points);
   const pct = next ? Math.round(((points - level.at) / (next.at - level.at)) * 100) : 100;
   const name = (x: { en: string; te: string; kn: string }) => say(x.en, x.te, x.kn);
-  const share = `${level.emoji} ${say(`I'm a ${level.en} on Mana Ooru`, `మన ఊరులో నేను ${level.te}`, `ಮನ ಊರಿನಲ್ಲಿ ನಾನು ${level.kn}`)} · ${earned.map((b) => b.emoji).join("")} (${earned.length}/${shown.length})\n${location.origin}/play`;
+  const share = `${level.emoji} ${say(`I'm a ${level.en} on Mana Ooru`, `మన ఊరులో నేను ${level.te}`, `ಮನ ಊರಿನಲ್ಲಿ ನಾನು ${level.kn}`)} · ${earned.map((b) => b.emoji).join("")} (${earned.length}/${shown.length})\n${shareLink("/play", lang)}`;
 
   return (
     <div className="wrap me">

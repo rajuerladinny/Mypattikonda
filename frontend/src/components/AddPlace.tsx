@@ -5,6 +5,7 @@ import { contestDevice } from "./contest";
 import { waLink } from "./DigestText";
 import { useLang } from "../i18n";
 import { refreshPositions } from "./myApartment";
+import { shareLink } from "./shareLink";
 
 /* "Can't find your apartment? Add it." and "Shop missing? Add it." A resident (or a shop's owner) types its name
    and, standing at or near it, shares the phone's position once. It joins the places waiting for a check with their
@@ -80,10 +81,10 @@ function AddPlace({ kind, area }: { kind: "apartment" | "shop"; area: string }) 
   const more = done && done.result === "waiting" ? Math.max(0, (done.needed ?? 3) - (done.yes ?? 1)) : 0;
   const share = done && done.result === "waiting"
     ? waLink(shop
-      ? t(`Do you know ${done.name} near Kodigehalli? It's waiting on Mana Ooru for ${more} more neighbour${more === 1 ? "" : "s"} to confirm it's there. One tap: ${window.location.origin}/help-check#apartments`,
-        `ಕೊಡಿಗೇಹಳ್ಳಿ ಹತ್ತಿರದ ${done.name} ಗೊತ್ತೇ? ಅದು ಅಲ್ಲಿದೆ ಎಂದು ದೃಢಪಡಿಸಲು ಮನ ಊರುನಲ್ಲಿ ಇನ್ನೂ ${more} ನೆರೆಹೊರೆಯವರಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ. ಒಂದು ಟ್ಯಾಪ್: ${window.location.origin}/help-check#apartments`)
-      : t(`Is ${done.name} an apartment near Kodigehalli? It's waiting on Mana Ooru for ${more} more neighbour${more === 1 ? "" : "s"} to confirm. One tap: ${window.location.origin}/help-check#apartments`,
-        `${done.name} ಕೊಡಿಗೇಹಳ್ಳಿ ಹತ್ತಿರದ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹೌದೇ? ಮನ ಊರುನಲ್ಲಿ ಇನ್ನೂ ${more} ನೆರೆಹೊರೆಯವರ ದೃಢೀಕರಣಕ್ಕೆ ಕಾಯುತ್ತಿದೆ. ಒಂದು ಟ್ಯಾಪ್: ${window.location.origin}/help-check#apartments`))
+      ? t(`Do you know ${done.name} near Kodigehalli? It's waiting on Mana Ooru for ${more} more neighbour${more === 1 ? "" : "s"} to confirm it's there. One tap: ${shareLink("/help-check#apartments", lang)}`,
+        `ಕೊಡಿಗೇಹಳ್ಳಿ ಹತ್ತಿರದ ${done.name} ಗೊತ್ತೇ? ಅದು ಅಲ್ಲಿದೆ ಎಂದು ದೃಢಪಡಿಸಲು ಮನ ಊರುನಲ್ಲಿ ಇನ್ನೂ ${more} ನೆರೆಹೊರೆಯವರಿಗಾಗಿ ಕಾಯುತ್ತಿದೆ. ಒಂದು ಟ್ಯಾಪ್: ${shareLink("/help-check#apartments", lang)}`)
+      : t(`Is ${done.name} an apartment near Kodigehalli? It's waiting on Mana Ooru for ${more} more neighbour${more === 1 ? "" : "s"} to confirm. One tap: ${shareLink("/help-check#apartments", lang)}`,
+        `${done.name} ಕೊಡಿಗೇಹಳ್ಳಿ ಹತ್ತಿರದ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಹೌದೇ? ಮನ ಊರುನಲ್ಲಿ ಇನ್ನೂ ${more} ನೆರೆಹೊರೆಯವರ ದೃಢೀಕರಣಕ್ಕೆ ಕಾಯುತ್ತಿದೆ. ಒಂದು ಟ್ಯಾಪ್: ${shareLink("/help-check#apartments", lang)}`))
     : null;
 
   return (

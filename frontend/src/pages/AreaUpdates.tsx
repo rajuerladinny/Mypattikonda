@@ -71,7 +71,7 @@ export function AreaUpdates() {
       <p className="lead">{t("Outages, road changes, clinic tokens, events and residents' posts, each with its source and end time.",
         "కోతలు, రోడ్డు మార్పులు, క్లినిక్ టోకెన్లు, కార్యక్రమాలు, ప్రజల పోస్టులు: ఆధారం, ముగిసే సమయంతో.",
         "ವ್ಯತ್ಯಯಗಳು, ರಸ್ತೆ ಬದಲಾವಣೆ, ಕ್ಲಿನಿಕ್ ಟೋಕನ್, ಕಾರ್ಯಕ್ರಮ ಮತ್ತು ನಿವಾಸಿಗಳ ಪೋಸ್ಟ್‌ಗಳು: ಮೂಲ ಮತ್ತು ಮುಕ್ತಾಯ ಸಮಯದೊಂದಿಗೆ.")}</p>
-      <AreaBar />
+      <AreaBar share="/updates" />
       <AreaAlerts area={area} />
       {chips.length > 0 && (
         <div className="au-chips" role="group" aria-label={t("Show", "చూపించు", "ತೋರಿಸಿ")}>

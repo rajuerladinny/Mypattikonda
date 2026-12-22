@@ -1,4 +1,6 @@
 """Houses, rooms and PGs to rent: now property listings (see test_property.py); the board sends people there."""
+from tests.sitemaps import whole_sitemap
+
 
 BLR = {"X-Location": "bengaluru"}
 POST = {"kind": "rent", "title": "2BHK near Whitefield bus stop", "description": "Second floor, water all day, two-wheeler parking.",
@@ -31,7 +33,7 @@ def test_rentals_and_property_pages_are_served_and_listed(client, tmp_path, monk
     assert client.get("/property/post").status_code == 200 and client.get("/property/12345").status_code == 404
     robots = client.get("/robots.txt").text
     assert "Disallow: /rentals/post" in robots and "Disallow: /property/manage" in robots
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     assert "/rentals</loc>" in xml
     # No property listed yet: /property and /plots stay out of search until the first one (see seo.EMPTY_WHEN).
     assert "/plots</loc>" not in xml and "/property</loc>" not in xml
