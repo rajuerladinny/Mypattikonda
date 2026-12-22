@@ -78,9 +78,14 @@ def test_town_api_and_page_head_use_the_towns_own_icons(client, monkeypatch, tmp
     assert "/api/brand/pattikonda/apple-touch-icon.png" in home
 
 
-def test_every_page_carries_its_own_towns_details(client):
+def test_every_page_carries_its_own_towns_details(client, tmp_path, monkeypatch):
     import json
     import re
+
+    from app.config import get_settings
+
+    (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
+    monkeypatch.setattr(get_settings(), "frontend_dist", tmp_path)
 
     for path, slug in (("/", "pattikonda"), ("/bengaluru/", "bengaluru"), ("/adoni/buses", "adoni")):
         page = client.get(path).text
