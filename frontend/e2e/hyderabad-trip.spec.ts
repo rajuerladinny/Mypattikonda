@@ -9,6 +9,8 @@ test("Hyderabad day edits survive reload and WhatsApp carries just the selected 
   await trip.locator("input[type=date]").fill("2027-01-05");
   await expect(trip.locator(".hyd-days small")).toHaveCount(4);
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await trip.locator("h1").click();
+  await trip.locator(".hyd-photo img").evaluate((el:HTMLImageElement)=>el.decode());
   await trip.screenshot({path:"search-previews/Hyderabad-city.png",scale:"css",animations:"disabled"});
   await trip.locator(".hyd-days button").nth(1).click();
   await expect(trip.locator(".hyd-list")).toContainText("Sanghi Temple");
@@ -45,10 +47,36 @@ test("Telugu temple circuit and Kannada deep links fit a narrow screen",async ({
   await expect(trip.locator(".hyd-list")).toContainText("యాదాద్రి");
   await expect(trip.locator('.hyd-list a[href*="google.com/maps"]')).toHaveCount(2);
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await trip.locator(".hyd-photo img").evaluate((el:HTMLImageElement)=>el.decode());
   await trip.screenshot({path:"search-previews/Hyderabad-temples.png",scale:"css",animations:"disabled"});
   await page.setViewportSize({width:360,height:800});
   await page.goto("/bengaluru/journey?trip=hyderabad&day=4&lang=kn");
   await expect(trip.locator("h1")).toHaveText("ಹೈದರಾಬಾದ್");
   await expect(trip.locator(".hyd-list")).toContainText("ಚಾರ್ಮಿನಾರ್");
   expect(await trip.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+});
+
+test("Hyderabad map, driving legs and private family costs",async({page})=>{
+  await page.goto("/journey?trip=hyderabad&lang=en&day=4");
+  const trip = page.locator(".hyd");
+  await trip.getByRole("button",{name:"Route map"}).click();
+  await expect(trip.locator(".hyd-pin")).toHaveCount(5);
+  await trip.locator(".hyd-pin").first().click();
+  await expect(trip.locator(".leaflet-popup-content")).toHaveText("Charminar");
+  await expect(trip.locator(".hyd-time")).toHaveCount(4);
+  await expect(trip.locator(".hyd-list li").nth(1).locator("a")).toHaveAttribute("href",/origin=Charminar.*destination=Mecca/);
+  await trip.getByRole("button",{name:"Hide map"}).click();
+  await trip.locator(".hyd-budget summary").click();
+  const budget=trip.locator(".hyd-budget");
+  await budget.getByLabel("Room / night").fill("3000");
+  await budget.getByLabel("Food / person").fill("500");
+  await budget.getByLabel("All transport").fill("4321");
+  await expect(budget.locator("section")).toHaveText("₹21,321 · ₹5,330 per person");
+  await expect(trip.locator('a[href^="https://wa.me/"]')).not.toHaveAttribute("href",/4321/);
+  await budget.locator("summary").focus();
+  await budget.screenshot({path:"search-previews/Hyderabad-budget.png",scale:"css",animations:"disabled"});
+  await budget.getByLabel("Travellers").fill("0");
+  await expect(budget.locator("section")).toContainText("at least one");
+  await budget.getByRole("button").click();
+  await expect(budget.locator("strong")).toHaveText("₹0");
 });

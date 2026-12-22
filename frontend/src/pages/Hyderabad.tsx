@@ -4,6 +4,7 @@ import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { days, type Text } from "./hyderabadStops";
+import { DayPhoto, RouteTools, minutes, Budget } from "./HyderabadTools";
 import "./hyderabad.css";
 
 function Skyline() {
@@ -116,25 +117,31 @@ export default function Hyderabad() {
       </button>)}
     </nav>
     <section className="hyd-board"
-      onTouchStart={e=>{const point=e.touches[0];setSwipe(e.touches.length===1 && !(e.target as Element).closest("button,input,a,summary") ? [point.clientX,point.clientY] : undefined);}}
+      onTouchStart={e=>{const point=e.touches[0];setSwipe(e.touches.length===1 && !(e.target as Element).closest("button,input,a,summary,.hyd-map") ? [point.clientX,point.clientY] : undefined);}}
       onTouchEnd={e=>{
         if (!swipe || editing || e.touches.length) return;
         const dx=e.changedTouches[0].clientX-swipe[0], dy=e.changedTouches[0].clientY-swipe[1];
         if (Math.abs(dx)>70 && Math.abs(dx)>2*Math.abs(dy)) chooseDay(idx+(dx<0?1:-1));
         setSwipe(undefined);
       }}>
+      <DayPhoto index={idx} title={t(day.stops[idx===1?1:0].name)} t={t}/>
       <div className="hyd-top"><h2>{t(day.title)}</h2>
         <button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Edit stops","మార్చండి","ಬದಲಿಸಿ"])}</button></div>
       <p>{t(day.tip)}</p>
+      {!editing && <RouteTools stops={selected} t={t}/>}
       {idx===2 && <CabCheck t={t}/>}
       <ol className="hyd-list">
         {(editing?day.stops:selected).map((s,n)=>{
           const index=stops.indexOf(s);
-          const map="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.query ?? s.name[0]+", Hyderabad, Telangana");
+          const query = (place:typeof s)=>encodeURIComponent(place.query ?? place.name[0]+", Hyderabad, Telangana");
+          const prev = !editing && n>0 ? selected[n-1] : null;
+          const map = prev ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+query(prev)+"&destination="+query(s)
+            : "https://www.google.com/maps/search/?api=1&query="+query(s);
           return <li key={index}>
             {editing?<input type="checkbox" aria-label={t(s.name)} checked={active(s)} disabled={active(s)&&selected.length===1}
               onChange={()=>change("plan",plan.slice(0,index)+(active(s)?"0":"1")+plan.slice(index+1))}/>:<b>{n+1}</b>}
             <div><small>{t(periods[s.period])}</small><strong>{t(s.name)}</strong>
+              {prev && <span className="hyd-time">≈ {minutes(prev,s)} {t(["min from previous stop","నిమి మునుపటి స్టాప్ నుంచి","ನಿಮಿಷ ಹಿಂದಿನ ನಿಲ್ದಾಣದಿಂದ"])}</span>}
               {s.fridayClosed && friday(idx) && <em>{closed}</em>}
               {s.source && <a href={s.source} target="_blank" rel="noreferrer">{t(["Visitor info","సందర్శన వివరాలు","ಭೇಟಿ ಮಾಹಿತಿ"])} ↗</a>}
             </div>
@@ -142,6 +149,7 @@ export default function Hyderabad() {
           </li>;
         })}
       </ol>
+      <Budget t={t}/>
       <div className="hyd-foot"><ShareButton text={message} path={"/journey?"+url.toString()}/>
         <button onClick={()=>{change("plan","");setEditing(false);}}>{t(["Reset stops","మళ్లీ మొదటిలా","ಮರುಹೊಂದಿಸಿ"])}</button></div>
     </section>
