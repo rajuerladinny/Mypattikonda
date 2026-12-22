@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CategoryHero } from "./CategoryHero";
 import { ShopIcon, Pin, shopTint } from "./ShopIcon";
@@ -10,6 +10,7 @@ import { HERE_ID, type Placed } from "./myApartment";
 import { useCityPlaces, type CityRow } from "./cityNearby";
 import { TE_TYPES } from "./cityText";
 import { useOoru } from "../ooru";
+import { ReportRows, type ResultRow } from "./resultPins";
 
 /* The list for a starting point anywhere in a city with a whole-city list: in Bengaluru a neighbourhood or the phone's
    position away from Kodigehalli, in Hyderabad anywhere. The same cards, filled from the whole-city list on the
@@ -19,14 +20,23 @@ import { useOoru } from "../ooru";
 type Props = {
   category: string; term: string; radius: number; home: Placed; kn: boolean; hero: boolean;
   labels: Record<string, string[]>; only?: (s: CityRow) => boolean; picker: ReactNode; te?: boolean;
+  onRows?: (rows: readonly ResultRow[]) => void; focus?: { id: string };
 };
 
-export function CityRetail({ category, term, radius, home, kn, hero, labels, only, picker, te = false }: Props) {
+export function CityRetail({ category, term, radius, home, kn, hero, labels, only, picker, te = false, onRows, focus }: Props) {
   const { rows: all, loading, failed } = useCityPlaces(home, category, radius);
   const [kind, setKind] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [flash, setFlash] = useState("");
   const favourites = useFavourites();
+  useEffect(() => { if (focus) { setExpanded(true); setFlash(focus.id); } }, [focus]);
+  useEffect(() => { // a hero pick or a pin on the map: bring that card into view and light it up briefly
+    if (!flash) return;
+    document.querySelector(`[data-place="${CSS.escape(flash)}"]`)
+      ?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    const timer = setTimeout(() => setFlash(""), 2200);
+    return () => clearTimeout(timer);
+  }, [flash]);
   const city = useOoru().town;
   const t = (en: string, k: string, tel?: string) => (kn ? k : te ? tel ?? en : en);
   const local = kn || te;
@@ -39,7 +49,8 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
   const types = [...new Set(matches.map((s) => s.type))];
   const chosen = types.find((x) => x === kind);
   const rows = chosen ? matches.filter((s) => s.type === chosen) : matches;
-  const shown = rows.slice(0, expanded ? 200 : 4);
+  const flashed = flash ? rows.findIndex((s) => s.id === flash) + 1 : 0; // a pin past the first 200 still gets its card
+  const shown = rows.slice(0, expanded ? Math.max(200, flashed) : 4);
   const sectioned = !term && new Set(shown.map((s) => sectionOf(s.band))).size > 1;
   const headed = new Set<Section>();
   const typeText = (x: string) => (te ? TE_TYPES[x] : undefined) ?? labels[x]?.[kn ? 1 : 0] ?? x;
@@ -56,6 +67,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
     </section>;
   }
   return <>
+    {onRows && <ReportRows rows={rows} onRows={onRows} />}
     {hero && !term && matches.length > 0 && <CategoryHero category={category} rows={matches} radius={radius} kn={kn}
       centre={home} centreLabel={home.id === HERE_ID ? t("You", "ನೀವು", "మీరు") : homeName} typeLabel={typeText}
       onPick={(id) => { setKind(""); setExpanded(true); setFlash(id); }} />}

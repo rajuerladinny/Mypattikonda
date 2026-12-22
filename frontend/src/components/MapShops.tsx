@@ -1,6 +1,7 @@
 import { ShopIcon } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useState } from "react";
+import { ReportRows, type ResultRow } from "./resultPins";
 import { useQuery } from "@tanstack/react-query";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";
@@ -14,9 +15,9 @@ const types: Record<string,[string,string]> = {
   clothing:["Clothing","ಬಟ್ಟೆ"],
 };
 const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,"");
-type Props={lat:number;lng:number;radius:number;kind:string;term?:string;expand?:(km:number)=>void;verified:PlaceCard[]};
+type Props={lat:number;lng:number;radius:number;kind:string;term?:string;expand?:(km:number)=>void;verified:PlaceCard[];onRows?:(rows:readonly ResultRow[])=>void};
 
-export function MapShops({lat,lng,radius,kind,term="",expand,verified}:Props) {
+export function MapShops({lat,lng,radius,kind,term="",expand,verified,onRows}:Props) {
   const engine=useNearbyEngine();
   const kn=useLang().lang==="kn";
   const t=(en:string,k:string)=>kn?k:en;
@@ -27,7 +28,10 @@ export function MapShops({lat,lng,radius,kind,term="",expand,verified}:Props) {
   if(!q.data) return <p role="status">{t("Finding nearby shops…","ಅಂಗಡಿಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…")}</p>;
   const candidates=q.data.filter(s=>(kind==="shops" || s.kind===kind) && normalize(s.name).includes(normalize(term)));
   const shops=rankShops(engine,candidates,verified,term,radius,lat,lng).map(({item,distance})=>({...item,distance}));
+  // The same id as in the area list ("osm-node-123"), so a shop in both gets one pin.
+  const rows=shops.map(s=>({id:"osm-"+s.ref.replace("/","-"),name:s.name,type:s.kind,lat:s.latitude,lon:s.longitude}));
   return <div className="map-shops" data-engine={engine?"rust":"js"}>
+    {onRows && <ReportRows rows={rows} onRows={onRows}/>}
     <div className="ms-head"><strong>{t("On OpenStreetMap","OpenStreetMap ನಲ್ಲಿ")}</strong><span>{shops.length} · {radius} km</span></div>
     <p>{shops.length?t("Approximate straight-line distances. Mana Ooru hasn’t checked these shops or their hours.",
       "ಅಂದಾಜು ನೇರ ದೂರ. ಅಂಗಡಿಗಳು ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ."):

@@ -11,6 +11,7 @@ import { editorToken, type PlaceCard } from "../api";
 import { exactSpot, localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import { ANCHOR, HERE_ID, fromOrigin, hasPosition, saveHere, saveArea, isAway, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { CityRetail } from "./CityRetail";
+import { ReportRows, type ResultRow } from "./resultPins";
 import type { Placed } from "./myApartment";
 import type { CityRow } from "./cityNearby";
 import { ImHere } from "./ImHere";
@@ -53,8 +54,10 @@ export function localCandidates(category:string,term:string,confirmed:readonly L
   });
 }
 
-type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]; only?:(s:typeof localRetail[number])=>boolean; hero?:boolean; picker?:boolean};
-export function NearbyRetail({category,term="",radius,offset=0,verified,only,hero=false,picker=true}:Props) {
+type Props = {category:string; term?:string; radius:number; offset?:number; verified:PlaceCard[]; only?:(s:typeof localRetail[number])=>boolean; hero?:boolean; picker?:boolean;
+  /** The results map: gets the rows shown here, and can ask for one card to be brought into view. */
+  onRows?:(rows:readonly ResultRow[])=>void; focus?:{id:string}};
+export function NearbyRetail({category,term="",radius,offset=0,verified,only,hero=false,picker=true,onRows,focus}:Props) {
   const engine=useNearbyEngine();
   const kn=useLang().lang==="kn";
   const [expanded,setExpanded]=useState(false);
@@ -75,6 +78,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
     card?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
     const t=setTimeout(()=>setFlash(""),2200); return ()=>clearTimeout(t);
   },[flash]);
+  useEffect(()=>{ if(focus){setExpanded(true);setFlash(focus.id);} },[focus]);
   const pickHere=()=>{
     if(!("geolocation" in navigator)){setHereMsg(kn?"ಈ ಫೋನ್ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಆಗುವುದಿಲ್ಲ.":"This phone can't share its location.");return;}
     setHereMsg(kn?"ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…":"Finding your location…");
@@ -92,7 +96,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   const pickerEl=picker && <ApartmentPicker kn={kn} home={home} origins={origins.filter(o=>o.id!==ANCHOR.id&&(o.id===home.id||o.band<=radius*1000))}
     onHere={()=>{setExpanded(false);pickHere();}} onPick={id=>{setExpanded(false);setHereMsg("");chooseHome(id);}}
     onArea={l=>{setExpanded(false);setHereMsg("");saveArea(l);}}/>;
-  if(away) return <CityRetail category={category} term={term} radius={radius} home={home as Placed} kn={kn} hero={hero} labels={labels}
+  if(away) return <CityRetail category={category} term={term} radius={radius} home={home as Placed} kn={kn} hero={hero} labels={labels} onRows={onRows} focus={focus}
     only={only as ((s:CityRow)=>boolean)|undefined} picker={<>{pickerEl}{hereMsg && <p className="small" role="status" data-testid="here-msg">{hereMsg}</p>}</>}/>;
   const candidates=fromOrigin(withPositions(localCandidates(category,term,confirmed).filter(s=>!only||only(s)),positions),home);
   const ranked=rankShops(engine,candidates,verified,term,radius,0,0,shift).map(hit=>hit.item);
@@ -120,6 +124,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
   const askNear=isShopKind(category)&&!term&&nearCount<NEAR_FEW;
   const outerCount=rows.filter(s=>s.band/1000+shift>innerRadius).length;
   return <>
+    {onRows && <ReportRows rows={rows} onRows={onRows}/>}
     {hero && !term && <CategoryHero category={category} rows={matches} radius={radius} kn={kn}
       centre={hasPosition(home)?home:ANCHOR} centreLabel={home.id===HERE_ID?(kn?"ನೀವು":"You"):hasPosition(home)?home.name:"Sowmya Sankalp"}
       typeLabel={t=>labels[t]?.[kn?1:0]??t} onPick={id=>{setKind("");setExpanded(true);setFlash(id);}}/>}

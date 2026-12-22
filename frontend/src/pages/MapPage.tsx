@@ -1,4 +1,7 @@
-import { NearbyRetail, localCandidates } from "../components/NearbyRetail";
+import { NearbyRetail, labels as typeLabels, localCandidates } from "../components/NearbyRetail";
+import { drawPins, mergeRows, toPins, type ResultPin, type ResultRow } from "../components/resultPins";
+import { ShopIcon } from "../components/ShopIcon";
+import "../components/result-pins.css";
 import { fromOrigin, useConfirmedRows, usePositions, withPositions } from "../components/myApartment";
 import { rankShops } from "../components/nearbyEngine";
 import { openNow } from "../components/placeDetails";
@@ -182,7 +185,17 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     try { await navigator.clipboard.writeText(shareUrl); setCopy({url:shareUrl,ok:true}); }
     catch { setCopy({url:shareUrl,ok:false}); }
   };
-  const near = centre ? {q:term || undefined, near_lat:centre.lat, near_lng:centre.lng, radius_km:radius, verified:"true", category:categories, open_now:open ? "true" : undefined} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
+  // Everything on this page is measured from here: the verified places, both lists and the circle on the map.
+  const moved = Boolean(centre) && !defaultStart && hasPosition(start);
+  const fromLat = moved ? start.lat : centre?.lat, fromLng = moved ? start.lon : centre?.lng;
+  const fromName = !moved ? tr("Sowmya Sankalp Apartment", "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್") : start.id === HERE_ID ? tr("Your location", "ನಿಮ್ಮ ಸ್ಥಳ")
+    : (lang === "kn" && (start.name_local || start.name_kn)) || start.name;
+  const [listRows, setListRows] = useState<readonly ResultRow[]>([]);
+  const [osmRows, setOsmRows] = useState<readonly ResultRow[]>([]);
+  const [focus, setFocus] = useState<{id:string}>();
+  // The phone's own position leaves the phone only rounded to about 100 m.
+  const ask = (n?: number) => n != null && moved && start.id === HERE_ID ? +n.toFixed(3) : n;
+  const near = centre ? {q:term || undefined, near_lat:ask(fromLat), near_lng:ask(fromLng), radius_km:radius, verified:"true", category:categories, open_now:open ? "true" : undefined} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
   const q = useQuery({
     queryKey: ["places", town.slug, { mapped: true, group, ...near }],
     staleTime: centre ? 30000 : 0,
@@ -229,14 +242,14 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   }, [list]);
 
   // Keep the boundary independent of result refreshes and tile errors.
-  const lat = centre?.lat, lng = centre?.lng;
+  const lat = fromLat, lng = fromLng;
   useEffect(() => {
     const m = map.current;
     if (!m || lat == null || lng == null) return;
     const point = {lat, lng};
     const ring = L.circle(point, {radius:radius * 1000, color:"#086343", weight:2, fillOpacity:0.10}).addTo(m);
     const marker = L.circleMarker(point, {radius:7, weight:3, color:"white", fillColor:"#07553b", fillOpacity:1})
-      .bindTooltip(lang === "kn" ? "ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಅಪಾರ್ಟ್‌ಮೆಂಟ್" : "Sowmya Sankalp Apartment", {permanent:true, direction:"top", offset:[0,-8]}).addTo(m);
+      .bindTooltip(fromName, {permanent:true, direction:"top", offset:[0,-8]}).addTo(m);
     const fit = () => m.fitBounds(ring.getBounds(), {padding:[10,10]});
     fit();
     m.on("resize", fit);
@@ -245,7 +258,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
       marker.remove();
       ring.remove();
     };
-  }, [lat, lng, radius, lang, list]);
+  }, [lat, lng, radius, fromName, list]);
 
   useEffect(() => {
     const m = map.current, lg = layer.current;
@@ -270,6 +283,48 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     if (bounds.length > 1) m.fitBounds(L.latLngBounds(bounds), { padding: [32, 32], maxZoom: 17 });
     else if (bounds.length === 1) m.setView(bounds[0], 16);
   }, [items, geo, pick, centre, list]);
+
+  // The places in the lists below, as pins: the same rows after the same filters.
+  const allRows = centre ? mergeRows(listRows, osmRows) : [];
+  const pins = toPins(allRows);
+  const pinKey = pins.map(p => p.id + p.lat + p.lon).join("|");
+  const kinds = [...new Set(pins.map(p => p.kind))];
+  const icons = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !pins.length || lat == null || lng == null) return;
+    const kn = lang === "kn", inList = new Set(listRows.map(r => r.id));
+    const show = (id: string) => { m.closePopup(); setFocus({id}); };
+    const popup = (p: ResultPin) => {
+      const el = document.createElement("div"), away = metresBetween({lat, lon:lng}, p);
+      const add = (tag: string, text: string, to: HTMLElement = el) => { const x = document.createElement(tag); x.textContent = text; to.append(x); return x; };
+      const far = away < 1000 ? Math.round(away / 10) * 10 + " m" : (away / 1000).toFixed(1) + " km";
+      el.className = "map-pop";
+      add("strong", p.name);
+      add("small", typeLabels[p.kind]?.[kn ? 1 : 0] ?? p.kind);
+      add("small", kn ? `${fromName} ಇಂದ ನೇರ ದೂರ ≈ ${far}. ರಸ್ತೆಯಲ್ಲಿ ಹೆಚ್ಚು.` : `≈ ${far} in a straight line from ${fromName}. Longer by road.`);
+      if (p.rough) add("small", kn ? "ಸ್ಥಾನ ಅಂದಾಜು" : "Position is approximate");
+      const row = add("div", ""); row.className = "map-pop-do";
+      if (inList.has(p.id)) add("button", kn ? "ಪಟ್ಟಿಯಲ್ಲಿ ನೋಡಿ" : "Show in list", row).addEventListener("click", () => show(p.id));
+      if (!p.rough) {
+        const a = add("a", (kn ? "ರಸ್ತೆ ಮಾರ್ಗ" : "Road route") + " ↗", row) as HTMLAnchorElement;
+        a.href = "https://www.google.com/maps/dir/?" + new URLSearchParams({api:"1", destination:p.lat.toFixed(6) + "," + p.lon.toFixed(6)});
+        a.target = "_blank"; a.rel = "noreferrer";
+      }
+      return el;
+    };
+    return drawPins(m, pins, {
+      popup, icon: kind => icons.current?.querySelector(`[data-kind="${CSS.escape(kind)}"]`)?.innerHTML ?? "",
+      groupLabel: n => kn ? `${n} ಸ್ಥಳಗಳು, ಹತ್ತಿರದಿಂದ ನೋಡಿ` : `${n} places, zoom in`,
+      groupPopup: group => {
+        const el = document.createElement("div"), ul = document.createElement("ul");
+        el.className = "map-pop";
+        for (const p of group) { const li = document.createElement("li"); li.textContent = p.name; ul.append(li); }
+        el.append(ul);
+        return el;
+      },
+    });
+  }, [pinKey, lat, lng, fromName, lang, list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locate = () => {
     if (!navigator.geolocation) { setGeo({ state: "denied" }); return; }
@@ -318,7 +373,19 @@ function DirectoryMap({centre}: {centre?:Centre}) {
       {centre && !list && tilesFailed && <p role="status">{tr("Some map tiles could not load.", "ನಕ್ಷೆಯ ಕೆಲವು ಭಾಗಗಳು ಲೋಡ್ ಆಗಿಲ್ಲ.")}{" "}
         <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${centre.lat},${centre.lng}`}>{tr("Open Sowmya Sankalp map pin","ಸೌಮ್ಯ ಸಂಕಲ್ಪ ನಕ್ಷೆ ನೋಡಿ")} ↗</a></p>}
       <div className={list ? "" : "map-layout"}>
-        {!list && <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />}
+        {!list && <div>
+          <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />
+          {centre && chosen && allRows.length > 0 && <p className="map-agree" data-testid="map-agree" aria-live="polite">
+            {((all, on) => !on
+              ? tr("None of these places is on the map yet, so they are only in the list. A wider distance may show some.",
+                "ಈ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ; ಅವು ಪಟ್ಟಿಯಲ್ಲಿ ಮಾತ್ರ. ದೂರ ಹೆಚ್ಚಿಸಿದರೆ ಕೆಲವು ಕಾಣಿಸಬಹುದು.")
+              : all === on
+              ? tr(`All ${all} listed places are on the map.`, `ಪಟ್ಟಿಯ ಎಲ್ಲ ${all} ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿವೆ.`)
+              : tr(`${on} of ${all} listed places are on the map. The other ${all - on} aren't placed on the map yet, so they are only in the list.`,
+                `ಪಟ್ಟಿಯ ${all} ರಲ್ಲಿ ${on} ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿವೆ. ಉಳಿದ ${all - on} ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ; ಅವು ಪಟ್ಟಿಯಲ್ಲಿ ಮಾತ್ರ.`))(allRows.length, pins.length)}
+          </p>}
+          <div hidden ref={icons}>{kinds.map(kind => <span key={kind} data-kind={kind}><ShopIcon kind={kind}/></span>)}</div>
+        </div>}
         <div>
         {centre && chosen && <div className="mb-3 rounded-2xl border border-clay bg-white p-4">
           {open && <p className="mt-0">{tr("Only places with known hours are shown. Turn off Open now to see more.", "ಸಮಯ ತಿಳಿದಿರುವ ಸ್ಥಳಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ. ಇನ್ನಷ್ಟು ನೋಡಲು ಈಗ ತೆರೆದಿವೆ ಆಯ್ಕೆಯನ್ನು ತೆಗೆದುಹಾಕಿ.")}</p>}
@@ -341,9 +408,11 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         {centre && !open && (category==="kirana" || group==="shops" || (!category && !group && term.trim())) &&
           <ResidentShops term={term} verified={items}/>}
         {centre && (hasLocalResults(retailCategory) || showLocal) && <NearbyRetail hero picker={false} only={onlyOpen}
-          key={"local-"+retailCategory+radius+term+"-"+open} category={retailCategory} radius={radius} term={term} verified={items}/>}
-        {centre && !open && osmKind && <MapShops
-          key={category+group+radius+term} lat={centre.lat} lng={centre.lng} radius={radius} kind={osmKind} term={term} verified={items}/>}
+          key={"local-"+retailCategory+radius+term+"-"+open} category={retailCategory} radius={radius} term={term} verified={items}
+          onRows={setListRows} focus={focus}/>}
+        {/* Away from Kodigehalli the whole-city list already has the OpenStreetMap shops. */}
+        {centre && !open && osmKind && !isAway(start) && <MapShops onRows={setOsmRows}
+          key={category+group+radius+term} lat={fromLat!} lng={fromLng!} radius={radius} kind={osmKind} term={term} verified={items}/>}
         </div>
       </div>
       {centre && <>
