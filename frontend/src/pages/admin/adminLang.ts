@@ -435,4 +435,14 @@ const TE: Record<string, string> = {
   "Kodigehalli, from Sowmya Sankalp": "కొడిగేహళ్లి, సౌమ్య సంకల్ప్ నుండి",
   "Fill the pilot from OpenStreetMap": "OpenStreetMap నుండి పైలట్ నింపండి",
   "Pilot": "పైలట్",
+  // owners' plans and the price question
+  "Shop owners to call about a plan": "ప్లాన్ గురించి ఫోన్ చేయాల్సిన దుకాణదారులు",
+  "Call first. Start or stop the plan below; the request then closes by itself.": "ముందు ఫోన్ చేయండి. కింద ప్లాన్ ప్రారంభించండి లేదా ఆపండి; అభ్యర్థన దానంతటదే ముగుస్తుంది.",
+  "wants to stop the plan": "ప్లాన్ ఆపమన్నారు",
+  "Close without a change": "మార్పు లేకుండా ముగించండి",
+  "What owners would pay each month": "యజమానులు నెలకు ఎంత చెల్లిస్తారు",
+  "Asked on each owner's private page. Totals only; sample listings aren't counted. Nothing at these prices is on sale.": "ప్రతి యజమాని ప్రైవేట్ పేజీలో అడుగుతాం. మొత్తం లెక్కలే; నమూనా లిస్టింగ్‌లు లెక్కించం. ఈ ధరలకు ఏదీ అమ్మకానికి లేదు.",
+  "Free only": "ఉచితం మాత్రమే",
+  "owners with a private link have answered.": "ప్రైవేట్ లింక్ ఉన్న యజమానులు జవాబిచ్చారు.",
+  "Too few to decide a price. Answers needed:": "ధర నిర్ణయించడానికి తక్కువ. కావలసిన జవాబులు:",
 };

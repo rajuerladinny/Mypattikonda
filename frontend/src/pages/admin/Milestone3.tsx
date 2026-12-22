@@ -7,7 +7,7 @@ import { request } from "../../api";
 import type { Offer, Prices } from "../Business";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
-import { HighlightsAdmin, PlansAdmin, PromoReport } from "./GrowthAdmin";
+import { HighlightsAdmin, PlanAsks, PlansAdmin, PriceTrial, PromoReport } from "./GrowthAdmin";
 import { TownScope } from "./TownScope";
 import { EarningsAdmin } from "./Earnings";
 import { CopyToTowns } from "./Campaigns";
@@ -158,7 +158,9 @@ export function IncomeAdmin({ isAdmin }: { isAdmin: boolean }) {
 
       <EarningsAdmin />
       <HighlightsAdmin />
+      <PlanAsks />
       <PlansAdmin />
+      <PriceTrial />
       <SponsorsAdmin isAdmin={isAdmin} />
       <FeaturedAdmin />
       <PromoReport />
@@ -220,7 +222,7 @@ function FeaturedAdmin() {
   return (
     <section style={{ marginTop: 40 }}>
       <h2>⭐ {ta("Featured listings")}</h2>
-      <p className="muted">{ta("Featured shops appear first in Shop Listings with a star. Featuring a shop that is already featured adds the months on.")}</p>
+      <p className="muted">{ta("Featured shops appear first in Shop Listings, marked \"Sponsored\". Featuring a shop that is already featured adds the months on.")}</p>
       <form className="form panel" style={{ maxWidth: 720 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request(`/admin/places/${encodeURIComponent(f.slug.trim())}/feature`, { ...auth, body: {
         months: Number(f.months) || 12, amount_rupees: Number(f.amount || suggested) || null, reference: f.reference || null } })); }}>
         <div className="cards-grid grid-2">

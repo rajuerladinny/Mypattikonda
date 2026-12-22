@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { PlaceCard as Place } from "../api";
 import { useLang } from "../i18n";
 import { OpenBadge } from "./OpenBadge";
+import { PaidLabel } from "./Paid";
 import { Picture } from "./Picture";
 import { placePath } from "../util";
 
@@ -11,7 +12,7 @@ export function PlaceCard({ place }: { place: Place }) {
   const secondary = lang === "te" ? place.name_en : place.name_te;
   const body = (
     <div className="card-body">
-      {place.featured && <span className="absolute right-3 top-3 z-[1] rounded-full bg-turmeric-400 px-2.5 py-0.5 text-xs font-bold text-ink shadow-sm">★ {pick("Featured", "ఫీచర్డ్")}</span>}
+      {place.featured && <p className="m-0 mb-1.5"><PaidLabel /></p>}
       <h3><Link to={placePath(place)} lang={lang === "te" && place.name_te ? "te" : undefined}>{primary}</Link></h3>
       {secondary && secondary !== primary && <p className="te" lang={lang === "te" ? "en" : "te"}>{secondary}</p>}
       <OpenBadge status={place.open_status} compact />

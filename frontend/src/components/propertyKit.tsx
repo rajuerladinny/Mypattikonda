@@ -1,3 +1,4 @@
+import { PaidLabel } from "./Paid";
 import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useLang } from "../i18n";
@@ -116,7 +117,7 @@ export function ListingCard({ p, compact = false }: { p: Listing; compact?: bool
             sizes="(min-width: 900px) 300px, 80vw" alt="" loading="lazy" decoding="async" />
             : <span aria-hidden="true" className="prop-card-icon">{k.icon}</span>}
           <span className="prop-card-deal">{p.deal === "rent" ? tr(["To rent", "అద్దెకు", "ಬಾಡಿಗೆಗೆ"]) : tr(["For sale", "అమ్మకానికి", "ಮಾರಾಟಕ್ಕೆ"])}</span>
-          {p.highlighted && <span className="prop-card-star">★ {tr(["Highlighted", "హైలైట్", "ಹೈಲೈಟ್"])}</span>}
+          {p.highlighted && <PaidLabel className="prop-card-star" />}
           {p.resolved_at && <span className="prop-card-done">✅ {p.deal === "rent" ? tr(["Rented out", "అద్దెకు ఇచ్చేశారు", "ಬಾಡಿಗೆಗೆ ಹೋಗಿದೆ"]) : tr(["Sold", "అమ్ముడైంది", "ಮಾರಾಟವಾಗಿದೆ"])}</span>}
           {p.photos.length > 1 && <span className="prop-card-count">📷 {p.photos.length}</span>}
         </div>

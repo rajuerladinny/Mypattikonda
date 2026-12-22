@@ -213,4 +213,14 @@ export const KN: Record<string, string> = {
   "Ready to add": "ಸೇರಿಸಲು ಸಿದ್ಧ",
   "Fill the pilot from OpenStreetMap": "OpenStreetMap ನಿಂದ ಪೈಲಟ್ ತುಂಬಿಸಿ",
   "Pilot": "ಪೈಲಟ್",
+  // owners' plans and the price question
+  "Shop owners to call about a plan": "ಯೋಜನೆ ಬಗ್ಗೆ ಕರೆ ಮಾಡಬೇಕಾದ ಅಂಗಡಿ ಮಾಲೀಕರು",
+  "Call first. Start or stop the plan below; the request then closes by itself.": "ಮೊದಲು ಕರೆ ಮಾಡಿ. ಕೆಳಗೆ ಯೋಜನೆ ಆರಂಭಿಸಿ ಅಥವಾ ನಿಲ್ಲಿಸಿ; ವಿನಂತಿ ತಾನಾಗಿ ಮುಗಿಯುತ್ತದೆ.",
+  "wants to stop the plan": "ಯೋಜನೆ ನಿಲ್ಲಿಸಲು ಕೇಳಿದ್ದಾರೆ",
+  "Close without a change": "ಬದಲಾವಣೆ ಇಲ್ಲದೆ ಮುಗಿಸಿ",
+  "What owners would pay each month": "ಮಾಲೀಕರು ತಿಂಗಳಿಗೆ ಎಷ್ಟು ಪಾವತಿಸುತ್ತಾರೆ",
+  "Asked on each owner's private page. Totals only; sample listings aren't counted. Nothing at these prices is on sale.": "ಪ್ರತಿ ಮಾಲೀಕರ ಖಾಸಗಿ ಪುಟದಲ್ಲಿ ಕೇಳುತ್ತೇವೆ. ಒಟ್ಟು ಲೆಕ್ಕ ಮಾತ್ರ; ಮಾದರಿ ಪಟ್ಟಿಗಳನ್ನು ಎಣಿಸುವುದಿಲ್ಲ. ಈ ಬೆಲೆಗಳಲ್ಲಿ ಏನೂ ಮಾರಾಟಕ್ಕಿಲ್ಲ.",
+  "Free only": "ಉಚಿತ ಮಾತ್ರ",
+  "owners with a private link have answered.": "ಖಾಸಗಿ ಲಿಂಕ್ ಇರುವ ಮಾಲೀಕರು ಉತ್ತರಿಸಿದ್ದಾರೆ.",
+  "Too few to decide a price. Answers needed:": "ಬೆಲೆ ನಿರ್ಧರಿಸಲು ಕಡಿಮೆ. ಬೇಕಾದ ಉತ್ತರಗಳು:",
 };

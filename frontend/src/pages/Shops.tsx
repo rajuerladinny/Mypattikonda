@@ -10,6 +10,7 @@ import { useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { AdSlot } from "../components/AdSlot";
+import { PaidNote } from "../components/Paid";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -144,6 +145,7 @@ export function Shops() {
             </p>
             <Link to="/shops/demo/">{t("home.demoShop")}</Link>
           </div>
+          <PaidNote show={!!places.data?.items.some((p) => p.featured)} />
           {places.data && places.data.items.length > 0 && (
             <ul className="cards-grid grid-3" style={{ opacity: places.isPlaceholderData ? 0.6 : 1 }}>
               {places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}
