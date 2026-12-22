@@ -58,6 +58,10 @@ test("Kannada city pilot clarifies area, discards expired TTD records and handle
   await page.route("**/api/tirumala",route => route.fulfill({json:{releases:[
     {title_en:"Expired notice",opens_at:"2020-01-01T00:00:00Z",source:"Sample"}
   ]}}));
+  await page.route("**/api/location",async route => {
+    const response = await route.fetch();
+    await route.fulfill({json:{...await response.json(),status:"published"}});
+  });
   await page.goto("/bengaluru/search?mode=mana&lang=kn");
   const panel = page.locator(".mana");
   await panel.getByRole("button",{name:"ಔಷಧ ಅಂಗಡಿಗಳು"}).click();
@@ -90,4 +94,17 @@ test("Mana AI phone previews use a synthetic record and the official guidance fa
   await page.evaluate(() => document.fonts.ready.then(() => {}));
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   await panel.screenshot({path:"search-previews/Mana-Telugu.png",scale:"css",animations:"disabled"});
+});
+
+test("draft towns do not request answer records", async ({page}) => {
+  await page.route("**/api/location",async route => {
+    const response = await route.fetch();
+    await route.fulfill({json:{...await response.json(),status:"draft"}});
+  });
+  let requests = 0;
+  await page.route("**/api/tirumala",route => { requests++; return route.fulfill({json:{releases:[]}}); });
+  await page.goto("/search?mode=mana&lang=en");
+  await page.locator(".mana").getByRole("button",{name:"TTD bookings"}).click();
+  await expect(page.locator(".mana-answer")).toContainText("unavailable for this town");
+  expect(requests).toBe(0);
 });

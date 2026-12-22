@@ -14,7 +14,7 @@ export default function ManaAI() {
   useTitle("Mana AI");
   const { lang, locale, pick } = useLang();
   const t = (en:string, te:string, kn:string) => lang === "kn" ? kn : lang === "te" ? te : en;
-  const { town } = useOoru();
+  const { town, ready } = useOoru();
   const [area] = useMyArea();
   const selected = useAreas().find(a => a.slug === area);
   const market = town.mandi_market || town.name_en;
@@ -25,7 +25,7 @@ export default function ManaAI() {
   }));
   const i = turn?.query;
   const needArea = city && i?.kind === "places" && !selected;
-  const enabled = !!i && i.kind !== "unknown" && !needArea && town.status !== "draft";
+  const enabled = ready && !!i && i.kind !== "unknown" && !needArea && town.status !== "draft";
   const result = useQuery({
     queryKey: ["mana",town.slug,market,selected?.slug,lang,i,turn?.id],
     queryFn: () => i ? retrieve(i,market,selected?.slug ?? "") : null,
@@ -53,7 +53,8 @@ export default function ManaAI() {
         <div className="mana-choices">{examples.map(s => <button key={s} onClick={() => ask(s)}>{s}</button>)}</div>
         {city && i?.kind === "places" && <AreaBar />}
         {turn && i && <div className="mana-answer" aria-live="polite">
-          {needArea ? <p>{t("Choose your area above to narrow the search.","పైన మీ ప్రాంతాన్ని ఎంచుకోండి.","ಮೇಲೆ ನಿಮ್ಮ ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ.")}</p> :
+          {!ready || town.status === "draft" ? <p>{t("Local answers are unavailable for this town.","ఈ ఊరి సమాచారం అందుబాటులో లేదు.","ಈ ಊರಿನ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ.")}</p> :
+            needArea ? <p>{t("Choose your area above to narrow the search.","పైన మీ ప్రాంతాన్ని ఎంచుకోండి.","ಮೇಲೆ ನಿಮ್ಮ ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ.")}</p> :
             i.kind === "unknown" ? <p>{t("Try one topic at a time. I can check pharmacies, supermarkets, tomato or groundnut prices and TTD bookings.","ఒక్కో అంశం అడగండి. మందుల దుకాణాలు, సూపర్ మార్కెట్లు, టమాట, వేరుశనగ ధరలు లేదా తిరుమల బుకింగ్.","ಒಂದು ವಿಷಯ ಕೇಳಿ. ಔಷಧ ಅಂಗಡಿ, ಸೂಪರ್ ಮಾರ್ಕೆಟ್, ಟೊಮೇಟೊ, ಶೇಂಗಾ ಬೆಲೆ ಅಥವಾ ತಿರುಮಲ ಬುಕಿಂಗ್.")}</p> :
             enabled && result.isPending ? <LoadingPanel /> :
             result.isError ? <p>{t("Records unavailable. Try again.","సమాచారం అందలేదు. మళ్లీ ప్రయత్నించండి.","ಮಾಹಿತಿ ಸಿಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")}</p> :
