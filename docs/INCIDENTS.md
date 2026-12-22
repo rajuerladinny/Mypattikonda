@@ -102,6 +102,7 @@ Write down privately: when it started, when we noticed and how, who was affected
 | Date | What | Result |
 | --- | --- | --- |
 | 22 Dec 2026 | Throwaway data, PostgreSQL 16, on a development machine | Passed. 121 tables, 110,917 rows, 5.2 MB backup. Restored in 2.3 s, site answering after 11.5 s in all. |
+| 22 Dec 2026 | Throwaway data, PostgreSQL 17, on GitHub | Passed. The same tables and rows. Restored in 1.1 s, site answering after 7.7 s in all. |
 
 These times are for the computer's part only. The steps in Render, making a database and copying two settings, take a person longer, and the live server is slower. Not yet tried: a restore of a real nightly backup into a spare database, and Render's own recovery.
 

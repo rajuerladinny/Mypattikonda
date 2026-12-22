@@ -1498,7 +1498,7 @@ These replace the figures first published with PR #306. That script stopped earl
 ## 22 December 2026 · M16, part 4: incidents and recovery (in review)
 
 - **Guide:** [INCIDENTS.md](INCIDENTS.md) says in plain steps what to do when the site is down, an editor's account is stolen, private details get out, or the data has to come back. It has the reporting deadlines and a text for the people affected.
-- **Recovery exercise, recorded.** The database was lost on purpose and the site brought back from its backup: 121 tables, 110,917 rows, answering again after 11.5 seconds. Throwaway data on PostgreSQL 16. The check now runs on every pull request on PostgreSQL 17, the live version.
+- **Recovery exercise, recorded.** The database was lost on purpose and the site brought back from its backup: 121 tables, 110,917 rows, answering again after 11.5 seconds. On PostgreSQL 17, the live version, it took 7.7 seconds on GitHub, where the check now runs on every pull request. Throwaway data both times.
 - **Found: a restore revived cancelled sign-ins.** A stolen editor session that was cancelled after the backup worked again. Every restore from our backup now signs everyone out. Render's own recovery can't do that, so the guide has a step for it.
 - **Found: only the newest backup could be restored.** That is no use when the damage is noticed a day later. `RESTORE_NAME` picks an older one.
 - **Activity log by person.** Admins can list everything one account did, to check it after a theft.
