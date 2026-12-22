@@ -54,6 +54,7 @@ def test_items_prices_and_offers(client, shop, editor):
     assert [i["name"] for i in found] == ["Toor dal 1 kg", "Toor dal", "Toor dal loose"]  # cheapest per kg first
     for bad in ({"qty": 0}, {"unit": "box"}, {"paise": 0}, {"offer_paise": 9000}, {"offer_paise": 8000}, {"name": "See www.example.com"}):
         assert client.post("/api/owner/stock/items", headers=head, json={**ITEM, **bad}).status_code == 422, bad
+    assert client.get(f"/api/places/{slug}").json()["stock_pilot"] is True
     # Switching the shop off hides everything at once.
     client.post(f"/api/admin/places/{slug}/stock-pilot/false", headers=editor)
     assert client.get(f"/api/places/{slug}/items").json() == {"pilot": False, "fresh_hours": 24, "items": []}

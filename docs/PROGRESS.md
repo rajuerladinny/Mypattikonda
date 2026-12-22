@@ -1233,3 +1233,15 @@ Telugu cities:
 - **Compare:** the trip's places side by side: distance from up to three starting points, opening hours and phone. Missing details say "Not known".
 - The trip and the saved starting points stay on the phone. No new database work or paid service.
 - [ ] After release: check the map on a real phone. Native speakers check the Kannada.
+
+## 22 December 2026 · M8, part 1: stock, prices and reservation requests at pilot shops (in review)
+
+- **For the shop:** an editor switches a shop on after making its private owner link. The owner lists up to 60 items there (pack size, price, optional offer with a last day, stock) and confirms them all with "All still right".
+- **Stale stock:** an item not confirmed for 24 hours shows "Ask the shop" and can't be reserved until the shop confirms it.
+- **Comparable prices:** every item shows its price per kg, litre or piece. The shopping list points out different pack sizes, and never ranks things sold by weight against things sold by the piece.
+- **Reservation requests:** a resident asks the shop to keep up to 10 packs. Only the shop's acceptance confirms it, for 2, 6, 24 or 48 hours. An unanswered request lapses after 12 hours. The item and price are copied, so a later edit can't change what was agreed.
+- **Shopping list** at `/shopping-list`: kept on the phone, totals per shop, and one WhatsApp message asking a shop about everything chosen from it.
+- Phone numbers are stored encrypted, shown to that shop only while the request is open, and deleted after 30 days. One number can have three open requests. The Privacy page says so in all three languages.
+- Migration 0093 adds two tables and one column. No paid service, and other shops' pages make no extra request.
+- Left for part 2: price alerts, and telling the shop and the resident about a request without them opening the page.
+- [ ] Before the first pilot shop: agree with a real shop owner to keep the list up to date. Native speakers check the Telugu and Kannada.

@@ -30,20 +30,22 @@ export function ItemPrice({ item }: { item: StockItem }) {
     <small>{perText(item, w)}{item.offer_until && <> · {w("offer until ", "ఆఫర్ చివరి రోజు ", "ಆಫರ್ ಕೊನೆಯ ದಿನ ")}{day(item.offer_until)}</>}</small></span>;
 }
 
-/** On a shop's own page. Shows nothing for shops outside the pilot. */
-export function ShopItems({ slug, name, whatsapp }: { slug: string; name: string; whatsapp?: string | null }) {
+/** On a place's own page. Asks for items only at pilot shops. A resident's own requests stay visible even if the shop is
+ *  switched off or the items can't be loaded. */
+export function ShopItems({ slug, pilot, name, whatsapp }: { slug: string; pilot: boolean; name: string; whatsapp?: string | null }) {
   const { w } = useWords();
   const [mine, setMine] = useState(readMine);
   const [asking, setAsking] = useState<number>();
-  const q = useQuery({ queryKey: ["shop-items", slug], queryFn: () => request<{ pilot: boolean; items: StockItem[] }>(`/places/${slug}/items`) });
+  const q = useQuery({ queryKey: ["shop-items", slug], enabled: pilot, queryFn: () => request<{ pilot: boolean; items: StockItem[] }>(`/places/${slug}/items`) });
   const here = mine.filter((m) => m.slug === slug);
   const keep = (next: Mine[]) => { setMine(next); try { localStorage.setItem(STORE(), JSON.stringify(next.slice(-20))); } catch { /* private mode: for this visit only */ } };
-  if (!q.data?.pilot || (!q.data.items.length && !here.length)) return null;
+  const items = pilot ? q.data?.items ?? [] : [];
+  if (!items.length && !here.length) return null;
   return <section className="shop-stock panel" aria-labelledby="shop-stock-title" data-testid="shop-stock">
     <h2 id="shop-stock-title">{w("Prices and stock today", "ఈ రోజు ధరలు, స్టాక్", "ಇಂದಿನ ಬೆಲೆ ಮತ್ತು ಲಭ್ಯತೆ")}</h2>
-    <p className="muted">{w("Listed by the shop. The final price is the one at the counter.", "దుకాణం ఇచ్చిన వివరాలు. తుది ధర దుకాణంలోనే.", "ಅಂಗಡಿ ನೀಡಿದ ವಿವರ. ಅಂತಿಮ ಬೆಲೆ ಅಂಗಡಿಯಲ್ಲಿ.")}</p>
+    {items.length > 0 && <p className="muted">{w("Listed by the shop. The final price is the one at the counter.", "దుకాణం ఇచ్చిన వివరాలు. తుది ధర దుకాణంలోనే.", "ಅಂಗಡಿ ನೀಡಿದ ವಿವರ. ಅಂತಿಮ ಬೆಲೆ ಅಂಗಡಿಯಲ್ಲಿ.")}</p>}
     {here.map((m) => <MyRequest key={m.ref} mine={m} forget={() => keep(mine.filter((x) => x.ref !== m.ref))} />)}
-    <ul>{q.data.items.map((i) => <li key={i.id}>
+    <ul>{items.map((i) => <li key={i.id}>
       <div><strong>{i.name}</strong><small>{packText(i)}</small></div>
       <ItemPrice item={i} /><StockBadge item={i} />
       {i.state === "in" || i.state === "low"

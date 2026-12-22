@@ -93,7 +93,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           })}
         </section>}
         {!preview && <PlaceOffers slug={place.slug} />}
-        {!preview && place.category.group === "shops" && <ShopItems slug={place.slug} name={pick(place.name_en, place.name_te)} whatsapp={place.whatsapp} />}
+        {!preview && <ShopItems slug={place.slug} pilot={!!place.stock_pilot} name={pick(place.name_en, place.name_te)} whatsapp={place.whatsapp} />}
         {!preview && WEDDING_CATEGORIES.includes(place.category.slug) && <EnquiryForm slug={place.slug} name={pick(place.name_en, place.name_te)} />}
         {!preview && place.category.slug === "function-halls" && <HallAvailability slug={place.slug} />}
       </header>
