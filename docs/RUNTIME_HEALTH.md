@@ -13,7 +13,25 @@ The outage workflow checks these warnings on its existing schedule. Check GitHub
 
 API timings include response delivery by the application. The in-memory sample holds the latest 2,000 API requests in 15 minutes per process, excluding health probes. It contains no paths or request bodies. It resets at restart. A quiet window may have too few samples to trigger a warning. Database connection counts cover the PostgreSQL cluster. Provider-reserved slots can reduce usable capacity.
 
-Worker timestamps cover news, market prices, retention and TTD fee checks. A successful cycle can have no new content or handled item-level errors. Check the original evidence date before publishing freshness claims. Disabled workers appear only after they run. A successful cycle clears the consecutive failure counter. Real inbox confirmation remains separate work.
+Worker timestamps cover news, market prices, retention and TTD fee checks. A successful cycle can have no new content or handled item-level errors. Check the original evidence date before publishing freshness claims. Disabled workers appear only after they run. A successful cycle clears the consecutive failure counter. See the next two sections for what our sources sent and whether the alarm reaches you.
+
+## Information from outside
+
+Each source is judged by the newest thing it gave us (`backend/app/freshness.py`), not by our job.
+
+| Source | Newest means | Too old after |
+| --- | --- | --- |
+| News | publication time of the newest article | 36 hours |
+| Market prices | newest market day from data.gov.in | 5 days (Sundays and festivals have no market) |
+| TTD fee pages | last time an official page was really read | 3 days |
+| Weather | newest forecast received, any town | 6 hours |
+| Map lists | oldest Overture release among the city lists | 75 days |
+
+A quiet source shows in the panel and as a warning in the morning run of the outage workflow. It does not fail the run. Sources that are not switched on say so.
+
+## Testing the alarm email
+
+GitHub → Actions → Outage alarm → Run workflow → tick "Test the alarm". The run fails on purpose and checks nothing. When GitHub's email arrives, press **The email reached me** in the panel. GitHub emails the person who started a manual run; for scheduled runs it emails whoever last changed the schedule, so both must be the owner's account. The next normal run turns green by itself.
 
 ## Over time
 

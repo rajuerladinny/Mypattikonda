@@ -13,7 +13,8 @@ The goal is for residents to find a useful, trustworthy answer and take an actio
 - [x] Correct Vijayawada APMC to NTR and generate Telugu launch review sheets (#270).
 - [x] **M1.1** Verify the [disposable PostgreSQL 17 recovery job](../backend/recovery_drill.py) in CI. Verify the app login, schema, migration revision and sample counts. Test invalid archives. Treat failed restores as failures even when tables exist. Record elapsed time and the potential data loss window.
 - [x] **M1.2a** Add [process-level monitoring](RUNTIME_HEALTH.md) for connection pressure, API latency, server errors and worker cycles. Simulate alert and recovery conditions.
-- [ ] **M1.2b** Verify notification receipt and recovery in an authorised test channel. Distinguish upstream freshness from worker completion.
+- [x] **M1.2b** Distinguish upstream freshness from worker completion, and add a safe test of the alarm email.
+- [ ] Owner: run the alarm test once and confirm the email arrives.
 - [x] **M1.3** Show health and cost trends to authorised admins. On dependency failure show dated cached results or an unavailable state. Test both paths.
 
 Exit when a failed restore cannot pass, a good restore is usable by the app, and operators can detect, diagnose and recover from a simulated outage. Record results in [PROGRESS.md](PROGRESS.md).

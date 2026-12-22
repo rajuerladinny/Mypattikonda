@@ -1552,7 +1552,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Google decides when to look again and what to show; an icon can take weeks.
 - [ ] Owner: in Search Console, check that `https://mana-ooru.com/sitemap.xml` is submitted, and press "Request indexing" for the home page and each new town.
 
-## 22 December 2026 · M1.3: health and cost over time (in review)
+## 22 December 2026 · M1.3: health and cost over time (released, PR #322)
 
 - **Admin → Stats → Health and cost over time.** Daily requests, server errors, answer speed and database size for 7, 30 or 90 days, as charts and as a table, plus backup size and failed background jobs. Admins only.
 - **History.** The site used to forget its readings at every restart. It now adds its counts to one row a day (`health_days`, migration 0107) every 15 minutes and when it stops. If the database is down the counts are kept and saved later. Rows hold totals only: no address, town or person.
@@ -1560,3 +1560,10 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Cost.** The database's growth per month and when it would reach 80% of the plan, once there is a week of readings. Render does not give its bill to the site, so an admin types each month's total.
 - **Outages.** The last readings stay on screen with their date, even after a reload in the same tab. With none kept, the panel says the history is unavailable. They are forgotten on sign-out.
 - [ ] Owner: enter the hosting bills so far, if you want to see the change month by month.
+
+## 22 December 2026 · M1.2b: fresh information, and an alarm you can test (in review)
+
+- **Information from outside** (Admin → Stats → System health). News, market prices, TTD fee pages, weather and the map lists are each judged by the newest thing they gave us. Before, "News" looked healthy whenever our job ran, even if every news site had refused it.
+- A source that goes quiet for too long is marked in the panel and noted in the morning check. It sends no email: the site is not down.
+- **Testing the alarm.** GitHub → Actions → Outage alarm → Run workflow has a "Test the alarm" box. It fails on purpose, so the same email goes out as in a real outage. The panel explains the steps, keeps the date the email was confirmed, and asks again after 90 days.
+- [ ] Owner: run the alarm test once and press "The email reached me".
