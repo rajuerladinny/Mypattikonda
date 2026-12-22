@@ -125,6 +125,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     else:
         endings = [f" · Mana Ooru {town.name_en}", f" · {town.name_te if lang != 'en' else town.name_en}"]
     full_title = titles.fit(page.title, endings)
+    shared_title = page.title + endings[0]  # a link sent on WhatsApp has room for the whole title, in both languages
     site_name = f"Mana Ooru {town.name_en} · mana-ooru.com"
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
@@ -137,13 +138,13 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         # The town's name and district, so the app shows the right ones from its first moment instead of after /api/location.
         '<script type="application/json" id="ooru-town">' + json.dumps(town_details(town), ensure_ascii=False).replace("<", "\\u003c") + "</script>",
         '<meta property="og:type" content="website" />',
-        f'<meta property="og:title" content="{e(full_title)}" />',
+        f'<meta property="og:title" content="{e(shared_title)}" />',
         f'<meta property="og:description" content="{e(page.description)}" />',
         f'<meta property="og:url" content="{e(url)}" />',
         f'<meta property="og:image" content="{e(image)}" />',
         # The size lets WhatsApp and Facebook show the big picture the first time a link is shared.
         *([] if page.image else ['<meta property="og:image:width" content="1200" />', '<meta property="og:image:height" content="630" />']),
-        f'<meta property="og:image:alt" content="{e(full_title)}" />',
+        f'<meta property="og:image:alt" content="{e(shared_title)}" />',
         f'<meta property="og:locale" content="{ {"te": "te_IN", "kn": "kn_IN"}.get(lang, "en_IN") }" />',
         *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "te" else "te_IN"}" />'] if telugu_town else []),
         *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "kn" else "kn_IN"}" />'] if kannada_page else []),
