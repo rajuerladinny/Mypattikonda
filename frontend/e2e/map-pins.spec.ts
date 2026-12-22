@@ -42,9 +42,17 @@ test("no count under the map until the farther places have arrived", async ({ pa
   await page.goto(url + "&category=schools&radius=5");
   await expect(page.getByTestId("map-loading")).toHaveText("Loading places farther away…");
   await expect(page.getByTestId("map-agree")).toHaveCount(0);
+  await page.evaluate(() => { // every count shown from here on, however briefly
+    const seen: string[] = (window as unknown as { seen: string[] }).seen = [];
+    new MutationObserver(() => {
+      const text = document.querySelector("[data-testid=map-agree]")?.textContent;
+      if (text && seen.at(-1) !== text) seen.push(text);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+  });
   send();
   const { on } = await said(page);
   await expect.poll(() => drawn(page)).toBe(on);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toHaveLength(1); // the first one was right
 });
 
 test("a group opens into pins, and a pin leads to its card and a road route", async ({ page }) => {
