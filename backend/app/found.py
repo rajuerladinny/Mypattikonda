@@ -173,6 +173,7 @@ OFFERED_SECONDS = 600
 
 def offered(db: Session) -> dict[str, set[str]]:
     """Every address in the sitemaps, by town. Kept for ten minutes: there are thousands."""
+    from .main_copy import main_town
     from .routers import pages
 
     global _offered
@@ -180,7 +181,7 @@ def offered(db: Session) -> dict[str, set[str]]:
         towns = {}
         for town in locations.published():
             with locations.using(town):
-                towns[town.slug] = {address(*a.partition("?")[::2]) for p, _ in [*pages._town_pages(db), *pages._area_pages(db)]
+                towns[town.slug] = {address(*a.partition("?")[::2]) for p, _ in [*pages._town_pages(db), *pages._area_pages(db)] if not main_town(db, p)
                                     for a in pages.addresses(town, p)}
         _offered = (monotonic(), towns)
     return _offered[1]
