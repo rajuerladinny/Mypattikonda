@@ -18,7 +18,7 @@ def test_a_search_answered_by_another_list_is_not_missed(client, db):
     from app.routers.community import record_search
 
     with locations.using("pattikonda"):
-        db.add(BusRoute(slug="to-samplepur", origin="Pattikonda", destination="Samplepur", boarding_point="Bus stand", status="published"))
+        db.add(BusRoute(slug="to-samplepur", origin="Pattikonda", destination="Samplepur", boarding_point="Bus stand", operator="Sample", status="published"))
         db.commit()
         record_search(db, "Early Answer", 7, count=0)  # the city's list answers before the directory
     client.get("/api/bus-routes?q=samplepur")
