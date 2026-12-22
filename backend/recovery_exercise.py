@@ -38,7 +38,7 @@ def url(name: str) -> str:
 def env(name: str) -> dict:
     return {**os.environ, "DATABASE_URL": url(name), "SECRET_KEY": "exercise-secret", "DATA_KEY": "exercise-data-key", "RATE_LIMITS_ENABLED": "false",
             "ADMIN_EMAIL": ADMIN["email"], "ADMIN_PASSWORD": ADMIN["password"], "ADMIN_NAME": "SAMPLE Admin", "NEWS_AUTO_REFRESH": "false",
-            "BACKUP_BUCKET": "exercise", "BACKUP_KEEP_DAYS": "30", "FRONTEND_DIST": str(PAGES)}
+            "BACKUP_BUCKET": "exercise", "BACKUP_KEEP_DAYS": "30", **({"FRONTEND_DIST": str(PAGES)} if PAGES.exists() else {})}
 
 
 class Bucket:

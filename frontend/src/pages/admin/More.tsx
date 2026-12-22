@@ -335,7 +335,7 @@ export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       <p className="muted">Every change made by editors, newest first. {isAdmin ? "Admins can undo a change; undo is refused if the item was edited again afterwards." : "Ask an admin to undo a change."}</p>
-      {isAdmin && <div className="field" style={{ maxWidth: 320 }}><label htmlFor="act-who">{ta("Changes made by")}</label>
+      {isAdmin && <div className="field" style={{ maxWidth: 320, marginBottom: 16 }}><label htmlFor="act-who">{ta("Changes made by")}</label>
         <select id="act-who" className="input" value={who} onChange={(e) => setWho(e.target.value)}>
           <option value="">{ta("Everyone")}</option>
           {users.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>}
