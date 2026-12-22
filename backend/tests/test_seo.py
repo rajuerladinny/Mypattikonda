@@ -398,3 +398,21 @@ def test_owner_area_fixes():
                       "places": [{"area": "A Adugodi"}, {"area": "Koramangala"}]})
     assert [loc["name"] for loc in data["localities"]] == ["Adugodi"]
     assert [p["area"] for p in data["places"]] == ["Adugodi", "Koramangala"]
+
+
+def test_home_pages_link_the_other_open_towns_and_keep_the_note_out_of_snippets(client, db, tmp_path, monkeypatch):
+    from sqlalchemy import update
+
+    from app import locations
+    from app.config import get_settings
+    from app.models import Location
+
+    (tmp_path / "index.html").write_text('<!doctype html><html lang="en"><head><title>x</title></head><body><div id="root"></div></body></html>')
+    monkeypatch.setattr(get_settings(), "frontend_dist", str(tmp_path))
+    db.execute(update(Location).where(Location.slug == "adoni").values(status="published"))
+    db.commit()
+    locations.refresh(db)
+    home, adoni = client.get("/").text, client.get("/adoni/").text
+    assert '<a href="/adoni/">Adoni</a>' in home and '<a href="/">Pattikonda</a>' in adoni
+    assert "/kurnool/" not in home  # a draft stays unlisted
+    assert "<div data-nosnippet><p>mana-ooru.com is an independent site" in client.get("/about").text + home

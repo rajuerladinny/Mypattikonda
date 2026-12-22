@@ -1476,7 +1476,8 @@ INDEPENDENT = {
 
 
 def _independent(lang: str) -> str:
-    return f"<p>{e(INDEPENDENT.get(lang, INDEPENDENT['en']))}</p>"
+    # data-nosnippet: Google used to quote this note under every result instead of what the page is about.
+    return f"<div data-nosnippet><p>{e(INDEPENDENT.get(lang, INDEPENDENT['en']))}</p></div>"
 
 
 def _home(page: Page, db: Session, lang: str) -> None:
@@ -1523,6 +1524,11 @@ def _home(page: Page, db: Session, lang: str) -> None:
     if visit:
         bits.append(f"<h2>{e(f'Places to visit near {h.name_en}' if lang != 'te' else f'{h.name_te} దగ్గర దర్శనీయ స్థలాలు')}</h2>"
                     + _place_list(visit, lang))
+    others = [t for t in locations.published() if t.slug != h.slug]
+    if others:  # one step from any town's home page to every other open town, for people and search engines
+        links = "".join(f'<li><a href="{e("/" if t.slug == locations.DEFAULT_SLUG else f"/{t.slug}/")}">{e(t.name_te if lang == "te" and t.second_lang == "te" else t.name_en)}</a></li>'
+                        for t in others)
+        bits.append(f"<h2>{'ఇతర ఊళ్లు' if lang == 'te' else 'Other towns and cities'}</h2><ul>{links}</ul>")
     page.body = "".join(bits)
 
 

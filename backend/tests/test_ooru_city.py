@@ -223,6 +223,9 @@ def test_city_pages_have_no_pattikonda_or_andhra_text(client, db, tmp_path, monk
     _publish(db)
     for path in ("", "market-prices", "schemes", "guides", "journey", "alerts", "holidays", "contact", "today", "places/lalbagh"):
         page = client.get(f"/bengaluru/{path}").text
+        if not path:  # the home page's list of the other open towns names Pattikonda, once, as a link
+            page, lists = re.subn(r'<h2>Other towns and cities</h2><ul><li><a href="/">Pattikonda</a></li></ul>', "", page)
+            assert lists == 1
         hits = re.findall(r"Pattikonda|పత్తికొండ|Andhra|Kurnool|Annadata|Talliki|NTR Bharosa|Tomato price|in English and Telugu", page)
         assert not hits, (path, hits)
     assert "Karnataka government holidays" in client.get("/bengaluru/holidays").text
