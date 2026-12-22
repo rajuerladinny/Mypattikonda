@@ -1345,18 +1345,26 @@ Telugu cities:
 - Migration `0098` adds two tables. Both go with the listing.
 - [ ] Ask real shop owners the price question. Native speakers check the Telugu and Kannada text.
 
-## 22 December 2026 · Your exact location stays on your phone (in review)
+## 22 December 2026 · Your exact location stays on your phone (released, PR #303)
 
 - Finding places near you now sends our server the phone's position rounded to about 100 metres. Before, the whole-city lists, the maps of other towns, "My apartment" and "Ask the directory" sent it exactly, so it could end up in server logs.
 - The distances shown are still exact: the phone works them out itself.
 - The privacy page and the map said the location stays on the phone. They now say what is sent. Marking where a place is still sends the exact spot, because that is what gets saved.
 - [ ] A native speaker checks the new Telugu text.
 
-## 22 December 2026 · M12, part 1: opening a new city (in review)
+## 22 December 2026 · M12, part 1: opening a new city (released, PR #304)
 
 - **City check.** Admin → Mana Ooru towns shows, for each city with a place list, whether its data, coverage, storage and language are ready: places loaded, age of the map data, areas with a page, everyday kinds of places, database room, last backup, and names checked.
 - Publishing a city whose check isn't finished lists what is missing and asks again.
 - **Area names.** A native speaker reads the names on the site and presses Right, or corrects them. The areas with their own page come first. A correction shows at once, needs no new data file and stays after a monthly refresh. An editor account for one city is enough.
 - Migration `0099` adds the `area_names` table.
 - [ ] A native Telugu speaker checks Hyderabad (211 areas with a page), Visakhapatnam (62) and Vijayawada (28); a Kannada speaker checks Bengaluru.
-- Next, part 2: how each city is doing. What people look for and don't find, and how that changes, with small numbers hidden.
+
+## 22 December 2026 · M12, part 2: how each city is doing (in review)
+
+- **How it is doing** (Admin → Stats, for every town and city): visitors each week, searches that found nothing, most wanted searches and kinds of places, and the areas people open. Each number is compared with the same time before.
+- **Small numbers stay hidden.** A search is shown only when it was asked at least 5 times on two different days. A change needs a big enough number on both sides.
+- **Next week's guess is tested first.** It is tried on past weeks and used only when clearly closer than "the same as this week". It needs six complete weeks and at least 30 visitors in each of the last two.
+- **Counting fixed.** A search is now "not found" only when the directory, the city's place list and the bus routes all found nothing. Before, only the directory counted, so a city search with many results could be listed as not found. "Open now" no longer counts the same search again every minute.
+- Phone numbers and e-mail addresses typed into search are no longer kept. Area pages are counted from this release.
+- Searches counted before this release keep the old fault until they are 28 days old; the report looks each one up again and marks it "found now".

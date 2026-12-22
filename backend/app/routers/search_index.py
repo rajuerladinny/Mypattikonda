@@ -72,4 +72,8 @@ def search_index(response: Response, db: Session = Depends(get_db)):
 def city_results(query: city_search.CityQuery, response: Response, db: Session = Depends(get_db)):
     # Keep search terms and optional coordinates out of request URLs and shared caches.
     response.headers["Cache-Control"] = "private, no-store"
-    return {"items": city_search.search(db, query)}
+    items = city_search.search(db, query)
+    from .community import record_search
+
+    record_search(db, query.q, len(items), count=0)
+    return {"items": items}

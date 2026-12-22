@@ -131,7 +131,7 @@ def list_places(
         if feats:
             ids = db.scalars(select(Place.id).where(Place.slug.in_([c.slug for c in feats]))).all()
             bump(db, "featured", ids)
-    if q and offset == 0:
+    if q and offset == 0 and not open_now:  # "Open now" asks again every minute: the same search, not a new one
         from .community import record_search
 
         record_search(db, q, result.total)
@@ -183,7 +183,11 @@ def list_bus_routes(q: str | None = Query(default=None, max_length=120), db: Ses
             | BusRoute.destination_te.ilike(like)
             | BusRoute.boarding_point.ilike(like)
         )
-    return [svc.bus_route_out(r) for r in db.scalars(query).all()]
+    rows = db.scalars(query).all()
+    if q and rows:
+        from .community import record_search
+        record_search(db, q, len(rows), count=0)  # the search itself was counted by /places
+    return [svc.bus_route_out(r) for r in rows]
 
 
 @router.get("/bus-routes/{slug}", response_model=s.BusRouteOut)

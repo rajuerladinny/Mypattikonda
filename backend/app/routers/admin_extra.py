@@ -269,8 +269,8 @@ def stats(days: int = 30, db: Session = Depends(get_db)):
                        .group_by(PageStat.day).order_by(PageStat.day)).all()
     pages = db.execute(select(PageStat.path, func.sum(PageStat.views).label("v")).where(PageStat.day >= since)
                        .group_by(PageStat.path).order_by(func.sum(PageStat.views).desc()).limit(25)).all()
-    searches = db.execute(select(SearchStat.query, func.sum(SearchStat.searches), func.min(SearchStat.results))
-                          .where(SearchStat.day >= since).group_by(SearchStat.query)
+    searches = db.execute(select(SearchStat.query, func.sum(SearchStat.searches), func.max(SearchStat.results))
+                          .where(SearchStat.day >= since).group_by(SearchStat.query).having(func.sum(SearchStat.searches) > 0)
                           .order_by(func.sum(SearchStat.searches).desc()).limit(200)).all()
     rows = [x.SearchRow(query=q, searches=n, results=r) for q, n, r in searches]
     return x.StatsOut(
@@ -288,6 +288,13 @@ def usage_report(days: int = 60, db: Session = Depends(get_db)):
     """Which sections carry this town's visits, and which are quiet (see app/usage.py)."""
     from .. import usage
     return usage.report(db, max(7, min(days, 365)))
+
+
+@router.get("/demand", dependencies=[editor])
+def demand_report(db: Session = Depends(get_db)):
+    """What people look for and don't find, and how visits change from week to week (see app/demand.py)."""
+    from .. import demand
+    return demand.report(db)
 
 
 # ---------- essential numbers ----------

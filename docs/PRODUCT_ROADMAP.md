@@ -111,7 +111,7 @@ Exit when merchants can see only their own data, review promotional drafts and u
 
 ### M12 · Insights and expansion
 
-- [ ] Aggregate demand, unanswered searches and market trends. Evaluate predictions against a simple baseline and suppress small samples.
+- [x] Aggregate demand, unanswered searches and market trends. Evaluate predictions against a simple baseline and suppress small samples: the "How it is doing" report in Stats.
 - [x] Automate city onboarding and language review using the [city checklist](CITY_LAUNCH.md): the city check and the Area names tab.
 
 Exit when each new city passes data, coverage, storage and editorial checks. Publish only after local review.

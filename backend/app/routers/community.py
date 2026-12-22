@@ -169,7 +169,7 @@ def submit_job(data: x.JobIn, db: Session = Depends(get_db)):
 BOT_RE = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless", re.I)
 COUNTED = re.compile(r"^/(|about|shops(/[a-z0-9-]+)?|education(/[a-z0-9-]+)?|cinemas(/[a-z0-9-]+)?|places/[a-z0-9-]+|"
                      r"buses(/[a-z0-9-]+)?|contact|search|market-prices(/[a-z]+)?|share-photos|news(/[a-z]+)?|learn(/[a-z0-9-]+)?|"
-                     r"emergency|services|notices|updates|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|property(/[a-z0-9-]+)?|plots|blood|exams|terms|today|timings|holidays|this-week|trains|pilgrimage|temple-trip|issues(/report)?|tirumala|deadlines|metro|play|quiz|me|photo-contest|get-a-website|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls|help-check|journey|add-place|volunteer|gold|links)/?$")
+                     r"emergency|services|notices|updates|events(/submit)?|jobs(/post)?|map|privacy|weather|doctors|visit(/trips)?(/[a-z0-9-]+)?|temples(/[a-z0-9-]+)?|list-your-shop|board|rentals(/post)?|property(/[a-z0-9-]+)?|plots|blood|exams|terms|today|timings|holidays|this-week|trains|pilgrimage|temple-trip|issues(/report)?|tirumala|deadlines|metro|play|quiz|me|photo-contest|get-a-website|wishes(/[0-9]+)?|schemes(/[a-z0-9-]+)?|towns(/[a-z0-9-]+)?|local-news(/[0-9]+)?|sports(/[a-z0-9-]+)?|offers|advertise|weddings|farmers|farm-hire|banks(/[A-Z0-9]+)?|directory|guides(/[a-z0-9-]+)?|ask(/[0-9]+)?|missing|polls|help-check|journey|add-place|volunteer|gold|links|near(/[a-z0-9-]+){0,2}|neighbourhood)/?$")
 
 
 @router.post("/stats/view", status_code=204, dependencies=[Depends(limit("views", 240, 60))])
@@ -185,19 +185,23 @@ def count_view(data: x.ViewIn, request: Request, db: Session = Depends(get_db)):
         db.commit()
     if not COUNTED.match(path):
         return None
+    path = "/".join(path.split("/")[:3]) if path.startswith("/near/") else path  # an area's lists count for the area
     stmt = insert(PageStat).values(day=svc.local_today(), path=path[:200], views=1)
     db.execute(stmt.on_conflict_do_update(constraint="uq_page_stat", set_={"views": PageStat.views + 1}))
     db.commit()
     return None
 
 
-def record_search(db: Session, query: str, results: int) -> None:
+def record_search(db: Session, query: str, results: int, count: int = 1) -> None:
+    """One search page asks several lists (the directory, the city's places, bus routes). The directory counts the
+    search; the others only add what they found (``count=0``), in whichever order they answer. ``results`` is the most
+    any list found that day, so 0 means nobody found anything. Phone numbers and e-mail addresses are never kept."""
     q = re.sub(r"\s+", " ", query.strip().lower())[:80]
-    if len(q) < 2:
+    if len(q) < 2 or "@" in q or sum(c.isdigit() for c in q) >= 8 or (not count and not results):
         return
-    stmt = insert(SearchStat).values(day=svc.local_today(), query=q, searches=1, results=results)
-    db.execute(stmt.on_conflict_do_update(constraint="uq_search_stat",
-                                          set_={"searches": SearchStat.searches + 1, "results": results}))
+    stmt = insert(SearchStat).values(day=svc.local_today(), query=q, searches=count, results=results)
+    db.execute(stmt.on_conflict_do_update(constraint="uq_search_stat", set_={
+        "searches": SearchStat.searches + count, "results": func.greatest(SearchStat.results, results)}))
     db.commit()
 
 
