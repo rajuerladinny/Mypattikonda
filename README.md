@@ -151,8 +151,8 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the
   emblem (Charminar, Prakasam Barrage, a lighthouse) and temple trips (Kanaka Durga, Simhachalam, Annavaram).
   Launch steps are in [docs/CITY_LAUNCH.md](docs/CITY_LAUNCH.md); Telugu area names wait for a native speaker's check
   in [docs/telugu-review/](docs/telugu-review/).
-- **Outage alarm:** GitHub checks the site every 10 minutes and emails the owner if it stops answering; every
-  morning it also checks the nightly backup, the database size and the `www` redirect
+- **Outage alarm:** Render checks the site every few seconds, restarts it if it stops answering and can email the
+  owner. GitHub checks it from outside when its scheduler allows (often hours apart); every morning it also checks the nightly backup, the database size and the `www` redirect
   ([workflow](.github/workflows/uptime.yml), status at `/api/health/status`).
 - **Database on Render Postgres** since 21 December 2026, restored from the nightly backup after the old host ran
   out of quota.

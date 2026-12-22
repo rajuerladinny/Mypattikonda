@@ -1182,7 +1182,7 @@ Telugu cities:
 - Alerts: one per notice. Publishing again, repeating the same notice within 24 hours or publishing one that has ended sends nothing. A phone that was off isn't told about a cut that is over. Alerts can be turned on, moved to another area or stopped from the feed. Other alerts are kept.
 - Migration 0090 adds `notices.alerted_at` and lets residents report a notice (three reports hide it until an editor checks). Notices already published are marked as alerted.
 - Bengaluru's live traffic feed is not merged in; it stays on the Notices page until its provider's terms are checked. Events do not send alerts on their own yet.
-- Found while reviewing: the outage alarm is set for every 10 minutes, but GitHub ran it only twice on schedule between 21 December 11:47 and 22 December 03:41 UTC. A scheduler that runs on time is still needed.
+- Found while reviewing: the outage alarm is set for every 10 minutes, but GitHub ran it only twice on schedule between 21 December 11:47 and 22 December 03:41 UTC. See the outage alarm section below.
 
 ## 22 December 2026 · "Is it just me?" and "Power is back" (in review)
 
@@ -1192,3 +1192,12 @@ Telugu cities:
 - The Notices page and other pages still follow the notice's own end time. Editors see the answers in the notices table and decide.
 - Migration 0091 adds `outage_answers`: keyed hashes of the phone and connection, no location, deleted after 7 days (listed on the Privacy page).
 - The buttons need a published notice. A cut nobody has reported still goes through "Report a problem" and an editor.
+
+## 22 December 2026 · Outage alarm, corrected (in review)
+
+- GitHub can't be relied on for a 10-minute check: it skips most scheduled runs. Its docs say scheduled runs can be delayed or dropped.
+- Render's own health check is the main alarm. It is free, asks `/api/health` every 5 seconds and restarts the site when it fails. Render's event list shows it caught two stalls on 22 December (00:56 and 01:06 UTC, about 30 seconds each).
+- GitHub stays as a free second look from outside, three times an hour at best, plus the morning backup, size and redirect check.
+- A paid Render job every 10 minutes (minimum about $1 a month) was considered and left out to keep costs down.
+- [ ] Owner: check that Render's failure emails are on and that the two 22 December failures arrived.
+- [ ] Find why the site stalled. The 01:06 stall came during a burst of visits to many `/near/` area pages, probably a crawler; the 00:56 one is unexplained.
