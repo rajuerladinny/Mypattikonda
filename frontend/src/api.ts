@@ -91,6 +91,7 @@ export interface PlaceDetail extends PlaceCard {
   source: string | null;
   last_checked: string | null;
   upi_id?: string | null;
+  stock_pilot?: boolean;
   upi_link?: string | null;
   confirmed_by_residents?: boolean;
   residents_fix_phone?: boolean;
