@@ -35,6 +35,18 @@ test("map pins match the list for the same category, distance and place type", a
   await expect.poll(async () => await drawn(page) === (await said(page)).on).toBe(true);
 });
 
+test("no count under the map until the farther places have arrived", async ({ page }) => {
+  let send = () => {};
+  const held = new Promise<void>(done => { send = done; });
+  await page.route("**/assets/area-far*", async r => { await held; await r.continue(); });
+  await page.goto(url + "&category=schools&radius=5");
+  await expect(page.getByTestId("map-loading")).toHaveText("Loading places farther away…");
+  await expect(page.getByTestId("map-agree")).toHaveCount(0);
+  send();
+  const { on } = await said(page);
+  await expect.poll(() => drawn(page)).toBe(on);
+});
+
 test("a group opens into pins, and a pin leads to its card and a road route", async ({ page }) => {
   await page.goto(url + "&category=pharmacies&radius=3");
   await expect(page.locator(".map-pin, .map-group").first()).toBeVisible();
