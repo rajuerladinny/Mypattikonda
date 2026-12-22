@@ -4,6 +4,14 @@
 
 const SEEN = "mana-ooru-seen";
 
+/** What this phone did for the town: answered about an issue, had a report shown, said it was fixed, offered help. */
+export type Good = "answered" | "listed" | "fixed" | "help";
+const GOOD = (slug: string) => `mana-ooru-good:${slug}`;
+export function markGood(slug: string, what: Good) {
+  const all = read<string[]>(GOOD(slug), []);
+  if (!all.includes(what)) try { localStorage.setItem(GOOD(slug), JSON.stringify([...all, what])); } catch { /* private mode */ }
+}
+
 /** Remember which sections this phone has opened (first part of the address only). */
 export function markSeen(pathname: string) {
   const head = pathname.split("/")[1] ?? "";
@@ -22,7 +30,7 @@ type PadhamDay = { seconds: number; hints: number };
 export interface Progress {
   solved: number; streak: number; best: number; noHints: number; fastest: number | null;
   quizzes: number; quizPerfect: number; quizBest: number; quizAverage: number | null;
-  seen: number; voted: number; shown: number; wins: number;
+  seen: number; voted: number; shown: number; wins: number; good: string[];
 }
 
 export type Contest = { voted_weeks: number; shown: number; wins: unknown[] } | null;
@@ -41,12 +49,15 @@ export function progress(slug: string, contest: Contest): Progress {
     quizAverage: quiz.length ? Math.round((quiz.reduce((a, b) => a + b, 0) / quiz.length) * 10) / 10 : null,
     seen: read<string[]>(SEEN, []).length,
     voted: contest?.voted_weeks ?? 0, shown: contest?.shown ?? 0, wins: contest?.wins.length ?? 0,
+    good: read<string[]>(GOOD(slug), []),
   };
 }
 
-export type Group = "padham" | "quiz" | "contest" | "explore";
+export type Group = "padham" | "quiz" | "contest" | "explore" | "issues";
 export interface Badge { id: string; group: Group; emoji: string; en: string; te: string; kn: string;
   how: [string, string, string]; points: number; have: (p: Progress) => number; need: number }
+
+const did = (what: Good) => (p: Progress) => (p.good.includes(what) ? 1 : 0);
 
 export const BADGES: Badge[] = [
   { id: "first-word", group: "padham", emoji: "🧩", en: "First word", te: "మొదటి పదం", kn: "ಮೊದಲ ಪದ", how: ["Solve one Padham", "ఒక పదం పూర్తి చేయండి", "ಒಂದು ಪದ ಬಿಡಿಸಿ"], points: 10, have: (p) => p.solved, need: 1 },
@@ -63,6 +74,10 @@ export const BADGES: Badge[] = [
   { id: "champion", group: "contest", emoji: "🏆", en: "Champion", te: "విజేత", kn: "ವಿಜೇತ", how: ["Win a weekly photo contest", "వారపు ఫోటో పోటీ గెలవండి", "ವಾರದ ಫೋಟೋ ಸ್ಪರ್ಧೆ ಗೆಲ್ಲಿ"], points: 60, have: (p) => p.wins, need: 1 },
   { id: "explorer", group: "explore", emoji: "🧭", en: "Explorer", te: "అన్వేషకులు", kn: "ಅನ್ವೇಷಕ", how: ["Open 10 different sections", "10 విభాగాలు తెరవండి", "10 ವಿಭಾಗ ತೆರೆಯಿರಿ"], points: 15, have: (p) => p.seen, need: 10 },
   { id: "guide", group: "explore", emoji: "🗺️", en: "Town guide", te: "ఊరి గైడ్", kn: "ಊರಿನ ಗೈಡ್", how: ["Open 25 different sections", "25 విభాగాలు తెరవండి", "25 ವಿಭಾಗ ತೆರೆಯಿರಿ"], points: 30, have: (p) => p.seen, need: 25 },
+  { id: "good-neighbour", group: "issues", emoji: "👀", en: "Good neighbour", te: "మంచి పొరుగు", kn: "ಒಳ್ಳೆಯ ನೆರೆಯವರು", how: ["Say what you see on a local issue", "ఒక స్థానిక సమస్యపై మీరు చూసింది చెప్పండి", "ಒಂದು ಸ್ಥಳೀಯ ಸಮಸ್ಯೆ ಬಗ್ಗೆ ನೀವು ಕಂಡದ್ದು ತಿಳಿಸಿ"], points: 10, have: did("answered"), need: 1 },
+  { id: "spoke-up", group: "issues", emoji: "📣", en: "Spoke up", te: "గొంతు విప్పారు", kn: "ದನಿ ಎತ್ತಿದವರು", how: ["Have a report checked and shown", "మీ నివేదిక సరిచూసి చూపిస్తే", "ನಿಮ್ಮ ವರದಿ ಪರಿಶೀಲಿಸಿ ತೋರಿಸಿದಾಗ"], points: 15, have: did("listed"), need: 1 },
+  { id: "follow-up", group: "issues", emoji: "✅", en: "Saw it through", te: "చివరిదాకా చూశారు", kn: "ಕೊನೆವರೆಗೆ ನೋಡಿದವರು", how: ["Tell us when your issue is fixed", "మీ సమస్య సరైనప్పుడు చెప్పండి", "ನಿಮ್ಮ ಸಮಸ್ಯೆ ಸರಿಯಾದಾಗ ತಿಳಿಸಿ"], points: 15, have: did("fixed"), need: 1 },
+  { id: "helping-hand", group: "issues", emoji: "🤝", en: "Helping hand", te: "సహాయ హస్తం", kn: "ಸಹಾಯ ಹಸ್ತ", how: ["Offer to come to a help day", "సహాయ దినానికి వస్తానని చెప్పండి", "ಸಹಾಯ ದಿನಕ್ಕೆ ಬರುತ್ತೇನೆ ಎನ್ನಿ"], points: 20, have: did("help"), need: 1 },
 ];
 
 export const LEVELS = [
@@ -73,7 +88,7 @@ export const LEVELS = [
 ];
 
 export function clearMine(slug: string) {
-  for (const k of [SEEN, `mana-ooru-padham:${slug}`, `mana-ooru-padham:${slug}:en`, `mana-ooru-quiz:${slug}`, `mana-ooru-quiz-history:${slug}`]) {
+  for (const k of [SEEN, GOOD(slug), `mana-ooru-padham:${slug}`, `mana-ooru-padham:${slug}:en`, `mana-ooru-quiz:${slug}`, `mana-ooru-quiz-history:${slug}`]) {
     try { localStorage.removeItem(k); } catch { /* private mode */ }
   }
 }

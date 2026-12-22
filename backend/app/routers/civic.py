@@ -10,26 +10,29 @@ from __future__ import annotations
 
 import re
 import secrets
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from .. import locations
+from .. import locations, push
 from .. import services as svc
 from ..auth import require_editor
+from ..civic_alerts import tell_sender
 from ..db import get_db
-from ..models import CivicAnswer, CivicIssue, CivicUpdate, Town
+from ..models import CivicAlert, CivicAnswer, CivicHelpDay, CivicHelper, CivicIssue, CivicUpdate, Poll, Town
 from ..ratelimit import limit
 from ..security import key_hash, new_key, seal, unseal
 from ..storage import MAX_UPLOAD_BYTES, get_storage, process_upload
 from ..towns import public_town_id, town_ref
 from .autofill import DEVICE, _net, _voter
+from .ask import poll_out
 from .community2 import _drop_photo, _photo
+from .push import Keys
 
 router = APIRouter(prefix="/api", tags=["local issues"])
 editor = Depends(require_editor)
@@ -41,6 +44,8 @@ FIXED_SHOWN = timedelta(days=30)
 QUIET = timedelta(days=60)      # nobody has said anything for this long: the page says so
 LISTED = timedelta(days=180)    # and after this long it leaves the list
 MAX_ITEMS = 100
+HELP_KINDS = ("garbage", "footpath", "other")  # nothing with wires, traffic, water mains, drains or falling branches
+HELP_AHEAD = timedelta(days=60)
 _LINK = re.compile(r"https?://|www\.", re.I)
 _PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 
@@ -114,13 +119,25 @@ def _update_out(u: CivicUpdate) -> dict:
     return {"by": u.by, "kind": u.kind, "office": u.office, "body": u.body, "source": u.source, "source_url": u.source_url, "at": u.at}
 
 
+def _help_out(i: CivicIssue) -> dict | None:
+    """The help day until it is over. It is off once an editor calls it off or the issue is fixed."""
+    d = i.help_day
+    if not d or d.on_date < svc.local_today():
+        return None
+    return {"on_date": d.on_date, "start": d.start.strftime("%H:%M"), "meet": d.meet, "note": d.note,
+            "off": d.cancelled or i.status == "fixed", "coming": len(d.helpers)}
+
+
 def _out(i: CivicIssue, said: dict, now: datetime) -> dict:
     return {"id": i.id, "kind": i.kind, "place": i.place, "details": i.details, "lang": i.lang, "area": town_ref(i.town), "status": i.status,
             "spot": {"latitude": i.latitude, "longitude": i.longitude} if i.latitude is not None else None,
             "photo": _photo(i.photo_key, i.photo_variants, i.photo_width, i.photo_height),
             "published_at": i.published_at, "active_at": i.active_at, "fixed_at": i.closed_at if i.status == "fixed" else None,
             "quiet": i.status == "published" and i.active_at < now - QUIET,
-            "neighbours": said, "updates": [_update_out(u) for u in i.updates]}
+            "neighbours": said, "updates": [_update_out(u) for u in i.updates], "help": _help_out(i)}
+
+
+_WITH = (selectinload(CivicIssue.updates), selectinload(CivicIssue.help_day).selectinload(CivicHelpDay.helpers))
 
 
 def _listed(now: datetime):
@@ -133,7 +150,7 @@ def list_issues(area: str | None = Query(default=None, max_length=80, pattern=r"
                 db: Session = Depends(get_db)):
     """Open issues, newest word first, then the ones fixed in the last 30 days. ``area`` keeps that area's and the whole town's."""
     now = svc.local_now()
-    q = select(CivicIssue).where(_listed(now)).options(selectinload(CivicIssue.updates))
+    q = select(CivicIssue).where(_listed(now)).options(*_WITH)
     if area:
         tid = db.scalar(select(Town.id).where(Town.slug == area, Town.status == "published"))
         if tid is None:
@@ -217,6 +234,29 @@ def answer_issue(iid: int, data: AnswerIn, request: Request, db: Session = Depen
     return _answers(db, [i])[iid]
 
 
+class HelpIn(BaseModel):
+    device: str = Field(min_length=8, max_length=64, pattern=DEVICE)
+    coming: bool
+
+
+@router.post("/issues/{iid}/help", dependencies=[Depends(limit("civic-help", 30, 3600))])
+def join_help(iid: int, data: HelpIn, db: Session = Depends(get_db)):
+    """"I'll come", or not after all. Only a count is kept and shown."""
+    i = db.scalar(select(CivicIssue).where(CivicIssue.id == iid, _listed(svc.local_now())))
+    d = _help_out(i) if i else None
+    if not d or d["off"]:
+        raise HTTPException(404, "This help day is over or called off.")
+    voter, day = _voter(data.device), i.help_day
+    if data.coming:
+        db.execute(insert(CivicHelper).values(day_id=day.id, voter_hash=voter, location_id=i.location_id)
+                   .on_conflict_do_nothing(constraint="uq_civic_helpers_voter"))
+    else:
+        db.execute(delete(CivicHelper).where(CivicHelper.day_id == day.id, CivicHelper.voter_hash == voter))
+    db.commit()
+    db.refresh(day)
+    return _help_out(i)
+
+
 # ---------- the sender's own report ----------
 
 class MineIn(BaseModel):
@@ -242,6 +282,12 @@ class StateIn(MineIn):
     fixed: bool
 
 
+class AlertIn(MineIn):
+    endpoint: str = Field(min_length=10, max_length=1000)
+    keys: Keys
+    lang: Literal["en", "te", "kn"] = "en"
+
+
 def _mine(data: MineIn, db: Session) -> CivicIssue:
     i = db.scalar(select(CivicIssue).where(CivicIssue.reference == data.reference.strip().upper()).with_for_update(of=CivicIssue))
     if not i or not secrets.compare_digest(i.manage_hash, key_hash(data.key.strip())):
@@ -251,7 +297,8 @@ def _mine(data: MineIn, db: Session) -> CivicIssue:
 
 def _mine_out(i: CivicIssue, db: Session) -> dict:
     return {**_out(i, _answers(db, [i])[i.id], svc.local_now()), "reference": i.reference, "editor_note": i.editor_note, "sent_at": i.created_at,
-            "complaint_number": unseal(i.complaint_sealed) if i.complaint_sealed else None, "has_contact": bool(i.contact_sealed), "offices": offices()}
+            "complaint_number": unseal(i.complaint_sealed) if i.complaint_sealed else None, "has_contact": bool(i.contact_sealed), "offices": offices(),
+            "alert": db.scalar(select(CivicAlert.id).where(CivicAlert.issue_id == i.id)) is not None}
 
 
 def _forget_photo(i: CivicIssue) -> tuple:
@@ -278,6 +325,8 @@ def correct_issue(data: CorrectIn, db: Session = Depends(get_db)):
     place, details = _clean(data.place, 3, "Where"), _clean(data.details, 10, "Details")
     if data.kind != i.kind or place != i.place:  # neighbours answered about something else
         db.execute(delete(CivicAnswer).where(CivicAnswer.issue_id == i.id))
+        if i.help_day:
+            i.help_day.cancelled = True
     i.kind, i.place, i.details, i.town_id = data.kind, place, details, public_town_id(db, data.area)
     if data.remove_spot:
         i.latitude = i.longitude = None
@@ -312,6 +361,26 @@ def my_state(data: StateIn, db: Session = Depends(get_db)):
     if (i.status == "fixed") != data.fixed:
         _set_fixed(i, data.fixed, "resident", svc.local_now())
         db.commit()
+    return _mine_out(i, db)
+
+
+@router.post("/issues/mine/alerts", dependencies=mine_limit)
+def alert_on(data: AlertIn, db: Session = Depends(get_db)):
+    """Tell this phone what editors and offices do with the report. A second phone takes the first one's place."""
+    if not push.allowed_endpoint(data.endpoint):
+        raise HTTPException(422, "This browser's push service isn't supported.")
+    i = _mine(data, db)
+    db.execute(delete(CivicAlert).where(CivicAlert.issue_id == i.id))
+    db.add(CivicAlert(issue_id=i.id, endpoint=data.endpoint, p256dh=data.keys.p256dh, auth=data.keys.auth, lang=data.lang))
+    db.commit()
+    return _mine_out(i, db)
+
+
+@router.post("/issues/mine/alerts/off", dependencies=mine_limit)
+def alert_off(data: MineIn, db: Session = Depends(get_db)):
+    i = _mine(data, db)
+    db.execute(delete(CivicAlert).where(CivicAlert.issue_id == i.id))
+    db.commit()
     return _mine_out(i, db)
 
 
@@ -369,7 +438,7 @@ def waiting(db: Session) -> int:
 @router.get("/admin/issues", dependencies=[editor])
 def admin_issues(db: Session = Depends(get_db)):
     order = case((CivicIssue.status == "review", 0), (CivicIssue.status == "published", 1), else_=2)
-    rows = list(db.scalars(select(CivicIssue).options(selectinload(CivicIssue.updates)).order_by(order, CivicIssue.active_at.desc()).limit(300)))
+    rows = list(db.scalars(select(CivicIssue).options(*_WITH).order_by(order, CivicIssue.active_at.desc()).limit(300)))
     said, now = _answers(db, rows), svc.local_now()
     return {"offices": offices(), "items": [
         {**_out(i, said[i.id], now), "reference": i.reference, "rev": i.rev, "sent_at": i.created_at, "editor_note": i.editor_note,
@@ -378,7 +447,7 @@ def admin_issues(db: Session = Depends(get_db)):
 
 
 @router.post("/admin/issues/{iid}/publish", status_code=204, dependencies=[editor])
-def publish_issue(iid: int, data: PublishIn, db: Session = Depends(get_db)):
+def publish_issue(iid: int, data: PublishIn, after: BackgroundTasks, db: Session = Depends(get_db)):
     i = _any(iid, db)
     if i.rev != data.rev:
         raise HTTPException(409, "The sender changed this report since you opened it. Read it again first.")
@@ -392,19 +461,21 @@ def publish_issue(iid: int, data: PublishIn, db: Session = Depends(get_db)):
     i.status, i.editor_note, i.closed_at, i.published_at = "published", None, None, i.published_at or now
     _say(i, "resident" if again else "editor", "corrected" if again else "published", now)
     db.commit()
+    after.add_task(tell_sender, iid, "published")
     _drop_photo(*old)
 
 
 @router.post("/admin/issues/{iid}/return", status_code=204, dependencies=[editor])
-def return_issue(iid: int, data: ReturnIn, db: Session = Depends(get_db)):
+def return_issue(iid: int, data: ReturnIn, after: BackgroundTasks, db: Session = Depends(get_db)):
     """Send it back with a reason only the sender sees. They can correct it and send it again."""
     i = _any(iid, db)
     i.status, i.editor_note, i.closed_at = "returned", data.note.strip(), svc.local_now()
     db.commit()
+    after.add_task(tell_sender, iid, "returned")
 
 
 @router.post("/admin/issues/{iid}/say", status_code=204, dependencies=[editor])
-def say_issue(iid: int, data: SayIn, db: Session = Depends(get_db)):
+def say_issue(iid: int, data: SayIn, after: BackgroundTasks, db: Session = Depends(get_db)):
     i = _any(iid, db)
     if i.status not in ("published", "fixed"):
         raise HTTPException(409, "Publish the report first.")
@@ -413,11 +484,77 @@ def say_issue(iid: int, data: SayIn, db: Session = Depends(get_db)):
         raise HTTPException(422, "Say where the office said this: a letter, its website, or who told you and when.")
     more = {"body": data.body.strip(), "source": source, "source_url": data.source_url}
     now = svc.local_now()
-    if data.fixed is not None and data.fixed != (i.status == "fixed"):
+    turned = data.fixed is not None and data.fixed != (i.status == "fixed")
+    if turned:
         _set_fixed(i, data.fixed, data.by, now, **more)
     else:
         _say(i, data.by, "note", now, **more)
     db.commit()
+    after.add_task(tell_sender, iid, "fixed" if turned and data.fixed else data.by)
+
+
+class HelpDayIn(BaseModel):
+    on_date: date
+    start: time
+    meet: str = Field(max_length=160)
+    note: str | None = Field(default=None, max_length=400)
+
+
+@router.post("/admin/issues/{iid}/help", status_code=204, dependencies=[editor])
+def set_help_day(iid: int, data: HelpDayIn, after: BackgroundTasks, db: Session = Depends(get_db)):
+    """One help day at a time. A new one starts its count again, because people agreed to another day."""
+    i = _any(iid, db)
+    if i.status != "published":
+        raise HTTPException(409, "Only an open issue on the site can have a help day.")
+    if i.kind not in HELP_KINDS:
+        raise HTTPException(422, "This kind of problem isn't safe for volunteers. It needs the office.")
+    today = svc.local_today()
+    if not today < data.on_date <= today + HELP_AHEAD:
+        raise HTTPException(422, "Choose a day from tomorrow, within 60 days.")
+    meet = _clean(data.meet, 3, "Where to meet")
+    note = _clean(data.note, 3, "Note") if data.note and data.note.strip() else None
+    if i.help_day:
+        db.delete(i.help_day)
+        db.flush()
+    db.add(CivicHelpDay(issue_id=i.id, on_date=data.on_date, start=data.start, meet=meet, note=note, cancelled=False))
+    i.active_at = svc.local_now()
+    db.commit()
+    after.add_task(tell_sender, iid, "help")
+
+
+@router.post("/admin/issues/{iid}/help/cancel", status_code=204, dependencies=[editor])
+def cancel_help_day(iid: int, db: Session = Depends(get_db)):
+    """It stays on the page as called off until its day has passed, for those who said they would come."""
+    i = _any(iid, db)
+    if not i.help_day:
+        raise HTTPException(404, "There is no help day.")
+    i.help_day.cancelled = True
+    db.commit()
+
+
+class IssuePollIn(BaseModel):
+    issues: list[int] = Field(min_length=2, max_length=6)
+    closes_on: date
+
+
+@router.post("/admin/issues/poll", status_code=201, dependencies=[editor])
+def ask_which_first(data: IssuePollIn, db: Session = Depends(get_db)):
+    """A town poll on which open issue matters most. The poll keeps only the issues' numbers, so a withdrawn report's words
+    leave the poll too (see ask.poll_out)."""
+    ids = list(dict.fromkeys(data.issues))
+    today = svc.local_today()
+    if not today <= data.closes_on <= today + timedelta(days=30):
+        raise HTTPException(422, "Choose a closing day within 30 days.")
+    found = set(db.scalars(select(CivicIssue.id).where(CivicIssue.id.in_(ids), CivicIssue.status == "published")))
+    if len(ids) < 2 or found != set(ids):
+        raise HTTPException(422, "Choose at least two issues that are open on the site.")
+    kn = locations.here().second_lang == "kn"
+    p = Poll(question_en="Which of these should be fixed first?",
+             question_te="ಇವುಗಳಲ್ಲಿ ಮೊದಲು ಯಾವುದು ಸರಿಯಾಗಬೇಕು?" if kn else "వీటిలో ముందు ఏది సరిచేయాలి?",
+             options=[{"issue": n} for n in ids], closes_on=data.closes_on, status="published", published_at=svc.local_now())
+    db.add(p)
+    db.commit()
+    return poll_out(db, p)
 
 
 @router.delete("/admin/issues/{iid}", status_code=204, dependencies=[editor])

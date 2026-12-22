@@ -5,6 +5,7 @@ import { ApiError, request } from "../api";
 import { ReportButton, ShareButton } from "../components/Share";
 import { TownSelect, type TownRef } from "../components/TownSelect";
 import { useShrunkPhoto } from "../components/photoShrink";
+import { PollCard, type Poll } from "../components/PollCard";
 import { useLang } from "../i18n";
 import { formatDate, telHref, timeAgo, useTitle } from "../util";
 import { NotFound } from "./NotFound";
@@ -278,16 +279,11 @@ export function ReportMissing() {
 
 /* ---------- polls ---------- */
 
-interface Poll { id: number; question_en: string; question_te: string | null; options: { en: string; te?: string | null }[]; closes_on: string; closed: boolean; voted: number | null; counts: number[] | null; total: number | null }
-
 export function Polls() {
-  const { pick, locale } = useLang();
+  const { pick } = useLang();
   const title = pick("Town polls", "ఊరి అభిప్రాయ సేకరణ");
   useTitle(title);
-  const qc = useQueryClient();
   const q = useQuery({ queryKey: ["polls"], queryFn: () => request<Poll[]>("/polls") });
-  const vote = useMutation({ mutationFn: (v: { id: number; option: number }) => request<Poll>(`/polls/${v.id}/vote`, { body: { option: v.option } }),
-    onSuccess: (p) => qc.setQueryData<Poll[]>(["polls"], (old) => old?.map((x) => (x.id === p.id ? p : x))) });
   return (
     <div className="wrap" style={{ maxWidth: 760 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {title}</nav>
@@ -296,30 +292,7 @@ export function Polls() {
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {q.data?.length === 0 && <p className="panel panel-mist">{pick("No polls right now.", "ప్రస్తుతం అభిప్రాయ సేకరణలు లేవు.")}</p>}
       <ul className="m-0 grid list-none gap-4 p-0">
-        {q.data?.map((p) => (
-          <li key={p.id} className="panel">
-            <h2 className="mt-0 text-xl">{pick(p.question_en, p.question_te)}</h2>
-            {p.counts ? (
-              <ul className="m-0 grid list-none gap-2 p-0">
-                {p.options.map((o, i) => {
-                  const pct = p.total ? Math.round((p.counts![i] / p.total) * 100) : 0;
-                  return (
-                    <li key={i} className="relative overflow-hidden rounded-2xl border border-clay bg-cream px-4 py-3">
-                      <span aria-hidden="true" className={`absolute inset-y-0 left-0 ${p.voted === i ? "bg-leaf-100" : "bg-sand"}`} style={{ width: `${pct}%` }} />
-                      <span className="relative flex justify-between gap-2"><span>{p.voted === i && "✔ "}{pick(o.en, o.te)}</span><strong>{pct}%</strong></span>
-                    </li>);
-                })}
-              </ul>
-            ) : (
-              <div className="grid gap-2">
-                {p.options.map((o, i) => <button key={i} type="button" className="btn btn-secondary !justify-start" disabled={vote.isPending} onClick={() => vote.mutate({ id: p.id, option: i })}>{pick(o.en, o.te)}</button>)}
-              </div>
-            )}
-            <p className="small muted mb-0 mt-3">{p.closed ? pick("Closed", "ముగిసింది") : pick(`Open until ${formatDate(p.closes_on, locale)}`, `${formatDate(p.closes_on, locale)} వరకు`)}
-              {p.total != null && ` · ${pick(`${p.total} votes`, `${p.total} ఓట్లు`)}`}</p>
-            {vote.isError && <p className="error-box" role="alert">{vote.error.message}</p>}
-          </li>
-        ))}
+        {q.data?.map((p) => <li key={p.id}><PollCard p={p} /></li>)}
       </ul>
     </div>
   );

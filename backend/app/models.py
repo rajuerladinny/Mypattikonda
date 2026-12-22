@@ -2629,6 +2629,7 @@ class CivicIssue(LocationScoped, TimestampMixin, Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # fixed, or sent back
     updates: Mapped[list["CivicUpdate"]] = relationship(cascade="all, delete-orphan", passive_deletes=True,
                                                         order_by="CivicUpdate.id")
+    help_day: Mapped["CivicHelpDay | None"] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
 
 class CivicUpdate(LocationScoped, Base):
@@ -2664,3 +2665,42 @@ class CivicAnswer(LocationScoped, Base):
     voter_hash: Mapped[str] = mapped_column(String(64))
     ip_hash: Mapped[str] = mapped_column(String(64))
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CivicAlert(LocationScoped, Base):
+    """The phone that asked to hear what editors and offices do with its own report. One per report; it goes with the report."""
+
+    __tablename__ = "civic_alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    issue_id: Mapped[int] = mapped_column(ForeignKey("civic_issues.id", ondelete="CASCADE"), unique=True)
+    endpoint: Mapped[str] = mapped_column(Text)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    lang: Mapped[str] = mapped_column(String(2))
+
+
+class CivicHelpDay(LocationScoped, Base):
+    """A day an editor sets for neighbours to help with an issue that is safe to help with, such as clearing litter."""
+
+    __tablename__ = "civic_help_days"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    issue_id: Mapped[int] = mapped_column(ForeignKey("civic_issues.id", ondelete="CASCADE"), unique=True)
+    on_date: Mapped[date] = mapped_column(Date)
+    start: Mapped[time] = mapped_column(Time)
+    meet: Mapped[str] = mapped_column(String(160))
+    note: Mapped[str | None] = mapped_column(String(400))
+    cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    helpers: Mapped[list["CivicHelper"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+
+class CivicHelper(LocationScoped, Base):
+    """"I'll come" from one phone. Only a keyed hash, so nobody can see who is coming."""
+
+    __tablename__ = "civic_helpers"
+    __table_args__ = (UniqueConstraint("day_id", "voter_hash", name="uq_civic_helpers_voter"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day_id: Mapped[int] = mapped_column(ForeignKey("civic_help_days.id", ondelete="CASCADE"))
+    voter_hash: Mapped[str] = mapped_column(String(64))

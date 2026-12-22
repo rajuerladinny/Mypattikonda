@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M9 · Temple trips. M8 waits for its first real shop. M10 · Local issues is in progress.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M9 · Temple trips. M8 waits for its first real shop. M10, part 2 · Taking part is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1290,7 +1290,7 @@ Telugu cities:
 - In cities, the menu with every link was wider than a 1280 px screen: always, if all sections had content, and briefly while the page loaded. "Change town" could break into one letter a line. It showed up as a failed check on #297.
 - Cities now leave Temples and Places to visit out of the computer menu when it would be too long. The footer and the phone menu still list them. A test fills every section and checks Bengaluru, Visakhapatnam and Pattikonda.
 
-## 22 December 2026 · M10, part 1: local issues (in review)
+## 22 December 2026 · M10, part 1: local issues (released)
 
 - New page `/issues` for things that stay broken: streetlights, garbage, roads, drains, leaks, footpaths and trees. The existing `/report` form stays for short power and water cuts; each page links to the other.
 - An editor checks every report before it shows (editor tab "Local issues", also on Today's list). They can publish, publish without the photo or map spot, or send it back with a reason only the sender sees.
@@ -1302,4 +1302,14 @@ Telugu cities:
 - The official links came from web search results, because the sites are blocked from the build machine.
 - Also fixed: in Telugu, the top menu of smaller towns was slightly too wide for a 1280 px laptop when the weather showed. Those towns now leave "Visit" out of the laptop bar; the footer still has it.
 - [ ] Open the official links from a phone. Native speakers check the Telugu and Kannada text.
-- [ ] Part 2: volunteers, polls on issues, contribution badges, and a phone alert when a report changes.
+
+## 22 December 2026 · M10, part 2: taking part (in review)
+
+- **Phone alert.** Under "My reports" the sender can ask to be told when an editor publishes the report, asks a question, adds an update or an office's reply, sets a help day, or marks it fixed. Their own steps and neighbours' answers send nothing. The lock-screen text names neither the place nor the problem.
+- **Help days.** An editor can set a day, time and meeting place on an open issue. Only garbage, footpath and "something else" allow it; anything with wires, traffic, water mains, drains or trees needs the office. Neighbours tap "I'll come". Only a count is kept: no names or numbers. A cancelled day stays on the page as "off" until its date has passed.
+- **Polls on issues.** An editor picks 2 to 6 open issues and the town votes on which to fix first. It uses the existing polls, shows on `/issues` and `/polls`, and says it is not an office's decision. The poll stores only issue numbers, so a withdrawn report's words leave the poll too.
+- **Badges.** Four new ones under "My badges": Good neighbour, Spoke up, Saw it through and Helping hand. Like the others they stay on the phone. Each needs one action, so there is no reward for tapping many times.
+- Also fixed: the poll's closing date and vote count now show in Kannada.
+- Migration `0096` adds three tables. All of it is deleted with the report.
+- [ ] Try the alert on a real phone, including an iPhone.
+- [ ] Polls count one vote per internet connection, so people sharing one share a vote. Decide whether to count per phone instead.

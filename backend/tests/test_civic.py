@@ -1,12 +1,14 @@
 """Local issues: moderation, the sender's own controls, neighbours' answers, and keeping an office's word apart."""
 import io
+import json
 from datetime import timedelta
 
+import pytest
 from PIL import Image
 from sqlalchemy import select
 
-from app import retention, services as svc
-from app.models import CivicAnswer, CivicIssue, CivicUpdate
+from app import push, retention, services as svc
+from app.models import CivicAlert, CivicAnswer, CivicHelpDay, CivicHelper, CivicIssue, CivicUpdate, Poll
 from app.storage import get_storage
 
 FORM = {"kind": "streetlight", "place": "Ward 4, near the bus stand", "details": "Three lights in a row have been off since Monday.",
@@ -203,3 +205,111 @@ def test_page_titles_and_private_pages(db):
     from app import seo
     listing, mine = seo.build("/issues", db, "en"), seo.build("/issues/mine", db, "en")
     assert "Local issues" in listing.title and mine.noindex and "issues" in seo.PAGES
+
+
+# ---------- part 2: alerts, help days and polls ----------
+
+FCM = "https://fcm.googleapis.com/fcm/send/"
+PHONE = {"endpoint": FCM + "sender", "keys": {"p256dh": "B" + "x" * 86, "auth": "authsecret123"}, "lang": "te"}
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    calls = []
+    monkeypatch.setattr(push, "webpush", lambda sub, data=None, **kw: calls.append((sub["endpoint"][len(FCM):], json.loads(data))))
+    return calls
+
+
+def test_the_sender_hears_of_what_others_do_and_not_of_their_own_steps(client, editor, db, sent):
+    mine = send(client)
+    on = "/api/issues/mine/alerts"
+    assert client.post(on, json={**mine, **PHONE, "key": "wrong-key-wrong"}).status_code == 404
+    assert client.post(on, json={**mine, **PHONE, "endpoint": "https://example.com/hook"}).status_code == 422
+    for name in ("old-phone", "sender"):  # the second phone takes the first one's place
+        assert client.post(on, json={**mine, **PHONE, "endpoint": FCM + name}).json()["alert"] is True
+    iid = publish(client, editor, db)
+    assert [p for p, _ in sent] == ["sender"]
+    note = sent[0][1]
+    assert note["title"] == "మీ నివేదిక సైట్‌లో కనిపిస్తోంది" and note["url"].endswith("/issues/mine")
+    assert "Ward" not in str(note) and "streetlight" not in str(note) and mine["reference"] not in str(note)
+    say = {"by": "office", "body": "New bulbs are ordered.", "source": "Office, by phone"}
+    client.post(f"/api/admin/issues/{iid}/say", headers=editor, json=say)
+    client.post(f"/api/admin/issues/{iid}/say", headers=editor, json={**say, "fixed": True})
+    assert len(sent) == 3 and "కార్యాలయ" in sent[1][1]["title"] and "సరైందని" in sent[2][1]["title"]
+    client.post("/api/issues/mine/state", json={**mine, "fixed": False})
+    answer(client, iid, 1, "same")
+    assert len(sent) == 3
+    assert client.post(on + "/off", json=mine).json()["alert"] is False
+    client.post(f"/api/admin/issues/{iid}/return", headers=editor, json={"note": "Which street?"})
+    assert len(sent) == 3
+
+
+def test_withdrawing_also_ends_the_alert_and_the_help_day(client, editor, db):
+    mine = send(client, kind="garbage")
+    iid = publish(client, editor, db)
+    client.post("/api/issues/mine/alerts", json={**mine, **PHONE})
+    day(client, editor, iid)
+    client.post(f"/api/issues/{iid}/help", json={"device": "helper-phone-1", "coming": True})
+    assert client.post("/api/issues/mine/withdraw", json=mine).status_code == 204
+    db.expire_all()
+    for table in (CivicAlert, CivicHelpDay, CivicHelper):
+        assert db.scalar(select(table)) is None
+
+
+def day(client, editor, iid, days=3, **over):
+    return client.post(f"/api/admin/issues/{iid}/help", headers=editor,
+                       json={"on_date": str(svc.local_today() + timedelta(days=days)), "start": "07:00", "meet": "Bus stand gate", "note": "Bring gloves and water.", **over}).status_code
+
+
+def test_help_days_are_only_for_safe_jobs_and_count_phones_once(client, editor, db):
+    send(client)
+    assert day(client, editor, publish(client, editor, db)) == 422  # a streetlight needs an electrician
+    mine = send(client, kind="garbage")
+    unread = db.scalar(select(CivicIssue.id).order_by(CivicIssue.id.desc()))
+    assert day(client, editor, unread) == 409
+    iid = publish(client, editor, db)
+    assert client.post(f"/api/admin/issues/{iid}/help", json={}).status_code == 401
+    assert day(client, editor, iid, days=0) == day(client, editor, iid, days=61) == day(client, editor, iid, note="Call 9876543210") == 422
+    assert day(client, editor, iid) == 204
+
+    def come(n, coming=True):
+        return client.post(f"/api/issues/{iid}/help", json={"device": f"helper-phone-{n}", "coming": coming})
+    assert come(1).json()["coming"] == 1 and come(1).json()["coming"] == 1 and come(2).json()["coming"] == 2
+    assert come(2, False).json()["coming"] == 1
+    one = client.get("/api/issues").json()["items"][0]["help"]
+    assert (one["start"], one["meet"], one["coming"], one["off"]) == ("07:00", "Bus stand gate", 1, False)
+    assert "helper" not in client.get(f"/api/issues/{iid}").text.replace('"help"', "")
+    # called off: still said on the page, nobody new can join
+    assert client.post(f"/api/admin/issues/{iid}/help/cancel", headers=editor).status_code == 204
+    assert client.get(f"/api/issues/{iid}").json()["help"]["off"] is True and come(3).status_code == 404
+    # a new day starts its own count; correcting the place calls it off
+    assert day(client, editor, iid, days=5) == 204 and client.get(f"/api/issues/{iid}").json()["help"]["coming"] == 0
+    client.post("/api/issues/mine/correct", json={**mine, "kind": "garbage", "place": "Another street", "details": "Garbage here since Monday."})
+    publish(client, editor, db)
+    assert client.get(f"/api/issues/{iid}").json()["help"]["off"] is True
+    db.scalar(select(CivicHelpDay)).on_date = svc.local_today() - timedelta(days=1)
+    db.commit()
+    assert client.get(f"/api/issues/{iid}").json()["help"] is None
+
+
+def test_a_poll_on_issues_forgets_a_withdrawn_report(client, editor, db):
+    first, a = send(client), publish(client, editor, db)
+    send(client, place="Market road", kind="drain")
+    b = publish(client, editor, db)
+    send(client, place="Secret lane")
+    unread = db.scalar(select(CivicIssue.id).order_by(CivicIssue.id.desc()))
+    body = {"issues": [a, b], "closes_on": str(svc.local_today() + timedelta(days=7))}
+    url = "/api/admin/issues/poll"
+    assert client.post(url, json=body).status_code == 401
+    assert client.post(url, headers=editor, json={**body, "issues": [a, a]}).status_code == 422
+    assert client.post(url, headers=editor, json={**body, "issues": [a, unread]}).status_code == 422
+    pid = client.post(url, headers=editor, json=body).json()["id"]
+    p = client.get("/api/polls").json()[0]
+    assert p["counts"] is None and [o["en"] for o in p["options"]] == ["Ward 4, near the bus stand", "Market road"]
+    assert p["options"][1]["issue"] == {"id": b, "kind": "drain", "fixed": False}
+    client.post("/api/issues/mine/withdraw", json=first)
+    db.expire_all()
+    assert "Ward 4" not in client.get("/api/polls").text and "Ward 4" not in str(db.get(Poll, pid).options)
+    assert client.post(f"/api/polls/{pid}/vote", json={"option": 0}).status_code == 409
+    assert client.post(f"/api/polls/{pid}/vote", json={"option": 1}).json()["counts"] == [0, 1]
+    assert client.get("/api/admin/polls", headers=editor).json()[0]["options"][0]["en"] == "No longer listed"
