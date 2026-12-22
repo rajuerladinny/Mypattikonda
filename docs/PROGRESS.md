@@ -1234,6 +1234,12 @@ Telugu cities:
 - The trip and the saved starting points stay on the phone. No new database work or paid service.
 - [ ] After release: check the map on a real phone. Native speakers check the Kannada.
 
+## 22 December 2026 · Faster checks on pull requests (in review)
+
+- The backend and browser suites took about 11 minutes each, one test after another. Each now runs in four parts on four machines at once, with a separate database for each part. No test is dropped.
+- `backend/tests/split.py` shares out the backend files by number of tests; Playwright's `--shard` shares out the browser tests. New tests are picked up by themselves.
+- GitHub's standard machines are free for a public repository. If the repository becomes private, eight machines use more paid minutes than two, so go back to fewer parts then.
+
 ## 22 December 2026 · M8, part 1: stock, prices and reservation requests at pilot shops (in review)
 
 - **For the shop:** an editor switches a shop on after making its private owner link. The owner lists up to 60 items there (pack size, price, optional offer with a last day, stock) and confirms them all with "All still right".
