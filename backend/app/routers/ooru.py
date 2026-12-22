@@ -45,7 +45,8 @@ def this_location(response: Response):
     h = locations.here()
     response.headers["Cache-Control"] = "public, max-age=300"
     return {**_public(h), "status": h.status, "is_default": h.slug == locations.DEFAULT_SLUG,
-            "latitude": h.latitude, "longitude": h.longitude, "mandi_market": h.mandi_market}
+            "latitude": h.latitude, "longitude": h.longitude, "mandi_market": h.mandi_market,
+            "city_list": area_places.city_of(h.slug) is not None}  # it has a list of all its places
 
 
 # ======================= admin: add and manage towns (phase 3) =======================
@@ -91,7 +92,7 @@ def _admin_out(row: Location) -> dict:
             "second_lang": row.second_lang, "status": row.status, "sort_order": row.sort_order,
             "is_default": row.slug == locations.DEFAULT_SLUG, "known_market": row.mandi_market in mandi.MARKETS,
             "address": locations.path("/", locations.get(row.slug)),
-            "city_list": area_places.city_of(row.slug) is not None, "logo": _logo(row)}
+            "city_list": row.kind == "city" and area_places.city_of(row.slug) is not None, "logo": _logo(row)}
 
 
 def _logo(row: Location) -> dict:

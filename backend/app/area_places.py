@@ -517,6 +517,8 @@ NEAR_PREFER: dict[str, tuple[str, ...]] = {
                    "Gollapudi", "Machavaram", "Poranki", "Krishna Lanka", "Ramavarappadu"),
     "visakhapatnam": ("MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhurawada", "Maddilapalem", "Rushikonda",
                       "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"),
+    "anantapur": ("Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony",
+                  "Old Town"),
 }
 _NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
 _near_cache: dict[str, tuple[float, list[dict]]] = {}

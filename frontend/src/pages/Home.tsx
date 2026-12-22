@@ -7,7 +7,7 @@ import { WeatherWarnings } from "../components/Weather";
 import { HealthAlert } from "../components/HealthAlert";
 import { dTitle, left, urgency, type Deadline } from "../components/Deadline";
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, request } from "../api";
 import type { Slide } from "../api";
@@ -132,10 +132,27 @@ function DayStrip() {
 }
 
 const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
-// Other cities with a whole-city list (Hyderabad, Vijayawada, Visakhapatnam): choose your area, then what is nearby.
+// Every other city and town with a list of all its places: choose your area, then what is nearby.
 const NearYou = lazy(() => withArea(() => import("../components/NearYou"))().then(m => ({ default: m.NearYou })));
 const CityHome = lazy(() => withArea(() => import("../components/CityHome"))().then(m => ({ default: m.CityHome })));
-const WHOLE_CITY = new Set(["hyderabad", "vijayawada", "visakhapatnam"]);
+
+/** Holds back a block below the first screen until the reader is about to reach it, so the first visit stays light. */
+function OnApproach({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (near || !box.current) return;
+    // The page is short for a moment while the parts above are still loading, so without a scroll it has to stay in view.
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const watch = new IntersectionObserver((seen) => {
+      clearTimeout(wait);
+      if (seen.at(-1)!.isIntersecting) wait = setTimeout(() => setNear(true), scrollY > 0 ? 0 : 1000);
+    }, { rootMargin: "300px" });
+    watch.observe(box.current);
+    return () => { clearTimeout(wait); watch.disconnect(); };
+  }, [near]);
+  return near ? children : <div ref={box} className="wrap skeleton mt-6 min-h-96" data-testid="town-list-soon" aria-hidden="true" />;
+}
 
 export function Home() {
   const { t, pick, lang } = useLang();
@@ -173,7 +190,8 @@ export function Home() {
         </Link>
       </div>
       {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
-      {WHOLE_CITY.has(town.slug) && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-64" aria-busy="true" />}><CityHome /></Suspense>}
+      {town.city_list && town.kind === "city" && town.slug !== "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-64" aria-busy="true" />}><CityHome /></Suspense>}
+      {town.city_list && town.kind !== "city" && <OnApproach><Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><CityHome /></Suspense></OnApproach>}
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
       <TopNews className="wrap mt-4" />

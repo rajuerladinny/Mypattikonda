@@ -98,7 +98,7 @@ def search(db: Session, query: CityQuery) -> list[dict]:
 
 def _search(db: Session, query: CityQuery, by_sound: bool = False) -> list[dict]:
     town = locations.here()
-    if town.kind != "city" or town.status != "published":
+    if town.status != "published" or area_places.city_of(town.slug) is None:  # a place without a list yet
         return []
     term = " ".join(unicodedata.normalize("NFKC", query.q).casefold().split())
     if sum(c.isalnum() for c in term) < 2 or len(term.split()) > 12:

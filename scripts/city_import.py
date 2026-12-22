@@ -33,6 +33,7 @@ import csv
 import gzip
 import json
 import math
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import date
@@ -131,7 +132,7 @@ def osm_localities(elements: list[dict], lang: str = "kn") -> list[dict]:
         seen.add(name.casefold())
         row = {"name": name, "kind": tags["place"], "lat": round(el["lat"], 6), "lon": round(el["lon"], 6)}
         if tags.get(f"name:{lang}"):
-            row[f"name_{lang}"] = tags[f"name:{lang}"]
+            row[f"name_{lang}"] = re.split("[;,]", tags[f"name:{lang}"])[0].strip()  # "గుంతకల్లు;గుంతకల్": the first
         out.append(row)
     return out
 

@@ -157,3 +157,29 @@ def test_telugu_city_files_for_vijayawada_and_visakhapatnam():
         assert sum(1 for loc in data["localities"] if loc.get("name_te")) > 50
         far = max(math.dist((p["lat"], p["lon"]), (t["latitude"], t["longitude"])) for p in data["places"])
         assert far < 0.2  # within about 20 km of the centre
+
+
+def test_the_six_towns_have_their_places(client, db):
+    """Real map data for each, around the town's own centre, and answered by search and nearby alike."""
+    import json
+    import math
+    from dataclasses import replace
+    from pathlib import Path
+
+    from app import city_search
+
+    for slug, least in {"pattikonda": 40, "gooty": 60, "guntakal": 200, "adoni": 250, "anantapur": 900, "kurnool": 1200}.items():
+        data = json.load(gzip.open(Path(__file__).parents[2] / "data/places/city" / f"{slug}.json.gz"))
+        assert data["area"] == f"{slug}-city" and data["lang"] == "te" and len(data["places"]) >= least, slug
+        c = data["anchor"]
+        assert max(math.dist((p["lat"], p["lon"]), (c["lat"], c["lon"])) for p in data["places"]) < 0.13, slug
+        assert {p["pos"] for p in data["places"]} == {"osm", "overture"}
+        assert not any(set(";,") & set(loc.get("name_te") or "") for loc in data["localities"] if loc["name"].lower() == slug), slug
+        assert client.get("/api/location", headers={"X-Location": slug}).json()["city_list"] is True
+        # One pharmacy from the list, loaded: found by search and by nearby, in this town only.
+        p = next(p for p in data["places"] if p["category"] == "pharmacies")
+        with locations.using(replace(locations.get(slug), status="published")):
+            db.add(AreaPlace(area=data["area"], ref_id=p["id"], active=True, location_id=locations.here().id, **area_places._row(p)))
+            db.flush()
+            assert [r["id"] for r in city_search.search(db, city_search.CityQuery(q="medical shop"))] == [p["id"]]
+            assert [r["id"] for r in area_places.nearby(db, p["lat"], p["lon"], 500)] == [p["id"]]

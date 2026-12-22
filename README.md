@@ -32,8 +32,8 @@ residents check the information themselves, so a town doesn't need a full-time e
 > **Status:** Live at **[mana-ooru.com](https://mana-ooru.com)** since 12 December 2026. Pattikonda (Kurnool
 > district, Andhra Pradesh) is the first town. **Bengaluru** is live as **Namma Ooru** (ನಮ್ಮ ಊರು) in Kannada and
 > English, with a neighbourhood pilot in **Kodigehalli**. **Hyderabad**, **Vijayawada** and **Visakhapatnam** are set up
-> as Telugu city drafts with area pages, and Adoni, Kurnool, Guntakal, Gooty and Anantapur as town drafts. Screenshots
-> are from the live site; the editor screen shows sample content.
+> as Telugu city drafts with area pages. Adoni, Kurnool, Guntakal, Gooty and Anantapur open with their own place lists.
+> Screenshots are from the live site; the editor screen shows sample content.
 
 **What it does:** Residents find shops, today's market prices, the next bus, doctors' OPD timings, temple
 timings, emergency numbers, town notices, local and trending news, health alerts and farming advice, by
@@ -252,6 +252,7 @@ See [project context](docs/PROJECT_CONTEXT.md) for code locations and [pilot com
 - [ ] First editors in Pattikonda, and the Facebook and Instagram pages
 - [ ] Telugu review of all text by a native speaker
 - [x] Hyderabad, Vijayawada and Visakhapatnam as Telugu city drafts with area pages
+- [x] Place lists for Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur, and the five new towns published
 - [x] Outage alarm, backup and database-size checks; database on Render Postgres
 - [ ] Publish the Telugu cities after the Telugu name review ([docs/CITY_LAUNCH.md](docs/CITY_LAUNCH.md))
 - [ ] Publish Adoni, then the other draft towns

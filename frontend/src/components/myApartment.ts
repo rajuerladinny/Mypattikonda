@@ -130,7 +130,9 @@ function readHere(): Origin | null {
 export const CITY_CENTRE = { lat: 12.9716, lon: 77.5946 };
 /** The centre of each city with a whole-city list (the server's data/places/city files). */
 export const CITY_CENTRES: Record<string, { lat: number; lon: number }> = { bengaluru: CITY_CENTRE, hyderabad: { lat: 17.385, lon: 78.4867 },
-  vijayawada: { lat: 16.5144, lon: 80.6192 }, visakhapatnam: { lat: 17.6939, lon: 83.2922 } };
+  vijayawada: { lat: 16.5144, lon: 80.6192 }, visakhapatnam: { lat: 17.6939, lon: 83.2922 },
+  kurnool: { lat: 15.8309, lon: 78.0425 }, anantapur: { lat: 14.6783, lon: 77.6065 }, adoni: { lat: 15.6261, lon: 77.2724 },
+  guntakal: { lat: 15.163, lon: 77.3769 }, gooty: { lat: 15.1228, lon: 77.636 }, pattikonda: { lat: 15.3954, lon: 77.5014 } };
 export const cityCentre = () => CITY_CENTRES[ooruSlug()] ?? CITY_CENTRE;
 export const CITY_REACH_KM = 30; // the server's whole-city list answers this far from the centre
 const CITY_MODE_M = 2000; // the phone this close to Sowmya Sankalp keeps the hand-checked Kodigehalli list
