@@ -51,11 +51,13 @@ export function Pilgrimage() {
         <strong className="block text-xl text-white">{tr(event.label)}</strong>
         <span className="mt-2 block text-amber-100">{tr(["Entry rules and TTD queue reports", "ప్రవేశ నియమాలు, టీటీడీ క్యూల సమాచారం", "ಪ್ರವೇಶ ನಿಯಮಗಳು ಮತ್ತು ಟಿಟಿಡಿ ಸರದಿ ವರದಿಗಳು"])} →</span>
       </Link>)}
+    <Link to="/temple-trip" className="btn my-4">🗓️ {tr(["Plan a temple trip", "ఆలయ యాత్ర ప్లాన్ చేయండి", "ದೇವಸ್ಥಾನ ಯಾತ್ರೆ ಯೋಜಿಸಿ"])}</Link>
     <div className="my-5 grid gap-4 sm:grid-cols-2">
       {guides.map(g => <article key={g.name[0]} className="temple-guide flex flex-col rounded-3xl bg-white p-5 shadow-card ring-1 ring-amber-200">
         <h2 className="text-amber-950">{tr(g.name)}</h2>
         <p className="muted">{tr(g.shrine)}</p>
         {g.path && g.action && has(g.path) && <Link className="py-2 font-bold" to={g.path}>{tr(g.action)} →</Link>}
+        <Link className="py-2 font-bold" to={"/temple-trip?t=" + g.name[0].toLowerCase()}>{tr(["Plan this trip", "ఈ యాత్ర ప్లాన్ చేయండి", "ಈ ಯಾತ್ರೆ ಯೋಜಿಸಿ"])} →</Link>
         {g.nearby && <Link className="py-2 font-bold" to={g.nearby}>{tr(nearbyTitle)} →</Link>}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-3 text-sm">
           <a className="inline-flex items-center gap-1 py-3" href={g.source}>{tr(["Official information", "అధికారిక సమాచారం", "ಅಧಿಕೃತ ಮಾಹಿತಿ"])} <ActionIcon name="external" /></a>

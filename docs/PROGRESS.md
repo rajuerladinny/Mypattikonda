@@ -1260,3 +1260,12 @@ Telugu cities:
 - Alert text never holds a name or phone number, since it shows on a locked screen.
 - These alerts are separate from the town's alerts, so nobody has to take those as well. They use the push system the site already has: no new service or cost. Migration 0094.
 - [ ] After release: try all three on real phones, including an iPhone (alerts there need the site added to the Home Screen).
+
+## 22 December 2026 · M9, part 1: plan a temple trip (in review)
+
+- `/temple-trip`, linked from the Pilgrimage page: choose Tirumala, Srisailam, Mantralayam or Yaganti, a date, one to three days, car or bus. It shows distance and a range of driving time, when you may arrive against the darshan hours, weather for those days, official booking sites, and tips for children, older people and anyone who finds steps hard.
+- Unknowns are stated: no checked bus, no forecast yet, no official room site for Yaganti, no checked details on ramps. Driving times are our estimate at 40–60 km an hour and labelled so.
+- Costs use only the family's own figures, with the date they were last changed. They and the family's needs stay on the phone. The shared link carries the temple, dates and travel only.
+- The Vaikunta Ekadasi notice ends at midnight in India after 29 December, in the API and on the page. Tests cover both sides of midnight.
+- [ ] The Mantralayam, Srisailam and Endowments Department sites are blocked from the build machine. Open each "Official site" link on a phone before release and confirm it leads to room booking.
+- [ ] Next: the other six temples after their sources are checked, and a native check of the Telugu and Kannada text.

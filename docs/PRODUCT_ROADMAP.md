@@ -85,8 +85,9 @@ Exit when stale stock requires confirmation, incompatible pack sizes are flagged
 
 ### M9 · Travel and pilgrimage planning
 
-- [ ] Combine journey and pilgrimage guides with official notices, travel times, family preferences, weather, lodging links, dated cost estimates and shareable itineraries.
-- [ ] Start with Tirumala, Srisailam, Mantralayam and Yaganti. Review sources for Ahobilam, Mahanandi, Lepakshi, Kanipakam, Srikalahasti and Arunachalam before adding each.
+- [x] Combine journey and pilgrimage guides with official notices, travel times, family preferences, weather, lodging links, dated cost estimates and shareable itineraries.
+- [x] Start with Tirumala, Srisailam, Mantralayam and Yaganti.
+- [ ] Review sources for Ahobilam, Mahanandi, Lepakshi, Kanipakam, Srikalahasti and Arunachalam before adding each.
 
 Exit when closed festival windows disappear on IST boundaries and unknown availability or travel times stay explicit.
 
