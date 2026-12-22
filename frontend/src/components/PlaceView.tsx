@@ -6,6 +6,7 @@ import { AdSlot } from "./AdSlot";
 import { HoursList, TimingsSource } from "./HoursList";
 import { OpenBadge } from "./OpenBadge";
 import { PlaceOffers } from "../pages/Business";
+import { ShopItems } from "./ShopStock";
 import { trackTap } from "./Promo";
 import { EnquiryForm, HallAvailability, WEDDING_CATEGORIES } from "../pages/Weddings";
 import { Picture } from "./Picture";
@@ -92,6 +93,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
           })}
         </section>}
         {!preview && <PlaceOffers slug={place.slug} />}
+        {!preview && place.category.group === "shops" && <ShopItems slug={place.slug} name={pick(place.name_en, place.name_te)} whatsapp={place.whatsapp} />}
         {!preview && WEDDING_CATEGORIES.includes(place.category.slug) && <EnquiryForm slug={place.slug} name={pick(place.name_en, place.name_te)} />}
         {!preview && place.category.slug === "function-halls" && <HallAvailability slug={place.slug} />}
       </header>

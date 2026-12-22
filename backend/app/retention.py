@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip
+from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -109,6 +109,14 @@ RULES: tuple[Rule, ...] = (
          "కరెంట్ లేదా నీటి కోతపై సమాధానాలు: మాకూ లేదు లేదా వచ్చింది, సమయం, ఫోన్ మరియు కనెక్షన్ యొక్క ఒకవైపు హ్యాష్‌లు. స్థానం ఉండదు.",
          "ప్రతి ఫోన్‌ను ఒక్కసారే లెక్కించడానికి, కోత ముగిసినప్పుడు చూపించడానికి. 7 రోజుల తర్వాత తొలగిస్తాం.",
          OutageAnswer, lambda today: func.date(OutageAnswer.at) < today - timedelta(days=7)),
+    Rule("shop-reservations", 30,
+         "Reservation requests to a shop: the item, your name and your phone number (stored encrypted, shown only to that shop).",
+         "ಅಂಗಡಿಗೆ ಕಾಯ್ದಿರಿಸುವ ವಿನಂತಿಗಳು: ವಸ್ತು, ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ (ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ, ಆ ಅಂಗಡಿಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ).",
+         "So the shop can keep the item aside and reach you. Deleted 30 days after the request.",
+         "ಅಂಗಡಿ ವಸ್ತುವನ್ನು ಎತ್ತಿಡಲು ಮತ್ತು ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಲು. ವಿನಂತಿಯ 30 ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "దుకాణానికి పంపిన రిజర్వేషన్ అభ్యర్థనలు: వస్తువు, మీ పేరు, ఫోన్ నంబర్ (ఎన్‌క్రిప్ట్ చేసి ఉంచుతాం, ఆ దుకాణానికే కనిపిస్తుంది).",
+         "దుకాణం వస్తువును పక్కన పెట్టి మిమ్మల్ని సంప్రదించడానికి. అభ్యర్థన తర్వాత 30 రోజులకు తొలగిస్తాం.",
+         ShopReservation, lambda today: func.date(ShopReservation.created_at) < today - timedelta(days=30)),
     Rule("neighbour-needs", 7,
          "Weekly category, chosen radius and a hash of a random browser key.",
          "ವಾರದ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಯಾದೃಚ್ಛಿಕ ಕೀಲಿಯ ಹ್ಯಾಶ್.",

@@ -186,6 +186,7 @@ export function App() {
           <Route path="/farmers" element={<P.Farmers />} />
           <Route path="/farm-hire" element={<P.FarmHire />} />
           <Route path="/offers" element={<P.Offers />} />
+          <Route path="/shopping-list" element={<P.ShoppingList />} />
           <Route path="/advertise" element={<P.Advertise />} />
           <Route path="/sports" element={<P.Sports />} />
           <Route path="/sports/scores" element={<P.OrganiserScores />} />
