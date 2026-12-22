@@ -48,6 +48,11 @@ jobs:
           pip install -r requirements.txt
       - name: Restore synthetic archive and check failure paths
         run: python recovery_drill.py
+      # The whole way back: real public lists, made-up people, the site started again (docs/INCIDENTS.md).
+      - name: Lose the database, bring the site back, time it
+        env:
+          EXERCISE_PG: postgresql://drill_restore:fixture@drilldb:5432/postgres
+        run: python recovery_exercise.py
 
   # The two long suites run in four parts, each on its own machine with its own database (free for a public
   # repository). Every test still runs once; backend/tests/split.py and frontend/e2e/split.mjs decide where.

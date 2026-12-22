@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: parts 1 and 2 (permissions, abuse controls) and automatic deletion are live, and the "Delete my data" page is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: parts 1 to 3 (permissions, abuse controls, privacy and deletion) are live, and part 4, incidents and recovery, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1480,7 +1480,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Next: part 3b, a "Delete my data" page and checks that alerts and location are used only with consent; then part 4.
 - [ ] A native speaker checks the new Telugu and Kannada text on the Privacy page and in the Users tab.
 
-## 22 December 2026 · M16, part 3b: Delete my data (in review)
+## 22 December 2026 · M16, part 3b: Delete my data (released, PR #316)
 
 - **New page, `/delete-my-data`** in English, Telugu and Kannada, linked from the footer and the Privacy page. It has what is on this phone, links to remove a post, wish, story, issue or donor entry, and a form for everything else.
 - **Asking for everything:** the person gives their mobile number. An editor calls it to check it is theirs, then deletes everything under it in one step. No SMS cost. The form gives the same answer whether or not we hold anything, so it can't be used to look someone up.
@@ -1494,3 +1494,15 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Not found by number:** questions, answers and contest photos, which are kept without one. The form has a box for their link.
 - Next: part 4, the incident guide and a recovery exercise.
 - [ ] A native speaker checks the new Telugu and Kannada text on the page and in the Delete requests tab.
+
+## 22 December 2026 · M16, part 4: incidents and recovery (in review)
+
+- **Guide:** [INCIDENTS.md](INCIDENTS.md) says in plain steps what to do when the site is down, an editor's account is stolen, private details get out, or the data has to come back. It has the reporting deadlines and a text for the people affected.
+- **Recovery exercise, recorded.** The database was lost on purpose and the site brought back from its backup: 121 tables, 110,917 rows, answering again after 11.5 seconds. Throwaway data on PostgreSQL 16. The check now runs on every pull request on PostgreSQL 17, the live version.
+- **Found: a restore revived cancelled sign-ins.** A stolen editor session that was cancelled after the backup worked again. Every restore from our backup now signs everyone out. Render's own recovery can't do that, so the guide has a step for it.
+- **Found: only the newest backup could be restored.** That is no use when the damage is noticed a day later. `RESTORE_NAME` picks an older one.
+- **Activity log by person.** Admins can list everything one account did, to check it after a theft.
+- Not tried yet, because they need the owner's Render account and a paid spare database for an hour or so: a restore of a real nightly backup, and Render's own recovery.
+- [ ] Owner: check that Render's failure emails arrive (Workspace settings → Notifications).
+- [ ] Owner: keep a copy of `DATA_KEY` in a password manager.
+- [ ] A native speaker checks the two new words in the Activity tab.

@@ -26,6 +26,7 @@ from psycopg import sql
 ROOT = os.environ.get("EXERCISE_PG", "")
 PORT = int(os.environ.get("EXERCISE_PORT", "8099"))
 LIVE, NEW = "exercise_live", "exercise_new"
+PAGES = Path(__file__).parent.parent / "frontend" / "dist"  # the built web pages, when there are any
 ADMIN = {"email": "admin@example.com", "password": "a sample exercise password 1"}
 DONOR, ASKED = "9000000011", "9000000012"
 
@@ -34,10 +35,10 @@ def url(name: str) -> str:
     return urlsplit(ROOT)._replace(path="/" + name).geturl()
 
 
-def env(name: str, **more) -> dict:
+def env(name: str) -> dict:
     return {**os.environ, "DATABASE_URL": url(name), "SECRET_KEY": "exercise-secret", "DATA_KEY": "exercise-data-key", "RATE_LIMITS_ENABLED": "false",
             "ADMIN_EMAIL": ADMIN["email"], "ADMIN_PASSWORD": ADMIN["password"], "ADMIN_NAME": "SAMPLE Admin", "NEWS_AUTO_REFRESH": "false",
-            "BACKUP_BUCKET": "exercise", "BACKUP_KEEP_DAYS": "30", **more}
+            "BACKUP_BUCKET": "exercise", "BACKUP_KEEP_DAYS": "30", "FRONTEND_DIST": str(PAGES)}
 
 
 class Bucket:
@@ -167,7 +168,7 @@ def run(bucket: Bucket, log: Path, version: int) -> None:
         token = sign_in()
         rid = ask("/api/admin/data-requests", token=token)[1][0]["id"]
         assert ask(f"/api/admin/data-requests/{rid}/erase", {"called": True}, token)[1]["status"] == "done"
-        assert ask("/api/feedback", {"rating": 5, "body": "SAMPLE sent after the backup"})[0] == 201
+        assert ask("/api/feedback", {"rating": 4, "body": "SAMPLE sent after the backup"})[0] == 201
         assert ask("/api/admin/logout-everywhere", {}, token)[0] == 204
         assert ask("/api/admin/me", token=stolen)[0] == 401
 
@@ -182,7 +183,8 @@ def run(bucket: Bucket, log: Path, version: int) -> None:
         total = monotonic() - lost
         assert ask("/api/admin/me", token=stolen)[0] == 401, "a cancelled session works again after the restore"
         token = sign_in()
-        for town, path in (("pattikonda", "/"), ("pattikonda", "/api/places"), ("bengaluru", "/bengaluru"), ("bengaluru", "/api/area-places?area=kodigehalli"),
+        pages = [("pattikonda", "/"), ("bengaluru", "/bengaluru")] if PAGES.exists() else []
+        for town, path in (*pages, ("pattikonda", "/api/places"), ("bengaluru", "/api/area-places?area=kodigehalli"),
                            ("pattikonda", "/api/health/status"), ("pattikonda", "/api/privacy/retention")):
             code, got = ask(path, town=town)
             assert code == 200 and got, f"{path} answered {code}"
@@ -194,7 +196,7 @@ def run(bucket: Bucket, log: Path, version: int) -> None:
         again = [r for r in ask("/api/admin/data-requests", token=token)[1] if r["status"] == "open"]
         assert [r["phone"] for r in again] == [ASKED]
         assert ask(f"/api/admin/data-requests/{again[0]['id']}/erase", {"called": True}, token)[1]["status"] == "done"
-        assert ask("/api/feedback", {"rating": 5, "body": "SAMPLE after the restore"})[0] == 201
+        assert ask("/api/feedback", {"rating": 4, "body": "SAMPLE after the restore"})[0] == 201
     began = monotonic()
     backup_job(NEW, bucket)  # and tonight's backup works again
     assert monotonic() - began < 600
