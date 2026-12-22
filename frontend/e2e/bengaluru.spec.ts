@@ -1710,7 +1710,7 @@ test("location first: inside Kodigehalli the lists measure from the phone; picki
   await page.goto("/bengaluru/neighbourhood?lang=en");
   const card = page.getByTestId("locate-first");
   await expect(card).toContainText("Find shops and services near you");
-  await expect(card).toContainText("Your location stays on this phone");
+  await expect(card).toContainText("Used only to find places near you");
   await card.getByTestId("locate-use").click();
   await expect(page.getByTestId("locate-here")).toContainText("Distances start from your phone's location");
   await expect(page.locator(".near-retail").first()).toContainText("Around you");
@@ -2012,7 +2012,8 @@ test("Open now keeps local shops within the selected radius and excludes closed 
 
 test("Bengaluru launch shows pilot limits, separates sources and only replays the map tour on demand", async ({ page }) => {
   await page.goto("/bengaluru/?lang=en");
-  await expect(page.getByTestId("pilot-coverage")).toContainText("Kodigehalli (KR Puram) only");
+  await expect(page.getByTestId("near-you")).toContainText("Find places near you");
+  await expect(page.locator("main")).not.toContainText("(KR Puram) only");
   await expect(page.locator(".lake-guide")).not.toContainText("Find checked places");
   await page.route("**/api/places?**", r => r.fulfill({json: {total: 1, items: [{
     name_en: "Verified Court", slug: "verified-court", verified: true, is_fictional: false,
@@ -2056,4 +2057,31 @@ test("directory counts submitted searches without logging search text or filter 
   await search.fill("examplemissingxyz");
   await search.press("Enter");
   await expect.poll(()=>events).toEqual([{category:"schools",radius:3,found:true},{category:"schools",radius:1,found:false}]);
+});
+
+test("the home page names the area the phone is in, and follows it", async ({ page, context }) => {
+  await page.route("**/api/localities", r => r.fulfill({ json: { localities: [
+    { name: "Doddanekundi", lat: 12.9758, lon: 77.6954, name_local: "ದೊಡ್ಡನೆಕ್ಕುಂದಿ" }, { name: "Indiranagar", lat: 12.9784, lon: 77.6408, name_local: null }] } }));
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 12.9785, longitude: 77.6965, accuracy: 20 }); // Ferns City
+  await page.goto("/bengaluru/?lang=en");
+  const near = page.getByTestId("near-you");
+  await near.getByRole("button", { name: "Find places near you" }).click();
+  await expect(near).toContainText("Near Doddanekundi");
+  await context.setGeolocation({ latitude: 12.979, longitude: 77.641, accuracy: 20 });
+  await page.reload();
+  await expect(near).toContainText("Near Indiranagar");
+  await near.click();
+  await expect(page.locator(".resident-kicker")).toContainText("INDIRANAGAR");
+  await expect(page.locator(".resident-kicker")).not.toContainText("KODIGEHALLI");
+  await expect(page.getByTestId("locate-here")).toBeVisible(); // not asked again
+});
+
+test("the home page offers the list of areas when the phone won't say where it is", async ({ page, context }) => {
+  await context.clearPermissions();
+  await page.goto("/bengaluru/?lang=en");
+  const near = page.getByTestId("near-you");
+  await near.getByRole("button").click();
+  await expect(near).toContainText("Couldn't get your location");
+  await expect(near.getByRole("link", { name: "Choose your area" })).toHaveAttribute("href", /\/near$/);
 });

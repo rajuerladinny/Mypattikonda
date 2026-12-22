@@ -63,15 +63,22 @@ type Draw = {
   groupPopup: (pins: ResultPin[]) => HTMLElement;
 };
 
+/** The place whose popup is open on a map. Kept while pins are redrawn (a zoom, or places arriving late), so the popup comes back. */
+const openPin = new WeakMap<L.Map, string>();
+
 /** Keeps the pins of the visible part of the map up to date. Returns a function that removes them. */
 export function drawPins(map: L.Map, pins: readonly ResultPin[], draw: Draw): () => void {
   const layer = L.layerGroup().addTo(map);
   const shown = new Map<string, L.Marker>();
+  let redrawing = false; // a popup closing now was closed by us, not by the visitor
   const refresh = () => {
     const view = map.getBounds().pad(0.4);
     const want = new Map(groupPins(pins, map.getZoom()).filter((g) => view.contains([g.lat, g.lon])).map((g) => [g.key, g]));
     // Only what changed is redrawn, so an open popup survives a small move of the map.
+    redrawing = true;
     for (const [key, marker] of shown) if (!want.has(key)) { layer.removeLayer(marker); shown.delete(key); }
+    redrawing = false;
+    let reopen: L.Marker | undefined;
     for (const [key, group] of want) {
       if (shown.has(key)) continue;
       const one = group.pins.length === 1 ? group.pins[0] : null;
@@ -84,7 +91,15 @@ export function drawPins(map: L.Map, pins: readonly ResultPin[], draw: Draw): ()
         title: label, riseOnHover: true,
       });
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", label));
-      if (one) marker.bindPopup(() => draw.popup(one), { maxWidth: 230, autoPanPaddingTopLeft: [58, 12] }); // clear of the zoom buttons
+      if (one) {
+        marker.bindPopup(() => draw.popup(one), { maxWidth: 230, autoPanPaddingTopLeft: [58, 12] }); // clear of the zoom buttons
+        marker.on("popupopen", () => openPin.set(map, one.id));
+        marker.on("popupclose", (e) => {
+          if (redrawing) e.popup.getElement()?.remove(); // at once: a fading copy would sit on top of the new one
+          else if (openPin.get(map) === one.id) openPin.delete(map);
+        });
+        if (openPin.get(map) === one.id && map.getBounds().contains([one.lat, one.lon])) reopen = marker;
+      }
       else marker.on("click", () => {
         const box = L.latLngBounds(group.pins.map((p) => [p.lat, p.lon] as [number, number]));
         const zoom = Math.min(map.getMaxZoom(), Math.max(map.getZoom() + 1, map.getBoundsZoom(box, false, L.point(40, 40))));
@@ -94,8 +109,9 @@ export function drawPins(map: L.Map, pins: readonly ResultPin[], draw: Draw): ()
       layer.addLayer(marker);
       shown.set(key, marker);
     }
+    if (reopen) reopen.openPopup();
   };
   refresh();
   map.on("moveend", refresh);
-  return () => { map.off("moveend", refresh); layer.remove(); };
+  return () => { redrawing = true; map.off("moveend", refresh); layer.remove(); };
 }

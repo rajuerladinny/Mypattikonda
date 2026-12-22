@@ -9,7 +9,8 @@ import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
 import { LocationFirst } from "../components/LocationFirst";
 import { CategoryPills, PILL_CATEGORIES, StartHead, useStart } from "../components/PilotStart";
-import { ANCHOR, hasPosition } from "../components/myApartment";
+import { ANCHOR, hasPosition, isAway } from "../components/myApartment";
+import { useStartName } from "../components/NearYou";
 import { useFarPlaces } from "../components/areaData";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -55,6 +56,7 @@ function Dashboard() {
   const area=useAreas().find(a=>a.slug===pilot);
   // Distances start from the same place as the Kodigehalli map: an apartment, the phone's location, or Sowmya Sankalp.
   const [home]=useStart();
+  const startName=useStartName(home);
   const moved=home.id!==ANCHOR.id && hasPosition(home);
   useFarPlaces(radius>3 || moved);
   const lat=moved ? home.lat : area?.latitude, lng=moved ? home.lon : area?.longitude;
@@ -83,7 +85,7 @@ function Dashboard() {
   if(params.get("tab")==="home")return <HomeGuide kn={lang==="kn"} radius={radius} setRadius={setRadius} back={()=>setParams({tab:"near"})}/>;
   return <div className="resident wrap">
     <LocationFirst/>
-    <p className="resident-kicker">{t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</p>
+    <p className="resident-kicker">{isAway(home) ? t("BENGALURU","ಬೆಂಗಳೂರು")+"   /   "+startName.toUpperCase() : t("BENGALURU   /   KODIGEHALLI","ಬೆಂಗಳೂರು   /   ಕೊಡಿಗೇಹಳ್ಳಿ")}</p>
     <h1 className="start-title">{t("My apartment","ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್")}</h1>
     <StartHead kn={lang==="kn"} radius={radius} onRadius={setRadius} testid="resident-start">
       {tab==="near" && <CategoryPills kn={lang==="kn"} radius={radius} value={cat} onPick={c=>c && setCat(c)}
