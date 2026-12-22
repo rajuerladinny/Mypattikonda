@@ -29,6 +29,13 @@
 | Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (released; needs 10 price answers) · **M12** Aggregate insights and city onboarding (released; needs native speakers) |
 | Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing (released) · **M16** Security and privacy review |
 
+## 22 December 2026 · Hyderabad planner in review
+
+- M9 extension at `/journey?trip=hyderabad`. The four-day plan covers the city and lake, Sanghi and Ramoji, the Yadadri circuit, and Old City shopping. Optional stops and date choices travel in the shared link. Cab inputs stay out of it.
+- [Chowmahalla visitor information](https://www.chowmahalla.in/visit/) lists Friday closure. [Ramoji Film City](https://www.ramojifilmcity.com/) links to current admission information. Checked 22 December 2026. No live admission, fares or travel times are promised.
+- Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
+- Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
+
 ## Historical notes
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
