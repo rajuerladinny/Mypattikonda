@@ -15,7 +15,14 @@ import { useTitle } from "../util";
 
 const CitySearch = lazy(() => import("../components/CitySearch"));
 
+const ManaAI = lazy(() => import("./ManaAI"));
+
 export function Search() {
+  const [params] = useSearchParams();
+  return params.get("mode") === "mana" ? <Suspense fallback={<LoadingPanel />}><ManaAI /></Suspense> : <DirectorySearch />;
+}
+
+function DirectorySearch() {
   const { t, pick, lang } = useLang();
   const [params] = useSearchParams();
   const q = params.get("q") ?? "";

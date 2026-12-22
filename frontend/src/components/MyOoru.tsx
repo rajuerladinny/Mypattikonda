@@ -108,6 +108,9 @@ export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean })
           {chosen && <p>{areaName(chosen, lang)}</p>}
           <div className="mo-tiles">{tiles.map(x => <Link key={x.id} to={x.to}>
             <span><Icon id={x.id} /></span>{x.name}</Link>)}</div>
+          <Link className="mo-more" style={{marginTop:12, borderTop:"1px solid var(--mo-line)", borderBottom:0}} to="/search?mode=mana">
+            Mana AI · {t("Ask a local question","స్థానిక సమాచారం అడగండి","ಸ್ಥಳೀಯ ಮಾಹಿತಿ ಕೇಳಿ")} →
+          </Link>
           {!!suggestions.length && <div className="mo-suggest">
             <h3>{t("Based on your shortcuts","మీ షార్ట్‌కట్‌ల ఆధారంగా","ನಿಮ್ಮ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳ ಆಧಾರದಲ್ಲಿ")}</h3>
             {suggestions.map(s => <Link key={s.to} to={s.to}><small>{s.source}</small>{s.label} →</Link>)}
