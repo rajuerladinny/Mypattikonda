@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import CivicIssue, PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
+from .models import CivicIssue, Enquiry, PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -44,6 +44,7 @@ class Rule:
 REQUEST_DAYS = 180  # "Bring Mana Ooru to my area" counts recent demand
 _ap = AreaPlace.__table__
 VOTE_DAYS = 365  # an answer on an apartment nobody else has checked in a year is stale
+ENQUIRY_DAYS = 180
 CIVIC_DAYS = 180  # a fixed local issue, with its history
 TIP_DAYS = 30  # routers/positions.WINDOW_DAYS: two phones must agree within this many days
 
@@ -127,6 +128,15 @@ RULES: tuple[Rule, ...] = (
          lambda today: or_((CivicIssue.status == "fixed") & (func.date(CivicIssue.closed_at) < today - timedelta(days=CIVIC_DAYS)),
                            (CivicIssue.status == "returned") & (func.date(CivicIssue.closed_at) < today - timedelta(days=30)),
                            func.date(CivicIssue.active_at) < today - timedelta(days=365))),
+    Rule("enquiries", ENQUIRY_DAYS,
+         "Enquiries you send to a shop or wedding service: your name, phone number (stored encrypted) and message. That business and our editors can read them.",
+         "ಅಂಗಡಿ ಅಥವಾ ಮದುವೆ ಸೇವೆಗೆ ನೀವು ಕಳುಹಿಸುವ ವಿಚಾರಣೆಗಳು: ನಿಮ್ಮ ಹೆಸರು, ಫೋನ್ ಸಂಖ್ಯೆ (ಎನ್‌ಕ್ರಿಪ್ಟ್) ಮತ್ತು ಸಂದೇಶ. ಆ ವ್ಯಾಪಾರ ಮತ್ತು ನಮ್ಮ ಸಂಪಾದಕರು ಓದಬಹುದು.",
+         f"So the business can answer you. Deleted {ENQUIRY_DAYS} days after you sent it, or after the function date if that is later. The business can delete it sooner.",
+         f"ವ್ಯಾಪಾರ ನಿಮಗೆ ಉತ್ತರಿಸಲು. ಕಳುಹಿಸಿದ {ENQUIRY_DAYS} ದಿನಗಳ ನಂತರ, ಅಥವಾ ಕಾರ್ಯಕ್ರಮದ ದಿನಾಂಕ ನಂತರವಿದ್ದರೆ ಅದರ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ. ವ್ಯಾಪಾರ ಮೊದಲೇ ಅಳಿಸಬಹುದು.",
+         "దుకాణానికి లేదా పెళ్లి సేవకు మీరు పంపే ఎంక్వైరీలు: మీ పేరు, ఫోన్ నంబర్ (ఎన్‌క్రిప్ట్), సందేశం. ఆ వ్యాపారం, మా ఎడిటర్లు చదవగలరు.",
+         f"వ్యాపారం మీకు జవాబు ఇవ్వడానికి. పంపిన {ENQUIRY_DAYS} రోజుల తర్వాత, లేదా కార్యక్రమం తేదీ అంతకంటే తర్వాత ఉంటే దాని తర్వాత తొలగిస్తాం. వ్యాపారం ముందే తొలగించవచ్చు.",
+         Enquiry,
+         lambda today: (func.date(Enquiry.created_at) < today - timedelta(days=ENQUIRY_DAYS)) & or_(Enquiry.event_date.is_(None), Enquiry.event_date < today)),
     Rule("shop-reservations", 30,
          "Reservation requests to a shop: the item, your name and your phone number (stored encrypted, shown only to that shop).",
          "ಅಂಗಡಿಗೆ ಕಾಯ್ದಿರಿಸುವ ವಿನಂತಿಗಳು: ವಸ್ತು, ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ (ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ, ಆ ಅಂಗಡಿಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ).",

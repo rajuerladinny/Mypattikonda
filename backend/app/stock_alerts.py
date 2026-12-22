@@ -64,6 +64,18 @@ def tell_shop(db, rid: int) -> None:
 
 
 @_background
+def tell_enquiry(db, place_id: int) -> None:
+    """A customer sent an enquiry. Says only that, and which business it is for."""
+    p = db.get(Place, place_id)
+    if not p or not p.owner_key_hash:
+        return
+    rows = db.scalars(select(StockAlert).where(StockAlert.kind == "shop", StockAlert.place_id == p.id,
+                                               StockAlert.owner_key_hash == p.owner_key_hash)).all()
+    _send(db, rows, {"en": "New enquiry: please answer", "te": "కొత్త ఎంక్వైరీ: జవాబు ఇవ్వండి", "kn": "ಹೊಸ ವಿಚಾರಣೆ: ದಯವಿಟ್ಟು ಉತ್ತರಿಸಿ"},
+          _names(p), "/owner", f"enquiry-{p.id}", push.MAX_TTL)
+
+
+@_background
 def tell_resident(db, rid: int) -> None:
     r = db.get(ShopReservation, rid)
     if not r or r.status not in ("accepted", "declined"):

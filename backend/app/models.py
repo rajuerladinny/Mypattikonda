@@ -223,6 +223,7 @@ class Place(LocationScoped, TimestampMixin, Base):
     owner_pending: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     owner_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     stock_pilot: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # may list items and take reservations
+    enquiries_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # the owner takes customers' enquiries
     # The village (towns) or area (cities, e.g. Whitefield) the place is in; empty = the main town.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="selectin")
@@ -1306,6 +1307,9 @@ class EditorPayout(LocationScoped, Base):
 # ---------- Milestone 4: weddings and farmers ----------
 
 WEDDING_CATEGORIES = ("function-halls", "caterers", "tent-houses", "photographers", "purohits", "band-dj", "beauty-mehendi")
+# Besides every shop, the services whose owner may choose to take enquiries. Nothing medical, financial or official: people
+# would write private things in the message.
+ENQUIRY_SERVICES = ("agri-services", "auto-repair", "gyms-yoga", "pet-care", "salons")
 HALL_DAY_STATUSES = ("booked", "tentative")
 
 
@@ -1327,7 +1331,7 @@ ENQUIRY_STATUSES = ("new", "seen", "forwarded", "closed")
 
 
 class Enquiry(LocationScoped, Base):
-    """ "Send enquiry" to a wedding service (hall, caterer, photographer…). The phone number is sealed
+    """ "Send enquiry" to a wedding service (hall, caterer, photographer…), or to a shop whose owner takes enquiries. The phone number is sealed
     (encrypted); only the business (from its private link) and editors can read it."""
 
     __tablename__ = "enquiries"
@@ -1550,7 +1554,8 @@ class ShopPlan(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place] = relationship()
 
 
-PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job", "share")
+# "card" and "message": visits to a shop's page from its printed QR code, or from a message the owner shared.
+PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job", "share", "card", "message")
 
 
 class PromoStat(LocationScoped, Base):

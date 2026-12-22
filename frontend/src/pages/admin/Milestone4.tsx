@@ -24,7 +24,7 @@ export function EnquiriesAdmin() {
   };
   return (
     <>
-      <p className="muted">{ta("Enquiries to halls and wedding services. Businesses with a private shop link see their enquiries themselves. For the others, send the enquiry on WhatsApp, then mark it Passed on.")}</p>
+      <p className="muted">{ta("Enquiries to halls and wedding services, and to shops whose owner takes them. Businesses with a private shop link see their enquiries themselves. For the others, send the enquiry on WhatsApp, then mark it Passed on.")}</p>
       <div className="seg" style={{ marginBottom: 12 }}>
         {[["new", "New"], ["seen", "Seen by business"], ["forwarded", "Passed on"], ["", "All"]].map(([k, l]) => (
           <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{ta(l)}</button>))}

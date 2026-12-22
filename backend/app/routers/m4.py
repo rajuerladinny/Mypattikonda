@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -26,6 +26,7 @@ from ..auth import require_editor
 from ..db import get_db
 from ..models import WEDDING_CATEGORIES, Category, Enquiry, HallDate, Place, SiteSetting
 from ..ratelimit import limit
+from ..stock_alerts import tell_enquiry
 from ..security import INDIAN_MOBILE, normalise_phone, seal, unseal
 from .owner import _place_for_key
 
@@ -33,6 +34,7 @@ router = APIRouter(prefix="/api", tags=["m4"])
 editor = Depends(require_editor)
 HALLS = "function-halls"
 CAL_MONTHS = 12
+MAX_A_DAY = 40  # enquiries to one business
 
 
 # ======================= weddings =======================
@@ -138,20 +140,24 @@ class EnquiryIn(BaseModel):
 
 
 @router.post("/places/{slug}/enquiry", status_code=201, dependencies=[Depends(limit("enquiry", 8, 3600))])
-def send_enquiry(slug: str, data: EnquiryIn, db: Session = Depends(get_db)):
-    """Send an enquiry to a wedding service. The business sees it on its private page; if it has no
-    private page yet, our editors pass it on."""
-    p = db.scalar(select(Place).join(Place.category).where(Place.slug == slug, Place.status == "published",
-                                                            Category.slug.in_(WEDDING_CATEGORIES)))
-    if not p:
-        raise HTTPException(404, "You can send enquiries to wedding services only.")
+def send_enquiry(slug: str, data: EnquiryIn, later: BackgroundTasks, db: Session = Depends(get_db)):
+    """Send an enquiry to a wedding service, or to a shop whose owner takes enquiries. The business sees it on its
+    private page; if a wedding service has no private page yet, our editors pass it on."""
+    p = db.scalar(select(Place).where(Place.slug == slug, Place.status == "published"))
+    if not p or not svc.takes_enquiries(p):
+        raise HTTPException(404, "This place doesn't take enquiries here.")
     if data.website:
         return {"ok": True}
     if data.event_date and data.event_date < svc.local_today():
         raise HTTPException(422, "The event date has already passed.")
+    recent = db.scalar(select(func.count()).select_from(Enquiry).where(Enquiry.place_id == p.id, Enquiry.created_at >= func.now() - timedelta(days=1)))
+    if recent >= MAX_A_DAY:
+        raise HTTPException(429, "This business has many enquiries today. Please call them, or try tomorrow.")
     db.add(Enquiry(place_id=p.id, name=data.name.strip(), phone_sealed=seal(data.phone), event_date=data.event_date,
                    guests=data.guests, message=(data.message or "").strip() or None))
     db.commit()
+    if p.owner_key_hash:
+        later.add_task(tell_enquiry, p.id)
     return {"ok": True, "direct": bool(p.owner_key_hash)}
 
 
@@ -167,8 +173,8 @@ def enquiry_out(e: Enquiry, with_place: bool = False) -> dict:
 @router.get("/owner/enquiries", dependencies=[Depends(limit("owner", 60, 3600))])
 def owner_enquiries(x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
     p = _place_for_key(db, x_owner_key)
-    rows = db.scalars(select(Enquiry).where(Enquiry.place_id == p.id, Enquiry.created_at >= func.now() - timedelta(days=180))
-                      .order_by(Enquiry.created_at.desc()).limit(100)).all()
+    rows = db.scalars(select(Enquiry).where(Enquiry.place_id == p.id)
+                      .order_by((Enquiry.status == "closed"), Enquiry.created_at.desc()).limit(100)).all()
     out = [enquiry_out(e) for e in rows]
     for e in rows:  # the owner has now seen them
         if e.status == "new":

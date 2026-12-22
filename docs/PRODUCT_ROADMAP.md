@@ -102,7 +102,8 @@ Exit when residents can correct or withdraw a report and community updates are c
 
 ### M11 · Merchant tools
 
-- [ ] Extend the owner portal with enquiries, aggregate analytics, approved AI drafts, business cards, QR links and subscription controls.
+- [x] Extend the owner portal with enquiries, aggregate analytics, message drafts the owner approves, business cards and QR links. The drafts use fixed rules, not a paid AI model.
+- [ ] Add subscription controls.
 - [ ] Test willingness to pay for free, ₹199, ₹499 and ₹999 monthly tiers before enabling billing. Label sponsorship separately from verification and organic ranking.
 
 Exit when merchants can see only their own data, review promotional drafts and understand what each tier provides.

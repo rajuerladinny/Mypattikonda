@@ -150,6 +150,11 @@
   .site-header :is(button,a):hover, .btn-secondary:hover, .btn-quiet:hover { color:#103624; background:#c6f1d9 }
   a:where(:not([class])) { color:#a4edc8 }
   .bg-leaf-50, .tag-ok, .notice, .success, .error-box, .btn-on-dark { color:#173629 }
+  .seg > button:not([aria-pressed="true"]), .seg > a:not([aria-current="true"]), .seg-btn:not(.on) { background:var(--paper); color:var(--ink); border-color:var(--line) }
+  .seg > button:not([aria-pressed="true"]):hover, .seg > a:not([aria-current="true"]):hover, .seg-btn:not(.on):hover { background:var(--mist) }
+  .owner-ask { background:var(--mist); border-color:var(--line) }
+  .owner-ask.is-new { border-color:#c9973a }
+  .owner-count { color:#a4edc8 }
   .skeleton, .hs-skeleton { background-image:linear-gradient(90deg,var(--mist),#345547,var(--mist)) }
   .site-header input, .field input, .field select, .field textarea { background:var(--paper); color:var(--ink) }
 }

@@ -3,6 +3,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { request, type PlaceCard as Card } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
+import { EnquirySwitch, useOwnerTools } from "../components/OwnerTools";
 import { useLang } from "../i18n";
 import { formatDate, todayIST, useTitle } from "../util";
 
@@ -133,8 +134,8 @@ export function HallAvailability({ slug }: { slug: string }) {
   );
 }
 
-/** "Send enquiry" for any wedding service. */
-export function EnquiryForm({ slug, name }: { slug: string; name: string }) {
+/** "Send enquiry", for wedding services and for shops whose owner takes enquiries. */
+export function EnquiryForm({ slug, name, wedding = true }: { slug: string; name: string; wedding?: boolean }) {
   const say = useSay();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", phone: "", event_date: "", guests: "", message: "", website: "" });
@@ -150,10 +151,12 @@ export function EnquiryForm({ slug, name }: { slug: string; name: string }) {
       <div className="cards-grid grid-2">
         <div className="field"><label htmlFor="eq-n">{say("Your name", "మీ పేరు", "ನಿಮ್ಮ ಹೆಸರು")}</label><input id="eq-n" className="input" required minLength={2} maxLength={80} value={f.name} onChange={set("name")} /></div>
         <div className="field"><label htmlFor="eq-p">{say("Mobile number", "మొబైల్ నంబర్", "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ")}</label><input id="eq-p" className="input" type="tel" required value={f.phone} onChange={set("phone")} /></div>
+        {wedding && <>
         <div className="field"><label htmlFor="eq-d">{say("Function date", "కార్యక్రమం తేదీ", "ಕಾರ್ಯಕ್ರಮದ ದಿನಾಂಕ")}</label><input id="eq-d" className="input" type="date" min={todayIST()} value={f.event_date} onChange={set("event_date")} /></div>
         <div className="field"><label htmlFor="eq-g">{say("Number of guests", "అతిథుల సంఖ్య", "ಅತಿಥಿಗಳ ಸಂಖ್ಯೆ")}</label><input id="eq-g" className="input" type="number" min={1} value={f.guests} onChange={set("guests")} /></div>
+        </>}
       </div>
-      <div className="field"><label htmlFor="eq-m">{say("Message (optional)", "సందేశం (ఐచ్ఛికం)", "ಸಂದೇಶ (ಐಚ್ಛಿಕ)")}</label><textarea id="eq-m" rows={3} maxLength={800} value={f.message} onChange={set("message")} /></div>
+      <div className="field"><label htmlFor="eq-m">{wedding ? say("Message (optional)", "సందేశం (ఐచ్ఛికం)", "ಸಂದೇಶ (ಐಚ್ಛಿಕ)") : say("What do you need?", "మీకు ఏం కావాలి?", "ನಿಮಗೆ ಏನು ಬೇಕು?")}</label><textarea id="eq-m" required={!wedding} rows={3} maxLength={800} value={f.message} onChange={set("message")} /></div>
       <p className="small muted" style={{ margin: 0 }}>🔒 {say("Your number is shared only with this business and our editors.", "మీ నంబర్ ఈ వ్యాపారానికి, మా ఎడిటర్లకు మాత్రమే.", "ನಿಮ್ಮ ಸಂಖ್ಯೆ ಈ ವ್ಯಾಪಾರ ಮತ್ತು ನಮ್ಮ ಸಂಪಾದಕರಿಗೆ ಮಾತ್ರ.")}</p>
       <div className="hp" aria-hidden="true"><label>Leave empty <input tabIndex={-1} value={f.website} onChange={set("website")} /></label></div>
       {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
@@ -200,24 +203,41 @@ interface OwnerEnquiry { id: number; name: string; phone: string; event_date: st
 export function OwnerEnquiries({ ownerKey }: { ownerKey: string }) {
   const { locale } = useLang();
   const say = useSay();
-  const q = useQuery({ queryKey: ["owner-enq", ownerKey], retry: false, queryFn: () => request<{ enquiries: OwnerEnquiry[] }>("/owner/enquiries", { headers: { "X-Owner-Key": ownerKey } }) });
-  if (!q.data?.enquiries.length) return null;
+  const qc = useQueryClient();
+  const headers = { "X-Owner-Key": ownerKey };
+  const queryKey = ["owner-enq", ownerKey];
+  const tools = useOwnerTools(ownerKey).data;
+  const q = useQuery({ queryKey, retry: false, queryFn: () => request<{ enquiries: OwnerEnquiry[] }>("/owner/enquiries", { headers }) });
+  const act = useMutation({ mutationFn: (a: { id: number; to?: "answered" | "open" }) => request(`/owner/enquiries/${a.id}${a.to ? "/" + a.to : ""}`, { method: a.to ? "POST" : "DELETE", headers }),
+    onSuccess: () => qc.invalidateQueries({ queryKey }) });
+  const [sure, setSure] = useState<number>();
+  const rows = q.data?.enquiries ?? [];
+  if (!rows.length && !tools?.enquiries.can) return null;
   return (
-    <section className="panel mt-8" aria-labelledby="oe-h">
+    <section className="panel mt-8" aria-labelledby="oe-h" data-testid="owner-enquiries">
       <h2 id="oe-h">✉️ {say("Enquiries", "ఎంక్వైరీలు", "ವಿಚಾರಣೆಗಳು")}</h2>
+      <EnquirySwitch ownerKey={ownerKey} alert />
+      {act.isError && <p className="error-box" role="alert">{act.error.message}</p>}
+      {!rows.length && tools?.enquiries.on && <p className="muted m-0">{say("No enquiries yet.", "ఇంకా ఎంక్వైరీలు లేవు.", "ಇನ್ನೂ ವಿಚಾರಣೆಗಳಿಲ್ಲ.")}</p>}
       <ul className="m-0 grid list-none gap-2 p-0">
-        {q.data.enquiries.map((e) => (
-          <li key={e.id} className={`rounded-2xl border p-3 ${e.status === "new" ? "border-turmeric-200 bg-turmeric-50" : "border-clay bg-cream"}`}>
+        {rows.map((e) => (
+          <li key={e.id} className={`owner-ask ${e.status === "new" ? "is-new " : ""}rounded-2xl border p-3 ${e.status === "new" ? "border-turmeric-200 bg-turmeric-50" : "border-clay bg-cream"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>{e.name}{e.status === "new" && <span className="tag tag-demo" style={{ marginLeft: 8 }}>{say("New", "కొత్తది", "ಹೊಸದು")}</span>}</strong>
+              <strong>{e.name}{e.status === "new" && <span className="tag tag-demo" style={{ marginLeft: 8 }}>{say("New", "కొత్తది", "ಹೊಸದು")}</span>}
+                {e.status === "closed" && <span className="tag tag-ok" style={{ marginLeft: 8 }}>{say("Answered", "జవాబిచ్చారు", "ಉತ್ತರಿಸಲಾಗಿದೆ")}</span>}</strong>
               <span className="text-sm text-ink-2">{formatDate(e.created_at.slice(0, 10), locale)}</span>
             </div>
             <div className="text-sm">{[e.event_date && `📅 ${formatDate(e.event_date, locale)}`, e.guests && `👥 ${e.guests}`].filter(Boolean).join(" · ")}</div>
-            {e.message && <p className="mb-2 mt-1">{e.message}</p>}
+            {e.message && <p className="mb-2 mt-1 break-words">{e.message}</p>}
             <div className="btn-row"><a className="btn btn-small" href={`tel:${e.phone}`}>📞 {e.phone}</a>
-              <a className="btn btn-small btn-whatsapp" href={`https://wa.me/91${e.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
+              <a className="btn btn-small btn-whatsapp" href={`https://wa.me/91${e.phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              <button type="button" className="btn btn-small btn-quiet" disabled={act.isPending} onClick={() => act.mutate({ id: e.id, to: e.status === "closed" ? "open" : "answered" })}>
+                {e.status === "closed" ? say("Not answered yet", "ఇంకా జవాబివ్వలేదు", "ಇನ್ನೂ ಉತ್ತರಿಸಿಲ್ಲ") : say("Mark answered", "జవాబిచ్చాం", "ಉತ್ತರಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿ")}</button>
+              <button type="button" className="btn btn-small btn-quiet" disabled={act.isPending} onClick={() => (sure === e.id ? act.mutate({ id: e.id }) : setSure(e.id))}>
+                {sure === e.id ? say("Delete for good?", "పూర్తిగా తొలగించాలా?", "ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಬೇಕೇ?") : say("Delete", "తొలగించండి", "ಅಳಿಸಿ")}</button></div>
           </li>))}
       </ul>
+      {!!rows.length && <p className="small muted mb-0 mt-3">{say("Use these numbers only to answer the enquiry. We don't check them.", "ఈ నంబర్లను ఎంక్వైరీకి జవాబివ్వడానికే వాడండి. వాటిని మేము తనిఖీ చేయము.", "ಈ ಸಂಖ್ಯೆಗಳನ್ನು ವಿಚಾರಣೆಗೆ ಉತ್ತರಿಸಲು ಮಾತ್ರ ಬಳಸಿ. ಅವುಗಳನ್ನು ನಾವು ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.")}</p>}
     </section>
   );
 }

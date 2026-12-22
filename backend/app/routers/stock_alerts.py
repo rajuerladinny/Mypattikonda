@@ -11,15 +11,25 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .. import push
+from .. import services as svc
 from ..db import get_db
 from ..models import Place, ShopItem, StockAlert
 from ..ratelimit import limit
 from .push import EndpointIn, Keys
-from .stock import _mine, _pilot, _shop, price_now, status_of
+from .owner import _place_for_key
+from .stock import _mine, _pilot, price_now, status_of
 
 router = APIRouter(prefix="/api", tags=["shop stock alerts"], dependencies=[Depends(limit("stock-alerts", 120, 3600))])
 MAX_PHONES_PER_SHOP = 5
 MAX_PRICES_PER_PHONE = 5
+
+
+def _alert_shop(key: str | None, db: Session) -> Place:
+    """A shop with something to be told about: reservation requests, or enquiries."""
+    p = _place_for_key(db, key)
+    if not p.stock_pilot and not svc.takes_enquiries(p):
+        raise HTTPException(403, "Switch on enquiries first, or ask the editors to add your shop to the stock pilot.")
+    return p
 
 
 class PhoneIn(EndpointIn):
@@ -55,7 +65,7 @@ def _of_shop(p: Place, endpoint: str):
 
 @router.post("/owner/stock/alerts", status_code=204)
 def shop_on(data: PhoneIn, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
-    p = _shop(x_owner_key, db)
+    p = _alert_shop(x_owner_key, db)
     # Phones set with an older owner link no longer get anything, so they don't hold a place either.
     db.execute(delete(StockAlert).where(StockAlert.kind == "shop", StockAlert.place_id == p.id,
                                         (StockAlert.endpoint == data.endpoint) | (StockAlert.owner_key_hash != p.owner_key_hash)))
@@ -66,13 +76,13 @@ def shop_on(data: PhoneIn, x_owner_key: str | None = Header(default=None), db: S
 
 @router.post("/owner/stock/alerts/status")
 def shop_status(data: EndpointIn, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
-    p = _shop(x_owner_key, db)
+    p = _alert_shop(x_owner_key, db)
     return {"on": _count(db, *_of_shop(p, data.endpoint), StockAlert.owner_key_hash == p.owner_key_hash) > 0}
 
 
 @router.post("/owner/stock/alerts/off", status_code=204)
 def shop_off(data: EndpointIn, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
-    db.execute(delete(StockAlert).where(*_of_shop(_shop(x_owner_key, db), data.endpoint)))
+    db.execute(delete(StockAlert).where(*_of_shop(_alert_shop(x_owner_key, db), data.endpoint)))
     db.commit()
 
 

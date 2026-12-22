@@ -356,7 +356,7 @@ import re as _re  # noqa: E402
 
 from fastapi import Response  # noqa: E402
 
-_SAFE_PATH = _re.compile(r"^/[A-Za-z0-9/_\-?=&.#]{0,120}$")
+_SAFE_PATH = _re.compile(r"^/[A-Za-z0-9/_\-?=&.#]{0,200}$")
 
 
 @router.get("/qr.svg")

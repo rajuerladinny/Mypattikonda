@@ -54,7 +54,7 @@ def bump(db: Session, kind: str, ids, field: str = "views") -> None:
 
 
 class ClickIn(BaseModel):
-    kind: Literal["offer", "sponsor", "featured", "place", "board", "job"]
+    kind: Literal["offer", "sponsor", "featured", "place", "board", "job", "card", "message"]
     id: int = Field(ge=1)
 
 
@@ -123,6 +123,23 @@ def promo_report(days: int = 30, db: Session = Depends(get_db)):
     return {"days": days, "since": since, **out}
 
 
+WEEKS = 8
+SMALL = 20  # below this, a change between two months says nothing
+
+
+def _weeks(db: Session, p: Place) -> list[dict]:
+    """Page views and taps in each of the last 8 weeks, oldest first. The last one ends today."""
+    today = svc.local_today()
+    first = today - timedelta(days=7 * WEEKS - 1)
+    out = [{"from": first + timedelta(days=7 * n), "views": 0, "taps": 0} for n in range(WEEKS)]
+    for day, n in db.execute(select(PageStat.day, PageStat.views).where(PageStat.path == svc.place_path(p), PageStat.day >= first, PageStat.day <= today)):
+        out[(day - first).days // 7]["views"] += n
+    for day, n in db.execute(select(PromoStat.day, PromoStat.clicks).where(PromoStat.kind == "place", PromoStat.target_id == p.id,
+                                                                            PromoStat.day >= first, PromoStat.day <= today)):
+        out[(day - first).days // 7]["taps"] += n
+    return out
+
+
 def _page_views(db: Session, p: Place, since: date) -> int:
     return int(db.scalar(select(func.sum(PageStat.views)).where(PageStat.path == svc.place_path(p), PageStat.day >= since)) or 0)
 
@@ -134,9 +151,12 @@ def owner_report(x_owner_key: str | None = Header(default=None), db: Session = D
     since = svc.local_today() - timedelta(days=29)
     taps = _totals(db, "place", [p.id], since).get(p.id, (0, 0))[1]
     feat_views = _totals(db, "featured", [p.id], since).get(p.id, (0, 0))[0]
+    before = _page_views(db, p, since - timedelta(days=30)) - _page_views(db, p, since)
     offers = db.scalars(select(ShopOffer).where(ShopOffer.place_id == p.id, ShopOffer.ends_on >= since, ShopOffer.status == "published")).all()
     ot = _totals(db, "offer", [o.id for o in offers], since)
     return {"days": 30, "page_views": _page_views(db, p, since), "taps": taps, "featured_views": feat_views,
+            "page_views_before": before if before >= SMALL else None, "weeks": _weeks(db, p),
+            **{f"{k}_visits": _totals(db, k, [p.id], since).get(p.id, (0, 0))[1] for k in ("card", "message")},
             "featured_until": p.featured_until, "plan": plan_info(db, p.id),
             "offers": [{"title": o.title, "views": ot.get(o.id, (0, 0))[0], "clicks": ot.get(o.id, (0, 0))[1]} for o in offers]}
 
