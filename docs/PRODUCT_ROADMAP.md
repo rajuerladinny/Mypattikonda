@@ -66,6 +66,8 @@ Exit when expired and out-of-area notices disappear, duplicate alerts are suppre
 
 ### M7 · Interactive map
 
+- [x] Match the Bengaluru map heading and scope to the selected starting point. Label approximate GPS matches and handle missing locality names.
+
 - [ ] Extend the map with clusters, category markers, viewport search, distance circles, saved origins, comparisons and multi-stop planning.
 
 Exit when map and list agree under identical filters and route estimates are distinguished from straight-line distances.
