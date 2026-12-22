@@ -1168,6 +1168,11 @@ Telugu cities:
 - The pilot now covers pharmacies, supermarkets, bakeries and hospitals. It asks for confirmation on unclear locations, distinguishes historical crop prices from exact-day reports, and removes expired Tirumala booking releases.
 - Automated tests used sample records and simulated Telugu speech. Physical microphone testing and live-data accuracy checks remain open.
 
+## 22 December 2026 · Bengaluru map heading fix (merged, #284)
+
+- The heading, browser title and coverage line now follow the starting point. A phone position uses an approximate nearby locality or a neutral fallback. The original pilot label belongs to the default starting point.
+- Phone tests use synthetic areas to cover GPS, saved area selection, radius changes, reload, reset and Kannada fallback. Check the PR for CI results. Live GPS at the reported site remains unverified.
+
 ## 22 December 2026 · M6 Area updates (in review)
 
 - `/updates` puts outages, road changes, notices, clinic tokens, events (next 7 days) and residents' lost, found and notice posts in one feed. Each shows its source and end time. Items leave when they end, also while the page is open.

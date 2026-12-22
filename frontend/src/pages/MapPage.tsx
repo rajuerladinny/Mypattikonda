@@ -5,7 +5,8 @@ import { openNow } from "../components/placeDetails";
 import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine, useStart } from "../components/PilotStart";
 import { ListingShare } from "../components/ListingShare";
 import { useFarPlaces } from "../components/areaData";
-import { ANCHOR, hasPosition } from "../components/myApartment";
+import { ANCHOR, HERE_ID, hasPosition, isAway, metresBetween, type Origin } from "../components/myApartment";
+import { useCitySummary, useLocalities } from "../components/cityNearby";
 import { hasLocalResults, mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
 import { MapShops } from "../components/MapShops";
@@ -77,8 +78,8 @@ function CategoryPicker({ value, onChange, tr, label, plain, extra }: { value: s
 
 /** On-demand tour of the Sowmya Sankalp page (English and Kannada); "Take a tour" replays it. */
 const PILOT_TOUR: Step[] = [
-  { en: ["Around your apartment", "Find shops, schools and services near you in Kodigehalli. A quick tour?"],
-    kn: ["ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸುತ್ತಮುತ್ತ", "ಕೊಡಿಗೇಹಳ್ಳಿಯಲ್ಲಿ ನಿಮ್ಮ ಹತ್ತಿರದ ಅಂಗಡಿಗಳು, ಶಾಲೆಗಳು ಮತ್ತು ಸೇವೆಗಳನ್ನು ಹುಡುಕಿ. ಒಂದು ಚಿಕ್ಕ ಪರಿಚಯ ನೋಡುತ್ತೀರಾ?"] },
+  { en: ["Around your apartment", "Find shops, schools and services near your starting point. A quick tour?"],
+    kn: ["ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಸುತ್ತಮುತ್ತ", "ನಿಮ್ಮ ಹತ್ತಿರದ ಅಂಗಡಿಗಳು, ಶಾಲೆಗಳು ಮತ್ತು ಸೇವೆಗಳನ್ನು ಹುಡುಕಿ. ಒಂದು ಚಿಕ್ಕ ಪರಿಚಯ ನೋಡುತ್ತೀರಾ?"] },
   { target: "radius", en: ["Where distances start", "Tap Change to measure from your apartment or where you stand. Then pick 1, 3 or 5 km."],
     kn: ["ದೂರ ಎಲ್ಲಿಂದ", "ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಅಥವಾ ನೀವು ಇರುವಲ್ಲಿಂದ ಅಳೆಯಲು ಬದಲಿಸಿ ಒತ್ತಿ. ನಂತರ 1, 3 ಅಥವಾ 5 ಕಿಮೀ ಆರಿಸಿ."] },
   { target: "search", en: ["Search by name", "Type the name of a shop, school or apartment."],
@@ -98,12 +99,39 @@ function PilotMap() {
   return <DirectoryMap centre={{lat:area.latitude, lng:area.longitude}} />;
 }
 
+/** Locality centres are approximate. Use the existing city summary as a fallback,
+ * never a category-specific card, so filtering does not rename the neighbourhood. */
+function useMapHeading(start: Origin | undefined, radius: number, kn: boolean) {
+  const gps = start?.id === HERE_ID && hasPosition(start) ? start : null;
+  const areas = useLocalities(!!gps).data;
+  const nearby = useCitySummary(gps && isAway(gps) ? gps : null, radius).data;
+  if (!start || start.id === ANCHOR.id) return kn ? "ಕೊಡಿಗೇಹಳ್ಳಿ · ಕೆಆರ್ ಪುರಂ" : "Kodigehalli · KR Puram";
+  if (start.id !== HERE_ID) return kn ? start.name_local || start.name_kn || start.name : start.name;
+
+  let name = "";
+  if (gps) {
+    // A distant locality centre can be in a different neighbourhood.
+    let best = 1500;
+    for (const area of areas ?? []) {
+      const distance = metresBetween(gps, area);
+      if (distance < best && area.name.trim()) {
+        best = distance;
+        name = kn ? area.name_local || area.name_kn || area.name : area.name;
+      }
+    }
+    if (!name && nearby) {
+      const closest = Object.values(nearby.nearest).filter(row => row.area?.trim() && row.dist <= 500)
+        .sort((a,b) => a.dist - b.dist)[0];
+      name = closest?.area?.trim() || "";
+    }
+  }
+  return name ? (kn ? name + " ಹತ್ತಿರ" : "Near " + name) : (kn ? "ನಿಮ್ಮ ಸ್ಥಳದ ಹತ್ತಿರ" : "Near your location");
+}
+
 function DirectoryMap({centre}: {centre?:Centre}) {
   const { t, pick, lang } = useLang();
   const tr = (en:string, kn:string) => lang === "kn" ? kn : en;
   const { town } = useOoru();
-  const title = centre ? tr("Kodigehalli · KR Puram", "ಕೊಡಿಗೇಹಳ್ಳಿ · ಕೆಆರ್ ಪುರಂ") : t("map.title");
-  useTitle(title);
   const [params, setParams] = useSearchParams();
   const categories = centre ? lakeCategories(params.get("category")) : undefined;
   const category = categories?.[0] ?? "";
@@ -120,6 +148,17 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const term = centre ? (params.get("q") ?? "").trim().slice(0,120) : "";
   const confirmedRows = useConfirmedRows();
   const [start] = useStart();
+  const heading = useMapHeading(centre ? start : undefined, radius, lang === "kn");
+  const title = centre ? heading : t("map.title");
+  useTitle(title);
+  const defaultStart = start.id === ANCHOR.id;
+  const scope = defaultStart
+    ? tr("Pilot area · Local coverage up to 5 km around Sowmya Sankalp", "ಪ್ರಾಯೋಗಿಕ ಸೇವೆ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಸುತ್ತ 5 ಕಿಮೀ ವರೆಗೆ")
+    : !hasPosition(start)
+      ? tr("Using Sowmya Sankalp until this location is mapped", "ಈ ಸ್ಥಳ ನಕ್ಷೆಗೆ ಸೇರುವವರೆಗೆ ಸೌಮ್ಯ ಸಂಕಲ್ಪದಿಂದ ಅಳತೆ")
+      : start.id === HERE_ID
+        ? tr(`Within ${radius} km of your location`, `ನಿಮ್ಮ ಸ್ಥಳದಿಂದ ${radius} ಕಿಮೀ ಒಳಗೆ`)
+        : tr(`Within ${radius} km of the selected starting point`, `ಆಯ್ಕೆ ಮಾಡಿದ ಸ್ಥಳದಿಂದ ${radius} ಕಿಮೀ ಒಳಗೆ`);
   const far = useFarPlaces(Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start))));
   const positions = usePositions();
   // Refresh the filter and badges when a shop opens or closes while the list stays on screen.
@@ -254,7 +293,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     <div className={centre ? "wrap lake-map" : "wrap"}>
       {centre && params.get("tour")==="1" && <GuidedTour steps={PILOT_TOUR} doneKey="mana-ooru-tour-kodigehalli-done" />}
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("map.title")}</nav>
-      {centre ? <PilotHead {...{tr, kn:lang==="kn", radius, list, term, category, open, group, filters, setParams, copyLink, copy, shareUrl, params, setSubmitted}}/> : <>
+      {centre ? <PilotHead {...{title, scope, tr, kn:lang==="kn", radius, list, term, category, open, group, filters, setParams, copyLink, copy, shareUrl, params, setSubmitted}}/> : <>
       <div className="section-head">
         <h1 style={{ margin: 0 }}>{title}</h1>
         <button type="button" className="btn" onClick={locate} disabled={geo.state === "locating"}>📍 {t("map.nearMe")}</button>
@@ -319,6 +358,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
 }
 
 type HeadProps = {
+  title: string; scope: string;
   tr: (en: string, kn: string) => string; kn: boolean; radius: number; list: boolean; term: string; category: string; open: boolean;
   group: Group | ""; params: URLSearchParams; shareUrl: string; copy?: { url: string; ok: boolean }; copyLink: () => void;
   filters: (id: string, km?: number, type?: string, onlyOpen?: boolean, search?: string, listOnly?: boolean) => URLSearchParams;
@@ -327,14 +367,16 @@ type HeadProps = {
 };
 
 /** The top of the Kodigehalli guide: where distances start, how far, search, and what to look for, in one block. */
-function PilotHead({ tr, kn, radius, list, term, category, open, group, params, shareUrl, copy, copyLink, filters, setParams, setSubmitted }: HeadProps) {
+function PilotHead({ title, scope, tr, kn, radius, list, term, category, open, group, params, shareUrl, copy, copyLink, filters, setParams, setSubmitted }: HeadProps) {
   const { t } = useLang();
   const go = (p: URLSearchParams, replace = false) => setParams(p, { replace, preventScrollReset: true });
   const more = useRef<HTMLDetailsElement>(null);
   const groupName = FILTERS.find(f => f.id && f.id === group);
   return <>
-    <h1 className="start-title">{tr("Kodigehalli · KR Puram", "ಕೊಡಿಗೇಹಳ್ಳಿ · ಕೆಆರ್ ಪುರಂ")}</h1>
-    <p className="pilot-scope">{tr("Pilot area · Local coverage up to 5 km around Sowmya Sankalp", "ಪ್ರಾಯೋಗಿಕ ಸೇವೆ · ಸೌಮ್ಯ ಸಂಕಲ್ಪ ಸುತ್ತ 5 ಕಿಮೀ ವರೆಗೆ")}</p>
+    <div data-testid="map-heading" aria-live="polite" aria-atomic="true">
+      <h1 className="start-title">{title}</h1>
+      <p className="pilot-scope">{scope}</p>
+    </div>
     <section className="start-head" data-testid="pilot-radius" data-tour="radius">
       <div className="start-top">
         <StartLine kn={kn} radius={radius} />
