@@ -639,6 +639,25 @@ class Notice(LocationScoped, TimestampMixin, Base):
     society: Mapped["Society | None"] = relationship(lazy="joined")
 
 
+OUTAGE_ANSWERS = ("out", "back")
+
+
+class OutageAnswer(LocationScoped, Base):
+    """A resident's latest answer on a power or water notice: mine is out too, or it's back (see app.area_updates).
+    Only keyed hashes of the phone's random id and of the connection are kept, and only for a week."""
+
+    __tablename__ = "outage_answers"
+    __table_args__ = (UniqueConstraint("notice_id", "voter_hash", name="uq_outage_answers_voter"),
+                      CheckConstraint(_in("answer", OUTAGE_ANSWERS), name="outage_answer"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    notice_id: Mapped[int] = mapped_column(ForeignKey("notices.id", ondelete="CASCADE"), index=True)
+    answer: Mapped[str] = mapped_column(String(4))
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 EVENT_KINDS = ("festival", "school", "market", "sports", "community", "other")
 
 

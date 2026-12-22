@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPositionTip
+from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -101,6 +101,14 @@ RULES: tuple[Rule, ...] = (
          f"తర్వాత ఏ ప్రాంతాలు కావాలో చూడటానికి. {REQUEST_DAYS} రోజుల తర్వాత తొలగిస్తాం, కాబట్టి లెక్కలు ఇటీవలి డిమాండ్‌ను చూపిస్తాయి.",
          AreaRequest,
          lambda today: AreaRequest.day < today - timedelta(days=REQUEST_DAYS)),
+    Rule("outage-answers", 7,
+         "Answers on a power or water cut: out too or back, the time, and one-way hashes of the phone and connection. No location.",
+         "ವಿದ್ಯುತ್ ಅಥವಾ ನೀರಿನ ವ್ಯತ್ಯಯದ ಉತ್ತರಗಳು: ನಮಗೂ ಇಲ್ಲ ಅಥವಾ ಬಂದಿದೆ, ಸಮಯ, ಮತ್ತು ಫೋನ್ ಹಾಗೂ ಸಂಪರ್ಕದ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು. ಸ್ಥಳ ಇಲ್ಲ.",
+         "To count each phone once and show when a cut is over. Deleted after 7 days.",
+         "ಪ್ರತಿ ಫೋನ್ ಅನ್ನು ಒಮ್ಮೆ ಎಣಿಸಲು ಮತ್ತು ವ್ಯತ್ಯಯ ಮುಗಿದಾಗ ತೋರಿಸಲು. 7 ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "కరెంట్ లేదా నీటి కోతపై సమాధానాలు: మాకూ లేదు లేదా వచ్చింది, సమయం, ఫోన్ మరియు కనెక్షన్ యొక్క ఒకవైపు హ్యాష్‌లు. స్థానం ఉండదు.",
+         "ప్రతి ఫోన్‌ను ఒక్కసారే లెక్కించడానికి, కోత ముగిసినప్పుడు చూపించడానికి. 7 రోజుల తర్వాత తొలగిస్తాం.",
+         OutageAnswer, lambda today: func.date(OutageAnswer.at) < today - timedelta(days=7)),
     Rule("neighbour-needs", 7,
          "Weekly category, chosen radius and a hash of a random browser key.",
          "ವಾರದ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಯಾದೃಚ್ಛಿಕ ಕೀಲಿಯ ಹ್ಯಾಶ್.",
