@@ -1,3 +1,4 @@
+import { useLowData } from "./components/lowData";
 import { CITY, KN, OTHER_TOWNS, SWITCH } from "./i18n_kn";
 import { useOoru } from "./ooru";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -786,12 +787,14 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const { town } = useOoru();
   const local: "te" | "kn" = town.second_lang === "kn" ? "kn" : "te";
   const lang: Lang = pref === "en" ? "en" : local;
+  const saving = useLowData();
   const city = town.kind === "city";
   useEffect(() => {
     // The letters' font only while reading in that language (see fonts/telugu.css).
+    if (saving) return;
     if (lang === "kn") void import("./fonts/kannada.css");
     else if (lang === "te") void import("./fonts/telugu.css");
-  }, [lang]);
+  }, [lang, saving]);
   const kannadaTown = town.second_lang === "kn";
   const withTown = useCallback((raw: string) => {
     let text = raw.includes("{town")

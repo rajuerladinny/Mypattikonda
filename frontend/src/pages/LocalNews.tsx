@@ -1,3 +1,4 @@
+import { Img } from "../components/lowData";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -37,7 +38,7 @@ function StoryCard({ s }: { s: Story }) {
   return (
     <li>
       <Link to={`/local-news/${s.id}`} className="panel news-card">
-        {s.photo && <img src={photoUrl(s.photo, 480)!} alt="" loading="lazy" width={s.photo.width ?? undefined} height={s.photo.height ?? undefined} />}
+        {s.photo && <Img src={photoUrl(s.photo, 480)!} alt="" loading="lazy" width={s.photo.width ?? undefined} height={s.photo.height ?? undefined} />}
         <span className="news-card-body">
           {s.town && <span><TownChip town={s.town} /></span>}
           <span className="small muted">{c.icon} {pick(c.en, c.te)}{s.place && ` · ${s.place}`}{s.published_at && ` · ${timeAgo(s.published_at, locale)}`}</span>
@@ -97,7 +98,7 @@ export function StoryPage() {
       <article className="story">
         <p className="small muted" style={{ marginBottom: 4 }}>{c.icon} {pick(c.en, c.te)}{s.place && ` · ${s.place}`}{s.published_at && ` · ${timeAgo(s.published_at, locale)}`}</p>
         <h1 lang={s.lang}>{s.title}</h1>
-        {s.photo && <img className="story-photo" src={photoUrl(s.photo)!} alt="" width={s.photo.width ?? undefined} height={s.photo.height ?? undefined} />}
+        {s.photo && <Img className="story-photo" src={photoUrl(s.photo)!} alt="" width={s.photo.width ?? undefined} height={s.photo.height ?? undefined} />}
         {s.body.split(/\n{2,}/).map((para, i) => <p key={i} lang={s.lang}>{para}</p>)}
         <p className="small muted">{s.reporter_name ? pick(`Sent by ${s.reporter_name}`, `పంపినవారు: ${s.reporter_name}`) : pick("Sent by a resident", "ఒక పౌరుడు పంపారు")} · {pick("checked by {town} editors", "{townTe} ఎడిటర్లు పరిశీలించారు")}</p>
       </article>

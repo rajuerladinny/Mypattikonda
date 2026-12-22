@@ -1,3 +1,4 @@
+import { Img } from "./lowData";
 import { PaidLabel } from "./Paid";
 import { Link } from "react-router-dom";
 import { request } from "../api";
@@ -113,7 +114,7 @@ export function ListingCard({ p, compact = false }: { p: Listing; compact?: bool
     <article className={`prop-card${p.highlighted ? " is-star" : ""}${p.resolved_at ? " is-done" : ""}${compact ? " is-compact" : ""}`}>
       <Link to={`/property/${p.id}`} className="prop-card-link">
         <div className="prop-card-photo">
-          {ph ? <img src={ph.variants[0]?.url ?? ph.src} srcSet={ph.variants.map((v) => `${v.url} ${v.width}w`).join(", ") || undefined}
+          {ph ? <Img src={ph.variants[0]?.url ?? ph.src} srcSet={ph.variants.map((v) => `${v.url} ${v.width}w`).join(", ") || undefined}
             sizes="(min-width: 900px) 300px, 80vw" alt="" loading="lazy" decoding="async" />
             : <span aria-hidden="true" className="prop-card-icon">{k.icon}</span>}
           <span className="prop-card-deal">{p.deal === "rent" ? tr(["To rent", "అద్దెకు", "ಬಾಡಿಗೆಗೆ"]) : tr(["For sale", "అమ్మకానికి", "ಮಾರಾಟಕ್ಕೆ"])}</span>

@@ -1,3 +1,4 @@
+import { LowDataSwitch } from "./lowData";
 import { SocialIcons } from "./SocialIcons";
 import { IndependentNote, SITE_DOMAIN } from "./IndependentNote";
 import { useQuery } from "@tanstack/react-query";
@@ -176,6 +177,7 @@ export function Footer() {
           })}
         </nav>
       </div>
+      <div className="wrap"><LowDataSwitch /></div>
       <div className="mana-footer-base">
         <div className="wrap">
           <span>© {new Date().getFullYear()} Mana Ooru · <span translate="no">{SITE_DOMAIN}</span> · {pick("Made for {town}", "{townTe} కోసం")}</span>

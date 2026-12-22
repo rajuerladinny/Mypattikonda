@@ -1,6 +1,7 @@
 /* 90s Memories: "Do you remember?" cards with an "I remember!" count, residents' memories and old photos
    (an editor approves each one), and a short quiz. All words are our own; quiz answers are checked facts. */
 
+import { Img } from "../components/lowData";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -217,7 +218,7 @@ function CardItem({ c, data }: { c: Card; data?: NinetiesData }) {
     <li className={`n90-card${mine ? " is-mine" : ""}${c.img ? " has-photo" : ""}`}>
       {c.img && (
         <figure className="n90-card-photo">
-          <img src={`/assets/nineties/${c.img.file}`} alt={c.img.alt} loading="lazy" decoding="async" width={640} height={480} />
+          <Img src={`/assets/nineties/${c.img.file}`} alt={c.img.alt} loading="lazy" decoding="async" width={640} height={480} />
           <figcaption><a href={c.img.source} target="_blank" rel="noopener noreferrer">{pick("Photo", "ఫోటో")}: {c.img.credit}</a></figcaption>
         </figure>)}
       <span className="n90-card-icon" aria-hidden="true">{c.icon}</span>
@@ -250,7 +251,7 @@ function Memories({ data }: { data?: NinetiesData }) {
       ) : (
         <ul className="n90-memories">{list.map((m) => (
           <li key={m.id} className="n90-memory">
-            {m.photo && <img src={photoUrl(m.photo)} alt="" loading="lazy" width={m.photo.width ?? undefined} height={m.photo.height ?? undefined} />}
+            {m.photo && <Img src={photoUrl(m.photo)} alt="" loading="lazy" width={m.photo.width ?? undefined} height={m.photo.height ?? undefined} />}
             <div className="n90-memory-text">
               <p>{m.body}</p>
               <p className="small muted">{[m.place, m.year_text, m.name && `${pick("by", "పంపినవారు")} ${m.name}`].filter(Boolean).join(" · ")}</p>

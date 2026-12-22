@@ -7,6 +7,7 @@ import { LangProvider } from "./i18n";
 import "@fontsource-variable/bricolage-grotesque";
 import "./fonts/latin.css";
 import "./tailwind.css";
+import "./lowdata.css";
 import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
 import { scheduleOfflineSave } from "./components/offlineReady";
 

@@ -1,3 +1,4 @@
+import { LowDataSwitch } from "./lowData";
 import { ActionIcon } from "./ActionIcon";
 import { SocialIcons } from "./SocialIcons";
 import { useEffect, useId, useRef, useState } from "react";
@@ -95,7 +96,7 @@ export function Header() {
                 <li key={l.to} className={spare.includes(l.to) ? "xl:hidden" : undefined}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
               ))}
             </ul>
-            <div className="xl:hidden"><SocialIcons variant="menu" /></div>
+            <div className="xl:hidden"><LowDataSwitch /><SocialIcons variant="menu" /></div>
           </nav>
           {/* on narrow phones the menu button matters more; weather is on the home page */}
           <span className="contents max-[419px]:hidden"><WeatherChip /></span>

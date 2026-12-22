@@ -1,3 +1,4 @@
+import { LowDataBar } from "./components/lowData";
 import { LoadingPanel } from "./components/LoadingPanel";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
@@ -107,6 +108,7 @@ export function App() {
       <ScrollToTop />
       <Header />
       <main id="main" tabIndex={-1}>
+        <LowDataBar />
         <PageShell>
         <Routes>
           <Route path="/" element={<Home />} />

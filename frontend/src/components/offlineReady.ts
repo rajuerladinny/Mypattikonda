@@ -1,3 +1,4 @@
+import { lowData } from "./lowData";
 import { api, request } from "../api";
 import { ooruSlug, townPath } from "../ooru";
 import { prefetchPath } from "../routes";
@@ -6,7 +7,7 @@ import { prefetchPath } from "../routes";
    the signal drops (emergency numbers, hospitals and police, bus times, doctors, prices, weather) and
    the code for those pages. The fetches go through the service worker, which keeps the last good copy
    for this town, so these pages open later with no signal even if they were never visited.
-   Skipped on Data Saver, when offline, without a service worker, and if it ran in the last 6 hours. */
+   Skipped in low data mode, when offline, without a service worker, and if it ran in the last 6 hours. */
 
 const EVERY = 6 * 3600_000;
 const key = (slug: string) => `mana-offline:${slug}`;
@@ -38,8 +39,7 @@ export async function saveForOffline(): Promise<boolean> {
 
 export function scheduleOfflineSave() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (conn?.saveData || !navigator.onLine) return;
+  if (lowData() || !navigator.onLine) return;
   const last = savedAt();
   if (last && Date.now() - last < EVERY) return;
   navigator.serviceWorker.ready.then(() => {

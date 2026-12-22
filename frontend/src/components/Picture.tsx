@@ -1,3 +1,4 @@
+import { Img } from "./lowData";
 import type { Photo } from "../api";
 
 interface Props {
@@ -12,7 +13,7 @@ interface Props {
 export function Picture({ photo, sizes, priority = false, alt }: Props) {
   const srcSet = photo.variants.map((v) => `${v.url} ${v.width}w`).join(", ");
   return (
-    <img
+    <Img
       src={photo.src}
       srcSet={srcSet || undefined}
       sizes={sizes}

@@ -1,3 +1,4 @@
+import { Img } from "./lowData";
 import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { PlaceDetail } from "../api";
@@ -123,7 +124,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
                 <div className="thumbs" role="group" aria-label={t("place.photos")}>
                   {photos.map((p, i) => (
                     <button key={p.id} type="button" aria-pressed={i === active} aria-label={`Show photo ${i + 1}: ${p.alt}`} onClick={() => setActive(i)}>
-                      <img src={p.variants[0]?.url ?? p.src} alt="" width={88} height={66} loading="lazy" />
+                      <Img src={p.variants[0]?.url ?? p.src} alt="" width={88} height={66} loading="lazy" />
                     </button>
                   ))}
                 </div>

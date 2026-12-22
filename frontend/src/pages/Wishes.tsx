@@ -1,3 +1,4 @@
+import { Img } from "../components/lowData";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -102,7 +103,7 @@ function WishCard({ w, full = false }: { w: Wish; full?: boolean }) {
   return (
     <article className={`wish-card ${sad ? "is-sad" : "is-happy"}${w.featured ? " is-featured" : ""}`}>
       {w.featured && <span className="wish-featured">★ {pick("Featured", "ప్రత్యేకం")}</span>}
-      {w.photo && <img className="wish-photo" src={photoUrl(w.photo, 480)!} alt={w.person_name} loading="lazy" />}
+      {w.photo && <Img className="wish-photo" src={photoUrl(w.photo, 480)!} alt={w.person_name} loading="lazy" />}
       <div className="wish-body">
         <p className="wish-kind">{k.icon} {pick(k.en, k.te)}</p>
         <h2 className="wish-title">{full ? head : <Link to={`/wishes/${w.id}`}>{head}</Link>}</h2>

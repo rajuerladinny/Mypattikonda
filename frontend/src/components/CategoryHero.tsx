@@ -1,3 +1,4 @@
+import { usePhotos } from "./lowData";
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { ShopIcon, shopTint } from "./ShopIcon";
 import { metresBetween, type Placed } from "./myApartment";
@@ -90,6 +91,7 @@ export function CategoryHero({ category, rows, radius, kn, centre, centreLabel, 
 }
 
 function HeroPhoto({ photo, kn }: { photo: CategoryPhoto; kn: boolean }) {
+  if (!usePhotos()) return null;
   const src = (w: number) => `/assets/photos/categories/${photo.file}-${w}.webp`;
   return (
     <figure className="cat-hero-photo" data-testid="hero-photo">

@@ -82,7 +82,13 @@ def place_image(place: Place) -> str | None:
     return None
 
 
-def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> tuple[str, int]:
+def wants_low_data(request: Request) -> bool:
+    """Low data mode (frontend lowData.tsx): the visitor's own choice, else the phone's "save data" setting."""
+    chosen = request.cookies.get("low_data")
+    return chosen == "1" if chosen in ("0", "1") else request.headers.get("save-data", "").lower() == "on"
+
+
+def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_data: bool = False) -> tuple[str, int]:
     # Telugu towns get Telugu pages for search engines too. Kannada towns (Bengaluru) get Kannada pages
     # for the section pages that have Kannada text (seo.KN_PAGES); other pages are English there.
     telugu_town = locations.here().second_lang == "te"
@@ -118,7 +124,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
         *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "kn" else "kn_IN"}" />'] if kannada_page else []),
         '<meta name="twitter:card" content="summary_large_image" />',
     ]
-    if canonical_path == "/" and town.slug == locations.DEFAULT_SLUG and page.found:
+    if canonical_path == "/" and town.slug == locations.DEFAULT_SLUG and page.found and not low_data:
         # The home page's top photo is a CSS background the browser would only find after the app has
         # run; asking for it here makes it the first image to arrive (it is the largest thing on screen).
         tags.append('<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />')
@@ -145,7 +151,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en") -> t
     out = re.sub(r'<link rel="apple-touch-icon"[^>]*>', f'<link rel="apple-touch-icon" href="{brand["apple"]}" />', out, count=1)
     out = re.sub(r'<meta name="apple-mobile-web-app-title"[^>]*>', f'<meta name="apple-mobile-web-app-title" content="{e(town.name_en)}" />', out, count=1)
     out = re.sub(r'<meta name="description"[^>]*>\s*', "", out, count=1)
-    out = re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"', out, count=1)
+    out = re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"' + (" data-low-data" if low_data else ""), out, count=1)
     out = out.replace("</head>", "\n".join(tags) + "\n</head>", 1)
     out = out.replace('<div id="root"></div>', f'<div id="root">{seo.snapshot(page, lang, canonical_path)}</div>', 1)
     return out, 200 if page.found else 404
@@ -314,5 +320,6 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
         if (to := area_places.near_alias(db, m.group(1))) is not None:  # another spelling of an area with a page
             query = f"?{request.url.query}" if request.url.query else ""
             return RedirectResponse(locations.path(f"/near/{to}{m.group(2) or ''}") + query, status_code=301)
-    body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"))
+    body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"),
+                               wants_low_data(request))
     return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache"})

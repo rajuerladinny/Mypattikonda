@@ -1,3 +1,4 @@
+import { Img } from "../components/lowData";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -29,7 +30,7 @@ export function useSay(): Say {
 export const themeName = (say: Say, t: Theme) => say(t.en, t.te, t.kn);
 
 function Photo({ e, sizes }: { e: Entry; sizes: string }) {
-  return <img src={e.src} srcSet={e.variants.map((v) => `${v.url} ${v.width}w`).join(", ") || undefined} sizes={sizes}
+  return <Img src={e.src} srcSet={e.variants.map((v) => `${v.url} ${v.width}w`).join(", ") || undefined} sizes={sizes}
     width={e.width} height={e.height} alt={e.caption ?? e.name} loading="lazy" decoding="async" />;
 }
 
