@@ -32,7 +32,7 @@ function DirectorySearch() {
   const [params] = useSearchParams();
   const q = params.get("q") ?? "";
   const { town } = useOoru();
-  const city = town.kind === "city" && town.status !== "draft" && q.trim().length >= 2 && q.trim().length <= 120;
+  const city = !!town.city_list && town.status !== "draft" && q.trim().length >= 2 && q.trim().length <= 120;
   const [openOnly, setOpenOnly] = useState(false);
   const [, tick] = useState(0);
   useEffect(() => {

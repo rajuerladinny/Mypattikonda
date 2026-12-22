@@ -36,7 +36,7 @@ export default function CitySearch({ queryKey, q, shown, openOnly, onEmpty }: Pr
   const empty = results.isError || results.isPaused || (!results.isPending && !matches.length);
   useEffect(() => { onEmpty(empty && !km ? queryKey : null); }, [empty, km, queryKey, onEmpty]);
   return <section className="section" aria-labelledby="city-search-title" data-testid="city-search">
-    <h2 id="city-search-title">{tr("Across the city", "నగరమంతటా", "ನಗರದಾದ್ಯಂತ")} · {lang === "en" ? town.name_en : town.name_te || town.name_en}</h2>
+    <h2 id="city-search-title">{town.kind === "town" ? tr("Across the town", "ఊరంతటా", "ಊರಿನಾದ್ಯಂತ") : tr("Across the city", "నగరమంతటా", "ನಗರದಾದ್ಯಂತ")} · {lang === "en" ? town.name_en : town.name_te || town.name_en}</h2>
     {origin && <>
       <p className="small muted">{tr("Straight-line distance from", "ఇక్కడి నుంచి నేరుగా దూరం", "ಇಲ್ಲಿಂದ ನೇರ ದೂರ")} {area}</p>
       <div className="flex flex-wrap gap-2">

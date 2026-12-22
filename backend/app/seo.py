@@ -525,7 +525,9 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
 
 
 # "Of the city" / "in the city" in its language, for the titles above ({city_in}).
-CITY_IN = {"bengaluru": "ಬೆಂಗಳೂರಿನ", "hyderabad": "హైదరాబాద్‌లోని", "vijayawada": "విజయవాడలోని", "visakhapatnam": "విశాఖపట్నంలోని"}
+CITY_IN = {"bengaluru": "ಬೆಂಗಳೂರಿನ", "hyderabad": "హైదరాబాద్‌లోని", "vijayawada": "విజయవాడలోని", "visakhapatnam": "విశాఖపట్నంలోని",
+           "anantapur": "అనంతపురంలోని", "kurnool": "కర్నూలులోని", "guntakal": "గుంతకల్లులోని", "gooty": "గుత్తిలోని",
+           "adoni": "ఆదోనిలోని", "pattikonda": "పత్తికొండలోని"}
 
 
 def _city_in() -> str:

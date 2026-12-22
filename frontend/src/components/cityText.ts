@@ -28,11 +28,18 @@ export const POPULAR_BY_CITY: Record<string, string[]> = {
     "Kanuru", "Gollapudi", "Machavaram", "Poranki", "Krishna Lanka", "Ramavarappadu"],
   visakhapatnam: ["MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhurawada", "Maddilapalem", "Rushikonda",
     "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"],
+  kurnool: ["Rajvihar", "B Camp", "C Camp", "Old Bus Stand Area", "Prakash Nagar", "Budhwar Pet", "Kotha Peta", "Kallur"],
+  anantapur: ["Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony", "Old Town"],
+  adoni: ["Havanapet", "HBG Nagar", "SKD Colony", "Old Town", "Ambedkar Nagar"],
+  guntakal: ["P&T Colony", "Hanumesh Nagar", "Tilak Nagar", "Patha Guntakal", "Kasapuram"],
+  gooty: ["Railway Colony", "Sai Nagar", "Kothapeta", "Jangala Colony"],
 };
 
 /** One area per city for the search box's hint: [English, Telugu]. */
 const EXAMPLE_AREA: Record<string, [string, string]> = {
   hyderabad: ["Madhapur", "మాదాపూర్"], vijayawada: ["Patamata", "పటమట"], visakhapatnam: ["Gajuwaka", "గాజువాక"],
+  kurnool: ["Kallur", "కల్లూరు"], anantapur: ["Sai Nagar", "సాయి నగర్"], adoni: ["Old Town", "ఓల్డ్ టౌన్"],
+  guntakal: ["Kasapuram", "కసాపురం"], gooty: ["Railway Colony", "రైల్వే కాలనీ"], pattikonda: ["Hosur", "హోసూరు"],
 };
 export const exampleArea = (slug: string): [string, string] => EXAMPLE_AREA[slug] ?? EXAMPLE_AREA.hyderabad;
 

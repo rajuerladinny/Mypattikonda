@@ -56,7 +56,7 @@ export function NearYou() {
       setBusy(false);
       if (!saveHere(p.coords.latitude, p.coords.longitude)) setProblem(t("You seem to be outside Bengaluru.", "ನೀವು ಬೆಂಗಳೂರಿನ ಹೊರಗೆ ಇರುವಂತಿದೆ."));
     }, () => { setBusy(false); setProblem(t("Couldn't get your location.", "ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ.")); },
-    { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 });
+    { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
   };
 
   if (hasChosenStart()) return <Link className={box} to="/neighbourhood" data-testid="near-you">

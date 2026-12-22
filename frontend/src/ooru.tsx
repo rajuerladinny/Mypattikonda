@@ -17,6 +17,7 @@ export interface Ooru {
   district_te: string | null;
   state: string;
   kind?: "town" | "city";
+  city_list?: boolean; // it has a list of all its places (data/places/city)
   second_lang?: "te" | "kn";
   status?: "draft" | "published";
   is_default?: boolean;
@@ -30,7 +31,7 @@ export interface Ooru {
 /** Shown until /api/location answers, so the default town never flashes a blank name. */
 const KNOWN: Record<string, Ooru> = {
   pattikonda: { slug: "pattikonda", name_en: "Pattikonda", name_te: "పత్తికొండ", district: "Kurnool", district_te: "కర్నూలు",
-    state: "Andhra Pradesh", latitude: 15.4, longitude: 77.52, mandi_market: "Pattikonda", kind: "town", second_lang: "te" },
+    state: "Andhra Pradesh", latitude: 15.4, longitude: 77.52, mandi_market: "Pattikonda", kind: "town", city_list: true, second_lang: "te" },
 };
 
 const SLUG = /^[a-z][a-z0-9-]{1,39}$/;

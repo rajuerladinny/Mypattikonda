@@ -1507,7 +1507,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - [ ] Owner: keep a copy of `DATA_KEY` in a password manager.
 - [ ] A native speaker checks the two new words in the Activity tab.
 
-## 22 December 2026 · M2, last part: search by sound and recent searches (in review)
+## 22 December 2026 · M2, last part: search by sound and recent searches (released, PR #318)
 
 - **Names across scripts and spellings.** "అపోలో", "ಅಪೋಲೋ" and "apolo" now find Apollo, and "రత్నదీప్" finds Ratnadeep. They found nothing before. It runs only when the plain search finds nothing, and the page says the names sound similar.
 - **How:** each listed place keeps its name in a loose spelling (`area_places.name_key`, migration 0105, `backend/app/soundkey.py`). The first start after the release fills about 110,000 names. The phone's search uses the same rules, and one file of examples tests both.
@@ -1518,3 +1518,26 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Checked** in each of the four cities: the same place from search and nearby, wider distances, two branches of one name, and drafts staying out. Browser tests cover unknown hours, no connection and no results.
 - Not found: petrol bunks. The city lists have no such category yet.
 - [ ] A native speaker checks the new Telugu and Kannada words in `data/search-keywords.json` and the new texts.
+
+## 22 December 2026 · Place lists for six towns, five of them published (in review)
+
+- **Lists from OpenStreetMap and Overture** (release 2026-12-16.0), nothing from Google Maps:
+
+  | Town | Places | Groceries | Pharmacies | Hospitals and clinics | Schools |
+  |---|---|---|---|---|---|
+  | Kurnool | 1,506 | 19 | 54 | 326 | 104 |
+  | Anantapur | 1,119 | 28 | 22 | 350 | 75 |
+  | Adoni | 319 | 2 | 8 | 73 | 14 |
+  | Guntakal | 231 | 6 | 12 | 35 | 14 |
+  | Gooty | 79 | 0 | 1 | 7 | 12 |
+  | Pattikonda | 47 | 0 | 2 | 11 | 6 |
+
+- **Published:** Adoni, Guntakal, Gooty, Kurnool and Anantapur go from draft to live with this release (migration 0106). An admin can turn one back into a draft.
+- **Home page:** "Around you" lists the nearest places. The four small towns start at the town centre; Kurnool and Anantapur ask for the area first. In the small towns it loads as the reader comes near it, so the first visit stays within its size limit.
+- **Search** covers each town's whole list, by sound too. Area pages: 42 in Anantapur, 5 in Kurnool (an area needs a Telugu name and 100 places near it).
+- **Fixed: "Use my location" could answer with an old, rough position.** The quiet "you seem to be near another town" check left its answer behind for a minute. A tap now always asks the phone afresh.
+- The monthly refresh now includes the six towns. The city check stays for cities only.
+- **Groceries in Pattikonda and Gooty:** neither map has a single one, so the list says so and asks for them ("Know one? Add it").
+- [ ] Owner or an editor: add the main grocery shops of Pattikonda and Gooty.
+- [ ] Owner: replace the "Demo" places in Pattikonda with real ones, or delete them.
+- [ ] A native speaker checks the area names; most areas of Kurnool, Adoni and Guntakal have no Telugu name yet.

@@ -56,10 +56,10 @@ def names(db: Session) -> dict:
 
 
 def check(db: Session) -> dict | None:
-    """The four checks for the current city, or None for a place without a city list. ``ok`` only when every line is."""
+    """The four checks for the current city, or None for a town or a place without a city list. ``ok`` only when every line is."""
     here = locations.here()
     city = area_places.city_of(here.slug)
-    if city is None:
+    if city is None or here.kind != "city":  # the sizes asked for below don't fit a small town
         return None
     live = (AreaPlace.area == city["area"], AreaPlace.active.is_(True))
     loaded = db.scalar(select(func.count()).select_from(AreaPlace).where(*live)) or 0

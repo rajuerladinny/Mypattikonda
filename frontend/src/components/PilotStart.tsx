@@ -80,7 +80,7 @@ export function StartLine({ kn, radius }: { kn: boolean; radius: number }) {
       setMsg({ away: true, text: t(`You're about ${away} km from Bengaluru's centre, outside the city we cover so far. Choose an area by name, or ask for your town.`,
         `ನೀವು ಬೆಂಗಳೂರು ಕೇಂದ್ರದಿಂದ ಸುಮಾರು ${away} ಕಿಮೀ ದೂರದಲ್ಲಿದ್ದೀರಿ, ನಾವು ಈಗ ಒಳಗೊಂಡಿರುವ ನಗರದ ಹೊರಗೆ. ಪ್ರದೇಶವನ್ನು ಹೆಸರಿನಿಂದ ಆರಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಊರಿಗೆ ಕೇಳಿ.`) });
     }, () => setMsg({ text: t("Location is off for this site. Allow it and try again, or pick your apartment.", "ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ. ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ.") }),
-    { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); // 0: a tap asks afresh, never the rough answer a background check left behind
   };
   return <>
     <ApartmentPicker kn={kn} home={home} variant="start" onHere={locate} onPick={(id) => { setMsg(undefined); choose(id); }}

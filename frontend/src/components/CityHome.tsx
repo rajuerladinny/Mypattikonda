@@ -5,7 +5,7 @@ import { useOoru } from "../ooru";
 import { CityRetail } from "./CityRetail";
 import { findAreas, useLocalities } from "./cityNearby";
 import { POPULAR_BY_CITY, exampleArea, makeTr } from "./cityText";
-import { HERE_ID, hasPosition, inCity, isAway, metresBetween, cityCentre, saveArea, saveHere, useMyApartment, type Locality, type Placed } from "./myApartment";
+import { AREA_PREFIX, HERE_ID, hasPosition, inCity, isAway, metresBetween, cityCentre, saveArea, saveHere, useMyApartment, type Locality, type Placed } from "./myApartment";
 import { labels } from "./NearbyRetail";
 import { ShopIcon } from "./ShopIcon";
 import { categoryIcon } from "./PilotStart";
@@ -31,11 +31,15 @@ export function CityHome() {
   const t = makeTr(lang);
   const te = lang === "te";
   const [home] = useMyApartment();
-  const chosen = isAway(home) && hasPosition(home) && inCity(home) ? (home as Placed) : null;
+  // A small town starts at its centre, so its list shows at once; a city asks for the area first.
+  const small = town.kind !== "city";
+  const centre: Placed | null = small ? { id: AREA_PREFIX + town.slug, name: town.name_en, name_local: town.name_te, band: 0, ...cityCentre() } : null;
+  const chosen = isAway(home) && hasPosition(home) && inCity(home) ? (home as Placed) : centre;
   const [picking, setPicking] = useState(false);
   const [term, setTerm] = useState("");
   const [cat, setCat] = useState("pharmacies");
-  const [radius, setRadius] = useState(2);
+  const [km, setRadius] = useState(0);
+  const radius = km || (small ? 5 : 2);
   const [msg, setMsg] = useState("");
   const locs = useLocalities(true);
   const all = locs.data ?? [];
@@ -54,7 +58,7 @@ export function CityHome() {
       setMsg(t(`You seem to be about ${km} km from ${town.name_en}. Choose an area instead.`, "",
         `మీరు ${town.name_te}కు సుమారు ${km} కి.మీ. దూరంలో ఉన్నారు. ప్రాంతం ఎంచుకోండి.`));
     }, () => setMsg(t("Couldn't get your location. Choose your area instead.", "", "లొకేషన్ రాలేదు. మీ ప్రాంతం ఎంచుకోండి.")),
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   };
   const here = chosen?.id === HERE_ID;
   const where = here ? t("Your location", "", "మీ లొకేషన్") : chosen ? local(chosen) : "";
@@ -79,7 +83,7 @@ export function CityHome() {
     <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-clay sm:p-7">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="city-home-title" className="m-0">{t(`Around you in ${town.name_en}`, "", `మన ${town.name_te}: మీ దగ్గర`)}</h2>
-        <Link to="/near" data-testid="city-all-areas">{t("All areas, A to Z", "", "అన్ని ప్రాంతాలు")} →</Link>
+        {!small && <Link to="/near" data-testid="city-all-areas">{t("All areas, A to Z", "", "అన్ని ప్రాంతాలు")} →</Link>}
       </div>
       {!chosen || picking ? <>
         <p className="m-0 mb-2 font-semibold">{t("Where are you? Choose your area to see the nearest pharmacies, hospitals, groceries and more.", "",
@@ -92,7 +96,7 @@ export function CityHome() {
           <button type="button" className="btn btn-small btn-quiet" onClick={() => setPicking(true)} data-testid="city-change">{t("Change", "", "మార్చండి")}</button>
         </p>
         <div className="city-cats" role="group" aria-label={t("What do you need?", "", "మీకు ఏం కావాలి?")} data-testid="city-cats">
-          {CATS.map(([c, en, kn, tel]) => <button type="button" key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>
+          {CATS.map(([c, en, kn, tel]) => c === "transport-stops" && town.slug !== "hyderabad" ? [c, "Bus and rail stations", kn, "బస్, రైలు స్టేషన్లు"] : [c, en, kn, tel]).map(([c, en, kn, tel]) => <button type="button" key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>
             <ShopIcon kind={categoryIcon(c)} />{t(en, kn, tel)}</button>)}
         </div>
         <div className="city-km" role="group" aria-label={t("How far", "", "ఎంత దూరం")}>
