@@ -36,6 +36,9 @@ def test_a_local_area_title_keeps_its_town():
     long = "హౌసింగ్ బోర్డ్ కాలనీ దగ్గరి ప్రీస్కూళ్లు, ట్యూషన్ సెంటర్లు · అనంతపురం"
     assert fit(long, SITE) == "హౌసింగ్ బోర్డ్ కాలనీ దగ్గరి ప్రీస్కూళ్లు · అనంతపురం"
 
+    kn = "ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ಶಾಲೆಗಳು, ಕಾಲೇಜುಗಳು ಮತ್ತು ಪ್ರಿಸ್ಕೂಲ್‌ಗಳು · ಬೆಂಗಳೂರು"
+    assert fit(kn, SITE) == "ಕೊಡಿಗೇಹಳ್ಳಿ, ಕೆ.ಆರ್. ಪುರಂ ಸಮೀಪದ ಶಾಲೆಗಳು · ಬೆಂಗಳೂರು"
+
 
 def test_every_listed_page_has_its_own_title_that_fits(client, site):  # noqa: F811
     titles, long = {}, []
