@@ -1,6 +1,6 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated after [#281](https://github.com/rajuerladinny/Mypattikonda/pull/281). M4.2 mobile appearance is merged. Keep remaining M1 monitoring, M2 search and M3 rollout tasks open.
+Updated after [#282](https://github.com/rajuerladinny/Mypattikonda/pull/282). M5.1 is merged. Keep remaining M1 monitoring, M2 search and M3 rollout tasks open.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
@@ -51,7 +51,8 @@ Exit when users can switch language, reset preferences and reach existing servic
 ### M5 · Mana AI
 
 - [x] **M5.1** Start [grounded local answers](AI_ARCHITECTURE.md) under /search?mode=mana. Use local rules, existing voice input, selected areas, directory listings, market reports, TTD guidance and two short follow-ups. No model credentials or spend.
-- [ ] **M5.2** Expand coverage and clarify unsupported localities, quantities and dates. Evaluate voice on devices, freshness, costs and evidence quality before enabling any optional model.
+- [x] **M5.2** Add hospitals and bakeries, selected-town confirmation, exact India dates, historical labels, comparison follow-ups and checks for unsupported quantities. Test synthetic voice and release expiry.
+- [ ] **M5 launch checks** Evaluate live evidence coverage, real microphones, recognition accuracy and latency on devices in all three languages. Model budget remains zero. Verify spending controls before adding any optional provider.
 
 Exit when multilingual evaluations check every factual claim against retrieved records, missing data produces a clear fallback and a budget limit disables model use cleanly.
 

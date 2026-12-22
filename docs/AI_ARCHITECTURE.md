@@ -17,3 +17,12 @@ M5 proposal. Reuse existing services for answers and limit model use to queries 
 | Draft listing or unsupported answer | Exclude restricted data and acknowledge evidence gaps |
 
 Before launch measure factual support, correct refusals, action relevance, response time and cost per answered query in each language.
+
+## M5.2 pilot behaviour
+
+The browser matches a fixed set of terms and sends canonical filters to existing town APIs. There is no model client or paid inference path. Speech recognition is browser-dependent and may use the browser vendor's service.
+
+- Market dates use Asia/Kolkata. Today and yesterday require a matching report. Compare uses the next earlier valid observation, which may be several days older. Quantities prompt for a unit report.
+- For unfamiliar qualifiers the resident must explicitly choose a supported search. City searches require an area. Open-only results require a positive hours status.
+- Release timestamps require an explicit offset and a source. The view drops expired results and refreshes on the next query cycle.
+- Repeat the synthetic phone scenarios with live records and a real microphone before broadening the pilot. Include English, Telugu and Kannada, denied microphone access, network loss and stale records.
