@@ -135,3 +135,35 @@ test("a pin and a Kodigehalli card can join the trip", async ({ page }) => {
   await page.locator(".map-pop").getByRole("button", { name: /Trip|In trip/ }).click();
   await expect.poll(async () => (await order(page)).join()).not.toBe(inTrip.join());
 });
+
+test("a pin's popup stays open when the list arrives late, and stays closed once closed", async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem("mana-ooru-apartment:bengaluru")); // Kodigehalli, not the sample area
+  let answer = () => {};
+  const late = new Promise<void>(done => { answer = done; });
+  await page.route("**/api/area-places**", async r => { // the real answer, held back, with every place about 100 m further north
+    const got = await (await r.fetch()).json();
+    for (const at of Object.values<[number, number]>(got.positions)) at[0] += 0.0009;
+    await late;
+    await r.fulfill({ json: got });
+  });
+  await page.goto("/bengaluru/map?pilot=kodigehalli&lang=en&radius=3&category=pharmacies");
+  await page.locator(".map-group, .map-pin").first().waitFor();
+  for (let i = 0; i < 6 && !await page.locator(".map-pin").count(); i++) {
+    await page.locator(".map-group").first().evaluate((g: HTMLElement) => g.click());
+    await page.waitForTimeout(500);
+  }
+  await page.locator(".map-pin").first().focus();
+  await page.keyboard.press("Enter");
+  const popup = page.locator(".map-pop");
+  await expect(popup).toBeVisible();
+  const name = await popup.locator("strong").textContent();
+  await page.locator(".map-pin").first().evaluate(p => { (p as HTMLElement).dataset.old = "1"; });
+  answer();
+  await expect(page.locator(".map-pin[data-old]")).toHaveCount(0); // the pins were drawn again
+  await expect(popup.locator("strong")).toHaveText(name!);
+  await page.locator(".leaflet-popup-close-button").click();
+  await expect(popup).toHaveCount(0);
+  await page.locator(".leaflet-control-zoom-in").click();
+  await page.waitForTimeout(600);
+  await expect(popup).toHaveCount(0);
+});

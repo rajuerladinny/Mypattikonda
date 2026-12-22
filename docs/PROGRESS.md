@@ -1333,3 +1333,4 @@ Telugu cities:
 - It now says "Find places near you". One tap asks for the phone's location, then it names the nearest area ("Near Ferns Habitat") and opens the places around it. On later visits it looks again, only if location is already allowed, so it follows people who move. Without location it offers the list of areas.
 - The page behind it no longer says "Kodigehalli" when the phone is elsewhere, and doesn't ask for the location a second time.
 - The location card said "Your location stays on this phone". Away from Kodigehalli the position is sent to our server to find nearby places, so the card now says what it is used for.
+- Map: a pin's popup no longer closes by itself when the pins are redrawn (places arriving late on a slow connection, or a zoom). Closing it yourself keeps it closed. Found by a browser test that failed on this branch.
