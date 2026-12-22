@@ -58,7 +58,7 @@ export function LocationFirst() {
     }, () => {
       setBusy(false);
       setError(say("Location is off for this site. Allow it and tap again, or pick your apartment.", "ఈ సైట్‌కు స్థానం ఆఫ్‌లో ఉంది. అనుమతించి మళ్లీ నొక్కండి, లేదా మీ అపార్ట్‌మెంట్‌ను ఎంచుకోండి.", "ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಆಫ್ ಆಗಿದೆ. ಅನುಮತಿಸಿ ಮತ್ತೆ ಒತ್ತಿ, ಅಥವಾ ನಿಮ್ಮ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಆರಿಸಿ."));
-    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60_000 });
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
   };
   const pickApartment = () => {
     set({ step: "apartment" });

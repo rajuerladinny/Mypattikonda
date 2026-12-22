@@ -58,7 +58,7 @@ export function CityHome() {
       setMsg(t(`You seem to be about ${km} km from ${town.name_en}. Choose an area instead.`, "",
         `మీరు ${town.name_te}కు సుమారు ${km} కి.మీ. దూరంలో ఉన్నారు. ప్రాంతం ఎంచుకోండి.`));
     }, () => setMsg(t("Couldn't get your location. Choose your area instead.", "", "లొకేషన్ రాలేదు. మీ ప్రాంతం ఎంచుకోండి.")),
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   };
   const here = chosen?.id === HERE_ID;
   const where = here ? t("Your location", "", "మీ లొకేషన్") : chosen ? local(chosen) : "";

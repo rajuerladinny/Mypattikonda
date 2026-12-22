@@ -399,7 +399,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         }
       },
       () => setGeo({ state: "denied" }),
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
     );
   };
 

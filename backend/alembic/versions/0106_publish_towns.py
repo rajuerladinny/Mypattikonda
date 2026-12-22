@@ -1,7 +1,6 @@
 """Open Adoni, Guntakal, Gooty, Kurnool and Anantapur (the owner's decision, 22 December 2026).
 
-Only the live database has these rows when this runs: a new database gets them afterwards, as drafts (locations.py).
-An admin can turn any of them back into a draft (Admin, Mana Ooru towns)."""
+A new database opens them too, since migration 0030 adds them as drafts. An admin can turn any of them back into a draft (Admin, Mana Ooru towns)."""
 from alembic import op
 
 revision = "0106"

@@ -1396,7 +1396,7 @@ test("Use my location sorts Kodigehalli places from the phone's position and ref
   await pickApartment(first, "📍 Use my location");
   await expect(first).toHaveAttribute("data-source", "city");
   await expect(first.locator("article").first()).toContainText("Indiranagar Test Clinic");
-  await page.reload(); // the browser keeps the last position for a minute (maximumAge) within a page
+  // The same page again: a tap asks for a new position, not the one from a moment ago.
   await context.setGeolocation({ latitude: 12.2958, longitude: 76.6394, accuracy: 15 }); // Mysuru, outside Bengaluru
   await pickApartment(page.getByTestId("doctors-local").locator(".near-retail").first(), "📍 Use my location");
   await expect(page.getByTestId("start-msg")).toContainText("outside the city we cover");

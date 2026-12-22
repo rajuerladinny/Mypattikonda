@@ -1535,6 +1535,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Published:** Adoni, Guntakal, Gooty, Kurnool and Anantapur go from draft to live with this release (migration 0106). An admin can turn one back into a draft.
 - **Home page:** "Around you" lists the nearest places. The four small towns start at the town centre; Kurnool and Anantapur ask for the area first. In the small towns it loads as the reader comes near it, so the first visit stays within its size limit.
 - **Search** covers each town's whole list, by sound too. Area pages: 42 in Anantapur, 5 in Kurnool (an area needs a Telugu name and 100 places near it).
+- **Fixed: "Use my location" could answer with an old, rough position.** The quiet "you seem to be near another town" check left its answer behind for a minute. A tap now always asks the phone afresh.
 - The monthly refresh now includes the six towns. The city check stays for cities only.
 - **Groceries in Pattikonda and Gooty:** neither map has a single one, so the list says so and asks for them ("Know one? Add it").
 - [ ] Owner or an editor: add the main grocery shops of Pattikonda and Gooty.

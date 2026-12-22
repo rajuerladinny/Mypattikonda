@@ -85,7 +85,7 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
     setHereMsg(kn?"ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…":"Finding your location…");
     navigator.geolocation.getCurrentPosition(p=>{
       setHereMsg(saveHere(p.coords.latitude,p.coords.longitude)?"":(kn?"ನೀವು ಬೆಂಗಳೂರಿನ ಹೊರಗೆ ಇದ್ದೀರಿ; ಪ್ರದೇಶವನ್ನು ಹೆಸರಿನಿಂದ ಆರಿಸಿ.":"You're outside Bengaluru; choose an area by name instead."));
-    },()=>setHereMsg(kn?"ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.":"Allow location for this site, then try again."),{enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+    },()=>setHereMsg(kn?"ಈ ಸೈಟ್‌ಗೆ ಸ್ಥಳ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.":"Allow location for this site, then try again."),{enableHighAccuracy:true,timeout:20000,maximumAge:0});
   };
   const homeName=home.id===HERE_ID?(kn?"ನಿಮ್ಮ":"you"):home.name;
   const away=isAway(home); // anywhere else in Bengaluru: the whole-city list from the server
