@@ -2352,7 +2352,9 @@ class AreaPlace(LocationScoped, Base):
 
     __tablename__ = "area_places"
     __table_args__ = (UniqueConstraint("location_id", "area", "ref_id", name="uq_area_places_area_ref"),  # a place can be in two nearby areas
-                      Index("ix_area_places_geo", "location_id", "lat", "lon"))  # /api/nearby
+                      Index("ix_area_places_geo", "location_id", "lat", "lon"),  # /api/nearby
+                      Index("ix_area_places_cat_geo", "location_id", "category", "lat", "lon"),  # one category nearby
+                      Index("ix_area_places_ref", "location_id", "ref_id"))  # places with a saved position
 
     id: Mapped[int] = mapped_column(primary_key=True)
     ref_id: Mapped[str] = mapped_column(String(64))

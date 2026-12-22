@@ -158,7 +158,7 @@ def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     page = area_places.near_page(db, area_places.near_alias(db, slug) or slug) if ok else None
     if page is None:
         raise HTTPException(404, "No page for this area.")
-    exact = area_places.nearby_summary(db, page["lat"], page["lon"], area_places.NEAR_RADIUS_M)["counts"]
+    exact = area_places.near_detail(db, page)["summary"]["counts"]
     return {**page, "counts": {c: exact.get(c, 0) for c in page["counts"]}, "radius": area_places.NEAR_RADIUS_M,
             "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"]} for p in area_places.near_neighbours(db, page)]}
 

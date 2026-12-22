@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from contextlib import asynccontextmanager
 
@@ -11,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .locations import LocationMiddleware
 from .security import content_security_policy
+from .busy import BusyGate
 from .runtime_health import ApiTiming, monitor
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
@@ -43,9 +45,17 @@ if settings.sentry_dsn:
 if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
     raise RuntimeError("Set SECRET_KEY to a long random value before running in production.")
 
+async def _warm_area_pages():
+    from . import area_places
+    try:
+        await asyncio.to_thread(area_places.warm_near_pages)
+    except Exception:  # noqa: BLE001  (the first visitor builds the list instead)
+        logging.getLogger("uvicorn.error").exception("Area pages could not be prepared at start-up")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    tasks = []
+    tasks = [asyncio.create_task(_warm_area_pages())]
     from . import retention
     tasks.append(asyncio.create_task(retention.loop()))  # always: deleting data on time is not optional
     if settings.news_auto_refresh:
@@ -75,6 +85,7 @@ app = FastAPI(title="Mana Ooru API", version="0.1.0", lifespan=lifespan,
 # Innermost first: the town is chosen for every request; responses over 1 KB are compressed (JSON lists
 # and server-rendered pages shrink 70-85%, which matters on rural mobile data); CORS wraps both so even an
 # "unknown town" error carries the CORS headers the browser needs to read it.
+app.add_middleware(BusyGate)  # inside LocationMiddleware, so it sees addresses without the town
 app.add_middleware(LocationMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(
