@@ -6,6 +6,8 @@ test("exact days use IST history, reject unsupported requests and never substitu
   const day = (n:number) => new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date(Date.now()-n*86400000));
   let calls = 0;
   await page.route("**/api/market-prices?*", route => {
+    // The shared footer and offline cache request seven days independently.
+    if (new URL(route.request().url()).searchParams.get("days") !== "30") return route.continue();
     calls++;
     const row = {price_date:day(1), min_rupees:16, max_rupees:24, source:"Sample market"};
     return route.fulfill({json:{commodity:"tomato",market:"Pattikonda",unit:"kg",
@@ -23,6 +25,7 @@ test("exact days use IST history, reject unsupported requests and never substitu
   await ask("Tomato price today");
   await expect(panel.locator(".mana-answer")).toContainText("No report for this date");
   await expect(panel.locator(".mana-price")).toHaveCount(0);
+  expect(calls).toBe(1);
   await ask("What about yesterday?");
   await expect(panel.locator(".mana-price")).toContainText("₹16");
   await expect(panel.locator(".mana-history")).toBeVisible();
@@ -80,7 +83,10 @@ test("simulated Telugu speech retains local context and sends only the commodity
   }}));
   await page.goto("/search?mode=mana&lang=te");
   const panel = page.locator(".mana");
-  const request = page.waitForRequest("**/api/market-prices?*");
+  const request = page.waitForRequest(req => {
+    const url = new URL(req.url());
+    return url.pathname === "/api/market-prices" && url.searchParams.get("days") === "30";
+  });
   await panel.locator(".mic-btn").click();
   const params = new URL((await request).url()).searchParams;
   expect(params.get("commodity")).toBe("tomato");

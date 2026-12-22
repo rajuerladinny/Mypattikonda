@@ -3,7 +3,7 @@ import { inUnit } from "./marketUnit";
 
 // Small allowlist. Only a canonical service query leaves the browser.
 const topics = {
-  tomato: /\btomato(?:es)?\b|టమాట|ಟೊಮ್ಯಾಟೊ|ಟೊಮೇಟೊ|ಟೊಮಾಟೊ/i,
+  tomato: /\btomato(?:es)?\b|టమాటా?|ಟೊಮೆಟೊ|ಟೊಮ್ಯಾಟೊ|ಟೊಮೇಟೊ|ಟೊಮಾಟೊ/i,
   groundnut: /\b(?:groundnuts?|peanuts?)\b|వేరుశ(?:న|ెన)గ|పల్లీ|ಕಡಲೆಕಾಯಿ|ಶೇಂಗಾ/i,
   pharmacy: /\b(?:pharmacy|pharmacies|medical shops?|chemists?|drugstores?)\b|మందుల|ఫార్మసీ|ಔಷಧ|ಫಾರ್ಮಸಿ/i,
   supermarket: /\b(?:super ?markets?|grocery stores?)\b|సూపర్ ?మార్కెట్లు|సూపర్ ?మార్కెట్|ಸೂಪರ್ ?ಮಾರ್ಕೆಟ್‌ಗಳು|ಸೂಪರ್ ?ಮಾರ್ಕೆಟ್/i,
