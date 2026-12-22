@@ -1300,5 +1300,6 @@ Telugu cities:
 - Location and photo controls: the map spot is optional and rounded to about 100 m. Photos lose their stored location and camera details. Phone numbers and web links in the public text are refused.
 - The contact number and official complaint number are stored encrypted. The contact is erased when the issue is fixed. Fixed issues are deleted after 180 days. The Privacy page lists these rules.
 - The official links came from web search results, because the sites are blocked from the build machine.
+- Also fixed: in Telugu, the top menu of smaller towns was slightly too wide for a 1280 px laptop when the weather showed. Those towns now leave "Visit" out of the laptop bar; the footer still has it.
 - [ ] Open the official links from a phone. Native speakers check the Telugu and Kannada text.
 - [ ] Part 2: volunteers, polls on issues, contribution badges, and a phone alert when a report changes.
