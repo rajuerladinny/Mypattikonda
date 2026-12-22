@@ -1245,3 +1245,12 @@ Telugu cities:
 - Migration 0093 adds two tables and one column. No paid service, and other shops' pages make no extra request.
 - Left for part 2: price alerts, and telling the shop and the resident about a request without them opening the page.
 - [ ] Before the first pilot shop: agree with a real shop owner to keep the list up to date. Native speakers check the Telugu and Kannada.
+
+## 22 December 2026 · M8, part 2: phone alerts for shops, requests and prices (in review)
+
+- **Shop:** up to five of the owner's phones can hear of each new request or cancellation. The alert opens the owner's page, so that phone remembers the private link until alerts are turned off. A new owner link ends alerts set with the old one.
+- **Resident:** "Tell me when the shop answers" on a waiting request.
+- **Price:** "Tell me if it gets cheaper" on an item, up to five per phone. It is sent once, only while the item is in stock at that price, then deleted; unused ones go after 90 days.
+- Alert text never holds a name or phone number, since it shows on a locked screen.
+- These alerts are separate from the town's alerts, so nobody has to take those as well. They use the push system the site already has: no new service or cost. Migration 0094.
+- [ ] After release: try all three on real phones, including an iPhone (alerts there need the site added to the Home Screen).

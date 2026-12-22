@@ -15,12 +15,12 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from .. import services
+from .. import services, stock_alerts
 from ..auth import require_editor
 from ..db import get_db
 from ..models import Place, ShopItem, ShopReservation
@@ -142,7 +142,7 @@ class ReserveIn(BaseModel):
 
 
 @router.post("/places/{slug}/reservations", status_code=201, dependencies=[Depends(limit("shop-reserve", 10, 3600))])
-def reserve(slug: str, data: ReserveIn, db: Session = Depends(get_db)):
+def reserve(slug: str, data: ReserveIn, background: BackgroundTasks, db: Session = Depends(get_db)):
     ref, key = "RS-" + secrets.token_hex(4).upper(), new_key()
     if data.website:
         return {"reference": ref, "key": key, "status": "requested"}
@@ -165,6 +165,7 @@ def reserve(slug: str, data: ReserveIn, db: Session = Depends(get_db)):
                         status="requested", created_at=_now())
     db.add(r)
     db.commit()
+    background.add_task(stock_alerts.tell_shop, r.id)
     return {**reservation_out(r), "key": key}
 
 
@@ -185,12 +186,13 @@ def reservation(ref: str, data: KeyIn, db: Session = Depends(get_db)):
 
 
 @router.post("/reservations/{ref}/cancel", dependencies=[Depends(limit("shop-reserve-act", 30, 3600))])
-def cancel(ref: str, data: KeyIn, db: Session = Depends(get_db)):
+def cancel(ref: str, data: KeyIn, background: BackgroundTasks, db: Session = Depends(get_db)):
     r = _mine(ref, data.key, db)
     if status_of(r) not in ("requested", "accepted"):
         raise HTTPException(409, "This request is already closed.")
     r.status = "cancelled"
     db.commit()
+    background.add_task(stock_alerts.tell_shop, r.id)
     return reservation_out(r)
 
 
@@ -268,13 +270,15 @@ def _item(iid: int, p: Place, db: Session) -> ShopItem:
 
 
 @router.put("/owner/stock/items/{iid}", dependencies=[owner_limit])
-def edit_item(iid: int, data: ItemIn, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+def edit_item(iid: int, data: ItemIn, background: BackgroundTasks, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
     p = _shop(x_owner_key, db)
     item = _item(iid, p, db)
     for field, value in data.model_dump().items():
         setattr(item, field, value)
     item.confirmed_at = _now()
     db.commit()
+    if item.stock != "out":
+        background.add_task(stock_alerts.tell_price, item.id, price_now(item))
     return _owner_view(p, db)
 
 
@@ -312,7 +316,7 @@ class AnswerIn(BaseModel):
 
 @router.post("/owner/stock/reservations/{rid}/{action}", dependencies=[owner_limit])
 def answer(rid: int, action: Literal["accept", "decline", "collected"], data: AnswerIn,
-           x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+           background: BackgroundTasks, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
     p = _shop(x_owner_key, db)
     # Locked, so "accept" and the resident's "cancel" can't both win.
     r = db.scalar(select(ShopReservation).where(ShopReservation.id == rid, ShopReservation.place_id == p.id).with_for_update())
@@ -326,6 +330,7 @@ def answer(rid: int, action: Literal["accept", "decline", "collected"], data: An
     if data.note is not None:
         r.shop_note = data.note
     db.commit()
+    background.add_task(stock_alerts.tell_resident, r.id)
     return _owner_view(p, db)
 
 

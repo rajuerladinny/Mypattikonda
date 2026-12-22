@@ -78,7 +78,7 @@ Exit when map and list agree under identical filters and route estimates are dis
 ### M8 · Local availability and prices
 
 - [x] Pilot merchant stock updates, comparable units, offers, shopping lists, reservation requests and WhatsApp enquiries.
-- [ ] Price alerts, and notices to the shop and the resident about a request.
+- [x] Price alerts, and notices to the shop and the resident about a request.
 - [ ] Run it with a first real shop.
 
 Exit when stale stock requires confirmation, incompatible pack sizes are flagged and only merchant acceptance confirms a reservation.

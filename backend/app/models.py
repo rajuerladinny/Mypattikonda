@@ -2560,3 +2560,28 @@ class ShopReservation(LocationScoped, Base):
     shop_note: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     hold_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # set when the shop accepts
+
+
+STOCK_ALERT_KINDS = ("shop", "reservation", "price")
+
+
+class StockAlert(LocationScoped, Base):
+    """A phone that asked to be told about one thing at a pilot shop: a shop's new requests ("shop"), the shop's answer to
+    one request ("reservation"), or an item coming down to a price ("price", sent once and then deleted).
+    Kept apart from PushSubscription, so nobody has to take the town's alerts to get these."""
+
+    __tablename__ = "stock_alerts"
+    __table_args__ = (CheckConstraint(_in("kind", STOCK_ALERT_KINDS), name="stock_alert_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(11))
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("shop_reservations.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("shop_items.id", ondelete="CASCADE"), index=True)
+    below_paise: Mapped[int | None] = mapped_column(Integer)
+    owner_key_hash: Mapped[str | None] = mapped_column(String(64))  # the owner link it was set with; a new link ends it
+    endpoint: Mapped[str] = mapped_column(Text)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    lang: Mapped[str] = mapped_column(String(2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
