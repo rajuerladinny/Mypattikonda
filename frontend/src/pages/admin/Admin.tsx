@@ -1,5 +1,6 @@
 import { ListingQuality } from "./ListingQuality";
 import { RuntimeHealth } from "./RuntimeHealth";
+import { Found } from "./Found";
 import { HealthTrends } from "./HealthTrends";
 import { forgetHealth, kept } from "./healthCache";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -156,7 +157,7 @@ export function Admin() {
         {tab === "Re-check" && <RecheckAdmin />}
         {tab === "Help" && <HelpAdmin />}
         {tab === "Account" && <><AccountAdmin /><PasswordAdmin /></>}
-        {tab === "Stats" && <>{(isAdmin || outage) && <><RuntimeHealth /><HealthTrends /></>}<WeeklyAdmin /><StatsAdmin /></>}
+        {tab === "Stats" && <>{(isAdmin || outage) && <><RuntimeHealth /><HealthTrends /></>}{isAdmin && <Found />}<WeeklyAdmin /><StatsAdmin /></>}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
         {tab === "Users" && isAdmin && <><UsersAdmin /><SiteContactAdmin /><WishPaymentsAdmin /></>}
         {tab === "News" && <NewsAdmin />}

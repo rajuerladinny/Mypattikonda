@@ -576,6 +576,32 @@ class PageStat(LocationScoped, Base):
     views: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class Arrival(LocationScoped, Base):
+    """How many page openings a day came from a search engine or an app, by name only (app/found.py)."""
+
+    __tablename__ = "arrivals"
+    __table_args__ = (UniqueConstraint("location_id", "day", "source", "path", name="uq_arrival"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    source: Mapped[str] = mapped_column(String(12))
+    path: Mapped[str] = mapped_column(String(200))
+    people: Mapped[int] = mapped_column(Integer)
+
+
+class SearchRead(Base):
+    """A page of any town that Google or Bing has read, and what it was answered last (app/found.py)."""
+
+    __tablename__ = "search_reads"
+
+    bot: Mapped[str] = mapped_column(String(10), primary_key=True)
+    page: Mapped[str] = mapped_column(String(300), primary_key=True)
+    reads: Mapped[int] = mapped_column(Integer)
+    first_read: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_read: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[int] = mapped_column(SmallInteger)
+
+
 class SearchStat(LocationScoped, Base):
     """Daily search counts, to show editors what residents look for (and don't find)."""
 

@@ -44,6 +44,8 @@ from .routers import safety as safety_routes
 from .routers import city_transit
 from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, merchant, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
 
+from .found import CrawlerReads
+
 settings = get_settings()
 if settings.sentry_dsn:
     import sentry_sdk
@@ -290,3 +292,4 @@ class HeadAsGet:
 
 app.add_middleware(HeadAsGet)
 app.add_middleware(ApiTiming)
+app.add_middleware(CrawlerReads)  # outermost: sees the address as asked, with the town in it
