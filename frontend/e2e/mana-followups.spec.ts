@@ -33,6 +33,9 @@ test("exact days use IST history, reject unsupported requests and never substitu
   await expect(panel.locator(".mana-price")).toHaveCount(2);
   await expect(panel.locator(".mana-price").last()).toContainText("₹12");
   await page.evaluate(() => document.fonts.ready.then(() => {}));
+  // Keep the tested phone width. Give the full panel room below the sticky header for the capture.
+  await page.setViewportSize({width:390,height:1100});
+  await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
   await panel.screenshot({path:"search-previews/Mana-comparison.png",scale:"css",animations:"disabled"});
   await panel.getByRole("button",{name:"Clear"}).click();
   await ask("Yesterday");
