@@ -1213,7 +1213,7 @@ Telugu cities:
 - Burst test at Render's processor limits (240 area pages, 40 at a time): before, health checks took up to 19 seconds and only 107 pages loaded; now all 240 load in 37 seconds and health checks stay under 1 second.
 - [ ] After release, watch database load during the next crawler visit.
 
-## 22 December 2026 · M7, part 1: the map shows what the list shows (in review)
+## 22 December 2026 · M7, part 1: the map shows what the list shows (released)
 
 - The Kodigehalli map used to draw only verified places, so it looked empty next to a list of 200. It now draws the listed places too, from the same rows after the same filters (category, distance, search, open now, place type).
 - Each pin has its category's drawing. Pins that would overlap become one group with a count; tapping it zooms in. A dashed pin means the position is approximate.
@@ -1224,9 +1224,40 @@ Telugu cities:
 - Within 1 km of Sowmya Sankalp, 142 of 187 listed places have no position in the area file, so the 1 km map can be nearly empty until neighbours place them.
 - Left for part 2: search the visible area, several saved starting points, comparisons and a trip with several stops.
 
+## 22 December 2026 · M7, part 2: trips, comparison and saved starting points (released)
+
+- **Search this area:** move the map and a button makes its middle the new starting point, with 1, 3 or 5 km to fit the view. The circle, the pins and the list all move together.
+- **Saved starting points:** up to five per city, named by the resident (Home, Office), one tap to switch. The phone's own position is saved rounded to about 100 m.
+- **My trip:** add up to four places from a pin or a card, reorder them, or use the shortest order (every order is tried). The map joins the stops with dashed straight lines.
+- Every distance says it is a straight line and that the road is longer. Road routes open in Google Maps, there and back. A place with an approximate position goes by name, not by its rough coordinates.
+- **Compare:** the trip's places side by side: distance from up to three starting points, opening hours and phone. Missing details say "Not known".
+- The trip and the saved starting points stay on the phone. No new database work or paid service.
+- [ ] After release: check the map on a real phone. Native speakers check the Kannada.
+
 ## 22 December 2026 · Faster checks on pull requests (in review)
 
 - The backend and browser suites took about 11 minutes each, one test after another. Each now runs in four parts on four machines at once, with a separate database for each part. No test is dropped.
 - `backend/tests/split.py` shares out the backend files by number of tests; `frontend/e2e/split.mjs` shares out the browser tests so the slow Kodigehalli ones don't pile up on one machine. New tests are picked up by themselves.
 - GitHub's standard machines are free for a public repository. If the repository becomes private, eight machines use more paid minutes than two, so go back to fewer parts then.
 - Set-up no longer asks Ubuntu's download server for things GitHub's machine already has. One slow download had taken over 3 minutes of a 6½ minute run. The throwaway test databases also skip flushing to disk.
+
+## 22 December 2026 · M8, part 1: stock, prices and reservation requests at pilot shops (released)
+
+- **For the shop:** an editor switches a shop on after making its private owner link. The owner lists up to 60 items there (pack size, price, optional offer with a last day, stock) and confirms them all with "All still right".
+- **Stale stock:** an item not confirmed for 24 hours shows "Ask the shop" and can't be reserved until the shop confirms it.
+- **Comparable prices:** every item shows its price per kg, litre or piece. The shopping list points out different pack sizes, and never ranks things sold by weight against things sold by the piece.
+- **Reservation requests:** a resident asks the shop to keep up to 10 packs. Only the shop's acceptance confirms it, for 2, 6, 24 or 48 hours. An unanswered request lapses after 12 hours. The item and price are copied, so a later edit can't change what was agreed.
+- **Shopping list** at `/shopping-list`: kept on the phone, totals per shop, and one WhatsApp message asking a shop about everything chosen from it.
+- Phone numbers are stored encrypted, shown to that shop only while the request is open, and deleted after 30 days. One number can have three open requests. The Privacy page says so in all three languages.
+- Migration 0093 adds two tables and one column. No paid service, and other shops' pages make no extra request.
+- Left for part 2: price alerts, and telling the shop and the resident about a request without them opening the page.
+- [ ] Before the first pilot shop: agree with a real shop owner to keep the list up to date. Native speakers check the Telugu and Kannada.
+
+## 22 December 2026 · M8, part 2: phone alerts for shops, requests and prices (released)
+
+- **Shop:** up to five of the owner's phones can hear of each new request or cancellation. The alert opens the owner's page, so that phone remembers the private link until alerts are turned off. A new owner link ends alerts set with the old one.
+- **Resident:** "Tell me when the shop answers" on a waiting request.
+- **Price:** "Tell me if it gets cheaper" on an item, up to five per phone. It is sent once, only while the item is in stock at that price, then deleted; unused ones go after 90 days.
+- Alert text never holds a name or phone number, since it shows on a locked screen.
+- These alerts are separate from the town's alerts, so nobody has to take those as well. They use the push system the site already has: no new service or cost. Migration 0094.
+- [ ] After release: try all three on real phones, including an iPhone (alerts there need the site added to the Home Screen).

@@ -201,6 +201,7 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
         field_checks=public_checks(place, now.date()),
         alt_names=place.alt_names or [],
         upi_id=place.upi_id,
+        stock_pilot=place.stock_pilot,
         upi_link=_upi_link(place),
         description=place.description,
         address=place.address,

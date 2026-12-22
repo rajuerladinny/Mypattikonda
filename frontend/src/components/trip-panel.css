@@ -1,0 +1,47 @@
+.trip-panel{margin:0 0 14px;padding:14px;border:1px solid #b6dfc9;border-radius:18px;background:#f4fbf7;color:#17392f}
+.trip-panel header{display:flex;align-items:center;justify-content:space-between}
+.trip-panel h2{margin:0;font-size:1.1rem}
+.trip-panel header button{min-height:44px;padding:0 10px;border:0;background:none;color:#075d3a;font:inherit;font-weight:650;text-decoration:underline;cursor:pointer}
+.trip-total{margin:2px 0 8px;font-size:.92rem}
+.trip-total strong{font-size:1.15rem}
+.trip-panel ol{list-style:none;margin:0;padding:0}
+.trip-panel li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #dcebe3}
+.trip-panel li>b,.map-stop{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e0782b;color:#1d1006;font-size:.84rem;font-weight:750}
+.trip-panel li.trip-start>b{background:none;color:#07553b}
+.trip-panel li small{display:block;color:#4b635b;font-size:.82rem}
+.trip-do{display:flex}
+.trip-do button{width:40px;height:44px;border:0;background:none;color:#075d3a;font-size:1.05rem;border-radius:10px;cursor:pointer}
+.trip-do button:disabled{color:#a9bdb4;cursor:default}
+.trip-do button:hover:not(:disabled){background:#dff3e8}
+.trip-back{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.92rem}
+.trip-back input{width:20px;height:20px;accent-color:#086343}
+.trip-links{display:flex;flex-wrap:wrap;gap:8px}
+.trip-compare{margin-top:10px}
+.trip-compare summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650;color:#075d3a}
+.trip-compare>div{overflow-x:auto}
+.trip-compare table{border-collapse:collapse;font-size:.85rem;width:100%}
+.trip-compare th,.trip-compare td{padding:8px;text-align:start;vertical-align:top;border-top:1px solid #dcebe3;min-width:96px}
+.trip-compare thead th,.trip-compare thead td{border-top:0}
+.trip-compare thead .shop-symbol{display:grid;width:32px;height:32px;margin-bottom:4px}
+.trip-compare thead svg{width:22px;height:22px}
+.trip-compare em{display:block;font-style:normal;font-weight:700;color:#075d3a}
+.trip-compare>small{display:block;margin-top:6px;color:#4b635b}
+.trip-add{min-height:44px;padding:0 10px;border:1px solid #b6dfc9;border-radius:14px;background:#fff;color:#075d3a;font:inherit;font-weight:700;font-size:.83rem;white-space:nowrap;cursor:pointer}
+.trip-add[aria-pressed=true]{background:#086343;color:#fff}
+.trip-add:disabled{opacity:.6;cursor:default}
+.map-stop{border:2px solid #fff;box-shadow:0 1px 4px #0005;pointer-events:none!important}
+.map-box .map-stop{display:grid}
+.map-frame{position:relative}
+.map-search-here{position:absolute;z-index:500;top:12px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#086343;color:#fff;font:inherit;font-weight:700;font-size:.9rem;white-space:nowrap;box-shadow:0 3px 10px #0004;cursor:pointer}
+.saved-starts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;color:#fff}
+.saved-starts>div{display:flex;flex-wrap:wrap;gap:6px}
+.saved-starts>div button{min-height:40px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 14px;border:1px solid #ffffff59;border-radius:999px;background:#ffffff1f;color:#fff;font:inherit;font-weight:700;font-size:.86rem;cursor:pointer}
+.saved-starts>div button[aria-pressed=true]{background:#fff;color:#146145}
+.saved-starts .start-link{min-height:40px;padding:0 4px;border:0;background:none;color:#fff;font:inherit;font-size:.86rem;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.saved-starts form{display:flex;gap:6px;flex:1 1 220px}
+.saved-starts input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#fff;color:#10261f;font:inherit}
+.saved-starts form button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#ffd77a;color:#10261f;font:inherit;font-weight:700;cursor:pointer}
+.saved-starts button:focus-visible,.map-search-here:focus-visible,.trip-panel button:focus-visible{outline:3px solid #ffb84d;outline-offset:2px}
+.trip-compare td a{white-space:nowrap}
+.trip-compare summary::after{content:"▾";margin-inline-start:6px}
+.trip-compare[open] summary::after{content:"▴"}

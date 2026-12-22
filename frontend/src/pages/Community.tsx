@@ -1,3 +1,5 @@
+import { OwnerStock } from "../components/ShopStock";
+import { rememberedShop } from "../components/StockAlerts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -507,7 +509,7 @@ export function OwnerPortal() {
     // The key is in the address after "#", so it never reaches server logs. Keep it for this tab only.
     const h = window.location.hash.slice(1);
     if (h) { sessionStorage.setItem("ptk-owner", h); history.replaceState(history.state, "", window.location.pathname+window.location.search); }
-    setKey(h || sessionStorage.getItem("ptk-owner") || "");
+    setKey(h || sessionStorage.getItem("ptk-owner") || rememberedShop() || "");
   }, []);
   const opts = { headers: { "X-Owner-Key": key, "X-Location": ooruSlug() } };
   const q = useQuery({ queryKey: ["owner", key], enabled: !!key, retry: false,
@@ -534,6 +536,7 @@ export function OwnerPortal() {
       <OwnerDashboard ownerKey={key} current={q.data.current} pending={!!q.data.pending_at}/>
       <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
         "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p>
+      <OwnerStock ownerKey={key} />
       <OwnerGoldRates ownerKey={key} />
       {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note").join(", ")}</p>}
       <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>

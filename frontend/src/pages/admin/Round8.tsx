@@ -288,6 +288,7 @@ export function OwnersAdmin() {
         <code style={{ wordBreak: "break-all", display: "block", marginBottom: 8 }}>{link}</code>
         <div className="btn-row"><button className="btn btn-quiet" onClick={() => navigator.clipboard?.writeText(link)}>{ta("Copy")}</button>
           <a className="btn btn-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div>}
+      <StockPilot />
       <h2>{ta("Changes waiting for approval")}</h2>
       <ErrorLine error={act.error} />
       {q.data?.length === 0 && <p className="panel panel-mist">{ta("Nothing waiting.")}</p>}
@@ -307,6 +308,27 @@ export function OwnersAdmin() {
       ))}
     </>
   );
+}
+
+interface PilotShop { slug: string; name_en: string; items: number; confirmed_at: string | null; has_link: boolean }
+
+/** Which shops may list prices and stock, and take reservation requests, from their private page. */
+function StockPilot() {
+  const q = useQuery({ queryKey: ["admin-stock-pilot"], queryFn: () => request<PilotShop[]>("/admin/stock-pilot", auth) });
+  const act = useAct([["admin-stock-pilot"]]);
+  const [slug, setSlug] = useState("");
+  const set = (s: string, on: boolean) => act.mutate(() => request(`/admin/places/${encodeURIComponent(s)}/stock-pilot/${on}`, { ...auth, method: "POST" }));
+  return <section data-testid="stock-pilot">
+    <h2>{ta("Shops that list prices and stock")}</h2>
+    <p className="muted">{ta("Switch a shop on after making its owner link. The owner then lists items and answers reservation requests. Switching it off hides its items at once.")}</p>
+    <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); set(slug.trim(), true); }}>
+      <div className="field"><label htmlFor="sp-s">{ta("Listing address (slug)")}</label><input id="sp-s" className="input" value={slug} onChange={(e) => setSlug(e.target.value)} required /></div>
+      <button className="btn">{ta("Switch on")}</button>
+    </form>
+    <ErrorLine error={act.error} />
+    {q.data?.map((s) => <p key={s.slug}><strong>{s.name_en}</strong> · {s.items} {ta("items")}{s.confirmed_at && <> · {ta("last checked")} {fmt(s.confirmed_at)}</>}{!s.has_link && <> · ⚠️ {ta("no owner link")}</>}{" "}
+      <button type="button" className="btn btn-small btn-quiet" onClick={() => set(s.slug, false)}>{ta("Switch off")}</button></p>)}
+  </section>;
 }
 
 /* ---------------- WhatsApp ---------------- */

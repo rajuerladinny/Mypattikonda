@@ -222,6 +222,7 @@ class Place(LocationScoped, TimestampMixin, Base):
     # Changes the owner asked for, waiting for an editor: {"phone": "...", "upi_id": "...", ...}
     owner_pending: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     owner_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    stock_pilot: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # may list items and take reservations
     # The village (towns) or area (cities, e.g. Whitefield) the place is in; empty = the main town.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="selectin")
@@ -2507,3 +2508,80 @@ class PulseTotal(LocationScoped, Base):
     radius: Mapped[int] = mapped_column(Integer)
     category: Mapped[str] = mapped_column(String(32))
     requests: Mapped[int] = mapped_column(Integer)
+
+
+ITEM_UNITS = ("g", "kg", "ml", "l", "pc")
+ITEM_STOCK = ("in", "low", "out")
+RESERVATION_STATUSES = ("requested", "accepted", "declined", "cancelled", "collected")
+
+
+class ShopItem(LocationScoped, Base):
+    """One pack a pilot shop sells: its size, price and whether it is there. The owner keeps it up to date from the
+    private owner page. `confirmed_at` is when they last said it is right; after app/stock.FRESH_HOURS the site no
+    longer calls it in stock and it can't be reserved until they confirm it again."""
+
+    __tablename__ = "shop_items"
+    __table_args__ = (CheckConstraint(_in("unit", ITEM_UNITS), name="shop_item_unit"), CheckConstraint(_in("stock", ITEM_STOCK), name="shop_item_stock"),
+                      CheckConstraint("qty > 0 AND paise > 0", name="shop_item_positive"),
+                      CheckConstraint("offer_paise IS NULL OR (offer_paise > 0 AND offer_paise < paise)", name="shop_item_offer"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    qty: Mapped[int] = mapped_column(Integer)  # pack size in `unit`; half a kilo is 500 g
+    unit: Mapped[str] = mapped_column(String(2))
+    paise: Mapped[int] = mapped_column(Integer)
+    offer_paise: Mapped[int | None] = mapped_column(Integer)
+    offer_until: Mapped[date | None] = mapped_column(Date)
+    stock: Mapped[str] = mapped_column(String(3), default="in")
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ShopReservation(LocationScoped, Base):
+    """A resident asks a pilot shop to keep an item aside. It is only a request until the shop accepts it. The item,
+    pack and price are copied, so a later edit can't change what was agreed. The phone number is sealed."""
+
+    __tablename__ = "shop_reservations"
+    __table_args__ = (CheckConstraint(_in("status", RESERVATION_STATUSES), name="shop_reservation_status"),
+                      CheckConstraint("count BETWEEN 1 AND 10", name="shop_reservation_count"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("shop_items.id", ondelete="SET NULL"))
+    item: Mapped[str] = mapped_column(String(120))  # "Toor dal, 500 g"
+    paise: Mapped[int] = mapped_column(Integer)  # for one pack
+    count: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(60))
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    phone_hash: Mapped[str] = mapped_column(String(64), index=True)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    resident_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(10), default="requested")
+    shop_note: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    hold_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # set when the shop accepts
+
+
+STOCK_ALERT_KINDS = ("shop", "reservation", "price")
+
+
+class StockAlert(LocationScoped, Base):
+    """A phone that asked to be told about one thing at a pilot shop: a shop's new requests ("shop"), the shop's answer to
+    one request ("reservation"), or an item coming down to a price ("price", sent once and then deleted).
+    Kept apart from PushSubscription, so nobody has to take the town's alerts to get these."""
+
+    __tablename__ = "stock_alerts"
+    __table_args__ = (CheckConstraint(_in("kind", STOCK_ALERT_KINDS), name="stock_alert_kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(11))
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    reservation_id: Mapped[int | None] = mapped_column(ForeignKey("shop_reservations.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("shop_items.id", ondelete="CASCADE"), index=True)
+    below_paise: Mapped[int | None] = mapped_column(Integer)
+    owner_key_hash: Mapped[str | None] = mapped_column(String(64))  # the owner link it was set with; a new link ends it
+    endpoint: Mapped[str] = mapped_column(Text)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    lang: Mapped[str] = mapped_column(String(2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

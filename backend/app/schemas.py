@@ -183,6 +183,7 @@ class PlaceDetail(PlaceCard):
     last_checked: date | None
     upcoming_screenings: list[ScreeningOut] = []
     upi_id: str | None = None
+    stock_pilot: bool = False  # lists its items and takes reservation requests
     upi_link: str | None = None
     confirmed_by_residents: bool = False
     amenities: list[str] = []  # apartments: checked by an editor (models.AMENITIES)

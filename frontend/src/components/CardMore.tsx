@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { NotHere } from "./NotHere";
 
 /* The "⋯" corner button on a list card: Edit info and Not here / closed? live in a small menu, so the card keeps
    one clean row (distance + Map). Choosing "Not here" opens the two choices along the bottom of the card. */
 
-export function CardMore({ id, name, kn, fixTo, canReport }: { id: string; name: string; kn: boolean; fixTo: string; canReport: boolean }) {
+export function CardMore({ id, name, kn, fixTo, canReport, extra }: { id: string; name: string; kn: boolean; fixTo: string; canReport: boolean; extra?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -26,6 +26,7 @@ export function CardMore({ id, name, kn, fixTo, canReport }: { id: string; name:
         <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.9"/><circle cx="10" cy="10" r="1.9"/><circle cx="16" cy="10" r="1.9"/></svg>
       </button>
       {open && <div className="shop-more-menu">
+        {extra}
         <Link className="shop-fix" to={fixTo} aria-label={(kn ? "ತಿದ್ದುಪಡಿ " : "Correct ") + name}>
           <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/></svg>
           {kn ? "ತಿದ್ದುಪಡಿ" : "Edit info"}</Link>

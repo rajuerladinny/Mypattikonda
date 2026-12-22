@@ -10,6 +10,7 @@ import { HERE_ID, type Placed } from "./myApartment";
 import { useCityPlaces, type CityRow } from "./cityNearby";
 import { TE_TYPES } from "./cityText";
 import { useOoru } from "../ooru";
+import { TripButton } from "./TripPanel";
 import { ReportRows, type ResultRow } from "./resultPins";
 
 /* The list for a starting point anywhere in a city with a whole-city list: in Bengaluru a neighbourhood or the phone's
@@ -107,6 +108,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
             <div className="shop-tools">
               <span className="shop-band" title={(kn ? "ಸುಮಾರು " : te ? "సుమారు " : "About ") + (s.dist < 1000 ? s.dist + " m" : (s.dist / 1000).toFixed(1) + " km")}>
                 {travelTime(s.band, kn, te)}</span>
+              {onRows && <TripButton kn={kn} stop={{ id: s.id, name: s.name, kind: s.type, area: s.area, lat: s.lat, lon: s.lon, rough: s.pos === "estimate" }} />}
               {phone && <a className="shop-call" href={"tel:" + phone} data-testid="call" aria-label={t("Call ", "ಕರೆ ಮಾಡಿ: ", "ఫోన్ చేయండి: ") + s.name + " · " + phoneText(phone)}>
                 <span>{t("Call", "ಕರೆ", "ఫోన్")}</span></a>}
               <a className="shop-map" target="_blank" rel="noreferrer" href={localMapUrl(spot)} aria-label={t("Map for ", "ನಕ್ಷೆ ", "మ్యాప్: ") + s.name}>
