@@ -1552,7 +1552,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Google decides when to look again and what to show; an icon can take weeks.
 - [ ] Owner: in Search Console, check that `https://mana-ooru.com/sitemap.xml` is submitted, and press "Request indexing" for the home page and each new town.
 
-## 22 December 2026 · M1.3: health and cost over time (in review)
+## 22 December 2026 · M1.3: health and cost over time (released, PR #322)
 
 - **Admin → Stats → Health and cost over time.** Daily requests, server errors, answer speed and database size for 7, 30 or 90 days, as charts and as a table, plus backup size and failed background jobs. Admins only.
 - **History.** The site used to forget its readings at every restart. It now adds its counts to one row a day (`health_days`, migration 0107) every 15 minutes and when it stops. If the database is down the counts are kept and saved later. Rows hold totals only: no address, town or person.
@@ -1560,3 +1560,10 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Cost.** The database's growth per month and when it would reach 80% of the plan, once there is a week of readings. Render does not give its bill to the site, so an admin types each month's total.
 - **Outages.** The last readings stay on screen with their date, even after a reload in the same tab. With none kept, the panel says the history is unavailable. They are forgotten on sign-out.
 - [ ] Owner: enter the hosting bills so far, if you want to see the change month by month.
+
+## 22 December 2026 · The right town's name from the first moment (in review)
+
+- Found by opening the live site in a browser. Until the town's details arrived, other towns showed no name and "Kurnool district · Andhra Pradesh": about 6 seconds on a slow line in Bengaluru. Google could read the page like that.
+- The server now writes the town's details into every page, so the name, district and language are right at once. They are still checked in the background. A page with no details shows no district rather than another town's.
+- Pattikonda's English top menu was 45 pixels too wide on laptops (1280 to 1366 pixels) with News and the games button there. "Visit" now moves to the footer there, as Telugu already did, and "About Pattikonda" is just "About" (the name is beside it).
+- In Kannada our own name is "ನಮ್ಮ ಊರು" everywhere, also in page titles and search results; some places still said "ಮನ ಊರು".

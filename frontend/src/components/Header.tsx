@@ -8,6 +8,7 @@ import { Logo } from "./Logo";
 import { OfflineBanner } from "./OfflineBanner";
 import { TownSuggest } from "./TownSuggest";
 import { SearchBox } from "./SearchBox";
+import { useWords } from "./stockText";
 import { WeatherChip } from "./WeatherChip";
 import { gamesPath, useSections } from "../sections";
 import { useOoru } from "../ooru";
@@ -31,6 +32,7 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
 export function Header() {
   const { t, lang, setLang, pick } = useLang();
   const { town } = useOoru();
+  const { w } = useWords();
   const { has } = useSections();
   const games = gamesPath(has);
   const [open, setOpen] = useState(false);
@@ -65,9 +67,9 @@ export function Header() {
 
   const links = LINKS.filter((l) => has(l.to));
   // A city's name is long, and so are Kannada words: with every link the bar is wider than a laptop screen, also while
-  // sections are loading. Computers then leave out these, which the footer and the phone menu still list. Telugu in a
-  // smaller town only just fails to fit (with the weather showing, or before the web font arrives), so one is enough.
-  const spare = links.length <= 5 ? [] : town.kind === "city" ? ["/temples", "/visit"] : lang !== "en" ? ["/visit"] : [];
+  // sections are loading. Computers then leave out these, which the footer and the phone menu still list. In a smaller
+  // town one is enough: Telugu only just fails to fit, and so does English once every section and the games are there.
+  const spare = links.length <= 5 ? [] : town.kind === "city" ? ["/temples", "/visit"] : lang !== "en" || links.length > 6 ? ["/visit"] : [];
   return (
     <header className="site-header sticky top-0 z-20 border-b border-clay bg-white/90 backdrop-blur-md">
       {/* tomato, turmeric and leaf: the colours of the market */}
@@ -90,10 +92,12 @@ export function Header() {
             className={open
               ? "absolute inset-x-0 top-full border-b border-clay bg-white px-[var(--gutter)] pb-4 pt-2 shadow-lift xl:static xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none"
               : "hidden xl:block"}>
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row xl:items-center">
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row xl:items-center xl:gap-0">
               <li className="order-first xl:order-last xl:ml-1"><TownPicker /></li>
               {links.map((l) => (
-                <li key={l.to} className={spare.includes(l.to) ? "xl:hidden" : undefined}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
+                <li key={l.to} className={spare.includes(l.to) ? "xl:hidden" : undefined}><NavLink to={l.to} end={l.end} className={navLink} aria-label={l.key === "nav.about" ? t(l.key) : undefined}>
+                  {/* the town's name is already beside the bar, and long ones do not fit twice */}
+                  {l.key === "nav.about" ? <><span className="xl:hidden">{t(l.key)}</span><span className="max-xl:hidden">{w("About", "ఊరి గురించి", "ಊರಿನ ಬಗ್ಗೆ")}</span></> : t(l.key)}</NavLink></li>
               ))}
             </ul>
             <div className="xl:hidden"><LowDataSwitch /><SocialIcons variant="menu" /></div>

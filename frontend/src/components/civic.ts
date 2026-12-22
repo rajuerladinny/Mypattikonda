@@ -46,7 +46,7 @@ export function updateText(u: Update, offices: Office[], w: Words) {
   return "";
 }
 export const byName = (by: Update["by"], w: Words) => by === "office" ? w("Office", "కార్యాలయం", "ಕಚೇರಿ")
-  : by === "editor" ? w("Mana Ooru editor", "మన ఊరు ఎడిటర్", "ಮನ ಊರು ಸಂಪಾದಕರು") : w("The resident who reported it", "తెలిపిన నివాసి", "ತಿಳಿಸಿದ ನಿವಾಸಿ");
+  : by === "editor" ? w("Mana Ooru editor", "మన ఊరు ఎడిటర్", "ನಮ್ಮ ಊರು ಸಂಪಾದಕರು") : w("The resident who reported it", "తెలిపిన నివాసి", "ತಿಳಿಸಿದ ನಿವಾಸಿ");
 
 // ---- the reports sent from this phone: reference and private code, kept only here ----
 const STORE = () => "mana-ooru-my-issues:" + ooruSlug();

@@ -76,3 +76,14 @@ def test_town_api_and_page_head_use_the_towns_own_icons(client, monkeypatch, tmp
     home = client.get("/").text
     assert 'rel="icon" href="/site-icon-192.png"' in home and "/api/brand/pattikonda/logo.svg" not in home
     assert "/api/brand/pattikonda/apple-touch-icon.png" in home
+
+
+def test_every_page_carries_its_own_towns_details(client):
+    import json
+    import re
+
+    for path, slug in (("/", "pattikonda"), ("/bengaluru/", "bengaluru"), ("/adoni/buses", "adoni")):
+        page = client.get(path).text
+        [found] = re.findall(r'<script type="application/json" id="ooru-town">(.*?)</script>', page)
+        assert json.loads(found) == client.get("/api/location", headers={"X-Location": slug}).json()
+        assert json.loads(found)["slug"] == slug
