@@ -2,18 +2,17 @@
 
 The public form asks for a name, a mobile number (to call back), languages, hours a week and a few words
 about why. Nothing is shown publicly. Admins see offers from every town (Mana Ooru towns tab) and mark each
-contacted, accepted or declined; closed offers are deleted after 90 days, open ones after 180.
+contacted, accepted or declined; offers are deleted 180 days after they are closed, or made (app/retention_people.py).
 """
 
 from __future__ import annotations
 
 import re
-from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import locations
@@ -72,24 +71,15 @@ def volunteer(data: VolunteerIn, db: Session = Depends(get_db)):
     return {"ok": True}
 
 
-def _cleanup(db: Session, town_id: int) -> None:
-    today = svc.local_today()
-    db.execute(delete(VolunteerApplication).where(VolunteerApplication.location_id == town_id, or_(
-        VolunteerApplication.closed_on < today - timedelta(days=90),
-        (VolunteerApplication.status.in_(("new", "contacted"))) & (func.date(VolunteerApplication.created_at) < today - timedelta(days=180)))))
-
-
 @router.get("/admin/volunteers", dependencies=[Depends(require_admin)])
 def list_volunteers(db: Session = Depends(get_db)):
     out = []
     for town in locations.everywhere():
         with locations.using(town):
-            _cleanup(db, town.id)
             for a in db.scalars(select(VolunteerApplication).where(VolunteerApplication.location_id == town.id).order_by(VolunteerApplication.created_at.desc())).all():
                 out.append({"id": a.id, "town": town.slug, "town_name": town.name_en, "address": locations.path("/", town),
                             "name": a.name, "phone": a.phone, "email": a.email, "languages": a.languages.split(","),
                             "hours": a.hours, "about": a.about, "status": a.status, "on": a.created_at.date().isoformat()})
-    db.commit()
     order = {"new": 0, "contacted": 1, "accepted": 2, "declined": 3}
     return sorted(out, key=lambda x: (order[x["status"]], x["on"]), reverse=False)
 

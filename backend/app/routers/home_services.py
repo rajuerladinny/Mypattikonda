@@ -188,7 +188,7 @@ def worker(wid: int, db: Session = Depends(get_db)):
     reviews = db.scalars(select(ServiceBooking).where(ServiceBooking.worker_id == w.id, ServiceBooking.stars.is_not(None))
                          .order_by(ServiceBooking.reviewed_at.desc()).limit(30)).all()
     return {**worker_out(w), "days": _days(w, db),
-            "reviews": [{"stars": b.stars, "review": b.review, "name": b.name.split()[0], "skill": b.skill,
+            "reviews": [{"stars": b.stars, "review": b.review, "name": b.name.split()[0] if b.name else "", "skill": b.skill,
                          "at": b.reviewed_at} for b in reviews]}
 
 

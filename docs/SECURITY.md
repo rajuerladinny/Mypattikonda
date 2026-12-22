@@ -82,3 +82,10 @@ Tests for all of this: `backend/tests/test_security.py`, `test_permissions.py`, 
   (as long as `DATA_KEY` is set separately).
 - A bad change: undo it from Editor → Activity.
 - Reports from the public: `/contact`, as listed in `/.well-known/security.txt`.
+
+## Personal details: how long they are kept
+
+- The limits are in `backend/app/retention.py` and `backend/app/retention_people.py`. The clean-up runs at start-up and every 6 hours, in every town. The Privacy page shows the same list.
+- A new table with a name, number, address, position or hash needs a rule there, or a reason in `KEPT`. `tests/test_retention_people.py` fails until it has one.
+- Backups are kept for 30 days, so something deleted is gone from them about a month later. After restoring a backup, the clean-up runs at the next start and deletes again what was due.
+- When an editor leaves for good, use **Close account** in the Users tab. "Deactivate" only stops them signing in.

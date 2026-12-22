@@ -223,7 +223,7 @@ export function VolunteerOffers() {
   return (
     <section style={{ marginTop: 40 }}>
       <h2>✍️ {ta("People offering to be a town's editor")}</h2>
-      <p className="muted">{ta("From the Become your town's editor page. Call them; if it fits, open their town and add them from the Users tab. Closed offers are deleted after 90 days.")}</p>
+      <p className="muted">{ta("From the Become your town's editor page. Call them; if it fits, open their town and add them from the Users tab. Closed offers are deleted after 180 days.")}</p>
       <ErrorLine error={act.error} />
       {q.data?.length === 0 && <p className="muted">{ta("No offers yet.")}</p>}
       <ul className="m-0 grid list-none gap-3 p-0">

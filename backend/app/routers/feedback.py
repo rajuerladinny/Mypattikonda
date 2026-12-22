@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from ..models import FEEDBACK_WANTS, Feedback
@@ -73,6 +74,7 @@ def feedback_done(fid: int, db: Session = Depends(get_db)):
     if not r:
         raise HTTPException(404, "Not found.")
     r.done = not r.done
+    r.done_on = svc.local_today() if r.done else None
     db.commit()
     return {"done": r.done}
 

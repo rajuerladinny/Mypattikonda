@@ -78,7 +78,7 @@ def claim_place(slug: str, data: ClaimIn, db: Session = Depends(get_db)):
 def _claim_out(c: PlaceClaim) -> dict:
     return {"id": c.id, "place": {"slug": c.place.slug, "name_en": c.place.name_en, "name_te": c.place.name_te,
                                   "has_owner_link": bool(c.place.owner_key_hash)},
-            "name": c.name, "role": c.role, "phone": unseal(c.phone_sealed), "note": c.note, "status": c.status,
+            "name": c.name, "role": c.role, "phone": unseal(c.phone_sealed) if c.phone_sealed else "", "note": c.note, "status": c.status,
             "editor_note": c.editor_note, "created_at": c.created_at, "decided_at": c.decided_at}
 
 

@@ -343,7 +343,7 @@ export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
               {a.action === "update" && a.after && Object.keys(a.after).map((k) => <div key={k}><code>{k}</code>: {short(a.before?.[k])} → {short(a.after?.[k])}</div>)}
               {a.undone_at && <div><em>Undone {fmt(a.undone_at)}</em></div>}
             </td>
-            <td>{isAdmin && !a.undone_at && <button className="btn btn-quiet" onClick={() => confirm("Undo this change?") && act.mutate(() => request(`/admin/activity/${a.id}/undo`, { ...auth, method: "POST" }))}>{ta("Undo")}</button>}</td>
+            <td>{isAdmin && !a.undone_at && (a.before || a.after) && <button className="btn btn-quiet" onClick={() => confirm("Undo this change?") && act.mutate(() => request(`/admin/activity/${a.id}/undo`, { ...auth, method: "POST" }))}>{ta("Undo")}</button>}</td>
           </tr>
         ))}</tbody></table></div>
     </>
@@ -362,6 +362,7 @@ export function UsersAdmin() {
   return (
     <>
       <p className="muted"><strong>{ta("Editors")}</strong> manage content. <strong>{ta("Admins")}</strong> can also add people, change roles and undo changes. Passwords must be at least 10 characters.</p>
+      <p className="small muted">{ta("Deactivate stops someone signing in for now. Close account is for good, when they leave: their name and email are deleted.")}</p>
       <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); act.mutate(() => request("/admin/users", { ...auth, body: { ...f, town_slug: f.role === "town" ? f.town_slug : null } }), { onSuccess: () => setF({ email: "", name: "", password: "", role: "editor", town_slug: "" }) }); }}>
         <div className="field"><label htmlFor="u-name">{ta("Name")}</label><input id="u-name" className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></div>
         <div className="field"><label htmlFor="u-email">{ta("Email")}</label><input id="u-email" className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></div>
@@ -379,6 +380,7 @@ export function UsersAdmin() {
               <button className="btn btn-quiet" onClick={() => patch(u.id, { is_active: !u.is_active })}>{u.is_active ? "Deactivate" : "Reactivate"}</button>
               <button className="btn btn-quiet" onClick={() => { const pw = prompt("New password (10+ characters)"); if (pw) patch(u.id, { password: pw }); }}>{ta("Reset password")}</button>
               {u.two_step && <button className="btn btn-quiet" onClick={() => confirm(`Turn off two-step sign in for ${u.name}? Only do this after confirming in person or by phone that they lost their phone and recovery codes.`) && act.mutate(() => request(`/admin/users/${u.id}/reset-two-step`, { ...auth, method: "POST" }))}>{ta("Reset two-step")}</button>}
+              <button className="btn btn-quiet" onClick={() => confirm(`${ta("Close this account for good? The name, email and password are deleted and can't be brought back. The record of changes stays.")}\n\n${u.name}`) && act.mutate(() => request(`/admin/users/${u.id}/close`, { ...auth, method: "POST" }))}>{ta("Close account")}</button>
             </div></td></tr>
         ))}</tbody></table></div>
     </>

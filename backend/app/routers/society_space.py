@@ -25,6 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import locations
+from .. import services as svc
 from ..db import get_db
 from ..models import SPACE_POST_KINDS, MarketEnquiry, MarketPickup, Society, SocietyMember, SocietyPost
 from ..ratelimit import limit
@@ -125,7 +126,7 @@ def approve_member(mid: int, x_society_key: str = Header(default="", max_length=
     soc = _society(db, x_society_key)
     m = _own(db, soc, mid)
     key = new_key()
-    m.key_hash, m.status = key_hash(key), "approved"
+    m.key_hash, m.status, m.removed_on = key_hash(key), "approved", None
     m.approved_at = m.approved_at or datetime.now(timezone.utc)
     db.commit()
     return {"url": locations.link("/society/space", key)}
@@ -135,7 +136,7 @@ def approve_member(mid: int, x_society_key: str = Header(default="", max_length=
 def remove_member(mid: int, x_society_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
     soc = _society(db, x_society_key)
     m = _own(db, soc, mid)
-    m.status, m.key_hash = "removed", None
+    m.status, m.key_hash, m.removed_on = "removed", None, svc.local_today()
     asked = select(MarketEnquiry.id).where(MarketEnquiry.asker_id == mid)
     authored = select(SocietyPost.id).where(SocietyPost.member_id == mid)
     db.execute(delete(MarketPickup).where(or_(MarketPickup.enquiry_id.in_(asked), MarketPickup.post_id.in_(authored))))

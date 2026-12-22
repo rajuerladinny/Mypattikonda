@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from app import locations, ratelimit
+from app import locations, ratelimit, retention
 from app import services as svc
 from app.models import VolunteerApplication
 
@@ -44,9 +44,14 @@ def test_admins_see_offers_from_every_town(client, db, editor, writer):
     assert "9848022222" not in client.get("/api/volunteer").text
 
 
-def test_closed_offers_are_deleted_after_90_days(client, db, editor):
+def test_closed_offers_are_deleted_after_180_days(client, db, editor):
     client.post("/api/volunteer", json=OFFER)
     a = db.scalar(select(VolunteerApplication))
-    a.status, a.closed_on = "declined", svc.local_today() - timedelta(days=91)
+    a.status, a.closed_on = "declined", svc.local_today() - timedelta(days=180)
     db.commit()
+    retention.run(db)
+    assert len(client.get("/api/admin/volunteers", headers=editor).json()) == 1
+    a.closed_on = svc.local_today() - timedelta(days=181)
+    db.commit()
+    retention.run(db)
     assert client.get("/api/admin/volunteers", headers=editor).json() == []

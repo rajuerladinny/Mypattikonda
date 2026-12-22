@@ -422,7 +422,7 @@ export function ServiceWorkerPage() {
             {w.reviews.map((r, i) => (
               <li key={i}><span className="hs-stars">{"★".repeat(r.stars)}<span className="muted">{"★".repeat(5 - r.stars)}</span></span>
                 {r.review && <p style={{ margin: "4px 0" }}>{r.review}</p>}
-                <span className="small muted">{r.name} · {skillName(r.skill)}</span></li>))}
+                <span className="small muted">{r.name && `${r.name} · `}{skillName(r.skill)}</span></li>))}
           </ul>
         </section>
       )}
