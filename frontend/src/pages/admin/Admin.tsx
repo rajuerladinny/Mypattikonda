@@ -1,9 +1,11 @@
 import { ListingQuality } from "./ListingQuality";
 import { RuntimeHealth } from "./RuntimeHealth";
+import { HealthTrends } from "./HealthTrends";
+import { forgetHealth, kept } from "./healthCache";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
+import { ApiError, editorToken, request, type Photo, type PlaceDetail, type Slide, type BusRoute, type HistoryEntry, type MarketPrice, type NewsItem, type Article } from "../../api";
 import { formatDate, inr, rupees, todayIST, useTitle } from "../../util";
 import { IncomeAdmin, OffersAdmin } from "./Milestone3";
 import { EnquiriesAdmin, FarmersAdmin } from "./Milestone4";
@@ -77,6 +79,8 @@ export function Admin() {
   const me = useQuery({ queryKey: ["admin-me", token], queryFn: () => request<{ name: string; role: string; town: { name_en: string } | null }>("/admin/me", auth), enabled: !!token });
   const isAdmin = me.data?.role === "admin";
   const isTown = me.data?.role === "town";
+  // In an outage the site cannot say who this is. Readings this tab kept can only have come from an admin's sign-in.
+  const outage = me.isError && !(me.error instanceof ApiError && me.error.status < 500) && !!kept("now");
   // Town editors look after one town's notices, events, news and board posts (the server enforces this too).
   const visible = TABS.filter((t) => (isTown ? TOWN_TABS.includes(t) : (t !== "Users" && t !== "Mana Ooru towns") || isAdmin))
     .filter((t) => t !== "Metro" || town.slug === "bengaluru"); // the only town with a metro in the planner
@@ -86,7 +90,7 @@ export function Admin() {
     <div className="wrap">
       <div className="section-head" style={{ marginTop: 24 }}>
         <h1 style={{ margin: 0 }}>{ta("Editor")}{me.data && <span className="small muted" style={{ fontWeight: 400, marginLeft: 12 }}>{me.data.name} · {isTown ? `${ta("Town editor")} · ${me.data.town?.name_en ?? ""}` : me.data.role}</span>}</h1>
-        <button className="btn btn-quiet" onClick={() => { editorToken.set(null); setToken(null); }}>{ta("Sign out")}</button>
+        <button className="btn btn-quiet" onClick={() => { editorToken.set(null); forgetHealth(); setToken(null); }}>{ta("Sign out")}</button>
       </div>
       <div className="admin-tabs" role="tablist">
         {visible.map((t) => (
@@ -152,7 +156,7 @@ export function Admin() {
         {tab === "Re-check" && <RecheckAdmin />}
         {tab === "Help" && <HelpAdmin />}
         {tab === "Account" && <><AccountAdmin /><PasswordAdmin /></>}
-        {tab === "Stats" && <>{isAdmin && <RuntimeHealth />}<WeeklyAdmin /><StatsAdmin /></>}
+        {tab === "Stats" && <>{(isAdmin || outage) && <><RuntimeHealth /><HealthTrends /></>}<WeeklyAdmin /><StatsAdmin /></>}
         {tab === "Activity" && <ActivityAdmin isAdmin={isAdmin} />}
         {tab === "Users" && isAdmin && <><UsersAdmin /><SiteContactAdmin /><WishPaymentsAdmin /></>}
         {tab === "News" && <NewsAdmin />}

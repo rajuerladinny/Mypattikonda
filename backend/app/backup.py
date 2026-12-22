@@ -67,6 +67,33 @@ def run(now: datetime | None = None, client=None) -> str:
     return str(path)
 
 
+def size_of(where: str, client=None) -> int:
+    """The size of the backup just written, as the place it was written to reports it."""
+    if not where.startswith("s3://"):
+        return Path(where).stat().st_size
+    s = get_settings()
+    if client is None:
+        import boto3
+
+        client = boto3.client("s3", endpoint_url=s.s3_endpoint_url or None, region_name=s.s3_region or None)
+    bucket, key = where.removeprefix("s3://").split("/", 1)
+    return client.head_object(Bucket=bucket, Key=key)["ContentLength"]
+
+
+def record_size(where: str, client=None) -> None:
+    """Add the backup's size to the daily history. Kept apart from record_status, which the outage alarm relies on."""
+    try:
+        from . import health_history
+        from .db import SessionLocal
+
+        size = size_of(where, client)
+        with SessionLocal() as db:
+            health_history.record_backup_size(db, size)
+        print(f"Backup size: {size / 1024**2:.1f} MB")
+    except Exception as exc:  # noqa: BLE001
+        print("Could not record the backup size:", exc)
+
+
 def record_status(where: str) -> None:
     """Note the backup in site_settings for /api/health/status. A failure here never fails the backup itself."""
     try:
@@ -189,3 +216,4 @@ if __name__ == "__main__":
         where = run()
         print("Backup written to", where)
         record_status(where)
+        record_size(where)

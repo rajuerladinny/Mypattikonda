@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -999,3 +1000,25 @@ def runtime_health(db: Session = Depends(get_db)):
     from ..runtime_health import monitor
 
     return {**ops.status(db), **monitor.snapshot(db)}
+
+
+@router.get("/runtime-health/trends", dependencies=[Depends(require_admin)])
+def runtime_health_trends(days: int = Query(30, ge=7, le=365), db: Session = Depends(get_db)):
+    from .. import health_history
+
+    return health_history.trends(db, days)
+
+
+class HostingBillIn(BaseModel):
+    month: str = Field(max_length=7)
+    rupees: int | None = Field(None, ge=0, le=10_000_000)  # empty removes that month
+
+
+@router.put("/runtime-health/bill", dependencies=[Depends(require_admin)])
+def set_hosting_bill(data: HostingBillIn, db: Session = Depends(get_db)):
+    from .. import health_history
+
+    try:
+        return health_history.set_bill(db, data.month, data.rupees)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
