@@ -98,6 +98,7 @@ test("search this area moves the start, the circle and the list to the middle of
   const here = page.getByRole("button", { name: "Search this area" });
   await expect(here).toHaveCount(0);
   await box.scrollIntoViewIfNeeded();
+  await expect(page.locator(".leaflet-zoom-anim")).toHaveCount(0);  // the map ignores a drag during its opening zoom
   const b = (await box.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2 + 90, b.y + b.height - 60);
   await page.mouse.down();
