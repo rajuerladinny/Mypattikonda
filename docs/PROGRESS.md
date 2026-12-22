@@ -1183,3 +1183,12 @@ Telugu cities:
 - Migration 0090 adds `notices.alerted_at` and lets residents report a notice (three reports hide it until an editor checks). Notices already published are marked as alerted.
 - Bengaluru's live traffic feed is not merged in; it stays on the Notices page until its provider's terms are checked. Events do not send alerts on their own yet.
 - Found while reviewing: the outage alarm is set for every 10 minutes, but GitHub ran it only twice on schedule between 21 December 11:47 and 22 December 03:41 UTC. A scheduler that runs on time is still needed.
+
+## 22 December 2026 · "Is it just me?" and "Power is back" (in review)
+
+- Power and water notices on `/updates` have two buttons: mine is out too, and it's back. The card shows how many said each in the last 12 hours. One answer per phone; it can be changed or taken back.
+- When the last three answers all say it's back, from at least two connections, the card says so, stays 2 hours and then leaves the feed. One "still out" reopens it. A second notice of the same cut goes with it; a cut that starts later is listed and alerted as new.
+- City-wide notices and notices longer than a day only show counts, so a few neighbours can't end them for everyone.
+- The Notices page and other pages still follow the notice's own end time. Editors see the answers in the notices table and decide.
+- Migration 0091 adds `outage_answers`: keyed hashes of the phone and connection, no location, deleted after 7 days (listed on the Privacy page).
+- The buttons need a published notice. A cut nobody has reported still goes through "Report a problem" and an editor.

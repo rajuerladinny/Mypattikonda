@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, request } from "../api";
 import { AreaBar, areaName, useAreas, useMyArea } from "../components/AreaBar";
+import { OutageAnswers, type Outage } from "../components/OutageAnswers";
 import { ReportButton, ShareButton } from "../components/Share";
 import { TownChip, type TownRef } from "../components/TownSelect";
 import { useLang } from "../i18n";
@@ -21,7 +22,7 @@ interface Item {
   id: string; group: Group; kind: string; area: TownRef | null; title_en: string; title_te: string | null;
   body_en: string | null; body_te: string | null; place: string | null; at: string; expires_at: string; expiry_given: boolean;
   upcoming: boolean; source_kind: "editor" | "resident" | "association" | "clinic" | "post"; source: string | null; url: string;
-  token: { now: number | null; state: string; at: string | null } | null; report_id: number | null;
+  token: { now: number | null; state: string; at: string | null } | null; report_id: number | null; outage?: Outage | null;
 }
 interface Feed { updated_at: string; items: Item[] }
 
@@ -89,14 +90,14 @@ export function AreaUpdates() {
         "ಸದ್ಯ ಇಲ್ಲಿ ಯಾವುದೇ ಮಾಹಿತಿ ಇಲ್ಲ. ವ್ಯತ್ಯಯ ಇಲ್ಲ ಎಂದರ್ಥವಲ್ಲ: ಸೇವಾ ಸಂಸ್ಥೆಯನ್ನು ಕೇಳಿ ಅಥವಾ ನೀವು ಕಂಡದ್ದನ್ನು ತಿಳಿಸಿ.")}</p>}
       {parts.map((p) => p.items.length > 0 && (
         <section key={p.id} aria-labelledby={`au-${p.id}`}><h2 id={`au-${p.id}`}>{p.name}</h2>
-          <ul className="au-list">{p.items.map((i) => <Row key={i.id} i={i} group={label[i.group]} started={started(i)} />)}</ul></section>))}
+          <ul className="au-list">{p.items.map((i) => <Row key={i.id} i={i} group={label[i.group]} started={started(i)} asOf={q.data!.updated_at} />)}</ul></section>))}
       <p className="btn-row au-foot"><Link className="btn btn-secondary" to="/report">📣 {t("Report a problem", "సమస్య తెలియజేయండి", "ಸಮಸ್ಯೆ ತಿಳಿಸಿ")}</Link>
         <Link className="btn btn-quiet" to="/notices">{tk("ntc.all")}</Link></p>
     </div>
   );
 }
 
-function Row({ i, group, started }: { i: Item; group: string; started: boolean }) {
+function Row({ i, group, started, asOf }: { i: Item; group: string; started: boolean; asOf: string }) {
   const t = useT();
   const { pick, locale } = useLang();
   const icon = ICON[i.kind] ?? "🎉";
@@ -120,8 +121,9 @@ function Row({ i, group, started }: { i: Item; group: string; started: boolean }
         {token && <p className="au-token">{token}</p>}
         {i.place && <p className="small">📍 {i.place}</p>}
         {body && <p className="au-body">{body}</p>}
-        <p className="small">🕒 {when}</p>
+        {!i.outage?.back_at && <p className="small">🕒 {when}</p>}
         <p className="small muted">{t("Source", "ఆధారం", "ಮೂಲ")}: <Source i={i} /></p>
+        {i.outage && i.report_id !== null && <OutageAnswers id={i.report_id} kind={i.kind} outage={i.outage} asOf={asOf} />}
         <div className="post-actions"><ShareButton text={[`${icon} ${title}`, token, i.place, when].filter(Boolean).join("\n")} path={i.url} />
           {i.report_id !== null && <ReportButton kind="notice" id={i.report_id} />}</div>
       </div>

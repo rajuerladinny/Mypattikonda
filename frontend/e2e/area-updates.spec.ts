@@ -110,3 +110,36 @@ test("Home opens the feed, and it reads in Kannada and Telugu", async ({ page })
   await page.goto("/updates?lang=te");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("ప్రాంత సమాచారం");
 });
+
+test("neighbours say an outage is theirs too, take it back, and say it is over", async ({ page }) => {
+  const watch = watchErrors(page);
+  const sent: unknown[] = [];
+  const shown = { out: 4, back: 0, back_at: null as string | null };
+  const power = () => ({ ...sample()[0], outage: { ...shown } });
+  await page.route("**/api/area-updates*", (r) => r.fulfill({ json: { updated_at: at(-1), items: [power(), sample()[1]] } }));
+  await page.route("**/api/area-updates/outage/1", (r) => {
+    const { answer, device } = r.request().postDataJSON();
+    expect(device).toMatch(/^[A-Za-z0-9_-]{8,}$/);
+    sent.push(answer);
+    const json = { out: answer === "out" ? 5 : 4, back: answer === "back" ? 3 : 0, back_at: answer === "back" ? at(0) : null, at: at(0) };
+    return r.fulfill({ json });
+  });
+  await page.goto("/bengaluru/updates?lang=en");
+  const box = page.getByTestId("outage-answers");
+  await expect(box).toHaveCount(1); // the road notice has no such buttons
+  await expect(box).toContainText("4 say it's out");
+  const out = box.getByRole("button", { name: "My power is out too" });
+  await out.click();
+  await expect(box).toContainText("5 say it's out");
+  await expect(out).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(out).toHaveAttribute("aria-pressed", "true"); // the phone remembers
+  await out.click();
+  await expect(out).toHaveAttribute("aria-pressed", "false");
+  await box.getByRole("button", { name: "Power is back" }).click();
+  await expect(box).toContainText("Neighbours say it's back");
+  await expect(box.getByRole("button", { name: "Still out here" })).toBeVisible();
+  expect(sent).toEqual(["out", null, "back"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  watch.check();
+});

@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
-from .. import locations, towns
+from .. import area_updates, locations, towns
 from .. import schemas_extra as x
 from .. import services as svc
 from ..audit import UndoError, undo
@@ -350,7 +350,13 @@ def _notice_admin(n: Notice) -> x.NoticeAdminOut:
 @router.get("/notices", response_model=list[x.NoticeAdminOut])
 def admin_notices(user: AdminUser = editor, db: Session = Depends(get_db)):
     q = towns.scope(select(Notice), Notice, user)
-    return [_notice_admin(n) for n in db.scalars(q.order_by(Notice.starts_at.desc()).limit(200)).all()]
+    rows = list(db.scalars(q.order_by(Notice.starts_at.desc()).limit(200)).all())
+    said = area_updates.outages(db, rows, area_updates.city_areas(db))
+    out = [_notice_admin(n) for n in rows]
+    for n in out:
+        if (o := said.get(n.id)) and (o.out or o.back or o.back_at):
+            n.outage = {"out": o.out, "back": o.back, "back_at": o.back_at}
+    return out
 
 
 def _check_range(start, end):

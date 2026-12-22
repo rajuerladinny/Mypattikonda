@@ -173,3 +173,98 @@ def test_area_text_never_guesses(db):
     assert norm("Power cut: Hoodi!") == "power cut hoodi"
     for text, hit in (("hoodi ", True), ("ಹೂಡಿ", True), ("Hoodi, Whitefield", False), ("Hoodi Circle", False), (None, False)):
         assert bool(area_of(Notice(area=text), areas)) is hit, text
+
+
+# ---------- "Is it just me?" ----------
+
+@pytest.fixture
+def net(monkeypatch):
+    """The connection the next answer comes from."""
+    from app.routers import area_updates as r
+    now = {"ip": "a"}
+    monkeypatch.setattr(r, "_net", lambda request: now["ip"])
+    return now
+
+
+def _say(client, nid, phone, answer, head=None, code=200):
+    r = client.post(f"/api/area-updates/outage/{nid}", headers=head or {}, json={"device": f"phone-{phone:04d}", "answer": answer})
+    assert r.status_code == code, r.text
+    return r.json()
+
+
+def test_outage_counts_each_phone_once_and_closes_when_neighbours_agree(client, editor, db, net):
+    nid = _notice(client, editor, head={})
+    assert _feed(client, head={})["items"][0]["outage"] == {"out": 0, "back": 0, "back_at": None}
+    _say(client, nid, 1, "out")
+    assert _say(client, nid, 1, "out")["out"] == 1  # the same phone again
+    assert _say(client, nid, 2, "out")["out"] == 2
+    assert _say(client, nid, 2, None)["out"] == 1  # taken back
+    for p in (3, 4, 5):
+        got = _say(client, nid, p, "back")
+    assert got["back"] == 3 and got["back_at"] is None  # one connection isn't enough
+    net["ip"] = "b"
+    got = _say(client, nid, 6, "back")
+    assert got["back_at"]
+    item = _feed(client, head={})["items"][0]
+    assert item["outage"]["back_at"] and item["expires_at"] < (svc.local_now() + timedelta(hours=2, minutes=1)).isoformat()
+    assert _say(client, nid, 6, "back")["back_at"] == got["back_at"]  # saying it again doesn't move the time
+    assert client.get("/api/admin/notices", headers=editor).json()[0]["outage"]["back"] == 4
+    assert _say(client, nid, 1, "out")["back_at"] is None  # still out for someone: open again
+
+
+def test_a_cut_that_is_over_leaves_and_the_next_one_is_new(client, editor, db, net, sent):
+    from sqlalchemy import update
+    from app.models import OutageAnswer
+    # Whole tables: an ORM update would only touch the default town.
+    nid = _notice(client, editor, ends_at=None, town_slug="whitefield", area="4th Cross")
+    twin = _notice(client, editor, ends_at=None, town_slug="whitefield", area="4th Cross", source="Resident report")
+    for p in (1, 2, 3):
+        net["ip"] = f"n{p}"
+        _say(client, nid, p, "back", BLR)
+    assert _ids(_feed(client)) == [f"n{nid}"]  # the second report of the same cut doesn't come back
+    _join(client, FCM, "whitefield")
+    past = svc.local_now() - timedelta(minutes=30)
+    db.execute(update(OutageAnswer.__table__).values({"at": past}))
+    db.commit()
+    new = _notice(client, editor, ends_at=None, town_slug="whitefield", area="4th Cross",
+                  starts_at=(svc.local_now() - timedelta(minutes=5)).isoformat())
+    assert _ids(_feed(client)) == [f"n{new}", f"n{nid}"]
+    assert len(sent) == 1  # and phones are told about it
+    db.execute(update(OutageAnswer.__table__).values({"at": svc.local_now() - timedelta(minutes=50)}))
+    db.execute(update(Notice.__table__).where(Notice.__table__.c.id.in_([nid, twin])).values({"starts_at": svc.local_now() - timedelta(hours=9)}))
+    db.commit()
+    assert _ids(_feed(client)) == [f"n{new}", f"n{nid}"]
+    db.execute(update(OutageAnswer.__table__).values({"at": svc.local_now() - timedelta(hours=3)}))
+    db.commit()
+    assert _ids(_feed(client)) == [f"n{new}"]
+
+
+def test_a_few_neighbours_cannot_close_a_city_wide_or_long_cut(client, editor, db, net):
+    now = svc.local_now()
+    wide = _notice(client, editor, title_en="City-wide cut")
+    days = _notice(client, editor, title_en="Three-day work", town_slug="whitefield", ends_at=(now + timedelta(days=3)).isoformat())
+    for nid in (wide, days):
+        for p in range(4):
+            net["ip"] = f"n{p}"
+            got = _say(client, nid, p, "back", BLR)
+        assert (got["back"], got["back_at"]) == (4, None)
+
+
+def test_only_a_current_power_or_water_notice_takes_answers(client, editor, db):
+    from app import retention
+    from app.models import OutageAnswer
+    now = svc.local_now()
+    road = _notice(client, editor, head={}, kind="road")
+    later = _notice(client, editor, head={}, title_en="Later", starts_at=(now + timedelta(hours=1)).isoformat())
+    draft = _notice(client, editor, head={}, title_en="Draft", publish=False)
+    for nid in (road, later, draft):
+        _say(client, nid, 1, "out", code=404)
+    assert all(i["outage"] is None for i in _feed(client, head={})["items"])
+    water = _notice(client, editor, head={}, kind="water")
+    _say(client, water, 1, "out", head=BLR, code=404)  # another town's notice
+    _say(client, water, 1, "gone", code=422)
+    _say(client, water, 1, "out")
+    assert retention.run(db)["outage-answers"] == 0
+    db.query(OutageAnswer).update({"at": now - timedelta(days=9)}, synchronize_session=False)
+    db.commit()
+    assert retention.run(db)["outage-answers"] == 1

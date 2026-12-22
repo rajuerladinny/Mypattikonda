@@ -108,6 +108,7 @@ class NoticeAdminOut(NoticeOut):
     town_slug: str | None = None
     reporter_contact: str | None = None
     alerted_at: datetime | None = None  # when its phone alert went out
+    outage: dict | None = None  # neighbours' answers in the last 12 hours, and since when they say it is over
 
 
 # ---------- events ----------
