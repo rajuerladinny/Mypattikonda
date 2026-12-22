@@ -3,6 +3,7 @@ import { localRetail } from "./localRetail";
 import { CHECK_ROWS, useFarPlaces, type LocalRow } from "./areaData";
 import { request } from "../api";
 import { ooruSlug } from "../ooru";
+import { HERE_ID } from "./savedLocation";
 
 /* "My apartment" for the Kodigehalli lists. Distances were measured from one point, Sowmya Sankalp. When a resident
    picks another apartment that has an OpenStreetMap position, places that also have one are re-measured from it
@@ -113,7 +114,7 @@ const KEY_ = () => "mana-ooru-apartment:" + ooruSlug();
 const EVENT = "mana-ooru-apartment";
 
 /* "Use my location": the phone's own position as the starting point. It is kept only on this phone. */
-export const HERE_ID = "my-location";
+export { HERE_ID };
 const HERE_KEY_ = () => "mana-ooru-here:" + ooruSlug();
 export const HERE_MAX_KM = 6; // the Kodigehalli lists reach about 5 km from Sowmya Sankalp
 

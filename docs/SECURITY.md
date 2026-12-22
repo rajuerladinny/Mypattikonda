@@ -88,4 +88,6 @@ Tests for all of this: `backend/tests/test_security.py`, `test_permissions.py`, 
 - The limits are in `backend/app/retention.py` and `backend/app/retention_people.py`. The clean-up runs at start-up and every 6 hours, in every town. The Privacy page shows the same list.
 - A new table with a name, number, address, position or hash needs a rule there, or a reason in `KEPT`. `tests/test_retention_people.py` fails until it has one.
 - Backups are kept for 30 days, so something deleted is gone from them about a month later. After restoring a backup, the clean-up runs at the next start and deletes again what was due.
+- "Delete my data" requests: `backend/app/my_data.py` finds and deletes everything under a phone number. A new table with a phone number needs a line there; `tests/test_data_requests.py` fails until it has one. Always call the number before deleting.
+- Restoring a backup brings back what was deleted by request after the backup was made. The numbers are wiped when a request is closed, so note the open requests before a restore, and tell the admins which days are affected.
 - When an editor leaves for good, use **Close account** in the Users tab. "Deactivate" only stops them signing in.

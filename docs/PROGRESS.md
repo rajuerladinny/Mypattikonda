@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: parts 1 and 2, permissions and abuse controls, are live and part 3, privacy and deletion, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: parts 1 and 2 (permissions, abuse controls) and automatic deletion are live, and the "Delete my data" page is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1467,7 +1467,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Someone who knows an editor's email can still keep that account locked by trying wrong passwords. Sessions already open keep working, and an admin can set a new password to unlock it.
 - Next: part 3 privacy and deletion, part 4 incidents and a recovery exercise.
 
-## 22 December 2026 · M16, part 3a: personal details are deleted on time (in review)
+## 22 December 2026 · M16, part 3a: personal details are deleted on time (released, PR #315)
 
 - **What was checked.** Every table with a name, phone number, email, address, position or one-way hash. 17 kinds of data already had a time limit. Most forms that take a name or number had none, and the activity log kept full copies even after the original was deleted.
 - **Time limits, agreed with the owner.** Messages and feedback: 180 days after they are closed. Board, property and job posts, wishes: 90 days after they expire or are taken down. The private number sent with a news story or a 90s memory: 90 days. Missing person alerts: 30 days after they are closed. Blood requests: 30 days. Home service bookings: 90 days after the visit; a review stays without the name. Shop claims and editor applications: 180 days after the decision. Turned-down or removed associations, members, workers and property dealers: 90 days. The marks that stop double votes: a year; the totals stay. Activity log: a year.
@@ -1479,3 +1479,18 @@ These replace the figures first published with PR #306. That script stopped earl
 - Kept without a limit, with the reason in the code: blood donors until they leave the list, listed shops, approved workers and associations, questions and stories on the site.
 - Next: part 3b, a "Delete my data" page and checks that alerts and location are used only with consent; then part 4.
 - [ ] A native speaker checks the new Telugu and Kannada text on the Privacy page and in the Users tab.
+
+## 22 December 2026 · M16, part 3b: Delete my data (in review)
+
+- **New page, `/delete-my-data`** in English, Telugu and Kannada, linked from the footer and the Privacy page. It has what is on this phone, links to remove a post, wish, story, issue or donor entry, and a form for everything else.
+- **Asking for everything:** the person gives their mobile number. An editor calls it to check it is theirs, then deletes everything under it in one step. No SMS cost. The form gives the same answer whether or not we hold anything, so it can't be used to look someone up.
+- **New editor tab, Delete requests.** It shows how much is kept, by kind, before anything is deleted. The delete button works after the editor ticks that they called. Waiting requests show under Today.
+- **What goes:** messages, feedback, posts, dealer accounts, bookings, claims, applications, donor and member entries, with their photos and their copies in the activity log. A reported issue, a notice or a review stays without the number.
+- **Left to the editor:** a listed shop, a clinic or an association's contact. Deleting those would take down something other people use, so they are listed by name to settle on the call.
+- **Towns.** An editor deletes in their own town only. If there is more in another town the request stays open for an admin, without saying where.
+- **The request itself:** the number is encrypted, and wiped when the request is closed. A reference and the counts stay for 180 days to show it was done.
+- **Consent, checked.** No page asks for location or alerts by itself; a browser test opens twelve pages to keep it so. If someone allowed location before, two places on the site use it again without a new tap. "Forget my location" is new, for all towns. "Stop all alerts" is on the same page.
+- `backend/app/my_data.py` lists where numbers are kept. A test fails when a new table with a phone number is missing from it.
+- **Not found by number:** questions, answers and contest photos, which are kept without one. The form has a box for their link.
+- Next: part 4, the incident guide and a recovery exercise.
+- [ ] A native speaker checks the new Telugu and Kannada text on the page and in the Delete requests tab.

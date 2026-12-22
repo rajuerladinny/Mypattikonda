@@ -157,6 +157,7 @@ export function App() {
           <Route path="/doctors" element={<P.Doctors />} />
           <Route path="/events/submit" element={<P.SubmitEvent />} />
           <Route path="/privacy" element={<P.Privacy />} />
+          <Route path="/delete-my-data" element={<P.DeleteMyData />} />
           <Route path="/services" element={<P.Services />} />
           <Route path="/notices" element={<P.Notices />} />
           <Route path="/updates" element={<P.AreaUpdates />} />
