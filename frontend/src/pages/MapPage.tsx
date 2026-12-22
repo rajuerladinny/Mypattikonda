@@ -1,5 +1,7 @@
 import { NearbyRetail, labels as typeLabels, localCandidates } from "../components/NearbyRetail";
 import { drawPins, mergeRows, toPins, type ResultPin, type ResultRow } from "../components/resultPins";
+import { SavedStarts, TripPanel } from "../components/TripPanel";
+import { MAP_AREA, MAX_STOPS, toggleStop, useTrip } from "../components/tripPlan";
 import { ShopIcon } from "../components/ShopIcon";
 import "../components/result-pins.css";
 import { fromOrigin, useConfirmedRows, usePositions, withPositions } from "../components/myApartment";
@@ -8,7 +10,7 @@ import { openNow } from "../components/placeDetails";
 import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine, useStart } from "../components/PilotStart";
 import { ListingShare } from "../components/ListingShare";
 import { useFarPlaces } from "../components/areaData";
-import { ANCHOR, HERE_ID, hasPosition, isAway, metresBetween, type Origin } from "../components/myApartment";
+import { ANCHOR, HERE_ID, hasPosition, inCity, isAway, metresBetween, saveArea, type Origin } from "../components/myApartment";
 import { useCitySummary, useLocalities } from "../components/cityNearby";
 import { hasLocalResults, mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
@@ -150,7 +152,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const list = Boolean(centre && params.get("view") === "list");
   const term = centre ? (params.get("q") ?? "").trim().slice(0,120) : "";
   const confirmedRows = useConfirmedRows();
-  const [start] = useStart();
+  const [start, , origins] = useStart();
+  const stops = useTrip();
   const heading = useMapHeading(centre ? start : undefined, radius, lang === "kn");
   const title = centre ? heading : t("map.title");
   useTitle(title);
@@ -284,6 +287,40 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     else if (bounds.length === 1) m.setView(bounds[0], 16);
   }, [items, geo, pick, centre, list]);
 
+  // The trip, numbered and joined by dashed straight lines (never drawn as if it were a road).
+  const stopIds = useRef<string[]>([]);
+  stopIds.current = stops.map(s => s.id);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !centre || !stops.length || lat == null || lng == null) return;
+    const group = L.layerGroup().addTo(m);
+    L.polyline([[lat, lng], ...stops.map(s => [s.lat, s.lon] as [number, number])], {color:"#a04a0c", weight:3, dashArray:"4 8", interactive:false}).addTo(group);
+    stops.forEach((s, i) => L.marker([s.lat, s.lon], {icon:L.divIcon({className:"map-stop", html:String(i + 1), iconSize:[26,26], iconAnchor:[26,30]}),
+      interactive:false, keyboard:false, zIndexOffset:1000}).addTo(group));
+    return () => { group.remove(); };
+  }, [stops, lat, lng, list, !!centre]);
+
+  // "Search this area": offered once the middle of the map is well away from the starting point.
+  const [viewed, setViewed] = useState<{lat:number; lon:number; km:number}>();
+  useEffect(() => {
+    const m = map.current;
+    setViewed(undefined);
+    if (!m || !centre || lat == null || lng == null) return;
+    const look = () => {
+      const c = m.getCenter(), b = m.getBounds(), at = {lat:c.lat, lon:c.lng};
+      const half = Math.min(metresBetween({lat:b.getNorth(), lon:c.lng}, {lat:b.getSouth(), lon:c.lng}), metresBetween({lat:c.lat, lon:b.getWest()}, {lat:c.lat, lon:b.getEast()})) / 2000;
+      setViewed(metresBetween({lat, lon:lng}, at) > radius * 350 && inCity(at) ? {...at, km: half <= 1.5 ? 1 : half <= 4 ? 3 : 5} : undefined);
+    };
+    m.on("dragend zoomend", look);
+    return () => { m.off("dragend zoomend", look); };
+  }, [lat, lng, radius, list, !!centre]);
+  const searchHere = () => {
+    if (!viewed) return;
+    map.current?.closePopup();
+    saveArea({name:MAP_AREA, name_kn:"ನಕ್ಷೆಯ ಪ್ರದೇಶ", lat:+viewed.lat.toFixed(5), lon:+viewed.lon.toFixed(5)});
+    setParams(filters(group, viewed.km, category), {replace:true, preventScrollReset:true});
+  };
+
   // The places in the lists below, as pins: the same rows after the same filters.
   const allRows = centre ? mergeRows(listRows, osmRows) : [];
   const pins = toPins(allRows);
@@ -306,6 +343,14 @@ function DirectoryMap({centre}: {centre?:Centre}) {
       if (p.rough) add("small", kn ? "ಸ್ಥಾನ ಅಂದಾಜು" : "Position is approximate");
       const row = add("div", ""); row.className = "map-pop-do";
       if (inList.has(p.id)) add("button", kn ? "ಪಟ್ಟಿಯಲ್ಲಿ ನೋಡಿ" : "Show in list", row).addEventListener("click", () => show(p.id));
+      const trip = add("button", "", row) as HTMLButtonElement;
+      const label = (on: boolean) => { trip.textContent = on ? (kn ? "✓ ಪ್ರಯಾಣದಲ್ಲಿದೆ" : "✓ In trip") : (kn ? "＋ ಪ್ರಯಾಣ" : "＋ Trip"); trip.setAttribute("aria-pressed", String(on)); };
+      let on = stopIds.current.includes(p.id);
+      label(on);
+      trip.addEventListener("click", () => {
+        if (toggleStop({id:p.id, name:p.name, kind:p.kind, area:p.area, lat:p.lat, lon:p.lon, rough:p.rough})) label(on = !on);
+        else trip.textContent = kn ? `ಗರಿಷ್ಠ ${MAX_STOPS} ಸ್ಥಳಗಳು` : `${MAX_STOPS} stops at most`;
+      });
       if (!p.rough) {
         const a = add("a", (kn ? "ರಸ್ತೆ ಮಾರ್ಗ" : "Road route") + " ↗", row) as HTMLAnchorElement;
         a.href = "https://www.google.com/maps/dir/?" + new URLSearchParams({api:"1", destination:p.lat.toFixed(6) + "," + p.lon.toFixed(6)});
@@ -374,7 +419,10 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${centre.lat},${centre.lng}`}>{tr("Open Sowmya Sankalp map pin","ಸೌಮ್ಯ ಸಂಕಲ್ಪ ನಕ್ಷೆ ನೋಡಿ")} ↗</a></p>}
       <div className={list ? "" : "map-layout"}>
         {!list && <div>
-          <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />
+          <div className="map-frame">
+            <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />
+            {viewed && <button type="button" className="map-search-here" onClick={searchHere}>{tr("Search this area", "ಈ ಪ್ರದೇಶದಲ್ಲಿ ಹುಡುಕಿ")}</button>}
+          </div>
           {centre && chosen && allRows.length > 0 && <p className="map-agree" data-testid="map-agree" aria-live="polite">
             {((all, on) => !on
               ? tr("None of these places is on the map yet, so they are only in the list. A wider distance may show some.",
@@ -387,6 +435,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
           <div hidden ref={icons}>{kinds.map(kind => <span key={kind} data-kind={kind}><ShopIcon kind={kind}/></span>)}</div>
         </div>}
         <div>
+        {centre && <TripPanel home={start} homeName={fromName} origins={origins} kn={lang==="kn"}/>}
         {centre && chosen && <div className="mb-3 rounded-2xl border border-clay bg-white p-4">
           {open && <p className="mt-0">{tr("Only places with known hours are shown. Turn off Open now to see more.", "ಸಮಯ ತಿಳಿದಿರುವ ಸ್ಥಳಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸಲಾಗಿದೆ. ಇನ್ನಷ್ಟು ನೋಡಲು ಈಗ ತೆರೆದಿವೆ ಆಯ್ಕೆಯನ್ನು ತೆಗೆದುಹಾಕಿ.")}</p>}
           {q.data?.total === 0 && !showLocal && <p className="mt-0">{tr("No verified pins match this search yet.", "ಈ ಹುಡುಕಾಟಕ್ಕೆ ಪರಿಶೀಲಿಸಿದ ಸ್ಥಳಗಳು ಇನ್ನೂ ಇಲ್ಲ.")}</p>}
@@ -438,6 +487,7 @@ type HeadProps = {
 /** The top of the Kodigehalli guide: where distances start, how far, search, and what to look for, in one block. */
 function PilotHead({ title, scope, tr, kn, radius, list, term, category, open, group, params, shareUrl, copy, copyLink, filters, setParams, setSubmitted }: HeadProps) {
   const { t } = useLang();
+  const [home, choose] = useStart();
   const go = (p: URLSearchParams, replace = false) => setParams(p, { replace, preventScrollReset: true });
   const more = useRef<HTMLDetailsElement>(null);
   const groupName = FILTERS.find(f => f.id && f.id === group);
@@ -459,6 +509,7 @@ function PilotHead({ title, scope, tr, kn, radius, list, term, category, open, g
             </div>
           </details>
       </div>
+      <SavedStarts home={home} choose={choose} kn={kn}/>
       <div className="start-row">
         <div className="start-km" role="group" aria-label={tr("How far", "ಎಷ್ಟು ದೂರ")}>
           {[1,3,5].map(km => <button key={km} type="button" aria-pressed={km === radius}

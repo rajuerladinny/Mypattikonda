@@ -7,7 +7,7 @@ import { metresBetween } from "./myApartment";
    agree under the same filters. Pins that would overlap at the current zoom are drawn as one group with a count. */
 
 export type ResultRow = { id: string; name: string; type: string; area?: string | null; lat?: number; lon?: number; pos?: string | null; band?: number };
-export type ResultPin = { id: string; name: string; kind: string; lat: number; lon: number; rough: boolean };
+export type ResultPin = { id: string; name: string; kind: string; lat: number; lon: number; rough: boolean; area?: string | null };
 
 /** Rendered by a list with the rows it shows after every filter. Clears them when the list goes away. */
 export function ReportRows({ rows, onRows }: { rows: readonly ResultRow[]; onRows: (rows: readonly ResultRow[]) => void }) {
@@ -33,7 +33,7 @@ export function toPins(rows: readonly ResultRow[]): ResultPin[] {
   const pins = new Map<string, ResultPin>();
   for (const r of rows) {
     if (!placed(r) || pins.has(r.id)) continue;
-    pins.set(r.id, { id: r.id, name: r.name, kind: r.type, lat: r.lat, lon: r.lon, rough: r.pos === "estimate" });
+    pins.set(r.id, { id: r.id, name: r.name, kind: r.type, lat: r.lat, lon: r.lon, rough: r.pos === "estimate", area: r.area });
   }
   return [...pins.values()];
 }

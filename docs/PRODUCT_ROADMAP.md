@@ -71,7 +71,7 @@ Exit when expired and out-of-area notices disappear, duplicate alerts are suppre
 
 - [x] Draw the listed places as category pins and counted groups, from the same rows as the list. Measure the circle, both lists and the verified search from the chosen starting point. Say which distances are straight lines and link to a road route.
 
-- [ ] Search the visible part of the map, save several starting points, compare places and plan a trip with several stops.
+- [x] Search the visible part of the map, save several starting points, compare places and plan a trip with several stops.
 
 Exit when map and list agree under identical filters and route estimates are distinguished from straight-line distances.
 

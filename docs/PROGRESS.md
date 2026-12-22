@@ -1223,3 +1223,13 @@ Telugu cities:
 - Fixed: the map view was wider than the screen on phones.
 - Within 1 km of Sowmya Sankalp, 142 of 187 listed places have no position in the area file, so the 1 km map can be nearly empty until neighbours place them.
 - Left for part 2: search the visible area, several saved starting points, comparisons and a trip with several stops.
+
+## 22 December 2026 · M7, part 2: trips, comparison and saved starting points (in review)
+
+- **Search this area:** move the map and a button makes its middle the new starting point, with 1, 3 or 5 km to fit the view. The circle, the pins and the list all move together.
+- **Saved starting points:** up to five per city, named by the resident (Home, Office), one tap to switch. The phone's own position is saved rounded to about 100 m.
+- **My trip:** add up to four places from a pin or a card, reorder them, or use the shortest order (every order is tried). The map joins the stops with dashed straight lines.
+- Every distance says it is a straight line and that the road is longer. Road routes open in Google Maps, there and back. A place with an approximate position goes by name, not by its rough coordinates.
+- **Compare:** the trip's places side by side: distance from up to three starting points, opening hours and phone. Missing details say "Not known".
+- The trip and the saved starting points stay on the phone. No new database work or paid service.
+- [ ] After release: check the map on a real phone. Native speakers check the Kannada.
