@@ -33,6 +33,11 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## "Weak signal" on a good connection · 22 December 2026
+
+- The Bengaluru map page showed "Weak signal" with full signal: the list of categories took 28 seconds, so the phone fell back to its saved copy. The database repeated the count for every category and read every imported draft thousands of times.
+- The published places are now counted once, with an index of published places only (migration 0100). On a test copy with 20,000 drafts: 11.4 seconds before, 0.014 after. A test fails if the count reads the drafts again.
+
 ## Tirumala · 20 December 2026
 
 - Added a home link and Vaikunta Ekadasi guide on `/tirumala` in English, Telugu and Kannada for 20–29 December 2026 IST. Regular entry advice returns on 30 December.
