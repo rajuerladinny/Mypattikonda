@@ -1,15 +1,19 @@
 """Bounded per-process diagnostics. Never retain URLs, parameters, headers or exception text."""
+from bisect import bisect_left
 from collections import deque
 from datetime import datetime, timezone
 from functools import wraps
 from math import ceil
 from threading import Lock
 from time import monotonic
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 
 WINDOW = 900
 MAX_SAMPLES = 2000
+SPEEDS_MS = (50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000)  # one count per limit, plus slower
+IST = ZoneInfo("Asia/Kolkata")
 
 
 class RuntimeHealth:
@@ -17,9 +21,31 @@ class RuntimeHealth:
         self.lock = Lock()
         self.samples = deque(maxlen=MAX_SAMPLES)
         self.jobs = {}
+        self.pending = {}  # India day -> counts not yet in health_days (app/health_history.py)
+
+    def _today(self):
+        return self.pending.setdefault(datetime.now(IST).date(), {"requests": 0, "errors": 0, "job_failures": 0,
+                                                                  "speeds": [0] * (len(SPEEDS_MS) + 1)})
+
+    def take_pending(self):
+        with self.lock:
+            taken, self.pending = self.pending, {}
+            return taken
+
+    def put_back(self, taken):
+        with self.lock:
+            for day, old in taken.items():
+                new = self.pending.get(day)
+                if new:
+                    old = {k: [a + b for a, b in zip(v, new[k])] if k == "speeds" else v + new[k] for k, v in old.items()}
+                self.pending[day] = old
 
     def record(self, elapsed, status):
         with self.lock:
+            day = self._today()
+            day["requests"] += 1
+            day["errors"] += status >= 500
+            day["speeds"][bisect_left(SPEEDS_MS, elapsed * 1000)] += 1
             self.samples.append((monotonic(), elapsed, status >= 500))
 
     def job(self, name, succeeded):
@@ -27,6 +53,8 @@ class RuntimeHealth:
             row = self.jobs.setdefault(name, {"last_success": None, "last_failure": None, "failures": 0})
             row["last_success" if succeeded else "last_failure"] = datetime.now(timezone.utc).isoformat()
             row["failures"] = 0 if succeeded else row["failures"] + 1
+            if not succeeded:
+                self._today()["job_failures"] += 1
 
     def snapshot(self, db):
         # Count cluster client connections against the cluster limit, excluding background workers.

@@ -262,6 +262,8 @@ GET /api/admin/resident-changes  editor
 POST /api/admin/retail-prices  editor
 POST /api/admin/retail-prices/remove  editor
 GET /api/admin/runtime-health  admin
+PUT /api/admin/runtime-health/bill  admin
+GET /api/admin/runtime-health/trends  admin
 GET /api/admin/schemes  editor
 POST /api/admin/schemes  editor
 PUT /api/admin/schemes/{sid}  editor

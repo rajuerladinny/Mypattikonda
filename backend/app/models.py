@@ -773,6 +773,22 @@ class AdStat(LocationScoped, Base):
     clicks: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class HealthDay(Base):
+    """One India day of totals about the site itself, for admins (app/health_history.py). Nothing about a person."""
+
+    __tablename__ = "health_days"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    requests: Mapped[int] = mapped_column(Integer, server_default="0")
+    errors: Mapped[int] = mapped_column(Integer, server_default="0")
+    speeds: Mapped[list[int]] = mapped_column(ARRAY(Integer))  # answers per runtime_health.SPEEDS_MS limit
+    job_failures: Mapped[int] = mapped_column(Integer, server_default="0")
+    connections_peak: Mapped[int] = mapped_column(Integer, server_default="0")
+    db_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    backup_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class SiteSetting(Base):
     """Small key/value settings editable by admins (e.g. Google AdSense)."""
 

@@ -71,6 +71,8 @@ async def _warm_area_pages():
 async def lifespan(_: FastAPI):
     tasks = [asyncio.create_task(_warm_area_pages())]
     from . import retention
+    from . import health_history
+    tasks.append(asyncio.create_task(health_history.loop()))
     tasks.append(asyncio.create_task(retention.loop()))  # always: deleting data on time is not optional
     if settings.news_auto_refresh:
         tasks.append(asyncio.create_task(news.refresh_loop(settings.news_refresh_minutes)))
@@ -91,6 +93,7 @@ async def lifespan(_: FastAPI):
     yield
     for task in tasks:
         task.cancel()
+    await asyncio.to_thread(health_history.save_at_stop)
 
 
 _docs = settings.api_docs and settings.environment != "production"
