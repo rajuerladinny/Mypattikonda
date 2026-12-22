@@ -1121,3 +1121,9 @@ Telugu cities:
 - #280 and #281 merged. Render marked the #281 merge live. Browser CI covered the selected Saved tab, temple links and keyboard search. Physical device QA remains open.
 - M5.1 is a review build. The home entry opens a mode of Search, keeping the existing server route. Questions are parsed on the device. The speech service depends on the browser. No model or new database is required.
 - Synthetic Playwright scenarios cover multilingual questions, unit conversion, missing comparisons, unknown hours, area selection and expired releases. See the PR checks for results.
+
+### 22 December 2026 · M5.2 review
+
+- PR #282 merged and Render reported the merge live. No live-data accuracy claim.
+- M5.2 keeps questions local to the browser after speech recognition. Additional Playwright fixtures cover dates, unavailable quantities, locality confirmation, unknown hours, expiry and a simulated Telugu microphone. See CI for results.
+- No new settings, model requests, roles, schema or routes. Physical-device voice QA remains open.

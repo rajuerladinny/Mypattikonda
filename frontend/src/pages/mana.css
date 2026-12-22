@@ -25,3 +25,8 @@
 @media(prefers-color-scheme:dark) {
   .mana { --accent:#acebc7; --soft:var(--mist) }
 }
+
+.mana-more summary { min-height:44px; cursor:pointer; color:var(--accent); font-weight:650; padding:8px 0 }
+.mana-actions { display:flex; flex-wrap:wrap; gap:6px }
+.mana-history { padding:4px 10px; border-radius:9px; background:#ffedc5; color:#704006; font-size:.82rem; font-weight:700 }
+.mana-price { width:100%; border-bottom:1px solid var(--line); padding-bottom:10px }
