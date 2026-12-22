@@ -69,7 +69,7 @@ def test_unknown_first_part_is_still_a_page_not_a_town(client, site):
 
 def test_alerts_and_qr_codes_open_the_right_town(db, client, monkeypatch):
     sent = []
-    monkeypatch.setattr(push, "_deliver", lambda sub, vapid, subject, payload: sent.append(payload["url"]) or "sent")
+    monkeypatch.setattr(push, "_deliver", lambda sub, vapid, subject, payload, ttl=0: sent.append(payload["url"]) or "sent")
     with locations.using("adoni"):
         db.add(push.PushSubscription(endpoint="https://fcm.googleapis.com/x", p256dh="k", auth="a", topics=["notices"]))
         db.commit()

@@ -5,22 +5,10 @@ import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { useOoru } from "../ooru";
+import { currentPush, isIOS, pushSupported, savePush, stopPush } from "../push";
 import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
 type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on";
-
-const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
-
-function keyBytes(b64url: string): Uint8Array {
-  const b64 = (b64url + "=".repeat((4 - (b64url.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
-  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-}
-
-async function swRegistration(): Promise<ServiceWorkerRegistration> {
-  if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register("/sw.js");
-  return navigator.serviceWorker.ready;
-}
 
 export function Alerts() {
   const { t, lang } = useLang();
@@ -40,10 +28,9 @@ export function Alerts() {
 
   useEffect(() => {
     (async () => {
-      if (!supported()) return setState(isIOS() ? "iphone" : "unsupported");
+      if (!pushSupported()) return setState(isIOS() ? "iphone" : "unsupported");
       if (Notification.permission === "denied") return setState("denied");
-      const reg = await navigator.serviceWorker.getRegistration();
-      const sub = reg && (await reg.pushManager.getSubscription());
+      const sub = await currentPush();
       if (!sub) return setState("off");
       setEndpoint(sub.endpoint);
       try {
@@ -65,15 +52,8 @@ export function Alerts() {
     setBusy(true);
     setMsg(null);
     try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") {
-        setState(perm === "denied" ? "denied" : "off");
-        return;
-      }
-      const reg = await swRegistration();
-      const sub = (await reg.pushManager.getSubscription())
-        ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.data.public_key) as BufferSource }));
-      await api.pushSubscribe(sub.toJSON(), next, lang, area);
+      const sub = await savePush(cfg.data, next, lang, area);
+      if (typeof sub === "string") return setState(sub === "denied" ? "denied" : "off");
       setEndpoint(sub.endpoint);
       setState("on");
       setMsg({ ok: true, text: state === "on" ? t("alerts.saved") : t("alerts.isOn") });
@@ -88,12 +68,7 @@ export function Alerts() {
     setBusy(true);
     setMsg(null);
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      const sub = reg && (await reg.pushManager.getSubscription());
-      if (sub) {
-        await api.pushUnsubscribe(sub.endpoint).catch(() => undefined);
-        await sub.unsubscribe();
-      }
+      await stopPush();
       setState("off");
       setEndpoint(null);
       setMsg({ ok: true, text: t("alerts.isOff") });

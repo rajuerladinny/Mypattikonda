@@ -63,7 +63,7 @@ def test_kannada_alerts_for_kannada_phones(db, monkeypatch):
     from app import locations, morning, push
 
     got = []
-    monkeypatch.setattr(push, "_deliver", lambda sub, vapid, subject, payload: got.append(payload["title"]) or "sent")
+    monkeypatch.setattr(push, "_deliver", lambda sub, vapid, subject, payload, ttl=0: got.append(payload["title"]) or "sent")
     with locations.using("bengaluru"):
         for lang, end in (("kn", "a"), ("te", "b"), ("en", "c")):
             db.add(push.PushSubscription(endpoint=f"https://fcm.googleapis.com/{end}", p256dh="k", auth="a", topics=["notices"], lang=lang))

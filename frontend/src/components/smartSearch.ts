@@ -43,6 +43,7 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/rentals", icon: "🏠", en: "Houses and rooms to rent", te: "అద్దెకు ఇళ్లు", kn: "ಬಾಡಿಗೆ ಮನೆಗಳು", words: "rent house room to-let అద్దె ఇల్లు ಬಾಡಿಗೆ ಮನೆ" },
   { to: "/farmers", icon: "🌾", en: "Farmer corner", te: "రైతు మూల", kn: "ರೈತರ ಮೂಲೆ", words: "farmer crop agriculture రైతు పంట ರೈತ ಬೆಳೆ" },
   { to: "/notices", icon: "📢", en: "Notices", te: "ప్రకటనలు", kn: "ಪ್ರಕಟಣೆಗಳು", words: "notice power cut water ప్రకటన కరెంట్ నీళ్లు ಪ್ರಕಟಣೆ" },
+  { to: "/updates", icon: "📣", en: "Area updates", te: "ప్రాంత సమాచారం", kn: "ಪ್ರದೇಶದ ಮಾಹಿತಿ", words: "area updates outage road closed neighbourhood today ప్రాంతం సమాచారం ಪ್ರದೇಶ ಮಾಹಿತಿ" },
   { to: "/events", icon: "📅", en: "Events", te: "కార్యక్రమాలు", kn: "ಕಾರ್ಯಕ್ರಮಗಳು", words: "event program కార్యక్రమం ಕಾರ್ಯಕ್ರಮ" },
   { to: "/missing", icon: "🔎", en: "Lost and found", te: "పోయినవి, దొరికినవి", kn: "ಕಳೆದುಹೋದವು", words: "lost found missing పోయింది దొరికింది ಕಾಣೆ" },
   { to: "/ask", icon: "💬", en: "Ask the town", te: "ఊరిని అడగండి", kn: "ಊರನ್ನು ಕೇಳಿ", words: "question ask ప్రశ్న ಪ್ರಶ್ನೆ" },

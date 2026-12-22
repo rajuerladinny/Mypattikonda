@@ -58,7 +58,8 @@ Exit when multilingual evaluations check every factual claim against retrieved r
 
 ### M6 · Neighbourhood updates
 
-- [ ] Combine notices, outages, road changes, clinic tokens, local events and neighbourhood posts. Add moderation, source, expiry and opt-in alerts by area.
+- [x] Combine notices, outages, road changes, clinic tokens, local events and neighbourhood posts. Add moderation, source, expiry and opt-in alerts by area.
+- [ ] Confirm a real alert and the stop button on physical phones.
 
 Exit when expired and out-of-area notices disappear, duplicate alerts are suppressed and residents can unsubscribe.
 

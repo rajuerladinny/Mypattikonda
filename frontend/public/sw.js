@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if ([...request.headers.keys()].some(k => k === "authorization" || (k.startsWith("x-") && k.endsWith("-key")))) return;
-  if (["/api/neighbour-needs", "/api/society/space", "/api/offers", "/api/home-services", "/api/notices"].some(prefix => url.pathname.startsWith(prefix))) return;
+  if (["/api/neighbour-needs", "/api/society/space", "/api/offers", "/api/home-services", "/api/notices", "/api/area-updates"].some(prefix => url.pathname.startsWith(prefix))) return;
   if (url.pathname.startsWith("/api/admin") || url.pathname.startsWith("/admin")) return;
 
   if (url.pathname === "/ads.txt" || (request.mode === "navigate" && url.pathname.startsWith("/api/"))) return;

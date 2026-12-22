@@ -36,7 +36,7 @@ export function Notices() {
     <div className="wrap" style={{ maxWidth: 820 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {title}</nav>
       <h1>{title}</h1>
-      <p style={{ margin: "0 0 12px" }}><Link className="btn btn-quiet btn-small" to="/report">📣 {pick("Report a problem", "సమస్య తెలియజేయండి")}</Link></p>
+      <p style={{ margin: "0 0 12px" }}><Link className="btn btn-quiet btn-small" to="/report">📣 {pick("Report a problem", "సమస్య తెలియజేయండి")}</Link> <Link className="btn btn-quiet btn-small" to="/updates">{t("nav.updates")} →</Link></p>
       <p className="btn-row"><Link className="btn btn-quiet" to="/alerts">🔔 {t("alerts.cta")}</Link>{q.data && !none && <ReadAloud target={readRef} intro={title} />}</p>
       <AreaBar />
       {city && <section className="panel panel-mist mb-4">

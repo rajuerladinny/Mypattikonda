@@ -32,7 +32,7 @@ DEFAULT_SLUG = "pattikonda"
 # these names (checked when a town is added).
 RESERVED = frozenset({
     "about", "stories", "contact", "report", "instagram", "search", "shops", "places", "education", "cinemas", "buses", "news", "learn",
-    "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy", "services", "notices",
+    "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy", "services", "notices", "updates",
     "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "terms", "posters", "today", "wishes",
     "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "pilgrimage", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "advertise",
     "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "help-check", "journey", "add-place", "volunteer", "gold", "links", "pin", "near", "admin", "api",

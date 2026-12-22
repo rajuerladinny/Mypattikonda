@@ -175,11 +175,11 @@ def set_studio(data: StudioIn, db: Session = Depends(get_db)):
 
 # ---------- report a post ----------
 
-_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews, "question": Question, "answer": Answer, "property": Property}
+_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews, "question": Question, "answer": Answer, "property": Property, "notice": Notice}
 
 
 class ReportIn(BaseModel):
-    kind: str = Field(pattern=r"^(board|job|wish|news|question|answer|property)$")
+    kind: str = Field(pattern=r"^(board|job|wish|news|question|answer|property|notice)$")
     id: int
     reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
     detail: str | None = Field(default=None, max_length=500)
@@ -220,7 +220,7 @@ def list_reports(db: Session = Depends(get_db)):
     out = []
     for kind, tid, n, last, reasons, details in rows:
         t = db.get(_TARGETS[kind], tid)
-        title = (t.person_name if kind == "wish" else t.body[:90] if kind == "answer" else t.title) if t else "(deleted)"
+        title = (t.person_name if kind == "wish" else t.body[:90] if kind == "answer" else t.title_en if kind == "notice" else t.title) if t else "(deleted)"
         out.append({"kind": kind, "id": tid, "reports": n, "last_at": last, "reasons": sorted(set(reasons)),
                     "details": [d for d in details if d], "title": title,
                     "status": t.status if t else None})

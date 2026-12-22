@@ -149,6 +149,7 @@ export function App() {
           <Route path="/privacy" element={<P.Privacy />} />
           <Route path="/services" element={<P.Services />} />
           <Route path="/notices" element={<P.Notices />} />
+          <Route path="/updates" element={<P.AreaUpdates />} />
           <Route path="/alerts" element={<P.Alerts />} />
           <Route path="/events" element={<P.Events />} />
           <Route path="/jobs" element={<P.Jobs />} />

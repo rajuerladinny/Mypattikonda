@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import locations, push
+from .. import area_updates, locations, push
+from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from .. import mandi, price_alerts
@@ -126,13 +127,17 @@ def push_send(data: SendIn, db: Session = Depends(get_db)):
                            {"en": data.body_en, "te": data.body_te}, data.url, area_id=area_id)
 
 
-def notify_notice(background: BackgroundTasks, notice) -> None:
-    """Called when a notice is first published."""
+def notify_notice(db: Session, background: BackgroundTasks, notice) -> None:
+    """Called when a notice is published. Alerts once, and only phones in its area (see area_updates.claim_alert)."""
+    if not area_updates.claim_alert(db, notice):
+        return
+    area = area_updates.area_of(notice, area_updates.city_areas(db))
+    left = int((area_updates.expiry(notice)[0] - svc.local_now()).total_seconds())
     exam = notice.kind == "exam"
     background.add_task(push.send_in_background, "exams" if exam else "notices",
                         {"en": notice.title_en, "te": notice.title_te},
                         {"en": (notice.body_en or notice.area or "")[:300], "te": (notice.body_te or notice.area or "")[:300] or None},
-                        "/exams" if exam else "/notices", f"notice-{notice.id}", area_id=notice.town_id)
+                        "/exams" if exam else "/notices", f"notice-{notice.id}", area_id=area.id if area else None, ttl=left)
 
 
 # ---------- price alerts ----------

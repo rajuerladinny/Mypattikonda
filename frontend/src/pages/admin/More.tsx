@@ -71,7 +71,7 @@ export function NumbersAdmin() {
 
 /* ---------------- notices ---------------- */
 
-interface AdminNotice { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null; status: string; reporter_contact?: string | null }
+interface AdminNotice { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; area: string | null; starts_at: string; ends_at: string | null; source: string | null; status: string; reporter_contact?: string | null; alerted_at?: string | null }
 
 export function NoticesAdmin({ townEditor = false }: { townEditor?: boolean }) {
   const q = useQuery({ queryKey: ["admin-notices"], queryFn: () => request<AdminNotice[]>("/admin/notices", auth) });
@@ -115,7 +115,7 @@ export function NoticesAdmin({ townEditor = false }: { townEditor?: boolean }) {
           <tr key={n.id}><td>{n.kind}: <strong>{n.title_en}</strong>{n.town_slug && <span className="tag" style={{ marginLeft: 6 }}>📍 {n.town_slug}</span>}{n.area && <div className="small muted">{n.area}</div>}
             {n.source === "Resident report" && <div className="small" style={{ marginTop: 4 }}><span className="tag">📣 {ta("From a resident")}</span>{n.body_en && <div className="muted">{n.body_en}</div>}
               {n.reporter_contact ? <div>{ta("Contact (private)")}: <strong>{n.reporter_contact}</strong></div> : <div className="muted">{ta("No contact left")}</div>}</div>}</td>
-            <td className="small">{fmt(n.starts_at)}{n.ends_at && <> → {fmt(n.ends_at)}</>}</td><td>{n.status}</td>
+            <td className="small">{fmt(n.starts_at)}{n.ends_at && <> → {fmt(n.ends_at)}</>}</td><td>{n.status}{n.alerted_at && <div className="small muted">🔔 {ta("Phone alert")}: {fmt(n.alerted_at)}</div>}</td>
             <td><div className="btn-row">
               <button className="btn btn-quiet" onClick={() => { setEditId(n.id); setF({ kind: n.kind, title_en: n.title_en, title_te: n.title_te ?? "", body_en: n.body_en ?? "", body_te: n.body_te ?? "", area: n.area ?? "", starts_at: toLocalInput(n.starts_at), ends_at: toLocalInput(n.ends_at), source: n.source ?? "", town_slug: n.town_slug ?? "" }); }}>{ta("Edit")}</button>
               <StatusButton path={`/admin/notices/${n.id}`} status={n.status} onAct={(fn) => act.mutate(fn)} />

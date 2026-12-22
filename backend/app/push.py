@@ -86,12 +86,15 @@ def _subject() -> str:
     return s.site_url if s.site_url.startswith("https://") else "mailto:admin@localhost"
 
 
-def _deliver(sub: PushSubscription, vapid, subject: str, payload: dict) -> str:
+MAX_TTL = 12 * 3600  # how long the push service keeps trying a phone that is off
+
+
+def _deliver(sub: PushSubscription, vapid, subject: str, payload: dict, ttl: int = MAX_TTL) -> str:
     """Send one notification. Returns "sent", "gone" (subscription expired) or "failed"."""
     try:
         webpush({"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
                 data=json.dumps(payload, ensure_ascii=False), vapid_private_key=vapid,
-                vapid_claims={"sub": subject}, ttl=12 * 3600, timeout=10)
+                vapid_claims={"sub": subject}, ttl=ttl, timeout=10)
         return "sent"
     except WebPushException as exc:
         if getattr(exc.response, "status_code", None) in (404, 410):
@@ -143,11 +146,12 @@ def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str
 
 
 def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict[str, str | None],
-               url: str = "/", tag: str | None = None, area_id: int | None = None) -> dict:
+               url: str = "/", tag: str | None = None, area_id: int | None = None, ttl: int | None = None) -> dict:
     """Send to every subscriber of `topic`, in their language. Gone subscriptions are deleted.
 
     In a city, something for one area (`area_id`) goes only to phones that chose that area: a water cut
-    in Whitefield is noise in Jayanagar. In a town every phone gets everything, villages included."""
+    in Whitefield is noise in Jayanagar. In a town every phone gets everything, villages included.
+    `ttl`: seconds the news stays useful, so a phone switched on later isn't told about a power cut that is over."""
     if topic not in PUSH_TOPICS:
         raise ValueError("Unknown topic")
     vapid = _vapid(db)
@@ -168,7 +172,7 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
             "tag": tag or topic,
             "icon": town_icon(sub.location_id),
         }
-        result = _deliver(sub, vapid, subject, payload)
+        result = _deliver(sub, vapid, subject, payload, max(60, min(ttl or MAX_TTL, MAX_TTL)))
         if result == "sent":
             sub.last_sent_at = now
             sent += 1
@@ -182,10 +186,10 @@ def send_topic(db: Session, topic: str, title: dict[str, str | None], body: dict
 
 
 def send_in_background(topic: str, title: dict, body: dict, url: str = "/", tag: str | None = None,
-                       area_id: int | None = None) -> None:
+                       area_id: int | None = None, ttl: int | None = None) -> None:
     """For FastAPI BackgroundTasks: uses its own database session."""
     with SessionLocal() as db:
         try:
-            send_topic(db, topic, title, body, url, tag, area_id)
+            send_topic(db, topic, title, body, url, tag, area_id, ttl)
         except Exception:  # noqa: BLE001
             log.exception("push send failed")

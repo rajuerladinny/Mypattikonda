@@ -14,11 +14,12 @@
 | M4 · Personalised home | Four ordered shortcuts, saved places, optional recent views, shared navigation, recommendations and mobile dark-mode improvements. | Check custom forms, map overlays, language switching and deep links on physical phones. |
 | M5 · Mana AI | English, Telugu and Kannada pilot for shops, hospitals, crop prices and Tirumala booking guidance. Includes follow-ups, exact India dates, historical labels and prompts for unclear requests. | Check answers against live records. Measure microphone accuracy and response time on physical devices in all three languages. Verify spending controls before enabling any optional model. |
 
-### Next implementation · M6
+### In review · M6 Neighbourhood updates
 
-- [ ] Combine local notices, outages, road changes, clinic tokens, events and neighbourhood posts in one area feed.
-- [ ] Show the source and expiry for each update. Add moderation and exclude expired and out-of-area items.
-- [ ] Let residents opt in by area and unsubscribe. Test duplicate suppression and confirm that alerts stop after unsubscribing.
+- [x] Combine local notices, outages, road changes, clinic tokens, events and neighbourhood posts in one area feed (`/updates`).
+- [x] Show the source and expiry for each update. Exclude expired and out-of-area items. Residents can report a notice.
+- [x] Let residents opt in by area and unsubscribe. Tests cover duplicate suppression and no alerts after unsubscribing.
+- [ ] After release, confirm a real alert on a physical phone, then the stop button. Native speakers check the Telugu and Kannada text.
 
 ### Later milestones
 
@@ -1167,7 +1168,18 @@ Telugu cities:
 - The pilot now covers pharmacies, supermarkets, bakeries and hospitals. It asks for confirmation on unclear locations, distinguishes historical crop prices from exact-day reports, and removes expired Tirumala booking releases.
 - Automated tests used sample records and simulated Telugu speech. Physical microphone testing and live-data accuracy checks remain open.
 
-## 22 December 2026 · Bengaluru map heading fix in review
+## 22 December 2026 · Bengaluru map heading fix (merged, #284)
 
 - The heading, browser title and coverage line now follow the starting point. A phone position uses an approximate nearby locality or a neutral fallback. The original pilot label belongs to the default starting point.
 - Phone tests use synthetic areas to cover GPS, saved area selection, radius changes, reload, reset and Kannada fallback. Check the PR for CI results. Live GPS at the reported site remains unverified.
+
+## 22 December 2026 · M6 Area updates (in review)
+
+- `/updates` puts outages, road changes, notices, clinic tokens, events (next 7 days) and residents' lost, found and notice posts in one feed. Each shows its source and end time. Items leave when they end, also while the page is open.
+- A notice with no end time leaves the feed after 2 days (power, water) or 14 days (road, health, general), and the page says so. It stays on the Notices page.
+- With an area chosen, only that area's and city-wide items show. Free text in a notice's Area box counts as an area only when it exactly matches one area's name.
+- The same notice posted twice (same kind, title, area and overlapping time) shows once. An editor's or association's notice wins over a resident's report.
+- Alerts: one per notice. Publishing again, repeating the same notice within 24 hours or publishing one that has ended sends nothing. A phone that was off isn't told about a cut that is over. Alerts can be turned on, moved to another area or stopped from the feed. Other alerts are kept.
+- Migration 0090 adds `notices.alerted_at` and lets residents report a notice (three reports hide it until an editor checks). Notices already published are marked as alerted.
+- Bengaluru's live traffic feed is not merged in; it stays on the Notices page until its provider's terms are checked. Events do not send alerts on their own yet.
+- Found while reviewing: the outage alarm is set for every 10 minutes, but GitHub ran it only twice on schedule between 21 December 11:47 and 22 December 03:41 UTC. A scheduler that runs on time is still needed.
