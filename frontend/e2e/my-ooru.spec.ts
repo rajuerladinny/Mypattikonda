@@ -3,7 +3,9 @@ import { freshStart } from "./helpers";
 
 test("home shortcuts are ordered, local to a town and resettable", async ({ page }) => {
   await freshStart(page);
+  const sections = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/sections"); // decides which shortcuts exist
   await page.goto("/?lang=en");
+  await sections;
   const home = page.getByTestId("my-ooru");
   const custom = home.getByRole("button", { name: "Customise" });
   await expect(custom).toBeVisible();
@@ -95,4 +97,26 @@ test("dark quick navigation returns to My Ooru and honours local stars", async (
   await expect(star).toHaveCount(0);
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("body")).not.toHaveCSS("background-color", "rgb(12, 27, 22)");
+});
+
+test("a section found empty after Customise opens doesn't take up a choice", async ({ page }) => {
+  await freshStart(page);
+  let release = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route("**/api/sections", async (r) => {
+    const real = await (await r.fetch()).json();
+    await held;
+    await r.fulfill({ json: { ...real, shops: 0 } });
+  });
+  await page.goto("/?lang=en");
+  const home = page.getByTestId("my-ooru"), choices = home.locator(".mo-choices");
+  await home.getByRole("button", { name: "Customise" }).click();
+  await expect(choices.getByRole("button", { name: "Shops" })).toHaveAttribute("aria-pressed", "true");
+  release();
+  await expect(choices.getByRole("button", { name: "Shops" })).toHaveCount(0);
+  const picked = choices.getByRole("button", { pressed: true }), before = await picked.count();
+  expect(before).toBeLessThan(4);
+  await expect(home).toContainText(`${before} / 4`);
+  await choices.getByRole("button", { pressed: false }).first().click();
+  await expect(picked).toHaveCount(before + 1);
 });

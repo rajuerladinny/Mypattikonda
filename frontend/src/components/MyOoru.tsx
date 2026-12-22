@@ -46,7 +46,7 @@ export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean })
     setView(next);
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
   };
-  const [draft, setDraft] = useState<string[]>([]);
+  const [chosenIds, setDraft] = useState<string[]>([]);
   const t = (en: string, te: string, kn: string) => lang === "kn" ? kn : lang === "te" ? te : en;
   const city = town.kind === "city";
   const options = [
@@ -61,6 +61,8 @@ export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean })
     { id: "health", name: t("Doctors","వైద్యులు","ವೈದ್ಯರು"), to: "/doctors" },
   ] as const;
   const available = options.filter(x => has(x.to) && !(city && x.id === "prices"));
+  // A section can turn out to be empty after Customise is opened: it must not count as one of the four.
+  const draft = chosenIds.filter(id => available.some(x => x.id === id));
   const picked = prefs.shortcuts.flatMap(id => available.filter(x => x.id === id));
   const tiles = picked.length ? picked : available.slice(0, 4);
   const mine = t("My Ooru","నా ఊరు","ನನ್ನ ಊರು");
