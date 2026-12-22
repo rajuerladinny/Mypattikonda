@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import CivicIssue, Enquiry, PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
+from .models import CivicIssue, Invite, Enquiry, PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -46,6 +46,7 @@ _ap = AreaPlace.__table__
 VOTE_DAYS = 365  # an answer on an apartment nobody else has checked in a year is stale
 ENQUIRY_DAYS = 180
 CIVIC_DAYS = 180  # a fixed local issue, with its history
+INVITE_DAYS = 180
 TIP_DAYS = 30  # routers/positions.WINDOW_DAYS: two phones must agree within this many days
 
 RULES: tuple[Rule, ...] = (
@@ -153,6 +154,14 @@ RULES: tuple[Rule, ...] = (
          "దుకాణంలోని వస్తువు ధర అలర్ట్‌లు: వస్తువు, మీ ధర, ఈ ఫోన్ అలర్ట్ చిరునామా. పేరు, నంబర్ ఉండవు.",
          "ధర తగ్గినప్పుడు ఒకసారి చెప్పడానికి. అలర్ట్ పంపగానే, లేదా 90 రోజుల తర్వాత తొలగిస్తాం.",
          StockAlert, lambda today: (StockAlert.kind == "price") & (func.date(StockAlert.created_at) < today - timedelta(days=90))),
+    Rule("invites", INVITE_DAYS,
+         "An invite link you make: its code, a one-way hash of the key on your phone, and how many phones used it. Not who made it or who opened it.",
+         "ನೀವು ಮಾಡುವ ಆಹ್ವಾನ ಲಿಂಕ್: ಅದರ ಕೋಡ್, ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿರುವ ಕೀಲಿಯ ಒಮ್ಮುಖ ಹ್ಯಾಶ್, ಮತ್ತು ಎಷ್ಟು ಫೋನ್‌ಗಳು ಬಳಸಿದವು. ಯಾರು ಮಾಡಿದರು, ಯಾರು ತೆರೆದರು ಎಂಬುದು ಇಲ್ಲ.",
+         f"To show you the count. You can delete the link at any time; otherwise it goes {INVITE_DAYS} days after it was last used.",
+         f"ನಿಮಗೆ ಸಂಖ್ಯೆ ತೋರಿಸಲು. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ಲಿಂಕ್ ಅಳಿಸಬಹುದು; ಇಲ್ಲವೇ ಕೊನೆಯ ಬಳಕೆಯ {INVITE_DAYS} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "మీరు చేసే ఆహ్వాన లింక్: దాని కోడ్, మీ ఫోన్‌లోని కీ యొక్క ఒకవైపు హ్యాష్, ఎన్ని ఫోన్లు వాడాయి. ఎవరు చేశారు, ఎవరు తెరిచారు అనేది ఉండదు.",
+         f"మీకు సంఖ్య చూపించడానికి. లింక్‌ను ఎప్పుడైనా తొలగించవచ్చు; లేదంటే చివరిగా వాడిన {INVITE_DAYS} రోజుల తర్వాత తొలగిస్తాం.",
+         Invite, lambda today: Invite.last_on < today - timedelta(days=INVITE_DAYS)),
     Rule("neighbour-needs", 7,
          "Weekly category, chosen radius and a hash of a random browser key.",
          "ವಾರದ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಯಾದೃಚ್ಛಿಕ ಕೀಲಿಯ ಹ್ಯಾಶ್.",

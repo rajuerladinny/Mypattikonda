@@ -37,6 +37,7 @@ from .routers import positions as positions_routes
 from .routers import retail_quotes, collective
 from .routers import area_updates as area_updates_routes
 from .routers import volunteer as volunteer_routes
+from .routers import invites as invite_routes
 from .routers import safety as safety_routes
 from .routers import city_transit
 from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, merchant, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
@@ -153,6 +154,7 @@ app.include_router(positions_routes.router)
 app.include_router(retail_quotes.router)
 app.include_router(collective.router)
 app.include_router(volunteer_routes.router)
+app.include_router(invite_routes.router)
 app.include_router(safety_routes.router)
 app.include_router(city_transit.router)
 app.include_router(public.router)

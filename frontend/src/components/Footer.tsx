@@ -23,7 +23,7 @@ const GROUPS: { id: string; en: string; te: string; kn: string; icon: string; li
   { id: "explore", en: "Explore", te: "చూడండి", kn: "ನೋಡಿ", icon: "🧭", links: [["/temples", "tmp.title"], ["/tirumala", "nav.tirumala"], ["/visit", "visit.homeTitle"], ["/stories", "stories.title"],
     ["/towns", "nav.towns"], ["/map", "cat.map"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
   { id: "help", en: "Help & info", te: "సమాచారం", kn: "ಮಾಹಿತಿ", icon: "ℹ️", links: [["/directory", "nav.directory"], ["/guides", "nav.guides"], ["/schemes", "nav.schemes"], ["/banks", "nav.banks"], ["/deadlines", "nav.deadlines"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
-    ["/list-your-shop", "footer.listShop"], ["/add-place", "footer.addPlace"], ["/volunteer", "footer.volunteer"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/advertise", "ad.advertise"], ["/get-a-website", "nav.studio"]] },
+    ["/list-your-shop", "footer.listShop"], ["/add-place", "footer.addPlace"], ["/volunteer", "footer.volunteer"], ["/invite", "footer.invite"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/advertise", "ad.advertise"], ["/get-a-website", "nav.studio"]] },
 ];
 
 /** Pages a town may not have (the metro, games switched off). */

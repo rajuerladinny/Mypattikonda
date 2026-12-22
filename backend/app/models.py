@@ -2757,3 +2757,17 @@ class CivicHelper(LocationScoped, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     day_id: Mapped[int] = mapped_column(ForeignKey("civic_help_days.id", ondelete="CASCADE"))
     voter_hash: Mapped[str] = mapped_column(String(64))
+
+
+class Invite(LocationScoped, Base):
+    """A link a resident chose to make to invite neighbours. Only a code, a one-way hash of the key kept on their phone
+    and how many phones used it: never who made or opened it. Deleted by them, or app/retention.INVITE_DAYS after its last use."""
+
+    __tablename__ = "invites"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(12), unique=True)
+    key_hash: Mapped[str] = mapped_column(String(64))
+    used: Mapped[int] = mapped_column(Integer, default=0)
+    created_on: Mapped[date] = mapped_column(Date)
+    last_on: Mapped[date] = mapped_column(Date)

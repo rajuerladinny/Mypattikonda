@@ -78,6 +78,7 @@ const STRINGS = {
   "footer.addPlace": ["Add a missing shop", "లేని దుకాణం చేర్చండి"],
   "footer.journey": ["Plan a journey", "ప్రయాణం ప్లాన్"],
   "nav.gold": ["Gold & silver rate", "బంగారం, వెండి ధర"],
+  "footer.invite": ["Invite neighbours", "ఇరుగుపొరుగును ఆహ్వానించండి"],
   "footer.volunteer": ["Become your town's editor", "మీ ఊరి ఎడిటర్ అవ్వండి"],
   "footer.posters": ["Posters to print", "ప్రింట్ పోస్టర్లు"],
   "footer.terms": ["Terms and complaints", "నిబంధనలు, ఫిర్యాదులు"],

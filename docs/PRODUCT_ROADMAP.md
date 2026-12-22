@@ -136,7 +136,7 @@ Exit after device tests for fresh install, upgrade, lost connectivity and denied
 
 ### M15 · Discovery and growth
 
-- [ ] Expand multilingual structured data, sitemaps, share previews and opt-in referrals.
+- [x] Expand multilingual structured data, sitemaps, share previews and opt-in referrals.
 
 Exit when canonical URLs resolve, drafts stay excluded and shared links retain the intended language and area.
 

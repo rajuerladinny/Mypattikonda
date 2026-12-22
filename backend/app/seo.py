@@ -240,6 +240,9 @@ PAGES.update({
     "add-place": ("Add a shop or service · Pattikonda", "దుకాణం లేదా సేవను చేర్చండి · పత్తికొండ",
                   "Add a shop or local service that isn't on the site. When residents agree it's there, it is published.",
                   "సైట్‌లో లేని దుకాణం లేదా సేవను చేర్చండి. నివాసితులు ఒప్పుకుంటే ప్రచురిస్తాం."),
+    "invite": ("Invite your neighbours to Mana Ooru Pattikonda", "మన ఊరు పత్తికొండకు మీ ఇరుగుపొరుగును ఆహ్వానించండి",
+               "Make a link to send to neighbours and see how many used it. No account, and no names or numbers are kept.",
+               "ఇరుగుపొరుగుకు పంపే లింక్ చేయండి, ఎంతమంది వాడారో చూడండి. ఖాతా అక్కర్లేదు, పేర్లు, నంబర్లు ఉంచము."),
     "volunteer": ("Become Pattikonda's editor", "పత్తికొండ ఎడిటర్ అవ్వండి",
                   "Help keep your town's shops, numbers and bus times right, from your phone, an hour or two a week.",
                   "మీ ఊరి దుకాణాలు, నంబర్లు, బస్సు సమయాలను సరిగ్గా ఉంచడంలో సాయం చేయండి, ఫోన్ నుండే."),
@@ -318,7 +321,7 @@ ROUTES: dict[str, set[int]] = {
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "gold": {0}, "links": {0}, "pin": {0},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
 
@@ -391,6 +394,8 @@ GENERIC = {
 # Only pages listed here get a Kannada address (?lang=kn) in the sitemap; the rest stay English-only.
 # To be checked by a native speaker.
 KN_PAGES: dict[str, tuple[str, str]] = {
+    "invite": ("ನೆರೆಹೊರೆಯವರನ್ನು ಮನ ಊರಿಗೆ ಆಹ್ವಾನಿಸಿ",
+               "ನೆರೆಹೊರೆಯವರಿಗೆ ಕಳುಹಿಸಲು ಲಿಂಕ್ ಮಾಡಿ, ಎಷ್ಟು ಜನ ಬಳಸಿದರು ನೋಡಿ. ಖಾತೆ ಬೇಕಿಲ್ಲ; ಹೆಸರು, ಸಂಖ್ಯೆ ಇಡುವುದಿಲ್ಲ."),
     "": ("ಮನ ಊರು ಬೆಂಗಳೂರು: ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಬಾಡಿಗೆ ಮತ್ತು ಸಾರಿಗೆ",
          "ಬೆಂಗಳೂರಿನ ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಅಂಗಡಿಗಳು, ಬಾಡಿಗೆ ಮನೆಗಳು ಮತ್ತು ಸಾರಿಗೆ ಮಾಹಿತಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ."),
     "temples": ("ಬೆಂಗಳೂರಿನ ದೇವಾಲಯಗಳು: ದರ್ಶನ ಸಮಯ ಮತ್ತು ಹಬ್ಬಗಳು",
@@ -458,6 +463,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
     parts = [p for p in path.strip("/").split("/") if p]
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
+    if len(parts) == 2 and parts[0] == "invite":
+        return f"ನಿಮಗೆ ಆಹ್ವಾನ: ಮನ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
     if len(parts) > 1:
         return None
     return KN_PAGES.get(parts[0] if parts else "")
@@ -965,7 +972,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     else:
         home = page_text("")
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
-    page.noindex = head in ("neighbourhood", "search", "admin", "owner", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin") or (head in ("list-your-shop", "issues") and rest > 0)
+    page.noindex = head in ("neighbourhood", "search", "admin", "owner", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin", "invite") or (head in ("list-your-shop", "issues") and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
     if lang == "kn" and (kt := kn_text(path)):
@@ -1205,6 +1212,12 @@ def build(path: str, db: Session, lang: str) -> Page:
             page.description = p.description[:200]
             page.body = f"<p>{e(p.description)}</p>"
             page.crumbs.append((p.title[:60], "/" + path.strip("/")))
+    elif head == "invite" and rest == 1:
+        if lang != "kn":
+            here = locations.here()
+            page.title = f"మీకు ఆహ్వానం: మన ఊరు {here.name_te}" if lang == "te" else f"You're invited to Mana Ooru {here.name_en}"
+            page.description = (f"{here.name_te}: దగ్గరి దుకాణాలు, సేవలు, బస్సులు, ప్రకటనలు. ఉచితం, ఖాతా అక్కర్లేదు." if lang == "te"
+                                else f"Shops, services, buses and notices in {here.name_en}. Free, no account needed.")
     elif head in ("board", "rentals") and rest == 1:
         if parts[1] not in (("post", "manage") if head == "board" else ("post",)):
             return _not_found(lang)

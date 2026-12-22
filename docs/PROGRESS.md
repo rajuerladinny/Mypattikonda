@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is under way: part 1 is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth: part 1 is live and part 2, invites, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1416,7 +1416,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - [ ] Device tests on real phones: the list is in `android/README.md`. The milestone closes after them.
 - [ ] A native speaker checks the new Telugu and Kannada text.
 
-## 22 December 2026 · M15, part 1: search and sharing (in review)
+## 22 December 2026 · M15, part 1: search and sharing (released, PR #309)
 
 - **Shared links keep the language.** A page read in Telugu or Kannada is shared in that language, whatever the other phone is set to. An English page opens in the reader's own choice. All share buttons use one helper (`shareLink.ts`).
 - **Shared links keep the town.** Links for the quiz, badges and "is this shop there?" sent people from Bengaluru to Pattikonda's page. They now keep their town.
@@ -1427,4 +1427,13 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Search results.** Area page descriptions fit in 160 characters. Bank branches have a Telugu title and structured data (IFSC, address, phone). Events, places, trips and articles give their Telugu name on Telugu pages.
 - **Tests.** `test_discovery.py` opens every address in the sitemap and checks that it exists, names itself and may be indexed. `share-links.spec.ts` checks the links.
 - [ ] A native speaker checks the new Telugu and Kannada text, including the words on the share pictures.
-- [ ] Part 2: opt-in invites.
+
+## 22 December 2026 · M15, part 2: invite neighbours (in review)
+
+- **By choice.** Nobody has an invite link until they make one, at `/invite` (in the footer and on My badges). The link opens in the sender's language and town.
+- **A count, not a person.** The maker sees how many phones used the link. The server keeps the link's code, a one-way hash of the key on the maker's phone, and a number. It doesn't know who made the link or who opened it.
+- **The person invited is told first.** Their phone is counted once, and only when they tap to go on. They can also go on without being counted.
+- **No reward**, so there is nothing to gain by inflating the number.
+- **Deletion.** The maker can delete the link at any time. Otherwise it goes 180 days after its last use. The privacy page says so.
+- Invite pages stay out of search engines and the sitemap, and page counts never keep a code.
+- [ ] A native speaker checks the new Telugu and Kannada text.
