@@ -87,6 +87,7 @@ export function Me() {
         {has("/play") && <Link className="btn btn-quiet" to="/play">🧩 {say("Today's word", "నేటి పదం", "ಇಂದಿನ ಪದ")}</Link>}
         {has("/quiz") && <Link className="btn btn-quiet" to="/quiz">🧠 {say("Town quiz", "ఊరి క్విజ్", "ಊರಿನ ಕ್ವಿಜ್")}</Link>}
       </div>
+      <p><Link to="/invite">💌 {say("Invite neighbours", "ఇరుగుపొరుగును ఆహ్వానించండి", "ನೆರೆಹೊರೆಯವರನ್ನು ಆಹ್ವಾನಿಸಿ")} →</Link></p>
       <TownLeague />
       <RemindMe />
       <p className="small muted" style={{ marginTop: 20 }}>🔒 {say("Kept on this phone only: no account, nothing sent to us. Clearing the browser's data, or a new phone, starts again.",
