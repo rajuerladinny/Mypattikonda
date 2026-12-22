@@ -14,6 +14,11 @@ on:
     - cron: "7,27,47 * * * *" # away from the full hour, when GitHub is busiest
     - cron: "17 3 * * *" # 08:47 IST, after the 02:01 IST backup
   workflow_dispatch:
+    inputs:
+      test_alarm:
+        description: "Test the alarm: fail on purpose, to see that the email arrives"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +35,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      # Failing here sends the same email as a real outage and looks at nothing else. When it arrives, press
+      # "The email reached me" in Admin -> Stats -> System health.
+      - name: Test of the alarm (nothing is wrong)
+        if: github.event_name == 'workflow_dispatch' && inputs.test_alarm
+        run: |
+          echo "::error::This is only a test of the outage alarm. The site was not checked."
+          exit 1
+
       - name: Site and database answer
         run: |
           for i in 1 2 3 4 5; do
@@ -51,11 +64,14 @@ jobs:
           }
 
       - name: Backup, database size and redirects (morning run)
-        if: "!cancelled() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *')"
+        if: "!cancelled() && !inputs.test_alarm && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *')"
         run: |
           fail=0
           status=$(curl -s -m 30 "$SITE/api/health/status")
           echo "$status"
+          # An outside source that stopped sending news or prices is shown, but is not an outage: no email.
+          late=$(echo "$status" | jq -r '(.late_sources // []) | join(", ")')
+          [ -z "$late" ] || echo "::warning::Nothing new for too long from: $late. See Admin → Stats → System health"
           echo "$status" | jq -e '.backup_ok' >/dev/null || { echo "::error::Last backup is missing or over 30 hours old ($(echo "$status" | jq -r '.last_backup_at'))"; fail=1; }
           echo "$status" | jq -e '.size_ok' >/dev/null || { echo "::error::Database is at $(echo "$status" | jq -r '.db_used_pct')% of its disk"; fail=1; }
           for url in https://www.mana-ooru.com/ http://www.mana-ooru.com/ http://mana-ooru.com/; do

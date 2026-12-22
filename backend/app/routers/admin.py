@@ -996,10 +996,18 @@ def fetch_prices(db: Session = Depends(get_db)):
 
 @router.get("/runtime-health", dependencies=[Depends(require_admin)])
 def runtime_health(db: Session = Depends(get_db)):
-    from .. import ops
+    from .. import freshness, ops
     from ..runtime_health import monitor
 
-    return {**ops.status(db), **monitor.snapshot(db)}
+    return {**ops.status(db), **monitor.snapshot(db), "sources": freshness.sources(db), "alarm": freshness.alarm(db)}
+
+
+@router.post("/runtime-health/alarm-received", dependencies=[Depends(require_admin)])
+def alarm_received(db: Session = Depends(get_db)):
+    """An admin ran the alarm test and its email arrived."""
+    from .. import freshness
+
+    return freshness.alarm_received(db)
 
 
 @router.get("/runtime-health/trends", dependencies=[Depends(require_admin)])

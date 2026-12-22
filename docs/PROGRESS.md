@@ -29,6 +29,13 @@
 | Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (released; needs 10 price answers) · **M12** Aggregate insights and city onboarding (released; needs native speakers) |
 | Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing (released) · **M16** Security and privacy review |
 
+## 22 December 2026 · Hyderabad planner in review
+
+- M9 extension at `/journey?trip=hyderabad`. The four-day plan covers the city and lake, Sanghi and Ramoji, the Yadadri circuit, and Old City shopping. Optional stops and date choices travel in the shared link. Cab inputs stay out of it.
+- [Chowmahalla visitor information](https://www.chowmahalla.in/visit/) lists Friday closure. [Ramoji Film City](https://www.ramojifilmcity.com/) links to current admission information. Checked 22 December 2026. No live admission, fares or travel times are promised.
+- Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
+- Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
+
 ## Historical notes
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
@@ -1552,7 +1559,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Google decides when to look again and what to show; an icon can take weeks.
 - [ ] Owner: in Search Console, check that `https://mana-ooru.com/sitemap.xml` is submitted, and press "Request indexing" for the home page and each new town.
 
-## 22 December 2026 · M1.3: health and cost over time (in review)
+## 22 December 2026 · M1.3: health and cost over time (released, PR #322)
 
 - **Admin → Stats → Health and cost over time.** Daily requests, server errors, answer speed and database size for 7, 30 or 90 days, as charts and as a table, plus backup size and failed background jobs. Admins only.
 - **History.** The site used to forget its readings at every restart. It now adds its counts to one row a day (`health_days`, migration 0107) every 15 minutes and when it stops. If the database is down the counts are kept and saved later. Rows hold totals only: no address, town or person.
@@ -1561,9 +1568,9 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Outages.** The last readings stay on screen with their date, even after a reload in the same tab. With none kept, the panel says the history is unavailable. They are forgotten on sign-out.
 - [ ] Owner: enter the hosting bills so far, if you want to see the change month by month.
 
-## 22 December 2026 · Hyderabad planner in review
+## 22 December 2026 · M1.2b: fresh information, and an alarm you can test (in review)
 
-- M9 extension at `/journey?trip=hyderabad`. The four-day plan covers the city and lake, Sanghi and Ramoji, the Yadadri circuit, and Old City shopping. Optional stops and date choices travel in the shared link. Cab inputs stay out of it.
-- [Chowmahalla visitor information](https://www.chowmahalla.in/visit/) lists Friday closure. [Ramoji Film City](https://www.ramojifilmcity.com/) links to current admission information. Checked 22 December 2026. No live admission, fares or travel times are promised.
-- Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
-- Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
+- **Information from outside** (Admin → Stats → System health). News, market prices, TTD fee pages, weather and the map lists are each judged by the newest thing they gave us. Before, "News" looked healthy whenever our job ran, even if every news site had refused it.
+- A source that goes quiet for too long is marked in the panel and noted in the morning check. It sends no email: the site is not down.
+- **Testing the alarm.** GitHub → Actions → Outage alarm → Run workflow has a "Test the alarm" box. It fails on purpose, so the same email goes out as in a real outage. The panel explains the steps, keeps the date the email was confirmed, and asks again after 90 days.
+- [ ] Owner: run the alarm test once and press "The email reached me".
