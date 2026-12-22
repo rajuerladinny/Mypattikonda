@@ -30,8 +30,8 @@ e = html.escape
 
 # section -> (title_en, title_te, description_en, description_te)
 PAGES: dict[str, tuple[str, str, str, str]] = {
-    "": ("Mana Ooru Pattikonda (పత్తికొండ): shops, temples, tomato prices and buses",
-         "మన ఊరు పత్తికొండ (Pattikonda): దుకాణాలు, దేవాలయాలు, టమాటా ధరలు, బస్సులు",
+    "": ("Mana Ooru Pattikonda (పత్తికొండ): tomato prices, shops, temples and buses",
+         "మన ఊరు పత్తికొండ (Pattikonda): టమాటా ధరలు, దుకాణాలు, దేవాలయాలు, బస్సులు",
          "Pattikonda town guide in English and Telugu: today's tomato price, temples and darshan timings, shops, "
          "doctors, bus routes, emergency numbers, town notices and the history of Pattikonda, Kurnool district.",
          "పత్తికొండ పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: నేటి టమాటా ధర, దేవాలయాలు, దర్శన సమయాలు, దుకాణాలు, వైద్యులు, "
@@ -352,8 +352,8 @@ class Page:
 # For other towns, pages whose Pattikonda wording names specific places or facts get plain wording;
 # every other page simply uses the town's name.
 GENERIC = {
-    "": ("Mana Ooru {town} ({te}): shops, temples, market prices and buses",
-         "మన ఊరు {te} ({town}): దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు",
+    "": ("Mana Ooru {town} ({te}): market prices, shops, temples and buses",
+         "మన ఊరు {te} ({town}): మార్కెట్ ధరలు, దుకాణాలు, దేవాలయాలు, బస్సులు",
          "{town} town guide in English and Telugu: market prices, temples, shops, doctors, buses, emergency numbers and town notices.",
          "{te} పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: మార్కెట్ ధరలు, దేవాలయాలు, దుకాణాలు, వైద్యులు, బస్సులు, అత్యవసర నంబర్లు, ప్రకటనలు."),
     "about": ("About {town}", "{te} గురించి", "About {town}, {district} district: its history, photos and facts.",

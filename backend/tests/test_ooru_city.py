@@ -68,7 +68,7 @@ def test_city_pages_for_search_engines_in_english_and_kannada(client, db, tmp_pa
     # Section pages with Kannada text have a Kannada address too, linked both ways.
     assert 'hreflang="kn-IN" href="http://localhost:8000/bengaluru/buses?lang=kn"' in page
     kn = client.get("/bengaluru/buses?lang=kn").text
-    assert '<html lang="kn"' in kn and "<title>ಬೆಂಗಳೂರು ಬಸ್‌ಗಳು ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣ ಪ್ರಯಾಣ · Mana Ooru</title>" in kn
+    assert '<html lang="kn"' in kn and "<title>ಬೆಂಗಳೂರು ಬಸ್‌ಗಳು ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣ ಪ್ರಯಾಣ</title>" in kn
     assert '<link rel="canonical" href="http://localhost:8000/bengaluru/buses?lang=kn" />' in kn
     assert 'content="kn_IN"' in kn and 'href="/bengaluru/temples?lang=kn">ದೇವಾಲಯಗಳು<' in kn
     # Pages without Kannada text stay English, with no Kannada address.
