@@ -72,4 +72,7 @@ def test_town_api_and_page_head_use_the_towns_own_icons(client, monkeypatch, tmp
     assert "/api/brand/adoni/apple-touch-icon.png" in html and 'content="Adoni"' in html
     assert "/api/brand/adoni/share.png" in html  # WhatsApp preview
     assert "/favicon.svg" not in html and "/manifest.webmanifest\"" not in html
-    assert "/api/brand/pattikonda/logo.svg" in client.get("/").text
+    # The first page of the address carries the site's own icon: Google shows it for every town.
+    home = client.get("/").text
+    assert 'rel="icon" href="/site-icon-192.png"' in home and "/api/brand/pattikonda/logo.svg" not in home
+    assert "/api/brand/pattikonda/apple-touch-icon.png" in home

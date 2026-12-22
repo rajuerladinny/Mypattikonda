@@ -54,7 +54,7 @@ export function GuidedTour({ steps: STEPS, doneKey: DONE_KEY }: { steps: Step[];
     const asked = new URLSearchParams(location.search).get("tour") === "1";
     let done = false;
     try { done = !!localStorage.getItem(DONE_KEY); } catch { done = true; /* no storage: don't nag */ }
-    if (!asked && (done || navigator.webdriver)) return; // automated browsers (tests, crawlers) only on ?tour=1
+    if (!asked && (done || navigator.webdriver || /bot|crawl|spider/i.test(navigator.userAgent))) return; // tests and crawlers only on ?tour=1
     const t = setTimeout(() => setStep(0), asked ? 300 : 1500);
     return () => clearTimeout(t);
   }, [location.search]);

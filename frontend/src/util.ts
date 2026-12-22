@@ -44,9 +44,13 @@ export function waNumber(n: string): string {
   const d = n.replace(/\D/g, "");
   return d.length === 10 ? `91${d}` : d;
 }
+/** The home page's title as the server wrote it, which is the one search engines should show. */
+const served = { path: location.pathname, title: document.title };
+
 export function useTitle(title: string) {
   const { town } = useOoru();
   useEffect(() => {
+    if (!title && served.path === location.pathname && served.title) { document.title = served.title; return; }
     document.title = title ? `${title} · Mana Ooru ${town.name_en}` : `Mana Ooru ${town.name_en} · ${town.name_te}`;
   }, [title, town]);
 }

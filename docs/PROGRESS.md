@@ -1541,3 +1541,13 @@ These replace the figures first published with PR #306. That script stopped earl
 - [ ] Owner or an editor: add the main grocery shops of Pattikonda and Gooty.
 - [ ] Owner: replace the "Demo" places in Pattikonda with real ones, or delete them.
 - [ ] A native speaker checks the area names; most areas of Kurnool, Adoni and Guntakal have no Telugu name yet.
+
+## 22 December 2026 · How the site looks in Google (in review)
+
+- **Icon.** Google shows one icon for a whole web address, taken from its first page, so every town had Pattikonda's tomato. That page now carries a neutral green pin (`site-icon-192.png`, `favicon.ico`, `favicon.svg`). Each town keeps its emblem in the header and on the home screen; other towns keep it in the browser tab too.
+- **Titles.** The app replaced the server's full title with a short one after loading, and Google showed the short one. The home pages now keep the full title.
+- **Descriptions.** Google quoted the "independent site" note and the welcome tour. The note is marked as not for quoting, and crawlers no longer get the tour.
+- **Links.** Every town's home page now links the other open towns.
+- The sitemap needs no work: it lists every open town by itself.
+- Google decides when to look again and what to show; an icon can take weeks.
+- [ ] Owner: in Search Console, check that `https://mana-ooru.com/sitemap.xml` is submitted, and press "Request indexing" for the home page and each new town.

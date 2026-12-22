@@ -149,7 +149,11 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         tags.append('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c") + "</script>")
     out = re.sub(r"<title>.*?</title>", f"<title>{e(full_title)}</title>", index_html, count=1, flags=re.S)
     # This town's own icon, home-screen app and app name (the built file has Pattikonda's).
-    out = re.sub(r'<link rel="icon"[^>]*>', f'<link rel="icon" href="{brand["logo"]}" type="image/svg+xml" />', out, count=1)
+    # Google shows one icon for the whole address, taken from its first page. That page is the first town's, so it carries
+    # the site's own icon (a green pin), not the town's; the town's emblem stays in the header and the home-screen app.
+    icon = ('<link rel="icon" href="/site-icon-192.png" type="image/png" sizes="192x192" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" />'
+            if town.slug == locations.DEFAULT_SLUG else f'<link rel="icon" href="{brand["logo"]}" type="image/svg+xml" />')
+    out = re.sub(r'<link rel="icon"[^>]*>', icon, out, count=1)
     out = re.sub(r'<link rel="manifest"[^>]*>', f'<link rel="manifest" href="{brand["manifest"]}" />', out, count=1)
     out = re.sub(r'<link rel="apple-touch-icon"[^>]*>', f'<link rel="apple-touch-icon" href="{brand["apple"]}" />', out, count=1)
     out = re.sub(r'<meta name="apple-mobile-web-app-title"[^>]*>', f'<meta name="apple-mobile-web-app-title" content="{e(town.name_en)}" />', out, count=1)
