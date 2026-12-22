@@ -1519,7 +1519,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Not found: petrol bunks. The city lists have no such category yet.
 - [ ] A native speaker checks the new Telugu and Kannada words in `data/search-keywords.json` and the new texts.
 
-## 22 December 2026 · Place lists for six towns, five of them published (in review)
+## 22 December 2026 · Place lists for six towns, five of them published (released, PR #319)
 
 - **Lists from OpenStreetMap and Overture** (release 2026-12-16.0), nothing from Google Maps:
 
