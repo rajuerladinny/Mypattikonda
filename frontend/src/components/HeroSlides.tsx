@@ -5,6 +5,8 @@ import { useLang } from "../i18n";
 import { Picture } from "./Picture";
 
 const INTERVAL = 7000;
+/** On phones the 960 px photo is enough for a picture this wide; asking for 100vw made sharp screens fetch the 1600 px one (250 KB). */
+const SIZES = "(max-width: 640px) 320px, (min-width: 1200px) 1200px, 100vw";
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Photo background for the Home hero. Changes every 7 seconds, with pause, previous and next
@@ -19,6 +21,16 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const [paused, setPaused] = useState(reducedMotion);
   const [hover, setHover] = useState(false);
   const count = slides.length;
+  // Photos already shown, and the next one a little before its turn: a visitor who scrolls on never pays for the rest.
+  const [wanted, setWanted] = useState<ReadonlySet<number>>(() => new Set([0]));
+
+  useEffect(() => {
+    setWanted((w) => (w.has(index) ? w : new Set(w).add(index)));
+    if (count < 2 || paused) return;
+    const next = (index + 1) % count;
+    const id = window.setTimeout(() => setWanted((w) => (w.has(next) ? w : new Set(w).add(next))), INTERVAL - 3000);
+    return () => window.clearTimeout(id);
+  }, [index, count, paused]);
 
   useEffect(() => {
     if (count < 2 || paused || hover) return;
@@ -35,8 +47,8 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
       <div className="hero-photos" aria-hidden="true">
         {slides.map((s, i) => (
           <div key={s.place_path + s.photo.id} className={`hero-photo${i === index ? " active" : ""}${s.fit === "whole" ? " whole" : ""}`}>
-            {s.fit === "whole" && <div className="hero-photo-blur" style={{ backgroundImage: `url(${s.photo.src})` }} />}
-            <Picture photo={s.photo} alt="" sizes="(min-width: 1200px) 1200px, 100vw" />
+            {(i === index || wanted.has(i)) && <>{s.fit === "whole" && <div className="hero-photo-blur" style={{ backgroundImage: `url(${s.photo.src})` }} />}
+              <Picture photo={s.photo} alt="" priority={i === 0} sizes={SIZES} /></>}
           </div>
         ))}
       </div>

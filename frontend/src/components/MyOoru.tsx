@@ -1,3 +1,4 @@
+import { areaReady } from "./areaStore";
 import { lazy, Suspense, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -8,7 +9,7 @@ import { areaName, useAreas, useMyArea } from "./AreaBar";
 import { useFavourites } from "./favourites";
 import "./my-ooru.css";
 
-const StarSuggestions = lazy(() => import("./StarSuggestions").catch(() => ({ default: () => null })));
+const StarSuggestions = lazy(() => areaReady().then(() => import("./StarSuggestions")).catch(() => ({ default: () => null })));
 
 const paths = {
   home: "M3 11 12 3l9 8v10h-6v-7H9v7H3Z",

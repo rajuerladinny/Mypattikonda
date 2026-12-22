@@ -1,13 +1,12 @@
 import { useEffect, useSyncExternalStore } from "react";
-// The site build turns this into the near half (slimAreaLists in vite.config.ts); Node (tests) reads the whole file.
-import kodigehalli from "../../../data/places/kodigehalli.json" with { type: "json" };
+import { filled, type Area } from "./areaStore";
 
 /* The Kodigehalli local reference list lives in data/places/kodigehalli.json, the single source shared with the
    server (which loads it into the area_places table and serves live positions at /api/area-places). The site
    bundles the same file so lists show instantly and offline. See data/places/README.md.
 
    The bundle is split in two (see slimAreaLists in vite.config.ts): places within 3 km of Sowmya Sankalp, plus every
-   apartment, come with the page; the rest (about 60%) load only when a page asks for them with useFarPlaces(true):
+   apartment, come before a Bengaluru page that shows them (areaStore.ts; other towns never download them); the rest (about 60%) load only when a page asks for them with useFarPlaces(true):
    the 5 km view, a starting point away from Sowmya Sankalp, search, coverage and the offline copy. The lists below
    are filled in place when they arrive, and every list hook re-renders. */
 
@@ -19,9 +18,7 @@ export type LocalRow = {
   check?: boolean;
 };
 
-export const AREA = kodigehalli as unknown as {
-  area: string; town: string; anchor: { name: string; lat: number; lon: number }; notes: string[]; places: LocalRow[];
-};
+export const AREA: Area = filled().near;
 
 const lists: Record<string, LocalRow[]> = {};
 /** The shown rows of one list. The same array is extended when the far places arrive. */

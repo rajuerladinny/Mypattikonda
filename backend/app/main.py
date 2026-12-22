@@ -6,8 +6,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import Headers
 
 from .config import get_settings
 from .locations import LocationMiddleware
@@ -229,8 +230,27 @@ def health_status():
 
 
 # Must be last: catch-all that serves the built frontend with share-preview tags.
+class BuiltFiles(StaticFiles):
+    """The built site. Scripts and styles have a ready-made Brotli copy beside them (vite.config.ts), sent to every
+    browser that reads it instead of compressing the file again for each visitor."""
+
+    async def get_response(self, path, scope):
+        accepts = Headers(scope=scope).get("accept-encoding", "")
+        if path.endswith((".js", ".css", ".wasm")):
+            if re.search(r"\bbr\b(?!\s*;\s*q=0(?:\.0*)?\s*(?:,|$))", accepts):
+                full, stat = self.lookup_path(path + ".br")
+                if stat:
+                    kind = {"js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8", "wasm": "application/wasm"}[path.rsplit(".", 1)[1]]
+                    return FileResponse(
+                        full, stat_result=stat, media_type=kind, headers={"Content-Encoding": "br", "Vary": "Accept-Encoding"})
+            response = await super().get_response(path, scope)
+            response.headers["Vary"] = "Accept-Encoding"
+            return response
+        return await super().get_response(path, scope)
+
+
 if settings.frontend_dist:
-    app.mount("/assets", StaticFiles(directory=settings.frontend_dist / "assets"), name="assets")
+    app.mount("/assets", BuiltFiles(directory=settings.frontend_dist / "assets"), name="assets")
 app.include_router(gold.router)
 app.include_router(property_routes.router)
 app.include_router(instagram_routes.router)

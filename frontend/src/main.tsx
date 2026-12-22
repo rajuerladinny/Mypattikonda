@@ -5,8 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { LangProvider } from "./i18n";
 import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource-variable/dm-sans";
-import "./fonts.css"; // Noto Sans Telugu, Telugu letters only
+import "./fonts/latin.css";
 import "./tailwind.css";
 import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
 import { scheduleOfflineSave } from "./components/offlineReady";

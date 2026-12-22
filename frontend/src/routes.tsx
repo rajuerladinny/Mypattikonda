@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from "react";
+import { withArea } from "./components/areaStore";
 
 /* Every page except Home is its own download, fetched the first time it's needed. Each page module has
    one loader here, used both by React.lazy and by prefetchPath(): when a visitor touches, hovers or
@@ -14,12 +15,12 @@ const load = {
   contact: () => import("./pages/Contact"),
   instagram: () => import("./pages/Instagram"),
   search: () => import("./pages/Search"),
-  shops: () => import("./pages/Shops"),
+  shops: withArea(() => import("./pages/Shops")),
   place: () => import("./pages/PlacePage"),
-  education: () => import("./pages/Education"),
+  education: withArea(() => import("./pages/Education")),
   cinemas: () => import("./pages/Cinemas"),
-  buses: () => import("./pages/Buses"),
-  helpCheck: () => import("./pages/HelpCheck"),
+  buses: withArea(() => import("./pages/Buses")),
+  helpCheck: withArea(() => import("./pages/HelpCheck")),
   journey: () => import("./pages/Journey"),
   gold: () => import("./pages/Gold"),
   links: () => import("./pages/Links"),
@@ -28,11 +29,11 @@ const load = {
   news: () => import("./pages/News"),
   learn: () => import("./pages/Learn"),
   prices: () => import("./pages/MarketPrices"),
-  temples: () => import("./pages/Temples"),
+  temples: withArea(() => import("./pages/Temples")),
   visit: () => import("./pages/Visit"),
-  emergency: () => import("./pages/Emergency"),
+  emergency: withArea(() => import("./pages/Emergency")),
   weather: () => import("./components/Weather"),
-  doctors: () => import("./pages/Doctors"),
+  doctors: withArea(() => import("./pages/Doctors")),
   submitEvent: () => import("./pages/SubmitEvent"),
   privacy: () => import("./pages/Privacy"),
   services: () => import("./pages/Services"),
@@ -40,7 +41,7 @@ const load = {
   updates: () => import("./pages/AreaUpdates"),
   alerts: () => import("./pages/Alerts"),
   events: () => import("./pages/Events"),
-  jobs: () => import("./pages/Jobs"),
+  jobs: withArea(() => import("./pages/Jobs")),
   sharePhotos: () => import("./pages/SharePhotos"),
   listShop: () => import("./pages/ListYourShop"),
   draft: () => import("./pages/DraftPreview"),
@@ -77,7 +78,7 @@ const load = {
   localNews: () => import("./pages/LocalNews"),
   ask: () => import("./pages/Ask"),
   directory: () => import("./pages/Directory"),
-  banks: () => import("./pages/Banks"),
+  banks: withArea(() => import("./pages/Banks")),
   weddings: () => import("./pages/Weddings"),
   farm: () => import("./pages/Farm"),
   business: () => import("./pages/Business"),
@@ -88,10 +89,10 @@ const load = {
   posters: () => import("./pages/Posters"),
   ownerCard: () => import("./pages/OwnerCard"),
   today: () => import("./pages/TodayCard"),
-  neighbourhood: () => import("./pages/Neighbourhood"),
-  nearArea: () => import("./pages/NearArea"),
-  map: () => import("./pages/MapPage"),
-  admin: () => import("./pages/admin/Admin"),
+  neighbourhood: withArea(() => import("./pages/Neighbourhood")),
+  nearArea: withArea(() => import("./pages/NearArea")),
+  map: withArea(() => import("./pages/MapPage")),
+  admin: withArea(() => import("./pages/admin/Admin")),
 } satisfies Record<string, Loader>;
 
 function page(loader: Loader, name: string) {

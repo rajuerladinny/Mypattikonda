@@ -1856,15 +1856,15 @@ test("tailors, laundry and repairs have their own list, pill and add form", asyn
 
 test("places beyond 3 km load only when a list can reach them, and other towns load no Kodigehalli list", async ({ page }) => {
   const got: string[] = [];
-  page.on("request", r => { const m = /\/assets\/(areaData|kodigehalli)-[\w-]+\.js$/.exec(r.url()); if (m && !r.url().includes("kodigehalli-shops")) got.push(m[1]); });
+  page.on("request", r => { const m = /\/assets\/area-(near|far)-[\w-]+\.js$/.exec(r.url()); if (m) got.push(m[1]); });
   await page.goto("/pattikonda?lang=en");
   await expect(page.locator("main h1").first()).toBeVisible();
   expect(got).toEqual([]); // the home page of another town carries none of it
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=pharmacies&radius=3&lang=en");
   await expect(page.locator(".near-retail article").first()).toBeVisible();
-  expect(got).toEqual(["areaData"]); // within 3 km: only the near half
+  expect(got).toEqual(["near"]); // within 3 km: only the near half
   await page.getByTestId("pilot-radius").getByRole("button", { name: "5 km", exact: true }).click();
-  await expect.poll(() => got).toContain("kodigehalli");
+  await expect.poll(() => got).toContain("far");
   await expect(page.getByText(/\d+ places on our list/)).toBeVisible();
 });
 

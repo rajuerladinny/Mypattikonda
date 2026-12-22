@@ -1,3 +1,4 @@
+import { withArea } from "../components/areaStore";
 import { LoadingPanel } from "../components/LoadingPanel";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState, useEffect } from "react";
@@ -13,9 +14,9 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 
-const CitySearch = lazy(() => import("../components/CitySearch"));
+const CitySearch = lazy(withArea(() => import("../components/CitySearch")));
 
-const ManaAI = lazy(() => import("./ManaAI"));
+const ManaAI = lazy(withArea(() => import("./ManaAI")));
 
 export function Search() {
   const [params] = useSearchParams();

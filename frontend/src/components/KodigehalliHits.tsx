@@ -1,3 +1,4 @@
+import { areaReady } from "./areaStore";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -36,7 +37,7 @@ export function KodigehalliHits({ q, onCount, openOnly, directory }: { q: string
     if (!city || lists) return;
     let live = true;
     // Search covers every place, so the far ones (see areaData) are loaded first.
-    Promise.all([import("./localRetail"), import("./LakeGuide"), import("./ResidentShops"), import("./placeDetails"), import("./areaData").then((a) => a.loadFarPlaces())]).then(([r, g, t, details]) => {
+    areaReady().then(() => Promise.all([import("./localRetail"), import("./LakeGuide"), import("./ResidentShops"), import("./placeDetails"), import("./areaData").then((a) => a.loadFarPlaces())])).then(([r, g, t, details]) => {
       // Resident tips (e.g. Q-Mart, opposite Sowmya Sankalp) are shown as tips, with no category of their own.
       const tips: Row[] = t.residentTips.map((x) => ({ name: x.name, category: "resident-tip", area: x.landmark, band: Infinity }));
       if (live) setLists({ openNow: details.openNow, rows: [...(r.localRetail as readonly Row[]), ...tips], aliases: r.localAliases, key: r.shopKey, types: g.lakeTypes });

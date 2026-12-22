@@ -1,3 +1,4 @@
+import { withArea } from "../components/areaStore";
 import { MyOoru } from "../components/MyOoru";
 import { DwaraLink } from "../components/DwaraWindow";
 import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
@@ -131,8 +132,8 @@ function DayStrip() {
 
 const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
 // Other cities with a whole-city list (Hyderabad, Vijayawada, Visakhapatnam): choose your area, then what is nearby.
-const NearYou = lazy(() => import("../components/NearYou").then(m => ({ default: m.NearYou })));
-const CityHome = lazy(() => import("../components/CityHome").then(m => ({ default: m.CityHome })));
+const NearYou = lazy(() => withArea(() => import("../components/NearYou"))().then(m => ({ default: m.NearYou })));
+const CityHome = lazy(() => withArea(() => import("../components/CityHome"))().then(m => ({ default: m.CityHome })));
 const WHOLE_CITY = new Set(["hyderabad", "vijayawada", "visakhapatnam"]);
 
 export function Home() {
