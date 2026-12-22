@@ -13,7 +13,7 @@ def restore(monkeypatch):
     monkeypatch.setattr(backup, "get_settings", lambda: settings)
     bucket = Mock()
     bucket.list_objects_v2.return_value = {"Contents": [{"Key": "backups/test.dump", "LastModified": 1}]}
-    for name in ("drop_public_schema", "open_public_schema", "table_count"):
+    for name in ("drop_public_schema", "open_public_schema", "sign_everyone_out", "table_count"):
         monkeypatch.setattr(backup, name, Mock(return_value=0))
     monkeypatch.setattr(backup, "subprocess", SimpleNamespace(run=Mock()))
     return bucket
@@ -57,3 +57,27 @@ def test_preflight_preserves_target(restore, results):
         backup.restore_latest(client=restore, replace=True)
     backup.drop_public_schema.assert_not_called()
     backup.open_public_schema.assert_not_called()
+
+
+def test_every_restore_signs_editors_out(restore):
+    backup.subprocess.run.return_value = result()
+    backup.table_count.side_effect = [0, 5]
+    assert "5 tables" in backup.restore_latest(client=restore)
+    backup.sign_everyone_out.assert_called_once()
+
+
+def test_a_session_cancelled_after_the_backup_stays_cancelled(client, db, editor):
+    from sqlalchemy import text
+
+    assert client.get("/api/admin/me", headers=editor).status_code == 200
+    db.execute(text("update admin_users set token_version = coalesce(token_version, 0) + 1000"))  # what sign_everyone_out does
+    db.commit()
+    assert client.get("/api/admin/me", headers=editor).status_code == 401
+
+
+def test_an_older_backup_can_be_chosen(restore):
+    restore.list_objects_v2.return_value = {"Contents": [{"Key": "backups/old.dump", "LastModified": 1}, {"Key": "backups/new.dump", "LastModified": 2}]}
+    assert backup.latest_key(restore, "b") == "backups/new.dump"
+    assert backup.latest_key(restore, "b", "old.dump") == "backups/old.dump"
+    with pytest.raises(SystemExit, match="new.dump, old.dump"):
+        backup.latest_key(restore, "b", "typo.dump")

@@ -153,7 +153,7 @@ def run(bucket: Bucket, log: Path, version: int) -> None:
     with Site(LIVE, log):
         code, got = ask("/api/blood/donors", {"name": "SAMPLE Donor", "phone": DONOR, "blood_group": "O+", "age_ok": True, "consent": True})
         assert code == 201, got
-        assert ask("/api/feedback", {"rating": 4, "topic": "other", "message": "SAMPLE message", "contact_phone": ASKED, "call_ok": True})[0] == 201
+        assert ask("/api/feedback", {"rating": 4, "body": "SAMPLE message", "contact_phone": ASKED, "call_ok": True})[0] == 201
         assert ask("/api/data-requests", {"phone": ASKED})[0] == 201
         stolen = sign_in()
     at_backup = counts(LIVE)
@@ -167,8 +167,8 @@ def run(bucket: Bucket, log: Path, version: int) -> None:
         token = sign_in()
         rid = ask("/api/admin/data-requests", token=token)[1][0]["id"]
         assert ask(f"/api/admin/data-requests/{rid}/erase", {"called": True}, token)[1]["status"] == "done"
-        assert ask("/api/feedback", {"rating": 5, "topic": "other", "message": "SAMPLE sent after the backup"})[0] == 201
-        assert ask("/api/admin/sign-out-everywhere", {}, token)[0] in (200, 204)
+        assert ask("/api/feedback", {"rating": 5, "body": "SAMPLE sent after the backup"})[0] == 201
+        assert ask("/api/admin/logout-everywhere", {}, token)[0] == 204
         assert ask("/api/admin/me", token=stolen)[0] == 401
 
     # The database is lost.
@@ -188,13 +188,13 @@ def run(bucket: Bucket, log: Path, version: int) -> None:
             assert code == 200 and got, f"{path} answered {code}"
         donors = ask("/api/admin/blood/donors", token=token)[1]
         assert [d["phone"] for d in donors] == [DONOR], "an encrypted number can't be read: is DATA_KEY the same?"
-        messages = {m["message"] for m in ask("/api/admin/feedback", token=token)[1]}
+        messages = {m["body"] for m in ask("/api/admin/feedback", token=token)[1]["items"]}
         assert messages == {"SAMPLE message"}, "only what was there at the backup comes back"
         # The deletion was after the backup, so the person's data is back, and so is their request, open.
         again = [r for r in ask("/api/admin/data-requests", token=token)[1] if r["status"] == "open"]
         assert [r["phone"] for r in again] == [ASKED]
         assert ask(f"/api/admin/data-requests/{again[0]['id']}/erase", {"called": True}, token)[1]["status"] == "done"
-        assert ask("/api/feedback", {"rating": 5, "topic": "other", "message": "SAMPLE after the restore"})[0] == 201
+        assert ask("/api/feedback", {"rating": 5, "body": "SAMPLE after the restore"})[0] == 201
     began = monotonic()
     backup_job(NEW, bucket)  # and tonight's backup works again
     assert monotonic() - began < 600
