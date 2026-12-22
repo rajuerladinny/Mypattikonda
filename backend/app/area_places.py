@@ -11,8 +11,10 @@ ShopPosition (an editor, or two residents, standing there) beats the file. See d
 from __future__ import annotations
 
 import json
+from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -336,6 +338,7 @@ def _metres(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * 6371000 * math.asin(math.sqrt(h))
 
 
+@lru_cache(maxsize=20000)
 def _norm(name: str) -> str:
     import re
     import unicodedata
@@ -345,11 +348,9 @@ def _norm(name: str) -> str:
     return "".join(c for c in s if c.isalnum())
 
 
-def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | list[str] | None = None,
-           limit: int | None = 300) -> list[dict]:
-    """Places of the current town within radius_m of a point, nearest first: the city list and every area list,
-    each with its best position (a saved one beats the file), hidden ones left out. The same place in an area list
-    and the city list (same name within 100 m) is shown once, from the area list."""
+def _around(db: Session, lat: float, lon: float, radius_m: int, categories: list[str] | None = None) -> list[tuple]:
+    """Every shown place within radius_m of a point as (metres, curated, row, lat, lon, pos, acc), area lists first.
+    Reads only the columns the lists need: a 3 km circle in a big city is thousands of rows."""
     import math
 
     # Keep the outermost metres of the circle using the same radius as _metres.
@@ -360,52 +361,86 @@ def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | l
         return (model.lat.between(lat - dlat, lat + dlat) &
                 model.lon.between(lon - dlon, lon + dlon))
 
-    # Saved pins may be inside even if the imported position is missing or outside.
-    moved = select(ShopPosition.ref_id).where(
-        ShopPosition.location_id == locations.here().id, in_box(ShopPosition))
-    q = select(AreaPlace).where(AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None),
-                                AreaPlace.decided.is_distinct_from("hidden"),
-                                in_box(AreaPlace) | AreaPlace.ref_id.in_(moved))
-    if category:
-        q = q.where(AreaPlace.category.in_([category] if isinstance(category, str) else category))
-    rows = [r for r in db.scalars(q) if shown(r)]
-    refs = {r.ref_id for r in rows}
-    saved = {p.ref_id: p for p in db.scalars(select(ShopPosition).where(ShopPosition.ref_id.in_(refs)))} if refs else {}
+    P, S = AreaPlace, ShopPosition
+    here = locations.here().id
+    q = select(P.id, P.ref_id, P.area, P.list, P.name, P.category, P.type, P.locality, P.lat, P.lon, P.pos_source, P.pos_accuracy,
+               S.lat.label("slat"), S.lon.label("slon"), S.source.label("ssource")).where(
+        P.active.is_(True), P.gone_on.is_(None), P.decided.is_distinct_from("hidden"),
+        P.check.is_(False) | (P.decided == "confirmed"))  # the same rule as shown()
+    if categories:
+        q = q.where(P.category.in_(categories))
+    saved = (S.ref_id == P.ref_id) & (S.location_id == here)
+    rows = {r.id: r for r in db.execute(q.outerjoin(S, saved).where(in_box(P)))}
+    # Saved pins may be inside even if the imported position is missing or outside. A separate query: an OR here
+    # would stop Postgres from using the position index.
+    rows.update({r.id: r for r in db.execute(q.join(S, saved).where(in_box(S)))})
     found = []
-    for r in rows:
-        s = saved.get(r.ref_id)
-        plat, plon, pos, acc = (s.lat, s.lon, s.source, SAVED_ACCURACY.get(s.source, 30)) if s else (r.lat, r.lon, r.pos_source, r.pos_accuracy)
+    for r in rows.values():
+        plat, plon, pos, acc = ((r.slat, r.slon, r.ssource, SAVED_ACCURACY.get(r.ssource, 30)) if r.ssource
+                                else (r.lat, r.lon, r.pos_source, r.pos_accuracy))
         d = _metres(lat, lon, plat, plon)
         if d <= radius_m:
             found.append((d, not r.area.endswith("-city"), r, plat, plon, pos, acc))
-    out: list[dict] = []
+    found.sort(key=lambda t: (not t[1], t[2].id))
+    return found
+
+
+def _unique(found: list[tuple]) -> list[tuple]:
+    """The same place in an area list and the city list (same name within 100 m) once, from the area list; nearest first."""
+    out: list[tuple] = []
     kept: dict[str, list[tuple[float, float]]] = {}
-    town = locations.here().slug
-    # Area lists label most places only with the area's name ("Kodigehalli"), wherever in its 5 km they are.
-    generic = {_norm(a) for a in AREA_LABELS} | {_norm("near " + a) for a in AREA_LABELS}
-    for d, curated, r, plat, plon, pos, acc in sorted(found, key=lambda t: not t[1]):  # area lists first
-        key = _norm(r.name)
+    for t in found:
+        key, plat, plon = _norm(t[2].name), t[3], t[4]
         if any(_metres(plat, plon, klat, klon) <= 100 for klat, klon in kept.get(key, ())):
             continue
         kept.setdefault(key, []).append((plat, plon))
-        label = r.locality
-        if curated and (not label or _norm(label) in generic):
-            label = nearest_locality(town, plat, plon) or label
-        out.append({"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list,
-                    "area": label, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
-                    "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated})
-    out.sort(key=lambda p: (p["dist"], p["name"]))
-    return out[:limit] if limit else out
+        out.append(t)
+    out.sort(key=lambda t: (int(t[0]), t[2].name))
+    return out
+
+
+def _public(t: tuple) -> dict:
+    """One place of _around as the site shows it."""
+    import math
+
+    d, curated, r, plat, plon, pos, acc = t
+    # Area lists label most places only with the area's name ("Kodigehalli"), wherever in its 5 km they are.
+    generic = {_norm(a) for a in AREA_LABELS} | {_norm("near " + a) for a in AREA_LABELS}
+    label = r.locality
+    if curated and (not label or _norm(label) in generic):
+        label = nearest_locality(locations.here().slug, plat, plon) or label
+    return {"id": r.ref_id, "name": r.name, "category": r.category, "type": r.type, "list": r.list,
+            "area": label, "lat": round(plat, 6), "lon": round(plon, 6), "pos": pos, "acc": acc,
+            "dist": int(d), "band": 100 if d <= 100 else int(math.ceil(d / 250) * 250), "curated": curated}
+
+
+def nearby(db: Session, lat: float, lon: float, radius_m: int, category: str | list[str] | None = None,
+           limit: int | None = 300) -> list[dict]:
+    """Places of the current town within radius_m of a point, nearest first: the city list and every area list,
+    each with its best position (a saved one beats the file), hidden ones left out. The same place in an area list
+    and the city list (same name within 100 m) is shown once, from the area list."""
+    cats = [category] if isinstance(category, str) else category
+    out = _unique(_around(db, lat, lon, radius_m, cats))
+    return [_public(t) for t in (out[:limit] if limit else out)]
+
+
+def _summary(found: list[tuple]) -> dict:
+    counts: dict[str, int] = {}
+    nearest: dict[str, tuple] = {}
+    for t in _unique(found):
+        cat = t[2].category
+        counts[cat] = counts.get(cat, 0) + 1
+        nearest.setdefault(cat, t)
+    return {"counts": counts, "nearest": {c: _public(t) for c, t in nearest.items()}, "total": sum(counts.values())}
 
 
 def nearby_summary(db: Session, lat: float, lon: float, radius_m: int) -> dict:
     """How many places of each category are within radius_m of a point, and the nearest one of each."""
-    counts: dict[str, int] = {}
-    nearest: dict[str, dict] = {}
-    for p in nearby(db, lat, lon, radius_m, limit=None):
-        counts[p["category"]] = counts.get(p["category"], 0) + 1
-        nearest.setdefault(p["category"], p)
-    return {"counts": counts, "nearest": nearest, "total": sum(counts.values())}
+    if radius_m == NEAR_RADIUS_M:  # an area page asks for its own centre: the page has just worked this out
+        page = next((p for p in near_pages(db) if abs(p["lat"] - lat) < 1e-5 and abs(p["lon"] - lon) < 1e-5), None)
+        if page is not None:
+            return near_detail(db, page)["summary"]
+    return _summary(_around(db, lat, lon, radius_m))
 
 
 # ---------- area pages for search (B3): "Pharmacies near Hoodi" ----------
@@ -533,6 +568,50 @@ def near_pages(db: Session) -> list[dict]:
 
 def near_page(db: Session, slug: str) -> dict | None:
     return next((p for p in near_pages(db) if p["slug"] == slug), None)
+
+
+NEAR_KEEP_S = 600  # a finished area page's places are reused this long (so a closed shop can linger for ten minutes)
+NEAR_KEEP_MAX = 200  # and at most this many, so a crawler walking every page can't fill the memory
+_near_kept: OrderedDict[tuple, tuple[float, list[dict], object]] = OrderedDict()
+_near_kept_lock = Lock()
+
+
+def _keep(db: Session, key: tuple, work):
+    """work(), or its result from the last ten minutes. Never outlives the page list it was made for."""
+    import time
+
+    pages = near_pages(db)
+    key = (locations.here().slug, *key)
+    with _near_kept_lock:
+        hit = _near_kept.get(key)
+        if hit and hit[1] is pages and time.monotonic() - hit[0] < NEAR_KEEP_S:
+            _near_kept.move_to_end(key)
+            return hit[2]
+    result = work()
+    with _near_kept_lock:
+        _near_kept[key] = (time.monotonic(), pages, result)
+        _near_kept.move_to_end(key)
+        while len(_near_kept) > NEAR_KEEP_MAX:
+            _near_kept.popitem(last=False)
+    return result
+
+
+def near_detail(db: Session, page: dict) -> dict:
+    """An area page's exact figures ("summary", as nearby_summary) and the five nearest places of each of its
+    categories ("first"), from one read of the places around it. Shared between requests: don't change it."""
+    def work() -> dict:
+        found = _around(db, page["lat"], page["lon"], NEAR_RADIUS_M)
+        by_cat: dict[str, list[tuple]] = {c: [] for c in page["counts"]}
+        for t in found:
+            if t[2].category in by_cat:
+                by_cat[t[2].category].append(t)
+        return {"summary": _summary(found), "first": {c: [_public(t) for t in _unique(ts)[:5]] for c, ts in by_cat.items()}}
+    return _keep(db, (page["slug"],), work)
+
+
+def near_list(db: Session, page: dict, category: str) -> list[dict]:
+    """The 40 nearest places of one category, for its own page. Shared between requests: don't change it."""
+    return _keep(db, (page["slug"], category), lambda: nearby(db, page["lat"], page["lon"], NEAR_RADIUS_M, category, 40))
 
 
 def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = None) -> list[dict]:

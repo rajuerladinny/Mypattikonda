@@ -1256,7 +1256,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     """An area page of the city list (B3): "Pharmacies near Hoodi". The nearest real places as text, with links to
     the area's other categories and to nearby areas; a schema.org ItemList. Only pages area_places.near_pages allows.
     In English, or in the city's own language (Kannada for Bengaluru, Telugu for Hyderabad)."""
-    from .area_places import NEAR_RADIUS_M, category_label, near_neighbours, near_page, nearby, nearby_summary
+    from .area_places import NEAR_RADIUS_M, category_label, near_detail, near_list, near_neighbours, near_page
 
     if not rest:
         return _near_index(page, db, lang)
@@ -1286,7 +1286,8 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
                        "Place data: OpenStreetMap contributors and Overture Maps. Not yet visited by Mana Ooru; check before you go.") + "</p>"
     page.crumbs = [(town_name(lang), "/"), (t["all_areas"] if local else "All areas", "/near"), (name, base)]
     if cat is None:
-        exact = nearby_summary(db, area["lat"], area["lon"], NEAR_RADIUS_M)["counts"]  # the page's figures: exact, not the grid's
+        detail = near_detail(db, area)
+        exact = detail["summary"]["counts"]  # the page's figures: exact, not the grid's
         cats = sorted(area["counts"], key=lambda c: -exact.get(c, 0))
         if not local:
             top = ", ".join(f"{exact.get(c, 0)} {label(c).split(' and ')[0].split(',')[0].lower()}" for c in cats[:3])
@@ -1297,13 +1298,13 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
         sections = []
         for c in cats:
-            places = nearby(db, area["lat"], area["lon"], NEAR_RADIUS_M, c, 5)
+            places = detail["first"][c]
             more = t["see_all"].format(n=exact.get(c, 0)) if local else f"See all {exact.get(c, 0)}"
             sections.append(f"<section><h2>{e(label(c))}</h2><ul>{''.join(li(p) for p in places)}</ul>"
                             f"<p>{_link(base + '/' + c, more, lang)}</p></section>")
         body = "".join(sections)
     else:
-        places = nearby(db, area["lat"], area["lon"], NEAR_RADIUS_M, cat, 40)
+        places = near_list(db, area, cat)
         if len(places) < 3:
             return False
         if not local:

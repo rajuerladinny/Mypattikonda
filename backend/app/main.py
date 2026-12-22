@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .locations import LocationMiddleware
 from .security import content_security_policy
+from .busy import BusyGate
 from .runtime_health import ApiTiming, monitor
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
@@ -75,6 +76,7 @@ app = FastAPI(title="Mana Ooru API", version="0.1.0", lifespan=lifespan,
 # Innermost first: the town is chosen for every request; responses over 1 KB are compressed (JSON lists
 # and server-rendered pages shrink 70-85%, which matters on rural mobile data); CORS wraps both so even an
 # "unknown town" error carries the CORS headers the browser needs to read it.
+app.add_middleware(BusyGate)  # inside LocationMiddleware, so it sees addresses without the town
 app.add_middleware(LocationMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(
