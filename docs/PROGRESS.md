@@ -1213,7 +1213,7 @@ Telugu cities:
 - Burst test at Render's processor limits (240 area pages, 40 at a time): before, health checks took up to 19 seconds and only 107 pages loaded; now all 240 load in 37 seconds and health checks stay under 1 second.
 - [ ] After release, watch database load during the next crawler visit.
 
-## 22 December 2026 · M7, part 1: the map shows what the list shows (in review)
+## 22 December 2026 · M7, part 1: the map shows what the list shows (released)
 
 - The Kodigehalli map used to draw only verified places, so it looked empty next to a list of 200. It now draws the listed places too, from the same rows after the same filters (category, distance, search, open now, place type).
 - Each pin has its category's drawing. Pins that would overlap become one group with a count; tapping it zooms in. A dashed pin means the position is approximate.
@@ -1224,7 +1224,7 @@ Telugu cities:
 - Within 1 km of Sowmya Sankalp, 142 of 187 listed places have no position in the area file, so the 1 km map can be nearly empty until neighbours place them.
 - Left for part 2: search the visible area, several saved starting points, comparisons and a trip with several stops.
 
-## 22 December 2026 · M7, part 2: trips, comparison and saved starting points (in review)
+## 22 December 2026 · M7, part 2: trips, comparison and saved starting points (released)
 
 - **Search this area:** move the map and a button makes its middle the new starting point, with 1, 3 or 5 km to fit the view. The circle, the pins and the list all move together.
 - **Saved starting points:** up to five per city, named by the resident (Home, Office), one tap to switch. The phone's own position is saved rounded to about 100 m.
@@ -1237,10 +1237,11 @@ Telugu cities:
 ## 22 December 2026 · Faster checks on pull requests (in review)
 
 - The backend and browser suites took about 11 minutes each, one test after another. Each now runs in four parts on four machines at once, with a separate database for each part. No test is dropped.
-- `backend/tests/split.py` shares out the backend files by number of tests; Playwright's `--shard` shares out the browser tests. New tests are picked up by themselves.
+- `backend/tests/split.py` shares out the backend files by number of tests; `frontend/e2e/split.mjs` shares out the browser tests so the slow Kodigehalli ones don't pile up on one machine. New tests are picked up by themselves.
 - GitHub's standard machines are free for a public repository. If the repository becomes private, eight machines use more paid minutes than two, so go back to fewer parts then.
+- Set-up no longer asks Ubuntu's download server for things GitHub's machine already has. One slow download had taken over 3 minutes of a 6½ minute run. The throwaway test databases also skip flushing to disk.
 
-## 22 December 2026 · M8, part 1: stock, prices and reservation requests at pilot shops (in review)
+## 22 December 2026 · M8, part 1: stock, prices and reservation requests at pilot shops (released)
 
 - **For the shop:** an editor switches a shop on after making its private owner link. The owner lists up to 60 items there (pack size, price, optional offer with a last day, stock) and confirms them all with "All still right".
 - **Stale stock:** an item not confirmed for 24 hours shows "Ask the shop" and can't be reserved until the shop confirms it.
@@ -1252,7 +1253,7 @@ Telugu cities:
 - Left for part 2: price alerts, and telling the shop and the resident about a request without them opening the page.
 - [ ] Before the first pilot shop: agree with a real shop owner to keep the list up to date. Native speakers check the Telugu and Kannada.
 
-## 22 December 2026 · M8, part 2: phone alerts for shops, requests and prices (in review)
+## 22 December 2026 · M8, part 2: phone alerts for shops, requests and prices (released)
 
 - **Shop:** up to five of the owner's phones can hear of each new request or cancellation. The alert opens the owner's page, so that phone remembers the private link until alerts are turned off. A new owner link ends alerts set with the old one.
 - **Resident:** "Tell me when the shop answers" on a waiting request.
