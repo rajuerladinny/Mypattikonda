@@ -20,7 +20,7 @@ from ..config import get_settings
 from ..ratelimit import limit
 from ..db import get_db
 from ..models import TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission, Town
-from ..storage import get_storage, process_upload
+from ..storage import process_photo
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -305,7 +305,7 @@ def get_draft(token: str, db: Session = Depends(get_db)):
     return _draft_out(_draft(db, token))
 
 
-@router.post("/merchant/drafts/{token}/approve", response_model=s.MerchantDraftOut)
+@router.post("/merchant/drafts/{token}/approve", response_model=s.MerchantDraftOut, dependencies=[Depends(limit("draft-approve", 20, 3600))])
 def approve_draft(token: str, db: Session = Depends(get_db)):
     place = _draft(db, token)
     if place.owner_approved_at is None:
@@ -396,7 +396,7 @@ async def contribute_photo(
     if not consent:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Please confirm you can share this photo.")
     try:
-        processed = process_upload(await file.read(), get_storage())
+        processed = await process_photo(await file.read())
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     today = svc.local_today().isoformat()

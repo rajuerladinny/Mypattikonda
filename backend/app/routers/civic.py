@@ -27,7 +27,7 @@ from ..db import get_db
 from ..models import CivicAlert, CivicAnswer, CivicHelpDay, CivicHelper, CivicIssue, CivicUpdate, Poll, Town
 from ..ratelimit import limit
 from ..security import key_hash, new_key, seal, unseal
-from ..storage import MAX_UPLOAD_BYTES, get_storage, process_upload
+from ..storage import MAX_UPLOAD_BYTES, process_photo
 from ..towns import public_town_id, town_ref
 from .autofill import DEVICE, _net, _voter
 from .ask import poll_out
@@ -199,7 +199,7 @@ async def report_issue(
                    contact_sealed=seal(contact.strip()) if contact and contact.strip() else None, status="review", active_at=now)
     if photo is not None and photo.filename:
         try:
-            img = process_upload(await photo.read(MAX_UPLOAD_BYTES + 1), get_storage())
+            img = await process_photo(await photo.read(MAX_UPLOAD_BYTES + 1))
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         i.photo_key, i.photo_variants, i.photo_width, i.photo_height = img.storage_key, img.variants, img.width, img.height

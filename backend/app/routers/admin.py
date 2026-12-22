@@ -14,13 +14,13 @@ from .. import schemas as s
 from .. import locations, textkit, towns
 from .. import services as svc
 from ..auth import check_shared, hash_password, issue_token, require_admin, require_editor, shared_admin, verify_password
-from ..ratelimit import limit
+from ..ratelimit import limit, stranger_failed, stranger_locked_for
 from ..db import get_db
 from ..hours import HoursError, parse_spec
 from .. import mandi
 from .. import news as news_svc
 from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission, Town
-from ..storage import get_storage, og_key, process_upload
+from ..storage import get_storage, og_key, process_photo
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
@@ -39,28 +39,47 @@ def logout_everywhere(user: AdminUser = editor, db: Session = Depends(get_db)):
     db.commit()
 
 
+def _locked(mins: int) -> HTTPException:
+    return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                         f"Too many wrong tries. This account is locked for {mins} more minutes.")
+
+
+def _check_lock(user: AdminUser) -> None:
+    left = (user.locked_until - datetime.now(timezone.utc)).total_seconds() if user.locked_until else 0
+    if left > 0:
+        raise _locked(int(left // 60) + 1)
+
+
+def _count_failure(db: Session, user: AdminUser) -> None:
+    """A wrong password or sign-in code, from any address. The fifth locks the account for a while."""
+    user.failed_logins = (user.failed_logins or 0) + 1
+    if user.failed_logins >= LOCK_AFTER:
+        user.locked_until, user.failed_logins = datetime.now(timezone.utc) + timedelta(minutes=LOCK_MINUTES), 0
+    db.commit()
+
+
 @router.post("/login", response_model=s.TokenOut, dependencies=[Depends(limit("login", 10, 900))])
 def login(data: s.LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(AdminUser).where(func.lower(AdminUser.email) == data.email.strip().lower()))
-    now = datetime.now(timezone.utc)
-    if user and user.locked_until and user.locked_until > now:
-        mins = int((user.locked_until - now).total_seconds() // 60) + 1
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                            f"Too many wrong passwords. This account is locked for {mins} more minutes.")
-    if not user or not user.is_active or not verify_password(data.password, user.password_hash):
-        if not user:
-            verify_password(data.password, _DUMMY_HASH)  # same time whether or not the email exists
-        elif user.is_active:
-            user.failed_logins = (user.failed_logins or 0) + 1
-            if user.failed_logins >= LOCK_AFTER:
-                user.locked_until, user.failed_logins = now + timedelta(minutes=LOCK_MINUTES), 0
-            db.commit()
+    if not user or not user.is_active:  # answers exactly as a real account would, in the same time
+        email = data.email.strip().lower()
+        if mins := stranger_locked_for(email):
+            raise _locked(mins)
+        verify_password(data.password, _DUMMY_HASH)
+        stranger_failed(email, LOCK_AFTER, LOCK_MINUTES)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
-    if user.failed_logins or user.locked_until:
-        user.failed_logins, user.locked_until = 0, None
+    _check_lock(user)
+    right = verify_password(data.password, user.password_hash)
+    db.refresh(user, with_for_update={"of": AdminUser})  # many guesses sent at once are counted one by one
+    _check_lock(user)
+    if not right:
+        _count_failure(db, user)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email or password is incorrect.")
+    if user.totp_secret:  # wrong tries are only forgotten after the second step
         db.commit()
-    if user.totp_secret:
         return s.TokenOut(two_step=True, ticket=issue_token(user, "two-step", 300), name=user.name, role=user.role)
+    user.failed_logins, user.locked_until = 0, None
+    db.commit()
     return s.TokenOut(token=issue_token(user), name=user.name, role=user.role)
 
 
@@ -72,6 +91,8 @@ def login_two_step(data: s.TwoStepLoginIn, db: Session = Depends(get_db)):
     user = user_for(db, data.ticket, "two-step")
     if not user or not user.totp_secret:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign-in took too long. Enter your email and password again.")
+    db.refresh(user, with_for_update={"of": AdminUser})  # one code signs in once, even when it is sent twice at the same moment
+    _check_lock(user)
     step = totp.verify(user.totp_secret, data.code, user.totp_last_step)
     left = None
     if step is not None:
@@ -79,9 +100,11 @@ def login_two_step(data: s.TwoStepLoginIn, db: Session = Depends(get_db)):
     else:
         remaining = totp.use_recovery(data.code, user.recovery_codes or [])
         if remaining is None:
+            _count_failure(db, user)
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code didn't work. Check the time on your phone and try the newest code.")
         user.recovery_codes = remaining
         left = len(remaining)
+    user.failed_logins, user.locked_until = 0, None
     db.commit()
     return s.TokenOut(token=issue_token(user), name=user.name, role=user.role, recovery_left=left)
 
@@ -351,7 +374,7 @@ async def upload_photo(
     if place and place.owner_id and len([p for p in place.photos if p.status != "archived"]) >= 5:
         raise HTTPException(status.HTTP_409_CONFLICT, "Merchant pages include up to five approved photos.")
     try:
-        processed = process_upload(await file.read(), get_storage())
+        processed = await process_photo(await file.read())
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     siblings = place.photos if place else db.scalars(select(Photo).where(Photo.place_id.is_(None))).all()

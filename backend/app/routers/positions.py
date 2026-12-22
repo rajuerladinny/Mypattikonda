@@ -285,7 +285,7 @@ def report_gone(ref_id: str, data: AreaGoneIn, request: Request, db: Session = D
     return {"hidden": hidden, "reports": n, "needed": NEEDED}
 
 
-@router.delete("/area-gone/{ref_id}")
+@router.delete("/area-gone/{ref_id}", dependencies=[Depends(limit("area-gone", 30, 3600))])
 def withdraw_gone(ref_id: str, device: str = Query(min_length=8, max_length=64, pattern=DEVICE), area: str = "kodigehalli",
                   db: Session = Depends(get_db)) -> dict:
     """A phone takes back its own report (only while the place is still shown)."""

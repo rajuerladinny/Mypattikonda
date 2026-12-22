@@ -29,7 +29,7 @@ from ..db import get_db
 from ..models import QUESTION_TOPICS, AdminUser, Answer, AnswerVote, CivicIssue, MissingAlert, Poll, PollVote, Question
 from ..ratelimit import client_ip, limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone
-from ..storage import MAX_UPLOAD_BYTES, get_storage, process_upload
+from ..storage import MAX_UPLOAD_BYTES, process_photo
 from ..towns import public_town_id, town_ref
 from .community2 import _drop_photo, _photo
 
@@ -283,7 +283,7 @@ async def report_missing(
     if photo is not None and photo.filename:
         data = await photo.read(MAX_UPLOAD_BYTES + 1)
         try:
-            img = process_upload(data, get_storage())
+            img = await process_photo(data)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         m.photo_key, m.photo_variants, m.photo_width, m.photo_height = img.storage_key, img.variants, img.width, img.height

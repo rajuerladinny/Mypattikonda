@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
@@ -238,19 +238,30 @@ class SubmissionReceipt(BaseModel):
     reference: str
 
 
+class HoursApplied(HoursRow):
+    label: str = Field(max_length=80)
+    value: str = Field(max_length=120)
+
+
+class OfferingApplied(Offering):
+    title: str = Field(max_length=160)
+    description: str | None = Field(default=None, max_length=1000)
+    items: list[Annotated[str, Field(max_length=160)]] = Field(default=[], max_length=40)
+
+
 class MerchantApplicationIn(BaseModel):
     owner_name: str = Field(min_length=2, max_length=160)
     owner_phone: str = Field(min_length=6, max_length=40)
     owner_email: str | None = Field(default=None, max_length=255)
     shop_name_en: str = Field(min_length=2, max_length=200)
     shop_name_te: str | None = Field(default=None, max_length=200)
-    category_slug: str
+    category_slug: str = Field(max_length=80)
     landmark: str = Field(min_length=2, max_length=200)
     address: str | None = Field(default=None, max_length=1000)
     phone: str | None = Field(default=None, max_length=40)
     whatsapp: str | None = Field(default=None, max_length=40)
-    hours: list[HoursRow] = []
-    offerings: list[Offering] = []
+    hours: list[HoursApplied] = Field(default=[], max_length=14)
+    offerings: list[OfferingApplied] = Field(default=[], max_length=20)
     summary: str | None = Field(default=None, max_length=500)
     website: str | None = None  # honeypot
 
@@ -271,8 +282,8 @@ class MerchantDraftOut(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=255)
+    password: str = Field(max_length=200)
 
 
 class TokenOut(BaseModel):
@@ -286,7 +297,7 @@ class TokenOut(BaseModel):
 
 
 class TwoStepLoginIn(BaseModel):
-    ticket: str
+    ticket: str = Field(max_length=1000)
     code: str = Field(min_length=6, max_length=20)
 
 

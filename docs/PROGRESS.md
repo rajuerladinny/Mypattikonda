@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: part 1, permissions, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: part 1, permissions, is live and part 2, abuse controls, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1443,7 +1443,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Invite pages stay out of search engines and the sitemap, and page counts never keep a code.
 - [ ] A native speaker checks the new Telugu and Kannada text.
 
-## 22 December 2026 · M16, part 1: permissions and town separation (in review)
+## 22 December 2026 · M16, part 1: permissions and town separation (released, PR #313)
 
 - **What was checked.** Every address of the API and who may use it; every table that belongs to a town; every private link (shops, clinics, associations and their members, sports organisers, property dealers, invites).
 - **Found: an editor of one town could change what all towns show.** Categories, schemes, guides, holidays, last dates, news feeds and headlines, and Tirumala dates and fees are shared between towns. Editors can still add drafts and correct them. Only an admin publishes them or changes live ones. The editor screens say so.
@@ -1454,3 +1454,15 @@ These replace the figures first published with PR #306. That script stopped earl
 - This is our own review, not an outside audit.
 - Next: part 2 abuse controls, part 3 privacy and deletion, part 4 incidents and a recovery exercise.
 - [ ] A native speaker checks the new Telugu and Kannada line in the editor screens.
+
+## 22 December 2026 · M16, part 2: abuse controls (in review)
+
+- **Photos could stop the server.** A 160 KB picture file made on purpose needed 560 MB of memory, and an ordinary 50-megapixel phone photo 580 MB; the server has 512 MB. Phone photos are now read at a smaller size (55 MB), and files in other formats over 16 megapixels are refused.
+- **Photos no longer hold up the site.** Each upload froze every page for a second or more while it was resized. It now happens beside the site's other work, one photo at a time. When four are waiting, the next person is asked to try again in a minute.
+- **Size of a request.** The limit trusted the size the sender declared. The bytes are now counted as they arrive. Forms without files may be 2 MB, uploads and editors' imports 16 MB. Shop applications have limits on hours, services and items.
+- **Request limits.** The six public actions without one have it now, and a test keeps it so. On IPv6, one phone or home counts as one visitor; before, it could use a new address for each request, vote or sign-in try. Old counts are cleared from memory.
+- **Sign-in.** Wrong two-step codes now count towards the account lock from any address; before, only tries from one address were limited. Guesses sent at the same moment are all counted. An email without an account is "locked" the same way, so the answer no longer shows which emails belong to editors. Password and code tries inside an open session are limited too.
+- **Checked, no gap:** changing a password, "sign out everywhere", changing a role and switching an editor off all end open sessions at once.
+- Votes from IPv6 visitors get a new anonymous mark once, so a few people could repeat a vote they gave before this release.
+- Someone who knows an editor's email can still keep that account locked by trying wrong passwords. Sessions already open keep working, and an admin can set a new password to unlock it.
+- Next: part 3 privacy and deletion, part 4 incidents and a recovery exercise.

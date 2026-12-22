@@ -36,7 +36,7 @@ from ..models import (HOME_SERVICE_SKILLS, HOME_SERVICE_SLOTS, OPEN_BOOKING_STAT
                       ServiceWorker, Town)
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
-from ..storage import MAX_UPLOAD_BYTES, get_storage, process_upload
+from ..storage import MAX_UPLOAD_BYTES, process_photo
 from .community2 import _drop_photo, _photo
 
 router = APIRouter(prefix="/api", tags=["home-services"])
@@ -345,7 +345,7 @@ async def join(
     if photo is not None and photo.filename:
         data = await photo.read(MAX_UPLOAD_BYTES + 1)
         try:
-            img = process_upload(data, get_storage())
+            img = await process_photo(data)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         w.photo_key, w.photo_variants, w.photo_width, w.photo_height = img.storage_key, img.variants, img.width, img.height

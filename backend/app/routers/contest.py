@@ -28,7 +28,7 @@ from ..db import current_location_id, get_db
 from ..models import AdminUser, ContestEntry, ContestVote, SiteSetting
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
-from ..storage import get_storage, process_upload
+from ..storage import get_storage, process_photo
 
 router = APIRouter(prefix="/api", tags=["contest"])
 
@@ -217,7 +217,7 @@ async def send_entry(request: Request, file: UploadFile = File(...),
     if sent >= PER_PHONE:
         raise HTTPException(429, f"You have sent {PER_PHONE} photos this week. Next week has a new theme!")
     try:
-        img = process_upload(await file.read(), get_storage())
+        img = await process_photo(await file.read())
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     db.add(ContestEntry(week=week, name=name.strip(), caption=(caption or "").strip() or None, storage_key=img.storage_key,

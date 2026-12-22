@@ -33,7 +33,7 @@ from ..db import get_db
 from ..models import (FACINGS, RENT_KINDS, SALE_KINDS, AdminUser, Property, PropertyDealer, Town)
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
-from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_upload
+from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_photo
 from ..towns import public_town_id, town_ref
 
 router = APIRouter(prefix="/api", tags=["property"])
@@ -287,7 +287,7 @@ async def post_listing(data: str = Form(..., max_length=8000), photos: list[Uplo
     try:
         for ph in photos:
             raw = await ph.read(MAX_UPLOAD_BYTES + 1)
-            img = process_upload(raw, get_storage())
+            img = await process_photo(raw)
             stored.append({"key": img.storage_key, "variants": img.variants, "width": img.width, "height": img.height})
     except ValueError as exc:
         _drop_photos(stored)

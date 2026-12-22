@@ -26,9 +26,12 @@ class Keys(BaseModel):
 class SubscribeIn(BaseModel):
     endpoint: str = Field(max_length=1000)
     keys: Keys
-    topics: list[str] = Field(default_factory=lambda: list(PUSH_TOPICS))
-    lang: str = "en"
+    topics: list[str] = Field(default_factory=lambda: list(PUSH_TOPICS), max_length=50)
+    lang: str = Field(default="en", max_length=10)
     area: str | None = Field(default=None, max_length=80)  # a city area's slug; empty = the whole city
+
+
+mine = Depends(limit("push-mine", 120, 3600))  # generous: turning alerts off must always work
 
 
 class EndpointIn(BaseModel):
@@ -88,7 +91,7 @@ def _area_id(db: Session, slug: str | None) -> int | None:
     return db.scalar(select(Town.id).where(Town.slug == slug.strip(), Town.kind == "area"))
 
 
-@router.post("/push/status")
+@router.post("/push/status", dependencies=[mine])
 def subscription_status(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     area = db.get(Town, sub.area_id) if sub and sub.area_id else None
@@ -96,7 +99,7 @@ def subscription_status(data: EndpointIn, db: Session = Depends(get_db)):
             "area": area.slug if area else None}
 
 
-@router.post("/push/unsubscribe", status_code=204)
+@router.post("/push/unsubscribe", status_code=204, dependencies=[mine])
 def unsubscribe(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     if sub:
@@ -168,8 +171,8 @@ def notify_notice(db: Session, background: BackgroundTasks, notice) -> None:
 
 class PriceAlertIn(BaseModel):
     endpoint: str = Field(max_length=1000)
-    commodity: str
-    market: str | None = None  # empty = the town's own market
+    commodity: str = Field(max_length=40)
+    market: str | None = Field(default=None, max_length=80)  # empty = the town's own market
     direction: str
     amount: float = Field(gt=0, le=100_000)  # rupees, in the crop's own unit (per kg or per quintal)
 
@@ -189,7 +192,7 @@ def _alert_out(a: PriceAlert) -> dict:
             "direction": a.direction, "threshold_en": en, "threshold_te": te}
 
 
-@router.post("/push/price-alerts/list")
+@router.post("/push/price-alerts/list", dependencies=[mine])
 def list_price_alerts(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     if not sub:
@@ -217,7 +220,7 @@ def add_price_alert(data: PriceAlertIn, db: Session = Depends(get_db)):
     return _alert_out(a)
 
 
-@router.post("/push/price-alerts/{alert_id}/delete", status_code=204)
+@router.post("/push/price-alerts/{alert_id}/delete", status_code=204, dependencies=[mine])
 def delete_price_alert(alert_id: int, data: EndpointIn, db: Session = Depends(get_db)):
     sub = _sub_for(db, data.endpoint)
     a = db.get(PriceAlert, alert_id)
