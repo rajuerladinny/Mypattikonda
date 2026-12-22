@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
 from .ooru import details as town_details
-from .. import locations, main_copy, mandi, seo, titles
+from .. import locations, main_copy, mandi, page_facts, seo, titles
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -302,11 +302,12 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
 
     today = svc.local_today().isoformat()
     daily = ("", "market-prices", "notices", "updates", "weather", "play", "photo-contest")
-    urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db)]
+    quiet = page_facts.unlisted(db)
+    urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
-    for r in db.scalars(select(BusRoute).where(BusRoute.status == "published")).all():
+    for r in db.scalars(select(BusRoute).where(BusRoute.status == "published", BusRoute.departures.any())).all():  # with times
         urls.append((f"/buses/{r.slug}", r.updated_at.date().isoformat()))
     for g in db.scalars(select(Guide).where(Guide.status == "published")).all():
         urls.append((f"/guides/{g.slug}", g.updated_at.date().isoformat()))

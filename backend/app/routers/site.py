@@ -100,8 +100,8 @@ def sections(db: Session = Depends(get_db)):
         "contest": int(contest_state(db)["on"]),  # the weekly photo contest, once an admin switched it on
         "instagram": instagram_count(db),  # Instagram posts about the town, added or approved by an editor
         "studio": int(studio_ready(db)),
-        # "On the way to Mantralayam" page for pilgrims passing through, in towns that list Mantralayam as a trip
-        "mantralayam_route": int(bool(db.scalar(select(func.count()).select_from(Place).join(Place.category).where(
+        # "On the way to Mantralayam" page for pilgrims passing through Pattikonda. Its text is about Pattikonda, so other towns don't offer it.
+        "mantralayam_route": int(locations.here().slug == locations.DEFAULT_SLUG and bool(db.scalar(select(func.count()).select_from(Place).join(Place.category).where(
             Place.slug == "mantralayam", svc.public_place_filter())))),  # our own "website & app for your shop" offer, once a contact is filled in
     }
 
