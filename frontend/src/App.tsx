@@ -1,3 +1,4 @@
+import { LoadingPanel } from "./components/LoadingPanel";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConsentBanner } from "./components/ConsentBanner";
@@ -80,7 +81,7 @@ function PageShell({ children }: { children: ReactNode }) {
         <div className="btn-row"><button className="btn" onClick={retry}>{pick("Try again", "మళ్ళీ ప్రయత్నించండి")}</button>
           <a className="btn btn-secondary" href={townPath("/")}>{pick("Home", "హోమ్")}</a></div>
       </div>)}>
-      <Suspense fallback={<div className="wrap skeleton" role="status" aria-label={pick("Loading", "లోడ్ అవుతోంది")} aria-busy="true" style={{ height: 240, marginTop: 32 }} />}>{children}</Suspense>
+      <Suspense fallback={<div className="wrap mt-8"><LoadingPanel height={240} /></div>}>{children}</Suspense>
     </ErrorBoundary>
   );
 }

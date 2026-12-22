@@ -1,3 +1,4 @@
+import { ActionIcon } from "./ActionIcon";
 import { useLang } from "../i18n";
 
 export type Label = [string, string, string];
@@ -28,8 +29,8 @@ const stops: Stop[] = [
 
 export function MapLink({ query }: { query: string }) {
   const tr = useLabel();
-  return <a className="inline-flex min-h-11 items-center font-bold" href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query)}
-    target="_blank" rel="noopener noreferrer">{tr(["Open map", "మ్యాప్ చూడండి", "ನಕ್ಷೆ ನೋಡಿ"])} ↗<span className="sr-only"> {query}</span></a>;
+  return <a className="inline-flex min-h-11 items-center gap-1 font-bold" href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query)}
+    target="_blank" rel="noopener noreferrer"><ActionIcon name="map" />{tr(["Open map", "మ్యాప్ చూడండి", "ನಕ್ಷೆ ನೋಡಿ"])}<span className="sr-only"> {query}</span></a>;
 }
 
 export function NearbyTirumala() {
@@ -43,7 +44,7 @@ export function NearbyTirumala() {
       {stops.map(stop => <li key={stop.name[0]} className="flex flex-wrap items-center justify-between gap-x-4 py-3">
         <div><strong>{tr(stop.name)}</strong><div className="text-sm">{tr(stop.location)}</div></div>
         <div className="flex items-center gap-5 text-sm">
-          <a href={stop.source} className="py-3">TTD ↗<span className="sr-only"> {tr(stop.name)}</span></a>
+          <a href={stop.source} className="inline-flex items-center gap-1 py-3">TTD <ActionIcon name="external" /><span className="sr-only"> {tr(stop.name)}</span></a>
           <MapLink query={stop.name[0] + ", Tirumala, Andhra Pradesh"} />
         </div>
       </li>)}
