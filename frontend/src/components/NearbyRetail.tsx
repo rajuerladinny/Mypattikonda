@@ -22,6 +22,7 @@ import { ApartmentPicker } from "./ApartmentPicker";
 import { useFarPlaces, type LocalRow } from "./areaData";
 import { addLink, isShopKind } from "./AddPlace";
 import { NEAR_FEW, NearHomeAsk } from "./NearHomeAsk";
+import { TripButton } from "./TripPanel";
 import "./nearby-retail.css";
 
 // Walking figure for walkable places; a clock for the ones an auto ride away.
@@ -214,7 +215,9 @@ export function NearbyRetail({category,term="",radius,offset=0,verified,only,her
           aria-label={(kn?"ನನ್ನ ಸ್ಥಳಗಳಿಗೆ ಸೇರಿಸಿ: ":"Save to My places: ")+s.name}>
           <svg width="20" height="20" viewBox="0 0 20 20" fill={fav?"currentColor":"none"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="M10 2.6l2.3 4.7 5.1.7-3.7 3.6.9 5.1L10 14.3l-4.6 2.4.9-5.1L2.6 8l5.1-.7z"/></svg>
         </button>
-        <CardMore id={s.id} name={s.name} kn={kn} canReport={s.id!==home.id&&s.id!==HERE_ID&&!s.fromAnchor&&s.id!==ANCHOR.id}
+        <CardMore id={s.id} name={s.name} kn={kn} extra={onRows && isLocated(s) && <TripButton menu kn={kn}
+            stop={{id:s.id,name:s.name,kind:s.type,area:s.area,lat:s.lat,lon:s.lon,rough:s.pos==="estimate"}}/>}
+          canReport={s.id!==home.id&&s.id!==HERE_ID&&!s.fromAnchor&&s.id!==ANCHOR.id}
           fixTo={"/contact?"+new URLSearchParams({type:"correction",shop:s.name,locality:s.area,mapRef:s.id})}/>
       </article></Fragment>;
     })}</div>
