@@ -1,0 +1,144 @@
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ShareButton } from "../components/Share";
+import { useLang } from "../i18n";
+import { useTitle } from "../util";
+import { days, type Text } from "./hyderabadStops";
+import "./hyderabad.css";
+
+function Skyline() {
+  return <svg className="hyd-art" viewBox="0 0 320 210" aria-hidden="true">
+    <defs>
+      <linearGradient id="hyd-sun" x2="0" y2="1"><stop stopColor="#ffe8a4"/><stop offset="1" stopColor="#ff9d64"/></linearGradient>
+      <g id="hyd-tower" fill="currentColor">
+        <path d="M-10 0h20L7-65h3v-5H7v-14h3v-5H7v-14h3v-5H6q8-8-6-20-14 12-6 20h-4v5h3v14h-3v5h3v14h-3v5h3Z"/>
+        <path d="M0-125v-10" stroke="currentColor" strokeWidth="2"/>
+        <path d="M-4-94h8m-8 18h8m-8 21h8" stroke="#ffc587" strokeWidth="4" strokeDasharray="2 2"/>
+      </g>
+    </defs>
+    <circle cx="195" cy="107" r="93" fill="url(#hyd-sun)"/>
+    <path d="M48 116q8-4 17 1 10-6 18-3m-9-23q8-3 13 1 7-5 13-3m164-63q6-2 11 2 6-5 12-3" fill="none" stroke="#ffe5b8" strokeWidth="2" strokeLinecap="round"/>
+    <path fill="#bd6145" d="M74 200v-34h23v-12h19v-20q-6-14 17-25 23 11 17 25v20h80v-16h26v-8q-4-14 12-21 17 7 12 21v15h40v65H74Z"/>
+    <g color="#753d39"><use href="#hyd-tower" transform="translate(169 179) scale(.88)"/><use href="#hyd-tower" transform="translate(227 179) scale(.88)"/></g>
+    <g color="#143f40">
+      <path fill="currentColor" fillRule="evenodd" d="M144 194V98h109v96Zm31 0v-31q0-19 23-34 23 15 23 34v31Z"/>
+      <path d="M146 100h104m-103 22h103" stroke="#efaf71" strokeWidth="3"/>
+      {Array.from({length:9},(_,n)=><path key={n} fill="#ffd497" d={`M${153+n*10.5} 116v-7q3-7 6 0v7Z`}/>)}
+      <circle cx="198" cy="96" r="9" fill="#143f40"/><circle cx="198" cy="96" r="5" fill="#ffda9e"/>
+      <use href="#hyd-tower" transform="translate(146 188) scale(1.12)"/><use href="#hyd-tower" transform="translate(251 188) scale(1.12)"/>
+    </g>
+    <path fill="#082f33" d="M0 210q28-18 65-19v-16h14v-14q-3-9 9-16 12 7 9 16v14h24v12h150v-24h15v-14h11v25h23v36Z"/>
+    <path stroke="#eeb476" strokeWidth="3" strokeDasharray="4 8" d="M89 181h38m149 0h36"/>
+  </svg>;
+}
+
+function CabCheck({t}:{t:(v:Text)=>string}) {
+  const [limit,setLimit] = useState("");
+  const [route,setRoute] = useState("");
+  const diff = Math.round((Number(limit)-Number(route))*10)/10;
+  return <details className="hyd-cab">
+    <summary>{t(["Check cab kilometres","క్యాబ్ కిలోమీటర్లు చూడండి","ಕ್ಯಾಬ್ ಕಿಲೋಮೀಟರ್ ಪರಿಶೀಲಿಸಿ"])}</summary>
+    <p>{t(["Include pickup, all stops and return. Confirm tolls, parking and overtime with your driver.",
+      "పికప్, అన్ని స్టాప్‌లు, తిరుగు ప్రయాణం కలపండి. టోల్, పార్కింగ్, అదనపు సమయం గురించి డ్రైవర్‌ను అడగండి.",
+      "ಪಿಕಪ್, ಎಲ್ಲ ನಿಲ್ದಾಣ ಮತ್ತು ವಾಪಸಿನ ದೂರ ಸೇರಿಸಿ. ಟೋಲ್, ಪಾರ್ಕಿಂಗ್ ಮತ್ತು ಹೆಚ್ಚುವರಿ ಸಮಯದ ದರ ಕೇಳಿ."])}</p>
+    <div>{[limit,route].map((v,n)=><label key={n}>{n ? t(["Round trip (km)","మొత్తం (కి.మీ)","ಒಟ್ಟು (ಕಿಮೀ)"]) : t(["Included (km)","ప్యాకేజీ (కి.మీ)","ಪ್ಯಾಕೇಜ್ (ಕಿಮೀ)"])}
+      <input type="number" inputMode="decimal" min="0" step="any" value={v} onChange={e=>(n?setRoute:setLimit)(e.target.value)}/></label>)}</div>
+    <output>{Number(limit)>0 && Number(route)>0 && Number.isFinite(diff) &&
+      (diff<0 ? t([`${-diff} km over the limit`,`${-diff} కి.మీ అదనం`,`${-diff} ಕಿಮೀ ಹೆಚ್ಚು`]) :
+        t([`${diff} km remaining`,`${diff} కి.మీ మిగిలాయి`,`${diff} ಕಿಮೀ ಉಳಿದಿದೆ`]))}</output>
+  </details>;
+}
+
+const periods: Text[] = [["Morning","ఉదయం","ಬೆಳಿಗ್ಗೆ"],["Afternoon","మధ్యాహ్నం","ಮಧ್ಯಾಹ್ನ"],["Evening","సాయంత్రం","ಸಂಜೆ"],["Night","రాత్రి","ರಾತ್ರಿ"]];
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+function validDate(value:string) {
+  const date = new Date(value+"T00:00:00Z");
+  return datePattern.test(value) && Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? value : "";
+}
+
+export default function Hyderabad() {
+  const {lang,locale} = useLang();
+  const t = (v:Text) => v[lang==="te"?1:lang==="kn"?2:0];
+  const [params,setParams] = useSearchParams();
+  const city = t(["Hyderabad","హైదరాబాద్","ಹೈದರಾಬಾದ್"]);
+  useTitle(city + " · " + t(["4-day trip","4 రోజుల యాత్ర","4 ದಿನಗಳ ಪ್ರವಾಸ"]));
+  const idx = Math.max(0,days.findIndex((_,i)=>String(i+1)===params.get("day")));
+  const start = validDate(params.get("start") ?? "");
+  const date = (i:number) => start ? new Date(Date.parse(start+"T00:00:00Z")+i*86400000) : null;
+  const stamp = (i:number) => date(i)?.toLocaleDateString(locale,{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}) ?? "";
+  const label = (i:number) => t([`Day ${i+1}`,`${i+1}వ రోజు`,`ದಿನ ${i+1}`]);
+  const stops = days.flatMap(d=>d.stops);
+  const raw = params.get("plan") ?? "";
+  const plan = raw.length===stops.length && /^[01]+$/.test(raw) && days.every(d=>d.stops.some(s=>raw[stops.indexOf(s)]==="1")) ? raw : stops.map(s=>s.optional?"0":"1").join("");
+  const active = (s:typeof stops[number])=>plan[stops.indexOf(s)]==="1";
+  const url = new URLSearchParams({trip:"hyderabad",day:String(idx+1),plan});
+  if(start) url.set("start",start);
+  const change = (key:string,value:string) => {
+    const next = new URLSearchParams(url);
+    if(value) next.set(key,value); else next.delete(key);
+    if(params.has("lang")) next.set("lang",lang);
+    setParams(next,{replace:true,preventScrollReset:true});
+  };
+  const day = days[idx];
+  const [swipe,setSwipe] = useState<[number,number]>();
+  const chooseDay = (i:number) => {
+    if (!days[i]) return;
+    change("day",String(i+1));
+    setEditing(false);
+  };
+  const [editing,setEditing] = useState(false);
+  const selected = day.stops.filter(active);
+  const closed = t(["Closed on Fridays","శుక్రవారం మూసివేత","ಶುಕ್ರವಾರ ಮುಚ್ಚಿರುತ್ತದೆ"]);
+  const friday = (i:number) => date(i)?.getUTCDay()===5;
+  const message = ["*"+city+"*",...days.map((d,i)=>[
+    "*"+label(i)+" "+stamp(i)+" · "+t(d.title)+"*",
+    ...d.stops.filter(active).map(s=>"• "+t(periods[s.period])+" · "+t(s.name)+(s.fridayClosed && friday(i)?" — "+closed:""))
+  ].join("\n"))].join("\n\n");
+
+  return <div className="wrap hyd">
+    <Link className="hyd-back" to="/journey">← {t(["Journey planner","ప్రయాణ ప్రణాళిక","ಪ್ರಯಾಣ ಯೋಜನೆ"])}</Link>
+    <section className="hyd-hero">
+      <Skyline/>
+      <div><span>{t(["4 DAYS  /  CITY GUIDE","4 రోజులు  /  నగర గైడ్","4 ದಿನಗಳು  /  ನಗರ ಮಾರ್ಗದರ್ಶಿ"])}</span>
+        <h1>{city}</h1>
+        <label>{t(["Start date","ప్రారంభ తేదీ","ಆರಂಭದ ದಿನಾಂಕ"])}
+          <input type="date" value={start} onChange={e=>change("start",validDate(e.target.value))}/></label>
+      </div>
+    </section>
+    <nav className="hyd-days" aria-label={city}>
+      {days.map((d,i)=><button key={i} aria-pressed={idx===i} onClick={()=>chooseDay(i)}>
+        <b>{label(i)}</b>{t(d.short)}{start && <small>{stamp(i)}</small>}
+      </button>)}
+    </nav>
+    <section className="hyd-board"
+      onTouchStart={e=>{const point=e.touches[0];setSwipe(e.touches.length===1 && !(e.target as Element).closest("button,input,a,summary") ? [point.clientX,point.clientY] : undefined);}}
+      onTouchEnd={e=>{
+        if (!swipe || editing || e.touches.length) return;
+        const dx=e.changedTouches[0].clientX-swipe[0], dy=e.changedTouches[0].clientY-swipe[1];
+        if (Math.abs(dx)>70 && Math.abs(dx)>2*Math.abs(dy)) chooseDay(idx+(dx<0?1:-1));
+        setSwipe(undefined);
+      }}>
+      <div className="hyd-top"><h2>{t(day.title)}</h2>
+        <button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Edit stops","మార్చండి","ಬದಲಿಸಿ"])}</button></div>
+      <p>{t(day.tip)}</p>
+      {idx===2 && <CabCheck t={t}/>}
+      <ol className="hyd-list">
+        {(editing?day.stops:selected).map((s,n)=>{
+          const index=stops.indexOf(s);
+          const map="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(s.query ?? s.name[0]+", Hyderabad, Telangana");
+          return <li key={index}>
+            {editing?<input type="checkbox" aria-label={t(s.name)} checked={active(s)} disabled={active(s)&&selected.length===1}
+              onChange={()=>change("plan",plan.slice(0,index)+(active(s)?"0":"1")+plan.slice(index+1))}/>:<b>{n+1}</b>}
+            <div><small>{t(periods[s.period])}</small><strong>{t(s.name)}</strong>
+              {s.fridayClosed && friday(idx) && <em>{closed}</em>}
+              {s.source && <a href={s.source} target="_blank" rel="noreferrer">{t(["Visitor info","సందర్శన వివరాలు","ಭೇಟಿ ಮಾಹಿತಿ"])} ↗</a>}
+            </div>
+            <a href={map} target="_blank" rel="noreferrer" aria-label={t(s.name)+" · Maps"}>{t(["Map","మ్యాప్","ನಕ್ಷೆ"])} ↗</a>
+          </li>;
+        })}
+      </ol>
+      <div className="hyd-foot"><ShareButton text={message} path={"/journey?"+url.toString()}/>
+        <button onClick={()=>{change("plan","");setEditing(false);}}>{t(["Reset stops","మళ్లీ మొదటిలా","ಮರುಹೊಂದಿಸಿ"])}</button></div>
+    </section>
+  </div>;
+}

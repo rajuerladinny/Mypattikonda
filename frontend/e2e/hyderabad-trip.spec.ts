@@ -1,0 +1,54 @@
+import { test, expect } from "@playwright/test";
+
+test.use({viewport:{width:390,height:980},reducedMotion:"reduce"});
+test("Hyderabad day edits survive reload and WhatsApp carries just the selected plan",async ({page})=>{
+  await page.goto("/journey?lang=en");
+  await page.locator('a[href*="trip=hyderabad"]').first().click();
+  const trip=page.locator(".hyd");
+  await expect(trip.locator("h1")).toHaveText("Hyderabad");
+  await trip.locator("input[type=date]").fill("2027-01-05");
+  await expect(trip.locator(".hyd-days small")).toHaveCount(4);
+  await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await trip.screenshot({path:"search-previews/Hyderabad-city.png",scale:"css",animations:"disabled"});
+  await trip.locator(".hyd-days button").nth(1).click();
+  await expect(trip.locator(".hyd-list")).toContainText("Sanghi Temple");
+  await trip.locator(".hyd-days button").nth(2).click();
+  await trip.getByRole("button",{name:"Edit stops"}).click();
+  await trip.getByRole("checkbox",{name:"Surendrapuri"}).check();
+  await trip.getByRole("button",{name:"Done"}).click();
+  await page.reload();
+  await expect(trip.locator(".hyd-list li")).toHaveCount(3);
+  await trip.locator(".hyd-cab summary").click();
+  await trip.getByLabel("Included (km)").fill("250");
+  await trip.getByLabel("Round trip (km)").fill("225");
+  await expect(trip.locator("output")).toHaveText("25 km remaining");
+  await trip.getByLabel("Round trip (km)").fill("260");
+  await expect(trip.locator("output")).toHaveText("10 km over the limit");
+  const share = new URL((await trip.locator('a[href^="https://wa.me/"]').getAttribute("href"))!);
+  const message=share.searchParams.get("text")!;
+  for(const text of ["Lake Front Park","Ramoji Film City","Surendrapuri","Swarnagiri","Koti","Closed on Fridays"]) expect(message).toContain(text);
+  expect(message).not.toContain("260");
+  expect(message).not.toContain("Durgam Cheruvu");
+  await page.goto(message.split("\n").at(-1)!);
+  await expect(trip.locator(".hyd-list")).toContainText("Surendrapuri");
+  await trip.locator(".hyd-days button").last().click();
+  await expect(trip.locator("em")).toHaveText("Closed on Fridays");
+  await trip.getByRole("button",{name:"Reset stops"}).click();
+  await trip.locator(".hyd-days button").nth(2).click();
+  await expect(trip.locator(".hyd-list li")).toHaveCount(2);
+});
+
+test("Telugu temple circuit and Kannada deep links fit a narrow screen",async ({page})=>{
+  await page.emulateMedia({colorScheme:"dark"});
+  await page.goto("/journey?trip=hyderabad&day=3&plan=bad&lang=te");
+  const trip=page.locator(".hyd");
+  await expect(trip.locator(".hyd-list")).toContainText("యాదాద్రి");
+  await expect(trip.locator('.hyd-list a[href*="google.com/maps"]')).toHaveCount(2);
+  await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await trip.screenshot({path:"search-previews/Hyderabad-temples.png",scale:"css",animations:"disabled"});
+  await page.setViewportSize({width:360,height:800});
+  await page.goto("/bengaluru/journey?trip=hyderabad&day=4&lang=kn");
+  await expect(trip.locator("h1")).toHaveText("ಹೈದರಾಬಾದ್");
+  await expect(trip.locator(".hyd-list")).toContainText("ಚಾರ್ಮಿನಾರ್");
+  expect(await trip.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+});

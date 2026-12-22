@@ -85,6 +85,8 @@ Exit when stale stock requires confirmation, incompatible pack sizes are flagged
 
 ### M9 · Travel and pilgrimage planning
 
+- [x] Hyderabad four-day planner in Journey. Choose stops, share a dated plan, check the palace closure and compare entered cab distances. Device review remains open.
+
 - [x] Combine journey and pilgrimage guides with official notices, travel times, family preferences, weather, lodging links, dated cost estimates and shareable itineraries.
 - [x] Start with Tirumala, Srisailam, Mantralayam and Yaganti.
 - [x] Review sources for Ahobilam, Mahanandi, Lepakshi, Kanipakam, Srikalahasti and Arunachalam before adding each.

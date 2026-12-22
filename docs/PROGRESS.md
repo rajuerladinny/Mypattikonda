@@ -1551,3 +1551,9 @@ These replace the figures first published with PR #306. That script stopped earl
 - The sitemap needs no work: it lists every open town by itself.
 - Google decides when to look again and what to show; an icon can take weeks.
 - [ ] Owner: in Search Console, check that `https://mana-ooru.com/sitemap.xml` is submitted, and press "Request indexing" for the home page and each new town.
+
+## 22 December 2026 · Hyderabad planner in review
+
+- M9 extension at `/journey?trip=hyderabad`. The four-day plan covers the city and lake, Sanghi and Ramoji, the Yadadri circuit, and Old City shopping. Optional stops and date choices travel in the shared link. Cab inputs stay out of it.
+- [Chowmahalla visitor information](https://www.chowmahalla.in/visit/) lists Friday closure. [Ramoji Film City](https://www.ramojifilmcity.com/) links to current admission information. Checked 22 December 2026. No live admission, fares or travel times are promised.
+- Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.

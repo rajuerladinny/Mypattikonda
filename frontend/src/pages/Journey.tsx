@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { loadJourneyPlanner, type PlaceHit, type Planner, type Trip } from "../components/journey";
 import { useLang } from "../i18n";
@@ -100,7 +100,16 @@ function TripCard({ trip, first }: { trip: Trip; first: boolean }) {
   );
 }
 
+const Hyderabad = lazy(() => import("./Hyderabad"));
+
 export function Journey() {
+  const [sp] = useSearchParams();
+  return sp.get("trip") === "hyderabad"
+    ? <Suspense fallback={<div className="wrap skeleton" aria-busy="true" style={{height:300}} />}><Hyderabad /></Suspense>
+    : <TransitJourney />;
+}
+
+function TransitJourney() {
   const { T } = useSay();
   useTitle(T(["Plan a journey by bus and train", "బస్సు, రైలు ప్రయాణ ప్రణాళిక", "ಬಸ್, ರೈಲು ಪ್ರಯಾಣ ಯೋಜನೆ"]));
   const [sp, setSp] = useSearchParams();
@@ -122,6 +131,9 @@ export function Journey() {
       <p className="muted">{T(["Buses and trains from every town on the site, with where to change. It works on your phone, even with no signal once loaded.",
         "సైట్‌లోని అన్ని ఊళ్ల బస్సులు, రైళ్లు, ఎక్కడ మారాలో సహా. ఒకసారి తెరిచాక సిగ్నల్ లేకపోయినా మీ ఫోన్‌లోనే పనిచేస్తుంది.",
         "ಸೈಟ್‌ನ ಎಲ್ಲಾ ಊರುಗಳ ಬಸ್, ರೈಲುಗಳು, ಎಲ್ಲಿ ಬದಲಿಸಬೇಕು ಎಂಬುದರೊಂದಿಗೆ. ಒಮ್ಮೆ ತೆರೆದ ನಂತರ ಸಿಗ್ನಲ್ ಇಲ್ಲದಿದ್ದರೂ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ."])}</p>
+      <Link to="/journey?trip=hyderabad" className="btn btn-secondary mb-4">
+        {T(["Hyderabad · 4-day trip planner", "హైదరాబాద్ · 4 రోజుల ప్రణాళిక", "ಹೈದರಾಬಾದ್ · 4 ದಿನಗಳ ಯೋಜನೆ"])} →
+      </Link>
       {q.isLoading && <div className="skeleton" style={{ height: 220 }} aria-hidden="true" />}
       {q.isError && <p className="notice" role="alert">{T(["The planner couldn't load. Check your connection and try again.", "ప్లానర్ లోడ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.", "ಯೋಜಕ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."])}</p>}
       {planner && (
