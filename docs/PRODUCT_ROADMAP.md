@@ -24,7 +24,7 @@ Exit when a failed restore cannot pass, a good restore is usable by the app, and
 - [x] **M2.2a** Share category keywords, natural phrases and spelling variants across city and bundled neighbourhood results.
 - [x] **M2.2b** Filter places by known opening hours, prefer category matches and suppress repeat listings across search sections.
 - [x] **M2.2c** Share known Bengaluru business aliases, check corrected pins around the 3 km Kodigehalli boundary and read explicit Monday–Sunday AM/PM hours. Additional schedules require source data.
-- [ ] Support English, Telugu, Kannada, spelling variants, transliteration, recent queries on device and natural phrases. Offer 1, 2, 3, 5 and 10 km filters, known opening hours and useful alternatives for empty results.
+- [x] Support English, Telugu, Kannada, spelling variants, transliteration, recent queries on device and natural phrases. Offer 1, 2, 3, 5 and 10 km filters, known opening hours and useful alternatives for empty results.
 
 Exit when the same place resolves from search and nearby in each city fixture. Test the Kodigehalli boundary, duplicate names, widening radii, unknown hours, offline mode and zero results. Draft city fixtures stay out of public discovery.
 
@@ -142,6 +142,6 @@ Exit when canonical URLs resolve, drafts stay excluded and shared links retain t
 
 ### M16 · Security and privacy review
 
-- [ ] Audit permissions, abuse controls, consent, retention, account deletion and incident handling across roles and towns.
+- [x] Audit permissions, abuse controls, consent, retention, account deletion and incident handling across roles and towns.
 
 Exit when automated tests cover cross-town isolation and sensitive actions, and a recovery exercise has a recorded outcome.

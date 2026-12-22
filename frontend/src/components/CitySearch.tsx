@@ -8,7 +8,7 @@ import { hasPosition, HERE_ID, inCity, useMyApartment } from "./myApartment";
 import { alreadyShown, type SearchPoint } from "./searchPlaces";
 import { openLabel } from "./openingHours";
 
-type Hit = { hours?: string; id: string; name: string; category: string; area: string; lat: number; lon: number; metres: number | null };
+type Hit = { hours?: string; similar?: boolean; id: string; name: string; category: string; area: string; lat: number; lon: number; metres: number | null };
 type Props = { queryKey: string; q: string; shown: SearchPoint[]; openOnly: boolean; onEmpty: (key: string | null) => void };
 
 export default function CitySearch({ queryKey, q, shown, openOnly, onEmpty }: Props) {
@@ -56,7 +56,10 @@ export default function CitySearch({ queryKey, q, shown, openOnly, onEmpty }: Pr
         shown.length ? tr("No additional matches.", "మరిన్ని ఫలితాలు లేవు.", "ಹೆಚ್ಚುವರಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ.") :
         tr("No city matches.", "నగరంలో ఫలితాలు లేవు.", "ನಗರದಲ್ಲಿ ಫಲಿತಾಂಶಗಳಿಲ್ಲ.")}
     </div>
+    {km > 0 && !openOnly && results.isSuccess && !matches.length && <p><button type="button" className="btn btn-primary" onClick={() => setRadius(0)}>
+      {tr("Search all areas", "అన్ని ప్రాంతాల్లో వెతకండి", "ಎಲ್ಲ ಪ್ರದೇಶಗಳಲ್ಲಿ ಹುಡುಕಿ")}</button></p>}
     {items.length > 0 && <>
+      {items[0].similar && <p className="m-0 mb-2"><strong>{tr("No exact match. These names sound similar:", "సరిగ్గా అదే పేరు దొరకలేదు. ఇలా వినిపించే పేర్లు:", "ಅದೇ ಹೆಸರು ಸಿಗಲಿಲ್ಲ. ಹೀಗೆ ಕೇಳಿಸುವ ಹೆಸರುಗಳು:")}</strong></p>}
       <ul className="route-list">
         {items.map(row => <li key={row.id}><a href={`https://www.google.com/maps/search/?api=1&query=${row.lat},${row.lon}`}
           target="_blank" rel="noopener noreferrer" className="flex flex-wrap items-center justify-between gap-2 p-3">

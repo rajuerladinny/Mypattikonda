@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
+import { clearSearches, hasRecentSearches } from "../components/recentSearches";
 import { forgetLocation, remembersLocation } from "../components/savedLocation";
 import { useWords } from "../components/stockText";
 import { currentPush, pushSupported, stopPush } from "../push";
@@ -47,6 +48,7 @@ function OnThisPhone() {
   const { w } = useWords();
   const [alerts, setAlerts] = useState<"none" | "on" | "off">("none");
   const [place, setPlace] = useState<"none" | "on" | "off">(() => (remembersLocation() ? "on" : "none"));
+  const [searches, setSearches] = useState<"none" | "on" | "off">(() => (hasRecentSearches() ? "on" : "none"));
   useEffect(() => { if (pushSupported()) currentPush().then((s) => { if (s) setAlerts("on"); }).catch(() => undefined); }, []);
   const stop = useMutation({ mutationFn: stopPush, onSuccess: () => setAlerts("off") });
   return (
@@ -60,6 +62,10 @@ function OnThisPhone() {
         : place === "on" ? <>{w("This phone remembers your location for nearby lists.", "దగ్గరి జాబితాల కోసం ఈ ఫోన్ మీ లొకేషన్ గుర్తుంచుకుంది.", "ಹತ್ತಿರದ ಪಟ್ಟಿಗಳಿಗಾಗಿ ಈ ಫೋನ್ ನಿಮ್ಮ ಸ್ಥಳ ನೆನಪಿಟ್ಟುಕೊಂಡಿದೆ.")}{" "}
           <button type="button" className="btn btn-quiet btn-small" onClick={() => { forgetLocation(); setPlace("off"); }}>{w("Forget my location", "నా లొకేషన్ మర్చిపోండి", "ನನ್ನ ಸ್ಥಳ ಮರೆತುಬಿಡಿ")}</button></>
           : w("This phone doesn't remember your location.", "ఈ ఫోన్ మీ లొకేషన్ గుర్తుంచుకోలేదు.", "ಈ ಫೋನ್ ನಿಮ್ಮ ಸ್ಥಳ ನೆನಪಿಟ್ಟುಕೊಂಡಿಲ್ಲ.")}</p>
+      <p>🔎 {searches === "off" ? <span role="status">{w("Your recent searches are cleared.", "మీ పాత శోధనలు తీసేశాం.", "ನಿಮ್ಮ ಹಿಂದಿನ ಹುಡುಕಾಟಗಳನ್ನು ಅಳಿಸಿದ್ದೇವೆ.")}</span>
+        : searches === "on" ? <>{w("This phone remembers your last few searches.", "ఈ ఫోన్ మీ చివరి కొన్ని శోధనలు గుర్తుంచుకుంది.", "ಈ ಫೋನ್ ನಿಮ್ಮ ಕೊನೆಯ ಕೆಲವು ಹುಡುಕಾಟ ನೆನಪಿಟ್ಟುಕೊಂಡಿದೆ.")}{" "}
+          <button type="button" className="btn btn-quiet btn-small" onClick={() => { clearSearches(); setSearches("off"); }}>{w("Clear my searches", "నా శోధనలు తీసేయండి", "ನನ್ನ ಹುಡುಕಾಟ ಅಳಿಸಿ")}</button></>
+          : w("This phone doesn't remember any searches.", "ఈ ఫోన్ శోధనలేవీ గుర్తుంచుకోలేదు.", "ಈ ಫೋನ್ ಯಾವುದೇ ಹುಡುಕಾಟ ನೆನಪಿಟ್ಟುಕೊಂಡಿಲ್ಲ.")}</p>
       <p className="small muted mb-0">{w("To stop the site asking for your location or sending alerts at all, block them for this site in your browser's settings.",
         "సైట్ మీ లొకేషన్ అడగకుండా, అలర్ట్స్ పంపకుండా పూర్తిగా ఆపడానికి, బ్రౌజర్ సెట్టింగ్స్‌లో ఈ సైట్‌కు వాటిని బ్లాక్ చేయండి.",
         "ಸೈಟ್ ನಿಮ್ಮ ಸ್ಥಳ ಕೇಳದಂತೆ, ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸದಂತೆ ಪೂರ್ತಿ ನಿಲ್ಲಿಸಲು, ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಈ ಸೈಟ್‌ಗೆ ಅವನ್ನು ಬ್ಲಾಕ್ ಮಾಡಿ.")}</p>

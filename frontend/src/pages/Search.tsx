@@ -16,6 +16,10 @@ import { useTitle } from "../util";
 
 const CitySearch = lazy(withArea(() => import("../components/CitySearch")));
 
+// Searches that find something in every city, for when a search finds nothing. [icon, English, Telugu, Kannada]
+const COMMON = [["💊", "Medical shop", "మందుల షాపు", "ಔಷಧಿ"], ["🏥", "Hospital", "ఆసుపత్రి", "ಆಸ್ಪತ್ರೆ"], ["🛒", "Grocery", "కిరాణా", "ದಿನಸಿ"],
+  ["🍽️", "Restaurant", "హోటల్", "ಹೋಟೆಲ್"], ["🏫", "School", "స్కూల్", "ಶಾಲೆ"], ["🛕", "Temple", "గుడి", "ದೇವಸ್ಥಾನ"]] as const;
+
 const ManaAI = lazy(withArea(() => import("./ManaAI")));
 
 export function Search() {
@@ -97,6 +101,13 @@ function DirectorySearch() {
                 {close.map((h) => <li key={h.url + h.name}><Link to={h.url}>{h.icon} {h.name}</Link>{h.sub && <span className="small muted"> · {h.sub}</span>}</li>)}
               </ul>
             </>)}
+          {city && <>
+            <p className="mb-1"><strong>{lang === "kn" ? "ಇವುಗಳನ್ನು ಹುಡುಕಿ ನೋಡಿ" : pick("Try one of these", "వీటిని వెతికి చూడండి")}</strong></p>
+            <p className="m-0 mb-3 flex flex-wrap gap-2">{COMMON.map(([icon, en, te, kn]) => {
+              const word = lang === "te" ? te : lang === "kn" ? kn : en;
+              return <Link key={en} className="btn btn-secondary btn-small" to={`/search?q=${encodeURIComponent(word)}`}>{icon} {word}</Link>;
+            })}</p>
+          </>}
           <p className="m-0"><Link className="btn btn-secondary" to={`/add-place?name=${encodeURIComponent(q)}`}>➕ {lang === "kn" ? "ಈ ಅಂಗಡಿ ಅಥವಾ ಸೇವೆಯನ್ನು ಸೇರಿಸಿ" : pick("Add this shop or service", "ఈ దుకాణం లేదా సేవను చేర్చండి")}</Link></p>
           <p className="small muted" style={{ marginBottom: 0 }}><Link to="/contact?type=new_listing">{t("search.suggest")}</Link></p>
         </div>

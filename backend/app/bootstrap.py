@@ -32,6 +32,8 @@ def run() -> list[str]:
         done += [f"photo {line}" for line in repo_photos.sync(db)]
         done += area_places.sync(db)
         done += area_places.sync_city(db)
+        if n := area_places.fill_keys(db):
+            done.append(f"search: {n} names spelled by sound")
         gone = retention.run(db)
         if any(gone.values()):
             done.append("retention: deleted " + ", ".join(f"{n} {k}" for k, n in gone.items() if n))

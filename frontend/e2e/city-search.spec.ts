@@ -134,3 +134,77 @@ test("phone previews of published search controls and local matches", async ({ p
     await page.screenshot({ path: "search-previews/" + file + ".png", animations: "disabled", scale: "css" });
   }
 });
+
+const publishedCity = (page: import("@playwright/test").Page) => page.route("**/api/location", async route => {
+  const original = await route.fetch();
+  await route.fulfill({ json: { ...await original.json(), status: "published" } });
+});
+
+test("recent searches stay on the phone and can be cleared", async ({ page }) => {
+  await page.goto("/bengaluru/search?lang=en");
+  const form = page.getByRole("main").getByRole("search");
+  const box = form.getByRole("combobox");
+  const button = form.getByRole("button", { name: "Search", exact: true });
+  for (const q of ["Bakery", "Khaaja Chowk", "bakery", "9876543210"]) {
+    await box.fill(q);
+    await button.click();
+    await expect(page).toHaveURL(new RegExp("q=" + q.replace(" ", "(%20|\\+)")));
+  }
+  await box.fill("");
+  await box.focus();
+  const list = page.getByRole("listbox", { name: "Recent searches" });
+  await expect(list.getByRole("option")).toHaveText([/bakery/, /Khaaja Chowk/, /Clear recent searches/]); // no repeat, no phone number
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/q=Khaaja/);
+  // Another town keeps its own list.
+  await page.goto("/search?lang=en");
+  await box.focus();
+  await expect(list).toHaveCount(0);
+  await page.goto("/bengaluru/search?lang=en");
+  await box.focus();
+  await list.getByRole("option", { name: "Clear recent searches" }).click();
+  await expect(list).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("mana-ooru-recent")))).toEqual([]);
+  await box.fill("Bakery");
+  await button.click();
+  await page.goto("/bengaluru/delete-my-data?lang=en");
+  await page.getByRole("button", { name: "Clear my searches" }).click();
+  await expect(page.getByText("Your recent searches are cleared.")).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("mana-ooru-recent")))).toEqual([]);
+});
+
+test("similar names say so, and an empty search offers a way on", async ({ page }) => {
+  await publishedCity(page);
+  await page.route("**/api/city-search", route => {
+    const { q, km } = route.request().postDataJSON();
+    const hit = { id: "a", name: "Apollo Fixture", category: "Pharmacies", area: "Example", lat: 13.02, lon: 77.73, metres: null, similar: true };
+    return route.fulfill({ json: { items: q === "apolo" && !km ? [hit] : [] } });
+  });
+  await page.goto("/bengaluru/search?q=apolo&lang=en");
+  const city = page.getByTestId("city-search");
+  await expect(city).toContainText("These names sound similar");
+  await city.getByRole("button", { name: "2 km", exact: true }).click();
+  await city.getByRole("button", { name: "Search all areas" }).click();
+  await expect(city).toContainText("Apollo Fixture");
+  await page.goto("/bengaluru/search?q=zzqqxx&lang=en");
+  await page.getByRole("link", { name: "Medical shop" }).click();
+  await expect(page).toHaveURL(/q=Medical%20shop/);
+  await expect(page.getByTestId("kodigehalli-hits").getByRole("link").first()).toBeVisible();
+});
+
+test("without a connection the bundled places still come up", async ({ page }) => {
+  await publishedCity(page);
+  await page.route("**/api/city-search", route => route.abort("internetdisconnected"));
+  await page.goto("/bengaluru/search?q=Khaaja+Chowk&lang=en");
+  await expect(page.getByTestId("kodigehalli-hits")).toContainText("Khaaja Chowk");
+  await expect(page.getByTestId("city-search")).toContainText("City search unavailable");
+});
+
+test("the phone reads everyday words like the server", () => {
+  const row = { name: "Blue", area: "Hoodi", category: "pharmacies" };
+  for (const query of ["mandula dukanam", "medicalshop", "where can i buy medicines", "ಔಷಧಿ ಅಂಗಡಿ"]) expect(placeMatcher(query)(row), query).toBe(true);
+  expect(placeMatcher("barber shop")({ ...row, category: "salons" })).toBe(true);
+  expect(placeMatcher("blue shop")({ ...row, name: "Blue Shop" })).toBe(true);
+});

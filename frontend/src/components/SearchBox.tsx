@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLang } from "../i18n";
 import { useSections } from "../sections";
+import { useOoru } from "../ooru";
+import { clearSearches, recentSearches, rememberSearch } from "./recentSearches";
 import { useSmartSearch } from "./smartSearch";
 
 // Browser speech recognition (Chrome on Android supports Telugu). Not in TypeScript's DOM types.
@@ -15,6 +17,8 @@ const SpeechRec: (new () => Recognition) | undefined = typeof window !== "undefi
 
 export function SearchBox({ initial = "", autoFocus = false, variant = "default", onAsk, prompt, action }: { onAsk?: (value: string) => void; prompt?: string; action?: string; initial?: string; autoFocus?: boolean; variant?: "default" | "hero" | "compact" }) {
   const { t, lang } = useLang();
+  const { town } = useOoru();
+  const w = (en: string, te: string, kn: string) => (lang === "te" ? te : lang === "kn" ? kn : en);
   const [q, setQ] = useState(initial);
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
@@ -24,7 +28,12 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
   const [active, setActive] = useState(-1);
   const { has } = useSections();
   const smart = useSmartSearch(used && !onAsk, has, lang);
-  const hits = !onAsk && open ? smart.suggest(q, 6) : [];
+  // An empty box offers what was typed before on this phone, and a way to clear it.
+  const recent = !onAsk && open && !q.trim() ? recentSearches(town.slug) : [];
+  const hits: { name: string; url: string; icon: string; sub?: string; clear?: boolean }[] = recent.length
+    ? [...recent.map((r) => ({ name: r, url: `/search?q=${encodeURIComponent(r)}`, icon: "🕘" })),
+      { name: w("Clear recent searches", "పాత శోధనలు తీసేయండి", "ಹಿಂದಿನ ಹುಡುಕಾಟ ಅಳಿಸಿ"), url: "", icon: "✕", clear: true }]
+    : !onAsk && open ? smart.suggest(q, 6) : [];
   const rec = useRef<Recognition | null>(null);
   useEffect(() => () => rec.current?.abort(), []);
 
@@ -40,6 +49,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
       if (said) {
         setQ(said);
         if (onAsk) { onAsk(said); return; }
+        rememberSearch(town.slug, said);
         navigate(`/search?q=${encodeURIComponent(said)}`);
       }
     };
@@ -56,13 +66,20 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     setQ(initial);
   }, [initial]);
 
-  const go = (url: string) => { setOpen(false); setActive(-1); navigate(url); };
+  const choose = (h: (typeof hits)[number]) => {
+    setOpen(false);
+    setActive(-1);
+    if (h.clear) { clearSearches(town.slug); return; }
+    rememberSearch(town.slug, recent.length ? h.name : q); // a suggestion: what was typed, not the place opened
+    navigate(h.url);
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (active >= 0 && hits[active]) { go(hits[active].url); return; }
+    if (active >= 0 && hits[active]) { choose(hits[active]); return; }
     setOpen(false);
     const term = q.trim();
     if (onAsk) { if (term) onAsk(term); return; }
+    rememberSearch(town.slug, term);
     navigate(term ? `/search?q=${encodeURIComponent(term)}` : "/search");
   };
 
@@ -93,10 +110,10 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
         <button className="btn" type="submit">{action ?? t("search.button")}</button>
       </div>
       {hits.length > 0 && (
-        <ul id={`${id}-sugg`} role="listbox" aria-label={t("search.label")} className="search-suggest">
+        <ul id={`${id}-sugg`} role="listbox" aria-label={recent.length ? w("Recent searches", "ఇటీవలి శోధనలు", "ಇತ್ತೀಚಿನ ಹುಡುಕಾಟಗಳು") : t("search.label")} className="search-suggest">
           {hits.map((h, i) => (
             <li key={h.url + h.name} id={`${id}-s${i}`} role="option" aria-selected={i === active}
-              onMouseDown={(e) => { e.preventDefault(); go(h.url); }}>
+              onMouseDown={(e) => { e.preventDefault(); choose(h); }}>
               <span aria-hidden="true">{h.icon}</span>
               <span className="min-w-0"><span className="block truncate">{h.name}</span>{h.sub && <span className="block truncate small muted">{h.sub}</span>}</span>
             </li>))}

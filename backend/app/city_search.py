@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
-from . import area_places, locations, place_aliases
+from . import area_places, locations, place_aliases, soundkey
 from .models import AreaPlace, ShopPosition
 
 
@@ -38,7 +38,12 @@ def keywords(term: str) -> list[str]:
         padded = padded.replace(f" {phrase} ", " ")
     for phrase, key in VOCAB["phrases"].items():
         padded = padded.replace(f" {phrase} ", f" {key} ")
-    return list(dict.fromkeys(padded.split()))
+    words = list(dict.fromkeys(padded.split()))
+    # "barber shop", "mandula dukanam": the word for shop says nothing once another word names the kind of place.
+    known = {w for keys in VOCAB["categories"].values() for w in keys}
+    if any(w in known for w in words):
+        words = [w for w in words if w not in VOCAB["shop"]] or words
+    return words
 
 
 def _close(word: str, key: str) -> bool:
@@ -77,7 +82,21 @@ def _posted_hours() -> dict[str, str]:
 BENGALURU_HOURS = _posted_hours()
 
 
+def _sounds(a, word: str):
+    """The name has a word that sounds like this one, or starts like it. None for a word too short to tell."""
+    k = soundkey.key(word)
+    if len(k.replace(" ", "")) < 3:
+        return None
+    names = " " + func.coalesce(a.name_key, "") + " "
+    return names.contains(f" {k}" if len(k) >= 4 else f" {k} ", autoescape=True)
+
+
 def search(db: Session, query: CityQuery) -> list[dict]:
+    """Names, areas and kinds as they are spelled. Only when that finds nothing, names that sound alike ("similar")."""
+    return _search(db, query) or [r | {"similar": True} for r in _search(db, query, by_sound=True)]
+
+
+def _search(db: Session, query: CityQuery, by_sound: bool = False) -> list[dict]:
     town = locations.here()
     if town.kind != "city" or town.status != "published":
         return []
@@ -91,6 +110,9 @@ def search(db: Session, query: CityQuery) -> list[dict]:
             local = loc.get("name_local") or loc.get("name_kn")
             if local and local in term.split():
                 term = term.replace(local, loc["name"].casefold())
+    elif by_sound:  # "ameerpeta" for Ameerpet
+        heard = {soundkey.key(loc["name"]): loc["name"].casefold() for loc in (area_places.city_of(town.slug) or {}).get("localities", [])}
+        term = " ".join(heard.get(soundkey.key(w), w) if len(w) >= 5 else w for w in term.split())
     words = keywords(term)
     if sum(c.isalnum() for word in words for c in word) < 2:
         return []
@@ -113,19 +135,24 @@ def search(db: Session, query: CityQuery) -> list[dict]:
         cats = categories(word) if len(word) > 1 else []
         if cats:
             category_hits.append(a.category.in_(cats))
-        word_hits.append(or_(func.lower(a.name).contains(word, autoescape=True),
-                              func.lower(a.locality).contains(word, autoescape=True),
-                              func.lower(a.type).contains(word, autoescape=True),
-                              a.category.in_(cats)))
+        hits = [func.lower(a.name).contains(word, autoescape=True), func.lower(a.locality).contains(word, autoescape=True),
+                func.lower(a.type).contains(word, autoescape=True), a.category.in_(cats)]
+        if by_sound and (heard_name := _sounds(a, word)) is not None:
+            hits.append(heard_name)
+        word_hits.append(or_(*hits))
     aliases = place_aliases.names(town.slug, term)
     match = and_(*word_hits)
     conditions.append(or_(match, func.lower(a.name).in_(aliases)) if aliases else match)
     rank = case((func.lower(a.name) == term, 0),
-                (func.lower(a.name).startswith(term, autoescape=True), 1), else_=2)
+                (func.lower(a.name).startswith(term + " ", autoescape=True), 1), else_=2)
     order = [rank]
     # Prefer category matches over incidental words, e.g. pharmacy before college of pharmacy.
     if category_hits:
         order.append(case((and_(*category_hits), 0), else_=1))
+    # Then names that begin with what was typed, half a word too: "ratna" for Ratnadeep, but not "atm" for Atma.
+    order.append(case((func.lower(a.name).startswith(term, autoescape=True), 0), else_=1))
+    if query.lat is None:
+        order.append(case((func.lower(a.name).contains(term, autoescape=True), 0), else_=1))
     if query.lat is not None:
         # Haversine's intermediate value is monotone in distance. Filter before limiting.
         h = (func.power(func.sin(func.radians(lat - query.lat) / 2), 2) +
