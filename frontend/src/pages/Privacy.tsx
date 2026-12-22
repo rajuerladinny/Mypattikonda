@@ -7,7 +7,7 @@ import { formatDate, useTitle } from "../util";
 
 const UPDATED = "2026-12-22";
 
-type Retention = { rules: { key: string; days: number; what_en: string; what_kn: string; what_te: string; why_en: string; why_kn: string; why_te: string }[]; runs_every_hours: number };
+type Retention = { rules: { key: string; days: number; after?: boolean; what_en: string; what_kn: string; what_te: string; why_en: string; why_kn: string; why_te: string }[]; runs_every_hours: number };
 
 export function Privacy() {
   const { t, locale, pick } = useLang();
@@ -48,7 +48,8 @@ export function Privacy() {
         "మీరు పంపే కొన్ని వివరాలు కొద్దికాలం మాత్రమే అవసరం. ప్రతి కొన్ని గంటలకు ఒకసారి తనంతట తానే నడిచే శుభ్రపరిచే పని, గడువు ముగిసినవాటిని తొలగిస్తుంది. ఎవరూ గుర్తుపెట్టుకోవాల్సిన అవసరం లేదు.",
         "ನೀವು ಕಳುಹಿಸುವ ಕೆಲವು ವಿವರಗಳು ಸ್ವಲ್ಪ ಕಾಲ ಮಾತ್ರ ಬೇಕು. ಕೆಲವು ಗಂಟೆಗಳಿಗೊಮ್ಮೆ ತಾನಾಗಿಯೇ ನಡೆಯುವ ಸ್ವಚ್ಛತಾ ಕೆಲಸ, ಅವಧಿ ಮುಗಿದವನ್ನು ಅಳಿಸುತ್ತದೆ. ಯಾರೂ ನೆನಪಿಟ್ಟುಕೊಳ್ಳಬೇಕಿಲ್ಲ.")}</p>
       {kept.data ? <ul className="kept-list" data-testid="privacy-retention">{kept.data.rules.map((r) => (
-        <li key={r.key}><strong>{say(`Deleted within ${r.days} days`, `${r.days} రోజుల్లో తొలగింపు`, `${r.days} ದಿನಗಳೊಳಗೆ ಅಳಿಸಲಾಗುತ್ತದೆ`)}</strong>
+        <li key={r.key}><strong>{r.after ? say(`Deleted after ${r.days} days`, `${r.days} రోజుల తర్వాత తొలగింపు`, `${r.days} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ`)
+          : say(`Deleted within ${r.days} days`, `${r.days} రోజుల్లో తొలగింపు`, `${r.days} ದಿನಗಳೊಳಗೆ ಅಳಿಸಲಾಗುತ್ತದೆ`)}</strong>
           <span>{say(r.what_en, r.what_te, r.what_kn)}</span>
           <span className="muted">{say(r.why_en, r.why_te, r.why_kn)}</span></li>))}</ul>
         : <p className="small muted">{say("\"I'm here\" readings are deleted once used, and always within 30 days.", "\"నేను ఇక్కడ ఉన్నాను\" సమాచారాన్ని ఉపయోగించిన వెంటనే, ఎలాగైనా 30 రోజుల్లో తొలగిస్తాం.", "\"ನಾನು ಇಲ್ಲಿದ್ದೇನೆ\" ಮಾಹಿತಿಯನ್ನು ಬಳಸಿದ ತಕ್ಷಣ, ಹೇಗಾದರೂ 30 ದಿನಗಳೊಳಗೆ ಅಳಿಸಲಾಗುತ್ತದೆ.")}</p>}

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -20,7 +20,7 @@ from ..security import check_password
 from ..db import get_db
 from .. import hours as hrs
 from .. import totp
-from ..models import AdminUser, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, PromoStat, SearchStat, Town, VisitStat
+from ..models import AdminUser, Answer, AuditLog, Doctor, EssentialNumber, Event, Job, Notice, PageStat, Place, PromoStat, SearchStat, Town, VisitStat
 from .community import doctor_out, expand_events
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -63,7 +63,7 @@ def seen_address(request: Request):
 
 @router.get("/users", response_model=list[x.UserOut], dependencies=[admin])
 def list_users(db: Session = Depends(get_db)):
-    return [x.UserOut.of(u) for u in db.scalars(select(AdminUser).order_by(AdminUser.name)).all()]
+    return [x.UserOut.of(u) for u in db.scalars(select(AdminUser).where(AdminUser.closed_on.is_(None)).order_by(AdminUser.name)).all()]
 
 
 @router.post("/users", response_model=x.UserOut, status_code=201, dependencies=[admin])
@@ -83,7 +83,7 @@ def create_user(data: x.UserIn, db: Session = Depends(get_db)):
 
 @router.patch("/users/{user_id}", response_model=x.UserOut)
 def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Session = Depends(get_db)):
-    u = _get(db, AdminUser, user_id, "User")
+    u = _open_account(db, user_id)
     if u.id == me_.id and (data.is_active is False or data.role == "editor"):
         raise HTTPException(status.HTTP_409_CONFLICT, "You can't remove your own admin access.")
     if data.role and data.role != u.role:
@@ -103,6 +103,30 @@ def update_user(user_id: int, data: x.UserPatch, me_: AdminUser = admin, db: Ses
         revoke_tokens(u)
     db.commit()
     return x.UserOut.of(u)
+
+
+def _open_account(db: Session, user_id: int) -> AdminUser:
+    u = _get(db, AdminUser, user_id, "User")
+    if u.closed_on:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This account was closed for good. Add the person again instead.")
+    return u
+
+
+@router.post("/users/{user_id}/close", status_code=204)
+def close_user(user_id: int, me_: AdminUser = admin, db: Session = Depends(get_db)):
+    """Closes an account for good: the name, email, password and two-step codes are deleted and the person is signed out.
+    The row stays as "Former editor 12", so the activity log and the payment records still add up."""
+    u = _open_account(db, user_id)
+    if u.id == me_.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can't close your own account. Ask another admin.")
+    # Their answers in Ask the town carry their name.
+    db.execute(update(Answer.__table__).where(Answer.__table__.c.by_editor.is_(True), Answer.__table__.c.name == u.name).values(name="Mana Ooru"))
+    u.name, u.email, u.password_hash = f"Former editor {u.id}", f"former-{u.id}@closed.invalid", "closed"
+    u.is_active, u.closed_on, u.town_id = False, svc.local_today(), None
+    u.totp_secret = u.totp_pending = u.totp_last_step = u.locked_until = None
+    u.recovery_codes, u.failed_logins = [], 0
+    revoke_tokens(u)
+    db.commit()
 
 
 def _user_location(role: str) -> int | None:
@@ -211,7 +235,7 @@ def two_step_disable(data: _Password, user: AdminUser = editor, db: Session = De
 @router.post("/users/{user_id}/reset-two-step", response_model=x.UserOut, dependencies=[admin])
 def reset_two_step(user_id: int, db: Session = Depends(get_db)):
     """For an editor who lost their phone and recovery codes. Check who is asking first."""
-    u = _get(db, AdminUser, user_id, "User")
+    u = _open_account(db, user_id)
     u.totp_secret = u.totp_pending = u.totp_last_step = None
     u.recovery_codes = []
     revoke_tokens(u)

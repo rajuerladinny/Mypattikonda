@@ -343,6 +343,7 @@ GET /api/admin/usage  editor
 GET /api/admin/users  admin
 POST /api/admin/users  admin
 PATCH /api/admin/users/{user_id}  admin
+POST /api/admin/users/{user_id}/close  admin
 POST /api/admin/users/{user_id}/reset-two-step  admin
 GET /api/admin/volunteers  admin
 POST /api/admin/volunteers/{town}/{app_id}  admin

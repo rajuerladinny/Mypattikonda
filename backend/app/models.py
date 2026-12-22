@@ -123,6 +123,8 @@ class AdminUser(TimestampMixin, Base):
     # Lock-out after repeated wrong passwords (per account, on top of the per-IP rate limit).
     failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Closed for good: the name, email and password are gone, the row stays so the records of changes and payments still add up.
+    closed_on: Mapped[date | None] = mapped_column(Date)
 
 
 class Category(TimestampMixin, Base):
@@ -2123,6 +2125,7 @@ class Feedback(LocationScoped, Base):
     contact_phone: Mapped[str | None] = mapped_column(String(20))   # private, only if they want a reply
     lang: Mapped[str] = mapped_column(String(2), default="te")
     done: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    done_on: Mapped[date | None] = mapped_column(Date)  # deleted 180 days later (app/retention_people.py)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
 
@@ -2245,6 +2248,7 @@ class SocietyMember(LocationScoped, Base):
     key_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_on: Mapped[date | None] = mapped_column(Date)  # deleted 90 days later (app/retention_people.py)
 
 
 class SocietyPost(LocationScoped, Base):

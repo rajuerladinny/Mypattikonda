@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: part 1, permissions, is live and part 2, abuse controls, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: parts 1 and 2, permissions and abuse controls, are live and part 3, privacy and deletion, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1455,7 +1455,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Next: part 2 abuse controls, part 3 privacy and deletion, part 4 incidents and a recovery exercise.
 - [ ] A native speaker checks the new Telugu and Kannada line in the editor screens.
 
-## 22 December 2026 · M16, part 2: abuse controls (in review)
+## 22 December 2026 · M16, part 2: abuse controls (released, PR #314)
 
 - **Photos could stop the server.** A 160 KB picture file made on purpose needed 560 MB of memory, and an ordinary 50-megapixel phone photo 580 MB; the server has 512 MB. Phone photos are now read at a smaller size (55 MB), and files in other formats over 16 megapixels are refused.
 - **Photos no longer hold up the site.** Each upload froze every page for a second or more while it was resized. It now happens beside the site's other work, one photo at a time. When four are waiting, the next person is asked to try again in a minute.
@@ -1466,3 +1466,16 @@ These replace the figures first published with PR #306. That script stopped earl
 - Votes from IPv6 visitors get a new anonymous mark once, so a few people could repeat a vote they gave before this release.
 - Someone who knows an editor's email can still keep that account locked by trying wrong passwords. Sessions already open keep working, and an admin can set a new password to unlock it.
 - Next: part 3 privacy and deletion, part 4 incidents and a recovery exercise.
+
+## 22 December 2026 · M16, part 3a: personal details are deleted on time (in review)
+
+- **What was checked.** Every table with a name, phone number, email, address, position or one-way hash. 17 kinds of data already had a time limit. Most forms that take a name or number had none, and the activity log kept full copies even after the original was deleted.
+- **Time limits, agreed with the owner.** Messages and feedback: 180 days after they are closed. Board, property and job posts, wishes: 90 days after they expire or are taken down. The private number sent with a news story or a 90s memory: 90 days. Missing person alerts: 30 days after they are closed. Blood requests: 30 days. Home service bookings: 90 days after the visit; a review stays without the name. Shop claims and editor applications: 180 days after the decision. Turned-down or removed associations, members, workers and property dealers: 90 days. The marks that stop double votes: a year; the totals stay. Activity log: a year.
+- **Never answered:** a message, claim or application that nobody dealt with goes after a year.
+- **The activity log** gives up its copies of what people sent after 90 days, or 30 days after a change when the item itself has gone. The entry stays: who, what and when. Such a change can no longer be undone, and the log says why.
+- **Photos** go with the post they belong to, and a photo that was sent in but never published goes with its message.
+- **Closing an editor's account** (Users tab, admins only) deletes the name, email, password and two-step codes and signs the person out. The log and payment records show "Former editor 12".
+- **One place for the rules.** `app/retention_people.py` holds the limits and the text on the Privacy page, so the page says what the code does. A test fails when a new table holds personal details without a time limit or a written reason.
+- Kept without a limit, with the reason in the code: blood donors until they leave the list, listed shops, approved workers and associations, questions and stories on the site.
+- Next: part 3b, a "Delete my data" page and checks that alerts and location are used only with consent; then part 4.
+- [ ] A native speaker checks the new Telugu and Kannada text on the Privacy page and in the Users tab.

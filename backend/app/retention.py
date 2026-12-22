@@ -16,15 +16,24 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Callable
 
-from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import CivicIssue, Invite, Enquiry, PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
+from .models import CivicIssue, Invite, Enquiry, PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, Photo, PinLink, ShopPositionTip, ShopReservation, StockAlert, Submission
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
+
+
+@dataclass(frozen=True)
+class Part:
+    """Rows of one table that are due: deleted, or with `clear` only these columns emptied."""
+    table: type
+    due: Callable[[date], ColumnElement[bool]]
+    clear: dict | None = None
+    files: str | None = None  # "photo" (photo_key + photo_variants), "photos" (a list) or "submission" (its unpublished photo)
 
 
 @dataclass(frozen=True)
@@ -37,8 +46,12 @@ class Rule:
     why_kn: str
     what_te: str
     why_te: str
-    table: type
-    due: Callable[[date], ColumnElement[bool]]  # rows to delete, given today
+    table: type | None = None
+    due: Callable[[date], ColumnElement[bool]] | None = None  # rows to delete, given today
+    parts: tuple[Part, ...] = ()  # for a rule over several tables, in this order
+
+    def steps(self) -> tuple[Part, ...]:
+        return self.parts or (Part(self.table, self.due, files="photo" if self.table is CivicIssue else None),)
 
 
 REQUEST_DAYS = 180  # "Bring Mana Ooru to my area" counts recent demand
@@ -180,13 +193,31 @@ RULES: tuple[Rule, ...] = (
          PoolQuote, lambda today: PoolQuote.week <= today - timedelta(days=7)),
 )
 
+from .retention_people import RULES as PEOPLE_RULES  # noqa: E402  (needs Rule and Part from above)
+
+RULES += PEOPLE_RULES
+
 last_run: dict[str, object] = {}
 
 
 def due_count(db: Session, rule: Rule, today: date | None = None) -> int:
     today = today or svc.local_today()
-    t = rule.table.__table__
-    return db.execute(select(func.count()).select_from(t).where(rule.due(today))).scalar_one()
+    return sum(db.execute(select(func.count()).select_from(p.table.__table__).where(p.due(today))).scalar_one() for p in rule.steps())
+
+
+def _files(db: Session, part: Part, today: date) -> list[tuple[str, list]]:
+    """The stored photos (key, sizes) of the rows this part is about to delete."""
+    t = part.table.__table__
+    if part.files == "photo":
+        return [(k, v) for k, v in db.execute(select(t.c.photo_key, t.c.photo_variants).where(t.c.photo_key.is_not(None), part.due(today)))]
+    if part.files == "photos":
+        return [(ph["key"], ph.get("variants")) for photos in db.scalars(select(t.c.photos).where(part.due(today))) for ph in photos or []]
+    if part.files == "submission":  # a photo sent for the site that was never published goes with its message
+        ph = Photo.__table__
+        return [(k, v) for k, v in db.execute(delete(ph).where(
+            ph.c.id.in_(select(Submission.__table__.c.photo_id).where(part.due(today))), ph.c.status != "published",
+            ph.c.is_static.is_(False)).returning(ph.c.storage_key, ph.c.variants))]
+    return []
 
 
 def run(db: Session, today: date | None = None) -> dict[str, int]:
@@ -206,16 +237,23 @@ def run(db: Session, today: date | None = None) -> dict[str, int]:
     ).on_conflict_do_nothing(constraint="uq_pulse_total"))
     db.execute(delete(history).where(history.c.week < cutoff))
     done = {}
-    issue = CivicIssue.__table__
-    photos = db.execute(select(issue.c.photo_key, issue.c.photo_variants).where(
-        issue.c.photo_key.is_not(None), next(r for r in RULES if r.key == "local-issues").due(today))).all()
+    files: list[tuple[str, list]] = []
     for rule in RULES:
-        res = db.execute(delete(rule.table.__table__).where(rule.due(today)))
-        done[rule.key] = res.rowcount or 0
+        n = 0
+        for part in rule.steps():
+            files += _files(db, part, today)
+            t = part.table.__table__
+            if part.clear:  # not an edit: "last changed", which starts other clocks, stays as it is
+                same = {"updated_at": t.c.updated_at} if "updated_at" in t.c else {}
+                stmt = update(t).where(part.due(today)).values({**part.clear, **same})
+            else:
+                stmt = delete(t).where(part.due(today))
+            n += db.execute(stmt).rowcount or 0
+        done[rule.key] = n
     db.commit()
-    if photos:  # the files go with their reports
+    if files:  # the files go with their rows
         from .routers.community2 import _drop_photo
-        for key, variants in photos:
+        for key, variants in files:
             _drop_photo(key, variants)
     last_run.update({"on": today.isoformat(), "deleted": done})
     return done
@@ -223,7 +261,9 @@ def run(db: Session, today: date | None = None) -> dict[str, int]:
 
 def describe() -> list[dict]:
     return [{"key": r.key, "days": r.days, "what_en": r.what_en, "what_kn": r.what_kn, "why_en": r.why_en, "why_kn": r.why_kn,
-             "what_te": r.what_te, "why_te": r.why_te}
+             "what_te": r.what_te, "why_te": r.why_te,
+             # True: the days start when the item ends (closed, expired…), so it isn't "within" that many days of sending it
+             "after": bool(r.parts)}
             for r in RULES]
 
 

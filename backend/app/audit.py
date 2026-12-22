@@ -135,6 +135,8 @@ def undo(session: Session, entry) -> None:
     cls = model_for(entry.entity)
     if cls is None:
         raise UndoError("This kind of change can't be undone.")
+    if entry.before is None and entry.after is None:  # app/retention_people.py: copies of what people sent go early
+        raise UndoError("This is too old to undo: the copy of the item has been deleted to protect people's details.")
     if entry.action == "update":
         obj = session.get(cls, entry.entity_id)
         if obj is None:
