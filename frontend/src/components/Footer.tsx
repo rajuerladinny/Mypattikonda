@@ -185,6 +185,7 @@ export function Footer() {
             <Link to="/contact">{t("nav.contact")}</Link>
             <Link to="/?tour=1">{pick("Take a tour", "పరిచయం చూడండి")}</Link>
             <Link to="/privacy">{t("consent.more")}</Link>
+            <Link to="/delete-my-data">{lang === "kn" ? "ನನ್ನ ಮಾಹಿತಿ ಅಳಿಸಿ" : pick("Delete my data", "నా వివరాలు తొలగించండి")}</Link>
             <Link to="/terms">{t("footer.terms")}</Link>
           </span>
           <IndependentNote className="mana-footer-note" />

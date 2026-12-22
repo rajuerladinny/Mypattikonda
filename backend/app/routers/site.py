@@ -265,6 +265,12 @@ def _channel_posted_today(db: Session) -> bool:
     return morning.posted_on(db) == svc.local_today().isoformat()
 
 
+def _data_requests(db: Session) -> int:
+    from .data_requests import waiting
+
+    return waiting(db)
+
+
 @router.get("/admin/today", dependencies=[Depends(require_editor)])
 def today(db: Session = Depends(get_db)):
     """What needs doing today, and this week's numbers."""
@@ -278,6 +284,8 @@ def today(db: Session = Depends(get_db)):
          "done": last_price == t, "detail": str(last_price) if last_price else None, "tab": "Prices"},
         {"key": "inbox", "label_en": "Answer new messages", "label_te": "కొత్త సందేశాలకు జవాబివ్వండి",
          "count": c(select(func.count()).select_from(Submission).where(Submission.status == "new")), "tab": "Inbox"},
+        {"key": "data-requests", "label_en": "Delete someone's data: call the number, then delete", "label_te": "ఒకరి వివరాలు తొలగించండి: ఫోన్ చేసి, ఆపై తొలగించండి",
+         "count": _data_requests(db), "tab": "Delete requests"},
         {"key": "board", "label_en": "Approve community board posts", "label_te": "బోర్డు పోస్టులు ఆమోదించండి",
          "count": c(select(func.count()).select_from(Classified).where(Classified.status == "draft", Classified.published_at.is_(None))), "tab": "Board"},
         {"key": "issues", "label_en": "Check local issues sent by residents", "label_te": "ప్రజలు తెలిపిన స్థానిక సమస్యలు పరిశీలించండి",

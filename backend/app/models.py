@@ -2780,3 +2780,24 @@ class Invite(LocationScoped, Base):
     used: Mapped[int] = mapped_column(Integer, default=0)
     created_on: Mapped[date] = mapped_column(Date)
     last_on: Mapped[date] = mapped_column(Date)
+
+
+class DataRequest(LocationScoped, Base):
+    """ "Delete my data": someone asks us to delete everything kept under their phone number. An editor calls the number to
+    check it is theirs, then deletes. The number is encrypted, and wiped once the request is closed."""
+
+    __tablename__ = "data_requests"
+    __table_args__ = (CheckConstraint("status IN ('open', 'done', 'refused')", name="data_request_status"),
+                      Index("uq_data_requests_open", "location_id", "phone_hash", unique=True, postgresql_where=text("status = 'open'")))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reference: Mapped[str] = mapped_column(String(12), unique=True)
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    phone_hash: Mapped[str] = mapped_column(String(64))
+    note: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="open")
+    needs_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")  # something is left in another town
+    removed: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")  # how many of what, no details
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    closed_on: Mapped[date | None] = mapped_column(Date)
+    closed_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))

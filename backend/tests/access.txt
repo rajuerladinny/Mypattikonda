@@ -53,6 +53,10 @@ GET /api/admin/client-ip  admin
 GET /api/admin/contest  editor
 PUT /api/admin/contest  admin
 PUT /api/admin/contest/entries/{entry_id}  editor
+GET /api/admin/data-requests  editor
+GET /api/admin/data-requests/{rid}  editor
+POST /api/admin/data-requests/{rid}/close  editor
+POST /api/admin/data-requests/{rid}/erase  editor
 GET /api/admin/deadlines  editor
 POST /api/admin/deadlines  editor
 DELETE /api/admin/deadlines/{did}  editor
@@ -377,6 +381,7 @@ GET /api/clinic-token  key x-clinic-key
 POST /api/clinic-token  key x-clinic-key
 POST /api/contest/entries  public
 POST /api/contest/vote  public
+POST /api/data-requests  public
 POST /api/essential-numbers/{nid}/confirm  public
 POST /api/events/submit  public
 POST /api/feedback  public

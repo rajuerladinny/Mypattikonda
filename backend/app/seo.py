@@ -148,6 +148,9 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
     "list-your-shop": ("List your shop on Pattikonda", "మీ దుకాణాన్ని చేర్చండి",
                        "A shop page you can share on WhatsApp, with hours, photos, call and directions buttons.",
                        "వాట్సాప్‌లో పంచుకోగల దుకాణ పేజీ."),
+    "delete-my-data": ("Delete my data", "నా వివరాలు తొలగించండి",
+                       "Remove a post, turn off alerts, or ask us to delete everything kept under your phone number.",
+                       "పోస్టు తీసేయండి, అలర్ట్స్ ఆపండి, లేదా మీ ఫోన్ నంబర్‌పై ఉన్నవన్నీ తొలగించమని అడగండి."),
     "privacy": ("Privacy policy", "గోప్యతా విధానం", "What Pattikonda collects, why, and your choices.",
                 "మేము ఏమి సేకరిస్తామో, ఎందుకో."),
     "search": ("Search Pattikonda", "వెతకండి", "Search shops, places and bus routes in Pattikonda.",
@@ -317,7 +320,7 @@ ROUTES: dict[str, set[int]] = {
     "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "report": {0}, "instagram": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
     "cinemas": {0, 1}, "places": {1}, "buses": {0, 1}, "news": {0, 1}, "learn": {0, 1}, "market-prices": {0, 1},
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
-    "privacy": {0}, "services": {0}, "notices": {0}, "updates": {0}, "issues": {0, 1}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
+    "privacy": {0}, "delete-my-data": {0}, "services": {0}, "notices": {0}, "updates": {0}, "issues": {0, 1}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
@@ -394,6 +397,8 @@ GENERIC = {
 # Only pages listed here get a Kannada address (?lang=kn) in the sitemap; the rest stay English-only.
 # To be checked by a native speaker.
 KN_PAGES: dict[str, tuple[str, str]] = {
+    "delete-my-data": ("ನನ್ನ ಮಾಹಿತಿ ಅಳಿಸಿ",
+                       "ಪೋಸ್ಟ್ ತೆಗೆದುಹಾಕಿ, ಎಚ್ಚರಿಕೆ ನಿಲ್ಲಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯ ಅಡಿಯಲ್ಲಿರುವ ಎಲ್ಲವನ್ನೂ ಅಳಿಸಲು ಕೇಳಿ."),
     "invite": ("ನೆರೆಹೊರೆಯವರನ್ನು ಮನ ಊರಿಗೆ ಆಹ್ವಾನಿಸಿ",
                "ನೆರೆಹೊರೆಯವರಿಗೆ ಕಳುಹಿಸಲು ಲಿಂಕ್ ಮಾಡಿ, ಎಷ್ಟು ಜನ ಬಳಸಿದರು ನೋಡಿ. ಖಾತೆ ಬೇಕಿಲ್ಲ; ಹೆಸರು, ಸಂಖ್ಯೆ ಇಡುವುದಿಲ್ಲ."),
     "": ("ಮನ ಊರು ಬೆಂಗಳೂರು: ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಬಾಡಿಗೆ ಮತ್ತು ಸಾರಿಗೆ",

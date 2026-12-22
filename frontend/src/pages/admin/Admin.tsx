@@ -26,6 +26,7 @@ import { HomeServicesAdmin } from "./HomeServicesAdmin";
 import { PilotAdmin } from "./PilotAdmin";
 import { CivicAdmin } from "./CivicAdmin";
 import { AreaNames } from "./CityCheck";
+import { DeleteRequestsAdmin } from "./DeleteRequestsAdmin";
 import { FeedbackAdmin } from "./FeedbackAdmin";
 import { QuizAdmin } from "./QuizAdmin";
 import { DeadlinesAdmin } from "./DeadlinesAdmin";
@@ -56,7 +57,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Feedback", "Re-check", "Notices", "Local issues", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "90s memories", "Home services", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Listing quality", "Shop owners", "Pilot", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Area names", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Delete requests", "Feedback", "Re-check", "Notices", "Local issues", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "90s memories", "Home services", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Listing quality", "Shop owners", "Pilot", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Area names", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 // Shown in every town (or every town of the state), so the server lets only an admin publish or change live items.
 const SHARED_TABS: readonly string[] = ["Categories", "News", "Schemes", "Guides", "Holidays", "Last dates", "Tirumala"];
@@ -125,6 +126,7 @@ export function Admin() {
         {tab === "Home services" && <HomeServicesAdmin />}
         {tab === "Pilot" && <PilotAdmin />}
         {tab === "Local issues" && <CivicAdmin />}
+        {tab === "Delete requests" && <DeleteRequestsAdmin />}
         {tab === "Feedback" && <FeedbackAdmin />}
         {tab === "Weekly digest" && <DigestAdmin />}
         {tab === "Trains" && <TrainsAdmin />}

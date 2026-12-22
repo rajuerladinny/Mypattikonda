@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from sqlalchemy import Text, and_, cast, exists, func, literal, null, or_, select
 
 from .models import (Answer, AnswerVote, AuditLog, BloodRequest, BusReport, BusTimeTip, CivicAnswer, Classified, ContentReport,
-                     ContestEntry, ContestVote, Feedback, Greeting, InstaPost, Job, LocalNews, Memory, MemoryVote, Merchant,
+                     ContestEntry, ContestVote, DataRequest, Feedback, Greeting, InstaPost, Job, LocalNews, Memory, MemoryVote, Merchant,
                      MissingAlert, Notice, Photo, PhoneTip, Place, PlaceCheck, PlaceClaim, PlaceConfirm, PollVote, Property,
                      PropertyDealer, Question, RecordConfirm, ServiceBooking, ServiceWorker, Society, SocietyMember,
                      Submission, VolunteerApplication)
@@ -110,6 +110,9 @@ RULES: tuple[Rule, ...] = (
                  _before(Submission.created_at, today, UNANSWERED_DAYS)), files="submission"),
              Part(Feedback, lambda today: or_(Feedback.done_on < today - timedelta(days=MESSAGE_DAYS),
                                               _before(Feedback.created_at, today, UNANSWERED_DAYS))),
+             # The number is wiped when a request is closed; its reference stays to show it was done.
+             Part(DataRequest, lambda today: or_(DataRequest.closed_on < today - timedelta(days=MESSAGE_DAYS),
+                                                 _before(DataRequest.created_at, today, UNANSWERED_DAYS))),
              Part(InstaPost, lambda today: and_(InstaPost.submitter_contact.is_not(None), or_(
                  and_(InstaPost.status != "draft", _before(InstaPost.updated_at, today, MESSAGE_DAYS)),
                  _before(InstaPost.created_at, today, UNANSWERED_DAYS))), clear={"submitter_contact": None}),
