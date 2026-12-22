@@ -1,6 +1,6 @@
 # Mana Ooru 2.0 delivery plan
 
-Updated after [#280](https://github.com/rajuerladinny/Mypattikonda/pull/280). M4.2 shared navigation and recommendations are merged. Keep remaining M1 monitoring, M2 search and M3 rollout tasks open.
+Updated after [#281](https://github.com/rajuerladinny/Mypattikonda/pull/281). M4.2 mobile appearance is merged. Keep remaining M1 monitoring, M2 search and M3 rollout tasks open.
 
 The goal is for residents to find a useful, trustworthy answer and take an action in their own language. Track searches leading to a call, directions or save, alongside no matches, corrections and repeat visits. Count a tap as intent, never as a completed purchase. Establish a baseline by town before setting targets. Use aggregate data and avoid storing precise locations or raw personal queries.
 
@@ -44,13 +44,14 @@ Exit when a repeat import preserves verified changes, disputed edits are reversi
 - [x] **M4.1** Offer Home, Nearby, Community and My Ooru in the homepage panel. Save up to four shortcuts, directory bookmarks and optional recent views per town on this device. Follow the device colour scheme in the panel.
 - [x] **M4.2 shared components** Reuse the home navigation and icons before the footer on public inner pages. Follow the device theme on shared surfaces and loading states. Recommend related sections from custom shortcuts and similar Kodigehalli places from neighbourhood stars. Neither uses browsing history.
 - [x] **M4.2 visual pass** Check mobile search suggestions, directory loading, pilgrimage guides, Tirumala links and neighbourhood saved places in device dark mode. Share action icons and translated loading states.
-- [ ] **Further QA** Review remaining custom layouts, particularly map overlays and forms, on physical devices. Activate Mana AI only after M5 has a working destination.
+- [ ] **Further QA** Review remaining custom layouts, particularly map overlays and forms, on physical devices.
 
 Exit when users can switch language, reset preferences and reach existing services on a small phone or keyboard without losing deep links.
 
 ### M5 · Mana AI
 
-- [ ] Pilot [grounded local answers](AI_ARCHITECTURE.md) for nearby places, crop prices and darshan guidance. Reuse voice input, support follow-ups and link to actions.
+- [x] **M5.1** Start [grounded local answers](AI_ARCHITECTURE.md) under /search?mode=mana. Use local rules, existing voice input, selected areas, directory listings, market reports, TTD guidance and two short follow-ups. No model credentials or spend.
+- [ ] **M5.2** Expand coverage and clarify unsupported localities, quantities and dates. Evaluate voice on devices, freshness, costs and evidence quality before enabling any optional model.
 
 Exit when multilingual evaluations check every factual claim against retrieved records, missing data produces a clear fallback and a budget limit disables model use cleanly.
 

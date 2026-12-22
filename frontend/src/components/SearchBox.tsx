@@ -13,7 +13,7 @@ const SpeechRec: (new () => Recognition) | undefined = typeof window !== "undefi
   ? ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Recognition) | undefined
   : undefined;
 
-export function SearchBox({ initial = "", autoFocus = false, variant = "default" }: { initial?: string; autoFocus?: boolean; variant?: "default" | "hero" | "compact" }) {
+export function SearchBox({ initial = "", autoFocus = false, variant = "default", onAsk, prompt, action }: { onAsk?: (value: string) => void; prompt?: string; action?: string; initial?: string; autoFocus?: boolean; variant?: "default" | "hero" | "compact" }) {
   const { t, lang } = useLang();
   const [q, setQ] = useState(initial);
   const [listening, setListening] = useState(false);
@@ -23,8 +23,8 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const { has } = useSections();
-  const smart = useSmartSearch(used, has, lang);
-  const hits = open ? smart.suggest(q, 6) : [];
+  const smart = useSmartSearch(used && !onAsk, has, lang);
+  const hits = !onAsk && open ? smart.suggest(q, 6) : [];
   const rec = useRef<Recognition | null>(null);
   useEffect(() => () => rec.current?.abort(), []);
 
@@ -32,13 +32,14 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     if (!SpeechRec) return;
     if (listening) { rec.current?.abort(); return; }
     const r = new SpeechRec();
-    r.lang = lang === "te" ? "te-IN" : "en-IN";
+    r.lang = lang === "kn" ? "kn-IN" : lang === "te" ? "te-IN" : "en-IN";
     r.interimResults = false;
     r.maxAlternatives = 1;
     r.onresult = (e) => {
       const said = e.results[0]?.[0]?.transcript?.trim();
       if (said) {
         setQ(said);
+        if (onAsk) { onAsk(said); return; }
         navigate(`/search?q=${encodeURIComponent(said)}`);
       }
     };
@@ -47,7 +48,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     rec.current = r;
     setVoiceNote(null);
     setListening(true);
-    r.start();
+    try { r.start(); } catch { setListening(false); setVoiceNote(t("voice.failed")); }
   };
   const id = useId();
   const navigate = useNavigate();
@@ -61,15 +62,16 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     if (active >= 0 && hits[active]) { go(hits[active].url); return; }
     setOpen(false);
     const term = q.trim();
+    if (onAsk) { if (term) onAsk(term); return; }
     navigate(term ? `/search?q=${encodeURIComponent(term)}` : "/search");
   };
 
   return (
     <form role="search" className={`search search-${variant}`} onSubmit={submit} style={{ position: "relative" }}>
-      <label htmlFor={id} className={variant === "default" ? undefined : "visually-hidden"}>{t("search.label")}</label>
+      <label htmlFor={id} className={variant === "default" ? undefined : "visually-hidden"}>{prompt ?? t("search.label")}</label>
       <div className="search-row">
         {variant !== "default" && <span className="search-icon" aria-hidden="true"><ActionIcon name="search" /></span>}
-        <input id={id} type="search" value={q} placeholder={t("search.placeholder")}
+        <input id={id} type="search" value={q} maxLength={onAsk ? 160 : undefined} placeholder={prompt ?? t("search.placeholder")}
           onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(-1); }}
           onFocus={() => { setUsed(true); setOpen(true); }}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -79,7 +81,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
             else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => (a <= 0 ? hits.length - 1 : a - 1)); }
             else if (e.key === "Escape") setOpen(false);
           }}
-          role="combobox" aria-expanded={hits.length > 0} aria-controls={`${id}-sugg`} aria-autocomplete="list"
+          role={onAsk ? undefined : "combobox"} aria-expanded={onAsk ? undefined : hits.length > 0} aria-controls={onAsk ? undefined : `${id}-sugg`} aria-autocomplete={onAsk ? undefined : "list"}
           aria-activedescendant={active >= 0 ? `${id}-s${active}` : undefined}
           autoComplete="off" enterKeyHint="search" autoFocus={autoFocus} aria-describedby={`${id}-hint`} />
         {SpeechRec && (
@@ -88,7 +90,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
             <span aria-hidden="true"><ActionIcon name="mic" /></span>
           </button>
         )}
-        <button className="btn" type="submit">{t("search.button")}</button>
+        <button className="btn" type="submit">{action ?? t("search.button")}</button>
       </div>
       {hits.length > 0 && (
         <ul id={`${id}-sugg`} role="listbox" aria-label={t("search.label")} className="search-suggest">
@@ -99,7 +101,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
               <span className="min-w-0"><span className="block truncate">{h.name}</span>{h.sub && <span className="block truncate small muted">{h.sub}</span>}</span>
             </li>))}
         </ul>)}
-      <p className={variant === "compact" ? "visually-hidden" : "hint"} id={`${id}-hint`}>{listening ? t("voice.listening") : voiceNote ?? t("search.hint")}</p>
+      <p className={variant === "compact" ? "visually-hidden" : "hint"} id={`${id}-hint`}>{listening ? t("voice.listening") : voiceNote ?? (onAsk ? "" : t("search.hint"))}</p>
     </form>
   );
 }

@@ -1115,3 +1115,9 @@ Telugu cities:
 - Keep search first. Add Home, Nearby, Community and My Ooru below the hero, with up to four ordered shortcuts and a reset. Hide unavailable sections. A selected city area links to its shops, with the Bengaluru pilot retained for Kodigehalli.
 - Preserve the existing Bengaluru resident storage key and separate other towns. Saved directory listings and six optional recent views stay on the device. Disabling history clears it without touching bookmarks or the separate neighbourhood search history.
 - Phone tests exercise keyboard selection, cross-town isolation, language changes, resetting, saving and erasing views. Dark colours apply to the new panel only. The next step is M4.2, followed by M5 local answers.
+
+### 22 December 2026 · M4.2 and M5.1
+
+- #280 and #281 merged. Render marked the #281 merge live. Browser CI covered the selected Saved tab, temple links and keyboard search. Physical device QA remains open.
+- M5.1 is a review build. The home entry opens a mode of Search, keeping the existing server route. Questions are parsed on the device. The speech service depends on the browser. No model or new database is required.
+- Synthetic Playwright scenarios cover multilingual questions, unit conversion, missing comparisons, unknown hours, area selection and expired releases. See the PR checks for results.
