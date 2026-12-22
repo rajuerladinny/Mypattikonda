@@ -87,7 +87,7 @@ Exit when stale stock requires confirmation, incompatible pack sizes are flagged
 
 - [x] Combine journey and pilgrimage guides with official notices, travel times, family preferences, weather, lodging links, dated cost estimates and shareable itineraries.
 - [x] Start with Tirumala, Srisailam, Mantralayam and Yaganti.
-- [ ] Review sources for Ahobilam, Mahanandi, Lepakshi, Kanipakam, Srikalahasti and Arunachalam before adding each.
+- [x] Review sources for Ahobilam, Mahanandi, Lepakshi, Kanipakam, Srikalahasti and Arunachalam before adding each.
 
 Exit when closed festival windows disappear on IST boundaries and unknown availability or travel times stay explicit.
 
@@ -95,7 +95,8 @@ Exit when closed festival windows disappear on IST boundaries and unknown availa
 
 ### M10 · Civic issues and participation
 
-- [ ] Pilot moderated issue reports, location and photo controls, community confirmations, official complaint links, status history, volunteers, polls and contribution badges.
+- [x] Moderated issue reports, location and photo controls, community confirmations, official complaint links and status history.
+- [ ] Volunteers, polls on issues, contribution badges and an alert when a report changes.
 
 Exit when residents can correct or withdraw a report and community updates are clearly distinguished from authority decisions.
 

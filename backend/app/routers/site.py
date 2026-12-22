@@ -24,6 +24,7 @@ from ..models import (Property, TripPlan, Answer, Question, Article, Guide, Gree
                       SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
+from .civic import waiting as civic_waiting
 from .contest import state as contest_state
 from .games import state as games_state
 from .instagram import published_count as instagram_count
@@ -279,6 +280,8 @@ def today(db: Session = Depends(get_db)):
          "count": c(select(func.count()).select_from(Submission).where(Submission.status == "new")), "tab": "Inbox"},
         {"key": "board", "label_en": "Approve community board posts", "label_te": "బోర్డు పోస్టులు ఆమోదించండి",
          "count": c(select(func.count()).select_from(Classified).where(Classified.status == "draft", Classified.published_at.is_(None))), "tab": "Board"},
+        {"key": "issues", "label_en": "Check local issues sent by residents", "label_te": "ప్రజలు తెలిపిన స్థానిక సమస్యలు పరిశీలించండి",
+         "count": civic_waiting(db), "tab": "Local issues"},
         {"key": "reports", "label_en": "Check reported posts", "label_te": "ఫిర్యాదు వచ్చిన పోస్టులు చూడండి",
          "count": c(select(func.count()).select_from(
              select(ContentReport.target_kind, ContentReport.target_id).where(ContentReport.resolved.is_(False)).distinct().subquery())),

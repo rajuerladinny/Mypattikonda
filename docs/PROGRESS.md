@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M6 · Neighbourhood updates, with the outage buttons and the corrected outage alarm. M7 · Interactive map is in progress.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M9 · Temple trips. M8 waits for its first real shop. M10 · Local issues is in progress.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -25,8 +25,8 @@
 
 | Phase | Planned work |
 | --- | --- |
-| Location and commerce | **M7** Interactive map and route planning (in progress) · **M8** Local stock, comparable prices and reservations · **M9** Travel and pilgrimage itineraries |
-| Community and revenue | **M10** Civic issue reporting and participation · **M11** Merchant tools and pricing trials · **M12** Aggregate insights and city onboarding |
+| Location and commerce | **M7** Interactive map and route planning (released) · **M8** Local stock, comparable prices and reservations (released; needs a first shop) · **M9** Travel and pilgrimage itineraries (released) |
+| Community and revenue | **M10** Civic issue reporting and participation (in progress) · **M11** Merchant tools and pricing trials · **M12** Aggregate insights and city onboarding |
 | Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
 
 ## Historical notes
@@ -1234,7 +1234,7 @@ Telugu cities:
 - The trip and the saved starting points stay on the phone. No new database work or paid service.
 - [ ] After release: check the map on a real phone. Native speakers check the Kannada.
 
-## 22 December 2026 · Faster checks on pull requests (in review)
+## 22 December 2026 · Faster checks on pull requests (released)
 
 - The backend and browser suites took about 11 minutes each, one test after another. Each now runs in four parts on four machines at once, with a separate database for each part. No test is dropped.
 - `backend/tests/split.py` shares out the backend files by number of tests; `frontend/e2e/split.mjs` shares out the browser tests so the slow Kodigehalli ones don't pile up on one machine. New tests are picked up by themselves.
@@ -1276,7 +1276,7 @@ Telugu cities:
 
 - Opening "Customise" before the page knew which sections have content could pick one that then disappeared. The count said "4 / 4" with fewer shown, and no other could be added. Choices are now counted from what is on offer.
 
-## 22 December 2026 · M9, part 2: six more temples (in review)
+## 22 December 2026 · M9, part 2: six more temples (released)
 
 - The trip planner and the Pilgrimage page now also cover Mahanandi, Ahobilam, Lepakshi, Kanipakam, Srikalahasti and Arunachalam (Tiruvannamalai).
 - Hours say whose page they come from. Ahobilam: the Endowments Department's temple page (it replaces a travel guide as the source; the hours are the same). Arunachalam: the temple's page on the Tamil Nadu HR&CE site, using the earlier of its two closing times. Lepakshi: Incredible India, marked as a tourism site. Mahanandi: still travel guides, and marked so.
@@ -1285,7 +1285,20 @@ Telugu cities:
 - Positions are from Wikipedia and OpenStreetMap. The official pages are blocked from the build machine and were read through web search extracts.
 - [ ] Open the six official links and call one office number from a phone before release.
 
-## 22 December 2026 · The top menu fits a laptop in every city (in review)
+## 22 December 2026 · The top menu fits a laptop in every city (released)
 
 - In cities, the menu with every link was wider than a 1280 px screen: always, if all sections had content, and briefly while the page loaded. "Change town" could break into one letter a line. It showed up as a failed check on #297.
 - Cities now leave Temples and Places to visit out of the computer menu when it would be too long. The footer and the phone menu still list them. A test fills every section and checks Bengaluru, Visakhapatnam and Pattikonda.
+
+## 22 December 2026 · M10, part 1: local issues (in review)
+
+- New page `/issues` for things that stay broken: streetlights, garbage, roads, drains, leaks, footpaths and trees. The existing `/report` form stays for short power and water cuts; each page links to the other.
+- An editor checks every report before it shows (editor tab "Local issues", also on Today's list). They can publish, publish without the photo or map spot, or send it back with a reason only the sender sees.
+- The sender gets a reference and a private code, and the phone remembers them. Under "My reports" they can correct the report, say it is fixed or still broken, add where they complained officially, or withdraw it. A correction is checked again before it shows. Withdrawing deletes the report, photo, history and answers.
+- Neighbours tap "I see it too" or "It's fixed now", one answer per phone. Their answers are shown as their word and never close an issue.
+- An office's reply needs a source and is shown as "Office", apart from residents and editors. Without one, the page says no office reply is recorded. The page also says Mana Ooru is not a government office and links to the official complaint sites.
+- Location and photo controls: the map spot is optional and rounded to about 100 m. Photos lose their stored location and camera details. Phone numbers and web links in the public text are refused.
+- The contact number and official complaint number are stored encrypted. The contact is erased when the issue is fixed. Fixed issues are deleted after 180 days. The Privacy page lists these rules.
+- The official links came from web search results, because the sites are blocked from the build machine.
+- [ ] Open the official links from a phone. Native speakers check the Telugu and Kannada text.
+- [ ] Part 2: volunteers, polls on issues, contribution badges, and a phone alert when a report changes.

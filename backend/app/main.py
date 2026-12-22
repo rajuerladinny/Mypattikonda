@@ -24,6 +24,7 @@ from .routers import home_services as home_services_routes
 from .routers import stock as stock_routes
 from .routers import stock_alerts as stock_alert_routes
 from .routers import temple_plan as temple_plan_routes
+from .routers import civic as civic_routes
 from .routers import pilot as pilot_routes
 from .routers import society_space as society_space_routes
 from .routers import pilot_field as pilot_field_routes
@@ -230,6 +231,7 @@ app.include_router(home_services_routes.router)
 app.include_router(stock_routes.router)
 app.include_router(stock_alert_routes.router)
 app.include_router(temple_plan_routes.router)
+app.include_router(civic_routes.router)
 app.include_router(pilot_routes.router)
 app.include_router(society_space_routes.router)
 app.include_router(pilot_field_routes.router)

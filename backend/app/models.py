@@ -2585,3 +2585,82 @@ class StockAlert(LocationScoped, Base):
     auth: Mapped[str] = mapped_column(String(100))
     lang: Mapped[str] = mapped_column(String(2))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+CIVIC_KINDS = ("streetlight", "garbage", "road", "drain", "water", "footpath", "tree", "other")
+CIVIC_STATUSES = ("review", "published", "fixed", "returned")
+CIVIC_BY = ("resident", "editor", "office")
+CIVIC_UPDATE_KINDS = ("published", "corrected", "complaint", "note", "fixed", "reopened")
+
+
+class CivicIssue(LocationScoped, TimestampMixin, Base):
+    """Something in the town that stays broken (a streetlight, garbage, a drain), reported by a resident and checked by an
+    editor before it shows. The sender keeps a reference and a private code (only its hash is stored) to correct it, say it
+    is fixed, or withdraw it, which deletes the row. Short power and water cuts are Notices instead."""
+
+    __tablename__ = "civic_issues"
+    __table_args__ = (CheckConstraint(_in("kind", CIVIC_KINDS), name="civic_issue_kind"),
+                      CheckConstraint(_in("status", CIVIC_STATUSES), name="civic_issue_status"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reference: Mapped[str] = mapped_column(String(20), unique=True)
+    manage_hash: Mapped[str] = mapped_column(String(64))
+    reporter_hash: Mapped[str] = mapped_column(String(64))  # so the sender isn't also counted as a neighbour
+    kind: Mapped[str] = mapped_column(String(12))
+    place: Mapped[str] = mapped_column(String(160))
+    details: Mapped[str] = mapped_column(Text)
+    lang: Mapped[str] = mapped_column(String(2))
+    town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
+    town: Mapped["Town | None"] = relationship(lazy="joined")
+    # Only if the sender chose to add the spot, rounded to about 100 m.
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    photo_key: Mapped[str | None] = mapped_column(String(300))
+    photo_variants: Mapped[list | None] = mapped_column(JSONB)
+    photo_width: Mapped[int | None] = mapped_column(Integer)
+    photo_height: Mapped[int | None] = mapped_column(Integer)
+    contact_sealed: Mapped[str | None] = mapped_column(Text)  # editors only; erased once the issue is fixed
+    complaint_sealed: Mapped[str | None] = mapped_column(Text)  # the office's complaint number: the sender and editors only
+    status: Mapped[str] = mapped_column(String(10), default="review", index=True)
+    editor_note: Mapped[str | None] = mapped_column(String(300))  # why it was sent back; only the sender sees it
+    rev: Mapped[int] = mapped_column(Integer, default=1)  # goes up with each correction, so an editor publishes what they read
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    active_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # last time anyone said something about it
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # fixed, or sent back
+    updates: Mapped[list["CivicUpdate"]] = relationship(cascade="all, delete-orphan", passive_deletes=True,
+                                                        order_by="CivicUpdate.id")
+
+
+class CivicUpdate(LocationScoped, Base):
+    """One line of an issue's history. ``by`` keeps a resident's word, an editor's and an office's apart; an office's
+    always names where it was said."""
+
+    __tablename__ = "civic_updates"
+    __table_args__ = (CheckConstraint(_in("by", CIVIC_BY), name="civic_update_by"),
+                      CheckConstraint(_in("kind", CIVIC_UPDATE_KINDS), name="civic_update_kind"),
+                      CheckConstraint("by <> 'office' OR source IS NOT NULL", name="civic_update_source"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    issue_id: Mapped[int] = mapped_column(ForeignKey("civic_issues.id", ondelete="CASCADE"), index=True)
+    by: Mapped[str] = mapped_column(String(10))
+    kind: Mapped[str] = mapped_column(String(10))
+    office: Mapped[str | None] = mapped_column(String(20))  # which official channel a complaint went to
+    body: Mapped[str | None] = mapped_column(String(600))
+    source: Mapped[str | None] = mapped_column(String(200))
+    source_url: Mapped[str | None] = mapped_column(String(400))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CivicAnswer(LocationScoped, Base):
+    """A neighbour's "I see it too" or "it's fixed". One per phone; only keyed hashes are kept."""
+
+    __tablename__ = "civic_answers"
+    __table_args__ = (UniqueConstraint("issue_id", "voter_hash", name="uq_civic_answers_voter"),
+                      CheckConstraint("answer IN ('same', 'fixed')", name="civic_answer"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    issue_id: Mapped[int] = mapped_column(ForeignKey("civic_issues.id", ondelete="CASCADE"), index=True)
+    answer: Mapped[str] = mapped_column(String(5))
+    voter_hash: Mapped[str] = mapped_column(String(64))
+    ip_hash: Mapped[str] = mapped_column(String(64))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

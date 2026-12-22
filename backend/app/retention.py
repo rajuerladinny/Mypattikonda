@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
+from .models import CivicIssue, PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -44,6 +44,7 @@ class Rule:
 REQUEST_DAYS = 180  # "Bring Mana Ooru to my area" counts recent demand
 _ap = AreaPlace.__table__
 VOTE_DAYS = 365  # an answer on an apartment nobody else has checked in a year is stale
+CIVIC_DAYS = 180  # a fixed local issue, with its history
 TIP_DAYS = 30  # routers/positions.WINDOW_DAYS: two phones must agree within this many days
 
 RULES: tuple[Rule, ...] = (
@@ -109,6 +110,23 @@ RULES: tuple[Rule, ...] = (
          "కరెంట్ లేదా నీటి కోతపై సమాధానాలు: మాకూ లేదు లేదా వచ్చింది, సమయం, ఫోన్ మరియు కనెక్షన్ యొక్క ఒకవైపు హ్యాష్‌లు. స్థానం ఉండదు.",
          "ప్రతి ఫోన్‌ను ఒక్కసారే లెక్కించడానికి, కోత ముగిసినప్పుడు చూపించడానికి. 7 రోజుల తర్వాత తొలగిస్తాం.",
          OutageAnswer, lambda today: func.date(OutageAnswer.at) < today - timedelta(days=7)),
+    Rule("local-issues", CIVIC_DAYS,
+         "Local issues you report: your words, the photo and spot if you added them, your contact (stored encrypted, editors only), "
+         "an official complaint number if you gave one (encrypted), and one-way hashes of the phones that answered.",
+         "ನೀವು ತಿಳಿಸಿದ ಸ್ಥಳೀಯ ಸಮಸ್ಯೆಗಳು: ನಿಮ್ಮ ಮಾತು, ನೀವು ಸೇರಿಸಿದ ಫೋಟೋ ಮತ್ತು ಸ್ಥಳ, ನಿಮ್ಮ ಸಂಪರ್ಕ (ಎನ್‌ಕ್ರಿಪ್ಟ್, ಸಂಪಾದಕರಿಗೆ ಮಾತ್ರ), "
+         "ನೀವು ಕೊಟ್ಟ ಅಧಿಕೃತ ದೂರು ಸಂಖ್ಯೆ (ಎನ್‌ಕ್ರಿಪ್ಟ್), ಮತ್ತು ಉತ್ತರಿಸಿದ ಫೋನ್‌ಗಳ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು.",
+         "To show what is broken and what happened. Your contact goes when it is fixed. You can withdraw a report at any time, which deletes "
+         f"all of it. Otherwise it goes {CIVIC_DAYS} days after it is fixed, 30 days after it was sent back, or a year after anyone last spoke of it.",
+         "ಏನು ಹಾಳಾಗಿದೆ ಮತ್ತು ಏನಾಯಿತು ಎಂದು ತೋರಿಸಲು. ಸರಿಯಾದಾಗ ನಿಮ್ಮ ಸಂಪರ್ಕ ಅಳಿಸಲಾಗುತ್ತದೆ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ವರದಿ ಹಿಂಪಡೆದರೆ ಎಲ್ಲವೂ ಅಳಿಸಲಾಗುತ್ತದೆ. "
+         f"ಇಲ್ಲವೇ ಸರಿಯಾದ {CIVIC_DAYS} ದಿನಗಳ ನಂತರ, ಹಿಂತಿರುಗಿಸಿದ 30 ದಿನಗಳ ನಂತರ, ಅಥವಾ ಕೊನೆಯ ಮಾಹಿತಿಯ ಒಂದು ವರ್ಷದ ನಂತರ.",
+         "మీరు తెలిపిన స్థానిక సమస్యలు: మీ మాటలు, మీరు జోడించిన ఫోటో, స్థానం, మీ ఫోన్ (ఎన్‌క్రిప్ట్ చేసి, ఎడిటర్లకు మాత్రమే), "
+         "మీరు ఇచ్చిన అధికారిక ఫిర్యాదు నంబర్ (ఎన్‌క్రిప్ట్), సమాధానం ఇచ్చిన ఫోన్ల ఒకవైపు హ్యాష్‌లు.",
+         "ఏది పాడైంది, ఏం జరిగింది అని చూపించడానికి. సమస్య తీరగానే మీ ఫోన్ తొలగిస్తాం. మీరు ఎప్పుడైనా వెనక్కి తీసుకోవచ్చు, అప్పుడు అంతా తొలగిస్తాం. "
+         f"లేదా తీరిన {CIVIC_DAYS} రోజుల తర్వాత, తిరిగి పంపిన 30 రోజుల తర్వాత, లేదా చివరి సమాచారం వచ్చిన ఏడాది తర్వాత.",
+         CivicIssue,
+         lambda today: or_((CivicIssue.status == "fixed") & (func.date(CivicIssue.closed_at) < today - timedelta(days=CIVIC_DAYS)),
+                           (CivicIssue.status == "returned") & (func.date(CivicIssue.closed_at) < today - timedelta(days=30)),
+                           func.date(CivicIssue.active_at) < today - timedelta(days=365))),
     Rule("shop-reservations", 30,
          "Reservation requests to a shop: the item, your name and your phone number (stored encrypted, shown only to that shop).",
          "ಅಂಗಡಿಗೆ ಕಾಯ್ದಿರಿಸುವ ವಿನಂತಿಗಳು: ವಸ್ತು, ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಫೋನ್ ಸಂಖ್ಯೆ (ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ, ಆ ಅಂಗಡಿಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ).",
@@ -169,10 +187,17 @@ def run(db: Session, today: date | None = None) -> dict[str, int]:
     ).on_conflict_do_nothing(constraint="uq_pulse_total"))
     db.execute(delete(history).where(history.c.week < cutoff))
     done = {}
+    issue = CivicIssue.__table__
+    photos = db.execute(select(issue.c.photo_key, issue.c.photo_variants).where(
+        issue.c.photo_key.is_not(None), next(r for r in RULES if r.key == "local-issues").due(today))).all()
     for rule in RULES:
         res = db.execute(delete(rule.table.__table__).where(rule.due(today)))
         done[rule.key] = res.rowcount or 0
     db.commit()
+    if photos:  # the files go with their reports
+        from .routers.community2 import _drop_photo
+        for key, variants in photos:
+            _drop_photo(key, variants)
     last_run.update({"on": today.isoformat(), "deleted": done})
     return done
 

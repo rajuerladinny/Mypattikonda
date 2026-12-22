@@ -92,6 +92,7 @@ export function AreaUpdates() {
         <section key={p.id} aria-labelledby={`au-${p.id}`}><h2 id={`au-${p.id}`}>{p.name}</h2>
           <ul className="au-list">{p.items.map((i) => <Row key={i.id} i={i} group={label[i.group]} started={started(i)} asOf={q.data!.updated_at} />)}</ul></section>))}
       <p className="btn-row au-foot"><Link className="btn btn-secondary" to="/report">📣 {t("Report a problem", "సమస్య తెలియజేయండి", "ಸಮಸ್ಯೆ ತಿಳಿಸಿ")}</Link>
+        <Link className="btn btn-quiet" to="/issues">🛠️ {tk("nav.issues")}</Link>
         <Link className="btn btn-quiet" to="/notices">{tk("ntc.all")}</Link></p>
     </div>
   );

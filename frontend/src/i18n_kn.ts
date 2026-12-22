@@ -96,6 +96,7 @@ export const KN: Record<string, string> = {
   "cat.jobs": "ಉದ್ಯೋಗಗಳು",
   "cat.map": "ನಕ್ಷೆ",
   "cat.notices": "ಪ್ರಕಟಣೆಗಳು",
+  "nav.issues": "ಸ್ಥಳೀಯ ಸಮಸ್ಯೆಗಳು",
   "nav.updates": "ಪ್ರದೇಶದ ಮಾಹಿತಿ",
   "map.title": "ನಕ್ಷೆ",
   "map.nearMe": "ನನ್ನ ಹತ್ತಿರ",
