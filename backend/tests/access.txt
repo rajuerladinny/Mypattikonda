@@ -1,0 +1,514 @@
+GET /api/ad-report  key x-report-key
+GET /api/admin/activity  editor
+POST /api/admin/activity/{entry_id}/undo  admin
+GET /api/admin/ads  editor
+POST /api/admin/ads  editor
+DELETE /api/admin/ads/{ad_id}  editor
+PUT /api/admin/ads/{ad_id}  editor
+POST /api/admin/ads/{ad_id}/report-link  editor
+POST /api/admin/ads/{ad_id}/status/{value}  editor
+GET /api/admin/answers  editor
+POST /api/admin/answers/{aid}/status/{value}  editor
+POST /api/admin/area-gone/{ref_id}/restore  editor
+DELETE /api/admin/area-names  editor
+GET /api/admin/area-names  editor
+PUT /api/admin/area-names  editor
+GET /api/admin/area-places/coverage  editor
+GET /api/admin/articles  editor
+POST /api/admin/articles  editor
+PUT /api/admin/articles/{slug}  editor
+POST /api/admin/articles/{slug}/status/{value}  editor
+GET /api/admin/banks  editor
+POST /api/admin/banks  editor
+PUT /api/admin/banks/{bid}  editor
+POST /api/admin/banks/{bid}/status/{value}  editor
+GET /api/admin/blood/donors  editor
+DELETE /api/admin/blood/donors/{did}  admin
+POST /api/admin/blood/donors/{did}/contacted  editor
+GET /api/admin/blood/requests  editor
+PATCH /api/admin/blood/requests/{rid}  editor
+GET /api/admin/board  editor
+GET /api/admin/board/matches  editor
+POST /api/admin/board/matches/{pair}/dismiss  editor
+DELETE /api/admin/board/{cid}  editor
+POST /api/admin/board/{cid}/status/{value}  editor
+GET /api/admin/bus-routes  editor
+POST /api/admin/bus-routes  editor
+PUT /api/admin/bus-routes/{slug}  editor
+POST /api/admin/bus-routes/{slug}/status/{value}  editor
+GET /api/admin/bus-routes/{slug}/timetable  editor
+PUT /api/admin/bus-routes/{slug}/timetable  editor
+GET /api/admin/campaigns  admin
+POST /api/admin/campaigns  admin
+POST /api/admin/campaigns/{campaign}/status/{value}  admin
+GET /api/admin/categories  editor
+POST /api/admin/categories  editor
+PUT /api/admin/categories/{slug}  editor
+POST /api/admin/categories/{slug}/status/{value}  admin
+GET /api/admin/channel-post  editor
+POST /api/admin/channel-post/posted  editor
+GET /api/admin/claims  editor
+POST /api/admin/claims/{cid}  editor
+GET /api/admin/client-ip  admin
+GET /api/admin/contest  editor
+PUT /api/admin/contest  admin
+PUT /api/admin/contest/entries/{entry_id}  editor
+GET /api/admin/deadlines  editor
+POST /api/admin/deadlines  editor
+DELETE /api/admin/deadlines/{did}  editor
+PUT /api/admin/deadlines/{did}  editor
+POST /api/admin/deadlines/{did}/status/{value}  admin
+GET /api/admin/demand  editor
+GET /api/admin/digest  editor
+PUT /api/admin/digest/{week}  editor
+POST /api/admin/digest/{week}/status/{value}  editor
+GET /api/admin/directory/facts  editor
+PUT /api/admin/directory/facts  editor
+GET /api/admin/doctors  editor
+POST /api/admin/doctors  editor
+PUT /api/admin/doctors/{did}  editor
+POST /api/admin/doctors/{did}/status/{value}  editor
+DELETE /api/admin/doctors/{did}/token-link  editor
+POST /api/admin/doctors/{did}/token-link  editor
+POST /api/admin/doctors/{did}/verify  editor
+GET /api/admin/earnings  editor
+POST /api/admin/earnings/payouts  admin
+PUT /api/admin/earnings/share  admin
+GET /api/admin/enquiries  editor
+POST /api/admin/enquiries/{eid}/status/{value}  editor
+GET /api/admin/essential-numbers  editor
+POST /api/admin/essential-numbers  editor
+PUT /api/admin/essential-numbers/{nid}  editor
+POST /api/admin/essential-numbers/{nid}/checked  editor
+POST /api/admin/essential-numbers/{nid}/status/{value}  editor
+GET /api/admin/events  editor
+POST /api/admin/events  editor
+PUT /api/admin/events/{eid}  editor
+POST /api/admin/events/{eid}/status/{value}  editor
+GET /api/admin/farmers  editor
+PUT /api/admin/farmers  editor
+GET /api/admin/featured  editor
+GET /api/admin/feedback  editor
+DELETE /api/admin/feedback/{fid}  editor
+POST /api/admin/feedback/{fid}/done  editor
+GET /api/admin/games  editor
+PUT /api/admin/games  admin
+POST /api/admin/games/words  editor
+PUT /api/admin/games/words/hidden  editor
+GET /api/admin/guides  editor
+POST /api/admin/guides  editor
+PUT /api/admin/guides/{gid}  editor
+POST /api/admin/guides/{gid}/status/{value}  admin
+POST /api/admin/halls/{slug}/calendar  editor
+GET /api/admin/highlights  editor
+DELETE /api/admin/highlights/{kind}/{rid}  editor
+POST /api/admin/highlights/{kind}/{rid}  editor
+GET /api/admin/history  editor
+POST /api/admin/history  editor
+DELETE /api/admin/history/{entry_id}  editor
+PUT /api/admin/history/{entry_id}  editor
+POST /api/admin/history/{entry_id}/status/{value}  editor
+GET /api/admin/holidays  editor
+POST /api/admin/holidays/import  editor
+POST /api/admin/holidays/publish-year/{year}  admin
+DELETE /api/admin/holidays/{hid}  editor
+POST /api/admin/holidays/{hid}/status/{value}  admin
+GET /api/admin/home-services  editor
+DELETE /api/admin/home-services/{wid}  editor
+POST /api/admin/home-services/{wid}/new-link  editor
+POST /api/admin/home-services/{wid}/status/{value}  editor
+POST /api/admin/home-services/{wid}/verified/{value}  editor
+POST /api/admin/import/numbers  editor
+POST /api/admin/import/osm  editor
+POST /api/admin/import/places  editor
+GET /api/admin/income  editor
+GET /api/admin/instagram  editor
+POST /api/admin/instagram  editor
+DELETE /api/admin/instagram/{post_id}  editor
+POST /api/admin/instagram/{post_id}/status/{value}  editor
+GET /api/admin/issues  editor
+POST /api/admin/issues/poll  editor
+DELETE /api/admin/issues/{iid}  editor
+POST /api/admin/issues/{iid}/help  editor
+POST /api/admin/issues/{iid}/help/cancel  editor
+POST /api/admin/issues/{iid}/publish  editor
+POST /api/admin/issues/{iid}/return  editor
+POST /api/admin/issues/{iid}/say  editor
+GET /api/admin/jobs  editor
+DELETE /api/admin/jobs/{jid}  editor
+POST /api/admin/jobs/{jid}/status/{value}  editor
+GET /api/admin/launch-stats  editor
+GET /api/admin/listing-quality  editor
+POST /api/admin/listing-quality/{slug}  editor
+GET /api/admin/local-news  editor
+DELETE /api/admin/local-news/{nid}  editor
+PATCH /api/admin/local-news/{nid}  editor
+POST /api/admin/local-news/{nid}/status/{value}  editor
+DELETE /api/admin/local-positions/{ref_id}  editor
+GET /api/admin/locations  admin
+POST /api/admin/locations  admin
+GET /api/admin/locations/income  admin
+PUT /api/admin/locations/{slug}  admin
+GET /api/admin/locations/{slug}/check  admin
+PUT /api/admin/locations/{slug}/logo  admin
+POST /api/admin/locations/{slug}/status/{value}  admin
+POST /api/admin/login  public
+POST /api/admin/login/two-step  public
+GET /api/admin/logo-motifs  admin
+POST /api/admin/logout-everywhere  editor
+GET /api/admin/market-prices  editor
+POST /api/admin/market-prices/fetch  editor
+POST /api/admin/market-prices/import  editor
+DELETE /api/admin/market-prices/{price_date}  editor
+PUT /api/admin/market-prices/{price_date}  editor
+GET /api/admin/me  editor
+POST /api/admin/me/password  editor
+GET /api/admin/metro  editor
+PUT /api/admin/metro  admin
+GET /api/admin/missing  editor
+DELETE /api/admin/missing/{mid}  editor
+POST /api/admin/missing/{mid}/found  editor
+POST /api/admin/missing/{mid}/status/{value}  editor
+GET /api/admin/morning-push/preview  editor
+POST /api/admin/morning-push/send  editor
+GET /api/admin/news/feeds  editor
+POST /api/admin/news/feeds  admin
+DELETE /api/admin/news/feeds/{feed_id}  admin
+PATCH /api/admin/news/feeds/{feed_id}  admin
+GET /api/admin/news/items  editor
+PATCH /api/admin/news/items/{item_id}  admin
+POST /api/admin/news/refresh  editor
+GET /api/admin/nineties  editor
+DELETE /api/admin/nineties/{mid}  editor
+POST /api/admin/nineties/{mid}/status/{value}  editor
+GET /api/admin/notices  editor
+POST /api/admin/notices  editor
+PUT /api/admin/notices/{nid}  editor
+POST /api/admin/notices/{nid}/status/{value}  editor
+GET /api/admin/offers  editor
+POST /api/admin/offers  editor
+POST /api/admin/offers/{oid}/archive  editor
+POST /api/admin/offers/{oid}/publish  editor
+GET /api/admin/owner-updates  editor
+POST /api/admin/owner-updates/{slug}  editor
+GET /api/admin/panchang  editor
+PUT /api/admin/panchang  admin
+POST /api/admin/payments  editor
+DELETE /api/admin/payments/{pid}  admin
+GET /api/admin/photos  editor
+POST /api/admin/photos  editor
+POST /api/admin/photos/reorder  editor
+DELETE /api/admin/photos/{photo_id}  editor
+PATCH /api/admin/photos/{photo_id}  editor
+GET /api/admin/pilot/coverage  editor
+GET /api/admin/pilot/leads  editor
+GET /api/admin/pilot/leads.csv  editor
+POST /api/admin/pilot/leads/import  editor
+PATCH /api/admin/pilot/leads/{lid}  editor
+POST /api/admin/pilot/leads/{lid}/add  editor
+GET /api/admin/pilot/streets  editor
+POST /api/admin/pilot/streets  editor
+POST /api/admin/pilot/streets/plan  editor
+DELETE /api/admin/pilot/streets/{sid}  editor
+PATCH /api/admin/pilot/streets/{sid}  editor
+POST /api/admin/pin-links  editor
+GET /api/admin/places  editor
+POST /api/admin/places  editor
+GET /api/admin/places/{slug}  editor
+PUT /api/admin/places/{slug}  editor
+DELETE /api/admin/places/{slug}/feature  editor
+POST /api/admin/places/{slug}/feature  editor
+DELETE /api/admin/places/{slug}/owner-link  editor
+POST /api/admin/places/{slug}/owner-link  editor
+POST /api/admin/places/{slug}/payments  editor
+POST /api/admin/places/{slug}/status/{value}  editor
+POST /api/admin/places/{slug}/stock-pilot/{value}  editor
+PUT /api/admin/places/{slug}/town  editor
+PUT /api/admin/places/{slug}/travel  editor
+POST /api/admin/places/{slug}/verify  editor
+POST /api/admin/places/{slug}/verify-contact  editor
+POST /api/admin/places/{slug}/verify-images  editor
+GET /api/admin/plan-asks  editor
+DELETE /api/admin/plan-asks/{aid}  editor
+GET /api/admin/plans  editor
+POST /api/admin/plans  editor
+POST /api/admin/plans/{pid}/stop  editor
+GET /api/admin/polls  editor
+POST /api/admin/polls  editor
+POST /api/admin/polls/{pid}/status/{value}  editor
+GET /api/admin/price-trial  editor
+GET /api/admin/promo-report  editor
+GET /api/admin/property  editor
+GET /api/admin/property-dealers  editor
+POST /api/admin/property-dealers  editor
+POST /api/admin/property-dealers/{did}/link  editor
+POST /api/admin/property-dealers/{did}/stop  editor
+POST /api/admin/property/{pid}/status/{value}  editor
+GET /api/admin/push  editor
+POST /api/admin/push/send  editor
+GET /api/admin/questions  editor
+POST /api/admin/questions/{qid}/answer  editor
+POST /api/admin/questions/{qid}/status/{value}  editor
+GET /api/admin/quiz  editor
+PUT /api/admin/quiz  admin
+GET /api/admin/recheck  editor
+GET /api/admin/reports  editor
+POST /api/admin/reports/{kind}/{tid}/resolve  editor
+GET /api/admin/resident-changes  editor
+POST /api/admin/retail-prices  editor
+POST /api/admin/retail-prices/remove  editor
+GET /api/admin/runtime-health  admin
+GET /api/admin/schemes  editor
+POST /api/admin/schemes  editor
+PUT /api/admin/schemes/{sid}  editor
+POST /api/admin/schemes/{sid}/status/{value}  admin
+POST /api/admin/screenings  editor
+DELETE /api/admin/screenings/{screening_id}  editor
+GET /api/admin/settings/adsense  admin
+PUT /api/admin/settings/adsense  admin
+GET /api/admin/settings/air-quality  admin
+PUT /api/admin/settings/air-quality  admin
+PUT /api/admin/site/contact  admin
+PUT /api/admin/site/payments  admin
+DELETE /api/admin/site/payments/town  admin
+PUT /api/admin/site/prices  admin
+DELETE /api/admin/site/prices/town  admin
+GET /api/admin/slides  editor
+POST /api/admin/slides  editor
+POST /api/admin/slides/reorder  editor
+DELETE /api/admin/slides/{slide_id}  editor
+POST /api/admin/slides/{slide_id}/status/{value}  editor
+GET /api/admin/societies  editor
+DELETE /api/admin/societies/{sid}  editor
+POST /api/admin/societies/{sid}/approve  editor
+POST /api/admin/societies/{sid}/suspend  editor
+GET /api/admin/sponsors  editor
+POST /api/admin/sponsors  editor
+POST /api/admin/sponsors/{sid}/archive  editor
+GET /api/admin/station  editor
+PUT /api/admin/station  editor
+GET /api/admin/stats  editor
+GET /api/admin/stock-pilot  editor
+PUT /api/admin/studio  admin
+GET /api/admin/submissions  editor
+PATCH /api/admin/submissions/{reference}  editor
+POST /api/admin/tirumala/checked  admin
+GET /api/admin/today  editor
+GET /api/admin/tournaments  editor
+POST /api/admin/tournaments  editor
+PUT /api/admin/tournaments/{slug}  editor
+POST /api/admin/tournaments/{slug}/matches  editor
+DELETE /api/admin/tournaments/{slug}/matches/{mid}  editor
+PUT /api/admin/tournaments/{slug}/matches/{mid}  editor
+POST /api/admin/tournaments/{slug}/organiser-link  editor
+POST /api/admin/tournaments/{slug}/status/{value}  editor
+GET /api/admin/towns  editor
+POST /api/admin/towns  editor
+GET /api/admin/towns/hidden-areas  editor
+POST /api/admin/towns/hidden-areas/restore  admin
+GET /api/admin/towns/mine  editor
+POST /api/admin/towns/only/{slug}  admin
+PUT /api/admin/towns/{tid}  editor
+POST /api/admin/towns/{tid}/status/{value}  editor
+GET /api/admin/trains  editor
+POST /api/admin/trains  editor
+POST /api/admin/trains/import  editor
+POST /api/admin/trains/publish-drafts  editor
+DELETE /api/admin/trains/{tid}  editor
+PUT /api/admin/trains/{tid}  editor
+POST /api/admin/trains/{tid}/checked  editor
+POST /api/admin/trains/{tid}/status/{value}  editor
+GET /api/admin/trips  editor
+POST /api/admin/trips  editor
+PUT /api/admin/trips/{slug}  editor
+POST /api/admin/trips/{slug}/status/{value}  editor
+GET /api/admin/ttd-fees  editor
+POST /api/admin/ttd-fees  editor
+DELETE /api/admin/ttd-fees/{fid}  editor
+PUT /api/admin/ttd-fees/{fid}  editor
+POST /api/admin/ttd-fees/{fid}/checked  admin
+POST /api/admin/ttd-fees/{fid}/status/{value}  admin
+POST /api/admin/ttd-pages/check  editor
+GET /api/admin/ttd-releases  editor
+POST /api/admin/ttd-releases  editor
+DELETE /api/admin/ttd-releases/{rid}  editor
+PUT /api/admin/ttd-releases/{rid}  editor
+POST /api/admin/ttd-releases/{rid}/status/{value}  admin
+GET /api/admin/two-step  editor
+POST /api/admin/two-step/disable  editor
+POST /api/admin/two-step/enable  editor
+POST /api/admin/two-step/recovery-codes  editor
+POST /api/admin/two-step/setup  editor
+GET /api/admin/usage  editor
+GET /api/admin/users  admin
+POST /api/admin/users  admin
+PATCH /api/admin/users/{user_id}  admin
+POST /api/admin/users/{user_id}/reset-two-step  admin
+GET /api/admin/volunteers  admin
+POST /api/admin/volunteers/{town}/{app_id}  admin
+GET /api/admin/weekly  editor
+PUT /api/admin/whatsapp/links  admin
+GET /api/admin/wishes  editor
+DELETE /api/admin/wishes/{gid}  editor
+POST /api/admin/wishes/{gid}/featured  editor
+POST /api/admin/wishes/{gid}/status/{value}  editor
+POST /api/ads/views  public
+POST /api/answers/{aid}/helpful  public
+POST /api/area-apartments  public
+POST /api/area-checks/{ref_id}  public
+DELETE /api/area-gone/{ref_id}  public, no limit
+POST /api/area-gone/{ref_id}  public
+POST /api/area-requests  public
+POST /api/area-shops  public
+POST /api/area-updates/outage/{nid}  public
+POST /api/blood/donors  public
+POST /api/blood/donors/leave  public
+POST /api/blood/requests  public
+POST /api/board  public
+POST /api/board/manage  public
+POST /api/buses/status  public
+POST /api/buses/tips  public
+POST /api/buses/{slug}/confirm  public
+POST /api/buses/{slug}/report  public
+POST /api/city-search  public
+POST /api/client-errors  public
+GET /api/clinic-token  key x-clinic-key
+POST /api/clinic-token  key x-clinic-key
+POST /api/contest/entries  public
+POST /api/contest/vote  public
+POST /api/essential-numbers/{nid}/confirm  public
+POST /api/events/submit  public
+POST /api/feedback  public
+POST /api/games/padham/result  public
+POST /api/games/quiz/result  public
+POST /api/guide-miss  public
+POST /api/guide-search  public
+POST /api/help-check/{place_id}  public
+POST /api/highlight  public
+POST /api/home-services/bookings  public
+POST /api/home-services/bookings/{ref}  public
+POST /api/home-services/bookings/{ref}/cancel  public
+POST /api/home-services/bookings/{ref}/review  public
+POST /api/home-services/me  public
+POST /api/home-services/me/bookings/{bid}/{action}  public
+POST /api/home-services/me/off-days  public
+POST /api/home-services/workers  public
+POST /api/instagram/suggest  public
+POST /api/invites  public
+DELETE /api/invites/{code}  key x-invite-key
+GET /api/invites/{code}  key x-invite-key
+POST /api/invites/{code}/use  public
+POST /api/issues  public
+POST /api/issues/mine  public
+POST /api/issues/mine/alerts  public
+POST /api/issues/mine/alerts/off  public
+POST /api/issues/mine/complaint  public
+POST /api/issues/mine/correct  public
+POST /api/issues/mine/state  public
+POST /api/issues/mine/withdraw  public
+POST /api/issues/{iid}/answer  public
+POST /api/issues/{iid}/help  public
+POST /api/jobs  public
+POST /api/local-news  public
+POST /api/local-news/remove  public
+POST /api/local-positions/{ref_id}  public
+POST /api/merchant/applications  public
+POST /api/merchant/drafts/{token}/approve  public, no limit
+POST /api/missing  public
+POST /api/missing/found  public
+POST /api/neighbour-needs  public
+POST /api/nineties/memories  public
+POST /api/nineties/remember/{card}  public
+POST /api/notices/report  public
+GET /api/owner/calendar  key x-owner-key
+POST /api/owner/calendar  key x-owner-key
+GET /api/owner/enquiries  key x-owner-key
+PUT /api/owner/enquiries  key x-owner-key
+DELETE /api/owner/enquiries/{eid}  key x-owner-key
+POST /api/owner/enquiries/{eid}/{state}  key x-owner-key
+GET /api/owner/me  key x-owner-key
+POST /api/owner/me  key x-owner-key
+GET /api/owner/metal-rates  key x-owner-key
+POST /api/owner/metal-rates  key x-owner-key
+GET /api/owner/offers  key x-owner-key
+POST /api/owner/offers  key x-owner-key
+GET /api/owner/plan  key x-owner-key
+DELETE /api/owner/plan/ask  key x-owner-key
+PUT /api/owner/plan/ask  key x-owner-key
+PUT /api/owner/price-answer  key x-owner-key
+GET /api/owner/report  key x-owner-key
+GET /api/owner/stock  key x-owner-key
+POST /api/owner/stock/alerts  key x-owner-key
+POST /api/owner/stock/alerts/off  key x-owner-key
+POST /api/owner/stock/alerts/status  key x-owner-key
+POST /api/owner/stock/confirm  key x-owner-key
+POST /api/owner/stock/items  key x-owner-key
+DELETE /api/owner/stock/items/{iid}  key x-owner-key
+PUT /api/owner/stock/items/{iid}  key x-owner-key
+POST /api/owner/stock/reservations/{rid}/{action}  key x-owner-key
+GET /api/owner/tools  key x-owner-key
+POST /api/photo-contributions  public
+POST /api/pilot/apartment-requests  public
+GET /api/pin-link  key x-pin-key
+POST /api/pin-link  key x-pin-key
+POST /api/places/add  public
+POST /api/places/{slug}/claim  public
+POST /api/places/{slug}/confirm  public
+POST /api/places/{slug}/enquiry  public
+POST /api/places/{slug}/items/{iid}/price-alert  public
+POST /api/places/{slug}/phone  public
+POST /api/places/{slug}/reservations  public
+POST /api/polls/{pid}/vote  public
+POST /api/promo/click  public
+POST /api/property  key x-dealer-key
+POST /api/property/dealer/listings/{pid}/{action}  key x-dealer-key
+GET /api/property/dealer/me  key x-dealer-key
+POST /api/property/manage  public
+POST /api/property/{pid}/call  public
+POST /api/push/price-alerts  public
+POST /api/push/price-alerts/list  public, no limit
+POST /api/push/price-alerts/{alert_id}/delete  public, no limit
+POST /api/push/renew  public
+POST /api/push/status  public, no limit
+POST /api/push/subscribe  public
+POST /api/push/unsubscribe  public, no limit
+POST /api/questions  public
+POST /api/questions/remove  public
+POST /api/questions/{qid}/answers  public
+POST /api/report  public
+POST /api/reservations/{ref}  public
+POST /api/reservations/{ref}/alerts  public
+POST /api/reservations/{ref}/cancel  public
+POST /api/share  public
+POST /api/societies/join  public
+POST /api/societies/{sid}/join-space  public
+GET /api/society  key x-society-key
+GET /api/society/members  key x-society-key
+DELETE /api/society/members/{mid}  key x-society-key
+POST /api/society/members/{mid}/approve  key x-society-key
+POST /api/society/notices  key x-society-key
+DELETE /api/society/notices/{nid}  key x-society-key
+GET /api/society/space  key x-member-key or x-society-key
+POST /api/society/space  key x-society-key
+DELETE /api/society/space/enquiries/{eid}  key x-member-key
+PATCH /api/society/space/enquiries/{eid}  key x-member-key or x-society-key
+POST /api/society/space/enquiries/{eid}/pickup  key x-member-key or x-society-key
+GET /api/society/space/pool  key x-member-key or x-society-key
+POST /api/society/space/pool/interest  key x-member-key or x-society-key
+POST /api/society/space/pool/quote  key x-member-key or x-society-key
+POST /api/society/space/posts  key x-member-key or x-society-key
+DELETE /api/society/space/posts/{pid}  key x-member-key or x-society-key
+PATCH /api/society/space/posts/{pid}/availability  key x-member-key or x-society-key
+POST /api/society/space/posts/{pid}/enquiries  key x-member-key
+GET /api/society/space/posts/{pid}/photo  key x-member-key or x-society-key
+POST /api/sports-organiser/matches  key x-organiser-key
+PUT /api/sports-organiser/matches/{mid}  key x-organiser-key
+GET /api/sports-organiser/me  key x-organiser-key
+POST /api/stats/view  public
+POST /api/stock-price-alerts/list  public
+POST /api/stock-price-alerts/{aid}/delete  public
+POST /api/submissions  public
+POST /api/volunteer  public
+POST /api/whatsapp/webhook  public
+POST /api/wishes  public
+POST /api/wishes/remove  public

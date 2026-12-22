@@ -17,6 +17,9 @@ limited, and anything that does go wrong can be spotted and undone.
   deactivating an editor, changing their role, or pressing **Sign out everywhere** cancels every
   older token at once.
 - Editors and admins have different powers; every change is in the activity log and can be undone.
+- An editor works for one town. They can't open another town's data, change what other towns show, or see
+  other towns' entries in the activity log. `backend/tests/access.txt` lists who may use every address, and a
+  test fails when an address is added or changed without updating it.
 
 **Pages and browsers**
 - A strict Content-Security-Policy: scripts only from this site (and Google AdSense if switched on),
@@ -49,7 +52,7 @@ limited, and anything that does go wrong can be spotted and undone.
 - The WhatsApp bot checks Meta's signature on every incoming message.
 - Visit statistics store counts only: no cookies, IP addresses or visitor IDs.
 
-Tests for all of this: `backend/tests/test_security.py`, `test_two_step.py`, `test_round8.py`.
+Tests for all of this: `backend/tests/test_security.py`, `test_permissions.py`, `test_two_step.py`, `test_round8.py`.
 
 ## What you must do when you deploy
 

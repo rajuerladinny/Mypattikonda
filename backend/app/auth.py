@@ -115,3 +115,22 @@ def require_admin(user: AdminUser = Depends(require_editor)) -> AdminUser:
     if user.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only an admin can do this.")
     return user
+
+
+# Some content isn't one town's: categories, schemes, guides, holidays, last dates, news and Tirumala show in every
+# town, or every town of a state. An editor works for one town, so they can add drafts and correct them, but only an
+# admin changes what other towns already see.
+SHARED = "Other towns show this too, so only an admin can change it. You can add a draft."
+
+
+def shared_admin(user: AdminUser = Depends(require_editor)) -> AdminUser:
+    """For publishing, hiding and switching shared content."""
+    if user.role != "admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SHARED)
+    return user
+
+
+def check_shared(user: AdminUser, row) -> None:
+    """For editing or deleting shared content: an editor's change is refused unless the row is still a draft."""
+    if user.role != "admin" and row.status != "draft":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SHARED)

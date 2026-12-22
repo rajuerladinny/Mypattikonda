@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import schemas as s
 from .. import locations, textkit, towns
 from .. import services as svc
-from ..auth import hash_password, issue_token, require_admin, require_editor, verify_password
+from ..auth import check_shared, hash_password, issue_token, require_admin, require_editor, shared_admin, verify_password
 from ..ratelimit import limit
 from ..db import get_db
 from ..hours import HoursError, parse_spec
@@ -24,6 +24,7 @@ from ..storage import get_storage, og_key, process_upload
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
+shared = Depends(shared_admin)
 
 
 LOCK_AFTER, LOCK_MINUTES = 5, 15
@@ -125,16 +126,17 @@ def create_category(data: s.CategoryIn, db: Session = Depends(get_db)):
     return _category_admin(db, c)
 
 
-@router.put("/categories/{slug}", response_model=s.CategoryAdminOut, dependencies=[editor])
-def update_category(slug: str, data: s.CategoryIn, db: Session = Depends(get_db)):
+@router.put("/categories/{slug}", response_model=s.CategoryAdminOut)
+def update_category(slug: str, data: s.CategoryIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     c = _get_category(db, slug)
+    check_shared(user, c)
     c.slug, c.group_key, c.name_en, c.name_te, c.sort_order = (
         data.slug, data.group, data.name_en, data.name_te, data.sort_order)
     _commit(db)
     return _category_admin(db, c)
 
 
-@router.post("/categories/{slug}/status/{value}", response_model=s.CategoryAdminOut, dependencies=[editor])
+@router.post("/categories/{slug}/status/{value}", response_model=s.CategoryAdminOut, dependencies=[shared])
 def set_category_status(slug: str, value: str, db: Session = Depends(get_db)):
     c = _get_category(db, slug)
     _set_status(c, value)
@@ -684,6 +686,12 @@ def _paise(v: float | None) -> int | None:
     return None if v is None else round(v * 100)
 
 
+def _own_market(user: AdminUser, market: str) -> None:
+    """Every town shows every market. An editor keeps the prices of their own town's market; an admin, all of them."""
+    if user.role != "admin" and market != locations.here().mandi_market:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You can change the prices of your own town's market only.")
+
+
 @router.put("/market-prices/{price_date}", response_model=s.MarketPriceOut, dependencies=[editor])
 def upsert_price(price_date: date, data: s.MarketPriceIn, background: BackgroundTasks, user: AdminUser = editor,
                  db: Session = Depends(get_db)):
@@ -691,6 +699,7 @@ def upsert_price(price_date: date, data: s.MarketPriceIn, background: Background
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown crop.")
     if data.market not in mandi.MARKETS:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown market.")
+    _own_market(user, data.market)
     if data.max_rupees < data.min_rupees:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Maximum price is lower than minimum price.")
     if data.modal_rupees is not None and not (data.min_rupees <= data.modal_rupees <= data.max_rupees):
@@ -737,9 +746,11 @@ def _notify_price(background: BackgroundTasks, data: s.MarketPriceIn) -> None:
                         "/market-prices", "price-today")
 
 
-@router.delete("/market-prices/{price_date}", status_code=204, dependencies=[editor])
-def delete_price(price_date: date, commodity: str = "tomato", market: str | None = None, db: Session = Depends(get_db)):
+@router.delete("/market-prices/{price_date}", status_code=204)
+def delete_price(price_date: date, commodity: str = "tomato", market: str | None = None, user: AdminUser = editor,
+                 db: Session = Depends(get_db)):
     market = market or locations.here().mandi_market
+    _own_market(user, market)
     row = db.scalar(select(MarketPrice).where(MarketPrice.market == market, MarketPrice.commodity == commodity,
                                               MarketPrice.price_date == price_date))
     if row:
@@ -761,7 +772,7 @@ def list_feeds(db: Session = Depends(get_db)):
     return [_feed_out(db, f) for f in db.scalars(select(NewsFeed).order_by(NewsFeed.section, NewsFeed.name)).all()]
 
 
-@router.post("/news/feeds", response_model=s.FeedOut, status_code=201, dependencies=[editor])
+@router.post("/news/feeds", response_model=s.FeedOut, status_code=201, dependencies=[shared])
 def add_feed(data: s.FeedIn, db: Session = Depends(get_db)):
     f = NewsFeed(section=data.section, name=data.name, url=str(data.url), language=data.language, enabled=data.enabled)
     db.add(f)
@@ -769,7 +780,7 @@ def add_feed(data: s.FeedIn, db: Session = Depends(get_db)):
     return _feed_out(db, f)
 
 
-@router.patch("/news/feeds/{feed_id}", response_model=s.FeedOut, dependencies=[editor])
+@router.patch("/news/feeds/{feed_id}", response_model=s.FeedOut, dependencies=[shared])
 def toggle_feed(feed_id: int, enabled: bool, db: Session = Depends(get_db)):
     f = db.get(NewsFeed, feed_id)
     if not f:
@@ -779,7 +790,7 @@ def toggle_feed(feed_id: int, enabled: bool, db: Session = Depends(get_db)):
     return _feed_out(db, f)
 
 
-@router.delete("/news/feeds/{feed_id}", status_code=204, dependencies=[editor])
+@router.delete("/news/feeds/{feed_id}", status_code=204, dependencies=[shared])
 def delete_feed(feed_id: int, db: Session = Depends(get_db)):
     f = db.get(NewsFeed, feed_id)
     if f:
@@ -802,7 +813,7 @@ def admin_news_items(section: str | None = None, db: Session = Depends(get_db)):
                                feed_name=i.feed.name) for i in db.scalars(q).all()]
 
 
-@router.patch("/news/items/{item_id}", dependencies=[editor])
+@router.patch("/news/items/{item_id}", dependencies=[shared])
 def hide_news_item(item_id: int, hidden: bool, db: Session = Depends(get_db)):
     i = db.get(NewsItem, item_id)
     if not i:
@@ -925,9 +936,11 @@ def trip_status(slug: str, value: str, db: Session = Depends(get_db)):
 
 
 
-@router.post("/market-prices/import", dependencies=[editor])
-async def import_prices(file: UploadFile = File(...), replace: bool = Form(False), db: Session = Depends(get_db)):
-    """Upload an Agmarknet / data.gov.in price report (CSV). Rows for Pattikonda market are imported."""
+@router.post("/market-prices/import")
+async def import_prices(file: UploadFile = File(...), replace: bool = Form(False), user: AdminUser = editor,
+                        db: Session = Depends(get_db)):
+    """Upload an Agmarknet / data.gov.in price report (CSV). An editor's upload fills their own town's market; an
+    admin's, every market we show."""
     data = await file.read()
     if len(data) > 5 * 1024 * 1024:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "File is larger than 5 MB.")
@@ -936,9 +949,12 @@ async def import_prices(file: UploadFile = File(...), replace: bool = Form(False
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     rows, skipped = mandi.normalise_all(records)
+    if user.role != "admin":
+        mine = [r for r in rows if r["market"] == locations.here().mandi_market]
+        rows, skipped = mine, skipped + len(rows) - len(mine)
     if not rows:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
-                            "No Pattikonda, Adoni or Kurnool market prices for known crops were found in this file.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No prices for known crops in "
+                            + ("the markets we show" if user.role == "admin" else f"{locations.here().mandi_market} market") + " were found in this file.")
     result = mandi.save(db, rows, f"Agmarknet report ({file.filename})", replace=replace)
     crops = sorted({r["commodity"] for r in rows})
     markets = sorted({r["market"] for r in rows})

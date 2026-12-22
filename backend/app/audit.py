@@ -15,7 +15,7 @@ from decimal import Decimal
 from sqlalchemy import event, inspect, insert
 from sqlalchemy.orm import Session
 
-from .db import Base
+from .db import Base, current_location
 
 # Fallback for scripts: set this to attribute changes made outside a request.
 current_editor_id: contextvars.ContextVar[int | None] = contextvars.ContextVar("current_editor_id", default=None)
@@ -93,7 +93,8 @@ def _record(session: Session, _ctx) -> None:
     if rows:
         from .models import AuditLog
 
-        session.connection().execute(insert(AuditLog), [{**r, "user_id": user_id} for r in rows])
+        here = current_location.get()
+        session.connection().execute(insert(AuditLog), [{**r, "user_id": user_id, "location_id": here.id if here else None} for r in rows])
 
 
 def model_for(table: str):

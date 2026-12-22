@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth: part 1 is live and part 2, invites, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: part 1, permissions, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -27,7 +27,7 @@
 | --- | --- |
 | Location and commerce | **M7** Interactive map and route planning (released) · **M8** Local stock, comparable prices and reservations (released; needs a first shop) · **M9** Travel and pilgrimage itineraries (released) |
 | Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (released; needs 10 price answers) · **M12** Aggregate insights and city onboarding (released; needs native speakers) |
-| Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
+| Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing (released) · **M16** Security and privacy review |
 
 ## Historical notes
 
@@ -1433,7 +1433,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Tests.** `test_discovery.py` opens every address in the sitemap and checks that it exists, names itself and may be indexed. `share-links.spec.ts` checks the links.
 - [ ] A native speaker checks the new Telugu and Kannada text, including the words on the share pictures.
 
-## 22 December 2026 · M15, part 2: invite neighbours (in review)
+## 22 December 2026 · M15, part 2: invite neighbours (released, PR #311)
 
 - **By choice.** Nobody has an invite link until they make one, at `/invite` (in the footer and on My badges). The link opens in the sender's language and town.
 - **A count, not a person.** The maker sees how many phones used the link. The server keeps the link's code, a one-way hash of the key on the maker's phone, and a number. It doesn't know who made the link or who opened it.
@@ -1442,3 +1442,15 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Deletion.** The maker can delete the link at any time. Otherwise it goes 180 days after its last use. The privacy page says so.
 - Invite pages stay out of search engines and the sitemap, and page counts never keep a code.
 - [ ] A native speaker checks the new Telugu and Kannada text.
+
+## 22 December 2026 · M16, part 1: permissions and town separation (in review)
+
+- **What was checked.** Every address of the API and who may use it; every table that belongs to a town; every private link (shops, clinics, associations and their members, sports organisers, property dealers, invites).
+- **Found: an editor of one town could change what all towns show.** Categories, schemes, guides, holidays, last dates, news feeds and headlines, and Tirumala dates and fees are shared between towns. Editors can still add drafts and correct them. Only an admin publishes them or changes live ones. The editor screens say so.
+- **Found: mandi prices.** An editor now changes the prices of their own town's market only, also when uploading a report. The Prices tab opens on that market; Bengaluru's and Hyderabad's were missing from it.
+- **Found: the activity log** showed editors the changes of every town, with full copies of the items. It now records the town, and an editor sees only their own. Older entries, which have no town, are for admins.
+- **No gap found** in the tables themselves (reads, changes and deletions all stay in the current town) or in the private links.
+- **Tests.** `test_permissions.py` calls every editor address signed out, as another town's editor, as a village editor and as an editor. `tests/access.txt` lists who may use each address: a new or changed one fails until someone has looked at it (`python -m tests.access` rewrites the list).
+- This is our own review, not an outside audit.
+- Next: part 2 abuse controls, part 3 privacy and deletion, part 4 incidents and a recovery exercise.
+- [ ] A native speaker checks the new Telugu and Kannada line in the editor screens.

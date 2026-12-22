@@ -26,13 +26,14 @@ from sqlalchemy.orm import Session
 
 from .. import locations
 from .. import services as svc
-from ..auth import require_editor
+from ..auth import check_shared, require_editor, shared_admin
 from ..db import SessionLocal, get_db
-from ..models import Deadline, SiteSetting
+from ..models import AdminUser, Deadline, SiteSetting
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["deadlines"])
 editor = Depends(require_editor)
+shared = Depends(shared_admin)
 Kind = Literal["exam", "admission", "scheme", "documents", "tax", "other"]
 
 # Government, university and research sites end in these; the others are official bodies that recruit or
@@ -180,11 +181,12 @@ def create_deadline(data: DeadlineIn, db: Session = Depends(get_db)):
     return out(d, svc.local_today(), admin=True)
 
 
-@router.put("/admin/deadlines/{did}", response_model=DeadlineAdminOut, dependencies=[editor])
-def update_deadline(did: int, data: DeadlineIn, db: Session = Depends(get_db)):
+@router.put("/admin/deadlines/{did}", response_model=DeadlineAdminOut)
+def update_deadline(did: int, data: DeadlineIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     d = db.get(Deadline, did)
     if not d:
         raise HTTPException(404, "Not found.")
+    check_shared(user, d)
     _apply(d, data)
     if d.status == "published" and not d.checked_on:
         d.status = "draft"  # a changed page must be checked again before it shows
@@ -193,7 +195,7 @@ def update_deadline(did: int, data: DeadlineIn, db: Session = Depends(get_db)):
     return out(d, svc.local_today(), admin=True)
 
 
-@router.post("/admin/deadlines/{did}/status/{value}", response_model=DeadlineAdminOut, dependencies=[editor])
+@router.post("/admin/deadlines/{did}/status/{value}", response_model=DeadlineAdminOut, dependencies=[shared])
 def deadline_status(did: int, value: Literal["draft", "published", "archived"], db: Session = Depends(get_db)):
     """Publishing says: I opened the official page today and the last date there matches."""
     d = db.get(Deadline, did)
@@ -208,10 +210,11 @@ def deadline_status(did: int, value: Literal["draft", "published", "archived"], 
     return out(d, svc.local_today(), admin=True)
 
 
-@router.delete("/admin/deadlines/{did}", status_code=204, dependencies=[editor])
-def delete_deadline(did: int, db: Session = Depends(get_db)):
+@router.delete("/admin/deadlines/{did}", status_code=204)
+def delete_deadline(did: int, user: AdminUser = editor, db: Session = Depends(get_db)):
     d = db.get(Deadline, did)
     if d:
+        check_shared(user, d)
         db.delete(d)
         db.commit()
 
