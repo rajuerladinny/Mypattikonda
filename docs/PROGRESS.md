@@ -1233,3 +1233,9 @@ Telugu cities:
 - **Compare:** the trip's places side by side: distance from up to three starting points, opening hours and phone. Missing details say "Not known".
 - The trip and the saved starting points stay on the phone. No new database work or paid service.
 - [ ] After release: check the map on a real phone. Native speakers check the Kannada.
+
+## 22 December 2026 · Faster checks on pull requests (in review)
+
+- The backend and browser suites took about 11 minutes each, one test after another. Each now runs in four parts on four machines at once, with a separate database for each part. No test is dropped.
+- `backend/tests/split.py` shares out the backend files by number of tests; Playwright's `--shard` shares out the browser tests. New tests are picked up by themselves.
+- GitHub's standard machines are free for a public repository. If the repository becomes private, eight machines use more paid minutes than two, so go back to fewer parts then.
