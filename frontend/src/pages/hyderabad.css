@@ -55,3 +55,4 @@
 .hyd-budget section { margin:14px 0 }
 .hyd-budget strong { font-size:1.3rem }
 .hyd-budget button { margin-bottom:14px }
+.hyd-focus { width:100%; min-height:44px; font:inherit; color:var(--ink); background:var(--paper); padding:8px; border:1px solid var(--line); border-radius:12px }

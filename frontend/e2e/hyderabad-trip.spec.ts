@@ -14,6 +14,7 @@ test("Hyderabad day edits survive reload and WhatsApp carries just the selected 
   await trip.screenshot({path:"search-previews/Hyderabad-city.png",scale:"css",animations:"disabled"});
   await trip.locator(".hyd-days button").nth(1).click();
   await expect(trip.locator(".hyd-list")).toContainText("Sanghi Temple");
+  await trip.locator(".hyd-photo img").evaluate((el:HTMLImageElement)=>el.decode());
   await trip.locator(".hyd-days button").nth(2).click();
   await trip.getByRole("button",{name:"Edit stops"}).click();
   await trip.getByRole("checkbox",{name:"Surendrapuri"}).check();
@@ -59,10 +60,13 @@ test("Telugu temple circuit and Kannada deep links fit a narrow screen",async ({
 test("Hyderabad map, driving legs and private family costs",async({page})=>{
   await page.goto("/journey?trip=hyderabad&lang=en&day=4");
   const trip = page.locator(".hyd");
+  await trip.locator(".hyd-photo img").evaluate((el:HTMLImageElement)=>el.decode());
   await trip.getByRole("button",{name:"Route map"}).click();
   await expect(trip.locator(".hyd-pin")).toHaveCount(5);
   await trip.locator(".hyd-pin").first().click();
   await expect(trip.locator(".leaflet-popup-content")).toHaveText("Charminar");
+  await trip.locator(".hyd-focus").selectOption("1");
+  await expect(trip.locator(".leaflet-popup-content")).toHaveText("Mecca Masjid");
   await expect(trip.locator(".hyd-time")).toHaveCount(4);
   await expect(trip.locator(".hyd-list li").nth(1).locator("a")).toHaveAttribute("href",/origin=Charminar.*destination=Mecca/);
   await trip.getByRole("button",{name:"Hide map"}).click();

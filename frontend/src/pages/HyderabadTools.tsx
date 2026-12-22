@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { Stop, Text } from "./hyderabadStops";
 
+import fort from "./hyderabad/day-1.webp";
+import cinema from "./hyderabad/day-2.webp";
+import temple from "./hyderabad/day-3.webp";
+import markets from "./hyderabad/day-4.webp";
+
+const covers = [fort,cinema,temple,markets];
+
 type Translate = (v:Text)=>string;
 const photos = [
   ["Golconda_Fort_Hyderabad.jpg", "Adityarajdatla", "3.0"],
@@ -12,7 +19,7 @@ const photos = [
 export function DayPhoto({index,title,t}:{index:number;title:string;t:Translate}) {
   const [file,author,version] = photos[index];
   return <figure className="hyd-photo">
-    <img src={"/hyderabad/day-"+(index+1)+".webp"} alt={title}/>
+    <img src={covers[index]} alt={title}/>
     <figcaption><span>{title}</span>
       <small><a target="_blank" rel="noreferrer" href={"https://commons.wikimedia.org/wiki/File:"+file}>{author}</a>
         {" · "}<a target="_blank" rel="noreferrer" href={"https://creativecommons.org/licenses/by-sa/"+version+"/"}>CC BY-SA {version}</a>
@@ -30,6 +37,7 @@ export function minutes(a:Stop,b:Stop) {
 
 function MapPanel({stops,t}:{stops:Stop[];t:Translate}) {
   const ref = useRef<HTMLDivElement>(null);
+  const focusStop = useRef<(index:number)=>void>(()=>{});
   const [failed,setFailed] = useState(false);
   const names = JSON.stringify(stops.map(s=>[...s.point,t(s.name)]));
   useEffect(()=>{
@@ -47,16 +55,28 @@ function MapPanel({stops,t}:{stops:Stop[];t:Translate}) {
         maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       }).addTo(map);
       L.polyline(points,{color:"#12685d",weight:3,dashArray:"6 6"}).addTo(map);
-      points.forEach((point,i)=>{
+      const markers = points.map((point,i)=>{
         const title = pins[i][2];
         const icon = L.divIcon({className:"hyd-pin",html:String(i+1),iconSize:[30,30]});
-        L.marker(point,{icon,title}).addTo(map).bindPopup(title);
+        return L.marker(point,{icon,title,zIndexOffset:-i*500}).addTo(map).bindPopup(title);
+      });
+      // Dense areas can overlap at city scale. Every stop can be focused independently.
+      focusStop.current = (i)=>{
+        if(i<0){map.closePopup();map.fitBounds(points,{padding:[30,30],maxZoom:16});return;}
+        map.setView(points[i],17,{animate:false});
+        markers[i].openPopup();
       });
     }).catch(()=>{if(!disposed)setFailed(true);});
-    return ()=>{disposed=true;remove?.();};
+    return ()=>{disposed=true;focusStop.current=()=>{};remove?.();};
   },[names]);
   return <>
     <div ref={ref} className="hyd-map" hidden={failed}/>
+    {!failed && <select className="hyd-focus" aria-label={t(["Focus map","మ్యాప్‌లో చూడండి","ನಕ್ಷೆಯಲ್ಲಿ ನೋಡಿ"])}
+      value="" onChange={e=>focusStop.current(Number(e.target.value))}>
+      <option disabled value="">{t(["Zoom to a stop…","స్టాప్ ఎంచుకోండి…","ನಿಲ್ದಾಣ ಆರಿಸಿ…"])}</option>
+      <option value="-1">{t(["All stops","అన్ని స్టాప్‌లు","ಎಲ್ಲ ನಿಲ್ದಾಣಗಳು"])}</option>
+      {stops.map((s,i)=><option key={i} value={i}>{i+1} · {t(s.name)}</option>)}
+    </select>}
     <p>{failed?t(["Map unavailable. Use the links below.","మ్యాప్ అందుబాటులో లేదు. దిగువ లింకులు వాడండి.","ನಕ್ಷೆ ಲಭ್ಯವಿಲ್ಲ. ಕೆಳಗಿನ ಲಿಂಕ್ ಬಳಸಿ."]):
       t(["Approximate pins in visit order. Tap a pin for its name. Use Maps for road directions.",
       "సుమారు స్థానాలు. పేరు కోసం గుర్తును నొక్కండి. దారి కోసం మ్యాప్స్ వాడండి.",
