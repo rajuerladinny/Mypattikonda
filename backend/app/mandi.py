@@ -219,10 +219,13 @@ def fetch_api(client: httpx.Client | None = None) -> list[dict]:
             client.close()
 
 
+API_SOURCE = "Agmarknet via data.gov.in"
+
+
 def import_from_api(db: Session, client: httpx.Client | None = None) -> dict:
     s = get_settings()
     rows, skipped = normalise_all(fetch_api(client))
-    result = save(db, rows, "Agmarknet via data.gov.in", replace=False)
+    result = save(db, rows, API_SOURCE, replace=False)
     return {**result, "skipped": skipped}
 
 
