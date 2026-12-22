@@ -1,0 +1,22 @@
+.tt-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+@media (min-width:640px){.tt-form{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tt-form label{display:grid;gap:4px;align-content:end;min-width:0;font-weight:600;font-size:.9rem}
+.tt-form input,.tt-form select{width:100%;min-width:0;min-height:46px;padding:0 10px;border:1px solid #7d9c8d;border-radius:10px;background:var(--paper);color:var(--ink);font:inherit}
+.tt-plan{margin:20px 0;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink)}
+.tt-plan h2{margin:0}
+.tt-plan h3{margin:26px 0 8px;font-size:1.1rem}
+.tt-plan p{margin:6px 0}
+.tt-plan ul{margin:6px 0;padding-inline-start:20px}
+.tt-dates{color:var(--ink-2);font-weight:600}
+.tt-small,.tt-share small,.tt-total small{color:var(--ink-2);font-size:.86rem}
+.tt-flag{padding:10px 14px;border-inline-start:4px solid #d7941d;border-radius:12px;background:#fff6e2;color:#3d2a00}
+.tt-flag a{color:inherit}
+.tt-plan .tt-weather{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.tt-weather li{padding:10px 14px;border-radius:12px;background:var(--mist)}
+.tt-needs{display:flex;flex-wrap:wrap;gap:4px 18px}
+.tt-needs label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.tt-needs input{width:20px;height:20px}
+.tt-total{font-size:1.1rem}
+.tt-total strong{font-size:1.4rem}
+.tt-total small{display:block}
+.tt-share{display:grid;gap:8px;justify-items:start;margin-top:26px}

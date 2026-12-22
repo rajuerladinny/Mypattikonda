@@ -11,7 +11,7 @@ const PAGES = [
   "/market-prices", "/me", "/metro", "/missing", "/missing/report", "/news", "/notices", "/updates", "/offers",
   "/photo-contest", "/play", "/plots", "/polls", "/posters", "/privacy", "/property", "/property/post", "/quiz",
   "/rentals", "/rentals/post", "/schemes", "/search?q=tomato", "/services", "/share-photos", "/shopping-list", "/shops", "/society",
-  "/sports", "/stories", "/temples", "/terms", "/this-week", "/timings", "/tirumala", "/today", "/towns",
+  "/sports", "/stories", "/temple-trip", "/temples", "/terms", "/this-week", "/timings", "/tirumala", "/today", "/towns",
   "/trains", "/visit", "/volunteer", "/weather", "/weddings", "/wishes", "/wishes/post",
 ];
 
