@@ -168,6 +168,8 @@ class Place(LocationScoped, TimestampMixin, Base):
     __tablename__ = "places"
     __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_places_location_slug"),
                       UniqueConstraint("location_id", "import_key", name="uq_place_import_key"),
+                      # City imports leave thousands of drafts here; public pages read only the few published places.
+                      Index("ix_places_published", "location_id", "category_id", postgresql_where=text("status = 'published'")),
                       CheckConstraint(_in("status", PUBLICATION_STATUSES), name="place_status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)

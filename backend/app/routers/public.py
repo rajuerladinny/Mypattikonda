@@ -44,24 +44,18 @@ def list_slides(db: Session = Depends(get_db)):
 
 @router.get("/categories", response_model=list[s.CategoryOut])
 def list_categories(group: s.Group | None = None, db: Session = Depends(get_db)):
-    counts = (
-        select(Place.category_id, func.count(Place.id).label("n"))
+    # Counted once, on its own. Joined to the categories, the database repeated the count for every category and read
+    # every imported draft thousands of times: 28 seconds for Bengaluru.
+    counts: dict[int, int] = dict(db.execute(
+        select(Place.category_id, func.count(Place.id))
         .join(Place.category)
         .where(svc.public_place_filter())
         .group_by(Place.category_id)
-        .subquery()
-    )
-    q = (
-        select(Category, func.coalesce(counts.c.n, 0))
-        .outerjoin(counts, counts.c.category_id == Category.id)
-        .where(Category.status == "published")
-        .order_by(Category.sort_order, Category.name_en)
-    )
+    ).all())
+    q = select(Category).where(Category.status == "published").order_by(Category.sort_order, Category.name_en)
     if group:
         q = q.where(Category.group_key == group)
-    return [
-        s.CategoryOut(**svc.category_ref(c).model_dump(), place_count=n) for c, n in db.execute(q).all()
-    ]
+    return [s.CategoryOut(**svc.category_ref(c).model_dump(), place_count=counts.get(c.id, 0)) for c in db.scalars(q)]
 
 
 @router.get("/places", response_model=s.PlaceList)
