@@ -50,7 +50,7 @@ jobs:
         run: python recovery_drill.py
 
   # The two long suites run in four parts, each on its own machine with its own database (free for a public
-  # repository). Every test still runs once; tests/split.py and Playwright's --shard decide where.
+  # repository). Every test still runs once; backend/tests/split.py and frontend/e2e/split.mjs decide where.
   backend:
     runs-on: ubuntu-24.04
     strategy:
@@ -212,7 +212,11 @@ jobs:
           cat "$RUNNER_TEMP/server.log"; exit 1
       - name: Browser tests
         working-directory: frontend
-        run: npm run e2e -- --fully-parallel --workers=1 --shard=${{ matrix.part }}/4  # one at a time on each machine
+        run: |  # one at a time on each machine
+          npm run --silent e2e -- --list > "$RUNNER_TEMP/tests.txt"
+          node e2e/split.mjs "$RUNNER_TEMP/tests.txt" ${{ matrix.part }} 4 > "$RUNNER_TEMP/part.txt"
+          test -s "$RUNNER_TEMP/part.txt"
+          npm run e2e -- --workers=1 --test-list "$RUNNER_TEMP/part.txt"
       - name: Search phone previews
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
