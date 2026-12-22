@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { request } from "../../api";
 import { useLang } from "../../i18n";
+import { kept, readAndKeep } from "./healthCache";
 
 type Run = { last_success: string | null; last_failure: string | null; failures: number };
 type Health = {
@@ -12,11 +12,14 @@ type Health = {
 export function RuntimeHealth() {
   const { lang, locale } = useLang();
   const t = (en: string, te: string, kn: string) => lang === "te" ? te : lang === "kn" ? kn : en;
+  const old = kept<Health>("now");
   const q = useQuery({
     queryKey: ["admin-runtime-health"],
-    queryFn: () => request<Health>("/admin/runtime-health", { auth: true }),
+    queryFn: () => readAndKeep<Health>("now", "/admin/runtime-health"),
+    initialData: old?.data, initialDataUpdatedAt: old?.at,
     refetchInterval: 60000,
     gcTime: 0,
+    staleTime: 0,
     retry: false,
   });
   const d = q.data;
@@ -35,7 +38,8 @@ export function RuntimeHealth() {
         {t("Refresh", "మళ్లీ చూడండి", "ನವೀಕರಿಸಿ")}
       </button>
     </div>
-    {q.isError && <p role="alert">{t("Refresh failed. Readings may be old.", "తాజా వివరాలు రాలేదు. పాతవి కావచ్చు.", "ನವೀಕರಣ ವಿಫಲವಾಗಿದೆ. ಹಳೆಯ ಮಾಹಿತಿ ಇರಬಹುದು.")}</p>}
+    {q.isError && !q.data && <p role="alert">{t("Readings are unavailable right now. Try Refresh in a few minutes.", "వివరాలు ప్రస్తుతం అందుబాటులో లేవు. కొన్ని నిమిషాల్లో మళ్లీ చూడండి.", "ಮಾಹಿತಿ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಕೆಲವು ನಿಮಿಷಗಳಲ್ಲಿ ಮತ್ತೆ ನೋಡಿ.")}</p>}
+    {q.isError && q.data && <p role="alert">{t("Refresh failed. Readings may be old.", "తాజా వివరాలు రాలేదు. పాతవి కావచ్చు.", "ನವೀಕರಣ ವಿಫಲವಾಗಿದೆ. ಹಳೆಯ ಮಾಹಿತಿ ಇರಬಹುದು.")}</p>}
     {q.isPending && <p role="status">{t("Loading…", "లోడ్ అవుతోంది…", "ಲೋಡ್ ಆಗುತ್ತಿದೆ…")}</p>}
     {d && <>
       <p className="small muted">{t("Updated", "చివరి నవీకరణ", "ನವೀಕರಿಸಲಾಗಿದೆ")} {new Date(q.dataUpdatedAt).toLocaleString(locale)} · {t("This process, up to 2,000 API requests in 15 minutes", "ఈ ప్రాసెస్‌లో 15 నిమిషాల్లో గరిష్ఠంగా 2,000 API అభ్యర్థనలు", "ಈ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ 15 ನಿಮಿಷಗಳಲ್ಲಿ ಗರಿಷ್ಠ 2,000 API ವಿನಂತಿಗಳು")}</p>

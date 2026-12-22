@@ -1542,7 +1542,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - [ ] Owner: replace the "Demo" places in Pattikonda with real ones, or delete them.
 - [ ] A native speaker checks the area names; most areas of Kurnool, Adoni and Guntakal have no Telugu name yet.
 
-## 22 December 2026 · How the site looks in Google (in review)
+## 22 December 2026 · How the site looks in Google (released, PR #320)
 
 - **Icon.** Google shows one icon for a whole web address, taken from its first page, so every town had Pattikonda's tomato. That page now carries a neutral green pin (`site-icon-192.png`, `favicon.ico`, `favicon.svg`). Each town keeps its emblem in the header and on the home screen; other towns keep it in the browser tab too.
 - **Titles.** The app replaced the server's full title with a short one after loading, and Google showed the short one. The home pages now keep the full title.
@@ -1551,3 +1551,12 @@ These replace the figures first published with PR #306. That script stopped earl
 - The sitemap needs no work: it lists every open town by itself.
 - Google decides when to look again and what to show; an icon can take weeks.
 - [ ] Owner: in Search Console, check that `https://mana-ooru.com/sitemap.xml` is submitted, and press "Request indexing" for the home page and each new town.
+
+## 22 December 2026 · M1.3: health and cost over time (in review)
+
+- **Admin → Stats → Health and cost over time.** Daily requests, server errors, answer speed and database size for 7, 30 or 90 days, as charts and as a table, plus backup size and failed background jobs. Admins only.
+- **History.** The site used to forget its readings at every restart. It now adds its counts to one row a day (`health_days`, migration 0107) every 15 minutes and when it stops. If the database is down the counts are kept and saved later. Rows hold totals only: no address, town or person.
+- **Honest gaps.** A day with nothing recorded is an empty space, never a zero. Speed is a limit ("95% of answers came under 300 ms"), not an exact figure.
+- **Cost.** The database's growth per month and when it would reach 80% of the plan, once there is a week of readings. Render does not give its bill to the site, so an admin types each month's total.
+- **Outages.** The last readings stay on screen with their date, even after a reload in the same tab. With none kept, the panel says the history is unavailable. They are forgotten on sign-out.
+- [ ] Owner: enter the hosting bills so far, if you want to see the change month by month.

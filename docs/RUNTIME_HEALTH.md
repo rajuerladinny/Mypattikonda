@@ -13,4 +13,8 @@ The outage workflow checks these warnings on its existing schedule. Check GitHub
 
 API timings include response delivery by the application. The in-memory sample holds the latest 2,000 API requests in 15 minutes per process, excluding health probes. It contains no paths or request bodies. It resets at restart. A quiet window may have too few samples to trigger a warning. Database connection counts cover the PostgreSQL cluster. Provider-reserved slots can reduce usable capacity.
 
-Worker timestamps cover news, market prices, retention and TTD fee checks. A successful cycle can have no new content or handled item-level errors. Check the original evidence date before publishing freshness claims. Disabled workers appear only after they run. A successful cycle clears the consecutive failure counter. Historical aggregation, cost trends and real inbox confirmation remain separate work.
+Worker timestamps cover news, market prices, retention and TTD fee checks. A successful cycle can have no new content or handled item-level errors. Check the original evidence date before publishing freshness claims. Disabled workers appear only after they run. A successful cycle clears the consecutive failure counter. Real inbox confirmation remains separate work.
+
+## Over time
+
+**Health and cost over time**, below the panel, shows one line of totals per India day (`health_days`). The site adds its counts every 15 minutes and when it stops; a crash loses at most the last 15 minutes. If the database refuses, the counts wait in memory. A gap means nothing was recorded. The nightly backup adds its size. Storage growth needs at least seven days of readings and is a straight-line estimate, not a promise. Hosting bills are typed in by an administrator.
