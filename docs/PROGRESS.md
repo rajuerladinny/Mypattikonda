@@ -1223,3 +1223,9 @@ Telugu cities:
 - Fixed: the map view was wider than the screen on phones.
 - Within 1 km of Sowmya Sankalp, 142 of 187 listed places have no position in the area file, so the 1 km map can be nearly empty until neighbours place them.
 - Left for part 2: search the visible area, several saved starting points, comparisons and a trip with several stops.
+
+## 22 December 2026 · Faster checks on pull requests (in review)
+
+- The backend and browser suites took about 11 minutes each, one test after another. Each now runs in four parts on four machines at once, with a separate database for each part. No test is dropped.
+- `backend/tests/split.py` shares out the backend files by number of tests; Playwright's `--shard` shares out the browser tests. New tests are picked up by themselves.
+- GitHub's standard machines are free for a public repository. If the repository becomes private, eight machines use more paid minutes than two, so go back to fewer parts then.

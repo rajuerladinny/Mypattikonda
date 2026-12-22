@@ -49,8 +49,14 @@ jobs:
       - name: Restore synthetic archive and check failure paths
         run: python recovery_drill.py
 
+  # The two long suites run in four parts, each on its own machine with its own database (free for a public
+  # repository). Every test still runs once; tests/split.py and Playwright's --shard decide where.
   backend:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false  # show every failure, not only the first part's
+      matrix:
+        part: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16
@@ -85,8 +91,12 @@ jobs:
         run: alembic upgrade head
       - name: Tests
         working-directory: backend
-        run: pytest -q
+        run: |
+          files=$(python tests/split.py ${{ matrix.part }} 4)
+          test -n "$files"
+          pytest -q $files
       - name: Known security holes in Python libraries (report)
+        if: matrix.part == 1
         working-directory: backend
         continue-on-error: true  # shows up as a warning to act on, without blocking other work
         run: pip install pip-audit && pip-audit -r requirements.txt
@@ -132,6 +142,10 @@ jobs:
   # the site. Fresh database with the built-in content and the labelled sample data.
   browser:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:16
@@ -185,12 +199,13 @@ jobs:
           cat "$RUNNER_TEMP/server.log"; exit 1
       - name: Browser tests
         working-directory: frontend
-        run: npm run e2e
+        run: npm run e2e -- --fully-parallel --workers=1 --shard=${{ matrix.part }}/4  # one at a time on each machine
       - name: Search phone previews
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: search-phone-previews
+          name: search-phone-previews-${{ matrix.part }}
+          if-no-files-found: ignore
           path: frontend/search-previews/*.png
           retention-days: 3
       - name: Server log
@@ -200,6 +215,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-report
+          name: browser-test-report-${{ matrix.part }}
           path: frontend/playwright-report
           retention-days: 7
