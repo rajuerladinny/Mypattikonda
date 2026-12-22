@@ -138,7 +138,7 @@ with the note "Reported by residents".
 - Statistics are daily counts only: no tracking cookies, no IP addresses stored.
 - Facts that change, such as timings, numbers and fees, show where they came from and when they were last checked.
 
-For security details, see [docs/SECURITY.md](docs/SECURITY.md). For a map of the code, see
+For security details, see [docs/SECURITY.md](docs/SECURITY.md). When something goes wrong, follow [docs/INCIDENTS.md](docs/INCIDENTS.md). For a map of the code, see
 [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).
 
 ## Recently added

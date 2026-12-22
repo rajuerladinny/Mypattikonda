@@ -246,10 +246,12 @@ def reset_two_step(user_id: int, db: Session = Depends(get_db)):
 # ---------- activity log & undo ----------
 
 @router.get("/activity", response_model=list[x.ActivityOut])
-def activity(entity: str | None = None, limit: int = 100, user: AdminUser = editor, db: Session = Depends(get_db)):
+def activity(entity: str | None = None, user_id: int | None = None, limit: int = 100, user: AdminUser = editor, db: Session = Depends(get_db)):
     q = select(AuditLog).options(selectinload(AuditLog.user)).order_by(AuditLog.id.desc()).limit(min(limit, 500))
     if entity:
         q = q.where(AuditLog.entity == entity)
+    if user_id:  # everything one account did, for when it was stolen (docs/INCIDENTS.md)
+        q = q.where(AuditLog.user_id == user_id)
     if user.role != "admin":
         q = q.where(AuditLog.location_id == locations.here().id)
     return [x.ActivityOut(id=a.id, at=a.at, user_name=a.user.name if a.user else None, action=a.action, entity=a.entity,

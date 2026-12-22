@@ -117,6 +117,8 @@ const TE: Record<string, string> = {
   "Listing that shows this WhatsApp number": "ఈ వాట్సాప్ నంబర్ చూపే జాబితా",
   "Doctor that shows this number": "ఈ నంబర్ చూపే డాక్టర్",
   "Contact person of an association": "సంఘం సంప్రదింపు వ్యక్తి",
+  "Changes made by": "ఎవరు చేసిన మార్పులు",
+  "Everyone": "అందరూ",
   "Close account": "ఖాతా మూసేయి",
   "Deactivate stops someone signing in for now. Close account is for good, when they leave: their name and email are deleted.": "\"Deactivate\" ప్రస్తుతానికి సైన్ ఇన్ ఆపుతుంది. వారు వెళ్లిపోయినప్పుడు శాశ్వతంగా ఖాతా మూసేయండి: వారి పేరు, ఈమెయిల్ తొలగిపోతాయి.",
   "Close this account for good? The name, email and password are deleted and can't be brought back. The record of changes stays.": "ఈ ఖాతాను శాశ్వతంగా మూసేయాలా? పేరు, ఈమెయిల్, పాస్‌వర్డ్ తొలగిపోతాయి, తిరిగి రావు. మార్పుల రికార్డు ఉంటుంది.",

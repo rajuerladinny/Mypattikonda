@@ -10,7 +10,8 @@ Moving to a new, empty database: set RESTORE_LATEST=1 on the backup job (with DA
 database) and run it once. It downloads the newest backup from BACKUP_BUCKET and restores it, and refuses to touch a
 database that already has tables, unless RESTORE_REPLACE=yes is set too: then everything in the public schema is
 dropped after archive preflight. That drop is separate from the restore transaction. Only use replacement on a
-disposable target. Remove both flags afterwards so the job goes back to making backups.
+disposable target. RESTORE_NAME=pattikonda-2026-12-20-2031.dump picks an older backup instead of the newest.
+Every restore signs all editors out (see sign_everyone_out). Remove the flags afterwards so the job goes back to making backups.
 FIX_GRANTS=1 only re-grants the public schema and its tables to every login (see open_public_schema).
 Photos are already in object storage; enable versioning on that bucket to protect them too.
 """
@@ -86,11 +87,16 @@ def table_count() -> int:
         return conn.execute("select count(*) from information_schema.tables where table_schema = 'public'").fetchone()[0]
 
 
-def latest_key(client, bucket: str) -> str:
+def latest_key(client, bucket: str, name: str | None = None) -> str:
+    """The newest backup, or the one called `name`, for damage that was noticed only after another backup was made."""
     listing = client.list_objects_v2(Bucket=bucket, Prefix=PREFIX).get("Contents", [])
     dumps = [o for o in listing if o["Key"].endswith(".dump")]
     if not dumps:
         raise SystemExit(f"no backups in s3://{bucket}/{PREFIX}")
+    if name:
+        if PREFIX + name not in {o["Key"] for o in dumps}:
+            raise SystemExit(f"no backup called {name}. There are: " + ", ".join(sorted(o["Key"].removeprefix(PREFIX) for o in dumps)))
+        return PREFIX + name
     return max(dumps, key=lambda o: (o["LastModified"], o["Key"]))["Key"]  # names carry the date too
 
 
@@ -123,6 +129,16 @@ def open_public_schema() -> None:
             conn.execute(sql)
 
 
+def sign_everyone_out() -> None:
+    """A backup also brings back sign-ins that were cancelled after it was made, such as a stolen editor session.
+    A step far beyond any number in use cancels every session from before the restore."""
+    import psycopg
+
+    with psycopg.connect(libpq_url(get_settings().database_url)) as conn:
+        if conn.execute("select to_regclass('public.admin_users')").fetchone()[0]:
+            conn.execute("update admin_users set token_version = coalesce(token_version, 0) + 1000")
+
+
 def _pg_restore(args: list[str], archive: Path, stage: str) -> bytes:
     # Never include the command (database credentials) or stderr (possibly row data) in job logs.
     result = subprocess.run(["pg_restore", *args, str(archive)], capture_output=True)
@@ -131,8 +147,8 @@ def _pg_restore(args: list[str], archive: Path, stage: str) -> bytes:
     return result.stdout
 
 
-def restore_latest(client=None, replace: bool = False) -> str:
-    """Restore the newest backup from the bucket into an EMPTY database (moving to a new host). With replace,
+def restore_latest(client=None, replace: bool = False, name: str | None = None) -> str:
+    """Restore the newest backup (or the one called `name`) from the bucket into an EMPTY database (moving to a new host). With replace,
     the database's public schema is dropped first."""
     s = get_settings()
     if not s.backup_bucket:
@@ -142,7 +158,7 @@ def restore_latest(client=None, replace: bool = False) -> str:
     import boto3
 
     client = client or boto3.client("s3", endpoint_url=s.s3_endpoint_url or None, region_name=s.s3_region or None)
-    key = latest_key(client, s.backup_bucket)
+    key = latest_key(client, s.backup_bucket, name)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "backup.dump"
         client.download_file(s.backup_bucket, key, str(path))
@@ -159,6 +175,7 @@ def restore_latest(client=None, replace: bool = False) -> str:
     if not restored:
         raise SystemExit("restore failed: no public tables found")
     open_public_schema()
+    sign_everyone_out()
     return f"restored s3://{s.backup_bucket}/{key}: {restored} tables"
 
 
@@ -167,7 +184,7 @@ if __name__ == "__main__":
         open_public_schema()
         print("public schema opened to every login of this database")
     elif os.environ.get("RESTORE_LATEST") == "1":
-        print(restore_latest(replace=os.environ.get("RESTORE_REPLACE") == "yes"))
+        print(restore_latest(replace=os.environ.get("RESTORE_REPLACE") == "yes", name=os.environ.get("RESTORE_NAME") or None))
     else:
         where = run()
         print("Backup written to", where)

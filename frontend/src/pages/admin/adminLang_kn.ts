@@ -147,6 +147,8 @@ export const KN: Record<string, string> = {
   "Listing that shows this WhatsApp number": "ಈ ವಾಟ್ಸಾಪ್ ಸಂಖ್ಯೆ ತೋರಿಸುವ ಪಟ್ಟಿ",
   "Doctor that shows this number": "ಈ ಸಂಖ್ಯೆ ತೋರಿಸುವ ವೈದ್ಯರು",
   "Contact person of an association": "ಸಂಘದ ಸಂಪರ್ಕ ವ್ಯಕ್ತಿ",
+  "Changes made by": "ಯಾರು ಮಾಡಿದ ಬದಲಾವಣೆಗಳು",
+  "Everyone": "ಎಲ್ಲರೂ",
   "Close account": "ಖಾತೆ ಮುಚ್ಚಿ",
   "Deactivate stops someone signing in for now. Close account is for good, when they leave: their name and email are deleted.": "\"Deactivate\" ಸದ್ಯಕ್ಕೆ ಸೈನ್ ಇನ್ ನಿಲ್ಲಿಸುತ್ತದೆ. ಅವರು ಬಿಟ್ಟು ಹೋದಾಗ ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಮುಚ್ಚಿ: ಅವರ ಹೆಸರು, ಇಮೇಲ್ ಅಳಿಸಲಾಗುತ್ತದೆ.",
   "Close this account for good? The name, email and password are deleted and can't be brought back. The record of changes stays.": "ಈ ಖಾತೆಯನ್ನು ಶಾಶ್ವತವಾಗಿ ಮುಚ್ಚಬೇಕೇ? ಹೆಸರು, ಇಮೇಲ್, ಪಾಸ್‌ವರ್ಡ್ ಅಳಿಸಲಾಗುತ್ತದೆ, ಮರಳಿ ಬರುವುದಿಲ್ಲ. ಬದಲಾವಣೆಗಳ ದಾಖಲೆ ಉಳಿಯುತ್ತದೆ.",

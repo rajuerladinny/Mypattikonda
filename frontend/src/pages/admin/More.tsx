@@ -327,12 +327,18 @@ function UsagePanel() {
 interface Activity { id: number; at: string; user_name: string | null; action: string; entity: string; entity_id: number | null; label: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null; undone_at: string | null }
 
 export function ActivityAdmin({ isAdmin }: { isAdmin: boolean }) {
-  const q = useQuery({ queryKey: ["admin-activity"], queryFn: () => request<Activity[]>("/admin/activity", { ...auth, params: { limit: 200 } }), staleTime: 0 });
+  const [who, setWho] = useState("");
+  const users = useQuery({ queryKey: ["admin-users"], queryFn: () => request<User[]>("/admin/users", auth), enabled: isAdmin });
+  const q = useQuery({ queryKey: ["admin-activity", who], queryFn: () => request<Activity[]>("/admin/activity", { ...auth, params: who ? { limit: 500, user_id: Number(who) } : { limit: 200 } }), staleTime: 0 });
   const act = useAct([["admin-activity"]]);
   const short = (v: unknown) => { const s = typeof v === "string" ? v : JSON.stringify(v); return s && s.length > 60 ? s.slice(0, 57) + "…" : s; };
   return (
     <>
       <p className="muted">Every change made by editors, newest first. {isAdmin ? "Admins can undo a change; undo is refused if the item was edited again afterwards." : "Ask an admin to undo a change."}</p>
+      {isAdmin && <div className="field" style={{ maxWidth: 320, marginBottom: 16 }}><label htmlFor="act-who">{ta("Changes made by")}</label>
+        <select id="act-who" className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+          <option value="">{ta("Everyone")}</option>
+          {users.data?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div>}
       <ErrorLine error={act.error} />
       <div className="table-scroll"><table className="admin-table"><thead><tr><th>{ta("When")}</th><th>{ta("Who")}</th><th>{ta("Change")}</th><th>{ta("Details")}</th><th /></tr></thead>
         <tbody>{q.data?.map((a) => (

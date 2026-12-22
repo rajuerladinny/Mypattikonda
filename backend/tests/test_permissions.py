@@ -164,6 +164,14 @@ def test_the_activity_log_shows_an_editor_their_own_town_only(client, editor, wr
     assert not entries(writer) and "submissions" in entries(editor)
 
 
+def test_an_admin_can_list_what_one_account_did(client, editor, writer, db):
+    client.put("/api/admin/places/demo", headers=writer, json={"slug": "demo", "category_slug": "clothing", "name_en": "Demo 2"})
+    me = lambda who: client.get("/api/admin/me", headers=who).json()["id"]  # noqa: E731
+    theirs = client.get(f"/api/admin/activity?user_id={me(writer)}", headers=editor).json()
+    assert [a["entity"] for a in theirs] == ["places"]
+    assert client.get(f"/api/admin/activity?user_id={me(editor)}", headers=editor).json() == []
+
+
 def test_one_associations_link_cannot_touch_another(client, editor):
     from tests.test_societies import BLR, _approve, _join, _post
     _join(client)
