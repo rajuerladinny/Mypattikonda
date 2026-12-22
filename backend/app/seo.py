@@ -401,7 +401,7 @@ KN_PAGES: dict[str, tuple[str, str]] = {
                        "ಪೋಸ್ಟ್ ತೆಗೆದುಹಾಕಿ, ಎಚ್ಚರಿಕೆ ನಿಲ್ಲಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯ ಅಡಿಯಲ್ಲಿರುವ ಎಲ್ಲವನ್ನೂ ಅಳಿಸಲು ಕೇಳಿ."),
     "invite": ("ನೆರೆಹೊರೆಯವರನ್ನು ಮನ ಊರಿಗೆ ಆಹ್ವಾನಿಸಿ",
                "ನೆರೆಹೊರೆಯವರಿಗೆ ಕಳುಹಿಸಲು ಲಿಂಕ್ ಮಾಡಿ, ಎಷ್ಟು ಜನ ಬಳಸಿದರು ನೋಡಿ. ಖಾತೆ ಬೇಕಿಲ್ಲ; ಹೆಸರು, ಸಂಖ್ಯೆ ಇಡುವುದಿಲ್ಲ."),
-    "": ("ಮನ ಊರು ಬೆಂಗಳೂರು: ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಬಾಡಿಗೆ ಮತ್ತು ಸಾರಿಗೆ",
+    "": ("ನಮ್ಮ ಊರು ಬೆಂಗಳೂರು: ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಬಾಡಿಗೆ ಮತ್ತು ಸಾರಿಗೆ",
          "ಬೆಂಗಳೂರಿನ ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು, ಸೇವೆಗಳು, ಅಂಗಡಿಗಳು, ಬಾಡಿಗೆ ಮನೆಗಳು ಮತ್ತು ಸಾರಿಗೆ ಮಾಹಿತಿ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ."),
     "temples": ("ಬೆಂಗಳೂರಿನ ದೇವಾಲಯಗಳು: ದರ್ಶನ ಸಮಯ ಮತ್ತು ಹಬ್ಬಗಳು",
                 "ಬೆಂಗಳೂರಿನ ದೇವಾಲಯಗಳು, ದರ್ಶನ ಸಮಯ, ಪೂಜೆಗಳು ಮತ್ತು ಮುಂಬರುವ ಹಬ್ಬಗಳು."),
@@ -469,7 +469,7 @@ def kn_text(path: str) -> tuple[str, str] | None:
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
     if len(parts) == 2 and parts[0] == "invite":
-        return f"ನಿಮಗೆ ಆಹ್ವಾನ: ಮನ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
+        return f"ನಿಮಗೆ ಆಹ್ವಾನ: ನಮ್ಮ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
     if len(parts) > 1:
         return None
     return KN_PAGES.get(parts[0] if parts else "")
@@ -506,7 +506,7 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
         "area_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ, ಶಾಲೆ, ದಿನಸಿ ಮತ್ತು ಹೋಟೆಲ್‌ಗಳು, ಹತ್ತಿರದವು ಮೊದಲು. ಉಚಿತ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.",
         "cat_title": "{area} ಬಳಿಯ {what} · {city}",
         "cat_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ {what}, ಹತ್ತಿರದವು ಮೊದಲು, ದೂರ ಮತ್ತು ನಕ್ಷೆಯೊಂದಿಗೆ.",
-        "credit": "ಮಾಹಿತಿ: OpenStreetMap ಮತ್ತು Overture Maps. ಮನ ಊರು ಈ ಸ್ಥಳಗಳಿಗೆ ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+        "credit": "ಮಾಹಿತಿ: OpenStreetMap ಮತ್ತು Overture Maps. ನಮ್ಮ ಊರು ಈ ಸ್ಥಳಗಳಿಗೆ ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
         "all_areas": "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "all_of_city": "{city_in} ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "see_all": "ಎಲ್ಲ {n} ನೋಡಿ",
         "also": "ಇನ್ನಷ್ಟು: {area}", "nearby": "ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು",
     },
@@ -1486,7 +1486,7 @@ def _home(page: Page, db: Session, lang: str) -> None:
     # (manaooru.co.in) uses as its whole name, so this site never claims plain "Mana Ooru". Search engines
     # show one name for the whole domain (taken from the home page), and the domain serves every town, so
     # that name is the web address itself; each town's own name is given as another name.
-    local = "ಮನ ಊರು" if h.second_lang == "kn" else "మన ఊరు"
+    local = "ನಮ್ಮ ಊರು" if h.second_lang == "kn" else "మన ఊరు"
     root = h.slug == locations.DEFAULT_SLUG
     page.jsonld.append({
         "@context": "https://schema.org", "@type": "WebSite",

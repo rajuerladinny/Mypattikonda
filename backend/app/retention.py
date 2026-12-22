@@ -110,7 +110,7 @@ RULES: tuple[Rule, ...] = (
                            AreaPlaceGone.day < today - timedelta(days=VOTE_DAYS))),
     Rule("area-requests", REQUEST_DAYS,
          "\"Bring Mana Ooru to my area\": the area name you typed and a one-way hash of the phone, so it counts once. No location.",
-         "\"ನನ್ನ ಪ್ರದೇಶಕ್ಕೆ ಮನ ಊರು ತನ್ನಿ\": ನೀವು ಬರೆದ ಪ್ರದೇಶದ ಹೆಸರು ಮತ್ತು ಒಮ್ಮೆ ಮಾತ್ರ ಎಣಿಸಲು ಫೋನ್‌ನ ಒಮ್ಮುಖ ಹ್ಯಾಶ್. ಸ್ಥಳ ಇಲ್ಲ.",
+         "\"ನನ್ನ ಪ್ರದೇಶಕ್ಕೆ ನಮ್ಮ ಊರು ತನ್ನಿ\": ನೀವು ಬರೆದ ಪ್ರದೇಶದ ಹೆಸರು ಮತ್ತು ಒಮ್ಮೆ ಮಾತ್ರ ಎಣಿಸಲು ಫೋನ್‌ನ ಒಮ್ಮುಖ ಹ್ಯಾಶ್. ಸ್ಥಳ ಇಲ್ಲ.",
          f"To see which areas people want next. Deleted after {REQUEST_DAYS} days, so the counts show recent demand.",
          f"ಮುಂದೆ ಯಾವ ಪ್ರದೇಶ ಬೇಕು ಎಂದು ನೋಡಲು. {REQUEST_DAYS} ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಎಣಿಕೆ ಇತ್ತೀಚಿನ ಬೇಡಿಕೆ ತೋರಿಸುತ್ತದೆ.",
          "\"నా ప్రాంతానికి మన ఊరు తీసుకురండి\": మీరు రాసిన ప్రాంతం పేరు, ఒక్కసారే లెక్కించడానికి ఫోన్ యొక్క ఒకవైపు హ్యాష్. స్థానం ఉండదు.",

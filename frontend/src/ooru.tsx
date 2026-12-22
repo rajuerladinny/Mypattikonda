@@ -69,6 +69,14 @@ function detect(): string {
 }
 
 let current = detect();
+
+/** The town's details as the server wrote them into this page, if they are for this town (a saved offline page may not be). */
+const inPage: Ooru | undefined = (() => {
+  try {
+    const t = JSON.parse(document.getElementById("ooru-town")?.textContent ?? "null") as Ooru | null;
+    return t?.slug === current ? t : undefined;
+  } catch { return undefined; }
+})();
 if (current !== DEFAULT_OORU) remember(current);
 
 /** Opening the plain home page on a phone that chose another town goes to that town's home, like
@@ -130,6 +138,8 @@ export function OoruProvider({ children }: { children: ReactNode }) {
     staleTime: 30 * 60_000,
     retry: (n, err) => (err as { status?: number }).status !== 404 && n < 2,
     queryFn: () => request<Ooru>("/location"),
+    initialData: inPage,
+    initialDataUpdatedAt: 0, // shown at once, checked in the background: the page may be a saved copy
   });
   const list = useQuery({
     queryKey: ["ooru-list"],
@@ -142,7 +152,7 @@ export function OoruProvider({ children }: { children: ReactNode }) {
   }, [here.error, slug]);
   const choose = useCallback((s: string) => { if (s !== slug) chooseOoru(s); }, [slug]);
   const value = useMemo<Ctx>(() => ({
-    town: here.data ?? KNOWN[slug] ?? { ...KNOWN[DEFAULT_OORU], slug, name_en: "", name_te: "" },
+    town: here.data ?? KNOWN[slug] ?? { slug, name_en: "", name_te: "", district: "", district_te: null, state: "" },
     ready: here.isSuccess,
     towns: list.data ?? [],
     choose,
@@ -162,6 +172,7 @@ const STATES: Record<string, Partial<Record<"te" | "kn", string>>> = {
 
 /** "Kurnool district · Andhra Pradesh", "కర్నూలు జిల్లా · ఆంధ్రప్రదేశ్", "ಬೆಂಗಳೂರು ನಗರ ಜಿಲ್ಲೆ · ಕರ್ನಾಟಕ". */
 export function districtLine(town: Ooru, lang: "en" | "te" | "kn"): string {
+  if (!town.district) return ""; // not known yet: never another town's
   if (lang === "en") return `${town.district} district · ${town.state}`;
   const word = lang === "kn" ? "ಜಿಲ್ಲೆ" : "జిల్లా";
   return `${town.district_te ?? town.district} ${word} · ${STATES[town.state]?.[lang] ?? town.state}`;

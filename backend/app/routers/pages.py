@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
+from .ooru import details as town_details
 from .. import locations, mandi, seo
 from .. import services as svc
 from ..config import get_settings
@@ -99,7 +100,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
     town = locations.here()
     # Every title says "Mana Ooru" with the town, so this site is told apart from other apps of that name.
-    if any(b in page.title for b in ("Mana Ooru", "మన ఊరు", "ಮನ ಊರು")):
+    if any(b in page.title for b in ("Mana Ooru", "మన ఊరు", "ನಮ್ಮ ಊರು")):
         full_title = page.title
     elif town.name_en in page.title or town.name_te in page.title:
         full_title = f"{page.title} · Mana Ooru"
@@ -114,6 +115,8 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         f'<meta property="og:site_name" content="{e(site_name)}" />',
         # Tells the app which town this page is for (other towns' pages are under /<town>/).
         f'<meta name="ooru" content="{e(town.slug)}" />',
+        # The town's name and district, so the app shows the right ones from its first moment instead of after /api/location.
+        '<script type="application/json" id="ooru-town">' + json.dumps(town_details(town), ensure_ascii=False).replace("<", "\\u003c") + "</script>",
         '<meta property="og:type" content="website" />',
         f'<meta property="og:title" content="{e(full_title)}" />',
         f'<meta property="og:description" content="{e(page.description)}" />',

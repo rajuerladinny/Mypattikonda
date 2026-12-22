@@ -42,8 +42,12 @@ def list_locations(response: Response):
 @router.get("/location")
 def this_location(response: Response):
     """The town of this request (the X-Location header, or the default town)."""
-    h = locations.here()
     response.headers["Cache-Control"] = "public, max-age=300"
+    return details(locations.here())
+
+
+def details(h: Here) -> dict:
+    """What the app needs to know about its town. Also written into every page (pages.py)."""
     return {**_public(h), "status": h.status, "is_default": h.slug == locations.DEFAULT_SLUG,
             "latitude": h.latitude, "longitude": h.longitude, "mandi_market": h.mandi_market,
             "city_list": area_places.city_of(h.slug) is not None}  # it has a list of all its places

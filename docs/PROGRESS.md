@@ -1561,9 +1561,16 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Outages.** The last readings stay on screen with their date, even after a reload in the same tab. With none kept, the panel says the history is unavailable. They are forgotten on sign-out.
 - [ ] Owner: enter the hosting bills so far, if you want to see the change month by month.
 
-## 22 December 2026 · M1.2b: fresh information, and an alarm you can test (in review)
+## 22 December 2026 · M1.2b: fresh information, and an alarm you can test (released, PR #323)
 
 - **Information from outside** (Admin → Stats → System health). News, market prices, TTD fee pages, weather and the map lists are each judged by the newest thing they gave us. Before, "News" looked healthy whenever our job ran, even if every news site had refused it.
 - A source that goes quiet for too long is marked in the panel and noted in the morning check. It sends no email: the site is not down.
 - **Testing the alarm.** GitHub → Actions → Outage alarm → Run workflow has a "Test the alarm" box. It fails on purpose, so the same email goes out as in a real outage. The panel explains the steps, keeps the date the email was confirmed, and asks again after 90 days.
 - [ ] Owner: run the alarm test once and press "The email reached me".
+
+## 22 December 2026 · The right town's name from the first moment (in review)
+
+- Found by opening the live site in a browser. Until the town's details arrived, other towns showed no name and "Kurnool district · Andhra Pradesh": about 6 seconds on a slow line in Bengaluru. Google could read the page like that.
+- The server now writes the town's details into every page, so the name, district and language are right at once. They are still checked in the background. A page with no details shows no district rather than another town's.
+- Pattikonda's English top menu was 45 pixels too wide on laptops (1280 to 1366 pixels) with News and the games button there. "Visit" now moves to the footer there, as Telugu already did, and "About Pattikonda" is just "About" (the name is beside it).
+- In Kannada our own name is "ನಮ್ಮ ಊರು" everywhere, also in page titles and search results; some places still said "ಮನ ಊರು".
