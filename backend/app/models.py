@@ -2421,6 +2421,20 @@ class AreaPlace(LocationScoped, Base):
     gone_by: Mapped[str | None] = mapped_column(String(10))  # residents or editor
 
 
+class AreaName(LocationScoped, Base):
+    """A city area's name in the city's own language, checked or corrected by an editor who reads it (app.city_check).
+    Used instead of the name that came with the map data. ``name`` is the area's English name in the city list."""
+
+    __tablename__ = "area_names"
+    __table_args__ = (UniqueConstraint("location_id", "name", name="uq_area_names_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    name_local: Mapped[str] = mapped_column(String(120))
+    checked_by_id: Mapped[int | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    checked_on: Mapped[date] = mapped_column(Date)
+
+
 AREA_CHECK_ANSWERS = ("yes", "no")
 
 

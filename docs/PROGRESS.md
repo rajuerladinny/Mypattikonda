@@ -1351,3 +1351,12 @@ Telugu cities:
 - The distances shown are still exact: the phone works them out itself.
 - The privacy page and the map said the location stays on the phone. They now say what is sent. Marking where a place is still sends the exact spot, because that is what gets saved.
 - [ ] A native speaker checks the new Telugu text.
+
+## 22 December 2026 · M12, part 1: opening a new city (in review)
+
+- **City check.** Admin → Mana Ooru towns shows, for each city with a place list, whether its data, coverage, storage and language are ready: places loaded, age of the map data, areas with a page, everyday kinds of places, database room, last backup, and names checked.
+- Publishing a city whose check isn't finished lists what is missing and asks again.
+- **Area names.** A native speaker reads the names on the site and presses Right, or corrects them. The areas with their own page come first. A correction shows at once, needs no new data file and stays after a monthly refresh. An editor account for one city is enough.
+- Migration `0099` adds the `area_names` table.
+- [ ] A native Telugu speaker checks Hyderabad (211 areas with a page), Visakhapatnam (62) and Vijayawada (28); a Kannada speaker checks Bengaluru.
+- Next, part 2: how each city is doing. What people look for and don't find, and how that changes, with small numbers hidden.

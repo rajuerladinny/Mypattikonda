@@ -268,8 +268,43 @@ def _city_meta() -> tuple[dict, ...]:
     return tuple(out)
 
 
+_checked_names: dict[str, dict[str, str]] = {}  # town → {area's English name: the name an editor checked}
+_with_names: dict[str, tuple[dict, dict]] = {}
+
+
 def city_of(town_slug: str) -> dict | None:
-    return next((d for d in _city_meta() if d["town"] == town_slug), None)
+    """A city's list without its places, with the area names editors checked (load_names) in place of the file's."""
+    city = next((d for d in _city_meta() if d["town"] == town_slug), None)
+    fixes = _checked_names.get(town_slug)
+    if city is None or not fixes:
+        return city
+    hit = _with_names.get(town_slug)
+    if hit is None or hit[0] is not city:
+        locs = [loc | {"name_local": fixes[loc["name"]], "name_map": loc.get("name_local")} if loc["name"] in fixes else loc
+                for loc in city["localities"]]
+        hit = _with_names[town_slug] = (city, city | {"localities": locs})
+    return hit[1]
+
+
+def load_names(db: Session) -> None:
+    """Read the checked area names of every city: at start-up, and after an editor saves one. A finished area page
+    shows the new name at once; an area named for the first time gets its page when the list is next made (six hours)."""
+    global _checked_names
+    from .models import AreaName, Location
+
+    fresh: dict[str, dict[str, str]] = {}
+    for slug, name, local in db.execute(select(Location.slug, AreaName.name, AreaName.name_local)
+                                        .join(Location, Location.id == AreaName.location_id).execution_options(all_locations=True)):
+        fresh.setdefault(slug, {})[name] = local
+    before = _checked_names
+    _checked_names = fresh
+    _with_names.clear()
+    for town in {*before, *fresh}:
+        hit = _near_cache.get(town)
+        if hit:
+            local = {loc["name"]: loc.get("name_local") for loc in (city_of(town) or {}).get("localities", [])}
+            for page in hit[1]:
+                page["name_local"] = local.get(page["name"]) or page["name_local"]
 
 
 def sync_city(db: Session) -> list[str]:
