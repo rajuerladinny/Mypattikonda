@@ -78,9 +78,14 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
       - name: pg_dump for the backup test
+        # GitHub's machine already has version 16. Ubuntu's download server can take minutes, so ask it only if needed.
+        run: pg_dump --version | grep -q ' 16\.' || { sudo apt-get update && sudo apt-get install -y postgresql-client-16; }
+      - name: Quicker throwaway database
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client-16 || sudo apt-get install -y postgresql-client
+          for s in fsync synchronous_commit full_page_writes; do
+            psql "${DATABASE_URL/+psycopg/}" -qc "ALTER SYSTEM SET $s = off"
+          done
+          psql "${DATABASE_URL/+psycopg/}" -qc "SELECT pg_reload_conf()"
       - name: Install
         working-directory: backend
         run: pip install -r requirements-dev.txt
@@ -187,7 +192,15 @@ jobs:
         run: npm ci && npm run build
       - name: Browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        # No --with-deps: GitHub's machine already has Chrome's system libraries. Fetching them again from Ubuntu's
+        # download server took 17 seconds on a good day and over 3 minutes on a bad one.
+        run: npx --no-install playwright install --only-shell chromium
+      - name: Quicker throwaway database
+        run: |
+          for s in fsync synchronous_commit full_page_writes; do
+            psql "${DATABASE_URL/+psycopg/}" -qc "ALTER SYSTEM SET $s = off"
+          done
+          psql "${DATABASE_URL/+psycopg/}" -qc "SELECT pg_reload_conf()"
       - name: Database and content
         working-directory: backend
         run: alembic upgrade head && python -m app.bootstrap

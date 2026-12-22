@@ -1229,3 +1229,4 @@ Telugu cities:
 - The backend and browser suites took about 11 minutes each, one test after another. Each now runs in four parts on four machines at once, with a separate database for each part. No test is dropped.
 - `backend/tests/split.py` shares out the backend files by number of tests; Playwright's `--shard` shares out the browser tests. New tests are picked up by themselves.
 - GitHub's standard machines are free for a public repository. If the repository becomes private, eight machines use more paid minutes than two, so go back to fewer parts then.
+- Set-up no longer asks Ubuntu's download server for things GitHub's machine already has. One slow download had taken over 3 minutes of a 6½ minute run. The throwaway test databases also skip flushing to disk.
