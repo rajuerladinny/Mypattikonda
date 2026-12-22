@@ -1,3 +1,4 @@
+import { usePhotos } from "../components/lowData";
 import { withArea } from "../components/areaStore";
 import { MyOoru } from "../components/MyOoru";
 import { DwaraLink } from "../components/DwaraWindow";
@@ -409,20 +410,21 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
   const [areaSlug] = useMyArea();
   const areas = useAreas();
   const myArea = areas.find((a) => a.slug === areaSlug); // a city's chosen area, e.g. Whitefield
+  const shown = usePhotos();
   const photo = town.slug === DEFAULT_OORU ? null : slides.data?.[0]?.photo ?? null;
   const big = photo?.variants.find((v) => v.width >= 1200) ?? photo?.variants.at(-1);
-  const art = town.slug === DEFAULT_OORU ? "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat" : photo ? "bg-cover bg-no-repeat" : "hidden";
-  const artStyle = photo ? { backgroundImage: `url(${big?.url ?? photo.src})` } : undefined;
+  const art = !shown ? "hidden" : town.slug === DEFAULT_OORU ? "bg-[url(/assets/pattikonda-market.webp)] bg-cover bg-no-repeat" : photo ? "bg-cover bg-no-repeat" : "hidden";
+  const artStyle = shown && photo ? { backgroundImage: `url(${big?.url ?? photo.src})` } : undefined;
   // A town with photos shows its photo slider in the banner instead of the painted background:
   // on the right on laptops and desktops, under the search on phones and tablets.
-  const side = gallery.length > 0;
+  const side = shown && gallery.length > 0;
   // Pattikonda's tomato-market painting stays the first thing visitors see: it opens the slider,
   // followed by the old town photos.
   const sideSlides = town.slug === DEFAULT_OORU ? [MARKET_SLIDE, OLD_TOWN_SLIDE, ...gallery] : gallery;
   return (
     <section className="relative isolate overflow-hidden bg-leaf-900 text-white" aria-labelledby="hero-h">
-      {!side && <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />}
-      {!side && <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />}
+      {shown && !side && <div aria-hidden="true" className={`absolute inset-0 -z-10 hidden bg-[position:right_center] md:block ${art}`} style={artStyle} />}
+      {shown && !side && <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-leaf-900 via-leaf-900/85 via-45% to-transparent to-80% md:block" />}
       <div aria-hidden="true" className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-turmeric-400/15 blur-3xl" />
       <div className={`wrap relative pb-8 pt-7 sm:pb-12 sm:pt-10 md:pb-20 md:pt-16${side ? " pb-12 sm:pb-14 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-center lg:gap-10 lg:pb-14 lg:pt-12" : ""}`}>
         <div className="min-w-0">
@@ -450,8 +452,8 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
         </div>
         {side && <div className="town-gallery hero-side mt-6 shadow-lift ring-1 ring-white/15 lg:mt-0"><HeroSlides slides={sideSlides} /></div>}
       </div>
-      {!side && <div aria-hidden="true" className={`h-[clamp(110px,30vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />}
-      {!side && photo && <p className="absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">📷 {photo.credit}</p>}
+      {shown && !side && <div aria-hidden="true" className={`h-[clamp(110px,30vw,240px)] bg-[position:right_55%] md:hidden ${art}`} style={artStyle} />}
+      {shown && !side && photo && <p className="absolute bottom-1 right-3 m-0 text-[0.6875rem] text-white/80 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">📷 {photo.credit}</p>}
     </section>
   );
 }

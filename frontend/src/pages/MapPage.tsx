@@ -1,3 +1,4 @@
+import { usePhotos } from "../components/lowData";
 import { NearbyRetail, labels as typeLabels, localCandidates } from "../components/NearbyRetail";
 import { drawPins, mergeRows, toPins, type ResultPin, type ResultRow } from "../components/resultPins";
 import { SavedStarts, TripPanel } from "../components/TripPanel";
@@ -237,12 +238,18 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     if (list || !mapEl.current || map.current) return;
     setTilesFailed(false);
     map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView([town.latitude ?? 15.4, town.longitude ?? 77.52], 15);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).on("tileerror", () => setTilesFailed(true)).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => { map.current?.remove(); map.current = null; layer.current = null; };
   }, [list]);
+
+  // Low data mode: the pins and the circle without the map's pictures, until the visitor asks for them.
+  const pictures = usePhotos(!list);
+  useEffect(() => {
+    if (!pictures || !map.current) return;
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).on("tileerror", () => setTilesFailed(true)).addTo(map.current);
+  }, [list, pictures]);
 
   // Keep the boundary independent of result refreshes and tile errors.
   const lat = fromLat, lng = fromLng;

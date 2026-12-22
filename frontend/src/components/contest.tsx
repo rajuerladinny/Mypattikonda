@@ -1,3 +1,4 @@
+import { Img } from "./lowData";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { request } from "../api";
@@ -31,7 +32,7 @@ export function ContestTeaser() {
   const champ = c.winners?.[0];
   return (
     <Link to="/photo-contest" className="pc-teaser">
-      {champ ? <img src={champ.src} alt="" className="pc-teaser-img" loading="lazy" /> : <span aria-hidden="true" className="pc-teaser-icon">📸</span>}
+      {champ ? <Img src={champ.src} alt="" className="pc-teaser-img" loading="lazy" /> : <span aria-hidden="true" className="pc-teaser-icon">📸</span>}
       <span className="pc-teaser-text">
         <span className="pc-teaser-label">{say("Photo contest", "ఫోటో పోటీ", "ಫೋಟೋ ಸ್ಪರ್ಧೆ")} · {say(`week ${c.number}`, `వారం ${c.number}`, `ವಾರ ${c.number}`)}</span>
         <strong>{c.theme.emoji} {say(c.theme.en, c.theme.te, c.theme.kn)}</strong>

@@ -1,3 +1,4 @@
+import { lowData } from "./components/lowData";
 import { lazy, type ComponentType } from "react";
 import { withArea } from "./components/areaStore";
 
@@ -247,10 +248,9 @@ const BY_SECTION: Record<string, Loader> = {
 };
 const started = new Set<Loader>();
 
-/** Start downloading a page's code (once). Skipped when the visitor asked to save data. */
+/** Start downloading a page's code (once). Skipped in low data mode. */
 export function prefetchPath(path: string) {
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (conn?.saveData) return;
+  if (lowData()) return;
   const loader = BY_SECTION[path.split(/[/?#]/)[1] ?? ""];
   if (!loader || started.has(loader)) return;
   started.add(loader);

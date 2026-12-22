@@ -1,0 +1,17 @@
+/* Low data mode (components/lowData.tsx): the phone's own fonts, and a quiet box where a photo would be. */
+:root[data-low-data] {
+  --font-sans: system-ui, sans-serif; --font-display: system-ui, sans-serif;
+  --font-te: system-ui, sans-serif; --font-body: system-ui, sans-serif;
+}
+.photo-off { display: grid; place-items: center; width: 100%; max-width: 100%; min-height: 64px; height: 100%; background: #eef4ef; color: #4b5f54; font-size: 1.4rem; filter: grayscale(1); }
+.low-data-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 6px 16px; background: #e6f2ea; color: #14382a; font-size: .9rem; }
+.low-data-bar p { margin: 0; }
+.low-data-bar button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: #0e4632; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.low-data-switch { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.low-data-switch small { display: block; opacity: .85; }
+.low-data-track { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: #7b877f; transition: background .15s; }
+.low-data-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: translate .15s; }
+[aria-checked="true"] > .low-data-track { background: #2c9a68; }
+[aria-checked="true"] > .low-data-track::after { translate: 18px; }
+/* On cards a slim strip is enough: less to scroll past. */
+.card-media:has(> .photo-off) { aspect-ratio: auto; height: 64px; }

@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M12 · Insights and new cities. M8 waits for its first real shop. M13, part 1 · Lighter pages is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M12 · Insights and new cities. M8 waits for its first real shop. M13, part 2 · Low data mode is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1369,20 +1369,22 @@ Telugu cities:
 - Phone numbers and e-mail addresses typed into search are no longer kept. Area pages are counted from this release.
 - Searches counted before this release keep the old fault until they are 28 days old; the report looks each one up again and marks it "found now".
 
-## 22 December 2026 · M13, part 1: lighter pages (in review)
+## 22 December 2026 · M13, part 1: lighter pages (released, PR #306)
 
-First visit on a phone-size screen, 1.6 Mbit/s, 150 ms, processor slowed 4 times. One run each on a test machine, so times vary by a few tenths of a second; sizes hardly change. "Main picture" is when the largest thing on screen appears.
+First visit on a phone-size screen at 1.6 Mbit/s, on a test machine: what arrives in the first seconds, before the visitor scrolls. Low data is part 2, below.
 
-| Page | Data before | Data after | Main picture before | after |
-| --- | --- | --- | --- | --- |
-| Town home | 608 KB | 386 KB | 4.6 s | 3.4 s |
-| Bengaluru home | 802 KB | 503 KB | 5.6 s | 4.1 s |
-| Hyderabad home | 709 KB | 430 KB | 1.6 s | 1.4 s |
-| A Hyderabad area | 672 KB | 394 KB | 2.0 s | 1.4 s |
-| Kodigehalli page | 743 KB | 526 KB | 5.1 s | 4.1 s |
-| Map | 746 KB | 489 KB | 1.6 s | 1.4 s |
-| Market prices | 496 KB | 321 KB | 1.6 s | 1.6 s |
-| Search | 509 KB | 300 KB | 2.9 s | 2.6 s |
+| Page | Before | After part 1 | Low data mode |
+| --- | --- | --- | --- |
+| Town home | 1,861 KB | 387 KB | 250 KB |
+| Bengaluru home | 893 KB | 504 KB | 340 KB |
+| Hyderabad home | 710 KB | 430 KB | 366 KB |
+| A Hyderabad area | 674 KB | 394 KB | 330 KB |
+| Kodigehalli page | 921 KB | 699 KB | 529 KB |
+| Map | 746 KB | 535 KB | 472 KB |
+| Market prices | 497 KB | 322 KB | 239 KB |
+| Search | 509 KB | 329 KB | 266 KB |
+
+These replace the figures first published with PR #306. That script stopped early and missed what the site's offline helper fetched, so it showed too little for several pages. The map row leaves out OpenStreetMap's own pictures, which the test machine can't reach. The next banner photo (about 70 KB each) comes only if the visitor stays.
 
 - Repeat visits already used 0 to 1 KB, and still do.
 - **Fonts.** The Telugu and Kannada fonts (122 and 88 KB) came with English pages too, for the few words in the header. They now load only when the site is read in that language, at about half the size (`scripts/trim_fonts.py`). English pages show those words in the phone's own font.
@@ -1390,4 +1392,12 @@ First visit on a phone-size screen, 1.6 Mbit/s, 150 ms, processor slowed 4 times
 - **Photos.** The home banner loads one photo, then the next shortly before its turn. Phones get the 960-pixel photo, not the 1600-pixel one. The tomato market picture is 72 KB instead of 120 KB.
 - **Compression.** Scripts and styles are compressed once when the site is built, not again for each visitor. This saves the server work too.
 - **Limits.** `e2e/page-weight.spec.ts` fails a change that makes a first visit too heavy, brings the lists or fonts back where they don't belong, or makes five common answers slow (400 ms).
-- [ ] Part 2: a low-data mode.
+
+## 22 December 2026 · M13, part 2: low data mode (in review)
+
+- **Low data mode** loads pages without photos, map pictures or web fonts, and downloads nothing in advance. Text, prices, phone numbers and map pins work as before.
+- **It comes on by itself** when the phone's data saver is on or the browser reports a 2G connection. Anyone can switch it on or off at the bottom of every page and in the phone menu. The choice is kept on that phone.
+- **Photos on request.** A bar at the top says photos are off, with "Show on this page" and "Turn off".
+- The server is told too (a small cookie, or the phone's own "save data" signal), so the first photo and the fonts aren't sent at all. It isn't stored; the privacy page says so.
+- Still shown: photos of missing people, sponsors' pictures and payment QR codes.
+- [ ] A native speaker checks the new Telugu and Kannada text. Try it on a real phone with data saver on.

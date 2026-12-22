@@ -1,3 +1,4 @@
+import { Img } from "../components/lowData";
 import { PaidLabel } from "../components/Paid";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -165,7 +166,7 @@ export function PropertyDetail() {
       {p.photos.length > 0 && (
         <div className="prop-gallery" tabIndex={0} aria-label={tr(["Photos", "ఫోటోలు", "ಫೋಟೋಗಳು"])}>
           {p.photos.map((ph, i) => (
-            <img key={ph.src} src={ph.variants.at(-1)?.url ?? ph.src} srcSet={ph.variants.map((v) => `${v.url} ${v.width}w`).join(", ") || undefined}
+            <Img key={ph.src} src={ph.variants.at(-1)?.url ?? ph.src} srcSet={ph.variants.map((v) => `${v.url} ${v.width}w`).join(", ") || undefined}
               sizes="(min-width: 1000px) 900px, 92vw" width={ph.width ?? undefined} height={ph.height ?? undefined}
               alt={`${p.title} (${i + 1}/${p.photos.length})`} loading={i ? "lazy" : "eager"} decoding="async" />))}
         </div>)}

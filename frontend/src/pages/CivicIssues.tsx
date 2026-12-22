@@ -1,5 +1,6 @@
 /* Local issues: a streetlight, garbage or a drain that stays broken. Residents report, an editor checks, neighbours say
    whether they see it too. Residents' words and an office's words are never mixed, and nothing here is an official complaint. */
+import { Img } from "../components/lowData";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -97,7 +98,7 @@ function Card({ i }: { i: Issue }) {
       <p className="ci-small">{i.quiet ? w(`Nobody has confirmed this since ${when(i.active_at)}`, `${when(i.active_at)} తర్వాత ఎవరూ నిర్ధారించలేదు`, `${when(i.active_at)} ನಂತರ ಯಾರೂ ಖಚಿತಪಡಿಸಿಲ್ಲ`)
         : w(`Last word: ${when(i.active_at)}`, `చివరి సమాచారం: ${when(i.active_at)}`, `ಕೊನೆಯ ಮಾಹಿತಿ: ${when(i.active_at)}`)}</p>
     </span>
-    {i.photo && <img src={i.photo.variants[0]?.url ?? i.photo.src} alt="" loading="lazy" width={92} height={92} />}
+    {i.photo && <Img src={i.photo.variants[0]?.url ?? i.photo.src} alt="" loading="lazy" width={92} height={92} />}
   </Link></li>;
 }
 

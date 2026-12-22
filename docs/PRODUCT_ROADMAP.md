@@ -123,7 +123,7 @@ Apply performance, accessibility, privacy and security checks to every change. T
 ### M13 · Performance
 
 - [x] Measure cold and repeat visits on constrained networks. Set budgets for page size, code and API latency, checked on every change.
-- [ ] Add a low-data mode.
+- [x] Add a low-data mode, automatic on data saver and 2G.
 
 Exit with before/after measurements and automated regression checks.
 

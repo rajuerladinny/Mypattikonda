@@ -52,6 +52,9 @@ export function Privacy() {
           <span>{say(r.what_en, r.what_te, r.what_kn)}</span>
           <span className="muted">{say(r.why_en, r.why_te, r.why_kn)}</span></li>))}</ul>
         : <p className="small muted">{say("\"I'm here\" readings are deleted once used, and always within 30 days.", "\"నేను ఇక్కడ ఉన్నాను\" సమాచారాన్ని ఉపయోగించిన వెంటనే, ఎలాగైనా 30 రోజుల్లో తొలగిస్తాం.", "\"ನಾನು ಇಲ್ಲಿದ್ದೇನೆ\" ಮಾಹಿತಿಯನ್ನು ಬಳಸಿದ ತಕ್ಷಣ, ಹೇಗಾದರೂ 30 ದಿನಗಳೊಳಗೆ ಅಳಿಸಲಾಗುತ್ತದೆ.")}</p>}
+      <p>{say("If you switch low data mode on or off, that choice is kept on your phone and sent with each page you open, so the page comes without photos. We don't store it.",
+        "తక్కువ డేటా మోడ్‌ను ఆన్ లేదా ఆఫ్ చేస్తే, ఆ ఎంపిక మీ ఫోన్‌లో ఉంటుంది. మీరు తెరిచే ప్రతి పేజీతో పాటు అది మాకు వస్తుంది, అందుకే పేజీ ఫోటోలు లేకుండా వస్తుంది. మేము దాన్ని దాచుకోము.",
+        "ಕಡಿಮೆ ಡೇಟಾ ಮೋಡ್ ಆನ್ ಅಥವಾ ಆಫ್ ಮಾಡಿದರೆ, ಆ ಆಯ್ಕೆ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ. ನೀವು ತೆರೆಯುವ ಪ್ರತಿ ಪುಟದೊಂದಿಗೆ ಅದು ನಮಗೆ ಬರುತ್ತದೆ, ಆದ್ದರಿಂದ ಪುಟ ಫೋಟೋಗಳಿಲ್ಲದೆ ಬರುತ್ತದೆ. ನಾವು ಅದನ್ನು ಉಳಿಸಿಕೊಳ್ಳುವುದಿಲ್ಲ.")}</p>
       <h2>{t("privacy.h5")}</h2><p>{t("privacy.p5")} <Link to="/contact?type=other">{t("nav.contact")}</Link></p>
     </div>
   );
