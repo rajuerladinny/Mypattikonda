@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import locations, textkit
 from .. import services as svc
-from ..auth import require_admin, require_editor
+from ..auth import check_shared, require_admin, require_editor, shared_admin
 from ..db import get_db
 from ..models import AdminUser
 from ..towns import check, public_town_id, scope
@@ -34,6 +34,7 @@ from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_
 router = APIRouter(prefix="/api", tags=["local"])
 admin_router = APIRouter(prefix="/api/admin", tags=["admin-local"])
 editor = Depends(require_editor)
+shared = Depends(shared_admin)
 
 _URL = re.compile(r"https?://|www\.", re.I)
 
@@ -528,11 +529,12 @@ def create_scheme(data: SchemeIn, db: Session = Depends(get_db)):
     return SchemeAdminOut.model_validate(r)
 
 
-@admin_router.put("/schemes/{sid}", response_model=SchemeAdminOut, dependencies=[editor])
-def update_scheme(sid: int, data: SchemeIn, db: Session = Depends(get_db)):
+@admin_router.put("/schemes/{sid}", response_model=SchemeAdminOut)
+def update_scheme(sid: int, data: SchemeIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     r = db.get(Scheme, sid)
     if not r:
         raise HTTPException(404, "Scheme not found.")
+    check_shared(user, r)
     for k, v in data.model_dump().items():
         setattr(r, k, v)
     r.state = None if r.level == "central" else (r.state or locations.here().state)
@@ -540,7 +542,7 @@ def update_scheme(sid: int, data: SchemeIn, db: Session = Depends(get_db)):
     return SchemeAdminOut.model_validate(r)
 
 
-@admin_router.post("/schemes/{sid}/status/{value}", response_model=SchemeAdminOut, dependencies=[editor])
+@admin_router.post("/schemes/{sid}/status/{value}", response_model=SchemeAdminOut, dependencies=[shared])
 def scheme_status(sid: int, value: str, db: Session = Depends(get_db)):
     r = db.get(Scheme, sid)
     if not r:

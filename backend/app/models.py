@@ -555,6 +555,9 @@ class AuditLog(Base):
     before: Mapped[dict | None] = mapped_column(JSONB)
     after: Mapped[dict | None] = mapped_column(JSONB)
     undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The town the change was made in. Editors see their own town's changes only: a change holds a full copy of the
+    # item, and that can be what a resident sent in. Empty on rows from before this was recorded: admins only.
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE", name="fk_audit_log_location"), index=True)
 
     user: Mapped[AdminUser | None] = relationship()
 

@@ -19,12 +19,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import services as svc
-from ..auth import require_editor
+from ..auth import check_shared, require_editor, shared_admin
 from ..db import get_db
-from ..models import HOLIDAY_KINDS, Holiday
+from ..models import AdminUser, HOLIDAY_KINDS, Holiday
 
 router = APIRouter(prefix="/api", tags=["holidays"])
 editor = Depends(require_editor)
+shared = Depends(shared_admin)
 Kind = Literal["public", "optional", "bank", "festival"]
 
 
@@ -120,7 +121,7 @@ def import_holidays(data: ImportIn, db: Session = Depends(get_db)):
     return {"added": len(added), "problems": problems}
 
 
-@router.post("/admin/holidays/{hid}/status/{value}", dependencies=[editor])
+@router.post("/admin/holidays/{hid}/status/{value}", dependencies=[shared])
 def holiday_status(hid: int, value: Literal["draft", "published", "archived"], db: Session = Depends(get_db)):
     h = db.get(Holiday, hid)
     if not h:
@@ -130,7 +131,7 @@ def holiday_status(hid: int, value: Literal["draft", "published", "archived"], d
     return out(h, admin=True)
 
 
-@router.post("/admin/holidays/publish-year/{year}", dependencies=[editor])
+@router.post("/admin/holidays/publish-year/{year}", dependencies=[shared])
 def publish_year(year: int, db: Session = Depends(get_db)):
     """After checking the whole list against the order: publish every draft of that year."""
     rows = db.scalars(select(Holiday).where(Holiday.status == "draft", Holiday.day >= date(year, 1, 1),
@@ -141,9 +142,10 @@ def publish_year(year: int, db: Session = Depends(get_db)):
     return {"published": len(rows)}
 
 
-@router.delete("/admin/holidays/{hid}", status_code=204, dependencies=[editor])
-def delete_holiday(hid: int, db: Session = Depends(get_db)):
+@router.delete("/admin/holidays/{hid}", status_code=204)
+def delete_holiday(hid: int, user: AdminUser = editor, db: Session = Depends(get_db)):
     h = db.get(Holiday, hid)
     if h:
+        check_shared(user, h)
         db.delete(h)
         db.commit()

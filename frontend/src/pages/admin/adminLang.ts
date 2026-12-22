@@ -22,6 +22,7 @@ export function ta(en: string): string {
 }
 
 const TE: Record<string, string> = {
+  "Other towns show this too. You can add drafts; an admin publishes them and changes what is already live.": "ఇది ఇతర ఊళ్లలో కూడా కనిపిస్తుంది. మీరు డ్రాఫ్ట్‌లు చేర్చవచ్చు; ప్రచురించడం, ఇప్పటికే కనిపిస్తున్నవాటిని మార్చడం అడ్మిన్ చేస్తారు.",
   "Instagram account": "ఇన్‌స్టాగ్రామ్ ఖాతా",
   "Facebook": "ఫేస్‌బుక్", "Facebook page link": "ఫేస్‌బుక్ పేజీ లింక్",
   "Make a Facebook page for the town (not a personal profile) and paste its link below.": "ఊరి కోసం ఫేస్‌బుక్ పేజీ (వ్యక్తిగత ప్రొఫైల్ కాదు) తెరిచి దాని లింక్ కింద ఇవ్వండి.",

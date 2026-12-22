@@ -17,12 +17,13 @@ from sqlalchemy.orm import Session
 
 from .. import locations
 from .. import services as svc
-from ..auth import require_editor
+from ..auth import check_shared, require_editor, shared_admin
 from ..db import get_db
-from ..models import Category, Guide, Place, SiteSetting
+from ..models import AdminUser, Category, Guide, Place, SiteSetting
 
 router = APIRouter(prefix="/api", tags=["directory"])
 editor = Depends(require_editor)
+shared = Depends(shared_admin)
 FACTS_KEY = "town_facts"
 
 # Order of the directory sections (category slugs). Banks have their own page, linked from here.
@@ -183,11 +184,12 @@ def add_guide(data: GuideIn, db: Session = Depends(get_db)):
     return _guide_admin(g)
 
 
-@router.put("/admin/guides/{gid}", dependencies=[editor])
-def edit_guide(gid: int, data: GuideIn, db: Session = Depends(get_db)):
+@router.put("/admin/guides/{gid}")
+def edit_guide(gid: int, data: GuideIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     g = db.get(Guide, gid)
     if not g:
         raise HTTPException(404, "Guide not found.")
+    check_shared(user, g)
     if data.slug != g.slug and db.scalar(select(Guide).where(Guide.slug == data.slug).execution_options(all_locations=True)):
         raise HTTPException(409, "That address (slug) is already used.")
     _apply(g, data)
@@ -195,7 +197,7 @@ def edit_guide(gid: int, data: GuideIn, db: Session = Depends(get_db)):
     return _guide_admin(g)
 
 
-@router.post("/admin/guides/{gid}/status/{value}", dependencies=[editor])
+@router.post("/admin/guides/{gid}/status/{value}", dependencies=[shared])
 def guide_status(gid: int, value: str, db: Session = Depends(get_db)):
     g = db.get(Guide, gid)
     if not g:

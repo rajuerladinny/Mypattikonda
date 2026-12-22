@@ -287,4 +287,5 @@ export const KN: Record<string, string> = {
   "A search is shown here only when it was asked at least 5 times on two different days. The others are counted in the totals only.": "ಎರಡು ಬೇರೆ ದಿನಗಳಲ್ಲಿ ಕನಿಷ್ಠ 5 ಬಾರಿ ಹುಡುಕಿದ್ದು ಮಾತ್ರ ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ. ಉಳಿದವು ಒಟ್ಟು ಲೆಕ್ಕದಲ್ಲಿ ಮಾತ್ರ.",
   "▲▼ compares with the same time before, when both numbers are big enough.": "▲▼ ಹಿಂದಿನ ಅಷ್ಟೇ ಅವಧಿಯೊಂದಿಗೆ ಹೋಲಿಕೆ, ಎರಡೂ ಸಂಖ್ಯೆಗಳು ಸಾಕಷ್ಟು ದೊಡ್ಡದಾಗಿದ್ದರೆ.",
   "Not shown": "ತೋರಿಸದವು",
+  "Other towns show this too. You can add drafts; an admin publishes them and changes what is already live.": "ಇದು ಇತರ ಊರುಗಳಲ್ಲೂ ಕಾಣುತ್ತದೆ. ನೀವು ಡ್ರಾಫ್ಟ್‌ಗಳನ್ನು ಸೇರಿಸಬಹುದು; ಪ್ರಕಟಿಸುವುದು ಮತ್ತು ಈಗಾಗಲೇ ಕಾಣುತ್ತಿರುವುದನ್ನು ಬದಲಿಸುವುದು ಅಡ್ಮಿನ್ ಕೆಲಸ.",
 };

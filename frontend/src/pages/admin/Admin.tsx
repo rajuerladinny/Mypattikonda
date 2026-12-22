@@ -58,6 +58,8 @@ interface AdminCategory { slug: string; group: string; name_en: string; name_te:
 export const auth = { auth: true } as const;
 const TABS = ["Today", "Weekly digest", "Inbox", "Feedback", "Re-check", "Notices", "Local issues", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "90s memories", "Home services", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Listing quality", "Shop owners", "Pilot", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Area names", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
+// Shown in every town (or every town of the state), so the server lets only an admin publish or change live items.
+const SHARED_TABS: readonly string[] = ["Categories", "News", "Schemes", "Guides", "Holidays", "Last dates", "Tirumala"];
 const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board", "Account"];
 
 export function Admin() {
@@ -91,6 +93,7 @@ export function Admin() {
         ))}
       </div>
       <div role="tabpanel">
+        {me.data?.role === "editor" && SHARED_TABS.includes(tab) && <p className="notice" data-testid="shared-note">{ta("Other towns show this too. You can add drafts; an admin publishes them and changes what is already live.")}</p>}
         {tab === "Today" && <TodayAdmin onGo={(t) => setTab(t as (typeof TABS)[number])} />}
         {tab === "Inbox" && <Inbox />}
         {tab === "Board" && <BoardAdmin />}
@@ -135,7 +138,7 @@ export function Admin() {
         {tab === "Listings" && <><Listings /><OsmStarter /><BulkImport kind="places" /></>}
         {tab === "Categories" && <Categories />}
         {tab === "Photos & slides" && <PhotosAndSlides />}
-        {tab === "Prices" && <PricesAdmin />}
+        {tab === "Prices" && <PricesAdmin isAdmin={isAdmin} />}
         {tab === "Notices" && <NoticesAdmin townEditor={isTown} />}
         {tab === "Alerts" && <><ChannelPostAdmin /><MorningPushAdmin /><PushAdmin /></>}
         {tab === "Events" && <EventsAdmin townEditor={isTown} />}
@@ -798,9 +801,13 @@ const CROPS: [string, string, "kg" | "quintal"][] = [
   ["castor", "Castor seed", "quintal"],
 ];
 
-function PricesAdmin() {
+function PricesAdmin({ isAdmin }: { isAdmin: boolean }) {
+  const { town } = useOoru();
+  const own = town.mandi_market ?? "Pattikonda";
+  // Editors keep their own town's market (the server enforces it); every town shows every market.
+  const markets = isAdmin ? [...new Set([own, "Pattikonda", "Adoni", "Kurnool"])] : [own];
   const [crop, setCrop] = useState("tomato");
-  const [market, setMarket] = useState("Pattikonda");
+  const [market, setMarket] = useState(own);
   const unit = CROPS.find((c) => c[0] === crop)?.[2] ?? "kg";
   const k = unit === "quintal" ? 100 : 1;
   const q = useQuery({ queryKey: ["admin-prices", crop, market], queryFn: () => request<MarketPrice[]>("/admin/market-prices", { ...auth, params: { commodity: crop, market } }) });
@@ -840,7 +847,7 @@ function PricesAdmin() {
         <div className="field" style={{ minWidth: 220 }}><label htmlFor="pr-crop">{ta("Crop")}</label>
           <select id="pr-crop" value={crop} onChange={(e) => setCrop(e.target.value)}>{CROPS.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}</select></div>
         <div className="field" style={{ minWidth: 180 }}><label htmlFor="pr-market">{ta("Market")}</label>
-          <select id="pr-market" value={market} onChange={(e) => setMarket(e.target.value)}>{["Pattikonda", "Adoni", "Kurnool"].map((m) => <option key={m}>{m}</option>)}</select></div>
+          <select id="pr-market" value={market} onChange={(e) => setMarket(e.target.value)}>{markets.map((m) => <option key={m}>{m}</option>)}</select></div>
       </div>
       <p className="muted">Or enter one day by hand, in {per}. Re-entering a date replaces it.</p>
       <form className="panel btn-row" style={{ alignItems: "end", marginBottom: 16 }} onSubmit={(e) => {

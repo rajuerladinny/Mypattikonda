@@ -26,6 +26,8 @@ Run them with `with locations.using("adoni"):`. The 7 am morning alert loops ove
 ### Editors
 - Admins work on every town.
 - Editors and town editors belong to the town they were added in, and are refused anywhere else.
+- Categories, schemes, guides, holidays, last dates, news and Tirumala are shared between towns. Editors add drafts; only admins publish them or change live ones (`shared_admin` and `check_shared` in `app/auth.py`).
+- Editors keep the mandi prices of their own town's market only, and see only their own town's activity log.
 
 ### Per-town settings
 Weather (from the town's own coordinates), the "at a glance" facts, farm advice and the morning alert are stored as `key@town`. A new town shows only its district and state until editors add checked facts.
@@ -475,7 +477,7 @@ Many people ask how to book Tirumala darshan and when tickets open. The page is 
   which ticks it) get one message about 16 hours before booking opens: 6 pm the evening before a 10 am
   opening. Each town sends it once (migration 0045).
 - **TTD news:** headlines from TTD's official news site and Google News (English everywhere, Telugu in
-  Andhra towns), linking to the publisher. Editors can hide any headline in the News tab.
+  Andhra towns), linking to the publisher. Admins can hide any headline in the News tab.
 - **Checking the guide:** rules change often. "Guide checked today" in the Tirumala tab records when an
   editor last read the text against TTD's site; the page shows that date.
 

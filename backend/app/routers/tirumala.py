@@ -28,13 +28,14 @@ from sqlalchemy.orm import Session
 
 from .. import locations
 from .. import services as svc
-from ..auth import require_editor
+from ..auth import check_shared, require_editor, shared_admin
 from ..db import SessionLocal, get_db
-from ..models import TTD_FEE_CATEGORIES, TTD_KINDS, SiteSetting, TtdFee, TtdPage, TtdRelease
+from ..models import AdminUser, TTD_FEE_CATEGORIES, TTD_KINDS, SiteSetting, TtdFee, TtdPage, TtdRelease
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["tirumala"])
 editor = Depends(require_editor)
+shared = Depends(shared_admin)
 OFFICIAL = "https://ttdevasthanams.ap.gov.in"
 CHECKED_KEY = "ttd_guide_checked"  # one for every town: TTD's rules are the same everywhere
 REMIND_BEFORE = timedelta(hours=16)
@@ -114,15 +115,16 @@ def add_release(data: ReleaseIn, db: Session = Depends(get_db)):
     return out(r, admin=True)
 
 
-@router.put("/admin/ttd-releases/{rid}", dependencies=[editor])
-def edit_release(rid: int, data: ReleaseIn, db: Session = Depends(get_db)):
+@router.put("/admin/ttd-releases/{rid}")
+def edit_release(rid: int, data: ReleaseIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     r = _get(db, rid)
+    check_shared(user, r)
     _apply(r, data)
     db.commit()
     return out(r, admin=True)
 
 
-@router.post("/admin/ttd-releases/{rid}/status/{value}", dependencies=[editor])
+@router.post("/admin/ttd-releases/{rid}/status/{value}", dependencies=[shared])
 def release_status(rid: int, value: Literal["draft", "published", "archived"], db: Session = Depends(get_db)):
     r = _get(db, rid)
     r.status = value
@@ -130,13 +132,15 @@ def release_status(rid: int, value: Literal["draft", "published", "archived"], d
     return out(r, admin=True)
 
 
-@router.delete("/admin/ttd-releases/{rid}", status_code=204, dependencies=[editor])
-def delete_release(rid: int, db: Session = Depends(get_db)):
-    db.delete(_get(db, rid))
+@router.delete("/admin/ttd-releases/{rid}", status_code=204)
+def delete_release(rid: int, user: AdminUser = editor, db: Session = Depends(get_db)):
+    r = _get(db, rid)
+    check_shared(user, r)
+    db.delete(r)
     db.commit()
 
 
-@router.post("/admin/tirumala/checked", dependencies=[editor])
+@router.post("/admin/tirumala/checked", dependencies=[shared])
 def mark_checked(db: Session = Depends(get_db)):
     """An editor read the how-to text against TTD's site today."""
     value = {"on": svc.local_today().isoformat()}
@@ -241,16 +245,17 @@ def add_fee(data: FeeIn, db: Session = Depends(get_db)):
     return _fee_admin(db, f)
 
 
-@router.put("/admin/ttd-fees/{fid}", dependencies=[editor])
-def edit_fee(fid: int, data: FeeIn, db: Session = Depends(get_db)):
+@router.put("/admin/ttd-fees/{fid}")
+def edit_fee(fid: int, data: FeeIn, user: AdminUser = editor, db: Session = Depends(get_db)):
     f = _fee(db, fid)
+    check_shared(user, f)
     for k, v in data.model_dump().items():
         setattr(f, k, v)
     db.commit()
     return _fee_admin(db, f)
 
 
-@router.post("/admin/ttd-fees/{fid}/checked", dependencies=[editor])
+@router.post("/admin/ttd-fees/{fid}/checked", dependencies=[shared])
 def fee_checked(fid: int, db: Session = Depends(get_db)):
     """The editor opened the official page today and the amount is right."""
     f = _fee(db, fid)
@@ -260,7 +265,7 @@ def fee_checked(fid: int, db: Session = Depends(get_db)):
     return _fee_admin(db, f)
 
 
-@router.post("/admin/ttd-fees/{fid}/status/{value}", dependencies=[editor])
+@router.post("/admin/ttd-fees/{fid}/status/{value}", dependencies=[shared])
 def fee_status(fid: int, value: Literal["draft", "published", "archived"], db: Session = Depends(get_db)):
     f = _fee(db, fid)
     if value == "published":
@@ -272,9 +277,11 @@ def fee_status(fid: int, value: Literal["draft", "published", "archived"], db: S
     return _fee_admin(db, f)
 
 
-@router.delete("/admin/ttd-fees/{fid}", status_code=204, dependencies=[editor])
-def delete_fee(fid: int, db: Session = Depends(get_db)):
-    db.delete(_fee(db, fid))
+@router.delete("/admin/ttd-fees/{fid}", status_code=204)
+def delete_fee(fid: int, user: AdminUser = editor, db: Session = Depends(get_db)):
+    f = _fee(db, fid)
+    check_shared(user, f)
+    db.delete(f)
     db.commit()
 
 
