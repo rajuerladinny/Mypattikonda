@@ -18,8 +18,8 @@ type Say = { en: string; te: string; kn: string };
 type Facts = {
   slug: string; name: Say; page: string | null; km: number | null; road_km: number | null;
   buses: { slug: string; destination: string; destination_te: string | null; km_to_stop: number | null }[];
-  timings: { rules: Opening[]; rows: { label: string; value: string }[]; source: string | null; url: string | null; checked: string | null; official: boolean } | null;
-  official: string; rooms: string | null; notes: Say[]; windows: { name: Say; first: string; last: string; page: string }[];
+  timings: { rules: Opening[]; rows: { label: string; value: string }[]; source: string | null; url: string | null; checked: string | null; official: boolean; tourism: boolean } | null;
+  official: string; rooms: string | null; phone: string | null; notes: Say[]; windows: { name: Say; first: string; last: string; page: string }[];
   weather: { days: TripWeather["stops"][number]["days"]; stale: boolean; attribution: string } | null;
 };
 type Money = { people: string; travel: string; night: string; food: string; tickets: string; other: string; on?: string };
@@ -29,7 +29,10 @@ type Kept = { money: Money; needs: string[] };
 const kept = (): Kept => { try { const v = JSON.parse(localStorage.getItem(KEY()) ?? "{}"); return { money: { ...NONE, ...v.money }, needs: Array.isArray(v.needs) ? v.needs : [] }; } catch { return { money: NONE, needs: [] }; } };
 
 const NAMES: Record<string, [string, string, string]> = { tirumala: ["Tirumala", "తిరుమల", "ತಿರುಮಲ"], srisailam: ["Srisailam", "శ్రీశైలం", "ಶ್ರೀಶೈಲ"],
-  mantralayam: ["Mantralayam", "మంత్రాలయం", "ಮಂತ್ರಾಲಯ"], yaganti: ["Yaganti", "యాగంటి", "ಯಾಗಂಟಿ"] };
+  mantralayam: ["Mantralayam", "మంత్రాలయం", "ಮಂತ್ರಾಲಯ"], yaganti: ["Yaganti", "యాగంటి", "ಯಾಗಂಟಿ"],
+  mahanandi: ["Mahanandi", "మహానంది", "ಮಹಾನಂದಿ"], ahobilam: ["Ahobilam", "అహోబిలం", "ಅಹೋಬಿಲಂ"], lepakshi: ["Lepakshi", "లేపాక్షి", "ಲೇಪಾಕ್ಷಿ"],
+  kanipakam: ["Kanipakam", "కాణిపాకం", "ಕಾಣಿಪಾಕಂ"], srikalahasti: ["Srikalahasti", "శ్రీకాళహస్తి", "ಶ್ರೀಕಾಳಹಸ್ತಿ"],
+  arunachalam: ["Arunachalam (Tiruvannamalai)", "అరుణాచలం (తిరువణ్ణామలై)", "ಅರುಣಾಚಲಂ (ತಿರುವಣ್ಣಾಮಲೈ)"] };
 
 export function TempleTrip() {
   const { w, day } = useWords();
@@ -98,8 +101,9 @@ export function TempleTrip() {
       {f.timings ? <>{f.timings.rules.every((r) => r.days.length === 7) && f.timings.rows.length < 2
         ? <p>{w("Daily", "ప్రతిరోజూ", "ಪ್ರತಿದಿನ")}: <strong>{f.timings.rules.map((r) => `${clock(minutes(r.opens))} – ${clock(minutes(r.closes))}`).join(", ")}</strong></p>
         : <ul>{f.timings.rows.map((r) => <li key={r.label}>{r.label}: <strong>{r.value}</strong></li>)}</ul>}
-        <p className="tt-small">{f.timings.official ? w("From the temple's own site", "ఆలయ సొంత సైట్ నుంచి", "ದೇವಸ್ಥಾನದ ಸ್ವಂತ ಸೈಟ್‌ನಿಂದ") : w("From travel guides, not the temple. Ask before you go", "ట్రావెల్ గైడ్‌ల నుంచి, ఆలయం నుంచి కాదు. వెళ్లే ముందు అడగండి", "ಪ್ರವಾಸ ಮಾರ್ಗದರ್ಶಿಗಳಿಂದ, ದೇವಸ್ಥಾನದಿಂದಲ್ಲ. ಹೋಗುವ ಮುನ್ನ ಕೇಳಿ")}{f.timings.checked && ` · ${w("checked", "సరిచూసినది", "ಪರಿಶೀಲಿಸಿದ್ದು")} ${day(f.timings.checked)}`}{f.timings.url && <> · <a href={f.timings.url}>{w("Source", "ఆధారం", "ಮೂಲ")}</a></>}</p></>
+        <p className="tt-small">{f.timings.official ? w("From the temple's own site", "ఆలయ సొంత సైట్ నుంచి", "ದೇವಸ್ಥಾನದ ಸ್ವಂತ ಸೈಟ್‌ನಿಂದ") : f.timings.tourism ? w("From the government's tourism site, not the temple. Ask before you go", "ప్రభుత్వ పర్యాటక సైట్ నుంచి, ఆలయం నుంచి కాదు. వెళ్లే ముందు అడగండి", "ಸರ್ಕಾರದ ಪ್ರವಾಸೋದ್ಯಮ ಸೈಟ್‌ನಿಂದ, ದೇವಸ್ಥಾನದಿಂದಲ್ಲ. ಹೋಗುವ ಮುನ್ನ ಕೇಳಿ") : w("From travel guides, not the temple. Ask before you go", "ట్రావెల్ గైడ్‌ల నుంచి, ఆలయం నుంచి కాదు. వెళ్లే ముందు అడగండి", "ಪ್ರವಾಸ ಮಾರ್ಗದರ್ಶಿಗಳಿಂದ, ದೇವಸ್ಥಾನದಿಂದಲ್ಲ. ಹೋಗುವ ಮುನ್ನ ಕೇಳಿ")}{f.timings.checked && ` · ${w("checked", "సరిచూసినది", "ಪರಿಶೀಲಿಸಿದ್ದು")} ${day(f.timings.checked)}`}{f.timings.url && <> · <a href={f.timings.url}>{w("Source", "ఆధారం", "ಮೂಲ")}</a></>}</p></>
         : <p>{plan.temple === "tirumala" ? "" : w("We have no checked hours.", "సరిచూసిన సమయాలు మా దగ్గర లేవు.", "ಪರಿಶೀಲಿಸಿದ ಸಮಯ ನಮ್ಮಲ್ಲಿಲ್ಲ.") + " "}<a href={f.official}>{w("See the official site", "అధికారిక సైట్ చూడండి", "ಅಧಿಕೃತ ಸೈಟ್ ನೋಡಿ")}</a></p>}
+      {f.phone && <p>📞 <a href={`tel:${f.phone.replace(/\D/g, "")}`}>{w("Temple office", "ఆలయ కార్యాలయం", "ದೇವಸ್ಥಾನ ಕಚೇರಿ")}: {f.phone}</a></p>}
       {f.notes.length > 0 && <ul className="tt-notes">{f.notes.map((n) => <li key={n.en}>{S(n)}</li>)}</ul>}
       {f.page && <p><Link to={f.page}>{w(`More about ${name}`, `${name} గురించి మరిన్ని వివరాలు`, `${name} ಬಗ್ಗೆ ಇನ್ನಷ್ಟು`)} →</Link></p>}
 

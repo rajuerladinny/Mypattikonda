@@ -68,3 +68,21 @@ test("an old link asks for a new date", async ({ page }) => {
   await expect(page.getByText("This date is over")).toBeVisible();
   await expect(page.getByTestId("temple-plan")).toHaveCount(0);
 });
+
+test("the newer temples say where hours come from, and say so when there are none", async ({ page }) => {
+  await freshStart(page);
+  await page.goto("/pilgrimage?lang=en");
+  await expect(page.getByRole("link", { name: /Plan this trip/ })).toHaveCount(10);
+  await page.locator("article", { hasText: "Srikalahasti" }).getByRole("link", { name: /Plan this trip/ }).click();
+  const plan = page.getByTestId("temple-plan"), temple = page.getByRole("combobox", { name: /^Temple/ });
+  await expect(plan).toContainText("We have no checked hours.");
+  await expect(plan.getByRole("link", { name: /Temple office/ })).toHaveAttribute("href", "tel:08578222240");
+  await temple.selectOption("arunachalam");
+  await expect(plan).toContainText("From the temple's own site");
+  await expect(plan).toContainText("about 14 km");
+  await temple.selectOption("lepakshi");
+  await expect(plan).toContainText("From the government's tourism site, not the temple");
+  await temple.selectOption("ahobilam");
+  await expect(plan).toContainText("Upper Ahobilam: 7:00 am – 1:00 pm, 2:00 – 7:00 pm");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

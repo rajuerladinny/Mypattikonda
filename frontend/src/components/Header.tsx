@@ -63,6 +63,9 @@ export function Header() {
   }, [open]);
 
   const links = LINKS.filter((l) => has(l.to));
+  // A city's name is long, and so are Kannada words: with every link the bar is wider than a laptop screen, also while
+  // sections are loading. Computers then leave out these two, which the footer and the phone menu still list.
+  const tight = town.kind === "city" && links.length > 5;
   return (
     <header className="site-header sticky top-0 z-20 border-b border-clay bg-white/90 backdrop-blur-md">
       {/* tomato, turmeric and leaf: the colours of the market */}
@@ -88,7 +91,7 @@ export function Header() {
             <ul className="m-0 flex list-none flex-col gap-1 p-0 xl:flex-row xl:items-center">
               <li className="order-first xl:order-last xl:ml-1"><TownPicker /></li>
               {links.map((l) => (
-                <li key={l.to}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
+                <li key={l.to} className={tight && (l.to === "/temples" || l.to === "/visit") ? "xl:hidden" : undefined}><NavLink to={l.to} end={l.end} className={navLink}>{t(l.key)}</NavLink></li>
               ))}
             </ul>
             <div className="xl:hidden"><SocialIcons variant="menu" /></div>

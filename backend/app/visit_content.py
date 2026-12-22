@@ -332,7 +332,9 @@ TIMINGS = {
         rows=[{"label": "Lower Ahobilam", "value": "6:30 am – 1:00 pm, 3:00 – 8:00 pm"},
               {"label": "Upper Ahobilam", "value": "7:00 am – 1:00 pm, 2:00 – 7:00 pm"},
               {"label": "Other Nava Narasimha shrines", "value": "about 9:00 am – 4:00 pm"}],
-        source=dict(title="Holidify and Trawell guides (third-party)", url="https://www.holidify.com/places/anantapur/ahobilam-temple-sightseeing-4064.html"),
+        official=True, checked="2026-12-22", replaces="https://www.holidify.com/places/anantapur/ahobilam-temple-sightseeing-4064.html",
+        source=dict(title="Ahobilam temple, AP Endowments Department (official site)", url="https://tms.ap.gov.in/LNAHBM/cnt/about-temple"),
+        official_url="https://tms.ap.gov.in/LNAHBM/cnt/about-temple",
         note_en="“Open now” follows Lower Ahobilam. Upper Ahobilam is about 8 km away and partly reached on foot.",
         note_te="“ఇప్పుడు తెరిచి ఉంది” దిగువ అహోబిలం ప్రకారం. ఎగువ అహోబిలం సుమారు 8 కి.మీ దూరం, కొంత దూరం నడవాలి."),
     "jogulamba-alampur": dict(
