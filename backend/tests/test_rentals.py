@@ -34,8 +34,8 @@ def test_rentals_and_property_pages_are_served_and_listed(client, tmp_path, monk
     robots = client.get("/robots.txt").text
     assert "Disallow: /rentals/post" in robots and "Disallow: /property/manage" in robots
     xml = whole_sitemap(client)
-    assert "/rentals</loc>" in xml
-    # No property listed yet: /property and /plots stay out of search until the first one (see seo.EMPTY_WHEN).
+    # No property listed yet: these stay out of the sitemap until the first one (seo.EMPTY_WHEN, page_facts.unlisted).
+    assert "/rentals</loc>" not in xml
     assert "/plots</loc>" not in xml and "/property</loc>" not in xml
     assert 'content="noindex' in client.get("/plots").text
 

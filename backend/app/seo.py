@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import locations, page_facts
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Place
@@ -1186,13 +1186,13 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.title = (_pick(lang, g.title_en, g.title_te) if g.slug in HOWTO_CHECK
                       else _pick(lang, f"How to get: {g.title_en}", f"ఎలా పొందాలి: {g.title_te or g.title_en}"))
         page.description = _pick(lang, g.summary_en, g.summary_te)
-        docs = "".join(f"<li>{e(_pick(lang, d['en'], d.get('te')))}</li>" for d in g.documents)
-        page.body = f"<p>{e(_pick(lang, g.where_en, g.where_te))}</p><ul>{docs}</ul>"
+        page.body = f"<p>{e(page.description)}</p>" + page_facts.guide(g, lang)
         page.crumbs.append((_pick(lang, g.title_en, g.title_te), "/" + path.strip("/")))
     elif head == "guides":
         from .models import Guide
         rows = db.scalars(select(Guide).where(Guide.status == "published").order_by(Guide.sort_order)).all()
-        page.body = "<ul>" + "".join(f"<li>{_link('/guides/' + g.slug, _pick(lang, g.title_en, g.title_te), lang)}</li>" for g in rows) + "</ul>"
+        page.body = "<ul>" + "".join(f"<li>{_link('/guides/' + g.slug, _pick(lang, g.title_en, g.title_te), lang)}: "
+                                     f"{e(_pick(lang, g.summary_en, g.summary_te))}</li>" for g in rows) + "</ul>"
     elif head == "banks" and rest == 1:
         from .models import BankBranch
         b = db.scalar(select(BankBranch).where(BankBranch.ifsc == parts[1].upper(), BankBranch.status == "published"))
@@ -1211,7 +1211,7 @@ def build(path: str, db: Session, lang: str) -> Page:
                             "address": {"@type": "PostalAddress", **({"streetAddress": b.address} if b.address else {}),
                                         "addressRegion": here.state, "addressCountry": "IN"},
                             **({"telephone": b.phone} if b.phone else {})})
-        page.body = f"<p>{e(page.description)}</p>"
+        page.body = f"<p>{e(page.description)}</p>" + page_facts.bank(b, db, lang)
         page.crumbs.append((f"{b.bank}, {b.branch}", "/" + path.strip("/")))
     elif head == "banks":
         from .models import BankBranch
@@ -1249,6 +1249,8 @@ def build(path: str, db: Session, lang: str) -> Page:
         _area_lists(page, db, head, lang)
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
+    if rest == 0:
+        page.body += page_facts.section(head, db, lang)
     if not parts or (rest == 0 and head in ("about", "contact")):
         page.body += _independent(lang)
     if rest == 0 and head == "directory":
@@ -1664,9 +1666,7 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
     base = get_settings().site_url.rstrip("/")
     names = [(_pick(lang, leg.place.name_en, leg.place.name_te), leg.place.slug) for leg in trip.stops]
     days = f"{tp.days} day" + ("s" if tp.days > 1 else "") if lang != "te" else f"{tp.days} రోజు" + ("లు" if tp.days > 1 else "")
-    page.body = (f"<p>{e(page.description or '')}</p><p>{e(days)}</p><ol>"
-                 + "".join(f'<li><a href="{e(locations.path(f"/visit/{slug_}"))}">{e(n)}</a></li>' for n, slug_ in names)
-                 + "</ol>")
+    page.body = f"<p>{e(page.description or '')}</p><p>{e(days)}</p>" + page_facts.trip(tp, trip, lang)
     page.jsonld.insert(0, {
         "@context": "https://schema.org", "@type": "TouristTrip", "name": _pick(lang, tp.title_en, tp.title_te), "description": page.description,
        

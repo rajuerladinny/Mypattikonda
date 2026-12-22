@@ -41,9 +41,16 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Fuller pages, and fewer empty ones · 22 December 2026
+
+- M17 part 2, step 4, in review. The server's first version of a page now carries information the site already had: the week's Rahu kalam, sunrise and sunset; trains; last dates; PIN and STD codes with the offices of a town; the steps, papers and tips of a guide; each stop of a trip with its distance; other branches near a bank. Nothing new was written or made up (app/page_facts.py).
+- Pages with nothing in them yet (trains, last dates, rentals, home services, an empty board, a bus route without times) wait outside the sitemap and join it by themselves. So do pages that are only a form or a tool. They all still open.
+- On a six-town test copy the sitemaps went from 1,476 to 1,264 addresses, and listed pages under 60 words from 228 to about 30 in English.
+- "Going to Mantralayam?" is about stopping in Pattikonda, but five other towns offered it too. Now only Pattikonda does.
+
 ## Titles that fit in search results · 22 December 2026
 
-- M17 part 2, step 3, in review. About 60 characters of a title are shown in a search result. On a six-town test copy more than half of the titles were longer. Telugu letters count as one and a half: measured in a browser, they are that much wider.
+- M17 part 2, step 3. Released in #329. About 60 characters of a title are shown in a search result. On a six-town test copy more than half of the titles were longer. Telugu letters count as one and a half: measured in a browser, they are that much wider.
 - A long title now gives up its least useful words: the site's name first (results show it above the title anyway), then the name in the other language, then the last items of a list (app/titles.py). Town names and IFSC codes stay.
 - Pages that are the same in every town no longer carry a town's name in the title. Each town's 90s and home services pages now name the town.
 - A link shared on WhatsApp keeps the full title in both languages.
