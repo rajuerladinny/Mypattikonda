@@ -27,7 +27,7 @@ from ..db import get_db
 from ..models import GREETING_KINDS, Greeting, SiteSetting
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
-from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_upload
+from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_photo
 
 router = APIRouter(prefix="/api", tags=["wishes"])
 editor = Depends(require_editor)
@@ -118,7 +118,7 @@ async def post_wish(
     if photo is not None and photo.filename:
         data = await photo.read(MAX_UPLOAD_BYTES + 1)
         try:
-            img = process_upload(data, get_storage())
+            img = await process_photo(data)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         g.photo_key, g.photo_variants, g.photo_width, g.photo_height = img.storage_key, img.variants, img.width, img.height

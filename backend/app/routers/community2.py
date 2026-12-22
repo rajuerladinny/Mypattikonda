@@ -26,7 +26,7 @@ from ..models import NEWS_CATEGORIES, AdminUser, LocalNews, Match, Tournament
 from ..towns import check, public_town_id, scope, town_ref
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
-from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_upload
+from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_photo
 
 router = APIRouter(prefix="/api", tags=["community2"])
 editor = Depends(require_editor)
@@ -114,7 +114,7 @@ async def post_news(
     if photo is not None and photo.filename:
         data = await photo.read(MAX_UPLOAD_BYTES + 1)
         try:
-            img = process_upload(data, get_storage())
+            img = await process_photo(data)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         n.photo_key, n.photo_variants, n.photo_width, n.photo_height = img.storage_key, img.variants, img.width, img.height

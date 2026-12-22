@@ -29,7 +29,7 @@ from ..db import get_db
 from ..models import AD_PLACEMENTS, Ad, AdStat, SiteSetting
 from ..ratelimit import limit
 from ..security import key_hash, new_key
-from ..storage import get_storage, og_key, process_upload
+from ..storage import get_storage, og_key, process_photo
 from .community import BOT_RE
 
 router = APIRouter(tags=["ads"])
@@ -237,7 +237,7 @@ async def create_ad(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     _check_dates(data.starts_on, data.ends_on)
     try:
-        img = process_upload(await file.read(), get_storage())
+        img = await process_photo(await file.read())
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     ad = Ad(**data.model_dump(exclude={"link_url"}), link_url=str(data.link_url), storage_key=img.storage_key,

@@ -13,6 +13,7 @@ from starlette.datastructures import Headers
 from .config import get_settings
 from .locations import LocationMiddleware
 from .security import content_security_policy
+from .body_limit import BodyLimit
 from .busy import BusyGate
 from .runtime_health import ApiTiming, monitor
 from . import audit  # noqa: F401  (registers the activity-log hook)
@@ -97,6 +98,7 @@ app = FastAPI(title="Mana Ooru API", version="0.1.0", lifespan=lifespan,
 # Innermost first: the town is chosen for every request; responses over 1 KB are compressed (JSON lists
 # and server-rendered pages shrink 70-85%, which matters on rural mobile data); CORS wraps both so even an
 # "unknown town" error carries the CORS headers the browser needs to read it.
+app.add_middleware(BodyLimit, max_mb=settings.max_body_mb)
 app.add_middleware(BusyGate)  # inside LocationMiddleware, so it sees addresses without the town
 app.add_middleware(LocationMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
@@ -108,21 +110,11 @@ app.add_middleware(
 )
 
 _FINGERPRINTED = re.compile(r"^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?|wasm)$")
-_MAX_BODY = settings.max_body_mb * 1024 * 1024
 _CSP = content_security_policy(https=settings.site_url.startswith("https://"))
 
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    # Refuse oversized bodies before reading them (protects memory and disk).
-    length = request.headers.get("content-length")
-    if request.method in ("POST", "PUT", "PATCH"):
-        try:
-            too_big = length is not None and int(length) > _MAX_BODY
-        except ValueError:
-            too_big = True
-        if too_big:
-            return JSONResponse({"detail": "That upload is too large."}, status_code=413)
     response = await call_next(request)
     path = request.url.path
     if _FINGERPRINTED.match(path) and response.status_code == 200:

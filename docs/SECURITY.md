@@ -9,9 +9,9 @@ limited, and anything that does go wrong can be spotted and undone.
 **Editor accounts**
 - Passwords are stored as PBKDF2-SHA256 hashes (390,000 rounds), never in plain text.
 - New passwords need at least 10 characters and can't be common passwords or contain the email name.
-- After 5 wrong passwords an account is locked for 15 minutes (on top of a limit of 10 tries per
-  15 minutes per internet address). Wrong emails take the same time to answer, so attackers can't
-  find out which emails have accounts.
+- After 5 wrong passwords or two-step codes, from any address, an account is locked for 15 minutes (on top
+  of a limit of 10 tries per 15 minutes per internet address). Wrong emails get the same answers in the
+  same time, so attackers can't find out which emails have accounts.
 - Two-step sign-in with an authenticator app, plus single-use recovery codes. Recommended for all admins.
 - Sign-in tokens expire after 12 hours. Changing a password, switching off two-step sign-in,
   deactivating an editor, changing their role, or pressing **Sign out everywhere** cancels every
@@ -33,10 +33,11 @@ limited, and anything that does go wrong can be spotted and undone.
 - `/docs` (the API explorer) is off in production. `/.well-known/security.txt` says how to report a problem.
 
 **Uploads and forms**
-- Requests over 16 MB are refused before being read. Photos must be real JPEG/PNG/WebP/GIF/HEIC
-  images under 50 megapixels ("decompression bombs" are refused); they are re-encoded, which strips
-  hidden data and location.
-- Every public form has a rate limit and a hidden "honeypot" field for bots. Community posts can't
+- Forms over 2 MB and uploads over 16 MB are refused. The bytes are counted as they arrive, so leaving out
+  the size doesn't help. Photos must be real images: JPEG up to 50 megapixels, other formats up to 16
+  ("decompression bombs" are refused). They are re-encoded, which strips hidden data and location, one at
+  a time and off the main loop, so uploads can't use up the server's memory or freeze the site.
+- Every public change has a rate limit (an IPv6 /64 counts as one visitor), and every public form a hidden "honeypot" field for bots. Community posts can't
   contain links, and need an editor's approval before anyone sees them.
 - The database is only reached through SQLAlchemy with bound parameters (no SQL injection).
 
@@ -52,7 +53,7 @@ limited, and anything that does go wrong can be spotted and undone.
 - The WhatsApp bot checks Meta's signature on every incoming message.
 - Visit statistics store counts only: no cookies, IP addresses or visitor IDs.
 
-Tests for all of this: `backend/tests/test_security.py`, `test_permissions.py`, `test_two_step.py`, `test_round8.py`.
+Tests for all of this: `backend/tests/test_security.py`, `test_permissions.py`, `test_abuse.py`, `test_two_step.py`, `test_round8.py`.
 
 ## What you must do when you deploy
 
@@ -65,7 +66,8 @@ Tests for all of this: `backend/tests/test_security.py`, `test_permissions.py`, 
    write anything there. The site believes only `CLIENT_IP_HEADER` (on Render, `true-client-ip`, set by
    its Cloudflare front) or the entry `PROXY_HOPS` places from the end. The server itself no longer
    trusts forwarded headers from any address. **After going live**, open Editor → Account → "Your
-   address, as the site sees it" and compare with "what is my IP" on the same device. If it shows
+   address, as the site sees it" and compare with "what is my IP" on the same device (an IPv6
+   address is shown without its second half, on purpose). If it shows
    one address for everyone, fix `CLIENT_IP_HEADER` / `PROXY_HOPS` before relying on votes.
 4. Every admin: switch on two-step sign-in (Editor → Account). Give most people the "editor" role, not "admin".
 5. Use a **private** bucket for database backups (`BACKUP_BUCKET`), never the public photo bucket.

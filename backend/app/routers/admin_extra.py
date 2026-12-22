@@ -15,6 +15,7 @@ from .. import schemas_extra as x
 from .. import services as svc
 from ..audit import UndoError, undo
 from ..auth import hash_password, issue_token, require_admin, require_editor, revoke_tokens, verify_password
+from ..ratelimit import limit
 from ..security import check_password
 from ..db import get_db
 from .. import hours as hrs
@@ -24,6 +25,7 @@ from .community import doctor_out, expand_events
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
+own = Depends(limit("own-account", 10, 900))  # someone at an unlocked computer can't try passwords and codes for ever
 admin = Depends(require_admin)
 
 
@@ -131,7 +133,7 @@ class _NewPassword(BaseModel):
     new: str = Field(max_length=200)
 
 
-@router.post("/me/password")
+@router.post("/me/password", dependencies=[own])
 def change_my_password(data: _NewPassword, user: AdminUser = editor, db: Session = Depends(get_db)):
     """Change your own password. Signs you out everywhere else; this device gets a fresh token."""
     if not verify_password(data.current, user.password_hash):
@@ -150,7 +152,7 @@ class _Code(BaseModel):
 
 
 class _Password(BaseModel):
-    password: str
+    password: str = Field(max_length=200)
 
 
 @router.get("/two-step")
@@ -169,7 +171,7 @@ def two_step_setup(user: AdminUser = editor, db: Session = Depends(get_db)):
     return {"secret": user.totp_pending, "uri": uri, "qr": totp.qr_data_uri(uri)}
 
 
-@router.post("/two-step/enable")
+@router.post("/two-step/enable", dependencies=[own])
 def two_step_enable(data: _Code, user: AdminUser = editor, db: Session = Depends(get_db)):
     if not user.totp_pending:
         raise HTTPException(status.HTTP_409_CONFLICT, "Start the setup first.")
@@ -182,7 +184,7 @@ def two_step_enable(data: _Code, user: AdminUser = editor, db: Session = Depends
     return {"enabled": True, "recovery_codes": codes}
 
 
-@router.post("/two-step/recovery-codes")
+@router.post("/two-step/recovery-codes", dependencies=[own])
 def two_step_new_codes(data: _Code, user: AdminUser = editor, db: Session = Depends(get_db)):
     if not user.totp_secret:
         raise HTTPException(status.HTTP_409_CONFLICT, "Two-step sign-in is off.")
@@ -195,7 +197,7 @@ def two_step_new_codes(data: _Code, user: AdminUser = editor, db: Session = Depe
     return {"recovery_codes": codes}
 
 
-@router.post("/two-step/disable")
+@router.post("/two-step/disable", dependencies=[own])
 def two_step_disable(data: _Password, user: AdminUser = editor, db: Session = Depends(get_db)):
     if not verify_password(data.password, user.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Password is incorrect.")

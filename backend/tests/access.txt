@@ -356,7 +356,7 @@ POST /api/ads/views  public
 POST /api/answers/{aid}/helpful  public
 POST /api/area-apartments  public
 POST /api/area-checks/{ref_id}  public
-DELETE /api/area-gone/{ref_id}  public, no limit
+DELETE /api/area-gone/{ref_id}  public
 POST /api/area-gone/{ref_id}  public
 POST /api/area-requests  public
 POST /api/area-shops  public
@@ -413,7 +413,7 @@ POST /api/local-news  public
 POST /api/local-news/remove  public
 POST /api/local-positions/{ref_id}  public
 POST /api/merchant/applications  public
-POST /api/merchant/drafts/{token}/approve  public, no limit
+POST /api/merchant/drafts/{token}/approve  public
 POST /api/missing  public
 POST /api/missing/found  public
 POST /api/neighbour-needs  public
@@ -466,12 +466,12 @@ GET /api/property/dealer/me  key x-dealer-key
 POST /api/property/manage  public
 POST /api/property/{pid}/call  public
 POST /api/push/price-alerts  public
-POST /api/push/price-alerts/list  public, no limit
-POST /api/push/price-alerts/{alert_id}/delete  public, no limit
+POST /api/push/price-alerts/list  public
+POST /api/push/price-alerts/{alert_id}/delete  public
 POST /api/push/renew  public
-POST /api/push/status  public, no limit
+POST /api/push/status  public
 POST /api/push/subscribe  public
-POST /api/push/unsubscribe  public, no limit
+POST /api/push/unsubscribe  public
 POST /api/questions  public
 POST /api/questions/remove  public
 POST /api/questions/{qid}/answers  public

@@ -7,13 +7,16 @@ S3-compatible class with the same ``save``/``delete``/``url`` methods.
 
 from __future__ import annotations
 
+import asyncio
 import io
 import mimetypes
+import threading
 import uuid
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from fastapi import HTTPException
 from PIL import Image, ImageOps
 
 from .config import get_settings
@@ -22,6 +25,10 @@ VARIANT_WIDTHS = (480, 960, 1600)
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 # Refuse "decompression bombs": tiny files that expand to enormous images in memory.
 MAX_PIXELS = 50_000_000
+# Only JPEG can be read at a smaller size. A 160 KB PNG of one colour can be 49 megapixels and need 560 MB.
+MAX_PIXELS_OTHER = 16_000_000
+MAX_DECODED = 20_000_000
+MAX_SHAPE = 8  # longest side to shortest: beyond that it's no photo, and WebP can't hold it
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "MPO", "HEIF", "AVIF"}
 
@@ -97,34 +104,70 @@ class ProcessedImage:
     variants: list[dict]
 
 
+# One picture at a time: a large one needs up to 150 MB while it is resized, and the server has 512 MB.
+_one_at_a_time = threading.Lock()
+_queue = 0
+MAX_QUEUE = 4
+
+
+async def process_photo(data: bytes) -> ProcessedImage:
+    """process_upload for request handlers: off the main loop, so the site keeps answering while a photo is resized."""
+    global _queue
+    if _queue >= MAX_QUEUE:
+        raise HTTPException(503, "Many photos are being added right now. Please try again in a minute.", headers={"Retry-After": "60"})
+    _queue += 1
+    try:
+        return await asyncio.to_thread(process_upload, data, get_storage())
+    finally:
+        _queue -= 1
+
+
+def _decode(data: bytes) -> tuple[Image.Image, int, int]:
+    """The picture upright, in RGB and no wider than needed, with its real width and height."""
+    Image.init()
+    img = Image.open(io.BytesIO(data), formats=[f for f in ALLOWED_FORMATS if f in Image.OPEN])
+    jpeg = img.format in ("JPEG", "MPO")
+    if img.width * img.height > (MAX_PIXELS if jpeg else MAX_PIXELS_OTHER):
+        raise ValueError("too many pixels")
+    turned = img.getexif().get(0x0112) in (5, 6, 7, 8)
+    width, height = (img.height, img.width) if turned else img.size
+    if max(width, height) > MAX_SHAPE * min(width, height):
+        raise ValueError("too long and thin")
+    if jpeg:  # read it at 1/2, 1/4 or 1/8 size straight away, when that is still as wide as our largest copy
+        h = max(1, VARIANT_WIDTHS[-1] * height // width)
+        img.draft("RGB", (h, VARIANT_WIDTHS[-1]) if turned else (VARIANT_WIDTHS[-1], h))
+    if img.width * img.height > MAX_DECODED:
+        raise ValueError("too many pixels")
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    if img.width > VARIANT_WIDTHS[-1]:
+        img = img.resize((VARIANT_WIDTHS[-1], round(height * VARIANT_WIDTHS[-1] / width)), Image.LANCZOS)
+    return img, width, height
+
+
 def process_upload(data: bytes, storage: LocalStorage | S3Storage) -> ProcessedImage:
     """Normalise orientation, strip metadata and write responsive WebP sizes."""
     if len(data) > MAX_UPLOAD_BYTES:
         raise ValueError("Photo is larger than 15 MB.")
-    try:
-        img = Image.open(io.BytesIO(data))
-        if img.format not in ALLOWED_FORMATS or img.width * img.height > MAX_PIXELS:
-            raise ValueError("unsupported")
-        img = ImageOps.exif_transpose(img).convert("RGB")
-    except Exception as exc:  # noqa: BLE001 - Pillow raises many types
-        raise ValueError("File is not a readable image.") from exc
-
     stem = f"photos/{uuid.uuid4().hex}"
-    width, height = img.size
+    files: list[tuple[str, bytes]] = []
     variants: list[dict] = []
-    widths = sorted({w for w in VARIANT_WIDTHS if w < width} | {min(width, VARIANT_WIDTHS[-1])})
-    for w in widths:
-        h = round(height * w / width)
+    with _one_at_a_time:
+        try:
+            img, width, height = _decode(data)
+        except Exception as exc:  # noqa: BLE001 - Pillow raises many types
+            raise ValueError("File is not a readable image, or it is too large. Try a smaller photo.") from exc
+        for w in sorted({w for w in VARIANT_WIDTHS if w < width} | {min(width, VARIANT_WIDTHS[-1])}):
+            h = max(1, round(height * w / width))
+            buf = io.BytesIO()
+            (img if img.size == (w, h) else img.resize((w, h), Image.LANCZOS)).save(buf, "WEBP", quality=82)
+            files.append((f"{stem}-{w}.webp", buf.getvalue()))
+            variants.append({"width": w, "height": h, "key": files[-1][0]})
+        # 1200x630 JPEG for WhatsApp/Facebook link previews (they handle JPEG most reliably).
         buf = io.BytesIO()
-        img.resize((w, h), Image.LANCZOS).save(buf, "WEBP", quality=82)
-        key = f"{stem}-{w}.webp"
-        storage.save(key, buf.getvalue())
-        variants.append({"width": w, "height": h, "key": key})
-    # 1200x630 JPEG for WhatsApp/Facebook link previews (they handle JPEG most reliably).
-    og = ImageOps.fit(img, (1200, 630), Image.LANCZOS)
-    buf = io.BytesIO()
-    og.save(buf, "JPEG", quality=82, optimize=True, progressive=True)
-    storage.save(og_key(stem), buf.getvalue())
+        ImageOps.fit(img, (1200, 630), Image.LANCZOS).save(buf, "JPEG", quality=82, optimize=True, progressive=True)
+        files.append((og_key(stem), buf.getvalue()))
+    for key, body in files:
+        storage.save(key, body)
     return ProcessedImage(storage_key=variants[-1]["key"], width=width, height=height, variants=variants)
 
 
