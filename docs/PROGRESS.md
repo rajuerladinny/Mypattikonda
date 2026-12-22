@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through [M5.2 · Mana AI](https://github.com/rajuerladinny/Mypattikonda/pull/283). Next planned feature is M6 · Neighbourhood updates.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M6 · Neighbourhood updates, with the outage buttons and the corrected outage alarm. M7 · Interactive map is in progress.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -14,7 +14,7 @@
 | M4 · Personalised home | Four ordered shortcuts, saved places, optional recent views, shared navigation, recommendations and mobile dark-mode improvements. | Check custom forms, map overlays, language switching and deep links on physical phones. |
 | M5 · Mana AI | English, Telugu and Kannada pilot for shops, hospitals, crop prices and Tirumala booking guidance. Includes follow-ups, exact India dates, historical labels and prompts for unclear requests. | Check answers against live records. Measure microphone accuracy and response time on physical devices in all three languages. Verify spending controls before enabling any optional model. |
 
-### In review · M6 Neighbourhood updates
+### Released · M6 Neighbourhood updates
 
 - [x] Combine local notices, outages, road changes, clinic tokens, events and neighbourhood posts in one area feed (`/updates`).
 - [x] Show the source and expiry for each update. Exclude expired and out-of-area items. Residents can report a notice.
@@ -25,7 +25,7 @@
 
 | Phase | Planned work |
 | --- | --- |
-| Location and commerce | **M7** Interactive map and route planning · **M8** Local stock, comparable prices and reservations · **M9** Travel and pilgrimage itineraries |
+| Location and commerce | **M7** Interactive map and route planning (in progress) · **M8** Local stock, comparable prices and reservations · **M9** Travel and pilgrimage itineraries |
 | Community and revenue | **M10** Civic issue reporting and participation · **M11** Merchant tools and pricing trials · **M12** Aggregate insights and city onboarding |
 | Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
 
@@ -1193,7 +1193,7 @@ Telugu cities:
 - Migration 0091 adds `outage_answers`: keyed hashes of the phone and connection, no location, deleted after 7 days (listed on the Privacy page).
 - The buttons need a published notice. A cut nobody has reported still goes through "Report a problem" and an editor.
 
-## 22 December 2026 · Outage alarm, corrected (in review)
+## 22 December 2026 · Outage alarm, corrected (released)
 
 - GitHub can't be relied on for a 10-minute check: it skips most scheduled runs. Its docs say scheduled runs can be delayed or dropped.
 - Render's own health check is the main alarm. It is free, asks `/api/health` every 5 seconds and restarts the site when it fails. Render's event list shows it caught two stalls on 22 December (00:56 and 01:06 UTC, about 30 seconds each).
@@ -1202,7 +1202,7 @@ Telugu cities:
 - [ ] Owner: check that Render's failure emails are on and that the two 22 December failures arrived.
 - [x] Find why the site stalled: see the next section.
 
-## 22 December 2026 · Area pages no longer stall the site (in review)
+## 22 December 2026 · Area pages no longer stall the site (released)
 
 - **Cause of both stalls:** a burst of visits to hundreds of `/near/` area pages, probably a crawler. The database reached its limit (0.1 processor) both times, and health checks went unanswered for up to 30 seconds. Render restarted the site.
 - An area page now reads its places once (2 database lookups, was 22). Its result is reused for ten minutes, so a place marked closed can stay on an area page that long. `/api/nearby` lists are always current.
@@ -1212,3 +1212,14 @@ Telugu cities:
 - 418 pages and lists from three cities were compared before and after: identical.
 - Burst test at Render's processor limits (240 area pages, 40 at a time): before, health checks took up to 19 seconds and only 107 pages loaded; now all 240 load in 37 seconds and health checks stay under 1 second.
 - [ ] After release, watch database load during the next crawler visit.
+
+## 22 December 2026 · M7, part 1: the map shows what the list shows (in review)
+
+- The Kodigehalli map used to draw only verified places, so it looked empty next to a list of 200. It now draws the listed places too, from the same rows after the same filters (category, distance, search, open now, place type).
+- Each pin has its category's drawing. Pins that would overlap become one group with a count; tapping it zooms in. A dashed pin means the position is approximate.
+- A line under the map says how many listed places are on it, and that the rest aren't placed yet.
+- A pin shows the straight-line distance, says a road is longer, opens the place's card in the list, and links to a road route. Places with an approximate position get no road route.
+- The circle, both lists and the verified search now start from the chosen starting point. Before, the circle and the verified search stayed on Sowmya Sankalp. The phone's own position is rounded to about 100 m for the verified search.
+- Fixed: the map view was wider than the screen on phones.
+- Within 1 km of Sowmya Sankalp, 142 of 187 listed places have no position in the area file, so the 1 km map can be nearly empty until neighbours place them.
+- Left for part 2: search the visible area, several saved starting points, comparisons and a trip with several stops.

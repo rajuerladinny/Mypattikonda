@@ -533,7 +533,7 @@ textarea { min-height: 140px; resize: vertical; }
 .home-alerts { display: grid; gap: var(--s1); margin-bottom: var(--s2); }
 
 /* ---------- map ---------- */
-.map-layout { display: grid; gap: var(--s2); }
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 @media (min-width: 1024px) { .map-layout { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); align-items: start; } }
 .map-box { height: 56vh; min-height: 320px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--mist); z-index: 0; }
 @media (min-width: 1024px) { .map-box { height: 620px; } }
