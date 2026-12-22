@@ -1,5 +1,37 @@
 # Mana Ooru progress
 
+## Current status · 22 December 2026
+
+**Live through [M5.2 · Mana AI](https://github.com/rajuerladinny/Mypattikonda/pull/283). Next planned feature is M6 · Neighbourhood updates.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+
+### Delivered and still open
+
+| Milestone | Delivered | Remaining work |
+| --- | --- | --- |
+| M1 · Reliability | Render PostgreSQL migration, scheduled uptime and backup checks, a disposable restore drill and runtime monitoring. | Confirm alert delivery and recovery in a test channel. Monitor source freshness separately from worker health. Add admin health and cost trends and test cached and unavailable states. |
+| M2 · Search | Town-scoped city search, distance filters, multilingual phrases, spelling variants, aliases, opening-hours filters and duplicate suppression. | Finish transliteration and recent-query coverage. Verify consistent results across search and nearby, including offline mode, unknown hours, empty results and draft exclusion. |
+| M3 · Listing quality | Repeat-import protection, editor review queues and reversible checks for individual listing fields. | Confirm migration 0089 in production before taking any action. Review legacy CSV keys and real coverage by town. Validate the 90-day hours review period with editors. |
+| M4 · Personalised home | Four ordered shortcuts, saved places, optional recent views, shared navigation, recommendations and mobile dark-mode improvements. | Check custom forms, map overlays, language switching and deep links on physical phones. |
+| M5 · Mana AI | English, Telugu and Kannada pilot for shops, hospitals, crop prices and Tirumala booking guidance. Includes follow-ups, exact India dates, historical labels and prompts for unclear requests. | Check answers against live records. Measure microphone accuracy and response time on physical devices in all three languages. Verify spending controls before enabling any optional model. |
+
+### Next implementation · M6
+
+- [ ] Combine local notices, outages, road changes, clinic tokens, events and neighbourhood posts in one area feed.
+- [ ] Show the source and expiry for each update. Add moderation and exclude expired and out-of-area items.
+- [ ] Let residents opt in by area and unsubscribe. Test duplicate suppression and confirm that alerts stop after unsubscribing.
+
+### Later milestones
+
+| Phase | Planned work |
+| --- | --- |
+| Location and commerce | **M7** Interactive map and route planning · **M8** Local stock, comparable prices and reservations · **M9** Travel and pilgrimage itineraries |
+| Community and revenue | **M10** Civic issue reporting and participation · **M11** Merchant tools and pricing trials · **M12** Aggregate insights and city onboarding |
+| Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
+
+## Historical notes
+
+Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
+
 ## Tirumala · 20 December 2026
 
 - Added a home link and Vaikunta Ekadasi guide on `/tirumala` in English, Telugu and Kannada for 20–29 December 2026 IST. Regular entry advice returns on 30 December.
@@ -1127,3 +1159,10 @@ Telugu cities:
 - PR #282 merged and Render reported the merge live. No live-data accuracy claim.
 - M5.2 keeps questions local to the browser after speech recognition. Additional Playwright fixtures cover dates, unavailable quantities, locality confirmation, unknown hours, expiry and a simulated Telugu microphone. See CI for results.
 - No new settings, model requests, roles, schema or routes. Physical-device voice QA remains open.
+
+## 22 December 2026 · M5.2 deployment confirmed
+
+- [PR #283](https://github.com/rajuerladinny/Mypattikonda/pull/283) merged into `main` as [8b86279](https://github.com/rajuerladinny/Mypattikonda/commit/8b86279714ab06dd4a1d4998614cdfa97e382060). Render reported that same commit live in deployment `dep-dckuu3ijnfac73bkvf3g`.
+- [Final PR checks](https://github.com/rajuerladinny/Mypattikonda/actions/runs/50961171703) passed all five jobs. The browser suite passed 315 tests and the backend passed 658 tests with 42 warnings. The frontend build, Rust/Wasm and recovery checks passed.
+- The pilot now covers pharmacies, supermarkets, bakeries and hospitals. It asks for confirmation on unclear locations, distinguishes historical crop prices from exact-day reports, and removes expired Tirumala booking releases.
+- Automated tests used sample records and simulated Telugu speech. Physical microphone testing and live-data accuracy checks remain open.
