@@ -65,7 +65,7 @@ function MapPanel({stops,t}:{stops:Stop[];t:Translate}) {
         if(i<0){map.closePopup();map.fitBounds(points,{padding:[30,30],maxZoom:16});return;}
         map.setView(points[i],17,{animate:false});
         markers[i].openPopup();
-      });
+      };
     }).catch(()=>{if(!disposed)setFailed(true);});
     return ()=>{disposed=true;focusStop.current=()=>{};remove?.();};
   },[names]);
