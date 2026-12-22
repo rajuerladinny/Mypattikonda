@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
-import { siteUrl } from "../ooru";
 import { trackShare } from "./shareCount";
 import { useLang } from "../i18n";
 import { timeAgo } from "../util";
+import { shareLink } from "./shareLink";
 
 /** "Pattikonda live": one stream of notices, prices, exams, events, board posts and cricket/cinema
  *  headlines. Refreshes every minute; new items glow briefly. Urgent items stay pinned on top. */
@@ -138,8 +138,7 @@ const TINT: Partial<Record<Kind, string>> = {
 };
 
 function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
-  const { pick, locale } = useLang();
-  const look = LOOK[i.kind] ?? LOOK.notice;
+  const { pick, locale, lang } = useLang();  const look = LOOK[i.kind] ?? LOOK.notice;
   const icon = (i.kind === "notice" && i.tag && NOTICE_ICON[i.tag]) || (i.kind === "bus" && i.tag === "cancelled" ? "⛔" : "") || (i.kind === "sport" && i.tag === "live" ? "🔴" : "") || look.icon;
   const title = pick(i.title_en, i.title_te);
   const body = pick(i.body_en ?? "", i.body_te);
@@ -164,14 +163,14 @@ function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
     i.pinned ? "bg-turmeric-50 ring-1 ring-turmeric-200" : ""}${fresh ? " is-fresh" : ""}`;
   // Town items get their own WhatsApp button: the title, the details and a link back to the page.
   const shareable = !i.external && i.kind !== "welcome";
-  const waText = [`${look.icon} ${title}`, body, siteUrl(i.url ?? "/")].filter(Boolean).join("\n");
+  const waText = [`${look.icon} ${title}`, body, shareLink(i.url ?? "/", lang)].filter(Boolean).join("\n");
   return (
     <li className="flex items-start gap-1">
       <span className="min-w-0 flex-1">
         {i.url && i.external ? <a className={cls} href={i.url} target="_blank" rel="noopener noreferrer">{inner}</a>
           : i.url ? <Link className={cls} to={i.url}>{inner}</Link> : <div className={cls}>{inner}</div>}
       </span>
-      {shareable && <ItemShare text={waText} url={siteUrl(i.url ?? "/")} title={title} />}
+      {shareable && <ItemShare text={waText} url={shareLink(i.url ?? "/", lang)} title={title} />}
     </li>
   );
 }

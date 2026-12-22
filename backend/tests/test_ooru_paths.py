@@ -8,6 +8,7 @@ from sqlalchemy import update
 from app import locations, push
 from app import services as svc
 from app.models import Location
+from tests.sitemaps import whole_sitemap
 
 INDEX = ('<!doctype html><html lang="en"><head><meta name="description" content="x" /><title>x</title></head>'
          '<body><div id="root"></div></body></html>')
@@ -51,12 +52,12 @@ def test_default_town_prefix_redirects_to_the_plain_address(client, site):
 def test_draft_town_pages_are_kept_out_of_search(client, site):
     page = client.get("/adoni/notices").text
     assert '<meta name="robots" content="noindex, follow" />' in page
-    assert "/adoni/" not in client.get("/sitemap.xml").text
+    assert "/adoni/" not in whole_sitemap(client)
 
 
 def test_sitemap_lists_every_live_town(client, site, db):
     _publish_adoni(db)
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     assert "<loc>https://manaooru.example/adoni/buses</loc>" in xml
     assert "<loc>https://manaooru.example/buses</loc>" in xml
     assert "<loc>https://manaooru.example/pattikonda" not in xml

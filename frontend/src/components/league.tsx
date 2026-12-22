@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api";
 import { useLang } from "../i18n";
-import { siteUrl, useOoru } from "../ooru";
+import { useOoru } from "../ooru";
 import { trackShare } from "./shareCount";
+import { shareLink } from "./shareLink";
 
 /* The weekly town goal ("beat last week") and, once two or more towns are ranked, the town league.
    All numbers are anonymous finishes counted by the server; no names anywhere. */
@@ -30,7 +31,7 @@ export function TownLeague({ dark = false }: { dark?: boolean }) {
   const nm = (x: { en: string; te: string } | Row) => ("en" in x ? (lang === "en" ? x.en : x.te) : (lang === "en" ? x.name_en : x.name_te));
   const lg = d.league;
   const order = lg ? (board === "most" ? lg.most_played : lg.sharpest) : [];
-  const share = `🏆 ${say(`Help ${town.name_en} climb the town league!`, `ఊరి లీగ్‌లో ${town.name_te} పైకి రావాలి!`, `ಊರಿನ ಲೀಗ್‌ನಲ್ಲಿ ${town.name_en} ಮೇಲೆ ಬರಲಿ!`)} 🧩 ${siteUrl("/play")}`;
+  const share = `🏆 ${say(`Help ${town.name_en} climb the town league!`, `ఊరి లీగ్‌లో ${town.name_te} పైకి రావాలి!`, `ಊರಿನ ಲೀಗ್‌ನಲ್ಲಿ ${town.name_en} ಮೇಲೆ ಬರಲಿ!`)} 🧩 ${shareLink("/play", lang)}`;
   // No goal and no league until there's something real to show
   if (!lg && last < min && plays < min) return null;
 

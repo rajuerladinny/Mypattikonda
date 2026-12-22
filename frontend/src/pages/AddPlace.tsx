@@ -6,6 +6,7 @@ import { contestDevice } from "../components/contest";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
+import { shareLink } from "../components/shareLink";
 
 type Options = { categories: { slug: string; name_en: string; name_te: string | null }[]; needed: number };
 type Result = { result: "waiting" | "published" | "exists"; slug: string | null };
@@ -53,7 +54,7 @@ export function AddPlace() {
               `ఇది "సరిచూడండి" పేజీలో ఉంది. ${town.name_te || town.name_en} నుండి ఇంకా ${needed - 1} మంది ఉందని చెబితే, అదే సైట్‌లోకి వస్తుంది. తెలిసిన స్నేహితుడికి పంపండి.`,
               `ಇದು "ಪರಿಶೀಲಿಸಿ" ಪುಟದಲ್ಲಿದೆ. ${town.name_te || town.name_en} ಇಂದ ಇನ್ನೂ ${needed - 1} ಜನ ಇದೆ ಎಂದರೆ, ತಾನಾಗಿಯೇ ಸೈಟ್‌ಗೆ ಬರುತ್ತದೆ. ಗೊತ್ತಿರುವ ಸ್ನೇಹಿತರಿಗೆ ಕಳುಹಿಸಿ.`)}</p>
             <div className="btn-row">
-              <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(say(`Is "${f.name}" there? Tap ✅ on Mana Ooru: `, `"${f.name}" ఉందా? మన ఊరులో ✅ నొక్కండి: `, `"${f.name}" ಇದೆಯೇ? ಮನ ಊರಿನಲ್ಲಿ ✅ ಒತ್ತಿ: `) + location.origin + (location.pathname.replace(/add-place.*$/, "") + "help-check"))}`} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+              <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(say(`Is "${f.name}" there? Tap ✅ on Mana Ooru: `, `"${f.name}" ఉందా? మన ఊరులో ✅ నొక్కండి: `, `"${f.name}" ಇದೆಯೇ? ಮನ ಊರಿನಲ್ಲಿ ✅ ಒತ್ತಿ: `) + shareLink("/help-check", lang))}`} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
               <Link className="btn btn-secondary" to="/help-check">{say("Help check other places", "ఇతర స్థలాలను సరిచూడండి", "ಇತರ ಸ್ಥಳಗಳನ್ನು ಪರಿಶೀಲಿಸಿ")}</Link>
             </div>
           </>)}

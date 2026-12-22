@@ -39,20 +39,20 @@ SCHEMA_TYPE = {"shops": "Store", "education": "School", "movies": "MovieTheater"
 DAY_URIS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
-def place_jsonld(place: Place, url: str, image: str | None) -> dict | None:
+def place_jsonld(place: Place, url: str, image: str | None, lang: str = "en") -> dict | None:
     """schema.org data so search engines can show the address, hours and phone. Not for fictional demos."""
     if place.is_fictional:
         return None
     data: dict = {
         "@context": "https://schema.org",
         "@type": "HinduTemple" if place.category.slug in ("temples", "pattikonda-temples") else SCHEMA_TYPE.get(place.category.group_key, "LocalBusiness"),
-        "name": place.name_en, "url": url,
+        "name": place.name_te if lang == "te" and place.name_te else place.name_en, "url": url,
         "address": {"@type": "PostalAddress", "streetAddress": place.address or place.landmark or None,
                     "addressLocality": place.locality or locations.here().name_en, "addressRegion": locations.here().state,
                     "addressCountry": "IN"},
     }
     if place.name_te:
-        data["alternateName"] = place.name_te
+        data["alternateName"] = place.name_en if data["name"] == place.name_te else place.name_te
     if place.summary:
         data["description"] = place.summary
     if place.phone:
@@ -108,7 +108,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     site_name = f"Mana Ooru {town.name_en} · mana-ooru.com"
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
-    image = _abs(page.image or brand["share"])
+    image = _abs(page.image or brand["share"] + ("" if lang == "en" else f"&lang={lang}"))
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
         f'<meta property="og:site_name" content="{e(site_name)}" />',
@@ -119,6 +119,9 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         f'<meta property="og:description" content="{e(page.description)}" />',
         f'<meta property="og:url" content="{e(url)}" />',
         f'<meta property="og:image" content="{e(image)}" />',
+        # The size lets WhatsApp and Facebook show the big picture the first time a link is shared.
+        *([] if page.image else ['<meta property="og:image:width" content="1200" />', '<meta property="og:image:height" content="630" />']),
+        f'<meta property="og:image:alt" content="{e(full_title)}" />',
         f'<meta property="og:locale" content="{ {"te": "te_IN", "kn": "kn_IN"}.get(lang, "en_IN") }" />',
         *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "te" else "te_IN"}" />'] if telugu_town else []),
         *([f'<meta property="og:locale:alternate" content="{"en_IN" if lang == "kn" else "kn_IN"}" />'] if kannada_page else []),
@@ -179,31 +182,67 @@ STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "
                   "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "pilgrimage", "temple-trip", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "gold"]
 
 
+def _xml(root: str, namespaces: str, rows: list[str]) -> Response:
+    return Response("\n".join(['<?xml version="1.0" encoding="UTF-8"?>', f"<{root} {namespaces}>", *rows, f"</{root}>"]),
+                    media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
+SITEMAP_NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+
+
 @router.get("/sitemap.xml")
-def sitemap(db: Session = Depends(get_db)):
-    """Every public page of every live town, each with its English and Telugu address (hreflang); for a
-    Kannada town, its English address plus a Kannada one where the page has Kannada text.
-    Towns still being prepared (drafts) are left out until they are published."""
+def sitemap_index(db: Session = Depends(get_db)):
+    """The list of sitemaps: one per live town, and one for a city's area pages (thousands of them). Search engines
+    fetch each when they need it, and Search Console counts them separately. Towns still being prepared (drafts) are left out."""
+    from .. import area_places
+
     site = get_settings().site_url.rstrip("/")
-    body = ['<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    rows = []
     for town in locations.published():
+        rows.append(f"<sitemap><loc>{site}/sitemap-{town.slug}.xml</loc></sitemap>")
         with locations.using(town):
-            for path, mod in _town_pages(db):
-                en = site + locations.path(path)
-                lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
-                second = "te" if town.second_lang == "te" else "kn" if seo.kn_text(path) else None
-                if not second:  # English only (see render_index)
-                    body.append(f"<url><loc>{html.escape(en)}</loc>{lastmod}</url>")
-                    continue
-                local = f"{en}?lang={second}"
-                alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
-                        f'<xhtml:link rel="alternate" hreflang="{second}-IN" href="{html.escape(local)}"/>'
-                        f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
-                for loc in (en, local):
-                    body.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
-    body.append("</urlset>")
-    return Response("\n".join(body), media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+            if area_places.near_pages(db):
+                rows.append(f"<sitemap><loc>{site}/sitemap-{town.slug}-areas.xml</loc></sitemap>")
+    return _xml("sitemapindex", SITEMAP_NS, rows)
+
+
+@router.get("/sitemap-{name}.xml")
+def town_sitemap(name: str, db: Session = Depends(get_db)):
+    """Every public page of a live town, each with its English and Telugu address (hreflang); for a Kannada town,
+    its English address plus a Kannada one where the page has Kannada text."""
+    areas = name.endswith("-areas")
+    town = locations.get(name.removesuffix("-areas"))
+    if town is None or town.status != "published":
+        raise HTTPException(404, "No such sitemap.")
+    site = get_settings().site_url.rstrip("/")
+    rows = []
+    with locations.using(town):
+        for path, mod in _area_pages(db) if areas else _town_pages(db):
+            en = site + locations.path(path)
+            lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
+            second = "te" if town.second_lang == "te" else "kn" if seo.kn_text(path) else None
+            if not second:  # English only (see render_index)
+                rows.append(f"<url><loc>{html.escape(en)}</loc>{lastmod}</url>")
+                continue
+            local = f"{en}?lang={second}"
+            alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
+                    f'<xhtml:link rel="alternate" hreflang="{second}-IN" href="{html.escape(local)}"/>'
+                    f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
+            for loc in (en, local):
+                rows.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
+    return _xml("urlset", SITEMAP_NS + ' xmlns:xhtml="http://www.w3.org/1999/xhtml"', rows)
+
+
+def _area_pages(db: Session) -> list[tuple[str, str | None]]:
+    """Area pages of the whole-city list (B3): "Pharmacies near Hoodi"."""
+    from .. import area_places
+
+    pages = area_places.near_pages(db)
+    urls: list[tuple[str, str | None]] = [("/near", None)] if pages else []
+    for area in pages:
+        urls.append((f"/near/{area['slug']}", None))
+        urls.extend((f"/near/{area['slug']}/{c}", None) for c in area["counts"])
+    return urls
 
 
 def _town_pages(db: Session) -> list[tuple[str, str | None]]:
@@ -253,14 +292,6 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
         urls.append((f"/schemes/{sc.slug}", sc.updated_at.date().isoformat()))
     for t in db.scalars(select(Town).where(Town.status == "published")).all():
         urls.append((f"/towns/{t.slug}", t.updated_at.date().isoformat()))
-    # area pages of the whole-city list (B3): "Pharmacies near Hoodi"
-    from .. import area_places
-
-    if area_places.near_pages(db):
-        urls.append(("/near", None))
-    for area in area_places.near_pages(db):
-        urls.append((f"/near/{area['slug']}", None))
-        urls.extend((f"/near/{area['slug']}/{c}", None) for c in area["counts"])
     # a page per crop that has had a price at the town's market in the last 30 days
     from ..models import MarketPrice
     since = svc.local_today() - timedelta(days=30)

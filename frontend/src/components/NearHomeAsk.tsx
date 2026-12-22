@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { addLink } from "./AddPlace";
 import { useCoverage } from "./CoverageStrip";
 import { categoryLabel } from "./PilotStart";
+import { shareLink } from "./shareLink";
 
 /* The map data has few shops right around Sowmya Sankalp, so the lists are thinnest exactly where residents live.
    When a shop list has fewer than NEAR_FEW places within 1 km of the resident's starting point, this card asks them
@@ -15,7 +16,7 @@ export function NearHomeAsk({ category, near, home, kn }: { category: string; ne
   const added = cov.data?.categories[category]?.added_by_residents ?? 0;
   const t = (en: string, k: string) => (kn ? k : en);
   const what = categoryLabel(category, kn);
-  const share = typeof window === "undefined" ? "" : `${window.location.origin}/bengaluru/help-check?checks=shops`;
+  const share = shareLink("/help-check?checks=shops", kn ? "kn" : "en");
   const msg = kn
     ? `${home} ಹತ್ತಿರದ ಅಂಗಡಿಗಳನ್ನು ನಮ್ಮ ಊರು ಪಟ್ಟಿಗೆ ಸೇರಿಸಲು ಸಹಾಯ ಮಾಡಿ. ನಿಮಗೆ ಗೊತ್ತಿರುವ ಅಂಗಡಿ ಸೇರಿಸಿ ಅಥವಾ ಇತರರು ಸೇರಿಸಿದ್ದನ್ನು ದೃಢಪಡಿಸಿ: ${share}`
     : `Help list the shops near ${home} on Namma Ooru. Add one you know, or confirm what neighbours added: ${share}`;

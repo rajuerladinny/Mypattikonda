@@ -58,7 +58,12 @@ jobs:
           curl -sf localhost:8000/api/health
           curl -sf localhost:8000/ | grep -q '<div id="root"'
           curl -sf localhost:8000/robots.txt | grep -q Sitemap
-          curl -sf localhost:8000/sitemap.xml | grep -q '<urlset'
+          curl -sf localhost:8000/sitemap.xml | grep -q '/sitemap-pattikonda.xml'       # the list of sitemaps
+          curl -sf localhost:8000/sitemap-pattikonda.xml | grep -q '<urlset'
+          # Telugu letters can be joined here (libfribidi0): otherwise links in Telugu get the English picture.
+          curl -sf localhost:8000/api/brand/pattikonda/share.png -o /tmp/en.png
+          curl -sf 'localhost:8000/api/brand/pattikonda/share.png?lang=te' -o /tmp/te.png
+          ! cmp -s /tmp/en.png /tmp/te.png || { echo 'No Telugu share picture'; exit 1; }
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/docs)" = 404   # API explorer off in production
           curl -s -D - -o /dev/null localhost:8000/ | grep -qi strict-transport-security             # HTTPS-only header
           curl -sf -X POST localhost:8000/api/admin/login -H 'content-type: application/json' \

@@ -4,6 +4,7 @@ import re
 import pytest
 
 from app import services as svc
+from tests.sitemaps import whole_sitemap
 
 INDEX = ('<!doctype html><html lang="en"><head><meta name="description" content="x" /><title>Pattikonda</title></head>'
          '<body><div id="root"></div></body></html>')
@@ -98,7 +99,7 @@ def test_tomato_price_in_title_snippet(client, site, editor):
 
 
 def test_sitemap_pairs_languages(client):
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     assert 'xmlns:xhtml="http://www.w3.org/1999/xhtml"' in xml
     assert "<loc>http://localhost:8000/visit/srisailam?lang=te</loc>" in xml
     assert 'hreflang="te-IN" href="http://localhost:8000/visit/srisailam?lang=te"' in xml
@@ -132,15 +133,15 @@ def test_home_preloads_its_top_photo_only_on_the_home_page(client, site):
 
 
 def test_empty_sections_stay_out_of_search_until_they_have_content(client, site, editor):
-    assert "/doctors</loc>" not in client.get("/sitemap.xml").text
+    assert "/doctors</loc>" not in whole_sitemap(client)
     assert re.search(r'<meta name="robots" content="noindex', client.get("/doctors").text)
     assert re.search(r'<meta name="robots" content="noindex', client.get("/news/cricket").text)
     d = client.post("/api/admin/doctors", headers=editor, json={"name": "Dr Test", "clinic_text": "Test clinic"}).json()
     client.post(f"/api/admin/doctors/{d['id']}/status/published", headers=editor)
-    assert "<loc>https://pattikonda.example/doctors</loc>" in client.get("/sitemap.xml").text
+    assert "<loc>https://pattikonda.example/doctors</loc>" in whole_sitemap(client)
     assert 'name="robots"' not in client.get("/doctors").text
     # Pages that always have something stay listed.
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     assert "/weather</loc>" in xml and "/emergency</loc>" in xml and "/market-prices</loc>" in xml
 
 
@@ -211,10 +212,10 @@ def test_area_lists_fill_bengaluru_shops_schools_and_doctors_for_search(client, 
     db.execute(update(Location).where(Location.slug == "bengaluru").values(status="published"))
     db.commit()
     locations.refresh(db)
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     assert "/bengaluru/shops</loc>" not in xml  # nothing loaded yet
     area_places.sync(db)
-    xml = client.get("/sitemap.xml").text
+    xml = whole_sitemap(client)
     for head in ("shops", "education", "doctors"):
         assert f"<loc>https://pattikonda.example/bengaluru/{head}</loc>" in xml, head
         assert f"<loc>https://pattikonda.example/bengaluru/{head}?lang=kn</loc>" in xml, head
@@ -281,7 +282,7 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         with locations.using(locations.get("bengaluru")):
             assert [p["slug"] for p in area_places.near_pages(db)] == ["hoodi"]
             assert area_places.near_page(db, "hoodi")["counts"] == {"pharmacies": 12, "restaurants": 95}  # schools: too few
-        xml = client.get("/sitemap.xml").text
+        xml = whole_sitemap(client)
         assert "<loc>https://pattikonda.example/bengaluru/near/hoodi</loc>" in xml
         assert "<loc>https://pattikonda.example/bengaluru/near/hoodi/pharmacies?lang=kn</loc>" in xml
         assert "/near/hoodi/schools" not in xml and "quiet-village" not in xml and "2nd-stage" not in xml
@@ -305,7 +306,7 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         r = client.get("/bengaluru/near/hudi/pharmacies?lang=kn", follow_redirects=False)
         assert r.status_code == 301 and r.headers["location"] == "/bengaluru/near/hoodi/pharmacies?lang=kn"
         assert client.get("/api/near/hudi", headers={"X-Location": "bengaluru"}).json()["slug"] == "hoodi"
-        assert "/near/hudi" not in client.get("/sitemap.xml").text
+        assert "/near/hudi" not in whole_sitemap(client)
         area_places.AREA_FIXES["Hoody"] = "Hoodi"  # an owner's correction of a wrong area name redirects too
         try:
             r = client.get("/bengaluru/near/hoody", follow_redirects=False)
@@ -362,7 +363,9 @@ def test_area_pages_for_hyderabad_in_telugu(client, site, db, monkeypatch):
         assert client.get("/api/near/madhapur", headers={"X-Location": "bengaluru"}).status_code == 404  # each city its own
         page = client.get("/hyderabad/near/madhapur/pharmacies").text
         assert re.search(r"<title>(.*?)</title>", page).group(1).startswith("Pharmacies and medical stores near Madhapur, Hyderabad")
-        assert "Telugu and English" in page and "Hitec Medicals 0" in page
+        assert "Hitec Medicals 0" in page and "Telugu and English" in client.get("/hyderabad/near/madhapur").text
+        description = re.search(r'<meta name="description" content="(.*?)"', page).group(1)
+        assert "nearest first: Hitec Medicals 0, " in description and len(description) <= 160  # search results cut longer ones
         item = [d for d in _jsonld(page) if d["@type"] == "ItemList"][0]["itemListElement"][0]["item"]
         assert item["address"]["addressRegion"] == "Telangana"
         te = client.get("/hyderabad/near/madhapur/pharmacies?lang=te").text
@@ -371,7 +374,7 @@ def test_area_pages_for_hyderabad_in_telugu(client, site, db, monkeypatch):
         index = client.get("/hyderabad/near").text
         assert "<title>All areas of Hyderabad" in index and "/hyderabad/near/madhapur" in index
         assert "హైదరాబాద్‌లోని అన్ని ప్రాంతాలు" in client.get("/hyderabad/near?lang=te").text
-        xml = client.get("/sitemap.xml").text
+        xml = whole_sitemap(client)
         assert "<loc>https://pattikonda.example/hyderabad/near/madhapur/pharmacies?lang=te</loc>" in xml
     finally:
         for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):

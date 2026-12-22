@@ -7,10 +7,11 @@ import { request } from "../api";
 import { pickT, type T3 } from "../components/Deadline";
 import { loadEngine, type Engine, type Puzzle } from "../components/padham";
 import { useLang } from "../i18n";
-import { siteUrl, useOoru } from "../ooru";
+import { useOoru } from "../ooru";
 import { useSections } from "../sections";
 import { useTitle } from "../util";
 import { trackShare } from "../components/shareCount";
+import { shareLink } from "../components/shareLink";
 
 /* Padham (పదం / ಪದ): one word a day for the whole town. An emoji clue, the word's letters shuffled with a
    few decoys: tap them in order before the clock runs away. Stars for fewer hints, a streak for coming
@@ -223,7 +224,7 @@ export function Play() {
     setMode("practice");
   };
   const name = lang === "en" ? town.name_en : (town.name_te || town.name_en);
-  const shareText = today ? `🧩 Padham${g.lang === "en" ? " (English)" : ""} #${g.number} · ${town.name_en}\n${today.grid} ${stars(today.hints)} ${clock(today.seconds)}${saved.streak > 1 ? ` 🔥${saved.streak}` : ""}\n${T(["Can you beat me?", "నన్ను దాటగలరా?", "ನನ್ನನ್ನು ಮೀರಿಸುತ್ತೀರಾ?"])} ${siteUrl("/play")}` : "";
+  const shareText = today ? `🧩 Padham${g.lang === "en" ? " (English)" : ""} #${g.number} · ${town.name_en}\n${today.grid} ${stars(today.hints)} ${clock(today.seconds)}${saved.streak > 1 ? ` 🔥${saved.streak}` : ""}\n${T(["Can you beat me?", "నన్ను దాటగలరా?", "ನನ್ನನ್ನು ಮೀರಿಸುತ್ತೀರಾ?"])} ${shareLink("/play", lang)}` : "";
   const share = async () => {
     trackShare("padham");
     if (navigator.share) { try { await navigator.share({ text: shareText }); return; } catch { /* closed */ } }

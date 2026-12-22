@@ -6,6 +6,7 @@ import { FONT, ensureFonts } from "../canvasUtil";
 import { ooruSlug, siteUrl } from "../ooru";
 import { trackShare } from "./shareCount";
 import { StoryButton } from "./StoryCard";
+import { shareLink } from "./shareLink";
 
 /** "Today's prices" card: a picture of every crop's price at the town's market, drawn on the phone
  *  (so Telugu and Kannada use the phone's own fonts) and shared straight to WhatsApp as an image, or
@@ -126,7 +127,7 @@ export function PriceCardButton({ market, compact }: { market?: string; compact?
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
       if (!blob) return;
       const f = new File([blob], file, { type: "image/png" });
-      const text = `${WORDS[l].today}: ${siteUrl("/market-prices")}`;
+      const text = `${WORDS[l].today}: ${shareLink("/market-prices", l)}`;
       if (navigator.canShare?.({ files: [f] })) {
         const shared = await navigator.share({ files: [f], text }).then(() => true, () => false);
         if (shared) trackShare("prices");
@@ -137,7 +138,7 @@ export function PriceCardButton({ market, compact }: { market?: string; compact?
       setBusy(false);
     }
   };
-  const wa = `https://wa.me/?text=${encodeURIComponent(priceText(s, l, siteUrl("/market-prices")))}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(priceText(s, l, shareLink("/market-prices", l)))}`;
   return (
     <div className={compact ? "price-share compact" : "price-share"}>
       <div className="btn-row">

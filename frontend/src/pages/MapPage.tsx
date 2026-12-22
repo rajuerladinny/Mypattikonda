@@ -10,7 +10,7 @@ import { rankShops } from "../components/nearbyEngine";
 import { openNow } from "../components/placeDetails";
 import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine, useStart } from "../components/PilotStart";
 import { ListingShare } from "../components/ListingShare";
-import { useFarPlaces } from "../components/areaData";
+import { farPlacesLoaded, useFarPlaces } from "../components/areaData";
 import { ANCHOR, HERE_ID, forServer, hasPosition, inCity, isAway, metresBetween, roughly, saveArea, type Origin } from "../components/myApartment";
 import { useCitySummary, useLocalities } from "../components/cityNearby";
 import { hasLocalResults, mapShopKind } from "../components/localRetail";
@@ -32,6 +32,7 @@ import { useLang, type Key } from "../i18n";
 import { placePath, useTitle } from "../util";
 import { useAreas } from "../components/AreaBar";
 import { townPath, useOoru } from "../ooru";
+import { shareLink } from "../components/shareLink";
 
 const GROUP_COLOR: Record<Group, string> = { shops: "#174AC6", services: "#C23B22", education: "#3C7A4A", movies: "#7A1F4B", landmarks: "#B07A12", visit: "#E0782B" };
 const FILTERS: { id: Group | ""; key: Key }[] = [
@@ -166,7 +167,9 @@ function DirectoryMap({centre}: {centre?:Centre}) {
       : start.id === HERE_ID
         ? tr(`Within ${radius} km of your location`, `ನಿಮ್ಮ ಸ್ಥಳದಿಂದ ${radius} ಕಿಮೀ ಒಳಗೆ`)
         : tr(`Within ${radius} km of the selected starting point`, `ಆಯ್ಕೆ ಮಾಡಿದ ಸ್ಥಳದಿಂದ ${radius} ಕಿಮೀ ಒಳಗೆ`);
-  const far = useFarPlaces(Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start))));
+  const needFar = Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start)));
+  const far = useFarPlaces(needFar);
+  const moreComing = needFar && !farPlacesLoaded(); // the count under the map is not final yet
   const positions = usePositions();
   // Refresh the filter and badges when a shop opens or closes while the list stays on screen.
   const [, setMinute] = useState(0);
@@ -184,7 +187,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
     ...(search ? {q:search} : {}), ...(listOnly ? {view:"list"} : {}),
     ...(centre && params.has("lang") ? {lang} : {}),
   });
-  const shareUrl = new URL(townPath("/map") + "?" + filters(group,radius,category), window.location.origin).href;
+  const shareUrl = shareLink("/map?" + filters(group,radius,category), lang);
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(shareUrl); setCopy({url:shareUrl,ok:true}); }
     catch { setCopy({url:shareUrl,ok:false}); }
@@ -430,8 +433,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             <div ref={mapEl} className="map-box" role="region" aria-label={t("map.title")} />
             {viewed && <button type="button" className="map-search-here" onClick={searchHere}>{tr("Search this area", "ಈ ಪ್ರದೇಶದಲ್ಲಿ ಹುಡುಕಿ")}</button>}
           </div>
-          {centre && chosen && allRows.length > 0 && <p className="map-agree" data-testid="map-agree" aria-live="polite">
-            {((all, on) => !on
+          {centre && chosen && allRows.length > 0 && <p className="map-agree" data-testid={moreComing ? "map-loading" : "map-agree"} aria-live="polite">
+            {moreComing ? tr("Loading places farther away…", "ದೂರದ ಸ್ಥಳಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…") : ((all, on) => !on
               ? tr("None of these places is on the map yet, so they are only in the list. A wider distance may show some.",
                 "ಈ ಸ್ಥಳಗಳು ನಕ್ಷೆಯಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ; ಅವು ಪಟ್ಟಿಯಲ್ಲಿ ಮಾತ್ರ. ದೂರ ಹೆಚ್ಚಿಸಿದರೆ ಕೆಲವು ಕಾಣಿಸಬಹುದು.")
               : all === on

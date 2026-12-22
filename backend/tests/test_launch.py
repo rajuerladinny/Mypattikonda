@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from app.models import Classified, Job
 from app.services import local_now, local_today
+from tests.sitemaps import whole_sitemap
 
 
 def _post(db, **kw):
@@ -104,4 +105,4 @@ def test_demo_pages_for_each_kind_are_fictional_and_not_indexed(client):
         assert page.found and page.noindex and page.description.startswith("Demo (fictional)")
     cats = {c["slug"] for c in client.get("/api/categories?group=shops").json()}
     assert {"restaurants", "hotels-lodges", "function-halls", "kirana", "mobile-shops"} <= cats
-    assert "demo-restaurant" not in client.get("/sitemap.xml").text
+    assert "demo-restaurant" not in whole_sitemap(client)

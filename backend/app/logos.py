@@ -14,8 +14,9 @@ import html
 import io
 import math
 from functools import lru_cache
+from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features
 
 WHITE = "#FFFFFF"
 CREAM = "#FBF6EE"
@@ -258,15 +259,36 @@ def icon_png(motif: str, colour: str, letter: str, size: int, kind: str = "any")
 @lru_cache(maxsize=32)
 def share_png(motif: str, colour: str, letter: str, name: str, tagline: str) -> bytes:
     """1200×630 share picture (WhatsApp, Facebook): the emblem, the town's name and a line about the site."""
+    return _share(motif, colour, letter, name, tagline, lambda size, bold: _font(size, bold))
+
+
+FONTS = Path(__file__).resolve().parent / "fonts"
+LOCAL = {"te": ("noto-sans-telugu-bold.ttf", "మన ఊరు", "మార్కెట్ ధరలు, బస్సులు, ప్రకటనలు, వైద్యులు, దుకాణాలు, తెలుగులో"),
+         "kn": ("noto-sans-kannada-bold.ttf", "ನಮ್ಮ ಊರು", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆ, ಬಸ್ಸುಗಳು, ಪ್ರಕಟಣೆಗಳು, ವೈದ್ಯರು, ಅಂಗಡಿಗಳು, ಕನ್ನಡದಲ್ಲಿ")}
+
+
+@lru_cache(maxsize=16)
+def share_png_local(motif: str, colour: str, letter: str, name: str, lang: str) -> bytes | None:
+    """The same picture in Telugu or Kannada. None when this machine can't join their letters properly (Pillow needs
+    the FriBiDi library for that): broken letters would be worse than the English picture."""
+    if lang not in LOCAL or not features.check("raqm"):
+        return None
+    file, site, tagline = LOCAL[lang]
+    return _share(motif, colour, letter, name, tagline, lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
+
+
+def _share(motif: str, colour: str, letter: str, name: str, tagline: str, font, site: str = "Mana Ooru") -> bytes:
     W, H, k = 1200, 630, 2
     img = Image.new("RGBA", (W * k, H * k), CREAM)
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, W * k, 14 * k), fill=colour)
     d.rectangle((0, (H - 14) * k, W * k, H * k), fill=GREEN_DARK)
     _draw(img, motif, colour, letter, 90 * k, 165 * k, 300 * k)
-    title = _font(int(96 * k if len(name) <= 11 else 72 * k))
+    title = font(int(96 * k if len(name) <= 11 else 72 * k), True)
     d.text((450 * k, 270 * k), name, font=title, fill="#1E2A24", anchor="ls")
-    d.text((452 * k, 345 * k), "Mana Ooru · mana-ooru.com", font=_font(40 * k), fill=GREEN_DARK, anchor="ls")
+    # Two pieces: the Telugu and Kannada fonts have no English letters.
+    d.text((452 * k, 345 * k), site, font=font(40 * k, True), fill=GREEN_DARK, anchor="ls")
+    d.text((452 * k + d.textlength(site, font=font(40 * k, True)), 345 * k), " · mana-ooru.com", font=_font(40 * k), fill=GREEN_DARK, anchor="ls")
     words, lines, line = tagline.split(), [], ""
     for w in words:  # wrap to the space on the right
         if len(line) + len(w) + 1 > 34 and line:
@@ -276,5 +298,9 @@ def share_png(motif: str, colour: str, letter: str, name: str, tagline: str) -> 
             line = f"{line} {w}".strip()
     lines.append(line)
     for i, ln in enumerate(lines[:3]):
-        d.text((452 * k, (410 + i * 48) * k), ln, font=_font(34 * k, bold=False), fill="#4A564F", anchor="ls")
+        x = 452 * k
+        for n, part in enumerate(ln.split(",")):  # the Telugu and Kannada fonts have no comma either
+            for text, f in ((",", _font(34 * k, bold=False)), (part, font(34 * k, False)))[0 if n else 1:]:
+                d.text((x, (410 + i * 48) * k), text, font=f, fill="#4A564F", anchor="ls")
+                x += d.textlength(text, font=f)
     return _png(img, (W, H))

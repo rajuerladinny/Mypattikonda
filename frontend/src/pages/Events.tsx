@@ -54,7 +54,7 @@ export function Events() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("evt.title")}</nav>
       <h1>{t("evt.title")}</h1>
       <p>{t("evt.intro")}</p>
-      <AreaBar />
+      <AreaBar share="/events" />
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {q.data?.length === 0 && <p className="panel panel-mist">{t("evt.none")}</p>}
       {[...groups.entries()].map(([d, list]) => (

@@ -5,6 +5,7 @@ import { contestDevice } from "./contest";
 import { waLink } from "./DigestText";
 import { useLang } from "../i18n";
 import { ANCHOR, CITY_CENTRE, HERE_ID, HERE_MAX_KM, hasChosenStart, isAway, metresBetween, saveHere, useMyApartment } from "./myApartment";
+import { thisPageLink } from "./shareLink";
 
 /* "Location first" for the Kodigehalli guide. On a first visit it offers to measure from where the phone is.
    Inside the area the lists re-measure from the phone (the same "Use my location" as My apartment; places without
@@ -129,9 +130,9 @@ export function LocationFirst() {
   const o = saved as Extract<Saved, { km: number }>; // only the outside steps remain here
   const km = o.km;
   const share = o.step === "asked" ? waLink(say(
-    `I asked Mana Ooru to cover ${o.area} — a free local guide with nearby shops, schools and services. Ask for your area too: ${window.location.origin}${window.location.pathname}`,
-    `${o.area}ను కవర్ చేయమని మన ఊరును అడిగాను — దగ్గరి దుకాణాలు, బడులు, సేవలతో ఉచిత స్థానిక గైడ్. మీ ప్రాంతం కోసమూ అడగండి: ${window.location.origin}${window.location.pathname}`,
-    `${o.area} ಸೇರಿಸಲು ಮನ ಊರು ಅನ್ನು ಕೇಳಿದ್ದೇನೆ — ಹತ್ತಿರದ ಅಂಗಡಿ, ಶಾಲೆ, ಸೇವೆಗಳ ಉಚಿತ ಸ್ಥಳೀಯ ಮಾರ್ಗದರ್ಶಿ. ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೂ ಕೇಳಿ: ${window.location.origin}${window.location.pathname}`)) : "";
+    `I asked Mana Ooru to cover ${o.area} — a free local guide with nearby shops, schools and services. Ask for your area too: ${thisPageLink(lang)}`,
+    `${o.area}ను కవర్ చేయమని మన ఊరును అడిగాను — దగ్గరి దుకాణాలు, బడులు, సేవలతో ఉచిత స్థానిక గైడ్. మీ ప్రాంతం కోసమూ అడగండి: ${thisPageLink(lang)}`,
+    `${o.area} ಸೇರಿಸಲು ಮನ ಊರು ಅನ್ನು ಕೇಳಿದ್ದೇನೆ — ಹತ್ತಿರದ ಅಂಗಡಿ, ಶಾಲೆ, ಸೇವೆಗಳ ಉಚಿತ ಸ್ಥಳೀಯ ಮಾರ್ಗದರ್ಶಿ. ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೂ ಕೇಳಿ: ${thisPageLink(lang)}`)) : "";
   const areas = top.data?.areas ?? [];
   const most = Math.max(1, ...areas.map((a) => a.count));
 

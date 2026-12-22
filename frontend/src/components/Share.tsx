@@ -2,19 +2,19 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
-import { siteUrl } from "../ooru";
 import { trackShare, type ShareCard } from "./shareCount";
+import { shareLink, thisPageLink } from "./shareLink";
 
 /** Share a page: WhatsApp first (how most people here share), then Facebook, Instagram and more.
  *  Instagram has no "share a link" address for websites, so on phones "Instagram & more" opens the
  *  phone's own share sheet (Instagram Stories and Direct are there); elsewhere it copies the link. */
-export function ShareButton({ text, path, small = true, card }: { text: string; path?: string; small?: boolean; card?: ShareCard }) {
+export function ShareButton({ text, path, area, small = true, card }: { text: string; path?: string; area?: string; small?: boolean; card?: ShareCard }) {
   const counted = () => { if (card) trackShare(card); };
-  const { pick } = useLang();
+  const { pick, lang } = useLang();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const url = path ? siteUrl(path) : `${window.location.origin}${window.location.pathname}`;
+  const url = path ? shareLink(path, lang, area) : thisPageLink(lang);
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
   useEffect(() => {
     if (!open) return;

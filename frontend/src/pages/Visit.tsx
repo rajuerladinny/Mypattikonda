@@ -13,6 +13,7 @@ import { NotFound } from "./NotFound";
 import { useOoru, type Ooru } from "../ooru";
 import { dayLabel, weatherLook } from "../components/Weather";
 import { trackShare } from "../components/shareCount";
+import { thisPageLink } from "../components/shareLink";
 
 const TOWN = { lat: 15.4, lng: 77.52 };
 const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
@@ -122,7 +123,7 @@ export function VisitPlace() {
     .map((o) => ({ o, km: kmBetween(here!, { lat: o.latitude!, lng: o.longitude! }) })).sort((a, b) => a.km - b.km).slice(0, 3);
   const inTrips = (trips.data ?? []).filter((x) => x.stops.some((s) => s.place.slug === p.slug));
   const share = [name, tr.deity_en && pick(tr.deity_en, tr.deity_te), dir && `${t("visit.directions")}: ${dir}`,
-    typeof window !== "undefined" ? window.location.href.split("?")[0] : ""].filter(Boolean).join("\n");
+    thisPageLink(lang)].filter(Boolean).join("\n");
   const main = p.photos[0];
 
   return (
@@ -268,7 +269,7 @@ export function TripPage() {
   if (!trip) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
   const title = pick(trip.title_en, trip.title_te);
   const share = [title, trip.stops.map((s, i) => `${i + 1}. ${pick(s.place.name_en, s.place.name_te)}`).join("\n"),
-    trip.maps_url ?? "", typeof window !== "undefined" ? window.location.href : ""].filter(Boolean).join("\n");
+    trip.maps_url ?? "", thisPageLink(lang)].filter(Boolean).join("\n");
   const notes = pick(trip.notes_en ?? "", trip.notes_te);
   return (
     <div className="wrap" style={{ maxWidth: 860 }}>

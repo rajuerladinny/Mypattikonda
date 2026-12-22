@@ -1,6 +1,7 @@
 import io
 
 from PIL import Image
+from tests.sitemaps import whole_sitemap
 
 
 def _png() -> bytes:
@@ -56,4 +57,4 @@ def test_stories_are_sourced_and_separate(client):
     assert not set(titles) & {e["title_en"] for e in h["timeline"] + h["name"]}
     legend = next(s for s in h["stories"] if "Krishnadevaraya" in s["title_en"])
     assert legend["confidence"] == "tradition"
-    assert "/stories" in client.get("/sitemap.xml").text
+    assert "/stories" in whole_sitemap(client)

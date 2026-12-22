@@ -467,8 +467,21 @@ def _near_meta(slug: str) -> dict | None:
     """An area's names from the city list in memory (no database), for its local-language title."""
     from .area_places import city_of, slugify
 
-    city = city_of(locations.here().slug)
-    return next((loc for loc in (city or {}).get("localities", []) if slugify(loc["name"]) == slug), None)
+    town = locations.here().slug
+    city = city_of(town)
+    if city is None:
+        return None
+    hit = _near_by_slug.get(town)
+    if hit is None or hit[0] is not city:  # a new list, or names an editor has just corrected
+        names: dict[str, dict] = {}
+        for loc in city["localities"]:
+            names.setdefault(slugify(loc["name"]), loc)
+        hit = _near_by_slug[town] = (city, names)
+    return hit[1].get(slug)
+
+
+# Each city's areas by address, with the list they were made from: the sitemap asks for thousands at a time.
+_near_by_slug: dict[str, tuple[dict, dict[str, dict]]] = {}
 
 
 # Area pages (B3) in the city's own language: Kannada for Bengaluru, Telugu for Hyderabad. {city} is the city's name in
@@ -1160,9 +1173,18 @@ def build(path: str, db: Session, lang: str) -> Page:
         b = db.scalar(select(BankBranch).where(BankBranch.ifsc == parts[1].upper(), BankBranch.status == "published"))
         if not b:
             return _not_found(lang)
-        page.title = f"{b.bank}, {b.branch} branch IFSC: {b.ifsc}"
-        page.description = (f"IFSC {b.ifsc}" + (f", MICR {b.micr}" if b.micr else "") + f". {b.bank}, {b.branch} branch"
-                            + (f": {b.address}" if b.address else "") + (f". Phone {b.phone}" if b.phone else "") + ".")[:300]
+        # The bank's own name and address stay as the bank writes them.
+        te = lang == "te"
+        page.title = f"{b.bank}, {b.branch} " + (f"శాఖ IFSC కోడ్: {b.ifsc}" if te else f"branch IFSC: {b.ifsc}")
+        page.description = (f"IFSC {b.ifsc}" + (f", MICR {b.micr}" if b.micr else "") + f". {b.bank}, {b.branch} " + ("శాఖ" if te else "branch")
+                            + (f": {b.address}" if b.address else "") + (f". {'ఫోన్' if te else 'Phone'} {b.phone}" if b.phone else "") + ".")[:300]
+        here = locations.here()
+        page.jsonld.append({"@context": "https://schema.org", "@type": "BankOrCreditUnion", "name": f"{b.bank}, {b.branch}",
+                            "url": url_for("/" + path.strip("/"), lang),
+                            "identifier": {"@type": "PropertyValue", "propertyID": "IFSC", "value": b.ifsc},
+                            "address": {"@type": "PostalAddress", **({"streetAddress": b.address} if b.address else {}),
+                                        "addressRegion": here.state, "addressCountry": "IN"},
+                            **({"telephone": b.phone} if b.phone else {})})
         page.body = f"<p>{e(page.description)}</p>"
         page.crumbs.append((f"{b.bank}, {b.branch}", "/" + path.strip("/")))
     elif head == "banks":
@@ -1319,9 +1341,13 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             return False
         if not local:
             page.title = f"{label(cat)} near {name}, {city}"
-            names = ", ".join(p["name"] for p in places[:3])
-            page.description = (f"{label(cat)} within {km} km of {name}, {city}, nearest first: {names} and more. "
-                                f"With distance and map. Free, in {langs}.")
+            page.description = f"{label(cat)} within {km} km of {name}, {city}, nearest first"
+            for n, p in enumerate(places[:3]):  # as many names as search results have room for
+                longer = page.description + (": " if n == 0 else ", ") + p["name"]
+                if len(longer) > 145:
+                    break
+                page.description = longer
+            page.description += " and more."
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
         page.crumbs.append((label(cat), base + "/" + cat))
@@ -1395,7 +1421,7 @@ def _events(page: Page, db: Session, lang: str) -> None:
         name = _pick(lang, ev.title_en, ev.title_te)
         when = ev.starts_at.astimezone(svc.local_now().tzinfo).strftime("%-d %b %Y, %-I:%M %p")
         items.append(f"<li><strong>{e(name)}</strong> — {e(when)}" + (f", {e(ev.venue)}" if ev.venue else "") + "</li>")
-        ld = {"@context": "https://schema.org", "@type": "Event", "name": ev.title_en, "startDate": ev.starts_at.isoformat(),
+        ld = {"@context": "https://schema.org", "@type": "Event", "name": name, "inLanguage": lang, "startDate": ev.starts_at.isoformat(),
               "eventStatus": "https://schema.org/EventScheduled",
               "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
               "location": {"@type": "Place", "name": ev.venue or locations.here().name_en,
@@ -1403,7 +1429,7 @@ def _events(page: Page, db: Session, lang: str) -> None:
                                        "addressRegion": locations.here().state, "addressCountry": "IN"}},
               "url": url_for("/events", lang)}
         if ev.title_te:
-            ld["alternateName"] = ev.title_te
+            ld["alternateName"] = ev.title_en if name == ev.title_te else ev.title_te
         if ev.ends_at:
             ld["endDate"] = ev.ends_at.isoformat()
         page.jsonld.append(ld)
@@ -1504,7 +1530,7 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
         page.noindex = True
     page.description = " · ".join(bits)
     page.image = place_image(place)
-    ld = place_jsonld(place, url_for(path, "en"), svc_abs(page.image) if page.image else None)
+    ld = place_jsonld(place, url_for(path, lang), svc_abs(page.image) if page.image else None, lang)
     if ld:
         page.jsonld.insert(0, ld)
     section = path.split("/")[1]
@@ -1550,11 +1576,11 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
                  + "".join(f'<li><a href="{e(locations.path(f"/visit/{slug_}"))}">{e(n)}</a></li>' for n, slug_ in names)
                  + "</ol>")
     page.jsonld.insert(0, {
-        "@context": "https://schema.org", "@type": "TouristTrip", "name": tp.title_en, "description": tp.summary_en,
+        "@context": "https://schema.org", "@type": "TouristTrip", "name": _pick(lang, tp.title_en, tp.title_te), "description": page.description,
        
         "itinerary": {"@type": "ItemList", "numberOfItems": len(names), "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "item": {
-                "@type": "TouristAttraction", "name": leg.place.name_en, "url": base + locations.path(f"/visit/{leg.place.slug}"),
+                "@type": "TouristAttraction", "name": _pick(lang, leg.place.name_en, leg.place.name_te), "url": base + locations.path(f"/visit/{leg.place.slug}"),
                 **({"geo": {"@type": "GeoCoordinates", "latitude": leg.place.latitude, "longitude": leg.place.longitude}}
                    if getattr(leg.place, "latitude", None) is not None else {})}}
             for i, leg in enumerate(trip.stops)]},
@@ -1568,8 +1594,8 @@ def _article(page: Page, db: Session, slug: str, lang: str) -> bool:
         return False
     page.title = _pick(lang, a.title_en, a.title_te)
     page.description = _pick(lang, a.summary_en, a.summary_te)
-    ld = {"@context": "https://schema.org", "@type": "Article", "headline": a.title_en, "description": a.summary_en,
-          "inLanguage": ["en", "te"] if a.body_te else "en",
+    ld = {"@context": "https://schema.org", "@type": "Article", "headline": page.title, "description": page.description,
+          "inLanguage": "te" if lang == "te" and a.body_te else "en",
           "datePublished": a.published_at.isoformat() if a.published_at else None,
           "dateModified": a.updated_at.isoformat() if a.updated_at else None,
           "publisher": {"@type": "Organization", "name": f"{locations.here().name_en} · Mana Ooru"}}
