@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
 from .ooru import details as town_details
-from .. import locations, mandi, seo
+from .. import locations, main_copy, mandi, seo
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -89,12 +89,28 @@ def wants_low_data(request: Request) -> bool:
     return chosen == "1" if chosen in ("0", "1") else request.headers.get("save-data", "").lower() == "on"
 
 
+def served_lang(path: str, lang: str) -> str:
+    """Telugu towns get Telugu pages for search engines too. Kannada towns (Bengaluru) get Kannada pages
+    for the section pages that have Kannada text (seo.KN_PAGES); other pages are English there."""
+    return ("te" if lang == "te" and locations.here().second_lang == "te"
+            else "kn" if lang == "kn" and seo.kn_text(path) is not None else "en")
+
+
+def main_copy_header(db: Session, path: str, lang: str) -> dict[str, str]:
+    """Tells search engines where the main copy of a page shared by several towns is (see main_copy.py). Sent as a header
+    and not in the page: phones share the address written in the page, and that has to stay the reader's own town."""
+    main = main_copy.main_town(db, path)
+    if main is None:
+        return {}
+    lang = served_lang(path, lang)
+    with locations.using(main):
+        return {"Link": f'<{seo.url_for("/" + path.strip("/"), lang)}>; rel="canonical"'}
+
+
 def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_data: bool = False) -> tuple[str, int]:
-    # Telugu towns get Telugu pages for search engines too. Kannada towns (Bengaluru) get Kannada pages
-    # for the section pages that have Kannada text (seo.KN_PAGES); other pages are English there.
     telugu_town = locations.here().second_lang == "te"
     kannada_page = seo.kn_text(path) is not None
-    lang = "te" if lang == "te" and telugu_town else "kn" if lang == "kn" and kannada_page else "en"
+    lang = served_lang(path, lang)
     page = seo.build(path, db, lang)
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
@@ -136,7 +152,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         tags.append('<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />')
     if page.noindex or not page.found:
         tags.append('<meta name="robots" content="noindex, follow" />')
-    else:
+    elif main_copy.main_town(db, canonical_path) is None:  # a copy names its main page in a header instead (main_copy_header)
         tags += [
             f'<link rel="canonical" href="{e(url)}" />',
         ]
@@ -225,6 +241,8 @@ def town_sitemap(name: str, db: Session = Depends(get_db)):
     rows = []
     with locations.using(town):
         for path, mod in _area_pages(db) if areas else _town_pages(db):
+            if main_copy.main_town(db, path):  # only the main copy of a shared page is listed
+                continue
             en, *other = (site + a for a in addresses(town, path))
             lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
             if not other:  # English only (see render_index)
@@ -359,4 +377,5 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
             return RedirectResponse(locations.path(f"/near/{to}{m.group(2) or ''}") + query, status_code=301)
     body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"),
                                wants_low_data(request))
-    return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache"})
+    main = main_copy_header(db, path, request.query_params.get("lang", "en")) if code == 200 else {}
+    return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache", **main})

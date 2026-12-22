@@ -41,9 +41,17 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## One main copy of pages shared by towns · 22 December 2026
+
+- M17 part 2, step 2, in review. Schemes, how-to guides, places to visit and eight general pages (Tirumala, Nipah advice, privacy and so on) have the same text in every Andhra town, so search engines saw up to six copies of each.
+- Every copy still opens in its town. Search engines are told which one is the main copy, and only that one is in the sitemaps (app/main_copy.py). A place's main copy is in the town nearest to it; the rest are Pattikonda's.
+- A copy counts only while its text is the same: when an editor changes a town's page, it becomes its own page again within ten minutes. Buses, shops, prices, trips, notices and section lists differ by town and stay separate.
+- The main copy is named in a response header, not in the page: phones share the address written in the page, and that stays in the reader's own town.
+- The page totals in "Found on Google" go down, because copies are no longer counted.
+
 ## Pages connected by links · 22 December 2026
 
-- M17 part 2, step 1, in review. Read as plain pages, 792 of 937 English pages on a six-town test copy could be found only through the sitemap; no other page led to them.
+- M17 part 2, step 1. Released in #327. Read as plain pages, 792 of 937 English pages on a six-town test copy could be found only through the sitemap; no other page led to them.
 - Each town's home page now links, in the text search engines read first, to every section that has something in it. The visit page links to the suggested trips, and the directory to places without a section of their own.
 - Bengaluru, Kurnool and Anantapur show up to twelve well-known areas and "All areas, A to Z" low on the home page. The home page never waits for the area list to be made.
 - A Telugu home page now leads to the other towns' Telugu pages.
