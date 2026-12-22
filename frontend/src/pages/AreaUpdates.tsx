@@ -8,7 +8,7 @@ import { ReportButton, ShareButton } from "../components/Share";
 import { TownChip, type TownRef } from "../components/TownSelect";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
-import { currentPush, isIOS, pushSupported, savePush, stopPush } from "../push";
+import { currentPush, isIOS, onPermissionChange, pushSupported, savePush, stopPush } from "../push";
 import { formatShow, timeAgo, useTitle } from "../util";
 import "./area-updates.css";
 
@@ -157,6 +157,8 @@ function AreaAlerts({ area }: { area: string }) {
   const [state, setState] = useState<Alerts>("loading");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
+  useEffect(() => onPermissionChange(() => setAgain((n) => n + 1)), []);
   useEffect(() => {
     let gone = false;
     (async () => {
@@ -168,7 +170,7 @@ function AreaAlerts({ area }: { area: string }) {
       return st.subscribed ? { topics: st.topics, area: st.area ?? "" } : "off" as const;
     })().catch(() => "error" as const).then((s) => { if (!gone) setState(s); });
     return () => { gone = true; };
-  }, []);
+  }, [again]);
   if (state === "loading" || state === "hidden" || !cfg.data) return null;
 
   const city = areas.length > 0;

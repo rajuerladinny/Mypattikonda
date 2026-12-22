@@ -1,3 +1,5 @@
+import { listenForRelease, watchReleases } from "./components/release";
+import { repairPush } from "./push";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -48,6 +50,7 @@ if (import.meta.env.PROD) {
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").then(scheduleOfflineSave).catch(() => { /* site still works without it */ });
+    listenForRelease();
+    navigator.serviceWorker.register("/sw.js").then((reg) => { watchReleases(reg); scheduleOfflineSave(); void repairPush(); }).catch(() => { /* site still works without it */ });
   });
 }

@@ -129,7 +129,8 @@ Exit with before/after measurements and automated regression checks.
 
 ### M14 · Android and offline use
 
-- [ ] Improve existing PWA and Android flows for deep links, offline reading, updates and notification preferences.
+- [x] Improve existing PWA and Android flows for deep links, offline reading, updates and notification preferences.
+- [ ] Run the device tests in `android/README.md` on real phones.
 
 Exit after device tests for fresh install, upgrade, lost connectivity and denied permissions.
 

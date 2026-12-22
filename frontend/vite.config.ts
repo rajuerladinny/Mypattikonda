@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -56,8 +57,21 @@ const compressed: Plugin = {
   },
 };
 
+/** Tells the offline helper (public/sw.js) which release it belongs to. */
+const release: Plugin = {
+  name: "release-in-service-worker",
+  apply: "build",
+  async writeBundle({ dir }) {
+    const page = await readFile(join(dir!, "index.html"), "utf8"), file = join(dir!, "sw.js"), sw = await readFile(file, "utf8");
+    const entry = /<script type="module"[^>]* src="([^"]+)"/.exec(page)?.[1];
+    if (!entry || !sw.includes('BUILD = "dev"') || !sw.includes('ENTRY = ""')) throw new Error("sw.js can't be told its release");
+    const id = createHash("sha256").update(page).digest("hex").slice(0, 10);
+    await writeFile(file, sw.replace('BUILD = "dev"', `BUILD = "${id}"`).replace('ENTRY = ""', `ENTRY = "${entry}"`));
+  },
+};
+
 export default defineConfig({
-  plugins: [slimAreaLists, tailwindcss(), react(), compressed],
+  plugins: [slimAreaLists, tailwindcss(), react(), compressed, release],
   build: {
     target: "es2020",
     cssCodeSplit: true,

@@ -12,7 +12,7 @@ from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from .. import mandi, price_alerts
-from ..models import PUSH_TOPICS, PriceAlert, PushSubscription, Town
+from ..models import PUSH_TOPICS, CivicAlert, PriceAlert, PushSubscription, StockAlert, Town
 from ..ratelimit import limit
 
 router = APIRouter(prefix="/api", tags=["push"])
@@ -101,6 +101,30 @@ def unsubscribe(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     if sub:
         db.delete(sub)
+        db.commit()
+
+
+class RenewIn(BaseModel):
+    old_endpoint: str = Field(max_length=1000)
+    endpoint: str = Field(max_length=1000)
+    keys: Keys
+
+
+@router.post("/push/renew", status_code=204, dependencies=[Depends(limit("push", 20, 3600))])
+def renew(data: RenewIn, db: Session = Depends(get_db)):
+    """The browser gave this phone a new alert address: every alert it asked for, in any town, moves to it. Knowing
+    the old address is the proof, as it is for stopping alerts; nothing says whether that address was known."""
+    if not push.allowed_endpoint(data.endpoint):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "This browser's push service isn't supported.")
+    if data.endpoint == data.old_endpoint:
+        return
+    with locations.all_towns():
+        taken = set(db.scalars(select(PushSubscription.location_id).where(PushSubscription.endpoint == data.endpoint)))
+        for model in (PushSubscription, StockAlert, CivicAlert):
+            for row in db.scalars(select(model).where(model.endpoint == data.old_endpoint)).all():
+                if model is PushSubscription and row.location_id in taken:
+                    continue  # already signed up again there; the old address ends by itself
+                row.endpoint, row.p256dh, row.auth = data.endpoint, data.keys.p256dh, data.keys.auth
         db.commit()
 
 

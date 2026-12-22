@@ -1,3 +1,4 @@
+import { useOldestSaved } from "./savedCopy";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -18,12 +19,18 @@ export function OfflineBanner() {
       window.removeEventListener("offline", off);
     };
   }, []);
-  if (!offline) return null;
+  const oldest = useOldestSaved();
+  const time = (at: number) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(at);
+  const age = oldest === null ? null : oldest === 0
+    ? say("Some of this page is a saved copy and may be old.", "ఈ పేజీలో కొంత సమాచారం ముందు సేవ్ అయినది, పాతది కావచ్చు.", "ಈ ಪುಟದ ಕೆಲವು ಮಾಹಿತಿ ಮೊದಲೇ ಉಳಿಸಿದ್ದು, ಹಳೆಯದಿರಬಹುದು.")
+    : say(`Some of this page was saved on ${time(oldest)} and may have changed.`, `ఈ పేజీలో కొంత సమాచారం ${time(oldest)}న సేవ్ అయినది; ఇప్పుడు మారి ఉండవచ్చు.`, `ಈ ಪುಟದ ಕೆಲವು ಮಾಹಿತಿ ${time(oldest)}ರಂದು ಉಳಿಸಿದ್ದು; ಈಗ ಬದಲಾಗಿರಬಹುದು.`);
+  if (!offline) return age && <div className="offline-banner" role="status" data-testid="saved-copy"><span>{say("Weak signal.", "సిగ్నల్ బలహీనంగా ఉంది.", "ಸಿಗ್ನಲ್ ದುರ್ಬಲವಾಗಿದೆ.")} {age}</span></div>;
   const at = savedAt();
-  const when = at ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(at) : null;
+  const when = at ? time(at) : null;
   return (
     <div className="offline-banner" role="status">
       <span>{t("offline")}</span>
+      {age && <span data-testid="saved-copy">{age}</span>}
       {when && (
         <span className="offline-saved">
           {say(`Saved ${when}:`, `${when}న సేవ్ అయ్యాయి:`, `${when}ರಂದು ಉಳಿಸಲಾಗಿದೆ:`)}{" "}

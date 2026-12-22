@@ -146,3 +146,26 @@ def test_publishing_an_area_notice_in_a_city(client, editor, sent):
         "kind": "water", "title_en": "No water supply today", "town_slug": "whitefield", "starts_at": now.isoformat()}).json()
     client.post(f"/api/admin/notices/{n['id']}/status/published", headers={**editor, **BLR})
     assert [e for e, _, _ in sent] == [FCM]
+
+
+def test_a_new_alert_address_takes_every_alert_with_it(client, db):
+    """The browser changed the phone's address: sign-ups in both towns move, with their choices."""
+    new, new_keys = MOZ, {"p256dh": "C" + "y" * 86, "auth": "newsecret456"}
+    for town, topics in (("pattikonda", ["prices"]), ("adoni", ["events"])):
+        client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": topics}, headers={"X-Location": town})
+    assert client.post("/api/push/renew", json={"old_endpoint": FCM, "endpoint": new, "keys": new_keys}).status_code == 204
+    for town, topics in (("pattikonda", ["prices"]), ("adoni", ["events"])):
+        def status(endpoint):
+            return client.post("/api/push/status", json={"endpoint": endpoint}, headers={"X-Location": town}).json()
+        assert status(new)["topics"] == topics and not status(FCM)["subscribed"]
+    assert {(s.p256dh, s.auth) for s in db.query(PushSubscription)} == {(new_keys["p256dh"], new_keys["auth"])}
+
+
+def test_renewing_keeps_a_fresh_sign_up_and_refuses_other_servers(client):
+    client.post("/api/push/subscribe", json={"endpoint": FCM, "keys": KEYS, "topics": ["prices"]})
+    client.post("/api/push/subscribe", json={"endpoint": MOZ, "keys": KEYS, "topics": ["events"]})
+    assert client.post("/api/push/renew", json={"old_endpoint": FCM, "endpoint": MOZ, "keys": KEYS}).status_code == 204
+    assert client.post("/api/push/status", json={"endpoint": MOZ}).json()["topics"] == ["events"]
+    for old, status_code in ((FCM, 422), ("https://fcm.googleapis.com/fcm/send/unknown", 422)):
+        assert client.post("/api/push/renew", json={"old_endpoint": old, "endpoint": "https://evil.example.com/x", "keys": KEYS}).status_code == status_code
+    assert client.post("/api/push/renew", json={"old_endpoint": "https://fcm.googleapis.com/fcm/send/unknown", "endpoint": MOZ, "keys": KEYS}).status_code == 204

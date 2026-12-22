@@ -21,9 +21,41 @@ export async function phonePush(cfg: PushConfig): Promise<PushSubscription | "de
   const perm = await Notification.requestPermission();
   if (perm !== "granted") return perm;
   if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register("/sw.js");
+  const sub = await subscribe(cfg);
+  remember(sub.endpoint);
+  return sub;
+}
+
+async function subscribe(cfg: PushConfig): Promise<PushSubscription> {
   const reg = await navigator.serviceWorker.ready;
   return (await reg.pushManager.getSubscription())
     ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.public_key) as BufferSource });
+}
+
+const LAST = "mana-push";
+function remember(endpoint: string | null) {
+  try { if (endpoint) localStorage.setItem(LAST, endpoint); else localStorage.removeItem(LAST); } catch { /* private mode */ }
+}
+
+/** Browsers now and then drop or change a phone's alert address, and alerts would stop without a word. If that
+ *  happened since the last visit, get a new address and move every alert this phone asked for to it. */
+export async function repairPush(): Promise<void> {
+  try {
+    if (!pushSupported() || Notification.permission !== "granted") return;
+    const last = localStorage.getItem(LAST), now = await currentPush();
+    if (!last) return remember(now?.endpoint ?? null); // alerts turned on before this was kept
+    if (now?.endpoint === last) return;
+    const sub = now ?? await subscribe(await api.pushConfig());
+    await api.pushRenew(last, sub.toJSON());
+    remember(sub.endpoint);
+  } catch { /* tried again on the next visit */ }
+}
+
+/** Runs when notifications are allowed or blocked in the phone's settings while the page is open. */
+export function onPermissionChange(run: () => void): () => void {
+  let status: PermissionStatus | undefined, off = false;
+  navigator.permissions?.query({ name: "notifications" }).then((s) => { if (!off) { status = s; s.addEventListener("change", run); } }).catch(() => undefined);
+  return () => { off = true; status?.removeEventListener("change", run); };
 }
 
 /** As above, then saves the town alerts' topics and area. Returns the permission when it isn't granted. */
@@ -39,4 +71,5 @@ export async function stopPush(): Promise<void> {
   if (!sub) return;
   await api.pushUnsubscribe(sub.endpoint).catch(() => undefined);
   await sub.unsubscribe();
+  remember(null);
 }
