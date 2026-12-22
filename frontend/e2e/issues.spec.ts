@@ -87,3 +87,85 @@ test("local issue pages fit the phone in Kannada and Telugu", async ({ page }) =
   }
   log.check();
 });
+
+/** The phone's push service, played by the test. */
+async function fakePush(page: import("@playwright/test").Page) {
+  await page.addInitScript(() => {
+    const made = { endpoint: "https://fcm.googleapis.com/fcm/send/sample", toJSON: () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/sample", keys: { p256dh: "B" + "x".repeat(86), auth: "authsecret123" } }) };
+    const reg = { pushManager: { getSubscription: async () => null, subscribe: async () => made } };
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: async () => reg, register: async () => reg, ready: Promise.resolve(reg), addEventListener() {}, controller: null } });
+    Object.assign(window, { PushManager: class {}, Notification: { permission: "granted", requestPermission: async () => "granted" } });
+  });
+}
+
+test("taking part: an alert, a help day, a poll on issues, and badges", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const log = watchErrors(page), stamp = Date.now();
+  await fakePush(page);
+  await freshStart(page);
+  const send = (kind: string, place: string) => page.evaluate(async ([kind, place]) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ kind, place, details: "SAMPLE: this has been here for a week.", device: "e2e-participation", confirm: "true" })) f.append(k, v);
+    return (await fetch("/api/issues", { method: "POST", body: f, headers: { "X-Location": "pattikonda" } })).json();
+  }, [kind, place]);
+  const litter = `Sample park ${stamp}`, lamp = `Sample lane ${stamp}`;
+  const keys = [await send("garbage", litter), await send("streetlight", lamp)];
+  await page.evaluate((k) => localStorage.setItem("mana-ooru-my-issues:pattikonda", JSON.stringify(k)), keys);
+
+  await page.goto("/issues/mine?lang=en");
+  const mine = page.getByTestId("mine").filter({ hasText: litter });
+  await mine.getByRole("button", { name: /Tell this phone when something changes/ }).click();
+  await expect(mine).toContainText("Your phone is told when");
+  await mine.getByRole("button", { name: "Turn off" }).click();
+  await expect(mine.getByRole("button", { name: /Tell this phone/ })).toBeVisible();
+
+  const other = await browser.newContext(), editor = await other.newPage();
+  await signIn(editor);
+  await editor.goto("/admin?tab=Local%20issues");
+  const row = (t: string) => editor.getByTestId("admin-issue").filter({ hasText: t });
+  for (const t of [litter, lamp]) {
+    await row(t).getByRole("button", { name: "Publish" }).click();
+    await expect(row(t)).toContainText("On the site");
+  }
+  await expect(row(lamp).getByText("Set a help day")).toHaveCount(0); // a streetlight isn't a volunteer's job
+  const soon = new Date(Date.now() + 3 * 86400_000).toISOString().slice(0, 10);
+  await row(litter).getByText("Set a help day").click();
+  await row(litter).getByLabel("Day", { exact: true }).fill(soon);
+  await row(litter).getByLabel("Where to meet").fill("SAMPLE: park gate");
+  await row(litter).getByRole("button", { name: "Set the day" }).click();
+  await expect(row(litter)).toContainText("SAMPLE: park gate");
+  await editor.getByText("Ask the town which to fix first").click();
+  for (const t of [litter, lamp]) await editor.getByLabel(new RegExp(t)).check();
+  await editor.getByLabel("Closes on").fill(soon);
+  await editor.getByRole("button", { name: "Start the poll" }).click();
+  await expect(editor.getByText("The poll is open.")).toBeVisible();
+
+  await page.goto("/issues");
+  const poll = page.getByTestId("poll").filter({ hasText: litter });
+  await expect(poll).toContainText("not a decision by any office");
+  await poll.getByRole("button", { name: new RegExp(lamp) }).click();
+  await expect(poll).toContainText("100%");
+  expect(await fits(page)).toBe(true);
+  await page.getByTestId("issue").filter({ hasText: litter }).click();
+  await page.getByRole("button", { name: /I'll come/ }).click();
+  await expect(page.getByText("1 said they'll come")).toBeVisible();
+  await page.goto("/issues/mine"); // the page notices the report was shown
+  await expect(mine).toContainText("Not fixed yet");
+  await page.goto("/me");
+  for (const b of ["Helping hand", "Spoke up"]) await expect(page.locator(".me-badges li.on", { hasText: b })).toBeVisible();
+
+  editor.on("dialog", (d) => void d.accept());
+  await row(litter).getByRole("button", { name: "Call it off" }).click();
+  await expect(row(litter)).toContainText("Called off");
+  await page.goto("/issues");
+  await page.getByTestId("issue").filter({ hasText: litter }).click();
+  await expect(page.getByText("This help day is off.", { exact: false })).toBeVisible();
+  for (const t of [litter, lamp]) {
+    await row(t).getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(row(t)).toHaveCount(0);
+  }
+  await page.goto("/polls");
+  await expect(page.getByText(litter)).toHaveCount(0); // gone from the poll too
+  await other.close();
+  log.check();
+});

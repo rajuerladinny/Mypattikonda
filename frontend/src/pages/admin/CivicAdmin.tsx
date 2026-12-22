@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../../api";
-import { kindIcon, kindName, type Issue, type Office } from "../../components/civic";
+import { HELP_KINDS, kindIcon, kindName, type Issue, type Office } from "../../components/civic";
 import { Picture } from "../../components/Picture";
 import { useWords } from "../../components/stockText";
 import { auth, ErrorLine, useAct } from "./Admin";
@@ -18,6 +18,7 @@ export function CivicAdmin() {
     <p className="muted">{ta("Read every word and look at the photo before publishing: no names, faces, number plates, accusations or politics. Residents can correct or withdraw their report at any time.")}</p>
     <ErrorLine error={q.error} />
     {q.data?.items.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
+    {q.data && <WhichFirst rows={q.data.items.filter((i) => i.status === "published")} />}
     {q.data?.items.map((i) => <One key={`${i.id}-${i.rev}-${i.status}`} i={i} />)}
   </>;
 }
@@ -46,9 +47,42 @@ function One({ i }: { i: Row }) {
         <input className="input" style={{ flex: "1 1 220px" }} minLength={5} maxLength={300} required value={note} onChange={(e) => setNote(e.target.value)} placeholder={ta("What should the sender change?")} aria-label={ta("What should the sender change?")} />
         <button className="btn btn-quiet" disabled={act.isPending}>{ta("Send back")}</button></form></>}
     {(i.status === "published" || i.status === "fixed") && <Say i={i} busy={act.isPending} onSend={(b) => post("say", b)} />}
+    {i.help && <p className="small">🤝 {ta("Help day")}: {i.help.on_date} {i.help.start} · {i.help.meet} · 🙋 {i.help.coming} {i.help.off ? <span className="tag">{ta("Called off")}</span>
+      : <button className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => confirm(ta("Call off this help day? People who said yes only see it on the page.")) && post("help/cancel", {})}>{ta("Call it off")}</button>}</p>}
+    {i.status === "published" && HELP_KINDS.includes(i.kind) && <SetDay n={i.id} busy={act.isPending} onSend={(b) => post("help", b)} />}
     <div className="btn-row">{(i.status === "published" || i.status === "fixed") && <Link className="btn btn-quiet btn-small" to={`/issues/${i.id}`}>{ta("Open its page")}</Link>}
       <button className="btn btn-quiet btn-small" disabled={act.isPending} onClick={() => confirm(ta("Delete this post for good?")) && act.mutate(() => request(`/admin/issues/${i.id}`, { ...auth, method: "DELETE" }))}>{ta("Delete")}</button></div>
   </section>;
+}
+
+function SetDay({ n, busy, onSend }: { n: number; busy: boolean; onSend: (b: unknown) => void }) {
+  const [on, setOn] = useState(""), [start, setStart] = useState("07:00"), [meet, setMeet] = useState(""), [note, setNote] = useState("");
+  return <details><summary><strong>{ta("Set a help day")}</strong></summary>
+    <form className="form" onSubmit={(e) => { e.preventDefault(); onSend({ on_date: on, start, meet, note: note || null }); }}>
+      <p className="small muted">{ta("Only for light, safe work in a public place by daylight: no wires, traffic, drains or sharp waste. Someone you know must be there to lead it.")}</p>
+      <div className="field"><label htmlFor={"hd" + n}>{ta("Day")}</label><input id={"hd" + n} type="date" className="input" required value={on} onChange={(e) => setOn(e.target.value)} /></div>
+      <div className="field"><label htmlFor={"hs" + n}>{ta("Start time")}</label><input id={"hs" + n} type="time" className="input" required value={start} onChange={(e) => setStart(e.target.value)} /></div>
+      <div className="field"><label htmlFor={"hm" + n}>{ta("Where to meet")}</label><input id={"hm" + n} className="input" required minLength={3} maxLength={160} value={meet} onChange={(e) => setMeet(e.target.value)} /></div>
+      <div className="field"><label htmlFor={"hn" + n}>{ta("What to do and bring (optional)")}</label><textarea id={"hn" + n} rows={2} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+      <div><button className="btn" disabled={busy}>{ta("Set the day")}</button></div>
+    </form></details>;
+}
+
+/** A town poll on which open issue should be fixed first. */
+function WhichFirst({ rows }: { rows: Row[] }) {
+  const { w } = useWords();
+  const act = useAct([["polls"], ["admin-polls"], ["live"]]);
+  const [ids, setIds] = useState<number[]>([]), [until, setUntil] = useState("");
+  if (rows.length < 2) return null;
+  return <details className="panel" style={{ marginBottom: 16 }}><summary><strong>🗳️ {ta("Ask the town which to fix first")}</strong></summary>
+    <form className="form" onSubmit={(e) => { e.preventDefault(); act.mutate(async () => { await request("/admin/issues/poll", { ...auth, body: { issues: ids, closes_on: until } }); setIds([]); }); }}>
+      <p className="small muted">{ta("Choose 2 to 6 issues. The poll shows at once on the Local issues and Town polls pages; end it early in the Polls tab.")}</p>
+      {rows.map((i) => <label key={i.id} className="check"><input type="checkbox" checked={ids.includes(i.id)} disabled={!ids.includes(i.id) && ids.length >= 6} onChange={(e) => setIds(e.target.checked ? [...ids, i.id] : ids.filter((x) => x !== i.id))} /> {kindIcon(i.kind)} {kindName(i.kind, w)}: {i.place}</label>)}
+      <div className="field"><label htmlFor="wf-until">{ta("Closes on")}</label><input id="wf-until" type="date" className="input" required value={until} onChange={(e) => setUntil(e.target.value)} /></div>
+      <ErrorLine error={act.error} />
+      {act.isSuccess && <p role="status">✓ {ta("The poll is open.")}</p>}
+      <div><button className="btn" disabled={act.isPending || ids.length < 2}>{ta("Start the poll")}</button></div>
+    </form></details>;
 }
 
 function Say({ i, busy, onSend }: { i: Row; busy: boolean; onSend: (b: unknown) => void }) {

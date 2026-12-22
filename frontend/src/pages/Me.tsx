@@ -14,7 +14,7 @@ import { trackShare } from "../components/shareCount";
 
 /* "My badges": streaks, scores and badges from the games, kept on this phone only (no account). */
 
-const GROUP_PATH: Record<Group, string | null> = { padham: "/play", quiz: "/quiz", contest: "/photo-contest", explore: null };
+const GROUP_PATH: Record<Group, string | null> = { padham: "/play", quiz: "/quiz", contest: "/photo-contest", explore: null, issues: "/issues" };
 
 export function Me() {
   const { lang, pick } = useLang();

@@ -13,8 +13,9 @@ export interface Update { by: "resident" | "editor" | "office"; kind: "published
 export interface Said { same: number; fixed: number; fixed_at: string | null; still_there: boolean }
 export interface Issue { id: number; kind: Kind; place: string; details: string; lang: string; area: TownRef | null;
   status: "review" | "published" | "fixed" | "returned"; spot: { latitude: number; longitude: number } | null; photo: Photo | null;
-  published_at: string | null; active_at: string; fixed_at: string | null; quiet: boolean; neighbours: Said; updates: Update[] }
-export interface MyIssue extends Issue { reference: string; editor_note: string | null; sent_at: string; complaint_number: string | null; has_contact: boolean; offices: Office[] }
+  published_at: string | null; active_at: string; fixed_at: string | null; quiet: boolean; neighbours: Said; updates: Update[]; help: HelpDay | null }
+export interface HelpDay { on_date: string; start: string; meet: string; note: string | null; off: boolean; coming: number }
+export interface MyIssue extends Issue { reference: string; editor_note: string | null; sent_at: string; complaint_number: string | null; has_contact: boolean; alert: boolean; offices: Office[] }
 export interface Key { reference: string; key: string }
 
 const KIND: Record<Kind, [string, string, string, string]> = {
@@ -58,3 +59,14 @@ export function myKeys(): Key[] {
 function save(rows: Key[]) { try { localStorage.setItem(STORE(), JSON.stringify(rows.slice(0, 30))); } catch { /* private mode: the page shows the code to copy */ } }
 export const keepKey = (k: Key) => save([k, ...myKeys().filter((x) => x.reference !== k.reference)]);
 export const dropKey = (reference: string) => save(myKeys().filter((x) => x.reference !== reference));
+
+// ---- help days this phone said yes to (issue id → day), kept only here ----
+const COMING = () => "mana-ooru-help:" + ooruSlug();
+function days(): Record<string, string> { try { return JSON.parse(localStorage.getItem(COMING()) ?? "{}") ?? {}; } catch { return {}; } }
+export const amComing = (id: number, day: string) => days()[id] === day;
+export function setComing(id: number, day: string | null) {
+  const rest = days(); delete rest[id]; if (day) rest[id] = day;
+  try { localStorage.setItem(COMING(), JSON.stringify(Object.fromEntries(Object.entries(rest).slice(-20)))); } catch { /* private mode */ }
+}
+/** Jobs that are safe for neighbours. The server checks the same list. */
+export const HELP_KINDS: Kind[] = ["garbage", "footpath", "other"];

@@ -22,10 +22,11 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
+from .. import locations
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
-from ..models import QUESTION_TOPICS, AdminUser, Answer, AnswerVote, MissingAlert, Poll, PollVote, Question
+from ..models import QUESTION_TOPICS, AdminUser, Answer, AnswerVote, CivicIssue, MissingAlert, Poll, PollVote, Question
 from ..ratelimit import client_ip, limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, get_storage, process_upload
@@ -360,6 +361,20 @@ def _voter(request: Request, poll_id: int) -> str:
     return lookup_hash(f"poll:{poll_id}:{client_ip(request)}")
 
 
+def _options(db: Session, p: Poll) -> list[dict]:
+    """A poll about local issues keeps only their numbers. Their words are read now, so they go when a report is withdrawn."""
+    ids = [o["issue"] for o in p.options if o.get("issue")]
+    if not ids:
+        return p.options
+    live = {i.id: i for i in db.scalars(select(CivicIssue).where(CivicIssue.id.in_(ids), CivicIssue.status.in_(("published", "fixed"))))}
+    out = []
+    for o in p.options:
+        i = live.get(o["issue"])
+        out.append({"en": i.place, "te": i.place, "issue": {"id": i.id, "kind": i.kind, "fixed": i.status == "fixed"}} if i
+                   else {"en": "No longer listed", "te": "ಈಗ ಪಟ್ಟಿಯಲ್ಲಿಲ್ಲ" if locations.here().second_lang == "kn" else "ఇప్పుడు జాబితాలో లేదు", "issue": None})
+    return out
+
+
 def poll_out(db: Session, p: Poll, request: Request | None = None) -> dict:
     closed = p.closes_on < svc.local_today()
     voted = None
@@ -368,7 +383,7 @@ def poll_out(db: Session, p: Poll, request: Request | None = None) -> dict:
         voted = v.option if v else None
     show = closed or voted is not None or request is None
     counts = _counts(db, p) if show else None
-    return {"id": p.id, "question_en": p.question_en, "question_te": p.question_te, "options": p.options, "closes_on": p.closes_on,
+    return {"id": p.id, "question_en": p.question_en, "question_te": p.question_te, "options": _options(db, p), "closes_on": p.closes_on,
             "closed": closed, "voted": voted, "counts": counts, "total": sum(counts) if counts else None}
 
 
@@ -394,6 +409,9 @@ def vote(pid: int, data: VoteIn, request: Request, db: Session = Depends(get_db)
         raise HTTPException(422, "This poll has closed.")
     if data.option >= len(p.options):
         raise HTTPException(422, "Choose one of the options.")
+    chosen = _options(db, p)[data.option]
+    if "issue" in chosen and (chosen["issue"] is None or chosen["issue"]["fixed"]):
+        raise HTTPException(409, "That issue is fixed or no longer listed. Choose another.")
     db.execute(insert(PollVote).values(poll_id=p.id, option=data.option, voter_hash=_voter(request, p.id))
                .on_conflict_do_nothing(constraint="uq_poll_vote"))
     db.commit()

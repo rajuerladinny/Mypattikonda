@@ -96,7 +96,7 @@ Exit when closed festival windows disappear on IST boundaries and unknown availa
 ### M10 · Civic issues and participation
 
 - [x] Moderated issue reports, location and photo controls, community confirmations, official complaint links and status history.
-- [ ] Volunteers, polls on issues, contribution badges and an alert when a report changes.
+- [x] Volunteer help days, polls on issues, contribution badges and an alert when a report changes.
 
 Exit when residents can correct or withdraw a report and community updates are clearly distinguished from authority decisions.
 

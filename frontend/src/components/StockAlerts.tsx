@@ -15,7 +15,7 @@ export const rememberedShop = () => { try { return localStorage.getItem(SHOP());
 const remember = (key: string | null) => { try { if (key) localStorage.setItem(SHOP(), key); else localStorage.removeItem(SHOP()); } catch { /* private mode */ } };
 
 /** Asks for permission, then sends this phone's alert address to `path`. */
-function useTurnOn(path: string, more: object, headers: Record<string, string> | undefined, done: () => void) {
+export function useTurnOn<T = unknown>(path: string, more: object, headers: Record<string, string> | undefined, done: (answer: T) => void) {
   const { w } = useWords();
   const { lang } = useLang();
   return useMutation({
@@ -26,7 +26,7 @@ function useTurnOn(path: string, more: object, headers: Record<string, string> |
       const sub = await phonePush(await api.pushConfig());
       if (typeof sub === "string") throw new Error(w("Alerts are blocked for this site. Allow notifications in your browser's settings.", "ఈ సైట్‌కు అలర్ట్‌లు ఆపి ఉన్నాయి. బ్రౌజర్ సెట్టింగ్‌లలో నోటిఫికేషన్‌లను అనుమతించండి.", "ಈ ಸೈಟ್‌ಗೆ ಎಚ್ಚರಿಕೆಗಳನ್ನು ತಡೆಯಲಾಗಿದೆ. ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ನಲ್ಲಿ ಅನುಮತಿಸಿ."));
       const { endpoint, keys } = sub.toJSON();
-      return request(path, { headers, body: { endpoint, keys, lang, ...more } });
+      return request<T>(path, { headers, body: { endpoint, keys, lang, ...more } });
     },
     onSuccess: done,
   });

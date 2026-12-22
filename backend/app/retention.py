@@ -112,15 +112,15 @@ RULES: tuple[Rule, ...] = (
          OutageAnswer, lambda today: func.date(OutageAnswer.at) < today - timedelta(days=7)),
     Rule("local-issues", CIVIC_DAYS,
          "Local issues you report: your words, the photo and spot if you added them, your contact (stored encrypted, editors only), "
-         "an official complaint number if you gave one (encrypted), and one-way hashes of the phones that answered.",
+         "an official complaint number if you gave one (encrypted), your phone's alert address if you asked for alerts, and one-way hashes of the phones that answered or offered help.",
          "ನೀವು ತಿಳಿಸಿದ ಸ್ಥಳೀಯ ಸಮಸ್ಯೆಗಳು: ನಿಮ್ಮ ಮಾತು, ನೀವು ಸೇರಿಸಿದ ಫೋಟೋ ಮತ್ತು ಸ್ಥಳ, ನಿಮ್ಮ ಸಂಪರ್ಕ (ಎನ್‌ಕ್ರಿಪ್ಟ್, ಸಂಪಾದಕರಿಗೆ ಮಾತ್ರ), "
-         "ನೀವು ಕೊಟ್ಟ ಅಧಿಕೃತ ದೂರು ಸಂಖ್ಯೆ (ಎನ್‌ಕ್ರಿಪ್ಟ್), ಮತ್ತು ಉತ್ತರಿಸಿದ ಫೋನ್‌ಗಳ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು.",
+         "ನೀವು ಕೊಟ್ಟ ಅಧಿಕೃತ ದೂರು ಸಂಖ್ಯೆ (ಎನ್‌ಕ್ರಿಪ್ಟ್), ನೀವು ಕೇಳಿದ್ದರೆ ನಿಮ್ಮ ಫೋನ್‌ನ ಎಚ್ಚರಿಕೆ ವಿಳಾಸ, ಮತ್ತು ಉತ್ತರಿಸಿದ ಫೋನ್‌ಗಳ ಒಮ್ಮುಖ ಹ್ಯಾಶ್‌ಗಳು.",
          "To show what is broken and what happened. Your contact goes when it is fixed. You can withdraw a report at any time, which deletes "
          f"all of it. Otherwise it goes {CIVIC_DAYS} days after it is fixed, 30 days after it was sent back, or a year after anyone last spoke of it.",
          "ಏನು ಹಾಳಾಗಿದೆ ಮತ್ತು ಏನಾಯಿತು ಎಂದು ತೋರಿಸಲು. ಸರಿಯಾದಾಗ ನಿಮ್ಮ ಸಂಪರ್ಕ ಅಳಿಸಲಾಗುತ್ತದೆ. ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ವರದಿ ಹಿಂಪಡೆದರೆ ಎಲ್ಲವೂ ಅಳಿಸಲಾಗುತ್ತದೆ. "
          f"ಇಲ್ಲವೇ ಸರಿಯಾದ {CIVIC_DAYS} ದಿನಗಳ ನಂತರ, ಹಿಂತಿರುಗಿಸಿದ 30 ದಿನಗಳ ನಂತರ, ಅಥವಾ ಕೊನೆಯ ಮಾಹಿತಿಯ ಒಂದು ವರ್ಷದ ನಂತರ.",
          "మీరు తెలిపిన స్థానిక సమస్యలు: మీ మాటలు, మీరు జోడించిన ఫోటో, స్థానం, మీ ఫోన్ (ఎన్‌క్రిప్ట్ చేసి, ఎడిటర్లకు మాత్రమే), "
-         "మీరు ఇచ్చిన అధికారిక ఫిర్యాదు నంబర్ (ఎన్‌క్రిప్ట్), సమాధానం ఇచ్చిన ఫోన్ల ఒకవైపు హ్యాష్‌లు.",
+         "మీరు ఇచ్చిన అధికారిక ఫిర్యాదు నంబర్ (ఎన్‌క్రిప్ట్), మీరు కోరితే మీ ఫోన్ అలర్ట్ చిరునామా, సమాధానం ఇచ్చిన ఫోన్ల ఒకవైపు హ్యాష్‌లు.",
          "ఏది పాడైంది, ఏం జరిగింది అని చూపించడానికి. సమస్య తీరగానే మీ ఫోన్ తొలగిస్తాం. మీరు ఎప్పుడైనా వెనక్కి తీసుకోవచ్చు, అప్పుడు అంతా తొలగిస్తాం. "
          f"లేదా తీరిన {CIVIC_DAYS} రోజుల తర్వాత, తిరిగి పంపిన 30 రోజుల తర్వాత, లేదా చివరి సమాచారం వచ్చిన ఏడాది తర్వాత.",
          CivicIssue,

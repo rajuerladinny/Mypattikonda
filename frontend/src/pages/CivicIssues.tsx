@@ -5,15 +5,18 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ApiError, request } from "../api";
 import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
-import { byName, dropKey, keepKey, kindIcon, kindName, KINDS, myKeys, officeName, updateText, type Issue, type Key, type Kind, type MyIssue, type Office, type Said } from "../components/civic";
+import { markGood } from "../components/badges";
+import { amComing, byName, dropKey, keepKey, kindIcon, kindName, KINDS, myKeys, officeName, setComing, updateText, type Issue, type Key, type Kind, type MyIssue, type Office, type Said } from "../components/civic";
 import { contestDevice } from "../components/contest";
 import { Picture } from "../components/Picture";
+import { aboutIssues, PollCard, type Poll } from "../components/PollCard";
 import { useShrunkPhoto } from "../components/photoShrink";
 import { ShareButton } from "../components/Share";
+import { useTurnOn } from "../components/StockAlerts";
 import { useWords } from "../components/stockText";
 import { TownChip, TownSelect } from "../components/TownSelect";
 import { useLang } from "../i18n";
-import { useOoru } from "../ooru";
+import { ooruSlug, useOoru } from "../ooru";
 import { useTitle } from "../util";
 import "../components/civic.css";
 
@@ -28,7 +31,7 @@ function Crumbs({ here }: { here?: string }) {
 }
 
 function Status({ i }: { i: Issue }) {
-  const { w } = useWords();
+  const { w, day } = useWords();
   const s = i.neighbours;
   return <span className="ci-tags">
     {i.status === "fixed" ? <span className="ci-tag is-fixed">✅ {w("Marked fixed", "సరైందని గుర్తించారు", "ಸರಿಯಾಗಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ")}</span>
@@ -38,7 +41,38 @@ function Status({ i }: { i: Issue }) {
     {s.same > 0 && <span className="ci-tag">👀 {w(`${s.same} more see it too`, `మరో ${s.same} మంది చూశారు`, `ಇನ್ನೂ ${s.same} ಜನ ನೋಡಿದ್ದಾರೆ`)}</span>}
     {i.status === "published" && s.fixed_at && <span className="ci-tag">🙋 {w("Neighbours say it's fixed", "సరైందని ఇరుగుపొరుగు చెప్పారు", "ಸರಿಯಾಗಿದೆ ಎಂದು ನೆರೆಹೊರೆಯವರು ಹೇಳಿದ್ದಾರೆ")}</span>}
     {i.status === "fixed" && s.still_there && <span className="ci-tag is-open">🙋 {w("Neighbours still see it", "ఇంకా ఉందని ఇరుగుపొరుగు చెప్పారు", "ಇನ್ನೂ ಇದೆ ಎಂದು ನೆರೆಹೊರೆಯವರು ಹೇಳಿದ್ದಾರೆ")}</span>}
+    {i.help && !i.help.off && <span className="ci-tag">🤝 {w("Help day", "సహాయ దినం", "ಸಹಾಯ ದಿನ")}: {day(i.help.on_date)}</span>}
   </span>;
+}
+
+/** Polls that ask which of the issues should come first. */
+function IssuePolls() {
+  const q = useQuery({ queryKey: ["polls"], queryFn: () => request<Poll[]>("/polls") });
+  const open = q.data?.filter((p) => aboutIssues(p) && !p.closed && p.options.filter((o) => o.issue).length > 1) ?? [];
+  return <>{open.map((p) => <div key={p.id} style={{ marginTop: 20 }}><PollCard p={p} /></div>)}</>;
+}
+
+function Help({ i }: { i: Issue }) {
+  const { w, day } = useWords();
+  const qc = useQueryClient();
+  const h = i.help!;
+  const [coming, setMine] = useState(() => amComing(i.id, h.on_date));
+  const m = useMutation({ mutationFn: (yes: boolean) => request<{ coming: number }>(`/issues/${i.id}/help`, { body: { device: contestDevice(), coming: yes } }),
+    onSuccess: (_, yes) => { setComing(i.id, yes ? h.on_date : null); setMine(yes); if (yes) markGood(ooruSlug(), "help"); },
+    onSettled: () => { void qc.invalidateQueries({ queryKey: ["issue"] }); void qc.invalidateQueries({ queryKey: ["issues"] }); } });
+  const time = new Date(`2000-01-01T${h.start}`).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const title = <h2 id="ci-help">🤝 {w("Help day", "సహాయ దినం", "ಸಹಾಯ ದಿನ")}: {day(h.on_date)}, {time}</h2>;
+  if (h.off) return <section className="ci-box" aria-labelledby="ci-help">{title}<p className="ci-note"><strong>{w("This help day is off. Please don't come.", "ఈ సహాయ దినం రద్దయింది. దయచేసి రాకండి.", "ಈ ಸಹಾಯ ದಿನ ರದ್ದಾಗಿದೆ. ದಯವಿಟ್ಟು ಬರಬೇಡಿ.")}</strong></p></section>;
+  return <section className="ci-box" aria-labelledby="ci-help">{title}
+    <p>📍 {w("Meet at", "కలిసే చోటు", "ಸೇರುವ ಸ್ಥಳ")}: <strong>{h.meet}</strong></p>
+    {h.note && <p style={{ whiteSpace: "pre-wrap" }}>{h.note}</p>}
+    <p role="status">{h.coming === 0 ? w("Nobody has said yes yet.", "ఇంకా ఎవరూ వస్తామనలేదు.", "ಇನ್ನೂ ಯಾರೂ ಬರುತ್ತೇವೆ ಎಂದಿಲ್ಲ.") : w(`${h.coming} said they'll come`, `వస్తామన్నవారు: ${h.coming}`, `ಬರುತ್ತೇವೆ ಎಂದವರು: ${h.coming}`)}</p>
+    <div className="ci-row"><button type="button" className="btn btn-quiet" aria-pressed={coming} disabled={m.isPending} onClick={() => m.mutate(!coming)}>🙋 {w("I'll come", "నేను వస్తాను", "ನಾನು ಬರುತ್ತೇನೆ")}</button></div>
+    <p className="ci-small">{w("No name or number is asked, so we can't tell you if plans change: look here again before you start. Come only if you feel well and safe. Children come with an adult.",
+      "పేరు, నంబర్ అడగం, కాబట్టి మార్పు ఉంటే మీకు చెప్పలేం: బయల్దేరే ముందు ఇక్కడ మళ్లీ చూడండి. మీకు ఆరోగ్యం, భద్రత అనిపిస్తేనే రండి. పిల్లలు పెద్దలతోనే రావాలి.",
+      "ಹೆಸರು, ಸಂಖ್ಯೆ ಕೇಳುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಬದಲಾವಣೆ ತಿಳಿಸಲಾಗದು: ಹೊರಡುವ ಮೊದಲು ಇಲ್ಲಿ ಮತ್ತೆ ನೋಡಿ. ಆರೋಗ್ಯ ಮತ್ತು ಸುರಕ್ಷತೆ ಇದ್ದರೆ ಮಾತ್ರ ಬನ್ನಿ. ಮಕ್ಕಳು ದೊಡ್ಡವರೊಂದಿಗೆ ಬರಲಿ.")}</p>
+    {m.isError && <p className="error-box" role="alert">{w("Couldn't send. Try again.", "పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి.", "ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")}</p>}
+  </section>;
 }
 
 function Offices({ offices }: { offices: Office[] }) {
@@ -102,6 +136,7 @@ export function LocalIssues() {
     {fixed.length > 0 && <section aria-labelledby="ci-fx"><h2 id="ci-fx">{w("Fixed in the last 30 days", "గత 30 రోజుల్లో సరైనవి", "ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ ಸರಿಯಾದವು")}</h2>
       <ul className="ci-list">{fixed.map((i) => <Card key={i.id} i={i} />)}</ul></section>}
     <p className="ci-small" style={{ marginTop: 20 }}><Link to="/report">{w("Power cut or no water right now? Report it here instead.", "ఇప్పుడు కరెంట్ లేదా నీళ్లు లేవా? ఇక్కడ చెప్పండి.", "ಈಗ ವಿದ್ಯುತ್ ಅಥವಾ ನೀರಿಲ್ಲವೇ? ಇಲ್ಲಿ ತಿಳಿಸಿ.")}</Link></p>
+    <IssuePolls />
     {q.data && <Offices offices={q.data.offices} />}
   </div>;
 }
@@ -119,6 +154,7 @@ function Neighbours({ i }: { i: Issue }) {
       const rest = saved(); delete rest[i.id]; if (answer) rest[i.id] = answer;
       try { localStorage.setItem(ANSWERS, JSON.stringify(Object.fromEntries(Object.entries(rest).slice(-50)))); } catch { /* private mode */ }
       setMine(answer);
+      if (answer) markGood(ooruSlug(), "answered");
       void qc.invalidateQueries({ queryKey: ["issue"] }); void qc.invalidateQueries({ queryKey: ["issues"] });
     },
   });
@@ -177,6 +213,7 @@ export function LocalIssue() {
       <p>{w("The person who sent it may have withdrawn it, or it is being checked again.", "పంపినవారు వెనక్కి తీసుకుని ఉండవచ్చు, లేదా మళ్లీ పరిశీలనలో ఉంది.", "ಕಳುಹಿಸಿದವರು ಹಿಂಪಡೆದಿರಬಹುದು, ಅಥವಾ ಮತ್ತೆ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ.")}</p>
       <Link className="btn" to="/issues">{w("See all issues", "అన్ని సమస్యలు", "ಎಲ್ಲಾ ಸಮಸ್ಯೆಗಳು")}</Link></>}
     {i && <><h1>{kindIcon(i.kind)} {title}</h1><Body i={i} />
+      {i.help && <Help key={i.help.on_date} i={i} />}
       <Neighbours i={i} />
       <History i={i} offices={i.offices} />
       <div style={{ marginTop: 16 }}><ShareButton small={false} text={`${kindIcon(i.kind)} ${title}\n📍 ${i.place}\n${w("Reported by a resident. Do you see it too?", "నివాసి తెలిపినది. మీరూ చూశారా?", "ನಿವಾಸಿ ತಿಳಿಸಿದ್ದು. ನೀವೂ ನೋಡಿದ್ದೀರಾ?")}`} path={`/issues/${i.id}`} /></div>
@@ -309,8 +346,10 @@ function Mine({ k, onGone }: { k: Key; onGone: () => void }) {
   const q = useQuery({ queryKey: ["my-issue", k.reference], queryFn: () => request<MyIssue>("/issues/mine", { body: k }), retry: false });
   const [edit, setEdit] = useState(false);
   const refresh = (d?: MyIssue) => { if (d) qc.setQueryData(["my-issue", k.reference], d); void qc.invalidateQueries({ queryKey: ["issues"] }); void qc.invalidateQueries({ queryKey: ["issue"] }); };
-  const state = useMutation({ mutationFn: (fixed: boolean) => request<MyIssue>("/issues/mine/state", { body: { ...k, fixed } }), onSuccess: refresh });
+  const state = useMutation({ mutationFn: (fixed: boolean) => request<MyIssue>("/issues/mine/state", { body: { ...k, fixed } }), onSuccess: (d, fixed) => { refresh(d); if (fixed) markGood(ooruSlug(), "fixed"); } });
   const gone = useMutation({ mutationFn: () => request("/issues/mine/withdraw", { body: k }), onSuccess: () => { refresh(); onGone(); } });
+  const listed = q.data?.published_at != null;
+  useEffect(() => { if (listed) markGood(ooruSlug(), "listed"); }, [listed]);
   if (q.isLoading) return <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />;
   if (!q.data) return <section className="ci-box"><strong>{k.reference}</strong>
     {q.error instanceof ApiError && q.error.status === 404
@@ -332,8 +371,21 @@ function Mine({ k, onGone }: { k: Key; onGone: () => void }) {
       {(i.status === "published" || i.status === "fixed") && <Link className="btn btn-quiet" to={`/issues/${i.id}`}>{w("See its page", "దాని పేజీ చూడండి", "ಅದರ ಪುಟ ನೋಡಿ")}</Link>}
     </div>}
     {(state.isError || gone.isError) && <p className="error-box" role="alert">{w("That didn't work. Try again.", "అది జరగలేదు. మళ్లీ ప్రయత్నించండి.", "ಅದು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")}</p>}
+    <Alerts i={i} k={k} onDone={refresh} />
     {!edit && i.status !== "fixed" && <Complaint i={i} k={k} onDone={refresh} />}
   </section>;
+}
+
+function Alerts({ i, k, onDone }: { i: MyIssue; k: Key; onDone: (d: MyIssue) => void }) {
+  const { w } = useWords();
+  const on = useTurnOn<MyIssue>("/issues/mine/alerts", k, undefined, onDone);
+  const off = useMutation({ mutationFn: () => request<MyIssue>("/issues/mine/alerts/off", { body: k }), onSuccess: onDone });
+  return <div data-testid="issue-alert" style={{ margin: "12px 0" }}>
+    {i.alert ? <p className="ci-small">🔔 {w("Your phone is told when an editor or an office does something with this report.", "ఎడిటర్ లేదా కార్యాలయం ఏదైనా చేస్తే మీ ఫోన్‌కు తెలుస్తుంది.", "ಸಂಪಾದಕರು ಅಥವಾ ಕಚೇರಿ ಏನಾದರೂ ಮಾಡಿದರೆ ನಿಮ್ಮ ಫೋನ್‌ಗೆ ತಿಳಿಸಲಾಗುತ್ತದೆ.")}{" "}
+        <button type="button" className="btn btn-quiet btn-small" disabled={off.isPending} onClick={() => off.mutate()}>{w("Turn off", "ఆపండి", "ನಿಲ್ಲಿಸಿ")}</button></p>
+      : <button type="button" className="btn btn-quiet btn-small" disabled={on.isPending} onClick={() => on.mutate()}>🔔 {w("Tell this phone when something changes", "మార్పు ఉంటే ఈ ఫోన్‌కు చెప్పండి", "ಬದಲಾವಣೆ ಆದರೆ ಈ ಫೋನ್‌ಗೆ ತಿಳಿಸಿ")}</button>}
+    {(on.error ?? off.error) && <p className="error-box" role="alert">{(on.error ?? off.error)!.message}</p>}
+  </div>;
 }
 
 function Correct({ i, k, onDone, onCancel }: { i: MyIssue; k: Key; onDone: (d: MyIssue) => void; onCancel: () => void }) {
