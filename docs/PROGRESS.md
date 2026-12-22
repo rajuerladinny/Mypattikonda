@@ -2,14 +2,14 @@
 
 ## Current status · 22 December 2026
 
-**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is in progress: parts 1 to 3 (permissions, abuse controls, privacy and deletion) are live, and part 4, incidents and recovery, is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is live; a few owner checks remain. The last part of M2 · Search is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
 | Milestone | Delivered | Remaining work |
 | --- | --- | --- |
 | M1 · Reliability | Render PostgreSQL migration, scheduled uptime and backup checks, a disposable restore drill and runtime monitoring. | Confirm alert delivery and recovery in a test channel. Monitor source freshness separately from worker health. Add admin health and cost trends and test cached and unavailable states. |
-| M2 · Search | Town-scoped city search, distance filters, multilingual phrases, spelling variants, aliases, opening-hours filters and duplicate suppression. | Finish transliteration and recent-query coverage. Verify consistent results across search and nearby, including offline mode, unknown hours, empty results and draft exclusion. |
+| M2 · Search | Town-scoped city search, distance filters, multilingual phrases, spelling variants, aliases, opening-hours filters and duplicate suppression. | Last part in review: names by sound across scripts, everyday words, recent searches, help when nothing is found. |
 | M3 · Listing quality | Repeat-import protection, editor review queues and reversible checks for individual listing fields. | Confirm migration 0089 in production before taking any action. Review legacy CSV keys and real coverage by town. Validate the 90-day hours review period with editors. |
 | M4 · Personalised home | Four ordered shortcuts, saved places, optional recent views, shared navigation, recommendations and mobile dark-mode improvements. | Check custom forms, map overlays, language switching and deep links on physical phones. |
 | M5 · Mana AI | English, Telugu and Kannada pilot for shops, hospitals, crop prices and Tirumala booking guidance. Includes follow-ups, exact India dates, historical labels and prompts for unclear requests. | Check answers against live records. Measure microphone accuracy and response time on physical devices in all three languages. Verify spending controls before enabling any optional model. |
@@ -1495,7 +1495,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - Next: part 4, the incident guide and a recovery exercise.
 - [ ] A native speaker checks the new Telugu and Kannada text on the page and in the Delete requests tab.
 
-## 22 December 2026 · M16, part 4: incidents and recovery (in review)
+## 22 December 2026 · M16, part 4: incidents and recovery (released, PR #317)
 
 - **Guide:** [INCIDENTS.md](INCIDENTS.md) says in plain steps what to do when the site is down, an editor's account is stolen, private details get out, or the data has to come back. It has the reporting deadlines and a text for the people affected.
 - **Recovery exercise, recorded.** The database was lost on purpose and the site brought back from its backup: 121 tables, 110,917 rows, answering again after 11.5 seconds. On PostgreSQL 17, the live version, it took 7.7 seconds on GitHub, where the check now runs on every pull request. Throwaway data both times.
@@ -1506,3 +1506,15 @@ These replace the figures first published with PR #306. That script stopped earl
 - [ ] Owner: check that Render's failure emails arrive (Workspace settings → Notifications).
 - [ ] Owner: keep a copy of `DATA_KEY` in a password manager.
 - [ ] A native speaker checks the two new words in the Activity tab.
+
+## 22 December 2026 · M2, last part: search by sound and recent searches (in review)
+
+- **Names across scripts and spellings.** "అపోలో", "ಅಪೋಲೋ" and "apolo" now find Apollo, and "రత్నదీప్" finds Ratnadeep. They found nothing before. It runs only when the plain search finds nothing, and the page says the names sound similar.
+- **How:** each listed place keeps its name in a loose spelling (`area_places.name_key`, migration 0105, `backend/app/soundkey.py`). The first start after the release fills about 110,000 names. The phone's search uses the same rules, and one file of examples tests both.
+- **Everyday words:** "mandula dukanam", "aspatri", "medicalshop", "shaale", "dinasi", "గుడి", "హోటల్", "where can i buy medicines" and others.
+- **Recent searches:** the last six in each town, kept only on the phone. Clear them from the search box or the Delete my data page. Anything that looks like a phone number is not kept.
+- **Nothing found:** a "Search all areas" button when a distance is chosen, and six common searches to tap.
+- **Fixed:** "atm" listed names such as "Atma" before real ATMs. Ten map entries named "#Na" (blank cells in the map data) are no longer listed.
+- **Checked** in each of the four cities: the same place from search and nearby, wider distances, two branches of one name, and drafts staying out. Browser tests cover unknown hours, no connection and no results.
+- Not found: petrol bunks. The city lists have no such category yet.
+- [ ] A native speaker checks the new Telugu and Kannada words in `data/search-keywords.json` and the new texts.

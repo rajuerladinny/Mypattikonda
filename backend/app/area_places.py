@@ -323,13 +323,15 @@ def sync_city(db: Session) -> list[str]:
                                                     .where(AreaPlace.area == area))}
             new, changed, seen = [], [], set()
             for p in data["places"]:
+                if p["name"].casefold() == "#na":  # a blank cell in the map data, not a name
+                    continue
                 seen.add(p["id"])
                 want = _row(p)
                 row = have.get(p["id"])
                 if row is None:
                     new.append({"ref_id": p["id"], "area": area, "location_id": town.id, "active": True, **want})
                 elif not row.active or any(getattr(row, c) != want[c] for c in cols):
-                    changed.append({"id": row.id, "active": True, **want})
+                    changed.append({"id": row.id, "active": True, "name_key": None, **want})  # fill_keys spells it again
             retired = [r.id for ref, r in have.items() if ref not in seen and r.active and not ref.startswith(ADDED)]
             for i in range(0, len(new), 5000):
                 db.execute(insert(AreaPlace), new[i:i + 5000])
@@ -340,6 +342,21 @@ def sync_city(db: Session) -> list[str]:
             db.commit()
         if new or changed or retired:
             done.append(f"city {area}: {len(new)} added, {len(changed)} updated, {len(retired)} retired")
+    return done
+
+
+def fill_keys(db: Session) -> int:
+    """How each name sounds, for the rows that don't have it yet (all of them on the first start, then only new ones)."""
+    from sqlalchemy import text
+
+    from .soundkey import key
+
+    done = 0
+    while rows := db.execute(text("select id, name from area_places where name_key is null limit 5000")).all():
+        db.execute(text("update area_places p set name_key = k.name_key from unnest(cast(:ids as int[]), cast(:keys as text[])) as k(id, name_key) where p.id = k.id"),
+                   {"ids": [r.id for r in rows], "keys": [key(r.name) for r in rows]})
+        db.commit()
+        done += len(rows)
     return done
 
 

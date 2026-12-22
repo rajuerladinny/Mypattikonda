@@ -32,7 +32,7 @@ def test_bootstrap_without_settings_only_checks_content(db, monkeypatch):
         monkeypatch.delenv(k, raising=False)
     out = bootstrap.run()
     assert out[0] == "built-in content checked"
-    assert all((line.startswith("photo ") and line.endswith(": shown")) or line.startswith(("area ", "city ")) for line in out[1:])
+    assert all((line.startswith("photo ") and line.endswith(": shown")) or line.startswith(("area ", "city ", "search: ")) for line in out[1:])
     assert any(line.startswith("area kodigehalli: ") for line in out)  # the area place list is loaded too
     assert any(line.startswith("city bengaluru-city: ") for line in out)  # and the whole-city list
     assert not any(line.startswith(("area ", "city ")) for line in bootstrap.run())  # only reported when it changes

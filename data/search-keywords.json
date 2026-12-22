@@ -1,5 +1,6 @@
 {
-  "ignore": ["near me", "nearby", "near", "around", "in", "at", "beside", "opposite", "next to", "దగ్గర", "సమీపంలో", "ಹತ್ತಿರ", "ಬಳಿ"],
+  "ignore": ["where can i buy", "where can i get", "where can i find", "where is", "i want to buy", "i want", "i need", "looking for", "near me", "nearby", "near", "around", "in", "at", "beside", "opposite", "next to", "దగ్గర", "సమీపంలో", "ಹತ್ತಿರ", "ಬಳಿ"],
+  "shop": ["shop", "shops", "store", "stores", "dukanam", "dukaanam", "shapu", "angadi", "దుకాణం", "దుకాణాలు", "షాపు", "షాపులు", "షాప్", "ಅಂಗಡಿ", "ಅಂಗಡಿಗಳು"],
   "phrases": {
     "medical shop": "pharmacy",
     "medical shops": "pharmacy",
@@ -21,22 +22,30 @@
     "మందుల దుకాణం": "ఫార్మసీ",
     "మందుల షాపు": "ఫార్మసీ",
     "ಮೆಡಿಕಲ್ ಸ್ಟೋರ್": "ಮೆಡಿಕಲ್",
-    "ಸೂಪರ್ ಮಾರ್ಕೆಟ್": "ದಿನಸಿ"
+    "ಸೂಪರ್ ಮಾರ್ಕೆಟ್": "ದಿನಸಿ",
+    "medicalshop": "pharmacy",
+    "medicalstore": "pharmacy",
+    "dantha vaidya": "dental",
+    "దంత వైద్యుడు": "dental",
+    "పళ్ళ డాక్టర్": "dental",
+    "ದಂತ ವೈದ್ಯ": "dental",
+    "సూపర్ మార్కెట్": "కిరాణా"
   },
   "categories": {
-    "pharmacies": ["pharmacy", "pharmacies", "medical", "medicals", "chemist", "chemists", "medicine", "medicines", "drugstore", "మందులు", "మందుల", "ఫార్మసీ", "మెడికల్", "మెడికల్స్", "ಮೆಡಿಕಲ್", "ಔಷಧಾಲಯ", "ಔಷಧಿ"],
-    "kirana": ["kirana", "grocery", "groceries", "supermarket", "supermarkets", "కిరాణా", "సరుకులు", "ದಿನಸಿ", "ಕಿರಾಣಿ"],
-    "schools": ["school", "schools", "skool", "skools", "scool", "scools", "స్కూల్", "పాఠశాల", "బడి", "ಶಾಲೆ"],
-    "tuition-preschools": ["school", "schools", "skool", "skools", "scool", "scools", "preschool", "tuition", "స్కూల్", "పాఠశాల", "బడి", "ಶಾಲೆ"],
-    "colleges": ["college", "colleges", "కాలేజ్", "కళాశాల", "ಕಾಲೇಜು"],
-    "salons": ["salon", "salons", "saloon", "saloons", "haircut", "barber", "barbers", "parlour", "సెలూన్", "క్షవరం", "ಸಲೂನ್"],
-    "auto-repair": ["mechanic", "mechanics", "మెకానిక్", "ಮೆಕ್ಯಾನಿಕ್"],
+    "pharmacies": ["pharmacy", "pharmacies", "medical", "medicals", "chemist", "chemists", "medicine", "medicines", "drugstore", "మందులు", "మందుల", "ఫార్మసీ", "మెడికల్", "మెడికల్స్", "ಮೆಡಿಕಲ್", "ಔಷಧಾಲಯ", "ಔಷಧಿ", "pharma", "mandula", "mandhula", "mandulu", "mandhulu", "aushadhi", "aushadha", "oushadhi", "ఔషధాలు", "మెడిసిన్", "ಔಷಧ", "ಮೆಡಿಕಲ್ಸ್"],
+    "kirana": ["kirana", "grocery", "groceries", "supermarket", "supermarkets", "కిరాణా", "సరుకులు", "ದಿನಸಿ", "ಕಿರಾಣಿ", "dinasi", "saman", "sarukulu", "సూపర్‌మార్కెట్"],
+    "schools": ["school", "schools", "skool", "skools", "scool", "scools", "స్కూల్", "పాఠశాల", "బడి", "ಶಾಲೆ", "shaale", "shale", "pathashala", "patashala", "pathasala", "పాఠశాలలు", "ಶಾಲೆಗಳು"],
+    "tuition-preschools": ["school", "schools", "skool", "skools", "scool", "scools", "preschool", "tuition", "స్కూల్", "పాఠశాల", "బడి", "ಶಾಲೆ", "tuitions", "ట్యూషన్", "ಟ್ಯೂಷನ್"],
+    "colleges": ["college", "colleges", "కాలేజ్", "కళాశాల", "ಕಾಲೇಜು", "kalashala", "kalasala", "ಕಾಲೇಜ್"],
+    "salons": ["salon", "salons", "saloon", "saloons", "haircut", "barber", "barbers", "parlour", "సెలూన్", "క్షవరం", "ಸಲೂನ್", "kshavaram", "kshaura", "ಕ್ಷೌರ", "క్షౌరం"],
+    "auto-repair": ["mechanic", "mechanics", "మెకానిక్", "ಮೆಕ್ಯಾನಿಕ್", "garage", "puncture", "పంక్చర్", "ಪಂಕ್ಚರ್"],
     "bakeries": ["bakery", "bakeries", "బేకరీ", "ಬೇಕರಿ"],
-    "restaurants": ["restaurant", "restaurants", "hotel", "food", "tiffin", "tiffins", "భోజనం", "టిఫిన్", "ಹೋಟೆಲ್"],
+    "restaurants": ["restaurant", "restaurants", "hotel", "food", "tiffin", "tiffins", "భోజనం", "టిఫిన్", "ಹೋಟೆಲ್", "hotels", "bhojanam", "oota", "tindi", "హోటల్", "హోటళ్లు", "ರೆಸ್ಟೋರೆಂಟ್", "ಊಟ", "ತಿಂಡಿ"],
     "cafes-juice": ["juice", "cafe", "cafés", "tea", "జ్యూస్", "ಜ್ಯೂಸ್"],
-    "hospitals": ["clinic", "clinics", "hospital", "hospitals", "ఆసుపత్రి", "హాస్పిటల్", "ಆಸ್ಪತ್ರೆ"],
+    "hospitals": ["clinic", "clinics", "hospital", "hospitals", "ఆసుపత్రి", "హాస్పిటల్", "ಆಸ್ಪತ್ರೆ", "aspatri", "aspathri", "asupatri", "asupathri", "aspatre", "aaspatre", "asptre", "davakhana", "ఆస్పత్రి", "దవాఖానా", "క్లినిక్", "ಕ್ಲಿನಿಕ್", "ದವಾಖಾನೆ"],
     "apartments": ["apartment", "apartments", "flat", "flats", "అపార్ట్మెంట్", "ಅಪಾರ್ಟ್ಮೆಂಟ್"],
-    "fruit-veg-flowers": ["vegetables", "veggies", "fruits", "కూరగాయలు", "ತರಕಾರಿ"],
-    "stationery-gifts": ["stationery", "gifts", "గిఫ్ట్", "ಉಡುಗೊರೆ"]
+    "fruit-veg-flowers": ["vegetables", "veggies", "fruits", "కూరగాయలు", "ತರಕಾರಿ", "vegetable", "fruit", "flowers", "kuragayalu", "kooragayalu", "tarkari", "tarakari", "పండ్లు", "పూలు", "ಹಣ್ಣು", "ಹೂವು"],
+    "stationery-gifts": ["stationery", "gifts", "గిఫ్ట్", "ಉಡುಗೊರೆ", "gift"],
+    "places-of-worship": ["temple", "temples", "gudi", "devasthana", "devasthanam", "devalaya", "devalayam", "alayam", "గుడి", "గుడులు", "దేవాలయం", "దేవస్థానం", "ఆలయం", "ದೇವಸ್ಥಾನ", "ದೇವಾಲಯ", "ಗುಡಿ"]
   }
 }

@@ -516,6 +516,17 @@ mod tests {
         assert_eq!(to_latin("Shop 12"), "Shop 12");
     }
 
+    /// The server spells names the same way (backend/app/soundkey.py). One flat list of "text": "key".
+    #[test]
+    fn the_same_as_the_server() {
+        let raw = include_str!("../../../data/sound-examples.json");
+        let texts: Vec<&str> = raw.split('"').skip(1).step_by(2).collect();
+        assert!(texts.len() > 20 && texts.len() % 2 == 0);
+        for pair in texts.chunks(2) {
+            assert_eq!(key(pair[0]), pair[1], "{}", pair[0]);
+        }
+    }
+
     #[test]
     fn spellings_meet() {
         assert_eq!(key("Pattikonda"), key("పత్తికొండ"));

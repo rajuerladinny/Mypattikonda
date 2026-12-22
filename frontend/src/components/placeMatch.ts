@@ -19,7 +19,10 @@ function keywords(term: string) {
   for (const [phrase, key] of Object.entries(vocab.phrases)) {
     query = query.replaceAll(" " + phrase + " ", " " + key + " ");
   }
-  return words(query);
+  // "barber shop", "mandula dukanam": the word for shop says nothing once another word names the kind of place.
+  const found = words(query), known = Object.values(vocab.categories).flat();
+  const rest = found.some(w => known.includes(w)) ? found.filter(w => !vocab.shop.includes(w)) : found;
+  return rest.length ? rest : found;
 }
 
 function categories(word: string) {

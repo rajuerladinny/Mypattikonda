@@ -56,6 +56,9 @@ export function Privacy() {
       <p>{say("If you switch low data mode on or off, that choice is kept on your phone and sent with each page you open, so the page comes without photos. We don't store it.",
         "తక్కువ డేటా మోడ్‌ను ఆన్ లేదా ఆఫ్ చేస్తే, ఆ ఎంపిక మీ ఫోన్‌లో ఉంటుంది. మీరు తెరిచే ప్రతి పేజీతో పాటు అది మాకు వస్తుంది, అందుకే పేజీ ఫోటోలు లేకుండా వస్తుంది. మేము దాన్ని దాచుకోము.",
         "ಕಡಿಮೆ ಡೇಟಾ ಮೋಡ್ ಆನ್ ಅಥವಾ ಆಫ್ ಮಾಡಿದರೆ, ಆ ಆಯ್ಕೆ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ. ನೀವು ತೆರೆಯುವ ಪ್ರತಿ ಪುಟದೊಂದಿಗೆ ಅದು ನಮಗೆ ಬರುತ್ತದೆ, ಆದ್ದರಿಂದ ಪುಟ ಫೋಟೋಗಳಿಲ್ಲದೆ ಬರುತ್ತದೆ. ನಾವು ಅದನ್ನು ಉಳಿಸಿಕೊಳ್ಳುವುದಿಲ್ಲ.")}</p>
+      <p>{say("Your last few searches are kept on your phone, so you can tap them again. We don't get that list, and you can clear it from the search box.",
+        "మీ చివరి కొన్ని శోధనలు మళ్ళీ నొక్కడానికి వీలుగా మీ ఫోన్‌లోనే ఉంటాయి. ఆ జాబితా మాకు రాదు. శోధన పెట్టె నుండి దాన్ని తీసేయవచ్చు.",
+        "ನಿಮ್ಮ ಕೊನೆಯ ಕೆಲವು ಹುಡುಕಾಟಗಳು ಮತ್ತೆ ಒತ್ತಲು ಅನುಕೂಲವಾಗುವಂತೆ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. ಆ ಪಟ್ಟಿ ನಮಗೆ ಬರುವುದಿಲ್ಲ. ಹುಡುಕಾಟ ಪೆಟ್ಟಿಗೆಯಿಂದ ಅದನ್ನು ಅಳಿಸಬಹುದು.")}</p>
       <h2>{say("Delete what we keep about you", "మీ గురించి ఉంచినవి తొలగించండి", "ನಿಮ್ಮ ಬಗ್ಗೆ ಇಟ್ಟಿರುವುದನ್ನು ಅಳಿಸಿ")}</h2>
       <p>{say("Remove a post, stop alerts, make this phone forget your location, or ask us to delete everything under your phone number.",
         "పోస్ట్ తీసేయండి, అలర్ట్స్ ఆపండి, ఈ ఫోన్ మీ లొకేషన్ మర్చిపోయేలా చేయండి, లేదా మీ ఫోన్ నంబర్‌పై ఉన్నవన్నీ తొలగించమని అడగండి.",

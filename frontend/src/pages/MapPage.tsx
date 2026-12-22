@@ -169,7 +169,11 @@ function DirectoryMap({centre}: {centre?:Centre}) {
         : tr(`Within ${radius} km of the selected starting point`, `ಆಯ್ಕೆ ಮಾಡಿದ ಸ್ಥಳದಿಂದ ${radius} ಕಿಮೀ ಒಳಗೆ`);
   const needFar = Boolean(centre) && (radius > 3 || !!term || (start.id !== ANCHOR.id && hasPosition(start)));
   const far = useFarPlaces(needFar);
-  const moreComing = needFar && !farPlacesLoaded(); // the count under the map is not final yet
+  // The count under the map is final once the list has handed over its rows with the farther places in them. That happens
+  // in the list's own effect, just before this one, so both reach the next drawing together.
+  const [farIn, setFarIn] = useState(farPlacesLoaded);
+  useEffect(() => { if (farPlacesLoaded()) setFarIn(true); }, [far]);
+  const moreComing = needFar && !farIn;
   const positions = usePositions();
   // Refresh the filter and badges when a shop opens or closes while the list stays on screen.
   const [, setMinute] = useState(0);

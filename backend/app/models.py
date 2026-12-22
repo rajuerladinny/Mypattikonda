@@ -30,7 +30,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from .db import Base, LocationScoped, StateScoped
 
@@ -2428,6 +2428,15 @@ class AreaPlace(LocationScoped, Base):
     # Kept, not deleted, so an editor can restore it; the file sync never touches these.
     gone_on: Mapped[date | None] = mapped_column(Date)
     gone_by: Mapped[str | None] = mapped_column(String(10))  # residents or editor
+    # The name as it sounds (app/soundkey.py), for city search. Set with the name; bulk writes go through area_places.fill_keys.
+    name_key: Mapped[str | None] = mapped_column(Text)
+
+    @validates("name")
+    def _sound(self, _attr, name):
+        from .soundkey import key
+
+        self.name_key = key(name or "")
+        return name
 
 
 class AreaName(LocationScoped, Base):

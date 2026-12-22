@@ -155,3 +155,60 @@ def test_alias_scope_and_publication(db):
             stmt = services.public_places_query().where(services.search_condition(term))
             assert [row.slug for row in db.scalars(stmt).unique()] == (
                 ["value-published"] if slug == "bengaluru" else [])
+
+
+@pytest.mark.parametrize("slug", ["bengaluru", "hyderabad", "vijayawada", "visakhapatnam"])
+def test_names_that_sound_alike(db, slug):
+    with locations.using(replace(locations.get(slug), status="published")):
+        add(db, "near", 12, name="Apollo Pharmacy", category="pharmacies")
+        add(db, "far", 12.03, name="Apollo Pharmacy", category="pharmacies")
+        add(db, "other", 12, name="Appollinaire Books", category="stationery-gifts")
+        add(db, "ratna", 12, name="Ratnadeep", category="kirana")
+
+        def hits(q, **kw):
+            return city_search.search(db, city_search.CityQuery(q=q, lat=12, lon=77, **kw))
+
+        def ids(q, **kw):
+            return [r["id"] for r in hits(q, **kw)]
+
+        for q in ("apolo pharmacy", "అపోలో ఫార్మసీ", "ಅಪೋಲೋ ಮೆಡಿಕಲ್", "appolo medicalshop", "అపోలో మందుల షాపు"):
+            assert ids(q) == ["near", "far"], q
+            assert all(r["similar"] for r in hits(q))
+        assert ids("రత్నదీప్") == ids("ratnadip") == ["ratna"]
+        # Spelled right: only what matches, with no "similar" note, and the same place as the nearby list.
+        assert ids("apollo") == ["near", "far"] and "similar" not in hits("apollo")[0]
+        same = [r for r in area_places.nearby(db, 12, 77, 1000) if r["name"] == "Apollo Pharmacy"]
+        assert [r["id"] for r in same] == ids("అపోలో ఫార్మసీ", km=1) == ["near"]
+        assert ids("అపోలో ఫార్మసీ", km=5) == ["near", "far"]  # wider brings the second branch
+        assert ids("xx") == ids("zzzyx") == ids("%_") == []
+    with locations.using(replace(locations.get(slug), status="draft")):
+        assert city_search.search(db, city_search.CityQuery(q="apolo")) == []
+
+
+@pytest.mark.parametrize("q,category", [
+    ("mandula dukanam", "pharmacies"), ("medicalshop", "pharmacies"), ("where can i buy medicines", "pharmacies"), ("aspatri", "hospitals"),
+    ("ದವಾಖಾನೆ", "hospitals"), ("dinasi angadi", "kirana"), ("shaale", "schools"), ("barber shop", "salons"), ("హోటల్", "restaurants"),
+    ("గుడి", "places-of-worship"), ("i want haircut", "salons")])
+def test_everyday_words(db, q, category):
+    with locations.using(replace(locations.get("hyderabad"), status="published")):
+        for c in area_places.CATEGORY_LABELS:
+            add(db, c, 12, name="Blue", category=c)
+        found = [r["id"] for r in city_search.search(db, city_search.CityQuery(q=q))]
+        assert category in found and len(found) <= 2, found  # schools also shows preschools
+
+
+def test_names_are_spelled_by_sound_at_start_up(db):
+    from sqlalchemy import select, update
+
+    with locations.using(locations.get("hyderabad")):
+        add(db, "blue", 12, name="అపోలో")
+        row = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == "blue"))
+        assert row.name_key == "apolo"
+        row.name = "Ratnadeep"
+        assert row.name_key == "ratnadip"
+        db.flush()
+        db.execute(update(AreaPlace).where(AreaPlace.ref_id == "blue").values(name_key=None))  # as after a bulk write
+        area_places.fill_keys(db)
+        db.refresh(row)
+        assert row.name_key == "ratnadip"
+        assert area_places.fill_keys(db) == 0
