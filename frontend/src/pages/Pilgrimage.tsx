@@ -14,6 +14,7 @@ type Guide = {
   path?: string;
   action?: Label;
   nearby?: string;
+  state?: string;
 };
 const district = "https://nandyal.ap.gov.in/places-of-interest/";
 const guides: Guide[] = [
@@ -29,6 +30,18 @@ const guides: Guide[] = [
     action: ["Stops via Pattikonda", "పత్తికొండ మీదుగా ప్రయాణం", "ಪತ್ತಿಕೊಂಡ ಮಾರ್ಗದ ನಿಲ್ದಾಣಗಳು"] },
   { name: ["Yaganti", "యాగంటి", "ಯಾಗಂಟಿ"],
     shrine: ["Sri Uma Maheswara Swamy Temple", "శ్రీ ఉమామహేశ్వర స్వామి ఆలయం", "ಶ್ರೀ ಉಮಾಮಹೇಶ್ವರ ಸ್ವಾಮಿ ದೇವಸ್ಥಾನ"], source: district },
+  { name: ["Mahanandi", "మహానంది", "ಮಹಾನಂದಿ"],
+    shrine: ["Sri Mahanandeeswara Swamy Temple", "శ్రీ మహానందీశ్వర స్వామి ఆలయం", "ಶ್ರೀ ಮಹಾನಂದೀಶ್ವರ ಸ್ವಾಮಿ ದೇವಸ್ಥಾನ"], source: "https://tms.ap.gov.in/MSMHND/cnt/index" },
+  { name: ["Ahobilam", "అహోబిలం", "ಅಹೋಬಿಲಂ"],
+    shrine: ["Sri Lakshmi Narasimha Swamy Temple", "శ్రీ లక్ష్మీ నరసింహ స్వామి ఆలయం", "ಶ್ರೀ ಲಕ್ಷ್ಮೀ ನರಸಿಂಹ ಸ್ವಾಮಿ ದೇವಸ್ಥಾನ"], source: "https://tms.ap.gov.in/LNAHBM/cnt/about-temple" },
+  { name: ["Lepakshi", "లేపాక్షి", "ಲೇಪಾಕ್ಷಿ"],
+    shrine: ["Veerabhadra Temple", "వీరభద్ర స్వామి ఆలయం", "ವೀರಭದ್ರ ದೇವಸ್ಥಾನ"], source: "https://www.incredibleindia.gov.in/en/andhra-pradesh/anantapur/lepakshi-temple" },
+  { name: ["Kanipakam", "కాణిపాకం", "ಕಾಣಿಪಾಕಂ"],
+    shrine: ["Sri Varasiddhi Vinayaka Swamy Temple", "శ్రీ వరసిద్ధి వినాయక స్వామి ఆలయం", "ಶ್ರೀ ವರಸಿದ್ಧಿ ವಿನಾಯಕ ಸ್ವಾಮಿ ದೇವಸ್ಥಾನ"], source: "https://tms.ap.gov.in/VVSKPK/cnt/index" },
+  { name: ["Srikalahasti", "శ్రీకాళహస్తి", "ಶ್ರೀಕಾಳಹಸ್ತಿ"],
+    shrine: ["Sri Kalahasteeswara Swamy Temple", "శ్రీ కాళహస్తీశ్వర స్వామి ఆలయం", "ಶ್ರೀ ಕಾಳಹಸ್ತೀಶ್ವರ ಸ್ವಾಮಿ ದೇವಸ್ಥಾನ"], source: "https://tms.ap.gov.in/SRIKHT/cnt/about-temple" },
+  { name: ["Arunachalam", "అరుణాచలం", "ಅರುಣಾಚಲಂ"],
+    shrine: ["Arunachaleswarar Temple, Tiruvannamalai", "అరుణాచలేశ్వర ఆలయం, తిరువణ్ణామలై", "ಅರುಣಾಚಲೇಶ್ವರ ದೇವಸ್ಥಾನ, ತಿರುವಣ್ಣಾಮಲೈ"], source: "https://annamalaiyar.hrce.tn.gov.in/", state: "Tamil Nadu" },
 ];
 
 export function Pilgrimage() {
@@ -61,7 +74,7 @@ export function Pilgrimage() {
         {g.nearby && <Link className="py-2 font-bold" to={g.nearby}>{tr(nearbyTitle)} →</Link>}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-3 text-sm">
           <a className="inline-flex items-center gap-1 py-3" href={g.source}>{tr(["Official information", "అధికారిక సమాచారం", "ಅಧಿಕೃತ ಮಾಹಿತಿ"])} <ActionIcon name="external" /></a>
-          <MapLink query={g.shrine[0] + ", " + g.name[0] + ", Andhra Pradesh"} />
+          <MapLink query={g.shrine[0] + ", " + g.name[0] + ", " + (g.state ?? "Andhra Pradesh")} />
         </div>
       </article>)}
     </div>

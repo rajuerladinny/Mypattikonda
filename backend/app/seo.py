@@ -275,7 +275,7 @@ PAGES.update({
     "instagram": ("Pattikonda on Instagram", "ఇన్‌స్టాగ్రామ్‌లో పత్తికొండ",
                   "Photos and reels about Pattikonda from people in town, picked by our editors. Send us a post you liked.",
                   "ఊరి వాళ్లు పెట్టిన పత్తికొండ ఫోటోలు, రీల్స్ — మా ఎడిటర్లు ఎంచుకున్నవి. మీకు నచ్చిన పోస్ట్ మాకు పంపండి."),
-    "temple-trip": ("Plan a temple trip: Tirumala, Srisailam, Mantralayam, Yaganti", "ఆలయ యాత్ర ప్లాన్: తిరుమల, శ్రీశైలం, మంత్రాలయం, యాగంటి",
+    "temple-trip": ("Plan a temple trip: Tirumala, Srisailam, Arunachalam and more", "ఆలయ యాత్ర ప్లాన్: తిరుమల, శ్రీశైలం, అరుణాచలం, మరిన్ని",
                     "Plan a family temple trip from town: distance, darshan hours, weather, official booking sites and your own cost estimate.",
                     "ఊరి నుంచి కుటుంబంతో ఆలయ యాత్ర: దూరం, దర్శన సమయాలు, వాతావరణం, అధికారిక బుకింగ్ సైట్లు, మీ సొంత ఖర్చు అంచనా."),
     "shopping-list": ("Shopping list", "కొనుగోలు జాబితా", "Your shopping list, kept on your phone, with prices from shops that list them here.",

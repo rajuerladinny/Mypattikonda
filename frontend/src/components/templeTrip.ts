@@ -2,7 +2,7 @@
 
 export type Opening = { days: number[]; opens: string; closes: string };
 export type Plan = { temple: string; date: string; days: number; by: "car" | "bus"; at: string };
-export const TEMPLES = ["tirumala", "srisailam", "mantralayam", "yaganti"] as const;
+export const TEMPLES = ["tirumala", "srisailam", "mantralayam", "yaganti", "mahanandi", "ahobilam", "lepakshi", "kanipakam", "srikalahasti", "arunachalam"] as const;
 const ROAD = 1.3; // roads run longer than the straight line
 const FAST = 60, SLOW = 40; // km an hour, stops not counted
 const DAY = 86_400_000;

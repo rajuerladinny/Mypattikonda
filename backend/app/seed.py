@@ -484,7 +484,12 @@ def _seed_timings(db: Session) -> None:
     """Fill in researched opening hours, but never overwrite hours an editor has already set."""
     for slug, t in TIMINGS.items():
         place = db.scalar(select(Place).where(Place.slug == slug))
-        if place is None or place.opening_hours:
+        if place is None:
+            continue
+        # The same hours, now found on the temple's own site: only the source changes, and only on hours nobody edited.
+        same_hours = (place.opening_hours == parse_spec(t["spec"]) and "replaces" in t
+                      and ((place.travel or {}).get("timings_source") or {}).get("url") == t["replaces"])
+        if place.opening_hours and not same_hours:
             continue
         place.opening_hours = parse_spec(t["spec"])
         if t.get("rows"):
@@ -492,7 +497,7 @@ def _seed_timings(db: Session) -> None:
         if t.get("phone") and not place.phone:
             place.phone = t["phone"]
         travel = dict(place.travel or {})
-        travel.update({"timings_source": t["source"], "timings_checked": TIMINGS_CHECKED,
+        travel.update({"timings_source": t["source"], "timings_checked": t.get("checked", TIMINGS_CHECKED),
                        "timings_official": bool(t.get("official"))})
         if t.get("note_en"):
             travel["timings_note_en"], travel["timings_note_te"] = t["note_en"], t.get("note_te")

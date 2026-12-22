@@ -23,7 +23,9 @@ from ..visit_content import DESTINATIONS, TIMINGS, TIMINGS_CHECKED
 router = APIRouter(prefix="/api", tags=["temple-plan"])
 VISIT = {d["slug"]: d for d in DESTINATIONS}
 
-# "rooms": the temple's own booking site, only when one is known. "notes" are shown on every plan.
+# "rooms": an official page about rooms, only when one is known. "notes" are shown on every plan.
+# "timings": hours for a temple whose town listing has none; "by" says whose page they come from.
+# srikalahasthitemple.com, which Wikipedia gives as official, reads like a travel guide now: not linked.
 TEMPLES: dict[str, dict] = {
     "tirumala": dict(
         name=("Tirumala", "తిరుమల", "ತಿರುಮಲ"), lat=13.6833, lng=79.3474, page="/tirumala",
@@ -49,6 +51,44 @@ TEMPLES: dict[str, dict] = {
         name=("Yaganti", "యాగంటి", "ಯಾಗಂಟಿ"), page="/visit/yaganti",
         official="https://nandyal.ap.gov.in/places-of-interest/", rooms=None,
         notes=[("Some caves are reached by steep steps.", "కొన్ని గుహలకు నిటారు మెట్లు ఉన్నాయి.", "ಕೆಲವು ಗುಹೆಗಳಿಗೆ ಕಡಿದಾದ ಮೆಟ್ಟಿಲುಗಳಿವೆ.")]),
+    "mahanandi": dict(
+        name=("Mahanandi", "మహానంది", "ಮಹಾನಂದಿ"), page="/visit/mahanandi",
+        official="https://tms.ap.gov.in/MSMHND/cnt/index", rooms=None, phone="08514 234726", notes=[]),
+    "ahobilam": dict(
+        name=("Ahobilam", "అహోబిలం", "ಅಹೋಬಿಲಂ"), page="/visit/ahobilam",
+        official="https://tms.ap.gov.in/LNAHBM/cnt/about-temple", rooms="https://ahobilamutt.org/visit-ahobilam/",
+        notes=[("Upper Ahobilam closes an hour before Lower Ahobilam. The nine Narasimha shrines are spread through the forest, and some are reached only on foot: allow a day or more to see them all.",
+                "ఎగువ అహోబిలం, దిగువ అహోబిలం కంటే గంట ముందే మూస్తారు. తొమ్మిది నరసింహ క్షేత్రాలు అడవిలో విస్తరించి ఉన్నాయి, కొన్నింటికి నడిచే వెళ్లాలి: అన్నీ చూడటానికి ఒక రోజు లేదా ఎక్కువ కేటాయించండి.",
+                "ಮೇಲಿನ ಅಹೋಬಿಲಂ, ಕೆಳಗಿನ ಅಹೋಬಿಲಂಗಿಂತ ಒಂದು ಗಂಟೆ ಮೊದಲೇ ಮುಚ್ಚುತ್ತದೆ. ಒಂಬತ್ತು ನರಸಿಂಹ ಕ್ಷೇತ್ರಗಳು ಕಾಡಿನಲ್ಲಿ ಹರಡಿವೆ, ಕೆಲವಕ್ಕೆ ನಡೆದೇ ಹೋಗಬೇಕು: ಎಲ್ಲವನ್ನೂ ನೋಡಲು ಒಂದು ದಿನ ಅಥವಾ ಹೆಚ್ಚು ಬೇಕು.")]),
+    "lepakshi": dict(
+        name=("Lepakshi", "లేపాక్షి", "ಲೇಪಾಕ್ಷಿ"), lat=13.8018, lng=77.6095, page="/visit/lepakshi",
+        official="https://www.incredibleindia.gov.in/en/andhra-pradesh/anantapur/lepakshi-temple", rooms=None,
+        timings=dict(spec="Daily 06:00-18:00", by="tourism", checked="2026-12-22",
+                     title="Incredible India (Government of India)", url="https://www.incredibleindia.gov.in/en/andhra-pradesh/anantapur/lepakshi-temple"),
+        notes=[("Some travel guides say the temple shuts for a few hours in the afternoon. Going in the morning is safer.",
+                "మధ్యాహ్నం కొన్ని గంటలు ఆలయం మూస్తారని కొన్ని ట్రావెల్ గైడ్‌లు చెబుతున్నాయి. ఉదయం వెళ్లడం మంచిది.",
+                "ಮಧ್ಯಾಹ್ನ ಕೆಲವು ಗಂಟೆ ದೇವಸ್ಥಾನ ಮುಚ್ಚುತ್ತದೆ ಎಂದು ಕೆಲವು ಪ್ರವಾಸ ಮಾರ್ಗದರ್ಶಿಗಳು ಹೇಳುತ್ತವೆ. ಬೆಳಿಗ್ಗೆ ಹೋಗುವುದು ಒಳ್ಳೆಯದು.")]),
+    # Kanipakam and Srikalahasti: the only official hours found are from 2021, and guides disagree. None are shown.
+    "kanipakam": dict(
+        name=("Kanipakam", "కాణిపాకం", "ಕಾಣಿಪಾಕಂ"), lat=13.2770, lng=79.0336, page=None,
+        official="https://tms.ap.gov.in/VVSKPK/cnt/index", rooms="https://tms.ap.gov.in/VVSKPK/cnt/index", notes=[]),
+    "srikalahasti": dict(
+        name=("Srikalahasti", "శ్రీకాళహస్తి", "ಶ್ರೀಕಾಳಹಸ್ತಿ"), lat=13.7494, lng=79.6983, page=None,
+        official="https://tms.ap.gov.in/SRIKHT/cnt/about-temple", rooms=None, phone="08578 222240",
+        notes=[("Coming for the Rahu-Ketu puja? Ask the temple for that day's puja times before you set out.",
+                "రాహు-కేతు పూజ కోసం వెళ్తున్నారా? బయలుదేరే ముందు ఆ రోజు పూజ సమయాలను ఆలయాన్ని అడగండి.",
+                "ರಾಹು-ಕೇತು ಪೂಜೆಗೆ ಹೋಗುತ್ತಿದ್ದೀರಾ? ಹೊರಡುವ ಮುನ್ನ ಆ ದಿನದ ಪೂಜೆಯ ಸಮಯವನ್ನು ದೇವಸ್ಥಾನದಲ್ಲಿ ಕೇಳಿ.")]),
+    "arunachalam": dict(
+        name=("Arunachalam (Tiruvannamalai)", "అరుణాచలం (తిరువణ్ణామలై)", "ಅರುಣಾಚಲಂ (ತಿರುವಣ್ಣಾಮಲೈ)"), lat=12.2316, lng=79.0672, page=None,
+        official="https://annamalaiyar.hrce.tn.gov.in/", rooms=None, phone="04175 252438",
+        timings=dict(spec="Daily 05:30-20:00", by="temple", checked="2026-12-22",
+                     title="Arunachaleswarar Temple (official site)", url="https://annamalaiyar.hrce.tn.gov.in/"),
+        notes=[("Entry can stop by 7:30 pm on weekends, full-moon days, holidays and busy days. The temple's own pages differ a little on closing time.",
+                "శని, ఆదివారాలు, పౌర్ణమి, సెలవులు, రద్దీ రోజుల్లో రాత్రి 7:30కే ప్రవేశం ఆపవచ్చు. మూసే సమయం ఆలయ పేజీల్లోనే కొంచెం తేడాగా ఉంది.",
+                "ಶನಿವಾರ, ಭಾನುವಾರ, ಹುಣ್ಣಿಮೆ, ರಜೆ ಮತ್ತು ಜನದಟ್ಟಣೆಯ ದಿನಗಳಲ್ಲಿ ರಾತ್ರಿ 7:30ಕ್ಕೇ ಪ್ರವೇಶ ನಿಲ್ಲಬಹುದು. ಮುಚ್ಚುವ ಸಮಯ ದೇವಸ್ಥಾನದ ಪುಟಗಳಲ್ಲೇ ಸ್ವಲ್ಪ ಬೇರೆ ಇದೆ."),
+               ("Giri pradakshina, the walk around the hill, is about 14 km and usually done barefoot. Full-moon days draw very large crowds.",
+                "గిరి ప్రదక్షిణ సుమారు 14 కి.మీ, సాధారణంగా చెప్పులు లేకుండా నడుస్తారు. పౌర్ణమి రోజుల్లో చాలా ఎక్కువ రద్దీ ఉంటుంది.",
+                "ಗಿರಿ ಪ್ರದಕ್ಷಿಣೆ ಸುಮಾರು 14 ಕಿ.ಮೀ, ಸಾಮಾನ್ಯವಾಗಿ ಬರಿಗಾಲಿನಲ್ಲಿ ನಡೆಯುತ್ತಾರೆ. ಹುಣ್ಣಿಮೆಯಂದು ತುಂಬಾ ಜನದಟ್ಟಣೆ ಇರುತ್ತದೆ.")]),
 }
 
 
@@ -62,6 +102,12 @@ def open_windows(t: dict, today: date) -> list[dict]:
             for w in t.get("windows", []) if w["last"] >= today]
 
 
+def _built_in(spec: str, rows: list | None, title: str, url: str, checked: str, by: str) -> dict:
+    rules = hours.parse_spec(spec)
+    return {"rules": rules, "rows": rows or hours.display_rows(rules), "source": title, "url": url, "checked": checked,
+            "official": by == "temple", "tourism": by == "tourism"}
+
+
 def _timings(slug: str, place: Place | None) -> dict | None:
     """The town's own listing first (an editor may have corrected it), else the list the site was built with."""
     if place is not None and place.opening_hours:
@@ -69,13 +115,13 @@ def _timings(slug: str, place: Place | None) -> dict | None:
         src = tr.get("timings_source") or {}
         return {"rules": place.opening_hours, "rows": place.hours or hours.display_rows(place.opening_hours),
                 "source": src.get("title"), "url": src.get("url"), "checked": tr.get("timings_checked"),
-                "official": bool(tr.get("timings_official"))}
+                "official": bool(tr.get("timings_official")), "tourism": False}
     if place is None and slug in TIMINGS:
         t = TIMINGS[slug]
-        rules = hours.parse_spec(t["spec"])
-        return {"rules": rules, "rows": hours.display_rows(rules), "source": t["source"]["title"], "url": t["source"]["url"],
-                "checked": TIMINGS_CHECKED, "official": bool(t.get("official"))}
-    return None
+        return _built_in(t["spec"], t.get("rows"), t["source"]["title"], t["source"]["url"], t.get("checked", TIMINGS_CHECKED),
+                         "temple" if t.get("official") else "guide")
+    own = TEMPLES[slug].get("timings")
+    return _built_in(own["spec"], None, own["title"], own["url"], own["checked"], own["by"]) if own else None
 
 
 @router.get("/temple-plan/{slug}")
@@ -95,7 +141,7 @@ def temple_plan(slug: str, response: Response, db: Session = Depends(get_db)):
         "slug": slug, "name": _l(t["name"]), "page": t["page"] if slug == "tirumala" or place is not None else None,
         "km": svc.town_km(spot), "road_km": (place.travel or {}).get("road_km") if place is not None else None,
         "buses": svc.buses_to(spot, svc._bus_ends(db)),
-        "timings": _timings(slug, place), "official": t["official"], "rooms": t["rooms"],
+        "timings": _timings(slug, place), "official": t["official"], "rooms": t["rooms"], "phone": t.get("phone"),
         "notes": [_l(n) for n in t["notes"]], "windows": open_windows(t, today.date()),
         "weather": {"days": [d for d in forecast["days"] if d["date"] >= today.date().isoformat()], "stale": forecast["stale"],
                     "attribution": weather.ATTRIBUTION} if forecast else None,

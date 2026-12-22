@@ -1262,15 +1262,25 @@ Telugu cities:
 - These alerts are separate from the town's alerts, so nobody has to take those as well. They use the push system the site already has: no new service or cost. Migration 0094.
 - [ ] After release: try all three on real phones, including an iPhone (alerts there need the site added to the Home Screen).
 
-## 22 December 2026 · M9, part 1: plan a temple trip (in review)
+## 22 December 2026 · M9, part 1: plan a temple trip (released)
 
 - `/temple-trip`, linked from the Pilgrimage page: choose Tirumala, Srisailam, Mantralayam or Yaganti, a date, one to three days, car or bus. It shows distance and a range of driving time, when you may arrive against the darshan hours, weather for those days, official booking sites, and tips for children, older people and anyone who finds steps hard.
 - Unknowns are stated: no checked bus, no forecast yet, no official room site for Yaganti, no checked details on ramps. Driving times are our estimate at 40–60 km an hour and labelled so.
 - Costs use only the family's own figures, with the date they were last changed. They and the family's needs stay on the phone. The shared link carries the temple, dates and travel only.
 - The Vaikunta Ekadasi notice ends at midnight in India after 29 December, in the API and on the page. Tests cover both sides of midnight.
 - [ ] The Mantralayam, Srisailam and Endowments Department sites are blocked from the build machine. Open each "Official site" link on a phone before release and confirm it leads to room booking.
-- [ ] Next: the other six temples after their sources are checked, and a native check of the Telugu and Kannada text.
+- [x] The other six temples: see part 2.
+- [ ] A native check of the Telugu and Kannada text.
 
-## 22 December 2026 · Home shortcuts: an empty section no longer takes up a choice (in review)
+## 22 December 2026 · Home shortcuts: an empty section no longer takes up a choice (released)
 
 - Opening "Customise" before the page knew which sections have content could pick one that then disappeared. The count said "4 / 4" with fewer shown, and no other could be added. Choices are now counted from what is on offer.
+
+## 22 December 2026 · M9, part 2: six more temples (in review)
+
+- The trip planner and the Pilgrimage page now also cover Mahanandi, Ahobilam, Lepakshi, Kanipakam, Srikalahasti and Arunachalam (Tiruvannamalai).
+- Hours say whose page they come from. Ahobilam: the Endowments Department's temple page (it replaces a travel guide as the source; the hours are the same). Arunachalam: the temple's page on the Tamil Nadu HR&CE site, using the earlier of its two closing times. Lepakshi: Incredible India, marked as a tourism site. Mahanandi: still travel guides, and marked so.
+- Kanipakam and Srikalahasti show no hours: the only official ones found date from 2021 and guides disagree. The page links to the official site, and gives Srikalahasti's office number.
+- srikalahasthitemple.com is not linked. Wikipedia lists it as official, but it now reads like a travel guide.
+- Positions are from Wikipedia and OpenStreetMap. The official pages are blocked from the build machine and were read through web search extracts.
+- [ ] Open the six official links and call one office number from a phone before release.
