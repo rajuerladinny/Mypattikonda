@@ -788,9 +788,10 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const lang: Lang = pref === "en" ? "en" : local;
   const city = town.kind === "city";
   useEffect(() => {
-    // Kannada letters only for Kannada towns, so Telugu towns never download the font.
-    if (local === "kn") void import("@fontsource-variable/noto-sans-kannada");
-  }, [local]);
+    // The letters' font only while reading in that language (see fonts/telugu.css).
+    if (lang === "kn") void import("./fonts/kannada.css");
+    else if (lang === "te") void import("./fonts/telugu.css");
+  }, [lang]);
   const kannadaTown = town.second_lang === "kn";
   const withTown = useCallback((raw: string) => {
     let text = raw.includes("{town")

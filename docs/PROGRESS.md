@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M11, part 1 · Tools for shop owners. M8 waits for its first real shop. M11, part 2 · Plans and prices is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M12 · Insights and new cities. M8 waits for its first real shop. M13, part 1 · Lighter pages is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -26,8 +26,8 @@
 | Phase | Planned work |
 | --- | --- |
 | Location and commerce | **M7** Interactive map and route planning (released) · **M8** Local stock, comparable prices and reservations (released; needs a first shop) · **M9** Travel and pilgrimage itineraries (released) |
-| Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (in progress) · **M12** Aggregate insights and city onboarding |
-| Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
+| Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (released; needs 10 price answers) · **M12** Aggregate insights and city onboarding (released; needs native speakers) |
+| Quality and distribution | **M13** Performance budgets and low-data mode (in progress) · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
 
 ## Historical notes
 
@@ -1173,7 +1173,7 @@ Telugu cities:
 - The heading, browser title and coverage line now follow the starting point. A phone position uses an approximate nearby locality or a neutral fallback. The original pilot label belongs to the default starting point.
 - Phone tests use synthetic areas to cover GPS, saved area selection, radius changes, reload, reset and Kannada fallback. Check the PR for CI results. Live GPS at the reported site remains unverified.
 
-## 22 December 2026 · M6 Area updates (in review)
+## 22 December 2026 · M6 Area updates (released)
 
 - `/updates` puts outages, road changes, notices, clinic tokens, events (next 7 days) and residents' lost, found and notice posts in one feed. Each shows its source and end time. Items leave when they end, also while the page is open.
 - A notice with no end time leaves the feed after 2 days (power, water) or 14 days (road, health, general), and the page says so. It stays on the Notices page.
@@ -1184,7 +1184,7 @@ Telugu cities:
 - Bengaluru's live traffic feed is not merged in; it stays on the Notices page until its provider's terms are checked. Events do not send alerts on their own yet.
 - Found while reviewing: the outage alarm is set for every 10 minutes, but GitHub ran it only twice on schedule between 21 December 11:47 and 22 December 03:41 UTC. See the outage alarm section below.
 
-## 22 December 2026 · "Is it just me?" and "Power is back" (in review)
+## 22 December 2026 · "Is it just me?" and "Power is back" (released)
 
 - Power and water notices on `/updates` have two buttons: mine is out too, and it's back. The card shows how many said each in the last 12 hours. One answer per phone; it can be changed or taken back.
 - When the last three answers all say it's back, from at least two connections, the card says so, stays 2 hours and then leaves the feed. One "still out" reopens it. A second notice of the same cut goes with it; a cut that starts later is listed and alerted as new.
@@ -1360,7 +1360,7 @@ Telugu cities:
 - Migration `0099` adds the `area_names` table.
 - [ ] A native Telugu speaker checks Hyderabad (211 areas with a page), Visakhapatnam (62) and Vijayawada (28); a Kannada speaker checks Bengaluru.
 
-## 22 December 2026 · M12, part 2: how each city is doing (in review)
+## 22 December 2026 · M12, part 2: how each city is doing (released, PR #305)
 
 - **How it is doing** (Admin → Stats, for every town and city): visitors each week, searches that found nothing, most wanted searches and kinds of places, and the areas people open. Each number is compared with the same time before.
 - **Small numbers stay hidden.** A search is shown only when it was asked at least 5 times on two different days. A change needs a big enough number on both sides.
@@ -1368,3 +1368,26 @@ Telugu cities:
 - **Counting fixed.** A search is now "not found" only when the directory, the city's place list and the bus routes all found nothing. Before, only the directory counted, so a city search with many results could be listed as not found. "Open now" no longer counts the same search again every minute.
 - Phone numbers and e-mail addresses typed into search are no longer kept. Area pages are counted from this release.
 - Searches counted before this release keep the old fault until they are 28 days old; the report looks each one up again and marks it "found now".
+
+## 22 December 2026 · M13, part 1: lighter pages (in review)
+
+First visit on a phone-size screen, 1.6 Mbit/s, 150 ms, processor slowed 4 times. One run each on a test machine, so times vary by a few tenths of a second; sizes hardly change. "Main picture" is when the largest thing on screen appears.
+
+| Page | Data before | Data after | Main picture before | after |
+| --- | --- | --- | --- | --- |
+| Town home | 608 KB | 386 KB | 4.6 s | 3.4 s |
+| Bengaluru home | 802 KB | 503 KB | 5.6 s | 4.1 s |
+| Hyderabad home | 709 KB | 430 KB | 1.6 s | 1.4 s |
+| A Hyderabad area | 672 KB | 394 KB | 2.0 s | 1.4 s |
+| Kodigehalli page | 743 KB | 526 KB | 5.1 s | 4.1 s |
+| Map | 746 KB | 489 KB | 1.6 s | 1.4 s |
+| Market prices | 496 KB | 321 KB | 1.6 s | 1.6 s |
+| Search | 509 KB | 300 KB | 2.9 s | 2.6 s |
+
+- Repeat visits already used 0 to 1 KB, and still do.
+- **Fonts.** The Telugu and Kannada fonts (122 and 88 KB) came with English pages too, for the few words in the header. They now load only when the site is read in that language, at about half the size (`scripts/trim_fonts.py`). English pages show those words in the phone's own font.
+- **Kodigehalli lists** no longer load in other cities. In Bengaluru they arrive before a page that needs them (`areaStore.ts`).
+- **Photos.** The home banner loads one photo, then the next shortly before its turn. Phones get the 960-pixel photo, not the 1600-pixel one. The tomato market picture is 72 KB instead of 120 KB.
+- **Compression.** Scripts and styles are compressed once when the site is built, not again for each visitor. This saves the server work too.
+- **Limits.** `e2e/page-weight.spec.ts` fails a change that makes a first visit too heavy, brings the lists or fonts back where they don't belong, or makes five common answers slow (400 ms).
+- [ ] Part 2: a low-data mode.

@@ -8,4 +8,6 @@ Not covered by that license:
   licenses (CC BY-SA 4.0, CC BY-SA 3.0, CC BY 4.0, CC0 or public domain). The photographer, license
   and source page of each photo are listed in frontend/public/assets/photos/photos.json; keep that
   credit wherever a photo is shown.
+- The fonts in frontend/src/fonts/ (DM Sans, Noto Sans Telugu, Noto Sans Kannada) are under the SIL Open
+  Font License 1.1; each licence is beside them. They were cut down to weights 400 to 700.
 - Fonts and other third-party packages keep their own licenses, listed in each package.

@@ -1,0 +1,10 @@
+/* Noto Sans Kannada, its own letters only, weights 400 to 700 (scripts/trim_fonts.py). Loaded only while the site is read in
+   this language (LangProvider): phones already have these letters for the few words shown on English pages. */
+@font-face {
+  font-family: 'Noto Sans Kannada Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url(./noto-sans-kannada-400-700.woff2) format('woff2-variations');
+  unicode-range: U+0951-0952,U+0964-0965,U+0C80-0CF3,U+1CD0,U+1CD2-1CD3,U+1CDA,U+1CF2,U+1CF4,U+200C-200D,U+25CC,U+A830-A835;
+}

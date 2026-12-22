@@ -1,4 +1,4 @@
-import details from "../../../data/places/details/kodigehalli.json" with { type: "json" };
+import { filled } from "./areaStore";
 import { openLabel } from "./openingHours";
 
 /* Opening hours, phone numbers and food details for Kodigehalli places, from OpenStreetMap and Overture Maps only
@@ -7,7 +7,7 @@ import { openLabel } from "./openingHours";
 
 export type Diet = "veg" | "both" | "veg-options" | "non-veg";
 type Detail = { hours?: string; phone?: string; src?: "osm" | "overture"; diet?: Diet; food?: string[]; fsrc?: string };
-const ALL = details as Record<string, Detail>;
+const ALL = filled().details as Record<string, Detail>;
 
 export const phoneOf = (id: string): string | undefined => ALL[id]?.phone;
 export const hoursOf = (id: string): string | undefined => ALL[id]?.hours;

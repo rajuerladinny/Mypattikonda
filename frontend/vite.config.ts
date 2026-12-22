@@ -1,3 +1,7 @@
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { brotliCompress } from "node:zlib";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -24,12 +28,6 @@ const isNear = (p: { band: number; category: string }) => p.band <= NEAR_M || p.
 const slimAreaLists: Plugin = {
   name: "slim-area-lists",
   enforce: "pre",
-  async resolveId(source, importer, options) {
-    // areaData.ts imports the plain file (so Node and the tests read every place); the site gets the near half.
-    if (!importer || !/[\\/]areaData\.ts$/.test(importer) || !/[\\/]data[\\/]places[\\/][^\\/?]+\.json$/.test(source)) return null;
-    const found = await this.resolve(source, importer, { ...options, skipSelf: true });
-    return found && { ...found, id: found.id + "?near" };
-  },
   transform(code, id) {
     const m = /[\\/]data[\\/]places[\\/][^\\/?]+\.json(?:\?(near|far))?$/.exec(id);
     if (!m) return null;
@@ -46,14 +44,28 @@ const slimAreaLists: Plugin = {
   },
 };
 
+/** Each script and style is compressed once, at the strongest setting, and served as it is (backend/app/main.py).
+ *  Smaller than compressing on every request, and no work for the server. */
+const compressed: Plugin = {
+  name: "compressed-assets",
+  apply: "build",
+  async writeBundle({ dir }) {
+    const assets = join(dir!, "assets"), pack = promisify(brotliCompress);
+    const files = (await readdir(assets)).filter((f) => /\.(js|css|wasm)$/.test(f));
+    await Promise.all(files.map(async (f) => writeFile(join(assets, f + ".br"), await pack(await readFile(join(assets, f))))));
+  },
+};
+
 export default defineConfig({
-  plugins: [slimAreaLists, tailwindcss(), react()],
+  plugins: [slimAreaLists, tailwindcss(), react(), compressed],
   build: {
     target: "es2020",
     cssCodeSplit: true,
     rollupOptions: {
       output: {
         manualChunks(id) {
+          const list = /[\\/]data[\\/]places[\\/]kodigehalli\.json\?(near|far)$/.exec(id);
+          if (list) return `area-${list[1]}`;
           for (const [name, test] of VENDOR) if (test.test(id)) return name;
           return undefined;
         },

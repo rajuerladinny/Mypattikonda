@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 
 /** Collects crashes and console errors while a test runs. Network failures of outside services
@@ -35,4 +36,12 @@ export async function signIn(page: Page) {
   await page.getByLabel("Password").fill(EDITOR.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("tablist")).toBeVisible();
+}
+
+/** The site's own list code, with the whole Kodigehalli list in it (the site fetches it only in Bengaluru). */
+export async function kodigehalliList() {
+  const read = (file: string) => JSON.parse(readFileSync(new URL(`../../data/places/${file}`, import.meta.url), "utf8"));
+  const { fillArea } = await import("../src/components/areaStore");
+  fillArea(read("kodigehalli.json"), read("details/kodigehalli.json"));
+  return import("../src/components/localRetail");
 }

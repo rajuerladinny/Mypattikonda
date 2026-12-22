@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { EDITOR, watchErrors } from "./helpers";
+import { EDITOR, kodigehalliList, watchErrors } from "./helpers";
 import { CATEGORY_PHOTOS } from "../src/components/categoryPhotos";
 
 // "My apartment" opens a sheet: pick an apartment by name, or "📍 Use my location". On the Kodigehalli map page the
@@ -667,7 +667,7 @@ test("Kodigehalli everyday shops include near-apartment groceries, bakeries and 
 
 test("Kodigehalli service coverage stays separate from verified listings",async({page})=>{
   test.setTimeout(120000); // checks a walking link for every one of the ~3,200 places
-  const {localRetail,walkingOrigins,walkingRoute,matchesLocalCategory}=await import("../src/components/localRetail");
+  const {localRetail,walkingOrigins,walkingRoute,matchesLocalCategory}=await kodigehalliList();
   expect(new Set(localRetail.map(s=>s.id)).size).toBe(localRetail.length);
   const minimum={kirana:21,bakeries:16,"fruit-veg-flowers":5,pharmacies:6,salons:8,restaurants:11,"cafes-juice":6,"auto-repair":6};
   for(const [category,count] of Object.entries(minimum)){
@@ -1055,7 +1055,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
 
 test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
   test.setTimeout(180000);
-  const {localRetail}=await import("../src/components/localRetail");
+  const {localRetail}=await kodigehalliList();
   await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en&category=colleges&radius=1");
   const panel=page.locator(".near-retail");
@@ -1856,15 +1856,15 @@ test("tailors, laundry and repairs have their own list, pill and add form", asyn
 
 test("places beyond 3 km load only when a list can reach them, and other towns load no Kodigehalli list", async ({ page }) => {
   const got: string[] = [];
-  page.on("request", r => { const m = /\/assets\/(areaData|kodigehalli)-[\w-]+\.js$/.exec(r.url()); if (m && !r.url().includes("kodigehalli-shops")) got.push(m[1]); });
+  page.on("request", r => { const m = /\/assets\/area-(near|far)-[\w-]+\.js$/.exec(r.url()); if (m) got.push(m[1]); });
   await page.goto("/pattikonda?lang=en");
   await expect(page.locator("main h1").first()).toBeVisible();
   expect(got).toEqual([]); // the home page of another town carries none of it
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&category=pharmacies&radius=3&lang=en");
   await expect(page.locator(".near-retail article").first()).toBeVisible();
-  expect(got).toEqual(["areaData"]); // within 3 km: only the near half
+  expect(got).toEqual(["near"]); // within 3 km: only the near half
   await page.getByTestId("pilot-radius").getByRole("button", { name: "5 km", exact: true }).click();
-  await expect.poll(() => got).toContain("kodigehalli");
+  await expect.poll(() => got).toContain("far");
   await expect(page.getByText(/\d+ places on our list/)).toBeVisible();
 });
 
