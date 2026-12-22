@@ -152,6 +152,6 @@ Exit when automated tests cover cross-town isolation and sensitive actions, and 
 ### M17 · Being found on Google
 
 - [x] **Part 1** Show administrators which pages Google and Bing have read in each town, what they could not open, and how people arrive (app/found.py). Released.
-- [ ] **Part 2** Links between pages (released), one main copy of pages shared by towns (in review), shorter titles, thin pages. Then act on a week of real numbers.
+- [ ] **Part 2** Links between pages (released), one main copy of pages shared by towns (released), shorter titles (in review), thin pages. Then act on a week of real numbers.
 
 Exit when every open town's main pages have been read by Google and none are refused.

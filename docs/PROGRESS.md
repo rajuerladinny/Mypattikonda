@@ -41,9 +41,16 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Titles that fit in search results · 22 December 2026
+
+- M17 part 2, step 3, in review. About 60 characters of a title are shown in a search result. On a six-town test copy 460 of 738 English titles and 90 of 738 Telugu ones were longer.
+- A long title now gives up its least useful words: the site's name first (results show it above the title anyway), then the name in the other language, then the last items of a list (app/titles.py). Town names and IFSC codes stay.
+- Pages that are the same in every town no longer carry a town's name in the title. Each town's 90s and home services pages now name the town.
+- The app replaced the server's title with its own once it had loaded, so search engines saw two titles for a page. The first page opened now keeps the server's.
+
 ## One main copy of pages shared by towns · 22 December 2026
 
-- M17 part 2, step 2, in review. Schemes, how-to guides, places to visit and eight general pages (Tirumala, Nipah advice, privacy and so on) have the same text in every Andhra town, so search engines saw up to six copies of each.
+- M17 part 2, step 2. Released in #328. Schemes, how-to guides, places to visit and eight general pages (Tirumala, Nipah advice, privacy and so on) have the same text in every Andhra town, so search engines saw up to six copies of each.
 - Every copy still opens in its town. Search engines are told which one is the main copy, and only that one is in the sitemaps (app/main_copy.py). A place's main copy is in the town nearest to it; the rest are Pattikonda's.
 - A copy counts only while its text is the same: when an editor changes a town's page, it becomes its own page again within ten minutes. Buses, shops, prices, trips, notices and section lists differ by town and stay separate.
 - The main copy is named in a response header, not in the page: phones share the address written in the page, and that stays in the reader's own town.

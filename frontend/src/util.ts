@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { PlaceCard } from "./api";
+import { useLang } from "./i18n";
 import { useOoru } from "./ooru";
 
 export function placePath(p: Pick<PlaceCard, "slug" | "category">): string {
@@ -44,15 +45,23 @@ export function waNumber(n: string): string {
   const d = n.replace(/\D/g, "");
   return d.length === 10 ? `91${d}` : d;
 }
-/** The home page's title as the server wrote it, which is the one search engines should show. */
-const served = { path: location.pathname, title: document.title };
+/** The first page's title as the server wrote it, which is the one search engines should show. The page says which address
+ *  it was written for: an offline copy can be another page's. A link with choices in it (?q=, ?lat=) gets the app's own title. */
+const pathOf = (url: string) => { try { return new URL(url, location.href).pathname.replace(/\/$/, ""); } catch { return ""; } };
+const served = {
+  path: location.pathname, title: document.title, lang: document.documentElement.lang,
+  own: pathOf(document.querySelector('meta[property="og:url"]')?.getAttribute("content") ?? "/-") === pathOf(location.href)
+    && [...new URLSearchParams(location.search).keys()].every((k) => k === "lang" || k.startsWith("utm_")),
+};
 
 export function useTitle(title: string) {
   const { town } = useOoru();
+  const { lang } = useLang();
   useEffect(() => {
+    if (served.own && served.title && served.path === location.pathname && served.lang === lang) { document.title = served.title; return; }
     if (!title && served.path === location.pathname && served.title) { document.title = served.title; return; }
     document.title = title ? `${title} · Mana Ooru ${town.name_en}` : `Mana Ooru ${town.name_en} · ${town.name_te}`;
-  }, [title, town]);
+  }, [title, town, lang]);
 }
 
 export function timeAgo(iso: string, locale = "en-IN"): string {

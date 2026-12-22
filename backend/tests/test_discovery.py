@@ -80,6 +80,6 @@ def test_a_bank_branch_is_described_in_both_languages(client, site, db):  # noqa
     _load(db)
     en, te = client.get("/banks/SBIN0000981").text, client.get("/banks/SBIN0000981?lang=te").text
     title = [re.search(r"<title>(.*?)</title>", p).group(1) for p in (en, te)]
-    assert "branch IFSC: SBIN0000981" in title[0] and "శాఖ IFSC కోడ్: SBIN0000981" in title[1]
+    assert "Pattikonda IFSC: SBIN0000981" in title[0] and "Pattikonda IFSC కోడ్: SBIN0000981" in title[1]
     ld = next(d for d in _jsonld(en) if d["@type"] == "BankOrCreditUnion")
     assert ld["identifier"]["value"] == "SBIN0000981" and ld["address"]["addressRegion"] == "Andhra Pradesh"

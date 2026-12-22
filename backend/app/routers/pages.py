@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
 from .ooru import details as town_details
-from .. import locations, main_copy, mandi, seo
+from .. import locations, main_copy, mandi, seo, titles
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -115,13 +115,16 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     norm = "/" + path.strip("/")
     canonical_path = page.canonical_path or (norm if norm != "/" else "/")
     town = locations.here()
-    # Every title says "Mana Ooru" with the town, so this site is told apart from other apps of that name.
+    # A title says "Mana Ooru" when there is room, so this site is told apart from other apps of that name, and names
+    # the town unless the page is the same in every town (Tirumala, a scheme).
+    named = town.name_en in page.title or town.name_te in page.title
     if any(b in page.title for b in ("Mana Ooru", "మన ఊరు", "ನಮ್ಮ ಊರು")):
-        full_title = page.title
-    elif town.name_en in page.title or town.name_te in page.title:
-        full_title = f"{page.title} · Mana Ooru"
+        endings = [""]
+    elif named or main_copy.is_shared(canonical_path):
+        endings = [" · Mana Ooru", ""]
     else:
-        full_title = f"{page.title} · Mana Ooru {town.name_en}"
+        endings = [f" · Mana Ooru {town.name_en}", f" · {town.name_te if lang != 'en' else town.name_en}"]
+    full_title = titles.fit(page.title, endings)
     site_name = f"Mana Ooru {town.name_en} · mana-ooru.com"
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
