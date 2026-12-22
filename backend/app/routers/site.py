@@ -21,7 +21,7 @@ from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import (Property, TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, MetalRate, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
-                      SiteSetting, Submission, Town, VisitStat)
+                      ShopPlanAsk, SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
 from .civic import waiting as civic_waiting
@@ -298,6 +298,8 @@ def today(db: Session = Depends(get_db)):
          "count": _ask_waiting(db)["questions"] + _ask_waiting(db)["answers"], "tab": "Ask the town"},
         {"key": "missing", "label_en": "Missing person/animal: call the family, then publish (sends phone alerts)", "label_te": "తప్పిపోయిన వ్యక్తి/పశువు: కుటుంబానికి ఫోన్ చేసి ప్రచురించండి",
          "count": _ask_waiting(db)["missing"], "tab": "Missing"},
+        {"key": "plan_asks", "label_en": "Call shop owners who asked for a plan, or to stop one", "label_te": "ప్లాన్ కావాలన్న, ఆపమన్న దుకాణదారులకు ఫోన్ చేయండి",
+         "count": _plan_asks(db), "tab": "Income"},
         {"key": "highlights", "label_en": "Confirm paid highlights (check the UPI payment)", "label_te": "హైలైట్ చెల్లింపులు నిర్ధారించండి",
          "count": _highlight_requests(db), "tab": "Income"},
         {"key": "card", "label_en": "Post today's update to the WhatsApp channel (ready-written, one tap)", "label_te": "నేటి అప్‌డేట్‌ను వాట్సాప్ ఛానెల్‌లో పెట్టండి (సిద్ధంగా ఉంది)",
@@ -379,6 +381,10 @@ def _enquiries_to_forward(db: Session) -> int:
 def _highlight_requests(db: Session) -> int:
     from .growth import count_highlight_requests
     return count_highlight_requests(db)
+
+
+def _plan_asks(db: Session) -> int:
+    return db.scalar(select(func.count()).select_from(ShopPlanAsk)) or 0
 
 
 def _ask_waiting(db: Session) -> dict:

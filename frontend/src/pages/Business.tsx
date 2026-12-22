@@ -102,7 +102,7 @@ export function Advertise() {
     { icon: "☀️", en: "Morning card sponsor", te: "ఉదయం కార్డు స్పాన్సర్", price: rs(p?.sponsor_week), per_en: `per week (${rs(p?.sponsor_day)} a day)`, per_te: `వారానికి (రోజుకు ${rs(p?.sponsor_day)})`,
       what_en: "“Sponsored by your shop” on the Good Morning card that people forward to their WhatsApp groups every day.", what_te: "ప్రతి రోజు వాట్సాప్ గ్రూపులకు వెళ్లే శుభోదయం పత్తికొండ కార్డుపై “మీ దుకాణం సమర్పణ”.", best: true },
     { icon: "⭐", en: "Featured shop", te: "ఫీచర్డ్ దుకాణం", price: rs(p?.featured_year), per_en: "per year", per_te: "సంవత్సరానికి",
-      what_en: "Your shop shown first in Shop Listings with a star, so people find you before anyone else.", what_te: "షాప్ లిస్టింగ్స్‌లో మీ దుకాణం నక్షత్రంతో ముందుగా కనిపిస్తుంది." },
+      what_en: "Your shop shown first in Shop Listings, marked “Sponsored”.", what_te: "షాప్ లిస్టింగ్స్‌లో మీ దుకాణం “ప్రాయోజితం” గుర్తుతో ముందుగా కనిపిస్తుంది." },
     { icon: "🎂", en: "Wish highlight", te: "శుభాకాంక్ష హైలైట్", price: rs(p?.wish_highlight), per_en: "per wish", per_te: "ఒక్కో శుభాకాంక్షకు",
       what_en: "A birthday or wedding wish shown at the top of the Wishes page with a star.", what_te: "పుట్టినరోజు / వివాహ శుభాకాంక్ష శుభాకాంక్షల పేజీలో పైన నక్షత్రంతో." },
   ];
@@ -128,8 +128,8 @@ export function Advertise() {
         <h2 id="plans-h">{kn ? "ಅಂಗಡಿಗಳಿಗೆ ಮಾಸಿಕ ಯೋಜನೆಗಳು" : pick("Monthly plans for shops", "దుకాణాలకు నెలవారీ ప్లాన్లు")}</h2>
         <label className="mb-4 flex items-center gap-3">{kn ? "ತಿಂಗಳುಗಳು" : pick("Number of months", "నెలల అంచనా")} <select value={months} onChange={e => setMonths(Number(e.target.value))}>{Array.from({length: 12}, (_, i) => <option key={i} value={i+1}>{i+1}</option>)}</select></label>
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
-          {([["plus", p?.plan_plus, ["Featured first in Shop Listings with a star", "2 offers a month included", "Your own monthly report: page views and calls"],
-             ["షాప్ లిస్టింగ్స్‌లో నక్షత్రంతో ముందుగా", "నెలకు 2 ఆఫర్లు కలిపి", "మీ నెలవారీ నివేదిక: పేజీ వీక్షణలు, కాల్స్"]],
+          {([["plus", p?.plan_plus, ["Shown first in Shop Listings, marked “Sponsored”", "2 offers a month included", "Your own monthly report: page views and calls"],
+             ["షాప్ లిస్టింగ్స్‌లో “ప్రాయోజితం” గుర్తుతో ముందుగా", "నెలకు 2 ఆఫర్లు కలిపి", "మీ నెలవారీ నివేదిక: పేజీ వీక్షణలు, కాల్స్"]],
             ["premium", p?.plan_premium, ["Everything in Plus", "4 offers a month included", "Sponsor the morning card one day every month"],
              ["ప్లస్‌లోని అన్నీ", "నెలకు 4 ఆఫర్లు కలిపి", "ప్రతి నెల ఒక రోజు ఉదయం కార్డు స్పాన్సర్"]]] as const).map(([k, price, en, te]) => (
             <li key={k} className={`flex flex-col rounded-3xl border bg-white p-6 shadow-card ${k === "premium" ? "border-leaf-700 ring-2 ring-leaf-100" : "border-clay"}`}>
@@ -137,15 +137,15 @@ export function Advertise() {
               <p className="my-2 font-display text-4xl font-extrabold text-leaf-700">{rs(price)}<span className="text-base font-medium text-ink-2"> / {pick("month", "నెల")}</span></p>
               {price != null && <output className="mb-3">{kn ? "ಅಂದಾಜು ಮೊತ್ತ" : pick("Estimated total", "అంచనా మొత్తం")} · {rs(price * months)}</output>}
               <ul className="m-0 grid gap-1.5 pl-5">{en.map((x, i) => <li key={x}>{kn ? (k === "plus"
-                ? ["ಅಂಗಡಿಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಆದ್ಯತೆ", "ತಿಂಗಳಿಗೆ 2 ಆಫರ್‌ಗಳು", "ವೀಕ್ಷಣೆ ಮತ್ತು ಕರೆಗಳ ಮಾಸಿಕ ವರದಿ"]
+                ? ["ಅಂಗಡಿಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಮೊದಲು, “ಪ್ರಾಯೋಜಿತ” ಗುರುತಿನೊಂದಿಗೆ", "ತಿಂಗಳಿಗೆ 2 ಆಫರ್‌ಗಳು", "ವೀಕ್ಷಣೆ ಮತ್ತು ಕರೆಗಳ ಮಾಸಿಕ ವರದಿ"]
                 : ["ಪ್ಲಸ್‌ನ ಎಲ್ಲಾ ಸೌಲಭ್ಯಗಳು", "ತಿಂಗಳಿಗೆ 4 ಆಫರ್‌ಗಳು", "ತಿಂಗಳಿಗೆ ಒಂದು ದಿನ ಬೆಳಗಿನ ಕಾರ್ಡ್ ಪ್ರಾಯೋಜಕತ್ವ"])[i] : pick(x, te[i])}</li>)}</ul>
               <Link className="btn btn-secondary mt-4" to={`/contact?type=other&plan=${k}&months=${months}`}>
                 {kn ? "ಬೆಲೆ ವಿಚಾರಿಸಿ" : pick("Request a quote", "ధర అడగండి")} · {k === "plus" ? "Plus" : "Premium"}
               </Link>
             </li>))}
         </ul>
-        <p className="mt-4 text-ink-2">★ {pick(`Selling something on the board or hiring? Highlight a board post for ${rs(p?.highlight_board)} (7 days) or a job for ${rs(p?.highlight_job)} (15 days): it stays at the top with a star.`,
-          `బోర్డులో అమ్ముతున్నారా, ఉద్యోగులు కావాలా? బోర్డు పోస్టును ${rs(p?.highlight_board)}కి (7 రోజులు), ఉద్యోగ ప్రకటనను ${rs(p?.highlight_job)}కి (15 రోజులు) హైలైట్ చేయండి: నక్షత్రంతో పైన ఉంటుంది.`)}</p>
+        <p className="mt-4 text-ink-2">★ {pick(`Selling something on the board or hiring? Highlight a board post for ${rs(p?.highlight_board)} (7 days) or a job for ${rs(p?.highlight_job)} (15 days): it stays at the top, marked “Sponsored”.`,
+          `బోర్డులో అమ్ముతున్నారా, ఉద్యోగులు కావాలా? బోర్డు పోస్టును ${rs(p?.highlight_board)}కి (7 రోజులు), ఉద్యోగ ప్రకటనను ${rs(p?.highlight_job)}కి (15 రోజులు) హైలైట్ చేయండి: “ప్రాయోజితం” గుర్తుతో పైన ఉంటుంది.`)}</p>
       </section>
       <section className="panel mt-8" aria-labelledby="how-h">
         <h2 id="how-h">{pick("How to book", "ఎలా బుక్ చేయాలి")}</h2>

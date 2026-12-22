@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M10 · Local issues. M8 waits for its first real shop. M11, part 1 · Tools for shop owners is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M11, part 1 · Tools for shop owners. M8 waits for its first real shop. M11, part 2 · Plans and prices is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -1314,7 +1314,7 @@ Telugu cities:
 - [ ] Try the alert on a real phone, including an iPhone.
 - [ ] Polls count one vote per internet connection, so people sharing one share a vote. Decide whether to count per phone instead.
 
-## 22 December 2026 · M11, part 1: tools for shop owners (in review)
+## 22 December 2026 · M11, part 1: tools for shop owners (released)
 
 - **Enquiries.** A shop owner can switch on "Send enquiry" for their page. Customers leave a name, number and message; only that shop and the editors can read them. The owner can mark one answered or delete it for good, and can have their phone told about new ones. The lock screen shows no name, number or message. Pharmacies, hospitals, banks and offices can't switch it on, because people would write private things. Halls and wedding services take enquiries as before.
 - **Kept for a limited time.** Enquiries used to stay for ever. They are now deleted 180 days after they were sent, or after the function date if that is later. The Privacy page says so. A shop gets at most 40 a day.
@@ -1326,3 +1326,13 @@ Telugu cities:
 - [ ] Print one sheet, scan it with a real phone, and measure a card (90 × 54 mm).
 - [ ] Try the enquiry alert on a real phone. Native speakers check the Telugu and Kannada text.
 - Next, part 2: pricing trial (free, ₹199, ₹499, ₹999), plan controls, and clear labels on paid listings.
+
+## 22 December 2026 · M11, part 2: plans, prices and paid labels (in review)
+
+- **Your plan.** An owner sees their plan and its last day on their private page. They can ask for Plus or Premium for 1 to 12 months, ask to stop, or cancel the request. Asking starts nothing and takes no money: an editor calls first, then starts or stops the plan. Requests are on the editor's Today list and in the Income tab.
+- **Price question.** Owners are asked which they would really pay for each month: only the free listing, ₹199, ₹499 or ₹999 (docs/KODIGEHALLI_PILOT.md, section 8). It says these are ideas and not on sale. Editors see totals only, and the page says so when there are fewer than 10 answers. Sample listings don't count.
+- The plans on sale stay as they were: Plus ₹299, Premium ₹599. Nothing at the new prices can be bought.
+- **Paid labels.** Shops shown first, and highlighted jobs, board posts and property, now say "Sponsored" in place of "Featured" or "Highlighted". Shop Listings explains it when one is on the page. A plan never gives the "Checked by editors" mark; a test covers this. The slide on Shop Listings said "Featured" for shops that had not paid; it now says "Local shop".
+- Fixed: stopping a plan left the shop at the top until the plan's old last day. It now comes down at once, unless a longer place was bought separately.
+- Migration `0098` adds two tables. Both go with the listing.
+- [ ] Ask real shop owners the price question. Native speakers check the Telugu and Kannada text.

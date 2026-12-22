@@ -18,14 +18,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
-from ..models import AdminUser, Classified, Job, PageStat, Property, Place, PromoStat, ShopOffer, ShopPlan, Sponsorship
+from ..models import AdminUser, Classified, Job, PageStat, Property, Place, PromoStat, ShopOffer, ShopPlan, ShopPlanAsk, Sponsorship
 from ..ratelimit import limit
 from .owner import _place_for_key
 
@@ -184,6 +184,11 @@ def plan_info(db: Session, place_id: int) -> dict | None:
     return {"plan": pl.plan, "ends_on": pl.ends_on, "offers_per_month": pl.offers_per_month, "offers_left": max(0, pl.offers_per_month - used)}
 
 
+def clear_ask(db: Session, place_id: int, *wants: str) -> None:
+    """The owner's open request is done (or withdrawn). With `wants`, only if it asked for one of those."""
+    db.execute(delete(ShopPlanAsk).where(ShopPlanAsk.place_id == place_id, *([ShopPlanAsk.want.in_(wants)] if wants else [])))
+
+
 def _add_months(d: date, months: int) -> date:
     y, m = d.year, d.month + months
     while m > 12:
@@ -228,6 +233,7 @@ def add_plan(data: PlanIn, user: AdminUser = editor, db: Session = Depends(get_d
     p.featured_until = max(p.featured_until or date.min, pl.ends_on)
     record_payment(db, user, "plan", data.amount_rupees, p.name_en, data.reference,
                    f"{data.plan.title()} plan {pl.starts_on} to {pl.ends_on}")
+    clear_ask(db, p.id, "plus", "premium")
     db.commit()
     db.refresh(pl)
     return plan_out(pl)
@@ -239,6 +245,12 @@ def stop_plan(pid: int, db: Session = Depends(get_db)):
     if not pl:
         raise HTTPException(404, "Plan not found.")
     pl.status = "archived"
+    db.flush()
+    p = pl.place
+    left = db.scalar(select(func.max(ShopPlan.ends_on)).where(ShopPlan.place_id == p.id, ShopPlan.status == "published"))
+    if p.featured_until == pl.ends_on:  # the paid place at the top came with this plan, so it goes with it
+        p.featured_until = left
+    clear_ask(db, p.id, "stop")
     db.commit()
     return plan_out(pl)
 

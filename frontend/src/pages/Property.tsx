@@ -1,3 +1,4 @@
+import { PaidLabel } from "../components/Paid";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { request } from "../api";
@@ -173,7 +174,7 @@ export function PropertyDetail() {
           <div className="btn-row" style={{ marginBottom: 8 }}>
             <span className="tag tag-rent">{p.deal === "rent" ? tr(["To rent", "అద్దెకు", "ಬಾಡಿಗೆಗೆ"]) : tr(["For sale", "అమ్మకానికి", "ಮಾರಾಟಕ್ಕೆ"])}</span>
             <PosterBadge p={p} />
-            {p.highlighted && <span className="tag !bg-turmeric-400 !text-ink">★ {tr(["Highlighted", "హైలైట్", "ಹೈಲೈಟ್"])}</span>}
+            {p.highlighted && <PaidLabel />}
             {p.resolved_at && <span className="tag">✅ {p.deal === "rent" ? tr(["Rented out", "అద్దెకు ఇచ్చేశారు", "ಬಾಡಿಗೆಗೆ ಹೋಗಿದೆ"]) : tr(["Sold", "అమ్ముడైంది", "ಮಾರಾಟವಾಗಿದೆ"])}</span>}
           </div>
           <h1 style={{ marginTop: 0 }}>{p.title}</h1>

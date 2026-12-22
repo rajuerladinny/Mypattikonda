@@ -42,8 +42,8 @@ export function Terms() {
           "ఏ పోస్టునైనా మార్చే, తిరస్కరించే, తీసేసే హక్కు మాకుంది. పలువురు ఫిర్యాదు చేసిన పోస్టులు ఎడిటర్ చూసే వరకు దానంతటవే దాగిపోతాయి."]} />
 
       <S h={["Shops, ads and payments", "దుకాణాలు, ప్రకటనలు, చెల్లింపులు"]}
-        en={["Sponsored banners are always labelled \"Sponsored\". \"Pay by UPI\" sends money straight to the shop; this website never handles or holds your money, so please check the shop's name in your UPI app before paying. Disputes about goods and services are between you and the shop."]}
-        te={["ప్రాయోజిత బ్యానర్లకు ఎప్పుడూ \"Sponsored\" అని లేబుల్ ఉంటుంది. \"UPI తో చెల్లించండి\" డబ్బును నేరుగా దుకాణానికి పంపుతుంది; ఈ వెబ్‌సైట్ మీ డబ్బును తాకదు. చెల్లించే ముందు UPI యాప్‌లో దుకాణం పేరు సరిచూసుకోండి. వస్తువులు, సేవలపై వివాదాలు మీకు, దుకాణానికి మధ్యే."]} />
+        en={["Anything a business pays for is labelled \"Sponsored\": banners, shops shown first and highlighted posts. Paying never earns the \"Checked by editors\" mark. \"Pay by UPI\" sends money straight to the shop; this website never handles or holds your money, so please check the shop's name in your UPI app before paying. Disputes about goods and services are between you and the shop."]}
+        te={["డబ్బు చెల్లించిన ప్రకటనలు, ముందుగా కనిపించే దుకాణాలు, హైలైట్ చేసిన పోస్టులకు ఎప్పుడూ \"Sponsored\" / \"ప్రాయోజితం\" అని లేబుల్ ఉంటుంది. డబ్బు చెల్లిస్తే \"ఎడిటర్లు పరిశీలించారు\" గుర్తు రాదు. \"UPI తో చెల్లించండి\" డబ్బును నేరుగా దుకాణానికి పంపుతుంది; ఈ వెబ్‌సైట్ మీ డబ్బును తాకదు. చెల్లించే ముందు UPI యాప్‌లో దుకాణం పేరు సరిచూసుకోండి. వస్తువులు, సేవలపై వివాదాలు మీకు, దుకాణానికి మధ్యే."]} />
 
       <S h={["Your information", "మీ సమాచారం"]}
         en={["How we collect and protect personal information (including the blood donor list) is explained in the Privacy policy. You can ask us to correct or delete information about you at any time."]}

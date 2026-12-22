@@ -1,3 +1,4 @@
+import { PaidLabel } from "../components/Paid";
 import { distanceOf, JobLandmarks, useJobArea, type JobArea } from "../components/JobLandmarks";
 import { useOoru } from "../ooru";
 import { useAreas, useMyArea } from "../components/AreaBar";
@@ -31,7 +32,7 @@ function readWatch():Watch|null{
   return null;
 }
 function JobList({nearby}:{nearby?:JobArea}) {
-  const { t, locale, pick, lang } = useLang();
+  const { t, locale, lang } = useLang();
   const city = !!nearby;
   const [area] = useMyArea();
   const local = useAreas().find(a => a.slug === area);
@@ -98,7 +99,7 @@ function JobList({nearby}:{nearby?:JobArea}) {
           <li key={j.id} className={`panel${boosted(j) ? " !border-turmeric-400 ring-2 ring-turmeric-200" : ""}`}>
             {fresh.some(x=>x.id===j.id)&&<span className="tag">{kn?"ಹೊಸ":"New match"}</span>}
             {km>0&&<span className="tag">{kn?"ಒಳಗೆ":"Within"} {Math.max(100,distanceOf(nearby,j.location)??0)} m</span>}
-            {boosted(j) && <span className="tag !bg-turmeric-400 !text-ink" style={{ marginBottom: 6 }}>★ {pick("Highlighted", "హైలైట్")}</span>}
+            {boosted(j) && <PaidLabel className="mb-1.5" />}
             <h2 style={{ fontSize: "1.1875rem", margin: 0 }}>{j.title}</h2>
             <p style={{ margin: "2px 0 8px" }}><strong>{j.employer}</strong>{j.location && <> · 📍 {j.location}</>}</p>
             <div className="btn-row" style={{ marginBottom: 8 }}>

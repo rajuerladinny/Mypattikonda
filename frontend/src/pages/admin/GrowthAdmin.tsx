@@ -13,7 +13,7 @@ interface Plan { id: number; place: { slug: string; name_en: string }; plan: str
 export function PlansAdmin() {
   const q = useQuery({ queryKey: ["admin-plans"], queryFn: () => request<Plan[]>("/admin/plans", auth) });
   const prices = useQuery({ queryKey: ["site-prices"], queryFn: () => request<Prices>("/site/prices") }).data;
-  const act = useAct([["admin-plans"], ["admin-income"], ["admin-featured"], ["places"]]);
+  const act = useAct([["admin-plans"], ["admin-income"], ["admin-featured"], ["places"], ["admin-plan-asks"], ["admin-today"]]);
   const [f, setF] = useState({ place_slug: "", plan: "plus", months: "1", amount: "", reference: "" });
   const monthly = prices ? (f.plan === "premium" ? prices.plan_premium : prices.plan_plus) : 0;
   const suggested = monthly * (Number(f.months) || 1);
@@ -41,6 +41,44 @@ export function PlansAdmin() {
             {p.status === "published" && <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Stop this plan?")) && act.mutate(() => request(`/admin/plans/${p.id}/stop`, { ...auth, method: "POST" }))}>{ta("Stop")}</button>}
           </li>))}</ul>
       )}
+    </section>
+  );
+}
+
+interface PlanAsk { id: number; want: "plus" | "premium" | "stop"; months: number; asked_at: string; place: { slug: string; name_en: string; phone: string | null } }
+
+/** What owners asked for on their private page. Starting or stopping the plan below closes the request. */
+export function PlanAsks() {
+  const q = useQuery({ queryKey: ["admin-plan-asks"], queryFn: () => request<PlanAsk[]>("/admin/plan-asks", auth) });
+  const act = useAct([["admin-plan-asks"], ["admin-today"]]);
+  if (!q.data?.length) return null;
+  return (
+    <section style={{ marginTop: 40 }} data-testid="plan-asks">
+      <h2>☎️ {ta("Shop owners to call about a plan")}</h2>
+      <p className="muted">{ta("Call first. Start or stop the plan below; the request then closes by itself.")}</p>
+      <ErrorLine error={act.error} />
+      <ul className="m-0 grid list-none gap-2 p-0">{q.data.map((a) => (
+        <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-clay bg-white px-4 py-3">
+          <span><strong>{a.place.name_en}</strong> · {a.want === "stop" ? ta("wants to stop the plan") : `${a.want === "premium" ? "Premium" : "Plus"}, ${a.months} ${ta("months")}`} <span className="small muted">· {a.place.slug}</span></span>
+          <span className="btn-row">{a.place.phone && <a className="btn btn-small" href={`tel:${a.place.phone.replace(/\s/g, "")}`}>📞 {a.place.phone}</a>}
+            <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/plan-asks/${a.id}`, { ...auth, method: "DELETE" }))}>{ta("Close without a change")}</button></span>
+        </li>))}</ul>
+    </section>
+  );
+}
+
+interface Trial { owners: number; answers: number; enough: boolean; needed: number; tiers: { rupees: number; shops: number }[] }
+
+/** What owners said they would pay each month. Totals only. */
+export function PriceTrial() {
+  const t = useQuery({ queryKey: ["admin-price-trial"], queryFn: () => request<Trial>("/admin/price-trial", auth) }).data;
+  if (!t) return null;
+  return (
+    <section style={{ marginTop: 40 }} data-testid="price-trial-totals">
+      <h2>🧮 {ta("What owners would pay each month")}</h2>
+      <p className="muted">{ta("Asked on each owner's private page. Totals only; sample listings aren't counted. Nothing at these prices is on sale.")}</p>
+      <table className="table" style={{ maxWidth: 420 }}><tbody>{t.tiers.map((x) => <tr key={x.rupees}><th scope="row" className="pr-8 text-left">{x.rupees ? `₹${x.rupees}` : ta("Free only")}</th><td>{x.shops}</td></tr>)}</tbody></table>
+      <p>{t.answers} / {t.owners} {ta("owners with a private link have answered.")} {!t.enough && `${ta("Too few to decide a price. Answers needed:")} ${t.needed}.`}</p>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-"""M11: tools on the shop owner's private page. Taking enquiries, and message drafts to share.
+"""M11: tools on the shop owner's private page. Taking enquiries, message drafts to share, their plan, and what they would pay.
 
 Everything here is about the one shop the private key opens (see owner.py). The drafts are put together by fixed rules
 from what is already published about that shop: no model writes them, so they can't claim anything the page doesn't.
@@ -7,25 +7,29 @@ Nothing is sent or posted from here. The owner reads, edits and shares a draft t
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
-from sqlalchemy import select
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import hours as hrs
 from .. import locations
 from .. import services as svc
 from ..db import get_db
-from ..models import Enquiry, Place, ShopItem
+from ..auth import require_editor
+from ..models import TRIAL_PRICES, Enquiry, Place, ShopItem, ShopPlan, ShopPlanAsk, ShopPriceAnswer
 from ..ratelimit import limit
 from ..stock_alerts import rupees
-from .income import _current_offers
+from .growth import active_plan, clear_ask, plan_info
+from .income import _current_offers, prices
 from .owner import _place_for_key
 from .stock import fresh, price_now
 
 router = APIRouter(prefix="/api", tags=["merchant tools"], dependencies=[Depends(limit("owner-tools", 240, 3600))])
+admin = APIRouter(prefix="/api", tags=["merchant tools"], dependencies=[Depends(require_editor)])
 MAX_ITEMS = 5  # in a "today's prices" draft
 
 
@@ -142,3 +146,95 @@ def delete_enquiry(eid: int, x_owner_key: str | None = Header(default=None), db:
     """Removes the customer's name, number and message for good."""
     db.delete(_enquiry(db, x_owner_key, eid))
     db.commit()
+
+
+# ---------- the shop's plan: the owner asks, an editor calls and does it ----------
+
+def _plan_view(db: Session, p: Place) -> dict:
+    ask = db.scalar(select(ShopPlanAsk).where(ShopPlanAsk.place_id == p.id))
+    answer = db.scalar(select(ShopPriceAnswer.rupees).where(ShopPriceAnswer.place_id == p.id))
+    now = prices(db)
+    # A plan paid ahead starts after the current one: the last day covers all of them.
+    until = db.scalar(select(func.max(ShopPlan.ends_on)).where(ShopPlan.place_id == p.id, ShopPlan.status == "published",
+                                                               ShopPlan.ends_on >= svc.local_today()))
+    return {"plan": plan_info(db, p.id), "paid_until": until,
+            "ask": {"want": ask.want, "months": ask.months, "asked_at": ask.asked_at} if ask else None,
+            "prices": {"plus": now["plan_plus"], "premium": now["plan_premium"]}, "trial": list(TRIAL_PRICES), "answer": answer}
+
+
+@router.get("/owner/plan")
+def owner_plan(x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+    return _plan_view(db, _place_for_key(db, x_owner_key))
+
+
+class PlanAsk(BaseModel):
+    want: Literal["plus", "premium", "stop"]
+    months: int = Field(default=1, ge=1, le=12)
+
+
+@router.put("/owner/plan/ask")
+def ask_plan(data: PlanAsk, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+    """Nothing starts, stops or is charged here. A new request replaces the last one."""
+    p = _place_for_key(db, x_owner_key)
+    if data.want == "stop" and not active_plan(db, p.id):
+        raise HTTPException(422, "Your shop has no plan to stop.")
+    ask = db.scalar(select(ShopPlanAsk).where(ShopPlanAsk.place_id == p.id)) or ShopPlanAsk(place_id=p.id)
+    ask.want, ask.months, ask.asked_at = data.want, 1 if data.want == "stop" else data.months, datetime.now(timezone.utc)
+    db.add(ask)
+    db.commit()
+    return _plan_view(db, p)
+
+
+@router.delete("/owner/plan/ask")
+def withdraw_plan_ask(x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+    p = _place_for_key(db, x_owner_key)
+    clear_ask(db, p.id)
+    db.commit()
+    return _plan_view(db, p)
+
+
+class PriceAnswer(BaseModel):
+    rupees: Literal[0, 199, 499, 999]
+
+
+@router.put("/owner/price-answer")
+def answer_price(data: PriceAnswer, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+    p = _place_for_key(db, x_owner_key)
+    row = db.scalar(select(ShopPriceAnswer).where(ShopPriceAnswer.place_id == p.id)) or ShopPriceAnswer(place_id=p.id)
+    row.rupees, row.answered_on = data.rupees, svc.local_today()
+    db.add(row)
+    db.commit()
+    return _plan_view(db, p)
+
+
+# ---------- editors ----------
+
+ENOUGH_ANSWERS = 10  # fewer than this can't decide a price
+
+
+@admin.get("/admin/plan-asks")
+def plan_asks(db: Session = Depends(get_db)):
+    rows = db.scalars(select(ShopPlanAsk).order_by(ShopPlanAsk.asked_at)).all()
+    return [{"id": a.id, "want": a.want, "months": a.months, "asked_at": a.asked_at,
+             "place": {"slug": a.place.slug, "name_en": a.place.name_en, "phone": a.place.phone}} for a in rows]
+
+
+@admin.delete("/admin/plan-asks/{aid}", status_code=204)
+def close_plan_ask(aid: int, db: Session = Depends(get_db)):
+    ask = db.get(ShopPlanAsk, aid)
+    if not ask:
+        raise HTTPException(404, "Not found.")
+    db.delete(ask)
+    db.commit()
+
+
+@admin.get("/admin/price-trial")
+def price_trial(db: Session = Depends(get_db)):
+    """How many shops chose each price. Totals only: not which shop said what. Sample listings don't count."""
+    real = (Place.is_fictional.is_(False), Place.status != "archived")
+    got = dict(db.execute(select(ShopPriceAnswer.rupees, func.count()).join(Place, Place.id == ShopPriceAnswer.place_id).where(*real)
+                          .group_by(ShopPriceAnswer.rupees)).all())
+    owners = db.scalar(select(func.count()).select_from(Place).where(Place.owner_key_hash.is_not(None), *real)) or 0
+    total = sum(got.values())
+    return {"owners": owners, "answers": total, "enough": total >= ENOUGH_ANSWERS, "needed": ENOUGH_ANSWERS,
+            "tiers": [{"rupees": r, "shops": got.get(r, 0)} for r in TRIAL_PRICES]}

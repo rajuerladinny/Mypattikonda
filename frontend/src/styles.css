@@ -2007,3 +2007,12 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .near-credits{margin-top:14px;padding-top:10px;border-top:1px dashed #dce6df;font-size:.8rem;color:#5f7169;line-height:1.4}
 .near-credits p{margin:0 0 4px}
 .near-credits a{color:inherit}
+
+/* Paid places: one label, plain and unlike the green "Verified" mark. */
+.paid-label{display:inline-block;border-radius:6px;padding:2px 8px;font-size:.75rem;font-weight:700;background:#f2b630;color:#1f1a10}
+.owner-pick{border:0;margin:0;padding:0;min-width:0}
+.owner-pick legend{font-weight:700;font-size:1.0625rem;margin-bottom:8px;padding:0}
+.owner-pick>label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer}
+.owner-pick>label:has(input:checked){border-color:var(--color-leaf-500,#2f8a5f);box-shadow:inset 0 0 0 1px var(--color-leaf-500,#2f8a5f)}
+.owner-pick input{accent-color:var(--color-leaf-700,#146145);width:22px;height:22px;flex:none;margin:1px 0 0}
+.owner-pick small{display:block;font-size:.9375rem;margin-top:2px}

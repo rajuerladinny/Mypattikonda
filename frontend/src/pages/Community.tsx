@@ -7,7 +7,9 @@ import { request, type Notice } from "../api";
 import { NoticeItem } from "../components/NoticeList";
 import { OwnerOffers } from "./Business";
 import { OwnerGoldRates } from "../components/OwnerGoldRates";
+import { OwnerPlan } from "../components/OwnerPlan";
 import { OwnerShare } from "../components/OwnerTools";
+import { PaidLabel } from "../components/Paid";
 import { OwnerDashboard } from "../components/OwnerDashboard";
 import { HighlightOffer, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
@@ -80,7 +82,7 @@ export function Board() {
               <div className="btn-row" style={{ marginBottom: 6 }}>
                 <span className={`tag tag-${p.kind}`}>{k.icon} {pick(k.en, k.te)}</span>
                 <TownChip town={p.town} />
-                {hl(p) && <span className="tag !bg-turmeric-400 !text-ink">★ {pick("Highlighted", "హైలైట్")}</span>}
+                {hl(p) && <PaidLabel />}
                 {p.resolved_at && <span className="tag">✅ {pick(p.kind === "lost" ? "Found" : p.kind === "found" ? "Returned" : "Closed",
                   p.kind === "lost" ? "దొరికింది" : p.kind === "found" ? "అప్పగించారు" : "ముగిసింది")}</span>}
                 {p.price_rupees !== null && <span className="tag">{inr(p.price_rupees)}{p.price_unit && PER[p.price_unit] && pick(...PER[p.price_unit])}</span>}
@@ -558,6 +560,7 @@ export function OwnerPortal() {
       <OwnerHallCalendar ownerKey={key} />
       <OwnerOffers ownerKey={key} />
       <OwnerShare ownerKey={key} />
+      <OwnerPlan ownerKey={key} />
       <p className="small muted" style={{ marginTop: 16 }}>🔒 {pick("Keep this link private: anyone with it can suggest changes to your shop. Lost it or shared it by mistake? Ask the editors for a new one; the old one then stops working.",
         "ఈ లింక్‌ను గోప్యంగా ఉంచండి. పోయినా, పొరపాటున పంపినా ఎడిటర్లను కొత్తది అడగండి; పాతది పనిచేయదు.")}</p>
     </div>

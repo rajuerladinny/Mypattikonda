@@ -1554,6 +1554,40 @@ class ShopPlan(LocationScoped, TimestampMixin, Base):
     place: Mapped[Place] = relationship()
 
 
+PLAN_WANTS = (*SHOP_PLANS, "stop")
+TRIAL_PRICES = (0, 199, 499, 999)  # rupees a month; docs/KODIGEHALLI_PILOT.md, section 8. A question, not a price list.
+
+
+class ShopPlanAsk(LocationScoped, Base):
+    """What an owner asked for on their private page: to start (or extend) a plan, or to stop it. An editor calls them and
+    does it. One open request per shop."""
+
+    __tablename__ = "shop_plan_asks"
+    __table_args__ = (CheckConstraint(_in("want", PLAN_WANTS), name="shop_plan_ask_want"),
+                      CheckConstraint("months BETWEEN 1 AND 12", name="shop_plan_ask_months"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), unique=True)
+    want: Mapped[str] = mapped_column(String(10))
+    months: Mapped[int] = mapped_column(Integer, default=1)
+    asked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    place: Mapped[Place] = relationship()
+
+
+class ShopPriceAnswer(LocationScoped, Base):
+    """What an owner said they would pay each month, before anything new is sold. One answer per shop; they can change it.
+    Editors see only totals."""
+
+    __tablename__ = "shop_price_answers"
+    __table_args__ = (CheckConstraint("rupees IN (0, 199, 499, 999)", name="shop_price_answer_rupees"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), unique=True)
+    rupees: Mapped[int] = mapped_column(Integer)
+    answered_on: Mapped[date] = mapped_column(Date)
+
+
 # "card" and "message": visits to a shop's page from its printed QR code, or from a message the owner shared.
 PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job", "share", "card", "message")
 
