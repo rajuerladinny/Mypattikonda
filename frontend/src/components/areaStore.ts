@@ -19,14 +19,17 @@ export function filled() {
   return store;
 }
 
+/** Also used by the browser tests, which read the lists from the files themselves. */
+export function fillArea(near: unknown, details: unknown) {
+  store.near = near as Area;
+  store.details = details;
+  store.filled = true;
+}
+
 export function areaReady(): Promise<void> {
   if (store.filled) return Promise.resolve();
   return coming ??= Promise.all([import("../../../data/places/kodigehalli.json?near"), import("../../../data/places/details/kodigehalli.json")])
-    .then(([near, details]) => {
-      store.near = near.default as unknown as Area;
-      store.details = details.default;
-      store.filled = true;
-    }).catch((e) => { coming = undefined; throw e; });
+    .then(([near, details]) => fillArea(near.default, details.default)).catch((e) => { coming = undefined; throw e; });
 }
 
 export const withArea = <T,>(load: () => Promise<T>) => () => areaReady().then(load);

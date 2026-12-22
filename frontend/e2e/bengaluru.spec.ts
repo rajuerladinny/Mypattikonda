@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { EDITOR, watchErrors } from "./helpers";
+import { EDITOR, kodigehalliList, watchErrors } from "./helpers";
 import { CATEGORY_PHOTOS } from "../src/components/categoryPhotos";
 
 // "My apartment" opens a sheet: pick an apartment by name, or "📍 Use my location". On the Kodigehalli map page the
@@ -667,7 +667,7 @@ test("Kodigehalli everyday shops include near-apartment groceries, bakeries and 
 
 test("Kodigehalli service coverage stays separate from verified listings",async({page})=>{
   test.setTimeout(120000); // checks a walking link for every one of the ~3,200 places
-  const {localRetail,walkingOrigins,walkingRoute,matchesLocalCategory}=await import("../src/components/localRetail");
+  const {localRetail,walkingOrigins,walkingRoute,matchesLocalCategory}=await kodigehalliList();
   expect(new Set(localRetail.map(s=>s.id)).size).toBe(localRetail.length);
   const minimum={kirana:21,bakeries:16,"fruit-veg-flowers":5,pharmacies:6,salons:8,restaurants:11,"cafes-juice":6,"auto-repair":6};
   for(const [category,count] of Object.entries(minimum)){
@@ -1055,7 +1055,7 @@ test("Kodigehalli apartment list includes the outer ring only at 5 km",async({pa
 
 test("Kodigehalli map filters every category at 1, 3 and 5 km",async({page})=>{
   test.setTimeout(180000);
-  const {localRetail}=await import("../src/components/localRetail");
+  const {localRetail}=await kodigehalliList();
   await page.route("**/api/places?**",r=>r.fulfill({json:{items:[],total:0}}));
   await page.goto("/bengaluru/map?pilot=kodigehalli&view=list&lang=en&category=colleges&radius=1");
   const panel=page.locator(".near-retail");
