@@ -1326,3 +1326,10 @@ Telugu cities:
 - [ ] Print one sheet, scan it with a real phone, and measure a card (90 × 54 mm).
 - [ ] Try the enquiry alert on a real phone. Native speakers check the Telugu and Kannada text.
 - Next, part 2: pricing trial (free, ₹199, ₹499, ₹999), plan controls, and clear labels on paid listings.
+
+## 22 December 2026 · Bengaluru's home page shows where you are (in review)
+
+- The home page said "Pilot · Kodigehalli (KR Puram) only" to everyone, wherever they were. That dated from before the lists covered all of Bengaluru.
+- It now says "Find places near you". One tap asks for the phone's location, then it names the nearest area ("Near Ferns Habitat") and opens the places around it. On later visits it looks again, only if location is already allowed, so it follows people who move. Without location it offers the list of areas.
+- The page behind it no longer says "Kodigehalli" when the phone is elsewhere, and doesn't ask for the location a second time.
+- The location card said "Your location stays on this phone". Away from Kodigehalli the position is sent to our server to find nearby places, so the card now says what it is used for.
