@@ -8,7 +8,7 @@ const PAGES = [
   "/education", "/emergency", "/events", "/events/submit", "/exams", "/farm-hire", "/farmers", "/get-a-website",
   "/gold", "/guides", "/guides/autopay", "/help-check", "/holidays", "/jobs", "/jobs/post", "/journey", "/learn",
   "/links", "/list-your-shop", "/local-news", "/local-news/post", "/local-news/post?c=heritage", "/map",
-  "/market-prices", "/me", "/metro", "/missing", "/missing/report", "/news", "/notices", "/offers",
+  "/market-prices", "/me", "/metro", "/missing", "/missing/report", "/news", "/notices", "/updates", "/offers",
   "/photo-contest", "/play", "/plots", "/polls", "/posters", "/privacy", "/property", "/property/post", "/quiz",
   "/rentals", "/rentals/post", "/schemes", "/search?q=tomato", "/services", "/share-photos", "/shops", "/society",
   "/sports", "/stories", "/temples", "/terms", "/this-week", "/timings", "/tirumala", "/today", "/towns",

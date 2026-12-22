@@ -629,6 +629,8 @@ class Notice(LocationScoped, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="draft")
     # A resident's report (POST /api/notices/report): their phone or email for a follow-up. Editors only.
     reporter_contact: Mapped[str | None] = mapped_column(String(120))
+    # When its phone alert went out. Set once, so publishing it again never alerts twice.
+    alerted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The town this belongs to (Tuggali, Maddikera…); empty means Pattikonda itself.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="joined")
@@ -1025,7 +1027,7 @@ class ContentReport(LocationScoped, Base):
     __tablename__ = "content_reports"
     __table_args__ = (
         UniqueConstraint("target_kind", "target_id", "reporter_hash", name="uq_content_report"),
-        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news', 'question', 'answer', 'property')", name="content_report_kind"),
+        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news', 'question', 'answer', 'property', 'notice')", name="content_report_kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

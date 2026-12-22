@@ -168,7 +168,7 @@ def robots():
 
 
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
-                  "buses", "notices", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
+                  "buses", "notices", "updates", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
                   "news/cinema", "news/trending", "news/tech", "news/jobs", "news/agri", "tech", "agri", "nipah", "90s", "home-services", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
                   "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "gold"]
 
@@ -208,7 +208,7 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
 
     today = svc.local_today().isoformat()
     empty = empty_pages(db)
-    urls: list[tuple[str, str | None]] = [("/" + p if p else "/", today if p in ("", "market-prices", "notices", "weather") else None)
+    urls: list[tuple[str, str | None]] = [("/" + p if p else "/", today if p in ("", "market-prices", "notices", "updates", "weather") else None)
                                           for p in STATIC_SITEMAP if p not in empty]
     from .metro import state as metro_state
 

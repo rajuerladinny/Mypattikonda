@@ -28,6 +28,7 @@ from .routers import autofill as autofill_routes
 from .routers import journeys as journeys_routes
 from .routers import positions as positions_routes
 from .routers import retail_quotes, collective
+from .routers import area_updates as area_updates_routes
 from .routers import volunteer as volunteer_routes
 from .routers import safety as safety_routes
 from .routers import city_transit
@@ -136,6 +137,7 @@ app.include_router(public.router)
 app.include_router(admin.router)
 app.include_router(listing_quality.router)
 app.include_router(community.router)
+app.include_router(area_updates_routes.router)
 app.include_router(admin_extra.router)
 app.include_router(ads.router)
 app.include_router(push_routes.router)

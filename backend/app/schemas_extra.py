@@ -107,6 +107,7 @@ class NoticeAdminOut(NoticeOut):
     status: Status
     town_slug: str | None = None
     reporter_contact: str | None = None
+    alerted_at: datetime | None = None  # when its phone alert went out
 
 
 # ---------- events ----------

@@ -91,7 +91,7 @@ def test_prices_are_imported_for_every_towns_district():
 
 def test_alerts_in_english_for_kannada_towns(db, monkeypatch):
     got = []
-    monkeypatch.setattr(push, "_deliver", lambda sub, vapid, subject, payload: got.append(payload["title"]) or "sent")
+    monkeypatch.setattr(push, "_deliver", lambda sub, vapid, subject, payload, ttl=0: got.append(payload["title"]) or "sent")
     with locations.using("bengaluru"):
         db.add(push.PushSubscription(endpoint="https://fcm.googleapis.com/b", p256dh="k", auth="a", topics=["notices"], lang="te"))
         db.commit()

@@ -15,6 +15,7 @@ if [ -z "${NO_BUILD:-}" ]; then
   (cd "$ROOT/frontend" && npx --no-install tsc -b && npx --no-install vite build >"$LOG/build.log" 2>&1) || { echo "BUILD FAILED"; tail -20 "$LOG/build.log"; exit 1; }
 fi
 if ! curl -sf -o /dev/null localhost:8001/api/health; then
+  (cd "$ROOT/backend" && DATABASE_URL="$DB" .venv/bin/alembic upgrade head >"$LOG/migrate.log" 2>&1) || { echo "MIGRATION FAILED"; tail -5 "$LOG/migrate.log"; exit 1; }
   (cd "$ROOT/backend" && DATABASE_URL="$DB" .venv/bin/python -m app.bootstrap >"$LOG/bootstrap.log" 2>&1)
   (cd "$ROOT/backend" && DATABASE_URL="$DB" FRONTEND_DIST=../frontend/dist RATE_LIMITS_ENABLED=false \
     setsid -f .venv/bin/uvicorn app.main:app --port 8001 >"$LOG/server.log" 2>&1 </dev/null)

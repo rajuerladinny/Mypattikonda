@@ -388,7 +388,7 @@ def notice_status(nid: int, value: str, background: BackgroundTasks, user: Admin
     db.commit()
     if value == "published" and was == "draft":
         from .push import notify_notice
-        notify_notice(background, n)
+        notify_notice(db, background, n)
     return _notice_admin(n)
 
 
