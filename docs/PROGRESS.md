@@ -29,8 +29,9 @@
 | Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (released; needs 10 price answers) · **M12** Aggregate insights and city onboarding (released; needs native speakers) |
 | Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing (released) · **M16** Security and privacy review |
 
-## 22 December 2026 · Hyderabad planner in review
+## 22 December 2026 · Hyderabad planner merged in #321
 
+- Visit tracking in review. Check nearby once to suggest selected stops for the current day within 300 m (accuracy ≤100 m). Only user-confirmed stop names persist by start date on this browser, with undo and trip clearing. Undated trips share one checklist. Validate on real devices and at entrances before relying on proximity.
 - M9 extension at `/journey?trip=hyderabad`. The four-day plan covers the city and lake, Sanghi and Ramoji, the Yadadri circuit, and Old City shopping. Optional stops and date choices travel in the shared link. Cab inputs stay out of it.
 - [Chowmahalla visitor information](https://www.chowmahalla.in/visit/) lists Friday closure. [Ramoji Film City](https://www.ramojifilmcity.com/) links to current admission information. Checked 22 December 2026. No live admission, fares or travel times are promised.
 - Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.

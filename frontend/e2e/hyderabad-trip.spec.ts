@@ -11,7 +11,7 @@ test("Hyderabad day edits survive reload and WhatsApp carries just the selected 
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
   await trip.locator("h1").click();
   await trip.locator(".hyd-photo img").evaluate((el:HTMLImageElement)=>el.decode());
-  await page.setViewportSize({width:390,height:1650});
+  await page.setViewportSize({width:390,height:2050});
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await trip.screenshot({path:"search-previews/Hyderabad-city.png",scale:"css",animations:"disabled"});
   await trip.locator(".hyd-days button").nth(1).click();
@@ -51,7 +51,7 @@ test("Telugu temple circuit and Kannada deep links fit a narrow screen",async ({
   await expect(trip.locator('.hyd-list a[href*="google.com/maps"]')).toHaveCount(2);
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
   await trip.locator(".hyd-photo img").evaluate((el:HTMLImageElement)=>el.decode());
-  await page.setViewportSize({width:390,height:1650});
+  await page.setViewportSize({width:390,height:2050});
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await trip.screenshot({path:"search-previews/Hyderabad-temples.png",scale:"css",animations:"disabled"});
   await page.setViewportSize({width:360,height:800});
@@ -88,4 +88,58 @@ test("Hyderabad map, driving legs and private family costs",async({page})=>{
   await expect(budget.locator("section")).toContainText("at least one");
   await budget.getByRole("button").click();
   await expect(budget.locator("strong")).toHaveText("₹0");
+});
+
+test("nearby visits need confirmation, persist privately and reset by trip",async({page,context})=>{
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({latitude:17.36163,longitude:78.47467,accuracy:15});
+  await page.goto("/journey?trip=hyderabad&day=4&lang=en");
+  const trip=page.locator(".hyd");
+  const panel=trip.locator(".hyd-visits");
+  const share=trip.locator('a[href^="https://wa.me/"]');
+  await expect(panel).toContainText("0/5");
+  const before=await share.getAttribute("href");
+  await expect(panel.locator(".hyd-match")).toHaveCount(0);
+  await panel.getByText("Check nearby").click();
+  await expect(panel.locator(".hyd-match").first()).toContainText("Charminar");
+  await expect(panel).toContainText("0/5");
+  await panel.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+  await panel.screenshot({path:"search-previews/Hyderabad-nearby.png",scale:"css",animations:"disabled"});
+  await panel.locator(".hyd-match").first().click();
+  await expect(panel).toContainText("1/5");
+  await expect(share).toHaveAttribute("href",before!);
+  expect(await page.evaluate(()=>localStorage.getItem("mana:hyd:visits:v1:undated"))).toBe('["Charminar"]');
+  await page.reload();
+  await expect(panel).toContainText("1/5");
+  await page.setViewportSize({width:390,height:2050});
+  await trip.locator(".hyd-photo img").evaluate((el:HTMLImageElement)=>el.decode());
+  await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await trip.locator(".hyd-board").screenshot({path:"search-previews/Hyderabad-visited.png",scale:"css",animations:"disabled"});
+  await trip.locator("input[type=date]").fill("2027-01-10");
+  await expect(panel).toContainText("0/5");
+  await trip.locator("input[type=date]").fill("");
+  await expect(panel).toContainText("1/5");
+  await trip.locator(".hyd-mark").first().click();
+  await expect(panel).toContainText("0/5");
+  await context.setGeolocation({latitude:17.36163,longitude:78.47467,accuracy:800});
+  await panel.getByText("Check nearby").click();
+  await expect(panel).toContainText("too imprecise");
+  await context.setGeolocation({latitude:12.97,longitude:77.59,accuracy:10});
+  await panel.getByText("Check nearby").click();
+  await expect(panel).toContainText("No stops");
+});
+
+test("denied location still allows manual visits and clearing",async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(navigator,"geolocation",{value:{
+    getCurrentPosition:(_:unknown,fail:(err:{code:number})=>void)=>fail({code:1})
+  }}));
+  await page.goto("/journey?trip=hyderabad&day=3&lang=en");
+  const panel=page.locator(".hyd-visits");
+  await panel.getByText("Check nearby").click();
+  await expect(panel).toContainText("permission is off");
+  await page.locator(".hyd-mark").first().click();
+  await expect(panel).toContainText("1/2");
+  await panel.getByText("Clear trip visits").click();
+  await panel.getByText("Clear all four days").click();
+  await expect(panel).toContainText("0/2");
 });

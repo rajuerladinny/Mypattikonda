@@ -5,6 +5,7 @@ import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { days, type Text } from "./hyderabadStops";
 import { DayPhoto, RouteTools, minutes, Budget } from "./HyderabadTools";
+import { VisitPanel, VisitButton, useVisits } from "./HyderabadVisits";
 import "./hyderabad.css";
 
 function Skyline() {
@@ -53,6 +54,7 @@ function CabCheck({t}:{t:(v:Text)=>string}) {
 const periods: Text[] = [["Morning","ఉదయం","ಬೆಳಿಗ್ಗೆ"],["Afternoon","మధ్యాహ్నం","ಮಧ್ಯಾಹ್ನ"],["Evening","సాయంత్రం","ಸಂಜೆ"],["Night","రాత్రి","ರಾತ್ರಿ"]];
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value:string) {
+  const visits = useVisits(start);
   const date = new Date(value+"T00:00:00Z");
   return datePattern.test(value) && Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? value : "";
 }
@@ -129,6 +131,7 @@ export default function Hyderabad() {
         <button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Edit stops","మార్చండి","ಬದಲಿಸಿ"])}</button></div>
       <p>{t(day.tip)}</p>
       {!editing && <RouteTools stops={selected} t={t}/>}
+      {!editing && <VisitPanel key={idx+":"+start+":"+plan+":"+visits.count} stops={selected} visits={visits} t={t}/>}
       {idx===2 && <CabCheck t={t}/>}
       <ol className="hyd-list">
         {(editing?day.stops:selected).map((s,n)=>{
@@ -144,6 +147,7 @@ export default function Hyderabad() {
               {prev && <span className="hyd-time">≈ {minutes(prev,s)} {t(["min from previous stop","నిమి మునుపటి స్టాప్ నుంచి","ನಿಮಿಷ ಹಿಂದಿನ ನಿಲ್ದಾಣದಿಂದ"])}</span>}
               {s.fridayClosed && friday(idx) && <em>{closed}</em>}
               {s.source && <a href={s.source} target="_blank" rel="noreferrer">{t(["Visitor info","సందర్శన వివరాలు","ಭೇಟಿ ಮಾಹಿತಿ"])} ↗</a>}
+              {!editing && <VisitButton stop={s} visits={visits} t={t}/>}
             </div>
             <a href={map} target="_blank" rel="noreferrer" aria-label={t(s.name)+" · Maps"}>{t(["Map","మ్యాప్","ನಕ್ಷೆ"])} ↗</a>
           </li>;

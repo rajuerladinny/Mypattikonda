@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { days, type Stop, type Text } from "./hyderabadStops";
+
+type Translate = (v:Text)=>string;
+const all = days.flatMap(d=>d.stops);
+const id = (s:Stop)=>s.name[0];
+
+function readVisits(key:string) {
+  try {
+    const saved:unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(saved) ? all.map(id).filter(name=>saved.includes(name)) : [];
+  } catch { return []; }
+}
+
+// One checklist per start date. Never put location or visit state in shared URLs.
+export function useVisits(start:string) {
+  const key = "mana:hyd:visits:v1:"+(start || "undated");
+  const [state,setState] = useState(()=>({key,list:readVisits(key),temporary:false}));
+  if(key!==state.key) setState({key,list:readVisits(key),temporary:false});
+  function save(list:string[]) {
+    let temporary = false;
+    try {
+      if(list.length) localStorage.setItem(key,JSON.stringify(list));
+      else localStorage.removeItem(key);
+    } catch { temporary=true; }
+    setState({key,list,temporary});
+  }
+  const has = (s:Stop)=>state.list.includes(id(s));
+  function toggle(s:Stop) {
+    save(has(s)?state.list.filter(name=>name!==id(s)):[...state.list,id(s)]);
+  }
+  return {has,toggle,temporary:state.temporary,count:state.list.length,clear:()=>save([])};
+}
+type Visits = ReturnType<typeof useVisits>;
+
+const messages: Record<string,Text> = {
+  searching:["Checking your location…","స్థానం చూస్తున్నాం…","ಸ್ಥಳ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ…"],
+  denied:["Location permission is off. Mark visits manually below.","స్థాన అనుమతి లేదు. కింద మీరే గుర్తించండి.","ಸ್ಥಳ ಅನುಮತಿ ಇಲ್ಲ. ಕೆಳಗೆ ನೀವೇ ಗುರುತಿಸಿ."],
+  error:["Location unavailable. Try again or mark visits below.","స్థానం దొరకలేదు. మళ్లీ ప్రయత్నించండి లేదా కింద గుర్తించండి.","ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕೆಳಗೆ ಗುರುತಿಸಿ."],
+  weak:["Location is too imprecise. Try outside or mark manually.","స్థానం స్పష్టంగా లేదు. బయట ప్రయత్నించండి లేదా మీరే గుర్తించండి.","ಸ್ಥಳ ನಿಖರವಾಗಿಲ್ಲ. ಹೊರಗೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ನೀವೇ ಗುರುತಿಸಿ."],
+  far:["No stops from this day within 300 m. You can still mark a visit below.","ఈ రోజు స్టాప్‌లు 300 మీటర్లలో లేవు. కింద మీరే గుర్తించవచ్చు.","ಈ ದಿನದ ನಿಲ್ದಾಣಗಳು 300 ಮೀ ಒಳಗೆ ಇಲ್ಲ. ಕೆಳಗೆ ನೀವೇ ಗುರುತಿಸಬಹುದು."],
+  found:["Nearby at last check · Tap to confirm a visit","దగ్గరలో · సందర్శనను నిర్ధారించండి","ಹತ್ತಿರದಲ್ಲಿದೆ · ಭೇಟಿಯನ್ನು ದೃಢಪಡಿಸಿ"],
+};
+
+export function VisitPanel({stops,visits,t}:{stops:Stop[];visits:Visits;t:Translate}) {
+  const [status,setStatus] = useState("");
+  const [matches,setMatches] = useState<Stop[]>([]);
+  const [confirm,setConfirm] = useState(false);
+  const count = stops.filter(visits.has).length;
+  function locate(){
+    setMatches([]);
+    setStatus("searching");
+    try {
+      if(!navigator.geolocation){setStatus("error");return;}
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        if(!Number.isFinite(coords.accuracy)||coords.accuracy>100){setStatus("weak");return;}
+        // Local metre approximation around Hyderabad. Only retain matching stops.
+        const nearby = stops.map(stop=>({stop,metres:Math.hypot(
+          (coords.latitude-stop.point[0])*111000,(coords.longitude-stop.point[1])*106000
+        )})).filter(m=>m.metres<=300).sort((a,b)=>a.metres-b.metres);
+        setMatches(nearby.map(m=>m.stop));
+        setStatus(nearby.length?"found":"far");
+      },err=>setStatus(err.code===1?"denied":"error"),{enableHighAccuracy:true,maximumAge:0,timeout:12000});
+    } catch {setStatus("error");}
+  }
+  return <section className="hyd-visits">
+    <div className="hyd-visit-head">
+      <strong>{t(["Visited","సందర్శించినవి","ಭೇಟಿ ನೀಡಿದ್ದು"])} · {count}/{stops.length}</strong>
+      <button disabled={status==="searching"} onClick={locate}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/>
+        </svg>{t(["Check nearby","దగ్గరలో","ಹತ್ತಿರ ನೋಡಿ"])}</button>
+    </div>
+    <div className="hyd-track" aria-hidden="true">{stops.map(s=><span key={id(s)} data-done={visits.has(s)}/>)}</div>
+    <small>{t(["One location check within 300 m. Only confirmed visits are saved on this device per start date.",
+      "ఒకసారి 300 మీ. పరిధిలో చూస్తాం. నిర్ధారించిన సందర్శనలు మాత్రమే ప్రారంభ తేదీ ప్రకారం ఈ పరికరంలో ఉంటాయి.",
+      "ಒಮ್ಮೆ 300 ಮೀ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ನೋಡುತ್ತೇವೆ. ದೃಢಪಡಿಸಿದ ಭೇಟಿಗಳು ಮಾತ್ರ ಆರಂಭದ ದಿನಾಂಕದಂತೆ ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಯುತ್ತವೆ."])}</small>
+    <div role="status">{status && t(messages[status])}</div>
+    {matches.map(s=><button className="hyd-match" key={id(s)} disabled={visits.has(s)} onClick={()=>{
+      visits.toggle(s);
+    }}>{visits.has(s)?"✓ ": "+ "}{t(s.name)}</button>)}
+    {visits.temporary && <small>{t(["Storage unavailable. Changes may be lost on reload.","నిల్వ అందుబాటులో లేదు. మార్పులు పోవచ్చు.","ಸಂಗ್ರಹ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಾವಣೆಗಳು ಕಳೆದುಹೋಗಬಹುದು."])}</small>}
+    {visits.count>0 && (confirm ? <div>
+      <button onClick={()=>{visits.clear();setConfirm(false);setStatus("");setMatches([]);}}>{t(["Clear all four days","నాలుగు రోజులూ తొలగించు","ನಾಲ್ಕೂ ದಿನಗಳನ್ನು ಅಳಿಸಿ"])}</button>
+      <button onClick={()=>setConfirm(false)}>{t(["Cancel","రద్దు","ರದ್ದು"])}</button>
+    </div>:<button onClick={()=>setConfirm(true)}>{t(["Clear trip visits","సందర్శనలు తొలగించు","ಭೇಟಿಗಳನ್ನು ಅಳಿಸಿ"])}</button>)}
+  </section>;
+}
+
+export function VisitButton({stop,visits,t}:{stop:Stop;visits:Visits;t:Translate}) {
+  const done=visits.has(stop);
+  const label=done?t(["✓ Visited · Undo","✓ సందర్శించాను · రద్దు","✓ ಭೇಟಿ ನೀಡಿದೆ · ರದ್ದು"]):t(["Mark visited","సందర్శించాను","ಭೇಟಿ ನೀಡಿದೆ"]);
+  return <button className="hyd-mark" aria-pressed={done} aria-label={label+" · "+t(stop.name)}
+    onClick={()=>visits.toggle(stop)}>{label}</button>;
+}
