@@ -56,6 +56,11 @@ class RuntimeHealth:
             if not succeeded:
                 self._today()["job_failures"] += 1
 
+    def last_success(self, name):
+        with self.lock:
+            at = self.jobs.get(name, {}).get("last_success")
+        return datetime.fromisoformat(at) if at else None
+
     def snapshot(self, db):
         # Count cluster client connections against the cluster limit, excluding background workers.
         used, limit = db.execute(text(

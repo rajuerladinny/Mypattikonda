@@ -221,11 +221,11 @@ def health():
 @app.get("/api/health/status")
 def health_status():
     """Database size against the plan's disk, and how old the last backup is. Read by the outage alarm."""
-    from . import ops
+    from . import freshness, ops
     from .db import SessionLocal
 
     with SessionLocal() as db:
-        return {**ops.status(db), "runtime_alerts": monitor.snapshot(db)["alerts"]}
+        return {**ops.status(db), "runtime_alerts": monitor.snapshot(db)["alerts"], "late_sources": freshness.late(freshness.sources(db))}
 
 
 # Must be last: catch-all that serves the built frontend with share-preview tags.
