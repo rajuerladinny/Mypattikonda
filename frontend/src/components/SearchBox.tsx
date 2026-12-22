@@ -47,6 +47,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     r.onresult = (e) => {
       const said = e.results[0]?.[0]?.transcript?.trim();
       if (said) {
+        typed.current = false;
         setQ(said);
         if (onAsk) { onAsk(said); return; }
         rememberSearch(town.slug, said);
@@ -62,13 +63,18 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
   };
   const id = useId();
   const navigate = useNavigate();
+  // The page for a search can open a moment after it was sent. Anything typed meanwhile stays.
+  const typed = useRef(false);
+  const closing = useRef(0); // the list closes a moment after leaving the box, unless the box is used again
   useEffect(() => {
-    setQ(initial);
+    if (!typed.current) setQ(initial);
+    typed.current = false;
   }, [initial]);
 
   const choose = (h: (typeof hits)[number]) => {
     setOpen(false);
     setActive(-1);
+    typed.current = false;
     if (h.clear) { clearSearches(town.slug); return; }
     rememberSearch(town.slug, recent.length ? h.name : q); // a suggestion: what was typed, not the place opened
     navigate(h.url);
@@ -77,6 +83,7 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
     e.preventDefault();
     if (active >= 0 && hits[active]) { choose(hits[active]); return; }
     setOpen(false);
+    typed.current = false;
     const term = q.trim();
     if (onAsk) { if (term) onAsk(term); return; }
     rememberSearch(town.slug, term);
@@ -89,9 +96,9 @@ export function SearchBox({ initial = "", autoFocus = false, variant = "default"
       <div className="search-row">
         {variant !== "default" && <span className="search-icon" aria-hidden="true"><ActionIcon name="search" /></span>}
         <input id={id} type="search" value={q} maxLength={onAsk ? 160 : undefined} placeholder={prompt ?? t("search.placeholder")}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(-1); }}
-          onFocus={() => { setUsed(true); setOpen(true); }}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onChange={(e) => { typed.current = true; setQ(e.target.value); setOpen(true); setActive(-1); }}
+          onFocus={() => { window.clearTimeout(closing.current); setUsed(true); setOpen(true); }}
+          onBlur={() => { closing.current = window.setTimeout(() => setOpen(false), 150); }}
           onKeyDown={(e) => {
             if (!hits.length) return;
             if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % hits.length); }

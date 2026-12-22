@@ -208,3 +208,32 @@ test("the phone reads everyday words like the server", () => {
   expect(placeMatcher("barber shop")({ ...row, category: "salons" })).toBe(true);
   expect(placeMatcher("blue shop")({ ...row, name: "Blue Shop" })).toBe(true);
 });
+
+test("typing the next search while the last one is still opening keeps what was typed", async ({ page }) => {
+  await page.goto("/bengaluru/search?lang=en");
+  const box = page.getByRole("main").getByRole("search").getByRole("combobox");
+  await box.fill("bakery");
+  // Type at the very moment the address changes, before the page for it is drawn.
+  await box.evaluate((el: HTMLInputElement) => {
+    const push = history.pushState.bind(history);
+    history.pushState = (...a: Parameters<typeof push>) => {
+      push(...a);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, "temple");
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+  });
+  await box.press("Enter");
+  await expect(page).toHaveURL(/q=bakery/);
+  await expect(page.getByTestId("kodigehalli-hits").getByRole("link").first()).toBeVisible();
+  await expect(box).toHaveValue("temple");
+});
+
+test("the list stays open when the box is used again straight away", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mana-ooru-recent:bengaluru", JSON.stringify(["bakery"])));
+  await page.goto("/bengaluru/search?lang=en");
+  const box = page.getByRole("main").getByRole("search").getByRole("combobox");
+  await box.focus();
+  await box.evaluate((el: HTMLInputElement) => { el.blur(); el.focus(); });
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("listbox", { name: "Recent searches" })).toBeVisible();
+});
