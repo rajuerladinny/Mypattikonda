@@ -1,13 +1,17 @@
 name: Outage alarm
 
-# Checks the live site from GitHub's servers. A failed run makes GitHub send an email to the repository owner
+# The second alarm: a look at the live site from outside Render, for what Render can't see (domain, redirects, a late
+# backup). The first alarm is Render's own health check of /api/health every few seconds, which restarts the site
+# and emails about failures (Render → Workspace settings → Notifications). Both are free.
+# GitHub delays or skips many scheduled runs (2 of about 90 ran on 21-22 Dec 2026), so hours can pass between checks.
+# A failed run makes GitHub send an email to the repository owner
 # (Settings → Notifications → Actions: "Send notifications for failed workflows only" must have Email ticked).
-#   every 10 minutes: the site and its database answer (/api/health), retried for about 2 minutes first
+#   three times an hour at best: the site and its database answer (/api/health), retried for about 2 minutes first
 #   every morning:    the nightly backup is under 30 hours old, the database is under 80% of its disk,
 #                     and www.mana-ooru.com and http:// both send visitors to https://mana-ooru.com
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7,27,47 * * * *" # away from the full hour, when GitHub is busiest
     - cron: "17 3 * * *" # 08:47 IST, after the 02:01 IST backup
   workflow_dispatch:
 
