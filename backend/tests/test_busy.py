@@ -118,3 +118,57 @@ def test_area_page_reads_the_places_once_and_not_again_on_a_repeat(db, city, mon
         page = area_places.near_page(db, "hoodi")
         first = area_places.near_detail(db, page)["first"]["pharmacies"]
         assert [p["id"] for p in first] == ["ovt-c", "ovt-a", "ovt-b"] and first[0]["pos"] == "editor"
+
+
+def test_the_list_of_areas_is_built_once_and_the_old_one_serves_meanwhile(db, city, monkeypatch):  # noqa: F811
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from app.db import SessionLocal
+
+    door, started, builds = Event(), Event(), []
+
+    def build(_db, town):
+        builds.append(town)
+        started.set()
+        door.wait(5)
+        area_places._near_cache[town] = (area_places_time(), ["new"])
+        return ["new"]
+
+    def area_places_time():
+        import time
+        return time.monotonic()
+
+    def ask():
+        with locations.using("bengaluru"), SessionLocal() as own:
+            return area_places.near_pages(own)
+    monkeypatch.setattr(area_places, "_build_near_pages", build)
+    with ThreadPoolExecutor(4) as pool:
+        waiting = [pool.submit(ask) for _ in range(4)]  # no list yet: all wait for the one being built
+        assert started.wait(5)
+        door.set()
+        assert [f.result(5) for f in waiting] == [["new"]] * 4 and builds == ["bengaluru"]
+        area_places._near_cache["bengaluru"] = (area_places_time() - area_places.NEAR_CACHE_S - 1, ["old"])
+        door.clear()
+        started.clear()
+        slow = pool.submit(ask)
+        assert started.wait(5)
+        assert ask() == ["old"]  # nobody waits for the refresh
+        door.set()
+        assert slow.result(5) == ["new"] and ask() == ["new"] and len(builds) == 2
+
+
+def test_warming_covers_published_cities_only(db, city, monkeypatch):  # noqa: F811
+    from sqlalchemy import update
+
+    from app.models import Location
+
+    built = []
+    monkeypatch.setattr(area_places, "near_pages", lambda _db: built.append(locations.here().slug))
+    for status, want in (("draft", []), ("published", ["bengaluru"])):
+        db.execute(update(Location).where(Location.slug == "bengaluru").values(status=status))
+        db.commit()
+        locations.refresh()
+        built.clear()
+        area_places.warm_near_pages()
+        assert built == want

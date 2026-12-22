@@ -1207,6 +1207,7 @@ Telugu cities:
 - **Cause of both stalls:** a burst of visits to hundreds of `/near/` area pages, probably a crawler. The database reached its limit (0.1 processor) both times, and health checks went unanswered for up to 30 seconds. Render restarted the site.
 - An area page now reads its places once (2 database lookups, was 22). Its result is reused for ten minutes, so a place marked closed can stay on an area page that long. `/api/nearby` lists are always current.
 - Two indexes on `area_places` (migration 0092) make lists of one category cheaper.
+- Each city's list of areas is made once in the background at start-up. Before, the first area page after a restart took about 10 seconds.
 - Three heavy pages are built at a time (`app/busy.py`); the rest wait their turn, and after 10 seconds get "503, try again shortly". Other pages and the health check don't queue.
 - 418 pages and lists from three cities were compared before and after: identical.
 - Burst test at Render's processor limits (240 area pages, 40 at a time): before, health checks took up to 19 seconds and only 107 pages loaded; now all 240 load in 37 seconds and health checks stay under 1 second.

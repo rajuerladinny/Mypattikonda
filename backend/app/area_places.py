@@ -468,6 +468,7 @@ NEAR_PREFER: dict[str, tuple[str, ...]] = {
 }
 _NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
 _near_cache: dict[str, tuple[float, list[dict]]] = {}
+_near_building = Lock()
 
 
 def slugify(name: str) -> str:
@@ -499,7 +500,42 @@ def near_alias(db: Session, slug: str) -> str | None:
 
 def near_pages(db: Session) -> list[dict]:
     """The current town's area pages: {slug, name, name_local, lat, lon, total, counts}, best-known areas first.
-    Counted on a ~550 m grid (good enough to decide which pages exist); kept for six hours."""
+    Kept for six hours. Building it takes seconds on the live server, so one request does it: the others wait for
+    the first list, and use the old one while a newer one is made."""
+    import time
+
+    town = locations.here().slug
+
+    def fresh():
+        hit = _near_cache.get(town)
+        return hit[1] if hit and time.monotonic() - hit[0] < NEAR_CACHE_S else None
+
+    if (pages := fresh()) is not None:
+        return pages
+    old = _near_cache.get(town)
+    if not _near_building.acquire(blocking=old is None):
+        return old[1]
+    try:
+        pages = fresh()  # another request may have just finished it
+        return pages if pages is not None else _build_near_pages(db, town)
+    finally:
+        _near_building.release()
+
+
+def warm_near_pages() -> None:
+    """Make every city's list at start-up, so the first visitor doesn't wait for it."""
+    from .db import SessionLocal
+
+    for city in _city_meta():
+        town = locations.get(city["town"])
+        if town is None or town.status != "published":
+            continue
+        with locations.using(town), SessionLocal() as db:
+            near_pages(db)
+
+
+def _build_near_pages(db: Session, town: str) -> list[dict]:
+    """Counted on a ~550 m grid (good enough to decide which pages exist)."""
     import math
     import re
     import time
@@ -507,10 +543,6 @@ def near_pages(db: Session) -> list[dict]:
 
     from sqlalchemy import func, or_
 
-    town = locations.here().slug
-    hit = _near_cache.get(town)
-    if hit and time.monotonic() - hit[0] < NEAR_CACHE_S:
-        return hit[1]
     city = city_of(town)
     out: list[dict] = []
     if city:

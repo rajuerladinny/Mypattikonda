@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from contextlib import asynccontextmanager
 
@@ -44,9 +45,17 @@ if settings.sentry_dsn:
 if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
     raise RuntimeError("Set SECRET_KEY to a long random value before running in production.")
 
+async def _warm_area_pages():
+    from . import area_places
+    try:
+        await asyncio.to_thread(area_places.warm_near_pages)
+    except Exception:  # noqa: BLE001  (the first visitor builds the list instead)
+        logging.getLogger("uvicorn.error").exception("Area pages could not be prepared at start-up")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    tasks = []
+    tasks = [asyncio.create_task(_warm_area_pages())]
     from . import retention
     tasks.append(asyncio.create_task(retention.loop()))  # always: deleting data on time is not optional
     if settings.news_auto_refresh:
