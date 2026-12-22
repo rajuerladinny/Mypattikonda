@@ -54,7 +54,7 @@ export function TownPicker() {
   findMeRef.current = findMe;
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className="flex min-h-11 items-center gap-1 rounded-full border border-clay bg-white px-3 text-sm font-semibold text-ink hover:bg-sand"
+      <button type="button" className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border border-clay bg-white px-3 text-sm font-semibold text-ink hover:bg-sand"
         aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}
         aria-label={pick(`Town: ${town.name_en}. Change town`, `ఊరు: ${town.name_te}. ఊరు మార్చండి`)}>
         <span aria-hidden="true">📍</span><span>{pick("Change town", "ఊరు మార్చండి")}</span><span aria-hidden="true">▾</span>

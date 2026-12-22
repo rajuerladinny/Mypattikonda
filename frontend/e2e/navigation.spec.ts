@@ -37,3 +37,24 @@ test("another town has its own pages", async ({ page }) => {
   await expect(page.locator("h1")).toBeVisible();
   w.check();
 });
+
+for (const [town, lang] of [["bengaluru", "kn"], ["visakhapatnam", "te"], ["visakhapatnam", "en"], ["", "te"]] as const) {
+  test(`the menu fits a laptop with every section filled: ${town || "pattikonda"} ${lang}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
+    const page = await context.newPage();
+    await page.route("**/api/sections*", async (r) => {
+      const real = await (await r.fetch()).json();
+      await r.fulfill({ json: { ...Object.fromEntries(Object.keys(real).map((k) => [k, 5])), play: 1 } });
+    });
+    const sections = page.waitForResponse("**/api/sections*");
+    await page.goto(`/${town}?lang=${lang}`);
+    await sections;
+    await expect(page.locator(".site-header a[data-tour=games]")).toBeVisible();
+    const nav = page.locator(".site-header nav");
+    await expect(nav).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => document.body.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect((await nav.boundingBox())!.height).toBeLessThan(60); // nothing breaks onto more lines
+    await context.close();
+  });
+}

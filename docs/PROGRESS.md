@@ -1284,3 +1284,8 @@ Telugu cities:
 - srikalahasthitemple.com is not linked. Wikipedia lists it as official, but it now reads like a travel guide.
 - Positions are from Wikipedia and OpenStreetMap. The official pages are blocked from the build machine and were read through web search extracts.
 - [ ] Open the six official links and call one office number from a phone before release.
+
+## 22 December 2026 · The top menu fits a laptop in every city (in review)
+
+- In cities, the menu with every link was wider than a 1280 px screen: always, if all sections had content, and briefly while the page loaded. "Change town" could break into one letter a line. It showed up as a failed check on #297.
+- Cities now leave Temples and Places to visit out of the computer menu when it would be too long. The footer and the phone menu still list them. A test fills every section and checks Bengaluru, Visakhapatnam and Pattikonda.
