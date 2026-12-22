@@ -31,3 +31,6 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
       - name: Tests, checks and build
         run: JAVA_HOME="$JAVA_HOME_17_X64" /tmp/gradle-8.14.3/bin/gradle --no-daemon testDebugUnitTest lintDebug assembleDebug bundleRelease
+      - name: Lint report
+        if: failure()
+        run: cat build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt || true

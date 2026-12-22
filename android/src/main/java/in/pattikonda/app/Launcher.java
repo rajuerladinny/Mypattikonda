@@ -51,6 +51,16 @@ public final class Launcher extends Activity {
         super.onCreate(saved);
         if (movedToOwnTask()) return;
         destination = Uri.parse(Links.destination(getIntent().getDataString(), getIntent().getStringExtra("route")));
+        new Thread(this::updateShortcuts, "shortcuts").start(); // slow on some phones, and opening the site mustn't wait for it
+        try {
+            provider = CustomTabsClient.getPackageName(this, Collections.emptyList());
+            bound = provider != null && CustomTabsClient.bindCustomTabsService(this, provider, connection);
+        } catch (SecurityException ignored) { bound = false; }
+        if (bound) handler.postDelayed(this::fallback, 2500);
+        else fallback();
+    }
+
+    private void updateShortcuts() {
         try {
             ShortcutManager manager = getSystemService(ShortcutManager.class);
             if (manager != null && !manager.isRateLimitingActive()) {
@@ -63,12 +73,6 @@ public final class Launcher extends Activity {
         } catch (RuntimeException unavailable) {
             // Some launchers restrict shortcut updates.
         }
-        try {
-            provider = CustomTabsClient.getPackageName(this, Collections.emptyList());
-            bound = provider != null && CustomTabsClient.bindCustomTabsService(this, provider, connection);
-        } catch (SecurityException ignored) { bound = false; }
-        if (bound) handler.postDelayed(this::fallback, 2500);
-        else fallback();
     }
 
     /** A link tapped in another app starts us inside that app. Start again on our own, so Back and the recent apps list work. */
