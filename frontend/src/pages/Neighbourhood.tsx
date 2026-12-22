@@ -9,7 +9,7 @@ import { MapShops } from "../components/MapShops";
 import { ApartmentRequest } from "../components/ApartmentRequest";
 import { LocationFirst } from "../components/LocationFirst";
 import { CategoryPills, PILL_CATEGORIES, StartHead, useStart } from "../components/PilotStart";
-import { ANCHOR, hasPosition, isAway } from "../components/myApartment";
+import { ANCHOR, forServer, hasPosition, isAway } from "../components/myApartment";
 import { useStartName } from "../components/NearYou";
 import { useFarPlaces } from "../components/areaData";
 import { useQuery } from "@tanstack/react-query";
@@ -60,11 +60,13 @@ function Dashboard() {
   const moved=home.id!==ANCHOR.id && hasPosition(home);
   useFarPlaces(radius>3 || moved);
   const lat=moved ? home.lat : area?.latitude, lng=moved ? home.lon : area?.longitude;
+  // The phone's own position is rounded before it is sent; distances worked out on the phone use the exact one.
+  const asked=moved ? forServer(home) : {lat:area?.latitude, lon:area?.longitude};
   const areaSlug=pilot;
   const nearby=useQuery({
-    queryKey:["resident-near",lat,lng,cat,radius],
+    queryKey:["resident-near",asked.lat,asked.lon,cat,radius],
     enabled:params.get("tab")!=="home" && tab==="near" && lat!=null && lng!=null,
-    queryFn:()=>api.places({near_lat:lat!,near_lng:lng!,...(cat==="shops"?{group:"shops" as const}:{category:[cat]}),radius_km:radius,verified:"true",mapped:"true",limit:20}),
+    queryFn:()=>api.places({near_lat:asked.lat!,near_lng:asked.lon!,...(cat==="shops"?{group:"shops" as const}:{category:[cat]}),radius_km:radius,verified:"true",mapped:"true",limit:20}),
     staleTime:60000,
   });
   const notices=useQuery({queryKey:["resident-notices"],queryFn:api.notices,enabled:tab==="alerts",refetchInterval:300000});
@@ -165,7 +167,7 @@ function Dashboard() {
         relevant.map(n=><article key={n.id}><h3>{pick(n.title_en,n.title_te)}</h3>{formatShow(n.starts_at,locale)}<p>{pick(n.body_en??"",n.body_te)}</p></article>)}
       <p><Link to="/alerts">{t("Manage notifications","ಅಧಿಸೂಚನೆಗಳ ನಿರ್ವಹಣೆ")} →</Link></p>
     </section>}
-    {tab==="ask" && ready && lat!=null && lng!=null && <AskDirectory area={areaSlug} lat={lat} lng={lng}/>}
+    {tab==="ask" && ready && lat!=null && lng!=null && <AskDirectory area={areaSlug} lat={asked.lat!} lng={asked.lon!}/>}
     {tab==="ask" && (!ready || lat==null || lng==null) && <p>{unavailable}</p>}
   </div>;
 }

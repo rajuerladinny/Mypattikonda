@@ -459,7 +459,7 @@ const STRINGS = {
   "map.all": ["All places", "అన్ని ప్రదేశాలు"],
   "map.notOnMap": ["Only places with a confirmed location appear on the map.", "నిర్ధారించిన లొకేషన్ ఉన్న ప్రదేశాలు మాత్రమే మ్యాప్‌లో కనిపిస్తాయి."],
   "map.attribution": ["Map data © OpenStreetMap contributors", "మ్యాప్ డేటా © OpenStreetMap contributors"],
-  "map.privacy": ["Your location stays on your phone; it is only used to sort this list.", "మీ లొకేషన్ మీ ఫోన్‌లోనే ఉంటుంది; ఈ జాబితాను క్రమం చేయడానికి మాత్రమే వాడతాం."],
+  "map.privacy": ["Used only to find places near you. Our server is sent your position rounded to about 100 metres.", "మీ దగ్గరి చోట్లు చూపడానికే వాడతాం. మీ స్థానం సుమారు 100 మీటర్లకు సవరించి మా సర్వర్‌కు వెళుతుంది."],
 
   // home additions
   "home.more": ["More", "మరిన్ని"],
@@ -569,7 +569,7 @@ const STRINGS = {
   "privacy.h2": ["What you send us", "మీరు పంపేవి"],
   "privacy.p2": ["Messages, photos, job posts and shop applications are seen by our editors. A phone number or email you give for a reply is never published. A job's contact number is published with the job, as the form says. Photos are published only with your permission and credit.", "సందేశాలు, ఫోటోలు, ఉద్యోగ ప్రకటనలు, దుకాణ దరఖాస్తులను మా ఎడిటర్లు చూస్తారు. జవాబు కోసం ఇచ్చిన ఫోన్ లేదా ఈమెయిల్ ఎప్పుడూ ప్రచురించం. ఫారంలో చెప్పినట్టు, ఉద్యోగ ప్రకటనతో ఫోన్ నంబర్ కనిపిస్తుంది. ఫోటోలు మీ అనుమతి, క్రెడిట్‌తోనే ప్రచురిస్తాం."],
   "privacy.h3": ["Your device", "మీ పరికరం"],
-  "privacy.p3": ["Your language choice and ad choice are saved on your phone. Pages you visit may be saved on your phone for offline use. Your location, if you use “Near me”, stays on your phone and is only used to sort the list.", "మీ భాష ఎంపిక, ప్రకటనల ఎంపిక మీ ఫోన్‌లో సేవ్ అవుతాయి. ఆఫ్‌లైన్ కోసం చూసిన పేజీలు ఫోన్‌లో సేవ్ కావచ్చు. “నా దగ్గర” వాడితే మీ లొకేషన్ ఫోన్‌లోనే ఉంటుంది, జాబితా క్రమం కోసం మాత్రమే."],
+  "privacy.p3": ["Your language choice and ad choice are saved on your phone. Pages you visit may be saved on your phone for offline use. If you use your location to find places near you, your exact position stays on your phone. Our server is sent the position rounded to about 100 metres. If you mark where a place is, the exact position you send is saved for that place.", "మీ భాష ఎంపిక, ప్రకటనల ఎంపిక మీ ఫోన్‌లో సేవ్ అవుతాయి. ఆఫ్‌లైన్ కోసం చూసిన పేజీలు ఫోన్‌లో సేవ్ కావచ్చు. దగ్గరి చోట్ల కోసం మీ లొకేషన్ వాడితే, మీ కచ్చితమైన స్థానం ఫోన్‌లోనే ఉంటుంది. మా సర్వర్‌కు సుమారు 100 మీటర్లకు సవరించిన స్థానం మాత్రమే వెళుతుంది. ఒక చోటు ఎక్కడుందో మీరు గుర్తిస్తే, మీరు పంపిన కచ్చితమైన స్థానం ఆ చోటుకు సేవ్ అవుతుంది."],
   "privacy.h4": ["Ads", "ప్రకటనలు"],
   "privacy.p4": ["Sponsored ads are sold directly to local businesses and are always labelled. They don't use cookies.", "ప్రాయోజిత ప్రకటనలు స్థానిక వ్యాపారాలకు నేరుగా అమ్మబడతాయి, ఎప్పుడూ గుర్తు ఉంటుంది. వీటికి కుకీలు ఉండవు."],
   "privacy.p4google": ["If you allow it, Google AdSense may also show ads. Google and its partners use cookies to show ads based on your visits to this and other sites. You can change your choice below, and manage Google ad settings at adssettings.google.com.", "మీరు అనుమతిస్తే Google AdSense ప్రకటనలు కూడా కనిపించవచ్చు. ఈ సైట్, ఇతర సైట్ల సందర్శనల ఆధారంగా ప్రకటనలు చూపడానికి Google, దాని భాగస్వాములు కుకీలు వాడతారు. మీ ఎంపికను కింద మార్చవచ్చు; Google ప్రకటన సెట్టింగ్‌లు adssettings.google.com లో."],

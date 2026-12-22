@@ -10,7 +10,7 @@ import { openNow } from "../components/placeDetails";
 import { CategoryPills, PILL_CATEGORIES, PopularNear, StartLine, useStart } from "../components/PilotStart";
 import { ListingShare } from "../components/ListingShare";
 import { useFarPlaces } from "../components/areaData";
-import { ANCHOR, HERE_ID, hasPosition, inCity, isAway, metresBetween, saveArea, type Origin } from "../components/myApartment";
+import { ANCHOR, HERE_ID, forServer, hasPosition, inCity, isAway, metresBetween, roughly, saveArea, type Origin } from "../components/myApartment";
 import { useCitySummary, useLocalities } from "../components/cityNearby";
 import { hasLocalResults, mapShopKind } from "../components/localRetail";
 import { ResidentShops } from "../components/ResidentShops";
@@ -197,8 +197,8 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   const [osmRows, setOsmRows] = useState<readonly ResultRow[]>([]);
   const [focus, setFocus] = useState<{id:string}>();
   // The phone's own position leaves the phone only rounded to about 100 m.
-  const ask = (n?: number) => n != null && moved && start.id === HERE_ID ? +n.toFixed(3) : n;
-  const near = centre ? {q:term || undefined, near_lat:ask(fromLat), near_lng:ask(fromLng), radius_km:radius, verified:"true", category:categories, open_now:open ? "true" : undefined} : geo.state === "ok" ? { near_lat: geo.lat, near_lng: geo.lng } : {};
+  const asked = moved ? forServer(start) : {lat:fromLat, lon:fromLng}, me = geo.state === "ok" ? roughly({lat:geo.lat!, lon:geo.lng!}) : null;
+  const near = centre ? {q:term || undefined, near_lat:asked.lat, near_lng:asked.lon, radius_km:radius, verified:"true", category:categories, open_now:open ? "true" : undefined} : me ? { near_lat: me.lat, near_lng: me.lon } : {};
   const q = useQuery({
     queryKey: ["places", town.slug, { mapped: true, group, ...near }],
     staleTime: centre ? 30000 : 0,
@@ -452,7 +452,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
             <Link className="btn btn-small" to={hasLocalResults(category)?"/add-place?category="+category:"/add-place"}>{tr("Suggest a place","ಸ್ಥಳ ಸೂಚಿಸಿ")}</Link>}
         </div>}
         <ol className="map-list" aria-label={t("map.all")}>
-          {items.map((p) => <MapListItem pilot={!!centre} key={p.slug} p={p} />)}
+          {items.map((p) => <MapListItem pilot={!!centre} key={p.slug} p={p} from={geo.state === "ok" ? {lat:geo.lat!, lon:geo.lng!} : undefined} />)}
         </ol>
         {centre && !open && (category==="kirana" || group==="shops" || (!category && !group && term.trim())) &&
           <ResidentShops term={term} verified={items}/>}
@@ -554,11 +554,12 @@ function PilotHead({ title, scope, tr, kn, radius, list, term, category, open, g
   </>;
 }
 
-function MapListItem({ p, pilot }: { p: Place; pilot:boolean }) {
+function MapListItem({ p, pilot, from }: { p: Place; pilot:boolean; from?:{lat:number; lon:number} }) {
   const saved = useResident().saved.some(x=>x.slug===p.slug);
   const kn = useLang().lang==="kn";
   const { t, pick } = useLang();
-  const d = p.distance_km;
+  // Measured here from the phone's exact position: the server only knows it to about 100 m.
+  const d = from && p.latitude != null && p.longitude != null ? metresBetween(from, {lat:p.latitude, lon:p.longitude}) / 1000 : p.distance_km;
   return (
     <li>
       <span className="map-dot" style={{ background: GROUP_COLOR[p.category.group] }} aria-hidden="true" />
