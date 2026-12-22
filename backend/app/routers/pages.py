@@ -159,16 +159,16 @@ def robots():
         # Pages load their content from /api/, so Google must be able to read it to see each page as people
         # do (detail pages are empty without it). The data is marked noindex; private parts stay closed.
         "Disallow: /api/admin\nDisallow: /api/owner\nDisallow: /api/push\nDisallow: /api/ads/*/click\n"
-        "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /rentals/post\nDisallow: /property/post\nDisallow: /property/manage\nDisallow: /property/dealer\nDisallow: /owner\nDisallow: /ad-report\nDisallow: /clinic-token\nDisallow: /society\n"
+        "Disallow: /list-your-shop/preview/\nDisallow: /events/submit\nDisallow: /jobs/post\nDisallow: /rentals/post\nDisallow: /property/post\nDisallow: /property/manage\nDisallow: /property/dealer\nDisallow: /owner\nDisallow: /ad-report\nDisallow: /clinic-token\nDisallow: /society\nDisallow: /issues/mine\n"
         # The same pages of the other towns (/adoni/admin…).
         "Disallow: /*/admin\nDisallow: /*/search\nDisallow: /*/list-your-shop/preview/\nDisallow: /*/events/submit\n"
-        "Disallow: /*/jobs/post\nDisallow: /*/rentals/post\nDisallow: /*/property/post\nDisallow: /*/property/manage\nDisallow: /*/property/dealer\nDisallow: /*/owner\nDisallow: /*/ad-report\nDisallow: /*/clinic-token\nDisallow: /*/society\nDisallow: /*/home-services/my\nDisallow: /*/home-services/b/\n"
+        "Disallow: /*/jobs/post\nDisallow: /*/rentals/post\nDisallow: /*/property/post\nDisallow: /*/property/manage\nDisallow: /*/property/dealer\nDisallow: /*/owner\nDisallow: /*/ad-report\nDisallow: /*/clinic-token\nDisallow: /*/society\nDisallow: /*/home-services/my\nDisallow: /*/issues/mine\nDisallow: /*/home-services/b/\n"
         f"\nSitemap: {site}/sitemap.xml\n"
     )
 
 
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
-                  "buses", "notices", "updates", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
+                  "buses", "notices", "updates", "issues", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
                   "news/cinema", "news/trending", "news/tech", "news/jobs", "news/agri", "tech", "agri", "nipah", "90s", "home-services", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
                   "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "pilgrimage", "temple-trip", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "gold"]
 

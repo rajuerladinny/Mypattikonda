@@ -275,6 +275,9 @@ PAGES.update({
     "instagram": ("Pattikonda on Instagram", "ఇన్‌స్టాగ్రామ్‌లో పత్తికొండ",
                   "Photos and reels about Pattikonda from people in town, picked by our editors. Send us a post you liked.",
                   "ఊరి వాళ్లు పెట్టిన పత్తికొండ ఫోటోలు, రీల్స్ — మా ఎడిటర్లు ఎంచుకున్నవి. మీకు నచ్చిన పోస్ట్ మాకు పంపండి."),
+    "issues": ("Local issues in Pattikonda: streetlights, garbage, roads", "పత్తికొండలో స్థానిక సమస్యలు: వీధి దీపాలు, చెత్త, రోడ్లు",
+               "Things that stay broken in town, reported by residents and checked by an editor. See what happened, say you see it too, or report one.",
+               "ఊరిలో పాడైపోయి ఉన్నవి: ప్రజలు తెలిపినవి, ఎడిటర్ సరిచూసినవి. ఏం జరిగిందో చూడండి, మీరూ చూశారని చెప్పండి, లేదా కొత్తది తెలియజేయండి."),
     "temple-trip": ("Plan a temple trip: Tirumala, Srisailam, Arunachalam and more", "ఆలయ యాత్ర ప్లాన్: తిరుమల, శ్రీశైలం, అరుణాచలం, మరిన్ని",
                     "Plan a family temple trip from town: distance, darshan hours, weather, official booking sites and your own cost estimate.",
                     "ఊరి నుంచి కుటుంబంతో ఆలయ యాత్ర: దూరం, దర్శన సమయాలు, వాతావరణం, అధికారిక బుకింగ్ సైట్లు, మీ సొంత ఖర్చు అంచనా."),
@@ -311,7 +314,7 @@ ROUTES: dict[str, set[int]] = {
     "": {0}, "about": {0}, "stories": {0}, "contact": {0}, "report": {0}, "instagram": {0}, "search": {0}, "shops": {0, 1}, "education": {0, 1},
     "cinemas": {0, 1}, "places": {1}, "buses": {0, 1}, "news": {0, 1}, "learn": {0, 1}, "market-prices": {0, 1},
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
-    "privacy": {0}, "services": {0}, "notices": {0}, "updates": {0}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
+    "privacy": {0}, "services": {0}, "notices": {0}, "updates": {0}, "issues": {0, 1}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
@@ -402,6 +405,7 @@ KN_PAGES: dict[str, tuple[str, str]] = {
               "ಬೆಂಗಳೂರಿನ BMTC ಮಾಹಿತಿ, ಮೆಟ್ರೋ ಸಂಪರ್ಕಗಳು ಮತ್ತು ರಸ್ತೆ ಸೂಚನೆಗಳು."),
     "notices": ("ಬೆಂಗಳೂರು ನೆರೆಹೊರೆ ಸೂಚನೆಗಳು", "ಪ್ರದೇಶವಾರು ನೀರು, ವಿದ್ಯುತ್ ಮತ್ತು ಸಂಚಾರ ಸೂಚನೆಗಳು."),
     "updates": ("ಬೆಂಗಳೂರು ಪ್ರದೇಶದ ಮಾಹಿತಿ: ವ್ಯತ್ಯಯಗಳು, ರಸ್ತೆಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು", "ನಿಮ್ಮ ಪ್ರದೇಶದ ವಿದ್ಯುತ್, ನೀರು, ರಸ್ತೆ, ಕ್ಲಿನಿಕ್ ಟೋಕನ್ ಮತ್ತು ಕಾರ್ಯಕ್ರಮಗಳ ಮಾಹಿತಿ, ಮೂಲ ಮತ್ತು ಮುಕ್ತಾಯ ಸಮಯದೊಂದಿಗೆ."),
+    "issues": ("ಬೆಂಗಳೂರಿನ ಸ್ಥಳೀಯ ಸಮಸ್ಯೆಗಳು", "ದುರಸ್ತಿಯಾಗದ ಬೀದಿ ದೀಪ, ಕಸ, ಚರಂಡಿ ಮತ್ತು ರಸ್ತೆ: ನಿವಾಸಿಗಳು ತಿಳಿಸಿದವು, ಮತ್ತು ಮುಂದೆ ಏನಾಯಿತು."),
     "home-services": ("ಬೆಂಗಳೂರಿನಲ್ಲಿ ಪ್ಲಂಬರ್, ಎಲೆಕ್ಟ್ರಿಷಿಯನ್ ಮತ್ತು ಇತರ ಮನೆ ಸೇವೆಗಳನ್ನು ಬುಕ್ ಮಾಡಿ",
                       "ಸ್ಥಳೀಯ ಪ್ಲಂಬರ್, ಎಲೆಕ್ಟ್ರಿಷಿಯನ್, ಬಡಗಿ, ಪೇಂಟರ್, ಎಸಿ ರಿಪೇರಿ ಮತ್ತು ಇತರ ಸೇವೆಗಳನ್ನು ಸಮಯದ ಸ್ಲಾಟ್ ಪ್ರಕಾರ ಬುಕ್ ಮಾಡಿ. "
                       "ನಿವಾಸಿಗಳ ರೇಟಿಂಗ್ ನೋಡಿ ಮತ್ತು ಕೆಲಸಗಾರರಿಗೆ ನೇರವಾಗಿ ಪಾವತಿಸಿ."),
@@ -544,6 +548,7 @@ def page_text(head: str) -> tuple[str, str, str, str]:
             "directory": ("Bengaluru directory", "Find local services and offices in Bengaluru."),
             "towns": ("Bengaluru neighbourhoods", "Explore shops and services by area in Bengaluru."),
             "updates": ("Bengaluru area updates", "Current outages, road changes, clinic tokens, events and residents' posts by area, each with its source and end time."),
+            "issues": ("Local issues in Bengaluru", "Streetlights, garbage, drains and roads that stay broken, reported by residents, with what happened next."),
             "notices": ("Bengaluru neighbourhood notices", "Browse local water, power and traffic notices by area."),
             # The town pages' text below is written for a market town in Andhra Pradesh (tomato prices,
             # Andhra Pradesh schemes and certificates, farmers); a city in Karnataka gets its own.
@@ -947,7 +952,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     else:
         home = page_text("")
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
-    page.noindex = head in ("neighbourhood", "search", "admin", "owner", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin") or (head == "list-your-shop" and rest > 0)
+    page.noindex = head in ("neighbourhood", "search", "admin", "owner", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin") or (head in ("list-your-shop", "issues") and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
     if lang == "kn" and (kt := kn_text(path)):

@@ -205,6 +205,10 @@ export function App() {
           <Route path="/holidays" element={<P.Holidays />} />
           <Route path="/this-week" element={<P.ThisWeek />} />
           <Route path="/trains" element={<P.Trains />} />
+          <Route path="/issues" element={<P.LocalIssues />} />
+          <Route path="/issues/report" element={<P.ReportIssue />} />
+          <Route path="/issues/mine" element={<P.MyIssues />} />
+          <Route path="/issues/:id" element={<P.LocalIssue />} />
           <Route path="/temple-trip" element={<P.TempleTrip />} />
           <Route path="/pilgrimage" element={<P.Pilgrimage />} />
           <Route path="/tirumala" element={<P.Tirumala />} />

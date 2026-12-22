@@ -1,3 +1,4 @@
+import { useWords } from "../components/stockText";
 import { useMutation } from "@tanstack/react-query";
 import { IndependentNote } from "../components/IndependentNote";
 import { useState, type FormEvent } from "react";
@@ -125,6 +126,7 @@ const PROBLEMS = [
  *  the editors as a draft notice; once they've checked it, it shows on Notices and the live feed. */
 export function ReportProblem() {
   const { pick } = useLang();
+  const { w } = useWords();
   useTitle(pick("Report a problem", "సమస్య తెలియజేయండి"));
   const [kind, setKind] = useState<(typeof PROBLEMS)[number]["k"]>("power");
   const [area, setArea] = useState("");
@@ -155,6 +157,7 @@ export function ReportProblem() {
       <h1>📣 {pick("Report a problem", "సమస్య తెలియజేయండి")}</h1>
       <p className="muted" style={{ maxWidth: 640 }}>{pick("Power cut, no water, a blocked road? Tell us. Editors check every report before it's shown to the town. For emergencies, call 112.",
         "కరెంట్ పోయిందా, నీళ్లు రాలేదా, రోడ్డు మూసేశారా? మాకు చెప్పండి. ఊరికి చూపించే ముందు ప్రతి నివేదిక ఎడిటర్లు సరిచూస్తారు. అత్యవసరమైతే 112కి ఫోన్ చేయండి.")}</p>
+      <p><Link className="btn btn-quiet btn-small" to="/issues/report">🛠️ {w("A streetlight, garbage or drain that stays broken? Report it here", "వీధి దీపం, చెత్త, కాలువ పాడైపోయి ఉందా? ఇక్కడ చెప్పండి", "ಬೀದಿ ದೀಪ, ಕಸ, ಚರಂಡಿ ಸರಿಯಾಗಿಲ್ಲವೇ? ಇಲ್ಲಿ ತಿಳಿಸಿ")}</Link></p>
       <form className="form" onSubmit={submit} noValidate>
         <fieldset className="field radio-group">
           <legend>{pick("What's the problem?", "సమస్య ఏమిటి?")}</legend>

@@ -38,7 +38,7 @@ test("another town has its own pages", async ({ page }) => {
   w.check();
 });
 
-for (const [town, lang] of [["bengaluru", "kn"], ["visakhapatnam", "te"], ["visakhapatnam", "en"], ["", "te"]] as const) {
+for (const [town, lang] of [["bengaluru", "kn"], ["visakhapatnam", "te"], ["visakhapatnam", "en"], ["", "te"], ["adoni", "te"]] as const) {
   test(`the menu fits a laptop with every section filled: ${town || "pattikonda"} ${lang}`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
     const page = await context.newPage();
@@ -46,10 +46,12 @@ for (const [town, lang] of [["bengaluru", "kn"], ["visakhapatnam", "te"], ["visa
       const real = await (await r.fetch()).json();
       await r.fulfill({ json: { ...Object.fromEntries(Object.keys(real).map((k) => [k, 5])), play: 1 } });
     });
+    await page.route("**/api/weather*", (r) => r.fulfill({ json: { current: { temp_c: 31, symbol: "clearsky_day" }, rain_alert: null, days: [], hours: [] } }));
     const sections = page.waitForResponse("**/api/sections*");
     await page.goto(`/${town}?lang=${lang}`);
     await sections;
     await expect(page.locator(".site-header a[data-tour=games]")).toBeVisible();
+    await expect(page.locator(".site-header .wx-chip")).toBeVisible();
     const nav = page.locator(".site-header nav");
     await expect(nav).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
