@@ -1568,9 +1568,18 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Testing the alarm.** GitHub → Actions → Outage alarm → Run workflow has a "Test the alarm" box. It fails on purpose, so the same email goes out as in a real outage. The panel explains the steps, keeps the date the email was confirmed, and asks again after 90 days.
 - [ ] Owner: run the alarm test once and press "The email reached me".
 
-## 22 December 2026 · The right town's name from the first moment (in review)
+## 22 December 2026 · The right town's name from the first moment (released, PR #324)
 
 - Found by opening the live site in a browser. Until the town's details arrived, other towns showed no name and "Kurnool district · Andhra Pradesh": about 6 seconds on a slow line in Bengaluru. Google could read the page like that.
 - The server now writes the town's details into every page, so the name, district and language are right at once. They are still checked in the background. A page with no details shows no district rather than another town's.
 - Pattikonda's English top menu was 45 pixels too wide on laptops (1280 to 1366 pixels) with News and the games button there. "Visit" now moves to the footer there, as Telugu already did, and "About Pattikonda" is just "About" (the name is beside it).
 - In Kannada our own name is "ನಮ್ಮ ಊರು" everywhere, also in page titles and search results; some places still said "ಮನ ಊರು".
+
+## 22 December 2026 · M17, part 1: found on Google (in review)
+
+- New panel in Admin → Stats, for administrators: when Google and Bing last read our pages and sitemap, how many of each town's pages they have read, pages Google was refused, how people arrive (Google, Bing, Facebook, AI answers and others), and which pages people find by searching.
+- Only the real Google and Bing count. Anyone can use their name, so the visitor's address is checked in DNS both ways. The address is held in memory for that and never stored.
+- Reads are saved every 15 minutes in one go, so a big crawl adds almost nothing to the database's work.
+- For arrivals the phone sends one word ("google") with the first page, never the other page's address or what was searched. The privacy page says so.
+- Reading a page is not the same as showing it. Position in the results is only in Search Console.
+- [ ] Part 2, after about a week of real numbers: fix what Google cannot open, link to what it has not reached, improve titles few people click.

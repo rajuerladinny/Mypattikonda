@@ -6,7 +6,7 @@ import { useLang } from "../../i18n";
 import { auth } from "./Admin";
 
 type Bot = { last_visit: string | null; sitemap: string | null };
-type Town = { slug: string; name_en: string; name_te: string; pages: number; google: number; google_recent: number; bing: number; people: Record<string, number> };
+type Town = { slug: string; name_en: string; name_te: string; second_lang: string | null; pages: number; google: number; google_recent: number; bing: number; people: Record<string, number> };
 type Report = {
   days: number; counting_since: string | null; bots: { google: Bot; bing: Bot }; towns: Town[];
   landing: { path: string; people: number }[]; refused: { page: string; status: number; at: string }[];
@@ -58,12 +58,12 @@ export function Found() {
             {facts.map(([label, value]) => <div key={label} className="rounded-xl bg-leaf-50 p-3"><dt className="text-sm">{label}</dt><dd className="m-0 font-bold text-leaf-900">{value}</dd></div>)}
           </dl>
 
-          <h4>{w("Town by town", "ఊరి వారీగా", "ಊರಿನ ಪ್ರಕಾರ")}</h4>
+          <h4 className="mb-2 mt-4">{w("Town by town", "ఊరి వారీగా", "ಊರಿನ ಪ್ರಕಾರ")}</h4>
           <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2" data-testid="found-towns">
             {d.towns.map((t) => (
               <li key={t.slug} className="rounded-xl border border-clay p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-lg">{lang === "en" ? t.name_en : t.name_te}</strong>
+                  <strong className="text-lg">{lang === (t.second_lang ?? "te") ? t.name_te : t.name_en}</strong>
                   <a className="inline-flex min-h-11 items-center font-semibold" href={search(`mana ooru ${t.name_en}`)} target="_blank" rel="noreferrer">
                     {w("Try the search", "వెతికి చూడండి", "ಹುಡುಕಿ ನೋಡಿ")}<span className="sr-only"> {t.name_en}</span><span aria-hidden="true"> ↗</span></a>
                 </div>
@@ -78,21 +78,21 @@ export function Found() {
 
           <div className="split mt-4">
             <div>
-              <h4>{w("How people arrive", "ప్రజలు ఎలా వస్తున్నారు", "ಜನರು ಹೇಗೆ ಬರುತ್ತಾರೆ")}</h4>
+              <h4 className="mb-2 mt-4">{w("How people arrive", "ప్రజలు ఎలా వస్తున్నారు", "ಜನರು ಹೇಗೆ ಬರುತ್ತಾರೆ")}</h4>
               <table className="admin-table"><tbody>{kinds.map(([k, c]) => <tr key={k}><td>{NAMES[k] ?? w("AI answers", "AI సమాధానాలు", "AI ಉತ್ತರಗಳು")}</td><td style={{ textAlign: "right" }}>{n(c)}</td></tr>)}</tbody></table>
-              <p className="text-sm text-ink-2">{w("Links opened inside the WhatsApp app usually don't say where they came from, so WhatsApp is counted too low.",
+              <p className="mt-2 text-sm text-ink-2">{w("Links opened inside the WhatsApp app usually don't say where they came from, so WhatsApp is counted too low.",
                 "WhatsApp యాప్‌లో తెరిచిన లింకులు ఎక్కడి నుండి వచ్చాయో సాధారణంగా చెప్పవు, కాబట్టి WhatsApp లెక్క తక్కువగా ఉంటుంది.",
                 "WhatsApp ಆ್ಯಪ್‌ನಲ್ಲಿ ತೆರೆದ ಲಿಂಕ್‌ಗಳು ಎಲ್ಲಿಂದ ಬಂದವೆಂದು ಸಾಮಾನ್ಯವಾಗಿ ಹೇಳುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ WhatsApp ಎಣಿಕೆ ಕಡಿಮೆ ಇರುತ್ತದೆ.")}</p>
             </div>
             <div>
-              <h4>{w("Pages people find by searching", "వెతికి కనుగొనే పేజీలు", "ಹುಡುಕಿ ಕಂಡುಕೊಳ್ಳುವ ಪುಟಗಳು")}</h4>
+              <h4 className="mb-2 mt-4">{w("Pages people find by searching", "వెతికి కనుగొనే పేజీలు", "ಹುಡುಕಿ ಕಂಡುಕೊಳ್ಳುವ ಪುಟಗಳು")}</h4>
               {d.landing.length === 0 ? <p>{w("None yet.", "ఇంకా లేవు.", "ಇನ್ನೂ ಇಲ್ಲ.")}</p>
-                : <table className="admin-table"><tbody>{d.landing.map((x) => <tr key={x.path}><td className="break-all">{x.path}</td><td style={{ textAlign: "right" }}>{n(x.people)}</td></tr>)}</tbody></table>}
+                : <table className="admin-table"><tbody>{d.landing.map((x) => <tr key={x.path}><td className="break-all">{x.path === "/" ? `/ (${w("Pattikonda home page", "పత్తికొండ హోమ్ పేజీ", "ಪತ್ತಿಕೊಂಡ ಮುಖಪುಟ")})` : x.path}</td><td style={{ textAlign: "right" }}>{n(x.people)}</td></tr>)}</tbody></table>}
             </div>
           </div>
-          {d.refused.length > 0 && <div role="note" className="rounded-xl border border-tomato-600 p-3" data-testid="found-refused">
-            <h4 className="mt-0">{w("Google could not open these pages", "ఈ పేజీలను Google తెరవలేకపోయింది", "ಈ ಪುಟಗಳನ್ನು Google ತೆರೆಯಲಾಗಲಿಲ್ಲ")}</h4>
-            <ul className="mb-0">{d.refused.map((r) => <li key={r.page} className="break-all">{r.page} · {r.status} · {when(r.at)}</li>)}</ul></div>}
+          {d.refused.length > 0 && <div role="note" className="mt-4 rounded-xl border border-tomato-600 p-3" data-testid="found-refused">
+            <h4 className="m-0">{w("Google could not open these pages", "ఈ పేజీలను Google తెరవలేకపోయింది", "ಈ ಪುಟಗಳನ್ನು Google ತೆರೆಯಲಾಗಲಿಲ್ಲ")}</h4>
+            <ul className="mb-0 mt-2">{d.refused.map((r) => <li key={r.page} className="break-all">{r.page} · {r.status} · {when(r.at)}</li>)}</ul></div>}
           <p className="mb-0 mt-3 flex flex-wrap gap-2">
             <a className="btn btn-small" href={search("site:mana-ooru.com")} target="_blank" rel="noreferrer">{w("See our pages on Google", "Google లో మన పేజీలు చూడండి", "Google ನಲ್ಲಿ ನಮ್ಮ ಪುಟಗಳನ್ನು ನೋಡಿ")} ↗</a>
             <a className="btn btn-small btn-secondary" href="https://search.google.com/search-console" target="_blank" rel="noreferrer">{w("Open Search Console", "Search Console తెరవండి", "Search Console ತೆರೆಯಿರಿ")} ↗</a></p>

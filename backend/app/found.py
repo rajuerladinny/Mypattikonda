@@ -83,7 +83,10 @@ class Waiting:
         """Everything whose address is checked; the rest waits. Pretenders are dropped."""
         with self.lock:
             ready = {k: v for k, v in self.reads.items() if self.known.get(k[:2])}
+            false = sum(self.known.get(k[:2]) is False for k in self.reads)
             self.reads = {k: v for k, v in self.reads.items() if k[:2] not in self.known}
+        if false:  # many of these while Google itself is never seen would mean we read the visitor's address wrongly
+            log.warning("%d pages were read under a search engine's name by someone else", false)
         return ready
 
     def put_back(self, rows: dict[tuple[str, str, str], list]) -> None:
@@ -206,7 +209,7 @@ def report(db: Session, days: int) -> dict:
         "bots": {bot: {
             "last_visit": max((r.last_read for r in reads if r.bot == bot), default=None),
             "sitemap": max((t for p, t in good[bot].items() if p.startswith("/sitemap")), default=None)} for bot in BOTS},
-        "towns": [{"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te, "pages": len(ours.get(t.slug, ())),
+        "towns": [{"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te, "second_lang": t.second_lang, "pages": len(ours.get(t.slug, ())),
                    "google": sum(p in good["google"] for p in ours.get(t.slug, ())),
                    "google_recent": sum(p in good["google"] and good["google"][p] >= recent for p in ours.get(t.slug, ())),
                    "bing": sum(p in good["bing"] for p in ours.get(t.slug, ())),

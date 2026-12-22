@@ -20,7 +20,7 @@ def reads(monkeypatch):
     return w
 
 
-def test_what_google_reads_is_saved_and_reported_by_town(client, db, reads, admin_headers):
+def test_what_google_reads_is_saved_and_reported_by_town(client, db, reads, editor):
     for path in ("/robots.txt", "/sitemap.xml", "/sitemap.xml"):
         client.get(path, headers={"User-Agent": GOOGLE})
     client.get("/sitemap.xml", headers={"User-Agent": BING})
@@ -32,7 +32,7 @@ def test_what_google_reads_is_saved_and_reported_by_town(client, db, reads, admi
     reads.add("google", "1.1.1.1", "/no-such-page", 404)  # not a page of ours: nothing to fix
     assert found.save(db) == 7
     assert db.get(SearchRead, ("google", "/sitemap.xml")).reads == 2
-    r = client.get(URL, headers=admin_headers).json()
+    r = client.get(URL, headers=editor).json()
     town = next(t for t in r["towns"] if t["slug"] == "pattikonda")
     assert (town["google"], town["google_recent"], town["bing"]) == (2, 2, 0) and town["pages"] > 20
     assert r["bots"]["google"]["sitemap"] and r["bots"]["bing"]["last_visit"] and r["counting_since"]
@@ -99,7 +99,7 @@ def test_reads_wait_for_dns_and_survive_a_failed_save(db, reads, monkeypatch):
     assert found.save(db) == 1 and db.query(SearchRead).one().reads == 2
 
 
-def test_arrivals_keep_only_the_name_of_the_source(client, db, reads, admin_headers):
+def test_arrivals_keep_only_the_name_of_the_source(client, db, reads, editor):
     here = {"User-Agent": "Mozilla/5.0 (Android 14) Chrome/140"}
     for _ in range(2):
         assert client.post("/api/stats/view", json={"path": "/shops", "source": "google"}, headers=here).status_code == 204
@@ -108,11 +108,11 @@ def test_arrivals_keep_only_the_name_of_the_source(client, db, reads, admin_head
     client.post("/api/stats/view", json={"path": "/shops", "source": "google"}, headers={"User-Agent": GOOGLE})  # a crawler is no visitor
     assert client.post("/api/stats/view", json={"path": "/", "source": "https://example.com/private?q=1"}, headers=here).status_code == 422
     assert set(Arrival.__table__.columns.keys()) == {"id", "location_id", "day", "source", "path", "people"}
-    r = client.get(URL, headers=admin_headers).json()
+    r = client.get(URL, headers=editor).json()
     assert next(t for t in r["towns"] if t["slug"] == "pattikonda")["people"] == {"google": 2}
     assert r["landing"] == [{"path": "/shops", "people": 2}]  # WhatsApp is not a search
 
 
-def test_the_report_is_for_administrators(client, reads, editor_headers):
+def test_the_report_is_for_administrators(client, reads, writer):
     assert client.get(URL).status_code == 401
-    assert client.get(URL, headers=editor_headers).status_code == 403
+    assert client.get(URL, headers=writer).status_code == 403
