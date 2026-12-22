@@ -134,6 +134,14 @@ def _save_once() -> None:
         save(db)
 
 
+def _save_found(look_up: bool = True) -> None:
+    from . import found
+    from .db import SessionLocal
+
+    with SessionLocal() as db:
+        found.save(db, look_up)
+
+
 async def loop() -> None:
     while True:
         await asyncio.sleep(EVERY_SECONDS)
@@ -141,6 +149,10 @@ async def loop() -> None:
             await asyncio.to_thread(tracked("history", _save_once))
         except Exception:  # noqa: BLE001 - the counts are kept and tried again
             log.exception("health history could not be saved")
+        try:
+            await asyncio.to_thread(tracked("found", _save_found))
+        except Exception:  # noqa: BLE001 - what was read is kept and tried again
+            log.exception("what search engines read could not be saved")
 
 
 def save_at_stop() -> None:
@@ -148,3 +160,7 @@ def save_at_stop() -> None:
         _save_once()
     except Exception:  # noqa: BLE001 - stopping must never hang on this
         log.exception("health history could not be saved at stop")
+    try:
+        _save_found(look_up=False)  # DNS could keep the old version waiting
+    except Exception:  # noqa: BLE001
+        log.exception("what search engines read could not be saved at stop")

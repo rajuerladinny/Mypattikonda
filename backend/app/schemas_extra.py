@@ -213,6 +213,8 @@ class ViewIn(BaseModel):
     path: str = Field(min_length=1, max_length=300)
     # Sent with the first page view of the day only: has this browser visited on an earlier day?
     visit: Literal["new", "returning"] | None = None
+    # Sent with the first page only: the kind of site or app the link was on (app/found.py), never its address.
+    source: Literal["google", "bing", "duckduckgo", "yahoo", "ai", "whatsapp", "facebook", "instagram", "youtube"] | None = None
 
 
 class CountRow(BaseModel):

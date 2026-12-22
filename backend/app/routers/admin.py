@@ -1017,6 +1017,14 @@ def runtime_health_trends(days: int = Query(30, ge=7, le=365), db: Session = Dep
     return health_history.trends(db, days)
 
 
+@router.get("/found", dependencies=[Depends(require_admin)])
+def found_report(days: int = Query(30, ge=7, le=365), db: Session = Depends(get_db)):
+    """Which pages Google and Bing have read, and how people arrive, for every open town (see app/found.py)."""
+    from .. import found
+
+    return found.report(db, days)
+
+
 class HostingBillIn(BaseModel):
     month: str = Field(max_length=7)
     rupees: int | None = Field(None, ge=0, le=10_000_000)  # empty removes that month

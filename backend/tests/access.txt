@@ -95,6 +95,7 @@ GET /api/admin/featured  editor
 GET /api/admin/feedback  editor
 DELETE /api/admin/feedback/{fid}  editor
 POST /api/admin/feedback/{fid}/done  editor
+GET /api/admin/found  admin
 GET /api/admin/games  editor
 PUT /api/admin/games  admin
 POST /api/admin/games/words  editor

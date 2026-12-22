@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
+from .. import found
 from .. import hours as hrs
 from .. import schemas as s
 from .. import schemas_extra as x
@@ -188,6 +189,8 @@ def count_view(data: x.ViewIn, request: Request, db: Session = Depends(get_db)):
     path = "/".join(path.split("/")[:3]) if path.startswith("/near/") else path  # an area's lists count for the area
     stmt = insert(PageStat).values(day=svc.local_today(), path=path[:200], views=1)
     db.execute(stmt.on_conflict_do_update(constraint="uq_page_stat", set_={"views": PageStat.views + 1}))
+    if data.source:
+        found.arrived(db, data.source, path)
     db.commit()
     return None
 

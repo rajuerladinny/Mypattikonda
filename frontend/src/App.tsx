@@ -1,3 +1,4 @@
+import { arrivedFrom } from "./arrival";
 import { loadNewRelease } from "./components/release";
 import { clearSaved } from "./components/savedCopy";
 import { LowDataBar } from "./components/lowData";
@@ -48,7 +49,7 @@ function ScrollToTop() {
 }
 
 /** Privacy-friendly page count: sends only the path, plus once a day whether this phone has visited
- *  before. The phone keeps its own first-visit date; nothing that identifies it is sent or stored. */
+ *  before, and with the first page the kind of site the link was on ("google"). The phone keeps its own first-visit date; nothing that identifies it is sent or stored. */
 function dailyVisit(): "new" | "returning" | undefined {
   try {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -66,7 +67,8 @@ function dailyVisit(): "new" | "returning" | undefined {
 function countView(path: string) {
   if (path.startsWith("/admin") || !import.meta.env.PROD) return;
   const visit = dailyVisit();
-  const body = JSON.stringify(visit ? { path, visit } : { path });
+  const source = arrivedFrom();
+  const body = JSON.stringify({ path, ...(visit && { visit }), ...(source && { source }) });
   try {
     if (!navigator.sendBeacon?.(withOoru("/api/stats/view"), new Blob([body], { type: "application/json" }))) {
       fetch(withOoru("/api/stats/view"), { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});

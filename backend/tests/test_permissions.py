@@ -58,7 +58,7 @@ def test_each_role_is_refused_where_it_should_be(client, writer, db):
 
 # Tables that belong to no single town. Changing what other towns see needs an admin (see auth.check_shared).
 SHARED = {"locations", "admin_users", "audit_log", "site_settings", "categories", "market_prices", "price_alerts", "news_feeds",
-          "health_days", "news_items", "schemes", "holidays", "guides", "deadlines", "ttd_releases", "ttd_fees", "ttd_pages"}
+          "health_days", "search_reads", "news_items", "schemes", "holidays", "guides", "deadlines", "ttd_releases", "ttd_fees", "ttd_pages"}
 
 
 def test_every_table_belongs_to_a_town_or_is_known_to_be_shared():

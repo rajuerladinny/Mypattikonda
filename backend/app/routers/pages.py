@@ -225,19 +225,26 @@ def town_sitemap(name: str, db: Session = Depends(get_db)):
     rows = []
     with locations.using(town):
         for path, mod in _area_pages(db) if areas else _town_pages(db):
-            en = site + locations.path(path)
+            en, *other = (site + a for a in addresses(town, path))
             lastmod = f"<lastmod>{mod}</lastmod>" if mod else ""
-            second = "te" if town.second_lang == "te" else "kn" if seo.kn_text(path) else None
-            if not second:  # English only (see render_index)
+            if not other:  # English only (see render_index)
                 rows.append(f"<url><loc>{html.escape(en)}</loc>{lastmod}</url>")
                 continue
-            local = f"{en}?lang={second}"
+            [local] = other
+            second = local.rpartition("=")[2]
             alts = (f'<xhtml:link rel="alternate" hreflang="en-IN" href="{html.escape(en)}"/>'
                     f'<xhtml:link rel="alternate" hreflang="{second}-IN" href="{html.escape(local)}"/>'
                     f'<xhtml:link rel="alternate" hreflang="x-default" href="{html.escape(en)}"/>')
             for loc in (en, local):
                 rows.append(f"<url><loc>{html.escape(loc)}</loc>{lastmod}{alts}</url>")
     return _xml("urlset", SITEMAP_NS + ' xmlns:xhtml="http://www.w3.org/1999/xhtml"', rows)
+
+
+def addresses(town: locations.Here, path: str) -> list[str]:
+    """A page's English address and, where it has that text, its Telugu or Kannada one. Call inside the town."""
+    en = locations.path(path)
+    second = "te" if town.second_lang == "te" else "kn" if seo.kn_text(path) else None
+    return [en, f"{en}?lang={second}"] if second else [en]
 
 
 def _area_pages(db: Session) -> list[tuple[str, str | None]]:

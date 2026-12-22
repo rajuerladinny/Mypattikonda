@@ -33,6 +33,7 @@ export function RuntimeHealth() {
     news: t("News", "వార్తలు", "ಸುದ್ದಿ"),
     prices: t("Prices", "ధరలు", "ಬೆಲೆಗಳು"),
     cleanup: t("Cleanup", "డేటా శుభ్రత", "ಡೇಟಾ ಸ್ವಚ್ಛತೆ"),
+    found: t("Saving what search engines read", "సెర్చ్ ఇంజిన్లు చదివినవి సేవ్", "ಸರ್ಚ್ ಎಂಜಿನ್‌ಗಳು ಓದಿದ್ದನ್ನು ಉಳಿಸುವುದು"),
     history: t("Saving the daily history", "రోజువారీ చరిత్ర సేవ్", "ದೈನಂದಿನ ಇತಿಹಾಸ ಉಳಿಕೆ"),
     fee_check: t("TTD fee check", "టీటీడీ రుసుముల తనిఖీ", "ಟಿಟಿಡಿ ಶುಲ್ಕ ಪರಿಶೀಲನೆ"),
   };

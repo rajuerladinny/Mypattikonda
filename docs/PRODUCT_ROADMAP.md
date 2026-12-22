@@ -148,3 +148,10 @@ Exit when canonical URLs resolve, drafts stay excluded and shared links retain t
 - [x] Audit permissions, abuse controls, consent, retention, account deletion and incident handling across roles and towns.
 
 Exit when automated tests cover cross-town isolation and sensitive actions, and a recovery exercise has a recorded outcome.
+
+### M17 · Being found on Google
+
+- [ ] **Part 1** Show administrators which pages Google and Bing have read in each town, what they could not open, and how people arrive (app/found.py). In review.
+- [ ] **Part 2** Act on a week of real numbers: broken or unread pages, links between pages, titles.
+
+Exit when every open town's main pages have been read by Google and none are refused.
