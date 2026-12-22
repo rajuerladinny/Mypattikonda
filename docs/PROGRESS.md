@@ -1166,3 +1166,8 @@ Telugu cities:
 - [Final PR checks](https://github.com/rajuerladinny/Mypattikonda/actions/runs/50961171703) passed all five jobs. The browser suite passed 315 tests and the backend passed 658 tests with 42 warnings. The frontend build, Rust/Wasm and recovery checks passed.
 - The pilot now covers pharmacies, supermarkets, bakeries and hospitals. It asks for confirmation on unclear locations, distinguishes historical crop prices from exact-day reports, and removes expired Tirumala booking releases.
 - Automated tests used sample records and simulated Telugu speech. Physical microphone testing and live-data accuracy checks remain open.
+
+## 22 December 2026 · Bengaluru map heading fix in review
+
+- The heading, browser title and coverage line now follow the starting point. A phone position uses an approximate nearby locality or a neutral fallback. The original pilot label belongs to the default starting point.
+- Phone tests use synthetic areas to cover GPS, saved area selection, radius changes, reload, reset and Kannada fallback. Check the PR for CI results. Live GPS at the reported site remains unverified.
