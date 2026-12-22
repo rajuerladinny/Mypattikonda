@@ -12,7 +12,9 @@ sitemap until the owner publishes them (Admin → Mana Ooru towns).
 
 ## Before publishing a city
 
-- [ ] A native Telugu speaker has checked `docs/telugu-review/<city>.csv` (area names) and the corrections are applied.
+- [ ] The city check is all green: Admin → Mana Ooru towns → the city → Run the check. Publishing asks again if it is not.
+- [ ] A native Telugu speaker has checked the area names: Admin → Area names, opened from the city's own address.
+      Give them an editor account for that city only. Corrections show at once and survive a data refresh.
 - [ ] Open five area pages and two category pages on a phone, in Telugu and English (owner).
 - [ ] Market prices show up (Hyderabad: Bowenpally; Vijayawada: Vijayawada APMC, NTR district;
       Visakhapatnam: Visakhapatnam APMC). Needs `DATA_GOV_API_KEY` on the server.

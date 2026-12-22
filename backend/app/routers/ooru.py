@@ -9,16 +9,17 @@ from __future__ import annotations
 import re
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import locations, logos, mandi
+from .. import area_places, city_check, locations, logos, mandi
 from .. import services as svc
-from ..auth import require_admin
+from ..auth import require_admin, require_editor
 from ..db import Here, get_db
-from ..models import AdminUser, BusRoute, Category, EssentialNumber, Location, MarketPrice, Payment, Place, SiteSetting
+from ..models import AdminUser, AreaName, BusRoute, Category, EssentialNumber, Location, MarketPrice, Payment, Place, SiteSetting
 
 router = APIRouter(prefix="/api", tags=["towns"])
 
@@ -90,7 +91,7 @@ def _admin_out(row: Location) -> dict:
             "second_lang": row.second_lang, "status": row.status, "sort_order": row.sort_order,
             "is_default": row.slug == locations.DEFAULT_SLUG, "known_market": row.mandi_market in mandi.MARKETS,
             "address": locations.path("/", locations.get(row.slug)),
-            "logo": _logo(row)}
+            "city_list": area_places.city_of(row.slug) is not None, "logo": _logo(row)}
 
 
 def _logo(row: Location) -> dict:
@@ -224,16 +225,74 @@ def edit_location(slug: str, data: LocationIn, db: Session = Depends(get_db)):
 
 
 @router.post("/admin/locations/{slug}/status/{value}", dependencies=admin)
-def set_location_status(slug: str, value: str, db: Session = Depends(get_db)):
+def set_location_status(slug: str, value: str, anyway: bool = False, db: Session = Depends(get_db)):
+    """Publish a town or hide it. A city with a place list must pass its check first (``anyway`` after the admin said so)."""
     if value not in ("draft", "published"):
         raise HTTPException(422, "Unknown status.")
     row = _row(db, slug)
     if row.slug == locations.DEFAULT_SLUG and value != "published":
         raise HTTPException(409, f"{row.name_en} is the main town and is always live.")
+    if value == "published" and row.status != "published" and not anyway:
+        with locations.using(locations.get(slug)):
+            found = city_check.check(db)
+        if found and not found["ok"]:
+            raise HTTPException(409, "The city check isn't finished: " + "; ".join(x["label"] for x in found["lines"] if not x["ok"]) + ".")
     row.status = value
     db.commit()
     locations.refresh(db)
     return {**_admin_out(row), "readiness": _readiness(db, row)}
+
+
+@router.get("/admin/locations/{slug}/check", dependencies=admin)
+def city_ready(slug: str, db: Session = Depends(get_db)):
+    """Data, coverage, storage and language checks of a city with a place list (app.city_check)."""
+    row = _row(db, slug)
+    with locations.using(locations.get(row.slug)):
+        found = city_check.check(db)
+    if found is None:
+        raise HTTPException(404, "This town has no city place list.")
+    return found
+
+
+class AreaNameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    name_local: str = Field(min_length=1, max_length=120)
+
+
+@router.get("/admin/area-names", dependencies=[Depends(require_editor)])
+def area_names(db: Session = Depends(get_db)):
+    """The city's area names in its own language, for a native speaker to check."""
+    return city_check.names(db)
+
+
+@router.put("/admin/area-names")
+def save_area_name(data: AreaNameIn, user: AdminUser = Depends(require_editor), db: Session = Depends(get_db)):
+    """The name is right as it is, or here is the right one. Shown on the site at once."""
+    here = locations.here()
+    if not any(x["name"] == data.name for x in (area_places.city_of(here.slug) or {}).get("localities", [])):
+        raise HTTPException(404, "That area isn't in this city's list.")
+    try:
+        local = city_check.clean_name(data.name_local, here.second_lang)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    values = {"name_local": local, "checked_by_id": user.id, "checked_on": svc.local_today()}
+    db.execute(insert(AreaName).values(name=data.name, location_id=here.id, **values)
+               .on_conflict_do_update(constraint="uq_area_names_name", set_=values))
+    db.commit()
+    area_places.load_names(db)
+    return {"name": data.name, "name_local": local, "checked_on": values["checked_on"].isoformat()}
+
+
+@router.delete("/admin/area-names", dependencies=[Depends(require_editor)])
+def undo_area_name(name: str = Query(max_length=200), db: Session = Depends(get_db)):
+    """Back to the name from the map data, waiting for a check again."""
+    row = db.scalar(select(AreaName).where(AreaName.name == name))
+    if row is None:
+        raise HTTPException(404, "Nobody has checked this name.")
+    db.delete(row)
+    db.commit()
+    area_places.load_names(db)
+    return {"name": name}
 
 
 @router.get("/admin/locations/income", dependencies=admin)

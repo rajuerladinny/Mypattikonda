@@ -4,10 +4,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { request } from "../../api";
+import { ApiError, request } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { CampaignsOverview } from "./Campaigns";
+import { CityCheck } from "./CityCheck";
 import { logoUrl } from "../../components/Logo";
 
 interface Health { visitors: number; returning_pct: number | null; alert_phones: number; drafts: number; stale: number; shares?: number; channel_taps?: number; income_month?: number; missed_searches: { query: string; searches: number }[] }
@@ -16,7 +17,7 @@ interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
   latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
   second_lang: "te" | "kn"; status: "draft" | "published"; sort_order: number;
-  is_default: boolean; known_market: boolean; address: string; readiness: Check[]; health?: Health;
+  is_default: boolean; known_market: boolean; city_list: boolean; address: string; readiness: Check[]; health?: Health;
   logo: { motif: string; colour: string; custom: boolean; v: string };
 }
 interface Motif { motif: string; label: string; why: string }
@@ -72,6 +73,15 @@ function TownForm({ initial, isNew, onDone }: { initial: Form; isNew: boolean; o
   );
 }
 
+/** A city whose check isn't finished is refused with the reasons; the admin can still insist. */
+async function publish(slug: string) {
+  const go = (params?: { anyway: string }) => request(`/admin/locations/${slug}/status/published`, { ...auth, method: "POST", params });
+  try { await go(); } catch (e) {
+    if (!(e instanceof ApiError && e.status === 409 && confirm(`${e.message}\n\n${ta("Publish anyway?")}`))) throw e;
+    await go({ anyway: "true" });
+  }
+}
+
 export function OoruAdmin() {
   const q = useQuery({ queryKey: ["admin-locations"], queryFn: () => request<Town[]>("/admin/locations", auth) });
   const money = useQuery({ queryKey: ["admin-locations-income"], queryFn: () => request<Income>("/admin/locations/income", auth) });
@@ -117,11 +127,12 @@ export function OoruAdmin() {
                   {/* Opens this town's editor on the tab where the item is filled in. */}
                   {!c.ok && <> · <a href={`${t.address}admin?tab=${encodeURIComponent(c.tab)}`}>{ta("Fill in")} →</a></>}</li>)}
               </ul>
+              {t.city_list && <CityCheck slug={t.slug} address={t.address} draft={t.status === "draft"} />}
               <div className="btn-row mt-4">
                 <button className="btn btn-quiet btn-small" onClick={() => setEditing(editing === t.slug ? null : t.slug)}>{ta("Edit")}</button>
                 {!t.is_default && (t.status === "draft"
                   ? <button className="btn btn-small" onClick={() => (ready === t.readiness.length || confirm(ta("Some launch items are still missing. Publish anyway?")))
-                      && act.mutate(() => request(`/admin/locations/${t.slug}/status/published`, { ...auth, method: "POST" }))}>{ta("Publish")}</button>
+                      && act.mutate(() => publish(t.slug))}>{ta("Publish")}</button>
                   : <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Hide this town from visitors?"))
                       && act.mutate(() => request(`/admin/locations/${t.slug}/status/draft`, { ...auth, method: "POST" }))}>{ta("Back to draft")}</button>)}
               </div>

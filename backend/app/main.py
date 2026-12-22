@@ -51,7 +51,13 @@ if settings.environment == "production" and settings.secret_key == "dev-only-sec
 
 async def _warm_area_pages():
     from . import area_places
+    from .db import SessionLocal
+
+    def names():
+        with SessionLocal() as db:
+            area_places.load_names(db)
     try:
+        await asyncio.to_thread(names)
         await asyncio.to_thread(area_places.warm_near_pages)
     except Exception:  # noqa: BLE001  (the first visitor builds the list instead)
         logging.getLogger("uvicorn.error").exception("Area pages could not be prepared at start-up")
