@@ -17,6 +17,8 @@ from . import locations, place_aliases
 from .listing_evidence import public_checks
 from .config import get_settings
 from .models import (
+    ENQUIRY_SERVICES,
+    WEDDING_CATEGORIES,
     BusRoute,
     Category,
     ListingTerm,
@@ -202,6 +204,7 @@ def place_detail(place: Place, *, include_drafts: bool = False) -> s.PlaceDetail
         alt_names=place.alt_names or [],
         upi_id=place.upi_id,
         stock_pilot=place.stock_pilot,
+        takes_enquiries=takes_enquiries(place),
         upi_link=_upi_link(place),
         description=place.description,
         address=place.address,
@@ -244,6 +247,20 @@ def slide_out(slide: Slide) -> s.SlideOut:
 
 
 TOWN_TEMPLES = "pattikonda-temples"
+
+
+def always_takes_enquiries(place: Place) -> bool:
+    """Halls and wedding services: editors pass the enquiry on where the business has no private page."""
+    return place.category.slug in WEDDING_CATEGORIES
+
+
+def may_take_enquiries(place: Place) -> bool:
+    return always_takes_enquiries(place) or place.category.group_key == "shops" or place.category.slug in ENQUIRY_SERVICES
+
+
+def takes_enquiries(place: Place) -> bool:
+    """Any other shop only when its owner switched it on, and still has a private page to read them on."""
+    return always_takes_enquiries(place) or (place.enquiries_on and bool(place.owner_key_hash) and may_take_enquiries(place))
 
 
 def place_path(place: Place) -> str:

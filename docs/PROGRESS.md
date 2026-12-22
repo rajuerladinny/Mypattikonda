@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M9 · Temple trips. M8 waits for its first real shop. M10, part 2 · Taking part is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M10 · Local issues. M8 waits for its first real shop. M11, part 1 · Tools for shop owners is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -26,7 +26,7 @@
 | Phase | Planned work |
 | --- | --- |
 | Location and commerce | **M7** Interactive map and route planning (released) · **M8** Local stock, comparable prices and reservations (released; needs a first shop) · **M9** Travel and pilgrimage itineraries (released) |
-| Community and revenue | **M10** Civic issue reporting and participation (in progress) · **M11** Merchant tools and pricing trials · **M12** Aggregate insights and city onboarding |
+| Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (in progress) · **M12** Aggregate insights and city onboarding |
 | Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
 
 ## Historical notes
@@ -1303,7 +1303,7 @@ Telugu cities:
 - Also fixed: in Telugu, the top menu of smaller towns was slightly too wide for a 1280 px laptop when the weather showed. Those towns now leave "Visit" out of the laptop bar; the footer still has it.
 - [ ] Open the official links from a phone. Native speakers check the Telugu and Kannada text.
 
-## 22 December 2026 · M10, part 2: taking part (in review)
+## 22 December 2026 · M10, part 2: taking part (released)
 
 - **Phone alert.** Under "My reports" the sender can ask to be told when an editor publishes the report, asks a question, adds an update or an office's reply, sets a help day, or marks it fixed. Their own steps and neighbours' answers send nothing. The lock-screen text names neither the place nor the problem.
 - **Help days.** An editor can set a day, time and meeting place on an open issue. Only garbage, footpath and "something else" allow it; anything with wires, traffic, water mains, drains or trees needs the office. Neighbours tap "I'll come". Only a count is kept: no names or numbers. A cancelled day stays on the page as "off" until its date has passed.
@@ -1313,3 +1313,16 @@ Telugu cities:
 - Migration `0096` adds three tables. All of it is deleted with the report.
 - [ ] Try the alert on a real phone, including an iPhone.
 - [ ] Polls count one vote per internet connection, so people sharing one share a vote. Decide whether to count per phone instead.
+
+## 22 December 2026 · M11, part 1: tools for shop owners (in review)
+
+- **Enquiries.** A shop owner can switch on "Send enquiry" for their page. Customers leave a name, number and message; only that shop and the editors can read them. The owner can mark one answered or delete it for good, and can have their phone told about new ones. The lock screen shows no name, number or message. Pharmacies, hospitals, banks and offices can't switch it on, because people would write private things. Halls and wedding services take enquiries as before.
+- **Kept for a limited time.** Enquiries used to stay for ever. They are now deleted 180 days after they were sent, or after the function date if that is later. The Privacy page says so. A shop gets at most 40 a day.
+- **Numbers.** The private page now shows page views for each of the last 8 weeks, the 30 days before (only when there were at least 20 views), and visits from printed cards and shared messages. An owner sees only their own shop.
+- **Messages to share.** Drafts about the shop, each running offer, and today's prices (pilot shops, only prices confirmed in time). Fixed rules build them from published details; no AI model writes them, so they cost nothing and can't invent anything. The owner reads, edits and sends them. Nothing goes out by itself.
+- **Cards and a counter sign.** `/owner/card` prints ten business cards or an A4 sign with a QR code to the shop's page.
+- Also fixed: the town's posters printed an extra page. They print on one page now. In dark mode, unselected choice buttons across the site were white with pale text; they can be read now. The owner's numbers are also in Kannada.
+- Migration `0097` adds the switch and two new counts.
+- [ ] Print one sheet, scan it with a real phone, and measure a card (90 × 54 mm).
+- [ ] Try the enquiry alert on a real phone. Native speakers check the Telugu and Kannada text.
+- Next, part 2: pricing trial (free, ₹199, ₹499, ₹999), plan controls, and clear labels on paid listings.

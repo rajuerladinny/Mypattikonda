@@ -6,6 +6,7 @@ import { ApiError, api } from "../api";
 import { PlaceView } from "../components/PlaceView";
 import { NotFound } from "./NotFound";
 import { useLang } from "../i18n";
+import { trackTap } from "../components/Promo";
 import { useTitle } from "../util";
 
 export function PlacePage({ slug: fixedSlug }: { slug?: string }) {
@@ -17,6 +18,16 @@ export function PlacePage({ slug: fixedSlug }: { slug?: string }) {
   useEffect(() => {
     if (q.data && !q.isError && q.data.slug === slug) rememberView(q.data);
   }, [q.data, q.isError, slug]);
+  // A visit from the shop's printed QR code or a message its owner shared: one count for their report, then a clean address.
+  const id = q.data?.slug === slug ? q.data.id : undefined;
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const from = url.searchParams.get("from");
+    if (!id || (from !== "card" && from !== "message")) return;
+    trackTap(from, id);
+    url.searchParams.delete("from");
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  }, [id]);
   useTitle(q.data ? pick(q.data.name_en, q.data.name_te) : "");
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
   if (q.error) return <div className="wrap"><p className="error-box">{t("err.load")}</p></div>;

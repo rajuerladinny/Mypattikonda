@@ -243,6 +243,7 @@ export function App() {
           <Route path="/towns" element={<P.Towns />} />
           <Route path="/towns/:slug" element={<P.TownPage />} />
           <Route path="/owner" element={<P.OwnerPortal />} />
+          <Route path="/owner/card" element={<P.OwnerCard />} />
           <Route path="/admin" element={<P.Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -38,7 +38,7 @@ from .routers import area_updates as area_updates_routes
 from .routers import volunteer as volunteer_routes
 from .routers import safety as safety_routes
 from .routers import city_transit
-from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
+from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, merchant, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
 
 settings = get_settings()
 if settings.sentry_dsn:
@@ -171,6 +171,7 @@ app.include_router(banks.router)
 app.include_router(directory.router)
 app.include_router(ask.router)
 app.include_router(growth.router)
+app.include_router(merchant.router)
 app.include_router(ooru.router)
 app.include_router(imports.router)
 app.include_router(campaigns.router)

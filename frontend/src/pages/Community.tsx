@@ -7,6 +7,7 @@ import { request, type Notice } from "../api";
 import { NoticeItem } from "../components/NoticeList";
 import { OwnerOffers } from "./Business";
 import { OwnerGoldRates } from "../components/OwnerGoldRates";
+import { OwnerShare } from "../components/OwnerTools";
 import { OwnerDashboard } from "../components/OwnerDashboard";
 import { HighlightOffer, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
@@ -556,6 +557,7 @@ export function OwnerPortal() {
       <OwnerEnquiries ownerKey={key} />
       <OwnerHallCalendar ownerKey={key} />
       <OwnerOffers ownerKey={key} />
+      <OwnerShare ownerKey={key} />
       <p className="small muted" style={{ marginTop: 16 }}>🔒 {pick("Keep this link private: anyone with it can suggest changes to your shop. Lost it or shared it by mistake? Ask the editors for a new one; the old one then stops working.",
         "ఈ లింక్‌ను గోప్యంగా ఉంచండి. పోయినా, పొరపాటున పంపినా ఎడిటర్లను కొత్తది అడగండి; పాతది పనిచేయదు.")}</p>
     </div>

@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { request } from "../api";
 import { useLang } from "../i18n";
+import { useWords } from "./stockText";
 import { formatDate } from "../util";
 import type { Prices } from "../pages/Business";
 import { withOoru } from "../ooru";
@@ -9,7 +10,7 @@ import { withOoru } from "../ooru";
 /* Milestone 9: counting taps for business reports, the "highlight your post" offer, and the shop
    owner's own numbers. */
 
-export type PromoKind = "offer" | "sponsor" | "featured" | "place" | "board" | "job";
+export type PromoKind = "offer" | "sponsor" | "featured" | "place" | "board" | "job" | "card" | "message";
 
 /** Count a tap (call, WhatsApp, link) for the business's report. Fire-and-forget; never blocks the tap. */
 export function trackTap(kind: PromoKind, id: number | null | undefined) {
@@ -69,42 +70,53 @@ interface Report {
   days: number; page_views: number; taps: number; featured_views: number; featured_until: string | null;
   plan: { plan: string; ends_on: string; offers_per_month: number; offers_left: number } | null;
   offers: { title: string; views: number; clicks: number }[];
+  page_views_before?: number | null; card_visits?: number; message_visits?: number;
+  weeks?: { from: string; views: number; taps: number }[];
 }
 
 /** On the shop owner's private page: how the shop did in the last 30 days. */
 export function OwnerReport({ ownerKey }: { ownerKey: string }) {
-  const { pick, locale } = useLang();
+  const { locale } = useLang();
+  const { w, day } = useWords();
   const q = useQuery({ queryKey: ["owner-report", ownerKey], retry: false, queryFn: () => request<Report>("/owner/report", { headers: { "X-Owner-Key": ownerKey } }) });
   const r = q.data;
-  if(q.isError)return <p role="alert">{pick("Report unavailable.","నివేదిక అందుబాటులో లేదు.")} <button onClick={()=>q.refetch()}>{pick("Retry","మళ్ళీ ప్రయత్నించండి")}</button></p>;
+  if(q.isError)return <p role="alert">{w("Report unavailable.","నివేదిక అందుబాటులో లేదు.","ವರದಿ ಲಭ್ಯವಿಲ್ಲ.")} <button onClick={()=>q.refetch()}>{w("Retry","మళ్ళీ ప్రయత్నించండి","ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ")}</button></p>;
   if (!r) return null;
   const views=r.offers.reduce((n,o)=>n+o.views,0);
   const clicks=r.offers.reduce((n,o)=>n+o.clicks,0);
   const tile = (label: string, value: number | string) => (
     <li className="rounded-2xl border border-clay bg-white p-4 text-center shadow-sm">
-      <span className="block font-display text-3xl font-extrabold text-leaf-700">{value}</span><span className="text-sm text-ink-2">{label}</span></li>);
+      <span className="owner-count block font-display text-3xl font-extrabold text-leaf-700">{value}</span><span className="text-sm text-ink-2">{label}</span></li>);
   return (
     <section className="panel mt-8" aria-labelledby="or-h">
-      <h2 id="or-h">📊 {pick("Your shop in the last 30 days", "గత 30 రోజుల్లో మీ దుకాణం")}</h2>
+      <h2 id="or-h">📊 {w("Your shop in the last 30 days", "గత 30 రోజుల్లో మీ దుకాణం", "ಕಳೆದ 30 ದಿನಗಳಲ್ಲಿ ನಿಮ್ಮ ಅಂಗಡಿ")}</h2>
       <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
-        {tile(pick("page views", "పేజీ వీక్షణలు"), r.page_views)}
-        {tile(pick("taps on Call / WhatsApp", "కాల్ / వాట్సాప్ నొక్కినవారు"), r.taps)}
-        {r.plan && tile(pick("offers left this month","ఈ నెల మిగిలిన ఆఫర్లు"),r.plan.offers_left+" / "+r.plan.offers_per_month)}
-        {!!r.offers.length && tile(pick("offer views","ఆఫర్ వీక్షణలు"),views)}
-        {!!r.offers.length && tile(pick("offer taps","ఆఫర్ ట్యాపులు"),clicks)}
-        {views>0 && tile(pick("offer taps per 100 views","100 వీక్షణలకు ట్యాపులు"),(100*clicks/views).toFixed(1))}
-        {r.featured_until && tile(pick("times shown at the top of Shop Listings", "షాప్ లిస్టింగ్స్ పైన కనిపించిన సార్లు"), r.featured_views)}
+        {tile(w("page views", "పేజీ వీక్షణలు", "ಪುಟ ವೀಕ್ಷಣೆಗಳು"), r.page_views)}
+        {tile(w("taps on Call / WhatsApp", "కాల్ / వాట్సాప్ నొక్కినవారు", "ಕರೆ / ವಾಟ್ಸಾಪ್ ಒತ್ತಿದ್ದು"), r.taps)}
+        {!!r.card_visits && tile(w("visits from your card or sign", "మీ కార్డు / బోర్డు నుంచి సందర్శనలు", "ನಿಮ್ಮ ಕಾರ್ಡ್ / ಫಲಕದಿಂದ ಭೇಟಿಗಳು"), r.card_visits)}
+        {!!r.message_visits && tile(w("visits from messages you shared", "మీరు పంపిన సందేశాల నుంచి సందర్శనలు", "ನೀವು ಹಂಚಿದ ಸಂದೇಶಗಳಿಂದ ಭೇಟಿಗಳು"), r.message_visits)}
+        {r.plan && tile(w("offers left this month","ఈ నెల మిగిలిన ఆఫర్లు","ಈ ತಿಂಗಳು ಉಳಿದ ಆಫರ್‌ಗಳು"),r.plan.offers_left+" / "+r.plan.offers_per_month)}
+        {!!r.offers.length && tile(w("offer views","ఆఫర్ వీక్షణలు","ಆಫರ್ ವೀಕ್ಷಣೆಗಳು"),views)}
+        {!!r.offers.length && tile(w("offer taps","ఆఫర్ ట్యాపులు","ಆಫರ್ ಒತ್ತಿದ್ದು"),clicks)}
+        {views>0 && tile(w("offer taps per 100 views","100 వీక్షణలకు ట్యాపులు","100 ವೀಕ್ಷಣೆಗೆ ಒತ್ತಿದ್ದು"),(100*clicks/views).toFixed(1))}
+        {r.featured_until && tile(w("times shown at the top of Shop Listings", "షాప్ లిస్టింగ్స్ పైన కనిపించిన సార్లు", "ಅಂಗಡಿ ಪಟ್ಟಿಯ ಮೇಲೆ ಕಾಣಿಸಿದ ಸಲ"), r.featured_views)}
       </ul>
+      {!!r.page_views_before && <p className="mt-3 mb-0">{w(`The 30 days before that: ${r.page_views_before} page views.`, `అంతకు ముందు 30 రోజుల్లో: ${r.page_views_before} పేజీ వీక్షణలు.`, `ಅದಕ್ಕೂ ಹಿಂದಿನ 30 ದಿನಗಳಲ್ಲಿ: ${r.page_views_before} ಪುಟ ವೀಕ್ಷಣೆಗಳು.`)}</p>}
+      {r.weeks?.some((x) => x.views > 0) && <table className="owner-weeks">
+        <caption>{w("Page views, week by week", "వారం వారీగా పేజీ వీక్షణలు", "ವಾರವಾರು ಪುಟ ವೀಕ್ಷಣೆಗಳು")}</caption>
+        <tbody>{r.weeks.map((x) => <tr key={x.from}><th scope="row">{day(x.from)}</th>
+          <td><span aria-hidden="true" style={{ width: `${(100 * x.views) / Math.max(...r.weeks!.map((y) => y.views))}%` }} /></td><td>{x.views}</td></tr>)}</tbody>
+      </table>}
       {r.offers.length > 0 && (
         <ul className="mt-4 grid list-none gap-1 p-0 text-sm">
-          {r.offers.map((o, i) => <li key={i}>🏷️ {o.title}: {pick(`seen ${o.views} times, ${o.clicks} taps`, `${o.views} సార్లు చూశారు, ${o.clicks} సార్లు నొక్కారు`)}</li>)}
+          {r.offers.map((o, i) => <li key={i}>🏷️ {o.title}: {w(`seen ${o.views} times, ${o.clicks} taps`, `${o.views} సార్లు చూశారు, ${o.clicks} సార్లు నొక్కారు`, `${o.views} ಸಲ ನೋಡಲಾಗಿದೆ, ${o.clicks} ಸಲ ಒತ್ತಲಾಗಿದೆ`)}</li>)}
         </ul>
       )}
       <p className="small muted mb-0 mt-3">
-        {r.plan ? pick(`Your ${r.plan.plan === "premium" ? "Premium" : "Plus"} plan runs until ${formatDate(r.plan.ends_on, locale)}.`, `మీ ${r.plan.plan === "premium" ? "ప్రీమియం" : "ప్లస్"} ప్లాన్ ${formatDate(r.plan.ends_on, locale)} వరకు.`)
-          : r.featured_until ? pick(`Featured until ${formatDate(r.featured_until, locale)}.`, `${formatDate(r.featured_until, locale)} వరకు ఫీచర్డ్.`)
-            : pick("Want more customers? See plans on the Grow your business page.", "ఎక్కువ కస్టమర్లు కావాలా? 'మీ వ్యాపారం పెంచుకోండి' పేజీలో ప్లాన్లు చూడండి.")}
-        {" "}{pick("Counts only; we don't record who visited.", "లెక్కలు మాత్రమే; ఎవరు చూశారో నమోదు చేయము.")}
+        {r.plan ? w(`Your ${r.plan.plan === "premium" ? "Premium" : "Plus"} plan runs until ${formatDate(r.plan.ends_on, locale)}.`, `మీ ${r.plan.plan === "premium" ? "ప్రీమియం" : "ప్లస్"} ప్లాన్ ${formatDate(r.plan.ends_on, locale)} వరకు.`, `ನಿಮ್ಮ ${r.plan.plan === "premium" ? "ಪ್ರೀಮಿಯಂ" : "ಪ್ಲಸ್"} ಯೋಜನೆ ${formatDate(r.plan.ends_on, locale)} ರವರೆಗೆ.`)
+          : r.featured_until ? w(`Featured until ${formatDate(r.featured_until, locale)}.`, `${formatDate(r.featured_until, locale)} వరకు ఫీచర్డ్.`, `${formatDate(r.featured_until, locale)} ರವರೆಗೆ ಮುಂಚೂಣಿಯಲ್ಲಿ.`)
+            : w("Want more customers? See plans on the Grow your business page.", "ఎక్కువ కస్టమర్లు కావాలా? 'మీ వ్యాపారం పెంచుకోండి' పేజీలో ప్లాన్లు చూడండి.", "ಹೆಚ್ಚು ಗ್ರಾಹಕರು ಬೇಕೇ? ‘ವ್ಯಾಪಾರ ಬೆಳೆಸಿ’ ಪುಟದಲ್ಲಿ ಯೋಜನೆಗಳನ್ನು ನೋಡಿ.")}
+        {" "}{w("Counts only; we don't record who visited.", "లెక్కలు మాత్రమే; ఎవరు చూశారో నమోదు చేయము.", "ಎಣಿಕೆ ಮಾತ್ರ; ಯಾರು ನೋಡಿದರು ಎಂದು ದಾಖಲಿಸುವುದಿಲ್ಲ.")}
       </p>
     </section>
   );
