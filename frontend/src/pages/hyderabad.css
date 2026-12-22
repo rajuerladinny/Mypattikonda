@@ -56,3 +56,17 @@
 .hyd-budget strong { font-size:1.3rem }
 .hyd-budget button { margin-bottom:14px }
 .hyd-focus { width:100%; min-height:44px; font:inherit; color:var(--ink); background:var(--paper); padding:8px; border:1px solid var(--line); border-radius:12px }
+
+.hyd-visits { border-radius:18px; background:var(--hyd-faint); padding:12px 14px; margin:14px 0; color:var(--ink); font-size:.88rem }
+.hyd-visit-head { display:flex; align-items:center; gap:5px; justify-content:space-between; flex-wrap:wrap }
+.hyd-visits button,.hyd-mark { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:5px 8px; min-height:44px; background:transparent; color:var(--hyd-green); font:inherit; font-weight:700; font-size:.81rem; border:none; border-radius:15px; cursor:pointer }
+.hyd-visits .hyd-match,.hyd-visit-head button { color:white; background:#115950; padding:8px 13px; border-radius:22px }
+.hyd-visits .hyd-match { margin:6px 5px 0 0 }
+.hyd-visits button:disabled { opacity:.7; cursor:default }
+.hyd-track { display:flex; gap:4px; margin:12px 0 }
+.hyd-track span { height:6px; flex:1; border-radius:4px; background:var(--paper) }
+.hyd-track span[data-done=true] { background:var(--hyd-green) }
+.hyd-visits small { font-size:.78rem; line-height:1.5; display:block }
+.hyd-visits [role=status]:not(:empty) { margin-top:12px; font-weight:700 }
+.hyd-mark { margin:4px 0 0; padding:5px 11px; border:1px solid var(--line); line-height:1.35 }
+.hyd-mark[aria-pressed=true] { background:var(--hyd-faint); border-color:transparent }

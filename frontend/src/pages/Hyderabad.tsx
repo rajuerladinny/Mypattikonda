@@ -5,6 +5,7 @@ import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { days, type Text } from "./hyderabadStops";
 import { DayPhoto, RouteTools, minutes, Budget } from "./HyderabadTools";
+import { VisitPanel, VisitButton, useVisits } from "./HyderabadVisits";
 import "./hyderabad.css";
 
 function Skyline() {
@@ -65,6 +66,7 @@ export default function Hyderabad() {
   useTitle(city + " · " + t(["4-day trip","4 రోజుల యాత్ర","4 ದಿನಗಳ ಪ್ರವಾಸ"]));
   const idx = Math.max(0,days.findIndex((_,i)=>String(i+1)===params.get("day")));
   const start = validDate(params.get("start") ?? "");
+  const visits = useVisits(start);
   const date = (i:number) => start ? new Date(Date.parse(start+"T00:00:00Z")+i*86400000) : null;
   const stamp = (i:number) => date(i)?.toLocaleDateString(locale,{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}) ?? "";
   const label = (i:number) => t([`Day ${i+1}`,`${i+1}వ రోజు`,`ದಿನ ${i+1}`]);
@@ -129,6 +131,7 @@ export default function Hyderabad() {
         <button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Edit stops","మార్చండి","ಬದಲಿಸಿ"])}</button></div>
       <p>{t(day.tip)}</p>
       {!editing && <RouteTools stops={selected} t={t}/>}
+      {!editing && <VisitPanel key={idx+":"+start+":"+plan+":"+visits.count} stops={selected} visits={visits} t={t}/>}
       {idx===2 && <CabCheck t={t}/>}
       <ol className="hyd-list">
         {(editing?day.stops:selected).map((s,n)=>{
@@ -144,6 +147,7 @@ export default function Hyderabad() {
               {prev && <span className="hyd-time">≈ {minutes(prev,s)} {t(["min from previous stop","నిమి మునుపటి స్టాప్ నుంచి","ನಿಮಿಷ ಹಿಂದಿನ ನಿಲ್ದಾಣದಿಂದ"])}</span>}
               {s.fridayClosed && friday(idx) && <em>{closed}</em>}
               {s.source && <a href={s.source} target="_blank" rel="noreferrer">{t(["Visitor info","సందర్శన వివరాలు","ಭೇಟಿ ಮಾಹಿತಿ"])} ↗</a>}
+              {!editing && <VisitButton stop={s} visits={visits} t={t}/>}
             </div>
             <a href={map} target="_blank" rel="noreferrer" aria-label={t(s.name)+" · Maps"}>{t(["Map","మ్యాప్","ನಕ್ಷೆ"])} ↗</a>
           </li>;
