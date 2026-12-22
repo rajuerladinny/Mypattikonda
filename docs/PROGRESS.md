@@ -43,7 +43,7 @@ Earlier entries describe the status at the time of each change. Use the summary 
 
 ## Titles that fit in search results · 22 December 2026
 
-- M17 part 2, step 3, in review. About 60 characters of a title are shown in a search result. On a six-town test copy 460 of 738 English titles and 90 of 738 Telugu ones were longer.
+- M17 part 2, step 3, in review. About 60 characters of a title are shown in a search result. On a six-town test copy more than half of the titles were longer. Telugu letters count as one and a half: measured in a browser, they are that much wider.
 - A long title now gives up its least useful words: the site's name first (results show it above the title anyway), then the name in the other language, then the last items of a list (app/titles.py). Town names and IFSC codes stay.
 - Pages that are the same in every town no longer carry a town's name in the title. Each town's 90s and home services pages now name the town.
 - The app replaced the server's title with its own once it had loaded, so search engines saw two titles for a page. The first page opened now keeps the server's.

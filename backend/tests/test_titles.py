@@ -28,8 +28,13 @@ def test_a_long_title_loses_its_least_useful_words(title, endings, want):
     assert fit(title, endings) == want and width(want) <= ROOM
 
 
-def test_vowel_signs_take_no_room():
-    assert width("కి") == 1 and width("abc") == 3
+def test_local_letters_are_wider_and_their_signs_take_no_room():
+    assert width("abc") == 3 and width("కి") == width("క") > 1
+
+
+def test_a_local_area_title_keeps_its_town():
+    long = "హౌసింగ్ బోర్డ్ కాలనీ దగ్గరి ప్రీస్కూళ్లు, ట్యూషన్ సెంటర్లు · అనంతపురం"
+    assert fit(long, SITE) == "హౌసింగ్ బోర్డ్ కాలనీ దగ్గరి ప్రీస్కూళ్లు · అనంతపురం"
 
 
 def test_every_listed_page_has_its_own_title_that_fits(client, site):  # noqa: F811

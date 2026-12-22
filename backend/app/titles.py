@@ -5,17 +5,22 @@ What the page is about and its town come first; the site's name goes at the end,
 import re
 import unicodedata
 
-ROOM = 60
+ROOM = 60  # in English letters
+LOCAL_LETTER = 1.55  # a Telugu or Kannada letter next to an English one, measured at the size of a search result
 
 
-def width(text: str) -> int:
-    """How many letters wide a title looks: Telugu and Kannada vowel signs and joiners take no room of their own."""
-    return sum(unicodedata.category(c) not in ("Mn", "Me", "Cf") for c in text)
+def width(text: str) -> float:
+    """How many English letters wide a title looks. Telugu and Kannada letters are wider, and their vowel signs and
+    joiners take no room of their own."""
+    return sum(LOCAL_LETTER if "\u0c00" <= c <= "\u0cff" else 1 for c in text if unicodedata.category(c) not in ("Mn", "Me", "Cf"))
 
 
 def _shorter(title: str) -> list[str]:
     """The title, then shorter and shorter versions of it that still say what the page is about."""
     out = [title]
+    if m := re.fullmatch(r"(.* (?:దగ్గరి|ಬಳಿಯ) )(.*)( · .*)", title):  # "హూడి దగ్గరి ఆసుపత్రులు, క్లినిక్‌లు · town": the town stays
+        items = _items(m[2])
+        return out + [m[1] + ", ".join(items[:n]) + m[3] for n in range(len(items) - 1, 0, -1)]
     name = title.split(" · ")[0]  # "Srisailam · శ్రీశైలం": the page in the other language has the other name
     if name != title:
         out.append(name)
@@ -34,7 +39,7 @@ def _shorter(title: str) -> list[str]:
 
 
 def _items(text: str) -> list[str]:
-    return re.split(r", (?:and )?| and (?=[^,]*$)", text)
+    return re.split(r", (?:and )?| (?:and|ಮತ್ತು) (?=[^,]*$)", text)
 
 
 def fit(title: str, endings: list[str]) -> str:

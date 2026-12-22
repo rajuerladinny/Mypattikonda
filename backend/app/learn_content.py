@@ -157,7 +157,7 @@ Act quickly. Call the national cyber-crime helpline 1930, or report at cybercrim
     dict(
         slug="check-before-you-forward", topic="Trending & news", sort_order=40, reading_minutes=3,
         title_en="Trending on WhatsApp? Check before you forward",
-        title_te="వాట్సాప్‌లో ట్రెండింగ్? ఫార్వర్డ్ చేసే ముందు సరిచూడండి",
+        title_te="వాట్సాప్‌లో ఫార్వర్డ్ చేసే ముందు సరిచూడండి",
         summary_en="How to tell whether a viral message, photo or video is real, in under two minutes.",
         summary_te="వైరల్ సందేశం, ఫోటో లేదా వీడియో నిజమో కాదో రెండు నిమిషాల్లో ఎలా తెలుసుకోవాలి.",
         body_en="""Trending topics spread fast, and false ones spread fastest. A few quick checks stop you passing on something untrue.
