@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
@@ -69,11 +69,16 @@ export default function Hyderabad() {
   const label = (i:number) => t([`Day ${i+1}`,`${i+1}వ రోజు`,`ದಿನ ${i+1}`]);
   const stops = days.flatMap(d=>d.stops);
   const raw = params.get("plan") ?? "";
-  const plan = raw.length===stops.length && /^[01]+$/.test(raw) && days.every(d=>d.stops.some(s=>raw[stops.indexOf(s)]==="1")) ? raw : stops.map(s=>s.optional?"0":"1").join("");
+  const defaults = stops.map(s=>s.optional?"0":"1").join("");
+  const savedPlan = raw.length===stops.length && /^[01]+$/.test(raw) && days.every(d=>d.stops.some(s=>raw[stops.indexOf(s)]==="1")) ? raw : defaults;
+  // Keep controlled inputs responsive while the router transitions to the new URL.
+  const [plan,setPlan] = useState(savedPlan);
+  useEffect(() => setPlan(savedPlan), [savedPlan]);
   const active = (s:typeof stops[number])=>plan[stops.indexOf(s)]==="1";
   const url = new URLSearchParams({trip:"hyderabad",day:String(idx+1),plan});
   if(start) url.set("start",start);
   const change = (key:string,value:string) => {
+    if (key==="plan") setPlan(value || defaults);
     const next = new URLSearchParams(url);
     if(value) next.set(key,value); else next.delete(key);
     if(params.has("lang")) next.set("lang",lang);
