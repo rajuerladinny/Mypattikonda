@@ -1270,3 +1270,7 @@ Telugu cities:
 - The Vaikunta Ekadasi notice ends at midnight in India after 29 December, in the API and on the page. Tests cover both sides of midnight.
 - [ ] The Mantralayam, Srisailam and Endowments Department sites are blocked from the build machine. Open each "Official site" link on a phone before release and confirm it leads to room booking.
 - [ ] Next: the other six temples after their sources are checked, and a native check of the Telugu and Kannada text.
+
+## 22 December 2026 · Home shortcuts: an empty section no longer takes up a choice (in review)
+
+- Opening "Customise" before the page knew which sections have content could pick one that then disappeared. The count said "4 / 4" with fewer shown, and no other could be added. Choices are now counted from what is on offer.
