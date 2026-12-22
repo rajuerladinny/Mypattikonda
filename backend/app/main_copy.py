@@ -31,6 +31,13 @@ def main_town(db: Session, path: str) -> locations.Here | None:
     return _kept[2].get((locations.here().slug, "/" + path.strip("/")))
 
 
+def is_shared(path: str) -> bool:
+    """A page about something wider than the current town, in the towns that share a main copy (the first town's state)."""
+    section, _, rest = path.strip("/").partition("/")
+    return locations.here().state == locations.default().state and (
+        (section in SHARED and not rest) or (section in ("guides", "schemes", "visit") and bool(rest) and "/" not in rest))
+
+
 def _copies(db: Session, towns: list[locations.Here]) -> dict[tuple[str, str], locations.Here]:
     """(town, path) -> the town with the main copy, for every page that isn't the main copy itself."""
     towns = sorted(towns, key=lambda t: t.slug != locations.DEFAULT_SLUG)  # the first town comes first, the others in their order

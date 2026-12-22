@@ -30,8 +30,8 @@ e = html.escape
 
 # section -> (title_en, title_te, description_en, description_te)
 PAGES: dict[str, tuple[str, str, str, str]] = {
-    "": ("Mana Ooru Pattikonda (పత్తికొండ): shops, temples, tomato prices and buses",
-         "మన ఊరు పత్తికొండ (Pattikonda): దుకాణాలు, దేవాలయాలు, టమాటా ధరలు, బస్సులు",
+    "": ("Mana Ooru Pattikonda (పత్తికొండ): tomato prices, shops, temples and buses",
+         "మన ఊరు పత్తికొండ (Pattikonda): టమాటా ధరలు, దుకాణాలు, దేవాలయాలు, బస్సులు",
          "Pattikonda town guide in English and Telugu: today's tomato price, temples and darshan timings, shops, "
          "doctors, bus routes, emergency numbers, town notices and the history of Pattikonda, Kurnool district.",
          "పత్తికొండ పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: నేటి టమాటా ధర, దేవాలయాలు, దర్శన సమయాలు, దుకాణాలు, వైద్యులు, "
@@ -131,10 +131,10 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
     "feedback": ("Share your feedback", "మీ అభిప్రాయం చెప్పండి",
                  "Tell us what you like and what we should add next. It takes ten seconds.",
                  "మీకు ఏది నచ్చింది, ఇంకా ఏమి చేర్చాలో చెప్పండి. పది సెకన్లు చాలు."),
-    "home-services": ("Book a plumber, electrician or other home service", "ప్లంబర్, ఎలక్ట్రీషియన్, ఇతర ఇంటి సేవలు బుక్ చేయండి",
+    "home-services": ("Plumbers, electricians and home services in Pattikonda", "పత్తికొండలో ప్లంబర్, ఎలక్ట్రీషియన్, ఇతర ఇంటి సేవలు",
                       "Book local plumbers, electricians, carpenters, painters, AC repair, beauticians and more by time slot. See ratings from residents and pay the worker directly.",
                       "ప్లంబర్, ఎలక్ట్రీషియన్, కార్పెంటర్, పెయింటర్, AC రిపేర్, బ్యూటీషియన్ ఇంకా మరెన్నో, మీకు నచ్చిన సమయానికి బుక్ చేయండి. ఊరివాళ్ల రేటింగ్‌లు చూడండి, పని అయ్యాక నేరుగా వాళ్లకే చెల్లించండి."),
-    "90s": ("Remember the 90s? Memories of the town in the 1990s", "90ల జ్ఞాపకాలు: ఆనాటి మన ఊరు",
+    "90s": ("Remember the 90s? Pattikonda in the 1990s", "90ల జ్ఞాపకాలు: ఆనాటి పత్తికొండ",
             "Antenna on the roof, cassettes, STD booths, goli soda and street cricket. Tap what you remember, share an old photo of the town and try the 90s quiz.",
             "మేడ మీద యాంటెన్నా, క్యాసెట్లు, STD బూత్, గోలీ సోడా, వీధి క్రికెట్. మీకు గుర్తున్నవి నొక్కండి, ఊరి పాత ఫోటో పంపండి, 90ల క్విజ్ ఆడండి."),
     "learn": ("Learn: AI, online safety and fact-checking in Telugu and English",
@@ -352,8 +352,8 @@ class Page:
 # For other towns, pages whose Pattikonda wording names specific places or facts get plain wording;
 # every other page simply uses the town's name.
 GENERIC = {
-    "": ("Mana Ooru {town} ({te}): shops, temples, market prices and buses",
-         "మన ఊరు {te} ({town}): దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు",
+    "": ("Mana Ooru {town} ({te}): market prices, shops, temples and buses",
+         "మన ఊరు {te} ({town}): మార్కెట్ ధరలు, దుకాణాలు, దేవాలయాలు, బస్సులు",
          "{town} town guide in English and Telugu: market prices, temples, shops, doctors, buses, emergency numbers and town notices.",
          "{te} పట్టణ సమాచారం తెలుగు, ఇంగ్లీషులో: మార్కెట్ ధరలు, దేవాలయాలు, దుకాణాలు, వైద్యులు, బస్సులు, అత్యవసర నంబర్లు, ప్రకటనలు."),
     "about": ("About {town}", "{te} గురించి", "About {town}, {district} district: its history, photos and facts.",
@@ -1200,7 +1200,8 @@ def build(path: str, db: Session, lang: str) -> Page:
             return _not_found(lang)
         # The bank's own name and address stay as the bank writes them.
         te = lang == "te"
-        page.title = f"{b.bank}, {b.branch} " + (f"శాఖ IFSC కోడ్: {b.ifsc}" if te else f"branch IFSC: {b.ifsc}")
+        # The code is what people search for, so a long bank name is shortened to keep it in the title.
+        page.title = f"{b.bank.replace('Co-operative', 'Co-op')}, {b.branch} IFSC{" కోడ్" if te else ""}: {b.ifsc}"
         page.description = (f"IFSC {b.ifsc}" + (f", MICR {b.micr}" if b.micr else "") + f". {b.bank}, {b.branch} " + ("శాఖ" if te else "branch")
                             + (f": {b.address}" if b.address else "") + (f". {'ఫోన్' if te else 'Phone'} {b.phone}" if b.phone else "") + ".")[:300]
         here = locations.here()
