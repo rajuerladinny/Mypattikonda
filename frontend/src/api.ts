@@ -1,3 +1,4 @@
+import { noteAnswer } from "./components/savedCopy";
 import { ooruSlug } from "./ooru";
 export type Group = "shops" | "education" | "movies" | "landmarks" | "services" | "visit";
 
@@ -274,6 +275,7 @@ export async function request<T>(
     headers,
     body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
   });
+  noteAnswer(path, res);
   if (!res.ok) {
     let msg = res.statusText || "Request failed";
     try {
@@ -315,6 +317,7 @@ export const api = {
   pushSubscribe: (sub: PushSubscriptionJSON, topics: string[], lang: string, area?: string) =>
     request<void>("/push/subscribe", { body: { endpoint: sub.endpoint, keys: sub.keys, topics, lang, area: area || null } }),
   pushUnsubscribe: (endpoint: string) => request<void>("/push/unsubscribe", { body: { endpoint } }),
+  pushRenew: (old_endpoint: string, sub: PushSubscriptionJSON) => request<void>("/push/renew", { body: { old_endpoint, ...sub } }),
   /** Without a market: the town's own market. */
   marketPrices: (days = 30, commodity = "tomato", market?: string) => request<MarketPrices>("/market-prices", { params: { days, commodity, market } }),
   commodities: (market?: string) => request<Commodity[]>("/commodities", { params: { market } }),

@@ -1,3 +1,5 @@
+import { loadNewRelease } from "./components/release";
+import { clearSaved } from "./components/savedCopy";
 import { LowDataBar } from "./components/lowData";
 import { LoadingPanel } from "./components/LoadingPanel";
 import { Suspense, useEffect, type ReactNode } from "react";
@@ -22,8 +24,10 @@ import { markSeen } from "./components/badges";
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
+    if (loadNewRelease(pathname)) return; // counted once the new page is there
     countView(pathname);
     markSeen(pathname);
+    clearSaved();
   }, [pathname]);
   useEffect(() => {
     if (!hash || hash.length < 2) { window.scrollTo(0, 0); return; }

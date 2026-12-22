@@ -1,3 +1,4 @@
+import { releaseId } from "./release";
 import { lowData } from "./lowData";
 import { api, request } from "../api";
 import { ooruSlug, townPath } from "../ooru";
@@ -7,7 +8,8 @@ import { prefetchPath } from "../routes";
    the signal drops (emergency numbers, hospitals and police, bus times, doctors, prices, weather) and
    the code for those pages. The fetches go through the service worker, which keeps the last good copy
    for this town, so these pages open later with no signal even if they were never visited.
-   Skipped in low data mode, when offline, without a service worker, and if it ran in the last 6 hours. */
+   Skipped in low data mode, when offline, without a service worker, and if it ran in the last 6 hours for
+   the same release of the site. */
 
 const EVERY = 6 * 3600_000;
 const key = (slug: string) => `mana-offline:${slug}`;
@@ -33,7 +35,7 @@ export async function saveForOffline(): Promise<boolean> {
   // The pages themselves (and this town's home), so they open from the saved copy with no signal.
   navigator.serviceWorker?.controller?.postMessage({ type: "save-pages", urls: [townPath("/"), ...pages.map(townPath)] });
   const ok = results[0].status === "fulfilled"; // emergency numbers are the one that matters most
-  if (ok) { try { localStorage.setItem(key(slug), String(Date.now())); } catch { /* private mode */ } }
+  if (ok) { try { localStorage.setItem(key(slug), String(Date.now())); localStorage.setItem(`${key(slug)}:release`, releaseId()); } catch { /* private mode */ } }
   return ok;
 }
 
@@ -41,7 +43,9 @@ export function scheduleOfflineSave() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   if (lowData() || !navigator.onLine) return;
   const last = savedAt();
-  if (last && Date.now() - last < EVERY) return;
+  let release: string | null = null;
+  try { release = localStorage.getItem(`${key(ooruSlug())}:release`); } catch { /* private mode */ }
+  if (last && Date.now() - last < EVERY && release === releaseId()) return; // a new release needs its own copy
   navigator.serviceWorker.ready.then(() => {
     const run = () => { if (navigator.onLine) void saveForOffline(); };
     // After the page has settled, so it never competes with what the visitor opened.

@@ -1,3 +1,4 @@
+import { useWords } from "../components/stockText";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -5,13 +6,14 @@ import { api } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { useOoru } from "../ooru";
-import { currentPush, isIOS, pushSupported, savePush, stopPush } from "../push";
+import { currentPush, isIOS, onPermissionChange, pushSupported, savePush, stopPush } from "../push";
 import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
-type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on";
+type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on" | "error";
 
 export function Alerts() {
   const { t, lang } = useLang();
+  const { w } = useWords();
   useTitle(t("alerts.title"));
   const cfg = useQuery({ queryKey: ["push-config"], queryFn: api.pushConfig, staleTime: Infinity });
   const [state, setState] = useState<State>("loading");
@@ -26,6 +28,8 @@ export function Alerts() {
   const [area, setArea] = useMyArea();
   const inCity = useAreas().length > 0;
 
+  const [again, setAgain] = useState(0);
+  useEffect(() => onPermissionChange(() => setAgain((n) => n + 1)), []);
   useEffect(() => {
     (async () => {
       if (!pushSupported()) return setState(isIOS() ? "iphone" : "unsupported");
@@ -41,10 +45,10 @@ export function Alerts() {
           setState("on");
         } else setState("off");
       } catch {
-        setState("on");
+        setState("error"); // on, but the choices can't be read: showing the usual ones would save them over the real ones
       }
     })();
-  }, []);
+  }, [again]);
 
   async function save(next: string[]) {
     if (!cfg.data) return;
@@ -88,7 +92,13 @@ export function Alerts() {
       {state === "loading" && <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />}
       {state === "unsupported" && <p className="panel panel-mist">{t("alerts.unsupported")}</p>}
       {state === "iphone" && <p className="panel panel-mist">{t("alerts.iphone")}</p>}
-      {state === "denied" && <p className="panel panel-mist">{t("alerts.denied")}</p>}
+      {state === "denied" && <Blocked />}
+      {(state === "error" || (cfg.isError && (state === "on" || state === "off"))) && (
+        <div className="panel panel-mist" data-testid="alerts-offline">
+          <p style={{ marginTop: 0 }}>{w("Couldn't read your alert choices. They haven't changed. Check your connection.", "మీ అలర్ట్ ఎంపికలు చూడలేకపోయాం. అవి మారలేదు. ఇంటర్నెట్ చూడండి.", "ನಿಮ್ಮ ಎಚ್ಚರಿಕೆ ಆಯ್ಕೆಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ಅವು ಬದಲಾಗಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ.")}</p>
+          <button type="button" className="btn btn-small" onClick={() => { setState("loading"); void cfg.refetch(); setAgain((n) => n + 1); }}>{w("Try again", "మళ్ళీ ప్రయత్నించండి", "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ")}</button>
+        </div>
+      )}
 
       {(state === "on" || state === "off") && cfg.data && (
         <form className="panel" onSubmit={(e) => { e.preventDefault(); save(topics); }}>
@@ -110,9 +120,50 @@ export function Alerts() {
           {msg && <p className={msg.ok ? "success" : "error-box"} role="status" style={{ marginBottom: 0 }}>{msg.text}</p>}
         </form>
       )}
+      {state === "on" && <TestAlert />}
       {state === "on" && endpoint && <PriceAlerts endpoint={endpoint} />}
       {state === "off" && <p className="small muted" id="price-alerts" style={{ marginTop: 16 }}>{t("palert.needAlerts")}</p>}
       <p className="small muted" style={{ marginTop: 16 }}>{t("alerts.privacy")}</p>
+    </div>
+  );
+}
+
+/** Alerts are blocked in the browser: where to allow them again. The page notices by itself when they are allowed. */
+function Blocked() {
+  const { t } = useLang();
+  const { w } = useWords();
+  const steps = /Android/.test(navigator.userAgent) ? [
+    w("In the browser: tap the icon at the left of the address, then Permissions, then Notifications, and allow them.", "బ్రౌజర్‌లో: అడ్రస్‌కు ఎడమవైపు ఉన్న గుర్తు నొక్కి, Permissions, తర్వాత Notifications ఎంచుకొని అనుమతించండి.", "ಬ್ರೌಸರ್‌ನಲ್ಲಿ: ವಿಳಾಸದ ಎಡಭಾಗದ ಗುರುತನ್ನು ಒತ್ತಿ, Permissions, ನಂತರ Notifications ಆಯ್ಕೆ ಮಾಡಿ ಅನುಮತಿಸಿ."),
+    w("In the app: press and hold its icon, tap App info, then Notifications, and allow them.", "యాప్‌లో: యాప్ గుర్తును నొక్కి పట్టుకొని, App info, తర్వాత Notifications ఎంచుకొని అనుమతించండి.", "ಆ್ಯಪ್‌ನಲ್ಲಿ: ಅದರ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿದು, App info, ನಂತರ Notifications ಆಯ್ಕೆ ಮಾಡಿ ಅನುಮತಿಸಿ."),
+  ] : isIOS() ? [
+    w("Open the phone's Settings, then Notifications, choose this app and allow notifications.", "ఫోన్ Settings తెరిచి, Notifications లో ఈ యాప్‌ను ఎంచుకొని అనుమతించండి.", "ಫೋನ್‌ನ Settings ತೆರೆದು, Notifications ನಲ್ಲಿ ಈ ಆ್ಯಪ್ ಆಯ್ಕೆ ಮಾಡಿ ಅನುಮತಿಸಿ."),
+  ] : [];
+  return (
+    <div className="panel panel-mist" data-testid="alerts-blocked">
+      <p style={{ marginTop: 0 }}>{t("alerts.denied")}</p>
+      {steps.length > 0 && <ul>{steps.map((s) => <li key={s}>{s}</li>)}</ul>}
+      <p className="small muted" style={{ marginBottom: 0 }}>{w("This page changes by itself once they are allowed.", "అనుమతించగానే ఈ పేజీ దానంతటదే మారుతుంది.", "ಅನುಮತಿಸಿದ ತಕ್ಷಣ ಈ ಪುಟ ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತದೆ.")}</p>
+    </div>
+  );
+}
+
+/** Shows one notification from this phone itself, so people can see whether the phone lets them through. */
+function TestAlert() {
+  const { w } = useWords();
+  const [shown, setShown] = useState<boolean | null>(null);
+  const show = async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(w("Test alert", "పరీక్ష అలర్ట్", "ಪರೀಕ್ಷಾ ಎಚ್ಚರಿಕೆ"), { body: w("Alerts can reach this phone.", "ఈ ఫోన్‌కు అలర్ట్‌లు వస్తాయి.", "ಈ ಫೋನ್‌ಗೆ ಎಚ್ಚರಿಕೆಗಳು ಬರುತ್ತವೆ."), icon: "/icons/icon-192.png", tag: "test", data: { url: "/alerts" } });
+      setShown(true);
+    } catch { setShown(false); }
+  };
+  return (
+    <div style={{ marginTop: 16 }} data-testid="test-alert">
+      <button type="button" className="btn btn-quiet btn-small" onClick={show}>{w("Show a test alert", "పరీక్ష అలర్ట్ చూపించు", "ಪರೀಕ್ಷಾ ಎಚ್ಚರಿಕೆ ತೋರಿಸಿ")}</button>
+      {shown !== null && <p className="small" role="status">{shown
+        ? w("Sent. If you don't see it, allow notifications for your browser in the phone's own settings.", "పంపాం. కనిపించకపోతే, ఫోన్ సెట్టింగ్స్‌లో మీ బ్రౌజర్ నోటిఫికేషన్లను అనుమతించండి.", "ಕಳುಹಿಸಲಾಗಿದೆ. ಕಾಣಿಸದಿದ್ದರೆ, ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಸೂಚನೆಗಳನ್ನು ಅನುಮತಿಸಿ.")
+        : w("This phone didn't allow it.", "ఈ ఫోన్ అనుమతించలేదు.", "ಈ ಫೋನ್ ಅನುಮತಿಸಲಿಲ್ಲ.")}</p>}
     </div>
   );
 }

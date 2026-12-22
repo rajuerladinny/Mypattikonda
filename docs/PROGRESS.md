@@ -2,7 +2,7 @@
 
 ## Current status · 22 December 2026
 
-**Live through M12 · Insights and new cities. M8 waits for its first real shop. M13, part 2 · Low data mode is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
+**Live through M13 · Performance and low data mode. M8 waits for its first real shop. M14 · Android and offline use is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
 ### Delivered and still open
 
@@ -27,7 +27,7 @@
 | --- | --- |
 | Location and commerce | **M7** Interactive map and route planning (released) · **M8** Local stock, comparable prices and reservations (released; needs a first shop) · **M9** Travel and pilgrimage itineraries (released) |
 | Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (released; needs 10 price answers) · **M12** Aggregate insights and city onboarding (released; needs native speakers) |
-| Quality and distribution | **M13** Performance budgets and low-data mode (in progress) · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
+| Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing · **M16** Security and privacy review |
 
 ## Historical notes
 
@@ -1393,7 +1393,7 @@ These replace the figures first published with PR #306. That script stopped earl
 - **Compression.** Scripts and styles are compressed once when the site is built, not again for each visitor. This saves the server work too.
 - **Limits.** `e2e/page-weight.spec.ts` fails a change that makes a first visit too heavy, brings the lists or fonts back where they don't belong, or makes five common answers slow (400 ms).
 
-## 22 December 2026 · M13, part 2: low data mode (in review)
+## 22 December 2026 · M13, part 2: low data mode (released, PR #307)
 
 - **Low data mode** loads pages without photos, map pictures or web fonts, and downloads nothing in advance. Text, prices, phone numbers and map pins work as before.
 - **It comes on by itself** when the phone's data saver is on or the browser reports a 2G connection. Anyone can switch it on or off at the bottom of every page and in the phone menu. The choice is kept on that phone.
@@ -1401,3 +1401,17 @@ These replace the figures first published with PR #306. That script stopped earl
 - The server is told too (a small cookie, or the phone's own "save data" signal), so the first photo and the fonts aren't sent at all. It isn't stored; the privacy page says so.
 - Still shown: photos of missing people, sponsors' pictures and payment QR codes.
 - [ ] A native speaker checks the new Telugu and Kannada text. Try it on a real phone with data saver on.
+
+## 22 December 2026 · M14: Android and offline use (in review)
+
+- **Weak signal.** When the network doesn't answer in 6 seconds (8 for lists), a saved copy opens. Before, the page hung until the network gave up.
+- **Saved copies say their age.** The bar at the top gives the time the oldest part of the page was saved, so an old price isn't taken for today's.
+- **Updates.** Each release now has its own offline files. An app left open for days moves to the new version when the visitor opens the next page, never in the middle of reading. Editor pages wait. Saved answers and photos stay after an update; before, some updates wiped them.
+- **Alerts blocked.** The Alerts page gives the steps to allow them on Android or iPhone, and changes by itself once they are allowed.
+- **Alert choices.** With no signal the page used to show the usual choices as if they were the visitor's own, and saving replaced the real ones. It now says it can't read them.
+- **Test alert.** A button shows one notification from the phone itself, to check that the phone lets them through.
+- **Changed alert address.** Browsers sometimes change a phone's address and alerts stopped without a word. They now move to the new one, in every town (`/api/push/renew`).
+- **Android app 1.3.0.** Links to mana-ooru.com open in the app at that page. It needs `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256` on the server and a signed release; until then links open in the browser as now. GitHub builds the app when it changes.
+- **Home page photo.** Phones sometimes fetched the banner photo twice, the second a 256 KB laptop size. An old background behind the slider asked for it.
+- [ ] Device tests on real phones: the list is in `android/README.md`. The milestone closes after them.
+- [ ] A native speaker checks the new Telugu and Kannada text.

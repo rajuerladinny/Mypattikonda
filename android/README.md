@@ -28,3 +28,23 @@ Explore Pattikonda in Kurnool district. Look up local shops by name or landmark,
 The proposed Play ID is `com.manaooru.app`. Verify it in Play Console before release. Deploy the web shortcut handler first. Select a city in the app and check all three long-press shortcuts after switching cities. Only advertise cities that have launched.
 
 Version 1.2.0 (code 3) adds a fourth launcher shortcut for the Bengaluru resident dashboard. Test on a launcher that permits four shortcuts. Check the other three still follow the selected city.
+
+Version 1.3.0 (code 4) opens links to mana-ooru.com in the app. Android allows this only after step 2 above; until then the links open in the browser. GitHub builds the app and runs its tests whenever this folder changes (`.github/workflows/android.yml`).
+
+## Device tests
+
+Run these on a real phone with the Play-signed build before a release. They can't be done on a build machine.
+
+| Test | What should happen |
+| --- | --- |
+| Fresh install | Opens the home page without an address bar. The shortcuts work. |
+| Upgrade from the version before | The town, language and saved pages are kept. |
+| Tap a mana-ooru.com link in WhatsApp | The same page opens in the app. Back returns to WhatsApp or the app's home page. |
+| No default browser, or Chrome disabled | The page opens in another browser. The app doesn't keep restarting. |
+| Airplane mode after a visit | Pages seen before open, with the time they were saved. |
+| Very weak signal | A saved page appears within about 15 seconds, marked "Weak signal". |
+| Site updated while the app is open | The page being read stays. The next page opens in the new version. |
+| Alerts blocked, then allowed in phone settings | The Alerts page says how to allow them, then shows the choices without a reload. |
+| "Show a test alert" on the Alerts page | A notification appears. If not, the phone itself is blocking the browser's notifications. |
+
+Alerts come from the browser that shows the app (usually Chrome), so its notification permission counts, not the app's own.
