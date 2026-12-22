@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useLang } from "../i18n";
 import { ooruSlug } from "../ooru";
+import { OwnerAlerts, PriceAlert, RequestAlert } from "./StockAlerts";
 import { packText, perText, rupees, useWords, waLink, type StockItem } from "./stockText";
 import "./shop-stock.css";
 
@@ -11,7 +12,7 @@ import "./shop-stock.css";
    can't be reserved. "Keep one for me" is only a request until the shop accepts it. */
 
 type Reservation = { reference: string; item: string; count: number; paise: number; status: string; shop_note: string | null; created_at: string; hold_until: string | null };
-type Mine = { ref: string; key: string; slug: string };
+type Mine = { ref: string; key: string; slug: string; alert?: boolean };
 
 const STORE = () => "mana-ooru-reservations:" + ooruSlug();
 const readMine = (): Mine[] => { try { const v = JSON.parse(localStorage.getItem(STORE()) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
@@ -44,7 +45,7 @@ export function ShopItems({ slug, pilot, name, whatsapp }: { slug: string; pilot
   return <section className="shop-stock panel" aria-labelledby="shop-stock-title" data-testid="shop-stock">
     <h2 id="shop-stock-title">{w("Prices and stock today", "ఈ రోజు ధరలు, స్టాక్", "ಇಂದಿನ ಬೆಲೆ ಮತ್ತು ಲಭ್ಯತೆ")}</h2>
     {items.length > 0 && <p className="muted">{w("Listed by the shop. The final price is the one at the counter.", "దుకాణం ఇచ్చిన వివరాలు. తుది ధర దుకాణంలోనే.", "ಅಂಗಡಿ ನೀಡಿದ ವಿವರ. ಅಂತಿಮ ಬೆಲೆ ಅಂಗಡಿಯಲ್ಲಿ.")}</p>}
-    {here.map((m) => <MyRequest key={m.ref} mine={m} forget={() => keep(mine.filter((x) => x.ref !== m.ref))} />)}
+    {here.map((m) => <MyRequest key={m.ref} mine={m} forget={() => keep(mine.filter((x) => x.ref !== m.ref))} told={() => keep(mine.map((x) => (x.ref === m.ref ? { ...x, alert: true } : x)))} />)}
     <ul>{items.map((i) => <li key={i.id}>
       <div><strong>{i.name}</strong><small>{packText(i)}</small></div>
       <ItemPrice item={i} /><StockBadge item={i} />
@@ -52,6 +53,7 @@ export function ShopItems({ slug, pilot, name, whatsapp }: { slug: string; pilot
         ? <button type="button" className="btn btn-small btn-quiet" aria-expanded={asking === i.id} onClick={() => setAsking(asking === i.id ? undefined : i.id)}>{w("Ask to keep one", "పక్కన పెట్టమని అడగండి", "ಎತ್ತಿಡಲು ಕೇಳಿ")}</button>
         : i.state === "ask" && whatsapp && <a className="btn btn-small btn-quiet" target="_blank" rel="noopener noreferrer"
           href={waLink(whatsapp, w(`Hello, do you have ${i.name} (${packText(i)}) today, and what is the price?`, `నమస్కారం, ఈ రోజు ${i.name} (${packText(i)}) ఉందా? ధర ఎంత?`, `ನಮಸ್ಕಾರ, ಇಂದು ${i.name} (${packText(i)}) ಇದೆಯೇ? ಬೆಲೆ ಎಷ್ಟು?`))}>{w("Ask on WhatsApp", "వాట్సాప్‌లో అడగండి", "WhatsApp ನಲ್ಲಿ ಕೇಳಿ")} ↗</a>}
+      <PriceAlert item={i} slug={slug} />
       {asking === i.id && <Ask item={i} slug={slug} shop={name} done={(m) => { keep([...mine, m]); setAsking(undefined); }} />}
     </li>)}</ul>
     <Link to="/shopping-list">{w("Make a shopping list and compare pilot shops", "కొనుగోలు జాబితా చేసి దుకాణాలను పోల్చండి", "ಖರೀದಿ ಪಟ್ಟಿ ಮಾಡಿ, ಅಂಗಡಿಗಳನ್ನು ಹೋಲಿಸಿ")} →</Link>
@@ -92,7 +94,7 @@ export function useStatusWords() {
   } as Record<string, string>)[r.status] ?? r.status;
 }
 
-function MyRequest({ mine, forget }: { mine: Mine; forget: () => void }) {
+function MyRequest({ mine, forget, told }: { mine: Mine; forget: () => void; told: () => void }) {
   const { w } = useWords();
   const say = useStatusWords();
   const qc = useQueryClient();
@@ -106,6 +108,7 @@ function MyRequest({ mine, forget }: { mine: Mine; forget: () => void }) {
   return <div className={"stock-mine is-" + r.status} role="status" data-testid="my-reservation">
     <strong>{r.count} × {r.item} · {rupees(r.paise)}</strong><span>{say(r)}</span>
     {r.shop_note && <span>“{r.shop_note}”</span>}<small>{r.reference}</small>
+    {r.status === "requested" && <RequestAlert reference={mine.ref} secret={mine.key} on={!!mine.alert} done={told} />}
     {open ? <button type="button" onClick={() => cancel.mutate()} disabled={cancel.isPending}>{w("Cancel", "రద్దు చేయండి", "ರದ್ದುಮಾಡಿ")}</button>
       : <button type="button" onClick={forget}>{w("Hide", "దాచు", "ಮರೆಮಾಡಿ")}</button>}
   </div>;
@@ -138,6 +141,7 @@ export function OwnerStock({ ownerKey }: { ownerKey: string }) {
   return <section className="panel owner-stock" aria-labelledby="owner-stock-title" data-testid="owner-stock">
     <h2 id="owner-stock-title">{w("Today's prices and stock", "ఈ రోజు ధరలు, స్టాక్", "ಇಂದಿನ ಬೆಲೆ ಮತ್ತು ಲಭ್ಯತೆ")}</h2>
     {act.isError && <p className="error-box" role="alert">{act.error.message}</p>}
+    <OwnerAlerts ownerKey={ownerKey} />
     {[...waiting, ...kept].map((r) => <div key={r.id} className={"stock-mine is-" + r.status} data-testid="owner-reservation">
       <strong>{r.count} × {r.item} · {rupees(r.paise)}</strong>
       <span>{r.name}{r.phone && <> · <a href={"tel:+91" + r.phone}>{r.phone}</a></>}</span><span>{say(r)}</span>

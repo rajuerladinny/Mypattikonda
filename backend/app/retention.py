@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
 from . import services as svc
-from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation
+from .models import PulseTotal, PoolInterest, PoolQuote, NeighbourNeed, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, OutageAnswer, PinLink, ShopPositionTip, ShopReservation, StockAlert
 
 log = logging.getLogger(__name__)
 EVERY_HOURS = 6
@@ -117,6 +117,14 @@ RULES: tuple[Rule, ...] = (
          "దుకాణానికి పంపిన రిజర్వేషన్ అభ్యర్థనలు: వస్తువు, మీ పేరు, ఫోన్ నంబర్ (ఎన్‌క్రిప్ట్ చేసి ఉంచుతాం, ఆ దుకాణానికే కనిపిస్తుంది).",
          "దుకాణం వస్తువును పక్కన పెట్టి మిమ్మల్ని సంప్రదించడానికి. అభ్యర్థన తర్వాత 30 రోజులకు తొలగిస్తాం.",
          ShopReservation, lambda today: func.date(ShopReservation.created_at) < today - timedelta(days=30)),
+    Rule("stock-price-alerts", 90,
+         "Price alerts for a shop's item: the item, your price and this phone's alert address. No name or number.",
+         "ಅಂಗಡಿಯ ವಸ್ತುವಿನ ಬೆಲೆ ಎಚ್ಚರಿಕೆಗಳು: ವಸ್ತು, ನಿಮ್ಮ ಬೆಲೆ ಮತ್ತು ಈ ಫೋನ್‌ನ ಎಚ್ಚರಿಕೆ ವಿಳಾಸ. ಹೆಸರು ಅಥವಾ ಸಂಖ್ಯೆ ಇಲ್ಲ.",
+         "To tell you once when the price comes down. Deleted when the alert is sent, or after 90 days.",
+         "ಬೆಲೆ ಇಳಿದಾಗ ಒಮ್ಮೆ ತಿಳಿಸಲು. ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸಿದಾಗ ಅಥವಾ 90 ದಿನಗಳ ನಂತರ ಅಳಿಸಲಾಗುತ್ತದೆ.",
+         "దుకాణంలోని వస్తువు ధర అలర్ట్‌లు: వస్తువు, మీ ధర, ఈ ఫోన్ అలర్ట్ చిరునామా. పేరు, నంబర్ ఉండవు.",
+         "ధర తగ్గినప్పుడు ఒకసారి చెప్పడానికి. అలర్ట్ పంపగానే, లేదా 90 రోజుల తర్వాత తొలగిస్తాం.",
+         StockAlert, lambda today: (StockAlert.kind == "price") & (func.date(StockAlert.created_at) < today - timedelta(days=90))),
     Rule("neighbour-needs", 7,
          "Weekly category, chosen radius and a hash of a random browser key.",
          "ವಾರದ ವಿಭಾಗ, ವ್ಯಾಪ್ತಿ ಮತ್ತು ಯಾದೃಚ್ಛಿಕ ಕೀಲಿಯ ಹ್ಯಾಶ್.",

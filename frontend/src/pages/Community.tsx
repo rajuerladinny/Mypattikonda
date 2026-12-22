@@ -1,4 +1,5 @@
 import { OwnerStock } from "../components/ShopStock";
+import { rememberedShop } from "../components/StockAlerts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -508,7 +509,7 @@ export function OwnerPortal() {
     // The key is in the address after "#", so it never reaches server logs. Keep it for this tab only.
     const h = window.location.hash.slice(1);
     if (h) { sessionStorage.setItem("ptk-owner", h); history.replaceState(history.state, "", window.location.pathname+window.location.search); }
-    setKey(h || sessionStorage.getItem("ptk-owner") || "");
+    setKey(h || sessionStorage.getItem("ptk-owner") || rememberedShop() || "");
   }, []);
   const opts = { headers: { "X-Owner-Key": key, "X-Location": ooruSlug() } };
   const q = useQuery({ queryKey: ["owner", key], enabled: !!key, retry: false,

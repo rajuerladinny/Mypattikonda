@@ -16,15 +16,20 @@ export async function currentPush(): Promise<PushSubscription | null> {
   return (reg && (await reg.pushManager.getSubscription())) || null;
 }
 
-/** Asks permission if needed, then saves the topics and area. Returns the permission when it isn't granted. */
-export async function savePush(cfg: PushConfig, topics: string[], lang: string, area?: string): Promise<PushSubscription | "denied" | "default"> {
+/** Asks permission if needed and gives this phone's alert address, without signing it up for anything yet. */
+export async function phonePush(cfg: PushConfig): Promise<PushSubscription | "denied" | "default"> {
   const perm = await Notification.requestPermission();
   if (perm !== "granted") return perm;
   if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register("/sw.js");
   const reg = await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription())
-    ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.public_key) as BufferSource }));
-  await api.pushSubscribe(sub.toJSON(), topics, lang, area);
+  return (await reg.pushManager.getSubscription())
+    ?? reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.public_key) as BufferSource });
+}
+
+/** As above, then saves the town alerts' topics and area. Returns the permission when it isn't granted. */
+export async function savePush(cfg: PushConfig, topics: string[], lang: string, area?: string): Promise<PushSubscription | "denied" | "default"> {
+  const sub = await phonePush(cfg);
+  if (typeof sub !== "string") await api.pushSubscribe(sub.toJSON(), topics, lang, area);
   return sub;
 }
 
