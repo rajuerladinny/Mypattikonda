@@ -107,3 +107,30 @@ def test_radius_before_rounding_and_pagination(client, db):
     assert client.get("/api/places", params={**params, "radius_km": 5}).json()["total"] == 3
     for query in ("radius_km=3", "near_lat=13&radius_km=3", "radius_km=-1&near_lat=13&near_lng=77.73"):
         assert client.get("/api/places?" + query).status_code == 422
+
+
+def test_category_counts_do_not_read_every_imported_draft(client, db):
+    """A city holds thousands of imported drafts. Counting the published places once took 28 seconds on the live site."""
+    from sqlalchemy import event, text
+    here = db.scalar(text("SELECT id FROM locations WHERE slug = 'pattikonda'"))
+    db.execute(text("""INSERT INTO places (slug, category_id, name_en, alt_names, hours, offerings, status, is_fictional, location_id)
+        SELECT 'draft-' || g, (SELECT min(id) FROM categories), 'Draft ' || g, '{}', '{}', '[]', 'draft', false, :here
+        FROM generate_series(1, 2000) g"""), {"here": here})
+    db.commit()
+    db.execute(text("ANALYZE places"))
+    db.commit()
+    sent = []
+    engine = db.get_bind()
+    note = lambda conn, cursor, statement, parameters, context, many: sent.append((statement, parameters))  # noqa: E731
+    event.listen(engine, "before_cursor_execute", note)
+    try:
+        shown = client.get("/api/categories").json()
+    finally:
+        event.remove(engine, "before_cursor_execute", note)
+    assert sum(c["place_count"] for c in shown) == client.get("/api/places").json()["total"]
+
+    def read(node):  # rows of `places` looked at, over every repeat of the step
+        own = (node["Actual Rows"] + node.get("Rows Removed by Filter", 0)) * node["Actual Loops"] if node.get("Relation Name") == "places" else 0
+        return own + sum(read(n) for n in node.get("Plans", []))
+    plans = [db.connection().exec_driver_sql("EXPLAIN (ANALYZE, FORMAT JSON) " + q, p).scalar() for q, p in sent if q.startswith("SELECT") and "places" in q]
+    assert plans and sum(read(p[0]["Plan"]) for p in plans) < 2000
