@@ -32,6 +32,7 @@ import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
 import { TownHint } from "../components/TownSuggest";
+import { AreaLinks } from "../components/AreaLinks";
 import { PropertyStrip } from "../components/PropertyStrip";
 import { FeedbackForm } from "./Feedback";
 import { SocialIcons } from "../components/SocialIcons";
@@ -291,6 +292,8 @@ export function Home() {
             {pick(`All sections (${available.length})`, `అన్ని విభాగాలు (${available.length})`)} ↓</button>
         )}
       </section>
+
+      {town.city_list && <AreaLinks />}
 
       <section className="wrap pt-10" aria-label="Feedback"><FeedbackForm compact /></section>
 

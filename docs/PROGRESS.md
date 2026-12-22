@@ -41,6 +41,14 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Pages connected by links · 22 December 2026
+
+- M17 part 2, step 1, in review. Read as plain pages, 792 of 937 English pages on a six-town test copy could be found only through the sitemap; no other page led to them.
+- Each town's home page now links, in the text search engines read first, to every section that has something in it. The visit page links to the suggested trips, and the directory to places without a section of their own.
+- Bengaluru, Kurnool and Anantapur show up to twelve well-known areas and "All areas, A to Z" low on the home page. The home page never waits for the area list to be made.
+- A Telugu home page now leads to the other towns' Telugu pages.
+- A test follows the links from the home page and fails if any page in the sitemap can't be reached. The new Telugu and Kannada words need a native speaker's check.
+
 ## "Weak signal" on a good connection · 22 December 2026
 
 - The Bengaluru map page showed "Weak signal" with full signal: the list of categories took 28 seconds, so the phone fell back to its saved copy. The database repeated the count for every category and read every imported draft thousands of times.

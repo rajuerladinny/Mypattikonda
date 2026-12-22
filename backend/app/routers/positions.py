@@ -151,6 +151,12 @@ def near_areas(db: Session = Depends(get_db)) -> dict:
     return {"groups": [{"letter": k, "areas": v} for k, v in area_places.near_index(db)]}
 
 
+@router.get("/near-top")
+def near_top_areas(db: Session = Depends(get_db)) -> dict:
+    """The best-known areas with a page, for the home page."""
+    return {"areas": area_places.near_top(db)}
+
+
 @router.get("/near/{slug}")
 def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     """An area page (B3): the neighbourhood, how many places of each everyday category are around it, nearby areas."""

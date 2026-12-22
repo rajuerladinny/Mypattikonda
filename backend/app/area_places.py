@@ -707,6 +707,19 @@ def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = 
     return others[:n]
 
 
+def near_top(db: Session, n: int = 12) -> list[dict]:
+    """The best-known areas with a page, for a city's home page. The home page must never wait for the whole list to be
+    made (seconds on the live server): it uses the last one, however old, and leaves the links out while the first is being made."""
+    town = locations.here().slug
+    if not city_of(town):
+        return []
+    hit = _near_cache.get(town)
+    if hit is None and _near_building.locked():
+        return []
+    pages = hit[1] if hit else near_pages(db)
+    return [{k: p[k] for k in ("slug", "name", "name_local")} for p in pages[:n]]
+
+
 def near_index(db: Session) -> list[tuple[str, list[dict]]]:
     """The area pages A to Z, grouped by first letter: [("A", [{slug, name, name_local}, …]), …]."""
     out: dict[str, list[dict]] = {}

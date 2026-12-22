@@ -1,9 +1,12 @@
+import html
 import json
 import re
 
 import pytest
+from sqlalchemy import select
 
 from app import services as svc
+from app.models import Category, Place
 from tests.sitemaps import whole_sitemap
 
 INDEX = ('<!doctype html><html lang="en"><head><meta name="description" content="x" /><title>Pattikonda</title></head>'
@@ -313,6 +316,18 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
             assert r.status_code == 301 and r.headers["location"] == "/bengaluru/near/hoodi"
         finally:
             area_places.AREA_FIXES.pop("Hoody")
+        # the city's home page leads to its best-known areas and to all of them, in both languages; other towns have none
+        for q in ("", "?lang=kn"):
+            home = client.get("/bengaluru/" + q).text
+            assert f'href="/bengaluru/near/hoodi{q}"' in home and f'href="/bengaluru/near{q}"' in home
+        assert "/near" not in re.search(r'<div id="root">(.*)</div>', client.get("/").text, re.S).group(1)
+        assert client.get("/api/near-top", headers={"X-Location": "bengaluru"}).json() == {
+            "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}
+        assert client.get("/api/near-top").json() == {"areas": []}
+        kept = area_places._near_cache.pop("bengaluru")  # while the list is first being made, the home page doesn't wait for it
+        with area_places._near_building:
+            assert client.get("/api/near-top", headers={"X-Location": "bengaluru"}).json() == {"areas": []}
+        area_places._near_cache["bengaluru"] = kept
         # the "All areas" page: A to Z, linked from each area page and the sitemap
         index = client.get("/bengaluru/near").text
         assert "<title>All areas of Bengaluru" in index and "/bengaluru/near/hoodi" in index and "ಹೂಡಿ" in index
@@ -416,3 +431,36 @@ def test_home_pages_link_the_other_open_towns_and_keep_the_note_out_of_snippets(
     assert '<a href="/adoni/">Adoni</a>' in home and '<a href="/">Pattikonda</a>' in adoni
     assert "/kurnool/" not in home  # a draft stays unlisted
     assert "<div data-nosnippet><p>mana-ooru.com is an independent site" in client.get("/about").text + home
+
+
+@pytest.mark.parametrize("lang", ["", "?lang=te"])
+def test_every_page_can_be_reached_by_links_from_the_home_page(client, site, db, lang):
+    """No public page may be known only from the sitemap: following plain links from the home page reaches all of them."""
+    from app import seo
+
+    seo._sections_kept.clear()
+    place = db.scalar(select(Place).join(Category).where(Place.status == "published", Category.group_key == "visit"))
+    place.category = Category(slug="stations-x", name_en="Stations", group_key="landmarks", status="published")  # a kind of place without its own section page
+    db.commit()
+    want = {html.unescape(u).replace("https://pattikonda.example", "") for u in re.findall(r"<loc>(.*?)</loc>", client.get("/sitemap-pattikonda.xml").text)}
+    want = {u for u in want if u.endswith(lang) and (lang or "?" not in u)}
+    seen, todo = {"/" + lang}, ["/" + lang]
+    while todo:
+        root = re.search(r'<div id="root">(.*)</div>', client.get(todo.pop()).text, re.S).group(1)
+        for a in re.findall(r'<a [^>]*href="([^"]+)"', root):
+            a = html.unescape(a)
+            if a in want and a not in seen:
+                seen.add(a)
+                todo.append(a)
+    assert any(u.startswith("/places/") for u in want)
+    assert not want - seen, sorted(want - seen)
+
+
+def test_every_section_has_a_name_for_the_home_page(client, site):
+    from app import locations, seo
+    from app.routers.pages import STATIC_SITEMAP
+
+    for town in ("pattikonda", "adoni", "bengaluru"):
+        with locations.using(locations.get(town)):
+            for p in [*STATIC_SITEMAP, "metro", "play", "quiz", "photo-contest", "get-a-website"]:
+                assert all(seo._section_name(p, lang) for lang in ("en", "te", "kn")), (town, p)

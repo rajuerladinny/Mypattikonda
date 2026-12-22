@@ -259,36 +259,28 @@ def _area_pages(db: Session) -> list[tuple[str, str | None]]:
     return urls
 
 
+def section_paths(db: Session) -> list[str]:
+    """The current town's section pages that have something to show ("" is the home page)."""
+    from ..seo import empty_pages
+    from .contest import state as contest_state
+    from .games import state as games_state
+    from .metro import state as metro_state
+    from .quiz import state as quiz_state
+    from .site import studio_ready
+
+    empty = empty_pages(db)
+    return ([p for p in STATIC_SITEMAP if p not in empty]
+            + [p for p, state in (("metro", metro_state), ("play", games_state), ("quiz", quiz_state), ("photo-contest", contest_state)) if state(db)["on"]]
+            + (["get-a-website"] if studio_ready(db) else []))
+
+
 def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     """(path, last modified) of the current town's public pages."""
     from ..models import BankBranch, Guide, Scheme, Town, TripPlan
 
-    from ..seo import empty_pages
-
     today = svc.local_today().isoformat()
-    empty = empty_pages(db)
-    urls: list[tuple[str, str | None]] = [("/" + p if p else "/", today if p in ("", "market-prices", "notices", "updates", "weather") else None)
-                                          for p in STATIC_SITEMAP if p not in empty]
-    from .metro import state as metro_state
-
-    if metro_state(db)["on"]:
-        urls.append(("/metro", None))
-    from .games import state as games_state
-
-    if games_state(db)["on"]:
-        urls.append(("/play", today))
-    from .quiz import state as quiz_state
-
-    if quiz_state(db)["on"]:
-        urls.append(("/quiz", None))
-    from .contest import state as contest_state
-
-    if contest_state(db)["on"]:
-        urls.append(("/photo-contest", today))
-    from .site import studio_ready
-
-    if studio_ready(db):
-        urls.append(("/get-a-website", None))
+    daily = ("", "market-prices", "notices", "updates", "weather", "play", "photo-contest")
+    urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db)]
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
