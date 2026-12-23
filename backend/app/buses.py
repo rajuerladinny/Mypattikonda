@@ -61,6 +61,7 @@ class Row:
     service_no: str | None = None
     days: list[int] = field(default_factory=list)
     note: str | None = None
+    extra: str | None = None  # words on the line that were not understood
 
 
 def _day(tok: str) -> int:
@@ -113,7 +114,9 @@ def parse_line(line: str) -> Row:
     for word, code in WORDS:
         if f" {word} " in low:
             row.bus_type = code
+            low = low.replace(f" {word} ", " ", 1)
             break
+    row.extra = low.strip(" ,;-.") or None
     return row
 
 

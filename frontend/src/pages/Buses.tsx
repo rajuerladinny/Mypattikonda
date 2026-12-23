@@ -24,7 +24,7 @@ export interface Departure {
 }
 interface RouteRow {
   slug: string; origin: string; origin_te: string | null; destination: string; destination_te: string | null;
-  boarding_point: string; operator: string; last_checked: string | null; travel_minutes: number | null; departures: Departure[];
+  boarding_point: string; operator: string; last_checked: string | null; times_source?: string | null; travel_minutes: number | null; departures: Departure[];
 }
 interface Board { now: string; weekday: number; routes: RouteRow[] }
 
@@ -366,6 +366,16 @@ export function BusLive({ d, status, clock, travel }: { d: Departure; status?: B
   );
 }
 
+/** Where the times were read. Nothing when it was not recorded. */
+function TimesFrom({ source }: { source?: string | null }) {
+  const { pick, lang } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
+  const text = source === "board" ? say("From the timetable board at the bus stand", "బస్టాండ్‌లోని టైమ్‌టేబుల్ బోర్డు నుండి", "ಬಸ್ ನಿಲ್ದಾಣದ ವೇಳಾಪಟ್ಟಿ ಫಲಕದಿಂದ")
+    : source === "counter" ? say("From the enquiry counter at the bus stand", "బస్టాండ్ విచారణ కౌంటర్ నుండి", "ಬಸ್ ನಿಲ್ದಾಣದ ವಿಚಾರಣಾ ಕೌಂಟರ್‌ನಿಂದ")
+      : source === "operator" ? say("From the bus operator", "బస్సు సంస్థ నుండి", "ಬಸ್ ಸಂಸ್ಥೆಯಿಂದ") : null;
+  return text ? <p className="small muted" data-testid="times-from" style={{ marginTop: 0 }}>{text}</p> : null;
+}
+
 function BusNotes() {
   const { pick, lang } = useLang();
   const { town, ready } = useOoru();
@@ -429,6 +439,7 @@ export function BusRoutePage() {
           {route.last_checked && <span className="small muted">{t("bus.lastChecked", { d: formatDate(route.last_checked, locale) })}
             {route.confirmed_by_residents && <> · <ConfirmedByResidents /></>}</span>}
         </div>
+        {deps.length > 0 && <TimesFrom source={(route as { times_source?: string | null }).times_source} />}
         {deps.length === 0 ? (
           <p>{pick("We're still collecting the timings for this route. If you take this bus, tell us the time below — it helps everyone.",
             "ఈ మార్గం సమయాలను ఇంకా సేకరిస్తున్నాం. మీరు ఈ బస్సు ఎక్కుతుంటే, క్రింద సమయం చెప్పండి — అందరికీ ఉపయోగం.")}</p>

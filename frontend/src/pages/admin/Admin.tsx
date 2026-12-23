@@ -41,6 +41,7 @@ import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 import { ta, taPick } from "./adminLang";
 import { PropertyAdmin } from "./PropertyAdmin";
+import { BusBoardAdmin } from "./BusBoardAdmin";
 import { InviteOwners } from "./InviteOwners";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
@@ -623,13 +624,18 @@ function Routes() {
   const act = useAct([["admin-routes"], ["bus-board"]]);
   const [edit, setEdit] = useState<(BusRoute & { status?: string }) | "new" | null>(null);
   const [tt, setTt] = useState<string | null>(null);
+  const [board, setBoard] = useState(false);
+  const { town } = useOoru();
   if (edit) return <RouteForm route={edit === "new" ? undefined : edit} onDone={() => setEdit(null)} />;
   if (tt) return <TimetableEditor slug={tt} onDone={() => setTt(null)} />;
+  if (board) return <BusBoardAdmin onDone={() => setBoard(false)} />;
   return (
     <>
-      <p className="muted">{ta("Add the places people travel to from Pattikonda, then type each route's departure times in Timetable. Residents can report times from the route page; their reports arrive in the Inbox.")}</p>
-      <p><button className="btn" onClick={() => setEdit("new")}>{ta("Add route")}</button></p>
+      <p className="muted">{ta("Type all the times of a bus stand in one go, or add one route and type its times in Timetable. Residents can report times from the route page; their reports arrive in the Inbox.")}</p>
+      <p className="btn-row"><button className="btn" onClick={() => setBoard(true)}>🚌 {ta("Type a whole board")}</button>
+        <button className="btn btn-secondary" onClick={() => setEdit("new")}>{ta("Add route")}</button></p>
       <ErrorLine error={act.error} />
+      <p className="small muted">{taPick(town.name_en, town.name_te)}</p>
       <div className="table-scroll"><table className="admin-table">
         <thead><tr><th>{ta("Route")}</th><th>{ta("Departures")}</th><th>{ta("Last checked")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((r) => (
@@ -648,10 +654,11 @@ function Routes() {
 }
 
 function RouteForm({ route, onDone }: { route?: BusRoute; onDone: () => void }) {
+  const { town } = useOoru();
   const act = useAct([["admin-routes"], ["bus-board"]]);
   const [f, setF] = useState({
-    slug: route?.slug ?? "pattikonda-to-", destination: route?.destination ?? "", destination_te: route?.destination_te ?? "",
-    boarding_point: route?.boarding_point ?? "Pattikonda bus station", boarding_notes: route?.boarding_notes ?? "",
+    slug: route?.slug ?? `${town.slug}-to-`, destination: route?.destination ?? "", destination_te: route?.destination_te ?? "",
+    boarding_point: route?.boarding_point ?? `${town.name_en} bus station`, boarding_notes: route?.boarding_notes ?? "",
     operator: route?.operator ?? "APSRTC", booking_url: route?.booking_url ?? "https://www.apsrtconline.in/",
     travel_minutes: String((route as { travel_minutes?: number | null } | undefined)?.travel_minutes ?? ""),
   });
@@ -659,7 +666,7 @@ function RouteForm({ route, onDone }: { route?: BusRoute; onDone: () => void }) 
   const inp = (k: keyof typeof f, label: string, disabled = false) => (
     <div className="field"><label htmlFor={`rf-${k}`}>{ta(label)}</label><input id={`rf-${k}`} className="input" value={f[k]} onChange={set(k)} disabled={disabled} /></div>);
   const save = () => act.mutate(async () => {
-    const body = { ...f, origin: "Pattikonda", origin_te: "పత్తికొండ", destination_te: f.destination_te || null, boarding_notes: f.boarding_notes || null, booking_url: f.booking_url || null, travel_minutes: Number(f.travel_minutes) || null };
+    const body = { ...f, origin: route?.origin ?? town.name_en, origin_te: route ? route.origin_te : town.name_te, destination_te: f.destination_te || null, boarding_notes: f.boarding_notes || null, booking_url: f.booking_url || null, travel_minutes: Number(f.travel_minutes) || null };
     await request(route ? `/admin/bus-routes/${route.slug}` : "/admin/bus-routes", { ...auth, method: route ? "PUT" : "POST", body });
     onDone();
   });

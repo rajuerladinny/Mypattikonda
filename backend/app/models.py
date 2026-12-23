@@ -345,7 +345,8 @@ class Screening(LocationScoped, TimestampMixin, Base):
 
 class BusRoute(LocationScoped, TimestampMixin, Base):
     __tablename__ = "bus_routes"
-    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_bus_routes_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bus_route_status"),)
+    __table_args__ = (UniqueConstraint("location_id", "slug", name="uq_bus_routes_location_slug"), CheckConstraint(_in("status", PUBLICATION_STATUSES), name="bus_route_status"),
+                      CheckConstraint("times_source IN ('board', 'counter', 'operator')", name="bus_route_source"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(160))
@@ -361,6 +362,8 @@ class BusRoute(LocationScoped, TimestampMixin, Base):
     # date on the booking provider's site.
     confirmed_departures: Mapped[list[str]] = mapped_column(ARRAY(String(5)), default=list)
     last_checked: Mapped[date | None] = mapped_column(Date)
+    # Where the times were read ("board": the timetable at the bus stand); None when not recorded.
+    times_source: Mapped[str | None] = mapped_column(String(10))
     status: Mapped[str] = mapped_column(String(20), default="draft")
 
     # Usual journey time to the destination, so the site can estimate arrival ("reaches Gooty ~10:15").
@@ -370,6 +373,7 @@ class BusRoute(LocationScoped, TimestampMixin, Base):
         back_populates="route", order_by="BusDeparture.departs", cascade="all, delete-orphan")
 
 
+BUS_SOURCES = ("board", "counter", "operator")
 BUS_TYPES = ("pv", "upv", "exp", "dlx", "sl", "ac", "nonstop", "other")
 
 
