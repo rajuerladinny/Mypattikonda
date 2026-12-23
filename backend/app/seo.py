@@ -328,7 +328,7 @@ ROUTES: dict[str, set[int]] = {
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
 
@@ -467,11 +467,31 @@ NAV_KN = {"": "ಮುಖಪುಟ", "temples": "ದೇವಾಲಯಗಳು", "v
           "emergency": "ತುರ್ತು", "weather": "ಹವಾಮಾನ", "notices": "ಸೂಚನೆಗಳು"}
 
 
+HYD_TRIP = {
+    "en": ("Hyderabad in 4 days: family trip planner",
+           "Plan four days in Hyderabad with maps, a family budget and a checklist. Pick your stops and share your itinerary on WhatsApp.",
+           ("Golconda Fort, Birla Mandir and the Hussain Sagar lakefront",
+            "Sanghi Temple and Ramoji Film City",
+            "Yadadri and Swarnagiri temples, with an optional stop at Surendrapuri",
+            "Charminar, Chowmahalla Palace, Laad Bazaar and Koti")),
+    "te": ("హైదరాబాద్ నాలుగు రోజుల కుటుంబ యాత్ర",
+           "మ్యాప్‌లు, కుటుంబ బడ్జెట్‌తో హైదరాబాద్ యాత్ర ప్లాన్ చేయండి. ప్రదేశాలు ఎంచుకుని వాట్సాప్‌లో పంచుకోండి.",
+           ("గోల్కొండ కోట, బిర్లా మందిర్, హుస్సేన్ సాగర్", "సంఘీ ఆలయం, రామోజీ ఫిల్మ్ సిటీ",
+            "యాదాద్రి, స్వర్ణగిరి ఆలయాలు, కావాలంటే సురేంద్రపురి", "చార్మినార్, చౌమహల్లా ప్యాలెస్, లాడ్ బజార్, కోఠి")),
+    "kn": ("ಹೈದರಾಬಾದ್ ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
+           "ನಕ್ಷೆ ಮತ್ತು ಕುಟುಂಬದ ಬಜೆಟ್ ಬಳಸಿ ಹೈದರಾಬಾದ್ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
+           ("ಗೋಲ್ಕೊಂಡ ಕೋಟೆ, ಬಿರ್ಲಾ ಮಂದಿರ, ಹುಸೇನ್ ಸಾಗರ್", "ಸಂಘಿ ದೇವಸ್ಥಾನ ಮತ್ತು ರಾಮೋಜಿ ಫಿಲ್ಮ್ ಸಿಟಿ",
+            "ಯಾದಾದ್ರಿ ಮತ್ತು ಸ್ವರ್ಣಗಿರಿ, ಬೇಕಿದ್ದರೆ ಸುರೇಂದ್ರಪುರಿ", "ಚಾರ್ಮಿನಾರ್, ಚೌಮಹಲ್ಲಾ ಅರಮನೆ, ಲಾಡ್ ಬಜಾರ್ ಮತ್ತು ಕೋಟಿ")),
+}
+
+
 def kn_text(path: str) -> tuple[str, str] | None:
     """Kannada (title, description) of a section page of a Kannada town, or None."""
     if locations.here().second_lang != "kn":
         return None
     parts = [p for p in path.strip("/").split("/") if p]
+    if parts == ["journey", "hyderabad"]:
+        return HYD_TRIP["kn"][:2]
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
     if len(parts) == 2 and parts[0] == "invite":
@@ -1009,6 +1029,19 @@ def build(path: str, db: Session, lang: str) -> Page:
 
     if not parts:
         _home(page, db, lang)
+    elif head == "journey":
+        title, description, days = HYD_TRIP.get(lang, HYD_TRIP["en"])
+        if not rest:
+            page.body = f"<p>{e(page.description)}</p><p>{_link('/journey/hyderabad', title, lang)}</p>"
+        elif parts[1] != "hyderabad":
+            return _not_found(lang)
+        else:
+            page.title, page.description = title, description
+            page.crumbs.append((title, "/journey/hyderabad"))
+            page.body = f"<p>{e(description)}</p><ol>" + "".join(f"<li>{e(day)}</li>" for day in days) + "</ol>"
+            page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": title,
+                                "itemListElement": [{"@type": "ListItem", "position": i, "name": day}
+                                                    for i, day in enumerate(days, 1)]})
     elif head == "near":
         if not _near(page, db, parts[1:], lang):
             return _not_found(lang)

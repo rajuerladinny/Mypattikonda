@@ -1801,3 +1801,11 @@ These replace the figures first published with PR #306. That script stopped earl
 - For arrivals the phone sends one word ("google") with the first page, never the other page's address or what was searched. The privacy page says so.
 - Reading a page is not the same as showing it. Position in the results is only in Search Console.
 - [ ] Part 2, after about a week of real numbers: fix what Google cannot open, link to what it has not reached, improve titles few people click.
+
+
+## 23 December 2026 · Organic discovery and sharing in review
+
+- Checked main through #351. M15 and M17 already cover sharing and search for general pages. Add /journey/hyderabad to Journey and the sitemap with four days of server-rendered text, localised previews and redirects for existing trip links.
+- Keep family dates and choices in the itinerary link only. Offer a separate public caption and card. Generate dated captions from the existing /today feed without posting automatically. Count copies and shares as actions, never confirmed deliveries.
+- Keep the existing owner claims and invites (#339, #343, #345, #349–350), opt-in referrals, weekly digest, daily cards and Search Console workflow. Show the existing new-browser count alongside returning browsers. These are daily counts summed over seven days, not cohort retention.
+- Pending after release: check WhatsApp link rendering, indexing and acquisition trends. Merchant response and repeat use require real users.

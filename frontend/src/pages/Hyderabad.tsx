@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { PublicPost } from "../components/PublicPost";
+import { shareLink } from "../components/shareLink";
+import { ooruSlug } from "../ooru";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -98,6 +101,13 @@ export default function Hyderabad() {
   const selected = day.stops.filter(active);
   const closed = t(["Closed on Fridays","శుక్రవారం మూసివేత","ಶುಕ್ರವಾರ ಮುಚ್ಚಿರುತ್ತದೆ"]);
   const friday = (i:number) => date(i)?.getUTCDay()===5;
+  // A public post always starts with the default guide, never the active family's choices.
+  const caption = [
+    t(["Four days in Hyderabad","హైదరాబాద్‌లో నాలుగు రోజులు","ಹೈದರಾಬಾದ್‌ನಲ್ಲಿ ನಾಲ್ಕು ದಿನಗಳು"]),
+    ...days.map((d,i)=>label(i)+" · "+t(d.title)),
+    t(["Pick your stops and plan your family budget.","ప్రదేశాలు ఎంచుకుని కుటుంబ బడ్జెట్ ప్లాన్ చేయండి.","ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ಕುಟುಂಬದ ಬಜೆಟ್ ಯೋಜಿಸಿ."]),
+    shareLink("/journey/hyderabad",lang)
+  ].join("\n");
   const message = ["*"+city+"*",...days.map((d,i)=>[
     "*"+label(i)+" "+stamp(i)+" · "+t(d.title)+"*",
     ...d.stops.filter(active).map(s=>"• "+t(periods[s.period])+" · "+t(s.name)+(s.fridayClosed && friday(i)?" — "+closed:""))
@@ -154,8 +164,9 @@ export default function Hyderabad() {
         })}
       </ol>
       <Budget t={t}/>
-      <div className="hyd-foot"><ShareButton text={message} path={"/journey?"+url.toString()}/>
+      <div className="hyd-foot"><ShareButton card="trip" text={message} path={"/journey/hyderabad?"+url.toString()}/>
         <button onClick={()=>{change("plan","");setEditing(false);}}>{t(["Reset stops","మళ్లీ మొదటిలా","ಮರುಹೊಂದಿಸಿ"])}</button></div>
+      <PublicPost caption={caption} card="trip" image={`/api/brand/${ooruSlug()}/share.png?card=hyderabad&lang=${lang}`}/>
     </section>
   </div>;
 }

@@ -141,6 +141,8 @@ Exit after device tests for fresh install, upgrade, lost connectivity and denied
 
 - [x] Expand multilingual structured data, sitemaps, share previews and opt-in referrals.
 
+Growth follow-up in review · G1 and G2 give the Hyderabad planner its own search page and multilingual card. G3 uses M22 self-service claims. G4 and G7 turn published daily information into a reviewable caption. G5 shows new and returning browsers together. G6 retains opt-in invites and counts planner share actions without adding referral IDs. Check actual previews, Search Console and shop participation after release.
+
 Exit when canonical URLs resolve, drafts stay excluded and shared links retain the intended language and area.
 
 ### M16 · Security and privacy review
