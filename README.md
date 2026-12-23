@@ -148,7 +148,7 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). When something g
 ### Every town's own pages (December 2026)
 
 - **Places from the open map** in Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur: the Shops, Doctors,
-  Education, Services, Temples and Buses pages list each town's places by kind, nearest first, with a map link. They
+  Education, Services (with petrol bunks, post offices and police stations), Temples, Buses and Cinemas pages list each town's places by kind, nearest first, with a map link. They
   come from OpenStreetMap and Overture, never Google Maps, and say that nobody from Mana Ooru has visited them yet.
 - **"Is this your shop?"** on each shop: its owner can ask for the page, and nothing shows until it is checked.
 - **Bus and temple times** show only where we have them. Where a town has no bus times yet, its Buses page says so and

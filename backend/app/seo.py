@@ -1249,7 +1249,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         arts = db.scalars(select(Article).where(Article.status == "published").order_by(Article.published_at.desc())).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/learn/' + a.slug, _pick(lang, a.title_en, a.title_te), lang)} — "
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
-    if rest == 0 and head in ("shops", "education", "doctors", "services", "temples", "buses"):
+    if rest == 0 and head in ("shops", "education", "doctors", "services", "temples", "buses", "cinemas"):
         _area_lists(page, db, head, lang)
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
@@ -1276,7 +1276,8 @@ AREA_TYPES = {"restaurants": "Restaurant", "bakeries": "Bakery", "cafes-juice": 
               "gyms-yoga": "ExerciseGym", "auto-repair": "AutoRepair", "banks-atms": "BankOrCreditUnion",
               "home-hardware": "HardwareStore", "hotels-lodges": "LodgingBusiness", "pet-care": "PetStore",
               "stationery-gifts": "Store", "places-of-worship": "PlaceOfWorship", "parks": "Park",
-              "malls-entertainment": "ShoppingCenter", "transport-stops": "BusStop"}
+              "malls-entertainment": "ShoppingCenter", "transport-stops": "BusStop",
+              "petrol-bunks": "GasStation", "post-offices": "PostOffice", "police": "PoliceStation", "cinemas": "MovieTheater"}
 
 
 def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
@@ -1334,9 +1335,11 @@ TOWN_LISTS = {
     "shops": ("shops, places to eat and places to stay", "దుకాణాలు, హోటళ్లు, లాడ్జీలు"),
     "doctors": ("hospitals, clinics and pharmacies", "ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు"),
     "education": ("schools, colleges and tuition centres", "బడులు, కాలేజీలు, ట్యూషన్ సెంటర్లు"),
-    "services": ("banks, salons, mechanics, repair shops and gyms", "బ్యాంకులు, సెలూన్లు, మెకానిక్‌లు, రిపేర్ షాపులు, జిమ్‌లు"),
+    "services": ("banks, petrol bunks, post offices, police stations, salons and repair shops",
+                 "బ్యాంకులు, పెట్రోల్ బంకులు, పోస్టాఫీసులు, పోలీస్ స్టేషన్లు, సెలూన్లు, రిపేర్ షాపులు"),
     "temples": ("temples, churches, mosques and dargahs", "గుడులు, చర్చిలు, మసీదులు, దర్గాలు"),
     "buses": ("bus stands, bus stops and railway stations", "బస్టాండ్లు, బస్ స్టాపులు, రైల్వే స్టేషన్లు"),
+    "cinemas": ("cinemas", "సినిమా థియేటర్లు"),
 }
 KIND_TYPES = {"temple": "HinduTemple", "mosque": "Mosque", "church": "Church", "rail": "TrainStation", "stand": "BusStation"}
 
@@ -1365,6 +1368,14 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
     elif head == "temples" and not kept:
         page.title = f"{name}: గుడులు, చర్చిలు, మసీదులు" if te else f"Temples, churches and mosques in {name}"
         page.description += " దర్శనం, ప్రార్థన సమయాలు ఇంకా చేర్చలేదు." if te else " Darshan and prayer times are not added yet."
+    elif head == "cinemas":
+        if page.body:  # theatres with a page of their own, and their shows
+            kept = page.description
+        else:
+            page.title = f"{name}: సినిమా థియేటర్లు" if te else f"Cinemas in {name}"
+            page.description = (f"{name}: మ్యాప్‌లో ఉన్న {total} సినిమా థియేటర్లు, దూరం, మ్యాప్ లింక్‌తో. షో సమయాలు ఇంకా చేర్చలేదు; కొన్ని మూతపడి ఉండవచ్చు." if te else
+                                f"{total} cinema{'s' * (total != 1)} on the map in {name}, with distance and a map link. "
+                                "Show times are not added yet, and some may have closed.")
     elif head == "buses":
         if db.scalar(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")):
             kept = page_text("buses")[3 if te else 2]

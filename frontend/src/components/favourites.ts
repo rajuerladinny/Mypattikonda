@@ -52,8 +52,8 @@ export function roughDistance(band: number, kn: boolean): string {
 
 export type Section = "door" | "walk" | "auto";
 export const sectionOf = (band: number): Section => band <= 500 ? "door" : band <= 1500 ? "walk" : "auto";
-export const SECTION_TEXT: Record<Section, [string, string, string, string]> = {
-  door: ["Next door", "under 500 m", "ಪಕ್ಕದಲ್ಲೇ", "500 ಮೀ ಒಳಗೆ"],
-  walk: ["Short walk", "up to 1.5 km", "ಸ್ವಲ್ಪ ನಡಿಗೆ", "1.5 ಕಿಮೀ ವರೆಗೆ"],
-  auto: ["Auto ride", "beyond 1.5 km", "ಆಟೋ ಪ್ರಯಾಣ", "1.5 ಕಿಮೀ ಮೇಲೆ"],
+export const SECTION_TEXT: Record<Section, [string, string, string, string, string, string]> = { // English, Kannada, Telugu: name, distance
+  door: ["Next door", "under 500 m", "ಪಕ್ಕದಲ್ಲೇ", "500 ಮೀ ಒಳಗೆ", "పక్కనే", "500 మీ. లోపు"],
+  walk: ["Short walk", "up to 1.5 km", "ಸ್ವಲ್ಪ ನಡಿಗೆ", "1.5 ಕಿಮೀ ವರೆಗೆ", "కొద్ది నడక", "1.5 కి.మీ. వరకు"],
+  auto: ["Auto ride", "beyond 1.5 km", "ಆಟೋ ಪ್ರಯಾಣ", "1.5 ಕಿಮೀ ಮೇಲೆ", "ఆటోలో", "1.5 కి.మీ. పైన"],
 };

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { PlaceCard } from "../api";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
@@ -31,10 +31,16 @@ export function TownKinds({ kinds, selected, onPick }: { kinds: Kinds; selected:
   const t = makeTr(lang);
   const { chosen } = useCityStart(true);
   const counts = useCitySummary(chosen, RADIUS_KM).data?.counts ?? {};
+  const row = useRef<HTMLDivElement>(null);
+  const picked = selected.length === 1 ? selected[0] : "", ready = !!counts[picked];
+  useEffect(() => { // opened by a link to one kind: its button may be past the edge of the row
+    const box = row.current, on = box?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (picked && box && on) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - 16;
+  }, [picked, ready]);
   const here = kinds.filter(([c]) => counts[c] || selected.includes(c));
   if (here.length < 2) return null;
   const now = selected.length === 1 ? selected[0] : selected.length ? null : "";
-  return <div className="city-cats one-row" role="group" aria-label={t("Which kind?", "", "ఏ రకం?")} data-testid="town-kinds">
+  return <div ref={row} className="city-cats one-row" role="group" aria-label={t("Which kind?", "", "ఏ రకం?")} data-testid="town-kinds">
     <button type="button" aria-pressed={now === ""} onClick={() => onPick("")}><ShopIcon kind="general" />{t("All", "", "అన్నీ")}</button>
     {here.map(([c, en, te]) => <button type="button" key={c} aria-pressed={now === c} onClick={() => onPick(now === c ? "" : c)}>
       <ShopIcon kind={categoryIcon(c)} />{t(en, "", te)}</button>)}

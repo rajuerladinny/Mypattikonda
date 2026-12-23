@@ -148,9 +148,10 @@ TOWN_SECTIONS: dict[str, tuple[str, ...]] = {
               "stationery-gifts"),
     "doctors": ("hospitals", "pharmacies"),
     "education": ("schools", "colleges", "tuition-preschools"),
-    "services": ("banks-atms", "salons", "auto-repair", "repairs-services", "gyms-yoga", "pet-care"),
+    "services": ("banks-atms", "petrol-bunks", "post-offices", "police", "salons", "auto-repair", "repairs-services", "gyms-yoga", "pet-care"),
     "temples": ("places-of-worship",),
     "buses": ("transport-stops",),
+    "cinemas": ("cinemas",),
 }
 
 
@@ -244,6 +245,10 @@ CATEGORY_LABELS: dict[str, tuple[str, str]] = {
     "malls-entertainment": ("Malls and entertainment", "ಮಾಲ್ ಮತ್ತು ಮನರಂಜನೆ"),
     "parks": ("Parks", "ಉದ್ಯಾನಗಳು"),
     "transport-stops": ("Bus stops and Metro stations", "ಬಸ್ ನಿಲ್ದಾಣ ಮತ್ತು ಮೆಟ್ರೋ ನಿಲ್ದಾಣಗಳು"),
+    "petrol-bunks": ("Petrol bunks", "ಪೆಟ್ರೋಲ್ ಬಂಕ್‌ಗಳು"),
+    "post-offices": ("Post offices", "ಅಂಚೆ ಕಚೇರಿಗಳು"),
+    "police": ("Police stations", "ಪೊಲೀಸ್ ಠಾಣೆಗಳು"),
+    "cinemas": ("Cinemas", "ಚಿತ್ರಮಂದಿರಗಳು"),
 }
 
 
@@ -258,6 +263,7 @@ CATEGORY_TE: dict[str, str] = {
     "banks-atms": "బ్యాంకులు, ఏటీఎంలు", "stationery-gifts": "స్టేషనరీ, గిఫ్ట్ షాపులు", "pet-care": "పెట్ షాపులు, పశువైద్యులు",
     "hotels-lodges": "హోటళ్లు, లాడ్జీలు", "places-of-worship": "గుడులు, చర్చిలు, మసీదులు",
     "malls-entertainment": "మాల్స్, వినోదం", "parks": "పార్కులు", "transport-stops": "బస్ స్టాపులు, మెట్రో స్టేషన్లు",
+    "petrol-bunks": "పెట్రోల్ బంకులు", "post-offices": "పోస్టాఫీసులు", "police": "పోలీస్ స్టేషన్లు", "cinemas": "సినిమా థియేటర్లు",
 }
 
 

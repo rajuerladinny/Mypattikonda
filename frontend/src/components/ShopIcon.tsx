@@ -54,6 +54,19 @@ const art:Record<string,[string,string,ReactNode]>={
   "home-hardware":["#eef3dc","#4f5d19",<>
     <path fill="#fff" d="M7 15l9-8 9 8v11H7z"/><path d="M5 16l11-10 11 10M8 14v12h16V14M13 26v-6h6v6M22 5v4"/>
   </>],
+  petrol:["#ffe9d9","#a3400d",<>
+    <path fill="#fff" d="M6 27V7q0-3 3-3h7q3 0 3 3v20z"/><path fill="#ffb277" d="M9 8h7v6H9z"/>
+    <path d="M4 27h17M19 16h2q2 0 2 2v4q0 2 2 2t2-2v-9l-4-4"/>
+  </>],
+  post:["#ffe6e3","#a52a24",<>
+    <path fill="#fff" d="M4 9h24v15H4z"/><path fill="#ffb3aa" d="M4 9l12 9L28 9z"/><path d="M4 24l9-8m15 8-9-8"/>
+  </>],
+  police:["#e3ebff","#27418f",<>
+    <path fill="#a9bffa" d="M16 4l10 4v8q0 8-10 12Q6 24 6 16V8z"/><path fill="#fff" d="M16 10l1.8 3.7 4 .5-3 2.8.8 4-3.6-2-3.6 2 .8-4-3-2.8 4-.5z"/>
+  </>],
+  cinema:["#f3e6ff","#6a2f9c",<>
+    <path fill="#fff" d="M4 13h24v14H4z"/><path fill="#c99cf0" d="M4 13 3 8l23-5 1 5z"/><path d="m9 7 3 4m3-6 3 4m3-5 3 4"/><path fill="#c99cf0" d="M14 17v6l5-3z"/>
+  </>],
   store:["#dff5ef","#136550",<>
     <path fill="#fff" d="M6 13h20v14H6z"/><path fill="#81d6b4" d="M6 6h20l3 7q-2 5-7 1-3 4-6 0-3 4-6 0-4 4-7-1z"/>
     <path d="M10 13l2-7m4 7V6m6 7-2-7M10 27v-7h5v7m4-7h3v3h-3z"/>
@@ -71,6 +84,7 @@ const aliases:Record<string,string>={
   grooming:"pet-care",boarding:"pet-care",
   bus:"transport-stops",metro:"transport-stops",rail:"transport-stops",stand:"transport-stops",
   park:"parks",
+  "petrol-bunks":"petrol",cng:"petrol","post-offices":"post",cinemas:"cinema",
   tailor:"repairs-services",laundry:"repairs-services",mobile:"repairs-services",keys:"repairs-services",electrician:"repairs-services",plumber:"repairs-services",repair:"repairs-services",
   lighting:"home-hardware",hardware:"home-hardware",furniture:"home-hardware",electrical:"home-hardware",
   schools:"school",colleges:"college",pu:"college",preschool:"school",tuition:"school","tuition-preschools":"school",

@@ -42,6 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import area_import as ai  # noqa: E402
+import town_civic  # noqa: E402
 import town_tidy  # noqa: E402
 
 MIN_OVERTURE = ai.FILL_SHOWN
@@ -150,6 +151,21 @@ def nearest_locality(lat: float, lon: float, locs: list[dict], grid: dict) -> st
     return best
 
 
+def placed(rows: list[dict], locs: list[dict], city: str) -> list[dict]:
+    """The rows as the file's places, each with its area: its street, else the nearest locality, else the city."""
+    grid: dict = defaultdict(list)
+    for loc in locs:
+        grid[(int(loc["lat"] / 0.03), int(loc["lon"] / 0.03))].append(loc)
+    out = []
+    for r in rows:
+        p = ai.place(r, "")
+        p.pop("confidence", None)
+        p.pop("sources", None)
+        p["area"] = r["locality"] or nearest_locality(r["lat"], r["lon"], locs, grid) or city
+        out.append(p)
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--town", required=True)
@@ -169,22 +185,15 @@ def main() -> None:
     if isinstance(elements, dict):  # a raw Overpass answer rather than scripts/osm_tiles.py's list
         elements = elements.get("elements", [])
     locs = localities(elements, a.localities, a.lang)
-    lgrid: dict = defaultdict(list)
-    for loc in locs:
-        lgrid[(int(loc["lat"] / 0.03), int(loc["lon"] / 0.03))].append(loc)
     osm = ai.from_osm(elements, anchor, radius_m)
     ov = ai.from_overture(a.overture, anchor, radius_m)
     print(f"OpenStreetMap: {len(osm)} places, {len(locs)} localities; Overture: {len(ov)} places in our categories")
     merged = merge(osm + ov)
     good = [r for r in merged if keep(r)]
     print(f"merged: {len(merged)}; kept {len(good)} ({sum(len(r['src']) > 1 for r in good)} in both sources)")
-    places = []
-    for r in good:
-        p = ai.place(r, "")
-        p.pop("confidence", None)
-        p.pop("sources", None)
-        p["area"] = r["locality"] or nearest_locality(r["lat"], r["lon"], locs, lgrid) or a.name
-        places.append(p)
+    if a.town in town_tidy.TOWNS:
+        good += town_civic.rows(elements, a.overture, anchor, radius_m, a.town)
+    places = placed(good, locs, a.name)
     places.sort(key=lambda p: (p["band"], p["category"], p["name"]))
     print("by category:", dict(Counter(p["category"] for p in places).most_common()))
     out = a.out or ROOT / "data" / "places" / "city" / f"{a.town}.json.gz"
