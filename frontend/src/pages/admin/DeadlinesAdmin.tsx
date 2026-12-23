@@ -10,10 +10,10 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 
 interface Row {
-  id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; opens_on: string | null;
+  id: number; kind: string; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; title_kn: string | null; body_kn: string | null; opens_on: string | null;
   last_day: string; days_left: number; source_url: string; checked_on: string | null; everywhere: boolean; status: string; official: boolean;
 }
-const blank = { kind: "exam", title_en: "", title_te: "", body_en: "", body_te: "", opens_on: "", last_day: "", source_url: "", everywhere: false };
+const blank = { kind: "exam", title_en: "", title_te: "", body_en: "", body_te: "", title_kn: "", body_kn: "", opens_on: "", last_day: "", source_url: "", everywhere: false };
 
 export function DeadlinesAdmin() {
   const [past, setPast] = useState(false);
@@ -23,21 +23,21 @@ export function DeadlinesAdmin() {
   const [editId, setEditId] = useState<number | null>(null);
   const nul = (v: string) => (v.trim() === "" ? null : v.trim());
   const save = () => {
-    const body = { ...f, title_te: nul(f.title_te), body_en: nul(f.body_en), body_te: nul(f.body_te), opens_on: nul(f.opens_on) };
+    const body = { ...f, title_te: nul(f.title_te), body_en: nul(f.body_en), body_te: nul(f.body_te), title_kn: nul(f.title_kn), body_kn: nul(f.body_kn), opens_on: nul(f.opens_on) };
     act.mutate(() => request(editId ? `/admin/deadlines/${editId}` : "/admin/deadlines", { ...auth, method: editId ? "PUT" : "POST", body })
       .then(() => { setF(blank); setEditId(null); }));
   };
   const edit = (r: Row) => {
     setEditId(r.id);
-    setF({ kind: r.kind, title_en: r.title_en, title_te: r.title_te ?? "", body_en: r.body_en ?? "", body_te: r.body_te ?? "", opens_on: r.opens_on ?? "",
+    setF({ kind: r.kind, title_en: r.title_en, title_te: r.title_te ?? "", body_en: r.body_en ?? "", body_te: r.body_te ?? "", title_kn: r.title_kn ?? "", body_kn: r.body_kn ?? "", opens_on: r.opens_on ?? "",
       last_day: r.last_day, source_url: r.source_url, everywhere: r.everywhere });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const status = (id: number, v: string) => act.mutate(() => request(`/admin/deadlines/${id}/status/${v}`, { ...auth, method: "POST" }));
-  const text = (k: "title_en" | "title_te", label: string, req = false) => (
+  const text = (k: "title_en" | "title_te" | "title_kn", label: string, req = false) => (
     <div className="field" style={{ flex: 1, minWidth: 220, margin: 0 }}><label htmlFor={`dl-${k}`}>{ta(label)}</label>
       <input id={`dl-${k}`} className="input" required={req} minLength={req ? 4 : undefined} maxLength={240} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>);
-  const area = (k: "body_en" | "body_te", label: string) => (
+  const area = (k: "body_en" | "body_te" | "body_kn", label: string) => (
     <div className="field" style={{ flex: 1, minWidth: 220, margin: 0 }}><label htmlFor={`dl-${k}`}>{ta(label)}</label>
       <textarea id={`dl-${k}`} className="input" rows={3} maxLength={2000} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>);
 
@@ -50,9 +50,10 @@ export function DeadlinesAdmin() {
           <div className="field" style={{ minWidth: 180, margin: 0 }}><label htmlFor="dl-kind">{ta("Kind")}</label>
             <select id="dl-kind" className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
               {KINDS.map((k) => <option key={k.k} value={k.k}>{k.icon} {ta(k.name[0])}</option>)}</select></div>
-          {text("title_en", "Title (English)", true)}{text("title_te", "Title (local language)")}
+          {text("title_en", "Title (English)", true)}{text("title_te", f.everywhere ? "Title (Telugu)" : "Title (local language)")}
+          {f.everywhere && text("title_kn", "Title (Kannada)")}
         </div>
-        <div className="btn-row">{area("body_en", "Who it is for, fee, what to keep ready (English)")}{area("body_te", "Who it is for, fee, what to keep ready (local language)")}</div>
+        <div className="btn-row">{area("body_en", "Who it is for, fee, what to keep ready (English)")}{area("body_te", "Who it is for, fee, what to keep ready (local language)")}{f.everywhere && area("body_kn", "Who it is for, fee, what to keep ready (Kannada)")}</div>
         <div className="btn-row">
           <div className="field" style={{ margin: 0 }}><label htmlFor="dl-open">{ta("Opens on (optional)")}</label>
             <input id="dl-open" className="input" type="date" value={f.opens_on} onChange={(e) => setF({ ...f, opens_on: e.target.value })} /></div>
@@ -82,7 +83,8 @@ export function DeadlinesAdmin() {
               <strong>{r.last_day}</strong><span className="small muted">({r.days_left >= 0 ? `${r.days_left} ${ta(r.days_left === 1 ? "day left" : "days left")}` : ta("Closed")})</span>
               {r.everywhere && <span className="small muted">🇮🇳 {ta("All India")}</span>}
             </div>
-            <div><strong>{r.title_en}</strong>{r.title_te && <div className="small">{r.title_te}</div>}</div>
+            <div><strong>{r.title_en}</strong>{r.title_te && <div className="small">{r.title_te}</div>}{r.everywhere && r.title_kn && <div className="small">{r.title_kn}</div>}
+              {r.body_en && <div className="small muted">{r.body_en}</div>}</div>
             <div className="small" style={{ wordBreak: "break-all" }}>
               {r.official ? "✅" : "⚠️"} <a href={r.source_url} target="_blank" rel="noopener noreferrer">{r.source_url}</a>
               {!r.official && <span className="muted"> · {ta("Not an official site: link the government or exam-body page to publish.")}</span>}

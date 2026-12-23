@@ -67,15 +67,27 @@ class DeadlineOut(BaseModel):
 
 
 class DeadlineAdminOut(DeadlineOut):
+    title_kn: str | None
+    body_kn: str | None
     status: str
     official: bool
 
 
+def local_text(d: Deadline) -> tuple[str | None, str | None]:
+    """Title and text in this town's language. An all-India row holds Telugu and Kannada; a Kannada town
+    gets the Kannada (or English when there is none), never the Telugu."""
+    if d.state is None and locations.here().second_lang == "kn":
+        return d.title_kn, d.body_kn
+    return d.title_te, d.body_te
+
+
 def out(d: Deadline, today: date, admin: bool = False) -> DeadlineOut:
-    data = dict(id=d.id, kind=d.kind, title_en=d.title_en, title_te=d.title_te, body_en=d.body_en, body_te=d.body_te,
+    title, body = (d.title_te, d.body_te) if admin else local_text(d)
+    data = dict(id=d.id, kind=d.kind, title_en=d.title_en, title_te=title, body_en=d.body_en, body_te=body,
                 opens_on=d.opens_on, last_day=d.last_day, days_left=(d.last_day - today).days, source_url=d.source_url,
                 checked_on=d.checked_on, everywhere=d.state is None)
-    return DeadlineAdminOut(**data, status=d.status, official=official(d.source_url)) if admin else DeadlineOut(**data)
+    return DeadlineAdminOut(**data, status=d.status, official=official(d.source_url),
+                            title_kn=d.title_kn, body_kn=d.body_kn) if admin else DeadlineOut(**data)
 
 
 def upcoming(db: Session, today: date, recent: int = 0, limit: int | None = None) -> list[Deadline]:
@@ -141,6 +153,8 @@ class DeadlineIn(BaseModel):
     title_te: str | None = Field(default=None, max_length=240)
     body_en: str | None = Field(default=None, max_length=2000)
     body_te: str | None = Field(default=None, max_length=2400)
+    title_kn: str | None = Field(default=None, max_length=240)  # used when the row is for all of India
+    body_kn: str | None = Field(default=None, max_length=2400)
     opens_on: date | None = None
     last_day: date
     source_url: str = Field(min_length=10, max_length=500, pattern=r"^https://")
@@ -156,6 +170,7 @@ def _apply(d: Deadline, data: DeadlineIn) -> None:
         raise HTTPException(422, "The opening date is after the last date.")
     d.kind, d.title_en, d.title_te = data.kind, data.title_en.strip(), _clean(data.title_te)
     d.body_en, d.body_te, d.opens_on, d.last_day = _clean(data.body_en), _clean(data.body_te), data.opens_on, data.last_day
+    d.title_kn, d.body_kn = _clean(data.title_kn), _clean(data.body_kn)
     if d.source_url != data.source_url.strip():
         d.checked_on = None  # a new page has not been checked yet
     d.source_url = data.source_url.strip()
@@ -240,7 +255,7 @@ def claim(db: Session, mark: str) -> bool:
 
 def message(d: Deadline, days: int) -> tuple[dict, dict]:
     when = {1: ("tomorrow", "రేపే", "ನಾಳೆಯೇ"), 3: ("in 3 days", "3 రోజుల్లో", "3 ದಿನಗಳಲ್ಲಿ")}.get(days, (f"in {days} days", f"{days} రోజుల్లో", f"{days} ದಿನಗಳಲ್ಲಿ"))
-    local = d.title_te or d.title_en
+    local = local_text(d)[0] or d.title_en
     title = {"en": f"⏳ Last date {when[0]}: {d.title_en}",
              "te": f"⏳ చివరి తేదీ {when[1]}: {local}",
              "kn": f"⏳ ಕೊನೆಯ ದಿನಾಂಕ {when[2]}: {local}"}

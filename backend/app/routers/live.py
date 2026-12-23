@@ -418,13 +418,15 @@ def _tick_holidays(db: Session, today: date) -> list[dict]:
 
 
 def _tick_deadlines(db: Session, today: date) -> list[dict]:
+    from .deadlines import local_text
+
     rows = db.scalars(select(Deadline).where(Deadline.status == "published", Deadline.last_day >= today,
                                              Deadline.last_day <= today + timedelta(days=DEADLINE_DAYS)).order_by(Deadline.last_day).limit(2)).all()
     out = []
     for d in rows:
         w_en, w_te = _day_words(d.last_day, today)
         out.append(_tick(f"d{d.id}", "📝", "deadline", f"Last date {w_en}: {d.title_en}",
-                         f"చివరి తేదీ {w_te}: {d.title_te or d.title_en}", "/deadlines"))
+                         f"చివరి తేదీ {w_te}: {local_text(d)[0] or d.title_en}", "/deadlines"))
     return out
 
 
