@@ -148,3 +148,14 @@ def test_a_shop_only_reaches_its_own_rows(client, shop, editor, db):
     client.post("/api/owner/stock/confirm", headers=theirs, json={"ids": [iid]})
     assert client.post(f"/api/places/{other}/reservations", json={**ASK, "item_id": iid}).status_code == 404
     assert {s["slug"] for s in client.get("/api/admin/stock-pilot", headers=editor).json()} == {slug, other}
+
+
+def test_daily_review_is_per_item(client, shop, db):
+    _, head = shop
+    iid = add(client, head)[0]["id"]
+    add(client, head, name="Other pack")
+    age(db, 26)
+    rows = client.get("/api/owner/stock", headers=head).json()["items"]
+    assert all(row["review_today"] for row in rows)
+    rows = client.post("/api/owner/stock/confirm", headers=head, json={"ids": [iid]}).json()["items"]
+    assert len(rows) == 2 and all(row["review_today"] == (row["id"] != iid) for row in rows)

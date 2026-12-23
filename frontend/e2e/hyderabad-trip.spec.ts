@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.use({viewport:{width:390,height:980},reducedMotion:"reduce"});
 test("Hyderabad day edits survive reload and WhatsApp carries just the selected plan",async ({page})=>{
   await page.goto("/journey?lang=en");
-  await page.locator('a[href*="trip=hyderabad"]').first().click();
+  await page.locator('a[href*="/journey/hyderabad"]').first().click();
   const trip=page.locator(".hyd");
   await expect(trip.locator("h1")).toHaveText("Hyderabad");
   await trip.locator("input[type=date]").fill("2027-01-05");
@@ -142,4 +142,35 @@ test("denied location still allows manual visits and clearing",async({page})=>{
   await panel.getByText("Clear trip visits").click();
   await panel.getByText("Clear all four days").click();
   await expect(panel).toContainText("0/2");
+});
+
+test("public trip draft stays separate from the family itinerary",async({page,context})=>{
+  await context.grantPermissions(["clipboard-read","clipboard-write"]);
+  await page.goto("/journey/hyderabad?day=3&start=2027-01-05&lang=en");
+  const draft=page.locator(".hyd .public-post");
+  await draft.locator("summary").click();
+  await draft.locator("img").evaluate((image:HTMLImageElement)=>image.decode());
+  await draft.getByText("Copy caption").click();
+  await expect(draft.getByRole("status")).toHaveText("Copied");
+  const text=await page.evaluate(()=>navigator.clipboard.readText());
+  expect(text).toContain("Four days in Hyderabad");
+  expect(text.trim().endsWith("/journey/hyderabad")).toBeTruthy();
+  expect(text).not.toMatch(/2027|day=|plan=|start=/);
+  const family=new URL((await page.locator('.hyd a[href^="https://wa.me/"]').getAttribute("href"))!);
+  expect(family.searchParams.get("text")).toContain("start=2027-01-05");
+  await draft.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+  await draft.screenshot({path:"search-previews/Hyderabad-public.png",scale:"css",animations:"disabled"});
+});
+
+test("daily draft uses the town card date and published information",async({page})=>{
+  await page.route("**/api/today*",route=>route.fulfill({json:{
+    date:"2027-01-10",weekday:0,events:[],prices:[],buses:[],exams:[],wishes:{wishes:0,condolences:0},
+    notices:[{kind:"water",title_en:"Water works",area:"East",starts_at:"2027-01-10T08:00:00Z"}]
+  }}));
+  await page.goto("/today?lang=en");
+  const draft=page.locator(".public-post");
+  await draft.locator("summary").click();
+  await expect(draft).toContainText("Water works · East");
+  await expect(draft).toContainText("2027-01-10");
+  await expect(draft).toContainText("/today");
 });

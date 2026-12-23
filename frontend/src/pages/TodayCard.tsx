@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { PublicPost } from "../components/PublicPost";
 import { trackTap } from "../components/Promo";
 import { request } from "../api";
 import { FONT, ensureFonts, fitText, shareCanvas, wrapText } from "../canvasUtil";
@@ -163,6 +164,18 @@ function footer(g: CanvasRenderingContext2D, W: number, H: number, P: number, si
   return g.canvas;
 }
 
+function dailyCaption(d:Today, name:string, local:boolean) {
+  const title = (row:{title_en:string;title_te:string|null})=>local && row.title_te || row.title_en;
+  return [
+    name+" · "+d.date,
+    ...d.notices.slice(0,2).map(n=>"📢 "+title(n)+(n.area?" · "+n.area:"")),
+    ...d.events.slice(0,2).map(e=>"📅 "+(e.all_day?"":hhmm(e.starts_at)+" · ")+title(e)),
+    ...(d.last_dates ?? []).filter(x=>x.days_left===0).slice(0,1).map(x=>(local?"చివరి తేదీ · ":"Last day · ")+title(x)),
+    ...d.buses.slice(0,1).filter(b=>b.times.length).map(b=>"🚌 "+(local && b.destination_te || b.destination)+" · "+b.times.slice(0,3).join(", ")),
+    shareLink("/today",local?"te":"en")
+  ].join("\n");
+}
+
 export function TodayCardPage() {
   const { pick, lang } = useLang();
   const title = pick("Good morning, {town}", "శుభోదయం {townTe}");
@@ -208,6 +221,7 @@ export function TodayCardPage() {
         {img && <a className="btn btn-secondary" href={download ?? img} download={`${ooruSlug()}-${q.data?.date}.png`}>{pick("Download", "డౌన్‌లోడ్")}</a>}
         <Link className="btn btn-quiet" to="/alerts">🔔 {pick("Get alerts", "అలర్ట్‌లు")}</Link>
       </div>
+      {q.data && <PublicPost card="morning" caption={dailyCaption(q.data,cardLang==="te"?town.name_te:town.name_en,cardLang==="te")}/>}
       {q.data?.sponsor && (
         <p className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-turmeric-200 bg-turmeric-50 px-4 py-3">
           <span className="text-xs font-bold uppercase tracking-wide text-turmeric-800">{pick("Sponsored by", "సమర్పణ")}</span>

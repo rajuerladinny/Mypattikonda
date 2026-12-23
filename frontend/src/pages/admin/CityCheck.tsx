@@ -1,9 +1,9 @@
 /* Opening a city (M12): its data, coverage, storage and language checks, and the area names a native speaker reads
    through. The names come with the map data; a checked or corrected one is used on the site at once. */
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { request } from "../../api";
-import { useOoru } from "../../ooru";
+import { siteUrl, useOoru } from "../../ooru";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 
@@ -34,13 +34,19 @@ export function CityCheck({ slug, address, draft }: { slug: string; address: str
 }
 
 interface Name { name: string; name_local: string | null; from_map: string | null; page: string | null; places: number; checked_on: string | null }
-interface Names { items: Name[]; pages: number; pages_checked: number; lang: "te" | "kn" }
+interface Names { samples?: {title:string; path:string}[]; items: Name[]; pages: number; pages_checked: number; lang: "te" | "kn" }
 const SHOW = ["To check", "No name yet", "Checked"] as const;
 const STEP = 25;
 
 export function AreaNames() {
   const { town } = useOoru();
   const q = useQuery({ queryKey: ["area-names", town.slug], queryFn: () => request<Names>("/admin/area-names", auth) });
+  // Editors read both scripts even when the rest of the dashboard is in English.
+  useEffect(()=>{
+    if(town.second_lang==="kn") void import("../../fonts/kannada.css");
+    else void import("../../fonts/telugu.css");
+  },[town.second_lang]);
+  const [onlyPages,setOnlyPages] = useState(false);
   const [show, setShow] = useState<(typeof SHOW)[number]>("To check");
   const [term, setTerm] = useState(""), [count, setCount] = useState(STEP);
   if (q.isPending) return <p role="status">{ta("Checking… this can take a few seconds.")}</p>;
@@ -49,16 +55,40 @@ export function AreaNames() {
   if (!items.length) return <p className="panel panel-mist">{ta("This place has no city list, so there are no area names to check.")}</p>;
   const kind = (i: Name) => (i.checked_on ? "Checked" : i.name_local ? "To check" : "No name yet");
   const find = term.trim().toLowerCase();
-  const rows = items.filter((i) => (find ? i.name.toLowerCase().includes(find) || !!i.name_local?.includes(find) : kind(i) === show));
+  const repeated = new Map<string,number>();
+  const normal = (v:string)=>v.normalize("NFC").replace(/\s+/g," ").trim();
+  for (const i of items) if(i.name_local) {
+    const key = normal(i.name_local);
+    repeated.set(key,(repeated.get(key) ?? 0)+1);
+  }
+  const clashes = items.filter(i=>i.name_local && (repeated.get(normal(i.name_local)) ?? 0)>1);
+  const rows = items.filter((i) => (!onlyPages || !!i.page) && (find ? i.name.toLowerCase().includes(find) || !!i.name_local?.includes(find) : kind(i) === show));
   return <section data-testid="area-names" style={{ maxWidth: 760 }}>
     <h2>🔤 {ta("Area names")} · {town.name_en}</h2>
     <p className="muted">{ta("Read each name aloud. If it is how people here say and write it, press Right. If not, correct it and save. The site changes at once.")}</p>
     <p role="status"><strong>{pages_checked} / {pages}</strong> {ta("areas with a page checked")}</p>
     <progress value={pages_checked} max={pages || 1} style={{ width: "100%", maxWidth: 420, marginBottom: 16, accentColor: "var(--leaf)" }} aria-label={ta("areas with a page checked")} />
+    <details className="panel panel-mist mb-4" data-testid="launch-review">
+      <summary className="cursor-pointer font-semibold">{town.name_en} · Review {q.data.samples?.length ?? 0} pages</summary>
+      <p>Compare up to five areas and two categories in both languages. Opening a page does not approve it.</p>
+      {q.data.samples?.map(s=><div key={s.path} className="mb-3 rounded-2xl border border-clay bg-white p-3">
+        <strong>{s.title}</strong>
+        <div className="btn-row">{["en",lang].map(code=><a key={code} lang={code} className={code==="en"?"btn btn-small btn-quiet":"btn btn-small"}
+          href={siteUrl(s.path+"?lang="+code)} target="_blank" rel="noreferrer">
+          {code==="en"?"English":code==="te"?"తెలుగు":"ಕನ್ನಡ"}</a>)}</div>
+      </div>)}
+    </details>
+    {clashes.length>0 && <details className="mb-4"><summary className="cursor-pointer">Same local name · {clashes.length} areas</summary>
+      <p>Check the spelling and location before making a change. Different places can share a name.</p>
+      {clashes.map(i=><button key={i.name} className="btn btn-quiet btn-small" onClick={()=>{setTerm(i.name);setOnlyPages(false);setCount(STEP);}}>
+        {i.name} · {i.name_local}</button>)}
+    </details>}
+    <label className="mb-3 flex items-center gap-2"><input type="checkbox" checked={onlyPages}
+      onChange={ev=>{setOnlyPages(ev.target.checked);setCount(STEP);}}/> Only areas with public pages</label>
     <div className="field" style={{ maxWidth: 420 }}><label htmlFor="an-find">{ta("Find an area (English or local name)")}</label>
       <input id="an-find" className="input" type="search" value={term} onChange={(e) => { setTerm(e.target.value); setCount(STEP); }} /></div>
     {!find && <div className="btn-row mt-4" role="group">{SHOW.map((s) => <button key={s} className={"btn btn-small" + (s === show ? "" : " btn-quiet")} aria-pressed={s === show}
-      onClick={() => { setShow(s); setCount(STEP); }}>{ta(s)} ({items.filter((i) => kind(i) === s).length})</button>)}</div>}
+      onClick={() => { setShow(s); setCount(STEP); }}>{ta(s)} ({items.filter((i) => (!onlyPages || i.page) && kind(i) === s).length})</button>)}</div>}
     {show === "No name yet" && !find && <p className="small muted">{ta("An area named for the first time can get its own page within six hours.")}</p>}
     {!rows.length && <p className="panel panel-mist">{find ? ta("Nothing here.") : ta("Nothing left here. Well done!")}</p>}
     <ul className="m-0 mt-4 grid list-none gap-3 p-0">{rows.slice(0, count).map((i) => <One key={i.name + (i.name_local ?? "") + i.checked_on} i={i} lang={lang} />)}</ul>

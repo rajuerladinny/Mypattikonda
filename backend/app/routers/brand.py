@@ -62,10 +62,12 @@ def logo_svg(slug: str):
 
 
 @router.get("/brand/{slug}/share.png")
-def share_png(slug: str, lang: str = Query("en", max_length=5)):
+def share_png(slug: str, lang: str = Query("en", max_length=5), card: str = ""):
     """The picture shown when a link is shared: in the town's own language for a link in that language."""
     h = _town(slug)
     motif, colour = logo_of(h)
+    if card == "hyderabad":
+        return Response(logos.hyderabad_card(lang if lang in ("te", "kn") else "en"), media_type="image/png", headers=LONG)
     if lang == h.second_lang and h.name_te and (png := logos.share_png_local(motif, colour, h.name_en, h.name_te, lang)):
         return Response(png, media_type="image/png", headers=LONG)
     return Response(logos.share_png(motif, colour, h.name_en, h.name_en, tagline(h)), media_type="image/png", headers=LONG)

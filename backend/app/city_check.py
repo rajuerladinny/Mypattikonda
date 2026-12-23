@@ -51,7 +51,19 @@ def names(db: Session) -> dict:
                       "checked_on": row.checked_on.isoformat() if row else None})
     items.sort(key=lambda i: (-i["places"], i["name_local"] is None, i["name"].lower()))
     with_page = [i for i in items if i["page"]]
-    return {"items": items, "pages": len(with_page), "pages_checked": sum(bool(i["checked_on"]) for i in with_page),
+    # Use the same eligibility rules as the public pages. Include only real category links.
+    samples = [{"title": i["name"], "path": "/near/" + i["page"]} for i in with_page[:5]]
+    picked = set()
+    for i in with_page:
+        for category in pages[i["name"]]["counts"]:
+            if category not in picked:
+                samples.append({"title": i["name"] + " · " + area_places.category_label(category),
+                                "path": "/near/" + i["page"] + "/" + category})
+                picked.add(category)
+                break
+        if len(picked) == 2:
+            break
+    return {"items": items, "samples": samples, "pages": len(with_page), "pages_checked": sum(bool(i["checked_on"]) for i in with_page),
             "lang": locations.here().second_lang}
 
 

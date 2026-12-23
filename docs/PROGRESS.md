@@ -1811,3 +1811,18 @@ These replace the figures first published with PR #306. That script stopped earl
 - For arrivals the phone sends one word ("google") with the first page, never the other page's address or what was searched. The privacy page says so.
 - Reading a page is not the same as showing it. Position in the results is only in Search Console.
 - [ ] Part 2, after about a week of real numbers: fix what Google cannot open, link to what it has not reached, improve titles few people click.
+
+
+## 23 December 2026 · Organic discovery and sharing in review
+
+- Checked main through #351. M15 and M17 already cover sharing and search for general pages. Add /journey/hyderabad to Journey and the sitemap with four days of server-rendered text, localised previews and redirects for existing trip links.
+- Keep family dates and choices in the itinerary link only. Offer a separate public caption and card. Generate dated captions from the existing /today feed without posting automatically. Count copies and shares as actions, never confirmed deliveries.
+- Keep the existing owner claims and invites (#339, #343, #345, #349–350), opt-in referrals, weekly digest, daily cards and Search Console workflow. Show the existing new-browser count alongside returning browsers. These are daily counts summed over seven days, not cohort retention.
+- Pending after release: check WhatsApp link rendering, indexing and acquisition trends. Merchant response and repeat use require real users.
+
+
+## 23 December 2026 · M23–M25 in review
+
+- M23. Area names now links to up to five real area pages and two category pages in both languages, lists possible spelling collisions and can focus on names with area pages. Existing reviews and publication controls remain authoritative. A read-only check of the live directories returned 211, 28 and 62 area links in Hyderabad, Vijayawada and Visakhapatnam. All 42 sampled responses (7 per city in English and Telugu) had a heading, matching language and noindex. Native spelling review, device checks, local source checks and publication remain open.
+- M24. Separate opt-in event reminders in the existing evening loop (MORNING_PUSH), grouped by town or city area. Only published occurrences starting the next local day qualify. Existing weekly WhatsApp summary stays at /this-week. Pilot owners can review individual items in the portal each Indian calendar day. Customer freshness still expires after 24 hours. Test delivery on opted-in phones and validate with a pilot owner. The trip page joins the allowed aggregate page counts.
+- M25. Local Android package and links passed the new checker at version code 4. The live assetlinks response was an empty list. Configure the actual Play app signing fingerprint and application ID, verify the live association and run the internal-track device checklist before release. No signing, upload or city publication performed.
