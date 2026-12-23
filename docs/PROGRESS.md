@@ -41,6 +41,13 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Last dates from official pages · 23 December 2026
+
+- M18, part 3. The Last dates page was empty in every town. Nine current last dates, each read on its official page, are added once as drafts (last_dates.py): late income tax return, five scholarships on the National Scholarship Portal, CUET (PG), JEE (Main) second session and APRCET.
+- Nothing shows until an editor opens the official page and presses "Checked: publish". A deleted one does not come back, and a date already past is never added.
+- Last dates for all of India now hold Kannada as well as Telugu (migration 0109), so Bengaluru never shows a Telugu title.
+- Left out: the National Means-cum-Merit Scholarship (schools' verification closed on 30 November). Not readable from here: Karnataka's exam site, the AP police recruitment and APPSC sites.
+
 ## Emergency numbers in every town · 23 December 2026
 
 - M18, part 1. Only Pattikonda had 112, 108, 100 and 101 on its Emergency page. Now every town has them, with the women's, children's and cyber crime helplines, and a new town gets them the moment it is added (town_data.seed_emergency). A number an editor has hidden stays hidden.

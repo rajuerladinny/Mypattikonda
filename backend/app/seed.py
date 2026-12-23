@@ -561,6 +561,8 @@ def seed(db: Session) -> None:
     seed_areas(db)  # cities' areas (Whitefield, Koramangala…)
     from .town_data import seed as seed_town_data
     seed_town_data(db)  # other towns' sourced facts and bank branches (Adoni)
+    from .last_dates import seed as seed_last_dates
+    seed_last_dates(db)  # drafts read from official pages, for an editor to check
     from .temple_circuits import seed as seed_circuits
     seed_circuits(db)  # temple circuits for every town, from one regional list
 

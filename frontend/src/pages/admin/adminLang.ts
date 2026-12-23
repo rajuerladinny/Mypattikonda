@@ -161,7 +161,7 @@ const TE: Record<string, string> = {
   "Andhra Pradesh": "ఆంధ్రప్రదేశ్", "Title (Telugu)": "శీర్షిక (తెలుగు)", "Reset two-step": "రెండు-దశల రీసెట్", "Add ad (draft)": "యాడ్ చేర్చు (డ్రాఫ్ట్)",
   "Label (Telugu)": "లేబుల్ (తెలుగు)", "Name (English)": "పేరు (ఇంగ్లీష్)", "Text (English)": "పాఠ్యం (ఇంగ్లీష్)", "Editor sign in": "ఎడిటర్ సైన్ ఇన్",
   "Local tradition": "స్థానిక సంప్రదాయం", "I've saved them": "సేవ్ చేసుకున్నాను", "Change password": "పాస్‌వర్డ్ మార్చు", "Homepage slides": "హోమ్ పేజీ స్లైడ్‌లు",
-  "Confirmed times": "నిర్ధారించిన సమయాలు", "Title (English)": "శీర్షిక (ఇంగ్లీష్)", "Notes (English)": "గమనికలు (ఇంగ్లీష్)", "Show Google ads": "గూగుల్ యాడ్స్ చూపించు",
+  "Confirmed times": "నిర్ధారించిన సమయాలు", "Title (English)": "శీర్షిక (ఇంగ్లీష్)", "Title (Kannada)": "శీర్షిక (కన్నడ)", "Who it is for, fee, what to keep ready (Kannada)": "ఎవరికి, ఫీజు, సిద్ధంగా ఉంచుకోవాల్సినవి (కన్నడ)", "Notes (English)": "గమనికలు (ఇంగ్లీష్)", "Show Google ads": "గూగుల్ యాడ్స్ చూపించు",
   "Label (English)": "లేబుల్ (ఇంగ్లీష్)", "The bot is off.": "బాట్ ఆఫ్‌లో ఉంది.", "From repository": "రిపాజిటరీ నుంచి", "Deity (English)": "దైవం (ఇంగ్లీష్)",
   "Official website": "అధికారిక వెబ్‌సైట్", "Nothing waiting.": "ఏదీ పెండింగ్‌లో లేదు.", "Where to show it": "ఎక్కడ చూపించాలి", "Current password": "ప్రస్తుత పాస్‌వర్డ్",
   "Recent headlines": "ఇటీవలి శీర్షికలు", "Details (Telugu)": "వివరాలు (తెలుగు)", "Two-step sign in": "రెండు-దశల సైన్ ఇన్", "Message (Telugu)": "సందేశం (తెలుగు)",

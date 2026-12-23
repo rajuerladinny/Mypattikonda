@@ -1816,6 +1816,8 @@ class Deadline(StateScoped, TimestampMixin, Base):
     title_te: Mapped[str | None] = mapped_column(String(240))  # the state's own language (Telugu, Kannada)
     body_en: Mapped[str | None] = mapped_column(Text)  # who it is for, what to keep ready, fee
     body_te: Mapped[str | None] = mapped_column(Text)
+    title_kn: Mapped[str | None] = mapped_column(String(240))  # Kannada, for rows that apply in every state
+    body_kn: Mapped[str | None] = mapped_column(Text)
     opens_on: Mapped[date | None] = mapped_column(Date)
     last_day: Mapped[date] = mapped_column(Date, index=True)
     source_url: Mapped[str] = mapped_column(Text)

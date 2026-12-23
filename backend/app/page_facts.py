@@ -76,10 +76,10 @@ def _trains(db: Session, lang: str) -> str:
 
 
 def _deadlines(db: Session, lang: str) -> str:
-    from .routers.deadlines import upcoming
+    from .routers.deadlines import local_text, upcoming
 
-    return _ul([f"<strong>{e(_own(lang, d.title_en, d.title_te))}</strong>: {e(_t(lang, 'last date', 'చివరి తేదీ', 'ಕೊನೆಯ ದಿನ'))} {d.last_day:%d-%m-%Y}. "
-                f"{e(_own(lang, d.body_en, d.body_te))}" for d in upcoming(db, svc.local_today())])
+    return _ul([f"<strong>{e(_own(lang, d.title_en, local_text(d)[0]))}</strong>: {e(_t(lang, 'last date', 'చివరి తేదీ', 'ಕೊನೆಯ ದಿನ'))} {d.last_day:%d-%m-%Y}. "
+                f"{e(_own(lang, d.body_en, local_text(d)[1]))}" for d in upcoming(db, svc.local_today())])
 
 
 def _directory(db: Session, lang: str) -> str:
