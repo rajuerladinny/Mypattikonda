@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from .brand import urls as brand_urls
 from .ooru import details as town_details
-from .. import locations, main_copy, mandi, page_facts, seo, titles
+from .. import locations, main_copy, mandi, page_data, page_facts, seo, titles
 from .. import services as svc
 from ..config import get_settings
 from ..db import get_db
@@ -107,6 +107,10 @@ def main_copy_header(db: Session, path: str, lang: str) -> dict[str, str]:
         return {"Link": f'<{seo.url_for("/" + path.strip("/"), lang)}>; rel="canonical"'}
 
 
+# As in HeroSlides.tsx (SIZES): with another value the browser would fetch the photo twice.
+HERO_SIZES = "(max-width: 640px) 320px, (min-width: 1200px) 1200px, 100vw"
+
+
 def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_data: bool = False) -> tuple[str, int]:
     telugu_town = locations.here().second_lang == "te"
     kannada_page = seo.kn_text(path) is not None
@@ -154,6 +158,12 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         # The home page's top photo is a CSS background the browser would only find after the app has
         # run; asking for it here makes it the first image to arrive (it is the largest thing on screen).
         tags.append('<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />')
+    start = page_data.answers(db, home=canonical_path == "/")
+    photo = page_data.first_photo(start) if canonical_path == "/" and town.slug != locations.DEFAULT_SLUG and not low_data else None
+    if photo and photo["variants"]:
+        # The same for the other towns' first photo, in the size the app will ask for.
+        sizes = ", ".join(f'{v["url"]} {v["width"]}w' for v in photo["variants"])
+        tags.append(f'<link rel="preload" as="image" href="{e(photo["src"])}" imagesrcset="{e(sizes)}" imagesizes="{HERO_SIZES}" fetchpriority="high" />')
     if page.noindex or not page.found:
         tags.append('<meta name="robots" content="noindex, follow" />')
     elif main_copy.main_town(db, canonical_path) is None:  # a copy names its main page in a header instead (main_copy_header)
@@ -184,6 +194,8 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     out = re.sub(r'<html lang="[^"]*"', f'<html lang="{lang}"' + (" data-low-data" if low_data else ""), out, count=1)
     out = out.replace("</head>", "\n".join(tags) + "\n</head>", 1)
     out = out.replace('<div id="root"></div>', f'<div id="root">{seo.snapshot(page, lang, canonical_path)}</div>', 1)
+    # At the end of the page, so the code and styles named above it start loading first.
+    out = out.replace("</body>", page_data.script(start) + "</body>", 1)
     return out, 200 if page.found else 404
 
 

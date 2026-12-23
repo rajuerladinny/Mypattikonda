@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { askForEverything } from "./helpers";
 
 test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
 
@@ -58,6 +59,7 @@ test("Kannada city pilot clarifies area, discards expired TTD records and handle
   await page.route("**/api/tirumala",route => route.fulfill({json:{releases:[
     {title_en:"Expired notice",opens_at:"2020-01-01T00:00:00Z",source:"Sample"}
   ]}}));
+  await askForEverything(page);
   await page.route("**/api/location",async route => {
     const response = await route.fetch();
     await route.fulfill({json:{...await response.json(),status:"published"}});
@@ -97,6 +99,7 @@ test("Mana AI phone previews use a synthetic record and the official guidance fa
 });
 
 test("draft towns do not request answer records", async ({page}) => {
+  await askForEverything(page);
   await page.route("**/api/location",async route => {
     const response = await route.fetch();
     await route.fulfill({json:{...await response.json(),status:"draft"}});

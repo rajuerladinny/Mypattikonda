@@ -77,6 +77,14 @@ const inPage: Ooru | undefined = (() => {
     return t?.slug === current ? t : undefined;
   } catch { return undefined; }
 })();
+
+/** When the server made this page (see pageData.ts); 0 when it doesn't say, so its answers count as old. */
+const pageMadeAt: number = (() => {
+  try {
+    const at = (JSON.parse(document.getElementById("page-data")?.textContent ?? "null") as { at?: number } | null)?.at;
+    return typeof at === "number" ? Math.min(at, Date.now()) : 0;
+  } catch { return 0; }
+})();
 if (current !== DEFAULT_OORU) remember(current);
 
 /** Opening the plain home page on a phone that chose another town goes to that town's home, like
@@ -139,7 +147,7 @@ export function OoruProvider({ children }: { children: ReactNode }) {
     retry: (n, err) => (err as { status?: number }).status !== 404 && n < 2,
     queryFn: () => request<Ooru>("/location"),
     initialData: inPage,
-    initialDataUpdatedAt: 0, // shown at once, checked in the background: the page may be a saved copy
+    initialDataUpdatedAt: pageMadeAt, // shown at once; checked in the background when the page is a saved copy
   });
   const list = useQuery({
     queryKey: ["ooru-list"],

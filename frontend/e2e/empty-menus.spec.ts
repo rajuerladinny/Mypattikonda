@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { freshStart, watchErrors } from "./helpers";
+import { askForEverything, freshStart, watchErrors } from "./helpers";
 
 /* A menu link never leads to a page with nothing on it. Empty pages people can post on are listed apart. */
 test.beforeEach(async ({ page }) => { await freshStart(page); });
@@ -8,6 +8,7 @@ type Counts = Record<string, number>;
 /** Opens a page with changed section counts. The real ones are read first, so no request is left half-way when a test ends. */
 const open = async (page: Page, path: string, change: (s: Counts) => Counts) => {
   const json = change(await (await page.request.get("/api/sections")).json());
+  await askForEverything(page);
   await page.route("**/api/sections*", (r) => r.fulfill({ json }));
   await page.route("**/api/site/popular-pages*", (r) => r.fulfill({ json: { total: 0, pages: [] } })); // a new town: no visits counted yet
   const loaded = page.waitForResponse("**/api/sections*");

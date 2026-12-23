@@ -11,7 +11,7 @@ import { editorToken, type PlaceCard } from "../api";
 import { exactSpot, localAliases, localMapUrl, localRetail, matchesLocalCategory, shopKey, walkingOrigins, walkingRoute } from "./localRetail";
 import { ANCHOR, HERE_ID, fromOrigin, hasPosition, saveHere, saveArea, isAway, isLocated, originsWith, useConfirmedRows, useMyApartment, usePositions, withPositions } from "./myApartment";
 import { CityRetail } from "./CityRetail";
-import { ReportRows, type ResultRow } from "./resultPins";
+import { ReportRows, type ResultRow } from "./resultRows";
 import type { Placed } from "./myApartment";
 import type { CityRow } from "./cityNearby";
 import { ImHere } from "./ImHere";

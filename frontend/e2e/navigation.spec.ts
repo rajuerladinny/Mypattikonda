@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { freshStart, watchErrors } from "./helpers";
+import { askForEverything, freshStart, watchErrors } from "./helpers";
 
 /* Moving around the site the way people do: tapping links, going back, searching. */
 test.beforeEach(async ({ page }) => { await freshStart(page); });
@@ -42,6 +42,7 @@ for (const [town, lang] of [["bengaluru", "kn"], ["visakhapatnam", "te"], ["visa
   test(`the menu fits a laptop with every section filled: ${town || "pattikonda"} ${lang}`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
     const page = await context.newPage();
+    await askForEverything(page);
     await page.route("**/api/sections*", async (r) => {
       const real = await (await r.fetch()).json();
       await r.fulfill({ json: { ...Object.fromEntries(Object.keys(real).map((k) => [k, 5])), play: 1 } });

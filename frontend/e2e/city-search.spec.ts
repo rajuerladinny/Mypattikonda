@@ -2,8 +2,10 @@ import { openLabel } from "../src/components/openingHours";
 import { alreadyShown } from "../src/components/searchPlaces";
 import { placeMatcher } from "../src/components/placeMatch";
 import { expect, test } from "@playwright/test";
+import { askForEverything } from "./helpers";
 
 test("submitted city search uses the saved point only for radius filters", async ({ page }) => {
+  await askForEverything(page);
   await page.route("**/api/location", async route => {
     const original = await route.fetch();
     await route.fulfill({ json: { ...await original.json(), status: "published" } });
@@ -28,8 +30,11 @@ test("submitted city search uses the saved point only for radius filters", async
   await expect(city).toContainText("1.7 km");
   expect(requests.at(-1)).toMatchObject({ km: 3, lat: expect.any(Number), lon: expect.any(Number) });
   await page.goto("/search?q=Fixture&lang=en");
-  await expect(page.locator('form[role="search"]').first()).toBeVisible();
-  await expect(city).toHaveCount(0);
+  // A town with its own list has the part too, but never gets the point saved for Bengaluru.
+  await expect(city.getByRole("heading", { name: "Across the town" })).toBeVisible();
+  await expect(city.getByText("Fixture Pharmacy")).toBeVisible();
+  await expect(city.getByRole("button", { name: "3 km", exact: true })).toHaveCount(0);
+  expect(requests.at(-1)).not.toHaveProperty("lat");
 });
 
 test("neighbourhood keywords preserve area and category constraints", () => {
@@ -55,6 +60,7 @@ test("distinguish the name of a bakery from an address fragment", () => {
 
 test("search respects posted hours and restores unknown hours when cleared", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-21T06:30:00Z"));
+  await askForEverything(page);
   await page.route("**/api/location", async route => {
     const original = await route.fetch();
     await route.fulfill({ json: { ...await original.json(), status: "published" } });
@@ -135,10 +141,13 @@ test("phone previews of published search controls and local matches", async ({ p
   }
 });
 
-const publishedCity = (page: import("@playwright/test").Page) => page.route("**/api/location", async route => {
-  const original = await route.fetch();
-  await route.fulfill({ json: { ...await original.json(), status: "published" } });
-});
+const publishedCity = async (page: import("@playwright/test").Page) => {
+  await askForEverything(page);
+  await page.route("**/api/location", async route => {
+    const original = await route.fetch();
+    await route.fulfill({ json: { ...await original.json(), status: "published" } });
+  });
+};
 
 test("recent searches stay on the phone and can be cleared", async ({ page }) => {
   await page.goto("/bengaluru/search?lang=en");

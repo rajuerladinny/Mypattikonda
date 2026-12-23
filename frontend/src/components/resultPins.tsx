@@ -1,21 +1,12 @@
 import L from "leaflet";
-import { useEffect } from "react";
 import { shopKey } from "./localRetail";
 import { metresBetween } from "./myApartment";
+import type { ResultRow } from "./resultRows";
 
 /* Pins for the results map. The list hands over the very rows it shows (ReportRows), so the map and the list always
    agree under the same filters. Pins that would overlap at the current zoom are drawn as one group with a count. */
 
-export type ResultRow = { id: string; name: string; type: string; area?: string | null; lat?: number; lon?: number; pos?: string | null; band?: number };
 export type ResultPin = { id: string; name: string; kind: string; lat: number; lon: number; rough: boolean; area?: string | null };
-
-/** Rendered by a list with the rows it shows after every filter. Clears them when the list goes away. */
-export function ReportRows({ rows, onRows }: { rows: readonly ResultRow[]; onRows: (rows: readonly ResultRow[]) => void }) {
-  const key = rows.map((r) => `${r.id}@${r.lat},${r.lon}`).join("|");
-  useEffect(() => { onRows(rows); }, [key, onRows]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => onRows([]), [onRows]);
-  return null;
-}
 
 const placed = (r: ResultRow): r is ResultRow & { lat: number; lon: number } => typeof r.lat === "number" && typeof r.lon === "number";
 

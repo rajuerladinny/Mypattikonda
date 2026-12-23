@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { freshStart } from "./helpers";
+import { askForEverything, freshStart } from "./helpers";
 
 test("a town's page names that town from the start, even while the town service is slow", async ({ page }) => {
   await freshStart(page);
+  await askForEverything(page);
   await page.route("**/api/location", () => new Promise(() => {})); // never answers
   await page.goto("/bengaluru/?lang=en");
   const hero = page.locator("main");
@@ -15,6 +16,7 @@ test("a town's page names that town from the start, even while the town service 
 /** The fullest top bar the live site can show: every section, the games button and the weather. */
 test("the fullest top menu fits beside the town's name on a computer, in every language", async ({ page }) => {
   await freshStart(page);
+  await askForEverything(page);
   await page.route("**/api/sections", async (route) => {
     const real = await (await route.fetch()).json();
     await route.fulfill({ json: Object.fromEntries(Object.keys(real).map((k) => [k, Math.max(1, Number(real[k]) || 0)])) });

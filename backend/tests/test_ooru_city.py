@@ -1,5 +1,7 @@
 """Bengaluru: a city with areas, Kannada as its second language, and Karnataka's own schemes and guides."""
 
+import json
+
 from sqlalchemy import update
 
 from app import locations, mandi, push
@@ -226,6 +228,12 @@ def test_city_pages_have_no_pattikonda_or_andhra_text(client, db, tmp_path, monk
         if not path:  # the home page's list of the other open towns names Pattikonda, once, as a link
             page, lists = re.subn(r'<h2>Other towns and cities</h2><ul><li><a href="/">Pattikonda</a></li></ul>', "", page)
             assert lists == 1
+        # The town menu's list in every page's data names the other towns too (it isn't text on the page); the rest of the data is checked.
+        block = re.search(r'<script type="application/json" id="page-data">(.*?)</script>', page, re.S)
+        data = json.loads(block.group(1))["data"]
+        rest = [item for item in data if item[0] != ["ooru-list"]]
+        assert len(rest) == len(data) - 1
+        page = page.replace(block.group(0), json.dumps(rest, ensure_ascii=False))
         hits = re.findall(r"Pattikonda|పత్తికొండ|Andhra|Kurnool|Annadata|Talliki|NTR Bharosa|Tomato price|in English and Telugu", page)
         assert not hits, (path, hits)
     assert "Karnataka government holidays" in client.get("/bengaluru/holidays").text

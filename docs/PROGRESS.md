@@ -39,11 +39,22 @@
 
 ## Historical notes
 
+## Pages open faster on slow phones · 23 December 2026
+
+- M19, part 4. In review.
+- A town's home page used to ask the server about 32 separate questions after its code had loaded. The server now writes the small answers into the page (`backend/app/page_data.py`, read by `frontend/src/pageData.ts`), so 9 are left, all for parts further down.
+- Buttons for empty pages no longer show for a moment and then disappear, and the page no longer jumps while it loads.
+- Left out of the page on purpose: anything with people's names or phone numbers (property, posts), and answers over 6 KB.
+- The answers are kept for a minute for each town, and worked out again as soon as anything is saved. A saved copy of a page shows its answers at once and asks again when they are old.
+- The first photo of each town's home page starts loading with the page. The map's code (37 KB) no longer comes with home pages that have no map. A small town's list of places waits until the reader scrolls, however slow the line is.
+- Measured on one computer, as a slow phone (1.6 Mbit/s, 4 times slower processor): see the pull request for before and after.
+- Tests: `test_page_data.py`, `e2e/opening.spec.ts`. A browser test that gives its own answer for one of these addresses calls `askForEverything` first.
+
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
 ## "Is this your shop?" on each map place · 23 December 2026
 
-- M19, part 3. In review. Migration 0110 (`place_claims.ref_id`; `place_id` may be empty while a claim on a map place waits).
+- M19, part 3. Released in #339. Migration 0110 (`place_claims.ref_id`; `place_id` may be empty while a claim on a map place waits).
 - Every map place in the towns has a small link: "Is this your shop?" (or "Is this yours?"). It opens `/your-shop/<id>`: what the owner can add, then name and mobile number. Banks, temples, parks and government schools and hospitals have no link, and the server refuses a claim on them. Bengaluru's lists stay as they are.
 - The editor sees the claim in Admin → Pilot (and on the Today list), calls the person, and approves. That makes a hidden page for the place and a private owner link, shown once.
 - On the private page the owner adds phone, hours and up to five photos, after saying they may share them. The page and each photo go on the site only when an editor approves them in Admin → Shop owners. The owner can take a photo back.

@@ -1,11 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { freshStart } from "./helpers";
+import { askForEverything, freshStart } from "./helpers";
 
 test("home shortcuts are ordered, local to a town and resettable", async ({ page }) => {
   await freshStart(page);
-  const sections = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/sections"); // decides which shortcuts exist
   await page.goto("/?lang=en");
-  await sections;
   const home = page.getByTestId("my-ooru");
   const custom = home.getByRole("button", { name: "Customise" });
   await expect(custom).toBeVisible();
@@ -103,6 +101,7 @@ test("a section found empty after Customise opens doesn't take up a choice", asy
   await freshStart(page);
   let release = () => {};
   const held = new Promise<void>((done) => { release = done; });
+  await askForEverything(page);
   await page.route("**/api/sections", async (r) => {
     const real = await (await r.fetch()).json();
     await held;

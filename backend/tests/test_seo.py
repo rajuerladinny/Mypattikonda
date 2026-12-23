@@ -31,7 +31,7 @@ def test_home_has_keyword_title_town_data_and_content(client, site):
     assert re.search(r"<title>Mana Ooru Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
     types = [d["@type"] for d in _jsonld(page)]
     assert "WebSite" in types and "City" in types
-    root = re.search(r'<div id="root">(.*?)</div></body>', page, re.S).group(1)
+    root = re.search(r'<div id="root">(.*?)</div>(?:<script type="application/json" id="page-data">.*?</script>)?</body>', page, re.S).group(1)
     assert "<h1>" in root and 'href="/market-prices"' in root and "Mantralayam" in root  # crawlable text and links
     assert '<html lang="en"' in page
 

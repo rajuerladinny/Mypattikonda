@@ -6,7 +6,7 @@ import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from 
 import { WeatherWarnings } from "../components/Weather";
 import { HealthAlert } from "../components/HealthAlert";
 import { dTitle, left, urgency, type Deadline } from "../components/Deadline";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, request } from "../api";
@@ -141,17 +141,24 @@ const CityHome = lazy(() => withArea(() => import("../components/CityHome"))().t
 function OnApproach({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  const [inView, setInView] = useState(false);
+  const loading = useIsFetching() > 0;
   useEffect(() => {
     if (near || !box.current) return;
-    // The page is short for a moment while the parts above are still loading, so without a scroll it has to stay in view.
-    let wait: ReturnType<typeof setTimeout> | undefined;
-    const watch = new IntersectionObserver((seen) => {
-      clearTimeout(wait);
-      if (seen.at(-1)!.isIntersecting) wait = setTimeout(() => setNear(true), scrollY > 0 ? 0 : 1000);
-    }, { rootMargin: "300px" });
+    const watch = new IntersectionObserver((seen) => setInView(seen.at(-1)!.isIntersecting), { rootMargin: "300px" });
     watch.observe(box.current);
-    return () => { clearTimeout(wait); watch.disconnect(); };
+    return () => watch.disconnect();
   }, [near]);
+  useEffect(() => {
+    if (near || !inView) return;
+    const show = () => setNear(true);
+    if (scrollY > 0) { show(); return; }
+    // The page is short while the parts above are still loading, so without a scroll it has to stay in view after they
+    // have come, however slow the line is. An answer that never comes doesn't hold it back for good.
+    const wait = setTimeout(show, loading ? 15_000 : 1000);
+    addEventListener("scroll", show, { once: true, passive: true });
+    return () => { clearTimeout(wait); removeEventListener("scroll", show); };
+  }, [near, inView, loading]);
   return near ? children : <div ref={box} className="wrap skeleton mt-6 min-h-96" data-testid="town-list-soon" aria-hidden="true" />;
 }
 

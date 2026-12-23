@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { watchErrors } from "./helpers";
+import { askForEverything, watchErrors } from "./helpers";
 
 const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
 const whitefield = { slug: "whitefield", name_en: "Whitefield", name_te: "ವೈಟ್‌ಫೀಲ್ಡ್" };
@@ -100,6 +100,8 @@ test("area alerts turn on, move and stop without touching other alerts", async (
 
 test("Home opens the feed, and it reads in Kannada and Telugu", async ({ page }) => {
   await page.route("**/api/area-updates*", (r) => r.fulfill({ json: { updated_at: at(0), items: sample() } }));
+  await askForEverything(page);
+  await page.route("**/api/sections*", async (r) => r.fulfill({ json: { ...await (await r.fetch()).json(), updates: 2 } })); // the link shows only where there are some
   await page.goto("/?lang=en");
   await page.getByTestId("my-ooru").getByRole("link", { name: /Area updates/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Area updates" })).toBeVisible();
