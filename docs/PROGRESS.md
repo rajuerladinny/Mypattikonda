@@ -1859,3 +1859,10 @@ These replace the figures first published with PR #306. That script stopped earl
 - M23. Added eight Hyderabad and five Visakhapatnam district-sourced destinations with Telugu names. Check both draft /visit pages, local spellings and directions before launch. Hyderabad links to the four-day planner. No change to publication status.
 - M24. The selected day suggests the next unvisited stop, skipping known Friday closures on dated trips. Check nearby ranks stops within 50 km for five minutes on this device. The distance is straight-line and driving time is an estimate. Only manual check-ins persist. Browser coverage includes the Friday fallback, a simulated Charminar visit and unchanged share links.
 - M25. Added Android shared-trip URL tests and a read-only --device check. Verify with a Play-signed build, the live certificate and a real phone before release. Simulated adb responses do not establish production readiness.
+
+
+### 2026-12-23 · City day plans after #356 and #358 (in review)
+
+- M23. Keep the fuller 19-entry Visakhapatnam list from #358, including the five shared sights. Its two transport hubs stay outside Visit. Check for duplicate city keys and place slugs before release.
+- M24. On the Visit page in Hyderabad, Vijayawada and Visakhapatnam, build an ordered day plan of up to six places in English or Telugu. One list per city stays on this device. Share an ordered link with the family without including the current area. Incoming plans open separately and cannot overwrite the saved list.
+- M25. Cover the encoded day-plan link in Android routing tests. Play signing association and real-device verification remain outstanding. No city published.

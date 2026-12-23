@@ -1,0 +1,15 @@
+.city-day { margin:18px 0 24px; padding:16px; border-radius:20px; background:#103f39; color:#fff }
+.city-day header,.city-day li,.city-day li div { display:flex; align-items:center; gap:6px }
+.city-day header,.city-day li { justify-content:space-between }
+.city-day h2 { margin:0; font-size:1.3rem; color:white }
+.city-day header span,.city-day li::before { background:#ffe19e; color:#153e32; font-weight:700; border-radius:20px; padding:4px 10px; white-space:nowrap }
+.city-day p,.city-day > a { display:block; color:#d8f0e6; font-size:.88rem; margin:6px 0 0 }
+.city-day ol { padding:0; margin:12px 0; counter-reset:stop }
+.city-day li { counter-increment:stop; border-top:1px solid #ffffff36; padding:8px 0 }
+.city-day li::before { content:counter(stop); font-size:.85rem }
+.city-day li a { color:white; flex:1; font-weight:600; overflow-wrap:anywhere }
+.city-day li button { background:#ffffff17; color:white; border:none; border-radius:12px; width:40px; height:44px; font-size:1.2rem; cursor:pointer }
+.city-day li button:disabled { opacity:.4; cursor:default }
+.city-day select { display:block; width:100%; border:0; border-radius:12px; background:#fff; color:#103f39; padding:12px; font:inherit; font-weight:650 }
+.city-day .share { margin-top:14px }
+@media(min-width:760px) { .city-day { padding:22px 26px } .city-day li { gap:14px } }
