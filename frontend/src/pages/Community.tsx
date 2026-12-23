@@ -503,7 +503,7 @@ function TownFeed({ d, name }: { d: TownData; name: string }) {
 
 /* ---------------- shop owner page ---------------- */
 
-interface OwnerData { slug: string; name_en: string; status: string; photos: OwnerPhoto[]; max_photos: number; current: { phone: string | null; whatsapp: string | null; summary: string | null; description: string | null; hours: { label: string; value: string }[]; upi_id: string | null }; pending: Record<string, unknown>; pending_at: string | null }
+interface OwnerData { slug: string; name_en: string; status: string; photos?: OwnerPhoto[]; max_photos?: number; current: { phone: string | null; whatsapp: string | null; summary: string | null; description: string | null; hours: { label: string; value: string }[]; upi_id: string | null }; pending: Record<string, unknown>; pending_at: string | null }
 
 export function OwnerPortal() {
   const { pick } = useLang();
@@ -559,7 +559,8 @@ export function OwnerPortal() {
         {save.isSuccess && <p className="success" role="status">{pick("Sent! An editor will check and publish it.", "పంపాం! ఎడిటర్ పరిశీలించి ప్రచురిస్తారు.")}</p>}
         <div><button className="btn" disabled={save.isPending}>{pick("Send changes", "మార్పులు పంపండి")}</button></div>
       </form>
-      <OwnerPhotos ownerKey={key} photos={q.data.photos} max={q.data.max_photos} onChange={() => q.refetch()} />
+      {/* A server still on the version before this page (during an update) sends no photos: the rest has to open. */}
+      {q.data.photos && <OwnerPhotos ownerKey={key} photos={q.data.photos} max={q.data.max_photos ?? 5} onChange={() => q.refetch()} />}
       <OwnerEnquiries ownerKey={key} />
       <OwnerHallCalendar ownerKey={key} />
       <OwnerOffers ownerKey={key} />
