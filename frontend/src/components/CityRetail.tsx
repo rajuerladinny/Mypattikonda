@@ -104,7 +104,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
         const open = openNow(s.id, kn), phone = phoneOf(s.id);
         const spot = { ...s, area: s.area ?? "" };
         return <Fragment key={s.id}>{head && <h3 className="near-section" data-testid="near-section">
-          {SECTION_TEXT[sec][kn ? 2 : 0]} <small>{SECTION_TEXT[sec][kn ? 3 : 1]}</small></h3>}
+          {SECTION_TEXT[sec][kn ? 2 : te ? 4 : 0]} <small>{SECTION_TEXT[sec][kn ? 3 : te ? 5 : 1]}</small></h3>}
           <article className={flash === s.id ? "is-flash" : undefined} data-place={s.id} data-near={s.band <= 500 ? "near" : s.band <= 1500 ? "mid" : "far"}
             style={{ "--tint": tint.bg, "--ink": tint.ink } as CSSProperties}>
             <ShopIcon kind={s.type} />

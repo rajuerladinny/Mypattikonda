@@ -39,9 +39,18 @@
 
 ## Historical notes
 
+## Petrol bunks, post offices, police stations and cinemas · 23 December 2026
+
+- M20, part 2. In review.
+- Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur: 184 more places from the open map. Petrol bunks (and CNG stations), post offices and police stations are on the Services page, cinemas on the Cinemas page, all found by the town's search. The Emergency page links to the police stations. Bengaluru's pages are unchanged.
+- `scripts/town_civic.py` picks them from the same OpenStreetMap and Overture data as the rest of the lists, also at each rebuild. A place counts only when its name says what it is (no paint shop as a petrol bunk, no police quarters as a station), and repeats are kept once.
+- The Cinemas page says that show times are not added yet and that some cinemas may have closed. Post offices and police stations can't be claimed by an owner. Places that are not on the open map (Pattikonda's post office, for one) are still missing.
+- The headings "Next door", "Short walk" and "Auto ride" are in Telugu on Telugu pages (to be checked by a native speaker).
+- Tests: `test_town_civic.py`, `test_city.py`, `e2e/town-petrol-police-cinemas.spec.ts`.
+
 ## Temples and bus stands from the open map · 23 December 2026
 
-- M20, part 1. In review.
+- M20, part 1. Released (#341).
 - The Temples and Buses pages of Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur list the town's places of worship, and its bus stands, bus stops and railway stations, with distance and a map link. Bengaluru's pages are unchanged.
 - Where no bus time is published, the Buses page says so and opens with the stands and stations instead of an empty timetable. The menus link to it again. Darshan and prayer times show only where we have them.
 - The lists were tidied first (`scripts/town_tidy.py`, also run at each rebuild of these six lists): the kind follows the name, dargahs have their own label, entries that are not a place of worship or a stop are out, repeats are out, and railway stations come from OpenStreetMap only because Overture's were often repeated or misplaced.

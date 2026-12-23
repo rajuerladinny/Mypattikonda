@@ -11,7 +11,7 @@ export const TE_TYPES: Record<string, string> = {
   pharmacy: "మందుల షాపు", lab: "ల్యాబ్", hardware: "హార్డ్‌వేర్", college: "కాలేజీ", cafe: "కాఫీ / టీ", atm: "ఏటీఎం",
   gym: "జిమ్", dental: "దంత వైద్యం", mechanic: "మెకానిక్", school: "బడి", preschool: "ప్రీస్కూల్", tuition: "ట్యూషన్",
   church: "చర్చి", clinic: "క్లినిక్", mosque: "మసీదు", dargah: "దర్గా", stand: "బస్టాండ్", bus: "బస్ స్టాప్", grocery: "కిరాణా", bakery: "బేకరీ", park: "పార్కు",
-  furniture: "ఫర్నిచర్", mobile: "మొబైల్ షాపు", mall: "మాల్", physio: "ఫిజియోథెరపీ", gift: "గిఫ్ట్ షాపు",
+  furniture: "ఫర్నిచర్", mobile: "మొబైల్ షాపు", mall: "మాల్", petrol: "పెట్రోల్ బంక్", cng: "CNG బంక్", post: "పోస్టాఫీసు", police: "పోలీస్ స్టేషన్", cinema: "సినిమా థియేటర్", physio: "ఫిజియోథెరపీ", gift: "గిఫ్ట్ షాపు",
   stationery: "స్టేషనరీ", laundry: "లాండ్రీ", electrical: "ఎలక్ట్రికల్", grooming: "పెంపుడు జంతువుల సంరక్షణ",
   juice: "జ్యూస్", rail: "రైలు / మెట్రో స్టేషన్", tailor: "దర్జీ", produce: "పండ్లు, కూరగాయలు", lighting: "లైట్లు",
   general: "జనరల్ స్టోర్", apartment: "అపార్ట్‌మెంట్", electrician: "ఎలక్ట్రీషియన్", keys: "తాళాలు", plumber: "ప్లంబర్",
@@ -28,7 +28,8 @@ export const SHOP_CATS: [string, string, string][] = [
 
 /** The same for the town's Services page. */
 export const SERVICE_CATS: [string, string, string][] = [
-  ["banks-atms", "Banks and ATMs", "బ్యాంకులు, ఏటీఎంలు"], ["salons", "Salons", "సెలూన్లు"], ["auto-repair", "Mechanics", "మెకానిక్‌లు"],
+  ["banks-atms", "Banks and ATMs", "బ్యాంకులు, ఏటీఎంలు"], ["petrol-bunks", "Petrol bunks", "పెట్రోల్ బంకులు"],
+  ["post-offices", "Post offices", "పోస్టాఫీసులు"], ["police", "Police stations", "పోలీస్ స్టేషన్లు"], ["salons", "Salons", "సెలూన్లు"], ["auto-repair", "Mechanics", "మెకానిక్‌లు"],
   ["repairs-services", "Repairs, tailors, laundry", "రిపేర్లు, దర్జీ, లాండ్రీ"], ["gyms-yoga", "Gyms and yoga", "జిమ్, యోగా"],
   ["pet-care", "Pets", "పెంపుడు జంతువులు"],
 ];
@@ -66,5 +67,5 @@ export const teIn = (name: string) => name + (name.endsWith("\u0c4d") ? "\u200c"
 export function hasOwner(category: string, name: string): boolean {
   return !NOT_CLAIMED.has(category) && !PUBLIC_NAME.test(name);
 }
-const NOT_CLAIMED = new Set(["banks-atms", "places-of-worship", "parks", "transport-stops", "apartments"]);
+const NOT_CLAIMED = new Set(["banks-atms", "places-of-worship", "parks", "transport-stops", "apartments", "police", "post-offices"]);
 const PUBLIC_NAME = /\b(gov(t|ernment)?|z\.?p\.?h\.?s?|zpp|mpp|mpps|mpups|mandal parishad|zilla parishad|municipal|kgbv|kendriya vidyalaya|navodaya|phc|chc|uphc|primary health|area hospital|anganwadi)\b/i;

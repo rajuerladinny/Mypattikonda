@@ -277,3 +277,32 @@ def test_temples_and_buses_pages_list_the_towns_places_by_kind(client, db):
         assert "కర్నూలు: రైల్వే స్టేషన్లు" in seo.build("/buses", db, "te").body
     after = client.get("/api/sections", headers=knl).json()
     assert {k: after[k] - before[k] for k in ("temples", "bus_stops", "buses", "bus_times")} == {"temples": 2, "bus_stops": 2, "buses": 0, "bus_times": 0}
+
+
+def test_petrol_post_police_and_cinemas_on_their_pages(client, db):
+    from dataclasses import replace
+
+    from app import map_claims
+
+    knl = {"X-Location": "kurnool"}
+    town = locations.get("kurnool")
+    before = client.get("/api/sections", headers=knl).json()
+    with locations.using(replace(town, status="published")):
+        rows = {}
+        for i, (name, cat, kind) in enumerate([("Sample Filling Station", "petrol-bunks", "petrol"), ("Sample Post Office", "post-offices", "post"),
+                                               ("Sample Police Station", "police", "police"), ("Sample Talkies", "cinemas", "cinema")]):
+            p = _place(f"v-{i}", name, cat, 15.83, 78.04) | {"type": kind}
+            rows[cat] = AreaPlace(area="kurnool-city", ref_id=p["id"], active=True, location_id=town.id, **area_places._row(p))
+            db.add(rows[cat])
+        db.commit()
+        services, cinemas = seo.build("/services", db, "en"), seo.build("/cinemas", db, "en")
+        for heading, kind in (("Petrol bunks in Kurnool", "GasStation"), ("Post offices in Kurnool", "PostOffice"), ("Police stations in Kurnool", "PoliceStation")):
+            assert f"<h2>{heading}</h2>" in services.body and kind in str(services.jsonld)
+        assert "Sample Talkies" not in services.body
+        assert cinemas.title.startswith("Cinemas in Kurnool") and "Sample Talkies" in cinemas.body and "MovieTheater" in str(cinemas.jsonld)
+        assert "1 cinema on the map" in cinemas.description and "some may have closed" in cinemas.description
+        assert "కర్నూలు: పోలీస్ స్టేషన్లు" in seo.build("/services", db, "te").body
+        assert "cinemas" not in seo.empty_pages(db)
+        assert {c: map_claims.claimable(r) for c, r in rows.items()} == {"petrol-bunks": True, "post-offices": False, "police": False, "cinemas": True}
+    after = client.get("/api/sections", headers=knl).json()
+    assert {k: after[k] - before[k] for k in ("services", "cinemas")} == {"services": 3, "cinemas": 1}

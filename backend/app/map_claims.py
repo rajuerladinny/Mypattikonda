@@ -17,8 +17,8 @@ from .security import key_hash
 
 SOURCE = "Name and position: OpenStreetMap and Overture. Details: the owner."
 PREFIX = "map:"  # Place.import_key of a listing made from the map list
-# Nobody's own business: banks and ATMs, places of worship, parks, stops, and homes.
-NOT_CLAIMED = frozenset({"banks-atms", "places-of-worship", "parks", "transport-stops", "apartments"})
+# Nobody's own business: police, post offices, banks and ATMs, places of worship, parks, stops, and homes.
+NOT_CLAIMED = frozenset({"banks-atms", "places-of-worship", "parks", "transport-stops", "apartments", "police", "post-offices"})
 # Government schools and hospitals (also checked in frontend/src/components/cityText.ts).
 PUBLIC_NAME = re.compile(r"\b(gov(t|ernment)?|z\.?p\.?h\.?s?|zpp|mpp|mpps|mpups|mandal parishad|zilla parishad|municipal|"
                          r"kgbv|kendriya vidyalaya|navodaya|phc|chc|uphc|primary health|area hospital|anganwadi)\b", re.I)

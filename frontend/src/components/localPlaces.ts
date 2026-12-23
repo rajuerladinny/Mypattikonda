@@ -58,6 +58,11 @@ export const placeLabels={
   metro:["Metro","ಮೆಟ್ರೋ"],
   rail:["Railway station","ರೈಲು ನಿಲ್ದಾಣ"],
   park:["Park","ಉದ್ಯಾನ"],
+  petrol:["Petrol bunk","ಪೆಟ್ರೋಲ್ ಬಂಕ್"],
+  cng:["CNG station","ಸಿಎನ್‌ಜಿ ಬಂಕ್"],
+  post:["Post office","ಅಂಚೆ ಕಚೇರಿ"],
+  police:["Police station","ಪೊಲೀಸ್ ಠಾಣೆ"],
+  cinema:["Cinema","ಚಿತ್ರಮಂದಿರ"],
 };
 
 export const placePaths={

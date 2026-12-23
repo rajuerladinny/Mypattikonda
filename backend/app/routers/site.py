@@ -57,7 +57,7 @@ def sections(db: Session = Depends(get_db)):
     count = lambda q: db.scalar(q) or 0  # noqa: E731
     news = dict(db.execute(select(NewsItem.section, func.count()).join(NewsItem.feed).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
                            .group_by(NewsItem.section)).all())
-    area = section_counts(db)  # Kodigehalli's list fills Bengaluru's Education and Doctors pages, a town's own list all six
+    area = section_counts(db)  # Kodigehalli's list fills Bengaluru's Education and Doctors pages, a town's own list all seven
     town = {} if locations.here().slug in SEO_AREA else area
     return {
         **{page.replace("-", "_"): int(has) for page, has in page_facts.filled(db).items()},
@@ -69,7 +69,7 @@ def sections(db: Session = Depends(get_db)):
         + town.get("temples", 0),
         "visit": _places(db, group="visit"),
         "education": _places(db, group="education") + area.get("education", 0),
-        "cinemas": _places(db, group="movies"),
+        "cinemas": _places(db, group="movies") + town.get("cinemas", 0),
         "services": _places(db, group="services") + town.get("services", 0),
         "doctors": count(select(func.count()).select_from(Doctor).where(Doctor.status == "published")) + area.get("doctors", 0),
         "buses": count(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")),

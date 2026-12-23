@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
 import { ConfirmedByResidents, StillRight } from "../components/stillRight";
+import { useOnMap } from "../components/TownPlaces";
 import { useLang } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
 
@@ -18,6 +19,7 @@ const ALWAYS: [string, string, string, string][] = [
 export function Emergency() {
   const { t, pick, lang, locale } = useLang();
   useTitle(t("emg.title"));
+  const onMap = useOnMap();
   const numbers = useQuery({ queryKey: ["numbers"], queryFn: api.numbers });
   const pharmacies = useQuery({ queryKey: ["places", { category: ["pharmacies"], open: true }],
     queryFn: () => api.places({ category: ["pharmacies"], open_now: "true", limit: 20 }) });
@@ -81,7 +83,8 @@ export function Emergency() {
       <KodigehalliNearby category="pharmacies" en="Pharmacies near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಔಷಧ ಅಂಗಡಿಗಳು"
         note={["Opening hours are not checked; call before you go. In an emergency, call 108.", "ತೆರೆಯುವ ಸಮಯ ಪರಿಶೀಲಿಸಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ. ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 108 ಗೆ ಕರೆ ಮಾಡಿ."]} />
       <KodigehalliNearby category="hospitals" en="Hospitals and clinics near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಆಸ್ಪತ್ರೆಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು" />
-      <p><Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link></p>
+      <p className="btn-row"><Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link>
+        {onMap && <Link className="btn btn-secondary" to="/services?kind=police">🚓 {pick("Police stations on the map", "మ్యాప్‌లో పోలీస్ స్టేషన్లు")}</Link>}</p>
       <p className="small muted">{t("emg.check")} <Link to="/contact?type=correction">{t("footer.report")}</Link></p>
       </>}
     </div>
