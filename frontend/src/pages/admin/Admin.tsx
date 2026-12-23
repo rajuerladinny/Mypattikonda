@@ -42,6 +42,7 @@ import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsA
 import { ta, taPick } from "./adminLang";
 import { PropertyAdmin } from "./PropertyAdmin";
 import { BusBoardAdmin } from "./BusBoardAdmin";
+import { BusStandNotice, WaitingBusTimes } from "./BusHelp";
 import { InviteOwners } from "./InviteOwners";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
@@ -625,6 +626,7 @@ function Routes() {
   const [edit, setEdit] = useState<(BusRoute & { status?: string }) | "new" | null>(null);
   const [tt, setTt] = useState<string | null>(null);
   const [board, setBoard] = useState(false);
+  const [notice, setNotice] = useState(false);
   const { town } = useOoru();
   if (edit) return <RouteForm route={edit === "new" ? undefined : edit} onDone={() => setEdit(null)} />;
   if (tt) return <TimetableEditor slug={tt} onDone={() => setTt(null)} />;
@@ -633,7 +635,10 @@ function Routes() {
     <>
       <p className="muted">{ta("Type all the times of a bus stand in one go, or add one route and type its times in Timetable. Residents can report times from the route page; their reports arrive in the Inbox.")}</p>
       <p className="btn-row"><button className="btn" onClick={() => setBoard(true)}>🚌 {ta("Type a whole board")}</button>
-        <button className="btn btn-secondary" onClick={() => setEdit("new")}>{ta("Add route")}</button></p>
+        <button className="btn btn-secondary" onClick={() => setEdit("new")}>{ta("Add route")}</button>
+        {town.slug !== "bengaluru" && <button className="btn btn-quiet" aria-expanded={notice} onClick={() => setNotice(!notice)}>🖨️ {ta("Notice for the bus stand")}</button>}</p>
+      {notice && <BusStandNotice />}
+      <WaitingBusTimes />
       <ErrorLine error={act.error} />
       <p className="small muted">{taPick(town.name_en, town.name_te)}</p>
       <div className="table-scroll"><table className="admin-table">

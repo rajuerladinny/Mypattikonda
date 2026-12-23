@@ -39,9 +39,17 @@
 
 ## Historical notes
 
+## Bus times: help from residents · 23 December 2026
+
+- M21, part 2. In review.
+- Admin → Bus routes lists the bus times residents sent that still wait for three phones to agree: the place, the time, how many phones, and the last day. An editor who has checked one adds it at once (it keeps the mark "Reported by residents") or removes it. Admin → Today shows how many wait.
+- Notice for the bus stand: two on an A4 sheet, in Telugu and English, with a QR code. It opens the Buses page with the "Know a bus time?" form first (`/buses?tell=1`).
+- Only counts are shown, never who sent a time. No new table.
+- Tests: `test_autofill.py`, `e2e/bus-help.spec.ts`.
+
 ## Bus times of a whole board · 23 December 2026
 
-- M21, part 1. In review.
+- M21, part 1. Released (#346).
 - Admin → Bus routes → Type a whole board: an editor looks at a photo of the bus stand's timetable, types the places and their times, checks how they were read, and publishes. The photo is only shown on the editor's phone; it is never uploaded.
 - The check points out times that go backwards (often a missing "pm"), a bus written twice, words that were not understood, and places that are new or look misspelt. Only a checked text can be published.
 - Publishing creates the routes, replaces the times of the places typed, and leaves the others as they are.

@@ -273,6 +273,75 @@ def _route_for(db: Session, key: str, opt: dict, today: date) -> BusRoute:
     return route
 
 
+def _minutes(t: time) -> int:
+    return t.hour * 60 + t.minute
+
+
+def _near(departures, departs: time):
+    """The bus already on the timetable that this time means (to 5 minutes)."""
+    return next((d for d in departures if abs(_minutes(d.departs) - _minutes(departs)) <= 5), None)
+
+
+def _tips_for(key: str, departs: time, today: date) -> tuple:
+    return (BusTimeTip.destination_key == key, BusTimeTip.departs == departs, BusTimeTip.day >= today - timedelta(days=WINDOW_DAYS))
+
+
+def _add_time(db: Session, key: str, opt: dict, departs: time, today: date) -> dict:
+    """Put a time residents reported on the timetable, marked as theirs."""
+    route = _route_for(db, key, opt, today)
+    dep = _near(db.scalars(select(BusDeparture).where(BusDeparture.route_id == route.id)).all(), departs)
+    new = dep is None
+    if dep is None:
+        dep = BusDeparture(route_id=route.id, departs=departs, bus_type="other", days=[], note=RESIDENTS)
+        db.add(dep)
+        db.flush()
+    db.query(BusTimeTip).filter(*_tips_for(key, departs, today)).update({"added_departure_id": dep.id}, synchronize_session=False)
+    return {"route": route.slug, "time": departs.strftime("%H:%M"), "new": new}
+
+
+def waiting_tips(db: Session) -> list[dict]:
+    """Bus times residents sent that too few phones have agreed on yet, without those already on the timetable."""
+    today, opts = svc.local_today(), tip_options(db)
+    rows = db.execute(select(BusTimeTip.destination_key, BusTimeTip.departs, func.count(func.distinct(BusTimeTip.voter_hash)), func.max(BusTimeTip.day))
+                      .where(BusTimeTip.day >= today - timedelta(days=WINDOW_DAYS), BusTimeTip.added_departure_id.is_(None))
+                      .group_by(BusTimeTip.destination_key, BusTimeTip.departs).order_by(BusTimeTip.destination_key, BusTimeTip.departs)).all()
+    if not rows:
+        return []
+    timed: dict[str, list[BusDeparture]] = {}
+    for d, name in db.execute(select(BusDeparture, BusRoute.destination).join(BusRoute, BusRoute.id == BusDeparture.route_id)
+                              .where(BusRoute.status == "published")).all():
+        timed.setdefault(_key(name), []).append(d)
+    return [{"destination": k, "name_en": opts[k]["name_en"], "name_te": opts[k]["name_te"], "time": t.strftime("%H:%M"), "phones": n, "last": last}
+            for k, t, n, last in rows if k in opts and _near(timed.get(k, ()), t) is None]
+
+
+@router.get("/admin/bus-tips", dependencies=[Depends(require_editor)])
+def read_waiting_tips(db: Session = Depends(get_db)):
+    return {"needed": NEEDED, "days": WINDOW_DAYS, "items": waiting_tips(db)}
+
+
+class TipDecision(BaseModel):
+    destination: str = Field(min_length=2, max_length=120)
+    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    add: bool  # False: the time is wrong; forget the reports
+
+
+@router.post("/admin/bus-tips", dependencies=[Depends(require_editor)])
+def decide_tip(data: TipDecision, db: Session = Depends(get_db)):
+    """An editor who checked a reported time adds it without waiting for more phones, or removes it."""
+    key, today = _key(data.destination), svc.local_today()
+    departs = time.fromisoformat(data.time)
+    if not any(w["destination"] == key and w["time"] == data.time for w in waiting_tips(db)):
+        raise HTTPException(404, "This report is no longer waiting.")
+    added = None
+    if data.add:
+        added = _add_time(db, key, tip_options(db)[key], departs, today)
+    else:
+        db.query(BusTimeTip).filter(*_tips_for(key, departs, today), BusTimeTip.added_departure_id.is_(None)).delete(synchronize_session=False)
+    db.commit()
+    return {"added": added}
+
+
 @router.post("/buses/tips", status_code=201, dependencies=[Depends(limit("bus-tip", 20, 3600))])
 def add_bus_tip(data: TipIn, request: Request, db: Session = Depends(get_db)):
     opts = tip_options(db)
@@ -284,21 +353,13 @@ def add_bus_tip(data: TipIn, request: Request, db: Session = Depends(get_db)):
                                          day=today, location_id=locations.here().id)
                .on_conflict_do_update(constraint="uq_bus_time_tip", set_={"day": today}))
     db.flush()
-    same = (BusTimeTip.destination_key == key, BusTimeTip.departs == departs, BusTimeTip.day >= today - timedelta(days=WINDOW_DAYS))
+    same = _tips_for(key, departs, today)
     phones, nets = db.execute(select(func.count(func.distinct(BusTimeTip.voter_hash)), func.count(func.distinct(BusTimeTip.ip_hash))).where(*same)).one()
     done = db.scalar(select(BusTimeTip.added_departure_id).where(BusTimeTip.destination_key == key, BusTimeTip.departs == departs,
                                                                  BusTimeTip.added_departure_id.is_not(None)).limit(1))
     added = None
     if done is None and phones >= NEEDED and nets >= 2:
-        route = _route_for(db, key, opts[key], today)
-        near = [d for d in db.scalars(select(BusDeparture).where(BusDeparture.route_id == route.id)).all()
-                if abs((d.departs.hour * 60 + d.departs.minute) - (departs.hour * 60 + departs.minute)) <= 5]
-        dep = near[0] if near else BusDeparture(route_id=route.id, departs=departs, bus_type="other", days=[], note=RESIDENTS)
-        if not near:
-            db.add(dep)
-            db.flush()
-        db.query(BusTimeTip).filter(*same).update({"added_departure_id": dep.id}, synchronize_session=False)
-        added = {"route": route.slug, "time": departs.strftime("%H:%M"), "new": not near}
+        added = _add_time(db, key, opts[key], departs, today)
     db.commit()
     return {"reported": phones, "needed": max(0, NEEDED - phones), "added": added}
 

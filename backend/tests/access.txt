@@ -40,6 +40,8 @@ PUT /api/admin/bus-routes/{slug}  editor
 POST /api/admin/bus-routes/{slug}/status/{value}  editor
 GET /api/admin/bus-routes/{slug}/timetable  editor
 PUT /api/admin/bus-routes/{slug}/timetable  editor
+GET /api/admin/bus-tips  editor
+POST /api/admin/bus-tips  editor
 GET /api/admin/campaigns  admin
 POST /api/admin/campaigns  admin
 POST /api/admin/campaigns/{campaign}/status/{value}  admin
