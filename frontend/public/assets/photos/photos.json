@@ -1056,6 +1056,246 @@
           "file": "_sized/adoni/view-from-ranamandala-1280.webp"
         }
       ]
+    },
+    {
+      "file": "vijayawada/prakasam-barrage.jpg",
+      "town": "vijayawada",
+      "place": "prakasam-barrage",
+      "kind": "landmark",
+      "alt": "The road across Prakasam Barrage under a cloudy sky, with a hill at the far end",
+      "caption": "Prakasam Barrage, Vijayawada (November 2018)",
+      "credit": "IM3847 / Wikimedia Commons (CC BY-SA 4.0, cropped)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Prakasam_Barrage_from_Vijayawada_to_Guntur_2_(November_2018).jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Prakasam Barrage",
+        "title_te": "ప్రకాశం బ్యారేజి",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 980,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 470,
+          "file": "_sized/vijayawada/prakasam-barrage-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 940,
+          "file": "_sized/vijayawada/prakasam-barrage-960.webp"
+        },
+        {
+          "width": 980,
+          "height": 960,
+          "file": "_sized/vijayawada/prakasam-barrage-980.webp"
+        }
+      ]
+    },
+    {
+      "file": "vijayawada/prakasam-barrage-night.jpg",
+      "town": "vijayawada",
+      "place": "prakasam-barrage",
+      "kind": "landmark",
+      "alt": "Prakasam Barrage lit in many colours at night, reflected in the Krishna",
+      "caption": "Prakasam Barrage at night (December 2016)",
+      "credit": "Hari Krishna / Wikimedia Commons (CC BY-SA 2.0, cropped)",
+      "permission": "Free licence: CC BY-SA 2.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Night_view_of_Prakasam_Barrage.jpg",
+      "order": 2,
+      "width": 1280,
+      "height": 633,
+      "variants": [
+        {
+          "width": 480,
+          "height": 237,
+          "file": "_sized/vijayawada/prakasam-barrage-night-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 475,
+          "file": "_sized/vijayawada/prakasam-barrage-night-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 633,
+          "file": "_sized/vijayawada/prakasam-barrage-night-1280.webp"
+        }
+      ]
+    },
+    {
+      "file": "vijayawada/undavalli-caves.jpg",
+      "town": "vijayawada",
+      "place": "undavalli-caves",
+      "kind": "landmark",
+      "alt": "The pillared rock-cut front of the Undavalli Caves in a hillside",
+      "caption": "Undavalli Caves (February 2018)",
+      "credit": "Laxmanvety / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Undavalli_Caves,_Vijayawada,_Guntur,_Andhra_Pradesh,_India_(2018)_1.jpg",
+      "order": 3,
+      "slide": {
+        "title_en": "Undavalli Caves",
+        "title_te": "ఉండవల్లి గుహలు",
+        "action_label": "View place",
+        "order": 3
+      },
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/vijayawada/undavalli-caves-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/vijayawada/undavalli-caves-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/vijayawada/undavalli-caves-1280.webp"
+        }
+      ]
+    },
+    {
+      "file": "vijayawada/bhavani-island.jpg",
+      "town": "vijayawada",
+      "place": "bhavani-island",
+      "kind": "landmark",
+      "alt": "A tall sculpture with many figures among the trees on Bhavani Island",
+      "caption": "A sculpture on Bhavani Island (August 2009)",
+      "credit": "Ashwin Kumar / Wikimedia Commons (CC BY-SA 2.0, cropped)",
+      "permission": "Free licence: CC BY-SA 2.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Bhavani_Island_(3819994510).jpg",
+      "order": 4,
+      "width": 1280,
+      "height": 1238,
+      "variants": [
+        {
+          "width": 480,
+          "height": 464,
+          "file": "_sized/vijayawada/bhavani-island-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 928,
+          "file": "_sized/vijayawada/bhavani-island-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 1238,
+          "file": "_sized/vijayawada/bhavani-island-1280.webp"
+        }
+      ]
+    },
+    {
+      "file": "vijayawada/bapu-museum.jpg",
+      "town": "vijayawada",
+      "place": "bapu-museum",
+      "kind": "landmark",
+      "alt": "The Bapu Museum building on M. G. Road",
+      "caption": "Bapu Museum, Vijayawada (September 2017)",
+      "credit": "Koushik / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Bapu_museum_18.jpg",
+      "order": 5,
+      "slide": {
+        "title_en": "Bapu Museum",
+        "title_te": "బాపు మ్యూజియం",
+        "action_label": "View place",
+        "order": 5
+      },
+      "width": 1280,
+      "height": 720,
+      "variants": [
+        {
+          "width": 480,
+          "height": 270,
+          "file": "_sized/vijayawada/bapu-museum-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 540,
+          "file": "_sized/vijayawada/bapu-museum-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 720,
+          "file": "_sized/vijayawada/bapu-museum-1280.webp"
+        }
+      ]
+    },
+    {
+      "file": "vijayawada/kanaka-durga.jpg",
+      "town": "vijayawada",
+      "place": "kanaka-durga-vijayawada",
+      "kind": "landmark",
+      "alt": "The golden tower over the shrine of the Kanaka Durga Temple, with the hillside behind",
+      "caption": "Kanaka Durga Temple, Vijayawada (March 2015)",
+      "credit": "Srikar Kashyap / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Kanakadurga_Temple_gopuram.jpg",
+      "order": 6,
+      "slide": {
+        "title_en": "Kanaka Durga Temple",
+        "title_te": "కనకదుర్గ ఆలయం",
+        "action_label": "View place",
+        "order": 6
+      },
+      "width": 1280,
+      "height": 960,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/vijayawada/kanaka-durga-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/vijayawada/kanaka-durga-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 960,
+          "file": "_sized/vijayawada/kanaka-durga-1280.webp"
+        }
+      ]
     }
   ]
 }

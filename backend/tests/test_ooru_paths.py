@@ -92,10 +92,11 @@ def test_whatsapp_bot_answers_for_the_town_named_first(db):
     _publish_adoni(db)
     reply = whatsapp.reply_for(db, "adoni pin code")
     assert "Adoni PIN code 518301, STD code 08512." in reply and "/adoni/directory" in reply
-    db.execute(update(Location).where(Location.slug.in_(["anantapur", "vijayawada"])).values(status="published"))
+    db.execute(update(Location).where(Location.slug.in_(["anantapur", "vijayawada", "visakhapatnam"])).values(status="published"))
     db.commit()
     locations.refresh(db)
     assert "STD code 08554." in whatsapp.reply_for(db, "anantapur pin code")
-    assert "hasn't been added" in whatsapp.reply_for(db, "vijayawada pin code")
+    assert "STD code 0866." in whatsapp.reply_for(db, "vijayawada pin code")
+    assert "hasn't been added" in whatsapp.reply_for(db, "visakhapatnam pin code")
     assert "Adoni weather" in whatsapp.reply_for(db, "adoni weather") or "/adoni/weather" in whatsapp.reply_for(db, "adoni weather")
     assert "Mana Ooru bot" in whatsapp.reply_for(db, "hello")

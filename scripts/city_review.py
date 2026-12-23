@@ -37,13 +37,18 @@ def main() -> int:
         data = json.load(gzip.open(ROOT / "data" / "places" / "city" / f"{town}.json.gz"))
         pages = {a["name"]: a["slug"] for g in get("/api/near", town)["groups"] for a in g["areas"]}
         locs = sorted(data["localities"], key=lambda x: x["name"].lower())
-        with open(out_dir / f"{town}.csv", "w", newline="", encoding="utf-8") as f:
+        sheet = out_dir / f"{town}.csv"
+        kept = {}  # what people already wrote in the sheet
+        if sheet.exists():
+            with open(sheet, newline="", encoding="utf-8") as f:
+                kept = {r["area_english"]: (r["telugu_corrected"], r["note"]) for r in csv.DictReader(f)}
+        with open(sheet, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["area_english", "telugu_now", "has_area_page", "page", "telugu_corrected", "note"])
             for loc in locs:
                 slug = pages.get(loc["name"])
                 w.writerow([loc["name"], loc.get("name_te") or "", "yes" if slug else "",
-                            f"{SITE}/{town}/near/{slug}" if slug else "", "", ""])
+                            f"{SITE}/{town}/near/{slug}" if slug else "", *kept.get(loc["name"], ("", ""))])
         named = sum(1 for x in locs if x.get("name_te"))
         rows_md.append((name, town, len(data["places"]), len(locs), named, len(pages), data.get("release", "")))
 

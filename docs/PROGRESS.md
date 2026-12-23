@@ -39,9 +39,19 @@
 
 ## Historical notes
 
+## Vijayawada made ready to publish · 23 December 2026
+
+- M23, part 1. In review. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- **The list** was rebuilt with OpenStreetMap beside Overture: 4,097 → 6,878 places, now with petrol bunks, post offices, police stations, cinemas, stops and places of worship. Left out: firms that only visit homes (Urban Company), names that say nothing ("Shop"), banks merged into others, and 50 entries looked at by hand (`data/places/city/left-out.json`, with reasons). The same rules reach the six small towns at their next monthly refresh.
+- **Area names.** Fourteen well-known areas (Labbipet, Gunadala, Bhavanipuram, Governorpet…) take their Telugu name from the NTR district's Telugu website (`names-te.json`). Two pins of one area no longer lose the Telugu name. Area pages: 28 → 54. For 36 more areas, `docs/telugu-review/vijayawada.csv` has our suggestion only; it isn't on the site.
+- **Details** (`app/town_vijayawada.py`): PIN and STD codes, Collectorate, corporation, police commissioner's office, 12 police stations and a government hospital from ntr.ap.gov.in, and 214 bank branches from RBI's list. The 15 phone numbers are drafts until someone calls.
+- **Places to visit:** 13, from Wikipedia and the district website, with six Wikimedia Commons photos.
+- Long codes get a full-width card in the directory, and "Restaurants" no longer breaks in two on area pages.
+- Tests: `test_town_vijayawada.py`, `test_town_tidy.py`, `test_city_refresh.py`.
+
 ## Many visitors at the same moment · 23 December 2026
 
-- In review.
+- Released (#351).
 - **What happened.** Twelve live pages opened together just after a release, and 15 requests failed after 30 seconds. The database was half busy and the server a third: nothing was too small. The site had locked itself up. Every request held a database connection until it was finished and needed a free worker to finish; all 40 workers were waiting for one of the 15 connections.
 - **Ten requests use the database at a time** (`app/crowd.py`, `OneLine`), fewer than there are connections. The rest wait in line without holding anything; after 20 seconds the answer is "busy, try again shortly". The health check and files don't wait. A photo sent over a slow line joins the line once it has arrived.
 - **One answer for everybody** (`SharedAnswers`). Public pages and lists are worked out and compressed once and given to all who ask within 15 seconds. Anything about one phone, owner, member or editor is never shared. Saving something clears them, so an editor sees a change at once.

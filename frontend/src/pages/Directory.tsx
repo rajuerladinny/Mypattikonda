@@ -50,9 +50,9 @@ export function Directory() {
         <>
           <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
             {d.facts.map((f) => (
-              <li key={f.key} className="rounded-2xl border border-clay bg-white p-4 shadow-card" title={`${pick("Source", "మూలం")}: ${f.source}`}>
+              <li key={f.key} className={`rounded-2xl border border-clay bg-white p-4 shadow-card ${f.value.length > 40 ? "col-span-2" : ""}`} title={`${pick("Source", "మూలం")}: ${f.source}`}>
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-2">{pick(f.label_en, f.label_te)}</span>
-                <span className="font-display text-2xl font-extrabold text-leaf-700" translate="no">{pick(f.value, f.value_te)}</span>
+                <span className={`font-display font-extrabold text-leaf-700 ${f.value.length > 40 ? "text-lg" : "text-2xl"}`} translate="no">{pick(f.value, f.value_te)}</span>
               </li>))}
             <li>
               <Link to="/banks" className="block h-full rounded-2xl border border-clay bg-white p-4 no-underline shadow-card hover:border-leaf-200">
