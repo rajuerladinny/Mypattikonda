@@ -596,7 +596,7 @@ NEAR_PREFER: dict[str, tuple[str, ...]] = {
                   "Kondapur", "Miyapur", "Dilsukh Nagar", "Uppal", "Begumpet"),
     "vijayawada": ("Patamata", "Labbipet", "Gunadala", "Auto Nagar", "Bhavanipuram", "Ajit Singh Nagar", "Kanuru",
                    "Gollapudi", "Machavaram", "Poranki", "Krishna Lanka", "Ramavarappadu"),
-    "visakhapatnam": ("MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhurawada", "Maddilapalem", "Rushikonda",
+    "visakhapatnam": ("MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhuravada", "Maddilapalem", "Rushikonda",
                       "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"),
     "anantapur": ("Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony",
                   "Old Town"),

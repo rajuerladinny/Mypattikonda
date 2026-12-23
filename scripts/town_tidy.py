@@ -31,7 +31,7 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOWNS = ("pattikonda", "adoni", "guntakal", "gooty", "kurnool", "anantapur", "vijayawada")
+TOWNS = ("pattikonda", "adoni", "guntakal", "gooty", "kurnool", "anantapur", "vijayawada", "visakhapatnam")
 SAME_M = 500
 
 # Overture lists the areas these firms serve as if each were a shop.
@@ -39,7 +39,7 @@ AT_HOME = re.compile(r"^urban company\b|^asian paints beautiful homes painting s
 # A name that says only what kind of place it is. ("Ration shop" and "Government school" stay: people look for those.)
 VAGUE = re.compile(r"(temple|church|masjid|mosque|shop|(general|kirana|medical|tea|fancy|provision|cloth|mobile) (shop|store|stores)|"
                    r"tea|gym|bakery|hotel|restaurant|cafe|fast food|tiffins?|mess|guest house|homes & villas|hospital|clinic|school|college|"
-                   r"park|ground|playground|bank|atm|salon|super ?market|apartments?|bus stop|\w)", re.I)
+                   r"abandoned building|park|ground|playground|bank|atm|salon|super ?market|apartments?|bus stop|\w)", re.I)
 # Banks merged into others between 2015 and 2020; the map still shows some old signs.
 GONE_BANK = re.compile(r"^(andhra|syndicate|corporation|allahabad|vijaya|dena|ing vysya|lakshmi vilas) bank\b|^oriental bank of commerce|"
                        r"^united bank of india|^state bank of (hyderabad|mysore|travancore)", re.I)
@@ -88,6 +88,9 @@ def tidy(places: list[dict], town: str = "") -> tuple[list[dict], list[str]]:
     out, gone, seen, by_hand = [], [], [], left_out(town)
     for p in sorted(places, key=lambda p: p["pos"] != "osm"):
         name, cat = p["name"].strip(), p["category"]
+        if p["pos"] == "osm" and ";" in name:  # OpenStreetMap puts two names for one place this way: keep the first
+            name = name.split(";")[0].strip()
+            p = {**p, "name": name}
         why = ""
         if p["id"] in by_hand:
             why = f"looked at by hand: {by_hand[p['id']]}"

@@ -39,6 +39,16 @@
 
 ## Historical notes
 
+## Visakhapatnam made ready to publish · 23 December 2026
+
+- M23, part 2. In review. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- **The list** was rebuilt with OpenStreetMap beside Overture: 5,342 → 7,781 places, now with petrol bunks, post offices, police stations, cinemas, apartments and stops. Thirteen entries were looked at by hand and left out (`left-out.json`): shops in Kakinada and Vizianagaram, resorts in Araku, and names that are not names. A "street" that is really a whole address, some with a phone number, is replaced by the nearest area.
+- **Area names.** Seven well-known areas take their Telugu name from the district's Telugu website (`names-te.json`), and "Sector 10" shows its number right. 74 areas have their own page (was 62). A sheet for a Telugu reader is made from `docs/telugu-review/visakhapatnam.csv`.
+- **Details** (`app/town_visakhapatnam.py`): PIN and STD codes, the Collectorate, police commissioner's office, King George Hospital, two post offices, the electricity office and the tourist bureau from visakhapatnam.ap.gov.in, and 372 bank branches from RBI's list. Six phone numbers wait as drafts for a call. The district website lists no police stations, so those come from the map only.
+- **Places to visit:** 19, from the district website and Wikipedia. Beaches, museums and parks have their own kind, "Museums, parks and sightseeing", so they show on the Visit page. No photos yet: Wikimedia Commons was refusing downloads that day.
+- Two names joined by ";" on the map now show the first one, in every town. A long district name no longer breaks in two on "at a glance".
+- Tests: `test_town_visakhapatnam.py`, `test_city_refresh.py`, `test_town_tidy.py`.
+
 ## Categories in one row in every town · 23 December 2026
 
 - On phones, the "Around you" categories on the home page of the towns and cities outside Bengaluru wrapped over many lines. They are now one row to swipe, as in Bengaluru and on the Shops page. Computers keep the wrapped rows.
