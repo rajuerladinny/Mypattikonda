@@ -228,6 +228,8 @@ class Place(LocationScoped, TimestampMixin, Base):
     owner_pending_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     stock_pilot: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # may list items and take reservations
     enquiries_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # the owner takes customers' enquiries
+    enquiries_asked_on: Mapped[date | None] = mapped_column(Date)  # the day the owner answered "do you want enquiries?"
+    first_enquiry_on: Mapped[date | None] = mapped_column(Date)  # stays when the enquiry itself is deleted
     # The village (towns) or area (cities, e.g. Whitefield) the place is in; empty = the main town.
     town_id: Mapped[int | None] = mapped_column(ForeignKey("towns.id", ondelete="SET NULL"), index=True)
     town: Mapped["Town | None"] = relationship(foreign_keys=[town_id], lazy="selectin")

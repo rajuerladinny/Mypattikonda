@@ -33,6 +33,8 @@ def test_shop_hears_of_requests_and_resident_hears_the_answer(client, shop, edit
     for _ in range(2):  # twice on the same phone is still one alert
         assert client.post("/api/owner/stock/alerts", headers=head, json=phone("counter", "te")).status_code == 204
     assert client.post("/api/owner/stock/alerts/status", headers=head, json={"endpoint": FCM + "counter"}).json() == {"on": True}
+    assert {(who, n["title"]) for who, n in sent} == {("counter", "అలర్ట్‌లు వస్తాయి")}  # one straight away, so the owner sees that it works
+    sent.clear()
 
     made = client.post(f"/api/places/{slug}/reservations", json={**ASK, "item_id": iid}).json()
     assert len(sent) == 1 and sent[0][0] == "counter"
@@ -64,6 +66,8 @@ def test_cancelling_tells_the_shop_and_alerts_can_be_turned_off(client, shop, se
     assert client.post("/api/owner/stock/alerts", headers=head, json=phone("extra")).status_code == 409
     for n in range(1, 5):
         client.post("/api/owner/stock/alerts/off", headers=head, json={"endpoint": f"{FCM}p{n}"})
+    assert [(who, n["title"]) for who, n in sent] == [(f"p{n}", "Alerts are on") for n in range(stock_alerts.MAX_PHONES_PER_SHOP)]
+    sent.clear()
     made = client.post(f"/api/places/{slug}/reservations", json=ask).json()
     client.post(f"/api/reservations/{made['reference']}/cancel", json={"key": made["key"]})
     assert [(who, n["title"]) for who, n in sent] == [("p0", "New request: please answer"), ("p0", "A request was cancelled")]

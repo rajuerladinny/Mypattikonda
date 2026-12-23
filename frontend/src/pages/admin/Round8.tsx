@@ -298,7 +298,7 @@ export function OwnersAdmin() {
           {u.photos.length > 0 && <div className="btn-row" style={{ marginBottom: 12 }} data-testid="owner-sent-photos">{u.photos.map((p) =>
             <a key={p.id} href={p.src} target="_blank" rel="noreferrer"><img src={p.variants[0]?.url ?? p.src} alt={p.alt} style={{ height: 120, borderRadius: 8 }} /></a>)}</div>}
           {Object.keys(u.pending).some((k) => k !== "note") && <><table className="admin-table"><thead><tr><th>{ta("Field")}</th><th>{ta("Now")}</th><th>{ta("Owner wants")}</th></tr></thead>
-            <tbody>{Object.entries(u.pending).filter(([k]) => k !== "note").map(([k, v]) => (
+            <tbody>{Object.entries(u.pending).filter(([k]) => k !== "note" && k !== "opening_hours").map(([k, v]) => (
               <tr key={k}><td>{ta(k)}{k === "upi_id" || k === "phone" ? " ⚠️" : ""}</td><td className="small">{show(u.current[k])}</td><td className="small"><strong>{show(v)}</strong></td></tr>))}</tbody></table>
           <p className="small muted">⚠️ {ta("Call the shop's known number before approving a new phone or UPI ID: a wrong one sends customers' money or calls to someone else.")}</p></>}
           <div className="btn-row">

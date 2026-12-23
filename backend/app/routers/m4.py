@@ -155,6 +155,7 @@ def send_enquiry(slug: str, data: EnquiryIn, later: BackgroundTasks, db: Session
         raise HTTPException(429, "This business has many enquiries today. Please call them, or try tomorrow.")
     db.add(Enquiry(place_id=p.id, name=data.name.strip(), phone_sealed=seal(data.phone), event_date=data.event_date,
                    guests=data.guests, message=(data.message or "").strip() or None))
+    p.first_enquiry_on = p.first_enquiry_on or svc.local_today()
     db.commit()
     if p.owner_key_hash:
         later.add_task(tell_enquiry, p.id)

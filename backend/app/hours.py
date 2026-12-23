@@ -74,6 +74,17 @@ def parse_spec(spec: str | None) -> list[dict]:
     return rules
 
 
+def overlapping(rules: list[dict]) -> bool:
+    """Whether a day has two openings at the same time, which is always a slip."""
+    week = 7 * 1440
+    spans = []
+    for r in rules:
+        o, c = _minutes(r["opens"]), _minutes(r["closes"])
+        spans += [(d * 1440 + o, d * 1440 + (c if c > o else c + 1440)) for d in r["days"]]
+    spans.sort()
+    return any(b[0] < a[1] for a, b in zip(spans, spans[1:])) or bool(spans and spans[-1][1] - week > spans[0][0])
+
+
 def to_spec(rules: list[dict]) -> str:
     groups: dict[tuple[int, ...], list[str]] = {}
     for r in rules:

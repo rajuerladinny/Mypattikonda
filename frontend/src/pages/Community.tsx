@@ -9,8 +9,10 @@ import { NoticeItem } from "../components/NoticeList";
 import { OwnerOffers } from "./Business";
 import { OwnerGoldRates } from "../components/OwnerGoldRates";
 import { OwnerPlan } from "../components/OwnerPlan";
-import { OwnerShare } from "../components/OwnerTools";
+import { EnquiryAsk, OwnerShare } from "../components/OwnerTools";
 import { PaidLabel } from "../components/Paid";
+import { block, EVERY, HoursBlocks, isEmpty, slip, toBlocks, toSpec, useSay, type Block, type Rule } from "../components/HoursBlocks";
+import { HoursList } from "../components/HoursList";
 import { OwnerDashboard, OwnerSteps } from "../components/OwnerDashboard";
 import { HighlightOffer, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
@@ -503,7 +505,7 @@ function TownFeed({ d, name }: { d: TownData; name: string }) {
 
 /* ---------------- shop owner page ---------------- */
 
-interface OwnerData { slug: string; name_en: string; status: string; photos?: OwnerPhoto[]; max_photos?: number; current: { phone: string | null; whatsapp: string | null; summary: string | null; description: string | null; hours: { label: string; value: string }[]; upi_id: string | null }; pending: Record<string, unknown>; pending_at: string | null }
+interface OwnerData { slug: string; name_en: string; status: string; photos?: OwnerPhoto[]; max_photos?: number; current: { phone: string | null; whatsapp: string | null; summary: string | null; description: string | null; hours: { label: string; value: string }[]; upi_id: string | null }; opening_hours?: Rule[]; pending: Record<string, unknown>; pending_at: string | null }
 
 const SENT: Record<string, [string, string]> = { phone: ["phone", "ఫోన్"], whatsapp: ["WhatsApp", "వాట్సాప్"], summary: ["summary", "పరిచయం"], description: ["about your shop", "దుకాణం గురించి"], hours: ["opening hours", "తెరిచే సమయాలు"], upi_id: ["UPI ID", "UPI ID"] };
 
@@ -520,17 +522,27 @@ export function OwnerPortal() {
   const opts = { headers: { "X-Owner-Key": key, "X-Location": ooruSlug() } };
   const q = useQuery({ queryKey: ["owner", key], enabled: !!key, retry: false,
     queryFn: async () => { const r = await fetch("/api/owner/me", opts); if (!r.ok) throw new Error((await r.json()).detail); return r.json() as Promise<OwnerData> } });
-  const [f, setF] = useState<{ phone: string; whatsapp: string; summary: string; description: string; hours: string; upi_id: string; note: string } | null>(null);
+  const [f, setF] = useState<{ phone: string; whatsapp: string; summary: string; description: string; upi_id: string; note: string } | null>(null);
   useEffect(() => {
-    if (q.data && !f) { const c = q.data.current; setF({ phone: c.phone ?? "", whatsapp: c.whatsapp ?? "", summary: c.summary ?? "", description: c.description ?? "",
-      hours: c.hours.map((h) => `${h.label}: ${h.value}`).join("\n"), upi_id: c.upi_id ?? "", note: "" }); }
+    // What was sent and still waits counts as filled in: sending one more thing keeps it.
+    if (q.data && !f) { const c = { ...q.data.current, ...q.data.pending } as OwnerData["current"]; setF({ phone: c.phone ?? "", whatsapp: c.whatsapp ?? "", summary: c.summary ?? "", description: c.description ?? "",
+      upi_id: c.upi_id ?? "", note: "" }); }
   }, [q.data, f]);
   const save = useMutation({ mutationFn: async () => {
-    const hours = f!.hours.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.indexOf(":"); return i > 0 ? { label: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : { label: "", value: l }; });
+    const wrong = blocks && !isEmpty(blocks) ? slip(blocks, say) : null;
+    if (wrong) throw new Error(wrong);
+    const times = !blocks ? {} : isEmpty(blocks) ? (q.data!.current.hours.length ? { hours: [] } : {}) : { opening_hours: toSpec(blocks) };
     const r = await fetch("/api/owner/me", { method: "POST", headers: { ...opts.headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: f!.phone || null, whatsapp: f!.whatsapp || null, summary: f!.summary || null, description: f!.description || null, hours, upi_id: f!.upi_id || null, note: f!.note || null }) });
+      body: JSON.stringify({ phone: f!.phone || null, whatsapp: f!.whatsapp || null, summary: f!.summary || null, description: f!.description || null, ...times, upi_id: f!.upi_id || null, note: f!.note || null }) });
     const d = await r.json(); if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : d.detail?.map((x: { msg: string }) => x.msg).join(" ")); return d;
   }, onSuccess: () => q.refetch() });
+  const say = useSay();
+  const sentHours = q.data?.pending as { hours?: { label: string; value: string }[]; opening_hours?: Rule[] } | undefined;
+  const rules = sentHours?.hours ? sentHours.opening_hours ?? [] : q.data?.opening_hours ?? [];
+  const typed = rules.length ? [] : sentHours?.hours ?? q.data?.current.hours ?? []; // hours in someone's own words, from before the buttons
+  const [picked, setPicked] = useState<Block[] | null>(null);
+  const blocks = picked ?? (typed.length ? null : toBlocks(rules));
+  const late = blocks?.some((b) => (b.opens && b.closes && b.closes < b.opens) || (b.opens2 && b.closes2 && b.closes2 < b.opens2));
   if (!key || q.isError) return <div className="wrap" style={{ maxWidth: 560, paddingTop: 32 }}><h1>{pick("Update your shop", "మీ దుకాణం వివరాలు మార్చండి")}</h1>
     <p className="panel panel-mist">{q.isError ? q.error.message : pick("Open the private link the {town} editors sent you.", "{townTe} ఎడిటర్లు పంపిన ప్రైవేట్ లింక్‌ను తెరవండి.")}</p></div>;
   if (!q.data || !f) return <div className="wrap skeleton" style={{ height: 300, marginTop: 32 }} />;
@@ -541,19 +553,24 @@ export function OwnerPortal() {
     <div className="wrap" style={{ maxWidth: 640 }}>
       <h1>{q.data.name_en}</h1>
       {draft ? <OwnerSteps current={q.data.current} pending={q.data.pending} photos={q.data.photos ?? []} />
-        : <><OwnerDashboard ownerKey={key} current={q.data.current} pending={!!q.data.pending_at}/>
+        : <><OwnerDashboard ownerKey={key} current={q.data.current} pending={!!q.data.pending_at}/><EnquiryAsk ownerKey={key} />
           <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
             "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p></>}
       <OwnerStock ownerKey={key} />
       <OwnerGoldRates ownerKey={key} />
-      {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note").map((k) => pick(...(SENT[k] ?? [k, k]))).join(", ")}</p>}
+      {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note" && k !== "opening_hours").map((k) => pick(...(SENT[k] ?? [k, k]))).join(", ")}</p>}
       <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {inp("phone", pick("Phone", "ఫోన్"), "tel")}
         {!draft && <>{inp("whatsapp", pick("WhatsApp", "వాట్సాప్"), "tel")}
         {inp("summary", pick("One-line summary", "ఒక వాక్యంలో పరిచయం"))}
         <div className="field"><label htmlFor="o-desc">{pick("About your shop", "మీ దుకాణం గురించి")}</label><textarea id="o-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} /></div></>}
-        <div className="field"><label htmlFor="o-hours">{pick("Opening hours (one per line, e.g. Mon–Sat: 9 am – 9 pm)", "తెరిచే సమయాలు (ఒక్కో లైన్‌లో, ఉదా: సోమ–శని: ఉ.9 – రా.9)")}</label>
-          <textarea id="o-hours" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} rows={4} /></div>
+        <div id="o-hours" tabIndex={-1} role="group" aria-label={say("Opening hours", "తెరిచే సమయాలు", "ತೆರೆಯುವ ಸಮಯ")}>
+          {blocks ? <HoursBlocks id="o" blocks={blocks} onChange={setPicked} required={false} />
+            : <><strong>{say("Opening hours", "తెరిచే సమయాలు", "ತೆರೆಯುವ ಸಮಯ")}</strong><HoursList rows={typed} />
+              <button type="button" className="btn btn-quiet btn-small" onClick={() => setPicked([block(EVERY)])}>{say("Change the hours", "సమయాలు మార్చండి", "ಸಮಯ ಬದಲಿಸಿ")}</button></>}
+          {late && <p className="notice" role="status">{say("A closing time is before its opening time, so this means after midnight. If not, check am and pm.",
+            "మూసే సమయం తెరిచే సమయం కంటే ముందు ఉంది, అంటే అర్ధరాత్రి తర్వాత అని అర్థం. కాకపోతే am, pm సరిచూడండి.", "ಮುಚ್ಚುವ ಸಮಯ ತೆರೆಯುವ ಸಮಯಕ್ಕಿಂತ ಮೊದಲಿದೆ, ಅಂದರೆ ಮಧ್ಯರಾತ್ರಿಯ ನಂತರ ಎಂದರ್ಥ. ಇಲ್ಲದಿದ್ದರೆ am, pm ಪರಿಶೀಲಿಸಿ.")}</p>}
+        </div>
         {!draft && <>{inp("upi_id", pick("UPI ID for payments (e.g. ramstores@okaxis)", "చెల్లింపుల కోసం UPI ID (ఉదా: ramstores@okaxis)"))}
         <p className="help">{pick("Customers will see a 'Pay by UPI' button and QR code. Double-check the ID: payments go straight to it.", "కస్టమర్లకు 'UPI తో చెల్లించండి' బటన్, QR కోడ్ కనిపిస్తాయి. ID సరిగ్గా ఉందో చూసుకోండి: డబ్బు నేరుగా దానికే వెళ్తుంది.")}</p>
         {inp("note", pick("Message to the editors (optional)", "ఎడిటర్లకు సందేశం (ఐచ్ఛికం)"))}</>}

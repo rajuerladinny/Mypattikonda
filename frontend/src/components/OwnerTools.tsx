@@ -10,7 +10,7 @@ import { useWords } from "./stockText";
 
 type Draft = { kind: "intro" | "offer" | "prices"; title: string | null; text: Record<string, string> };
 export type OwnerToolsData = { published: boolean; path: string; second_lang: "te" | "kn"; alerts: boolean;
-  enquiries: { can: boolean; always: boolean; on: boolean }; drafts: Draft[] };
+  enquiries: { can: boolean; always: boolean; on: boolean; asked?: boolean }; drafts: Draft[] };
 
 export const useOwnerTools = (ownerKey: string) => useQuery({ queryKey: ["owner-tools", ownerKey], enabled: !!ownerKey, retry: false,
   queryFn: () => request<OwnerToolsData>("/owner/tools", { headers: { "X-Owner-Key": ownerKey } }) });
@@ -34,6 +34,34 @@ export function EnquirySwitch({ ownerKey, alert }: { ownerKey: string; alert: bo
     {turn.isError && <p className="error-box" role="alert">{turn.error.message}</p>}
     {e.on && alert && <OwnerAlerts ownerKey={ownerKey} />}
   </>;
+}
+
+/** Asked once, when the page is live: does the shop want enquiries? After a yes, this phone's alert is the next step. */
+export function EnquiryAsk({ ownerKey }: { ownerKey: string }) {
+  const { w } = useWords();
+  const qc = useQueryClient();
+  const e = useOwnerTools(ownerKey).data?.enquiries;
+  const answer = useMutation({ mutationFn: (on: boolean) => request<{ on: boolean }>("/owner/enquiries", { method: "PUT", headers: { "X-Owner-Key": ownerKey }, body: { on } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["owner-tools", ownerKey] }) });
+  if (!e || !e.can || e.always || (!answer.data && (e.on || e.asked !== false))) return null;
+  return <section className="panel mt-4" aria-labelledby="ea-h" data-testid="enquiry-ask">
+    {!answer.data ? <>
+      <h2 id="ea-h" className="mt-0">✉️ {w("Do you want enquiries from customers?", "కస్టమర్ల నుంచి ఎంక్వైరీలు కావాలా?", "ಗ್ರಾಹಕರಿಂದ ವಿಚಾರಣೆಗಳು ಬೇಕೇ?")}</h2>
+      <p>{w("A customer leaves a name and number on your page, and you call back. It is free.", "కస్టమర్ మీ పేజీలో పేరు, నంబర్ ఇస్తారు; మీరు తిరిగి ఫోన్ చేయండి. ఇది ఉచితం.",
+        "ಗ್ರಾಹಕರು ನಿಮ್ಮ ಪುಟದಲ್ಲಿ ಹೆಸರು, ಸಂಖ್ಯೆ ಕೊಡುತ್ತಾರೆ; ನೀವು ಮರಳಿ ಕರೆ ಮಾಡಿ. ಇದು ಉಚಿತ.")}</p>
+      <div className="btn-row">
+        <button type="button" className="btn" disabled={answer.isPending} onClick={() => answer.mutate(true)}>{w("Yes, take enquiries", "అవును, కావాలి", "ಹೌದು, ಬೇಕು")}</button>
+        <button type="button" className="btn btn-quiet" disabled={answer.isPending} onClick={() => answer.mutate(false)}>{w("No, only calls", "వద్దు, ఫోన్ చాలు", "ಬೇಡ, ಕರೆ ಸಾಕು")}</button>
+      </div>
+      {answer.isError && <p className="error-box" role="alert">{answer.error.message}</p>}
+    </> : answer.data.on ? <>
+      <h2 id="ea-h" className="mt-0">✅ {w("Customers can now send enquiries", "కస్టమర్లు ఇప్పుడు ఎంక్వైరీ పంపవచ్చు", "ಗ್ರಾಹಕರು ಈಗ ವಿಚಾರಣೆ ಕಳುಹಿಸಬಹುದು")}</h2>
+      <p>{w("One more step: let this phone tell you when one comes. Tap the button, then tap Allow.", "ఇంకో అడుగు: ఎంక్వైరీ రాగానే ఈ ఫోన్ చెప్పేలా చేయండి. బటన్ నొక్కి, Allow నొక్కండి.",
+        "ಇನ್ನೊಂದು ಹಂತ: ವಿಚಾರಣೆ ಬಂದಾಗ ಈ ಫೋನ್ ತಿಳಿಸಲಿ. ಬಟನ್ ಒತ್ತಿ, ನಂತರ Allow ಒತ್ತಿ.")}</p>
+      <OwnerAlerts ownerKey={ownerKey} />
+    </> : <p id="ea-h" className="m-0" role="status">{w("Noted. You can switch enquiries on any time, further down this page.", "సరే. ఈ పేజీలో కింద ఎప్పుడైనా ఎంక్వైరీలు ఆన్ చేయవచ్చు.",
+      "ಸರಿ. ಈ ಪುಟದಲ್ಲಿ ಕೆಳಗೆ ಯಾವಾಗ ಬೇಕಾದರೂ ವಿಚಾರಣೆಗಳನ್ನು ಆನ್ ಮಾಡಬಹುದು.")}</p>}
+  </section>;
 }
 
 export function OwnerShare({ ownerKey }: { ownerKey: string }) {

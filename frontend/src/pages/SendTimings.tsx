@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { request } from "../api";
+import { block, EVERY, HoursBlocks, SECOND, useSay, type Block } from "../components/HoursBlocks";
 import { useLang, type Key } from "../i18n";
 import { useTitle } from "../util";
 
@@ -9,18 +10,8 @@ import { useTitle } from "../util";
    calls the number given before anything shows on the site. */
 
 interface TimingPlace { id: string; kind: "worship" | "clinic"; name_en: string; name_te: string | null; locality: string | null }
-interface Block { days: number[]; opens: string; closes: string; opens2: string; closes2: string }
 
 const SPECIALTIES = ["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin", "cardiology", "surgery", "psychiatry", "ayush"];
-const DAYS: [string, string, string][] = [["Mon", "సోమ", "ಸೋಮ"], ["Tue", "మంగళ", "ಮಂಗಳ"], ["Wed", "బుధ", "ಬುಧ"], ["Thu", "గురు", "ಗುರು"],
-  ["Fri", "శుక్ర", "ಶುಕ್ರ"], ["Sat", "శని", "ಶನಿ"], ["Sun", "ఆది", "ಭಾನು"]];
-const EVERY = [0, 1, 2, 3, 4, 5, 6];
-const block = (days: number[]): Block => ({ days, opens: "", closes: "", opens2: "", closes2: "" });
-
-function useSay() {
-  const { lang, pick } = useLang();
-  return (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
-}
 
 export function SendTimings() {
   const { id } = useParams();
@@ -77,14 +68,12 @@ function OnePlace({ id }: { id: string }) {
   if (q.isError) return <><h1>{say("Send your timings", "మీ సమయాలు పంపండి", "ನಿಮ್ಮ ಸಮಯ ಕಳುಹಿಸಿ")}</h1><p className="panel panel-mist">{q.error.message}</p></>;
   const p = q.data, clinic = p.kind === "clinic";
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const change = (i: number, next: Partial<Block>) => setBlocks((now) => now.map((b, n) => (n === i ? { ...b, ...next } : b)));
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
     setErr(null);
     if (blocks.some((b) => !b.days.length)) return setErr(say("Choose at least one day.", "కనీసం ఒక రోజు ఎంచుకోండి.", "ಕನಿಷ್ಠ ಒಂದು ದಿನ ಆರಿಸಿ."));
-    if (blocks.some((b) => !!b.opens2 !== !!b.closes2)) return setErr(say("Write both the opening and the closing time of the second row, or leave both empty.",
-      "రెండో వరుసలో తెరిచే, మూసే సమయాలు రెండూ రాయండి, లేదా రెండూ ఖాళీగా వదిలేయండి.", "ಎರಡನೇ ಸಾಲಿನಲ್ಲಿ ತೆರೆಯುವ ಮತ್ತು ಮುಚ್ಚುವ ಸಮಯ ಎರಡನ್ನೂ ಬರೆಯಿರಿ, ಅಥವಾ ಎರಡನ್ನೂ ಖಾಲಿ ಬಿಡಿ."));
+    if (blocks.some((b) => !!b.opens2 !== !!b.closes2)) return setErr(SECOND(say));
     const spans = blocks.flatMap((b) => [{ days: b.days, opens: b.opens, closes: b.closes }, ...(b.opens2 ? [{ days: b.days, opens: b.opens2, closes: b.closes2 }] : [])]);
     if (spans.some((x) => x.closes <= x.opens)) return setErr(say("A closing time is before its opening time. Check am and pm.",
       "మూసే సమయం తెరిచే సమయం కంటే ముందు ఉంది. am, pm సరిచూడండి.", "ಮುಚ್ಚುವ ಸಮಯ ತೆರೆಯುವ ಸಮಯಕ್ಕಿಂತ ಮೊದಲಿದೆ. am, pm ಪರಿಶೀಲಿಸಿ."));
@@ -105,10 +94,6 @@ function OnePlace({ id }: { id: string }) {
       {say("Add another doctor", "మరో డాక్టర్‌ను చేర్చండి", "ಇನ್ನೊಬ್ಬ ವೈದ್ಯರನ್ನು ಸೇರಿಸಿ")}</button></p>}
   </>;
 
-  const time = (i: number, k: "opens" | "closes" | "opens2" | "closes2", label: string, required: boolean) => <div className="field" style={{ flex: "1 1 130px", margin: 0 }}>
-    <label htmlFor={`st-${k}-${i}`}>{label}</label>
-    <input id={`st-${k}-${i}`} type="time" className="input" required={required} value={blocks[i][k]} onChange={(e) => change(i, { [k]: e.target.value })} /></div>;
-
   return <form className="form" onSubmit={send}>
     <h1 style={{ marginBottom: 4 }}>{name}</h1>
     {p.locality && <p className="muted" style={{ marginTop: 0 }}>{p.locality}</p>}
@@ -123,24 +108,7 @@ function OnePlace({ id }: { id: string }) {
       <div className="field"><label htmlFor="st-q">{say("Qualification (optional), e.g. MBBS, MD", "అర్హత (ఐచ్ఛికం), ఉదా. MBBS, MD", "ಅರ್ಹತೆ (ಐಚ್ಛಿಕ), ಉದಾ. MBBS, MD")}</label>
         <input id="st-q" className="input" maxLength={160} value={f.qualification} onChange={set("qualification")} /></div>
     </>}
-    {blocks.map((b, i) => <fieldset key={i} className="panel" style={{ margin: "0 0 12px", padding: 16, border: "1px solid var(--line)" }}>
-      <legend style={{ fontWeight: 700, padding: "0 6px" }}>{i === 0 ? say("Timings", "సమయాలు", "ಸಮಯ") : say("Other days", "వేరే రోజులు", "ಬೇರೆ ದಿನಗಳು")}</legend>
-      <div className="chips" role="group" aria-label={say("Days", "రోజులు", "ದಿನಗಳು")} style={{ marginBottom: 12 }}>{DAYS.map((d, n) => {
-        const on = b.days.includes(n);
-        return <button key={n} type="button" className={`chip${on ? " chip-on" : ""}`} aria-pressed={on}
-          onClick={() => change(i, { days: on ? b.days.filter((x) => x !== n) : [...b.days, n].sort() })}>{say(...d)}</button>;
-      })}</div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        {time(i, "opens", say("Opens", "తెరిచే సమయం", "ತೆರೆಯುವ ಸಮಯ"), true)}{time(i, "closes", say("Closes", "మూసే సమయం", "ಮುಚ್ಚುವ ಸಮಯ"), true)}</div>
-      <p className="small muted" style={{ margin: "12px 0 4px" }}>{say("Opens again later the same day? (optional)", "అదే రోజు మళ్లీ తెరుస్తారా? (ఐచ్ఛికం)", "ಅದೇ ದಿನ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆಯೇ? (ಐಚ್ಛಿಕ)")}</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        {time(i, "opens2", say("Opens again", "మళ్లీ తెరిచే సమయం", "ಮತ್ತೆ ತೆರೆಯುವ ಸಮಯ"), false)}{time(i, "closes2", say("Closes again", "మళ్లీ మూసే సమయం", "ಮತ್ತೆ ಮುಚ್ಚುವ ಸಮಯ"), false)}</div>
-      {i > 0 && <p style={{ margin: "12px 0 0" }}><button type="button" className="linkish small" onClick={() => setBlocks((now) => now.filter((_, n) => n !== i))}>{say("Remove these days", "ఈ రోజులు తీసేయండి", "ಈ ದಿನಗಳನ್ನು ತೆಗೆದುಹಾಕಿ")}</button></p>}
-    </fieldset>)}
-    {blocks.length < 4 && <p style={{ marginTop: 0 }}><button type="button" className="btn btn-quiet btn-small" onClick={() => {
-      // the days not ticked above; when all are, the person unticks the ones that differ
-      setBlocks((now) => [...now, block(EVERY.filter((d) => !now.some((b) => b.days.includes(d))))]);
-    }}>+ {say("Different times on some days", "కొన్ని రోజుల్లో వేరే సమయాలు", "ಕೆಲವು ದಿನ ಬೇರೆ ಸಮಯ")}</button></p>}
+    <HoursBlocks id="st" blocks={blocks} onChange={setBlocks} />
     <div className="field"><label htmlFor="st-note">{clinic ? say("Anything patients should know (optional)", "రోగులకు తెలియాల్సింది (ఐచ్ఛికం)", "ರೋಗಿಗಳಿಗೆ ತಿಳಿಯಬೇಕಾದದ್ದು (ಐಚ್ಛಿಕ)")
       : say("Anything visitors should know (optional), e.g. festival days", "వచ్చేవారికి తెలియాల్సింది (ఐచ్ఛికం), ఉదా. పండుగ రోజులు", "ಬರುವವರಿಗೆ ತಿಳಿಯಬೇಕಾದದ್ದು (ಐಚ್ಛಿಕ), ಉದಾ. ಹಬ್ಬದ ದಿನಗಳು")}</label>
       <textarea id="st-note" className="input" rows={2} maxLength={300} value={f.note} onChange={set("note")} /></div>

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -15,6 +15,7 @@ from .. import services as svc
 from ..db import get_db
 from ..models import Place, ShopItem, StockAlert
 from ..ratelimit import limit
+from ..stock_alerts import tell_alerts_on
 from .push import EndpointIn, Keys
 from .owner import _place_for_key
 from .stock import _mine, _pilot, price_now, status_of
@@ -64,7 +65,7 @@ def _of_shop(p: Place, endpoint: str):
 
 
 @router.post("/owner/stock/alerts", status_code=204)
-def shop_on(data: PhoneIn, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+def shop_on(data: PhoneIn, later: BackgroundTasks, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
     p = _alert_shop(x_owner_key, db)
     # Phones set with an older owner link no longer get anything, so they don't hold a place either.
     db.execute(delete(StockAlert).where(StockAlert.kind == "shop", StockAlert.place_id == p.id,
@@ -72,6 +73,7 @@ def shop_on(data: PhoneIn, x_owner_key: str | None = Header(default=None), db: S
     if _count(db, StockAlert.kind == "shop", StockAlert.place_id == p.id) >= MAX_PHONES_PER_SHOP:
         raise HTTPException(409, f"{MAX_PHONES_PER_SHOP} phones already get this shop's alerts. Turn one off first.")
     _add(db, data, "shop", p.id, owner_key_hash=p.owner_key_hash)
+    later.add_task(tell_alerts_on, p.id, data.endpoint)
 
 
 @router.post("/owner/stock/alerts/status")
