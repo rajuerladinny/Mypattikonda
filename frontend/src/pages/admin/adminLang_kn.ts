@@ -385,4 +385,6 @@ export const KN: Record<string, string> = {
   "No shop has an owner yet. Start in Invite owners.": "ಇನ್ನೂ ಯಾವ ಅಂಗಡಿಗೂ ಮಾಲೀಕರಿಲ್ಲ. ಆಹ್ವಾನಗಳಿಂದ ಪ್ರಾರಂಭಿಸಿ.",
   "The price question shows a total only: owners were told we don't see who said what.": "ಬೆಲೆ ಪ್ರಶ್ನೆಗೆ ಒಟ್ಟು ಲೆಕ್ಕ ಮಾತ್ರ: ಯಾರು ಏನು ಹೇಳಿದರು ಎಂದು ನಮಗೆ ಕಾಣುವುದಿಲ್ಲ ಎಂದು ಮಾಲೀಕರಿಗೆ ಹೇಳಿದ್ದೇವೆ.",
   "Lost the link? Make a new one": "ಲಿಂಕ್ ಕಳೆದುಹೋಯಿತೇ? ಹೊಸದು ಮಾಡಿ",
+  "Where to look for real dates": "ನಿಜವಾದ ದಿನಾಂಕಗಳನ್ನು ಎಲ್ಲಿ ನೋಡಬೇಕು", "Add only dates the organiser has announced.": "ಆಯೋಜಕರು ಪ್ರಕಟಿಸಿದ ದಿನಾಂಕಗಳನ್ನು ಮಾತ್ರ ಸೇರಿಸಿ.",
+  "Organiser's page (link, optional)": "ಆಯೋಜಕರ ಪುಟ (ಲಿಂಕ್, ಐಚ್ಛಿಕ)", "Organiser's page": "ಆಯೋಜಕರ ಪುಟ", "Same dates there? Then publish.": "ಅಲ್ಲಿ ಅದೇ ದಿನಾಂಕಗಳಿವೆಯೇ? ಹಾಗಾದರೆ ಪ್ರಕಟಿಸಿ.",
 };

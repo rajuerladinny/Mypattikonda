@@ -13,21 +13,25 @@ const TZ = "Asia/Kolkata";
 const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
 
 export function EventRow({ e }: { e: EventOccurrence }) {
-  const { t, pick, lang } = useLang();
+  const { t, pick, lang, locale } = useLang();
   const time = e.all_day ? t("evt.allDay")
     : formatTime(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(e.starts_at)), lang);
+  const last = !e.weekly && e.ends_at && dayKey(e.ends_at) > dayKey(e.starts_at) ? e.ends_at : null;
+  const day = (iso: string) => new Intl.DateTimeFormat(locale, { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).format(new Date(iso));
   return (
     <li className="event-row">
       <div className="event-time">{time}</div>
       <div>
         <p className="notice-kind">{t(`evt.k.${e.kind}` as Key)}{e.weekly && <> · {t("evt.weekly")}</>} <TownChip town={e.area} /></p>
         <strong>{pick(e.title_en, e.title_te)}</strong>
+        {last && <p className="small" style={{ margin: "2px 0 0" }}>🗓️ {day(e.starts_at)} – {day(last)}</p>}
         {(e.venue || e.place_path) && (
           <p className="small muted" style={{ margin: "2px 0 0" }}>
             📍 {e.place_path ? <Link to={e.place_path}>{e.venue ?? e.place_slug}</Link> : e.venue}
           </p>
         )}
         {pick(e.description_en ?? "", e.description_te) && <p style={{ margin: "4px 0 0" }}>{pick(e.description_en ?? "", e.description_te)}</p>}
+        {e.source_url && <p className="small" style={{ margin: "4px 0 0" }}><a href={e.source_url} target="_blank" rel="noopener noreferrer">{lang === "te" ? "నిర్వాహకుల పేజీ" : lang === "kn" ? "ಆಯೋಜಕರ ಪುಟ" : "Organiser’s page"} ↗</a></p>}
         <div className="post-actions"><ShareButton text={`🎉 ${pick(e.title_en, e.title_te)} · ${time}${e.venue ? ` · ${e.venue}` : ""}`} path="/events" />
           <StoryButton small file={`event-${e.id}-${dayKey(e.starts_at)}`} make={() => ({
             eyebrow: `🎉 ${t(`evt.k.${e.kind}` as Key)}`, title: pick(e.title_en, e.title_te),
@@ -46,7 +50,8 @@ export function Events() {
   const today = dayKey(new Date().toISOString());
   const tomorrow = dayKey(new Date(Date.now() + 86_400_000).toISOString());
   const groups = new Map<string, EventOccurrence[]>();
-  q.data?.forEach((e) => groups.set(dayKey(e.starts_at), [...(groups.get(dayKey(e.starts_at)) ?? []), e]));
+  // One that began earlier and is still on belongs to today, not to a day gone by.
+  q.data?.forEach((e) => { const d = dayKey(e.starts_at) < today ? today : dayKey(e.starts_at); groups.set(d, [...(groups.get(d) ?? []), e]); });
   const label = (d: string) => d === today ? t("evt.today") : d === tomorrow ? t("evt.tomorrow")
     : new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(new Date(`${d}T12:00:00+05:30`));
   return (

@@ -109,7 +109,8 @@ def expand_events(events: list[Event], start: datetime, days: int) -> list[x.Eve
         area = ({"slug": e.town.slug, "name_en": e.town.name_en, "name_te": e.town.name_te}
                 if e.town is not None and e.town.status == "published" else None)
         base = dict(id=e.id, kind=e.kind, title_en=e.title_en, title_te=e.title_te, description_en=e.description_en,
-                    description_te=e.description_te, venue=e.venue, all_day=e.all_day, area=area, **place)
+                    description_te=e.description_te, venue=e.venue, all_day=e.all_day, area=area,
+                    source_url=e.source if (e.source or "").startswith("https://") else None, **place)
         if e.weekly_weekday is None:
             finish = e.ends_at or e.starts_at + (timedelta(days=1) if e.all_day else timedelta(hours=3))
             if finish >= start and e.starts_at <= end:

@@ -191,7 +191,7 @@ export type EventKind = "festival" | "school" | "market" | "sports" | "community
 export interface EventOccurrence {
   id: number; kind: EventKind; title_en: string; title_te: string | null; description_en: string | null; description_te: string | null;
   venue: string | null; place_slug: string | null; place_path: string | null; starts_at: string; ends_at: string | null; all_day: boolean; weekly: boolean;
-  area?: AreaRef | null;
+  area?: AreaRef | null; source_url?: string | null;
 }
 export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null; boosted_until?: string | null }
 

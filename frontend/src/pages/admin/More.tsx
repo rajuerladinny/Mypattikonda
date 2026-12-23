@@ -129,18 +129,22 @@ export function NoticesAdmin({ townEditor = false }: { townEditor?: boolean }) {
 
 /* ---------------- events ---------------- */
 
-interface AdminEvent { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; venue: string | null; starts_at: string; ends_at: string | null; weekly_weekday: number | null; status: string }
+interface AdminEvent { town_slug?: string | null; id: number; kind: string; title_en: string; title_te: string | null; venue: string | null; starts_at: string; ends_at: string | null; weekly_weekday: number | null; description_en: string | null; description_te: string | null; source: string | null; status: string }
+/* Where festival and event dates are announced, for editors to look in. */
+const LOOK: [string, string][] = [["Mantralayam", "https://srsmatha.org/latestnews.php"], ["Srisailam", "https://www.srisailadevasthanam.org/"],
+  ["Ministry of Tourism", "https://utsav.gov.in/event-calenders"], ["Kurnool", "https://kurnool.ap.gov.in/"], ["Nandyal", "https://nandyal.ap.gov.in/events/"],
+  ["Anantapur", "https://ananthapuramu.ap.gov.in/"], ["BLR Hubba", "https://blrhubba.in/"]];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export function EventsAdmin({ townEditor = false }: { townEditor?: boolean }) {
   const q = useQuery({ queryKey: ["admin-events"], queryFn: () => request<AdminEvent[]>("/admin/events", auth) });
   const act = useAct([["admin-events"], ["events"]]);
-  const blank = { kind: "festival", title_en: "", title_te: "", description_en: "", description_te: "", venue: "", place_slug: "", starts_at: "", ends_at: "", all_day: false, weekly: "", town_slug: "" };
+  const blank = { kind: "festival", title_en: "", title_te: "", description_en: "", description_te: "", venue: "", place_slug: "", starts_at: "", ends_at: "", all_day: false, weekly: "", town_slug: "", source: "" };
   const [f, setF] = useState(blank);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const body = { kind: f.kind, title_en: f.title_en, title_te: f.title_te || null, description_en: f.description_en || null,
+    const body = { source: f.source || null, kind: f.kind, title_en: f.title_en, title_te: f.title_te || null, description_en: f.description_en || null,
       description_te: f.description_te || null, venue: f.venue || null, place_slug: f.place_slug || null, all_day: f.all_day,
       starts_at: fromLocalInput(f.starts_at), ends_at: fromLocalInput(f.ends_at), weekly_weekday: f.weekly === "" ? null : Number(f.weekly), town_slug: f.town_slug || null };
     act.mutate(() => request("/admin/events", { ...auth, body }), { onSuccess: () => setF(blank) });
@@ -148,6 +152,7 @@ export function EventsAdmin({ townEditor = false }: { townEditor?: boolean }) {
   return (
     <>
       <p className="muted">For a weekly event such as the market day, choose the weekday; "Starts" sets the first date and time, and "Ends" (optional) stops the series.</p>
+      <p className="small muted">{ta("Where to look for real dates")}: {LOOK.map(([n, u], i) => <span key={u}>{i > 0 && " · "}<a href={u} target="_blank" rel="noopener noreferrer">{n} ↗</a></span>)}. {ta("Add only dates the organiser has announced.")}</p>
       <form className="panel form" style={{ maxWidth: "none", marginBottom: 16 }} onSubmit={submit}>
         <div className="btn-row">
           <div className="field"><label htmlFor="ev-kind">{ta("Type")}</label><select id="ev-kind" value={f.kind} onChange={set("kind")}>{["festival", "school", "market", "sports", "community", "other"].map((k) => <option key={k}>{k}</option>)}</select></div>
@@ -165,12 +170,15 @@ export function EventsAdmin({ townEditor = false }: { townEditor?: boolean }) {
         </div>
         <div className="field"><label htmlFor="ev-den">{ta("Description (English)")}</label><textarea id="ev-den" value={f.description_en} onChange={set("description_en")} style={{ minHeight: 72 }} /></div>
         <div className="field"><label htmlFor="ev-dte">{ta("Description (Telugu)")}</label><textarea id="ev-dte" lang="te" value={f.description_te} onChange={set("description_te")} style={{ minHeight: 72 }} /></div>
+        <div className="field"><label htmlFor="ev-src">{ta("Organiser's page (link, optional)")}</label><input id="ev-src" className="input" type="url" value={f.source} onChange={set("source")} placeholder="https://" /></div>
         <div><button className="btn">{ta("Add event (draft)")}</button></div>
       </form>
       <ErrorLine error={act.error} />
       <table className="admin-table"><thead><tr><th>{ta("Event")}</th><th>{ta("When")}</th><th>{ta("Status")}</th><th /></tr></thead>
         <tbody>{q.data?.map((e) => (
-          <tr key={e.id}><td>{e.kind}: <strong>{e.title_en}</strong>{e.town_slug && <span className="tag" style={{ marginLeft: 6 }}>📍 {e.town_slug}</span>}{e.venue && <div className="small muted">{e.venue}</div>}</td>
+          <tr key={e.id}><td>{e.kind}: <strong>{e.title_en}</strong>{e.town_slug && <span className="tag" style={{ marginLeft: 6 }}>📍 {e.town_slug}</span>}{e.title_te && <div>{e.title_te}</div>}{e.venue && <div className="small muted">{e.venue}</div>}
+            {e.status === "draft" && e.description_en && <div className="small muted">{e.description_en}</div>}{e.status === "draft" && e.description_te && <div className="small muted">{e.description_te}</div>}
+            {e.source?.startsWith("https://") && <div className="small"><a href={e.source} target="_blank" rel="noopener noreferrer">{ta("Organiser's page")} ↗</a>{e.status === "draft" && <> · {ta("Same dates there? Then publish.")}</>}</div>}</td>
             <td className="small">{e.weekly_weekday != null ? `Every ${DAYS[e.weekly_weekday]} from ` : ""}{fmt(e.starts_at)}{e.ends_at && <> → {fmt(e.ends_at)}</>}</td>
             <td>{e.status}</td><td><StatusButton path={`/admin/events/${e.id}`} status={e.status} onAct={(fn) => act.mutate(fn)} /></td></tr>
         ))}</tbody></table>

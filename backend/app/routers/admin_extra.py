@@ -440,6 +440,7 @@ def notice_status(nid: int, value: str, background: BackgroundTasks, user: Admin
 def _event_admin(e: Event) -> x.EventAdminOut:
     return x.EventAdminOut(id=e.id, kind=e.kind, title_en=e.title_en, title_te=e.title_te, venue=e.venue,
                            starts_at=e.starts_at, ends_at=e.ends_at, weekly_weekday=e.weekly_weekday, status=e.status,
+                           all_day=e.all_day, description_en=e.description_en, description_te=e.description_te, source=e.source,
                            town_slug=e.town.slug if e.town else None)
 
 
