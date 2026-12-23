@@ -31,7 +31,7 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOWNS = ("pattikonda", "adoni", "guntakal", "gooty", "kurnool", "anantapur", "vijayawada")
+TOWNS = ("pattikonda", "adoni", "guntakal", "gooty", "kurnool", "anantapur", "vijayawada", "visakhapatnam")
 SAME_M = 500
 
 # Overture lists the areas these firms serve as if each were a shop.

@@ -131,7 +131,8 @@ def named(locs: list[dict], town: str, lang: str = "te") -> list[dict]:
     names = json.loads(path.read_text(encoding="utf-8")).get(town, {}).get("names", {}) if path.exists() else {}
     for r in locs:
         if te := r.get(f"name_{lang}"):
-            r[f"name_{lang}"] = re.sub("(?<=[\u0c00-\u0c7f])\u0c66", "\u0c02", te)  # a zero typed for the round m sign
+            te = re.sub("(?<=[\u0c00-\u0c65])\u0c66", "\u0c02", te)  # a zero typed for the round m sign
+            r[f"name_{lang}"] = te.translate({0x0C66 + i: str(i) for i in range(10)})  # Sector 10, not in Telugu digits
         elif r["name"] in names:
             r[f"name_{lang}"] = names[r["name"]]
     return locs

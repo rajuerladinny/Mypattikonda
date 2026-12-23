@@ -45,5 +45,5 @@ def test_an_area_entered_twice_keeps_the_pin_that_has_its_local_name():
     for order in (rows, rows[::-1]):
         (one,) = city_import.picker(order, here, 9000)
         assert one["name_te"] == "ఆటోనగర్" and one["lat"] == 16.5
-    named = city_import.named([{"name": "Gunadala"}, {"name": "Yerrupalem", "name_te": "యర్రబాలె౦"}, {"name": "Elsewhere"}], "vijayawada")
-    assert [r.get("name_te") for r in named] == ["గుణదల", "యర్రబాలెం", None]
+    named = city_import.named([{"name": "Gunadala"}, {"name": "Yerrupalem", "name_te": "యర్రబాలె౦"}, {"name": "Elsewhere"}, {"name": "Sector 10", "name_te": "సెక్టార్ ౧౦"}], "vijayawada")
+    assert [r.get("name_te") for r in named] == ["గుణదల", "యర్రబాలెం", None, "సెక్టార్ 10"]
