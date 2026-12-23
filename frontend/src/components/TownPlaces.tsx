@@ -33,9 +33,14 @@ export function TownKinds({ kinds, selected, onPick }: { kinds: Kinds; selected:
   const counts = useCitySummary(chosen, RADIUS_KM).data?.counts ?? {};
   const row = useRef<HTMLDivElement>(null);
   const picked = selected.length === 1 ? selected[0] : "", ready = !!counts[picked];
+  const opened = useRef(!!picked); // the address asked for one kind, not a tap here
   useEffect(() => { // opened by a link to one kind: its button may be past the edge of the row
     const box = row.current, on = box?.querySelector<HTMLElement>("[aria-pressed=true]");
-    if (picked && box && on) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - 16;
+    if (!picked || !box || !on) return;
+    box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - 16;
+    // The page's own entries can push the whole list below the screen: go to it, once, and never after a tap on a button.
+    if (opened.current && ready && box.getBoundingClientRect().top > window.innerHeight * 0.8) (box.closest("section") ?? box).scrollIntoView({ block: "start" });
+    if (ready) opened.current = false;
   }, [picked, ready]);
   const here = kinds.filter(([c]) => counts[c] || selected.includes(c));
   if (here.length < 2) return null;
@@ -81,7 +86,7 @@ export function TownPlaces({ more, children }: { more: boolean; children: (start
   const t = makeTr(lang);
   const { chosen, picking, picker, line, cancel } = useCityStart(true);
   if (!chosen) return null;
-  return <section className="mt-6" aria-labelledby="town-places-title" data-testid="town-places">
+  return <section className="mt-6 scroll-mt-24" aria-labelledby="town-places-title" data-testid="town-places">
     <h2 id="town-places-title" className="m-0 mb-2">{more
       ? t(`More on the map in ${town.name_en}`, "", `${town.name_te}: మ్యాప్‌లో ఉన్న మరిన్ని`)
       : t(`On the map in ${town.name_en}`, "", `${town.name_te}: మ్యాప్‌లో ఉన్నవి`)}</h2>
