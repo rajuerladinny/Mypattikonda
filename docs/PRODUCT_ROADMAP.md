@@ -160,8 +160,8 @@ Exit when every open town's main pages have been read by Google and none are ref
 
 - [x] **Part 1** Emergency numbers in every town.
 - [ ] **Part 2** Holidays for 2027, Andhra Pradesh and Karnataka, from the official orders, as drafts for the owner to compare and publish (waiting for the two PDFs).
-- [ ] **Part 3** Last dates for exams, scholarships and schemes, from official pages, as drafts (in review; the owner checks and publishes each).
+- [x] **Part 3** Last dates for exams, scholarships and schemes, from official pages, as drafts (released, PR #335; the owner checks and publishes each).
 - [ ] **Part 4** Trains, only from a current official timetable.
-- [ ] **Part 5** Keep pages that are still empty out of the menus.
+- [ ] **Part 5** Keep pages that are still empty out of the menus (in review).
 
 Exit when no menu link in an open town leads to an empty page.

@@ -351,7 +351,7 @@ textarea { min-height: 140px; resize: vertical; }
   .mana-tile-icon { font-size: 1.875rem; }
   .mana-tile-label { font-size: 0.8125rem; }
 
-  .mana-groups { grid-template-columns: repeat(4, auto) 1fr; justify-content: start; column-gap: 6px; padding: 8px; border-radius: 24px; }
+  .mana-groups { grid-template-columns: repeat(5, auto) 1fr; justify-content: start; column-gap: 6px; padding: 8px; border-radius: 24px; }
   .mana-group { display: contents; }
   .mana-group + .mana-group { border-top: 0; }
   .mana-group-head { grid-row: 1; }

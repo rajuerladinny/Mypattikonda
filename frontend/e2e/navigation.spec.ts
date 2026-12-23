@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await freshStart(page); });
 test("links, back and forward", async ({ page }) => {
   const w = watchErrors(page);
   await page.goto("/");
-  for (const href of ["/market-prices", "/stories", "/local-news"]) {
+  for (const href of ["/weather", "/stories", "/guides"]) {
     // Click through the page's own link handling (some home links sit under a fold-out group).
     await page.locator(`a[href="${href}"]`).first().evaluate((a: HTMLElement) => a.click());
     await expect(page).toHaveURL(new RegExp(`${href}$`));
@@ -16,7 +16,7 @@ test("links, back and forward", async ({ page }) => {
   await page.goBack();
   await expect(page).toHaveURL(/\/stories$/);
   await page.goForward();
-  await expect(page).toHaveURL(/\/local-news$/);
+  await expect(page).toHaveURL(/\/guides$/);
   w.check();
 });
 

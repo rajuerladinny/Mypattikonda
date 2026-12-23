@@ -14,8 +14,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import locations, usage
+from .. import locations, page_facts, usage
 from .. import services as svc
+from ..area_places import section_counts
 from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
@@ -55,17 +56,19 @@ def sections(db: Session = Depends(get_db)):
     count = lambda q: db.scalar(q) or 0  # noqa: E731
     news = dict(db.execute(select(NewsItem.section, func.count()).join(NewsItem.feed).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
                            .group_by(NewsItem.section)).all())
+    area = section_counts(db)  # Kodigehalli's list fills Bengaluru's Education and Doctors pages
     return {
+        **{page.replace("-", "_"): int(has) for page, has in page_facts.filled(db).items()},
         "shops": _places(db, group="shops"),
         "gold": count(select(func.count()).select_from(MetalRate).where(MetalRate.day >= today - timedelta(days=2))),
         "property": count(select(func.count()).select_from(Property).where(
             Property.status == "published", Property.expires_on >= today, Property.resolved_at.is_(None))),
         "temples": _places(db, category="pattikonda-temples") + count(select(func.count()).select_from(TripPlan).where(TripPlan.status == "published")),
         "visit": _places(db, group="visit"),
-        "education": _places(db, group="education"),
+        "education": _places(db, group="education") + area.get("education", 0),
         "cinemas": _places(db, group="movies"),
         "services": _places(db, group="services"),
-        "doctors": count(select(func.count()).select_from(Doctor).where(Doctor.status == "published")),
+        "doctors": count(select(func.count()).select_from(Doctor).where(Doctor.status == "published")) + area.get("doctors", 0),
         "buses": count(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")),
         "bus_times": count(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")),
         "events": count(select(func.count()).select_from(Event).where(Event.status == "published")),

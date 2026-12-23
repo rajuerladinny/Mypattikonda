@@ -41,6 +41,15 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Empty pages leave the menus · 23 December 2026
+
+- M18, part 5. In review. The footer listed every page in every town, so in Kurnool most of its links led to an empty page.
+- The menus, home shortcuts, quick tiles and footer now leave out a page while the town has nothing on it. The link comes back by itself with the first published entry. Every page still opens from a link or a search.
+- Pages people can post on (questions, lost and found, property, jobs, events, bus times, local issues, wishes) move to "Be the first to post" in the footer while empty. "Missing person" and "Blood donors" always stay in place.
+- The menus and the sitemap use one check (page_facts.filled), so they cannot disagree.
+- Two pages with content were missing from menus: Bengaluru's Doctors (Kodigehalli's list) and Buses (trip planner). Both are back. "All areas", the full map list of a town, is now in the footer.
+- [ ] Native speakers: check "మొదట మీరే రాయండి", "ಮೊದಲು ನೀವೇ ಬರೆಯಿರಿ" and "ದೇವಾಲಯಗಳು" with the town's name.
+
 ## Last dates from official pages · 23 December 2026
 
 - M18, part 3. The Last dates page was empty in every town. Nine current last dates, each read on its official page, are added once as drafts (last_dates.py): late income tax return, five scholarships on the National Scholarship Portal, CUET (PG), JEE (Main) second session and APRCET.
