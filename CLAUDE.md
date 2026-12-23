@@ -34,3 +34,7 @@ Bengaluru pilot: Kodigehalli, measured from Sowmya Sankalp (13.004874, 77.730565
 - API calls need the header `X-Location: bengaluru`, or town data comes back empty.
 - GitHub: only `gh api` REST works (no `gh pr`). Don't use `npx` downloads (`npx --no-install` is fine).
 - Never run two pytest runs at once (shared test DB).
+
+## Shared instructions
+
+@AGENTS.md
