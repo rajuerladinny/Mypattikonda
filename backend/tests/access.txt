@@ -306,6 +306,8 @@ GET /api/admin/stock-pilot  editor
 PUT /api/admin/studio  admin
 GET /api/admin/submissions  editor
 PATCH /api/admin/submissions/{reference}  editor
+GET /api/admin/timing-reports  editor
+POST /api/admin/timing-reports/{rid}  editor
 POST /api/admin/tirumala/checked  admin
 GET /api/admin/today  editor
 GET /api/admin/tournaments  editor
@@ -499,6 +501,7 @@ POST /api/report  public
 POST /api/reservations/{ref}  public
 POST /api/reservations/{ref}/alerts  public
 POST /api/reservations/{ref}/cancel  public
+POST /api/send-timings/{pid}  public
 POST /api/share  public
 POST /api/societies/join  public
 POST /api/societies/{sid}/join-space  public

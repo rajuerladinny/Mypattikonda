@@ -11,6 +11,8 @@ import { useTitle } from "../util";
 import { EventRow } from "./Events";
 import { TripCard, VisitCard } from "./Visit";
 
+const OWN = ["pattikonda-temples", "places-of-worship"]; // places with a page of their own
+
 export function Temples() {
   const { t, lang, pick } = useLang();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
@@ -20,8 +22,8 @@ export function Temples() {
   useTitle(title);
   const [params, setParams] = useSearchParams();
   const openNow = params.get("open") === "1";
-  const temples = useQuery({ queryKey: ["places", { category: ["pattikonda-temples"], openNow }],
-    queryFn: () => api.places({ category: ["pattikonda-temples"], limit: 100, open_now: openNow ? "true" : undefined }) });
+  const temples = useQuery({ queryKey: ["places", { category: OWN, openNow }],
+    queryFn: () => api.places({ category: OWN, limit: 100, open_now: openNow ? "true" : undefined }) });
   const own = temples.data?.items ?? [];
   const events = useQuery({ queryKey: ["events", 60], queryFn: () => api.events(60) });
   const nearby = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
@@ -73,6 +75,8 @@ export function Temples() {
       )}
       <p><Link to="/events/submit">{t("evs.title")}</Link></p>
       <AdSlot placement="visit" />
+      <p><Link to="/send-timings">{say("Do you run a temple, church or mosque here? Send its timings", "ఇక్కడ గుడి, చర్చి లేదా మసీదు నిర్వహిస్తున్నారా? సమయాలు పంపండి",
+        "ಇಲ್ಲಿ ದೇವಾಲಯ, ಚರ್ಚ್ ಅಥವಾ ಮಸೀದಿ ನಡೆಸುತ್ತೀರಾ? ಸಮಯ ಕಳುಹಿಸಿ")}</Link></p>
       <p><Link to="/contact?type=correction">{t("tmp.suggest")}</Link></p>
     </div>
   );

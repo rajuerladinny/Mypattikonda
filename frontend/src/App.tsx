@@ -256,6 +256,8 @@ export function App() {
           <Route path="/towns" element={<P.Towns />} />
           <Route path="/towns/:slug" element={<P.TownPage />} />
           <Route path="/owner" element={<P.OwnerPortal />} />
+          <Route path="/send-timings" element={<P.SendTimings />} />
+          <Route path="/send-timings/:id" element={<P.SendTimings />} />
           <Route path="/your-shop/:id" element={<P.YourShop />} />
           <Route path="/owner/card" element={<P.OwnerCard />} />
           <Route path="/admin" element={<P.Admin />} />

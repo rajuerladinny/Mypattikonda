@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .models import SPECIALTIES
+
 Status = Literal["draft", "published", "archived"]
 
 
@@ -302,8 +304,7 @@ class ActivityOut(BaseModel):
 
 # ---------- doctors ----------
 
-Specialty = Literal["general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin",
-                    "cardiology", "surgery", "psychiatry", "ayush"]
+Specialty = Literal[SPECIALTIES]  # type: ignore[valid-type]
 
 
 class DoctorIn(BaseModel):

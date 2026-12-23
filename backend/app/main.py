@@ -33,6 +33,7 @@ from .routers import pilot_field as pilot_field_routes
 from .routers import feedback as feedback_routes
 from .routers import push as push_routes
 from .routers import autofill as autofill_routes
+from .routers import send_timings as send_timings_routes
 from .routers import journeys as journeys_routes
 from .routers import positions as positions_routes
 from .routers import retail_quotes, collective
@@ -148,6 +149,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+app.include_router(send_timings_routes.router)
 app.include_router(autofill_routes.router)  # before public: /api/buses/tips is not a route slug
 app.include_router(journeys_routes.router)
 app.include_router(positions_routes.router)

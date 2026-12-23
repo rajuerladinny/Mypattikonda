@@ -94,7 +94,9 @@ export function Doctors() {
           </>}
         </section>
       )}
-      <p style={{ marginTop: 24 }}><Link to="/contact?type=correction">{t("doc.suggest")}</Link></p>
+      <p style={{ marginTop: 24 }}><Link to="/send-timings?kind=clinic">{kn ? "ನೀವು ವೈದ್ಯರೇ? ಕ್ಲಿನಿಕ್ ನಡೆಸುತ್ತೀರಾ? ಒಪಿಡಿ ಸಮಯ ಕಳುಹಿಸಿ"
+        : pick("Are you a doctor, or do you run a clinic? Send the OPD timings", "మీరు డాక్టరా? క్లినిక్ నడుపుతున్నారా? ఓపీడీ సమయాలు పంపండి")}</Link></p>
+      <p><Link to="/contact?type=correction">{t("doc.suggest")}</Link></p>
     </div>
   );
 }

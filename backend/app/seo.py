@@ -149,6 +149,9 @@ PAGES: dict[str, tuple[str, str, str, str]] = {
     "list-your-shop": ("List your shop on Pattikonda", "మీ దుకాణాన్ని చేర్చండి",
                        "A shop page you can share on WhatsApp, with hours, photos, call and directions buttons.",
                        "వాట్సాప్‌లో పంచుకోగల దుకాణ పేజీ."),
+    "send-timings": ("Send your temple's or clinic's timings", "మీ గుడి లేదా క్లినిక్ సమయాలు పంపండి",
+                     "For temples, churches, mosques and clinics in Pattikonda: send your opening times. Free. We call you before they are shown.",
+                     "పత్తికొండలోని గుడులు, చర్చిలు, మసీదులు, క్లినిక్‌ల కోసం: మీ సమయాలు పంపండి. ఉచితం. చూపించే ముందు మేము ఫోన్ చేస్తాం."),
     "delete-my-data": ("Delete my data", "నా వివరాలు తొలగించండి",
                        "Remove a post, turn off alerts, or ask us to delete everything kept under your phone number.",
                        "పోస్టు తీసేయండి, అలర్ట్స్ ఆపండి, లేదా మీ ఫోన్ నంబర్‌పై ఉన్నవన్నీ తొలగించమని అడగండి."),
@@ -323,7 +326,7 @@ ROUTES: dict[str, set[int]] = {
     "temples": {0, 1}, "visit": {0, 1, 2}, "emergency": {0}, "weather": {0}, "doctors": {0}, "events": {0, 1},
     "privacy": {0}, "delete-my-data": {0}, "services": {0}, "notices": {0}, "updates": {0}, "issues": {0, 1}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
-    "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1},
+    "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
@@ -398,6 +401,8 @@ GENERIC = {
 # Only pages listed here get a Kannada address (?lang=kn) in the sitemap; the rest stay English-only.
 # To be checked by a native speaker.
 KN_PAGES: dict[str, tuple[str, str]] = {
+    "send-timings": ("ನಿಮ್ಮ ದೇವಾಲಯ ಅಥವಾ ಕ್ಲಿನಿಕ್ ಸಮಯ ಕಳುಹಿಸಿ",
+                     "ದೇವಾಲಯ, ಚರ್ಚ್, ಮಸೀದಿ ಮತ್ತು ಕ್ಲಿನಿಕ್‌ಗಳಿಗಾಗಿ: ನಿಮ್ಮ ಸಮಯ ಕಳುಹಿಸಿ. ಉಚಿತ. ತೋರಿಸುವ ಮೊದಲು ನಾವು ಕರೆ ಮಾಡುತ್ತೇವೆ."),
     "delete-my-data": ("ನನ್ನ ಮಾಹಿತಿ ಅಳಿಸಿ",
                        "ಪೋಸ್ಟ್ ತೆಗೆದುಹಾಕಿ, ಎಚ್ಚರಿಕೆ ನಿಲ್ಲಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆಯ ಅಡಿಯಲ್ಲಿರುವ ಎಲ್ಲವನ್ನೂ ಅಳಿಸಲು ಕೇಳಿ."),
     "invite": ("ನೆರೆಹೊರೆಯವರನ್ನು ಮನ ಊರಿಗೆ ಆಹ್ವಾನಿಸಿ",
@@ -991,7 +996,7 @@ def build(path: str, db: Session, lang: str) -> Page:
     else:
         home = page_text("")
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
-    page.noindex = head in ("neighbourhood", "search", "admin", "owner", "your-shop", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin", "invite") or (head in ("list-your-shop", "issues") and rest > 0)
+    page.noindex = head in ("neighbourhood", "search", "admin", "owner", "your-shop", "send-timings", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin", "invite") or (head in ("list-your-shop", "issues") and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
     page.noindex = page.noindex or locations.here().status != "published"
     if lang == "kn" and (kt := kn_text(path)):
@@ -1054,7 +1059,7 @@ def build(path: str, db: Session, lang: str) -> Page:
             page.description = _price_sentence(p, lang) + " " + page.description
             page.body = f"<p><strong>{e(_price_sentence(p, lang))}</strong></p>"
     elif head in ("visit", "temples"):
-        places = _places(db, group="visit") if head == "visit" else _places(db, category="pattikonda-temples")
+        places = _places(db, group="visit") if head == "visit" else _places(db, category="pattikonda-temples") + _places(db, category="places-of-worship")
         page.body = _place_list(places, lang)
         if head == "visit":
             from .models import TripPlan

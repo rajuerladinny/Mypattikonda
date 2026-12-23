@@ -534,6 +534,7 @@ export function TravelForm({ slug, travel }: { slug: string; travel: TravelInfo 
         road_km: f.road_km ? Number(f.road_km) : null,
         timings_source: f.timings_source ? (() => { const [title, url] = f.timings_source.split("|").map((x) => x.trim()); return { title, url: url || null }; })() : null,
         timings_checked: f.timings_checked || null, timings_official: f.timings_official === "yes",
+        timings_told: !!tr.timings_told && f.timings_source.split("|")[0].trim() === tr.timings_source?.title,
         timings_note_en: f.timings_note_en || null, timings_note_te: f.timings_note_te || null,
         sources: lines(f.sources).map((l) => { const [title, url] = l.split("|").map((x) => x.trim()); return { title, url: url || null }; }),
       };
