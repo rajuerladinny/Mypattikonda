@@ -39,9 +39,14 @@
 
 ## Historical notes
 
+## Categories in one row in every town · 23 December 2026
+
+- On phones, the "Around you" categories on the home page of the towns and cities outside Bengaluru wrapped over many lines. They are now one row to swipe, as in Bengaluru and on the Shops page. Computers keep the wrapped rows.
+- Test: `hyderabad.spec.ts`.
+
 ## Vijayawada made ready to publish · 23 December 2026
 
-- M23, part 1. In review. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- M23, part 1. Released (#355). The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
 - **The list** was rebuilt with OpenStreetMap beside Overture: 4,097 → 6,878 places, now with petrol bunks, post offices, police stations, cinemas, stops and places of worship. Left out: firms that only visit homes (Urban Company), names that say nothing ("Shop"), banks merged into others, and 50 entries looked at by hand (`data/places/city/left-out.json`, with reasons). The same rules reach the six small towns at their next monthly refresh.
 - **Area names.** Fourteen well-known areas (Labbipet, Gunadala, Bhavanipuram, Governorpet…) take their Telugu name from the NTR district's Telugu website (`names-te.json`). Two pins of one area no longer lose the Telugu name. Area pages: 28 → 54. For 36 more areas, `docs/telugu-review/vijayawada.csv` has our suggestion only; it isn't on the site.
 - **Details** (`app/town_vijayawada.py`): PIN and STD codes, Collectorate, corporation, police commissioner's office, 12 police stations and a government hospital from ntr.ap.gov.in, and 214 bank branches from RBI's list. The 15 phone numbers are drafts until someone calls.
