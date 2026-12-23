@@ -53,6 +53,18 @@ def lookup_hash(value: str) -> str:
     return hmac.new(_key().encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
+def author_tag(kind: str, item_id: int, person: str | None) -> str:
+    """Which posts are by the same person, for "Hide this person's posts" on a reader's phone, without saying who.
+    `person` is a private value (a phone number, a keyed hash of the phone). None when the posts must not be tied together,
+    as with a story sent without a name: then the tag stands for that one post. "p" is a person, "o" one post."""
+    return "p" + lookup_hash(f"author:{kind}:{person}")[:20] if person else "o" + lookup_hash(f"post:{kind}:{item_id}")[:20]
+
+
+def public_phone_tag(phone: str) -> str:
+    """The same for posts that show their phone number: one tag for the board, jobs and property."""
+    return author_tag("phone", 0, normalise_phone(phone) or phone)
+
+
 def normalise_phone(phone: str) -> str:
     digits = re.sub(r"\D", "", phone)
     if len(digits) == 12 and digits.startswith("91"):

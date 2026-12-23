@@ -99,6 +99,13 @@ def test_done_review_and_rating(client, editor, db):
     assert prof["rating"] == 4.0 and prof["rating_count"] == 1 and prof["jobs_done"] == 1
     assert prof["reviews"][0] == {**prof["reviews"][0], "stars": 4, "review": "On time, fixed it.", "name": "Lakshmi"}
     assert "phone" not in prof["reviews"][0]
+    # A review can be reported; an editor takes it off, and the worker's stars stay.
+    review = prof["reviews"][0]
+    assert review["author"].startswith("p") and client.post("/api/report", json={"kind": "review", "id": review["id"], "reason": "wrong"}).status_code == 201
+    assert next(r for r in client.get("/api/admin/reports", headers=editor).json() if r["kind"] == "review")["title"] == "On time, fixed it."
+    assert client.post(f"/api/admin/reports/review/{review['id']}/remove", headers=editor).status_code == 200
+    after = client.get(f"/api/home-services/workers/{wid}").json()
+    assert after["reviews"] == [] and after["rating"] == 4.0
 
 
 def test_cancel_frees_slot_and_off_days(client, editor):

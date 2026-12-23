@@ -17,7 +17,7 @@ import { trackShare } from "../components/shareCount";
 
 type Kind = "birthday" | "wedding" | "anniversary" | "achievement" | "wish" | "condolence";
 interface Photo { src: string; width: number | null; height: number | null; variants: { width: number; height: number; url: string }[] }
-export interface Wish {
+export interface Wish { author?: string | null;
   id: number; kind: Kind; person_name: string; message: string; from_text: string | null; event_date: string | null;
   age: number | null; place: string | null; details: string | null; photo: Photo | null; lang: string; featured: boolean;
   published_at: string | null; expires_on: string;
@@ -187,7 +187,7 @@ export function WishPage() {
           <p><a className="btn btn-small" href={download ?? poster!} download={`wish-${w.id}.png`}>{pick("Download poster", "పోస్టర్ డౌన్‌లోడ్")}</a></p>
         </details>
       )}
-      <div className="post-actions"><ReportButton kind="wish" id={w.id} /></div>
+      <div className="post-actions"><ReportButton kind="wish" id={w.id} author={w.author} name={w.from_text} /></div>
       <p style={{ marginTop: 24 }}><Link className="btn btn-quiet" to="/wishes/post">{pick("Post your own wish", "మీ శుభాకాంక్ష పెట్టండి")}</Link></p>
     </div>
   );

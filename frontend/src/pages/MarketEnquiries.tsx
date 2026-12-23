@@ -1,3 +1,4 @@
+import { HidePerson } from "../components/PostingRules";
 import { MarketPickup, type Plan, type Decision } from "./MarketPickup";
 import { useRef, useState } from "react";
 import type { Market } from "./MemberMarket";
@@ -12,7 +13,7 @@ const questions={
 const replies={yes:["Yes","అవును","ಹೌದು"],no:["No","కాదు","ಇಲ್ಲ"]} satisfies Record<string,Words>;
 type Question=keyof typeof questions;
 export type Enquiry={
-  id:number;post:number;title:string;status:Market["status"];sent:boolean;
+  author?:string|null;id:number;post:number;title:string;status:Market["status"];sent:boolean;
   completed_at?:string|null;pickup?:Plan|null;question:Question;reply:keyof typeof replies|null;updated:string;
 };
 export type EnquiryAction=
@@ -91,6 +92,7 @@ export function EnquiryInbox({T,busy,act,rows,locale,error}:Props & {rows:Enquir
       {!r.completed_at && r.reply==="yes" && r.status!=="closed" && (r.pickup || !rows.some(x=>x.post===r.post && x.pickup)) &&
         <MarketPickup T={T} locale={locale} plan={r.pickup} sent={r.sent} busy={busy}
           send={data=>act({kind:"pickup",id:r.id,data})}/>}
+      {!r.sent && <HidePerson author={r.author}/>}
     </article>)}
   </details></>;
 }

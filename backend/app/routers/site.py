@@ -20,7 +20,7 @@ from ..area_places import SEO_AREA, section_counts
 from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (PlaceClaim, Property, TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+from ..models import (ContestEntry, Memory, ServiceBooking, SocietyPost, PlaceClaim, Property, TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, MetalRate, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       ShopPlanAsk, SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
@@ -185,11 +185,32 @@ def set_studio(data: StudioIn, db: Session = Depends(get_db)):
 
 # ---------- report a post ----------
 
-_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews, "question": Question, "answer": Answer, "property": Property, "notice": Notice}
+_TARGETS = {"board": Classified, "job": Job, "wish": Greeting, "news": LocalNews, "question": Question, "answer": Answer, "property": Property, "notice": Notice,
+            "memory": Memory, "contest": ContestEntry, "review": ServiceBooking, "member": SocietyPost}
+
+
+def _on_site(kind: str, t) -> bool:
+    if kind == "review":
+        return t.stars is not None and not t.review_hidden
+    if kind == "member":
+        return not t.removed
+    return t.status == ("approved" if kind == "contest" else "published")
+
+
+def _put(kind: str, t, up: bool, down: str) -> None:
+    """Show a post, or take it off the site: `down` is "draft" (an editor should look) or "archived" (taken down)."""
+    if kind == "review":
+        t.review_hidden = not up
+    elif kind == "member":
+        t.removed = not up
+    elif kind == "contest":
+        t.status = "approved" if up else "pending"
+    else:
+        t.status = "published" if up else down
 
 
 class ReportIn(BaseModel):
-    kind: str = Field(pattern=r"^(board|job|wish|news|question|answer|property|notice)$")
+    kind: str = Field(pattern=r"^(board|job|wish|news|question|answer|property|notice|memory|contest|review)$")
     id: int
     reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
     detail: str | None = Field(default=None, max_length=500)
@@ -199,9 +220,13 @@ class ReportIn(BaseModel):
 def report_post(data: ReportIn, request: Request, db: Session = Depends(get_db)):
     """Flag a board post or job. After 3 different people report it, it is hidden until an editor checks."""
     target = db.get(_TARGETS[data.kind], data.id)
-    if not target or target.status != "published":
+    if not target or not _on_site(data.kind, target):
         raise HTTPException(404, "That post isn't on the site.")
-    who = lookup_hash(f"report:{client_ip(request)}")
+    return take_report(db, target, data, lookup_hash(f"report:{client_ip(request)}"))
+
+
+def take_report(db: Session, target, data, who: str) -> dict:
+    """`who` is a keyed hash of the reporter: one report each."""
     db.add(ContentReport(target_kind=data.kind, target_id=data.id, reason=data.reason,
                          detail=(data.detail or "").strip() or None, reporter_hash=who))
     try:
@@ -213,7 +238,7 @@ def report_post(data: ReportIn, request: Request, db: Session = Depends(get_db))
         ContentReport.target_kind == data.kind, ContentReport.target_id == data.id, ContentReport.resolved.is_(False))) or 0
     hidden = n >= AUTO_HIDE_AFTER
     if hidden:
-        target.status = "draft"
+        _put(data.kind, target, False, "draft")
         if data.kind in ("board", "wish", "news", "property"):
             target.editor_note = f"Hidden automatically after {n} reports. Check it, then publish again or delete."
         db.commit()
@@ -230,10 +255,10 @@ def list_reports(db: Session = Depends(get_db)):
     out = []
     for kind, tid, n, last, reasons, details in rows:
         t = db.get(_TARGETS[kind], tid)
-        title = (t.person_name if kind == "wish" else t.body[:90] if kind == "answer" else t.title_en if kind == "notice" else t.title) if t else "(deleted)"
+        title = (t.person_name if kind == "wish" else t.body[:90] if kind in ("answer", "memory", "member") else (t.review or f"{t.stars} stars") if kind == "review" else (t.caption or t.name) if kind == "contest" else t.title_en if kind == "notice" else t.title) if t else "(deleted)"
         out.append({"kind": kind, "id": tid, "reports": n, "last_at": last, "reasons": sorted(set(reasons)),
                     "details": [d for d in details if d], "title": title,
-                    "status": t.status if t else None})
+                    "status": None if not t else ("published" if _on_site(kind, t) else "hidden") if kind in ("review", "member") else t.status})
     return out
 
 
@@ -243,6 +268,17 @@ def resolve_reports(kind: str, tid: int, db: Session = Depends(get_db)):
         r.resolved = True
     db.commit()
     return {"ok": True}
+
+
+@router.post("/admin/reports/{kind}/{tid}/{action}", dependencies=[Depends(require_editor)])
+def act_on_reported(kind: str, tid: int, action: Literal["publish", "remove"], db: Session = Depends(get_db)):
+    """Put a reported post back, or take it down. What is taken down is deleted for good later (retention_people.py)."""
+    target = db.get(_TARGETS[kind], tid) if kind in _TARGETS else None
+    if not target:
+        raise HTTPException(404, "That post is no longer here.")
+    _put(kind, target, action == "publish", "archived")
+    db.commit()
+    return resolve_reports(kind, tid, db)
 
 
 # ---------- browser errors ----------

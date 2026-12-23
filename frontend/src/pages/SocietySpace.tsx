@@ -1,3 +1,5 @@
+import { ReportButton } from "../components/Share";
+import { agreeFirst, seenByOthers, withoutHidden } from "../components/posting";
 import { CollectiveBuy } from "../components/CollectiveBuy";
 import { AskPrivately, EnquiryInbox, type Enquiry, type EnquiryAction } from "./MarketEnquiries";
 import { ListingCard, ListingFields, MarketFilters, emptyFilter, listingData, matchesMarket, type Market } from "./MemberMarket";
@@ -28,16 +30,17 @@ const KINDS: [string, string, T3][] = [
 ];
 const ASSOCIATION_ONLY = new Set(["announcement", "maintenance"]);
 
-interface Post { market?:Market|null; id: number; kind: string; body: string; created_at: string; by: string | null; mine: boolean; can_remove: boolean }
+interface Post { author?: string | null; market?:Market|null; id: number; kind: string; body: string; created_at: string; by: string | null; mine: boolean; can_remove: boolean }
 interface Space { enquiries?:Enquiry[]; society: { name: string; area: { name_en: string } | null }; me: string | null; posts: Post[] }
 
 async function call<R>(headers: Record<string, string>, path: string, init?: RequestInit): Promise<R> {
+  if ((init?.method === "POST" || init?.method === "PATCH") && seenByOthers(path)) await agreeFirst();
   const r = await fetch(`/api${path}`, { ...init, headers: { ...headers, "X-Location": ooruSlug(), "Content-Type": "application/json" } });
   if (!r.ok) {
     const detail=(await r.json().catch(()=>({}))).detail;
     throw new Error(typeof detail==="string"?detail:`Please check your details (${r.status}).`);
   }
-  return r.status === 204 ? (undefined as R) : r.json();
+  return r.status === 204 ? (undefined as R) : withoutHidden(await r.json() as R);
 }
 
 function useT() {
@@ -207,6 +210,8 @@ function Board({ who, onForget }: { who: Record<string, string>; onForget: () =>
           {market && !isAssoc && !p.mine && p.market?.status==="available" &&
             <AskPrivately {...controls} id={p.id} pending={pending.has(p.id)}
               error={enquiry.variables?.kind==="ask" && enquiry.variables.id===p.id?enquiry.error?.message:undefined}/>}
+          {!p.mine && <div><ReportButton kind="member" id={p.id} author={p.author} name={p.by}
+            send={(report) => call(who, `/society/space/posts/${p.id}/report`, { method: "POST", body: JSON.stringify(report) })} /></div>}
           {p.can_remove && <button type="button" className="btn btn-quiet btn-small" disabled={remove.isPending}
             onClick={() => confirm(T(["Remove this post?", "ఈ పోస్ట్ తీసేయాలా?", "ಈ ಪೋಸ್ಟ್ ತೆಗೆಯಬೇಕೇ?"])) && remove.mutate(p.id)}>{T(["Remove", "తీసేయండి", "ತೆಗೆಯಿರಿ"])}</button>}
         </li>;

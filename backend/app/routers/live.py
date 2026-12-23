@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import mandi
 from .. import locations
 from .. import services as svc
+from ..security import author_tag, public_phone_tag
 from ..weather import cache_key as weather_key
 from ..db import get_db
 from ..models import (Category, Classified, Deadline, Doctor, Event, Holiday, Job, MarketPrice, NewsItem, Notice, Place, ShopOffer,
@@ -31,10 +32,10 @@ URGENT_KINDS = ("power", "water", "road", "health")
 
 def _item(id_: str, kind: str, at: datetime, title_en: str, title_te: str | None = None, *, body_en: str | None = None,
           body_te: str | None = None, url: str | None = None, external: bool = False, source: str | None = None,
-          pinned: bool = False, upcoming: bool = False, tag: str | None = None, lang: str | None = None) -> dict:
+          pinned: bool = False, upcoming: bool = False, tag: str | None = None, lang: str | None = None, author: str | None = None) -> dict:
     return {"id": id_, "kind": kind, "at": at, "title_en": title_en, "title_te": title_te, "body_en": body_en,
             "body_te": body_te, "url": url, "external": external, "source": source, "pinned": pinned,
-            "upcoming": upcoming, "tag": tag, "lang": lang}
+            "upcoming": upcoming, "tag": tag, "lang": lang, **({"author": author} if author else {})}
 
 
 def _at_noon(d: date) -> datetime:
@@ -129,11 +130,12 @@ def _community(db: Session, now: datetime) -> list[dict]:
                                                  Classified.published_at >= since, Classified.expires_on >= svc.local_today())
                         .order_by(Classified.published_at.desc()).limit(5)).all():
         out.append(_item(f"b{c.id}", "board", c.published_at, c.title, None, body_en=c.area, body_te=c.area,
-                         url=f"/board?kind={c.kind}", tag=c.kind, source=c.town.name_en if c.town else None))
+                         url=f"/board?kind={c.kind}", tag=c.kind, source=c.town.name_en if c.town else None,
+                         author=public_phone_tag(c.contact_phone)))
     for j in db.scalars(select(Job).where(Job.status == "published", Job.published_at >= since,
                                           Job.expires_on >= svc.local_today()).order_by(Job.published_at.desc()).limit(3)).all():
         out.append(_item(f"j{j.id}", "job", j.published_at, f"{j.title} · {j.employer}", None, body_en=j.location,
-                         body_te=j.location, url="/jobs", tag="job"))
+                         body_te=j.location, url="/jobs", tag="job", author=public_phone_tag(j.contact_phone)))
     return out
 
 
@@ -149,7 +151,8 @@ def _greetings(db: Session, now: datetime) -> list[dict]:
         out.append(_item(f"g{g.id}", "condolence" if sad else "wish", g.published_at,
                          f"Rest in peace, {g.person_name}" if sad else _WISH_TITLE.get(g.kind, "Best wishes, {n}").format(n=g.person_name),
                          f"{g.person_name} గారికి శ్రద్ధాంజలి" if sad else _WISH_TITLE_TE.get(g.kind, "{n}కి శుభాకాంక్షలు").format(n=g.person_name),
-                         body_en=g.from_text, body_te=g.from_text, url=f"/wishes/{g.id}", tag=g.kind))
+                         body_en=g.from_text, body_te=g.from_text, url=f"/wishes/{g.id}", tag=g.kind,
+                         author=author_tag("wish", g.id, g.contact_phone if g.from_text else None)))
     return out
 
 
@@ -162,6 +165,7 @@ _WISH_TITLE_TE = {"birthday": "{n}కి పుట్టినరోజు శ�
 def _ask(db: Session, now: datetime) -> list[dict]:
     """Missing person/animal alerts (pinned while not found), newly answered questions and open polls."""
     from ..models import MissingAlert, Poll, Question
+    from .ask import post_author
     from .ask import _public_missing
 
     out = []
@@ -177,7 +181,8 @@ def _ask(db: Session, now: datetime) -> list[dict]:
                          url=f"/missing#m{m.id}", pinned=not found, tag="found" if found else m.kind))
     for q in db.scalars(select(Question).where(Question.status == "published", Question.answered_at >= now - timedelta(days=3))
                         .order_by(Question.answered_at.desc()).limit(3)).all():
-        out.append(_item(f"q{q.id}", "question", q.answered_at, q.title, None, url=f"/ask/{q.id}", tag=q.topic, lang=q.lang))
+        out.append(_item(f"q{q.id}", "question", q.answered_at, q.title, None, url=f"/ask/{q.id}", tag=q.topic, lang=q.lang,
+                         author=post_author("question", q, q.asker_name)))
     for p in db.scalars(select(Poll).where(Poll.status == "published", Poll.closes_on >= svc.local_today())
                         .order_by(Poll.published_at.desc()).limit(1)).all():
         out.append(_item(f"poll{p.id}", "poll", p.published_at or now, p.question_en, p.question_te, url="/polls", tag="poll"))
@@ -205,7 +210,8 @@ def _local_news(db: Session, now: datetime) -> list[dict]:
     rows = db.scalars(select(LocalNews).where(LocalNews.status == "published", LocalNews.published_at >= now - timedelta(days=3))
                       .order_by(LocalNews.published_at.desc()).limit(5)).all()
     return [_item(f"ln{n.id}", "localnews", n.published_at, n.title, None, body_en=n.place, body_te=n.place,
-                  url=f"/local-news/{n.id}", tag=n.category, lang=n.lang, source=n.town.name_en if n.town else None) for n in rows]
+                  url=f"/local-news/{n.id}", tag=n.category, lang=n.lang, source=n.town.name_en if n.town else None,
+                  author=author_tag("news", n.id, n.contact_phone if n.reporter_name else None)) for n in rows]
 
 
 def _sports(db: Session, now: datetime) -> list[dict]:

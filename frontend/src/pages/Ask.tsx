@@ -1,3 +1,4 @@
+import { contestDevice } from "../components/contest";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -18,8 +19,8 @@ const TOPICS: [string, string, string, string][] = [
 ];
 const topic = (k: string) => TOPICS.find(([t]) => t === k) ?? TOPICS[6];
 
-interface Answer { id: number; body: string; name: string | null; by_editor: boolean; helpful: number; created_at: string }
-interface Question {
+interface Answer { author?: string | null; id: number; body: string; name: string | null; by_editor: boolean; helpful: number; created_at: string }
+interface Question { author?: string | null;
   id: number; topic: string; title: string; details: string | null; asker_name: string | null; lang: string; published_at: string | null;
   answers_count: number; town: TownRef | null; answers?: Answer[];
 }
@@ -76,7 +77,7 @@ export function AskNew() {
   const [f, setF] = useState({ topic: "other", title: "", details: "", asker_name: "", town_slug: "", website: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({ mutationFn: () => request<{ reference: string; manage_key: string }>("/questions", { body: {
-    ...f, details: f.details || null, asker_name: f.asker_name || null, town_slug: f.town_slug || null, website: f.website || null, lang } }) });
+    ...f, details: f.details || null, asker_name: f.asker_name || null, town_slug: f.town_slug || null, website: f.website || null, lang, device: contestDevice() } }) });
   if (m.isSuccess) return (
     <div className="wrap" style={{ maxWidth: 640, paddingTop: 40 }}>
       <div className="success" role="status">
@@ -115,7 +116,7 @@ export function QuestionPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["question", id], queryFn: () => request<Question>(`/questions/${encodeURIComponent(id)}`), retry: false });
   const [f, setF] = useState({ body: "", name: "", website: "" });
-  const send = useMutation({ mutationFn: () => request(`/questions/${id}/answers`, { body: { body: f.body, name: f.name || null, website: f.website || null } }) });
+  const send = useMutation({ mutationFn: () => request(`/questions/${id}/answers`, { body: { body: f.body, name: f.name || null, website: f.website || null, device: contestDevice() } }) });
   const help = useMutation({ mutationFn: (aid: number) => request(`/answers/${aid}/helpful`, { method: "POST" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["question", id] }) });
   const x = q.data;
   useTitle(x?.title ?? pick("Ask the town", "ఊరిని అడగండి"));
@@ -128,7 +129,7 @@ export function QuestionPage() {
       <h1 lang={x.lang}>{icon} {x.title}</h1>
       {x.details && <p className="text-lg" lang={x.lang} style={{ whiteSpace: "pre-wrap" }}>{x.details}</p>}
       <p className="small muted">{x.asker_name ? pick(`Asked by ${x.asker_name}`, `అడిగినవారు ${x.asker_name}`) : pick("Asked by a resident", "ఒక పౌరుడు అడిగారు")}{x.published_at && ` · ${timeAgo(x.published_at, locale)}`}</p>
-      <div className="btn-row"><ShareButton text={`🙋 ${x.title}`} /><ReportButton kind="question" id={x.id} /></div>
+      <div className="btn-row"><ShareButton text={`🙋 ${x.title}`} /><ReportButton kind="question" id={x.id} author={x.author} name={x.asker_name} /></div>
       <h2 className="mt-8">{x.answers?.length ? pick(`${x.answers.length} answer${x.answers.length > 1 ? "s" : ""}`, `${x.answers.length} జవాబులు`) : pick("No answers yet", "ఇంకా జవాబులు లేవు")}</h2>
       <ul className="m-0 grid list-none gap-3 p-0">
         {x.answers?.map((a) => (
@@ -138,7 +139,7 @@ export function QuestionPage() {
               {a.by_editor && <span className="tag tag-ok">✔ {pick("Editor", "ఎడిటర్")}</span>}
               <span>{a.name ?? pick("A resident", "ఒక పౌరుడు")} · {formatDate(a.created_at.slice(0, 10), locale)}</span>
               <button type="button" className="btn btn-quiet btn-small" disabled={help.isPending} onClick={() => help.mutate(a.id)}>👍 {pick("This helped", "ఉపయోగపడింది")}{a.helpful ? ` (${a.helpful})` : ""}</button>
-              <ReportButton kind="answer" id={a.id} />
+              <ReportButton kind="answer" id={a.id} author={a.author} name={a.name} />
             </div>
           </li>))}
       </ul>

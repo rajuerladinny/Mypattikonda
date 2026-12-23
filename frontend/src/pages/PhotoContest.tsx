@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
-import { ShareButton } from "../components/Share";
+import { ReportButton, ShareButton } from "../components/Share";
 import { contestDevice } from "../components/contest";
 import { KEEP_DETAIL, useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
@@ -14,7 +14,7 @@ import { useTitle } from "../util";
 
 type Theme = { emoji: string; en: string; te: string; kn: string; tip_en: string; tip_te: string; tip_kn: string };
 type Variant = { width: number; height: number; url: string };
-export type Entry = { id: number; name: string; caption: string | null; src: string; width: number; height: number; variants: Variant[]; votes: number };
+export type Entry = { author?: string; id: number; name: string; caption: string | null; src: string; width: number; height: number; variants: Variant[]; votes: number };
 export type Winner = Entry & { number: number; theme: Theme };
 export interface Contest {
   enabled: true; week: string; number: number; ends_at: string; theme: Theme; next_theme: Theme;
@@ -112,6 +112,7 @@ export function PhotoContest() {
                     <span className="sr-only">{say("vote for this photo", "ఈ ఫోటోకు ఓటు", "ಈ ಫೋಟೋಗೆ ಮತ")}</span>
                   </button>
                 </div>
+                <div className="post-actions"><ReportButton kind="contest" id={e.id} author={e.author} name={e.name} /></div>
               </li>);
           })}
         </ul>}

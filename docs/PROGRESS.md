@@ -37,6 +37,17 @@
 - Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
 - Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
 
+## Posting rules, and hiding a person's posts · 23 December 2026
+
+Google asks this of every app where people post. It works on the website and in the app.
+
+- **Rules first.** The first time a phone sends something others will see, it shows four short rules (English, Telugu, Kannada). "Not now" sends nothing and keeps what was typed. The check sits in `request()` (`frontend/src/api.ts`, list of paths in `components/posting.ts`), so every form gets it. **A new kind of post must be added to that list.** Raise `VERSION` there when the rules change.
+- **Hide this person's posts**, beside "Report", on the board, jobs, property, stories, wishes, questions, answers, memories, contest photos, reviews and the members' space. Undo is on the spot and on /delete-my-data. The list stays on the phone.
+- **Who wrote what is not given away.** The server sends a one-way tag (`author_tag` in `backend/app/security.py`). Private numbers get a different tag for each kind of post, and a post without a name is never tied to one with a name. Then the button says "Hide this post", except for questions and answers, which group by phone.
+- Questions and answers now keep a keyed hash of the phone's random id (`sender_hash`, migration 0116), wiped after a year.
+- **Report** now also covers memories, contest photos, reviews and members' posts (members only).
+- **Fixed:** in Admin → Reported by visitors, "Publish" and "Delete" acted on a *job* with the same number when the report was about a story, wish, question, answer, property or notice. They now act on the reported post, and "Take down" can be undone.
+
 ## The Android app, ready for the Play Store · 23 December 2026
 
 - M25, part 1. The app now speaks for every town. Its icon is the Mana Ooru pin, not Pattikonda's tomato, and the long-press shortcuts are Shops, Doctors, Buses and This week, in the town the phone remembers. Version 1.4.0 (5).

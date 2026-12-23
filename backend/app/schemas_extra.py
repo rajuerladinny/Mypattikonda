@@ -202,6 +202,7 @@ class JobOut(Schema):
     expires_on: date
     published_at: datetime | None
     boosted_until: date | None = None
+    author: str = ""
 
 
 class JobAdminOut(JobOut):

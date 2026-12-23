@@ -1,3 +1,4 @@
+import { PostingHost } from "./components/PostingRules";
 import { arrivedFrom } from "./arrival";
 import { loadNewRelease } from "./components/release";
 import { clearSaved } from "./components/savedCopy";
@@ -270,6 +271,7 @@ export function App() {
       <Footer />
       <ScriptTyping />
       <ConsentBanner />
+      <PostingHost />
       <InstallPrompt />
     </>
   );

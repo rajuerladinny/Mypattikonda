@@ -7,12 +7,12 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useShrunkPhoto } from "../components/photoShrink";
-import { ShareButton } from "../components/Share";
+import { ReportButton, ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 
 interface Photo { src: string; width: number | null; height: number | null; variants: { width: number; height: number; url: string }[] }
-export interface Memory { id: number; body: string; place: string | null; year_text: string | null; name: string | null; lang: string; published_at: string | null; photo: Photo | null }
+export interface Memory { author?: string | null; id: number; body: string; place: string | null; year_text: string | null; name: string | null; lang: string; published_at: string | null; photo: Photo | null }
 interface NinetiesData { counts: Record<string, number>; mine: string[]; memories: Memory[] }
 
 /* img: a freely licensed photo in public/assets/nineties (credits in CREDITS.md there). */
@@ -255,6 +255,7 @@ function Memories({ data }: { data?: NinetiesData }) {
             <div className="n90-memory-text">
               <p>{m.body}</p>
               <p className="small muted">{[m.place, m.year_text, m.name && `${pick("by", "పంపినవారు")} ${m.name}`].filter(Boolean).join(" · ")}</p>
+              <div className="post-actions"><ReportButton kind="memory" id={m.id} author={m.author} name={m.name} /></div>
             </div>
           </li>))}</ul>
       )}

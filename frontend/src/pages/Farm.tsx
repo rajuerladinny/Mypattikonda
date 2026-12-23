@@ -17,7 +17,7 @@ const MACHINES: [string, string, string, string][] = [
 const WORK: [string, string, string, string][] = [["needed", "Workers needed", "కూలీలు కావాలి", "📣"], ["available", "Available for work", "పనికి సిద్ధం", "🙋"]];
 const UNITS: [string, string, string][] = [["hour", "per hour", "గంటకు"], ["acre", "per acre", "ఎకరాకు"], ["day", "per day", "రోజుకు"], ["trip", "per trip", "ట్రిప్‌కు"]];
 
-interface Post {
+interface Post { author?: string | null;
   id: number; kind: "hire" | "work"; subtype: string | null; price_unit: string | null; title: string; description: string; area: string | null;
   price_rupees: number | null; contact_name: string; contact_phone: string; expires_on: string;
 }
@@ -69,7 +69,7 @@ export function FarmHire() {
                 <a className="btn btn-small btn-whatsapp" href={`https://wa.me/91${p.contact_phone}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 <span className="text-sm text-ink-2">{pick("Until", "వరకు")} {formatDate(p.expires_on, locale)}</span>
               </div>
-              <div className="post-actions"><ShareButton text={`${l?.[3] ?? "🚜"} ${p.title}${p.area ? ` · ${p.area}` : ""}`} path={`/farm-hire?tab=${p.kind}`} /><ReportButton kind="board" id={p.id} /></div>
+              <div className="post-actions"><ShareButton text={`${l?.[3] ?? "🚜"} ${p.title}${p.area ? ` · ${p.area}` : ""}`} path={`/farm-hire?tab=${p.kind}`} /><ReportButton kind="board" id={p.id} author={p.author} name={p.contact_name} /></div>
             </li>
           );
         })}
