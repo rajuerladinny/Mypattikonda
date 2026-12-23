@@ -562,7 +562,7 @@ def set_route_status(slug: str, value: str, db: Session = Depends(get_db)):
 
 
 def _apply_route(r: BusRoute, data: s.BusRouteIn):
-    skip = {"booking_url"} | ({"confirmed_departures"} if "confirmed_departures" not in data.model_fields_set else set())
+    skip = {"booking_url"} | ({"confirmed_departures", "last_checked"} - data.model_fields_set)
     for k, v in data.model_dump(exclude=skip).items():
         setattr(r, k, v)
     r.booking_url = str(data.booking_url) if data.booking_url else None

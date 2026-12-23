@@ -7,7 +7,7 @@ inbox. Editors: read and replace a route's timetable as text (see app.buses for 
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -15,12 +15,12 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from .. import buses
+from .. import bus_board, buses, locations
 from .. import schemas as s
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
-from ..models import BusDeparture, BusReport, BusRoute
+from ..models import BUS_SOURCES, BusDeparture, BusReport, BusRoute
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
 
@@ -31,7 +31,7 @@ editor = Depends(require_editor)
 def _route_summary(r: BusRoute) -> dict:
     return {"slug": r.slug, "origin": r.origin, "origin_te": r.origin_te, "destination": r.destination,
             "destination_te": r.destination_te, "boarding_point": r.boarding_point, "operator": r.operator,
-            "last_checked": r.last_checked, "travel_minutes": r.travel_minutes,
+            "last_checked": r.last_checked, "times_source": r.times_source, "travel_minutes": r.travel_minutes,
             "departures": [buses.departure_out(d) for d in r.departures]}
 
 
@@ -168,6 +168,50 @@ def put_timetable(slug: str, data: TimetableIn, db: Session = Depends(get_db)):
         r.departures.append(BusDeparture(departs=x.departs, bus_type=x.bus_type, via=x.via, service_no=x.service_no,
                                          days=x.days, note=x.note))
     r.confirmed_departures = sorted({x.departs.strftime("%H:%M") for x in rows})
-    r.last_checked = svc.local_today()
+    r.last_checked, r.times_source = svc.local_today(), None  # edited by hand: no longer what the board said
     db.commit()
     return {"departures": preview, "saved": True, "saved_at": datetime.now(timezone.utc)}
+
+
+# ---------- the whole board of a bus stand at once ----------
+
+
+@router.get("/admin/bus-board", dependencies=[editor])
+def read_bus_board(db: Session = Depends(get_db)):
+    """The town's published times as one text, to correct and publish again."""
+    here = locations.here()
+    routes = bus_board.town_routes(db)
+    timed = [r for r in routes if r.departures and r.status == "published"]
+    known = next((r for r in timed if r.times_source), None)
+    return {"town": here.name_en, "town_te": here.name_te, "text": bus_board.to_text(timed), "today": svc.local_today(),
+            "source": known.times_source if known else "board", "boarding_point": known.boarding_point if known else f"{here.name_en} bus station",
+            "operator": known.operator if known else "",
+            "places": sorted({p["name_en"] for p in bus_board.places(db).values()})}
+
+
+class BoardIn(BaseModel):
+    text: str = Field(min_length=1, max_length=20000)
+    source: str = Field(pattern=f"^({'|'.join(BUS_SOURCES)})$")
+    checked_on: date
+    boarding_point: str = Field(min_length=3, max_length=200)
+    operator: str = Field(min_length=2, max_length=120)
+    dry_run: bool = True
+
+
+@router.post("/admin/bus-board", dependencies=[editor])
+def save_bus_board(data: BoardIn, db: Session = Depends(get_db)):
+    """Check the times read from a bus stand's board, or publish them: each destination named gets exactly these times,
+    and destinations not named stay as they are."""
+    today = svc.local_today()
+    if data.checked_on > today:
+        raise HTTPException(422, "The day the board was read can't be in the future.")
+    if (today - data.checked_on).days > 180:
+        raise HTTPException(422, "The board was read more than six months ago. Read it again before publishing.")
+    try:
+        groups = bus_board.read(db, data.text)
+    except buses.TimetableError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if not data.dry_run:
+        bus_board.publish(db, groups, data.source, data.checked_on, data.boarding_point.strip(), data.operator.strip())
+        db.commit()
+    return {"saved": not data.dry_run, "routes": [g.out() for g in groups]}

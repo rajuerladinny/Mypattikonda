@@ -2034,3 +2034,10 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
   .invite-sheet:last-child { break-after: auto; }
   .invite-card { width: 95mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Admin: the bus stand's board, typed from a photo */
+.bus-board-photo { overflow: auto; max-height: 45vh; border: 1px solid var(--color-line, #ddd); border-radius: 12px; margin-bottom: 8px; }
+.bus-board-photo img { display: block; max-width: none; }
+.bus-board-place { margin-top: 12px; }
+.bus-board-place ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.bus-board-warn { margin: 4px 0; color: #8a4b00; }

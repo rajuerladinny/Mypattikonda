@@ -39,9 +39,20 @@
 
 ## Historical notes
 
+## Bus times of a whole board · 23 December 2026
+
+- M21, part 1. In review.
+- Admin → Bus routes → Type a whole board: an editor looks at a photo of the bus stand's timetable, types the places and their times, checks how they were read, and publishes. The photo is only shown on the editor's phone; it is never uploaded.
+- The check points out times that go backwards (often a missing "pm"), a bus written twice, words that were not understood, and places that are new or look misspelt. Only a checked text can be published.
+- Publishing creates the routes, replaces the times of the places typed, and leaves the others as they are.
+- Each route keeps where its times came from (board, enquiry counter or operator; `bus_routes.times_source`, migration 0112) and the day they were read. Both show on the route's page. Times typed later in Timetable no longer carry that source.
+- Fixed: "Add route" started every town's route from Pattikonda, and editing a route's details cleared its last-checked date.
+- Fixed (Bengaluru map): when the list of confirmed apartments arrived just as the page redrew its list, the list measured from Sowmya Sankalp although another apartment was chosen above it.
+- Tests: `test_buses.py`, `e2e/bus-board.spec.ts`, `e2e/bengaluru.spec.ts`.
+
 ## Keeping track of invited shops · 23 December 2026
 
-- M20, part 3, second half. In review.
+- M20, part 3, second half. Released (#345).
 - Admin → Invite owners: an editor marks a shop as invited, not interested or closed. Marked shops move out of the list into their own view, and each mark can be undone. A closed shop leaves the site (the same `gone_on` as before) and comes back when the mark is taken away, unless residents had reported it gone.
 - A count for the town: shops invited, visits from messages and from cards, owners who asked for their page. Visits are kept as a total per day (`promo_stats`, kind "invite"), not per shop or person. A visit counts once per browser session, and not in a tab signed in to the editor.
 - New table `owner_invites` (migration 0111): the place's id, the mark and its date. Nothing about the owner.

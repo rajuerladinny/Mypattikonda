@@ -284,6 +284,7 @@ def bus_route_out(r: BusRoute) -> s.BusRouteOut:
         booking_url=r.booking_url,
         confirmed_departures=r.confirmed_departures or [],
         last_checked=r.last_checked,
+        times_source=r.times_source,
         travel_minutes=r.travel_minutes,
         departures=[_dep(d) for d in r.departures],
     )

@@ -179,14 +179,14 @@ Exit when each open town's Shops, Doctors, Education and Services pages show its
 
 - [x] **Part 1** Temples, churches, mosques and dargahs, bus stands and railway stations from each town's open map list (released, #341).
 - [x] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map (released, #342).
-- [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page. (invite screen, message and cards released, #343; tracking and count in review)
+- [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page. (invite screen, message and cards released, #343; tracking and count released, #345)
 - [ ] **Part 4** Daily market prices, once an official source we may use is confirmed.
 
 Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.
 
 ### Proposed next (not started, order for the owner to decide)
 
-- **M21 · Real local timings** Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
+- **M21 · Real local timings** (part 1, the bus times screen, in review) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
 - **M22 · First real shops** One town, a few real shops: claim a page, answer an enquiry, and answer the price question (M11). Fix what gets in their way.
 - **M23 · Open the big Telugu cities** Hyderabad, Vijayawada and Visakhapatnam: a native speaker's check of area names, tidied lists, then publish one at a time.
 - **M24 · Reasons to come back** A reminder the evening before an event, a weekly summary to share on WhatsApp, and a daily "is this still in stock?" question for shops.

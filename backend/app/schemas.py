@@ -219,6 +219,7 @@ class BusRouteOut(Schema):
     booking_url: str | None
     confirmed_departures: list[str]
     last_checked: date | None
+    times_source: str | None = None
     travel_minutes: int | None = None
     departures: list[dict] = []
     confirmed_by_residents: bool = False

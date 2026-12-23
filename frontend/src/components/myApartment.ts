@@ -44,6 +44,7 @@ export function usePositions(): Positions {
   useEffect(() => {
     const sync = () => setPos(saved);
     window.addEventListener(POS_EVENT, sync);
+    sync(); // they may have arrived after this was drawn and before it listened
     if (!loading) void refreshPositions();
     return () => window.removeEventListener(POS_EVENT, sync);
   }, []);
@@ -54,8 +55,9 @@ export function usePositions(): Positions {
 export function useConfirmedRows(): LocalRow[] {
   const [got, setGot] = useState({ ids: confirmedIds, added: addedRows });
   useEffect(() => {
-    const sync = () => setGot({ ids: confirmedIds, added: addedRows });
+    const sync = () => setGot((now) => (now.ids === confirmedIds && now.added === addedRows ? now : { ids: confirmedIds, added: addedRows }));
     window.addEventListener(POS_EVENT, sync);
+    sync(); // as above: otherwise a confirmed apartment is unknown here, and its list measures from Sowmya Sankalp
     if (!loading) void refreshPositions();
     return () => window.removeEventListener(POS_EVENT, sync);
   }, []);

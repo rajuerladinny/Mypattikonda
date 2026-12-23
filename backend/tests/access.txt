@@ -32,6 +32,8 @@ GET /api/admin/board/matches  editor
 POST /api/admin/board/matches/{pair}/dismiss  editor
 DELETE /api/admin/board/{cid}  editor
 POST /api/admin/board/{cid}/status/{value}  editor
+GET /api/admin/bus-board  editor
+POST /api/admin/bus-board  editor
 GET /api/admin/bus-routes  editor
 POST /api/admin/bus-routes  editor
 PUT /api/admin/bus-routes/{slug}  editor
