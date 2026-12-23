@@ -2,7 +2,7 @@
  *  WhatsApp links, and account security (password, sign out everywhere). */
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { editorToken, request } from "../../api";
+import { editorToken, request, type Photo } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { useLang } from "../../i18n";
@@ -267,7 +267,7 @@ export function TownsAdmin() {
 
 /* ---------------- shop owners ---------------- */
 
-interface OwnerUpdate { slug: string; name_en: string; current: Record<string, unknown>; pending: Record<string, unknown>; pending_at: string }
+interface OwnerUpdate { slug: string; name_en: string; goes_live: boolean; photos: Photo[]; current: Record<string, unknown>; pending: Record<string, unknown>; pending_at: string }
 const show = (v: unknown) => (Array.isArray(v) ? v.map((h: { label: string; value: string }) => `${h.label}: ${h.value}`).join("; ") : v === null || v === undefined || v === "" ? "—" : String(v));
 
 export function OwnersAdmin() {
@@ -296,13 +296,16 @@ export function OwnersAdmin() {
         <div key={u.slug} className="panel" style={{ marginBottom: 12 }}>
           <h3 style={{ marginTop: 0 }}>{u.name_en} <span className="small muted">{fmt(u.pending_at)}</span></h3>
           {"note" in u.pending && <p className="notice">💬 {String(u.pending.note)}</p>}
-          <table className="admin-table"><thead><tr><th>{ta("Field")}</th><th>{ta("Now")}</th><th>{ta("Owner wants")}</th></tr></thead>
+          {u.goes_live && <p className="notice">{ta("This page isn't on the site yet. Approving puts it there.")}</p>}
+          {u.photos.length > 0 && <div className="btn-row" style={{ marginBottom: 12 }} data-testid="owner-sent-photos">{u.photos.map((p) =>
+            <a key={p.id} href={p.src} target="_blank" rel="noreferrer"><img src={p.variants[0]?.url ?? p.src} alt={p.alt} style={{ height: 120, borderRadius: 8 }} /></a>)}</div>}
+          {Object.keys(u.pending).some((k) => k !== "note") && <><table className="admin-table"><thead><tr><th>{ta("Field")}</th><th>{ta("Now")}</th><th>{ta("Owner wants")}</th></tr></thead>
             <tbody>{Object.entries(u.pending).filter(([k]) => k !== "note").map(([k, v]) => (
               <tr key={k}><td>{ta(k)}{k === "upi_id" || k === "phone" ? " ⚠️" : ""}</td><td className="small">{show(u.current[k])}</td><td className="small"><strong>{show(v)}</strong></td></tr>))}</tbody></table>
-          <p className="small muted">⚠️ {ta("Call the shop's known number before approving a new phone or UPI ID: a wrong one sends customers' money or calls to someone else.")}</p>
+          <p className="small muted">⚠️ {ta("Call the shop's known number before approving a new phone or UPI ID: a wrong one sends customers' money or calls to someone else.")}</p></>}
           <div className="btn-row">
-            <button className="btn" onClick={() => act.mutate(() => request(`/admin/owner-updates/${u.slug}`, { ...auth, body: { approve: true } }))}>{ta("Approve all")}</button>
-            <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/owner-updates/${u.slug}`, { ...auth, body: { approve: false } }))}>{ta("Reject")}</button>
+            <button className="btn" onClick={() => act.mutate(() => request(`/admin/owner-updates/${u.slug}`, { ...auth, body: { approve: true, photos: u.photos.map((p) => p.id) } }))}>{ta("Approve all")}</button>
+            <button className="btn btn-quiet" onClick={() => act.mutate(() => request(`/admin/owner-updates/${u.slug}`, { ...auth, body: { approve: false, photos: u.photos.map((p) => p.id) } }))}>{ta("Reject")}</button>
           </div>
         </div>
       ))}

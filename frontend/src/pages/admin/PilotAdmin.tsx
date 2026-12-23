@@ -21,7 +21,8 @@ interface Coverage {
   streets?: { total: number; done: number; in_progress: number };
 }
 interface Claim {
-  id: number; place: { slug: string; name_en: string; has_owner_link: boolean };
+  id: number; place: { slug: string | null; name_en: string; status: string | null; has_owner_link: boolean };
+  on_map: { category: string; locality: string | null; lat: number | null; lon: number | null } | null;
   name: string; role: string; phone: string; note: string | null; status: string; editor_note: string | null; created_at: string;
 }
 
@@ -151,7 +152,10 @@ function Claims() {
     <div className="table-scroll"><table className="admin-table">
       <thead><tr><th>{ta("Listing")}</th><th>{ta("Person")}</th><th>{ta("Contact")}</th><th /></tr></thead>
       <tbody>{q.data?.map(c => <tr key={c.id}>
-        <td><a href={siteUrl(`/places/${c.place.slug}`)} target="_blank" rel="noreferrer">{c.place.name_en}</a>
+        <td>{c.place.slug && c.place.status === "published" ? <a href={siteUrl(`/places/${c.place.slug}`)} target="_blank" rel="noreferrer">{c.place.name_en}</a> : <strong>{c.place.name_en}</strong>}
+          {c.on_map && <div className="small muted">{c.on_map.category}{c.on_map.locality && ` · ${c.on_map.locality}`}{c.on_map.lat !== null && <> · <a target="_blank" rel="noreferrer"
+            href={`https://www.openstreetmap.org/?mlat=${c.on_map.lat}&mlon=${c.on_map.lon}#map=18/${c.on_map.lat}/${c.on_map.lon}`}>{ta("Map")}</a></>}
+            {c.status === "pending" && <><br />{ta("From the map list. Approving makes a page that stays hidden until you approve the owner's details.")}</>}</div>}
           {c.place.has_owner_link && <div className="small muted">{ta("Already has an owner link")}</div>}</td>
         <td><strong>{c.name}</strong> · {ta(c.role)}<div className="small muted">{fmt(c.created_at)}</div>
           {c.note && <div className="small" style={{ maxWidth: 380, whiteSpace: "pre-wrap" }}>{c.note}</div>}

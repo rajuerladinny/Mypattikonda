@@ -2254,10 +2254,13 @@ class PlaceClaim(LocationScoped, Base):
 
     __tablename__ = "place_claims"
     __table_args__ = (CheckConstraint(_in("status", CLAIM_STATUSES), name="place_claim_status"),
+                      CheckConstraint("place_id IS NOT NULL OR ref_id IS NOT NULL", name="place_claim_target"),
                       CheckConstraint(_in("role", CLAIM_ROLES), name="place_claim_role"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    # Empty while a claim on an open map place (ref_id, area_places) waits: approving makes its listing.
+    place_id: Mapped[int | None] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    ref_id: Mapped[str | None] = mapped_column(String(64))
     name: Mapped[str] = mapped_column(String(80))
     role: Mapped[str] = mapped_column(String(10), default="owner")
     phone_sealed: Mapped[str] = mapped_column(Text)
@@ -2267,7 +2270,7 @@ class PlaceClaim(LocationScoped, Base):
     editor_note: Mapped[str | None] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    place: Mapped["Place"] = relationship(lazy="joined")
+    place: Mapped["Place | None"] = relationship(lazy="joined")
 
 
 MEMBER_STATUSES = ("pending", "approved", "removed")

@@ -422,6 +422,7 @@ POST /api/jobs  public
 POST /api/local-news  public
 POST /api/local-news/remove  public
 POST /api/local-positions/{ref_id}  public
+POST /api/map-places/{ref_id}/claim  public
 POST /api/merchant/applications  public
 POST /api/merchant/drafts/{token}/approve  public
 POST /api/missing  public
@@ -442,6 +443,8 @@ GET /api/owner/metal-rates  key x-owner-key
 POST /api/owner/metal-rates  key x-owner-key
 GET /api/owner/offers  key x-owner-key
 POST /api/owner/offers  key x-owner-key
+POST /api/owner/photos  key x-owner-key
+DELETE /api/owner/photos/{photo_id}  key x-owner-key
 GET /api/owner/plan  key x-owner-key
 DELETE /api/owner/plan/ask  key x-owner-key
 PUT /api/owner/plan/ask  key x-owner-key

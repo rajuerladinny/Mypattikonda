@@ -28,7 +28,7 @@ from .models import (
     Slide,
     Submission,
 )
-from .storage import get_storage
+from .storage import get_storage, og_key
 
 
 def local_now() -> datetime:
@@ -399,6 +399,16 @@ def slugify(text: str) -> str:
             dash = True
     slug = "".join(out).strip("-")
     return slug[:80].strip("-") or "shop-" + secrets.token_hex(3)
+
+
+def delete_photo(db: Session, photo: Photo) -> None:
+    """Remove a photo and its files."""
+    storage = get_storage()
+    keys = {v["key"] for v in photo.variants} | {photo.storage_key, og_key(photo.storage_key)}
+    db.delete(photo)
+    db.commit()
+    for k in keys:
+        storage.delete(k)
 
 
 def photo_is_public(photo: Photo | None) -> bool:

@@ -21,7 +21,7 @@ from ..hours import HoursError, parse_spec
 from .. import mandi
 from .. import news as news_svc
 from ..models import AdminUser, TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission, Town
-from ..storage import get_storage, og_key, process_photo
+from ..storage import process_photo
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 editor = Depends(require_editor)
@@ -428,12 +428,7 @@ def delete_photo(photo_id: int, db: Session = Depends(get_db)):
     if p.is_static:
         raise HTTPException(status.HTTP_409_CONFLICT,
                             "This photo is kept in the repository. Remove it from photos.json instead.")
-    storage = get_storage()
-    keys = {v["key"] for v in p.variants} | {p.storage_key, og_key(p.storage_key)}
-    db.delete(p)
-    db.commit()
-    for k in keys:
-        storage.delete(k)
+    svc.delete_photo(db, p)
     return Response(status_code=204)
 
 

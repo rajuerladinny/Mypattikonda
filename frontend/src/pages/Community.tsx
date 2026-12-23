@@ -1,3 +1,4 @@
+import { OwnerPhotos, type OwnerPhoto } from "../components/OwnerPhotos";
 import { OwnerStock } from "../components/ShopStock";
 import { rememberedShop } from "../components/StockAlerts";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -502,7 +503,7 @@ function TownFeed({ d, name }: { d: TownData; name: string }) {
 
 /* ---------------- shop owner page ---------------- */
 
-interface OwnerData { slug: string; name_en: string; current: { phone: string | null; whatsapp: string | null; summary: string | null; description: string | null; hours: { label: string; value: string }[]; upi_id: string | null }; pending: Record<string, unknown>; pending_at: string | null }
+interface OwnerData { slug: string; name_en: string; status: string; photos: OwnerPhoto[]; max_photos: number; current: { phone: string | null; whatsapp: string | null; summary: string | null; description: string | null; hours: { label: string; value: string }[]; upi_id: string | null }; pending: Record<string, unknown>; pending_at: string | null }
 
 export function OwnerPortal() {
   const { pick } = useLang();
@@ -539,6 +540,8 @@ export function OwnerPortal() {
       <OwnerDashboard ownerKey={key} current={q.data.current} pending={!!q.data.pending_at}/>
       <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
         "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p>
+      {q.data.status === "draft" && <p className="notice" data-testid="owner-not-live">{pick("Your page isn't on the site yet. Add your phone number, opening hours or a photo and send them: once we have checked them, customers will see your page.",
+        "మీ పేజీ ఇంకా సైట్‌లో లేదు. ఫోన్ నంబర్, తెరిచే సమయాలు లేదా ఫోటో చేర్చి పంపండి: మేము పరిశీలించాక కస్టమర్లకు మీ పేజీ కనిపిస్తుంది.")}</p>}
       <OwnerStock ownerKey={key} />
       <OwnerGoldRates ownerKey={key} />
       {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note").join(", ")}</p>}
@@ -556,6 +559,7 @@ export function OwnerPortal() {
         {save.isSuccess && <p className="success" role="status">{pick("Sent! An editor will check and publish it.", "పంపాం! ఎడిటర్ పరిశీలించి ప్రచురిస్తారు.")}</p>}
         <div><button className="btn" disabled={save.isPending}>{pick("Send changes", "మార్పులు పంపండి")}</button></div>
       </form>
+      <OwnerPhotos ownerKey={key} photos={q.data.photos} max={q.data.max_photos} onChange={() => q.refetch()} />
       <OwnerEnquiries ownerKey={key} />
       <OwnerHallCalendar ownerKey={key} />
       <OwnerOffers ownerKey={key} />

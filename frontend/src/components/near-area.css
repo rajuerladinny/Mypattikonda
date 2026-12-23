@@ -57,3 +57,4 @@
 
 .town-group { margin-top: 24px; }
 .town-group h3 { font-size: 1.15rem; margin: 0 0 8px; }
+.shop-info .shop-mine { display: inline-block; margin-top: 4px; padding: 4px 0; font-size: .8rem; color: var(--ink-2, #52665f); text-decoration: underline; text-underline-offset: 3px; }

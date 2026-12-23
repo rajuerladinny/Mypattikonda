@@ -1,0 +1,141 @@
+""""Is this your shop?" on the open map list (app/map_claims.py): claim, approval, the owner's details and photos."""
+import io
+
+import pytest
+from PIL import Image
+from sqlalchemy import select
+
+from app import area_places, locations, map_claims
+from app.models import AreaPlace, Photo, Place, PlaceClaim
+
+ADONI = {"X-Location": "adoni"}
+BODY = {"name": "Ravi", "role": "owner", "phone": "98450 12345"}
+
+
+def spot(db, ref, name="Sri Balaji Kirana", category="kirana", **more):
+    row = {"id": ref, "name": name, "category": category, "type": category, "list": "retail", "area": "Bus Stand Road", "band": 400,
+           "lat": 15.6281, "lon": 77.2751, "pos": "osm", "acc": 20}
+    with locations.using("adoni"):
+        r = AreaPlace(area="adoni-city", ref_id=ref, active=True, location_id=locations.here().id, **area_places._row(row))
+        for k, v in more.items():
+            setattr(r, k, v)
+        db.add(r)
+        db.commit()
+
+
+def picture() -> bytes:
+    b = io.BytesIO()
+    Image.new("RGB", (900, 700), (20, 90, 60)).save(b, "JPEG")
+    return b.getvalue()
+
+
+def approved(client, editor, ref) -> dict:
+    """The owner's headers after an approved claim."""
+    assert client.post(f"/api/map-places/{ref}/claim", json=BODY, headers=ADONI).status_code == 201
+    c = next(c for c in client.get("/api/admin/claims", headers={**editor, **ADONI}).json() if c["place"]["slug"] is None)
+    r = client.post(f"/api/admin/claims/{c['id']}", json={"approve": True}, headers={**editor, **ADONI})
+    assert r.status_code == 200, r.text
+    return {**ADONI, "X-Owner-Key": r.json()["owner_url"].split("#", 1)[1]}
+
+
+def test_claim_to_live_page(client, editor, db):
+    spot(db, "osm-1")
+    assert client.get("/api/map-places/osm-1", headers=ADONI).json() == {
+        "id": "osm-1", "name": "Sri Balaji Kirana", "category": "kirana", "locality": "Bus Stand Road", "claimable": True, "slug": None}
+    assert client.post("/api/map-places/osm-1/claim", json={**BODY, "phone": "123"}, headers=ADONI).status_code == 422
+    for body in (BODY, BODY, {**BODY, "name": "Other", "phone": "9845099999"}):  # asking twice adds nothing
+        assert client.post("/api/map-places/osm-1/claim", json=body, headers=ADONI).status_code == 201
+    claims = client.get("/api/admin/claims", headers={**editor, **ADONI}).json()
+    assert len(claims) == 2 and claims[0]["place"]["name_en"] == "Sri Balaji Kirana" and claims[0]["on_map"]["locality"] == "Bus Stand Road"
+    mine = next(c for c in claims if c["name"] == "Ravi")
+    r = client.post(f"/api/admin/claims/{mine['id']}", json={"approve": True}, headers={**editor, **ADONI}).json()
+    assert client.get("/api/admin/claims", headers={**editor, **ADONI}).json() == []  # the other claim is closed
+    owner = {**ADONI, "X-Owner-Key": r["owner_url"].split("#", 1)[1]}
+    me = client.get("/api/owner/me", headers=owner).json()
+    assert me["status"] == "draft" and me["photos"] == []
+    page = f"/api/places/{me['slug']}"
+    assert client.get(page, headers=ADONI).status_code == 404  # nothing shows until the owner's details are checked
+
+    hours = [{"label": "Every day", "value": "8 am to 9 pm"}]
+    assert client.post("/api/owner/me", json={"phone": "98450 12345", "hours": hours}, headers=owner).status_code == 200
+    assert client.get(page, headers=ADONI).status_code == 404
+    waiting = client.get("/api/admin/owner-updates", headers={**editor, **ADONI}).json()
+    assert [(w["slug"], w["goes_live"]) for w in waiting] == [(me["slug"], True)]
+    done = client.post(f"/api/admin/owner-updates/{me['slug']}", json={"approve": True}, headers={**editor, **ADONI}).json()
+    assert done["status"] == "published" and set(done["applied"]) == {"phone", "hours"}
+    live = client.get(page, headers=ADONI).json()
+    assert live["phone"] == "98450 12345" and live["hours"] == hours and live["latitude"] == 15.6281
+    assert client.get("/api/map-places/osm-1", headers=ADONI).json()["slug"] == me["slug"]
+
+
+def test_photos_wait_for_an_editor(client, editor, db):
+    spot(db, "osm-2")
+    owner = approved(client, editor, "osm-2")
+
+    def send(share="true", data=None):
+        return client.post("/api/owner/photos", files={"file": ("a.jpg", data or picture(), "image/jpeg")}, data={"may_share": share}, headers=owner)
+
+    assert send("false").status_code == 422
+    assert send(data=b"not a photo").status_code == 422
+    assert client.post("/api/owner/photos", files={"file": ("a.jpg", picture(), "image/jpeg")}, data={"may_share": "true"}, headers=ADONI).status_code == 401
+    ids = [send().json()["id"] for _ in range(5)]
+    assert send().status_code == 409  # five at most
+    slug = client.get("/api/owner/me", headers=owner).json()["slug"]
+    assert client.delete(f"/api/owner/photos/{ids[4]}", headers=owner).status_code == 204
+    w = client.get("/api/admin/owner-updates", headers={**editor, **ADONI}).json()[0]
+    assert [p["id"] for p in w["photos"]] == ids[:4] and w["pending"] == {}
+    act = lambda body: client.post(f"/api/admin/owner-updates/{slug}", json=body, headers={**editor, **ADONI})  # noqa: E731
+    assert act({"approve": True, "photos": ids[:2]}).json() == {"applied": [], "photos": 2, "status": "published"}
+    assert [p["id"] for p in client.get(f"/api/places/{slug}", headers=ADONI).json()["photos"]] == ids[:2]
+    assert act({"approve": False}).status_code == 200  # the two others are refused and removed
+    assert act({"approve": False}).status_code == 404
+    with locations.using("adoni"):
+        assert db.scalars(select(Photo.id).where(Photo.id.in_(ids)).order_by(Photo.id)).all() == ids[:2]
+
+
+def test_an_owner_cannot_touch_another_shops_photo(client, editor, db):
+    spot(db, "osm-3")
+    spot(db, "osm-4", "Lakshmi Medicals", "pharmacies")
+    a = approved(client, editor, "osm-3")
+    b = approved(client, editor, "osm-4")
+    pid = client.post("/api/owner/photos", files={"file": ("a.jpg", picture(), "image/jpeg")}, data={"may_share": "true"}, headers=a).json()["id"]
+    assert client.delete(f"/api/owner/photos/{pid}", headers=b).status_code == 404
+
+
+def test_public_and_hidden_places_are_refused(client, db):
+    spot(db, "osm-5", "State Bank of India", "banks-atms")
+    spot(db, "osm-6", "Govt High School", "schools")
+    spot(db, "osm-7", "Old Shop", gone_on=locations_today())
+    for ref, status in (("osm-5", 422), ("osm-6", 422), ("osm-7", 404), ("nope", 404)):
+        assert client.post(f"/api/map-places/{ref}/claim", json=BODY, headers=ADONI).status_code == status, ref
+    assert client.post("/api/map-places/osm-5/claim", json=BODY, headers={"X-Location": "gooty"}).status_code == 404  # another town
+    assert client.get("/api/map-places/osm-6", headers=ADONI).json()["claimable"] is False
+    with locations.using("adoni"):
+        assert db.query(PlaceClaim).count() == 0
+
+
+def locations_today():
+    from app import services as svc
+
+    return svc.local_today()
+
+
+@pytest.mark.parametrize("name,ok", [("Zphs Girls High School", False), ("Government General Hospital", False), ("MPP School", False),
+                                     ("Govinda Stores", True), ("Phoenix Mobiles", True), ("St Marys School", True)])
+def test_public_names(name, ok):
+    assert map_claims.claimable(AreaPlace(name=name, category="schools")) is ok
+
+
+def test_every_map_category_has_a_listing_category(client, db):
+    from app.models import Category
+
+    have = set(db.scalars(select(Category.slug)))
+    assert {c for cats in area_places.TOWN_SECTIONS.values() for c in cats} <= have
+
+
+def test_a_claimed_place_keeps_one_listing(client, editor, db):
+    spot(db, "osm-8")
+    approved(client, editor, "osm-8")
+    approved(client, editor, "osm-8")  # a second approved claim (a new link) reuses the listing
+    with locations.using("adoni"):
+        assert len(db.scalars(select(Place).where(Place.name_en == "Sri Balaji Kirana")).all()) == 1
