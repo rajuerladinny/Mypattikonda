@@ -155,3 +155,13 @@ Exit when automated tests cover cross-town isolation and sensitive actions, and 
 - [ ] **Part 2** Links between pages (released), one main copy of pages shared by towns (released), shorter titles (released), fuller pages (released). Then act on a week of real numbers.
 
 Exit when every open town's main pages have been read by Google and none are refused.
+
+### M18 · Fill the empty pages
+
+- [ ] **Part 1** Emergency numbers in every town (in review).
+- [ ] **Part 2** Holidays for 2027, Andhra Pradesh and Karnataka, from the official orders, as drafts for the owner to compare and publish.
+- [ ] **Part 3** Last dates for exams, scholarships and schemes, from official pages, as drafts.
+- [ ] **Part 4** Trains, only from a current official timetable.
+- [ ] **Part 5** Keep pages that are still empty out of the menus.
+
+Exit when no menu link in an open town leads to an empty page.

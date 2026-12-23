@@ -118,7 +118,8 @@ def _readiness(db: Session, row: Location) -> list[dict]:
             listing_query = listing_query.where(Category.group_key == "shops", Place.verified_at.is_not(None),
                                                 Place.is_fictional.is_(False))
         places = db.scalar(listing_query) or 0
-        numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(EssentialNumber.status == "published")) or 0
+        numbers = db.scalar(select(func.count()).select_from(EssentialNumber).where(
+            EssentialNumber.status == "published", EssentialNumber.scope == "local")) or 0  # every town has the national ones
         routes = db.scalar(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")) or 0
         keys = {f["key"] for f in facts(db)}
         wa = db.get(SiteSetting, locations.key("whatsapp_links"))
@@ -133,7 +134,7 @@ def _readiness(db: Session, row: Location) -> list[dict]:
     check = lambda key, ok, en, te, have: {"key": key, "ok": ok, "label_en": en, "label_te": te, "have": have, "tab": tabs[key]}  # noqa: E731
     checks = [
         check("editors", editors >= 1, "At least one local editor", "కనీసం ఒక స్థానిక ఎడిటర్", editors),
-        check("numbers", numbers >= 5, "Emergency and helpline numbers (5 or more)", "అత్యవసర నంబర్లు (5 లేదా ఎక్కువ)", numbers),
+        check("numbers", numbers >= 3, "The town's own numbers: hospital, police, municipality (3 or more)", "ఊరి సొంత నంబర్లు: ఆసుపత్రి, పోలీస్, మున్సిపాలిటీ (3 లేదా ఎక్కువ)", numbers),
         check("places", places >= 10, "Checked shops and services (10 or more)", "పరిశీలించిన దుకాణాలు, సేవలు (10 లేదా ఎక్కువ)", places),
         check("buses", routes >= 1, "Bus routes from the town's bus station", "ఊరి బస్ స్టేషన్ నుండి బస్సు మార్గాలు", routes),
         check("pin", {"pin", "std"} <= keys, "PIN and STD codes, with a source", "పిన్, STD కోడ్‌లు (ఆధారంతో)", len({"pin", "std"} & keys)),
@@ -202,7 +203,10 @@ def add_location(data: LocationNew, db: Session = Depends(get_db)):
     db.commit()
     locations.refresh(db)
     from ..temple_circuits import seed as seed_circuits
+    from ..town_data import seed_emergency
 
+    seed_emergency(db)  # 112, 108, 100 and 101 from its first minute
+    db.commit()
     seed_circuits(db)  # a new town gets its nearby temple circuits straight away
     return {**_admin_out(row), "readiness": _readiness(db, row)}
 

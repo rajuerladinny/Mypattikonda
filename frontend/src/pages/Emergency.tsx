@@ -7,6 +7,14 @@ import { ConfirmedByResidents, StillRight } from "../components/stillRight";
 import { useLang } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
 
+/** The same in every Indian town, so they are on screen at once: before the list loads, and when it can't. [number, English, Telugu, Kannada] */
+const ALWAYS: [string, string, string, string][] = [
+  ["112", "Emergency (police, fire, ambulance)", "అత్యవసర సేవలు (పోలీస్, అగ్నిమాపక, అంబులెన్స్)", "ತುರ್ತು ಸೇವೆಗಳು (ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ, ಆಂಬ್ಯುಲೆನ್ಸ್)"],
+  ["108", "Ambulance", "అంబులెన్స్", "ಆಂಬ್ಯುಲೆನ್ಸ್"],
+  ["100", "Police", "పోలీస్", "ಪೊಲೀಸ್"],
+  ["101", "Fire", "అగ్నిమాపక", "ಅಗ್ನಿಶಾಮಕ"],
+];
+
 export function Emergency() {
   const { t, pick, lang, locale } = useLang();
   useTitle(t("emg.title"));
@@ -15,17 +23,18 @@ export function Emergency() {
     queryFn: () => api.places({ category: ["pharmacies"], open_now: "true", limit: 20 }) });
   const local = useQuery({ queryKey: ["places", { category: ["hospitals", "police"] }],
     queryFn: () => api.places({ category: ["hospitals", "police"], limit: 30 }) });
-  const emergency = numbers.data?.filter((n) => n.is_emergency) ?? [];
+  const listed = numbers.data?.filter((n) => n.is_emergency) ?? [];
+  const emergency = listed.length > 0 ? listed
+    : ALWAYS.map(([number, en, te, kn]) => ({ number, label_en: en, label_te: lang === "kn" ? kn : te }));
   const helplines = numbers.data?.filter((n) => !n.is_emergency) ?? [];
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.emergency")}</nav>
       <h1>{t("emg.title")}</h1>
       <p style={{ fontSize: "1.0625rem", maxWidth: 720 }}>{t("emg.intro")}</p>
-      {numbers.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       <ul className="dial-grid">
         {emergency.map((n) => (
-          <li key={n.id}>
+          <li key={n.number}>
             <a className="dial dial-emergency" href={telHref(n.number)} aria-label={`${t("emg.call", { n: n.number })}: ${pick(n.label_en, n.label_te)}`}>
               <span className="dial-num">{n.number}</span>
               <span className="dial-label" lang={lang === "te" && n.label_te ? "te" : undefined}>{pick(n.label_en, n.label_te)}</span>
@@ -33,6 +42,7 @@ export function Emergency() {
           </li>
         ))}
       </ul>
+      {numbers.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {helplines.length > 0 && (
         <section className="section" aria-labelledby="help-h">
           <h2 id="help-h">{t("emg.helplines")}</h2>

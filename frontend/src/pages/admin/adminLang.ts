@@ -325,7 +325,7 @@ const TE: Record<string, string> = {
   "Live": "ప్రచురితం",
   "Ready for launch": "ప్రారంభానికి సిద్ధం",
   "At least one local editor": "కనీసం ఒక స్థానిక ఎడిటర్",
-  "Emergency and helpline numbers (5 or more)": "అత్యవసర, హెల్ప్‌లైన్ నంబర్లు (5 లేదా ఎక్కువ)",
+  "The town's own numbers: hospital, police, municipality (3 or more)": "ఊరి సొంత నంబర్లు: ఆసుపత్రి, పోలీస్, మున్సిపాలిటీ (3 లేదా ఎక్కువ)",
   "Checked shops and services (10 or more)": "పరిశీలించిన దుకాణాలు, సేవలు (10 లేదా ఎక్కువ)",
   "Bus routes from the town's bus station": "పట్టణ బస్ స్టేషన్ నుండి బస్సు మార్గాలు",
   "PIN and STD codes, with a source": "పిన్, STD కోడ్‌లు (ఆధారంతో)",
