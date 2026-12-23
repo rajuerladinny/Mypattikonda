@@ -23,10 +23,13 @@ class Keys(BaseModel):
     auth: str = Field(min_length=8, max_length=100)
 
 
+OPT_IN = ("week", "event_eve")  # only for phones that chose them by name
+
+
 class SubscribeIn(BaseModel):
     endpoint: str = Field(max_length=1000)
     keys: Keys
-    topics: list[str] = Field(default_factory=lambda: [t for t in PUSH_TOPICS if t != "event_eve"], max_length=50)
+    topics: list[str] = Field(default_factory=lambda: [t for t in PUSH_TOPICS if t not in OPT_IN], max_length=50)
     lang: str = Field(default="en", max_length=10)
     area: str | None = Field(default=None, max_length=80)  # a city area's slug; empty = the whole city
 
