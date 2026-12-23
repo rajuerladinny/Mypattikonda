@@ -1,3 +1,4 @@
+import { TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
 import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { CityTrip } from "../components/CityTrip";
 import { useOoru } from "../ooru";
@@ -134,11 +135,14 @@ export function Buses() {
 function BusBoard() {
   const { t, lang } = useLang();
   const { town } = useOoru();
-  const { has } = useSections();
+  const { has, data: counts } = useSections();
+  const onMap = useOnMap(); // the stands and stations on the town's map
+  const noTimes = onMap && counts?.bus_times === 0;
   const city = town.slug === "bengaluru";
   const kn = lang === "kn";
   const { pick, inMins } = useBusText();
-  useTitle(t("bus.title"));
+  const title = noTimes ? pick("Bus stands and railway stations in {town}", "{townTe}: బస్టాండ్లు, రైల్వే స్టేషన్లు") : t("bus.title");
+  useTitle(title);
   const [sp, setSp] = useSearchParams();
   const to = sp.get("to");
   const [showAll, setShowAll] = useState(false);
@@ -167,7 +171,7 @@ function BusBoard() {
     <div className="wrap" style={{ maxWidth: 960 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("cat.buses")}</nav>
       <div className="section-head" style={{ marginBottom: 8 }}>
-        <h1 style={{ margin: 0 }}>🚌 {t("bus.title")}</h1>
+        <h1 style={{ margin: 0 }}>🚌 {title}</h1>
         <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
       </div>
       {city && <><Link className="btn btn-secondary mb-3" to="/buses?mode=metro">🚇 {kn ? "ಮೆಟ್ರೋ ದರಗಳು" : "Metro fares"} →</Link><CityTrip /></>}
@@ -180,13 +184,14 @@ function BusBoard() {
             : <a className="btn btn-secondary" href={sources.metro}>BMRCL ↗</a>}
           <Link to="/notices?kind=road">{kn ? "ಸಂಚಾರ ಸೂಚನೆಗಳು" : "Traffic notices"}</Link>
         </div>
-      </section> : <>
+      </section> : noTimes ? <p className="muted" style={{ marginTop: 0 }}>{pick("Bus times from {town} are not added yet. These are the stands, stops and stations on the map.",
+        "{townTe} నుండి బస్సు సమయాలు ఇంకా చేర్చలేదు. మ్యాప్‌లో ఉన్న బస్టాండ్లు, స్టాపులు, స్టేషన్లు ఇవి.")}</p> : <>
       <p className="muted" style={{ marginTop: 0 }}>{pick("Departures from {town} bus station. Pick where you're going.", "{townTe} బస్ స్టేషన్ నుండి బయలుదేరే బస్సులు. ఎక్కడికి వెళ్తున్నారో ఎంచుకోండి.")}</p>
       <p><Link to="/journey" className="btn btn-secondary">🧭 {pick("Plan a journey with changes (bus and train)", "మార్పులతో ప్రయాణం ప్లాన్ (బస్సు, రైలు)")}</Link></p>
 
       </>}
 
-      {routes.length > 0 && (
+      {routes.length > 0 && !noTimes && (
         <div className="seg bus-dest" role="group" aria-label={t("bus.where")}>
           <button type="button" aria-pressed={!to} onClick={() => { setSp({}); setShowAll(false); }}>{pick("All", "అన్నీ")}</button>
           {routes.map((r) => (
@@ -195,9 +200,9 @@ function BusBoard() {
         </div>
       )}
 
-      {q.isLoading && <div className="skeleton" style={{ height: 280, marginTop: 16 }} aria-hidden="true" />}
+      {q.isLoading && !noTimes && <div className="skeleton" style={{ height: 280, marginTop: 16 }} aria-hidden="true" />}
 
-      {q.data && (!city || routes.length > 0) && (
+      {q.data && !noTimes && (!city || routes.length > 0) && (
         <section className="panel bus-board" aria-labelledby="next-h">
           <div className="live-head">
             <h2 id="next-h">{selected ? pick(`Next buses to ${selected.destination}`, `${selected.destination_te ?? selected.destination}కు తదుపరి బస్సులు`) : pick("Next buses", "తదుపరి బస్సులు")}</h2>
@@ -254,6 +259,8 @@ function BusBoard() {
         </section>
       )}
 
+      {onMap && (noTimes || !q.isLoading) && <TownPlaces more={false}>{(start) => <TownList start={start} category="transport-stops" />}</TownPlaces>}
+
       {routes.length > 0 && !to && (
         <section style={{ marginTop: 32 }} aria-labelledby="dest-h">
           <h2 id="dest-h">{pick("Destinations", "గమ్యస్థానాలు")}</h2>
@@ -278,7 +285,7 @@ function BusBoard() {
 
       {/* After the timetable has loaded, so it doesn't push these down when it arrives. */}
       {!q.isLoading && <><BusTip /><BusNotes /></>}
-      {q.data && routes.length === 0 && <p className="muted">{t("bus.none")}</p>}
+      {q.data && routes.length === 0 && !onMap && <p className="muted">{t("bus.none")}</p>}
       <KodigehalliNearby category="transport-stops" en="Bus stops and Metro stations near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಬಸ್ ನಿಲ್ದಾಣಗಳು, ಮೆಟ್ರೋ ನಿಲ್ದಾಣಗಳು"
         note={["Stops only; BMTC route numbers and timings are not added yet.", "ನಿಲ್ದಾಣಗಳು ಮಾತ್ರ; BMTC ಮಾರ್ಗ ಸಂಖ್ಯೆ ಮತ್ತು ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />
     </div>

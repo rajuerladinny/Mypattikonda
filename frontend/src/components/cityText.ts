@@ -10,7 +10,7 @@ export const TE_TYPES: Record<string, string> = {
   restaurant: "హోటల్", bank: "బ్యాంక్", hospital: "ఆసుపత్రి", hotel: "హోటల్ / లాడ్జ్", temple: "గుడి", salon: "సెలూన్",
   pharmacy: "మందుల షాపు", lab: "ల్యాబ్", hardware: "హార్డ్‌వేర్", college: "కాలేజీ", cafe: "కాఫీ / టీ", atm: "ఏటీఎం",
   gym: "జిమ్", dental: "దంత వైద్యం", mechanic: "మెకానిక్", school: "బడి", preschool: "ప్రీస్కూల్", tuition: "ట్యూషన్",
-  church: "చర్చి", clinic: "క్లినిక్", mosque: "మసీదు", grocery: "కిరాణా", bakery: "బేకరీ", park: "పార్కు",
+  church: "చర్చి", clinic: "క్లినిక్", mosque: "మసీదు", dargah: "దర్గా", stand: "బస్టాండ్", bus: "బస్ స్టాప్", grocery: "కిరాణా", bakery: "బేకరీ", park: "పార్కు",
   furniture: "ఫర్నిచర్", mobile: "మొబైల్ షాపు", mall: "మాల్", physio: "ఫిజియోథెరపీ", gift: "గిఫ్ట్ షాపు",
   stationery: "స్టేషనరీ", laundry: "లాండ్రీ", electrical: "ఎలక్ట్రికల్", grooming: "పెంపుడు జంతువుల సంరక్షణ",
   juice: "జ్యూస్", rail: "రైలు / మెట్రో స్టేషన్", tailor: "దర్జీ", produce: "పండ్లు, కూరగాయలు", lighting: "లైట్లు",

@@ -1,3 +1,5 @@
+import { TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
+import { useOoru } from "../ooru";
 import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -12,11 +14,15 @@ import { TripCard, VisitCard } from "./Visit";
 export function Temples() {
   const { t, lang, pick } = useLang();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
-  useTitle(t("tmp.title"));
+  const { town } = useOoru();
+  const onMap = useOnMap(); // the town's map list: churches and mosques too, with no timings
+  const title = onMap ? say(`Temples, churches and mosques in ${town.name_en}`, `${town.name_te}: గుడులు, చర్చిలు, మసీదులు`, t("tmp.title")) : t("tmp.title");
+  useTitle(title);
   const [params, setParams] = useSearchParams();
   const openNow = params.get("open") === "1";
   const temples = useQuery({ queryKey: ["places", { category: ["pattikonda-temples"], openNow }],
     queryFn: () => api.places({ category: ["pattikonda-temples"], limit: 100, open_now: openNow ? "true" : undefined }) });
+  const own = temples.data?.items ?? [];
   const events = useQuery({ queryKey: ["events", 60], queryFn: () => api.events(60) });
   const nearby = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
   const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
@@ -28,14 +34,17 @@ export function Temples() {
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.temples")}</nav>
-      <h1>{t("tmp.title")}</h1>
-      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{t("tmp.intro")}</p>
-      <label className="check"><input type="checkbox" checked={openNow} onChange={() => setParams(openNow ? {} : { open: "1" }, { replace: true })} /> <strong>{t("shops.openNow")}</strong></label>
+      <h1>{title}</h1>
+      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{!onMap ? t("tmp.intro") : say("Places of worship on the map, nearest first. Darshan and prayer times are shown only where we have them.",
+        "మ్యాప్‌లో ఉన్న గుడులు, చర్చిలు, మసీదులు, దగ్గరివి ముందు. దర్శనం, ప్రార్థన సమయాలు మా దగ్గర ఉన్నచోటే చూపిస్తాం.", t("tmp.intro"))}</p>
+      {(!onMap || own.length > 0 || openNow) && <label className="check"><input type="checkbox" checked={openNow} onChange={() => setParams(openNow ? {} : { open: "1" }, { replace: true })} /> <strong>{t("shops.openNow")}</strong></label>}
       {temples.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {temples.data && (temples.data.items.length > 0
         ? <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>{temples.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
-        : <p className="panel panel-mist" style={{ marginTop: 16 }}>{t("tmp.empty")} <Link to="/contact?type=new_listing">{t("tmp.suggest")}</Link></p>)}
+        : (!onMap || openNow) && <p className="panel panel-mist" style={{ marginTop: 16 }}>{t("tmp.empty")} <Link to="/contact?type=new_listing">{t("tmp.suggest")}</Link></p>)}
 
+      {onMap && !openNow && temples.data && <TownPlaces more={own.length > 0}>{(start) =>
+        <TownList start={start} category="places-of-worship" own={own} />}</TownPlaces>}
       <KodigehalliNearby category="places-of-worship" en="Temples, mosques and churches near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ದೇವಾಲಯಗಳು, ಮಸೀದಿಗಳು, ಚರ್ಚ್‌ಗಳು"
         note={["Darshan and prayer times are not added yet.", "ದರ್ಶನ ಮತ್ತು ಪ್ರಾರ್ಥನೆ ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />
 

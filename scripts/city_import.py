@@ -42,6 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import area_import as ai  # noqa: E402
+import town_tidy  # noqa: E402
 
 MIN_OVERTURE = ai.FILL_SHOWN
 CELL = 0.002  # degrees (~220 m): merge candidates are looked up in the 3×3 cells around a place
@@ -202,9 +203,12 @@ def main() -> None:
     from app.area_places import fix_areas  # the owner's corrections of area names ("A Adugodi" is Adugodi)
 
     data = fix_areas(data)
+    if a.town in town_tidy.TOWNS:
+        data["places"], gone = town_tidy.tidy(data["places"])
+        print(f"tidied: {len(gone)} left out", *gone, sep="\n  ")
     with gzip.open(out, "wt", encoding="utf-8", compresslevel=9) as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"wrote {out}: {len(places)} places, {len(data['localities'])} localities, {out.stat().st_size / 1e6:.1f} MB")
+    print(f"wrote {out}: {len(data['places'])} places, {len(data['localities'])} localities, {out.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

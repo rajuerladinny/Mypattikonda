@@ -253,3 +253,27 @@ def test_doctors_schools_and_services_list_the_towns_places(client, db):
         assert "కర్నూలు: బడులు" in seo.build("/education", db, "te").body
     after = client.get("/api/sections", headers=knl).json()
     assert {k: after[k] - before[k] for k in ("shops", "doctors", "education", "services")} == {"shops": 0, "doctors": 2, "education": 1, "services": 2}
+
+
+def test_temples_and_buses_pages_list_the_towns_places_by_kind(client, db):
+    from dataclasses import replace
+
+    knl = {"X-Location": "kurnool"}
+    town = locations.get("kurnool")
+    before = client.get("/api/sections", headers=knl).json()
+    with locations.using(replace(town, status="published")):
+        for i, (name, cat, kind) in enumerate([("Sample Temple", "places-of-worship", "temple"), ("Sample Church", "places-of-worship", "church"),
+                                               ("Sample Bus Station", "transport-stops", "stand"), ("Sample Junction", "transport-stops", "rail")]):
+            p = _place(f"w-{i}", name, cat, 15.83, 78.04) | {"type": kind}
+            db.add(AreaPlace(area="kurnool-city", ref_id=p["id"], active=True, location_id=town.id, **area_places._row(p)))
+        db.commit()
+        temples, buses = seo.build("/temples", db, "en"), seo.build("/buses", db, "en")
+        assert not {"temples", "buses"} & seo.empty_pages(db)
+        assert temples.title.startswith("Temples, churches and mosques in Kurnool")
+        assert "<h2>Churches in Kurnool</h2>" in temples.body and "Sample Church" in temples.body
+        assert "Darshan and prayer times are not added yet" in temples.description
+        assert buses.title.startswith("Bus stands and railway stations in Kurnool") and "Bus times are not added yet" in buses.description
+        assert "Sample Junction" in buses.body and '"TrainStation"' in str(buses.jsonld).replace("'", '"')
+        assert "కర్నూలు: రైల్వే స్టేషన్లు" in seo.build("/buses", db, "te").body
+    after = client.get("/api/sections", headers=knl).json()
+    assert {k: after[k] - before[k] for k in ("temples", "bus_stops", "buses", "bus_times")} == {"temples": 2, "bus_stops": 2, "buses": 0, "bus_times": 0}

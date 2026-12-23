@@ -171,6 +171,23 @@ Exit when no menu link in an open town leads to an empty page.
 - [x] **Part 1** Shops page: each town's shops, places to eat and places to stay from its open map list, by kind, with distance and a map link, under the shops owners and editors added (released, PR #337).
 - [x] **Part 2** The same for Doctors, Schools and Services (released, PR #338).
 - [x] **Part 3** "Is this your shop?" on each place, checked by the site's owner before anything shows (released, PR #339).
-- [ ] **Part 4** Faster opening: fewer requests on the home page, no buttons for empty pages while it loads, and no early download of the town list on a slow phone (in review).
+- [x] **Part 4** Faster opening: fewer requests on the home page, no buttons for empty pages while it loads, and no early download of the town list on a slow phone (released, PR #340).
 
 Exit when each open town's Shops, Doctors, Education and Services pages show its own map list, with its source named.
+
+### M20 · Everyday places and prices
+
+- [ ] **Part 1** Temples, churches, mosques and dargahs, bus stands and railway stations from each town's open map list (in review).
+- [ ] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map.
+- [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page.
+- [ ] **Part 4** Daily market prices, once an official source we may use is confirmed.
+
+Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.
+
+### Proposed next (not started, order for the owner to decide)
+
+- **M21 · Real local timings** Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
+- **M22 · First real shops** One town, a few real shops: claim a page, answer an enquiry, and answer the price question (M11). Fix what gets in their way.
+- **M23 · Open the big Telugu cities** Hyderabad, Vijayawada and Visakhapatnam: a native speaker's check of area names, tidied lists, then publish one at a time.
+- **M24 · Reasons to come back** A reminder the evening before an event, a weekly summary to share on WhatsApp, and a daily "is this still in stock?" question for shops.
+- **M25 · Android app on the Play Store** Tests on real phones (M14), a signed release and app links.

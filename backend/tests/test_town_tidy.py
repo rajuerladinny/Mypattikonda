@@ -1,0 +1,45 @@
+"""scripts/town_tidy.py: the places of worship and stops of a town's list, without wrong kinds and repeats."""
+
+import gzip
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import town_tidy  # noqa: E402
+
+
+def row(i, name, kind, pos="overture", lat=15.8, cat="places-of-worship"):
+    return {"id": str(i), "name": name, "category": cat, "type": kind, "pos": pos, "lat": lat, "lon": 78.0}
+
+
+def test_the_kind_follows_the_name():
+    for name, kind in (("Jain Swetamber Temple", "temple"), ("Astana-e-Rasheedia Dargah", "dargah"), ("Prardhana Mandiram Church", "church"),
+                       ("Lal Masjid", "mosque"), ("Sri Uttaradi Math", "temple"), ("Hosanna Mandir Kurnool", "church")):
+        assert town_tidy.worship_type(name, "church") == kind, name
+
+
+def test_what_is_not_a_place_of_worship_or_a_stop_is_left_out():
+    kept, gone = town_tidy.tidy([
+        row(1, "Meghana Pooja Samagri", "temple"), row(2, "Ambedkar Nagar", "temple"), row(3, "venkaipalle", "temple", "osm"),
+        row(4, "Platform 1", "rail", "osm", cat="transport-stops"), row(5, "Adoni railway station", "rail", cat="transport-stops"),
+        row(6, "Adoni", "rail", "osm", cat="transport-stops"), row(7, "APSRTC Bus Station , Adoni", "bus", "osm", cat="transport-stops"),
+        row(8, "Ambedkar Nagar", "school", cat="schools")])
+    assert [(p["id"], p["type"]) for p in kept] == [("3", "temple"), ("6", "rail"), ("7", "stand"), ("8", "school")]
+    assert len(gone) == 4
+
+
+def test_a_place_entered_twice_is_kept_once_and_openstreetmap_wins():
+    kept, _ = town_tidy.tidy([row(1, "Sri Rama Temple", "temple"), row(2, "Rama Temple", "temple", "osm", 15.802),
+                              row(3, "Rama Temple", "temple", "osm", 15.9), row(4, "Masjid", "mosque", "osm"), row(5, "Masjid", "mosque", "osm")])
+    assert [p["id"] for p in kept] == ["2", "3", "4", "5"]  # nameless ones can't be told apart, so both stay
+
+
+def test_the_six_lists_are_tidied():
+    for town in town_tidy.TOWNS:
+        with gzip.open(ROOT / "data" / "places" / "city" / f"{town}.json.gz", "rt", encoding="utf-8") as fh:
+            data = json.load(fh)
+        assert town_tidy.tidy(data["places"]) == (data["places"], []), town
+        kinds = {p["type"] for p in data["places"] if p["category"] in ("places-of-worship", "transport-stops")}
+        assert {"temple", "stand"} <= kinds <= {"temple", "church", "mosque", "dargah", "stand", "bus", "rail"}

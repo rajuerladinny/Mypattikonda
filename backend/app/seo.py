@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 from . import locations, page_facts
 from . import services as svc
 from .config import get_settings
-from .models import Article, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
+from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
 
 e = html.escape
 
@@ -1249,7 +1249,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         arts = db.scalars(select(Article).where(Article.status == "published").order_by(Article.published_at.desc())).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/learn/' + a.slug, _pick(lang, a.title_en, a.title_te), lang)} — "
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
-    if rest == 0 and head in ("shops", "education", "doctors", "services"):
+    if rest == 0 and head in ("shops", "education", "doctors", "services", "temples", "buses"):
         _area_lists(page, db, head, lang)
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
@@ -1335,20 +1335,25 @@ TOWN_LISTS = {
     "doctors": ("hospitals, clinics and pharmacies", "ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు"),
     "education": ("schools, colleges and tuition centres", "బడులు, కాలేజీలు, ట్యూషన్ సెంటర్లు"),
     "services": ("banks, salons, mechanics, repair shops and gyms", "బ్యాంకులు, సెలూన్లు, మెకానిక్‌లు, రిపేర్ షాపులు, జిమ్‌లు"),
+    "temples": ("temples, churches, mosques and dargahs", "గుడులు, చర్చిలు, మసీదులు, దర్గాలు"),
+    "buses": ("bus stands, bus stops and railway stations", "బస్టాండ్లు, బస్ స్టాపులు, రైల్వే స్టేషన్లు"),
 }
+KIND_TYPES = {"temple": "HinduTemple", "mosque": "Mosque", "church": "Church", "rail": "TrainStation", "stand": "BusStation"}
 
 
 def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
     """A town's places from its open map list on one of its section pages: the same places the app shows, by kind, the
     nearest to the centre first."""
-    from .area_places import category_label, town_groups
+    from .area_places import KINDS, category_label, town_groups, town_kinds
 
-    groups = town_groups(db, head)
+    by_kind = KINDS.get(head)
+    groups = town_kinds(db, head) if by_kind else town_groups(db, head)
     if not groups:
         return
     here, te = locations.here(), lang == "te"
     name, total = here.name_te if te else here.name_en, sum(n for _c, n, _r in groups)
-    kinds = [(category_label(c, lang), n) for c, n, _r in groups]
+    kinds = [(by_kind[c][te] if by_kind else category_label(c, lang), n) for c, n, _r in groups]
+    kept = page.description if head == "temples" and page.body else ""  # its own temples' darshan hours come first
     top = "; ".join(f"{label}: {n}" for label, n in kinds[:3]) if te else ", ".join(f"{n} {label.split(',')[0].lower()}" for label, n in kinds[:3])
     page.description = (f"{name}: మ్యాప్‌లో ఉన్న {total} {TOWN_LISTS[head][1]} ({top}). దూరం, మ్యాప్ లింక్‌తో, ఉచితం." if te else
                         f"{total:,} {TOWN_LISTS[head][0]} on the map in {name}: {top}. "
@@ -1357,6 +1362,15 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
         page.title = f"{name}: ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు" if te else f"Hospitals, clinics and pharmacies in {name}"
         page.description += (" డాక్టర్ల పేర్లు, సమయాలు ఇంకా చేర్చలేదు. అత్యవసరమైతే 108." if te else
                              " Doctors' names and timings are not added yet. In an emergency call 108.")
+    elif head == "temples" and not kept:
+        page.title = f"{name}: గుడులు, చర్చిలు, మసీదులు" if te else f"Temples, churches and mosques in {name}"
+        page.description += " దర్శనం, ప్రార్థన సమయాలు ఇంకా చేర్చలేదు." if te else " Darshan and prayer times are not added yet."
+    elif head == "buses":
+        if db.scalar(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")):
+            kept = page_text("buses")[3 if te else 2]
+        else:
+            page.title = f"{name}: బస్టాండ్లు, రైల్వే స్టేషన్లు" if te else f"Bus stands and railway stations in {name}"
+            page.description += " బస్సు సమయాలు ఇంకా చేర్చలేదు." if te else " Bus times are not added yet."
     parts = [f"<p>{e(page.description)}</p>", "<p>" + e(
         f"దూరం {name} మధ్య నుంచి. సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు." if te else
         f"Distances are from the centre of {name}. Place data: OpenStreetMap contributors and Overture Maps. "
@@ -1369,12 +1383,14 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
                      + (f"<p>{e(f'దగ్గరి {len(rows)} (మొత్తం {count})' if te else f'The nearest {len(rows)} of {count}.')}</p>" if count > len(rows) else "")
                      + "</section>")
         for r in rows[:10]:
-            thing = {"@type": AREA_TYPES.get(cat, "LocalBusiness"), "name": r.name,
+            thing = {"@type": KIND_TYPES.get(cat, "PlaceOfWorship" if head == "temples" else "BusStop") if by_kind else AREA_TYPES.get(cat, "LocalBusiness"),
+                     "name": r.name,
                      "address": {"@type": "PostalAddress", "addressLocality": r.locality or here.name_en,
                                  "addressRegion": here.state, "addressCountry": "IN"}}
             if r.lat is not None and r.lon is not None and r.pos_source in ("osm", "overture"):
                 thing["geo"] = {"@type": "GeoCoordinates", "latitude": round(r.lat, 5), "longitude": round(r.lon, 5)}
             items.append(thing)
+    page.description = kept or page.description
     page.body += "".join(parts)  # the places with a page of their own come first
     page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,
                         "numberOfItems": len(items),
