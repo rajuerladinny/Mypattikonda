@@ -38,7 +38,8 @@ export function Directory() {
   const q = useQuery({ queryKey: ["directory"], queryFn: () => request<Directory>("/directory") });
   const d = q.data;
   const filled = d?.groups.filter((g) => g.places.length > 0) ?? [];
-  const empty = d?.groups.filter((g) => g.places.length === 0) ?? [];
+  // Bank branches are on their own page, so "Banks and ATMs" isn't missing in a town that has them.
+  const empty = d?.groups.filter((g) => g.places.length === 0 && !(g.slug === "banks-atms" && d.bank_branches > 0)) ?? [];
   return (
     <div className="wrap" style={{ maxWidth: 1040 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Directory", "డైరెక్టరీ")}</nav>

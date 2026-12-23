@@ -81,8 +81,8 @@ def test_settings_that_differ_per_town(client, editor):
 
 
 def test_new_town_starts_with_only_its_district_and_state(client):
-    facts = client.get("/api/directory", headers={"X-Location": "anantapur"}).json()["facts"]
-    assert [(f["key"], f["value"]) for f in facts] == [("district", "Anantapur"), ("state", "Andhra Pradesh")]
+    facts = client.get("/api/directory", headers={"X-Location": "vijayawada"}).json()["facts"]
+    assert [(f["key"], f["value"]) for f in facts] == [("district", "NTR"), ("state", "Andhra Pradesh")]
 
 
 def test_weather_and_prices_follow_the_town(db, client):
