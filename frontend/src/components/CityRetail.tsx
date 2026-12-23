@@ -22,9 +22,11 @@ type Props = {
   category: string; term: string; radius: number; home: Placed; kn: boolean; hero: boolean;
   labels: Record<string, string[]>; only?: (s: CityRow) => boolean; picker: ReactNode; te?: boolean;
   onRows?: (rows: readonly ResultRow[]) => void; focus?: { id: string };
+  first?: number; // cards before "See all"
+  noTypes?: boolean; // the page has its own buttons for the kind
 };
 
-export function CityRetail({ category, term, radius, home, kn, hero, labels, only, picker, te = false, onRows, focus }: Props) {
+export function CityRetail({ category, term, radius, home, kn, hero, labels, only, picker, te = false, onRows, focus, first = 4, noTypes = false }: Props) {
   const { rows: all, loading, failed } = useCityPlaces(home, category, radius);
   const [kind, setKind] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -41,17 +43,19 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
   const city = useOoru().town;
   const t = (en: string, k: string, tel?: string) => (kn ? k : te ? tel ?? en : en);
   const local = kn || te;
+  // Bengaluru has a form that adds a shop from where you stand; the other towns have one of their own.
+  const addTo = city.slug === "bengaluru" ? addLink("shop", term, category) : `/add-place${term.trim() ? "?name=" + encodeURIComponent(term.trim()) : ""}`;
   const homeName = home.id === HERE_ID ? t("you", "ನಿಮ್ಮ", "మీ") : local && (home.name_local ?? home.name_kn) ? (home.name_local ?? home.name_kn)! : home.name;
 
   const matches = useMemo(() => {
     const q = shopKey(term);
-    return all.filter((s) => (!only || only(s)) && (!q || shopKey(s.name + " " + (s.area ?? "") + " " + (labels[s.type] ?? []).join(" ")).includes(q)));
+    return all.filter((s) => (!only || only(s)) && (!q || shopKey(s.name + " " + (s.area ?? "") + " " + (labels[s.type] ?? []).join(" ") + " " + (TE_TYPES[s.type] ?? "")).includes(q)));
   }, [all, term, only, labels]);
   const types = [...new Set(matches.map((s) => s.type))];
   const chosen = types.find((x) => x === kind);
   const rows = chosen ? matches.filter((s) => s.type === chosen) : matches;
   const flashed = flash ? rows.findIndex((s) => s.id === flash) + 1 : 0; // a pin past the first 200 still gets its card
-  const shown = rows.slice(0, expanded ? Math.max(200, flashed) : 4);
+  const shown = rows.slice(0, expanded ? Math.max(200, flashed) : first);
   const sectioned = !term && new Set(shown.map((s) => sectionOf(s.band))).size > 1;
   const headed = new Set<Section>();
   const typeText = (x: string) => (te ? TE_TYPES[x] : undefined) ?? labels[x]?.[kn ? 1 : 0] ?? x;
@@ -64,7 +68,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
       <p className="small" data-testid="city-empty">{failed
         ? t("Couldn't load places just now. Check your connection and try again.", "ಸ್ಥಳಗಳನ್ನು ಈಗ ತರಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "ఇప్పుడు స్థలాలు రాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.")
         : t(`Nothing of this kind on the map within ${radius} km yet.`, `${radius} ಕಿಮೀ ಒಳಗೆ ಈ ರೀತಿಯ ಸ್ಥಳ ನಕ್ಷೆಯಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ.`, `${radius} కి.మీ. లోపు ఇలాంటి స్థలం మ్యాప్‌లో ఇంకా లేదు.`)}</p>
-      {isShopKind(category) && <Link className="near-add-shop" to={addLink("shop", term, category)}>{t("Know one? Add it", "ಗೊತ್ತಿದೆಯೇ? ಸೇರಿಸಿ", "మీకు తెలుసా? చేర్చండి")}</Link>}
+      {isShopKind(category) && <Link className="near-add-shop" to={addTo}>{t("Know one? Add it", "ಗೊತ್ತಿದೆಯೇ? ಸೇರಿಸಿ", "మీకు తెలుసా? చేర్చండి")}</Link>}
     </section>;
   }
   return <>
@@ -79,7 +83,7 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
         `${city.name_en}-wide list from OpenStreetMap and Overture map data. Not visited by Mana Ooru yet, so check before you go.`,
         "OpenStreetMap ಮತ್ತು Overture ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ ಬೆಂಗಳೂರಿನಾದ್ಯಂತದ ಪಟ್ಟಿ. ಮನ ಊರು ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ, ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
         `OpenStreetMap, Overture మ్యాప్ సమాచారం నుంచి ${city.name_te} మొత్తం జాబితా. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు, వెళ్లే ముందు నిర్ధారించుకోండి.`)}</p>
-      {types.length > 6 ? <label className="retail-origin">{t("Place type", "ಸ್ಥಳದ ಪ್ರಕಾರ", "స్థలం రకం")}
+      {noTypes ? null : types.length > 6 ? <label className="retail-origin">{t("Place type", "ಸ್ಥಳದ ಪ್ರಕಾರ", "స్థలం రకం")}
         <select className="input" value={chosen ?? ""} onChange={(e) => { setKind(e.target.value); setExpanded(false); }}>
           <option value="">{t("All", "ಎಲ್ಲ", "అన్నీ")}</option>
           {types.map((x) => <option key={x} value={x}>{typeText(x)}</option>)}
@@ -120,9 +124,9 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
             </button>
           </article></Fragment>;
       })}</div>
-      <footer>{rows.length > 4 && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <footer>{rows.length > first && <button className="btn btn-small btn-quiet" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         {expanded ? t("Show fewer", "ಕಡಿಮೆ ತೋರಿಸಿ", "తక్కువ చూపించు") : rows.length > 200 ? t("See the nearest 200", "ಹತ್ತಿರದ 200 ನೋಡಿ", "దగ్గరి 200 చూడండి") : t("See all " + rows.length, "ಎಲ್ಲ " + rows.length + " ನೋಡಿ", "మొత్తం " + rows.length + " చూడండి")}
-      </button>}{(isShopKind(category) || category === "shops") && <Link className="near-add-shop" data-testid="add-shop-link" to={addLink("shop", term, category)}>
+      </button>}{(isShopKind(category) || category === "shops" || category.includes(",")) && <Link className="near-add-shop" data-testid="add-shop-link" to={addTo}>
         {t("Shop missing? Add it", "ಅಂಗಡಿ ಕಾಣೆಯಾಗಿದೆಯೇ? ಸೇರಿಸಿ", "దుకాణం లేదా? చేర్చండి")}</Link>}<Link to="/contact?type=correction">{t("Report a correction", "ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ", "సవరణ చెప్పండి")}</Link></footer>
       <div className="near-credits" data-testid="near-credits">
         <p>{t("Straight-line distance from your starting point. Places and hours haven’t been verified by Mana Ooru.",

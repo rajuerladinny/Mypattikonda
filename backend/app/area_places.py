@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import locations
@@ -141,8 +141,43 @@ def section_of(category: str) -> str | None:
     return {"education": "education", "healthcare": "doctors"}.get(group or "", "shops")
 
 
+# What the Shops page of every other town lists from its own map list: shops, places to eat and places to stay (the
+# app's "shops" filter, frontend/src/components/localRetail.ts). Clinics, salons, banks and the rest are not shops.
+TOWN_SHOPS = ("kirana", "restaurants", "hotels-lodges", "bakeries", "cafes-juice", "fruit-veg-flowers", "home-hardware",
+              "stationery-gifts")
+
+
+def _town_shops() -> list | None:
+    """The WHERE of the current town's shops on the map, or None where the Shops page has no such list."""
+    here = locations.here().slug
+    city = None if here in SEO_AREA else city_of(here)
+    if city is None:
+        return None
+    return [AreaPlace.area == city["area"], AreaPlace.category.in_(TOWN_SHOPS), AreaPlace.active.is_(True),
+            AreaPlace.gone_on.is_(None), AreaPlace.decided.is_distinct_from("hidden"),
+            AreaPlace.check.is_(False) | (AreaPlace.decided == "confirmed")]  # the same rule as shown()
+
+
+def town_shop_count(db: Session) -> int:
+    where = _town_shops()
+    return db.scalar(select(func.count()).select_from(AreaPlace).where(*where)) or 0 if where else 0
+
+
+def town_shop_groups(db: Session, per_group: int = 25) -> list[tuple[str, int, list[AreaPlace]]]:
+    """(category, places in it, the nearest to the centre) for the town's Shops page, the biggest category first."""
+    where = _town_shops()
+    if where is None:
+        return []
+    counts = db.execute(select(AreaPlace.category, func.count()).where(*where).group_by(AreaPlace.category)).all()
+    return [(cat, n, list(db.scalars(select(AreaPlace).where(*where, AreaPlace.category == cat)
+                                     .order_by(AreaPlace.band, AreaPlace.name).limit(per_group))))
+            for cat, n in sorted(counts, key=lambda c: (-c[1], c[0]))]
+
+
 def section_counts(db: Session) -> dict[str, int]:
     """How many shown area places the current town's Shops, Education and Doctors pages carry."""
+    if n := town_shop_count(db):
+        return {"shops": n}
     out: dict[str, int] = {}
     for r in _seo_rows(db):
         section = section_of(r.category)
@@ -240,6 +275,14 @@ def fix_areas(data: dict) -> dict:
             p["area"] = AREA_FIXES[p["area"]]
     return data
 NEARBY_MAX_M = 5000
+TOWN_MAX_M = 10000  # a town small enough to list from its centre to its edge
+TOWN_MAX_PLACES = 5000
+
+
+def reach(radius_m: int) -> int:
+    """How far /api/nearby really looks: 5 km in a big city (thousands of places), all of a smaller town."""
+    city = city_of(locations.here().slug)
+    return radius_m if city and city["count"] <= TOWN_MAX_PLACES else min(radius_m, NEARBY_MAX_M)
 
 
 @lru_cache

@@ -18,7 +18,7 @@ test("a small town shows the places around its centre at once", async ({ page })
   // No grocery shop is on the map yet: it says so and asks for one, instead of showing nothing.
   await home.getByRole("button", { name: "Groceries" }).click();
   await expect(home.getByTestId("city-empty")).toContainText("Nothing of this kind on the map");
-  await expect(home.getByRole("link", { name: "Know one? Add it" })).toHaveAttribute("href", /help-check\?category=kirana#add-shop/);
+  await expect(home.getByRole("link", { name: "Know one? Add it" })).toHaveAttribute("href", /\/add-place$/);
 });
 
 test("search in a small town covers its whole list", async ({ page }) => {

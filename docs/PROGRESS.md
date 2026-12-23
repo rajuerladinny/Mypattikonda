@@ -41,9 +41,19 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Shops page: each town's own shops · 23 December 2026
+
+- M19, part 1. In review. The Shops page was empty in six of the seven towns, though each town has a list from OpenStreetMap and Overture. It now shows that list: shops, places to eat and places to stay, by kind, nearest first, with a map link. Schools, clinics, banks and salons are left out.
+- In the lists: Kurnool 377, Anantapur 250, Adoni 55, Guntakal 54, Gooty 21, Pattikonda 2. Shops that owners and editors added come first and are not repeated. Bengaluru keeps its Kodigehalli lists.
+- Distances start at the town's centre; an area or the phone's position can be chosen, as on the home page. A small town is listed to its edge (10 km); a big city still 5 km at a time.
+- "Open now" and "Editor-verified only" leave the map list out: it has no hours and nobody has checked it.
+- The Shops link is back in the menus and the sitemap, and the copy search engines read has the same shops in English and Telugu.
+- Fixed: "Shop missing? Add it" led to a page without a form outside Bengaluru. It now opens "Add a shop or service".
+- [ ] Native speakers: check the Telugu names of the kinds of shops.
+
 ## Empty pages leave the menus · 23 December 2026
 
-- M18, part 5. In review. The footer listed every page in every town, so in Kurnool most of its links led to an empty page.
+- M18, part 5. Released in #336. The footer listed every page in every town, so in Kurnool most of its links led to an empty page.
 - The menus, home shortcuts, quick tiles and footer now leave out a page while the town has nothing on it. The link comes back by itself with the first published entry. Every page still opens from a link or a search.
 - Pages people can post on (questions, lost and found, property, jobs, events, bus times, local issues, wishes) move to "Be the first to post" in the footer while empty. "Missing person" and "Blood donors" always stay in place.
 - "My Ooru" shortcuts also offer Temples, Schemes and Emergency, so a town with little in it can still fill its four.

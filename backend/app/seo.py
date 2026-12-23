@@ -1285,6 +1285,9 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     OpenStreetMap and Overture Maps (data/places), never from Google."""
     from .area_places import SEO_AREA, section_groups
 
+    if head == "shops" and locations.here().slug not in SEO_AREA:
+        _town_shops(page, db, lang)
+        return
     groups = section_groups(db, head)
     if not groups:
         return
@@ -1321,6 +1324,45 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
                 thing["geo"] = {"@type": "GeoCoordinates", "latitude": round(r.lat, 5), "longitude": round(r.lon, 5)}
             items.append(thing)
     page.body = "".join(parts) + page.body
+    page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,
+                        "numberOfItems": len(items),
+                        "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
+
+
+def _town_shops(page: Page, db: Session, lang: str) -> None:
+    """A town's shops, places to eat and places to stay from its open map list, on its Shops page: the same places the
+    app shows, by kind, the nearest to the centre first."""
+    from .area_places import category_label, town_shop_groups
+
+    groups = town_shop_groups(db)
+    if not groups:
+        return
+    here, te = locations.here(), lang == "te"
+    name, total = here.name_te if te else here.name_en, sum(n for _c, n, _r in groups)
+    kinds = [(category_label(c, lang), n) for c, n, _r in groups]
+    top = "; ".join(f"{label}: {n}" for label, n in kinds[:3]) if te else ", ".join(f"{n} {label.split(',')[0].lower()}" for label, n in kinds[:3])
+    page.description = (f"{name}: మ్యాప్‌లో ఉన్న {total} దుకాణాలు, హోటళ్లు, లాడ్జీలు ({top}). దూరం, మ్యాప్ లింక్‌తో, ఉచితం." if te else
+                        f"{total:,} shops, places to eat and places to stay on the map in {name}: {top}. "
+                        "With distance and a map link, free.")
+    parts = [f"<p>{e(page.description)}</p>", "<p>" + e(
+        f"దూరం {name} మధ్య నుంచి. సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు." if te else
+        f"Distances are from the centre of {name}. Place data: OpenStreetMap contributors and Overture Maps. "
+        "Not visited by Mana Ooru yet.") + "</p>"]
+    items = []
+    for (cat, count, rows), (label, _n) in zip(groups, kinds, strict=True):
+        lis = "".join(f"<li>{e(r.name)}" + (f" — {e(r.locality)}" if r.locality else "")
+                      + " · ≈ " + (f"{r.band} m" if r.band < 1000 else f"{r.band / 1000:g} km") + "</li>" for r in rows)
+        parts.append(f'<section id="{cat}"><h2>{e(f"{name}: {label}" if te else f"{label} in {name}")}</h2><ul>{lis}</ul>'
+                     + (f"<p>{e(f'దగ్గరి {len(rows)} (మొత్తం {count})' if te else f'The nearest {len(rows)} of {count}.')}</p>" if count > len(rows) else "")
+                     + "</section>")
+        for r in rows[:10]:
+            thing = {"@type": AREA_TYPES.get(cat, "LocalBusiness"), "name": r.name,
+                     "address": {"@type": "PostalAddress", "addressLocality": r.locality or here.name_en,
+                                 "addressRegion": here.state, "addressCountry": "IN"}}
+            if r.lat is not None and r.lon is not None and r.pos_source in ("osm", "overture"):
+                thing["geo"] = {"@type": "GeoCoordinates", "latitude": round(r.lat, 5), "longitude": round(r.lon, 5)}
+            items.append(thing)
+    page.body += "".join(parts)  # the shops with a page of their own come first
     page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,
                         "numberOfItems": len(items),
                         "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})

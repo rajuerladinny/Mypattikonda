@@ -2,11 +2,12 @@
 
 import gzip
 import json
+from datetime import date
 
 import pytest
 from sqlalchemy import func, select
 
-from app import area_places, locations
+from app import area_places, locations, seo
 from app import services as svc
 from app.models import AreaPlace, ShopPosition
 
@@ -183,3 +184,47 @@ def test_the_six_towns_have_their_places(client, db):
             db.flush()
             assert [r["id"] for r in city_search.search(db, city_search.CityQuery(q="medical shop"))] == [p["id"]]
             assert [r["id"] for r in area_places.nearby(db, p["lat"], p["lon"], 500)] == [p["id"]]
+
+
+def test_a_towns_shops_page_lists_its_map_shops(client, db):
+    """The Shops page, the menus and the copy search engines read all count the town's own map list."""
+    from dataclasses import replace
+
+    knl = {"X-Location": "kurnool"}
+    town = locations.get("kurnool")
+    here = client.get("/api/sections").json()["shops"]
+    assert client.get("/api/sections", headers=knl).json()["shops"] == 0
+    with locations.using(replace(town, status="published")):
+        assert "shops" in seo.empty_pages(db)
+        c = (area_places.city_of("kurnool")["anchor"]["lat"], area_places.city_of("kurnool")["anchor"]["lon"])
+        rows = [_place("k-1", "Sample Kirana", "kirana", c[0], c[1]), _place("k-2", "Sample Lodge", "hotels-lodges", c[0] + 0.07, c[1]),
+                _place("k-3", "Sample Hospital", "hospitals", c[0], c[1]), _place("k-4", "Closed Hotel", "restaurants", c[0], c[1]),
+                _place("k-5", "Hidden Hotel", "restaurants", c[0], c[1])]
+        for p in rows:
+            db.add(AreaPlace(area="kurnool-city", ref_id=p["id"], active=True, location_id=town.id, **area_places._row(p)))
+        db.flush()
+        for ref, change in (("k-4", {"gone_on": date(2026, 1, 1)}), ("k-5", {"decided": "hidden"})):
+            row = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == ref))
+            for k, v in change.items():
+                setattr(row, k, v)
+        db.commit()
+        assert "shops" not in seo.empty_pages(db)
+        en, te = seo.build("/shops", db, "en"), seo.build("/shops", db, "te")
+        assert "Sample Kirana" in en.body and "Sample Lodge" in en.body and "OpenStreetMap" in en.body and not en.noindex
+        assert not any(x in en.body for x in ("Sample Hospital", "Closed Hotel", "Hidden Hotel", "Kodigehalli", "Karnataka"))
+        assert "కర్నూలు: కిరాణా దుకాణాలు" in te.body
+        assert next(d for d in en.jsonld if d["@type"] == "ItemList")["numberOfItems"] == 2
+    assert client.get("/api/sections", headers=knl).json()["shops"] == 2
+    assert client.get("/api/sections").json()["shops"] == here  # only in its own town
+    # From the centre, a town's list reaches its edge (the lodge is about 8 km out).
+    far = client.get("/api/nearby", params={"lat": c[0], "lon": c[1], "radius": 10000, "category": ",".join(area_places.TOWN_SHOPS)}, headers=knl).json()
+    assert [p["name"] for p in far["places"]] == ["Sample Kirana", "Sample Lodge"] and far["radius"] == 10000
+
+
+def test_a_big_city_is_still_read_5_km_at_a_time(client):
+    r = client.get("/api/nearby/summary", params={"lat": HOODI[0], "lon": HOODI[1], "radius": 10000}, headers=BLR)
+    assert r.json()["radius"] == 5000
+    with locations.using(locations.get("hyderabad")):
+        assert area_places.reach(10000) == 5000
+    with locations.using(locations.get("gooty")):
+        assert area_places.reach(10000) == 10000

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .. import locations, page_facts, usage
 from .. import services as svc
-from ..area_places import section_counts
+from ..area_places import section_counts, town_shop_count
 from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
@@ -59,7 +59,7 @@ def sections(db: Session = Depends(get_db)):
     area = section_counts(db)  # Kodigehalli's list fills Bengaluru's Education and Doctors pages
     return {
         **{page.replace("-", "_"): int(has) for page, has in page_facts.filled(db).items()},
-        "shops": _places(db, group="shops"),
+        "shops": _places(db, group="shops") + town_shop_count(db),
         "gold": count(select(func.count()).select_from(MetalRate).where(MetalRate.day >= today - timedelta(days=2))),
         "property": count(select(func.count()).select_from(Property).where(
             Property.status == "published", Property.expires_on >= today, Property.resolved_at.is_(None))),
