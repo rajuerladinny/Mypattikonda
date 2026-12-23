@@ -4,6 +4,7 @@ import { useOoru } from "../ooru";
 import { NearbyRetail } from "../components/NearbyRetail";
 import { hasLocalResults } from "../components/localRetail";
 import { DirectoryFallback } from "../components/DirectoryFallback";
+import { TownShopKinds, TownShops } from "../components/TownShops";
 import { ShopSlider } from "../components/ShopSlider";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -48,7 +49,11 @@ export function Shops() {
   const cats = useQuery({ queryKey: ["categories", "shops"], queryFn: () => api.categories("shops") });
   const [area, setArea] = useMyArea();
   const retailCategory=selected.length===0 ? "shops" : selected.length===1 ? selected[0] : "";
-  const showLocal=useOoru().town.slug==="bengaluru" && area==="kodigehalli-kr-puram"
+  const { town } = useOoru();
+  // Everywhere else the town's own map list follows the shops added here. It has no hours and nobody checked it, so
+  // it steps aside for "Open now" and "Editor-verified only".
+  const onMap = !!town.city_list && town.slug !== "bengaluru" && !verified && !openNow;
+  const showLocal=town.slug==="bengaluru" && area==="kodigehalli-kr-puram"
     && !verified && !openNow && hasLocalResults(retailCategory) && (retailCategory==="shops" || cats.data?.some(c=>c.slug===retailCategory));
   const places = useQuery({
     queryKey: ["places", { group: "shops", q, selected, openNow, verified, area }],
@@ -84,7 +89,7 @@ export function Shops() {
         {browse && <Link className="small" to={browse.demo}>{pick("See a demo page", "డెమో పేజీ చూడండి")} →</Link>}
       </div>
       <AreaBar share="/shops" />
-      <ShopSlider />
+      {!onMap && <ShopSlider />}
       <form
         role="search"
         className="search"
@@ -138,12 +143,13 @@ export function Shops() {
         </div>
 
         <div>
+          {onMap && <TownShopKinds selected={selected} onPick={(c) => update({ category: c ? [c] : [] })} />}
           <div className="result-bar" aria-live="polite">
             <p style={{ margin: 0 }} className="muted">
-              {places.data ? (places.data.total === 1 ? t("shops.count1") : t("shops.count", { n: places.data.total })) : null}
-              {places.data && q && <> {t("shops.matching", { q })}</>}
+              {places.data && !(onMap && places.data.total === 0) ? (places.data.total === 1 ? t("shops.count1") : t("shops.count", { n: places.data.total })) : null}
+              {places.data && !(onMap && places.data.total === 0) && q && <> {t("shops.matching", { q })}</>}
             </p>
-            <Link to="/shops/demo/">{t("home.demoShop")}</Link>
+            {!(onMap && places.data?.total === 0) && <Link to="/shops/demo/">{t("home.demoShop")}</Link>}
           </div>
           <PaidNote show={!!places.data?.items.some((p) => p.featured)} />
           {places.data && places.data.items.length > 0 && (
@@ -155,9 +161,10 @@ export function Shops() {
             {(retailCategory==="kirana" || retailCategory==="shops") && <ResidentShops term={q} verified={places.data?.items??[]}/>}
             <NearbyRetail category={retailCategory} key={q+retailCategory} term={q} radius={3} verified={places.data?.items??[]}/>
           </>}
+          {onMap && places.data && <TownShops category={selected.join(",")} term={q} own={places.data.items} />}
           {places.isLoading && <LoadingPanel />}
           {places.isError && <p role="alert">{places.error.message}</p>}
-          {places.data?.total === 0 && (
+          {places.data?.total === 0 && !onMap && (
             <div className="panel panel-mist">
               <p>{showLocal ? (lang==="kn"?"ಇನ್ನೂ ಅಧಿಕೃತ ಪಟ್ಟಿಗಳಿಲ್ಲ.":"No additional directory listings yet.") : t("shops.empty")}</p>
               <DirectoryFallback category={browse?.key ? browse.en : "Shops"} />
@@ -166,6 +173,7 @@ export function Shops() {
               <Link to="/contact?type=new_listing">{t("shops.suggest")}</Link>
             </div>
           )}
+          {onMap && <ShopSlider />}
           <AdSlot placement="shops" />
           <div className="merchant-cta" style={{ marginTop: 32 }}>
             <p><strong>{t("home.listShop")}</strong> — {t("shops.cta")}</p>

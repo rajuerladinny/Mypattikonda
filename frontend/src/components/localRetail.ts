@@ -13,6 +13,7 @@ const services = new Set(["repairs-services","salons","auto-repair","pharmacies"
 const landmarks = new Set(["apartments","places-of-worship","transport-stops","parks"]);
 export function matchesLocalCategory(filter:string, category:string) {
   if(filter==="all") return true;
+  if(filter.includes(",")) return filter.split(",").includes(category);
   if(filter==="education") return isEducation(category);
   if(filter==="landmarks") return landmarks.has(category);
   if(filter==="movies") return category==="malls-entertainment";

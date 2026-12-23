@@ -18,6 +18,14 @@ export const TE_TYPES: Record<string, string> = {
   supermarket: "సూపర్ మార్కెట్", dairy: "పాలు", bike: "బైక్ రిపేర్", snacks: "తినుబండారాలు", tea: "టీ",
 };
 
+/** The kinds of shops on a town's Shops page: category, English, Telugu (backend area_places.TOWN_SHOPS). */
+export const SHOP_CATS: [string, string, string][] = [
+  ["kirana", "Groceries", "కిరాణా"], ["restaurants", "Restaurants", "హోటళ్లు"], ["hotels-lodges", "Hotels to stay", "లాడ్జీలు (బస)"],
+  ["bakeries", "Bakeries", "బేకరీలు"], ["cafes-juice", "Tea, coffee, juice", "టీ, కాఫీ, జ్యూస్"],
+  ["fruit-veg-flowers", "Fruit, vegetables, flowers", "పండ్లు, కూరగాయలు, పూలు"], ["home-hardware", "Hardware, furniture", "హార్డ్‌వేర్, ఫర్నిచర్"],
+  ["stationery-gifts", "Stationery, gifts", "స్టేషనరీ, గిఫ్ట్‌లు"],
+];
+
 /** Well-known areas offered before anything is typed, per city (only those with a page or in the list show). */
 export const POPULAR_BY_CITY: Record<string, string[]> = {
   bengaluru: ["Whitefield", "KR Puram", "Hoodi", "Marathahalli", "Indiranagar", "Koramangala",
