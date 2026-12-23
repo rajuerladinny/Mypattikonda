@@ -162,7 +162,7 @@ def save(db: Session, look_up: bool = True) -> int:
 
 
 def arrived(db: Session, source: str, path: str) -> None:
-    """One more person opened this page from a search engine or an app. Only the name of the source is kept."""
+    """One more person opened this page from a search engine or an app, or from an alert ("alert"). Only the name of the source is kept."""
     stmt = insert(Arrival).values(day=svc.local_today(), source=source, path=path[:200], people=1)
     db.execute(stmt.on_conflict_do_update(constraint="uq_arrival", set_={"people": Arrival.people + 1}))
 
@@ -193,7 +193,7 @@ def report(db: Session, days: int) -> dict:
     a = Arrival.__table__  # the whole site: an ORM select would be narrowed to one town
     town_of = {t.id: t for t in locations.published()}
     people: dict[str, dict[str, int]] = {}
-    for loc, source, n in db.execute(select(a.c.location_id, a.c.source, func.sum(a.c.people)).where(a.c.day >= since_day)
+    for loc, source, n in db.execute(select(a.c.location_id, a.c.source, func.sum(a.c.people)).where(a.c.day >= since_day, a.c.source.in_(SOURCES))
                                      .group_by(a.c.location_id, a.c.source)):
         if loc in town_of:
             people.setdefault(town_of[loc].slug, {})[source] = int(n)

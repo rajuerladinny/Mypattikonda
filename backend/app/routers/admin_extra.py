@@ -327,6 +327,13 @@ def demand_report(db: Session = Depends(get_db)):
     return demand.report(db)
 
 
+@router.get("/come-back", dependencies=[editor])
+def come_back_report(db: Session = Depends(get_db)):
+    """Do more people come back since "This week" and Sunday's message began (see app/come_back.py)?"""
+    from .. import come_back
+    return come_back.report(db)
+
+
 # ---------- essential numbers ----------
 
 def _num_admin(n): return x.NumberAdminOut.model_validate(n)

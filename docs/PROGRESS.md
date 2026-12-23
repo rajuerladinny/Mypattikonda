@@ -37,6 +37,13 @@
 - Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
 - Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
 
+## Do people come back? · 23 December 2026
+
+- M24, part 4, the last part. Admin → Stats has a new box, "Do people come back?" (`app/come_back.py`): the share of visits by people who had been here before, week by week, with how often "This week" was opened, sent on or copied, how many phones get the Sunday message, and how often alerts were tapped.
+- **It answers by comparing full weeks.** Up to four weeks before are set against the weeks from 28 December 2026. The first answer can come on 11 January 2027. It needs two full weeks and 100 visits on each side, and names a change only when it is bigger than chance would easily give. A town with no counts from before says so.
+- **Totals only.** A tap on an alert adds one for that town, day and page (`POST /api/stats/alert`, sent by `public/sw.js`), never which phone. The privacy page says so. Visits are counted once a day per phone, so one person on three days counts three times.
+- Tests: `test_come_back.py`, `come-back.spec.ts`. No migration.
+
 ## Real events, from the organisers' own pages · 23 December 2026
 
 - M24, part 3. `app/official_events.py` holds events read on the organiser's own page. Each is added once as a draft (Admin → Events) with a link to that page; an editor compares the dates and publishes. One deleted stays deleted, and one already over is never added.

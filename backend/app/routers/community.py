@@ -196,6 +196,28 @@ def count_view(data: x.ViewIn, request: Request, db: Session = Depends(get_db)):
     return None
 
 
+class AlertTap(BaseModel):
+    url: str = Field(min_length=1, max_length=300)
+
+
+@router.post("/stats/alert", status_code=204, dependencies=[Depends(limit("alert-taps", 60, 3600))])
+def count_alert_tap(data: AlertTap, db: Session = Depends(get_db)):
+    """Somebody tapped an alert on their phone (public/sw.js). One more for that town, day and page; nothing about the
+    phone. The alert's own address says which town it was for."""
+    from .. import locations
+
+    path = data.url.split("?")[0].split("#")[0].rstrip("/") or "/"
+    head, _, rest = path[1:].partition("/")
+    town = locations.get(head)
+    town, path = (town, "/" + rest) if town else (locations.default(), path)
+    if not COUNTED.match(path):
+        return None
+    with locations.using(town):
+        found.arrived(db, "alert", path)
+        db.commit()
+    return None
+
+
 def record_search(db: Session, query: str, results: int, count: int = 1) -> None:
     """One search page asks several lists (the directory, the city's places, bus routes). The directory counts the
     search; the others only add what they found (``count=0``), in whichever order they answer. ``results`` is the most

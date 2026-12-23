@@ -154,6 +154,8 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || "/";
+  // One more tap on an alert for that page; nothing about the phone is sent (Admin -> Stats).
+  event.waitUntil(fetch("/api/stats/alert", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }), keepalive: true }).catch(() => {}));
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const c of all) {

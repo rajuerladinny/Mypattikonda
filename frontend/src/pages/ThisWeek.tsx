@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { DigestText, waLink } from "../components/DigestText";
 import { RemindMe } from "../components/remind";
+import { trackShare } from "../components/shareCount";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { formatDate, useTitle } from "../util";
@@ -37,7 +38,7 @@ export function ThisWeek() {
   const showLocal = other ? !local : local;
   const text = d ? (showLocal && d.text_te ? d.text_te : d.text_en) : "";
   const [copied, setCopied] = useState(false);
-  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* old browser */ } };
+  const copy = async () => { try { await navigator.clipboard.writeText(text); trackShare("week"); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* old browser */ } };
   const weekLabel = (w: string) => `${formatDate(w, locale)}`;
   return (
     <div className="wrap" style={{ maxWidth: 720 }}>
@@ -54,7 +55,7 @@ export function ThisWeek() {
           <p className="small muted" style={{ marginTop: 0 }}>{T(["Week of", "వారం", "ವಾರ"])} {weekLabel(d.week_start)}</p>
           <DigestText text={text} lang={showLocal ? (lang === "en" ? undefined : lang) : "en"} />
           <div className="btn-row" style={{ marginTop: 16 }}>
-            <a className="btn btn-whatsapp" href={waLink(text)} target="_blank" rel="noopener noreferrer">{T(["Send on WhatsApp", "వాట్సాప్‌లో పంపండి", "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ"])}</a>
+            <a className="btn btn-whatsapp" href={waLink(text)} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("week")}>{T(["Send on WhatsApp", "వాట్సాప్‌లో పంపండి", "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ"])}</a>
             <button type="button" className="btn btn-quiet" onClick={copy}>{copied ? T(["Copied ✓", "కాపీ అయింది ✓", "ನಕಲಿಸಲಾಗಿದೆ ✓"]) : T(["Copy text", "టెక్స్ట్ కాపీ", "ಪಠ್ಯ ನಕಲಿಸಿ"])}</button>
             {d.text_te && <button type="button" className="btn btn-quiet" onClick={() => setOther(!other)}>{showLocal ? "English" : (town.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు")}</button>}
           </div>

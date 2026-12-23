@@ -6,6 +6,7 @@ import guideEn from "../../content/editor-guide.en.md?raw";
 import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
+import { ComeBack } from "./ComeBack";
 import { Demand } from "./Demand";
 import { useOoru } from "../../ooru";
 import { TownSelect } from "../../components/TownSelect";
@@ -254,6 +255,7 @@ export function StatsAdmin() {
     <>
       <p className="muted">{ta("Counts only: no cookies, IP addresses or visitor identifiers are stored. Searches that found nothing tell you which places to add next.")}</p>
       <Demand />
+      <ComeBack />
       <div className="seg" role="group" aria-label="Period" style={{ marginBottom: 16 }}>
         {[7, 30, 90].map((n) => <a key={n} href="#" aria-current={days === n} onClick={(e) => { e.preventDefault(); setDays(n); }}>Last {n} days</a>)}
       </div>

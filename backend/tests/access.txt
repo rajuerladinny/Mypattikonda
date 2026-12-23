@@ -54,6 +54,7 @@ POST /api/admin/channel-post/posted  editor
 GET /api/admin/claims  editor
 POST /api/admin/claims/{cid}  editor
 GET /api/admin/client-ip  admin
+GET /api/admin/come-back  editor
 GET /api/admin/contest  editor
 PUT /api/admin/contest  admin
 PUT /api/admin/contest/entries/{entry_id}  editor
@@ -528,6 +529,7 @@ GET /api/society/space/posts/{pid}/photo  key x-member-key or x-society-key
 POST /api/sports-organiser/matches  key x-organiser-key
 PUT /api/sports-organiser/matches/{mid}  key x-organiser-key
 GET /api/sports-organiser/me  key x-organiser-key
+POST /api/stats/alert  public
 POST /api/stats/view  public
 POST /api/stock-price-alerts/list  public
 POST /api/stock-price-alerts/{aid}/delete  public
