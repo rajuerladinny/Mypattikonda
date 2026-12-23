@@ -3,7 +3,7 @@ import { askForEverything, freshStart, watchErrors } from "./helpers";
 
 /* The Play Store app opens the plain address. Its first opening asks for the town; the website never does. */
 const town = (slug: string, name_en: string, name_te: string) => ({ slug, name_en, name_te, district: "Kurnool", district_te: "కర్నూలు", state: "Andhra Pradesh", latitude: 15.6, longitude: 77.3, kind: "town", second_lang: "te" });
-const TOWNS = [town("pattikonda", "Pattikonda", "పత్తికొండ"), town("adoni", "Adoni", "ఆదోని")];
+const TOWNS = [town("visakhapatnam", "Visakhapatnam", "విశాఖపట్నం"), town("pattikonda", "Pattikonda", "పత్తికొండ"), town("adoni", "Adoni", "ఆదోని")];
 
 test("the app asks for the town once, then opens there", async ({ page }) => {
   const log = watchErrors(page);
@@ -14,6 +14,9 @@ test("the app asks for the town once, then opens there", async ({ page }) => {
   const box = page.getByTestId("first-town");
   await expect(box.getByRole("heading", { name: /Which is your town/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // The longest name stays on one line on a small phone.
+  await page.setViewportSize({ width: 360, height: 640 });
+  expect(await box.getByText("Visakhapatnam").evaluate(e => { const r = document.createRange(); r.selectNodeContents(e.firstChild!); return r.getClientRects().length; })).toBe(1);
   await box.getByRole("button", { name: /Pattikonda/ }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/?source=android-app&lang=en");
