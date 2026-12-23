@@ -8,7 +8,7 @@ checks = runpy.run_path(str(Path(__file__).resolve().parents[2] / "android" / "c
 
 def test_release_identity_and_certificate_rotation():
     package, code = checks["project"]()
-    assert package == "com.manaooru.app" and code > 0
+    assert package == "com.mana_ooru.app" and code > 0
     verify = checks["verify"]
     cert = ":".join(["AA"] * 32)
     row = {"relation": [checks["RELATION"]], "target": {"namespace": "android_app", "package_name": package,
@@ -32,14 +32,14 @@ def test_device_release(monkeypatch, version, domain, ok):
     import subprocess
 
     def fake_adb(cmd, **kwargs):
-        assert cmd[:2] == ["adb", "shell"] and cmd[-1] == "com.manaooru.app"
+        assert cmd[:2] == ["adb", "shell"] and cmd[-1] == "com.mana_ooru.app"
         output = {("dumpsys", "package"): f"  versionCode={version} minSdk=23",
                   ("pm", "get-app-links"): f"Domain verification state:\n    {domain}\n"}
         return subprocess.CompletedProcess(cmd, 0, output[tuple(cmd[2:4])])
 
     monkeypatch.setattr(subprocess, "run", fake_adb)
     if ok:
-        checks["check_device"]("com.manaooru.app", 4)
+        checks["check_device"]("com.mana_ooru.app", 4)
     else:
         with pytest.raises(ValueError):
-            checks["check_device"]("com.manaooru.app", 4)
+            checks["check_device"]("com.mana_ooru.app", 4)

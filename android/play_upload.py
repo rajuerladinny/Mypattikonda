@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 STORE = ROOT / "store"
-PACKAGE = "com.manaooru.app"
+PACKAGE = "com.mana_ooru.app"
 HOST = "https://androidpublisher.googleapis.com"
 APP = f"/androidpublisher/v3/applications/{PACKAGE}"
 TRACKS = {"internal": "internal", "closed": "alpha"}

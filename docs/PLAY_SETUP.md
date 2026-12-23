@@ -9,7 +9,7 @@ Button names in Google's pages change now and then. If one looks different, stop
 ## 1. Create the app
 
 1. Open https://play.google.com/console and choose **Create app**.
-2. App name: `Mana Ooru`. Default language: **English (India) – en-IN**. Choose **App** and **Free**.
+2. App name: `Mana Ooru: Your Town Guide`. Package name: `com.mana_ooru.app` (with the underscore; it can never change). Default language: **English (India) – en-IN**. Choose **App** and **Free**.
 3. Read and tick the declarations, then **Create app**.
 
 ## 2. Run the setup script
@@ -23,6 +23,7 @@ It needs no installing: it runs in Google's own Cloud Shell, in the browser. It 
    rm -rf mana && git clone -q --depth 1 https://github.com/rajuerladinny/Mypattikonda mana && bash mana/android/play_setup.sh
    ```
 
+   If it stops with "terms of service 'universal' must be accepted", open https://console.developers.google.com/terms/universal, accept, and run the line again.
 3. After a minute or two the browser downloads **mana-ooru-github-secrets.txt**. The screen also shows an address that starts with `play-upload@`. Copy the address.
 4. Keep the file in your password manager. If it is ever lost, Google can replace the upload key, so the app is not lost.
 
@@ -36,7 +37,7 @@ If it stops with an error, run the same line again. It keeps what it already mad
 
 ## 4. Let the helper account send versions
 
-1. In Play Console: **Users and permissions**, **Invite new users**.
+1. In Play Console, on **All apps** (not inside an app): **Users and permissions**, **Invite new users**.
 2. Email: the `play-upload@…` address from job 2.
 3. **App permissions**, **Add app**, Mana Ooru. Tick only:
    - View app information (read-only)
