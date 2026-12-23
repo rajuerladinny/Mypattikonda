@@ -57,8 +57,9 @@ export function TownList({ start, category, term = "", own = [], first = 12, noT
 
 /** Several lists under each other, one per category, leaving out those with nothing on the map. */
 export function TownLists({ start, of }: { start: Placed; of: readonly { category: string; title: string; own?: readonly PlaceCard[]; first?: number }[] }) {
-  const counts = useCitySummary(start, RADIUS_KM).data?.counts;
-  const some = counts ? of.filter((l) => counts[l.category]) : of;
+  const summary = useCitySummary(start, RADIUS_KM), counts = summary.data?.counts;
+  // Until the counts are in, only the first list: the others come under it, and none shows just to disappear.
+  const some = counts ? of.filter((l) => counts[l.category]) : summary.isError ? of : of.slice(0, 1);
   const shown = some.length ? some : of.slice(0, 1); // nothing at all: one list says so
   return <>{shown.map((l, i) => <section key={l.category} className="town-group" aria-labelledby={`c-${l.category}`}>
     <h3 id={`c-${l.category}`}>{l.title}</h3>
