@@ -542,7 +542,7 @@ export function WeeklyAdmin() {
       <p className="muted small">{ta("Each row is 7 days ending on the date shown. Visitors are counted without cookies or IDs: each phone only remembers its own first-visit date and tells us once a day whether it has been here before.")}</p>
       {cur && (
         <ul className="today-stats" style={{ marginBottom: 16 }}>
-          {([["Visitors", cur.visitors, prev?.visitors], ["Returning visitors", cur.returning, prev?.returning], ["Phones with alerts", cur.alert_phones, prev?.alert_phones],
+          {([["Visitors", cur.visitors, prev?.visitors], ["New visitors", cur.new, prev?.new], ["Returning visitors", cur.returning, prev?.returning], ["Phones with alerts", cur.alert_phones, prev?.alert_phones],
             ["Messages", cur.messages, prev?.messages], ["Reported posts", cur.reported_posts, prev?.reported_posts]] as [string, number, number | undefined][]).map(([label, v, p]) => {
             const ch = change(v, p);
             return <li key={label}><strong>{v}</strong><span>{ta(label)}</span>{ch !== null && <span className={`small ${ch >= 0 ? "up" : "down"}`}>{ch >= 0 ? "▲" : "▼"} {Math.abs(ch)}% {ta("vs last week")}</span>}</li>;
@@ -550,12 +550,13 @@ export function WeeklyAdmin() {
         </ul>
       )}
       <div className="table-scroll"><table className="admin-table weekly">
-        <thead><tr><th>{ta("Week ending")}</th><th>{ta("Visitors")}</th><th>{ta("Returning")}</th><th>{ta("Page views")}</th><th>{ta("Searches")}</th>
+        <thead><tr><th>{ta("Week ending")}</th><th>{ta("Visitors")}</th><th>{ta("New visitors")}</th><th>{ta("Returning")}</th><th>{ta("Page views")}</th><th>{ta("Searches")}</th>
           <th>{ta("Phones with alerts")}</th><th>{ta("Messages")}</th><th>{ta("Reported posts")}</th><th>{ta("Board posts")}</th><th>{ta("Blood requests")}</th></tr></thead>
         <tbody>{weeks.map((w) => (
           <tr key={w.end}>
             <td>{day(w.end)}</td>
             <td><span className="bar" style={{ width: `${(w.visitors / max) * 80}px` }} aria-hidden="true" /> {w.visitors}</td>
+            <td>{w.new}</td>
             <td>{w.returning} <span className="small muted">({pct(w.returning, w.visitors)})</span></td>
             <td>{w.views}</td><td>{w.searches}</td>
             <td>{w.alert_phones}{w.new_alert_phones > 0 && <span className="small muted"> (+{w.new_alert_phones})</span>}</td>

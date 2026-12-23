@@ -464,3 +464,28 @@ def test_every_section_has_a_name_for_the_home_page(client, site):
         with locations.using(locations.get(town)):
             for p in [*STATIC_SITEMAP, "metro", "play", "quiz", "photo-contest", "get-a-website"]:
                 assert all(seo._section_name(p, lang) for lang in ("en", "te", "kn")), (town, p)
+
+
+def test_hyderabad_trip_public_card_and_search_copy(client, site):
+    import io
+    from PIL import Image
+
+    path = "/journey/hyderabad"
+    assert path in client.get("/journey").text
+    assert path in whole_sitemap(client)
+    assert client.get("/journey/unknown").status_code == 404
+    old = client.get("/journey?trip=hyderabad&day=2&lang=te", follow_redirects=False)
+    assert old.status_code == 302
+    assert old.headers["location"] == path + "?trip=hyderabad&day=2&lang=te"
+    r = client.get(path + "?day=3&start=2030-11-08&plan=private")
+    assert r.status_code == 200
+    assert "Yadadri" in r.text and "Ramoji Film City" in r.text
+    assert "2030-11-08" not in r.text and "plan=private" not in r.text
+    assert 'rel="canonical" href="https://pattikonda.example/journey/hyderabad"' in r.text
+    assert any(x["@type"] == "ItemList" and len(x["itemListElement"]) == 4 for x in _jsonld(r.text))
+    assert "హైదరాబాద్" in client.get(path + "?lang=te").text
+    card = html.unescape(re.search(r'property="og:image" content="([^"]+)"', r.text).group(1))
+    assert "card=hyderabad" in card
+    image = client.get(card.removeprefix("https://pattikonda.example"))
+    assert image.status_code == 200
+    assert Image.open(io.BytesIO(image.content)).size == (1200, 630)

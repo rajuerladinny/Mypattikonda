@@ -304,3 +304,17 @@ def _share(motif: str, colour: str, letter: str, name: str, tagline: str, font, 
                 d.text((x, (410 + i * 48) * k), text, font=f, fill="#4A564F", anchor="ls")
                 x += d.textlength(text, font=f)
     return _png(img, (W, H))
+
+
+@lru_cache(maxsize=3)
+def hyderabad_card(lang: str) -> bytes:
+    """One public image per language, independent of the sender's private itinerary."""
+    args = ("charminar", "#115950", "H")
+    if lang in LOCAL and features.check("raqm"):
+        file, site, _ = LOCAL[lang]
+        name, caption = {
+            "te": ("హైదరాబాద్", "నాలుగు రోజుల కుటుంబ యాత్ర, మ్యాప్‌లు, బడ్జెట్"),
+            "kn": ("ಹೈದರಾಬಾದ್", "ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ, ನಕ್ಷೆ, ಬಜೆಟ್"),
+        }[lang]
+        return _share(*args, name, caption, lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
+    return share_png(*args, "Hyderabad", "Four days with the family, maps and a trip budget")
