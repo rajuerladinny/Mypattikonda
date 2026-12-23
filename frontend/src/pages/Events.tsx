@@ -39,7 +39,7 @@ export function EventRow({ e }: { e: EventOccurrence }) {
 }
 
 export function Events() {
-  const { t, locale } = useLang();
+  const { t, locale, lang } = useLang();
   useTitle(t("evt.title"));
   const [area] = useMyArea();
   const q = useQuery({ queryKey: ["events", 60, area], queryFn: () => api.events(60, area) });
@@ -54,6 +54,11 @@ export function Events() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("evt.title")}</nav>
       <h1>{t("evt.title")}</h1>
       <p>{t("evt.intro")}</p>
+      <div className="btn-row mb-4">
+        <Link className="btn btn-secondary" to="/alerts?topic=event_eve">
+          {lang==="te"?"రేపటి కార్యక్రమాల కోసం సాయంత్రం అలర్ట్‌లు":lang==="kn"?"ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳಿಗೆ ಸಂಜೆ ಸೂಚನೆಗಳು":"Evening reminders for tomorrow’s events"}</Link>
+        <Link className="btn btn-quiet" to="/this-week">{t("nav.thisWeek")}</Link>
+      </div>
       <AreaBar share="/events" />
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {q.data?.length === 0 && <p className="panel panel-mist">{t("evt.none")}</p>}

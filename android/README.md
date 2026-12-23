@@ -6,6 +6,13 @@ The launcher targets Android 8 and above. It shares the production site, browser
 
 ## Release checks
 
+Run `python check_release.py` in this folder to check the package, version, HTTPS filter and app statement.
+For a release, set PLAY_CERT_SHA256 to the public Play app signing certificate fingerprint from Play Console (colon-separated).
+Run `python check_release.py --live --previous-code N` with N replaced by the highest version code already uploaded.
+It also checks the live JSON, matching package, signing fingerprint and version increase. It never signs or uploads a build.
+A successful check still needs the device tests below.
+
+
 1. Confirm the package ID before the first Play upload. Increase versionCode for every subsequent upload. Use Play App Signing and keep an encrypted backup of the upload key.
 2. Set ANDROID_PACKAGE to the release application ID and ANDROID_CERT_SHA256 to the Play app signing certificate fingerprint on the server. Confirm https://mana-ooru.com/.well-known/assetlinks.json includes both. Keep debug keys out of production.
 3. Install from the internal test track. Verify the home screen, Telugu and English, long-press shortcuts for prices, buses and shops, Back, offline reload after a visit, and the HTTPS browser fallback. Confirm the Play-signed build opens without the address bar in a supported browser.

@@ -32,6 +32,20 @@ test("an item is only kept once the shop accepts", async ({ page, request }, inf
   await mine.getByRole("button", { name: "Save" }).click();
   await expect(mine.locator("li")).toContainText("₹180 / kg");
 
+  // Simulate one new local day, keeping confirmation on the normal owner endpoint.
+  await page.route("**/api/owner/stock",async route=>{
+    const response=await route.fetch();
+    const data=await response.json();
+    data.items[0].review_today=true;
+    await route.fulfill({response,json:data});
+  });
+  await page.reload();
+  const daily=mine.getByTestId("daily-stock");
+  await expect(daily).toContainText("Sample toor dal");
+  await daily.getByRole("button",{name:/Still correct/}).click();
+  await expect(daily).toHaveCount(0);
+  await page.unroute("**/api/owner/stock");
+
   // A resident asks for two.
   await page.goto(`/shops/${shop.slug}?lang=en`);
   const stock = page.getByTestId("shop-stock");

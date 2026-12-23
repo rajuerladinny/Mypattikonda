@@ -77,6 +77,8 @@ def test_a_city_opens_only_after_its_check_or_when_the_admin_insists(client, edi
 def test_a_corrected_name_shows_at_once_and_survives_a_restart(client, editor, db, city):
     h = {**editor, **HYD}
     d = client.get("/api/admin/area-names", headers=h).json()
+    assert d["samples"][0]["path"] == "/near/madhapur"
+    assert d["samples"][1]["path"].startswith("/near/madhapur/")
     assert [i["name"] for i in d["items"]] == ["Madhapur", "Sample Colony"] and (d["pages"], d["pages_checked"], d["lang"]) == (1, 0, "te")
     assert client.get("/api/near", headers=HYD).json()["groups"][0]["areas"][0]["name_local"] == "మాదాపూర్"
     r = client.put("/api/admin/area-names", headers=h, json={"name": "Madhapur", "name_local": "  మాధాపూర్ "})

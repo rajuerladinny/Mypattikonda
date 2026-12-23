@@ -116,7 +116,7 @@ function MyRequest({ mine, forget, told }: { mine: Mine; forget: () => void; tol
 
 /* ---------- on the shop owner's private page ---------- */
 
-type OwnerItem = StockItem & { usual_paise: number; offer_paise: number | null; stock: "in" | "low" | "out" };
+type OwnerItem = StockItem & { review_today: boolean; usual_paise: number; offer_paise: number | null; stock: "in" | "low" | "out" };
 type OwnerRow = Reservation & { id: number; name: string; phone: string | null };
 type OwnerData = { pilot: boolean; items: OwnerItem[]; reservations: OwnerRow[] };
 
@@ -134,6 +134,7 @@ export function OwnerStock({ ownerKey }: { ownerKey: string }) {
     onSuccess: (d) => { qc.setQueryData(queryKey, d); setEditing(undefined); } });
   if (!q.data?.pilot) return null;
   const { items, reservations } = q.data;
+  const due = items.filter(i => i.review_today || i.state==="ask");
   const stale = items.filter((i) => i.state === "ask");
   const waiting = reservations.filter((r) => r.status === "requested"), kept = reservations.filter((r) => r.status === "accepted");
   const change = (i: OwnerItem, stock: OwnerItem["stock"]) => act.mutate({ path: `/items/${i.id}`, method: "PUT",
@@ -142,6 +143,15 @@ export function OwnerStock({ ownerKey }: { ownerKey: string }) {
     <h2 id="owner-stock-title">{w("Today's prices and stock", "ఈ రోజు ధరలు, స్టాక్", "ಇಂದಿನ ಬೆಲೆ ಮತ್ತು ಲಭ್ಯತೆ")}</h2>
     {act.isError && <p className="error-box" role="alert">{act.error.message}</p>}
     <OwnerAlerts ownerKey={ownerKey} />
+    {due.length>0 && <div className="panel panel-mist" data-testid="daily-stock">
+      <strong>{w("Are these prices and stock levels still right today?", "ఈ రోజు కూడా ధరలు, స్టాక్ సరిగ్గానే ఉన్నాయా?", "ಇಂದೂ ಬೆಲೆ ಮತ್ತು ದಾಸ್ತಾನು ಸರಿಯಾಗಿವೆಯೇ?")}</strong>
+      <p>{w("Confirm each unchanged item. Edit the others below.", "మారనివి నిర్ధారించండి. మిగతావి కింద మార్చండి.", "ಬದಲಾಗದವುಗಳನ್ನು ದೃಢಪಡಿಸಿ. ಉಳಿದವುಗಳನ್ನು ಕೆಳಗೆ ಬದಲಿಸಿ.")}</p>
+      {due.map(i=><div key={i.id} className="mb-3">
+        <strong>{i.name}</strong> · {packText(i)} · {rupees(i.paise)} · {i.stock==="in"?w("In stock","స్టాక్ ఉంది","ಲಭ್ಯವಿದೆ"):i.stock==="low"?w("A few left","కొన్నే ఉన్నాయి","ಕೆಲವೇ ಉಳಿದಿವೆ"):w("Out of stock","స్టాక్ లేదు","ಲಭ್ಯವಿಲ್ಲ")}
+        <div><button type="button" className="btn btn-small" disabled={act.isPending}
+          onClick={()=>act.mutate({path:"/confirm",body:{ids:[i.id]}})}>✓ {w("Still correct","సరిగ్గానే ఉంది","ಸರಿಯಾಗಿದೆ")}</button></div>
+      </div>)}
+    </div>}
     {[...waiting, ...kept].map((r) => <div key={r.id} className={"stock-mine is-" + r.status} data-testid="owner-reservation">
       <strong>{r.count} × {r.item} · {rupees(r.paise)}</strong>
       <span>{r.name}{r.phone && <> · <a href={"tel:+91" + r.phone}>{r.phone}</a></>}</span><span>{say(r)}</span>
