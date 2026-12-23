@@ -37,6 +37,17 @@
 - Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
 - Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
 
+## The Android app, ready for the Play Store · 23 December 2026
+
+- M25, part 1. The app now speaks for every town. Its icon is the Mana Ooru pin, not Pattikonda's tomato, and the long-press shortcuts are Shops, Doctors, Buses and This week, in the town the phone remembers. Version 1.4.0 (5).
+- **The first opening asks "Which is your town?"** in three languages (`FirstTown.tsx`). One tap and the app opens there from then on. Website visitors are not asked.
+- Store page in English, Telugu and Kannada in `android/store/`, with an icon, a banner and phone pictures of real pages. It names only published towns, and only what they really have: no market prices or bus times yet.
+- Answers for Play Console in `docs/ANDROID_APP.md`, from what the code keeps (`retention_people.py`). They replace an old walkthrough that said no location is sent, which is not true ("I'm here").
+- A manual "Android release" workflow builds the signed file from GitHub's secrets. It uploads nothing.
+- **Still to build before Google's review:** people must agree to the posting rules before they post, and be able to hide one person's posts. Reporting and the editors' check are there already.
+- "Not in Bengaluru? Find my town" is now in Kannada too.
+- Tests: `first-town.spec.ts`, `bengaluru.spec.ts`, `LinksTest.java`. No migration. The Telugu and Kannada store text still needs a native reader.
+
 ## Do people come back? · 23 December 2026
 
 - M24, part 4, the last part. Admin → Stats has a new box, "Do people come back?" (`app/come_back.py`): the share of visits by people who had been here before, week by week, with how often "This week" was opened, sent on or copied, how many phones get the Sunday message, and how often alerts were tapped.

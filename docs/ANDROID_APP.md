@@ -1,125 +1,59 @@
-# Pattikonda app in the Google Play Store
+# Mana Ooru on the Play Store
 
-The maintained Android project is now in [android](../android/README.md). Use it for release builds. The Bubblewrap walkthrough below is an alternative. Do not create a second listing or reuse the example declarations without checking the live service.
+The app is a small launcher in [`android/`](../android/README.md) that opens mana-ooru.com full screen. Changes to the website show in the app without a new release. Its Play ID is `com.manaooru.app`, which can never change after the first upload.
 
+Store words and pictures: `android/store/`. This page has the steps and the answers for Play Console. Check the answers again whenever the site starts keeping something new.
 
-The website already works like an app (it can be installed from the browser, works offline for
-recent pages and sends alerts). To put it **in the Play Store** we wrap it as a
-*Trusted Web Activity* (TWA): a small Android app that opens the website full-screen, without the
-browser's address bar. Every change to the website shows in the app straight away. There is no
-separate app code to maintain.
+## Steps
 
-**Cost:** a Google Play developer account, US$25 once (about ₹2,100). Nothing per month.
-**Time:** about an hour of your time, then Google's review (usually 1–7 days; new personal accounts
-must first run a closed test with 12 testers for 14 days).
+1. **Create the app** in the existing Play developer account: name "Mana Ooru", default language English (India), app, free. Accept Play App Signing.
+2. **Upload key.** Its own key, not shared with another app. Alias `mana-ooru`, one password for the file and the key. Keep the file and password in a password manager, and add them as the repository secrets `MANA_SIGNING_KEYSTORE_BASE64` and `MANA_SIGNING_PASSWORD`. Never commit them or paste them in a chat.
+3. **Build.** GitHub → Actions → Android release → Run workflow. Download the `.aab` from the run.
+4. **Internal test.** Upload the `.aab` to Internal testing. In Play Console open App integrity and copy the SHA-256 of the *app signing key*. On Render set `ANDROID_PACKAGE=com.manaooru.app` and `ANDROID_CERT_SHA256` to it. Then run `python android/check_release.py --live` and the device tests in `android/README.md`.
+5. **Closed test.** A personal developer account made after 13 November 2023 needs at least 12 testers who stay opted in for 14 days in a row, for each app. Ask 15 to 20 people. ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en))
+6. **Production.** Apply for access, answer Google's questions about the test, then release.
 
----
+## Before step 5
 
-## Before you start
+Google asks that people [accept the posting rules before they post, and can report and block](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en). Reporting, the editors' check before a post appears and hiding a post after several reports exist. Accepting the rules and hiding one person's posts do not exist yet.
 
-- The site is live on its real domain with HTTPS (for example `https://pattikonda.in`).
-- `https://YOUR-DOMAIN/manifest.webmanifest` opens and shows the app name and icons.
-- A computer with **Node.js 18+** (Windows, Mac or Linux). Bubblewrap downloads the Android tools it
-  needs (JDK and Android SDK) the first time; allow about 2 GB.
+## Store settings
 
-## 1. Create the Play developer account
+| Field | Answer |
+| --- | --- |
+| Category | Travel & Local |
+| Website | https://mana-ooru.com |
+| Privacy policy | https://mana-ooru.com/privacy |
+| Delete data | https://mana-ooru.com/delete-my-data |
+| Contact email | Shown publicly. The owner chooses it in Play Console; use a separate address, not a personal one |
 
-1. Go to <https://play.google.com/console> and sign in with the Google account that will own the app.
-   Use a shared/organisation account rather than a personal one if several people run the site.
-2. Pay the US$25 registration fee and verify your identity (Aadhaar/PAN and phone).
-
-## 2. Build the app with Bubblewrap
-
-```bash
-npm install -g @bubblewrap/cli
-mkdir pattikonda-app && cd pattikonda-app
-bubblewrap init --manifest https://YOUR-DOMAIN/manifest.webmanifest
-```
-
-Answer the questions like this (press Enter to accept a suggestion):
+## App content
 
 | Question | Answer |
 | --- | --- |
-| Domain | your domain, e.g. `pattikonda.in` |
-| Application name | `Pattikonda · పత్తికొండ` |
-| Short name | `Pattikonda` |
-| Application ID (package) | `in.pattikonda.app` (or `com.yourname.pattikonda`; it can never change later) |
-| Display mode | `standalone` |
-| Status bar colour | `#145A3E` |
-| Splash screen colour | `#FBF6EE` |
-| Notification delegation | **Yes** (alerts then appear as the app's own notifications) |
-| Location delegation | No |
-| Play Billing | No |
-| Signing key | create a new one; **keep the `.keystore` file and both passwords safe** (back them up). |
+| App access | Everything works without signing in. Editors' and shop owners' pages are not needed to use the app |
+| Ads | Yes. Local businesses' ads, marked "Sponsored" |
+| Target audience | 18 and over. Not made for children |
+| News app | No. Headlines link to the newspapers and are a small part. Do not choose the News & Magazines category |
+| Government app | No. The store text says so and names official sources ([rule](https://support.google.com/googleplay/android-developer/answer/9514050?hl=en)) |
+| Financial features | None. "Pay by UPI" opens the person's own UPI app |
+| Health | Lists of clinics and pharmacies, and a blood donor list. No medical advice. Read the form's options and tick only what fits |
+| Advertising ID | Not used |
 
-Then build:
+Content rating: no violence, sexual content, drugs or gambling. Yes, people can post content others see. Yes, some features use location. No digital purchases.
 
-```bash
-bubblewrap build
-```
+## Data safety
 
-This makes `app-release-bundle.aab` (for the Play Store) and `app-release-signed.apk` (to try on a
-phone: copy it over and open it).
+Drafted from the code on 23 December 2026. All of it is optional except the daily counts, none is sold, and all is sent over HTTPS. People can ask for deletion.
 
-## 3. Prove the app and the website belong together
+| Google's data type | Collected | Why | Kept |
+| --- | --- | --- | --- |
+| Name, phone number, email, address | Yes, when someone posts, books, claims a shop or writes to us | App functionality | See the list on /privacy |
+| Approximate and precise location | Yes, when someone taps "I'm here", adds a place, reports an issue or asks what is near. Readings from residents are rounded to about 11 m | App functionality | "I'm here" readings: at most 30 days |
+| Photos | Yes, with a post | App functionality | With the post |
+| Other content people write | Yes | App functionality | With the post |
+| Health information | Yes, the blood group of a donor or request, encrypted | App functionality | Donor: until they leave. Request: 30 days |
+| App interactions | Yes, as daily totals | Analytics | No link to a person |
+| Device or other IDs | Yes: the alert address, and one-way marks of a random number and the connection that stop double votes | App functionality, fraud prevention | Until alerts are off; one year |
 
-Android only hides the browser bar if the website says the app is its own. The site serves this at
-`https://YOUR-DOMAIN/.well-known/assetlinks.json`, built from two settings:
-
-1. Get the fingerprint. In **Play Console → your app → Test and release → App integrity → App
-   signing**, copy the **SHA-256 certificate fingerprint** of the *app signing key* (Google signs
-   the app it delivers). For the APK you built yourself, also run
-   `bubblewrap fingerprint` and copy that one.
-2. On Render (Dashboard → your web service → Environment), set:
-   - `ANDROID_PACKAGE` = `in.pattikonda.app` (the Application ID from step 2)
-   - `ANDROID_CERT_SHA256` = the fingerprint(s), separated by commas, e.g.
-     `AB:CD:…:12, 34:56:…:EF`
-3. Save (Render redeploys), then open `https://YOUR-DOMAIN/.well-known/assetlinks.json`: it should show
-   your package name and fingerprints.
-
-If the app shows a browser bar at the top, the fingerprint is wrong or missing.
-
-## 4. Store listing (copy and adapt)
-
-- **App name:** Pattikonda · పత్తికొండ
-- **Short description (80 chars):** Tomato prices, buses, notices and shops of Pattikonda, in Telugu & English
-- **Full description:**
-
-  > Pattikonda in your pocket. Today's tomato and groundnut prices at the market, bus timings to
-  > Gooty, Anantapur, Kurnool and Adoni, power and water notices, doctors' OPD timings, emergency
-  > numbers, shops and function halls, local news, wishes, cricket and kabaddi scores, and daily
-  > farm advice from the weather forecast. In Telugu and English. Free, no sign-up.
-  >
-  > పత్తికొండ మీ చేతిలో: మార్కెట్ ధరలు, బస్సు సమయాలు, కరెంట్/నీటి ప్రకటనలు, వైద్యులు, దుకాణాలు,
-  > ఫంక్షన్ హాళ్లు, స్థానిక వార్తలు, రైతు సలహాలు — తెలుగు, ఇంగ్లీషులో. ఉచితం.
-
-- **Category:** News & Magazines (or Lifestyle). **Contact email:** a shared one.
-- **Privacy policy URL:** `https://YOUR-DOMAIN/privacy`
-- **Screenshots:** at least 2 phone screenshots (Home, prices, buses, morning card). Take them on a phone.
-- **Feature graphic:** 1024×500 image; the market painting from the home page works well.
-
-### Data safety form (what the site actually does)
-
-- Data collected: **Name and phone number** only when someone *chooses* to post (board, wishes,
-  local news, enquiries, blood requests); used for that post and for editors to check it.
-  Not shared with third parties, except the business a wedding enquiry is sent to.
-- Approximate location: **No** (the "near me" button uses location only in the browser and does not
-  send it to us).
-- Analytics: daily page counts only, no personal identifiers, no cookies.
-- Data is encrypted in transit (HTTPS). People can ask for deletion through the Contact page.
-- No ads SDK in the app (AdSense, if switched on, runs only on the website pages after consent).
-
-## 5. Upload and publish
-
-1. Play Console → **Create app** → name, language (English, with Telugu listing added later), free.
-2. Fill in **App content** (privacy policy, ads, content rating questionnaire, target audience 13+,
-   data safety as above).
-3. **Testing → Closed testing**: upload `app-release-bundle.aab`, add at least 12 testers'
-   Gmail addresses (editors, friends, shop owners), keep it running 14 days.
-4. Then **Production → Create new release** → upload the same `.aab` → roll out.
-
-## Updating the app
-
-You almost never need to: website changes appear in the app immediately. Rebuild only to change the
-app's name, icon or colours: change the version in `twa-manifest.json`, then `bubblewrap update`,
-`bubblewrap build`, and upload the new `.aab`.
+**Shared:** a post shows the name and number its writer chose to show, and a booking or enquiry goes to the worker or shop it was sent to. The person starts both, which Google does not count as sharing. If AdSense is switched on, this table and "Advertising ID" must be done again first.

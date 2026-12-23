@@ -56,7 +56,7 @@ const HINT = "mana-town-hint";
 /** First visit only (the rest of that day): a small "Not your town? Find my town" under the home page's
  *  town line, which opens the town picker and looks up the nearest town. Asks for location only if tapped. */
 export function TownHint() {
-  const { pick } = useLang();
+  const { pick, lang } = useLang();
   const { town, towns } = useOoru();
   const [show] = useState(() => {
     const today = new Date().toDateString();
@@ -69,6 +69,6 @@ export function TownHint() {
   if (!show || towns.length < 2) return null;
   return (
     <button type="button" className="town-hint" onClick={() => window.dispatchEvent(new Event("mana:find-town"))}>
-      📍 {pick(`Not in ${town.name_en}? Find my town`, `${town.name_te}లో లేరా? నా ఊరు కనుగొను`)}
+      📍 {lang === "kn" ? `${town.name_te}ನಲ್ಲಿ ಇಲ್ಲವೇ? ನನ್ನ ಊರು ಹುಡುಕಿ` : pick(`Not in ${town.name_en}? Find my town`, `${town.name_te}లో లేరా? నా ఊరు కనుగొను`)}
     </button>);
 }

@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">ನಮ್ಮ ಊರು</string>
-    <string name="prices">ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು</string>
+    <string name="doctors">ವೈದ್ಯರು</string>
     <string name="buses">ಬಸ್ಸುಗಳು</string>
     <string name="shops">ಅಂಗಡಿಗಳು</string>
-    <string name="neighbourhood">ನನ್ನ ಅಪಾರ್ಟ್‌ಮೆಂಟ್</string>
+    <string name="this_week">ಈ ವಾರ</string>
     <string name="no_browser">ನಮ್ಮ ಊರು ತೆರೆಯಲು ಬ್ರೌಸರ್ ಸಕ್ರಿಯಗೊಳಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
 </resources>

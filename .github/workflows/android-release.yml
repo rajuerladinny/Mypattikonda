@@ -1,0 +1,64 @@
+name: Android release
+
+# Builds the signed bundle for Google Play. Started by hand only: Actions, Android release, Run workflow.
+# It never uploads anything to Play. Needs two repository secrets (docs/ANDROID_APP.md, step 2):
+#   MANA_SIGNING_KEYSTORE_BASE64   the upload key file, as base64
+#   MANA_SIGNING_PASSWORD          its password (alias: mana-ooru)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Release checks
+        run: python3 check_release.py
+      - name: Gradle 8.14.3
+        run: |
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+          echo "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531  /tmp/gradle.zip" | sha256sum -c
+          unzip -q /tmp/gradle.zip -d /tmp
+      - name: Restore the upload key
+        env:
+          KEYSTORE: ${{ secrets.MANA_SIGNING_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.MANA_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Add MANA_SIGNING_KEYSTORE_BASE64 and MANA_SIGNING_PASSWORD in Settings, Secrets and variables, Actions"
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+      - name: Tests and signed build
+        env:
+          MANA_SIGNING_FILE: ${{ runner.temp }}/upload.keystore
+          MANA_SIGNING_PASSWORD: ${{ secrets.MANA_SIGNING_PASSWORD }}
+        run: JAVA_HOME="$JAVA_HOME_17_X64" /tmp/gradle-8.14.3/bin/gradle --no-daemon testDebugUnitTest lintRelease bundleRelease assembleRelease
+      - name: Remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.keystore"
+      - name: Check the signatures
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs build/outputs/apk/release/*-release.apk | tee signing-certificate.txt
+          jarsigner -verify build/outputs/bundle/release/*-release.aab | grep -q "jar verified"
+      # The repository is public, so anyone signed in to GitHub can download these. They hold no secret.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mana-ooru-android-${{ github.run_number }}
+          path: |
+            android/build/outputs/bundle/release/*.aab
+            android/build/outputs/apk/release/*.apk
+            android/signing-certificate.txt
+          retention-days: 14

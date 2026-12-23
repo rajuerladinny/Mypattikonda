@@ -28,7 +28,8 @@ import { InstaTeaser } from "../components/InstaTeaser";
 import { ForYou } from "../components/forYou";
 import { ChannelNudge } from "../components/Footer";
 import { HelpCheckCard } from "./HelpCheckCard";
-import { DEFAULT_OORU, districtLine, useOoru } from "../ooru";
+import { FirstTown } from "../components/FirstTown";
+import { askForTown, DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
 import { TownHint } from "../components/TownSuggest";
@@ -191,10 +192,11 @@ export function Home() {
   const popular = usePopular().data;
   const available = byUse(QUICK.filter((q) => has(q.to)), popular);
   const tiles = more ? available : available.slice(0, 8);
+  const [firstTime] = useState(askForTown);
 
   return (
     <>
-      <WelcomeTour />
+      {firstTime ? <FirstTown /> : <WelcomeTour />}
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <MyOoru />
