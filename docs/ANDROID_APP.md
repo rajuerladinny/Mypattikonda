@@ -1,6 +1,6 @@
 # Mana Ooru on the Play Store
 
-The app is a small launcher in [`android/`](../android/README.md) that opens mana-ooru.com full screen. Changes to the website show in the app without a new release. Its Play ID is `com.manaooru.app`, which can never change after the first upload.
+The app is a small launcher in [`android/`](../android/README.md) that opens mana-ooru.com full screen. Changes to the website show in the app without a new release. Its Play ID is `com.mana_ooru.app`, which can never change after the first upload.
 
 Store words and pictures: `android/store/`. This page has the steps and the answers for Play Console. Check the answers again whenever the site starts keeping something new.
 
@@ -9,7 +9,7 @@ Store words and pictures: `android/store/`. This page has the steps and the answ
 1. **The owner's part**, once: create the app, make the upload key, let GitHub send versions, upload the first version. Step by step in [PLAY_SETUP.md](PLAY_SETUP.md). Language English (India), app, free, Play App Signing.
 2. **Store page.** GitHub → Actions → Android release → "store page" sends the words and pictures in `android/store/`.
 3. **Forms.** The owner copies the answers below into Play Console.
-4. **Internal test.** Run "signing certificate", then on Render set `ANDROID_PACKAGE=com.manaooru.app` and `ANDROID_CERT_SHA256` to what it prints. Then run `python android/check_release.py --live` and the device tests in `android/README.md`.
+4. **Internal test.** Run "signing certificate", then on Render set `ANDROID_PACKAGE=com.mana_ooru.app` and `ANDROID_CERT_SHA256` to what it prints. Then run `python android/check_release.py --live` and the device tests in `android/README.md`.
 5. **Closed test.** A personal developer account made after 13 November 2023 needs at least 12 testers who stay opted in for 14 days in a row, for each app. Ask 15 to 20 people. ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en))
 6. **Production.** Apply for access, answer Google's questions about the test, then release.
 

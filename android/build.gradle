@@ -5,7 +5,7 @@ android {
     namespace 'in.pattikonda.app'
     compileSdk 36
     defaultConfig {
-        applicationId 'com.manaooru.app'
+        applicationId 'com.mana_ooru.app'
         minSdk 26
         targetSdk 36
         versionCode 5

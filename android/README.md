@@ -24,7 +24,7 @@ The words are in `store/<language>/` (title, short and full text) and the pictur
 
 ## Versions
 
-The proposed Play ID is `com.manaooru.app`. Verify it in Play Console before release. Deploy the web shortcut handler first. Select a city in the app and check all four long-press shortcuts after switching cities. Only advertise cities that have launched.
+The proposed Play ID is `com.mana_ooru.app`. Verify it in Play Console before release. Deploy the web shortcut handler first. Select a city in the app and check all four long-press shortcuts after switching cities. Only advertise cities that have launched.
 
 Version 1.2.0 (code 3) adds a fourth launcher shortcut for the Bengaluru resident dashboard. Test on a launcher that permits four shortcuts. Check the other three still follow the selected city.
 

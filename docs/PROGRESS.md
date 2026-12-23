@@ -44,6 +44,7 @@ M25, part 2. The owner's few one-time jobs are in [PLAY_SETUP.md](PLAY_SETUP.md)
 - `android/play_setup.sh`, run by the owner in Google Cloud Shell, makes the upload key and a Google helper account that only this repository's `main` branch can use. No Google key is stored.
 - `android/play_upload.py` sends a signed version to the internal or closed test, sends the store page in three languages, and prints Google's signing certificate. It has no way to make the app public.
 - Not yet run against the real Google Play: that needs the owner's part first.
+- The app's Play ID is `com.mana_ooru.app`, after our own address mana-ooru.com. Play Console refused `com.manaooru.app` as already in use.
 
 ## Posting rules, and hiding a person's posts · 23 December 2026
 
