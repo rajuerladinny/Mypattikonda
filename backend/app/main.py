@@ -44,6 +44,7 @@ from .routers import safety as safety_routes
 from .routers import city_transit
 from .routers import earnings, confirm, league, quiz, contest, ask, banks, games, deadlines, brand, campaigns, clinic, digest, growth, holidays, imports, ooru, bot, directory, buses, community2, income, live, m4, local, merchant, metro, search_index, owner, panchang, site, societies, tirumala, trains, wishes
 
+from . import page_data
 from .found import CrawlerReads
 
 settings = get_settings()
@@ -123,6 +124,7 @@ _CSP = content_security_policy(https=settings.site_url.startswith("https://"))
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
+    page_data.written(request.method, path)
     if _FINGERPRINTED.match(path) and response.status_code == 200:
         # Vite names build files by their content hash, so a name never changes meaning: cache for a year.
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"

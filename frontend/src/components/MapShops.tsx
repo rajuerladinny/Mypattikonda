@@ -1,7 +1,7 @@
 import { ShopIcon } from "./ShopIcon";
 import { rankShops, useNearbyEngine } from "./nearbyEngine";
 import { useState } from "react";
-import { ReportRows, type ResultRow } from "./resultPins";
+import { ReportRows, type ResultRow } from "./resultRows";
 import { useQuery } from "@tanstack/react-query";
 import { useLang } from "../i18n";
 import type { PlaceCard } from "../api";

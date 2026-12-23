@@ -12,6 +12,7 @@ import "./tailwind.css";
 import "./lowdata.css";
 import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
 import { scheduleOfflineSave } from "./components/offlineReady";
+import { fillFromPage } from "./pageData";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,6 +22,7 @@ const queryClient = new QueryClient({
   },
 });
 
+fillFromPage(queryClient);
 if (!redirectToRememberedTown()) createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

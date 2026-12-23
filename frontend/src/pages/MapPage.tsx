@@ -1,6 +1,7 @@
 import { usePhotos } from "../components/lowData";
 import { NearbyRetail, labels as typeLabels, localCandidates } from "../components/NearbyRetail";
-import { drawPins, mergeRows, toPins, type ResultPin, type ResultRow } from "../components/resultPins";
+import { drawPins, mergeRows, toPins, type ResultPin } from "../components/resultPins";
+import type { ResultRow } from "../components/resultRows";
 import { SavedStarts, TripPanel } from "../components/TripPanel";
 import { MAP_AREA, MAX_STOPS, toggleStop, useTrip } from "../components/tripPlan";
 import { ShopIcon } from "../components/ShopIcon";

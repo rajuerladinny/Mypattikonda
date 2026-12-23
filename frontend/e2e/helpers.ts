@@ -45,3 +45,11 @@ export async function kodigehalliList() {
   fillArea(read("kodigehalli.json"), read("details/kodigehalli.json"));
   return import("../src/components/localRetail");
 }
+
+/** The server writes its small answers into the page, so the app doesn't ask for them (src/pageData.ts). A test that
+ *  gives its own answer for one of them calls this first: the app then asks for everything, as with a page without them. */
+export async function askForEverything(page: Page) {
+  await page.addInitScript(() => {
+    new MutationObserver(() => document.getElementById("page-data")?.remove()).observe(document, { childList: true, subtree: true });
+  });
+}

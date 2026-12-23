@@ -11,7 +11,7 @@ import { useCityPlaces, type CityRow } from "./cityNearby";
 import { hasOwner, TE_TYPES } from "./cityText";
 import { useOoru } from "../ooru";
 import { TripButton } from "./TripPanel";
-import { ReportRows, type ResultRow } from "./resultPins";
+import { ReportRows, type ResultRow } from "./resultRows";
 
 /* The list for a starting point anywhere in a city with a whole-city list: in Bengaluru a neighbourhood or the phone's
    position away from Kodigehalli, in Hyderabad anywhere. The same cards, filled from the whole-city list on the
