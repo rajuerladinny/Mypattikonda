@@ -7,10 +7,10 @@ import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { formatDate, useTitle } from "../util";
 
-/* "This week in <town>": the editors' weekly round-up of notices, events, holidays and prices, written to
-   be forwarded on WhatsApp. Earlier weeks stay readable. */
+/* "This week in <town>": last dates, weather, holidays, events and notices, written to be forwarded on WhatsApp.
+   The site writes it every Monday unless an editor has saved their own. Earlier weeks stay readable. */
 
-interface Digest { week_start: string; text_en: string; text_te: string | null; published_at: string | null }
+interface Digest { week_start: string; text_en: string; text_te: string | null; published_at: string | null; by_site: boolean }
 type T3 = [string, string, string];
 
 export function ThisWeek() {
@@ -35,9 +35,9 @@ export function ThisWeek() {
     <div className="wrap" style={{ maxWidth: 720 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.thisWeek")}</nav>
       <h1>{T([`This week in ${name}`, `ఈ వారం ${name}`, `ಈ ವಾರ ${name}`])}</h1>
-      <p className="muted">{T(["The week's notices, events, holidays and market prices in one message, checked by our editors. Forward it to your family and groups.",
-        "ఈ వారం ప్రకటనలు, కార్యక్రమాలు, సెలవులు, మార్కెట్ ధరలు ఒకే సందేశంలో, మా ఎడిటర్లు సరిచూసినవి. మీ కుటుంబానికి, గ్రూపులకు పంపండి.",
-        "ಈ ವಾರದ ಪ್ರಕಟಣೆಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು, ರಜೆಗಳು, ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು ಒಂದೇ ಸಂದೇಶದಲ್ಲಿ, ನಮ್ಮ ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದವು. ನಿಮ್ಮ ಕುಟುಂಬ, ಗುಂಪುಗಳಿಗೆ ಕಳುಹಿಸಿ."])}</p>
+      <p className="muted">{T(["Last dates to apply, weather, holidays, events and notices in one message. New every Monday. Forward it to your family and groups.",
+        "దరఖాస్తు చివరి తేదీలు, వాతావరణం, సెలవులు, కార్యక్రమాలు, ప్రకటనలు ఒకే సందేశంలో. ప్రతి సోమవారం కొత్తది. మీ కుటుంబానికి, గ్రూపులకు పంపండి.",
+        "ಅರ್ಜಿಯ ಕೊನೆಯ ದಿನಾಂಕಗಳು, ಹವಾಮಾನ, ರಜೆಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು, ಪ್ರಕಟಣೆಗಳು ಒಂದೇ ಸಂದೇಶದಲ್ಲಿ. ಪ್ರತಿ ಸೋಮವಾರ ಹೊಸದು. ನಿಮ್ಮ ಕುಟುಂಬ, ಗುಂಪುಗಳಿಗೆ ಕಳುಹಿಸಿ."])}</p>
       {q.isLoading && <div className="skeleton" style={{ height: 300 }} aria-hidden="true" />}
       {q.isError && <p className="error-box" role="alert">{q.error.message}</p>}
       {q.data && !d && <p className="panel panel-mist">{T(["The first weekly round-up isn't out yet. Meanwhile, see", "మొదటి వారపు సమాచారం ఇంకా రాలేదు. అప్పటివరకు చూడండి", "ಮೊದಲ ವಾರದ ಮಾಹಿತಿ ಇನ್ನೂ ಬಂದಿಲ್ಲ. ಅಲ್ಲಿಯವರೆಗೆ ನೋಡಿ"])} <Link to="/today">{t("nav.today")}</Link>.</p>}
@@ -50,6 +50,9 @@ export function ThisWeek() {
             <button type="button" className="btn btn-quiet" onClick={copy}>{copied ? T(["Copied ✓", "కాపీ అయింది ✓", "ನಕಲಿಸಲಾಗಿದೆ ✓"]) : T(["Copy text", "టెక్స్ట్ కాపీ", "ಪಠ್ಯ ನಕಲಿಸಿ"])}</button>
             {d.text_te && <button type="button" className="btn btn-quiet" onClick={() => setOther(!other)}>{showLocal ? "English" : (town.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు")}</button>}
           </div>
+          {d.by_site && <p className="small muted" style={{ margin: "12px 0 0" }}>{T(["Put together by the site from what is on it. The weather can change.",
+            "సైట్‌లో ఉన్న సమాచారం నుండి సైటే తయారు చేసింది. వాతావరణం మారవచ్చు.",
+            "ಸೈಟ್‌ನಲ್ಲಿರುವ ಮಾಹಿತಿಯಿಂದ ಸೈಟೇ ತಯಾರಿಸಿದೆ. ಹವಾಮಾನ ಬದಲಾಗಬಹುದು."])}</p>}
         </article>
       )}
       {(q.data?.weeks.length ?? 0) > 1 && (

@@ -401,6 +401,7 @@ pay once and appear in each of them.
   refreshes every minute. Yesterday's number is never shown; each day starts again from 0.
 
 ### Weekly digest (`/this-week`)
+- Since December 2026 the site writes and publishes it itself every Monday (`app/week_page.py`); an editor can hide a week or save their own text.
 - **Editors:** a "Weekly digest" tab builds a draft for the week (Monday to Sunday). It uses only what
   is already published: holidays, events (a weekly market appears once), notices, today's market
   prices and the number of new jobs. Editors correct it, save it and publish it. Two texts are

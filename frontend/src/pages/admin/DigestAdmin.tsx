@@ -1,5 +1,5 @@
-/* Weekly digest (editors): a draft built from what is published on the site this week. Read it, edit
-   it, save, publish it at /this-week, then send it to WhatsApp groups. */
+/* Weekly digest (editors): the site writes /this-week every Monday (app/week_page.py). Here an editor reads it,
+   hides it, or saves their own text instead, and sends it to WhatsApp groups. */
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { DigestText, waLink } from "../../components/DigestText";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 
-interface Saved { week_start: string; text_en: string; text_te: string | null; status: string; published_at: string | null }
+interface Saved { week_start: string; text_en: string; text_te: string | null; status: string; published_at: string | null; by_site: boolean }
 interface Data { week_start: string; saved: Saved | null; draft: { text_en: string; text_te: string }; recent: { week_start: string; status: string }[] }
 
 const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -34,10 +34,10 @@ export function DigestAdmin() {
   const status = d.saved?.status ?? "not saved";
   return (
     <>
-      <p className="muted">{ta("The draft is made from what is published on the site for this week: holidays, events, notices, market prices and new jobs. Read it, correct anything, save, then publish. It appears at /this-week, ready to forward on WhatsApp.")}</p>
+      <p className="muted">{ta("The site writes this page itself every Monday, from last dates, weather, holidays, events, notices, prices and jobs, and keeps it fresh all week. Unpublish hides the week. If you save your own text, the site leaves that week to you, so publish it too. It appears at /this-week, ready to forward on WhatsApp.")}</p>
       <div className="btn-row" style={{ marginBottom: 12 }}>
         <button type="button" className="btn btn-quiet btn-small" onClick={() => setWeek(addDays(wk, -7))}>← {ta("Week before")}</button>
-        <strong>{ta("Week of")} {wk}</strong> <span className="tag">{ta(status)}</span>
+        <strong>{ta("Week of")} {wk}</strong> <span className="tag">{ta(status)}</span>{d.saved?.by_site && <> <span className="tag">{ta("written by the site")}</span></>}
         <button type="button" className="btn btn-quiet btn-small" onClick={() => setWeek(addDays(wk, 7))}>{ta("Next week")} →</button>
       </div>
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>

@@ -39,9 +39,17 @@
 
 ## Historical notes
 
+## "This week" writes itself · 23 December 2026
+
+- M24, part 1. Every town's `/this-week` was empty, because it waited for an editor each Monday. Now the site writes it (`app/week_page.py`) from 5 am on Monday in each published town, and builds it again every hour until Sunday, so a notice taken down leaves it and the forecast stays fresh.
+- **In it, only when there is something to say:** last dates up to the Sunday after, the week's weather (MET Norway, never from an old copy), Ekadashi, Purnima and Amavasya once an admin has switched the panchangam on, published holidays, events, notices, prices and jobs, and the scam alert of the week. A week with only the scam alert gets no page.
+- **Editors stay in charge** (Admin → Weekly digest): Unpublish hides the week, and saving your own text ends the site's writing for that week. Migration 0115 adds `weekly_digests.by_site`; no existing row changes.
+- The home page has a "This week in …" row while there is a page. It runs with the other timed jobs (`MORNING_PUSH`), with no new service.
+- Tests: `test_week_page.py`, `this-week.spec.ts`. The Telugu and Kannada lines need a native reader.
+
 ## Hyderabad made ready to publish · 23 December 2026
 
-- M23, part 3. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- M23, part 3. Released (#361). The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
 - **The list** was rebuilt with OpenStreetMap beside Overture: 40,253 → 47,178 places, now with 90 railway and metro stations, bus stations, petrol bunks, police stations, post offices, cinemas and apartments. Metro stations still being built are left out. Also left out: 782 entries of firms that come to your home, 328 of hospitals' doctors listed one by one, 607 pinned to the middle of an area and not to where they are (one exact spot shared by six or more unrelated places), closed banks, repeats, and about 65 looked at by hand (`left-out.json`: branches in other cities, places marked closed). The centre-point and doctor rules are for a list this big only (`town_tidy.CITIES`).
 - **Real areas.** Ward numbers, survey numbers, single housing projects and firms are no longer offered as areas (`city_import.real_areas`); KPHB's "Phase 3" now says so. A street counts as a place's area only when it is an area's name. 229 areas have their own page (was 211). A sheet for a Telugu reader is made from `docs/telugu-review/hyderabad.csv`.
 - **An entry in two categories stopped a fresh start.** A pharmacy "opposite the post office" came in twice and the database refused it. The import keeps the first, and a test checks every city file.
