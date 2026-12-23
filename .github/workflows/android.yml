@@ -1,6 +1,6 @@
 name: Android
 
-# Builds the Android app and runs its tests, only when the app changes. Nothing is signed or published here.
+# Builds the Android app and runs its tests, only when the app changes. Only the test APK uses the runner's temporary debug key. No Play upload.
 on:
   pull_request:
     paths: ["android/**", ".github/workflows/android.yml"]
@@ -29,8 +29,32 @@ jobs:
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
           echo "bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531  /tmp/gradle.zip" | sha256sum -c
           unzip -q /tmp/gradle.zip -d /tmp
+      - name: Check package and website declaration
+        run: python3 check_release.py
       - name: Tests, checks and build
-        run: JAVA_HOME="$JAVA_HOME_17_X64" /tmp/gradle-8.14.3/bin/gradle --no-daemon testDebugUnitTest lintDebug assembleDebug bundleRelease
+        run: JAVA_HOME="$JAVA_HOME_17_X64" /tmp/gradle-8.14.3/bin/gradle --no-daemon testDebugUnitTest lintDebug lintPreview assembleDebug assemblePreview bundleRelease
+      - name: Verify phone preview and stage downloads
+        run: |
+          set -euo pipefail
+          sdk="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          mkdir -p downloads
+          cp build/outputs/apk/preview/*-preview.apk downloads/ManaOoru-Test.apk
+          cp build/outputs/bundle/release/*-release.aab downloads/ManaOoru-unsigned.aab
+          cd downloads
+          "$sdk/apksigner" verify --verbose --print-certs ManaOoru-Test.apk
+          "$sdk/aapt" dump badging ManaOoru-Test.apk > ../preview-info.txt
+          grep "^package: name='com.manaooru.app.preview'" ../preview-info.txt
+          grep "^application-label:'Mana Ooru Test'" ../preview-info.txt
+          if grep -q '^application-debuggable' ../preview-info.txt; then exit 1; fi
+          unzip -tq ManaOoru-unsigned.aab
+          sha256sum ManaOoru-Test.apk ManaOoru-unsigned.aab > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mana-ooru-android
+          path: android/downloads/
+          if-no-files-found: error
+          retention-days: 7
       - name: Lint report
         if: failure()
         run: cat build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt || true
