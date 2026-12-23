@@ -178,7 +178,7 @@ Exit when each open town's Shops, Doctors, Education and Services pages show its
 ### M20 · Everyday places and prices
 
 - [x] **Part 1** Temples, churches, mosques and dargahs, bus stands and railway stations from each town's open map list (released, #341).
-- [ ] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map. (in review)
+- [x] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map (released, #342).
 - [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page. (invite screen, message and cards in review; tracking and count next)
 - [ ] **Part 4** Daily market prices, once an official source we may use is confirmed.
 

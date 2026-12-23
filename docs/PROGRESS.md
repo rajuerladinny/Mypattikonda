@@ -48,9 +48,14 @@
 - The Telugu on the card, the message and the screen is to be checked by a native speaker.
 - Tests: `test_map_claims.py`, `e2e/invite-owners.spec.ts`.
 
+## Bengaluru's Services and Cinemas pages · 23 December 2026
+
+- Released (#344). Opened straight from a link, both pages showed "Something went wrong" in Bengaluru: Services since #338, Cinemas since #342 (both the same day). They used the area lists without loading them first (`withArea` in `routes.tsx`).
+- `e2e/bengaluru-pages.spec.ts` opens Bengaluru's main pages from a link; until now only Pattikonda's were opened that way.
+
 ## Petrol bunks, post offices, police stations and cinemas · 23 December 2026
 
-- M20, part 2. In review.
+- M20, part 2. Released (#342).
 - Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur: 184 more places from the open map. Petrol bunks (and CNG stations), post offices and police stations are on the Services page, cinemas on the Cinemas page, all found by the town's search. The Emergency page links to the police stations. Bengaluru's pages are unchanged.
 - `scripts/town_civic.py` picks them from the same OpenStreetMap and Overture data as the rest of the lists, also at each rebuild. A place counts only when its name says what it is (no paint shop as a petrol bunk, no police quarters as a station), and repeats are kept once.
 - The Cinemas page says that show times are not added yet and that some cinemas may have closed. Post offices and police stations can't be claimed by an owner. Places that are not on the open map (Pattikonda's post office, for one) are still missing.
