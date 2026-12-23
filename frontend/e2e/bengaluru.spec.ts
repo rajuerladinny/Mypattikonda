@@ -1010,9 +1010,9 @@ test("Kodigehalli education works without verified pins and respects radius and 
   await expect(page.getByText("Sristi Global School")).toBeVisible();
   await expect(page.getByText("SEA College",{exact:true})).toBeVisible();
   await expect(page.getByText("Mukunda International Preschool")).toBeVisible();
-  await page.goto("/pattikonda/education?lang=en");
-  await expect(page.locator("main h1")).toBeVisible();
-  await expect(panel).toHaveCount(0);
+  await page.goto("/pattikonda/education?lang=en"); // another town: its own schools, none of Kodigehalli's
+  await expect(page.getByTestId("town-places").locator("[data-place]").first()).toBeVisible();
+  await expect(page.getByText("Sristi Global School")).toHaveCount(0);
 });
 
 test("Kodigehalli every neighbourhood category has local coverage at 3 km",async({page})=>{

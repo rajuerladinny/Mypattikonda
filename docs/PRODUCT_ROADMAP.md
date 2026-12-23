@@ -168,8 +168,8 @@ Exit when no menu link in an open town leads to an empty page.
 
 ### M19 · Every town's shops, doctors and schools on the right page
 
-- [ ] **Part 1** Shops page: each town's shops, places to eat and places to stay from its open map list, by kind, with distance and a map link, under the shops owners and editors added (in review).
-- [ ] **Part 2** The same for Doctors, Schools and Services.
+- [x] **Part 1** Shops page: each town's shops, places to eat and places to stay from its open map list, by kind, with distance and a map link, under the shops owners and editors added (released, PR #337).
+- [ ] **Part 2** The same for Doctors, Schools and Services (in review).
 - [ ] **Part 3** "Is this your shop?" on each place, checked by the site's owner before anything shows.
 - [ ] **Part 4** Faster opening: fewer requests on the home page, no buttons for empty pages while it loads, and no early download of the town list on a slow phone.
 

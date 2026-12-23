@@ -41,9 +41,18 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Doctors, schools and services from each town's map · 23 December 2026
+
+- M19, part 2. In review. These three pages were empty or nearly so in six towns. They now list the town's open map places under the ones added here, nearest first, with a map link; the start point can be changed.
+- Doctors: hospitals and clinics with buttons by type (clinic, dentist, lab, physiotherapy), then pharmacies. Until a town has a doctor's entry, the page is titled "Hospitals, clinics and pharmacies" and says that names and timings are not added yet, and to call 108 in an emergency.
+- Education: schools, colleges, preschools and tuition, each in its own list; a kind the town's map lacks is left out.
+- Services: banks, salons, mechanics, repairs, gyms and pets in one list with a button for each. Kinds with nothing yet (post offices, MeeSeva, ration shops) share one line instead of a heading each. "Open now" leaves the map list out: it has no hours.
+- Places on the pages: Kurnool 871, Anantapur 747, Adoni 171, Guntakal 122, Gooty 41, Pattikonda 31. The menus, sitemap and the copy search engines read follow. Bengaluru keeps its Kodigehalli lists.
+- [ ] Native speakers: check the Telugu names of the kinds of services.
+
 ## Shops page: each town's own shops · 23 December 2026
 
-- M19, part 1. In review. The Shops page was empty in six of the seven towns, though each town has a list from OpenStreetMap and Overture. It now shows that list: shops, places to eat and places to stay, by kind, nearest first, with a map link. Schools, clinics, banks and salons are left out.
+- M19, part 1. Released in #337. The Shops page was empty in six of the seven towns, though each town has a list from OpenStreetMap and Overture. It now shows that list: shops, places to eat and places to stay, by kind, nearest first, with a map link. Schools, clinics, banks and salons are left out.
 - In the lists: Kurnool 377, Anantapur 250, Adoni 55, Guntakal 54, Gooty 21, Pattikonda 2. Shops that owners and editors added come first and are not repeated. Bengaluru keeps its Kodigehalli lists.
 - Distances start at the town's centre; an area or the phone's position can be chosen, as on the home page. A small town is listed to its edge (10 km); a big city still 5 km at a time.
 - "Open now" and "Editor-verified only" leave the map list out: it has no hours and nobody has checked it.

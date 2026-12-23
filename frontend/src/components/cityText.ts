@@ -18,12 +18,19 @@ export const TE_TYPES: Record<string, string> = {
   supermarket: "సూపర్ మార్కెట్", dairy: "పాలు", bike: "బైక్ రిపేర్", snacks: "తినుబండారాలు", tea: "టీ",
 };
 
-/** The kinds of shops on a town's Shops page: category, English, Telugu (backend area_places.TOWN_SHOPS). */
+/** The kinds of shops on a town's Shops page: category, English, Telugu (backend area_places.TOWN_SECTIONS). */
 export const SHOP_CATS: [string, string, string][] = [
   ["kirana", "Groceries", "కిరాణా"], ["restaurants", "Restaurants", "హోటళ్లు"], ["hotels-lodges", "Hotels to stay", "లాడ్జీలు (బస)"],
   ["bakeries", "Bakeries", "బేకరీలు"], ["cafes-juice", "Tea, coffee, juice", "టీ, కాఫీ, జ్యూస్"],
   ["fruit-veg-flowers", "Fruit, vegetables, flowers", "పండ్లు, కూరగాయలు, పూలు"], ["home-hardware", "Hardware, furniture", "హార్డ్‌వేర్, ఫర్నిచర్"],
   ["stationery-gifts", "Stationery, gifts", "స్టేషనరీ, గిఫ్ట్‌లు"],
+];
+
+/** The same for the town's Services page. */
+export const SERVICE_CATS: [string, string, string][] = [
+  ["banks-atms", "Banks and ATMs", "బ్యాంకులు, ఏటీఎంలు"], ["salons", "Salons", "సెలూన్లు"], ["auto-repair", "Mechanics", "మెకానిక్‌లు"],
+  ["repairs-services", "Repairs, tailors, laundry", "రిపేర్లు, దర్జీ, లాండ్రీ"], ["gyms-yoga", "Gyms and yoga", "జిమ్, యోగా"],
+  ["pet-care", "Pets", "పెంపుడు జంతువులు"],
 ];
 
 /** Well-known areas offered before anything is typed, per city (only those with a page or in the list show). */

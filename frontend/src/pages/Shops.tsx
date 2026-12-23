@@ -4,7 +4,8 @@ import { useOoru } from "../ooru";
 import { NearbyRetail } from "../components/NearbyRetail";
 import { hasLocalResults } from "../components/localRetail";
 import { DirectoryFallback } from "../components/DirectoryFallback";
-import { TownShopKinds, TownShops } from "../components/TownShops";
+import { SHOP_CATS } from "../components/cityText";
+import { TownKinds, TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
 import { ShopSlider } from "../components/ShopSlider";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -52,7 +53,7 @@ export function Shops() {
   const { town } = useOoru();
   // Everywhere else the town's own map list follows the shops added here. It has no hours and nobody checked it, so
   // it steps aside for "Open now" and "Editor-verified only".
-  const onMap = !!town.city_list && town.slug !== "bengaluru" && !verified && !openNow;
+  const onMap = useOnMap() && !verified && !openNow;
   const showLocal=town.slug==="bengaluru" && area==="kodigehalli-kr-puram"
     && !verified && !openNow && hasLocalResults(retailCategory) && (retailCategory==="shops" || cats.data?.some(c=>c.slug===retailCategory));
   const places = useQuery({
@@ -143,7 +144,7 @@ export function Shops() {
         </div>
 
         <div>
-          {onMap && <TownShopKinds selected={selected} onPick={(c) => update({ category: c ? [c] : [] })} />}
+          {onMap && <TownKinds kinds={SHOP_CATS} selected={selected} onPick={(c) => update({ category: c ? [c] : [] })} />}
           <div className="result-bar" aria-live="polite">
             <p style={{ margin: 0 }} className="muted">
               {places.data && !(onMap && places.data.total === 0) ? (places.data.total === 1 ? t("shops.count1") : t("shops.count", { n: places.data.total })) : null}
@@ -161,7 +162,8 @@ export function Shops() {
             {(retailCategory==="kirana" || retailCategory==="shops") && <ResidentShops term={q} verified={places.data?.items??[]}/>}
             <NearbyRetail category={retailCategory} key={q+retailCategory} term={q} radius={3} verified={places.data?.items??[]}/>
           </>}
-          {onMap && places.data && <TownShops category={selected.join(",")} term={q} own={places.data.items} />}
+          {onMap && places.data && <TownPlaces more={places.data.items.length > 0}>{(start) =>
+            <TownList start={start} category={selected.join(",") || SHOP_CATS.map(([c]) => c).join(",")} term={q} own={places.data.items} noTypes />}</TownPlaces>}
           {places.isLoading && <LoadingPanel />}
           {places.isError && <p role="alert">{places.error.message}</p>}
           {places.data?.total === 0 && !onMap && (

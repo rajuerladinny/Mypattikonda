@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await freshStart(page); });
 test("a town's shops from the map, by kind, with distance and a map link", async ({ page }) => {
   const w = watchErrors(page);
   await page.goto("/kurnool/shops?lang=en");
-  const list = page.getByTestId("town-shops");
+  const list = page.getByTestId("town-places");
   await expect(list.locator("[data-place]")).toHaveCount(12);
   await expect(list.getByTestId("city-where")).toContainText("Kurnool");
   await expect(list.getByTestId("city-note")).toContainText("OpenStreetMap");
@@ -18,7 +18,7 @@ test("a town's shops from the map, by kind, with distance and a map link", async
   const kinds = new Set(await list.locator("[data-place] .shop-info > small").allInnerTexts());
   expect([...kinds].filter((k) => /school|education|hospital|clinic|pharmacy|bank|temple/i.test(k))).toEqual([]);
 
-  await page.getByTestId("town-shop-kinds").getByRole("button", { name: "Groceries" }).click();
+  await page.getByTestId("town-kinds").getByRole("button", { name: "Groceries" }).click();
   await expect(page).toHaveURL(/category=kirana/);
   await expect(list.locator("[data-place]").first()).toBeVisible();
   await expect(list.locator("[data-place]").first().getByRole("link", { name: /^Map for/ })).toHaveAttribute("href", /google\.com\/maps\/search\/\?api=1&query=15\.\d+%2C78\.\d+/);
@@ -30,7 +30,7 @@ test("a town's shops from the map, by kind, with distance and a map link", async
 
 test("the area can be changed, a search looks through the map, and checked-only leaves it out", async ({ page }) => {
   await page.goto("/kurnool/shops?lang=en&q=oyo");
-  const list = page.getByTestId("town-shops");
+  const list = page.getByTestId("town-places");
   await expect(list.locator("[data-place]").first()).toContainText(/oyo/i);
   await list.getByTestId("city-change").click();
   await list.getByRole("button", { name: "Kallur" }).click();
@@ -42,12 +42,12 @@ test("the area can be changed, a search looks through the map, and checked-only 
 
 test("shops added here come first, and Bengaluru keeps its own lists", async ({ page }) => {
   await page.goto("/shops?lang=en");
-  await expect(page.getByTestId("town-shops").locator("[data-place]")).toHaveCount(2);
+  await expect(page.getByTestId("town-places").locator("[data-place]")).toHaveCount(2);
   const own = page.locator("main .cards-grid li").first();
   if (await own.count()) {
-    expect((await own.boundingBox())!.y).toBeLessThan((await page.getByTestId("town-shops").boundingBox())!.y);
+    expect((await own.boundingBox())!.y).toBeLessThan((await page.getByTestId("town-places").boundingBox())!.y);
   }
   await page.goto("/bengaluru/shops?lang=en");
   await expect(page.locator("h1")).toBeVisible();
-  await expect(page.getByTestId("town-shops")).toHaveCount(0);
+  await expect(page.getByTestId("town-places")).toHaveCount(0);
 });

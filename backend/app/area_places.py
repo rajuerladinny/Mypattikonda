@@ -141,43 +141,54 @@ def section_of(category: str) -> str | None:
     return {"education": "education", "healthcare": "doctors"}.get(group or "", "shops")
 
 
-# What the Shops page of every other town lists from its own map list: shops, places to eat and places to stay (the
-# app's "shops" filter, frontend/src/components/localRetail.ts). Clinics, salons, banks and the rest are not shops.
-TOWN_SHOPS = ("kirana", "restaurants", "hotels-lodges", "bakeries", "cafes-juice", "fruit-veg-flowers", "home-hardware",
-              "stationery-gifts")
+# What the section pages of every other town list from its own map list: category by category, in no page twice (the
+# app's lists: frontend/src/components/cityText.ts). Bengaluru's pages have the hand-checked Kodigehalli lists instead.
+TOWN_SECTIONS: dict[str, tuple[str, ...]] = {
+    "shops": ("kirana", "restaurants", "hotels-lodges", "bakeries", "cafes-juice", "fruit-veg-flowers", "home-hardware",
+              "stationery-gifts"),
+    "doctors": ("hospitals", "pharmacies"),
+    "education": ("schools", "colleges", "tuition-preschools"),
+    "services": ("banks-atms", "salons", "auto-repair", "repairs-services", "gyms-yoga", "pet-care"),
+}
 
 
-def _town_shops() -> list | None:
-    """The WHERE of the current town's shops on the map, or None where the Shops page has no such list."""
+def _town_rows(categories: tuple[str, ...]) -> list | None:
+    """The WHERE of the current town's places on the map, or None where its pages have no such list."""
     here = locations.here().slug
     city = None if here in SEO_AREA else city_of(here)
     if city is None:
         return None
-    return [AreaPlace.area == city["area"], AreaPlace.category.in_(TOWN_SHOPS), AreaPlace.active.is_(True),
+    return [AreaPlace.area == city["area"], AreaPlace.category.in_(categories), AreaPlace.active.is_(True),
             AreaPlace.gone_on.is_(None), AreaPlace.decided.is_distinct_from("hidden"),
             AreaPlace.check.is_(False) | (AreaPlace.decided == "confirmed")]  # the same rule as shown()
 
 
-def town_shop_count(db: Session) -> int:
-    where = _town_shops()
-    return db.scalar(select(func.count()).select_from(AreaPlace).where(*where)) or 0 if where else 0
-
-
-def town_shop_groups(db: Session, per_group: int = 25) -> list[tuple[str, int, list[AreaPlace]]]:
-    """(category, places in it, the nearest to the centre) for the town's Shops page, the biggest category first."""
-    where = _town_shops()
+def _town_categories(db: Session, categories: tuple[str, ...]) -> dict[str, int]:
+    where = _town_rows(categories)
     if where is None:
-        return []
-    counts = db.execute(select(AreaPlace.category, func.count()).where(*where).group_by(AreaPlace.category)).all()
+        return {}
+    return {cat: n for cat, n in db.execute(select(AreaPlace.category, func.count()).where(*where).group_by(AreaPlace.category))}
+
+
+def town_counts(db: Session) -> dict[str, int]:
+    """How many places of the town's map list each section page shows."""
+    n = _town_categories(db, tuple(c for cats in TOWN_SECTIONS.values() for c in cats))
+    return {section: sum(n.get(c, 0) for c in cats) for section, cats in TOWN_SECTIONS.items()} if n else {}
+
+
+def town_groups(db: Session, section: str, per_group: int = 25) -> list[tuple[str, int, list[AreaPlace]]]:
+    """(category, places in it, the nearest to the centre) for one of the town's section pages, the biggest first."""
+    counts = _town_categories(db, TOWN_SECTIONS[section])
+    where = _town_rows(TOWN_SECTIONS[section]) or []
     return [(cat, n, list(db.scalars(select(AreaPlace).where(*where, AreaPlace.category == cat)
                                      .order_by(AreaPlace.band, AreaPlace.name).limit(per_group))))
-            for cat, n in sorted(counts, key=lambda c: (-c[1], c[0]))]
+            for cat, n in sorted(counts.items(), key=lambda c: (-c[1], c[0]))]
 
 
 def section_counts(db: Session) -> dict[str, int]:
-    """How many shown area places the current town's Shops, Education and Doctors pages carry."""
-    if n := town_shop_count(db):
-        return {"shops": n}
+    """How many shown area places the current town's section pages carry."""
+    if town := town_counts(db):
+        return town
     out: dict[str, int] = {}
     for r in _seo_rows(db):
         section = section_of(r.category)

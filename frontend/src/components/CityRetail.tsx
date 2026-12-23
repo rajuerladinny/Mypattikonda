@@ -23,10 +23,11 @@ type Props = {
   labels: Record<string, string[]>; only?: (s: CityRow) => boolean; picker: ReactNode; te?: boolean;
   onRows?: (rows: readonly ResultRow[]) => void; focus?: { id: string };
   first?: number; // cards before "See all"
+  part?: "first" | "middle" | "last"; // one of several lists on a page: the note once at the top, the credits once at the end
   noTypes?: boolean; // the page has its own buttons for the kind
 };
 
-export function CityRetail({ category, term, radius, home, kn, hero, labels, only, picker, te = false, onRows, focus, first = 4, noTypes = false }: Props) {
+export function CityRetail({ category, term, radius, home, kn, hero, labels, only, picker, te = false, onRows, focus, first = 4, noTypes = false, part }: Props) {
   const { rows: all, loading, failed } = useCityPlaces(home, category, radius);
   const [kind, setKind] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -79,10 +80,10 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
     <section className="near-retail" data-source="city" aria-label={t("Places around you", "ನಿಮ್ಮ ಸುತ್ತಲಿನ ಸ್ಥಳಗಳು", "మీ చుట్టుపక్కల స్థలాలు")}>
       {header}
       {picker}
-      <p className="city-note" data-testid="city-note">{t(
+      {(!part || part === "first") && <p className="city-note" data-testid="city-note">{t(
         `${city.name_en}-wide list from OpenStreetMap and Overture map data. Not visited by Mana Ooru yet, so check before you go.`,
         "OpenStreetMap ಮತ್ತು Overture ನಕ್ಷೆ ಮಾಹಿತಿಯಿಂದ ಬೆಂಗಳೂರಿನಾದ್ಯಂತದ ಪಟ್ಟಿ. ಮನ ಊರು ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ, ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
-        `OpenStreetMap, Overture మ్యాప్ సమాచారం నుంచి ${city.name_te} మొత్తం జాబితా. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు, వెళ్లే ముందు నిర్ధారించుకోండి.`)}</p>
+        `OpenStreetMap, Overture మ్యాప్ సమాచారం నుంచి ${city.name_te} మొత్తం జాబితా. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు, వెళ్లే ముందు నిర్ధారించుకోండి.`)}</p>}
       {noTypes ? null : types.length > 6 ? <label className="retail-origin">{t("Place type", "ಸ್ಥಳದ ಪ್ರಕಾರ", "స్థలం రకం")}
         <select className="input" value={chosen ?? ""} onChange={(e) => { setKind(e.target.value); setExpanded(false); }}>
           <option value="">{t("All", "ಎಲ್ಲ", "అన్నీ")}</option>
@@ -128,12 +129,12 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
         {expanded ? t("Show fewer", "ಕಡಿಮೆ ತೋರಿಸಿ", "తక్కువ చూపించు") : rows.length > 200 ? t("See the nearest 200", "ಹತ್ತಿರದ 200 ನೋಡಿ", "దగ్గరి 200 చూడండి") : t("See all " + rows.length, "ಎಲ್ಲ " + rows.length + " ನೋಡಿ", "మొత్తం " + rows.length + " చూడండి")}
       </button>}{(isShopKind(category) || category === "shops" || category.includes(",")) && <Link className="near-add-shop" data-testid="add-shop-link" to={addTo}>
         {t("Shop missing? Add it", "ಅಂಗಡಿ ಕಾಣೆಯಾಗಿದೆಯೇ? ಸೇರಿಸಿ", "దుకాణం లేదా? చేర్చండి")}</Link>}<Link to="/contact?type=correction">{t("Report a correction", "ತಿದ್ದುಪಡಿ ಸೂಚಿಸಿ", "సవరణ చెప్పండి")}</Link></footer>
-      <div className="near-credits" data-testid="near-credits">
+      {(!part || part === "last") && <div className="near-credits" data-testid="near-credits">
         <p>{t("Straight-line distance from your starting point. Places and hours haven’t been verified by Mana Ooru.",
           "ನಿಮ್ಮ ಆರಂಭದ ಸ್ಥಳದಿಂದ ನೇರ ದೂರ. ಸ್ಥಳ ಮತ್ತು ಸಮಯವನ್ನು ಮನ ಊರು ಪರಿಶೀಲಿಸಿಲ್ಲ.",
           "మీరు ఎంచుకున్న చోటు నుంచి నేరుగా దూరం. స్థలాలు, సమయాలను మన ఊరు సరిచూడలేదు.")}</p>
         <p className="small muted">{t("Places: ", "ಸ್ಥಳಗಳು: ", "స్థలాలు: ")}<a href="https://overturemaps.org" target="_blank" rel="noreferrer">Overture Maps Foundation</a> (CDLA-Permissive-2.0)
           {" · "}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></p>
-      </div>
+      </div>}
     </section></>;
 }
