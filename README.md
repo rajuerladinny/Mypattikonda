@@ -154,7 +154,7 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). When something g
 - **Bus and temple times** show only where we have them. Where a town has no bus times yet, its Buses page says so and
   shows the bus stands and railway stations.
 - **Last dates to apply**, each with a link to its official source, and **pages that are still empty stay out of the menus**.
-- **Faster opening:** a town's home page makes 9 requests instead of 32 while it opens.
+- **Faster opening:** a town's home page now makes 8 to 15 requests as it opens; Kurnool's made 32 before.
 - **What comes next** is in the [product roadmap](docs/PRODUCT_ROADMAP.md).
 
 ### Telugu cities and an outage alarm (December 2026)
