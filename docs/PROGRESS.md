@@ -41,6 +41,14 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Anantapur, Guntakal and Gooty: codes, offices and banks · 23 December 2026
+
+- The same as Kurnool, from the Anantapur district's own website and RBI's list (app/town_anantapur.py). Phone codes 08554 (Anantapur) and 08552 (Guntakal, Gooty), PIN codes, and bank branches: 86 in Anantapur, 24 in Guntakal, 8 in Gooty.
+- Nine offices, police stations and the government hospital in Anantapur, and Guntakal's municipal office. The website gives no address for any office in Gooty.
+- Drafts waiting in Admin → Numbers for a call: 12 in Anantapur, 1 in Guntakal, 1 in Gooty. 22 bank codes are drafts, mostly co-operative and grameena banks that RBI lists under another bank's name.
+- Still missing: police stations and hospitals of Guntakal and Gooty (the police website did not open), and MeeSeva centres, ward secretariats and post offices in all three.
+- "Still being collected" no longer lists banks in a town whose branches are shown.
+
 ## Kurnool's codes, offices and banks · 23 December 2026
 
 - Kurnool had only its district and state. It now has its phone code (08518), four PIN codes, eight offices, police stations and the government hospital with addresses, from the district's own website, and 105 bank branches from RBI's list (app/town_kurnool.py).
