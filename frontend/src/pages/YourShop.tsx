@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
-import { request } from "../api";
+import { useEffect } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { editorToken, request } from "../api";
 import { ClaimListing } from "../components/ClaimListing";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -17,6 +18,13 @@ export function YourShop() {
   const at = `/map-places/${encodeURIComponent(id)}`;
   const q = useQuery({ queryKey: ["map-place", id], retry: false, queryFn: () => request<MapPlace>(at) });
   const p = q.data;
+  const how = useSearchParams()[0].get("from"), found = !!p;
+  useEffect(() => { // from an invitation: a total per day, once per visit, and not the editor trying the link
+    if (!found || (how !== "card" && how !== "whatsapp") || editorToken.get()) return;
+    const seen = "ptk-invited-" + id;
+    try { if (sessionStorage.getItem(seen)) return; sessionStorage.setItem(seen, "1"); } catch { /* private mode */ }
+    request(at + "/invited", { method: "POST", body: { how } }).catch(() => undefined);
+  }, [found, how, id, at]);
   return <div className="wrap" style={{ maxWidth: 640 }} data-testid="your-shop">
     <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{say("Home", "హోమ్", "ಮುಖಪುಟ")}</Link> / {title}</nav>
     <h1>{p?.name ?? title}</h1>

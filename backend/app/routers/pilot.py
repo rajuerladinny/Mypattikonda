@@ -23,6 +23,7 @@ from ..directory_ask import MAX_KM, parse
 from ..models import CLAIM_ROLES, AreaPlace, Category, Place, PlaceClaim, Property, Town
 from ..pilot import PILOT, coverage
 from ..ratelimit import limit
+from .growth import bump
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
 
 router = APIRouter(prefix="/api", tags=["pilot"])
@@ -134,12 +135,43 @@ def list_claims(status: Literal["pending", "approved", "rejected"] = "pending", 
 
 @router.get("/admin/owner-invites", dependencies=[editor])
 def owner_invites(area: str | None = Query(default=None, max_length=120), category: str | None = Query(default=None, max_length=60),
-                  db: Session = Depends(get_db)):
+                  show: Literal["new", "invited", "refused", "closed"] = "new", db: Session = Depends(get_db)):
     """Places of the town's map list whose owners can be invited to "Is this your shop?" (a message or a printed card)."""
-    out = map_claims.invites(db, area, category)
+    out = map_claims.invites(db, area, category, show)
     if out is None:
         raise HTTPException(404, "This town has no list of its own to invite from.")
     return out
+
+
+class InviteMarkIn(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=80)
+    mark: Literal["invited", "refused", "closed"] | None
+
+    @field_validator("ids")
+    @classmethod
+    def _ids(cls, v):
+        if any(not 1 <= len(i) <= 64 for i in v):
+            raise ValueError("Not a place of the list.")
+        return v
+
+
+@router.post("/admin/owner-invites", dependencies=[editor])
+def mark_owner_invites(data: InviteMarkIn, db: Session = Depends(get_db)):
+    """Note places as invited, not interested or closed (closed ones leave the site), or take the note away."""
+    if data.mark == "closed" and len(data.ids) > 1:
+        raise HTTPException(422, "Mark closed places one at a time.")
+    return {"marked": map_claims.mark_invites(db, data.ids, data.mark)}
+
+
+class InviteSeenIn(BaseModel):
+    how: Literal["card", "whatsapp"]
+
+
+@router.post("/map-places/{ref_id}/invited", status_code=204, dependencies=[Depends(limit("invite-seen", 20, 3600))])
+def invite_seen(data: InviteSeenIn, ref_id: str = Path(max_length=64), db: Session = Depends(get_db)):
+    """Someone opened this place's page from an invitation. A total per day for the town: not which place, nor who."""
+    _map_place(db, ref_id)
+    bump(db, "invite", [map_claims.INVITE_FROM[data.how]], "clicks")
 
 
 class DecisionIn(BaseModel):

@@ -26,9 +26,9 @@ test("The editor picks shops and gets a message and cards that open each shop's 
   expect(link).toContain("/gooty/your-shop/");
 
   await box.getByRole("button", { name: "Select the first 8" }).click();
-  await expect(box.getByRole("status")).toContainText("selected");
+  await expect(box.getByTestId("invite-selected")).toContainText("selected");
   await expect(box.getByTestId("invite-preview")).toContainText(name);
-  const picked = parseInt(await box.getByRole("status").innerText());
+  const picked = parseInt(await box.getByTestId("invite-selected").innerText());
   await box.getByRole("button", { name: "Print cards" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
   await page.emulateMedia({ media: "print" });
@@ -48,4 +48,51 @@ test("Bengaluru, with its hand-checked lists, has no invite screen", async ({ pa
   await page.goto("/bengaluru/admin?lang=en");
   await expect(page.getByRole("tab", { name: "Shop owners", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Invite owners" })).toHaveCount(0);
+});
+
+test("Marking shops: invited ones leave the list, a closed one leaves the site, and both can be undone", async ({ page, request }) => {
+  const w = watchErrors(page);
+  page.on("dialog", (d) => void d.accept());
+  await page.goto("/guntakal/admin?tab=Invite+owners&lang=en");
+  const box = page.getByTestId("invite-owners"), items = box.locator(".invite-list li"), undo = box.getByTestId("invite-undo");
+  const name = (await items.first().locator("strong").innerText()).trim();
+  await items.first().getByRole("button", { name: /^Invited/ }).click();
+  await expect(undo).toContainText(name);
+  await expect(box.getByRole("button", { name: "Invited: " + name, exact: true })).toHaveCount(0);
+  await box.getByRole("button", { name: /^Invited \(1\)/ }).click();
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toContainText(name);
+
+  const url = new URL((await items.first().getByRole("link", { name: "WhatsApp message" }).getAttribute("href"))!).searchParams.get("text")!.match(/https?:\/\/\S+$/)![0];
+  const ref = new URL(url).pathname.split("/").pop()!;
+  const place = () => request.get("/api/map-places/" + ref, { headers: { "X-Location": "guntakal" } });
+  await items.first().getByRole("button", { name: /^Closed/ }).click();
+  await expect(undo).toContainText("no longer shows");
+  expect((await place()).status()).toBe(404);
+  await undo.getByRole("button", { name: "Undo" }).click();
+  await expect(items).toHaveCount(1);
+  expect((await place()).status()).toBe(200);
+  await items.first().getByRole("button", { name: /^Back to the list/ }).click();
+  await expect(items).toHaveCount(0);
+  w.check();
+});
+
+test("A visit from a card is counted once, and never the editor's own", async ({ page, browser, baseURL }) => {
+  await page.goto("/adoni/admin?tab=Invite+owners&lang=en");
+  const box = page.getByTestId("invite-owners"), count = box.getByTestId("invite-count");
+  const cards = async () => Number((await count.innerText()).match(/(\d+) visits from cards/)![1]);
+  const before = await cards();
+  const text = new URL((await box.getByRole("link", { name: "WhatsApp message" }).first().getAttribute("href"))!).searchParams.get("text")!;
+  const path = new URL(text.match(/https?:\/\/\S+$/)![0]).pathname + "?from=card&lang=en";
+  const visitor = await (await browser.newContext({ baseURL })).newPage();
+  const sent = visitor.waitForResponse((r) => r.url().endsWith("/invited"));
+  await visitor.goto(path);
+  expect((await sent).status()).toBe(204);
+  await visitor.reload();
+  await expect(visitor.getByTestId("your-shop").locator("h1")).toBeVisible();
+  await visitor.context().close();
+  await page.goto(path); // signed in as the editor
+  await expect(page.getByTestId("your-shop").getByLabel("Your name")).toBeVisible();
+  await page.goto("/adoni/admin?tab=Invite+owners&lang=en");
+  await expect.poll(cards).toBe(before + 1);
 });
