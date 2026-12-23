@@ -43,6 +43,15 @@ export const RESERVED = new Set(["about", "stories", "contact", "report", "insta
   "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "admin",
   "api", "media", "assets", "icons"]);
 
+const CHOSEN = "mana-town-chosen";
+/** The Android app opened for the first time: nobody has said which town they want, and the plain address is only the
+ *  default one. A website visitor came to a town's page, so they aren't asked. */
+export function askForTown(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get("source") === "android-app" && !stored() && !localStorage.getItem(CHOSEN);
+  } catch { return false; }
+}
+
 function stored(): string | null {
   try { return localStorage.getItem(STORE); } catch { return null; }
 }
@@ -94,7 +103,7 @@ export function redirectToRememberedTown(): boolean {
   const url = new URL(window.location.href);
   // Only Android launch shortcuts follow the saved city. Shared web links keep their own town.
   const shortcut = url.searchParams.get("source") === "android-shortcut"
-    && ["/market-prices", "/buses", "/shops"].includes(url.pathname);
+    && ["/shops", "/doctors", "/buses", "/this-week"].includes(url.pathname);
   if (current === DEFAULT_OORU && (url.pathname === "/" || shortcut) && s && s !== DEFAULT_OORU
       && SLUG.test(s) && !RESERVED.has(s) && !url.searchParams.has("ooru")) {
     window.location.replace(`/${s}${url.pathname}${url.search}${url.hash}`);
@@ -133,6 +142,7 @@ export function withOoru(url: string): string {
  *  stays on screen. */
 export function chooseOoru(slug: string) {
   remember(slug);
+  try { localStorage.setItem(CHOSEN, "1"); } catch { /* private mode */ }
   window.location.assign(slug === DEFAULT_OORU ? "/" : `/${slug}/`);
 }
 

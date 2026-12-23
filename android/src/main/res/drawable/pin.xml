@@ -1,0 +1,8 @@
+<!-- The Mana Ooru mark (frontend/public/favicon.svg): a map pin with a house cut out of it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp"
+    android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="18.8" android:translateY="18.25" android:scaleX="1.1" android:scaleY="1.1">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M32,9C22.1,9 14,16.9 14,26.7 14,39.6 32,56 32,56S50,39.6 50,26.7C50,16.9 41.9,9 32,9ZM32,16.5L20.5,26.4h3.2V36h6.1v-6.2h4.4V36h6.1v-9.6h3.2Z"/>
+    </group>
+</vector>

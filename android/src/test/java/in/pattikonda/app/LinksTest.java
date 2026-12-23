@@ -5,7 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 public class LinksTest {
-    private static final String HOME = "https://mana-ooru.com/?source=app";
+    private static final String HOME = "https://mana-ooru.com/?source=android-app";
 
     @Test public void opensTheTappedPageAsItIs() {
         for (String page : new String[] {"/hyderabad/market-prices?crop=tomato#today", "/notices", "/search?q=%E0%B0%AA%E0%B1%82", "/"})

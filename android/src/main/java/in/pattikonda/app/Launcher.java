@@ -64,9 +64,8 @@ public final class Launcher extends Activity {
         try {
             ShortcutManager manager = getSystemService(ShortcutManager.class);
             if (manager != null && !manager.isRateLimitingActive()) {
-                List<ShortcutInfo> items = Arrays.asList(shortcut("market-prices", R.string.prices),
-                    shortcut("buses", R.string.buses), shortcut("shops", R.string.shops),
-                    shortcut("bengaluru/neighbourhood", R.string.neighbourhood));
+                List<ShortcutInfo> items = Arrays.asList(shortcut("shops", R.string.shops), shortcut("doctors", R.string.doctors),
+                    shortcut("buses", R.string.buses), shortcut("this-week", R.string.this_week));
                 if (manager.getDynamicShortcuts().size() != Math.min(items.size(), manager.getMaxShortcutCountPerActivity()))
                     manager.setDynamicShortcuts(items.subList(0, Math.min(items.size(), manager.getMaxShortcutCountPerActivity())));
             }

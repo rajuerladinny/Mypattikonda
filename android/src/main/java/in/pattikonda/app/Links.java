@@ -8,7 +8,7 @@ import java.util.List;
 /** Which page of the site to open. Any app can send this app a link, so the address is always built here on our own site. */
 final class Links {
     static final String SITE = "https://mana-ooru.com";
-    static final List<String> SHORTCUTS = Arrays.asList("market-prices", "buses", "shops", "bengaluru/neighbourhood");
+    static final List<String> SHORTCUTS = Arrays.asList("shops", "doctors", "buses", "this-week");
 
     private Links() {}
 
@@ -16,7 +16,7 @@ final class Links {
     static String destination(String link, String shortcut) {
         String page = page(link);
         if (page != null) return page;
-        return SHORTCUTS.contains(shortcut) ? SITE + "/" + shortcut + "?source=android-shortcut" : SITE + "/?source=app";
+        return SHORTCUTS.contains(shortcut) ? SITE + "/" + shortcut + "?source=android-shortcut" : SITE + "/?source=android-app";
     }
 
     private static String page(String link) {
