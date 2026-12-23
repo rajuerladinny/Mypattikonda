@@ -16,7 +16,7 @@ interface Spot { id: string; asked: boolean; marked_on: string | null; name: str
 interface Invites {
   total: number; marks: Record<Mark, number>; opened: { card: number; whatsapp: number }; asked: number; areas: { name: string; count: number }[]; kinds: { slug: string; en: string; te: string; count: number }[]; items: Spot[];
 }
-const VIEWS: [Show, string][] = [["new", "To invite"], ["invited", "Invited"], ["refused", "Not interested"], ["closed", "Closed"]];
+const VIEWS: [Show, string][] = [["new", "To invite"], ["invited", "Invited"], ["refused", "Not interested"], ["closed", "Closed down"]];
 const PER_SHEET = 8, MOST = 80; // cards in one print: ten sheets
 
 /** The link says how the owner came, so a later count can tell messages from cards. */
@@ -123,7 +123,7 @@ export function InviteOwners() {
         {d.items.map((s) => <li key={s.id} className="panel" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", padding: 12 }}>
           <label className="check" style={{ flex: "1 1 220px", margin: 0 }}>
             {show !== "closed" && <input type="checkbox" checked={has(s)} disabled={old || (!has(s) && picked.length >= MOST)} onChange={() => toggle(s)} aria-label={ta("Card for") + " " + s.name} />}
-            <span><strong>{s.name}</strong><br /><span className="small muted">{taPick(s.en, s.te)}{s.area && ` · ${s.area}`}{s.marked_on && ` · ${formatDate(s.marked_on, "en")}`}</span>
+            <span><strong>{s.name}</strong><br /><span className="small muted">{taPick(s.en, s.te)}{s.area && ` · ${s.area}`}{s.marked_on && ` · ${formatDate(s.marked_on, taPick("en-IN", "te-IN"))}`}</span>
               {s.asked && <><br /><span className="small">✅ {ta("The owner has asked for this page")}</span></>}</span></label>
           {show !== "closed" && <a className="btn btn-whatsapp btn-small" href={"https://wa.me/?text=" + encodeURIComponent(inviteText(s, town))} target="_blank" rel="noopener noreferrer"
             aria-label={ta("WhatsApp message") + ": " + s.name}>{ta("WhatsApp message")}</a>}
@@ -131,8 +131,8 @@ export function InviteOwners() {
           <div className="btn-row" style={{ flexBasis: "100%", gap: 8 }}>
             {show !== "invited" && show !== "closed" && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} aria-label={`${ta("Invited")}: ${s.name}`} onClick={() => mark([s], "invited")}>{ta("Invited")}</button>}
             {show !== "refused" && show !== "closed" && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} aria-label={`${ta("Not interested")}: ${s.name}`} onClick={() => mark([s], "refused")}>{ta("Not interested")}</button>}
-            {show !== "closed" && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} aria-label={`${ta("Closed")}: ${s.name}`}
-              onClick={() => confirm(`${s.name}: ${ta("closed for good? It will no longer show on the site.")}`) && mark([s], "closed")}>{ta("Closed")}</button>}
+            {show !== "closed" && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} aria-label={`${ta("Closed down")}: ${s.name}`}
+              onClick={() => confirm(`${s.name}: ${ta("closed for good? It will no longer show on the site.")}`) && mark([s], "closed")}>{ta("Closed down")}</button>}
             {show !== "new" && <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending} aria-label={`${ta("Back to the list")}: ${s.name}`} onClick={() => mark([s], null)}>{ta("Back to the list")}</button>}
           </div>
         </li>)}

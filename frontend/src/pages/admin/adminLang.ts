@@ -487,7 +487,7 @@ const TE: Record<string, string> = {
   "Invite owners": "యజమానులను పిలవండి",
   "Choose a street or area and a kind of shop. Send the owner a WhatsApp message, or print cards to hand over. Each opens that shop's own page, where the owner asks to add the phone number, timings and photos.": "వీధి లేదా ప్రాంతం, దుకాణం రకం ఎంచుకోండి. యజమానికి వాట్సాప్ సందేశం పంపండి, లేదా ఇవ్వడానికి కార్డులు ప్రింట్ చేయండి. రెండూ ఆ దుకాణం పేజీని తెరుస్తాయి. అక్కడ యజమాని ఫోన్ నంబర్, సమయాలు, ఫోటోలు చేర్చమని అడగవచ్చు.",
   "The site sends nothing by itself: WhatsApp opens with the message, and you choose who gets it. Call each owner who asks before you approve.": "సైట్ దానంతట అదే ఏమీ పంపదు: సందేశంతో వాట్సాప్ తెరుచుకుంటుంది, ఎవరికి పంపాలో మీరే ఎంచుకుంటారు. అడిగిన ప్రతి యజమానికి ఫోన్ చేశాకే ఆమోదించండి.",
-  "To invite": "పిలవాల్సినవి", "Invited": "పిలిచినవి", "Not interested": "ఆసక్తి లేదు", "So far": "ఇప్పటివరకు",
+  "To invite": "పిలవాల్సినవి", "Closed down": "మూసేశారు", "Invited": "పిలిచినవి", "Not interested": "ఆసక్తి లేదు", "So far": "ఇప్పటివరకు",
   "invited": "పిలిచారు", "visits from messages": "సందేశాల నుంచి సందర్శనలు", "visits from cards": "కార్డుల నుంచి సందర్శనలు", "owners asked for their page": "యజమానులు తమ పేజీ అడిగారు",
   "Totals only: the site does not know who opened a link. Visits while you are signed in here are not counted.": "మొత్తాలు మాత్రమే: లింక్ ఎవరు తెరిచారో సైట్‌కు తెలియదు. మీరు ఇక్కడ సైన్ ఇన్ అయి ఉన్నప్పుడు చేసిన సందర్శనలు లెక్కించం.",
   "It no longer shows on the site.": "ఇది ఇక సైట్‌లో కనిపించదు.", "Mark these as invited": "వీటిని పిలిచినట్టు గుర్తించండి",
