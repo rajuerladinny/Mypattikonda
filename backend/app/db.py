@@ -105,7 +105,8 @@ def _only_this_town(state: ORMExecuteState) -> None:
         with_loader_criteria(StateScoped, lambda cls: or_(cls.state.is_(None), cls.state == home_state), include_aliases=True))
 
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+# More connections than requests are let in at a time (crowd.py), so a request never waits for one while it blocks a worker.
+engine = create_engine(get_settings().database_url, pool_pre_ping=True, pool_size=5, max_overflow=15, pool_timeout=10)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

@@ -39,9 +39,18 @@
 
 ## Historical notes
 
+## Many visitors at the same moment · 23 December 2026
+
+- In review.
+- **What happened.** Twelve live pages opened together just after a release, and 15 requests failed after 30 seconds. The database was half busy and the server a third: nothing was too small. The site had locked itself up. Every request held a database connection until it was finished and needed a free worker to finish; all 40 workers were waiting for one of the 15 connections.
+- **Ten requests use the database at a time** (`app/crowd.py`, `OneLine`), fewer than there are connections. The rest wait in line without holding anything; after 20 seconds the answer is "busy, try again shortly". The health check and files don't wait. A photo sent over a slow line joins the line once it has arrived.
+- **One answer for everybody** (`SharedAnswers`). Public pages and lists are worked out and compressed once and given to all who ask within 15 seconds. Anything about one phone, owner, member or editor is never shared. Saving something clears them, so an editor sees a change at once.
+- **A new server prepares each town's home page before visitors are sent to it**, for 25 seconds at most. The old one serves meanwhile.
+- Tests: `test_crowd.py`; one test locks up without the line. See the pull request for the measurements.
+
 ## Shop owners: hours by buttons, enquiries, progress list · 23 December 2026
 
-- M22, part 2. In review.
+- M22, part 2. Released (#350).
 - The owner's page takes opening hours by tapping days and choosing times, with a lunch break and different days, as the temple form does (`components/HoursBlocks.tsx`, shared by both). "Open now" then works for these shops. Hours typed in words earlier stay until the owner changes them. Two openings at the same time are refused; a closing time after midnight is pointed out.
 - What the owner sent and is still waiting is filled in when they come back, so sending one more thing no longer drops the first.
 - Once the page is live, the owner is asked once whether they want enquiries. After a yes, the next step is the phone alert, and one test alert comes at once so they see that it works.

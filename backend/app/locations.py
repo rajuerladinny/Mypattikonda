@@ -235,13 +235,18 @@ class LocationMiddleware:
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
+        self.reloading = False
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        if _stale():  # reload off the event loop, so a slow database never blocks other requests
-            await run_in_threadpool(refresh)
+        if _stale() and not (_cache and self.reloading):  # one reload at a time; the others go on with the list they have
+            self.reloading = True  # off the event loop, so a slow database never blocks other requests
+            try:
+                await run_in_threadpool(refresh)
+            finally:
+                self.reloading = False
         # The header normally; ?ooru= for what the browser fetches by itself (images, beacons, shared links).
         asked = next((v.decode("latin-1") for k, v in scope["headers"] if k == HEADER), "").strip()
         if not asked and b"ooru=" in scope.get("query_string", b""):
