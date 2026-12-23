@@ -156,6 +156,7 @@ class EventOccurrence(BaseModel):
     all_day: bool
     weekly: bool
     area: dict | None = None  # {slug, name_en, name_te}: the village or city area, when it has one
+    source_url: str | None = None  # the organiser's own page
 
 
 class EventAdminOut(BaseModel):
@@ -167,6 +168,10 @@ class EventAdminOut(BaseModel):
     starts_at: datetime
     ends_at: datetime | None
     weekly_weekday: int | None
+    all_day: bool = False
+    description_en: str | None = None
+    description_te: str | None = None
+    source: str | None = None
     status: Status
     town_slug: str | None = None
 

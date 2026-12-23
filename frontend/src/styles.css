@@ -384,6 +384,7 @@ textarea { min-height: 140px; resize: vertical; }
 
 /* ---------- admin ---------- */
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.admin-table th, .admin-table .btn { white-space: nowrap; }
 .admin-table th, .admin-table td { text-align: left; padding: var(--s1); border-bottom: 1px solid var(--line); vertical-align: top; }
 .admin-tabs { display: flex; flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s3); }
 .table-scroll { overflow-x: auto; }

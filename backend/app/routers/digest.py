@@ -37,6 +37,7 @@ L = {
     "weather": ("🌦️ *Weather* (forecast: MET Norway)", "🌦️ *వాతావరణం* (అంచనా: MET Norway)", "🌦️ *ಹವಾಮಾನ* (ಮುನ್ಸೂಚನೆ: MET Norway)"),
     "one_last": ("Last date", "చివరి తేదీ", "ಕೊನೆಯ ದಿನಾಂಕ"),
     "many_last": ("{n} last dates, the first on {d}", "{n} చివరి తేదీలు, మొదటిది {d}", "{n} ಕೊನೆಯ ದಿನಾಂಕಗಳು, ಮೊದಲನೆಯದು {d}"),
+    "until": ("until {d}", "{d} వరకు", "{d} ವರೆಗೆ"),
     "rain": ("Rain likely", "వర్షం అవకాశం", "ಮಳೆ ಸಾಧ್ಯತೆ"),
     "dry": ("Little or no rain expected", "వర్షం దాదాపు ఉండదు", "ಮಳೆ ಬಹುತೇಕ ಇಲ್ಲ"),
     "special": ("🪔 *Special days*", "🪔 *ప్రత్యేక రోజులు*", "🪔 *ವಿಶೇಷ ದಿನಗಳು*"),
@@ -118,6 +119,16 @@ def _pick(en: str | None, own: str | None, i: int) -> str:
     return (own or en or "") if i else (en or "")
 
 
+def _event_days(e: EventOut, week_start: date, i: int) -> str:
+    """"Fri 15", "Fri 15 – Sun 24 Jan" for one of several days, "until Sun 24 Jan" once it has begun."""
+    tz = svc.local_now().tzinfo
+    first = e.starts_at.astimezone(tz).date()
+    last = e.ends_at.astimezone(tz).date() if e.ends_at else first
+    if last <= first:
+        return _day(first, i)
+    return L["until"][i].format(d=_date(last, i)) if first < week_start else f"{_day(first, i)} – {_date(last, i)}"
+
+
 def gather(db: Session, week_start: date) -> Week:
     from .community import expand_events
     from .deadlines import upcoming
@@ -183,7 +194,7 @@ def build(db: Session, week_start: date) -> dict[str, str]:
             lines += ["", L["events"][i]]
             for e in w.events[:MAX_ITEMS]:
                 when = e.starts_at.astimezone(tz)
-                d = L["weekly"][i].format(d=(EN_DAYS, TE_DAYS, KN_DAYS)[i][when.weekday()]) if e.weekly else _day(when.date(), i)
+                d = L["weekly"][i].format(d=(EN_DAYS, TE_DAYS, KN_DAYS)[i][when.weekday()]) if e.weekly else _event_days(e, week_start, i)
                 t = "" if e.all_day else f" {when:%H:%M}"
                 lines.append(f"• {d}{t}: {_pick(e.title_en, e.title_te, i)}" + (f", {e.venue}" if e.venue else ""))
         if w.notices:
@@ -213,6 +224,7 @@ def headline(db: Session, week_start: date) -> tuple[str, str, str] | None:
 
     w, tz = gather(db, week_start), svc.local_now().tzinfo
     # An open-ended notice stays on the page, but is news on the phone only once.
+    begins = [e for e in w.events if e.starts_at.astimezone(tz).date() >= week_start]
     new = [n for n in w.notices if n.starts_at.astimezone(tz).date() >= week_start - timedelta(days=7)]
     out = []
     for i in range(3):
@@ -224,7 +236,7 @@ def headline(db: Session, week_start: date) -> tuple[str, str, str] | None:
         parts += [x[i] for x in w.warn]
         parts += [f"🪔 {_day(date.fromisoformat(x['date']), i)}: {x['name'][('en', 'te', 'kn')[i]]}" for x in w.special]
         parts += [f"🎉 {_day(x.day, i)}: {_pick(x.name_en, x.name_te, i)}" for x in w.holidays[:2]]
-        parts += [f"📅 {_day(e.starts_at.astimezone(tz).date(), i)}: {_pick(e.title_en, e.title_te, i)}" for e in w.events[:2]]
+        parts += [f"📅 {_event_days(e, week_start, i)}: {_pick(e.title_en, e.title_te, i)}" for e in begins[:2]]
         parts += [f"📢 {_pick(n.title_en, n.title_te, i)}" + (f" ({n.area})" if n.area else "") for n in new[:2]]
         if not parts:
             return None

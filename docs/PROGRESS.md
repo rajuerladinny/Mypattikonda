@@ -37,7 +37,13 @@
 - Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
 - Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
 
-## Historical notes
+## Real events, from the organisers' own pages · 23 December 2026
+
+- M24, part 3. `app/official_events.py` holds events read on the organiser's own page. Each is added once as a draft (Admin → Events) with a link to that page; an editor compares the dates and publishes. One deleted stays deleted, and one already over is never added.
+- **First three, all Bengaluru:** BLR Hubba (15 to 24 January 2027), Mahadevpura Rasthe Hubba (23 January) and Aero India (8 to 12 February).
+- **None yet for the Andhra towns.** On 23 December the Mantralayam, Nandyal and Ministry of Tourism pages had no 2027 dates for our area. Srisailam's opened blank here, and Kurnool's, Anantapur's and Visakhapatnam's district sites refuse our connection. Travel sites only guess from earlier years, so nothing was added. Numaish (Hyderabad) and Visakha Utsav were found only in news reports.
+- An event of several days now shows its last day, stays under "today" while it is on, and reads "until Sun 24 Jan" in "This week" once it has begun. Visitors get a link to the organiser's page. Editors have a "Where to look" list and can add a link to an event of their own.
+- Tests: `test_official_events.py`, `events-days.spec.ts`. No migration.
 
 ## One message on Sunday evening · 23 December 2026
 

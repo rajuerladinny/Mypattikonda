@@ -4,6 +4,18 @@
    town's Kannada name ({townTe}). */
 
 export const KN: Record<string, string> = {
+  "evt.allDay": "ಇಡೀ ದಿನ",
+  "evt.today": "ಇಂದು",
+  "evt.tomorrow": "ನಾಳೆ",
+  "evt.weekly": "ಪ್ರತಿ ವಾರ",
+  "evt.upcoming": "ಮುಂಬರುವ ಕಾರ್ಯಕ್ರಮಗಳು",
+  "evt.none": "ಮುಂಬರುವ ಕಾರ್ಯಕ್ರಮಗಳಿಲ್ಲ.",
+  "evt.k.festival": "ಹಬ್ಬ",
+  "evt.k.school": "ಶಾಲೆ",
+  "evt.k.market": "ಸಂತೆ",
+  "evt.k.sports": "ಕ್ರೀಡೆ",
+  "evt.k.community": "ಸಮುದಾಯ",
+  "evt.k.other": "ಕಾರ್ಯಕ್ರಮ",
   "nav.home": "ಮುಖಪುಟ",
   "nav.homeServices": "ಪ್ಲಂಬರ್ & ಮನೆ ಸೇವೆಗಳು",
   "nav.wishes": "ಶುಭಾಶಯಗಳು, ಶ್ರದ್ಧಾಂಜಲಿ",
