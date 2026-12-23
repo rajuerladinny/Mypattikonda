@@ -27,7 +27,7 @@ from ..auth import require_admin, require_editor
 from ..db import current_location_id, get_db
 from ..models import AdminUser, ContestEntry, ContestVote, SiteSetting
 from ..ratelimit import client_ip, limit
-from ..security import lookup_hash
+from ..security import author_tag, lookup_hash
 from ..storage import get_storage, process_photo
 
 router = APIRouter(prefix="/api", tags=["contest"])
@@ -113,7 +113,8 @@ def _url(key: str) -> str:
 
 
 def _entry(e: ContestEntry, votes: int | None = None) -> dict:
-    return {"id": e.id, "week": e.week.isoformat(), "name": e.name, "caption": e.caption, "status": e.status,
+    return {"id": e.id, "week": e.week.isoformat(), "name": e.name, "caption": e.caption,
+            "author": author_tag("contest", e.id, e.sender_hash), "status": e.status,
             "src": _url(e.storage_key), "width": e.width, "height": e.height,
             "variants": [{"width": v["width"], "height": v["height"], "url": _url(v["key"])} for v in e.variants],
             **({"votes": votes} if votes is not None else {})}

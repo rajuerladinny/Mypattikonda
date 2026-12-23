@@ -29,7 +29,7 @@ from .. import services as svc
 from ..db import get_db
 from ..models import SPACE_POST_KINDS, MarketEnquiry, MarketPickup, Society, SocietyMember, SocietyPost
 from ..ratelimit import limit
-from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
+from ..security import INDIAN_MOBILE, author_tag, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
 from .societies import _area_ref, _society
 
 router = APIRouter(prefix="/api", tags=["society-space"])
@@ -158,6 +158,7 @@ def _who(db: Session, member_key: str, society_key: str) -> tuple[Society, Socie
 def _post(p: SocietyPost, me: SocietyMember | None, admin: bool) -> dict:
     return {"id": p.id, "market": p.market, "kind": p.kind, "body": p.body, "created_at": p.created_at,
             "by": p.member.name if p.member else None,  # None: the association
+            "author": author_tag("member", p.id, str(p.member_id)) if p.member_id else None,
             "mine": bool(me and p.member_id == me.id), "can_remove": admin or bool(me and p.member_id == me.id)}
 
 
@@ -318,7 +319,26 @@ def _inbox(db: Session, soc: Society, me: SocietyMember | None) -> list[dict]:
              "pickup": {"version": plan.version, "area": plan.area, "start": plan.start,
                         "confirmed": plan.confirmed, "started": plan.start <= now,
                         "author_done": plan.author_done, "asker_done": plan.asker_done} if plan else None,
+             "author": None if me and row.asker_id == me.id else author_tag("member", row.id, str(row.asker_id)),
              "sent": bool(me and row.asker_id == me.id)} for row, item, plan in active_rows + recent]
+
+
+class PostReport(BaseModel):
+    reason: str = Field(pattern=r"^(scam|wrong|offensive|private|other)$")
+    detail: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/society/space/posts/{pid}/report", status_code=201, dependencies=[Depends(limit("space-report", 10, 3600))])
+def report(pid: int, data: PostReport, x_member_key: str = Header(default="", max_length=100), db: Session = Depends(get_db)):
+    """A member reports a post to the site's editors. Only members of the same society can: others can't see the post."""
+    from .site import ReportIn, take_report
+
+    me = _member(db, x_member_key)
+    post = db.scalar(select(SocietyPost).where(SocietyPost.id == pid, SocietyPost.society_id == me.society_id, SocietyPost.removed.is_(False)))
+    if not post:
+        raise HTTPException(404, "That post isn't here any more.")
+    return take_report(db, post, ReportIn.model_construct(kind="member", id=pid, reason=data.reason, detail=data.detail),
+                       lookup_hash(f"report:member:{me.id}"))
 
 
 @router.post("/society/space/posts/{pid}/enquiries", status_code=204, dependencies=[Depends(limit("space-ask", 30, 3600))])

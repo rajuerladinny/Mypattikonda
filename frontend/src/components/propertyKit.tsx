@@ -14,7 +14,7 @@ export type Kind = "house" | "plot" | "land" | "commercial" | "room" | "pg" | "o
 export type T3 = [string, string, string]; // English, Telugu, Kannada
 
 export interface ListingPhoto { src: string; width: number | null; height: number | null; variants: { width: number; height: number; url: string }[] }
-export interface Listing {
+export interface Listing { author?: string | null;
   id: number; deal: Deal; kind: Kind; title: string; description: string; locality: string | null; town: TownRef | null;
   price_rupees: number; negotiable: boolean; deposit_rupees: number | null; size_value: number | null; size_unit: string | null;
   bedrooms: number | null; for_whom: string | null; facing: string | null; approval_note: string | null;

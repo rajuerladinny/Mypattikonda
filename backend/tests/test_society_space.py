@@ -281,3 +281,27 @@ def test_pickup_consent_expiry_and_privacy(client, editor, db):
         assert finished["completed_at"] and finished["pickup"] is None
     assert inbox(admin) == []
     assert send(author, offer, other_url) == 409
+
+
+def test_a_member_reports_a_post_and_outsiders_cannot(client, editor):
+    sid, soc_key = _setup(client, editor)
+    client.post("/api/society/space", json={"enabled": True}, headers=soc_key)
+    keys = []
+    for name, phone in (("Asha", "9845011111"), ("Ravi", "9845022222")):
+        client.post(f"/api/societies/{sid}/join-space", json={"name": name, "phone": phone}, headers=BLR)
+        mid = next(m["id"] for m in client.get("/api/society/members", headers=soc_key).json()["members"] if m["name"] == name)
+        keys.append({**BLR, "X-Member-Key": client.post(f"/api/society/members/{mid}/approve", headers=soc_key).json()["url"].split("#", 1)[1]})
+    asha, ravi = keys
+    pid = client.post("/api/society/space/posts", json={"kind": "discussion", "body": "Something unkind"}, headers=asha).json()["id"]
+    client.post("/api/society/space/posts", json={"kind": "discussion", "body": "Another"}, headers=asha)
+    tags = [p["author"] for p in client.get("/api/society/space", headers=ravi).json()["posts"]]
+    assert len(set(tags)) == 1 and tags[0].startswith("p")  # both by the same person
+    url = f"/api/society/space/posts/{pid}/report"
+    assert client.post(url, json={"reason": "offensive"}, headers=BLR).status_code == 404  # not a member
+    assert client.post("/api/report", json={"kind": "member", "id": pid, "reason": "offensive"}, headers=BLR).status_code == 422
+    for _ in range(4):  # one member counts once, however often
+        assert client.post(url, json={"reason": "offensive"}, headers=ravi).json()["hidden"] is False
+    row = next(r for r in client.get("/api/admin/reports", headers={**editor, **BLR}).json() if r["kind"] == "member")
+    assert row["reports"] == 1 and row["title"] == "Something unkind" and row["status"] == "published"
+    assert client.post(f"/api/admin/reports/member/{pid}/remove", headers={**editor, **BLR}).status_code == 200
+    assert [p["body"] for p in client.get("/api/society/space", headers=ravi).json()["posts"]] == ["Another"]

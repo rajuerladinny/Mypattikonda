@@ -1,3 +1,4 @@
+import { ReportButton } from "../components/Share";
 import { DirectoryFallback } from "../components/DirectoryFallback";
 /* Home services: plumbers, electricians and other local workers. Residents pick a worker, a day and a time slot;
  * the worker accepts on their own private page. Workers join with a form; an editor calls them before they show. */
@@ -57,7 +58,7 @@ export interface Worker {
   charges: string | null; years: number | null; verified: boolean; rating: number | null; rating_count: number;
   jobs_done: number; photo: Photo | null;
 }
-interface Review { stars: number; review: string | null; name: string; skill: string; at: string }
+interface Review { id: number; author?: string; stars: number; review: string | null; name: string; skill: string; at: string }
 interface ResidentBooking {
   reference: string; status: string; skill: string; day: string; slot: string; name: string; area: string | null;
   address: string | null; problem: string; worker_note: string | null; stars: number | null; review: string | null;
@@ -422,7 +423,8 @@ export function ServiceWorkerPage() {
             {w.reviews.map((r, i) => (
               <li key={i}><span className="hs-stars">{"★".repeat(r.stars)}<span className="muted">{"★".repeat(5 - r.stars)}</span></span>
                 {r.review && <p style={{ margin: "4px 0" }}>{r.review}</p>}
-                <span className="small muted">{r.name && `${r.name} · `}{skillName(r.skill)}</span></li>))}
+                <span className="small muted">{r.name && `${r.name} · `}{skillName(r.skill)}</span>
+                <div><ReportButton kind="review" id={r.id} author={r.author} name={r.name} /></div></li>))}
           </ul>
         </section>
       )}

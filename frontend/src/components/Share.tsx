@@ -1,3 +1,4 @@
+import { HidePerson } from "./PostingRules";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { request } from "../api";
@@ -54,36 +55,43 @@ export function ShareButton({ text, path, area, small = true, card }: { text: st
   );
 }
 
-const REASONS: [string, string, string][] = [
-  ["scam", "Scam or asks for money", "మోసం / డబ్బు అడుగుతున్నారు"],
-  ["wrong", "Wrong or out of date", "తప్పు / పాత సమాచారం"],
-  ["offensive", "Offensive", "అసభ్యకరం"],
-  ["private", "Shares someone's private details", "ఇతరుల వ్యక్తిగత వివరాలు"],
-  ["other", "Something else", "ఇంకేదైనా"],
+const REASONS: [string, string, string, string][] = [
+  ["scam", "Scam or asks for money", "మోసం / డబ్బు అడుగుతున్నారు", "ಮೋಸ / ಹಣ ಕೇಳುತ್ತಿದ್ದಾರೆ"],
+  ["wrong", "Wrong or out of date", "తప్పు / పాత సమాచారం", "ತಪ್ಪು / ಹಳೆಯ ಮಾಹಿತಿ"],
+  ["offensive", "Offensive", "అసభ్యకరం", "ಅಸಭ್ಯ"],
+  ["private", "Shares someone's private details", "ఇతరుల వ్యక్తిగత వివరాలు", "ಇತರರ ಖಾಸಗಿ ವಿವರಗಳು"],
+  ["other", "Something else", "ఇంకేదైనా", "ಬೇರೆ ಏನಾದರೂ"],
 ];
 
-/** "Report this post" for community board posts and jobs. Three reports hide a post until an editor checks it. */
-export function ReportButton({ kind, id }: { kind: "board" | "job" | "wish" | "news" | "question" | "answer" | "property" | "notice"; id: number }) {
-  const { pick } = useLang();
+/** "Report this post" and, given the post's author tag, "Hide this person's posts", for community board posts and jobs. Three reports hide a post until an editor checks it. */
+export function ReportButton({ kind, id, send, author, name }: { kind: "board" | "job" | "wish" | "news" | "question" | "answer" | "property" | "notice" | "memory" | "contest" | "review" | "member"; id: number; send?: (report: { reason: string; detail: string | null }) => Promise<unknown>; author?: string | null; name?: string | null }) {
+  const { lang } = useLang();
+  const pick = (en: string, te: string, kn: string) => (lang === "en" ? en : lang === "te" ? te : kn);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("scam");
   const [detail, setDetail] = useState("");
-  const m = useMutation({ mutationFn: () => request("/report", { body: { kind, id, reason, detail: detail || null } }) });
-  if (m.isSuccess) return <span className="small muted">✓ {pick("Thanks, our editors will check it.", "ధన్యవాదాలు, ఎడిటర్లు పరిశీలిస్తారు.")}</span>;
-  if (!open) return <button type="button" className="link-btn small" onClick={() => setOpen(true)}>⚑ {pick("Report", "ఫిర్యాదు")}</button>;
+  const m = useMutation({ mutationFn: () => {
+    const report = { reason, detail: detail || null };
+    return send ? send(report) : request("/report", { body: { kind, id, ...report } });
+  } });
+  if (m.isSuccess) return <span className="small muted">✓ {pick("Thanks, our editors will check it.", "ధన్యవాదాలు, ఎడిటర్లు పరిశీలిస్తారు.", "ಧನ್ಯವಾದಗಳು, ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.")}</span>;
+  if (!open) return <>
+    <button type="button" className="link-btn small" onClick={() => setOpen(true)}>⚑ {pick("Report", "ఫిర్యాదు", "ವರದಿ ಮಾಡಿ")}</button>
+    <HidePerson author={author} name={name} />
+  </>;
   return (
     <form className="report-box" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       <fieldset>
-        <legend className="small">{pick("What's wrong with this post?", "ఈ పోస్టులో సమస్య ఏమిటి?")}</legend>
-        {REASONS.map(([k, en, te]) => (
-          <label key={k} className="check small"><input type="radio" name={`r-${kind}-${id}`} checked={reason === k} onChange={() => setReason(k)} /> {pick(en, te)}</label>
+        <legend className="small">{pick("What's wrong with this post?", "ఈ పోస్టులో సమస్య ఏమిటి?", "ಈ ಪೋಸ್ಟ್‌ನಲ್ಲಿ ಏನು ಸಮಸ್ಯೆ?")}</legend>
+        {REASONS.map(([k, en, te, kn]) => (
+          <label key={k} className="check small"><input type="radio" name={`r-${kind}-${id}`} checked={reason === k} onChange={() => setReason(k)} /> {pick(en, te, kn)}</label>
         ))}
       </fieldset>
       <input className="input" value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={500}
-        placeholder={pick("Anything else we should know? (optional)", "ఇంకేమైనా చెప్పాలా? (ఐచ్ఛికం)")} aria-label={pick("Details", "వివరాలు")} />
+        placeholder={pick("Anything else we should know? (optional)", "ఇంకేమైనా చెప్పాలా? (ఐచ్ఛికం)", "ಬೇರೆ ಏನಾದರೂ ಹೇಳಬೇಕೇ? (ಐಚ್ಛಿಕ)")} aria-label={pick("Details", "వివరాలు", "ವಿವರಗಳು")} />
       {m.isError && <p className="error-box" role="alert">{m.error.message}</p>}
-      <div className="btn-row"><button className="btn btn-small" disabled={m.isPending}>{pick("Send report", "ఫిర్యాదు పంపండి")}</button>
-        <button type="button" className="btn btn-quiet btn-small" onClick={() => setOpen(false)}>{pick("Cancel", "రద్దు")}</button></div>
+      <div className="btn-row"><button className="btn btn-small" disabled={m.isPending}>{pick("Send report", "ఫిర్యాదు పంపండి", "ವರದಿ ಕಳುಹಿಸಿ")}</button>
+        <button type="button" className="btn btn-quiet btn-small" onClick={() => setOpen(false)}>{pick("Cancel", "రద్దు", "ರದ್ದುಮಾಡಿ")}</button></div>
     </form>
   );
 }

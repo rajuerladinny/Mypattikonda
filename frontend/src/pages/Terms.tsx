@@ -6,7 +6,7 @@ import { useTitle } from "../util";
 
 interface Contact { name: string; email: string; phone: string | null; address: string | null }
 
-const UPDATED = "25 November 2026";
+const UPDATED = "23 December 2026";
 
 /** Terms of use and the grievance contact. Plain language, English and Telugu. */
 export function Terms() {
@@ -36,10 +36,12 @@ export function Terms() {
       <S h={["Posting on the community board and jobs", "కమ్యూనిటీ బోర్డు, ఉద్యోగాలలో పోస్ట్ చేయడం"]}
         en={["Anyone can post. Every post is checked by an editor before it appears and is removed when it expires. You are responsible for what you post and for the name and phone number you choose to show.",
           "Not allowed: scams or asking for money in advance; false information; adult, hateful or abusive content; anything illegal (including weapons, drugs, wildlife or medicines); other people's private details or photos without their permission; advertising disguised as a notice.",
-          "We may edit, refuse or remove any post. Posts reported by several people are hidden automatically until an editor checks them."]}
+          "We may edit, refuse or remove any post. Posts reported by several people are hidden automatically until an editor checks them.",
+          "Use \"Report\" under a post to tell our editors, and \"Hide this person's posts\" to stop seeing them on your phone."]}
         te={["ఎవరైనా పోస్ట్ చేయవచ్చు. ప్రతి పోస్టును ఎడిటర్ పరిశీలించాకే చూపిస్తాం, గడువు ముగిశాక తీసేస్తాం. మీరు పెట్టే విషయానికి, మీరు చూపించమన్న పేరు, ఫోన్ నంబర్‌కు మీరే బాధ్యులు.",
           "అనుమతి లేనివి: మోసాలు, ముందుగా డబ్బు అడగడం; తప్పుడు సమాచారం; అసభ్య, ద్వేషపూరిత, దూషణ విషయాలు; చట్టవిరుద్ధమైనవి (ఆయుధాలు, మత్తుపదార్థాలు, వన్యప్రాణులు, మందులు సహా); అనుమతి లేకుండా ఇతరుల వ్యక్తిగత వివరాలు, ఫోటోలు; ప్రకటనలా కనిపించే వ్యాపార ప్రచారం.",
-          "ఏ పోస్టునైనా మార్చే, తిరస్కరించే, తీసేసే హక్కు మాకుంది. పలువురు ఫిర్యాదు చేసిన పోస్టులు ఎడిటర్ చూసే వరకు దానంతటవే దాగిపోతాయి."]} />
+          "ఏ పోస్టునైనా మార్చే, తిరస్కరించే, తీసేసే హక్కు మాకుంది. పలువురు ఫిర్యాదు చేసిన పోస్టులు ఎడిటర్ చూసే వరకు దానంతటవే దాగిపోతాయి.",
+          "పోస్ట్ కింద \"ఫిర్యాదు\" నొక్కితే మా ఎడిటర్లకు తెలుస్తుంది. \"ఈ వ్యక్తి పోస్టులు దాచండి\" నొక్కితే అవి మీ ఫోన్‌లో కనిపించవు."]} />
 
       <S h={["Shops, ads and payments", "దుకాణాలు, ప్రకటనలు, చెల్లింపులు"]}
         en={["Anything a business pays for is labelled \"Sponsored\": banners, shops shown first and highlighted posts. Paying never earns the \"Checked by editors\" mark. \"Pay by UPI\" sends money straight to the shop; this website never handles or holds your money, so please check the shop's name in your UPI app before paying. Disputes about goods and services are between you and the shop."]}

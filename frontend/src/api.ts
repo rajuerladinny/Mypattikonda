@@ -1,4 +1,5 @@
 import { noteAnswer } from "./components/savedCopy";
+import { agreeFirst, seenByOthers, withoutHidden } from "./components/posting";
 import { ooruSlug } from "./ooru";
 export type Group = "shops" | "education" | "movies" | "landmarks" | "services" | "visit";
 
@@ -193,7 +194,7 @@ export interface EventOccurrence {
   venue: string | null; place_slug: string | null; place_path: string | null; starts_at: string; ends_at: string | null; all_day: boolean; weekly: boolean;
   area?: AreaRef | null; source_url?: string | null;
 }
-export interface Job { id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null; boosted_until?: string | null }
+export interface Job { author?: string | null; id: number; title: string; employer: string; description: string; location: string | null; pay: string | null; job_type: string | null; contact_phone: string; expires_on: string; published_at: string | null; boosted_until?: string | null }
 
 export type AdPlacement = "home" | "news" | "shops" | "learn" | "listing" | "visit" | "property";
 export interface SponsoredAd { id: number; advertiser: string; title: string; alt_text: string; click_url: string; image: { src: string; srcset: string; width: number; height: number } }
@@ -264,6 +265,8 @@ export async function request<T>(
   path: string,
   opts: { method?: string; body?: unknown; params?: Params; auth?: boolean; form?: FormData; headers?: Record<string, string> } = {},
 ): Promise<T> {
+  const method = opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET");
+  if (method === "POST" && !opts.auth && seenByOthers(path)) await agreeFirst();
   const headers: Record<string, string> = { "X-Location": ooruSlug(), ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.auth) {
@@ -271,7 +274,7 @@ export async function request<T>(
     if (t) headers.Authorization = `Bearer ${t}`;
   }
   const res = await fetch(`/api${path}${qs(opts.params)}`, {
-    method: opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET"),
+    method,
     headers,
     body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
   });
@@ -287,7 +290,8 @@ export async function request<T>(
     throw new ApiError(res.status, msg);
   }
   if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  const answer = await res.json() as T;
+  return method === "GET" && !opts.auth ? withoutHidden(answer) : answer;
 }
 
 export const api = {

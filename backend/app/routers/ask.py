@@ -28,7 +28,7 @@ from ..auth import require_editor
 from ..db import get_db
 from ..models import QUESTION_TOPICS, AdminUser, Answer, AnswerVote, CivicIssue, MissingAlert, Poll, PollVote, Question
 from ..ratelimit import client_ip, limit
-from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone
+from ..security import INDIAN_MOBILE, author_tag, key_hash, lookup_hash, new_key, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, process_photo
 from ..towns import public_town_id, town_ref
 from .community2 import _drop_photo, _photo
@@ -46,13 +46,23 @@ def _no_links(*texts: str | None) -> None:
 
 # ======================= questions and answers =======================
 
+def post_author(kind: str, post: Question | Answer, name: str | None) -> str:
+    """Posts with a name and posts without one get different tags, so hiding one doesn't show who wrote the other."""
+    return author_tag(f"ask:{'named' if name else 'unnamed'}" if post.sender_hash else kind, post.id, post.sender_hash)
+
+
+def _sender(device: str | None) -> str | None:
+    return lookup_hash(f"ask:{device}") if device else None
+
+
 def answer_out(a: Answer) -> dict:
-    return {"id": a.id, "body": a.body, "name": a.name, "by_editor": a.by_editor, "helpful": a.helpful, "created_at": a.created_at}
+    return {"id": a.id, "body": a.body, "name": a.name, "by_editor": a.by_editor,
+            "author": None if a.by_editor else post_author("answer", a, a.name), "helpful": a.helpful, "created_at": a.created_at}
 
 
 def question_out(q: Question, with_answers: bool = False) -> dict:
     published = [a for a in q.answers if a.status == "published"]
-    out = {"id": q.id, "topic": q.topic, "title": q.title, "details": q.details, "asker_name": q.asker_name, "lang": q.lang,
+    out = {"id": q.id, "topic": q.topic, "title": q.title, "details": q.details, "asker_name": q.asker_name, "author": post_author("question", q, q.asker_name), "lang": q.lang,
            "published_at": q.published_at, "answers_count": len(published), "town": town_ref(q.town) if q.town_id else None}
     if with_answers:
         out["answers"] = [answer_out(a) for a in sorted(published, key=lambda a: (not a.by_editor, -a.helpful, a.id))]
@@ -86,6 +96,7 @@ class QuestionIn(BaseModel):
     asker_name: str | None = Field(default=None, max_length=80)
     lang: str = Field(default="te", pattern=r"^(en|te)$")
     town_slug: str | None = Field(default=None, max_length=80)
+    device: str | None = Field(default=None, min_length=8, max_length=64)  # the phone's random id; only a keyed hash is kept
     website: str | None = None  # honeypot
 
 
@@ -100,7 +111,7 @@ def ask(data: QuestionIn, db: Session = Depends(get_db)):
         return {"reference": ref, "manage_key": key}
     _no_links(data.title, data.details)
     db.add(Question(topic=data.topic, title=data.title.strip(), details=(data.details or "").strip() or None,
-                    asker_name=(data.asker_name or "").strip() or None, lang=data.lang, reference=ref, manage_hash=key_hash(key),
+                    asker_name=(data.asker_name or "").strip() or None, sender_hash=_sender(data.device), lang=data.lang, reference=ref, manage_hash=key_hash(key),
                     town_id=public_town_id(db, data.town_slug), status="draft"))
     db.commit()
     return {"reference": ref, "manage_key": key}
@@ -124,6 +135,7 @@ def remove_question(data: ManageIn, db: Session = Depends(get_db)):
 class AnswerIn(BaseModel):
     body: str = Field(min_length=5, max_length=1500)
     name: str | None = Field(default=None, max_length=80)
+    device: str | None = Field(default=None, min_length=8, max_length=64)
     website: str | None = None
 
 
@@ -136,7 +148,8 @@ def answer(qid: int, data: AnswerIn, db: Session = Depends(get_db)):
     if data.website:
         return {"ok": True}
     _no_links(data.body)
-    db.add(Answer(question_id=q.id, body=data.body.strip(), name=(data.name or "").strip() or None, status="draft"))
+    db.add(Answer(question_id=q.id, body=data.body.strip(), name=(data.name or "").strip() or None,
+                  sender_hash=_sender(data.device), status="draft"))
     db.commit()
     return {"ok": True}
 

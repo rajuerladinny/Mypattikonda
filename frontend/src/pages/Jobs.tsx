@@ -111,7 +111,7 @@ function JobList({nearby}:{nearby?:JobArea}) {
               <a className="btn" href={telHref(j.contact_phone)} onClick={() => boosted(j) && trackTap("job", j.id)}>{t("jobs.call", { n: j.contact_phone })}</a>
               <span className="small muted">{t("jobs.until", { d: formatDate(j.expires_on, locale) })}</span>
             </div>
-            <div className="post-actions"><ShareButton text={`💼 ${j.title} · ${j.employer}`} path="/jobs" /><ReportButton kind="job" id={j.id} /></div>
+            <div className="post-actions"><ShareButton text={`💼 ${j.title} · ${j.employer}`} path="/jobs" /><ReportButton kind="job" id={j.id} author={j.author} name={j.employer} /></div>
           </li>
         ))}
       </ul>

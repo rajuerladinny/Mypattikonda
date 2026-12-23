@@ -1,3 +1,4 @@
+import { agreeFirst } from "../components/posting";
 import { OwnerPhotos, type OwnerPhoto } from "../components/OwnerPhotos";
 import { OwnerStock } from "../components/ShopStock";
 import { rememberedShop } from "../components/StockAlerts";
@@ -40,7 +41,7 @@ const KINDS: { k: Kind; en: string; te: string; icon: string; farm?: boolean }[]
 ];
 interface Post {
   id: number; kind: Kind; title: string; description: string; area: string | null; price_rupees: number | null;
-  contact_name: string; contact_phone: string; expires_on: string; published_at: string | null; resolved_at: string | null;
+  author?: string; contact_name: string; contact_phone: string; expires_on: string; published_at: string | null; resolved_at: string | null;
   price_unit?: string | null; town?: TownRef | null; boosted_until?: string | null;
 }
 const hl = (p: { boosted_until?: string | null }) => !!p.boosted_until && p.boosted_until >= new Date().toISOString().slice(0, 10);
@@ -98,7 +99,7 @@ export function Board() {
                 <a className="btn btn-whatsapp" href={`https://wa.me/91${p.contact_phone}`} onClick={() => hl(p) && trackTap("board", p.id)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                 <span className="small muted">{pick("Until", "వరకు")} {formatDate(p.expires_on, locale)}</span>
               </div>}
-              <div className="post-actions"><ShareButton text={`${k.icon} ${p.title}${p.area ? ` · ${p.area}` : ""}`} path={`/board?kind=${p.kind}`} /><ReportButton kind="board" id={p.id} /></div>
+              <div className="post-actions"><ShareButton text={`${k.icon} ${p.title}${p.area ? ` · ${p.area}` : ""}`} path={`/board?kind=${p.kind}`} /><ReportButton kind="board" id={p.id} author={p.author} name={p.contact_name} /></div>
             </li>
           );
         })}
@@ -532,6 +533,7 @@ export function OwnerPortal() {
     const wrong = blocks && !isEmpty(blocks) ? slip(blocks, say) : null;
     if (wrong) throw new Error(wrong);
     const times = !blocks ? {} : isEmpty(blocks) ? (q.data!.current.hours.length ? { hours: [] } : {}) : { opening_hours: toSpec(blocks) };
+    await agreeFirst();
     const r = await fetch("/api/owner/me", { method: "POST", headers: { ...opts.headers, "Content-Type": "application/json" },
       body: JSON.stringify({ phone: f!.phone || null, whatsapp: f!.whatsapp || null, summary: f!.summary || null, description: f!.description || null, ...times, upi_id: f!.upi_id || null, note: f!.note || null }) });
     const d = await r.json(); if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : d.detail?.map((x: { msg: string }) => x.msg).join(" ")); return d;

@@ -221,18 +221,19 @@ RULES: tuple[Rule, ...] = (
              Part(PropertyDealer, lambda today: _taken_down(PropertyDealer, today)),
          )),
     Rule("vote-marks", MARK_DAYS,
-         "The mark that stops one phone voting twice (polls, contest, \"I remember\", place checks, bus and phone corrections, reports): "
+         "The mark that stops one phone voting twice (polls, contest, \"I remember\", place checks, bus and phone corrections, reports), or that groups one phone's questions and answers so a reader can hide them: "
          "a one-way code of the phone or connection. No name or number.",
-         "ಒಂದು ಫೋನ್ ಎರಡು ಬಾರಿ ಮತ ಹಾಕದಂತೆ ತಡೆಯುವ ಗುರುತು (ಸಮೀಕ್ಷೆ, ಸ್ಪರ್ಧೆ, \"ನೆನಪಿದೆ\", ಸ್ಥಳ ಪರಿಶೀಲನೆ, ಬಸ್ ಮತ್ತು ಫೋನ್ ತಿದ್ದುಪಡಿ, ವರದಿ): "
+         "ಒಂದು ಫೋನ್ ಎರಡು ಬಾರಿ ಮತ ಹಾಕದಂತೆ ತಡೆಯುವ ಗುರುತು (ಸಮೀಕ್ಷೆ, ಸ್ಪರ್ಧೆ, \"ನೆನಪಿದೆ\", ಸ್ಥಳ ಪರಿಶೀಲನೆ, ಬಸ್ ಮತ್ತು ಫೋನ್ ತಿದ್ದುಪಡಿ, ವರದಿ), ಅಥವಾ ಒಂದೇ ಫೋನ್‌ನ ಪ್ರಶ್ನೆ, ಉತ್ತರಗಳನ್ನು ಓದುಗರು ಮರೆಮಾಡಲು ಸೇರಿಸುವ ಗುರುತು: "
          "ಫೋನ್ ಅಥವಾ ಸಂಪರ್ಕದ ಒಮ್ಮುಖ ಕೋಡ್. ಹೆಸರು ಅಥವಾ ಸಂಖ್ಯೆ ಇಲ್ಲ.",
          "To count each phone once. The mark is wiped after a year; only the totals stay.",
          "ಪ್ರತಿ ಫೋನ್ ಅನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಎಣಿಸಲು. ಒಂದು ವರ್ಷದ ನಂತರ ಗುರುತು ಅಳಿಸಲಾಗುತ್ತದೆ; ಒಟ್ಟು ಸಂಖ್ಯೆ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.",
-         "ఒకే ఫోన్ రెండుసార్లు ఓటు వేయకుండా ఆపే గుర్తు (పోల్స్, పోటీ, \"గుర్తుంది\", స్థలాల తనిఖీ, బస్సు, ఫోన్ సవరణలు, ఫిర్యాదులు): "
+         "ఒకే ఫోన్ రెండుసార్లు ఓటు వేయకుండా ఆపే గుర్తు (పోల్స్, పోటీ, \"గుర్తుంది\", స్థలాల తనిఖీ, బస్సు, ఫోన్ సవరణలు, ఫిర్యాదులు), లేదా ఒకే ఫోన్ ప్రశ్నలు, జవాబులను పాఠకులు దాచేలా కలిపే గుర్తు: "
          "ఫోన్ లేదా కనెక్షన్ యొక్క ఒకవైపు కోడ్. పేరు, నంబర్ ఉండవు.",
          "ప్రతి ఫోన్‌ను ఒక్కసారే లెక్కించడానికి. సంవత్సరం తర్వాత గుర్తు చెరిపేస్తాం; మొత్తాలు మాత్రమే ఉంటాయి.",
          parts=(
              _day(PlaceConfirm), _day(RecordConfirm), _day(PlaceCheck), _day(BusTimeTip), _day(PhoneTip),
              _day(BusReport, False, "reporter_hash"), _made(ContentReport, False, "reporter_hash"),
+             _made(Question, False, "sender_hash"), _made(Answer, False, "sender_hash"),
              _made(PollVote), _made(MemoryVote), _made(ContestVote, True), _made(ContestEntry, False, "sender_hash"),
              _marks(CivicAnswer, lambda today: _before(CivicAnswer.at, today, MARK_DAYS)),
              _marks(AnswerVote, lambda today: AnswerVote.answer_id.in_(

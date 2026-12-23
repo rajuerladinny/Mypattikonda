@@ -23,7 +23,7 @@ from ..auth import require_editor
 from ..db import current_location_id, get_db
 from ..models import Memory, MemoryVote
 from ..ratelimit import client_ip, limit
-from ..security import INDIAN_MOBILE, lookup_hash, normalise_phone
+from ..security import INDIAN_MOBILE, author_tag, lookup_hash, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, process_photo
 from .community2 import _drop_photo, _photo
 
@@ -45,7 +45,8 @@ def _voter(request: Request, card: str) -> str:
 
 
 def memory_out(m: Memory) -> dict:
-    return {"id": m.id, "body": m.body, "place": m.place, "year_text": m.year_text, "name": m.name, "lang": m.lang,
+    return {"id": m.id, "body": m.body, "place": m.place, "year_text": m.year_text, "name": m.name,
+            "author": author_tag("memory", m.id, m.contact_phone if m.name else None), "lang": m.lang,
             "published_at": m.published_at, "photo": _photo(m.photo_key, m.photo_variants, m.photo_width, m.photo_height)}
 
 

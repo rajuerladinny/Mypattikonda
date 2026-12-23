@@ -32,7 +32,7 @@ from ..auth import require_editor
 from ..db import get_db
 from ..models import (FACINGS, RENT_KINDS, SALE_KINDS, AdminUser, Property, PropertyDealer, Town)
 from ..ratelimit import limit
-from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
+from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone, public_phone_tag
 from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_photo
 from ..towns import public_town_id, town_ref
 
@@ -160,7 +160,8 @@ def out(p: Property, private: bool = False) -> dict:
          "town": town_ref(p.town), "price_rupees": p.price_rupees, "negotiable": p.negotiable, "deposit_rupees": p.deposit_rupees,
          "size_value": p.size_value, "size_unit": p.size_unit, "bedrooms": p.bedrooms, "for_whom": p.for_whom, "facing": p.facing,
          "approval_note": p.approval_note, "poster_type": p.poster_type, "dealer": _dealer_out(p.dealer),
-         "contact_name": p.contact_name, "contact_phone": p.contact_phone, "photos": [_photo_out(x) for x in p.photos or []],
+         "contact_name": p.contact_name, "contact_phone": p.contact_phone, "author": public_phone_tag(p.contact_phone),
+         "photos": [_photo_out(x) for x in p.photos or []],
          "expires_on": p.expires_on, "published_at": p.published_at, "resolved_at": p.resolved_at,
          "highlighted": bool(p.boosted_until and p.boosted_until >= today), "boosted_until": p.boosted_until}
     if private:

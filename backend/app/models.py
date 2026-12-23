@@ -1103,7 +1103,7 @@ class ContentReport(LocationScoped, Base):
     __tablename__ = "content_reports"
     __table_args__ = (
         UniqueConstraint("target_kind", "target_id", "reporter_hash", name="uq_content_report"),
-        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news', 'question', 'answer', 'property', 'notice')", name="content_report_kind"),
+        CheckConstraint("target_kind IN ('board', 'job', 'wish', 'news', 'question', 'answer', 'property', 'notice', 'memory', 'contest', 'review', 'member')", name="content_report_kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -1485,6 +1485,7 @@ class Question(LocationScoped, TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(200))
     details: Mapped[str | None] = mapped_column(Text)
     asker_name: Mapped[str | None] = mapped_column(String(80))
+    sender_hash: Mapped[str | None] = mapped_column(String(64))  # keyed hash of the phone's random id, so a reader can hide this person's posts
     lang: Mapped[str] = mapped_column(String(2), default="te")
     reference: Mapped[str] = mapped_column(String(20), unique=True)
     manage_hash: Mapped[str] = mapped_column(String(64))
@@ -1505,6 +1506,7 @@ class Answer(LocationScoped, Base):
     question_id: Mapped[int] = mapped_column(ForeignKey("questions.id", ondelete="CASCADE"), index=True)
     body: Mapped[str] = mapped_column(Text)
     name: Mapped[str | None] = mapped_column(String(80))
+    sender_hash: Mapped[str | None] = mapped_column(String(64))  # as on Question
     by_editor: Mapped[bool] = mapped_column(Boolean, default=False)
     helpful: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="draft")
@@ -2248,6 +2250,7 @@ class ServiceBooking(LocationScoped, TimestampMixin, Base):
     resident_hash: Mapped[str] = mapped_column(String(64))
     stars: Mapped[int | None] = mapped_column(Integer)
     review: Mapped[str | None] = mapped_column(Text)
+    review_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # after reports; the stars still count
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

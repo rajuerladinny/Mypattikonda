@@ -1,3 +1,4 @@
+import { agreeFirst } from "./posting";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Photo } from "../api";
@@ -19,6 +20,7 @@ export function OwnerPhotos({ ownerKey, photos, max, onChange }: { ownerKey: str
     mutationFn: async (remove: number | null) => {
       const body = new FormData();
       if (remove === null) { body.append("file", file!); body.append("may_share", String(may)); }
+      if (remove === null) await agreeFirst();
       const r = await fetch("/api/owner/photos" + (remove === null ? "" : `/${remove}`), remove === null ? { method: "POST", headers, body } : { method: "DELETE", headers });
       if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(typeof d.detail === "string" ? d.detail : say("Couldn't save. Please try again.", "సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.", "ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")); }
       return remove;

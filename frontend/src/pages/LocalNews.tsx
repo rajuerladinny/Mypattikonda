@@ -16,7 +16,7 @@ import { NotFound } from "./NotFound";
 type Cat = "town" | "school" | "sports" | "health" | "farming" | "heritage" | "other";
 interface Photo { src: string; width: number | null; height: number | null; variants: { width: number; height: number; url: string }[] }
 export interface Story {
-  id: number; town?: TownRef | null; category: Cat; title: string; body: string; place: string | null; reporter_name: string | null;
+  id: number; town?: TownRef | null; category: Cat; title: string; body: string; place: string | null; author?: string; reporter_name: string | null;
   lang: string; published_at: string | null; photo: Photo | null;
 }
 
@@ -104,7 +104,7 @@ export function StoryPage() {
       </article>
       <div className="btn-row" style={{ alignItems: "center" }}>
         <ShareButton small={false} text={`📰 ${s.title}`} />
-        <ReportButton kind="news" id={s.id} />
+        <ReportButton kind="news" id={s.id} author={s.author} name={s.reporter_name} />
       </div>
       <p style={{ marginTop: 24 }}><Link className="btn btn-quiet" to="/local-news/post">{pick("Send your own news", "మీ వార్త పంపండి")}</Link></p>
     </div>

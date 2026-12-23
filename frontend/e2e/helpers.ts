@@ -18,10 +18,10 @@ export function watchErrors(page: Page) {
   };
 }
 
-/** A fresh visitor: no remembered town, language or quiz answers. */
+/** A fresh visitor: no remembered town, language or quiz answers. The posting rules count as agreed (posting-rules.spec.ts tests them). */
 export async function freshStart(page: Page) {
   await page.goto("/");
-  await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* private mode */ } });
+  await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem("mana-posting-rules", "1"); } catch { /* private mode */ } });
   await page.context().clearCookies();
 }
 

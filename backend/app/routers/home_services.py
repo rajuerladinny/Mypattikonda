@@ -35,7 +35,7 @@ from ..db import get_db
 from ..models import (HOME_SERVICE_SKILLS, HOME_SERVICE_SLOTS, OPEN_BOOKING_STATUSES, ServiceBooking,
                       ServiceWorker, Town)
 from ..ratelimit import limit
-from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
+from ..security import INDIAN_MOBILE, author_tag, key_hash, new_key, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, process_photo
 from .community2 import _drop_photo, _photo
 
@@ -185,10 +185,11 @@ def worker(wid: int, db: Session = Depends(get_db)):
     w = db.get(ServiceWorker, wid)
     if not w or w.status != "published":
         raise HTTPException(404, "Worker not found.")
-    reviews = db.scalars(select(ServiceBooking).where(ServiceBooking.worker_id == w.id, ServiceBooking.stars.is_not(None))
+    reviews = db.scalars(select(ServiceBooking).where(ServiceBooking.worker_id == w.id, ServiceBooking.stars.is_not(None),
+                                                      ServiceBooking.review_hidden.is_(False))
                          .order_by(ServiceBooking.reviewed_at.desc()).limit(30)).all()
     return {**worker_out(w), "days": _days(w, db),
-            "reviews": [{"stars": b.stars, "review": b.review, "name": b.name.split()[0] if b.name else "", "skill": b.skill,
+            "reviews": [{"id": b.id, "author": author_tag("review", b.id, b.phone), "stars": b.stars, "review": b.review, "name": b.name.split()[0] if b.name else "", "skill": b.skill,
                          "at": b.reviewed_at} for b in reviews]}
 
 

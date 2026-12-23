@@ -26,6 +26,7 @@ from ..auth import require_admin
 from ..config import get_settings
 from ..db import get_db
 from ..models import Doctor, EssentialNumber, SiteSetting, Event, Job, Notice, PageStat, Place, SearchStat, Town, VisitStat
+from ..security import public_phone_tag
 from ..ratelimit import limit
 from ..towns import public_town_id
 
@@ -150,7 +151,7 @@ def jobs(db: Session = Depends(get_db)):
                       .order_by(highlighted.desc(), Job.published_at.desc())).all()
     from .growth import bump
     bump(db, "job", [j.id for j in rows if j.boosted_until and j.boosted_until >= today])
-    return [x.JobOut.model_validate(j) for j in rows]
+    return [x.JobOut.model_validate(j).model_copy(update={"author": public_phone_tag(j.contact_phone)}) for j in rows]
 
 
 @router.post("/jobs", response_model=x.JobReceipt, status_code=201, dependencies=[Depends(limit("jobs", 5, 3600))])

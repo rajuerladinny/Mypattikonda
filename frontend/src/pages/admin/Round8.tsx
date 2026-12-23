@@ -467,7 +467,7 @@ export function TodayAdmin({ onGo }: { onGo: (tab: string) => void }) {
 
 /* ---------------- reported posts ---------------- */
 
-interface Reported { kind: "board" | "job"; id: number; reports: number; reasons: string[]; details: string[]; title: string; status: string | null; last_at: string }
+interface Reported { kind: string; id: number; reports: number; reasons: string[]; details: string[]; title: string; status: string | null; last_at: string }
 
 export function ReportsAdmin() {
   const q = useQuery({ queryKey: ["admin-reports"], queryFn: () => request<Reported[]>("/admin/reports", auth) });
@@ -476,18 +476,16 @@ export function ReportsAdmin() {
   return (
     <section className="panel" style={{ marginBottom: 16, borderColor: "#e5372b" }}>
       <h3 style={{ marginTop: 0 }}>⚑ {ta("Reported by visitors")}</h3>
-      <p className="small muted">{ta("Posts reported by 3 people are hidden automatically. Check each one: publish it again if it's fine, or delete it. Then mark the reports as handled.")}</p>
+      <p className="small muted">{ta("Posts reported by 3 people are hidden automatically. Check each one: publish it again if it's fine, or take it down.")}</p>
       <ul className="plain-list">
         {q.data.map((r) => (
           <li key={`${r.kind}-${r.id}`} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
             <strong>{r.title}</strong> <span className="tag">{r.kind}</span> <span className="small">· {r.reports} {ta("reports")} · {r.reasons.join(", ")} · {r.status}</span>
             {r.details.map((x, i) => <div key={i} className="small muted">“{x}”</div>)}
             <div className="btn-row" style={{ marginTop: 6 }}>
-              <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/${r.kind === "board" ? "board" : "jobs"}/${r.id}/status/published`, { ...auth, method: "POST" }))}>{ta("Publish")}</button>
-              <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Delete this post for good?")) && act.mutate(async () => {
-                await request(`/admin/${r.kind === "board" ? "board" : "jobs"}/${r.id}`, { ...auth, method: "DELETE" });
-                await request(`/admin/reports/${r.kind}/${r.id}/resolve`, { ...auth, method: "POST" });
-              })}>{ta("Delete")}</button>
+              <button className="btn btn-quiet btn-small" onClick={() => act.mutate(() => request(`/admin/reports/${r.kind}/${r.id}/publish`, { ...auth, method: "POST" }))}>{ta("Publish")}</button>
+              <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Take this post off the site?")) &&
+                act.mutate(() => request(`/admin/reports/${r.kind}/${r.id}/remove`, { ...auth, method: "POST" }))}>{ta("Take down")}</button>
               <button className="btn btn-small" onClick={() => act.mutate(() => request(`/admin/reports/${r.kind}/${r.id}/resolve`, { ...auth, method: "POST" }))}>{ta("Mark handled")}</button>
             </div>
           </li>

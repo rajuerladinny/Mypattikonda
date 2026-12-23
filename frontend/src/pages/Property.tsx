@@ -198,7 +198,7 @@ export function PropertyDetail() {
           <p className="notice small" role="note" style={{ margin: 0 }}>⚠️ {tr(SAFETY)}</p>
           <div className="post-actions">
             <ShareButton text={`${k.icon} ${p.title} · ${p.deal === "rent" ? inr(p.price_rupees) : priceWords(p.price_rupees, lang)}`} path={`/property/${p.id}`} />
-            <ReportButton kind="property" id={p.id} />
+            <ReportButton kind="property" id={p.id} author={p.author} name={p.contact_name} />
           </div>
           {!p.resolved_at && <StoryButton small file={`property-${p.id}`} make={() => ({
             eyebrow: `${k.icon} ${p.deal === "rent" ? tr(["To rent", "అద్దెకు", "ಬಾಡಿಗೆಗೆ"]) : tr(["For sale", "అమ్మకానికి", "ಮಾರಾಟಕ್ಕೆ"])} · ${tr(k.label)}`,

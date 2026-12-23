@@ -29,7 +29,7 @@ from ..towns import check, public_town_id, scope
 from ..models import (BLOOD_GROUPS, CLASSIFIED_KINDS, HIRE_ITEMS, RENT_ITEMS, WORK_ITEMS, SCHEME_TOPICS, BloodDonor, BloodRequest, Classified, Notice, Place,
                       Scheme, SiteSetting, Town)
 from ..ratelimit import limit
-from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
+from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, public_phone_tag, seal, unseal
 
 router = APIRouter(prefix="/api", tags=["local"])
 admin_router = APIRouter(prefix="/api/admin", tags=["admin-local"])
@@ -113,6 +113,7 @@ class ClassifiedOut(Out):
     price_rupees: int | None
     contact_name: str
     contact_phone: str
+    author: str = ""
     lang: str
     expires_on: date
     published_at: datetime | None
@@ -143,7 +144,7 @@ def board(kind: str | None = None, subtype: str | None = None, area: str | None 
     rows = db.scalars(q.order_by(Classified.resolved_at.is_not(None), highlighted.desc(), Classified.published_at.desc()).limit(200)).all()
     from .growth import bump
     bump(db, "board", [r.id for r in rows if r.boosted_until and r.boosted_until >= today])
-    return [ClassifiedOut.model_validate(r) for r in rows]
+    return [ClassifiedOut.model_validate(r).model_copy(update={"author": public_phone_tag(r.contact_phone)}) for r in rows]
 
 
 @router.post("/board", status_code=201, dependencies=[Depends(limit("board", 5, 3600))])

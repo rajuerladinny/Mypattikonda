@@ -1,3 +1,4 @@
+import { hiddenPeople, showPerson } from "../components/posting";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -46,6 +47,7 @@ export function DeleteMyData() {
 
 function OnThisPhone() {
   const { w } = useWords();
+  const [hidden, setHidden] = useState(hiddenPeople);
   const [alerts, setAlerts] = useState<"none" | "on" | "off">("none");
   const [place, setPlace] = useState<"none" | "on" | "off">(() => (remembersLocation() ? "on" : "none"));
   const [searches, setSearches] = useState<"none" | "on" | "off">(() => (hasRecentSearches() ? "on" : "none"));
@@ -66,6 +68,9 @@ function OnThisPhone() {
         : searches === "on" ? <>{w("This phone remembers your last few searches.", "ఈ ఫోన్ మీ చివరి కొన్ని శోధనలు గుర్తుంచుకుంది.", "ಈ ಫೋನ್ ನಿಮ್ಮ ಕೊನೆಯ ಕೆಲವು ಹುಡುಕಾಟ ನೆನಪಿಟ್ಟುಕೊಂಡಿದೆ.")}{" "}
           <button type="button" className="btn btn-quiet btn-small" onClick={() => { clearSearches(); setSearches("off"); }}>{w("Clear my searches", "నా శోధనలు తీసేయండి", "ನನ್ನ ಹುಡುಕಾಟ ಅಳಿಸಿ")}</button></>
           : w("This phone doesn't remember any searches.", "ఈ ఫోన్ శోధనలేవీ గుర్తుంచుకోలేదు.", "ಈ ಫೋನ್ ಯಾವುದೇ ಹುಡುಕಾಟ ನೆನಪಿಟ್ಟುಕೊಂಡಿಲ್ಲ.")}</p>
+      <p data-testid="hidden-people">🙈 {hidden.length ? <>{w(`People and posts you hid on this phone: ${hidden.length}.`, `ఈ ఫోన్‌లో మీరు దాచిన వ్యక్తులు, పోస్టులు: ${hidden.length}.`, `ಈ ಫೋನ್‌ನಲ್ಲಿ ನೀವು ಮರೆಮಾಡಿದ ವ್ಯಕ್ತಿಗಳು, ಪೋಸ್ಟ್‌ಗಳು: ${hidden.length}.`)}{" "}
+        {hidden.map((x) => <button key={x.tag} type="button" className="btn btn-quiet btn-small" onClick={() => { showPerson(x.tag); setHidden(hiddenPeople()); }}>{w("Show again", "మళ్ళీ చూపించండి", "ಮತ್ತೆ ತೋರಿಸಿ")}: {x.name || w("no name", "పేరు లేదు", "ಹೆಸರಿಲ್ಲ")}</button>)}</>
+        : w("You haven't hidden anyone's posts on this phone.", "ఈ ఫోన్‌లో మీరు ఎవరి పోస్టులూ దాచలేదు.", "ಈ ಫೋನ್‌ನಲ್ಲಿ ನೀವು ಯಾರ ಪೋಸ್ಟ್‌ಗಳನ್ನೂ ಮರೆಮಾಡಿಲ್ಲ.")}</p>
       <p className="small muted mb-0">{w("To stop the site asking for your location or sending alerts at all, block them for this site in your browser's settings.",
         "సైట్ మీ లొకేషన్ అడగకుండా, అలర్ట్స్ పంపకుండా పూర్తిగా ఆపడానికి, బ్రౌజర్ సెట్టింగ్స్‌లో ఈ సైట్‌కు వాటిని బ్లాక్ చేయండి.",
         "ಸೈಟ್ ನಿಮ್ಮ ಸ್ಥಳ ಕೇಳದಂತೆ, ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸದಂತೆ ಪೂರ್ತಿ ನಿಲ್ಲಿಸಲು, ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಈ ಸೈಟ್‌ಗೆ ಅವನ್ನು ಬ್ಲಾಕ್ ಮಾಡಿ.")}</p>

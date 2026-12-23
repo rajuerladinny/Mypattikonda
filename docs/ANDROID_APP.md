@@ -15,7 +15,7 @@ Store words and pictures: `android/store/`. This page has the steps and the answ
 
 ## Before step 5
 
-Google asks that people [accept the posting rules before they post, and can report and block](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en). Reporting, the editors' check before a post appears and hiding a post after several reports exist. Accepting the rules and hiding one person's posts do not exist yet.
+Google asks that people [accept the posting rules before they post, and can report and block](https://support.google.com/googleplay/android-developer/answer/9876937?hl=en). Reporting, the editors' check before a post appears and hiding a post after several reports exist. Since 23 December 2026 the site also asks people to agree to the rules before a phone's first post, and each person's post has a "Hide this person's posts" button beside "Report" (undo on the spot or on /delete-my-data). Nothing is left to build here.
 
 ## Store settings
 

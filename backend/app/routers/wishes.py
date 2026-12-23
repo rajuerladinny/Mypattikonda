@@ -26,7 +26,7 @@ from ..auth import require_admin, require_editor
 from ..db import get_db
 from ..models import GREETING_KINDS, Greeting, SiteSetting
 from ..ratelimit import limit
-from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
+from ..security import INDIAN_MOBILE, author_tag, key_hash, new_key, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_photo
 
 router = APIRouter(prefix="/api", tags=["wishes"])
@@ -46,6 +46,7 @@ def _photo(g: Greeting) -> dict | None:
 
 def greeting_out(g: Greeting) -> dict:
     return {"id": g.id, "kind": g.kind, "person_name": g.person_name, "message": g.message, "from_text": g.from_text,
+            "author": author_tag("wish", g.id, g.contact_phone if g.from_text else None),
             "event_date": g.event_date, "age": g.age, "place": g.place, "details": g.details, "photo": _photo(g),
             "lang": g.lang, "featured": g.featured, "published_at": g.published_at, "expires_on": g.expires_on}
 

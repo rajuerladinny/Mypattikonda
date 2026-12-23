@@ -25,7 +25,7 @@ from ..db import get_db
 from ..models import NEWS_CATEGORIES, AdminUser, LocalNews, Match, Tournament
 from ..towns import check, public_town_id, scope, town_ref
 from ..ratelimit import limit
-from ..security import INDIAN_MOBILE, key_hash, new_key, normalise_phone
+from ..security import INDIAN_MOBILE, author_tag, key_hash, new_key, normalise_phone
 from ..storage import MAX_UPLOAD_BYTES, get_storage, og_key, process_photo
 
 router = APIRouter(prefix="/api", tags=["community2"])
@@ -56,7 +56,7 @@ def _drop_photo(key, variants) -> None:
 
 def news_out(n: LocalNews) -> dict:
     return {"id": n.id, "town": town_ref(n.town), "category": n.category, "title": n.title, "body": n.body, "place": n.place,
-            "reporter_name": n.reporter_name, "lang": n.lang, "published_at": n.published_at,
+            "reporter_name": n.reporter_name, "author": author_tag("news", n.id, n.contact_phone if n.reporter_name else None), "lang": n.lang, "published_at": n.published_at,
             "photo": _photo(n.photo_key, n.photo_variants, n.photo_width, n.photo_height)}
 
 

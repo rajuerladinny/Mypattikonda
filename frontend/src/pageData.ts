@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { withoutHidden } from "./components/posting";
 import { ooruSlug } from "./ooru";
 
 /** Answers the server wrote into this page (backend page_data.py), so the first screen needs no questions of its own
@@ -11,6 +12,6 @@ export function fillFromPage(client: QueryClient): void {
     const page = JSON.parse(document.getElementById("page-data")?.textContent ?? "null") as PageData | null;
     if (!page || page.town !== ooruSlug()) return;
     const updatedAt = Math.min(page.at, Date.now()); // a phone's clock can be behind
-    for (const [name, answer] of page.data) client.setQueryData(name, answer, { updatedAt });
+    for (const [name, answer] of page.data) client.setQueryData(name, withoutHidden(answer), { updatedAt });
   } catch { /* the app asks for everything, as before */ }
 }
