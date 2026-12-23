@@ -47,6 +47,7 @@ CATEGORIES = [
     ("agri-services", "services", "Agriculture offices and soil testing", "వ్యవసాయ కార్యాలయాలు, భూసార పరీక్ష", 60),
     ("veterinary", "services", "Veterinary hospitals", "పశు వైద్యశాలలు", 70),
     ("temples", "visit", "Temples and pilgrimage", "దేవాలయాలు, పుణ్యక్షేత్రాలు", 10),
+    ("sightseeing", "visit", "Museums, parks and sightseeing", "మ్యూజియాలు, పార్కులు, పర్యాటక ప్రదేశాలు", 30),
     ("forts-heritage", "visit", "Forts and heritage", "కోటలు, వారసత్వ ప్రదేశాలు", 20),
     ("pattikonda-temples", "landmarks", "Temples in Pattikonda", "పత్తికొండలోని దేవాలయాలు", 5),
     ("kirana", "shops", "Kirana and general stores", "కిరాణా, జనరల్ స్టోర్లు", 15),

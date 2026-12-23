@@ -195,3 +195,17 @@ test("Friday skips the closed palace in plan order without checking location",as
   await mark.nth(2).click();
   await expect(next).toContainText("All stops visited");
 });
+
+test("draft city guides include sightseeing and local directions",async({page})=>{
+  await page.goto("/hyderabad/visit?lang=en");
+  await expect(page.locator('a[href="/hyderabad/journey/hyderabad"]').first()).toBeVisible();
+  await expect(page.locator(".visit-card").filter({hasText:"NTR Gardens"})).toBeVisible();
+  await page.locator('.visit-card a[href="/hyderabad/visit/charminar"]').click();
+  const url=page.locator('a.btn[href^="https://www.google.com/maps/dir/"]').first();
+  await expect(url).toHaveAttribute("href",/destination=.*Telangana/);
+  await page.goto("/visakhapatnam/visit?lang=en");
+  await expect(page.locator(".visit-card").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
+  await expect(page.locator(".visit-card").filter({hasText:"Charminar"})).toHaveCount(0);
+  await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await page.screenshot({path:"search-previews/Vizag-guide.png",scale:"css",animations:"disabled"});
+});

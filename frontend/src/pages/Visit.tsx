@@ -52,7 +52,7 @@ export function VisitCard({ place }: { place: Place }) {
         {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
         {place.summary && <p className="small" style={{ margin: "4px 0 0" }}>{place.summary}</p>}
         <OpenBadge status={place.open_status} compact />
-        <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>
+        {place.town_km != null && <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>}
       </div>
     </article>
   );
@@ -84,7 +84,9 @@ export function Visit() {
       <h1>{t("visit.title")}</h1>
       <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{town.slug === "hyderabad"
         ? <Link to="/journey/hyderabad">{pick("Plan four days in Hyderabad →", "హైదరాబాద్‌లో నాలుగు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
-        : t("visit.intro")}</p>
+        : town.slug === "visakhapatnam"
+          ? pick("Explore the coast, parks and museums of Visakhapatnam.", "విశాఖపట్నంలోని సముద్ర తీరం, పార్కులు, మ్యూజియాలు చూడండి.")
+          : t("visit.intro")}</p>
       {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
       <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>
         {places.data?.items.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}

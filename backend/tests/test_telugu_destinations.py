@@ -15,6 +15,8 @@ def test_city_previews_keep_editor_changes_and_town_boundaries(client, db):
             places = db.scalars(select(Place).where(Place.slug.in_(slugs))).all()
             assert len(places) >= count
             assert all(p.name_te and ".gov.in/" in p.source for p in places)
+        listed = client.get("/api/places?group=visit&limit=60", headers={"X-Location": city}).json()["items"]
+        assert set(slugs) <= {p["slug"] for p in listed}
     with locations.using("hyderabad"):
         db.scalar(select(Place).where(Place.slug == "charminar")).summary = "Editor update"
         db.commit()
