@@ -41,7 +41,7 @@
 
 ## Visakhapatnam made ready to publish · 23 December 2026
 
-- M23, part 2. In review. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- M23, part 2. Released (#358). #356 added five of the same sights at the same time; the two lists are joined, and a test stops a town being listed twice. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
 - **The list** was rebuilt with OpenStreetMap beside Overture: 5,342 → 7,781 places, now with petrol bunks, post offices, police stations, cinemas, apartments and stops. Thirteen entries were looked at by hand and left out (`left-out.json`): shops in Kakinada and Vizianagaram, resorts in Araku, and names that are not names. A "street" that is really a whole address, some with a phone number, is replaced by the nearest area.
 - **Area names.** Seven well-known areas take their Telugu name from the district's Telugu website (`names-te.json`), and "Sector 10" shows its number right. 74 areas have their own page (was 62). A sheet for a Telugu reader is made from `docs/telugu-review/visakhapatnam.csv`.
 - **Details** (`app/town_visakhapatnam.py`): PIN and STD codes, the Collectorate, police commissioner's office, King George Hospital, two post offices, the electricity office and the tourist bureau from visakhapatnam.ap.gov.in, and 372 bank branches from RBI's list. Six phone numbers wait as drafts for a call. The district website lists no police stations, so those come from the map only.
