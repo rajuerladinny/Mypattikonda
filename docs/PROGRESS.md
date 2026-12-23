@@ -41,9 +41,16 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Kurnool's codes, offices and banks · 23 December 2026
+
+- Kurnool had only its district and state. It now has its phone code (08518), four PIN codes, eight offices, police stations and the government hospital with addresses, from the district's own website, and 105 bank branches from RBI's list (app/town_kurnool.py).
+- Thirteen office and police numbers wait as drafts in Admin → Numbers: call each one, then publish it. Officers' names and mobile numbers are left out. Fifteen bank codes that need checking at the branch are drafts too. Bank phone numbers are not copied.
+- Still missing: MeeSeva and Aadhaar centres, ward secretariats, ration shops and a confirmed post office.
+- Public offices can no longer be claimed as someone's business, and their pages lead back to the directory.
+
 ## Fuller pages, and fewer empty ones · 22 December 2026
 
-- M17 part 2, step 4, in review. The server's first version of a page now carries information the site already had: the week's Rahu kalam, sunrise and sunset; trains; last dates; PIN and STD codes with the offices of a town; the steps, papers and tips of a guide; each stop of a trip with its distance; other branches near a bank. Nothing new was written or made up (app/page_facts.py).
+- M17 part 2, step 4. Released in #330. The server's first version of a page now carries information the site already had: the week's Rahu kalam, sunrise and sunset; trains; last dates; PIN and STD codes with the offices of a town; the steps, papers and tips of a guide; each stop of a trip with its distance; other branches near a bank. Nothing new was written or made up (app/page_facts.py).
 - Pages with nothing in them yet (trains, last dates, rentals, home services, an empty board, a bus route without times) wait outside the sitemap and join it by themselves. So do pages that are only a form or a tool. They all still open.
 - On a six-town test copy the sitemaps went from 1,476 to 1,264 addresses, and listed pages under 60 words from 228 to about 30 in English.
 - "Going to Mantralayam?" is about stopping in Pattikonda, but five other towns offered it too. Now only Pattikonda does.
