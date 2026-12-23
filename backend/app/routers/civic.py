@@ -52,8 +52,11 @@ _PHONE = re.compile(r"(?<!\d)(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
 # Official places to complain. Links only: their phone numbers show on the Emergency page once an editor has called them.
 _AP = {"key": "ap-pgrs", "url": "https://meekosam.ap.gov.in/", "name_en": "Andhra Pradesh public grievance portal (PGRS, Meekosam)",
        "name_te": "ఆంధ్రప్రదేశ్ ప్రజా ఫిర్యాదుల పోర్టల్ (PGRS, మీకోసం)", "name_kn": "ಆಂಧ್ರಪ್ರದೇಶ ಸಾರ್ವಜನಿಕ ದೂರು ಪೋರ್ಟಲ್ (PGRS, ಮೀಕೋಸಂ)"}
-_GHMC = {"key": "ghmc", "url": "https://www.ghmc.gov.in/", "name_en": "Greater Hyderabad Municipal Corporation (GHMC)",
-         "name_te": "గ్రేటర్ హైదరాబాద్ మున్సిపల్ కార్పొరేషన్ (GHMC)", "name_kn": "ಗ್ರೇಟರ್ ಹೈದರಾಬಾದ್ ಮುನ್ಸಿಪಲ್ ಕಾರ್ಪೊರೇಷನ್ (GHMC)"}
+# Split into three on 11 Feb 2026: Cyberabad (Serilingampally, Kukatpally, Qutbullapur zones) and Malkajgiri (Malkajgiri, LB
+# Nagar, Uppal zones) have corporations of their own. Their official websites are not known yet, so they have no link.
+_GHMC = {"key": "ghmc", "url": "https://www.ghmc.gov.in/", "name_en": "GHMC, Hyderabad's city corporation (not for the Cyberabad and Malkajgiri corporations' areas)",
+         "name_te": "GHMC, హైదరాబాద్ నగరపాలక సంస్థ (సైబరాబాద్, మల్కాజిగిరి కార్పొరేషన్ల ప్రాంతాలకు కాదు)",
+         "name_kn": "GHMC, ಹೈದರಾಬಾದ್ ಮಹಾನಗರ ಪಾಲಿಕೆ (ಸೈಬರಾಬಾದ್, ಮಲ್ಕಾಜ್‌ಗಿರಿ ಪಾಲಿಕೆಗಳ ಪ್ರದೇಶಗಳಿಗೆ ಅಲ್ಲ)"}
 _GBA = {"key": "gba", "url": "https://gba.karnataka.gov.in/", "name_en": "Greater Bengaluru Authority (Sahaaya complaints)",
         "name_te": "గ్రేటర్ బెంగళూరు అథారిటీ (సహాయ ఫిర్యాదులు)", "name_kn": "ಗ್ರೇಟರ್ ಬೆಂಗಳೂರು ಪ್ರಾಧಿಕಾರ (ಸಹಾಯ ದೂರುಗಳು)"}
 _BSWML = {"key": "bswml", "url": "https://bswml.karnataka.gov.in/174/register-complaint/en", "name_en": "Garbage: Bengaluru Solid Waste Management",

@@ -39,9 +39,20 @@
 
 ## Historical notes
 
+## Hyderabad made ready to publish · 23 December 2026
+
+- M23, part 3. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- **The list** was rebuilt with OpenStreetMap beside Overture: 40,253 → 47,178 places, now with 90 railway and metro stations, bus stations, petrol bunks, police stations, post offices, cinemas and apartments. Metro stations still being built are left out. Also left out: 782 entries of firms that come to your home, 328 of hospitals' doctors listed one by one, 607 pinned to the middle of an area and not to where they are (one exact spot shared by six or more unrelated places), closed banks, repeats, and about 65 looked at by hand (`left-out.json`: branches in other cities, places marked closed). The centre-point and doctor rules are for a list this big only (`town_tidy.CITIES`).
+- **Real areas.** Ward numbers, survey numbers, single housing projects and firms are no longer offered as areas (`city_import.real_areas`); KPHB's "Phase 3" now says so. A street counts as a place's area only when it is an area's name. 229 areas have their own page (was 211). A sheet for a Telugu reader is made from `docs/telugu-review/hyderabad.csv`.
+- **An entry in two categories stopped a fresh start.** A pharmacy "opposite the post office" came in twice and the database refused it. The import keeps the first, and a test checks every city file.
+- **Details** (`app/town_hyderabad.py`): PIN and STD codes, the Collectorate, GHMC and electricity head offices, the General Post Office and two universities from hyderabad.telangana.gov.in. Five phone numbers wait as drafts for a call. Its list of police stations is older than the December 2025 change of police limits, so it isn't used. The page to report a local problem says GHMC does not cover the areas of the new Cyberabad and Malkajgiri corporations.
+- **1,579 bank branches of 46 banks** from RBI's list (`data/banks/hyderabad.json`). The Banks page shows 60 and then "Show more"; search looks at every word on the card ("sbi kukatpally").
+- **Places to visit:** Qutb Shahi Tombs and Paigah Tombs added, and all ten now have a map position (OpenStreetMap or Overture). A sight added earlier without a map position now gets the one listed in the code, so near ones come first.
+- Tests: `test_town_hyderabad.py`, `test_town_tidy.py`, `hyderabad-banks.spec.ts`.
+
 ## Visakhapatnam made ready to publish · 23 December 2026
 
-- M23, part 2. In review. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- M23, part 2. Released (#358). #356 added five of the same sights at the same time; the two lists are joined, and a test stops a town being listed twice. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
 - **The list** was rebuilt with OpenStreetMap beside Overture: 5,342 → 7,781 places, now with petrol bunks, post offices, police stations, cinemas, apartments and stops. Thirteen entries were looked at by hand and left out (`left-out.json`): shops in Kakinada and Vizianagaram, resorts in Araku, and names that are not names. A "street" that is really a whole address, some with a phone number, is replaced by the nearest area.
 - **Area names.** Seven well-known areas take their Telugu name from the district's Telugu website (`names-te.json`), and "Sector 10" shows its number right. 74 areas have their own page (was 62). A sheet for a Telugu reader is made from `docs/telugu-review/visakhapatnam.csv`.
 - **Details** (`app/town_visakhapatnam.py`): PIN and STD codes, the Collectorate, police commissioner's office, King George Hospital, two post offices, the electricity office and the tourist bureau from visakhapatnam.ap.gov.in, and 372 bank branches from RBI's list. Six phone numbers wait as drafts for a call. The district website lists no police stations, so those come from the map only.

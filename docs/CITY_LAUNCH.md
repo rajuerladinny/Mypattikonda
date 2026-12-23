@@ -6,8 +6,8 @@ sitemap until the owner publishes them (Admin → Mana Ooru towns).
 
 | City | Places | Areas | With Telugu name | Area pages | Overture release |
 |---|---:|---:|---:|---:|---|
-| [Hyderabad](https://mana-ooru.com/hyderabad) | 40,253 | 1566 | 258 | [211](https://mana-ooru.com/hyderabad/near) | 2026-12-16.0 |
-| [Vijayawada](https://mana-ooru.com/vijayawada) | 6,878 | 232 | 107 | [54](https://mana-ooru.com/vijayawada/near) | 2026-12-16.0 |
+| [Hyderabad](https://mana-ooru.com/hyderabad) | 47,178 | 1395 | 273 | [229](https://mana-ooru.com/hyderabad/near) | 2026-12-16.0 |
+| [Vijayawada](https://mana-ooru.com/vijayawada) | 6,877 | 232 | 107 | [54](https://mana-ooru.com/vijayawada/near) | 2026-12-16.0 |
 | [Visakhapatnam](https://mana-ooru.com/visakhapatnam) | 7,781 | 426 | 112 | [74](https://mana-ooru.com/visakhapatnam/near) | 2026-12-16.0 |
 
 ## Before publishing a city

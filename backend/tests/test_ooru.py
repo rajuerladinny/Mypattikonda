@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import StatementError
 
 from app import locations, weather
@@ -80,7 +80,10 @@ def test_settings_that_differ_per_town(client, editor):
     assert next(f for f in client.get("/api/directory").json()["facts"] if f["key"] == "pin")["value"] == "518380"
 
 
-def test_new_town_starts_with_only_its_district_and_state(client):
+def test_new_town_starts_with_only_its_district_and_state(client, db):
+    # Every town now has its own facts; a town added later starts without any.
+    db.execute(delete(SiteSetting).where(SiteSetting.key == "town_facts@hyderabad"))
+    db.commit()
     facts = client.get("/api/directory", headers={"X-Location": "hyderabad"}).json()["facts"]
     assert [(f["key"], f["value"]) for f in facts] == [("district", "Hyderabad"), ("state", "Telangana")]
 

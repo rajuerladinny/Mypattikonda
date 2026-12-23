@@ -64,3 +64,30 @@ def test_entries_looked_at_by_hand_are_left_out_of_their_own_town_only():
 def test_two_names_on_the_map_become_the_first():
     kept, _ = town_tidy.tidy([row(1, "Jagadamba Cinemas;Jagadamba multiplex", "cinema", "osm")])
     assert [p["name"] for p in kept] == ["Jagadamba Cinemas"]
+
+
+def test_a_city_list_leaves_out_area_centre_pins_hospital_doctors_and_repeats():
+    def p(i, name, category="restaurants", lat=17.4, lon=78.4, pos="overture"):
+        return {"id": f"ovt-{i}", "name": name, "category": category, "type": "x", "lat": lat, "lon": lon, "pos": pos}
+
+    kinds = ["restaurants", "gyms-yoga", "salons", "colleges", "restaurants", "salons"]
+    centre = [p(i, f"Place {i} here", k) for i, k in enumerate(kinds)]
+    mall = [p(20 + i, f"Eatery number {i}", "restaurants", 17.41) for i in range(8)]  # one kind of place: a food court
+    doctors = [p(40 + i, f"Dr. Name {i}", "hospitals", 17.42) for i in range(3)] + [p(50, "Dr. Alone Clinic", "hospitals", 17.43)]
+    police = [p(60, "Market Police Station, Hyderabad City, Telangana State", "police", 17.44), p(61, "Market Police Station", "police", 17.445),
+              p(62, "Police Station", "police", 17.45), p(63, "Market Police Station", "police", 17.5)]
+    everything = centre + mall + doctors + police
+    kept = {x["id"] for x in town_tidy.tidy(everything, "hyderabad")[0]}
+    assert kept == {x["id"] for x in mall} | {"ovt-50", "ovt-61", "ovt-63"}
+    # An OpenStreetMap position is someone's own mapping, and smaller towns keep places pinned near enough.
+    assert {x["id"] for x in centre} <= {x["id"] for x in town_tidy.tidy([{**x, "pos": "osm"} for x in centre], "hyderabad")[0]}
+    assert {x["id"] for x in centre} <= {x["id"] for x in town_tidy.tidy(everything, "vijayawada")[0]}
+
+
+def test_no_city_file_has_an_entry_twice():
+    """The database takes each entry once per list: a repeat would stop the site from starting."""
+    for path in sorted((Path(__file__).resolve().parents[2] / "data" / "places" / "city").glob("*.json.gz")):
+        ids = [p["id"] for p in json.load(gzip.open(path))["places"]]
+        assert len(ids) == len(set(ids)), path.name
+    row = {"id": "ovt-1", "name": "Pharmacy opposite Post Office", "type": "x", "lat": 17.4, "lon": 78.4, "pos": "overture"}
+    assert len(town_tidy.tidy([{**row, "category": "pharmacies"}, {**row, "category": "post-offices"}], "gooty")[0]) == 1

@@ -121,12 +121,12 @@ def seed_emergency(db: Session) -> None:
 
 def seed(db: Session) -> None:
     """Add these towns' bank branches, offices, draft helplines and facts if missing (never overwrites editors' changes)."""
-    from . import locations, town_anantapur, town_kurnool, town_vijayawada, town_visakhapatnam
+    from . import locations, town_anantapur, town_hyderabad, town_kurnool, town_vijayawada, town_visakhapatnam
     from .models import BankBranch, Category, EssentialNumber, Place, SiteSetting
 
     seed_emergency(db)
     modules = {"kurnool": town_kurnool, "vijayawada": town_vijayawada, "visakhapatnam": town_visakhapatnam,
-               **town_anantapur.TOWNS}
+               "hyderabad": town_hyderabad, **town_anantapur.TOWNS}
     for slug, rows in (BANKS | {t: m.BANKS for t, m in modules.items()}).items():
         town = locations.get(slug)
         if town is None:

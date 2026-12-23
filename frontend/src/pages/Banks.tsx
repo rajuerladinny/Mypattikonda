@@ -76,6 +76,7 @@ export function BranchCard({ b, full = false }: { b: Branch; full?: boolean }) {
   );
 }
 
+const PAGE = 60; // a city has over a thousand branches
 interface BankList { in_town: number; banks_in_town: number; branches: Branch[] }
 
 function HowTo() {
@@ -101,7 +102,10 @@ export function Banks() {
   const [find, setFind] = useState("");
   const all = q.data?.branches ?? [];
   const f = find.trim().toLowerCase();
-  const shown = f ? all.filter((b) => [b.bank, b.bank_te ?? "", b.branch, b.ifsc, b.micr ?? "", b.area].some((x) => x.toLowerCase().includes(f))) : all;
+  // Every word must be found somewhere on the card: "sbi kukatpally", "hdfc 500032".
+  const words = f.split(/\s+/);
+  const shown = f ? all.filter((b) => { const text = [b.bank, b.bank_te, b.branch, b.address, b.ifsc, b.micr, b.area].join(" ").toLowerCase(); return words.every((w) => text.includes(w)); }) : all;
+  const [more, setMore] = useState(PAGE);
   const { town: ooru } = useOoru();
   const here = ooru.name_en;
   const bengaluru = ooru.slug === "bengaluru";
@@ -111,16 +115,18 @@ export function Banks() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Banks", "బ్యాంకులు")}</nav>
       <h1>🏦 {title}</h1>
       {q.data && !(bengaluru && q.data.in_town === 0) && (
-        <p className="text-lg">{pick(`There are ${q.data.in_town} bank branches in {town} town, of ${q.data.banks_in_town} banks.`,
-          `{townTe} పట్టణంలో ${q.data.banks_in_town} బ్యాంకులకు చెందిన ${q.data.in_town} శాఖలు ఉన్నాయి.`)}
+        <p className="text-lg">{pick(`There are ${q.data.in_town} bank branches in {town}, of ${q.data.banks_in_town} banks.`,
+          `{townTe} ${q.data.in_town > 200 ? "నగరంలో" : "పట్టణంలో"} ${q.data.banks_in_town} బ్యాంకులకు చెందిన ${q.data.in_town} శాఖలు ఉన్నాయి.`)}
           <span className="text-ink-2"> {pick("Tap Copy to copy a code.", "కోడ్ కాపీ చేయడానికి కాపీ నొక్కండి.")}</span></p>
       )}
       <div className="field" style={{ maxWidth: 420, marginBottom: 16 }}>
         <label htmlFor="bk-find">{pick("Find a bank or code", "బ్యాంక్ లేదా కోడ్ వెతకండి")}</label>
-        <input id="bk-find" className="input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={here === "Pattikonda" ? pick("e.g. SBI, HDFC, Aspari", "ఉదా: SBI, HDFC, ఆస్పరి") : pick("e.g. SBI, HDFC, IFSC code", "ఉదా: SBI, HDFC, IFSC కోడ్")} />
+        <input id="bk-find" className="input" type="search" value={find} onChange={(e) => { setFind(e.target.value); setMore(PAGE); }} placeholder={here === "Pattikonda" ? pick("e.g. SBI, HDFC, Aspari", "ఉదా: SBI, HDFC, ఆస్పరి") : pick("e.g. SBI, HDFC, PIN or IFSC code", "ఉదా: SBI, HDFC, పిన్ లేదా IFSC కోడ్")} />
       </div>
       {q.isLoading && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
-      {town.length > 0 && <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">{town.map((b) => <li key={b.ifsc}><BranchCard b={b} /></li>)}</ul>}
+      {town.length > 0 && <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">{town.slice(0, more).map((b) => <li key={b.ifsc}><BranchCard b={b} /></li>)}</ul>}
+      {town.length > more && <p className="mt-4"><button type="button" className="btn btn-secondary" onClick={() => setMore(more + PAGE)}>
+        {pick(`Show more (${town.length - more} left)`, `మరిన్ని చూపండి (ఇంకా ${town.length - more})`)}</button></p>}
       {near.length > 0 && <>
         <h2 className="mt-10">{pick("Nearby", "చుట్టుపక్కల")}</h2>
         <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">{near.map((b) => <li key={b.ifsc}><BranchCard b={b} /></li>)}</ul>
@@ -130,8 +136,8 @@ export function Banks() {
       {q.data && shown.length === 0 && !(bengaluru && !find) && <p className="panel panel-mist">{pick("No bank matches that.", "సరిపోయే బ్యాంక్ లేదు.")}</p>}
       <div className="mt-8 grid gap-4">
         <HowTo />
-        <p className="small muted m-0">{pick("Codes are from the Reserve Bank of India's list of bank branch IFSC codes, checked by our editors. Branches merge and codes change: if a code is wrong or a branch is missing, ",
-          "కోడ్‌లు రిజర్వ్ బ్యాంక్ IFSC జాబితా నుండి, ఎడిటర్లు పరిశీలించినవి. శాఖలు విలీనమై కోడ్‌లు మారవచ్చు: కోడ్ తప్పుగా ఉన్నా, శాఖ లేకపోయినా, ")}
+        <p className="small muted m-0">{pick("Codes are from the Reserve Bank of India's list of bank branch IFSC codes. Branches merge and codes change: if a code is wrong or a branch is missing, ",
+          "కోడ్‌లు రిజర్వ్ బ్యాంక్ IFSC జాబితా నుండి తీసుకున్నవి. శాఖలు విలీనమై కోడ్‌లు మారవచ్చు: కోడ్ తప్పుగా ఉన్నా, శాఖ లేకపోయినా, ")}
           <Link to="/contact?type=correction">{pick("tell us", "మాకు చెప్పండి")}</Link>. <Link to="/services">{pick("ATMs and other services", "ఏటీఎంలు, ఇతర సేవలు")}</Link></p>
       </div>
     </div>

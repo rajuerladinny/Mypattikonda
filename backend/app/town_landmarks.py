@@ -28,45 +28,56 @@ def _from(items: list[dict], slug: str) -> dict:
 LANDMARKS: dict[str, list[dict]] = {
     "hyderabad": [
         dict(category="forts-heritage", slug="charminar",
-             name_en="Charminar", name_te="చార్మినార్", locality="Hyderabad",
+             name_en="Charminar", name_te="చార్మినార్", locality="Hyderabad", latitude=17.36159, longitude=78.47468,
              summary="A four-minaret monument in the Old City.",
              description="Muhammad Quli Qutb Shah built Charminar in 1591. Look for the four arches below its towers.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/charminar/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/charminar/; location: Overture Maps"),
         dict(category="forts-heritage", slug="golconda-fort",
-             name_en="Golconda Fort", name_te="గోల్కొండ కోట", locality="Hyderabad",
+             name_en="Golconda Fort", name_te="గోల్కొండ కోట", locality="Hyderabad", latitude=17.3834, longitude=78.401,
              summary="A hill fortress in western Hyderabad.",
              description="Follow the fortifications up the hill for a view across the city.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/golconda-fort/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/golconda-fort/; location: OpenStreetMap"),
         dict(category="temples", slug="birla-mandir",
-             name_en="Birla Mandir", name_te="బిర్లా మందిరం", locality="Hyderabad",
+             name_en="Birla Mandir", name_te="బిర్లా మందిరం", locality="Hyderabad", latitude=17.40568, longitude=78.46928,
              summary="A hilltop temple dedicated to Venkateswara.",
              description="The temple stands on Kala Pahad, south of Hussain Sagar.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/birla-mandir/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/birla-mandir/; location: OpenStreetMap"),
         dict(category="sightseeing", slug="salarjung-museum",
-             name_en="Salar Jung Museum", name_te="సాలార్ జంగ్ మ్యూజియం", locality="Hyderabad",
+             name_en="Salar Jung Museum", name_te="సాలార్ జంగ్ మ్యూజియం", locality="Hyderabad", latitude=17.37161, longitude=78.48027,
              summary="An art collection on the south bank of the Musi.",
              description="Look for the Veiled Rebecca, a marble sculpture with a veil carved into the stone.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/salarjung-museum/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/salarjung-museum/; location: Overture Maps"),
         dict(category="sightseeing", slug="hussain-sagar-lake",
-             name_en="Hussain Sagar Lake", name_te="హుస్సేన్ సాగర్ సరస్సు", locality="Hyderabad",
+             name_en="Hussain Sagar Lake", name_te="హుస్సేన్ సాగర్ సరస్సు", locality="Hyderabad", latitude=17.42219, longitude=78.47443,
              summary="A lake with a standing Buddha statue.",
              description="Pair a view of the statue with a walk in Lumbini Park by the lake.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/hussain-sagar-lake/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/hussain-sagar-lake/; location: Overture Maps"),
         dict(category="sightseeing", slug="ntr-gardens",
-             name_en="NTR Gardens", name_te="ఎన్టీఆర్ గార్డెన్స్", locality="Hyderabad",
+             name_en="NTR Gardens", name_te="ఎన్టీఆర్ గార్డెన్స్", locality="Hyderabad", latitude=17.41238, longitude=78.46811,
              summary="Gardens near Hussain Sagar.",
              description="The flower beds and play area make this a stop for families on a lake visit.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/ntr-gardens/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/ntr-gardens/; location: OpenStreetMap"),
         dict(category="forts-heritage", slug="chowmahalla-palace",
-             name_en="Chowmahalla Palace", name_te="చౌమహల్లా ప్యాలెస్", locality="Hyderabad",
+             name_en="Chowmahalla Palace", name_te="చౌమహల్లా ప్యాలెస్", locality="Hyderabad", latitude=17.35938, longitude=78.47179,
              summary="A former seat of the Nizams.",
              description="The southern courtyard brings together four palaces. Allow time for the courtyards as well as the halls.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/chowmahalla-palace/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/chowmahalla-palace/; location: OpenStreetMap"),
         dict(category="sightseeing", slug="nehru-zoological-park",
-             name_en="Nehru Zoological Park", name_te="నెహ్రూ జంతు ప్రదర్శనశాల", locality="Hyderabad",
+             name_en="Nehru Zoological Park", name_te="నెహ్రూ జంతు ప్రదర్శనశాల", locality="Hyderabad", latitude=17.35065, longitude=78.45173,
              summary="A wildlife park in Hyderabad.",
              description="Plan a separate outing for the zoo so there is time to explore the animal enclosures.",
-             source="https://hyderabad.telangana.gov.in/tourist-place/nehru-zoological-park/"),
+             source="https://hyderabad.telangana.gov.in/tourist-place/nehru-zoological-park/; location: Overture Maps"),
+        dict(category="forts-heritage", slug="qutub-shahi-tombs",
+             name_en="Qutb Shahi Tombs", name_te="కుతుబ్ షాహీ సమాధులు", locality="Hyderabad", latitude=17.39737, longitude=78.40016,
+             summary="The tombs of the Golconda kings, near the fort.",
+             description="They stand on a raised platform about a kilometre north of Golconda Fort's Banjara Darwaza. "
+                         "Built in grey granite with stucco work, in a mix of Persian, Pathan and Hindu styles.",
+             source="https://hyderabad.telangana.gov.in/tourist-place/qutub-shahi-tombs/; location: OpenStreetMap"),
+        dict(category="forts-heritage", slug="paigah-tombs",
+             name_en="Paigah Tombs", name_te="పైగా సమాధులు", locality="Hyderabad", latitude=17.34389, longitude=78.50412,
+             summary="The tombs of the Paigah nobles.",
+             description="The Paigah family were among the most powerful nobles of Hyderabad State in the 18th century, with their own court and palaces.",
+             source="https://hyderabad.telangana.gov.in/tourist-place/paigah-tombs/; location: Overture Maps"),
     ],
     "bengaluru": [
         dict(category="landmarks", slug="vidhana-soudha", name_en="Vidhana Soudha", name_te="ವಿಧಾನ ಸೌಧ",
@@ -325,7 +336,8 @@ LANDMARKS: dict[str, list[dict]] = {
 
 
 def seed(db: Session) -> None:
-    """Add each town's landmarks if they're missing (never overwrites editors' changes)."""
+    """Add each town's landmarks if they're missing (never overwrites editors' changes). One added earlier without a map
+    position gets the position listed here, so it can be sorted by distance."""
     from . import locations
     from .models import Category, Place
 
@@ -338,7 +350,11 @@ def seed(db: Session) -> None:
             for data in items:
                 data = dict(data)
                 category = cats.get(data.pop("category"))
-                if category is None or db.scalar(select(Place.id).where(Place.slug == data["slug"])):
+                if category is None:
+                    continue
+                if there := db.scalar(select(Place).where(Place.slug == data["slug"])):
+                    if there.latitude is None and there.longitude is None and data.get("latitude"):
+                        there.latitude, there.longitude = data["latitude"], data["longitude"]
                     continue
                 data.setdefault("source", "Checked by the editors")
                 status = "draft" if data.pop("draft", False) else "published"
