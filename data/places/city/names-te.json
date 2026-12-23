@@ -1,0 +1,22 @@
+{
+ "about": "Telugu area names taken from a named source, for areas whose map data has none. Only spellings copied from the source; nothing transliterated by us (those are suggestions in docs/telugu-review).",
+ "vijayawada": {
+  "source": "NTR district website, Telugu version (ntr.ap.gov.in/te: lists of banks, hospitals and colleges), read on 23 Dec 2026",
+  "names": {
+   "Ajit Singh Nagar": "అజిత్ సింగ్ నగర్",
+   "Auto Nagar": "ఆటోనగర్",
+   "Baptist Palem": "బాప్టిస్ట్ పాలెం",
+   "Bharathi Nagar": "భారతీనగర్",
+   "Bhavanipuram": "భవానీపురం",
+   "Christurajupuram": "క్రీస్తురాజపురం",
+   "Giripuram": "గిరిపురం",
+   "Governorpeta": "గవర్నరుపేట",
+   "Gunadala": "గుణదల",
+   "Kothapeta": "కొత్తపేట",
+   "Labbipet": "లబ్బిపేట",
+   "Madhura Nagar": "మధురానగర్",
+   "Ranigari Thota": "రాణిగారి తోట",
+   "Vinchipeta": "వించ్ పేట"
+  }
+ }
+}

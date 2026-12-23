@@ -40,6 +40,22 @@ def test_the_six_lists_are_tidied():
     for town in town_tidy.TOWNS:
         with gzip.open(ROOT / "data" / "places" / "city" / f"{town}.json.gz", "rt", encoding="utf-8") as fh:
             data = json.load(fh)
-        assert town_tidy.tidy(data["places"]) == (data["places"], []), town
+        assert town_tidy.tidy(data["places"], town if town == "vijayawada" else "") == (data["places"], []), town
         kinds = {p["type"] for p in data["places"] if p["category"] in ("places-of-worship", "transport-stops")}
         assert {"temple", "stand"} <= kinds <= {"temple", "church", "mosque", "dargah", "stand", "bus", "rail"}
+
+
+def test_home_visit_brands_nameless_pins_and_merged_banks_are_left_out():
+    shop = lambda i, name, cat="salons": row(i, name, "x", cat=cat)  # noqa: E731
+    kept, gone = town_tidy.tidy([
+        shop(1, "Urban Company"), shop(2, "Shop"), shop(3, "Tea"), shop(4, "The Mobile Store"), shop(5, "KFC", "restaurants"),
+        shop(6, "Andhra Bank", "banks-atms"), shop(7, "Union Bank of India", "banks-atms"), shop(8, "Ration shop"),
+        row(9, "Masjid", "mosque", "osm")], "vijayawada")
+    assert [p["id"] for p in kept] == ["4", "5", "7", "8", "9"] and len(gone) == 4
+
+
+def test_entries_looked_at_by_hand_are_left_out_of_their_own_town_only():
+    listed = town_tidy.left_out("vijayawada")
+    data = json.load(gzip.open(ROOT / "data/places/city/vijayawada.json.gz"))
+    assert listed and not {p["id"] for p in data["places"]} & set(listed)
+    assert not town_tidy.left_out("kurnool")

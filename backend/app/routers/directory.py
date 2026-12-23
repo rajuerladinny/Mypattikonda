@@ -19,7 +19,7 @@ from .. import locations
 from .. import services as svc
 from ..auth import check_shared, require_editor, shared_admin
 from ..db import get_db
-from ..models import AdminUser, Category, Guide, Place, SiteSetting
+from ..models import AdminUser, AreaPlace, Category, Guide, Place, SiteSetting
 
 router = APIRouter(prefix="/api", tags=["directory"])
 editor = Depends(require_editor)
@@ -68,13 +68,15 @@ def directory(response: Response, db: Session = Depends(get_db)):
 
     cats = {c.slug: c for c in db.scalars(select(Category).where(Category.slug.in_(DIRECTORY))).all()}
     places = db.scalars(svc.public_places_query().where(Category.slug.in_(DIRECTORY)).order_by(Place.name_en)).all()
+    on_map = set(db.scalars(select(AreaPlace.category).where(AreaPlace.active, AreaPlace.category.in_(DIRECTORY)).distinct()))
     groups = []
     for slug in DIRECTORY:
         c = cats.get(slug)
         if not c:
             continue
         items = [svc.place_card(p).model_dump(mode="json") for p in places if p.category_id == c.id]
-        groups.append({"slug": slug, "name_en": c.name_en, "name_te": c.name_te, "places": items})
+        groups.append({"slug": slug, "name_en": c.name_en, "name_te": c.name_te, "places": items,
+                       "on_map": slug in on_map})  # the town's own list has some, so they aren't "still being collected"
     response.headers["Cache-Control"] = "public, max-age=300"
     return {"facts": facts(db), "bank_branches": count_published(db), "groups": groups,
             "guides": [guide_card(g) for g in db.scalars(select(Guide).where(Guide.status == "published").order_by(Guide.sort_order)).all()]}

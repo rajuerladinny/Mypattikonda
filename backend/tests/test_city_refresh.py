@@ -34,3 +34,16 @@ def test_refuses_a_big_drop():
     d = cr.compare(old, new)
     assert d["too_big_a_loss"] == ["all places", "pharmacies"]
     assert "Big drop in: all places, pharmacies" in cr.summary_md("bengaluru", "", "r", d)
+
+
+def test_an_area_entered_twice_keeps_the_pin_that_has_its_local_name():
+    import city_import
+
+    here = (16.5, 80.6)
+    rows = [{"name": "Auto Nagar", "kind": "suburb", "lat": 16.5, "lon": 80.6},
+            {"name": "Auto Nagar", "kind": "hamlet", "lat": 16.51, "lon": 80.61, "name_te": "ఆటోనగర్"}]
+    for order in (rows, rows[::-1]):
+        (one,) = city_import.picker(order, here, 9000)
+        assert one["name_te"] == "ఆటోనగర్" and one["lat"] == 16.5
+    named = city_import.named([{"name": "Gunadala"}, {"name": "Yerrupalem", "name_te": "యర్రబాలె౦"}, {"name": "Elsewhere"}], "vijayawada")
+    assert [r.get("name_te") for r in named] == ["గుణదల", "యర్రబాలెం", None]

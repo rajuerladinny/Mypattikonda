@@ -116,10 +116,25 @@ def picker(locs: list[dict], anchor, radius_m: int) -> list[dict]:
         if ai.metres(anchor, (r["lat"], r["lon"])) > radius_m:
             continue
         key = r["name"].casefold()
-        if key not in best or RANK.get(r["kind"], 4) < RANK.get(best[key]["kind"], 4):
+        if key not in best:
             best[key] = r
+            continue
+        first, other = (r, best[key]) if RANK.get(r["kind"], 4) < RANK.get(best[key]["kind"], 4) else (best[key], r)
+        best[key] = {**{k: v for k, v in other.items() if k.startswith("name_")}, **first}  # keep whichever has the local name
     return sorted(({k: v for k, v in r.items() if k != "kind"} | {"lat": round(r["lat"], 5), "lon": round(r["lon"], 5)}
                    for r in best.values()), key=lambda r: r["name"].casefold())
+
+
+def named(locs: list[dict], town: str, lang: str = "te") -> list[dict]:
+    """Local names from a named official source (data/places/city/names-te.json), only where the map data has none."""
+    path = ROOT / "data" / "places" / "city" / f"names-{lang}.json"
+    names = json.loads(path.read_text(encoding="utf-8")).get(town, {}).get("names", {}) if path.exists() else {}
+    for r in locs:
+        if te := r.get(f"name_{lang}"):
+            r[f"name_{lang}"] = re.sub("(?<=[\u0c00-\u0c7f])\u0c66", "\u0c02", te)  # a zero typed for the round m sign
+        elif r["name"] in names:
+            r[f"name_{lang}"] = names[r["name"]]
+    return locs
 
 
 def osm_localities(elements: list[dict], lang: str = "kn") -> list[dict]:
@@ -208,12 +223,12 @@ def main() -> None:
                      "verified by Mana Ooru.",
             "notes": ["OpenStreetMap © OpenStreetMap contributors (ODbL).",
                       "Overture Maps Places (CDLA-Permissive-2.0; Apache-2.0 / CC0 for some records)."],
-            "localities": picker(locs, anchor, radius_m), "places": places}
+            "localities": named(picker(locs, anchor, radius_m), a.town, a.lang), "places": places}
     from app.area_places import fix_areas  # the owner's corrections of area names ("A Adugodi" is Adugodi)
 
     data = fix_areas(data)
     if a.town in town_tidy.TOWNS:
-        data["places"], gone = town_tidy.tidy(data["places"])
+        data["places"], gone = town_tidy.tidy(data["places"], a.town)
         print(f"tidied: {len(gone)} left out", *gone, sep="\n  ")
     with gzip.open(out, "wt", encoding="utf-8", compresslevel=9) as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))

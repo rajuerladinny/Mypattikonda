@@ -12,7 +12,7 @@ import { NotFound } from "./NotFound";
 
 interface Fact { key: string; label_en: string; label_te: string | null; value: string; value_te?: string | null; source: string }
 interface GuideCard { slug: string; icon: string; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null }
-interface Directory { facts: Fact[]; bank_branches: number; groups: { slug: string; name_en: string; name_te: string | null; places: Card[] }[]; guides: GuideCard[] }
+interface Directory { facts: Fact[]; bank_branches: number; groups: { slug: string; name_en: string; name_te: string | null; places: Card[]; on_map?: boolean }[]; guides: GuideCard[] }
 
 const ICON: Record<string, string> = {
   "government-offices": "🏛️", police: "👮", "post-offices": "📮", sachivalayam: "🏢", "meeseva-aadhaar": "🪪", hospitals: "🏥",
@@ -38,8 +38,8 @@ export function Directory() {
   const q = useQuery({ queryKey: ["directory"], queryFn: () => request<Directory>("/directory") });
   const d = q.data;
   const filled = d?.groups.filter((g) => g.places.length > 0) ?? [];
-  // Bank branches are on their own page, so "Banks and ATMs" isn't missing in a town that has them.
-  const empty = d?.groups.filter((g) => g.places.length === 0 && !(g.slug === "banks-atms" && d.bank_branches > 0)) ?? [];
+  // Bank branches are on their own page and the town's list has its own pages, so those kinds aren't missing.
+  const empty = d?.groups.filter((g) => g.places.length === 0 && !g.on_map && !(g.slug === "banks-atms" && d.bank_branches > 0)) ?? [];
   return (
     <div className="wrap" style={{ maxWidth: 1040 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Directory", "డైరెక్టరీ")}</nav>
@@ -50,9 +50,9 @@ export function Directory() {
         <>
           <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
             {d.facts.map((f) => (
-              <li key={f.key} className="rounded-2xl border border-clay bg-white p-4 shadow-card" title={`${pick("Source", "మూలం")}: ${f.source}`}>
+              <li key={f.key} className={`rounded-2xl border border-clay bg-white p-4 shadow-card ${f.value.length > 40 ? "col-span-2" : ""}`} title={`${pick("Source", "మూలం")}: ${f.source}`}>
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-2">{pick(f.label_en, f.label_te)}</span>
-                <span className="font-display text-2xl font-extrabold text-leaf-700" translate="no">{pick(f.value, f.value_te)}</span>
+                <span className={`font-display font-extrabold text-leaf-700 ${f.value.length > 40 ? "text-lg" : "text-2xl"}`} translate="no">{pick(f.value, f.value_te)}</span>
               </li>))}
             <li>
               <Link to="/banks" className="block h-full rounded-2xl border border-clay bg-white p-4 no-underline shadow-card hover:border-leaf-200">
