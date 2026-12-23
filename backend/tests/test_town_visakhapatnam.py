@@ -49,8 +49,10 @@ def test_places_to_visit(client, db):
     listed = town_landmarks.LANDMARKS["visakhapatnam"]
     with locations.using("visakhapatnam"):
         here = {p.slug: p for p in db.scalars(select(Place).where(Place.slug.in_([x["slug"] for x in listed])))}
-    assert len(here) == len(listed) == 18 and all(p.status == "published" and p.name_te and p.source for p in here.values())
+    assert len(here) == len(listed) == 19 and all(p.status == "published" and p.name_te and p.source for p in here.values())
     assert not [p.slug for p in here.values() if p.latitude and not (17.6 < p.latitude < 17.9 and 83.2 < p.longitude < 83.5)]
+    listed_there = {p["slug"] for p in client.get("/api/places?group=visit&limit=60", headers=VSP).json()["items"]}
+    assert {"ramakrishna-beach", "submarine-museum", "kailasagiri", "thotlakonda"} <= listed_there
     assert client.get("/api/places/kailasagiri", headers=VSP).status_code == 200
 
 

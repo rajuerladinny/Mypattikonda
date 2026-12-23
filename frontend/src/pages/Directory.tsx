@@ -52,7 +52,7 @@ export function Directory() {
             {d.facts.map((f) => (
               <li key={f.key} className={`rounded-2xl border border-clay bg-white p-4 shadow-card ${f.value.length > 40 ? "col-span-2" : ""}`} title={`${pick("Source", "మూలం")}: ${f.source}`}>
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-2">{pick(f.label_en, f.label_te)}</span>
-                <span className={`font-display font-extrabold text-leaf-700 ${f.value.length > 40 ? "text-lg" : "text-2xl"}`} translate="no">{pick(f.value, f.value_te)}</span>
+                <span className={`font-display font-extrabold text-leaf-700 ${f.value.length > 40 || /\S{12}/.test(f.value) ? "text-lg" : "text-2xl"}`} translate="no">{pick(f.value, f.value_te)}</span>
               </li>))}
             <li>
               <Link to="/banks" className="block h-full rounded-2xl border border-clay bg-white p-4 no-underline shadow-card hover:border-leaf-200">

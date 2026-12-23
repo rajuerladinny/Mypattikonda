@@ -42,7 +42,7 @@ export const POPULAR_BY_CITY: Record<string, string[]> = {
     "Secunderabad", "Kondapur", "Miyapur", "Dilsukh Nagar", "Uppal", "Begumpet"],
   vijayawada: ["Patamata", "Labbipet", "Gunadala", "Auto Nagar", "Bhavanipuram", "Ajit Singh Nagar",
     "Kanuru", "Gollapudi", "Machavaram", "Poranki", "Krishna Lanka", "Ramavarappadu"],
-  visakhapatnam: ["MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhurawada", "Maddilapalem", "Rushikonda",
+  visakhapatnam: ["MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhuravada", "Maddilapalem", "Rushikonda",
     "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"],
   kurnool: ["Rajvihar", "B Camp", "C Camp", "Old Bus Stand Area", "Prakash Nagar", "Budhwar Pet", "Kotha Peta", "Kallur"],
   anantapur: ["Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony", "Old Town"],

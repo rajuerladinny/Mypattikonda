@@ -109,6 +109,10 @@ def localities(elements: list[dict], csv_path: Path | None, lang: str = "kn") ->
     return out
 
 
+# A "street" on the map that is really a whole address, sometimes with a phone number: use the nearest area instead.
+WHOLE_ADDRESS = re.compile(r",.*,|\d{5}|\bph\b|\bphone\b|\bindia\b|[,;]\s*(vi[sz]|vijaya|ananta|andhra)|^(opp|behind|beside|near|before|above)\b", re.I)
+
+
 def picker(locs: list[dict], anchor, radius_m: int) -> list[dict]:
     """One entry per name (the broadest kind wins: a macrohood over its neighbourhood points), inside the city."""
     best: dict[str, dict] = {}
@@ -177,7 +181,8 @@ def placed(rows: list[dict], locs: list[dict], city: str) -> list[dict]:
         p = ai.place(r, "")
         p.pop("confidence", None)
         p.pop("sources", None)
-        p["area"] = r["locality"] or nearest_locality(r["lat"], r["lon"], locs, grid) or city
+        street = "" if WHOLE_ADDRESS.search(r["locality"] or "") else r["locality"]
+        p["area"] = street or nearest_locality(r["lat"], r["lon"], locs, grid) or city
         out.append(p)
     return out
 

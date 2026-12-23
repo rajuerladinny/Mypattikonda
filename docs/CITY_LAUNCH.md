@@ -8,7 +8,7 @@ sitemap until the owner publishes them (Admin → Mana Ooru towns).
 |---|---:|---:|---:|---:|---|
 | [Hyderabad](https://mana-ooru.com/hyderabad) | 40,253 | 1566 | 258 | [211](https://mana-ooru.com/hyderabad/near) | 2026-12-16.0 |
 | [Vijayawada](https://mana-ooru.com/vijayawada) | 6,878 | 232 | 107 | [54](https://mana-ooru.com/vijayawada/near) | 2026-12-16.0 |
-| [Visakhapatnam](https://mana-ooru.com/visakhapatnam) | 5,342 | 416 | 90 | [62](https://mana-ooru.com/visakhapatnam/near) | 2026-12-16.0 |
+| [Visakhapatnam](https://mana-ooru.com/visakhapatnam) | 7,781 | 426 | 112 | [74](https://mana-ooru.com/visakhapatnam/near) | 2026-12-16.0 |
 
 ## Before publishing a city
 
