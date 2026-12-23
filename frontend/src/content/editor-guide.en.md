@@ -26,6 +26,8 @@ Sign in at **/admin** with the email and password an admin gave you. Everything 
 ## Doctors
 Add each doctor with their speciality, clinic, OPD timings (same format as opening hours) and the clinic phone. Call the clinic to confirm, then press **Verify** and **Publish**. Never add a doctor's personal mobile number without their permission.
 
+The **Timings** tab does this with less typing: send a clinic or a temple the ready WhatsApp message, call the number that comes back with the answer, then press **I called: show it on the site**.
+
 ## Photos
 - **Photos with permission only.** Write how permission was given and when.
 - Uploads (Photos & slides tab) start as drafts: record permission, then publish. To show a photo on the Home slider, use **Make slide**.

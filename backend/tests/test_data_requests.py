@@ -48,6 +48,8 @@ def fill(db, src: my_data.Source, phone: str, town: str) -> int:
         v |= {"kind": "garbage", "status": "published", "active_at": ago(1)}
     if name == "shop_reservations":
         v |= {"status": "requested"}
+    if name == "timing_reports":
+        v |= {"kind": "worship", "role": "priest"}
     if name == "enquiries":
         v |= {"status": "new"}
     if name == "places":

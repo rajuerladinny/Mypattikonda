@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from .models import (AuditLog, BloodDonor, BloodRequest, CivicIssue, Classified, Doctor, Enquiry, Feedback, Greeting,
                      InstaPost, Job, LocalNews, Memory, Merchant, MissingAlert, Notice, Photo, Place, PlaceClaim, Property,
-                     PropertyDealer, ServiceBooking, ServiceWorker, ShopReservation, Society, SocietyMember, Submission,
+                     PropertyDealer, ServiceBooking, ServiceWorker, ShopReservation, Society, SocietyMember, Submission, TimingReport,
                      VolunteerApplication)
 from .retention_people import SENT_IN
 from .security import lookup_hash, unseal
@@ -57,6 +57,7 @@ SOURCES: tuple[Source, ...] = (
     Source("Shop claims", PlaceClaim, hashed="phone_hash", only=_c.status != "approved"),
     Source("Approved shop claims (the shop stays listed)", PlaceClaim, hashed="phone_hash", only=_c.status == "approved",
            clear={"name": "", "phone_sealed": "", "phone_hash": "", "note": None}),
+    Source("Timings sent by a temple or clinic", TimingReport, hashed="phone_hash"),
     Source("Editor applications", VolunteerApplication, phone="phone"),
     Source("Apartment member", SocietyMember, hashed="phone_hash"),
     Source("Contact on a local issue (the issue stays)", CivicIssue, sealed="contact_sealed", clear={"contact_sealed": None}),

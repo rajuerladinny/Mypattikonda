@@ -58,6 +58,7 @@ class ClaimIn(BaseModel):
 
 
 PUBLIC_OFFICES = frozenset({"government-offices", "police", "post-offices", "sachivalayam"})
+WORSHIP = frozenset({svc.TOWN_TEMPLES, "places-of-worship"})
 
 
 @router.post("/places/{slug}/claim", status_code=201, dependencies=[Depends(limit("place-claim", 5, 3600))])
@@ -69,6 +70,8 @@ def claim_place(slug: str, data: ClaimIn, db: Session = Depends(get_db)):
         raise HTTPException(404, "Listing not found.")
     if p.category.slug in PUBLIC_OFFICES:
         raise HTTPException(422, "This is a public office, so nobody can claim it. Use Report a change instead.")
+    if p.category.slug in WORSHIP:
+        raise HTTPException(422, "Nobody can claim a place of worship. Those who run it can send its timings.")
     return _claim(db, data, place_id=p.id)
 
 

@@ -30,11 +30,13 @@ const SECTION = {
 } as const;
 
 /** Public offices: nobody owns them, so there is no "Is this your business?" (the server refuses such claims too). */
+const WORSHIP = new Set(["pattikonda-temples", "places-of-worship"]); // nobody's own business: they send timings instead (pages/SendTimings.tsx)
 const PUBLIC_OFFICES = new Set(["government-offices", "police", "post-offices", "sachivalayam"]);
 
 /** The single listing template used by every place page and by the owner's private preview. */
 export function PlaceView({ place, preview = false }: { place: PlaceDetail; preview?: boolean }) {
   const { t, pick, lang, locale } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const section = place.category.slug === "pattikonda-temples" ? { key: "nav.temples" as const, to: "/temples" } : SECTION[place.category.group];
   const tr = place.travel;
   const rituals = (lang === "te" && tr?.rituals_te?.length ? tr.rituals_te : tr?.rituals_en) ?? [];
@@ -237,7 +239,10 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               {t("place.wrong")} <Link to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>{t("footer.report")}</Link>
             </p>
           )}
-          {!preview && !place.is_fictional && !PUBLIC_OFFICES.has(place.category.slug) && <div id="claim-listing"><ClaimListing to={`/places/${encodeURIComponent(place.slug)}/claim`} /></div>}
+          {!preview && !place.is_fictional && WORSHIP.has(place.category.slug) && <p className="small" style={{ marginTop: 8, marginBottom: 0 }}>
+            {say("Do you run this place?", "దీన్ని మీరు నిర్వహిస్తున్నారా?", "ಇದನ್ನು ನೀವು ನಡೆಸುತ್ತೀರಾ?")}{" "}
+            <Link to={"/send-timings/" + encodeURIComponent(place.slug)}>{say("Send its timings", "సమయాలు పంపండి", "ಸಮಯ ಕಳುಹಿಸಿ")}</Link></p>}
+          {!preview && !place.is_fictional && !PUBLIC_OFFICES.has(place.category.slug) && !WORSHIP.has(place.category.slug) && <div id="claim-listing"><ClaimListing to={`/places/${encodeURIComponent(place.slug)}/claim`} /></div>}
         </aside>
       </div>
       {!preview && <AdSlot placement="listing" />}

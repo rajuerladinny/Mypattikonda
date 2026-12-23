@@ -39,9 +39,19 @@
 
 ## Historical notes
 
+## Timings from temples and clinics · 23 December 2026
+
+- M21, part 3. In review.
+- `/send-timings/<place>` is a short form for a temple, church, mosque or clinic: days, opening and closing times (twice a day if needed), a note, and a number to call. A clinic also gives the doctor's name and speciality, and ticks that the doctor agrees. `/send-timings` finds the place by name; the Temples and Doctors pages link to it.
+- Admin → Timings has a WhatsApp message with the form's link for each place without timings, and the answers that wait. The editor calls, corrects the times if needed, and approves. A place of worship gets its page and hours ("Told to us by the people who run it"); a doctor joins the Doctors page. Admin → Today shows how many wait.
+- The number is encrypted, seen only by editors, and deleted as soon as they decide (after a year if nobody does). It is part of "Delete my data". Table `timing_reports`, migration 0113.
+- Places of worship can no longer be "claimed" as a business. A place with a page hides its map entry only when it is the same spot, since a town has several places with the same name.
+- Laboratories, and Kodigehalli's own lists, are not covered.
+- Tests: `test_send_timings.py`, `e2e/send-timings.spec.ts`.
+
 ## Bus times: help from residents · 23 December 2026
 
-- M21, part 2. In review.
+- M21, part 2. Released (#347).
 - Admin → Bus routes lists the bus times residents sent that still wait for three phones to agree: the place, the time, how many phones, and the last day. An editor who has checked one adds it at once (it keeps the mark "Reported by residents") or removes it. Admin → Today shows how many wait.
 - Notice for the bus stand: two on an A4 sheet, in Telugu and English, with a QR code. It opens the Buses page with the "Know a bus time?" form first (`/buses?tell=1`).
 - Only counts are shown, never who sent a time. No new table.

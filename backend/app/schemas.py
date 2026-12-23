@@ -118,6 +118,7 @@ class TravelInfo(BaseModel):
     timings_source: TravelSource | None = None
     timings_checked: date | None = None
     timings_official: bool = False  # True only when taken from the temple's own site or notice
+    timings_told: bool = False  # told to us by the people who run it, and checked by a call
     timings_note_en: str | None = Field(default=None, max_length=300)
     timings_note_te: str | None = Field(default=None, max_length=300)
     road_km: int | None = Field(default=None, ge=1, le=2000)  # checked road distance from Pattikonda

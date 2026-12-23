@@ -26,6 +26,7 @@ from ..models import (PlaceClaim, Property, TripPlan, Answer, Question, Article,
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
 from .autofill import waiting_tips
+from .send_timings import waiting as timings_waiting
 from .civic import waiting as civic_waiting
 from .contest import state as contest_state
 from .owner import count_waiting as owners_waiting
@@ -298,6 +299,8 @@ def today(db: Session = Depends(get_db)):
          "count": c(select(func.count()).select_from(Classified).where(Classified.status == "draft", Classified.published_at.is_(None))), "tab": "Board"},
         {"key": "issues", "label_en": "Check local issues sent by residents", "label_te": "ప్రజలు తెలిపిన స్థానిక సమస్యలు పరిశీలించండి",
          "count": civic_waiting(db), "tab": "Local issues"},
+        {"key": "timings", "label_en": "Call temples and clinics that sent their timings", "label_te": "సమయాలు పంపిన గుడులు, క్లినిక్‌లకు ఫోన్ చేయండి",
+         "tab": "Timings", "count": timings_waiting(db)},
         {"key": "bus-tips", "label_en": "Check bus times sent by residents", "label_te": "ప్రజలు పంపిన బస్సు సమయాలు పరిశీలించండి",
          "tab": "Bus routes", "count": len(waiting_tips(db))},
         {"key": "reports", "label_en": "Check reported posts", "label_te": "ఫిర్యాదు వచ్చిన పోస్టులు చూడండి",

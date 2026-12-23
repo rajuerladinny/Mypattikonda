@@ -2269,6 +2269,34 @@ class OwnerInvite(LocationScoped, Base):
     marked_on: Mapped[date] = mapped_column(Date)
 
 
+SPECIALTIES = ("general", "paediatrics", "gynaecology", "orthopaedics", "dental", "eye", "ent", "skin", "cardiology", "surgery", "psychiatry", "ayush")
+TIMING_ROLES = ("priest", "committee", "doctor", "staff")
+
+
+class TimingReport(LocationScoped, Base):
+    """Timings a temple, church, mosque or clinic sent about itself (routers/send_timings.py). It waits here until an
+    editor has called the sealed phone, and is deleted when they decide."""
+
+    __tablename__ = "timing_reports"
+    __table_args__ = (CheckConstraint("kind IN ('worship', 'clinic')", name="timing_report_kind"),
+                      CheckConstraint(_in("role", TIMING_ROLES), name="timing_report_role"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place: Mapped[str] = mapped_column(String(160))  # a page's slug, or the map list's ref_id
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(10))
+    hours: Mapped[list[dict]] = mapped_column(JSONB, default=list)  # app.hours rules
+    note: Mapped[str | None] = mapped_column(String(300))
+    role: Mapped[str] = mapped_column(String(10))
+    phone_sealed: Mapped[str] = mapped_column(Text)
+    phone_hash: Mapped[str] = mapped_column(String(64), index=True)
+    doctor: Mapped[str | None] = mapped_column(String(160))
+    qualification: Mapped[str | None] = mapped_column(String(160))
+    specialty: Mapped[str | None] = mapped_column(String(40))
+    public_phone: Mapped[str | None] = mapped_column(String(40))  # the clinic's own number, to show on the site
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class PlaceClaim(LocationScoped, Base):
     """A business owner asks to manage their listing ("Is this your business?"). An editor calls them on the
     sealed phone, checks they really run it, then approves: that makes the private owner link (owner.py),

@@ -27,7 +27,7 @@ export function HoursList({ rows }: { rows: HoursRow[] }) {
 }
 
 export function TimingsSource({ travel, temple }: { travel?: import("../api").TravelInfo | null; temple: boolean }) {
-  const { t, pick, locale } = useLang();
+  const { t, lang, pick, locale } = useLang();
   if (!travel?.timings_source) return null;
   const d = travel.timings_checked
     ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${travel.timings_checked}T12:00:00+05:30`))
@@ -37,10 +37,12 @@ export function TimingsSource({ travel, temple }: { travel?: import("../api").Tr
     : travel.timings_source.title;
   const key = travel.timings_official ? "hours.sourceOfficial" : temple ? "hours.source" : "hours.sourceGeneral";
   const [before, after] = t(key as Key, { s: "\u0000", d }).split("\u0000");
+  const told = travel.timings_told && (lang === "kn" ? `ನಡೆಸುವವರೇ ತಿಳಿಸಿದ್ದು; ${d} ರಂದು ಕರೆ ಮಾಡಿ ಪರಿಶೀಲಿಸಿದ್ದೇವೆ.`
+    : pick(`Told to us by the people who run it; we called to check on ${d}.`, `నిర్వాహకులే చెప్పిన సమయాలు; ${d}న ఫోన్ చేసి నిర్ధారించుకున్నాం.`));
   const note = pick(travel.timings_note_en ?? "", travel.timings_note_te);
   return (
     <div className="small muted" style={{ marginTop: 8 }}>
-      <p style={{ margin: 0 }}>{travel.timings_official && <span className="tag tag-ok" style={{ marginRight: 6 }}>{t("hours.official" as Key)}</span>}{before}{src}{after}</p>
+      <p style={{ margin: 0 }}>{travel.timings_official && <span className="tag tag-ok" style={{ marginRight: 6 }}>{t("hours.official" as Key)}</span>}{told || <>{before}{src}{after}</>}</p>
       {note && <p style={{ margin: "4px 0 0" }}>{note}</p>}
       {temple && <p style={{ margin: "4px 0 0" }}>{t("hours.festival" as Key)}</p>}
     </div>

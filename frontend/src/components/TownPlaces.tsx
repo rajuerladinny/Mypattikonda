@@ -7,7 +7,7 @@ import { useCityStart } from "./cityStart";
 import { useCitySummary, type CityRow } from "./cityNearby";
 import { makeTr } from "./cityText";
 import { shopKey } from "./localRetail";
-import type { Placed } from "./myApartment";
+import { metresBetween, type Placed } from "./myApartment";
 import { labels } from "./NearbyRetail";
 import { categoryIcon } from "./PilotStart";
 import { ShopIcon } from "./ShopIcon";
@@ -17,6 +17,7 @@ import "./near-area.css";
    and editors added (Bengaluru has its own Kodigehalli lists there instead). */
 
 type Kinds = readonly [string, string, string][]; // category, English, Telugu
+const SAME_PLACE_M = 300;
 const RADIUS_KM = 10; // a town from its centre to its edge; the server looks 5 km in a big city
 
 /** Whether this town's pages carry its map list. */
@@ -57,11 +58,13 @@ export function TownList({ start, category, term = "", own = [], first = 12, noT
   start: Placed; category: string; term?: string; own?: readonly PlaceCard[]; first?: number; noTypes?: boolean; part?: "first" | "middle" | "last";
 }) {
   const te = useLang().lang === "te";
-  const names = own.map((p) => shopKey(p.name_en)).join(" ");
+  const pages = JSON.stringify(own.map((p) => [shopKey(p.name_en), p.latitude ?? null, p.longitude ?? null]));
   const only = useMemo(() => {
-    const known = new Set(names.split(" "));
-    return (s: CityRow) => !known.has(shopKey(s.name));
-  }, [names]);
+    const known = JSON.parse(pages) as [string, number | null, number | null][];
+    // The same name far from the page's own spot is another place: a town has several "Hindu Temple"s.
+    return (s: CityRow) => !known.some(([name, lat, lon]) => name === shopKey(s.name)
+      && (lat === null || lon === null || metresBetween({ lat, lon }, s) < SAME_PLACE_M));
+  }, [pages]);
   return <CityRetail key={start.id + category + term} category={category} term={term} radius={RADIUS_KM} home={start} kn={false}
     te={te} hero={false} labels={labels} only={only} picker={null} first={first} noTypes={noTypes} part={part} />;
 }

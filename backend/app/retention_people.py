@@ -14,7 +14,7 @@ from .models import (Answer, AnswerVote, AuditLog, BloodRequest, BusReport, BusT
                      ContestEntry, ContestVote, DataRequest, Feedback, Greeting, InstaPost, Job, LocalNews, Memory, MemoryVote, Merchant,
                      MissingAlert, Notice, Photo, PhoneTip, Place, PlaceCheck, PlaceClaim, PlaceConfirm, PollVote, Property,
                      PropertyDealer, Question, RecordConfirm, ServiceBooking, ServiceWorker, Society, SocietyMember,
-                     Submission, VolunteerApplication)
+                     Submission, TimingReport, VolunteerApplication)
 from .retention import Part, Rule
 
 MESSAGE_DAYS = 180   # a message, claim or application, after it was dealt with
@@ -110,6 +110,7 @@ RULES: tuple[Rule, ...] = (
                  _before(Submission.created_at, today, UNANSWERED_DAYS)), files="submission"),
              Part(Feedback, lambda today: or_(Feedback.done_on < today - timedelta(days=MESSAGE_DAYS),
                                               _before(Feedback.created_at, today, UNANSWERED_DAYS))),
+             Part(TimingReport, lambda today: _before(TimingReport.created_at, today, UNANSWERED_DAYS)),  # an answer an editor decides on is deleted at once
              # The number is wiped when a request is closed; its reference stays to show it was done.
              Part(DataRequest, lambda today: or_(DataRequest.closed_on < today - timedelta(days=MESSAGE_DAYS),
                                                  _before(DataRequest.created_at, today, UNANSWERED_DAYS))),
