@@ -2016,3 +2016,21 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .owner-pick>label:has(input:checked){border-color:var(--color-leaf-500,#2f8a5f);box-shadow:inset 0 0 0 1px var(--color-leaf-500,#2f8a5f)}
 .owner-pick input{accent-color:var(--color-leaf-700,#146145);width:22px;height:22px;flex:none;margin:1px 0 0}
 .owner-pick small{display:block;font-size:.9375rem;margin-top:2px}
+
+/* Invitation cards for shop owners (Admin, Invite owners): eight to an A4 sheet, cut along the lines. */
+.invite-card { box-sizing: border-box; width: min(100%, 95mm); height: 68mm; padding: 5mm; display: flex; flex-direction: column; gap: 2mm; background: #fff; color: #1c1917; border: 1px dashed #a8a29e; font-size: 9pt; line-height: 1.35; }
+.invite-card header { display: flex; justify-content: space-between; gap: 3mm; color: #166534; font-weight: 700; font-size: 9pt; }
+.invite-card strong { font-size: 13pt; line-height: 1.15; color: #14532d; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.invite-card .invite-body { flex: 1; min-height: 0; display: flex; gap: 4mm; }
+.invite-card .invite-body > div { flex: 1; min-width: 0; font-family: var(--font-te); }
+.invite-card ol { margin: 1mm 0 0; padding-left: 4.5mm; }
+.invite-card img { width: 29mm; height: 29mm; flex: none; align-self: center; image-rendering: pixelated; }
+.invite-card footer { font-size: 7.5pt; color: #44403c; }
+.invite-print { display: none; }
+@media print {
+  body.printing-invites > :not(.invite-print) { display: none !important; }
+  body.printing-invites .invite-print { display: block; }
+  .invite-sheet { display: grid; grid-template-columns: 95mm 95mm; grid-auto-rows: 68mm; justify-content: center; align-content: start; height: 296mm; box-sizing: border-box; padding-top: 12mm; overflow: hidden; break-after: page; }
+  .invite-sheet:last-child { break-after: auto; }
+  .invite-card { width: 95mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

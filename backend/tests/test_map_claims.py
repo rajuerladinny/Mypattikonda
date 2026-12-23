@@ -139,3 +139,38 @@ def test_a_claimed_place_keeps_one_listing(client, editor, db):
     approved(client, editor, "osm-8")  # a second approved claim (a new link) reuses the listing
     with locations.using("adoni"):
         assert len(db.scalars(select(Place).where(Place.name_en == "Sri Balaji Kirana")).all()) == 1
+
+
+def test_invites_list_only_owners_who_can_still_be_asked(client, editor, db):
+    head = {**editor, **ADONI}
+    get = lambda **q: client.get("/api/admin/owner-invites", params=q, headers=head).json()  # noqa: E731
+    spot(db, "far", "Far Kirana", lat=15.70)
+    spot(db, "near", "Near Medicals", category="pharmacies")
+    spot(db, "other", "Other Kirana", locality="Market Road")
+    spot(db, "asked", "Asked Kirana")
+    spot(db, "bank", "Canara Bank", category="banks-atms")
+    spot(db, "gone", "Gone Kirana", active=False)
+    assert client.get("/api/admin/owner-invites", headers=ADONI).status_code == 401
+    assert client.post("/api/map-places/asked/claim", json=BODY, headers=ADONI).status_code == 201
+    d = get()
+    assert {i["id"] for i in d["items"]} == {"far", "near", "other"} and d["total"] == 3  # no bank, closed or already asked place
+    assert d["items"][-1]["id"] == "far"  # nearest first
+    assert {a["name"]: a["count"] for a in d["areas"]} == {"Bus Stand Road": 2, "Market Road": 1}
+    near = next(i for i in d["items"] if i["id"] == "near")
+    assert near["url"].endswith("/adoni/your-shop/near") and "phone" not in near
+    assert [i["id"] for i in get(area="Market Road")["items"]] == ["other"]
+    only = get(area="Bus Stand Road", category="pharmacies")
+    assert [i["id"] for i in only["items"]] == ["near"]
+    assert {k["slug"] for k in only["kinds"]} == {"kirana", "pharmacies"}  # the other kinds of that area stay to choose from
+    assert get(area="No such road") == {**get(area="No such road"), "total": 0, "items": []}
+
+
+def test_a_turned_down_claim_can_be_invited_again(client, editor, db):
+    head = {**editor, **ADONI}
+    spot(db, "osm-9")
+    client.post("/api/map-places/osm-9/claim", json=BODY, headers=ADONI)
+    ids = lambda: [i["id"] for i in client.get("/api/admin/owner-invites", headers=head).json()["items"]]  # noqa: E731
+    assert ids() == []
+    c = client.get("/api/admin/claims", headers=head).json()[0]
+    client.post(f"/api/admin/claims/{c['id']}", json={"approve": False}, headers=head)
+    assert ids() == ["osm-9"]

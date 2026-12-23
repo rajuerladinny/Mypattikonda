@@ -194,6 +194,7 @@ GET /api/admin/offers  editor
 POST /api/admin/offers  editor
 POST /api/admin/offers/{oid}/archive  editor
 POST /api/admin/offers/{oid}/publish  editor
+GET /api/admin/owner-invites  editor
 GET /api/admin/owner-updates  editor
 POST /api/admin/owner-updates/{slug}  editor
 GET /api/admin/panchang  editor

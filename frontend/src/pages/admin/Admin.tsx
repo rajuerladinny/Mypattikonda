@@ -41,6 +41,7 @@ import { useLang } from "../../i18n";
 import { AccountAdmin, ActivityAdmin, AdsAdmin, PushAdmin, DoctorsAdmin, EventsAdmin, HelpAdmin, RecheckAdmin, TravelForm, TripsAdmin, JobsAdmin, NoticesAdmin, NumbersAdmin, StatsAdmin, UsersAdmin } from "./More";
 import { ta, taPick } from "./adminLang";
 import { PropertyAdmin } from "./PropertyAdmin";
+import { InviteOwners } from "./InviteOwners";
 import { siteUrl } from "../../ooru";
 import { OoruAdmin } from "./OoruAdmin";
 import { TownSelect, useTowns } from "../../components/TownSelect";
@@ -60,7 +61,7 @@ interface AdminSlide extends Slide { status: string; permission_recorded: boolea
 interface AdminCategory { slug: string; group: string; name_en: string; name_te: string | null; status: string; place_count: number }
 
 export const auth = { auth: true } as const;
-const TABS = ["Today", "Weekly digest", "Inbox", "Delete requests", "Feedback", "Re-check", "Notices", "Local issues", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "90s memories", "Home services", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Listing quality", "Shop owners", "Pilot", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Area names", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
+const TABS = ["Today", "Weekly digest", "Inbox", "Delete requests", "Feedback", "Re-check", "Notices", "Local issues", "Societies", "Missing", "Ask the town", "Offers", "Enquiries", "Wishes", "Local news", "90s memories", "Home services", "Sports", "Board", "Property", "Blood", "Farmers", "Prices", "Alerts", "Listings", "Listing quality", "Shop owners", "Invite owners", "Pilot", "Doctors", "Events", "Jobs", "Numbers", "News", "Learn", "Categories", "Photos & slides", "History", "Bus routes", "Trains", "Tirumala", "Banks", "Directory", "Guides", "Polls", "Trips", "Schemes", "Holidays", "Last dates", "Panchangam", "Metro", "Games", "Photo contest", "Instagram", "Towns", "Area names", "Mana Ooru towns", "WhatsApp", "Ads", "Income", "Stats", "Activity", "Users", "Account", "Help"] as const;
 
 // Shown in every town (or every town of the state), so the server lets only an admin publish or change live items.
 const SHARED_TABS: readonly string[] = ["Categories", "News", "Schemes", "Guides", "Holidays", "Last dates", "Tirumala"];
@@ -84,7 +85,8 @@ export function Admin() {
   const outage = me.isError && !(me.error instanceof ApiError && me.error.status < 500) && !!kept("now");
   // Town editors look after one town's notices, events, news and board posts (the server enforces this too).
   const visible = TABS.filter((t) => (isTown ? TOWN_TABS.includes(t) : (t !== "Users" && t !== "Mana Ooru towns") || isAdmin))
-    .filter((t) => t !== "Metro" || town.slug === "bengaluru"); // the only town with a metro in the planner
+    .filter((t) => t !== "Metro" || town.slug === "bengaluru") // the only town with a metro in the planner
+    .filter((t) => t !== "Invite owners" || (town.city_list && town.slug !== "bengaluru")); // Bengaluru has its hand-checked lists
   useEffect(() => { if (isTown && !TOWN_TABS.includes(tab)) setTab("Notices"); }, [isTown, tab]);
   if (!token) return <Login onDone={setToken} />;
   return (
@@ -119,6 +121,7 @@ export function Admin() {
         {tab === "Sports" && <TournamentsAdmin />}
         {tab === "Blood" && <BloodAdmin isAdmin={isAdmin} />}
         {tab === "Shop owners" && <OwnersAdmin />}
+        {tab === "Invite owners" && <InviteOwners />}
         {tab === "Schemes" && <SchemesAdmin />}
         {tab === "Holidays" && <HolidaysAdmin />}
         {tab === "Last dates" && <DeadlinesAdmin />}

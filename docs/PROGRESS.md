@@ -39,6 +39,15 @@
 
 ## Historical notes
 
+## Inviting shop owners · 23 December 2026
+
+- M20, part 3, first half. In review.
+- Admin → Invite owners (Pattikonda, Adoni, Guntakal, Gooty, Kurnool, Anantapur and the other towns with a map list; not Bengaluru): choose an area and a kind of shop, then send a WhatsApp message in Telugu and English, or print cards, eight to an A4 sheet. Both open that shop's own "Is this yours?" page.
+- The site sends nothing and stores nothing about who was invited. WhatsApp opens without a number, and the editor chooses the person. Banks, temples and public offices, places already asked for and places that have their own page are left out.
+- Links carry `?from=whatsapp` or `?from=card`, for the count that comes next. Still to build: marking a shop as invited, not interested or closed, and that count.
+- The Telugu on the card, the message and the screen is to be checked by a native speaker.
+- Tests: `test_map_claims.py`, `e2e/invite-owners.spec.ts`.
+
 ## Petrol bunks, post offices, police stations and cinemas · 23 December 2026
 
 - M20, part 2. In review.
