@@ -20,6 +20,7 @@ from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from ..directory_ask import MAX_KM, parse
+from ..hours import parse_spec
 from ..models import CLAIM_ROLES, AreaPlace, Category, Place, PlaceClaim, Property, Town
 from ..pilot import PILOT, coverage
 from ..ratelimit import limit
@@ -180,11 +181,21 @@ def invite_seen(data: InviteSeenIn, ref_id: str = Path(max_length=64), db: Sessi
 class DecisionIn(BaseModel):
     approve: bool
     note: str | None = Field(default=None, max_length=300)
+    # What the owner told the editor on the call, for customers to see. With either, a hidden page goes on the site.
+    phone: str | None = Field(default=None, max_length=20, pattern=r"^[0-9+\- ]{6,20}$")
+    opening_hours: str | None = Field(default=None, max_length=200)
+
+    @field_validator("opening_hours")
+    @classmethod
+    def _hours(cls, v):
+        parse_spec(v)
+        return v
 
 
 @router.post("/admin/claims/{cid}", dependencies=[editor])
 def decide_claim(cid: int, data: DecisionIn, db: Session = Depends(get_db)):
-    """Approve after calling the person: makes a new owner link (older links stop working), shown once."""
+    """Approve after calling the person: makes a new owner link (older links stop working), shown once. A place from the
+    map list goes on the site at once when the editor writes down the phone number or the hours the owner gave."""
     c = db.get(PlaceClaim, cid)
     if not c:
         raise HTTPException(404, "Claim not found.")
@@ -202,6 +213,14 @@ def decide_claim(cid: int, data: DecisionIn, db: Session = Depends(get_db)):
         c.place.owner_key_hash = key_hash(key)
         c.place.owner_approved_at = c.decided_at
         out["owner_url"] = locations.link("/owner", key)
+        told = False
+        if data.phone:
+            c.place.phone, told = data.phone.strip(), True
+        if rules := parse_spec(data.opening_hours):
+            c.place.opening_hours, c.place.hours, told = rules, [], True
+        if told and c.place.status == "draft" and map_claims.from_map(c.place):
+            c.place.status = "published"
+        out["live"] = c.place.status == "published"
         # Other people's open claims for the same listing are closed: the listing now has an owner.
         same = PlaceClaim.place_id == c.place_id
         if c.ref_id:

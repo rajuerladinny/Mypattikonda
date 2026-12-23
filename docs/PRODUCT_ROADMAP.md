@@ -186,8 +186,8 @@ Exit when parts 1 and 2 are live in each open town and market prices either show
 
 ### Proposed next (not started, order for the owner to decide)
 
-- **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, in review) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
-- **M22 · First real shops** One town, a few real shops: claim a page, answer an enquiry, and answer the price question (M11). Fix what gets in their way.
+- **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
+- **M22 · First real shops** (part 1, from the call to a live page, in review; part 2: hours by buttons, enquiries and a progress list) One town, a few real shops: claim a page, answer an enquiry, and answer the price question (M11). Fix what gets in their way.
 - **M23 · Open the big Telugu cities** Hyderabad, Vijayawada and Visakhapatnam: a native speaker's check of area names, tidied lists, then publish one at a time.
 - **M24 · Reasons to come back** A reminder the evening before an event, a weekly summary to share on WhatsApp, and a daily "is this still in stock?" question for shops.
 - **M25 · Android app on the Play Store** Tests on real phones (M14), a signed release and app links.

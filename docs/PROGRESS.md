@@ -39,9 +39,18 @@
 
 ## Historical notes
 
+## First real shops: from the call to a live page · 23 December 2026
+
+- M22, part 1. In review.
+- Admin → Pilot → "I called: approve": the editor writes the phone number and hours the owner gives on the call, and the shop's page goes on the site at once. With nothing written, it stays hidden until the owner sends details, as before. The number the owner claimed with is shown to customers only when the editor writes it in.
+- The owner's private link has a WhatsApp button with a ready message in the town's language and English, to the number that was called. A lost link can be replaced from the Approved list.
+- Before the page is live, the owner's page shows three steps (phone, hours, photo) and says whether something is being checked. Offers, plans, enquiries and the other details open once it is live. "Published profile" shows only for a live page.
+- Hours an editor typed now show on the owner's page. When the owner's own hours are approved, they also replace the times behind "open now".
+- No new table or address. Tests: `test_map_claims.py`, `e2e/your-shop.spec.ts`.
+
 ## Timings from temples and clinics · 23 December 2026
 
-- M21, part 3. In review.
+- M21, part 3. Released (#348).
 - `/send-timings/<place>` is a short form for a temple, church, mosque or clinic: days, opening and closing times (twice a day if needed), a note, and a number to call. A clinic also gives the doctor's name and speciality, and ticks that the doctor agrees. `/send-timings` finds the place by name; the Temples and Doctors pages link to it.
 - Admin → Timings has a WhatsApp message with the form's link for each place without timings, and the answers that wait. The editor calls, corrects the times if needed, and approves. A place of worship gets its page and hours ("Told to us by the people who run it"); a doctor joins the Doctors page. Admin → Today shows how many wait.
 - The number is encrypted, seen only by editors, and deleted as soon as they decide (after a year if nobody does). It is part of "Delete my data". Table `timing_reports`, migration 0113.
