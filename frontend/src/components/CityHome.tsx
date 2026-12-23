@@ -48,7 +48,7 @@ export function CityHome() {
         {chosen && cancel}
       </> : <>
         {line}
-        <div className="city-cats" role="group" aria-label={t("What do you need?", "", "మీకు ఏం కావాలి?")} data-testid="city-cats">
+        <div className="city-cats one-row" role="group" aria-label={t("What do you need?", "", "మీకు ఏం కావాలి?")} data-testid="city-cats">
           {CATS.map(([c, en, kn, tel]) => c === "transport-stops" && town.slug !== "hyderabad" ? [c, "Bus and rail stations", kn, "బస్, రైలు స్టేషన్లు"] : [c, en, kn, tel]).map(([c, en, kn, tel]) => <button type="button" key={c} aria-pressed={cat === c} onClick={() => setCat(c)}>
             <ShopIcon kind={categoryIcon(c)} />{t(en, kn, tel)}</button>)}
         </div>

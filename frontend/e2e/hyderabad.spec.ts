@@ -26,6 +26,22 @@ test("hyderabad home: choose an area in Telugu, then pharmacies and other places
   await expect(page.getByTestId("city-area-hits").getByRole("button").first()).toContainText("Kukatpally");
 });
 
+test("on a phone the home page's categories are one row to swipe, in every city", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [town, area] of [["hyderabad", "kukat"], ["kurnool", "camp"]]) {
+    await page.goto(`/${town}/?lang=en`);
+    await page.getByTestId("city-area-search").fill(area);
+    await page.getByTestId("city-area-hits").getByRole("button").first().click();
+    const cats = page.getByTestId("city-cats");
+    await expect(cats).toBeVisible();
+    const tops = await cats.getByRole("button").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    await cats.getByRole("button").last().click(); // the last one can be reached
+    await expect(cats.getByRole("button").last()).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); // the page itself doesn't slide
+  }
+});
+
 test("hyderabad area pages and All areas, in English and Telugu", async ({ page }) => {
   await page.goto("/hyderabad/near/madhapur/pharmacies?lang=en");
   await expect(page.getByTestId("near-title")).toHaveText("Pharmacies near Madhapur");
