@@ -37,6 +37,14 @@
 - Tests cover edits, invalid plans falling back to defaults, share links, calendar warnings, cab arithmetic and multilingual phone layouts. Physical phone and native-language review remain open.
 - Four locally served Commons photos with attribution and licence links, an on-demand Leaflet map (OpenStreetMap tiles), Google Maps directions per leg and a private four-day budget. Map points are approximate. Dotted lines show sequence only. Driving estimates use straight-line distance × 1.35 at 20 or 35 km/h, rounded to five minutes with a five-minute minimum. Validate pins and timing in the field before relying on them. No GPS or financial data is sent to the map provider.
 
+## Sending the app to Google Play from GitHub · 23 December 2026
+
+M25, part 2. The owner's few one-time jobs are in [PLAY_SETUP.md](PLAY_SETUP.md); the rest runs from Actions → Android release.
+
+- `android/play_setup.sh`, run by the owner in Google Cloud Shell, makes the upload key and a Google helper account that only this repository's `main` branch can use. No Google key is stored.
+- `android/play_upload.py` sends a signed version to the internal or closed test, sends the store page in three languages, and prints Google's signing certificate. It has no way to make the app public.
+- Not yet run against the real Google Play: that needs the owner's part first.
+
 ## Posting rules, and hiding a person's posts · 23 December 2026
 
 Google asks this of every app where people post. It works on the website and in the app.
