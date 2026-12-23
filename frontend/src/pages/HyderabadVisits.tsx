@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { drivingMinutes } from "./HyderabadTools";
+import { useEffect, useState } from "react";
 import { days, type Stop, type Text } from "./hyderabadStops";
 
 type Translate = (v:Text)=>string;
@@ -42,24 +43,33 @@ const messages: Record<string,Text> = {
   found:["Nearby at last check · Tap to confirm a visit","దగ్గరలో · సందర్శనను నిర్ధారించండి","ಹತ್ತಿರದಲ್ಲಿದೆ · ಭೇಟಿಯನ್ನು ದೃಢಪಡಿಸಿ"],
 };
 
-export function VisitPanel({stops,visits,t}:{stops:Stop[];visits:Visits;t:Translate}) {
+export function VisitPanel({stops,visits,t,friday}:{stops:Stop[];visits:Visits;t:Translate;friday:boolean}) {
   const [status,setStatus] = useState("");
-  const [matches,setMatches] = useState<Stop[]>([]);
+  const [ranking,setRanking] = useState<{stop:Stop;km:number;near:boolean}[]>([]);
+  useEffect(()=>{
+    if(!ranking.length) return;
+    const timer=window.setTimeout(()=>{setRanking([]);setStatus("");},300000);
+    return ()=>window.clearTimeout(timer);
+  },[ranking]);
+  const eligible = (s:Stop)=>!visits.has(s) && !(friday && s.fridayClosed);
+  const nearest = ranking.find(r=>eligible(r.stop));
+  const next = nearest?.stop ?? stops.find(eligible);
+  const matches = ranking.filter(r=>r.near).map(r=>r.stop);
   const [confirm,setConfirm] = useState(false);
   const count = stops.filter(visits.has).length;
   function locate(){
-    setMatches([]);
+    setRanking([]);
     setStatus("searching");
     try {
       if(!navigator.geolocation){setStatus("error");return;}
       navigator.geolocation.getCurrentPosition(({coords})=>{
         if(!Number.isFinite(coords.accuracy)||coords.accuracy>100){setStatus("weak");return;}
-        // Local metre approximation around Hyderabad. Only retain matching stops.
-        const nearby = stops.map(stop=>({stop,metres:Math.hypot(
-          (coords.latitude-stop.point[0])*111000,(coords.longitude-stop.point[1])*106000
-        )})).filter(m=>m.metres<=300).sort((a,b)=>a.metres-b.metres);
-        setMatches(nearby.map(m=>m.stop));
-        setStatus(nearby.length?"found":"far");
+        // Keep only rounded distances for this panel, never the device coordinates.
+        const ranked = stops.map(stop=>({stop,km:Math.hypot(
+          (coords.latitude-stop.point[0])*111,(coords.longitude-stop.point[1])*106
+        )})).filter(r=>r.km<=50).sort((a,b)=>a.km-b.km);
+        setRanking(ranked.map(({stop,km})=>({stop,km:Math.round(km*10)/10,near:km<=0.3})));
+        setStatus(ranked.some(r=>r.km<=0.3)?"found":"far");
       },err=>setStatus(err.code===1?"denied":"error"),{enableHighAccuracy:true,maximumAge:0,timeout:12000});
     } catch {setStatus("error");}
   }
@@ -79,9 +89,23 @@ export function VisitPanel({stops,visits,t}:{stops:Stop[];visits:Visits;t:Transl
     {matches.map(s=><button className="hyd-match" key={id(s)} disabled={visits.has(s)} onClick={()=>{
       visits.toggle(s);
     }}>{visits.has(s)?"✓ ": "+ "}{t(s.name)}</button>)}
+    <div className="hyd-next" aria-live="polite">
+      {next ? <>
+        <div>
+          <small>{nearest?t(["Nearest at last check","చివరి తనిఖీలో దగ్గరగా","ಕೊನೆಯ ಪರಿಶೀಲನೆಯಲ್ಲಿ ಹತ್ತಿರ"]):t(["Next in your plan","తర్వాతి ప్రదేశం","ಮುಂದಿನ ಸ್ಥಳ"])}</small>
+          <strong>{t(next.name)}</strong>
+          {nearest && <small>{nearest.km<0.1?"<0.1":nearest.km} {t(["km straight-line","కి.మీ. నేరుగా","ಕಿಮೀ ನೇರವಾಗಿ"])}
+            {" · ~"}{drivingMinutes(nearest.km)} {t(["min by car","నిమి. కారులో","ನಿಮಿಷ ಕಾರಿನಲ್ಲಿ"])}</small>}
+        </div>
+        <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(next.query ?? next.name[0]+", Hyderabad, Telangana")}>
+          {t(["Directions","దారి","ದಾರಿ"])} ↗
+        </a>
+      </>:count===stops.length?t(["All stops visited for this day","ఈ రోజు అన్ని ప్రదేశాలు చూశారు","ಇಂದಿನ ಎಲ್ಲಾ ಸ್ಥಳಗಳನ್ನು ನೋಡಿದ್ದೀರಿ"])
+        :t(["Remaining stop closed on Friday","మిగిలిన ప్రదేశం శుక్రవారం మూసివుంటుంది","ಉಳಿದ ಸ್ಥಳ ಶುಕ್ರವಾರ ಮುಚ್ಚಿರುತ್ತದೆ"])}
+    </div>
     {visits.temporary && <small>{t(["Storage unavailable. Changes may be lost on reload.","నిల్వ అందుబాటులో లేదు. మార్పులు పోవచ్చు.","ಸಂಗ್ರಹ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಾವಣೆಗಳು ಕಳೆದುಹೋಗಬಹುದು."])}</small>}
     {visits.count>0 && (confirm ? <div>
-      <button onClick={()=>{visits.clear();setConfirm(false);setStatus("");setMatches([]);}}>{t(["Clear all four days","నాలుగు రోజులూ తొలగించు","ನಾಲ್ಕೂ ದಿನಗಳನ್ನು ಅಳಿಸಿ"])}</button>
+      <button onClick={()=>{visits.clear();setConfirm(false);setStatus("");setRanking([]);}}>{t(["Clear all four days","నాలుగు రోజులూ తొలగించు","ನಾಲ್ಕೂ ದಿನಗಳನ್ನು ಅಳಿಸಿ"])}</button>
       <button onClick={()=>setConfirm(false)}>{t(["Cancel","రద్దు","ರದ್ದು"])}</button>
     </div>:<button onClick={()=>setConfirm(true)}>{t(["Clear trip visits","సందర్శనలు తొలగించు","ಭೇಟಿಗಳನ್ನು ಅಳಿಸಿ"])}</button>)}
   </section>;

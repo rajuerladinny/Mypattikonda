@@ -19,3 +19,27 @@ def test_release_identity_and_certificate_rotation():
                                  ([{**row, "relation": []}], package, cert)]:
         with pytest.raises(ValueError):
             verify(rows, name, expected)
+
+
+@pytest.mark.parametrize("version,domain,ok", [
+    (4, "mana-ooru.com: verified", True),
+    (40, "mana-ooru.com: verified", False),
+    (4, "other.mana-ooru.com: verified", False),
+    (4, "mana-ooru.com: legacy_failure", False),
+    (4, "mana-ooru.com: approved", False),
+])
+def test_device_release(monkeypatch, version, domain, ok):
+    import subprocess
+
+    def fake_adb(cmd, **kwargs):
+        assert cmd[:2] == ["adb", "shell"] and cmd[-1] == "com.manaooru.app"
+        output = {("dumpsys", "package"): f"  versionCode={version} minSdk=23",
+                  ("pm", "get-app-links"): f"Domain verification state:\n    {domain}\n"}
+        return subprocess.CompletedProcess(cmd, 0, output[tuple(cmd[2:4])])
+
+    monkeypatch.setattr(subprocess, "run", fake_adb)
+    if ok:
+        checks["check_device"]("com.manaooru.app", 4)
+    else:
+        with pytest.raises(ValueError):
+            checks["check_device"]("com.manaooru.app", 4)

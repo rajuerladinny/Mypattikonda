@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -56,8 +57,25 @@ def verify(rows, package, expected):
         raise ValueError("The Play signing certificate does not match the website")
 
 
+def check_device(package, code):
+    """Read Android 12+ verification state without resetting user preferences."""
+    def shell(*args):
+        result = subprocess.run(["adb", "shell", *args], capture_output=True, text=True, timeout=15)
+        if result.returncode:
+            raise ValueError("Check adb and connect one authorized Android 12+ device")
+        return result.stdout
+
+    installed = shell("dumpsys", "package", package)
+    if not re.search(rf"(?m)^[ \t]*versionCode={code}\b", installed):
+        raise ValueError(f"Install {package} versionCode {code} before testing links")
+    links = shell("pm", "get-app-links", package)
+    if not re.search(rf"(?m)^[ \t]*{re.escape(SITE[8:])}:[ \t]+verified[ \t]*$", links):
+        raise ValueError("Android has not verified mana-ooru.com for the installed app")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--device", action="store_true", help="Check installed version and App Links via adb")
     cli.add_argument("--live", action="store_true")
     cli.add_argument("--previous-code", type=int)
     args = cli.parse_args()
@@ -65,6 +83,9 @@ def main():
     if args.previous_code is not None and code <= args.previous_code:
         raise ValueError("Increase versionCode before uploading a new build")
     print(f"Local app links OK for {package} (versionCode {code})")
+    if args.device:
+        check_device(package, code)
+        print("Installed version and Android domain verification OK")
     if args.live:
         with urllib.request.urlopen(URL, timeout=15) as response:
             if response.url != URL or response.status != 200 or response.headers.get_content_type() != "application/json":
@@ -76,5 +97,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError) as exc:
+    except (subprocess.TimeoutExpired, OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError) as exc:
         sys.exit(f"Android release check failed: {exc}")

@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useLowData } from "../components/lowData";
+import { useEffect, useRef } from "react";
 import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -27,7 +28,7 @@ function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
 function directionsUrl(p: PlaceDetail, origin: Ooru) {
   // Coordinates when known; otherwise let Google Maps find the place by name.
   const dest = p.latitude != null && p.longitude != null ? `${p.latitude},${p.longitude}`
-    : [p.name_en, p.locality, p.travel?.district, "Andhra Pradesh"].filter(Boolean).join(", ");
+    : [p.name_en, p.locality, p.travel?.district, p.travel?.state || origin.state].filter(Boolean).join(", ");
   const q = new URLSearchParams({ api: "1", origin: `${origin.name_en}, ${origin.state}`, destination: dest, travelmode: "driving" });
   return `https://www.google.com/maps/dir/?${q}`;
 }
@@ -52,7 +53,7 @@ export function VisitCard({ place }: { place: Place }) {
         {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
         {place.summary && <p className="small" style={{ margin: "4px 0 0" }}>{place.summary}</p>}
         <OpenBadge status={place.open_status} compact />
-        <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>
+        {place.town_km != null && <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>}
       </div>
     </article>
   );
@@ -72,8 +73,21 @@ export function TripCard({ trip }: { trip: Trip }) {
   );
 }
 
+// Bilingual cards need the local script even when the interface is English.
+function useGuideFont() {
+  const { town } = useOoru();
+  const saving = useLowData();
+  useEffect(() => {
+    if (saving || !town.second_lang) return;
+    if (town.second_lang === "kn") void import("../fonts/kannada.css");
+    else void import("../fonts/telugu.css");
+  }, [saving, town.second_lang]);
+}
+
 export function Visit() {
-  const { t } = useLang();
+  useGuideFont();
+  const { town } = useOoru();
+  const { t, pick } = useLang();
   useTitle(t("visit.title"));
   const places = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
   const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
@@ -81,7 +95,11 @@ export function Visit() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.visit")}</nav>
       <h1>{t("visit.title")}</h1>
-      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{t("visit.intro")}</p>
+      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{town.slug === "hyderabad"
+        ? <Link to="/journey/hyderabad">{pick("Plan four days in Hyderabad →", "హైదరాబాద్‌లో నాలుగు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
+        : town.slug === "visakhapatnam"
+          ? pick("Explore the coast, parks and museums of Visakhapatnam.", "విశాఖపట్నంలోని సముద్ర తీరం, పార్కులు, మ్యూజియాలు చూడండి.")
+          : t("visit.intro")}</p>
       {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
       <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>
         {places.data?.items.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}
@@ -99,6 +117,7 @@ export function Visit() {
 }
 
 export function VisitPlace() {
+  useGuideFont();
   const readRef = useRef<HTMLDivElement>(null);
   const { slug } = useParams();
   const { t, pick, lang } = useLang();

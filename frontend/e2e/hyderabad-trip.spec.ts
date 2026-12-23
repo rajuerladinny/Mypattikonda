@@ -107,6 +107,13 @@ test("nearby visits need confirmation, persist privately and reset by trip",asyn
   await panel.screenshot({path:"search-previews/Hyderabad-nearby.png",scale:"css",animations:"disabled"});
   await panel.locator(".hyd-match").first().click();
   await expect(panel).toContainText("1/5");
+  const next=panel.locator(".hyd-next");
+  await expect(next).toContainText("Mecca Masjid");
+  await expect(next).toContainText("0.2 km straight-line");
+  const link=new URL((await next.locator("a").getAttribute("href"))!);
+  expect(link.searchParams.has("origin")).toBe(false);
+  expect(link.searchParams.get("destination")).toContain("Mecca Masjid");
+  await panel.screenshot({path:"search-previews/Hyderabad-next.png",scale:"css",animations:"disabled"});
   await expect(share).toHaveAttribute("href",before!);
   expect(await page.evaluate(()=>localStorage.getItem("mana:hyd:visits:v1:undated"))).toBe('["Charminar"]');
   await page.reload();
@@ -173,4 +180,35 @@ test("daily draft uses the town card date and published information",async({page
   await expect(draft).toContainText("Water works · East");
   await expect(draft).toContainText("2027-01-10");
   await expect(draft).toContainText("/today");
+});
+
+test("Friday skips the closed palace in plan order without checking location",async({page})=>{
+  await page.goto("/journey/hyderabad?day=4&start=2027-01-05&lang=en");
+  const next=page.locator(".hyd-next");
+  await expect(next).toContainText("Charminar");
+  const mark=page.locator(".hyd-mark");
+  for(const i of [0,1]) await mark.nth(i).click();
+  await expect(next).toContainText("Laad Bazaar");
+  for(const i of [3,4]) await mark.nth(i).click();
+  await expect(next).toContainText("closed on Friday");
+  await expect(next.locator("a")).toHaveCount(0);
+  await mark.nth(2).click();
+  await expect(next).toContainText("All stops visited");
+});
+
+test("draft city guides include sightseeing and local directions",async({page})=>{
+  await page.goto("/hyderabad/visit?lang=en");
+  await expect(page.locator('a[href="/hyderabad/journey/hyderabad"]').first()).toBeVisible();
+  await expect(page.locator(".visit-card").filter({hasText:"NTR Gardens"})).toBeVisible();
+  await page.locator('.visit-card a[href="/hyderabad/visit/charminar"]').click();
+  const url=page.locator('a.btn[href^="https://www.google.com/maps/dir/"]').first();
+  await expect(url).toHaveAttribute("href",/destination=.*Telangana/);
+  await page.goto("/visakhapatnam/visit?lang=en");
+  await expect(page.locator(".visit-card").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
+  await expect(page.locator(".visit-card").filter({hasText:"Charminar"})).toHaveCount(0);
+  await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await expect.poll(()=>page.evaluate(async()=>
+    (await document.fonts.load('16px "Noto Sans Telugu Variable"', "కైలాసగిరి")).length
+  )).toBeGreaterThan(0);
+  await page.screenshot({path:"search-previews/Vizag-guide.png",scale:"css",animations:"disabled"});
 });

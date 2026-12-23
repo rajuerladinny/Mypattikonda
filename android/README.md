@@ -55,3 +55,9 @@ Run these on a real phone with the Play-signed build before a release. They can'
 | "Show a test alert" on the Alerts page | A notification appears. If not, the phone itself is blocking the browser's notifications. |
 
 Alerts come from the browser that shows the app (usually Chrome), so its notification permission counts, not the app's own.
+
+### Verify a test phone
+
+Install the current internal-track build on one authorized Android 12+ device. After Android has checked the domain, run `python android/check_release.py --device` from the repository root with adb on PATH. This reads the installed version code and [Android domain status](https://developer.android.com/training/app-links/verify-applinks). It does not change defaults. Combine with `--live` to also compare the website with the Play certificate.
+
+Tap https://mana-ooru.com/journey/hyderabad?day=4&lang=te from a message. Confirm the app opens day four in Telugu, then try a second link for day two. Check the user's supported-link settings if the browser opens. Confirm location denial still allows manual visits.
