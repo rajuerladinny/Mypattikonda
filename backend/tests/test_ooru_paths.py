@@ -3,11 +3,11 @@
 import re
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import delete, update
 
 from app import locations, push
 from app import services as svc
-from app.models import Location
+from app.models import Location, SiteSetting
 from tests.sitemaps import whole_sitemap
 
 INDEX = ('<!doctype html><html lang="en"><head><meta name="description" content="x" /><title>x</title></head>'
@@ -98,6 +98,9 @@ def test_whatsapp_bot_answers_for_the_town_named_first(db):
     assert "STD code 08554." in whatsapp.reply_for(db, "anantapur pin code")
     assert "STD code 0866." in whatsapp.reply_for(db, "vijayawada pin code")
     assert "STD code 0891." in whatsapp.reply_for(db, "visakhapatnam pin code")
+    assert "STD code 040." in whatsapp.reply_for(db, "hyderabad pin code")
+    db.execute(delete(SiteSetting).where(SiteSetting.key == "town_facts@hyderabad"))  # as in a town just added
+    db.commit()
     assert "hasn't been added" in whatsapp.reply_for(db, "hyderabad pin code")
     assert "Adoni weather" in whatsapp.reply_for(db, "adoni weather") or "/adoni/weather" in whatsapp.reply_for(db, "adoni weather")
     assert "Mana Ooru bot" in whatsapp.reply_for(db, "hello")
