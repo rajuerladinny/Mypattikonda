@@ -41,8 +41,9 @@
 .city-km button[aria-pressed=true] { background: #146145; color: #fff; }
 .city-km button:focus-visible { outline: 2px solid var(--leaf); outline-offset: 1px; }
 .city-cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
-@media (max-width: 640px) { /* the Shops page: one row to swipe, so the first shop shows sooner */
+@media (max-width: 640px) { /* home and Shops pages: one row to swipe, as in Bengaluru, so the first shop shows sooner */
   .city-cats.one-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px; }
+  .city-cats.one-row::-webkit-scrollbar { display: none; }
   .city-cats.one-row button { flex: none; }
 }
 .city-cats button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 6px; border: 1.5px solid #cfe5d9;

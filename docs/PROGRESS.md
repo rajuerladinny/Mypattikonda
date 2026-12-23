@@ -49,6 +49,11 @@
 - Two names joined by ";" on the map now show the first one, in every town. A long district name no longer breaks in two on "at a glance".
 - Tests: `test_town_visakhapatnam.py`, `test_city_refresh.py`, `test_town_tidy.py`.
 
+## Categories in one row in every town · 23 December 2026
+
+- On phones, the "Around you" categories on the home page of the towns and cities outside Bengaluru wrapped over many lines. They are now one row to swipe, as in Bengaluru and on the Shops page. Computers keep the wrapped rows.
+- Test: `hyderabad.spec.ts`.
+
 ## Vijayawada made ready to publish · 23 December 2026
 
 - M23, part 1. Released (#355). The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
