@@ -202,7 +202,7 @@ test("draft city guides include sightseeing and local directions",async({page})=
   await expect(page.locator(".visit-card").filter({hasText:"NTR Gardens"})).toBeVisible();
   await page.locator('.visit-card a[href="/hyderabad/visit/charminar"]').click();
   const url=page.locator('a.btn[href^="https://www.google.com/maps/dir/"]').first();
-  await expect(url).toHaveAttribute("href",/destination=.*Telangana/);
+  await expect(url).toHaveAttribute("href",/destination=17\.36\d*%2C78\.47/); // Charminar's own map position
   await page.goto("/visakhapatnam/visit?lang=en");
   await expect(page.locator(".visit-card").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
   await expect(page.locator(".visit-card").filter({hasText:"Charminar"})).toHaveCount(0);
