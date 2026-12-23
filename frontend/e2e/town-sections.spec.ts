@@ -24,9 +24,12 @@ test("Doctors: hospitals and clinics by type, then pharmacies, with no claim abo
 });
 
 test("Education: schools, colleges and tuition, each in its own list", async ({ page }) => {
+  // A slow line: until it is known what the map has, no heading shows that would then disappear.
+  await page.route("**/api/nearby/summary*", async (r) => { await new Promise((done) => setTimeout(done, 1500)); await r.continue(); });
   await page.goto("/gooty/education?lang=en");
   const section = page.getByTestId("town-places");
-  await expect(section.getByRole("heading", { name: "Schools" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Schools", exact: true })).toBeVisible();
+  expect(await section.locator("#c-tuition-preschools").count()).toBe(0);
   await expect(section.locator("section:has(#c-schools) [data-place]")).toHaveCount(6);
   await expect(section.locator("section:has(#c-colleges) [data-place]").first()).toBeVisible();
   await expect(section.locator("#c-tuition-preschools")).toHaveCount(0); // none on Gooty's map: no empty list
