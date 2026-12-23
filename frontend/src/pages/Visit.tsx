@@ -1,3 +1,4 @@
+import { CityDayPlan } from "./CityDayPlan";
 import { useLowData } from "../components/lowData";
 import { useEffect, useRef } from "react";
 import { ReadAloud } from "../components/ReadAloud";
@@ -100,6 +101,8 @@ export function Visit() {
         : town.slug === "visakhapatnam"
           ? pick("Explore the coast, parks and museums of Visakhapatnam.", "విశాఖపట్నంలోని సముద్ర తీరం, పార్కులు, మ్యూజియాలు చూడండి.")
           : t("visit.intro")}</p>
+      {places.data?.items.length && ["hyderabad", "visakhapatnam", "vijayawada"].includes(town.slug)
+        ? <CityDayPlan key={town.slug} places={places.data.items} /> : null}
       {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
       <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>
         {places.data?.items.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}
