@@ -125,6 +125,14 @@
   "ovt-03999f1f-31f8-4805-86cd-": "Cinema izm: not a cinema hall",
   "ovt-9e063df6-21c6-4dc5-a88f-": "Peddakodepaka Branch Post Office: in another district",
   "ovt-a6e920d8-ed74-4e47-9023-": "Amphi Theatre Shilparamam: an open-air stage",
-  "ovt-b4cef5b6-663a-41d7-845e-": "Times of India Post: not a post office"
+  "ovt-b4cef5b6-663a-41d7-845e-": "Times of India Post: not a post office",
+  "osm-node-7244243968": "CA: not a clear name",
+  "osm-node-12565833060": "Shah Ali Banda Metro Station: on the Old City line, still being built",
+  "osm-node-10277927484": "uni: not a clear name",
+  "osm-node-10277927480": "hs: not a clear name",
+  "osm-node-6996936977": "DMt: not a clear name",
+  "osm-way-747860999": "A-B: not a clear name",
+  "osm-node-10277927479": "ani: not a clear name",
+  "osm-node-10959111316": "GG: not a clear name"
  }
 }

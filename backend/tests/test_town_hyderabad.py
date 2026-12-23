@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app import locations, town_data, town_hyderabad, town_landmarks
-from app.models import EssentialNumber
+from app.models import EssentialNumber, Place
 
 CITY = Path(__file__).resolve().parents[2] / "data" / "places" / "city"
 HYD = {"X-Location": "hyderabad"}
@@ -43,6 +43,14 @@ def test_banks(client, db):
 
 def test_places_to_visit(client, db):
     town_landmarks.seed(db)
+    with locations.using("hyderabad"):  # one added before it had a map position gets it; an editor's own stays
+        first, second = (db.scalar(select(Place).where(Place.slug == s)) for s in ("charminar", "golconda-fort"))
+        first.latitude = first.longitude = None
+        second.latitude, second.longitude = 17.39, 78.41
+        db.commit()
+        town_landmarks.seed(db)
+        db.refresh(first), db.refresh(second)
+        assert (first.latitude, first.longitude) == (17.36159, 78.47468) and second.latitude == 17.39
     there = {p["slug"] for p in client.get("/api/places?group=visit&limit=60", headers=HYD).json()["items"]}
     assert {"charminar", "hussain-sagar-lake", "golconda-fort", "qutub-shahi-tombs", "paigah-tombs"} <= there
 

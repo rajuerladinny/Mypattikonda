@@ -193,8 +193,10 @@ def nearest_locality(lat: float, lon: float, locs: list[dict], grid: dict) -> st
     return best
 
 
-def placed(rows: list[dict], locs: list[dict], city: str) -> list[dict]:
-    """The rows as the file's places, each with its area: its street, else the nearest locality, else the city."""
+def placed(rows: list[dict], locs: list[dict], city: str, listed_only: bool = False) -> list[dict]:
+    """The rows as the file's places, each with its area: its street, else the nearest locality, else the city.
+    ``listed_only``: the street counts only when it is an area's name (in Hyderabad most are roads, halls or addresses)."""
+    names = {loc["name"].casefold() for loc in locs}
     grid: dict = defaultdict(list)
     for loc in locs:
         grid[(int(loc["lat"] / 0.03), int(loc["lon"] / 0.03))].append(loc)
@@ -204,6 +206,8 @@ def placed(rows: list[dict], locs: list[dict], city: str) -> list[dict]:
         p.pop("confidence", None)
         p.pop("sources", None)
         street = "" if WHOLE_ADDRESS.search(r["locality"] or "") else r["locality"]
+        if listed_only and street.casefold() not in names:
+            street = ""
         p["area"] = street or nearest_locality(r["lat"], r["lon"], locs, grid) or city
         out.append(p)
     return out
@@ -238,7 +242,7 @@ def main() -> None:
     print(f"merged: {len(merged)}; kept {len(good)} ({sum(len(r['src']) > 1 for r in good)} in both sources)")
     if a.town in town_tidy.TOWNS:
         good += town_civic.rows(elements, a.overture, anchor, radius_m, a.town)
-    places = placed(good, locs, a.name)
+    places = placed(good, locs, a.name, a.town in town_tidy.CITIES)
     places.sort(key=lambda p: (p["band"], p["category"], p["name"]))
     listed = {r["name"].casefold(): r["name"] for r in picker(locs, anchor, radius_m)}
     for p in places:  # "Rtc Colony" on the map in one place, "RTC Colony" in another: one name

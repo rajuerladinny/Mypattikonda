@@ -45,7 +45,7 @@ VAGUE = re.compile(r"(temple|church|masjid|mosque|shop|(general|kirana|medical|t
                    r"abandoned building|park|ground|playground|bank|atm|salon|super ?market|apartments?|bus stop|\w)", re.I)
 # Banks merged into others between 2015 and 2020; the map still shows some old signs.
 GONE_BANK = re.compile(r"^(andhra|syndicate|corporation|allahabad|vijaya|dena|ing vysya|lakshmi vilas) bank\b|^oriental bank of commerce|"
-                       r"^united bank of india|^centurion bank|^state bank of (hyderabad|mysore|travancore)", re.I)
+                       r"^united bank of india|^centurion bank|^(sbh|lvb|ing)( atm)?$|^state bank of (hyderabad|mysore|travancore)", re.I)
 
 # One exact spot (about a metre) shared by this many places of this many kinds is an area's centre, not where they are.
 SPOT_MANY, SPOT_KINDS = 6, 4
