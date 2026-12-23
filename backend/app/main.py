@@ -2,19 +2,21 @@ import asyncio
 import logging
 import re
 from contextlib import asynccontextmanager
+from time import monotonic
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from starlette.datastructures import Headers
+from starlette.datastructures import Headers, MutableHeaders
 
 from .config import get_settings
 from .locations import LocationMiddleware
 from .security import content_security_policy
 from .body_limit import BodyLimit
 from .busy import BusyGate
+from .crowd import OneLine, SharedAnswers
 from .runtime_health import ApiTiming, monitor
 from . import audit  # noqa: F401  (registers the activity-log hook)
 from . import mandi, news
@@ -57,6 +59,33 @@ if settings.sentry_dsn:
 if settings.environment == "production" and settings.secret_key == "dev-only-secret-change-me":
     raise RuntimeError("Set SECRET_KEY to a long random value before running in production.")
 
+WARM_S = 25  # visitors wait for a new server no longer than this
+_warm_until = 0.0
+
+
+async def _warm_home_pages():
+    """Opens each live town's home page once. The first page after a start takes seconds on the small server, so a new one
+    says "not ready" (see health) until this is done, and the old one goes on serving meanwhile."""
+    global _warm_until
+    import httpx
+
+    from . import locations
+    try:
+        await asyncio.to_thread(locations.refresh)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://warm-up") as me:
+            for town in locations.published():
+                await me.get("/" if town.slug == locations.DEFAULT_SLUG else f"/{town.slug}/")
+    except Exception:  # noqa: BLE001  (the first visitors wait a little longer instead)
+        logging.getLogger("uvicorn.error").exception("Home pages could not be prepared at start-up")
+    finally:
+        _warm_until = 0.0
+
+
+async def _warm():
+    await _warm_home_pages()
+    await _warm_area_pages()
+
+
 async def _warm_area_pages():
     from . import area_places
     from .db import SessionLocal
@@ -73,7 +102,10 @@ async def _warm_area_pages():
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    tasks = [asyncio.create_task(_warm_area_pages())]
+    global _warm_until
+    if settings.environment == "production" and settings.frontend_dist:
+        _warm_until = monotonic() + WARM_S
+    tasks = [asyncio.create_task(_warm() if settings.frontend_dist else _warm_area_pages())]
     from . import retention
     from . import health_history
     tasks.append(asyncio.create_task(health_history.loop()))
@@ -107,7 +139,11 @@ app = FastAPI(title="Mana Ooru API", version="0.1.0", lifespan=lifespan,
 # and server-rendered pages shrink 70-85%, which matters on rural mobile data); CORS wraps both so even an
 # "unknown town" error carries the CORS headers the browser needs to read it.
 app.add_middleware(BodyLimit, max_mb=settings.max_body_mb)
-app.add_middleware(BusyGate)  # inside LocationMiddleware, so it sees addresses without the town
+# These see addresses without the town. A shared answer needs no place in either line, and a heavy page waits for its turn
+# among the heavy ones before it joins the general line.
+app.add_middleware(OneLine)
+app.add_middleware(BusyGate)
+app.add_middleware(SharedAnswers)
 app.add_middleware(LocationMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(
@@ -121,33 +157,56 @@ _FINGERPRINTED = re.compile(r"^/assets/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?|
 _CSP = content_security_policy(https=settings.site_url.startswith("https://"))
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
-    path = request.url.path
-    page_data.written(request.method, path)
-    if _FINGERPRINTED.match(path) and response.status_code == 200:
+class SecurityHeaders:
+    """Pure ASGI: BaseHTTPMiddleware started extra tasks for every request, a cost that shows when many visitors come at once."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope["path"]
+
+        async def with_headers(message):
+            if message["type"] == "http.response.start":
+                page_data.written(scope["method"], path)
+                _security_headers(MutableHeaders(scope=message), path, message["status"])
+            await send(message)
+
+        await self.app(scope, receive, with_headers)
+
+
+def _security_headers(headers: MutableHeaders, path: str, status: int) -> None:
+    kind = headers.get("content-type", "")
+    if _FINGERPRINTED.match(path) and status == 200:
         # Vite names build files by their content hash, so a name never changes meaning: cache for a year.
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif path.startswith("/api/"):
         if path.startswith("/api/admin") or path.startswith("/api/owner") or path.startswith("/api/push"):
-            response.headers.setdefault("Cache-Control", "no-store")
+            headers.setdefault("Cache-Control", "no-store")
         # Search engines may read the data the pages load (so they see the page as people do), but the
         # data itself should never show up in search results. Pictures (share cards, photos) stay indexable.
-        if "json" in response.headers.get("content-type", ""):
-            response.headers.setdefault("X-Robots-Tag", "noindex")
-    elif "text/html" in response.headers.get("content-type", ""):
-        response.headers.setdefault("Content-Security-Policy", _CSP)
-    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
-    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self), payment=(), usb=()")
-    if settings.environment == "production":
-        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    return response
+        if "json" in kind:
+            headers.setdefault("X-Robots-Tag", "noindex")
+    elif "text/html" in kind:
+        headers.setdefault("Content-Security-Policy", _CSP)
+    for name, value in _EVERY_ANSWER:
+        headers.setdefault(name, value)
 
+
+_EVERY_ANSWER = [
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+    ("X-Permitted-Cross-Domain-Policies", "none"),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "strict-origin-when-cross-origin"),
+    ("X-Frame-Options", "DENY"),
+    ("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self), payment=(), usb=()"),
+]
+if settings.environment == "production":
+    _EVERY_ANSWER.append(("Strict-Transport-Security", "max-age=31536000; includeSubDomains"))
+
+app.add_middleware(SecurityHeaders)
 
 app.include_router(send_timings_routes.router)
 app.include_router(autofill_routes.router)  # before public: /api/buses/tips is not a route slug
@@ -212,7 +271,9 @@ app.mount(settings.media_url, StaticFiles(directory=settings.media_root), name="
 
 @app.get("/api/health")
 def health():
-    """For uptime monitors: 200 only when the database answers too."""
+    """For uptime monitors: 200 only when the database answers too. A new server also prepares its first pages first."""
+    if monotonic() < _warm_until:
+        return JSONResponse({"ok": False, "starting": True}, status_code=503)
     from sqlalchemy import text
 
     from .db import SessionLocal

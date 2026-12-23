@@ -14,11 +14,14 @@ from app.auth import hash_password  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import AdminUser  # noqa: E402
-from app import ratelimit  # noqa: E402
+from app import crowd, ratelimit  # noqa: E402
 from app.audit import current_editor_id  # noqa: E402
 from app.seed import seed  # noqa: E402
 from app import locations  # noqa: E402
 from app.db import current_location  # noqa: E402
+
+
+crowd.KEEP_S = 0  # tests change the database directly, so no answer is kept between questions (test_crowd.py turns it on)
 
 
 @pytest.fixture(scope="session", autouse=True)
