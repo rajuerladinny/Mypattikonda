@@ -6,6 +6,7 @@ import { request } from "../../api";
 import "./pilot.css";
 import { auth } from "./Admin";
 import { Claims } from "./OwnerClaims";
+import { OwnerProgress } from "./OwnerProgress";
 import { OsmStarter } from "./BulkImport";
 import { ooruSlug } from "../../ooru";
 import { FieldLeads, SurveyStreets } from "./PilotField";
@@ -22,7 +23,7 @@ interface Coverage {
 }
 
 export function PilotAdmin() {
-  if (ooruSlug() !== "bengaluru") return <><h2>{ta("Owners claiming a listing")}</h2><Claims /></>;
+  if (ooruSlug() !== "bengaluru") return <><OwnerProgress /><h2>{ta("Owners claiming a listing")}</h2><Claims /></>;
   return <PilotWorkspace />;
 }
 
@@ -63,7 +64,7 @@ function PilotWorkspace() {
         {label}
       </button>)}
     </div>
-    {[<FieldLeads/>, <SurveyStreets/>, <PositionsAdmin/>, <PilotCoverage/>, <Claims/>, <><OsmStarter pilot />
+    {[<FieldLeads/>, <SurveyStreets/>, <PositionsAdmin/>, <PilotCoverage/>, <><OwnerProgress/><h2>{ta("Owners claiming a listing")}</h2><Claims/></>, <><OsmStarter pilot />
       <p className="small muted">{ta("Imported places start as drafts and don't count above until someone checks them: residents answer \"Is it there?\" on the Help check page, or an editor checks and publishes them in Listings.")}</p></>,
       <PilotGuide/>
     ].map((panel,i)=><section key={i} aria-label={labels[i]} hidden={view!==i} id={`pilot-view-${i}`}>{panel}</section>)}

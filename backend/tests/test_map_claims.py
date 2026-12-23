@@ -278,3 +278,63 @@ def test_nothing_told_or_refused_stays_off_the_site(client, editor, db):
     client.post("/api/map-places/osm-c3/claim", json=BODY, headers=ADONI)
     r = client.post(f"/api/admin/claims/{_claim_id(client, editor)}", json={"approve": True}, headers={**editor, **ADONI}).json()
     assert r["live"] is False and client.get("/api/map-places/osm-c3", headers=ADONI).json()["slug"] is None
+
+
+def _owned(client, editor, db, ref, **told) -> tuple[dict, str]:
+    spot(db, ref)
+    client.post(f"/api/map-places/{ref}/claim", json=BODY, headers=ADONI)
+    r = client.post(f"/api/admin/claims/{_claim_id(client, editor)}", json={"approve": True, **told}, headers={**editor, **ADONI}).json()
+    owner = {**ADONI, "X-Owner-Key": r["owner_url"].split("#", 1)[1]}
+    return owner, client.get("/api/owner/me", headers=owner).json()["slug"]
+
+
+def test_owner_picks_hours_by_buttons(client, editor, db):
+    owner, slug = _owned(client, editor, db, "osm-h1")
+    send = lambda spec: client.post("/api/owner/me", json={"phone": "98450 12345", "opening_hours": spec}, headers=owner)  # noqa: E731
+    assert send("Mon,Tue 09:00-13:00, 12:00-20:00").status_code == 422  # two openings at once
+    assert send("Mon 18:00-02:00; Tue 01:00-05:00").status_code == 422 and send("soon").status_code == 422
+    assert send("Mon,Tue,Wed,Thu,Fri,Sat 09:00-13:00, 16:00-20:30; Sun 10:00-14:00").status_code == 200
+    [u] = [x for x in client.get("/api/admin/owner-updates", headers={**editor, **ADONI}).json() if x["slug"] == slug]
+    rows = [{"label": "Mon-Sat", "value": "09:00-13:00, 16:00-20:30"}, {"label": "Sun", "value": "10:00-14:00"}]
+    assert u["pending"]["hours"] == rows and u["goes_live"]
+    assert client.post(f"/api/admin/owner-updates/{slug}", json={"approve": True}, headers={**editor, **ADONI}).json()["status"] == "published"
+    page = client.get(f"/api/places/{slug}", headers=ADONI).json()
+    assert page["hours"] == rows and page["open_status"] is not None
+    assert send("Mon,Tue,Wed,Thu,Fri,Sat 09:00-13:00, 16:00-20:30; Sun 10:00-14:00").status_code == 422  # nothing new
+    assert client.post("/api/owner/me", json={"hours": []}, headers=owner).status_code == 200  # takes the hours away
+    client.post(f"/api/admin/owner-updates/{slug}", json={"approve": True}, headers={**editor, **ADONI})
+    assert client.get(f"/api/places/{slug}", headers=ADONI).json()["hours"] == []
+
+
+def test_progress_says_what_to_do_next(client, editor, db):
+    look = lambda: client.get("/api/admin/owner-progress", headers={**editor, **ADONI}).json()  # noqa: E731
+    before = look()["totals"]
+    spot(db, "osm-p1")
+    client.post("/api/map-places/osm-p1/claim", json=BODY, headers=ADONI)
+    [row] = [s for s in look()["shops"] if s["next"] == "call"]
+    assert row["slug"] is None and not row["live"] and "12345" not in str(look())
+    r = client.post(f"/api/admin/claims/{_claim_id(client, editor)}", json={"approve": True}, headers={**editor, **ADONI}).json()
+    owner = {**ADONI, "X-Owner-Key": r["owner_url"].split("#", 1)[1]}
+    slug = client.get("/api/owner/me", headers=owner).json()["slug"]
+    mine = lambda: next(s for s in look()["shops"] if s["slug"] == slug)  # noqa: E731
+    assert mine()["next"] == "details"
+    client.post("/api/owner/me", json={"phone": "98450 12345", "opening_hours": "Daily 09:00-21:00"}, headers=owner)
+    assert mine()["next"] == "check"
+    client.post(f"/api/admin/owner-updates/{slug}", json={"approve": True}, headers={**editor, **ADONI})
+    assert mine()["next"] == "missing" and mine()["missing"] == ["photo"] and mine()["live"]
+    with locations.using("adoni"):
+        p = db.scalar(select(Place).where(Place.slug == slug))
+        db.add(Photo(place_id=p.id, kind="storefront", storage_key="t/p1", variants=[], width=10, height=10, alt_text="x", credit="x", status="published", permission_recorded=True))
+        db.commit()
+    assert mine()["next"] == "enquiries" and client.get("/api/owner/tools", headers=owner).json()["enquiries"]["asked"] is False
+    client.put("/api/owner/enquiries", json={"on": False}, headers=owner)
+    assert mine()["next"] == "done" and client.get("/api/owner/tools", headers=owner).json()["enquiries"]["asked"] is True
+    client.put("/api/owner/enquiries", json={"on": True}, headers=owner)
+    assert mine()["next"] == "alerts"
+    assert client.post(f"/api/places/{slug}/enquiry", json={"name": "Customer", "phone": "9845012399", "message": "Rice?"}, headers=ADONI).status_code == 201
+    [e] = client.get("/api/owner/enquiries", headers=owner).json()["enquiries"]
+    assert client.delete(f"/api/owner/enquiries/{e['id']}", headers=owner).status_code == 204
+    client.put("/api/owner/price-answer", json={"rupees": 199}, headers=owner)
+    after = look()
+    assert mine()["first_enquiry_on"] and "199" not in str(mine())
+    assert [after["totals"][k] - before[k] for k in ("asked", "live", "enquiry", "price")] == [1, 1, 1, 1]

@@ -24,7 +24,7 @@ from ..auth import require_editor
 from .. import locations, map_claims
 from .. import services as svc
 from ..db import get_db
-from ..hours import display_rows
+from ..hours import display_rows, overlapping, parse_spec, to_spec
 from ..models import Photo, Place
 from ..ratelimit import limit
 from ..security import key_hash, new_key
@@ -36,7 +36,7 @@ editor = Depends(require_editor)
 UPI_RE = re.compile(r"^[a-zA-Z0-9.\-_]{2,100}@[a-zA-Z][a-zA-Z0-9]{1,63}$")
 PHONE_RE = re.compile(r"^[0-9+\- ]{6,20}$")
 MAX_PHOTOS = 5
-OWNER_PHOTO = "Sent by the owner from their private page, who confirmed they may share it."
+OWNER_PHOTO = map_claims.OWNER_PHOTO
 FIELDS = ("phone", "whatsapp", "summary", "description", "hours", "upi_id")
 
 
@@ -57,6 +57,7 @@ class OwnerChanges(BaseModel):
     summary: str | None = Field(default=None, max_length=300)
     description: str | None = Field(default=None, max_length=4000)
     hours: list[HoursRow] | None = Field(default=None, max_length=10)
+    opening_hours: str | None = Field(default=None, max_length=600)  # days and times chosen by buttons; used instead of ``hours``
     upi_id: str | None = Field(default=None, max_length=120)
     note: str | None = Field(default=None, max_length=500)  # message to the editors
 
@@ -66,6 +67,13 @@ class OwnerChanges(BaseModel):
         if v and not PHONE_RE.match(v.strip()):
             raise ValueError("Enter a phone number with digits only.")
         return v.strip() if v else v
+
+    @field_validator("opening_hours")
+    @classmethod
+    def _opening(cls, v):
+        if overlapping(parse_spec(v)):
+            raise ValueError("Two of the times are for the same hours of the same day. Check the days and times.")
+        return v
 
     @field_validator("upi_id")
     @classmethod
@@ -93,7 +101,7 @@ def _current(p: Place) -> dict:
 def owner_me(x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
     p = _place_for_key(db, x_owner_key)
     return {"slug": p.slug, "name_en": p.name_en, "name_te": p.name_te, "status": p.status, "current": _current(p),
-            "pending": p.owner_pending or {}, "pending_at": p.owner_pending_at,
+            "opening_hours": p.opening_hours or [], "pending": p.owner_pending or {}, "pending_at": p.owner_pending_at,
             "photos": [_photo_out(ph) for ph in p.photos if ph.status != "archived"], "max_photos": MAX_PHOTOS}
 
 
@@ -138,9 +146,12 @@ def owner_save(data: OwnerChanges, x_owner_key: str | None = Header(default=None
     p = _place_for_key(db, x_owner_key)
     cur = _current(p)
     changes = {}
+    rules = parse_spec(data.opening_hours)
+    if rules and (p.status == "draft" or p.hours or to_spec(rules) != to_spec(p.opening_hours or [])):
+        changes.update(hours=display_rows(rules), opening_hours=rules)  # the rows are what the editor and the owner read
     for f in FIELDS:
         v = getattr(data, f)
-        if v is None:
+        if v is None or (rules and f == "hours"):
             continue
         v = [r.model_dump() for r in v] if f == "hours" else v
         if v != cur[f] or (v and p.status == "draft"):  # a hidden page goes live once its details are looked at, old or new
@@ -232,7 +243,9 @@ def decide_owner_update(slug: str, data: Decision, db: Session = Depends(get_db)
             if f in FIELDS and (data.fields is None or f in data.fields):
                 setattr(p, f, v or None if f != "hours" else v)
                 applied.append(f)
-                if f == "hours":  # the owner's own words replace the times an editor typed, also behind "open now"
+                if f == "hours" and (rules := p.owner_pending.get("opening_hours")):
+                    p.opening_hours, p.hours = rules, []
+                elif f == "hours":  # the owner's own words replace the times an editor typed, also behind "open now"
                     p.opening_hours = []
     seen = [ph for ph in _sent(p) if data.photos is None or ph.id in data.photos]
     if data.approve:

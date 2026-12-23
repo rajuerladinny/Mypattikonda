@@ -43,7 +43,12 @@ test("From the claim to a live page: nothing shows until an editor has checked i
     await expect(page.getByText("Published profile")).toHaveCount(0);
     await steps.getByRole("link", { name: "Opening hours" }).click();
     await expect(page.locator("#o-hours")).toBeFocused();
-    await page.locator("#o-hours").fill("Every day: 8 am to 9 pm");
+    const typed = page.getByRole("button", { name: "Change the hours" }); // hours in plain words, left by an earlier run on this database
+    if (await typed.isVisible()) await typed.click();
+    await page.locator("#o-opens-0").fill("08:00");
+    await page.locator("#o-closes-0").fill("07:00");
+    await expect(page.getByText("so this means after midnight")).toBeVisible();
+    await page.locator("#o-closes-0").fill("21:00");
     await page.getByRole("button", { name: "Send", exact: true }).click();
     await expect(steps).toContainText("We are checking your details");
     const photos = page.getByTestId("owner-photos");
@@ -95,8 +100,32 @@ test("The editor writes down the owner's answers on the call: the page is live a
     await page.goto(link.pathname + "?lang=en" + link.hash);
     await expect(page.getByText("Published profile")).toBeVisible();
     await expect(page.getByTestId("owner-not-live")).toHaveCount(0);
-    await expect(page.locator("#o-hours")).toHaveValue("Mon-Sat: 09:00-21:00");
+    await expect(page.locator("#o-opens-0")).toHaveValue("09:00");
+    await expect(page.locator("#o-hours").getByRole("button", { name: "Sun" })).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("owner-plan")).toBeVisible();
+    // Asked once whether they want enquiries; a yes works at once and leads to the phone alert.
+    const ask = page.getByTestId("enquiry-ask");
+    await ask.getByRole("button", { name: "Yes, take enquiries" }).click();
+    await expect(ask).toContainText("Customers can now send enquiries");
+    await expect(ask.getByRole("button", { name: /Tell this phone/ })).toBeVisible();
+    // A lunch break and a different Sunday, by buttons.
+    await page.locator("#o-closes-0").fill("13:00");
+    await page.locator("#o-opens2-0").fill("16:00");
+    await page.locator("#o-closes2-0").fill("20:30");
+    await page.getByRole("button", { name: /Different times on some days/ }).click();
+    await page.locator("#o-opens-1").fill("10:00");
+    await page.locator("#o-closes-1").fill("14:00");
+    await page.getByRole("button", { name: "Send changes" }).click();
+    await expect(page.getByText("Sent! An editor will check")).toBeVisible();
+    await page.reload(); // what was sent is still in the form, and the question is not asked again
+    await expect(page.locator("#o-opens-1")).toHaveValue("10:00");
+    await expect(page.getByTestId("owner-enquiries")).toBeVisible();
+    await expect(page.getByTestId("enquiry-ask")).toHaveCount(0);
+    await page.goto("/guntakal/admin?tab=Pilot&lang=en");
+    const row = page.getByTestId("owner-progress").getByRole("listitem").filter({ hasText: shop.name });
+    await expect(row).toContainText("Look at what they sent");
+    await expect(row).toContainText("takes enquiries");
+    expect((await request.post(`/api/admin/owner-updates/${slug}`, { headers: editor, data: { approve: true } })).ok()).toBeTruthy();
     await page.goto(`/guntakal/places/${slug}?lang=en`);
     await expect(page.locator("main").getByText(/Mon.Sat/)).toBeVisible();
     w.check();

@@ -48,7 +48,7 @@ export function OwnerLinkBox({ link }: { link: MadeLink }) {
 
 /** What the owner said on the call. Anything left empty can be added later from the owner's own page. */
 function Approve({ c, onMade, onClose }: { c: Claim; onMade: (l: MadeLink) => void; onClose: () => void }) {
-  const act = useAct([["admin-claims"], ["admin-pilot"], ["admin-today"], ["admin-places"], ["places"], ["place"], ["map-place"]]);
+  const act = useAct([["admin-claims"], ["admin-owner-progress"], ["admin-pilot"], ["admin-today"], ["admin-places"], ["places"], ["place"], ["map-place"]]);
   const [phone, setPhone] = useState("");
   const [opens, setOpens] = useState("");
   const [closes, setCloses] = useState("");
@@ -89,7 +89,7 @@ export function Claims() {
   const [link, setLink] = useState<MadeLink | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const q = useQuery({ queryKey: ["admin-claims", filter], queryFn: () => request<Claim[]>("/admin/claims", { ...auth, params: { status: filter } }) });
-  const act = useAct([["admin-claims"], ["admin-pilot"], ["admin-today"]]);
+  const act = useAct([["admin-claims"], ["admin-owner-progress"], ["admin-pilot"], ["admin-today"]]);
   const reject = (c: Claim) => {
     const note = prompt(ta("Why? (only editors see this)"));
     if (note !== null) act.mutate(() => request(`/admin/claims/${c.id}`, { ...auth, method: "POST", body: { approve: false, note: note || null } }));

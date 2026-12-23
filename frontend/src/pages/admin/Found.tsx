@@ -25,6 +25,7 @@ export function Found() {
   const n = (x: number) => x.toLocaleString("en-IN");
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })
     : w("Not seen yet", "ఇంకా కనిపించలేదు", "ಇನ್ನೂ ಕಂಡಿಲ್ಲ"));
+  const since = (iso: string) => new Date(iso).toLocaleDateString(locale, { dateStyle: "medium", timeZone: "Asia/Kolkata" });
   const sum = (kind: string) => d!.towns.reduce((t, x) => t + (x.people[kind] ?? 0), 0);
   const kinds = d ? [...Object.keys(NAMES), "ai"].map((k) => [k, sum(k)] as const).filter(([k, c]) => c || k === "google") : [];
   const facts: [string, string][] = d ? [
@@ -50,6 +51,10 @@ export function Found() {
             "Google must read a page before it can show it. Reading it does not mean Google shows it: Search Console tells you that.",
             "Google ఒక పేజీని చూపించే ముందు దాన్ని చదవాలి. చదివినంత మాత్రాన చూపిస్తుందని కాదు: అది Search Console చెబుతుంది.",
             "Google ಒಂದು ಪುಟವನ್ನು ತೋರಿಸುವ ಮೊದಲು ಅದನ್ನು ಓದಬೇಕು. ಓದಿದೆ ಎಂದರೆ ತೋರಿಸುತ್ತದೆ ಎಂದಲ್ಲ: ಅದನ್ನು Search Console ತಿಳಿಸುತ್ತದೆ.")}</p>
+          {d.counting_since && <p className="text-sm" role="note" data-testid="found-since">{w(
+            `Counted since ${since(d.counting_since)}. Pages Google read before that, mostly in the older towns, are not in these numbers until it reads them again.`,
+            `${since(d.counting_since)} నుంచి లెక్క. అంతకు ముందు Google చదివిన పేజీలు (ఎక్కువగా పాత ఊళ్లవి) మళ్లీ చదివే వరకు ఈ లెక్కలో ఉండవు.`,
+            `${since(d.counting_since)} ರಿಂದ ಎಣಿಕೆ. ಅದಕ್ಕೂ ಮೊದಲು Google ಓದಿದ ಪುಟಗಳು (ಹೆಚ್ಚಾಗಿ ಹಳೆಯ ಊರುಗಳವು) ಮತ್ತೆ ಓದುವವರೆಗೆ ಈ ಲೆಕ್ಕದಲ್ಲಿರುವುದಿಲ್ಲ.`)}</p>}
           {!d.counting_since && <p className="rounded-xl bg-turmeric-50 p-3" role="note">{w(
             "Nothing counted yet. Counting starts with this version, so give Google a few days to come by.",
             "ఇంకా ఏమీ లెక్కించలేదు. ఈ వెర్షన్‌తో లెక్క మొదలైంది, Google రావడానికి కొన్ని రోజులు ఇవ్వండి.",

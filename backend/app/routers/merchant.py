@@ -108,7 +108,8 @@ def owner_tools(x_owner_key: str | None = Header(default=None), db: Session = De
     live = p.status == "published"
     return {"published": live, "path": svc.place_path(p), "second_lang": locations.here().second_lang,
             "alerts": p.stock_pilot or svc.takes_enquiries(p),
-            "enquiries": {"can": svc.may_take_enquiries(p), "always": svc.always_takes_enquiries(p), "on": svc.takes_enquiries(p)},
+            "enquiries": {"can": svc.may_take_enquiries(p), "always": svc.always_takes_enquiries(p), "on": svc.takes_enquiries(p),
+                          "asked": p.enquiries_asked_on is not None},
             "drafts": drafts(db, p) if live else []}
 
 
@@ -122,7 +123,7 @@ def switch_enquiries(data: Switch, x_owner_key: str | None = Header(default=None
     p = _place_for_key(db, x_owner_key)
     if not svc.may_take_enquiries(p) or svc.always_takes_enquiries(p):
         raise HTTPException(422, "This kind of listing doesn't have that switch.")
-    p.enquiries_on = data.on
+    p.enquiries_on, p.enquiries_asked_on = data.on, svc.local_today()
     db.commit()
     return {"on": svc.takes_enquiries(p)}
 

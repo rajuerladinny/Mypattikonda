@@ -147,6 +147,12 @@ def owner_invites(area: str | None = Query(default=None, max_length=120), catego
     return out
 
 
+@router.get("/admin/owner-progress", dependencies=[editor])
+def owner_progress(db: Session = Depends(get_db)):
+    """Each shop with an owner, or one waiting for a call: how far it is and what to do next."""
+    return map_claims.progress(db)
+
+
 class InviteMarkIn(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=80)
     mark: Literal["invited", "refused", "closed"] | None

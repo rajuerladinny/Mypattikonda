@@ -39,9 +39,20 @@
 
 ## Historical notes
 
+## Shop owners: hours by buttons, enquiries, progress list · 23 December 2026
+
+- M22, part 2. In review.
+- The owner's page takes opening hours by tapping days and choosing times, with a lunch break and different days, as the temple form does (`components/HoursBlocks.tsx`, shared by both). "Open now" then works for these shops. Hours typed in words earlier stay until the owner changes them. Two openings at the same time are refused; a closing time after midnight is pointed out.
+- What the owner sent and is still waiting is filled in when they come back, so sending one more thing no longer drops the first.
+- Once the page is live, the owner is asked once whether they want enquiries. After a yes, the next step is the phone alert, and one test alert comes at once so they see that it works.
+- Admin → Pilot → "How the shops are doing": invited, owners, on the site, got an enquiry, answered the price question; and for each shop the one thing to do next. The price question is a total only, as the owner was told.
+- Admin → Stats → Found on Google says since when it counts: it began on 22 December, so pages read before that are missing from it.
+- Migration 0114: `places.enquiries_asked_on` and `places.first_enquiry_on` (kept when the enquiry is deleted). New address: `/api/admin/owner-progress`.
+- Tests: `test_map_claims.py`, `test_stock_alerts.py`, `e2e/your-shop.spec.ts`.
+
 ## First real shops: from the call to a live page · 23 December 2026
 
-- M22, part 1. In review.
+- M22, part 1. Released (#349).
 - Admin → Pilot → "I called: approve": the editor writes the phone number and hours the owner gives on the call, and the shop's page goes on the site at once. With nothing written, it stays hidden until the owner sends details, as before. The number the owner claimed with is shown to customers only when the editor writes it in.
 - The owner's private link has a WhatsApp button with a ready message in the town's language and English, to the number that was called. A lost link can be replaced from the Approved list.
 - Before the page is live, the owner's page shows three steps (phone, hours, photo) and says whether something is being checked. Offers, plans, enquiries and the other details open once it is live. "Published profile" shows only for a live page.

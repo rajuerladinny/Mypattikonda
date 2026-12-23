@@ -36,6 +36,7 @@ The **Timings** tab does this with less typing: send a clinic or a temple the re
 
 ## Shop pages and ads
 - **An owner asks for their page** (Pilot tab): call them, press **I called: approve**, write the phone number and hours they give you, and approve. The page goes on the site and you can send their private link by WhatsApp. Show their number only if they agree.
+- **How the shops are doing** (Pilot tab) lists every shop with an owner and the one thing to do next, for example helping them turn on phone alerts.
 - A shop page goes live only after you have **verified the business phone**, **checked photo permissions**, the **owner has approved** their draft, and you have **recorded the payment reference**.
 - **Ads**: upload the banner, choose where it shows and its dates, and publish once the advertiser has paid. Ads never appear on the Emergency page.
 

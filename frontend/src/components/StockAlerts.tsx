@@ -58,6 +58,9 @@ export function OwnerAlerts({ ownerKey }: { ownerKey: string }) {
     ? <p>🔔 {w("This phone is told about new requests.", "కొత్త అభ్యర్థనలు ఈ ఫోన్‌కు తెలుస్తాయి.", "ಹೊಸ ವಿನಂತಿಗಳನ್ನು ಈ ಫೋನ್‌ಗೆ ತಿಳಿಸಲಾಗುತ್ತದೆ.")} <button type="button" className="btn btn-small btn-quiet" disabled={off.isPending} onClick={() => off.mutate()}>{w("Turn off", "ఆపండి", "ನಿಲ್ಲಿಸಿ")}</button></p>
     : <><button type="button" className="btn btn-small" disabled={turn.isPending} onClick={() => turn.mutate()}>🔔 {w("Tell this phone about new requests", "కొత్త అభ్యర్థనలు ఈ ఫోన్‌కు చెప్పండి", "ಹೊಸ ವಿನಂತಿಗಳನ್ನು ಈ ಫೋನ್‌ಗೆ ತಿಳಿಸಿ")}</button>
       <small>{w("This phone then remembers your private link, so use only your own phone.", "అప్పుడు ఈ ఫోన్ మీ ప్రైవేట్ లింక్‌ను గుర్తుంచుకుంటుంది, కాబట్టి మీ సొంత ఫోన్‌లోనే వాడండి.", "ಆಗ ಈ ಫೋನ್ ನಿಮ್ಮ ಖಾಸಗಿ ಲಿಂಕ್ ಅನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ, ಆದ್ದರಿಂದ ನಿಮ್ಮ ಸ್ವಂತ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಬಳಸಿ.")}</small></>}
+    {turn.isSuccess && q.data && <small role="status">{w("We sent a test alert to this phone just now. Didn't see it? Allow notifications for your browser in the phone's settings.",
+      "ఇప్పుడే ఈ ఫోన్‌కు ఒక పరీక్ష అలర్ట్ పంపాం. కనిపించలేదా? ఫోన్ సెట్టింగ్స్‌లో మీ బ్రౌజర్‌కు నోటిఫికేషన్లు అనుమతించండి.",
+      "ಈಗಷ್ಟೇ ಈ ಫೋನ್‌ಗೆ ಪರೀಕ್ಷಾ ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸಿದ್ದೇವೆ. ಕಾಣಿಸಲಿಲ್ಲವೇ? ಫೋನ್ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಬ್ರೌಸರ್‌ಗೆ ಅಧಿಸೂಚನೆಗಳನ್ನು ಅನುಮತಿಸಿ.")}</small>}
     <Problem error={turn.error ?? off.error} /></div>;
 }
 

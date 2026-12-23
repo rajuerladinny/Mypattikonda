@@ -19,6 +19,7 @@ test("an administrator sees which pages Google has read, town by town", async ({
   await page.route("**/api/admin/found?*", (r) => r.fulfill({ json: REPORT }));
   await signIn(page);
   await page.goto("/admin?tab=Stats&lang=en");
+  await expect(panel(page).getByTestId("found-since")).toContainText(/Counted since .*10.* 2026/);
   await expect(panel(page).getByTestId("found-towns").getByRole("listitem")).toHaveCount(3);
   await expect(panel(page)).toContainText("Google has read 1,240 of 9,800 pages");
   await expect(panel(page)).toContainText("Not seen yet"); // Bing
