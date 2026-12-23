@@ -41,9 +41,19 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## "Is this your shop?" on each map place · 23 December 2026
+
+- M19, part 3. In review. Migration 0110 (`place_claims.ref_id`; `place_id` may be empty while a claim on a map place waits).
+- Every map place in the towns has a small link: "Is this your shop?" (or "Is this yours?"). It opens `/your-shop/<id>`: what the owner can add, then name and mobile number. Banks, temples, parks and government schools and hospitals have no link, and the server refuses a claim on them. Bengaluru's lists stay as they are.
+- The editor sees the claim in Admin → Pilot (and on the Today list), calls the person, and approves. That makes a hidden page for the place and a private owner link, shown once.
+- On the private page the owner adds phone, hours and up to five photos, after saying they may share them. The page and each photo go on the site only when an editor approves them in Admin → Shop owners. The owner can take a photo back.
+- A place with a page of its own is not repeated in the map list.
+- New listing categories, so every kind on the map can have a page: "Hardware, paint and home goods" and "Tailors, laundry and repairs".
+- [ ] Native speakers: check the new Telugu and Kannada text on the claim page, the photo box and the two category names.
+
 ## Doctors, schools and services from each town's map · 23 December 2026
 
-- M19, part 2. In review. These three pages were empty or nearly so in six towns. They now list the town's open map places under the ones added here, nearest first, with a map link; the start point can be changed.
+- M19, part 2. Released in #338. These three pages were empty or nearly so in six towns. They now list the town's open map places under the ones added here, nearest first, with a map link; the start point can be changed.
 - Doctors: hospitals and clinics with buttons by type (clinic, dentist, lab, physiotherapy), then pharmacies. Until a town has a doctor's entry, the page is titled "Hospitals, clinics and pharmacies" and says that names and timings are not added yet, and to call 108 in an emergency.
 - Education: schools, colleges, preschools and tuition, each in its own list; a kind the town's map lacks is left out.
 - Services: banks, salons, mechanics, repairs, gyms and pets in one list with a button for each. Kinds with nothing yet (post offices, MeeSeva, ration shops) share one line instead of a heading each. "Open now" leaves the map list out: it has no hours.

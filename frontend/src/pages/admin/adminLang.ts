@@ -417,6 +417,8 @@ const TE: Record<string, string> = {
   "Owner link for": "యజమాని లింక్:",
   "Send it only to the owner. It is shown once.": "యజమానికి మాత్రమే పంపండి. ఇది ఒక్కసారే కనిపిస్తుంది.",
   "Person": "వ్యక్తి",
+  "This page isn't on the site yet. Approving puts it there.": "ఈ పేజీ ఇంకా సైట్‌లో లేదు. ఆమోదిస్తే సైట్‌లోకి వస్తుంది.",
+  "From the map list. Approving makes a page that stays hidden until you approve the owner's details.": "మ్యాప్ జాబితా నుంచి. ఆమోదిస్తే ఒక పేజీ తయారవుతుంది; యజమాని వివరాలను మీరు ఆమోదించే వరకు అది కనిపించదు.",
   "Already has an owner link": "ఇప్పటికే యజమాని లింక్ ఉంది",
   "Approve and make the owner link?": "ఆమోదించి యజమాని లింక్ తయారు చేయాలా?",
   "owner": "యజమాని",

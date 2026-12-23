@@ -193,6 +193,8 @@ export const KN: Record<string, string> = {
   "Owner link for": "ಮಾಲೀಕರ ಲಿಂಕ್:",
   "Send it only to the owner. It is shown once.": "ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ ಕಳುಹಿಸಿ. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.",
   "Person": "ವ್ಯಕ್ತಿ",
+  "This page isn't on the site yet. Approving puts it there.": "ಈ ಪುಟ ಇನ್ನೂ ಸೈಟ್‌ನಲ್ಲಿಲ್ಲ. ಅನುಮೋದಿಸಿದರೆ ಸೈಟ್‌ಗೆ ಬರುತ್ತದೆ.",
+  "From the map list. Approving makes a page that stays hidden until you approve the owner's details.": "ನಕ್ಷೆ ಪಟ್ಟಿಯಿಂದ. ಅನುಮೋದಿಸಿದರೆ ಪುಟ ತಯಾರಾಗುತ್ತದೆ; ಮಾಲೀಕರ ವಿವರಗಳನ್ನು ನೀವು ಅನುಮೋದಿಸುವವರೆಗೆ ಅದು ಕಾಣುವುದಿಲ್ಲ.",
   "Already has an owner link": "ಈಗಾಗಲೇ ಮಾಲೀಕರ ಲಿಂಕ್ ಇದೆ",
   "Approve and make the owner link?": "ಅನುಮೋದಿಸಿ ಮಾಲೀಕರ ಲಿಂಕ್ ಮಾಡಬೇಕೇ?",
   "owner": "ಮಾಲೀಕರು",

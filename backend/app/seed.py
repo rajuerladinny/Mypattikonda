@@ -71,6 +71,8 @@ CATEGORIES = [
     ("apartments", "landmarks", "Apartments and gated communities", "అపార్ట్‌మెంట్లు, గేటెడ్ కమ్యూనిటీలు", 15),
     ("pg-stays", "shops", "Paying guest (PG) stays", "పేయింగ్ గెస్ట్ (PG) వసతి", 62),
     ("fruit-veg-flowers", "shops", "Vegetables, fruits and flowers", "కూరగాయలు, పండ్లు, పూలు", 16),
+    ("home-hardware", "shops", "Hardware, paint and home goods", "హార్డ్‌వేర్, పెయింట్, ఇంటి సామాన్లు", 34),
+    ("repairs-services", "services", "Tailors, laundry and repairs", "దర్జీ, లాండ్రీ, రిపేర్లు", 87),
     ("footwear", "shops", "Footwear", "చెప్పుల దుకాణాలు", 22),
     ("stationery-gifts", "shops", "Stationery and gift shops", "స్టేషనరీ, గిఫ్ట్ షాపులు", 32),
     ("cafes-juice", "shops", "Cafés, tea and juice shops", "కాఫీ, టీ, జ్యూస్ షాపులు", 52),

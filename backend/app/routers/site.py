@@ -20,13 +20,14 @@ from ..area_places import SEO_AREA, section_counts
 from ..weather import cache_key as weather_key
 from ..auth import require_admin, require_editor
 from ..db import get_db
-from ..models import (Property, TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
+from ..models import (PlaceClaim, Property, TripPlan, Answer, Question, Article, Guide, Greeting, LocalNews, Tournament, BloodRequest, BusDeparture, BusRoute, Category, Classified, ContentReport, Doctor, Event,
                       HistoryEntry, Job, MarketPrice, MetalRate, NewsItem, Notice, PageStat, Place, PushSubscription, SearchStat,
                       ShopPlanAsk, SiteSetting, Submission, Town, VisitStat)
 from ..ratelimit import client_ip, limit
 from ..security import lookup_hash
 from .civic import waiting as civic_waiting
 from .contest import state as contest_state
+from .owner import count_waiting as owners_waiting
 from .games import state as games_state
 from .instagram import published_count as instagram_count
 from .quiz import state as quiz_state
@@ -326,7 +327,9 @@ def today(db: Session = Depends(get_db)):
          "count": c(select(func.count()).select_from(select(SearchStat.query).where(SearchStat.day > t - timedelta(days=7))
                     .group_by(SearchStat.query).having(func.max(SearchStat.results) == 0).subquery())), "tab": "Stats"},
         {"key": "owners", "label_en": "Review shop owners' changes", "label_te": "దుకాణ యజమానుల మార్పులు పరిశీలించండి",
-         "count": c(select(func.count()).select_from(Place).where(Place.owner_pending_at.is_not(None))), "tab": "Shop owners"},
+         "count": owners_waiting(db), "tab": "Shop owners"},
+        {"key": "claims", "label_en": "Call people who say a shop is theirs", "label_te": "దుకాణం తమదని చెప్పిన వారికి ఫోన్ చేయండి",
+         "count": c(select(func.count()).select_from(PlaceClaim).where(PlaceClaim.status == "pending")), "tab": "Pilot"},
     ]
     week_ago = t - timedelta(days=7)
     vis = db.execute(select(func.coalesce(func.sum(VisitStat.visitors), 0), func.coalesce(func.sum(VisitStat.returning), 0))

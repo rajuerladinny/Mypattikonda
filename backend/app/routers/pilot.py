@@ -10,17 +10,17 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import locations, map_claims
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from ..directory_ask import MAX_KM, parse
-from ..models import CLAIM_ROLES, Category, Place, PlaceClaim, Property, Town
+from ..models import CLAIM_ROLES, AreaPlace, Category, Place, PlaceClaim, Property, Town
 from ..pilot import PILOT, coverage
 from ..ratelimit import limit
 from ..security import INDIAN_MOBILE, key_hash, lookup_hash, new_key, normalise_phone, seal, unseal
@@ -68,21 +68,57 @@ def claim_place(slug: str, data: ClaimIn, db: Session = Depends(get_db)):
         raise HTTPException(404, "Listing not found.")
     if p.category.slug in PUBLIC_OFFICES:
         raise HTTPException(422, "This is a public office, so nobody can claim it. Use Report a change instead.")
+    return _claim(db, data, place_id=p.id)
+
+
+def _claim(db: Session, data: ClaimIn, place_id: int | None = None, ref_id: str | None = None) -> dict:
     phash = lookup_hash(data.phone)
     open_claims = db.scalars(select(PlaceClaim).where(PlaceClaim.phone_hash == phash, PlaceClaim.status == "pending")).all()
-    if any(c.place_id == p.id for c in open_claims):
+    if any(c.place_id == place_id and c.ref_id == ref_id for c in open_claims):
         return {"ok": True}  # already asked; editors will call
     if len(open_claims) >= MAX_OPEN_CLAIMS:
         raise HTTPException(429, "You already have requests waiting. An editor will call you soon.")
-    db.add(PlaceClaim(place_id=p.id, name=data.name.strip(), role=data.role, phone_sealed=seal(data.phone),
+    db.add(PlaceClaim(place_id=place_id, ref_id=ref_id, name=data.name.strip(), role=data.role, phone_sealed=seal(data.phone),
                       phone_hash=phash, note=(data.note or "").strip() or None))
     db.commit()
     return {"ok": True}
 
 
-def _claim_out(c: PlaceClaim) -> dict:
-    return {"id": c.id, "place": {"slug": c.place.slug, "name_en": c.place.name_en, "name_te": c.place.name_te,
-                                  "has_owner_link": bool(c.place.owner_key_hash)},
+# A place on the open map list has no listing yet: the claim points at the list's own id.
+
+def _map_place(db: Session, ref_id: str) -> AreaPlace:
+    r = map_claims.on_list(db, ref_id)
+    if r is None:
+        raise HTTPException(404, "This place isn't on the list.")
+    return r
+
+
+@router.get("/map-places/{ref_id}")
+def map_place(ref_id: str = Path(max_length=64), db: Session = Depends(get_db)):
+    """One place of the map list, for the "Is this your shop?" page."""
+    r = _map_place(db, ref_id)
+    p = map_claims.listing(db, ref_id)
+    return {"id": r.ref_id, "name": r.name, "category": r.category, "locality": r.locality, "claimable": map_claims.claimable(r),
+            "slug": p.slug if p and p.status == "published" else None}
+
+
+@router.post("/map-places/{ref_id}/claim", status_code=201, dependencies=[Depends(limit("place-claim", 5, 3600))])
+def claim_map_place(data: ClaimIn, ref_id: str = Path(max_length=64), db: Session = Depends(get_db)):
+    if data.website:
+        return {"ok": True}
+    r = _map_place(db, ref_id)
+    if not map_claims.claimable(r):
+        raise HTTPException(422, "This is a public place or a bank, so nobody can claim it. Use Report a correction instead.")
+    return _claim(db, data, ref_id=ref_id)
+
+
+def _claim_out(c: PlaceClaim, spots: dict[str, AreaPlace]) -> dict:
+    spot = spots.get(c.ref_id or "")
+    return {"id": c.id,
+            "place": {"slug": c.place.slug, "name_en": c.place.name_en, "name_te": c.place.name_te, "status": c.place.status,
+                      "has_owner_link": bool(c.place.owner_key_hash)} if c.place else
+                     {"slug": None, "name_en": spot.name if spot else c.ref_id, "name_te": None, "status": None, "has_owner_link": False},
+            "on_map": {"category": spot.category, "locality": spot.locality, "lat": spot.lat, "lon": spot.lon} if spot else None,
             "name": c.name, "role": c.role, "phone": unseal(c.phone_sealed) if c.phone_sealed else "", "note": c.note, "status": c.status,
             "editor_note": c.editor_note, "created_at": c.created_at, "decided_at": c.decided_at}
 
@@ -91,7 +127,9 @@ def _claim_out(c: PlaceClaim) -> dict:
 def list_claims(status: Literal["pending", "approved", "rejected"] = "pending", db: Session = Depends(get_db)):
     rows = db.scalars(select(PlaceClaim).where(PlaceClaim.status == status).order_by(PlaceClaim.created_at.desc())
                       .limit(200)).all()
-    return [_claim_out(c) for c in rows]
+    refs = {c.ref_id for c in rows if c.ref_id}
+    spots = {r.ref_id: r for r in db.scalars(select(AreaPlace).where(AreaPlace.ref_id.in_(refs)))} if refs else {}
+    return [_claim_out(c, spots) for c in rows]
 
 
 class DecisionIn(BaseModel):
@@ -107,6 +145,9 @@ def decide_claim(cid: int, data: DecisionIn, db: Session = Depends(get_db)):
         raise HTTPException(404, "Claim not found.")
     if c.status != "pending":
         raise HTTPException(409, "This claim was already decided.")
+    if data.approve and c.place is None:
+        c.place = map_claims.make_listing(db, _map_place(db, c.ref_id or ""))
+        db.flush()
     c.status = "approved" if data.approve else "rejected"
     c.editor_note = data.note
     c.decided_at = datetime.now(timezone.utc)
@@ -117,7 +158,10 @@ def decide_claim(cid: int, data: DecisionIn, db: Session = Depends(get_db)):
         c.place.owner_approved_at = c.decided_at
         out["owner_url"] = locations.link("/owner", key)
         # Other people's open claims for the same listing are closed: the listing now has an owner.
-        for other in db.scalars(select(PlaceClaim).where(PlaceClaim.place_id == c.place_id, PlaceClaim.id != c.id,
+        same = PlaceClaim.place_id == c.place_id
+        if c.ref_id:
+            same = same | (PlaceClaim.ref_id == c.ref_id)
+        for other in db.scalars(select(PlaceClaim).where(same, PlaceClaim.id != c.id,
                                                          PlaceClaim.status == "pending")):
             other.status, other.decided_at = "rejected", c.decided_at
             other.editor_note = "Another claim for this listing was approved."

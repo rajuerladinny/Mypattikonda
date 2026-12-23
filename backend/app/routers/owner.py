@@ -3,7 +3,7 @@
 An editor makes a private edit link for a shop (`/owner#<key>`). The key sits after `#`, so it is
 never sent in page requests, logs or referrers; the app sends it in the X-Owner-Key header. Only the
 SHA-256 of the key is stored. The owner can ask to change their phone, WhatsApp, description, hours
-and UPI ID. Nothing goes live until an editor approves it: a changed phone or UPI ID could otherwise
+and UPI ID, and send photos. Nothing goes live until an editor approves it: a changed phone or UPI ID could otherwise
 redirect customers' calls or payments.
 """
 
@@ -15,23 +15,27 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 
 import segno
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..auth import require_editor
-from .. import locations
+from .. import locations, map_claims
+from .. import services as svc
 from ..db import get_db
-from ..models import Place
+from ..models import Photo, Place
 from ..ratelimit import limit
 from ..security import key_hash, new_key
+from ..storage import process_photo
 
 router = APIRouter(prefix="/api", tags=["owner"])
 editor = Depends(require_editor)
 
 UPI_RE = re.compile(r"^[a-zA-Z0-9.\-_]{2,100}@[a-zA-Z][a-zA-Z0-9]{1,63}$")
 PHONE_RE = re.compile(r"^[0-9+\- ]{6,20}$")
+MAX_PHOTOS = 5
+OWNER_PHOTO = "Sent by the owner from their private page, who confirmed they may share it."
 FIELDS = ("phone", "whatsapp", "summary", "description", "hours", "upi_id")
 
 
@@ -88,7 +92,44 @@ def _current(p: Place) -> dict:
 def owner_me(x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
     p = _place_for_key(db, x_owner_key)
     return {"slug": p.slug, "name_en": p.name_en, "name_te": p.name_te, "status": p.status, "current": _current(p),
-            "pending": p.owner_pending or {}, "pending_at": p.owner_pending_at}
+            "pending": p.owner_pending or {}, "pending_at": p.owner_pending_at,
+            "photos": [_photo_out(ph) for ph in p.photos if ph.status != "archived"], "max_photos": MAX_PHOTOS}
+
+
+def _photo_out(ph: Photo) -> dict:
+    return {**svc.photo_out(ph).model_dump(), "id": ph.id, "live": svc.photo_is_public(ph), "mine": ph.permission_note == OWNER_PHOTO}
+
+
+@router.post("/owner/photos", status_code=201, dependencies=[Depends(limit("owner-photo", 20, 3600))])
+async def owner_photo(file: UploadFile = File(...), may_share: bool = Form(False), x_owner_key: str | None = Header(default=None),
+                      db: Session = Depends(get_db)):
+    """A photo of the shop, kept as a draft until an editor approves it."""
+    p = _place_for_key(db, x_owner_key)
+    if not may_share:
+        raise HTTPException(422, "Please confirm that you took this photo or may share it.")
+    kept = [ph for ph in p.photos if ph.status != "archived"]
+    if len(kept) >= MAX_PHOTOS:
+        raise HTTPException(409, f"A shop's page has up to {MAX_PHOTOS} photos. Remove one first.")
+    try:
+        img = await process_photo(await file.read())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    ph = Photo(place=p, kind="storefront", storage_key=img.storage_key, variants=img.variants, width=img.width, height=img.height,
+               alt_text=p.name_en, credit=p.name_en, permission_note=OWNER_PHOTO, permission_recorded=True,
+               sort_order=max((x.sort_order for x in p.photos), default=-1) + 1, status="draft")
+    db.add(ph)
+    db.commit()
+    return _photo_out(ph)
+
+
+@router.delete("/owner/photos/{photo_id}", status_code=204, dependencies=[Depends(limit("owner-photo", 20, 3600))])
+def owner_photo_remove(photo_id: int, x_owner_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+    """The owner takes back a photo they sent, waiting or live."""
+    p = _place_for_key(db, x_owner_key)
+    ph = next((x for x in p.photos if x.id == photo_id and x.permission_note == OWNER_PHOTO), None)
+    if ph is None:
+        raise HTTPException(404, "Photo not found.")
+    svc.delete_photo(db, ph)
 
 
 @router.post("/owner/me", dependencies=[Depends(limit("owner-save", 10, 3600))])
@@ -148,20 +189,41 @@ def revoke_owner_link(slug: str, db: Session = Depends(get_db)):
 
 @router.get("/admin/owner-updates", dependencies=[editor])
 def owner_updates(db: Session = Depends(get_db)):
-    rows = db.scalars(select(Place).where(Place.owner_pending_at.is_not(None)).order_by(Place.owner_pending_at)).all()
-    return [{"slug": p.slug, "name_en": p.name_en, "current": _current(p), "pending": p.owner_pending,
-             "pending_at": p.owner_pending_at} for p in rows]
+    rows = db.scalars(select(Place).where(waiting()).order_by(Place.owner_pending_at.nulls_last(), Place.id)).all()
+    return [{"slug": p.slug, "name_en": p.name_en, "status": p.status, "goes_live": _goes_live(p), "current": _current(p),
+             "pending": p.owner_pending or {}, "photos": [_photo_out(ph) for ph in _sent(p)],
+             "pending_at": p.owner_pending_at or max(ph.created_at for ph in _sent(p))} for p in rows]
+
+
+def waiting():
+    """Listings whose owner sent changes or photos that no editor has looked at."""
+    return or_(Place.owner_pending_at.is_not(None),
+               Place.photos.any((Photo.status == "draft") & (Photo.permission_note == OWNER_PHOTO)))
+
+
+def count_waiting(db: Session) -> int:
+    return db.scalar(select(func.count()).select_from(Place).where(waiting())) or 0
+
+
+def _sent(p: Place) -> list[Photo]:
+    return [ph for ph in p.photos if ph.status == "draft" and ph.permission_note == OWNER_PHOTO]
+
+
+def _goes_live(p: Place) -> bool:
+    """A listing made from the map list waits for its owner's first approved details before it is shown."""
+    return p.status == "draft" and map_claims.from_map(p)
 
 
 class Decision(BaseModel):
     approve: bool
     fields: list[str] | None = None  # approve only some of the changes
+    photos: list[int] | None = Field(default=None, max_length=20)  # the photos the editor saw; none = every waiting one
 
 
 @router.post("/admin/owner-updates/{slug}", dependencies=[editor])
 def decide_owner_update(slug: str, data: Decision, db: Session = Depends(get_db)):
     p = db.scalar(select(Place).where(Place.slug == slug))
-    if not p or not p.owner_pending_at:
+    if not p or not (p.owner_pending_at or _sent(p)):
         raise HTTPException(404, "No changes are waiting for this listing.")
     applied = []
     if data.approve:
@@ -169,6 +231,15 @@ def decide_owner_update(slug: str, data: Decision, db: Session = Depends(get_db)
             if f in FIELDS and (data.fields is None or f in data.fields):
                 setattr(p, f, v or None if f != "hours" else v)
                 applied.append(f)
+    seen = [ph for ph in _sent(p) if data.photos is None or ph.id in data.photos]
+    if data.approve:
+        for ph in seen:
+            ph.status = "published"
+        if (applied or seen) and _goes_live(p):
+            p.status = "published"
     p.owner_pending, p.owner_pending_at = {}, None
     db.commit()
-    return {"applied": applied}
+    if not data.approve:
+        for ph in seen:
+            svc.delete_photo(db, ph)
+    return {"applied": applied, "photos": len(seen) if data.approve else 0, "status": p.status}

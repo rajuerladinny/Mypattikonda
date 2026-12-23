@@ -60,3 +60,11 @@ export const exampleArea = (slug: string): [string, string] => EXAMPLE_AREA[slug
 
 /** "In <city>" in Telugu: హైదరాబాద్‌లోని (a joiner after a final ్ ), విజయవాడలోని. */
 export const teIn = (name: string) => name + (name.endsWith("\u0c4d") ? "\u200c" : "") + "లోని";
+
+/** Whether a map place can have an owner who takes it over: not a bank, a temple or a government school or hospital
+    (the server checks the same, app/map_claims.py). */
+export function hasOwner(category: string, name: string): boolean {
+  return !NOT_CLAIMED.has(category) && !PUBLIC_NAME.test(name);
+}
+const NOT_CLAIMED = new Set(["banks-atms", "places-of-worship", "parks", "transport-stops", "apartments"]);
+const PUBLIC_NAME = /\b(gov(t|ernment)?|z\.?p\.?h\.?s?|zpp|mpp|mpps|mpups|mandal parishad|zilla parishad|municipal|kgbv|kendriya vidyalaya|navodaya|phc|chc|uphc|primary health|area hospital|anganwadi)\b/i;

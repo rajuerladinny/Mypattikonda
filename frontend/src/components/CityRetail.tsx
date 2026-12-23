@@ -8,7 +8,7 @@ import { SECTION_TEXT, sectionOf, toggleFavourite, travelTime, useFavourites, ty
 import { addLink, isShopKind } from "./AddPlace";
 import { HERE_ID, type Placed } from "./myApartment";
 import { useCityPlaces, type CityRow } from "./cityNearby";
-import { TE_TYPES } from "./cityText";
+import { hasOwner, TE_TYPES } from "./cityText";
 import { useOoru } from "../ooru";
 import { TripButton } from "./TripPanel";
 import { ReportRows, type ResultRow } from "./resultPins";
@@ -61,6 +61,8 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
   const headed = new Set<Section>();
   const typeText = (x: string) => (te ? TE_TYPES[x] : undefined) ?? labels[x]?.[kn ? 1 : 0] ?? x;
 
+  const yours = (c: string) => isShopKind(c) ? t("Is this your shop?", "ಇದು ನಿಮ್ಮ ಅಂಗಡಿಯೇ?", "ఇది మీ దుకాణమా?") : t("Is this yours?", "ಇದು ನಿಮ್ಮದೇ?", "ఇది మీదేనా?");
+
   const header = <header><Pin /><strong>{kn ? homeName + " ಸುತ್ತಮುತ್ತ" : te ? homeName + " చుట్టుపక్కల" : "Around " + homeName}</strong>
     <span data-testid="city-count">{loading ? "…" : rows.length}</span></header>;
   if (!loading && !matches.length) {
@@ -109,7 +111,9 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
             <div className="shop-info"><small>{typeText(s.type)}</small>
               {s.curated && <i className="pilot-local">{t("Local list", "ಸ್ಥಳೀಯ ಪಟ್ಟಿ", "స్థానిక జాబితా")}</i>}
               <strong>{s.name}</strong>{s.area && <span>{s.area}</span>}
-              {open && <em className={"shop-open" + (open.open ? " is-open" : "")} data-testid="open-now">{open.text}</em>}</div>
+              {open && <em className={"shop-open" + (open.open ? " is-open" : "")} data-testid="open-now">{open.text}</em>}
+              {city.slug !== "bengaluru" && hasOwner(s.category, s.name) && <Link className="shop-mine" to={"/your-shop/" + encodeURIComponent(s.id)}
+                aria-label={yours(s.category) + " " + s.name}>{yours(s.category)}</Link>}</div>
             <div className="shop-tools">
               <span className="shop-band" title={(kn ? "ಸುಮಾರು " : te ? "సుమారు " : "About ") + (s.dist < 1000 ? s.dist + " m" : (s.dist / 1000).toFixed(1) + " km")}>
                 {travelTime(s.band, kn, te)}</span>
