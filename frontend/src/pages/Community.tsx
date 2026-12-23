@@ -11,7 +11,7 @@ import { OwnerGoldRates } from "../components/OwnerGoldRates";
 import { OwnerPlan } from "../components/OwnerPlan";
 import { OwnerShare } from "../components/OwnerTools";
 import { PaidLabel } from "../components/Paid";
-import { OwnerDashboard } from "../components/OwnerDashboard";
+import { OwnerDashboard, OwnerSteps } from "../components/OwnerDashboard";
 import { HighlightOffer, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
@@ -505,6 +505,8 @@ function TownFeed({ d, name }: { d: TownData; name: string }) {
 
 interface OwnerData { slug: string; name_en: string; status: string; photos?: OwnerPhoto[]; max_photos?: number; current: { phone: string | null; whatsapp: string | null; summary: string | null; description: string | null; hours: { label: string; value: string }[]; upi_id: string | null }; pending: Record<string, unknown>; pending_at: string | null }
 
+const SENT: Record<string, [string, string]> = { phone: ["phone", "ఫోన్"], whatsapp: ["WhatsApp", "వాట్సాప్"], summary: ["summary", "పరిచయం"], description: ["about your shop", "దుకాణం గురించి"], hours: ["opening hours", "తెరిచే సమయాలు"], upi_id: ["UPI ID", "UPI ID"] };
+
 export function OwnerPortal() {
   const { pick } = useLang();
   useTitle(pick("Update your shop", "మీ దుకాణం వివరాలు మార్చండి"));
@@ -532,40 +534,40 @@ export function OwnerPortal() {
   if (!key || q.isError) return <div className="wrap" style={{ maxWidth: 560, paddingTop: 32 }}><h1>{pick("Update your shop", "మీ దుకాణం వివరాలు మార్చండి")}</h1>
     <p className="panel panel-mist">{q.isError ? q.error.message : pick("Open the private link the {town} editors sent you.", "{townTe} ఎడిటర్లు పంపిన ప్రైవేట్ లింక్‌ను తెరవండి.")}</p></div>;
   if (!q.data || !f) return <div className="wrap skeleton" style={{ height: 300, marginTop: 32 }} />;
+  const draft = q.data.status === "draft"; // not on the site yet: only what gets it there, the rest opens afterwards
   const inp = (k: keyof typeof f, label: string, type = "text") => (
     <div className="field"><label htmlFor={`o-${k}`}>{label}</label><input id={`o-${k}`} className="input" type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></div>);
   return (
     <div className="wrap" style={{ maxWidth: 640 }}>
       <h1>{q.data.name_en}</h1>
-      <OwnerDashboard ownerKey={key} current={q.data.current} pending={!!q.data.pending_at}/>
-      <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
-        "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p>
-      {q.data.status === "draft" && <p className="notice" data-testid="owner-not-live">{pick("Your page isn't on the site yet. Add your phone number, opening hours or a photo and send them: once we have checked them, customers will see your page.",
-        "మీ పేజీ ఇంకా సైట్‌లో లేదు. ఫోన్ నంబర్, తెరిచే సమయాలు లేదా ఫోటో చేర్చి పంపండి: మేము పరిశీలించాక కస్టమర్లకు మీ పేజీ కనిపిస్తుంది.")}</p>}
+      {draft ? <OwnerSteps current={q.data.current} pending={q.data.pending} photos={q.data.photos ?? []} />
+        : <><OwnerDashboard ownerKey={key} current={q.data.current} pending={!!q.data.pending_at}/>
+          <p className="muted">{pick("Change your shop's details below. The {town} editors check every change before it goes live, usually within a day.",
+            "క్రింద మీ దుకాణ వివరాలు మార్చండి. ప్రతి మార్పును {townTe} ఎడిటర్లు పరిశీలించి, సాధారణంగా ఒక రోజులో ప్రచురిస్తారు.")}</p></>}
       <OwnerStock ownerKey={key} />
       <OwnerGoldRates ownerKey={key} />
-      {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note").join(", ")}</p>}
+      {q.data.pending_at && <p className="notice">⏳ {pick("Your last changes are waiting for an editor:", "మీ చివరి మార్పులు ఎడిటర్ పరిశీలనలో ఉన్నాయి:")} {Object.keys(q.data.pending).filter((k) => k !== "note").map((k) => pick(...(SENT[k] ?? [k, k]))).join(", ")}</p>}
       <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {inp("phone", pick("Phone", "ఫోన్"), "tel")}
-        {inp("whatsapp", pick("WhatsApp", "వాట్సాప్"), "tel")}
+        {!draft && <>{inp("whatsapp", pick("WhatsApp", "వాట్సాప్"), "tel")}
         {inp("summary", pick("One-line summary", "ఒక వాక్యంలో పరిచయం"))}
-        <div className="field"><label htmlFor="o-desc">{pick("About your shop", "మీ దుకాణం గురించి")}</label><textarea id="o-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} /></div>
+        <div className="field"><label htmlFor="o-desc">{pick("About your shop", "మీ దుకాణం గురించి")}</label><textarea id="o-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} /></div></>}
         <div className="field"><label htmlFor="o-hours">{pick("Opening hours (one per line, e.g. Mon–Sat: 9 am – 9 pm)", "తెరిచే సమయాలు (ఒక్కో లైన్‌లో, ఉదా: సోమ–శని: ఉ.9 – రా.9)")}</label>
           <textarea id="o-hours" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} rows={4} /></div>
-        {inp("upi_id", pick("UPI ID for payments (e.g. ramstores@okaxis)", "చెల్లింపుల కోసం UPI ID (ఉదా: ramstores@okaxis)"))}
+        {!draft && <>{inp("upi_id", pick("UPI ID for payments (e.g. ramstores@okaxis)", "చెల్లింపుల కోసం UPI ID (ఉదా: ramstores@okaxis)"))}
         <p className="help">{pick("Customers will see a 'Pay by UPI' button and QR code. Double-check the ID: payments go straight to it.", "కస్టమర్లకు 'UPI తో చెల్లించండి' బటన్, QR కోడ్ కనిపిస్తాయి. ID సరిగ్గా ఉందో చూసుకోండి: డబ్బు నేరుగా దానికే వెళ్తుంది.")}</p>
-        {inp("note", pick("Message to the editors (optional)", "ఎడిటర్లకు సందేశం (ఐచ్ఛికం)"))}
+        {inp("note", pick("Message to the editors (optional)", "ఎడిటర్లకు సందేశం (ఐచ్ఛికం)"))}</>}
         {save.isError && <p className="error-box" role="alert">{save.error.message}</p>}
         {save.isSuccess && <p className="success" role="status">{pick("Sent! An editor will check and publish it.", "పంపాం! ఎడిటర్ పరిశీలించి ప్రచురిస్తారు.")}</p>}
-        <div><button className="btn" disabled={save.isPending}>{pick("Send changes", "మార్పులు పంపండి")}</button></div>
+        <div><button className="btn" disabled={save.isPending}>{draft ? pick("Send", "పంపండి") : pick("Send changes", "మార్పులు పంపండి")}</button></div>
       </form>
       {/* A server still on the version before this page (during an update) sends no photos: the rest has to open. */}
       {q.data.photos && <OwnerPhotos ownerKey={key} photos={q.data.photos} max={q.data.max_photos ?? 5} onChange={() => q.refetch()} />}
-      <OwnerEnquiries ownerKey={key} />
-      <OwnerHallCalendar ownerKey={key} />
-      <OwnerOffers ownerKey={key} />
-      <OwnerShare ownerKey={key} />
-      <OwnerPlan ownerKey={key} />
+      {!draft && <><OwnerEnquiries ownerKey={key} />
+        <OwnerHallCalendar ownerKey={key} />
+        <OwnerOffers ownerKey={key} />
+        <OwnerShare ownerKey={key} />
+        <OwnerPlan ownerKey={key} /></>}
       <p className="small muted" style={{ marginTop: 16 }}>🔒 {pick("Keep this link private: anyone with it can suggest changes to your shop. Lost it or shared it by mistake? Ask the editors for a new one; the old one then stops working.",
         "ఈ లింక్‌ను గోప్యంగా ఉంచండి. పోయినా, పొరపాటున పంపినా ఎడిటర్లను కొత్తది అడగండి; పాతది పనిచేయదు.")}</p>
     </div>

@@ -60,6 +60,11 @@ def test_claim_to_live_page(client, editor, db):
     hours = [{"label": "Every day", "value": "8 am to 9 pm"}]
     assert client.post("/api/owner/me", json={"phone": "98450 12345", "hours": hours}, headers=owner).status_code == 200
     assert client.get(page, headers=ADONI).status_code == 404
+    with locations.using("adoni"):  # back after the page was taken off: the details it has can be sent again as they are
+        p = db.scalar(select(Place).where(Place.slug == me["slug"]))
+        p.phone, p.hours = "98450 12345", hours
+        db.commit()
+    assert client.post("/api/owner/me", json={"phone": "98450 12345", "hours": hours}, headers=owner).status_code == 200
     waiting = client.get("/api/admin/owner-updates", headers={**editor, **ADONI}).json()
     assert [(w["slug"], w["goes_live"]) for w in waiting] == [(me["slug"], True)]
     done = client.post(f"/api/admin/owner-updates/{me['slug']}", json={"approve": True}, headers={**editor, **ADONI}).json()
@@ -226,3 +231,50 @@ def test_visits_from_invitations_are_counted_as_totals(client, editor, db):
     assert d["opened"] == {"card": 2, "whatsapp": 1} and d["asked"] == 1
     client.post("/api/admin/owner-invites", json={"ids": ["d"], "mark": "invited"}, headers={**editor, **ADONI})
     assert client.get("/api/admin/owner-invites", params={"show": "invited"}, headers={**editor, **ADONI}).json()["items"][0]["asked"] is True
+
+
+def _claim_id(client, editor) -> int:
+    [c] = client.get("/api/admin/claims", headers={**editor, **ADONI}).json()
+    return c["id"]
+
+
+def test_what_the_owner_says_on_the_call_puts_the_page_on_the_site(client, editor, db):
+    spot(db, "osm-c1")
+    client.post("/api/map-places/osm-c1/claim", json=BODY, headers=ADONI)
+    act = lambda body: client.post(f"/api/admin/claims/{_claim_id(client, editor)}", json={"approve": True, **body}, headers={**editor, **ADONI})  # noqa: E731
+    assert act({"phone": "call me"}).status_code == 422 and act({"opening_hours": "whenever"}).status_code == 422
+    r = act({"phone": "98450 12345", "opening_hours": "Mon,Tue,Wed,Thu,Fri,Sat 09:00-21:00"}).json()
+    assert r["live"] is True
+    owner = {**ADONI, "X-Owner-Key": r["owner_url"].split("#", 1)[1]}
+    me = client.get("/api/owner/me", headers=owner).json()
+    assert me["status"] == "published" and me["current"]["hours"] == [{"label": "Mon-Sat", "value": "09:00-21:00"}]
+    page = client.get(f"/api/places/{me['slug']}", headers=ADONI).json()
+    assert page["phone"] == "98450 12345" and page["open_status"] is not None and not page["verified"]
+    # Sending the same hours back is no change; other hours replace them, and the "open now" that came from them.
+    assert client.post("/api/owner/me", json={"hours": me["current"]["hours"]}, headers=owner).status_code == 422
+    own = [{"label": "Every day", "value": "8 am to 9 pm"}]
+    assert client.post("/api/owner/me", json={"hours": own}, headers=owner).status_code == 200
+    assert client.post(f"/api/admin/owner-updates/{me['slug']}", json={"approve": True}, headers={**editor, **ADONI}).status_code == 200
+    page = client.get(f"/api/places/{me['slug']}", headers=ADONI).json()
+    assert page["hours"] == own and page["open_status"] is None
+
+
+def test_the_claimants_own_number_is_not_shown_unless_the_editor_writes_it(client, editor, db):
+    spot(db, "osm-c2")
+    client.post("/api/map-places/osm-c2/claim", json=BODY, headers=ADONI)
+    r = client.post(f"/api/admin/claims/{_claim_id(client, editor)}", json={"approve": True, "opening_hours": "Daily 08:00-20:00"},
+                    headers={**editor, **ADONI}).json()
+    slug = client.get("/api/owner/me", headers={**ADONI, "X-Owner-Key": r["owner_url"].split("#", 1)[1]}).json()["slug"]
+    page = client.get(f"/api/places/{slug}", headers=ADONI)
+    assert page.json()["phone"] is None and "12345" not in page.text
+
+
+def test_nothing_told_or_refused_stays_off_the_site(client, editor, db):
+    spot(db, "osm-c3")
+    client.post("/api/map-places/osm-c3/claim", json=BODY, headers=ADONI)
+    cid = _claim_id(client, editor)
+    r = client.post(f"/api/admin/claims/{cid}", json={"approve": False, "phone": "98450 12345"}, headers={**editor, **ADONI})
+    assert r.json() == {"status": "rejected"} and client.get("/api/map-places/osm-c3", headers=ADONI).json()["slug"] is None
+    client.post("/api/map-places/osm-c3/claim", json=BODY, headers=ADONI)
+    r = client.post(f"/api/admin/claims/{_claim_id(client, editor)}", json={"approve": True}, headers={**editor, **ADONI}).json()
+    assert r["live"] is False and client.get("/api/map-places/osm-c3", headers=ADONI).json()["slug"] is None

@@ -24,6 +24,7 @@ from ..auth import require_editor
 from .. import locations, map_claims
 from .. import services as svc
 from ..db import get_db
+from ..hours import display_rows
 from ..models import Photo, Place
 from ..ratelimit import limit
 from ..security import key_hash, new_key
@@ -85,7 +86,7 @@ def _place_for_key(db: Session, key: str | None) -> Place:
 
 def _current(p: Place) -> dict:
     return {"phone": p.phone, "whatsapp": p.whatsapp, "summary": p.summary, "description": p.description,
-            "hours": p.hours or [], "upi_id": p.upi_id}
+            "hours": p.hours or display_rows(p.opening_hours or []), "upi_id": p.upi_id}
 
 
 @router.get("/owner/me", dependencies=[Depends(limit("owner", 60, 3600))])
@@ -142,7 +143,7 @@ def owner_save(data: OwnerChanges, x_owner_key: str | None = Header(default=None
         if v is None:
             continue
         v = [r.model_dump() for r in v] if f == "hours" else v
-        if v != cur[f]:
+        if v != cur[f] or (v and p.status == "draft"):  # a hidden page goes live once its details are looked at, old or new
             changes[f] = v
     if not changes:
         raise HTTPException(422, "Nothing has changed.")
@@ -176,7 +177,7 @@ def make_owner_link(slug: str, db: Session = Depends(get_db)):
     key = new_key()
     p.owner_key_hash = key_hash(key)
     db.commit()
-    return {"url": locations.link("/owner", key)}
+    return {"url": locations.link("/owner", key), "name": p.name_en}
 
 
 @router.delete("/admin/places/{slug}/owner-link", status_code=204, dependencies=[editor])
@@ -231,6 +232,8 @@ def decide_owner_update(slug: str, data: Decision, db: Session = Depends(get_db)
             if f in FIELDS and (data.fields is None or f in data.fields):
                 setattr(p, f, v or None if f != "hours" else v)
                 applied.append(f)
+                if f == "hours":  # the owner's own words replace the times an editor typed, also behind "open now"
+                    p.opening_hours = []
     seen = [ph for ph in _sent(p) if data.photos is None or ph.id in data.photos]
     if data.approve:
         for ph in seen:

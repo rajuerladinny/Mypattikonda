@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { request } from "../../api";
 import "./pilot.css";
-import { siteUrl } from "../../ooru";
-import { auth, ErrorLine, useAct } from "./Admin";
+import { auth } from "./Admin";
+import { Claims } from "./OwnerClaims";
 import { OsmStarter } from "./BulkImport";
 import { ooruSlug } from "../../ooru";
 import { FieldLeads, SurveyStreets } from "./PilotField";
@@ -20,13 +20,6 @@ interface Coverage {
   unpinned: number; stale: number; stale_days: number; checked_on: string;
   streets?: { total: number; done: number; in_progress: number };
 }
-interface Claim {
-  id: number; place: { slug: string | null; name_en: string; status: string | null; has_owner_link: boolean };
-  on_map: { category: string; locality: string | null; lat: number | null; lon: number | null } | null;
-  name: string; role: string; phone: string; note: string | null; status: string; editor_note: string | null; created_at: string;
-}
-
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 export function PilotAdmin() {
   if (ooruSlug() !== "bengaluru") return <><h2>{ta("Owners claiming a listing")}</h2><Claims /></>;
@@ -124,48 +117,5 @@ function PilotCoverage() {
         <td>{g.core}</td><td>{g.key === "home-services" ? "—" : g.extended}</td></tr>)}</tbody>
     </table></div>
     <p className="small muted">{ta("Home services counts published workers whose area matches Kodigehalli.")} {ta("Checked on")} {d.checked_on}.</p></details>
-  </>;
-}
-
-function Claims() {
-  const [filter, setFilter] = useState<"pending" | "approved" | "rejected">("pending");
-  const [link, setLink] = useState<{ name: string; url: string } | null>(null);
-  const q = useQuery({ queryKey: ["admin-claims", filter], queryFn: () => request<Claim[]>("/admin/claims", { ...auth, params: { status: filter } }) });
-  const act = useAct([["admin-claims"], ["admin-pilot"]]);
-  const decide = (c: Claim, approve: boolean) => act.mutate(async () => {
-    const note = approve ? undefined : prompt(ta("Why? (only editors see this)")) ?? undefined;
-    const r = await request<{ owner_url?: string }>(`/admin/claims/${c.id}`, { ...auth, method: "POST", body: { approve, note } });
-    if (r.owner_url) setLink({ name: c.place.name_en, url: r.owner_url });
-  });
-  return <>
-    <p className="muted">{ta("Call the person first. Check they really run the business (visit, shop board, or a bill in the business name). Approving makes a private owner link, shown once. Any older owner link stops working.")}</p>
-    <div className="seg" style={{ marginBottom: 12 }}>
-      {([["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Rejected"]] as const).map(([k, l]) =>
-        <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{ta(l)}</button>)}
-    </div>
-    <ErrorLine error={act.error} />
-    {link && <div className="panel panel-mist" style={{ marginBottom: 12 }}>
-      <p className="small" style={{ marginTop: 0 }}>{ta("Owner link for")} {link.name}. {ta("Send it only to the owner. It is shown once.")}</p>
-      <input className="input" readOnly value={link.url} onFocus={e => e.target.select()} />
-    </div>}
-    {q.data?.length === 0 && <p className="panel panel-mist">{ta("Nothing here.")}</p>}
-    <div className="table-scroll"><table className="admin-table">
-      <thead><tr><th>{ta("Listing")}</th><th>{ta("Person")}</th><th>{ta("Contact")}</th><th /></tr></thead>
-      <tbody>{q.data?.map(c => <tr key={c.id}>
-        <td>{c.place.slug && c.place.status === "published" ? <a href={siteUrl(`/places/${c.place.slug}`)} target="_blank" rel="noreferrer">{c.place.name_en}</a> : <strong>{c.place.name_en}</strong>}
-          {c.on_map && <div className="small muted">{c.on_map.category}{c.on_map.locality && ` · ${c.on_map.locality}`}{c.on_map.lat !== null && <> · <a target="_blank" rel="noreferrer"
-            href={`https://www.openstreetmap.org/?mlat=${c.on_map.lat}&mlon=${c.on_map.lon}#map=18/${c.on_map.lat}/${c.on_map.lon}`}>{ta("Map")}</a></>}
-            {c.status === "pending" && <><br />{ta("From the map list. Approving makes a page that stays hidden until you approve the owner's details.")}</>}</div>}
-          {c.place.has_owner_link && <div className="small muted">{ta("Already has an owner link")}</div>}</td>
-        <td><strong>{c.name}</strong> · {ta(c.role)}<div className="small muted">{fmt(c.created_at)}</div>
-          {c.note && <div className="small" style={{ maxWidth: 380, whiteSpace: "pre-wrap" }}>{c.note}</div>}
-          {c.editor_note && <div className="small muted">{c.editor_note}</div>}</td>
-        <td><a href={`tel:${c.phone}`}>{c.phone}</a></td>
-        <td>{c.status === "pending" && <div className="btn-row">
-          <button className="btn btn-small" onClick={() => confirm(ta("Approve and make the owner link?")) && decide(c, true)}>{ta("Approve")}</button>
-          <button className="btn btn-quiet btn-small" onClick={() => decide(c, false)}>{ta("Reject")}</button>
-        </div>}</td>
-      </tr>)}</tbody>
-    </table></div>
   </>;
 }

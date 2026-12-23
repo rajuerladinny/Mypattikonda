@@ -6,6 +6,7 @@ import { editorToken, request, type Photo } from "../../api";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { useLang } from "../../i18n";
+import { OwnerLinkBox } from "./OwnerClaims";
 import { TownScope } from "./TownScope";
 import { siteUrl } from "../../ooru";
 
@@ -274,20 +275,17 @@ export function OwnersAdmin() {
   const q = useQuery({ queryKey: ["admin-owner-updates"], queryFn: () => request<OwnerUpdate[]>("/admin/owner-updates", auth) });
   const act = useAct([["admin-owner-updates"]]);
   const [slug, setSlug] = useState("");
-  const [link, setLink] = useState<string | null>(null);
+  const [link, setLink] = useState<{ name: string; url: string } | null>(null);
   return (
     <>
       <h2>{ta("Owner edit links")}</h2>
       <p className="muted">{ta("Make a private link so a shop owner can update their own phone, hours, description and UPI ID. Their changes come here for you to approve. Send the link only to the owner, after checking who they are. Making a new link cancels the old one.")}</p>
-      <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); act.mutate(async () => setLink((await request<{ url: string }>(`/admin/places/${encodeURIComponent(slug.trim())}/owner-link`, { ...auth, method: "POST" })).url)); }}>
+      <form className="btn-row" style={{ alignItems: "end" }} onSubmit={(e) => { e.preventDefault(); act.mutate(async () => setLink(await request<{ url: string; name: string }>(`/admin/places/${encodeURIComponent(slug.trim())}/owner-link`, { ...auth, method: "POST" }))); }}>
         <div className="field"><label htmlFor="ol-s">{ta("Listing address (slug)")}</label><input id="ol-s" className="input" value={slug} onChange={(e) => setSlug(e.target.value)} required /></div>
         <button className="btn">{ta("Make link")}</button>
         <button type="button" className="btn btn-quiet" disabled={!slug} onClick={() => act.mutate(async () => { await request(`/admin/places/${encodeURIComponent(slug.trim())}/owner-link`, { ...auth, method: "DELETE" }); setLink(null); })}>{ta("Cancel link")}</button>
       </form>
-      {link && <div className="panel" style={{ marginTop: 12 }}><p style={{ marginTop: 0 }}>{ta("Copy this link now. It won't be shown again:")}</p>
-        <code style={{ wordBreak: "break-all", display: "block", marginBottom: 8 }}>{link}</code>
-        <div className="btn-row"><button className="btn btn-quiet" onClick={() => navigator.clipboard?.writeText(link)}>{ta("Copy")}</button>
-          <a className="btn btn-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(link)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div>}
+      {link && <OwnerLinkBox key={link.url} link={link} />}
       <StockPilot />
       <h2>{ta("Changes waiting for approval")}</h2>
       <ErrorLine error={act.error} />

@@ -37,9 +37,15 @@ test("From the claim to a live page: nothing shows until an editor has checked i
   const { slug } = await (await request.get("/api/owner/me", { headers: { "X-Location": "gooty", "X-Owner-Key": key } })).json();
   try {
     await page.goto("/gooty/owner?lang=en#" + key);
-    await expect(page.getByTestId("owner-not-live")).toBeVisible();
+    const steps = page.getByTestId("owner-not-live");
+    await expect(steps).toContainText("Your page isn't on the site yet");
+    for (const later of ["owner-plan", "owner-enquiries"]) await expect(page.getByTestId(later)).toHaveCount(0); // these open once the page is live
+    await expect(page.getByText("Published profile")).toHaveCount(0);
+    await steps.getByRole("link", { name: "Opening hours" }).click();
+    await expect(page.locator("#o-hours")).toBeFocused();
     await page.locator("#o-hours").fill("Every day: 8 am to 9 pm");
-    await page.getByRole("button", { name: "Send changes" }).click();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(steps).toContainText("We are checking your details");
     const photos = page.getByTestId("owner-photos");
     await photos.locator("#op-file").setInputFiles({ name: "shop.png", mimeType: "image/png", buffer: await page.screenshot() });
     await expect(photos.getByRole("button", { name: "Send photo" })).toBeDisabled(); // until the owner says they may share it
@@ -54,6 +60,47 @@ test("From the claim to a live page: nothing shows until an editor has checked i
     await expect(page.locator("main").getByText(name, { exact: true })).toHaveCount(1); // its own card, not repeated in the map list
     w.check();
   } finally { // leave the town as it was for the other tests
+    await request.post(`/api/admin/places/${slug}/status/archived`, { headers: editor });
+  }
+});
+
+test("The editor writes down the owner's answers on the call: the page is live and the link goes out by WhatsApp", async ({ page, request }) => {
+  const w = watchErrors(page);
+  const TOWN = { "X-Location": "guntakal" };
+  const { token } = await (await request.post("/api/admin/login", { data: EDITOR })).json();
+  const editor = { Authorization: `Bearer ${token}`, ...TOWN };
+  const { items } = await (await request.get("/api/admin/owner-invites?category=kirana", { headers: editor })).json() as { items: { id: string; name: string }[] };
+  const shop = items[0];
+  expect((await request.post(`/api/map-places/${shop.id}/claim`, { headers: TOWN, data: { name: "Call Owner", role: "owner", phone: "9845012388" } })).status()).toBe(201);
+  await page.addInitScript((t) => sessionStorage.setItem("ptk-editor-token", t), token);
+  await page.goto("/guntakal/admin?tab=Pilot&lang=en");
+  const claim = page.getByTestId("claim").filter({ hasText: "Call Owner" }).first();
+  await claim.getByRole("button", { name: "I called: approve" }).click();
+  await expect(claim.getByRole("button", { name: "Approve and make the link" })).toBeVisible(); // nothing written yet
+  await claim.getByRole("button", { name: /They agree to show this number/ }).click();
+  await claim.getByLabel("Opens at").fill("09:00");
+  await claim.getByLabel("Closes at").fill("21:00");
+  await claim.getByLabel("Weekly holiday").selectOption({ label: "Sun" });
+  await claim.getByRole("button", { name: "Approve and put it on the site" }).click();
+
+  const box = page.getByTestId("owner-link");
+  await expect(box).toContainText("now on the site");
+  const wa = new URL((await box.getByRole("link", { name: /Send the link by WhatsApp/ }).getAttribute("href"))!);
+  expect(wa.pathname).toBe("/919845012388");
+  const text = wa.searchParams.get("text")!;
+  expect(text).toContain("మీ పేజీ ఇప్పుడు సైట్‌లో ఉంది");
+  const link = new URL(text.match(/https?:\/\/\S+$/)![0]);
+  const { slug } = await (await request.get("/api/owner/me", { headers: { ...TOWN, "X-Owner-Key": link.hash.slice(1) } })).json();
+  try {
+    await page.goto(link.pathname + "?lang=en" + link.hash);
+    await expect(page.getByText("Published profile")).toBeVisible();
+    await expect(page.getByTestId("owner-not-live")).toHaveCount(0);
+    await expect(page.locator("#o-hours")).toHaveValue("Mon-Sat: 09:00-21:00");
+    await expect(page.getByTestId("owner-plan")).toBeVisible();
+    await page.goto(`/guntakal/places/${slug}?lang=en`);
+    await expect(page.locator("main").getByText(/Mon.Sat/)).toBeVisible();
+    w.check();
+  } finally {
     await request.post(`/api/admin/places/${slug}/status/archived`, { headers: editor });
   }
 });
