@@ -53,7 +53,7 @@ Earlier entries describe the status at the time of each change. Use the summary 
 
 ## Doctors, schools and services from each town's map · 23 December 2026
 
-- M19, part 2. In review. These three pages were empty or nearly so in six towns. They now list the town's open map places under the ones added here, nearest first, with a map link; the start point can be changed.
+- M19, part 2. Released in #338. These three pages were empty or nearly so in six towns. They now list the town's open map places under the ones added here, nearest first, with a map link; the start point can be changed.
 - Doctors: hospitals and clinics with buttons by type (clinic, dentist, lab, physiotherapy), then pharmacies. Until a town has a doctor's entry, the page is titled "Hospitals, clinics and pharmacies" and says that names and timings are not added yet, and to call 108 in an emergency.
 - Education: schools, colleges, preschools and tuition, each in its own list; a kind the town's map lacks is left out.
 - Services: banks, salons, mechanics, repairs, gyms and pets in one list with a button for each. Kinds with nothing yet (post offices, MeeSeva, ration shops) share one line instead of a heading each. "Open now" leaves the map list out: it has no hours.
