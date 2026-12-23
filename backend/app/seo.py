@@ -940,11 +940,15 @@ def _lists(head: str, db: Session, lang: str) -> str:
                 f"<ul>{''.join(items)}</ul>") if items else ""
     if head == "emergency":
         from .models import EssentialNumber
+        own = lang != "en"  # label_te and note_te hold the town's own language, Telugu or Kannada
         rows = db.scalars(select(EssentialNumber).where(EssentialNumber.status == "published")
                           .order_by(EssentialNumber.is_emergency.desc(), EssentialNumber.sort_order, EssentialNumber.id)).all()
-        items = "".join(f"<li>{e(_pick(lang, n.label_en, n.label_te))}: <a href=\"tel:{e(n.number)}\">{e(n.number)}</a>"
-                        + (f" — {e(_pick(lang, n.note_en, n.note_te))}" if (n.note_te if te else n.note_en) else "") + "</li>" for n in rows)
-        return (f"<h2>{e(_pick(lang, 'Phone numbers', 'ఫోన్ నంబర్లు'))}</h2><ul>{items}</ul>") if items else ""
+        items = ""
+        for n in rows:
+            label, note = (own and n.label_te) or n.label_en, n.note_te if own else n.note_en
+            items += f'<li>{e(label)}: <a href="tel:{e(n.number)}">{e(n.number)}</a>{" — " + e(note) if note else ""}</li>'
+        title = {"te": "ఫోన్ నంబర్లు", "kn": "ಫೋನ್ ಸಂಖ್ಯೆಗಳು"}.get(lang, "Phone numbers")
+        return f"<h2>{title}</h2><ul>{items}</ul>" if items else ""
     return ""
 
 
@@ -1257,6 +1261,8 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body += _other_places(db, lang)
     if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
         page.body += _lists(head, db, lang) + _guide(head, lang)
+    elif rest == 0 and head == "emergency":  # phone numbers matter in every town, Kannada ones too
+        page.body += _lists(head, db, lang)
     if page.crumbs and len(page.crumbs) > 1:
         page.jsonld.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": url_for(p, lang)} for i, (n, p) in enumerate(page.crumbs)]})

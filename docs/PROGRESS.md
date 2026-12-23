@@ -47,6 +47,7 @@ Earlier entries describe the status at the time of each change. Use the summary 
 - The four emergency buttons are part of the page itself, so they show before the list loads and when it can't.
 - The Emergency page is now in Kannada for Bengaluru. A native speaker should check it.
 - The town checklist in Admin counts only the town's own numbers (hospital, police, municipality), because the national ones are now always there.
+- The copy of the page that search engines read has the numbers in Bengaluru too, in English and Kannada.
 - The electricity line 1912 stays Pattikonda's: each town's power company needs a check first.
 
 ## Anantapur, Guntakal and Gooty: codes, offices and banks · 23 December 2026

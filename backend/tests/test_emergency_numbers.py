@@ -62,5 +62,8 @@ def test_the_first_page_a_phone_gets_has_them(client, db, monkeypatch, tmp_path)
     monkeypatch.setattr(get_settings(), "site_url", "https://pattikonda.example")
     town_data.seed(db)
     db.commit()
-    page = client.get("/kurnool/emergency").text
-    assert all(f'href="tel:{n}"' in page for n in FIRST)
+    for address, word in (("/kurnool/emergency", "Ambulance"), ("/kurnool/emergency?lang=te", "అంబులెన్స్"),
+                          ("/bengaluru/emergency", "Ambulance"), ("/bengaluru/emergency?lang=kn", "ಆಂಬ್ಯುಲೆನ್ಸ್")):
+        page = client.get(address).text
+        assert all(f'href="tel:{n}"' in page for n in FIRST), address
+        assert f'{word}: <a href="tel:108"' in page, address
