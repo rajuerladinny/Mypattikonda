@@ -8,12 +8,12 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import area_places, locations
 from . import services as svc
-from .models import AreaPlace, Category, Place, PlaceClaim, ShopPosition
+from .models import INVITE_MARKS, AreaPlace, Category, OwnerInvite, Place, PlaceClaim, PromoStat, ShopPosition
 from .security import key_hash
 
 SOURCE = "Name and position: OpenStreetMap and Overture. Details: the owner."
@@ -30,19 +30,26 @@ def claimable(r: AreaPlace) -> bool:
 
 
 INVITE_LIMIT = 200
+INVITE_FROM = {"card": 1, "whatsapp": 2}  # how a visitor reached the page: promo_stats target
 
 
-def invites(db: Session, area: str | None = None, category: str | None = None) -> dict | None:
+def invites(db: Session, area: str | None = None, category: str | None = None, show: str = "new") -> dict | None:
     """The town's places whose owner can still be asked to take them over, for the invitation messages and cards:
-    nearest to the town's centre first, or to the middle of the chosen area. None where the town has no map list."""
+    nearest to the town's centre first, or to the middle of the chosen area. ``show``: "new", or the places an editor
+    marked "invited", "refused" or "closed". None where the town has no map list."""
     where = area_places._town_rows(tuple(c for cats in area_places.TOWN_SECTIONS.values() for c in cats))
     if where is None:
         return None
-    taken = set(db.scalars(select(PlaceClaim.ref_id).where(PlaceClaim.ref_id.is_not(None), PlaceClaim.status.in_(("pending", "approved")))))
-    # A place that already has a page of its own, whoever made it, is not asked again under its map entry.
-    own = {area_places._norm(n) for n in db.scalars(select(Place.name_en).where(Place.status == "published"))}
-    rows = [r for r in db.scalars(select(AreaPlace).where(*where, AreaPlace.lat.is_not(None)))
-            if claimable(r) and r.ref_id not in taken and area_places._norm(r.name) not in own]
+    marks = {m.ref_id: m for m in db.scalars(select(OwnerInvite))}
+    asked = set(db.scalars(select(PlaceClaim.ref_id).where(PlaceClaim.ref_id.is_not(None), PlaceClaim.status.in_(("pending", "approved")))))
+    if show == "new":
+        # A place that already has a page of its own, whoever made it, is not asked again under its map entry.
+        own = {area_places._norm(n) for n in db.scalars(select(Place.name_en).where(Place.status == "published"))}
+        rows = [r for r in db.scalars(select(AreaPlace).where(*where, AreaPlace.lat.is_not(None)))
+                if claimable(r) and r.ref_id not in asked and r.ref_id not in marks and area_places._norm(r.name) not in own]
+    else:  # closed places are off the list, so they are looked up by their mark
+        refs = [k for k, m in marks.items() if m.mark == show]
+        rows = list(db.scalars(select(AreaPlace).where(where[0], AreaPlace.ref_id.in_(refs), AreaPlace.lat.is_not(None))))
     areas = Counter(r.locality for r in rows if r.locality)
     if area:
         rows = [r for r in rows if r.locality == area]
@@ -53,11 +60,43 @@ def invites(db: Session, area: str | None = None, category: str | None = None) -
     lat, lon = (sum(r.lat for r in rows) / len(rows), sum(r.lon for r in rows) / len(rows)) if area and rows else (anchor["lat"], anchor["lon"])
     near = sorted((area_places._metres(lat, lon, r.lat, r.lon), r.name, r.ref_id, r) for r in rows)
     label = area_places.category_label
-    return {"total": len(rows),
+    opened = dict(db.execute(select(PromoStat.target_id, func.sum(PromoStat.clicks)).where(PromoStat.kind == "invite")
+                             .group_by(PromoStat.target_id)).all())
+    tally = Counter(m.mark for m in marks.values())
+    return {"total": len(rows), "marks": {k: tally[k] for k in INVITE_MARKS},
+            "opened": {how: int(opened.get(n) or 0) for how, n in INVITE_FROM.items()}, "asked": len(asked),
             "areas": [{"name": n, "count": c} for n, c in sorted(areas.items(), key=lambda a: (-a[1], a[0]))],
             "kinds": [{"slug": k, "en": label(k), "te": label(k, "te"), "count": c} for k, c in kinds.most_common()],
             "items": [{"id": r.ref_id, "name": r.name, "area": r.locality, "en": label(r.category), "te": label(r.category, "te"),
-                       "lat": r.lat, "lon": r.lon, "url": locations.link(f"/your-shop/{r.ref_id}")} for *_, r in near[:INVITE_LIMIT]]}
+                       "lat": r.lat, "lon": r.lon, "url": locations.link(f"/your-shop/{r.ref_id}"),
+                       "asked": r.ref_id in asked, "marked_on": marks[r.ref_id].marked_on if r.ref_id in marks else None} for *_, r in near[:INVITE_LIMIT]]}
+
+
+def mark_invites(db: Session, refs: list[str], mark: str | None) -> int:
+    """Note the places as invited, not interested or closed; None takes the note away. A closed place leaves the site,
+    and comes back when its note changes or goes (unless residents, not an editor, had it hidden)."""
+    today = svc.local_today()
+    done = 0
+    for ref in dict.fromkeys(refs):
+        rows = list(db.scalars(select(AreaPlace).where(AreaPlace.ref_id == ref, AreaPlace.active.is_(True))))
+        old = db.scalar(select(OwnerInvite).where(OwnerInvite.ref_id == ref))
+        if not rows or not claimable(rows[0]) or (old is None and mark is None):
+            continue
+        if mark == "closed" or (old is not None and old.mark == "closed"):
+            for r in rows:
+                if mark == "closed" and r.gone_on is None:
+                    r.gone_on, r.gone_by = today, "editor"
+                elif mark != "closed" and r.gone_by == "editor":
+                    r.gone_on = r.gone_by = None
+        if mark is None:
+            db.delete(old)
+        elif old is None:
+            db.add(OwnerInvite(ref_id=ref, mark=mark, marked_on=today))
+        elif old.mark != mark:
+            old.mark, old.marked_on = mark, today
+        done += 1
+    db.commit()
+    return done
 
 
 def on_list(db: Session, ref_id: str) -> AreaPlace | None:

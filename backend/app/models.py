@@ -1638,7 +1638,8 @@ class ShopPriceAnswer(LocationScoped, Base):
 
 
 # "card" and "message": visits to a shop's page from its printed QR code, or from a message the owner shared.
-PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job", "share", "card", "message")
+# "invite": visits to "Is this yours?" pages from an invitation; target 1 is a printed card, 2 a WhatsApp message.
+PROMO_KINDS = ("offer", "sponsor", "featured", "place", "board", "job", "share", "card", "message", "invite")
 
 
 class PromoStat(LocationScoped, Base):
@@ -2245,6 +2246,23 @@ class ServiceBooking(LocationScoped, TimestampMixin, Base):
 
 CLAIM_STATUSES = ("pending", "approved", "rejected")
 CLAIM_ROLES = ("owner", "manager", "family", "staff")
+
+
+INVITE_MARKS = ("invited", "refused", "closed")
+
+
+class OwnerInvite(LocationScoped, Base):
+    """What an editor noted about a place of the map list (area_places.ref_id) while inviting owners: invited, not
+    interested, or closed for good. About the place only: nothing about the owner is kept."""
+
+    __tablename__ = "owner_invites"
+    __table_args__ = (UniqueConstraint("location_id", "ref_id", name="uq_owner_invite"),
+                      CheckConstraint(_in("mark", INVITE_MARKS), name="owner_invite_mark"))
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref_id: Mapped[str] = mapped_column(String(64))
+    mark: Mapped[str] = mapped_column(String(10))
+    marked_on: Mapped[date] = mapped_column(Date)
 
 
 class PlaceClaim(LocationScoped, Base):

@@ -39,12 +39,20 @@
 
 ## Historical notes
 
+## Keeping track of invited shops · 23 December 2026
+
+- M20, part 3, second half. In review.
+- Admin → Invite owners: an editor marks a shop as invited, not interested or closed. Marked shops move out of the list into their own view, and each mark can be undone. A closed shop leaves the site (the same `gone_on` as before) and comes back when the mark is taken away, unless residents had reported it gone.
+- A count for the town: shops invited, visits from messages and from cards, owners who asked for their page. Visits are kept as a total per day (`promo_stats`, kind "invite"), not per shop or person. A visit counts once per browser session, and not in a tab signed in to the editor.
+- New table `owner_invites` (migration 0111): the place's id, the mark and its date. Nothing about the owner.
+- Tests: `test_map_claims.py`, `e2e/invite-owners.spec.ts`.
+
 ## Inviting shop owners · 23 December 2026
 
-- M20, part 3, first half. In review.
+- M20, part 3, first half. Released (#343).
 - Admin → Invite owners (Pattikonda, Adoni, Guntakal, Gooty, Kurnool, Anantapur and the other towns with a map list; not Bengaluru): choose an area and a kind of shop, then send a WhatsApp message in Telugu and English, or print cards, eight to an A4 sheet. Both open that shop's own "Is this yours?" page.
 - The site sends nothing and stores nothing about who was invited. WhatsApp opens without a number, and the editor chooses the person. Banks, temples and public offices, places already asked for and places that have their own page are left out.
-- Links carry `?from=whatsapp` or `?from=card`, for the count that comes next. Still to build: marking a shop as invited, not interested or closed, and that count.
+- Links carry `?from=whatsapp` or `?from=card`, for the count that comes next.
 - The Telugu on the card, the message and the screen is to be checked by a native speaker.
 - Tests: `test_map_claims.py`, `e2e/invite-owners.spec.ts`.
 

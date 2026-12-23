@@ -195,6 +195,7 @@ POST /api/admin/offers  editor
 POST /api/admin/offers/{oid}/archive  editor
 POST /api/admin/offers/{oid}/publish  editor
 GET /api/admin/owner-invites  editor
+POST /api/admin/owner-invites  editor
 GET /api/admin/owner-updates  editor
 POST /api/admin/owner-updates/{slug}  editor
 GET /api/admin/panchang  editor
@@ -424,6 +425,7 @@ POST /api/local-news  public
 POST /api/local-news/remove  public
 POST /api/local-positions/{ref_id}  public
 POST /api/map-places/{ref_id}/claim  public
+POST /api/map-places/{ref_id}/invited  public
 POST /api/merchant/applications  public
 POST /api/merchant/drafts/{token}/approve  public
 POST /api/missing  public

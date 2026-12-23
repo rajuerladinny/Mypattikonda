@@ -6,7 +6,8 @@ from PIL import Image
 from sqlalchemy import select
 
 from app import area_places, locations, map_claims
-from app.models import AreaPlace, Photo, Place, PlaceClaim
+from app import services as svc
+from app.models import AreaPlace, OwnerInvite, Photo, Place, PlaceClaim
 
 ADONI = {"X-Location": "adoni"}
 BODY = {"name": "Ravi", "role": "owner", "phone": "98450 12345"}
@@ -174,3 +175,54 @@ def test_a_turned_down_claim_can_be_invited_again(client, editor, db):
     c = client.get("/api/admin/claims", headers=head).json()[0]
     client.post(f"/api/admin/claims/{c['id']}", json={"approve": False}, headers=head)
     assert ids() == ["osm-9"]
+
+
+def test_marks_take_places_off_the_invite_list_and_can_be_undone(client, editor, db):
+    head = {**editor, **ADONI}
+    spot(db, "a", "A Kirana")
+    spot(db, "b", "B Kirana")
+    spot(db, "bank", "Canara Bank", category="banks-atms")
+    see = lambda show="new": client.get("/api/admin/owner-invites", params={"show": show}, headers=head).json()  # noqa: E731
+    ids = lambda show="new": sorted(i["id"] for i in see(show)["items"])  # noqa: E731
+    mark = lambda refs, m, h=head: client.post("/api/admin/owner-invites", json={"ids": refs, "mark": m}, headers=h)  # noqa: E731
+    assert mark(["a"], "invited", ADONI).status_code == 401
+    assert mark(["a", "b", "bank", "nothing"], "invited").json() == {"marked": 2}
+    assert ids() == [] and ids("invited") == ["a", "b"] and see()["marks"] == {"invited": 2, "refused": 0, "closed": 0}
+    assert mark(["a", "b"], "closed").status_code == 422  # one at a time: it takes a shop off the site
+    assert mark(["a"], "closed").status_code == 200
+    assert ids("invited") == ["b"] and ids("closed") == ["a"]
+    assert client.get("/api/map-places/a", headers=ADONI).status_code == 404
+    assert mark(["a"], None).json() == {"marked": 1}
+    assert ids() == ["a"] and client.get("/api/map-places/a", headers=ADONI).status_code == 200
+    mark(["b"], "refused")
+    assert ids("refused") == ["b"] and ids() == ["a"]
+    # Another town neither sees the marks nor can change these places.
+    assert client.post("/api/admin/owner-invites", json={"ids": ["a"], "mark": "closed"}, headers={**editor, "X-Location": "gooty"}).json() == {"marked": 0}
+    with locations.using("adoni"):
+        assert {m.ref_id for m in db.scalars(select(OwnerInvite))} == {"b"}
+
+
+def test_a_place_residents_reported_gone_is_not_brought_back_by_a_mark(client, editor, db):
+    spot(db, "c", "C Kirana")
+    head = {**editor, **ADONI}
+    client.post("/api/admin/owner-invites", json={"ids": ["c"], "mark": "invited"}, headers=head)
+    with locations.using("adoni"):
+        r = db.scalar(select(AreaPlace).where(AreaPlace.ref_id == "c"))
+        r.gone_on, r.gone_by = r.decided_on or svc.local_today(), "residents"
+        db.commit()
+    for m in ("closed", None):
+        client.post("/api/admin/owner-invites", json={"ids": ["c"], "mark": m}, headers=head)
+    assert client.get("/api/map-places/c", headers=ADONI).status_code == 404
+
+
+def test_visits_from_invitations_are_counted_as_totals(client, editor, db):
+    spot(db, "d", "D Kirana")
+    for how in ("card", "card", "whatsapp"):
+        assert client.post("/api/map-places/d/invited", json={"how": how}, headers=ADONI).status_code == 204
+    assert client.post("/api/map-places/d/invited", json={"how": "else"}, headers=ADONI).status_code == 422
+    assert client.post("/api/map-places/none/invited", json={"how": "card"}, headers=ADONI).status_code == 404
+    client.post("/api/map-places/d/claim", json=BODY, headers=ADONI)
+    d = client.get("/api/admin/owner-invites", headers={**editor, **ADONI}).json()
+    assert d["opened"] == {"card": 2, "whatsapp": 1} and d["asked"] == 1
+    client.post("/api/admin/owner-invites", json={"ids": ["d"], "mark": "invited"}, headers={**editor, **ADONI})
+    assert client.get("/api/admin/owner-invites", params={"show": "invited"}, headers={**editor, **ADONI}).json()["items"][0]["asked"] is True
