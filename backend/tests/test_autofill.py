@@ -110,6 +110,28 @@ def test_new_route_from_residents(client, db, nets):
     assert any(rt["destination"] == "Guntakal" for rt in board["routes"])
 
 
+def test_editor_decides_a_waiting_bus_time(client, db, nets, editor):
+    assert client.get("/api/admin/bus-tips").status_code == 401 and client.post("/api/admin/bus-tips", json={}).status_code == 401
+    wait = lambda town="pattikonda": client.get("/api/admin/bus-tips", headers={**editor, "X-Location": town}).json()["items"]  # noqa: E731
+    decide = lambda t, add, town="pattikonda": client.post("/api/admin/bus-tips", headers={**editor, "X-Location": town},  # noqa: E731
+                                                           json={"destination": "gooty", "time": t, "add": add})
+    _tip(client, 1, "gooty", "06:10"), _tip(client, 2, "gooty", "06:10"), _tip(client, 1, "gooty", "09:00")
+    assert [(w["name_en"], w["time"], w["phones"]) for w in wait()] == [("Gooty", "06:10", 2), ("Gooty", "09:00", 1)]
+    assert not any(k in w for w in wait() for k in ("voter_hash", "ip_hash"))  # how many, never who
+    todo = next(t for t in client.get("/api/admin/today", headers=editor).json()["tasks"] if t["key"] == "bus-tips")
+    assert todo["count"] == 2
+    assert wait("adoni") == [] and decide("06:10", True, "adoni").status_code == 404
+    assert decide("06:10", True).json()["added"] == {"route": "pattikonda-to-gooty", "time": "06:10", "new": True}
+    dep = client.get("/api/bus-routes/pattikonda-to-gooty").json()["departures"]
+    assert [(d["time"], d["note"]) for d in dep] == [("06:10", "Reported by residents")]
+    assert decide("06:10", True).status_code == 404  # already decided
+    assert decide("09:00", False).json() == {"added": None} and wait() == []
+    assert _tip(client, 3, "gooty", "09:00").json()["reported"] == 1  # it can be reported again
+    # A time already on the timetable, to five minutes, is not waiting for anyone.
+    _tip(client, 4, "gooty", "06:15")
+    assert [w["time"] for w in wait()] == ["09:00"]
+
+
 def test_unknown_bus_place_refused(client, nets):
     assert _tip(client, 1, "Atlantis", "06:00").status_code == 422
     assert _tip(client, 1, "gooty", "25:00").status_code == 422

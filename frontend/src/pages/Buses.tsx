@@ -91,7 +91,7 @@ function BusTip() {
   const m = useMutation({
     mutationFn: () => request<{ reported: number; needed: number; added: { route: string; time: string } | null }>("/buses/tips",
       { body: { device: contestDevice(), destination: dest, time } }),
-    onSuccess: (r) => { if (r.added) qc.invalidateQueries({ queryKey: ["bus-board"] }); },
+    onSuccess: (r) => { setTime(""); if (r.added) qc.invalidateQueries({ queryKey: ["bus-board"] }); },
   });
   const list = opts.data?.destinations ?? [];
   if (!list.length) return null;
@@ -163,6 +163,7 @@ function BusBoard() {
       .flatMap((r) => r.departures.filter((d) => runsOn(d, tomorrow)).map((d) => ({ r, d })))
       .sort((a, b) => mins(a.d.time) - mins(b.d.time))[0];
   }, [routes, to, clock]);
+  const telling = sp.has("tell"); // from the notice at the bus stand: the form comes first
   const hasTimes = routes.some((r) => r.departures.length > 0);
   const shown = showAll ? ahead : ahead.slice(0, 10);
   const selected = routes.find((r) => r.slug === to);
@@ -174,6 +175,7 @@ function BusBoard() {
         <h1 style={{ margin: 0 }}>🚌 {title}</h1>
         <span className="bus-clock" aria-label={pick("Time now", "ఇప్పటి సమయం")}>🕒 {clock.hhmm}</span>
       </div>
+      {telling && <div style={{ marginBottom: 24 }}><BusTip /></div>}
       {city && <><Link className="btn btn-secondary mb-3" to="/buses?mode=metro">🚇 {kn ? "ಮೆಟ್ರೋ ದರಗಳು" : "Metro fares"} →</Link><CityTrip /></>}
       {city ? <section className="panel panel-mist mb-4">
         <h2>{kn ? "ನಗರ ಮತ್ತು ವಿಮಾನ ನಿಲ್ದಾಣದ ಬಸ್ಸುಗಳು" : "City and airport buses"}</h2>
@@ -284,7 +286,7 @@ function BusBoard() {
       )}
 
       {/* After the timetable has loaded, so it doesn't push these down when it arrives. */}
-      {!q.isLoading && <><BusTip /><BusNotes /></>}
+      {!q.isLoading && <>{!telling && <BusTip />}<BusNotes /></>}
       {q.data && routes.length === 0 && !onMap && <p className="muted">{t("bus.none")}</p>}
       <KodigehalliNearby category="transport-stops" en="Bus stops and Metro stations near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಬಸ್ ನಿಲ್ದಾಣಗಳು, ಮೆಟ್ರೋ ನಿಲ್ದಾಣಗಳು"
         note={["Stops only; BMTC route numbers and timings are not added yet.", "ನಿಲ್ದಾಣಗಳು ಮಾತ್ರ; BMTC ಮಾರ್ಗ ಸಂಖ್ಯೆ ಮತ್ತು ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />
