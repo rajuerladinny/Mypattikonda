@@ -47,7 +47,8 @@
 - Publishing creates the routes, replaces the times of the places typed, and leaves the others as they are.
 - Each route keeps where its times came from (board, enquiry counter or operator; `bus_routes.times_source`, migration 0112) and the day they were read. Both show on the route's page. Times typed later in Timetable no longer carry that source.
 - Fixed: "Add route" started every town's route from Pattikonda, and editing a route's details cleared its last-checked date.
-- Tests: `test_buses.py`, `e2e/bus-board.spec.ts`.
+- Fixed (Bengaluru map): when the list of confirmed apartments arrived just as the page redrew its list, the list measured from Sowmya Sankalp although another apartment was chosen above it.
+- Tests: `test_buses.py`, `e2e/bus-board.spec.ts`, `e2e/bengaluru.spec.ts`.
 
 ## Keeping track of invited shops · 23 December 2026
 

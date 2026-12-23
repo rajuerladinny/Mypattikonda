@@ -1587,6 +1587,35 @@ test("apartments found only by name wait for a check; an editor's yes adds one t
   await expect(panel).toContainText("Around " + decided);
 });
 
+test("the list measures from a confirmed apartment even when that news arrives just as the list is redrawn", async ({ page, request }) => {
+  const id = "ovt-8d601b8e-7ba1-4397-a3e5-"; // Akshaya Gardens: found only by its name, so the site must hear that it is confirmed
+  const answer = { ...await (await request.get("/api/area-places?area=kodigehalli", { headers: { "X-Location": "bengaluru" } })).json(), confirmed: [id] };
+  await page.addInitScript(([apartment, data]) => {
+    localStorage.setItem("mana-ooru-apartment:bengaluru", apartment as string);
+    const w = window as unknown as { answerWhenRedrawn: () => void };
+    let send = () => {};
+    const redrawn = new Promise<void>((r) => { send = r; });
+    const real = window.fetch;
+    window.fetch = async (u, o) => {
+      if (!String(u instanceof Request ? u.url : u).includes("/api/area-places")) return real(u, o);
+      await redrawn;
+      return Object.assign(new Response("{}", { headers: { "content-type": "application/json" } }), { json: () => Promise.resolve(data) });
+    };
+    w.answerWhenRedrawn = () => { // before the new list has started to listen for it
+      const old = document.querySelector(".near-retail");
+      new MutationObserver((_, o) => {
+        const now = document.querySelector(".near-retail");
+        if (now && now !== old) { o.disconnect(); send(); }
+      }).observe(document, { childList: true, subtree: true });
+    };
+  }, [id, answer]);
+  await page.goto("/bengaluru/map?pilot=kodigehalli&category=kirana&view=list&lang=en");
+  await expect(page.locator(".near-retail")).toContainText("Around Sowmya Sankalp"); // not known yet
+  await page.evaluate(() => (window as unknown as { answerWhenRedrawn: () => void }).answerWhenRedrawn());
+  await page.getByRole("button", { name: "5 km", exact: true }).click();
+  await expect(page.locator(".near-retail")).toContainText("Around Akshaya Gardens");
+});
+
 test("a resident adds a missing apartment standing at it, then asks neighbours on WhatsApp", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 13.0062, longitude: 77.7321, accuracy: 12 });
