@@ -158,7 +158,7 @@ Exit when every open town's main pages have been read by Google and none are ref
 
 ### M18 · Fill the empty pages
 
-- [ ] **Part 1** Emergency numbers in every town (in review).
+- [x] **Part 1** Emergency numbers in every town.
 - [ ] **Part 2** Holidays for 2027, Andhra Pradesh and Karnataka, from the official orders, as drafts for the owner to compare and publish.
 - [ ] **Part 3** Last dates for exams, scholarships and schemes, from official pages, as drafts.
 - [ ] **Part 4** Trains, only from a current official timetable.
