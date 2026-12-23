@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { DigestText, waLink } from "../components/DigestText";
+import { RemindMe } from "../components/remind";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { formatDate, useTitle } from "../util";
@@ -12,6 +13,13 @@ import { formatDate, useTitle } from "../util";
 
 interface Digest { week_start: string; text_en: string; text_te: string | null; published_at: string | null; by_site: boolean }
 type T3 = [string, string, string];
+const SUNDAY = {
+  button: ["Tell me every Sunday", "ప్రతి ఆదివారం చెప్పండి", "ಪ್ರತಿ ಭಾನುವಾರ ತಿಳಿಸಿ"] as T3,
+  on: ["On: one message every Sunday evening", "ఆన్: ప్రతి ఆదివారం సాయంత్రం ఒక సందేశం", "ಆನ್: ಪ್ರತಿ ಭಾನುವಾರ ಸಂಜೆ ಒಂದು ಸಂದೇಶ"] as T3,
+  note: ["One message on Sunday evening about the week ahead. Nothing in a quiet week. No sign-up.",
+    "రాబోయే వారం గురించి ఆదివారం సాయంత్రం ఒకే సందేశం. విశేషాలు లేని వారం ఏమీ రాదు. సైన్-అప్ అవసరం లేదు.",
+    "ಮುಂದಿನ ವಾರದ ಬಗ್ಗೆ ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ. ವಿಶೇಷವಿಲ್ಲದ ವಾರ ಏನೂ ಬರುವುದಿಲ್ಲ. ಸೈನ್-ಅಪ್ ಬೇಡ."] as T3,
+};
 
 export function ThisWeek() {
   const { lang, locale, t } = useLang();
@@ -55,6 +63,7 @@ export function ThisWeek() {
             "ಸೈಟ್‌ನಲ್ಲಿರುವ ಮಾಹಿತಿಯಿಂದ ಸೈಟೇ ತಯಾರಿಸಿದೆ. ಹವಾಮಾನ ಬದಲಾಗಬಹುದು."])}</p>}
         </article>
       )}
+      <div style={{ marginTop: 16 }}><RemindMe topic="week" words={SUNDAY} /></div>
       {(q.data?.weeks.length ?? 0) > 1 && (
         <section style={{ marginTop: 24 }}>
           <h2>{T(["Earlier weeks", "గత వారాలు", "ಹಿಂದಿನ ವಾರಗಳು"])}</h2>
@@ -62,7 +71,7 @@ export function ThisWeek() {
             <li key={w}><button type="button" className={`chip${(week || q.data!.weeks[0]) === w ? " chip-on" : ""}`} onClick={() => setParams(w === q.data!.weeks[0] ? {} : { week: w })}>{weekLabel(w)}</button></li>))}</ul>
         </section>
       )}
-      <p className="small" style={{ marginTop: 24 }}><Link to="/alerts">{T(["Get alerts on your phone", "ఫోన్‌లో అలర్ట్‌లు పొందండి", "ಫೋನ್‌ನಲ್ಲಿ ಅಲರ್ಟ್‌ಗಳನ್ನು ಪಡೆಯಿರಿ"])}</Link> · <Link to="/today">{t("nav.today")}</Link></p>
+      <p className="small" style={{ marginTop: 24 }}><Link to="/alerts?topic=week">{T(["Get alerts on your phone", "ఫోన్‌లో అలర్ట్‌లు పొందండి", "ಫೋನ್‌ನಲ್ಲಿ ಅಲರ್ಟ್‌ಗಳನ್ನು ಪಡೆಯಿರಿ"])}</Link> · <Link to="/today">{t("nav.today")}</Link></p>
     </div>
   );
 }

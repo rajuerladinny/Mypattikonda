@@ -39,6 +39,13 @@
 
 ## Historical notes
 
+## One message on Sunday evening · 23 December 2026
+
+- M24, part 2. A phone can choose "Your week in town" on the Alerts page, or with one tap on "This week". On Sunday from 6 pm it gets one message about the week ahead (`auto_alerts.send_week`): last dates, rain or very hot days, special days, holidays, events and new notices, whatever fits in 180 characters.
+- **Nobody gets it without choosing it,** and a week with nothing in it that needs attention sends nothing. Ordinary weather, an old open-ended notice, prices and the scam alert don't count.
+- The tap opens next week's page, so that page is written on Sunday evening in a town where the message goes out, and on Monday at 5 am elsewhere. If an editor hid that week or has an unpublished draft of it, no message goes out.
+- Tests: `test_week_page.py`, `this-week.spec.ts`. No migration.
+
 ## "This week" writes itself · 23 December 2026
 
 - M24, part 1. Every town's `/this-week` was empty, because it waited for an editor each Monday. Now the site writes it (`app/week_page.py`) from 5 am on Monday in each published town, and builds it again every hour until Sunday, so a notice taken down leaves it and the forecast stays fresh.

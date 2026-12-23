@@ -112,3 +112,58 @@ def test_monday_starts_at_five_and_draft_towns_wait(db, week):
     assert db.scalar(select(WeeklyDigest)) is not None
     with locations.using("hyderabad"):
         assert db.scalar(select(WeeklyDigest)) is None
+
+
+def test_sunday_evening_message(db, week, monkeypatch):
+    from app import auto_alerts, push
+    from app.models import PushSubscription
+    from app.routers.push import SubscribeIn
+
+    assert "week" not in SubscribeIn(endpoint="https://example.test", keys={"auth": "a" * 16, "p256dh": "b" * 60}).topics
+    sent = []
+    monkeypatch.setattr(push, "send_topic", lambda _db, topic, title, body, **kw: sent.append((topic, title, body, kw)))
+    sunday = NOW.replace(day=27, hour=18)
+    monkeypatch.setattr(svc, "local_now", lambda: sunday)
+    monkeypatch.setattr(svc, "local_today", lambda: sunday.date())
+    _last_date(db, "Test scholarship", date(2026, 12, 31), title_te="టెస్ట్ స్కాలర్‌షిప్", title_kn="ಟೆಸ್ಟ್ ವಿದ್ಯಾರ್ಥಿವೇತನ")
+    assert auto_alerts.send_week(db, sunday) == 0 and db.scalar(select(WeeklyDigest)) is None  # nobody asked for it
+    db.add(PushSubscription(endpoint="https://example.test/week", auth="sample", p256dh="sample", topics=["week"]))
+    db.commit()
+    assert auto_alerts.send_week(db, sunday - timedelta(minutes=1)) == 0
+    assert auto_alerts.send_week(db, sunday - timedelta(days=1)) == 0
+    assert auto_alerts.send_week(db, sunday) == 1
+    assert auto_alerts.send_week(db, sunday + timedelta(hours=1)) == 0  # once
+    topic, title, body, kw = sent[0]
+    assert topic == "week" and kw["url"] == "/this-week" and title["en"] == "📰 Your week in Pattikonda"
+    assert body["en"] == "⏳ Last date Thu 31 Dec: Test scholarship" and "టెస్ట్ స్కాలర్‌షిప్" in body["te"]
+    assert db.scalar(select(WeeklyDigest)).week_start == date(2026, 12, 28)  # the tap opens the week it speaks of
+    with locations.using("bengaluru"):
+        db.add(PushSubscription(endpoint="https://example.test/kn", auth="sample", p256dh="sample", topics=["week"]))
+        db.commit()
+        assert auto_alerts.send_week(db, sunday) == 1 and "ಟೆಸ್ಟ್ ವಿದ್ಯಾರ್ಥಿವೇತನ" in sent[1][2]["kn"]
+
+
+def test_no_message_in_a_quiet_or_hidden_week(db, week, monkeypatch):
+    from app import auto_alerts, push
+    from app.models import PushSubscription
+    from app.routers.digest import PUSH_CHARS, headline
+
+    sent = []
+    monkeypatch.setattr(push, "send_topic", lambda *a, **kw: sent.append(a))
+    sunday = NOW.replace(day=27, hour=18)
+    monkeypatch.setattr(svc, "local_now", lambda: sunday)
+    monkeypatch.setattr(svc, "local_today", lambda: sunday.date())
+    db.add(PushSubscription(endpoint="https://example.test/week", auth="sample", p256dh="sample", topics=["week"]))
+    db.add(Notice(kind="water", title_en="Old open notice", body_en="Still true.", status="published", starts_at=sunday - timedelta(days=60)))
+    db.commit()
+    week["now"] = {**_forecast(), "days": [{**d, "date": (date.fromisoformat(d["date"]) + timedelta(days=4)).isoformat()} for d in _forecast()["days"]]}
+    assert auto_alerts.send_week(db, sunday) == 0  # ordinary weather and an old notice are not worth a message
+    for n in range(4):
+        _last_date(db, f"Scheme {n} " + "with a long name " * 5, date(2026, 12, 29 + n % 3))
+    db.add(Notice(kind="power", title_en="Power cut " * 9, body_en="x", status="published", starts_at=sunday + timedelta(days=1)))
+    db.commit()
+    text = headline(db, date(2026, 12, 28))[0]
+    assert text.startswith("⏳ 4 last dates, the first on Tue 29 Dec") and "Power cut" in text and len(text) <= PUSH_CHARS
+    db.add(WeeklyDigest(week_start=date(2026, 12, 28), text_en="An editor's draft", status="draft"))
+    db.commit()
+    assert auto_alerts.send_week(db, sunday) == 0 and not sent

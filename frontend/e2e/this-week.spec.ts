@@ -37,3 +37,21 @@ test("the home page leads to this week only when there is one", async ({ page, r
     await expect(page.getByRole("link", { name: "This week in Pattikonda" })).toHaveCount(n);
   }
 });
+
+test("one tap asks for the Sunday message and keeps the alerts the phone already had", async ({ page }) => {
+  await page.addInitScript(() => { // a phone that allows notifications and already has alerts
+    const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/test", toJSON: () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/test", keys: { auth: "a".repeat(16), p256dh: "b".repeat(60) } }) };
+    const reg = { pushManager: { getSubscription: async () => sub } };
+    Object.defineProperty(navigator.serviceWorker, "getRegistration", { value: async () => reg });
+    Object.defineProperty(navigator.serviceWorker, "ready", { value: Promise.resolve(reg) });
+    Notification.requestPermission = async () => "granted";
+  });
+  let asked: string[] = [];
+  await page.route("**/api/push/status", (r) => r.fulfill({ json: { subscribed: true, topics: ["notices"], lang: "en", area: null } }));
+  await page.route("**/api/push/subscribe", (r) => { asked = r.request().postDataJSON().topics; return r.fulfill({ status: 204 }); });
+  await page.route("**/api/this-week*", (r) => r.fulfill({ json: { digest, weeks: [digest.week_start] } }));
+  await page.goto("/this-week?lang=en");
+  await page.getByRole("button", { name: "Tell me every Sunday" }).click();
+  await expect(page.getByText("On: one message every Sunday evening")).toBeVisible();
+  expect(asked).toEqual(["notices", "week"]);
+});

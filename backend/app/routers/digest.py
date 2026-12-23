@@ -8,6 +8,7 @@ The local-language text is Telugu, or Kannada for Karnataka towns.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from itertools import groupby
 
@@ -20,7 +21,7 @@ from .. import locations, panchang, weather
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
-from ..models import Event, Holiday, Job, Notice, WeeklyDigest
+from ..models import Deadline, Event, Holiday, Job, Notice, WeeklyDigest
 from ..scam_alerts import alert_for
 
 router = APIRouter(tags=["digest"])
@@ -34,6 +35,8 @@ L = {
     "title": ("📰 *This week in {town}*", "📰 *ఈ వారం {town}*", "📰 *ಈ ವಾರ {town}*"),
     "last_dates": ("⏳ *Last dates*", "⏳ *చివరి తేదీలు*", "⏳ *ಕೊನೆಯ ದಿನಾಂಕಗಳು*"),
     "weather": ("🌦️ *Weather* (forecast: MET Norway)", "🌦️ *వాతావరణం* (అంచనా: MET Norway)", "🌦️ *ಹವಾಮಾನ* (ಮುನ್ಸೂಚನೆ: MET Norway)"),
+    "one_last": ("Last date", "చివరి తేదీ", "ಕೊನೆಯ ದಿನಾಂಕ"),
+    "many_last": ("{n} last dates, the first on {d}", "{n} చివరి తేదీలు, మొదటిది {d}", "{n} ಕೊನೆಯ ದಿನಾಂಕಗಳು, ಮೊದಲನೆಯದು {d}"),
     "rain": ("Rain likely", "వర్షం అవకాశం", "ಮಳೆ ಸಾಧ್ಯತೆ"),
     "dry": ("Little or no rain expected", "వర్షం దాదాపు ఉండదు", "ಮಳೆ ಬಹುತೇಕ ಇಲ್ಲ"),
     "special": ("🪔 *Special days*", "🪔 *ప్రత్యేక రోజులు*", "🪔 *ವಿಶೇಷ ದಿನಗಳು*"),
@@ -51,6 +54,7 @@ MONTHS = (("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct",
           ("జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"),
           ("ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"))
 MAX_ITEMS = 6
+PUSH_CHARS = 180  # what a phone shows of a message
 RAIN_DAY_MM = 2.5  # India's weather office counts a day with this much as a rainy day
 
 
@@ -69,14 +73,15 @@ def _date(d: date, i: int) -> str:
     return f"{_day(d, i)} {MONTHS[i][d.month - 1]}"
 
 
-def _weather(db: Session, today: date, week_end: date) -> list[tuple[str, str, str]]:
-    """The rest of the week in two or three lines, from a forecast fetched just now or not at all."""
+def _weather(db: Session, today: date, week_end: date) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
+    """The rest of the week in two or three lines, from a forecast fetched just now or not at all, and those of
+    them worth a phone message: rain and very hot days."""
     f = weather.get_forecast(db)
     if not f or f.get("stale"):
-        return []
+        return [], []
     days = [(date.fromisoformat(d["date"]), d) for d in f["days"] if today.isoformat() <= d["date"] <= week_end.isoformat()]
     if not days:
-        return []
+        return [], []
     low, high = min(d["min_c"] for _, d in days), max(d["max_c"] for _, d in days)
     first, last = days[0][0], days[-1][0]
     out = [tuple(f"{_day(first, i)}{f' – {_day(last, i)}' if last > first else ''}: {low}–{high}°C" for i in range(3))]
@@ -86,7 +91,7 @@ def _weather(db: Session, today: date, week_end: date) -> list[tuple[str, str, s
     for w in weather.warnings(f, today.isoformat(), days=7):
         if w["kind"] != "heavy_rain" and w["date"] <= week_end.isoformat():
             out.append(tuple(f"{w['title'][k]}: {_day(date.fromisoformat(w['date']), i)} ({round(w['value'])}°C)" for i, k in enumerate(("en", "te", "kn"))))
-    return out
+    return out, out[1 if wet else 2:]
 
 
 def is_quiet(texts: dict[str, str]) -> bool:
@@ -94,16 +99,33 @@ def is_quiet(texts: dict[str, str]) -> bool:
     return L["quiet"][0] in texts["en"]
 
 
-def build(db: Session, week_start: date) -> dict[str, str]:
-    """{"en": ..., "te": ...} drafts for the week starting on that Monday, from published content only."""
+@dataclass
+class Week:
+    """What the site has for one week, from published content only."""
+
+    closing: list[Deadline]
+    sky: list[tuple[str, str, str]]
+    warn: list[tuple[str, str, str]]
+    special: list[dict]
+    holidays: list[Holiday]
+    events: list[EventOut]
+    notices: list[Notice]
+    prices: list[dict]
+    jobs: int
+
+
+def _pick(en: str | None, own: str | None, i: int) -> str:
+    return (own or en or "") if i else (en or "")
+
+
+def gather(db: Session, week_start: date) -> Week:
     from .community import expand_events
-    from .deadlines import local_text, upcoming
+    from .deadlines import upcoming
     from .panchang import state as panchang_state
     from .wishes import today_card
 
     h = locations.here()
     today = svc.local_today()
-    local = 2 if h.second_lang == "kn" else 1
     tz = svc.local_now().tzinfo
     start = datetime.combine(week_start, datetime.min.time(), tz)
     end = start + timedelta(days=7)
@@ -111,7 +133,7 @@ def build(db: Session, week_start: date) -> dict[str, str]:
 
     # Last dates from today to the Sunday after this week: one that closes next Tuesday needs acting on now.
     closing = [d for d in upcoming(db, max(today, week_start)) if d.last_day <= week_end + timedelta(days=7)] if today <= week_end else []
-    sky = _weather(db, max(today, week_start), week_end)
+    sky, warn = _weather(db, max(today, week_start), week_end)
     special = panchang.special_days(week_start, 7, h.latitude, h.longitude) if panchang_state(db)["on"] else []
     hol = db.scalars(select(Holiday).where(Holiday.status == "published", Holiday.day >= week_start, Holiday.day <= week_end)
                      .order_by(Holiday.day, Holiday.kind)).all()
@@ -131,42 +153,50 @@ def build(db: Session, week_start: date) -> dict[str, str]:
     prices = today_card(db)["prices"][:3]
     jobs = db.scalar(select(func.count()).select_from(Job).where(
         Job.status == "published", Job.published_at >= start - timedelta(days=7), Job.published_at < end)) or 0
+    return Week(closing, sky, warn, special, list(hol), events, list(notices), prices, jobs)
 
+
+def build(db: Session, week_start: date) -> dict[str, str]:
+    """{"en": ..., "te": ...} for the week starting on that Monday."""
+    from .deadlines import local_text
+
+    h = locations.here()
+    tz = svc.local_now().tzinfo
+    w = gather(db, week_start)
+    week_end = week_start + timedelta(days=6)
     out = {}
-    for lang, i in (("en", 0), ("te", local)):
-        def pick(en: str | None, te: str | None) -> str:
-            return (te or en or "") if i else (en or "")
+    for lang, i in (("en", 0), ("te", 2 if h.second_lang == "kn" else 1)):
         town = h.name_en if i == 0 else (h.name_te or h.name_en)
         lines = [L["title"][i].format(town=town) + f" ({_day(week_start, i)} – {_day(week_end, i)})"]
-        if closing:
+        if w.closing:
             lines += ["", L["last_dates"][i]]
-            for day, rows in groupby(closing[:MAX_ITEMS], key=lambda x: x.last_day):
-                lines += [f"{_date(day, i)}:"] + [f"• {pick(x.title_en, local_text(x)[0])}" for x in rows]
+            for day, rows in groupby(w.closing[:MAX_ITEMS], key=lambda x: x.last_day):
+                lines += [f"{_date(day, i)}:"] + [f"• {_pick(x.title_en, local_text(x)[0], i)}" for x in rows]
             lines.append(locations.link("/deadlines"))
-        if sky:
-            lines += ["", L["weather"][i]] + [f"• {x[i]}" for x in sky]
-        if special:
-            lines += ["", L["special"][i]] + [f"• {_day(date.fromisoformat(x['date']), i)}: {x['name'][('en', 'te', 'kn')[i]]}" for x in special]
-        if hol:
-            lines += ["", L["holidays"][i]] + [f"• {_day(x.day, i)}: {pick(x.name_en, x.name_te)}" for x in hol[:MAX_ITEMS]]
-        if events:
+        if w.sky:
+            lines += ["", L["weather"][i]] + [f"• {x[i]}" for x in w.sky]
+        if w.special:
+            lines += ["", L["special"][i]] + [f"• {_day(date.fromisoformat(x['date']), i)}: {x['name'][('en', 'te', 'kn')[i]]}" for x in w.special]
+        if w.holidays:
+            lines += ["", L["holidays"][i]] + [f"• {_day(x.day, i)}: {_pick(x.name_en, x.name_te, i)}" for x in w.holidays[:MAX_ITEMS]]
+        if w.events:
             lines += ["", L["events"][i]]
-            for e in events[:MAX_ITEMS]:
+            for e in w.events[:MAX_ITEMS]:
                 when = e.starts_at.astimezone(tz)
                 d = L["weekly"][i].format(d=(EN_DAYS, TE_DAYS, KN_DAYS)[i][when.weekday()]) if e.weekly else _day(when.date(), i)
                 t = "" if e.all_day else f" {when:%H:%M}"
-                lines.append(f"• {d}{t}: {pick(e.title_en, e.title_te)}" + (f", {e.venue}" if e.venue else ""))
-        if notices:
+                lines.append(f"• {d}{t}: {_pick(e.title_en, e.title_te, i)}" + (f", {e.venue}" if e.venue else ""))
+        if w.notices:
             lines += ["", L["notices"][i]]
-            for n in notices:
+            for n in w.notices:
                 when = n.starts_at.astimezone(tz).date()
-                lines.append(f"• {_day(when, i) + ': ' if when >= week_start else ''}{pick(n.title_en, n.title_te)}"
+                lines.append(f"• {_day(when, i) + ': ' if when >= week_start else ''}{_pick(n.title_en, n.title_te, i)}"
                              + (f" ({n.area})" if n.area else ""))
-        if prices:
+        if w.prices:
             lines += ["", L["prices"][i]] + [f"• {p['name_en'] if i != 1 else (p['name_te'] or p['name_en'])}: {p['en'] if i != 1 else p['te']}"
-                                             for p in prices]
-        if jobs:
-            lines += ["", L["jobs"][i].format(n=jobs, s="" if jobs == 1 else "s")]
+                                             for p in w.prices]
+        if w.jobs:
+            lines += ["", L["jobs"][i].format(n=w.jobs, s="" if w.jobs == 1 else "s")]
         if len(lines) == 1:
             lines += ["", L["quiet"][i]]
         # Scam alert of the week (turns over by itself each Monday).
@@ -175,6 +205,35 @@ def build(db: Session, week_start: date) -> dict[str, str]:
         lines += ["", L["more"][i], locations.link("/this-week")]
         out[lang] = "\n".join(lines)
     return out
+
+
+def headline(db: Session, week_start: date) -> tuple[str, str, str] | None:
+    """The week in one phone message (English, Telugu, Kannada), or None when nothing in it needs anyone's attention."""
+    from .deadlines import local_text
+
+    w, tz = gather(db, week_start), svc.local_now().tzinfo
+    # An open-ended notice stays on the page, but is news on the phone only once.
+    new = [n for n in w.notices if n.starts_at.astimezone(tz).date() >= week_start - timedelta(days=7)]
+    out = []
+    for i in range(3):
+        parts = []
+        if len(w.closing) == 1:
+            parts.append(f"⏳ {L['one_last'][i]} {_date(w.closing[0].last_day, i)}: {_pick(w.closing[0].title_en, local_text(w.closing[0])[0], i)}")
+        elif w.closing:
+            parts.append("⏳ " + L["many_last"][i].format(n=len(w.closing), d=_date(w.closing[0].last_day, i)))
+        parts += [x[i] for x in w.warn]
+        parts += [f"🪔 {_day(date.fromisoformat(x['date']), i)}: {x['name'][('en', 'te', 'kn')[i]]}" for x in w.special]
+        parts += [f"🎉 {_day(x.day, i)}: {_pick(x.name_en, x.name_te, i)}" for x in w.holidays[:2]]
+        parts += [f"📅 {_day(e.starts_at.astimezone(tz).date(), i)}: {_pick(e.title_en, e.title_te, i)}" for e in w.events[:2]]
+        parts += [f"📢 {_pick(n.title_en, n.title_te, i)}" + (f" ({n.area})" if n.area else "") for n in new[:2]]
+        if not parts:
+            return None
+        text = parts[0][:PUSH_CHARS]
+        for p in parts[1:]:
+            if len(text) + len(p) + 3 <= PUSH_CHARS:
+                text += f" · {p}"
+        out.append(text)
+    return out[0], out[1], out[2]
 
 
 class DigestOut(BaseModel):

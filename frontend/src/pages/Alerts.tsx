@@ -11,6 +11,8 @@ import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
 type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on" | "error";
 
+const KN: Record<string, string> = { event_eve: "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ", week: "ಈ ವಾರ ನಿಮ್ಮ ಊರಲ್ಲಿ: ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ" };
+
 export function Alerts() {
   const { t, lang } = useLang();
   const { w } = useWords();
@@ -108,7 +110,7 @@ export function Alerts() {
             {cfg.data.topics.map((tp) => (
               <label key={tp.slug} className="check" style={{ display: "flex", gap: 10, padding: "8px 0", alignItems: "center" }}>
                 <input type="checkbox" checked={topics.includes(tp.slug)} onChange={() => toggle(tp.slug)} style={{ width: 22, height: 22 }} />
-                <span>{lang === "kn" && tp.slug === "event_eve" ? "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ" : lang === "te" ? tp.name_te : tp.name_en}</span>
+                <span>{lang === "kn" && KN[tp.slug] ? KN[tp.slug] : lang === "te" ? tp.name_te : tp.name_en}</span>
               </label>
             ))}
           </fieldset>

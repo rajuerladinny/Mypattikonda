@@ -151,6 +151,40 @@ def send_price_week(db: Session, now: datetime) -> int:
     return 1
 
 
+# ---------- Sunday evening: the week ahead ----------
+
+def send_week(db: Session, now: datetime) -> int:
+    """One message on Sunday evening about the coming week, to phones that chose it. A week with nothing that
+    needs anyone's attention sends nothing. The tap opens next week's page, so that is written first."""
+    from sqlalchemy import select
+
+    from . import week_page
+    from .models import PushSubscription, WeeklyDigest
+    from .push import send_topic
+    from .routers.digest import headline
+
+    if now.weekday() != 6 or now.hour not in EVENING:
+        return 0
+    if not db.scalar(select(PushSubscription.id).where(PushSubscription.topics.contains(["week"])).limit(1)):
+        return 0
+    monday = now.date() + timedelta(days=1)
+    body = headline(db, monday)
+    if not body:
+        return 0
+    week_page.write(db, now, monday)
+    page = db.scalar(select(WeeklyDigest).where(WeeklyDigest.week_start == monday))
+    if page is None or page.status != "published":  # an editor is still writing that week, or hid it
+        return 0
+    tag = f"week-{monday}"
+    if not claim(db, tag):
+        return 0
+    h = locations.here()
+    own = h.name_te or h.name_en
+    title = {"en": f"📰 Your week in {h.name_en}", "te": f"📰 ఈ వారం {own}", "kn": f"📰 ಈ ವಾರ {own}"}
+    send_topic(db, "week", title, dict(zip(("en", "te", "kn"), body)), url="/this-week", tag=tag)
+    return 1
+
+
 def send_event_eve(db: Session, now: datetime) -> int:
     """One opt-in digest per audience, using the same local calendar as the events page."""
     from sqlalchemy import select
@@ -197,7 +231,7 @@ def send_event_eve(db: Session, now: datetime) -> int:
 
 def run_town(db: Session, now: datetime | None = None) -> int:
     now = now or svc.local_now()
-    n = send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now)
+    n = send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now) + send_week(db, now)
     if now.hour in EVENING or now.hour in MORNING:
         n += send_weather(db, now, weather.get_forecast(db))
     return n

@@ -1,6 +1,6 @@
 """The "This week in <town>" page that writes itself.
 
-Every Monday from 5 am each published town gets a page built by routers/digest.build from what the site already
+Every Monday from 5 am (or on Sunday evening, when the weekly alert that leads to it goes out) each published town gets a page built by routers/digest.build from what the site already
 has. Until Sunday it is built again every hour, so a notice taken down leaves it and the forecast stays fresh.
 The site writes only its own pages: a week an editor saved, or hid, is left as they left it. A week with nothing
 but the scam alert to show gets no page.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
@@ -25,14 +25,14 @@ log = logging.getLogger(__name__)
 FROM_HOUR = 5  # on Mondays
 
 
-def write(db: Session, now: datetime | None = None) -> str | None:
-    """Make or refresh the current town's page for this week. "new", "refreshed" or None when there was nothing to do."""
+def write(db: Session, now: datetime | None = None, monday: date | None = None) -> str | None:
+    """Make or refresh the current town's page for this week, or for the week of `monday`. "new", "refreshed" or None when there was nothing to do."""
     from .routers.digest import build, is_quiet
 
     now = now or svc.local_now()
-    if now.weekday() == 0 and now.hour < FROM_HOUR:
+    if monday is None and now.weekday() == 0 and now.hour < FROM_HOUR:
         return None
-    monday = now.date() - timedelta(days=now.weekday())
+    monday = monday or now.date() - timedelta(days=now.weekday())
     page = db.scalar(select(WeeklyDigest).where(WeeklyDigest.week_start == monday))
     if page and not (page.by_site and page.status == "published"):
         return None
