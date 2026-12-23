@@ -120,9 +120,10 @@ async def lifespan(_: FastAPI):
         tasks.append(asyncio.create_task(morning.loop()))
         tasks.append(asyncio.create_task(tirumala.loop()))
         tasks.append(asyncio.create_task(deadlines.loop()))
-        from . import auto_alerts, game_reminder
+        from . import auto_alerts, game_reminder, week_page
         tasks.append(asyncio.create_task(auto_alerts.loop()))
         tasks.append(asyncio.create_task(game_reminder.loop()))
+        tasks.append(asyncio.create_task(week_page.loop()))
     if settings.town_autofill:
         from . import autofill
         tasks.append(asyncio.create_task(autofill.loop()))

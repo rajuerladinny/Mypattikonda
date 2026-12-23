@@ -1665,9 +1665,9 @@ class PromoStat(LocationScoped, Base):
 
 
 class WeeklyDigest(LocationScoped, TimestampMixin, Base):
-    """"This week in <town>": one message an editor prepares from the week's published notices, events,
-    holidays and prices, edits, and publishes at /this-week, ready to forward on WhatsApp. text_te is in
-    the town's local language (Kannada for Karnataka towns)."""
+    """"This week in <town>" at /this-week, ready to forward on WhatsApp. The site writes and refreshes it from what is
+    published (app/week_page.py, by_site) until an editor saves their own text. text_te is in the town's local
+    language (Kannada for Karnataka towns)."""
 
     __tablename__ = "weekly_digests"
     __table_args__ = (
@@ -1681,6 +1681,7 @@ class WeeklyDigest(LocationScoped, TimestampMixin, Base):
     text_te: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="draft")
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    by_site: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 class Train(LocationScoped, TimestampMixin, Base):

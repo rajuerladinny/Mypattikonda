@@ -88,7 +88,8 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
  *  the section pages; weather sits in the header on every page. */
 /** "🕉️ Rahu kalam today 10:45 am – 12:10 pm" and, within two weeks, the next holiday. */
 function DayStrip() {
-  const { lang, t } = useLang();
+  const { lang, t, pick } = useLang();
+  const { data: sections, has } = useSections();
   const tm = useQuery({ queryKey: ["timings", 1], queryFn: () => request<{ days: { rahu: { start: string; end: string }; sunrise: string; sunset: string }[] }>("/timings", { params: { days: 1 } }), staleTime: 3_600_000 });
   const hol = useQuery({ queryKey: ["holidays", "next"], queryFn: () => request<{ next: { name_en: string; name_te: string | null } | null; next_in_days: number | null }>("/holidays"), staleTime: 3_600_000 });
   const pq = usePanchang(1);
@@ -126,6 +127,13 @@ function DayStrip() {
           <span><span className="small muted block">{T("Last date to apply", "దరఖాస్తు చివరి తేదీ", "ಅರ್ಜಿಯ ಕೊನೆಯ ದಿನಾಂಕ")}</span>
             <strong>{dTitle(ld, lang)}</strong> <span className={`ml-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${urgency(ld.days_left)}`}>{left(ld.days_left, lang)}</span>
             {dl.data!.length > 1 && <span className="small muted block">+{dl.data!.length - 1} {T("more", "ఇంకా", "ಇನ್ನೂ")}</span>}</span>
+          <span aria-hidden="true" className="ml-auto text-xl text-ink-2">›</span>
+        </Link>)}
+      {sections && has("/this-week") && (
+        <Link to="/this-week" className="flex items-center gap-3 border-t border-clay pt-2 text-ink no-underline">
+          <span aria-hidden="true" className="text-2xl">📰</span>
+          <span><strong>{pick("This week in {town}", "ఈ వారం {townTe}")}</strong>
+            <span className="small muted block">{T("Last dates, weather and events, ready to forward", "చివరి తేదీలు, వాతావరణం, కార్యక్రమాలు, పంపడానికి సిద్ధం", "ಕೊನೆಯ ದಿನಾಂಕಗಳು, ಹವಾಮಾನ, ಕಾರ್ಯಕ್ರಮಗಳು, ಕಳುಹಿಸಲು ಸಿದ್ಧ")}</span></span>
           <span aria-hidden="true" className="ml-auto text-xl text-ink-2">›</span>
         </Link>)}
     </div>
