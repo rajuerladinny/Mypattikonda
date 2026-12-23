@@ -179,7 +179,7 @@ Exit when each open town's Shops, Doctors, Education and Services pages show its
 
 - [x] **Part 1** Temples, churches, mosques and dargahs, bus stands and railway stations from each town's open map list (released, #341).
 - [x] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map (released, #342).
-- [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page.
+- [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page. (invite screen, message and cards in review; tracking and count next)
 - [ ] **Part 4** Daily market prices, once an official source we may use is confirmed.
 
 Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.

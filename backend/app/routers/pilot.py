@@ -132,6 +132,16 @@ def list_claims(status: Literal["pending", "approved", "rejected"] = "pending", 
     return [_claim_out(c, spots) for c in rows]
 
 
+@router.get("/admin/owner-invites", dependencies=[editor])
+def owner_invites(area: str | None = Query(default=None, max_length=120), category: str | None = Query(default=None, max_length=60),
+                  db: Session = Depends(get_db)):
+    """Places of the town's map list whose owners can be invited to "Is this your shop?" (a message or a printed card)."""
+    out = map_claims.invites(db, area, category)
+    if out is None:
+        raise HTTPException(404, "This town has no list of its own to invite from.")
+    return out
+
+
 class DecisionIn(BaseModel):
     approve: bool
     note: str | None = Field(default=None, max_length=300)
