@@ -207,5 +207,8 @@ test("draft city guides include sightseeing and local directions",async({page})=
   await expect(page.locator(".visit-card").filter({hasText:"Ramakrishna Beach"})).toBeVisible();
   await expect(page.locator(".visit-card").filter({hasText:"Charminar"})).toHaveCount(0);
   await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo({top:0,behavior:"instant"});});
+  await expect.poll(()=>page.evaluate(async()=>
+    (await document.fonts.load('16px "Noto Sans Telugu Variable"', "కైలాసగిరి")).length
+  )).toBeGreaterThan(0);
   await page.screenshot({path:"search-previews/Vizag-guide.png",scale:"css",animations:"disabled"});
 });

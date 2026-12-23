@@ -1,5 +1,4 @@
-/* Noto Sans Telugu, its own letters only, weights 400 to 700 (scripts/trim_fonts.py). Loaded only while the site is read in
-   this language (LangProvider): phones already have these letters for the few words shown on English pages. */
+/* Noto Sans Telugu, its own letters only, weights 400 to 700 (scripts/trim_fonts.py). Loaded on Telugu and bilingual guide pages unless low data mode is enabled. */
 @font-face {
   font-family: 'Noto Sans Telugu Variable';
   font-style: normal;

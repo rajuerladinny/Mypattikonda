@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useLowData } from "../components/lowData";
+import { useEffect, useRef } from "react";
 import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -72,7 +73,19 @@ export function TripCard({ trip }: { trip: Trip }) {
   );
 }
 
+// Bilingual cards need the local script even when the interface is English.
+function useGuideFont() {
+  const { town } = useOoru();
+  const saving = useLowData();
+  useEffect(() => {
+    if (saving || !town.second_lang) return;
+    if (town.second_lang === "kn") void import("../fonts/kannada.css");
+    else void import("../fonts/telugu.css");
+  }, [saving, town.second_lang]);
+}
+
 export function Visit() {
+  useGuideFont();
   const { town } = useOoru();
   const { t, pick } = useLang();
   useTitle(t("visit.title"));
@@ -104,6 +117,7 @@ export function Visit() {
 }
 
 export function VisitPlace() {
+  useGuideFont();
   const readRef = useRef<HTMLDivElement>(null);
   const { slug } = useParams();
   const { t, pick, lang } = useLang();
