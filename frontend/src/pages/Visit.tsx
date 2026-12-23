@@ -27,7 +27,7 @@ function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
 function directionsUrl(p: PlaceDetail, origin: Ooru) {
   // Coordinates when known; otherwise let Google Maps find the place by name.
   const dest = p.latitude != null && p.longitude != null ? `${p.latitude},${p.longitude}`
-    : [p.name_en, p.locality, p.travel?.district, "Andhra Pradesh"].filter(Boolean).join(", ");
+    : [p.name_en, p.locality, p.travel?.district, p.travel?.state || origin.state].filter(Boolean).join(", ");
   const q = new URLSearchParams({ api: "1", origin: `${origin.name_en}, ${origin.state}`, destination: dest, travelmode: "driving" });
   return `https://www.google.com/maps/dir/?${q}`;
 }
@@ -73,7 +73,8 @@ export function TripCard({ trip }: { trip: Trip }) {
 }
 
 export function Visit() {
-  const { t } = useLang();
+  const { town } = useOoru();
+  const { t, pick } = useLang();
   useTitle(t("visit.title"));
   const places = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
   const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
@@ -81,7 +82,9 @@ export function Visit() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.visit")}</nav>
       <h1>{t("visit.title")}</h1>
-      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{t("visit.intro")}</p>
+      <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{town.slug === "hyderabad"
+        ? <Link to="/journey/hyderabad">{pick("Plan four days in Hyderabad →", "హైదరాబాద్‌లో నాలుగు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
+        : t("visit.intro")}</p>
       {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
       <ul className="cards-grid grid-3" style={{ marginTop: 16 }}>
         {places.data?.items.map((p) => <li key={p.slug}><VisitCard place={p} /></li>)}

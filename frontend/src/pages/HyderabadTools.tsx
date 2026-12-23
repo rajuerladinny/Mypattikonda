@@ -31,6 +31,10 @@ export function DayPhoto({index,title,t}:{index:number;title:string;t:Translate}
 // Planning heuristic only. Approximate the road detour and allow for local traffic.
 export function minutes(a:Stop,b:Stop) {
   const km = Math.hypot((a.point[0]-b.point[0])*111,(a.point[1]-b.point[1])*106);
+  return drivingMinutes(km);
+}
+
+export function drivingMinutes(km:number) {
   const mid = km*1.35*60/(km>12?35:20);
   return Math.max(5,Math.round(mid/5)*5);
 }

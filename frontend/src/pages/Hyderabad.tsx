@@ -141,7 +141,7 @@ export default function Hyderabad() {
         <button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Edit stops","మార్చండి","ಬದಲಿಸಿ"])}</button></div>
       <p>{t(day.tip)}</p>
       {!editing && <RouteTools stops={selected} t={t}/>}
-      {!editing && <VisitPanel key={idx+":"+start+":"+plan+":"+visits.count} stops={selected} visits={visits} t={t}/>}
+      {!editing && <VisitPanel key={idx+":"+start+":"+plan} friday={friday(idx)} stops={selected} visits={visits} t={t}/>}
       {idx===2 && <CabCheck t={t}/>}
       <ol className="hyd-list">
         {(editing?day.stops:selected).map((s,n)=>{

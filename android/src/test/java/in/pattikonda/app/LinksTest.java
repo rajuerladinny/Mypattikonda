@@ -20,6 +20,14 @@ public class LinksTest {
             assertEquals(link, HOME, Links.destination(link, null));
     }
 
+    @Test public void tripLinksTakePriorityOverAnOldShortcut() {
+        for (String path : new String[] {
+                "/journey/hyderabad?day=4&start=2027-01-05&lang=te",
+                "/journey?trip=hyderabad&day=2&lang=kn#route",
+                "/hyderabad/journey/hyderabad?day=1&lang=en"})
+            assertEquals(Links.SITE + path, Links.destination(Links.SITE + path, "buses"));
+    }
+
     @Test public void shortcutsComeFromTheFixedList() {
         assertEquals("https://mana-ooru.com/buses?source=android-shortcut", Links.destination(null, "buses"));
         assertEquals(HOME, Links.destination(null, "https://example.com"));

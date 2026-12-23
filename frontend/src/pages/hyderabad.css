@@ -70,3 +70,8 @@
 .hyd-visits [role=status]:not(:empty) { margin-top:12px; font-weight:700 }
 .hyd-mark { margin:4px 0 0; padding:5px 11px; border:1px solid var(--line); line-height:1.35 }
 .hyd-mark[aria-pressed=true] { background:var(--hyd-faint); border-color:transparent }
+
+.hyd-next { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin-top:12px; border-radius:14px; padding:12px 14px; background:#103f39; color:#fff }
+.hyd-next strong { display:block; font-size:1.08rem; line-height:1.45 }
+.hyd-next small { color:#c9eee3 }
+.hyd-next a { padding:11px 12px; border-radius:22px; background:#ffdf96; color:#17342d; font-weight:700; text-decoration:none }
