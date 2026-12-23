@@ -159,6 +159,28 @@ def osm_localities(elements: list[dict], lang: str = "kn") -> list[dict]:
     return out
 
 
+# Names on the map's list of areas that are not areas: ward numbers, survey numbers, single housing projects and firms.
+NOT_AREA = re.compile(r"^ward \d|;|\bsy\.? ?n[o0]|^colony name$|^phase[ -]\w+$|\bbus stop$|interior designer|corporation|old ?age|show and tell|"
+                      r"\b(homes|villas|towers|nivas|nilayam|residency|residential|shelters|avenue|paradise|duplex|gated community|meadows)\b(?!.*\bcolony\b)|"
+                      r"\bcomplex$|^(american|dayana|doyens|gmr|hal|jai suryapatnam|prime fortune|sai|shobna|singapore|spr|sri balaji|sri vidya|"
+                      r"navya central|vivekananda|(ghmc|bharani) layout|jnnurm housing)$", re.I)
+KPHB = (17.4922, 78.3974)  # Hyderabad's KPHB Colony: the map calls its parts just "Phase 3"
+
+
+def real_areas(locs: list[dict]) -> list[dict]:
+    out = []
+    for r in locs:
+        name = r["name"]
+        if re.fullmatch(r"Phase \d+", name) and ai.metres(KPHB, (r["lat"], r["lon"])) < 2500:
+            r = {"name": f"KPHB {name}", **{k: v for k, v in r.items() if k in ("kind", "lat", "lon")}}
+        elif NOT_AREA.search(name):
+            continue
+        elif name[0].islower():
+            r = {**r, "name": name.title()}
+        out.append(r)
+    return out
+
+
 def nearest_locality(lat: float, lon: float, locs: list[dict], grid: dict) -> str:
     gi, gj = int(lat / 0.03), int(lon / 0.03)
     best, best_m = "", LOCALITY_MAX_M
@@ -206,6 +228,8 @@ def main() -> None:
     if isinstance(elements, dict):  # a raw Overpass answer rather than scripts/osm_tiles.py's list
         elements = elements.get("elements", [])
     locs = localities(elements, a.localities, a.lang)
+    if a.town in town_tidy.TOWNS:
+        locs = real_areas(locs)
     osm = ai.from_osm(elements, anchor, radius_m)
     ov = ai.from_overture(a.overture, anchor, radius_m)
     print(f"OpenStreetMap: {len(osm)} places, {len(locs)} localities; Overture: {len(ov)} places in our categories")
@@ -216,6 +240,9 @@ def main() -> None:
         good += town_civic.rows(elements, a.overture, anchor, radius_m, a.town)
     places = placed(good, locs, a.name)
     places.sort(key=lambda p: (p["band"], p["category"], p["name"]))
+    listed = {r["name"].casefold(): r["name"] for r in picker(locs, anchor, radius_m)}
+    for p in places:  # "Rtc Colony" on the map in one place, "RTC Colony" in another: one name
+        p["area"] = listed.get(p["area"].casefold(), p["area"])
     print("by category:", dict(Counter(p["category"] for p in places).most_common()))
     out = a.out or ROOT / "data" / "places" / "city" / f"{a.town}.json.gz"
     out.parent.mkdir(parents=True, exist_ok=True)

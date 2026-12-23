@@ -67,6 +67,17 @@ LANDMARKS: dict[str, list[dict]] = {
              summary="A wildlife park in Hyderabad.",
              description="Plan a separate outing for the zoo so there is time to explore the animal enclosures.",
              source="https://hyderabad.telangana.gov.in/tourist-place/nehru-zoological-park/"),
+        dict(category="forts-heritage", slug="qutub-shahi-tombs",
+             name_en="Qutb Shahi Tombs", name_te="కుతుబ్ షాహీ సమాధులు", locality="Hyderabad",
+             summary="The tombs of the Golconda kings, near the fort.",
+             description="They stand on a raised platform about a kilometre north of Golconda Fort's Banjara Darwaza. "
+                         "Built in grey granite with stucco work, in a mix of Persian, Pathan and Hindu styles.",
+             source="https://hyderabad.telangana.gov.in/tourist-place/qutub-shahi-tombs/"),
+        dict(category="forts-heritage", slug="paigah-tombs",
+             name_en="Paigah Tombs", name_te="పైగా సమాధులు", locality="Hyderabad",
+             summary="The tombs of the Paigah nobles.",
+             description="The Paigah family were among the most powerful nobles of Hyderabad State in the 18th century, with their own court and palaces.",
+             source="https://hyderabad.telangana.gov.in/tourist-place/paigah-tombs/"),
     ],
     "visakhapatnam": [
         dict(category="sightseeing", slug="kailasagiri",
