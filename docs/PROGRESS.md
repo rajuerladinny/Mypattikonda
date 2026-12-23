@@ -41,6 +41,14 @@
 
 Earlier entries describe the status at the time of each change. Use the summary above for current priorities.
 
+## Emergency numbers in every town · 23 December 2026
+
+- M18, part 1. Only Pattikonda had 112, 108, 100 and 101 on its Emergency page. Now every town has them, with the women's, children's and cyber crime helplines, and a new town gets them the moment it is added (town_data.seed_emergency). A number an editor has hidden stays hidden.
+- The four emergency buttons are part of the page itself, so they show before the list loads and when it can't.
+- The Emergency page is now in Kannada for Bengaluru. A native speaker should check it.
+- The town checklist in Admin counts only the town's own numbers (hospital, police, municipality), because the national ones are now always there.
+- The electricity line 1912 stays Pattikonda's: each town's power company needs a check first.
+
 ## Anantapur, Guntakal and Gooty: codes, offices and banks · 23 December 2026
 
 - The same as Kurnool, from the Anantapur district's own website and RBI's list (app/town_anantapur.py). Phone codes 08554 (Anantapur) and 08552 (Guntakal, Gooty), PIN codes, and bank branches: 86 in Anantapur, 24 in Guntakal, 8 in Gooty.

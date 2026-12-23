@@ -85,11 +85,46 @@ NUMBERS = {
 }
 
 
+# Numbers that work in every Indian town, published from the first day: the same ones Pattikonda has had (app/seed.py),
+# except the electricity line, which belongs to one power company. Kannada labels for towns in Karnataka.
+KANNADA = {
+    "112": "ತುರ್ತು ಸೇವೆಗಳು (ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ, ಆಂಬ್ಯುಲೆನ್ಸ್)", "108": "ಆಂಬ್ಯುಲೆನ್ಸ್", "100": "ಪೊಲೀಸ್", "101": "ಅಗ್ನಿಶಾಮಕ",
+    "181": "ಮಹಿಳಾ ಸಹಾಯವಾಣಿ", "1098": "ಮಕ್ಕಳ ಸಹಾಯವಾಣಿ", "1930": "ಸೈಬರ್ ಅಪರಾಧ, ಆನ್‌ಲೈನ್ ವಂಚನೆ",
+}
+KANNADA_NOTES = {
+    "112": "ದೇಶದಾದ್ಯಂತ ಒಂದೇ ತುರ್ತು ಸಂಖ್ಯೆ.",
+    "1930": "ಆನ್‌ಲೈನ್ ಪಾವತಿ ವಂಚನೆಯನ್ನು ತಕ್ಷಣ ತಿಳಿಸಿ. cybercrime.gov.in ನಲ್ಲೂ ದೂರು ನೀಡಬಹುದು.",
+}
+
+
+def seed_emergency(db: Session) -> None:
+    """Every town gets 112, 108, 100, 101 and the national helplines. A number a town already has, in any status, is left alone."""
+    from . import locations
+    from .models import EssentialNumber, Location
+    from .seed import NUMBERS as STANDARD
+
+    for slug in db.scalars(select(Location.slug)).all():
+        town = locations.get(slug)
+        if town is None:
+            continue
+        kannada = town.second_lang == "kn"
+        with locations.using(town):
+            have = set(db.scalars(select(EssentialNumber.number)).all())
+            for en, te, number, note_en, note_te, scope, emergency, order in STANDARD:
+                if number in KANNADA and number not in have:
+                    db.add(EssentialNumber(
+                        label_en=en, label_te=KANNADA[number] if kannada else te, number=number, note_en=note_en,
+                        note_te=KANNADA_NOTES.get(number) if kannada else note_te,
+                        scope=scope, is_emergency=emergency, sort_order=order, status="published"))
+            db.flush()
+
+
 def seed(db: Session) -> None:
     """Add these towns' bank branches, offices, draft helplines and facts if missing (never overwrites editors' changes)."""
     from . import locations, town_anantapur, town_kurnool
     from .models import BankBranch, Category, EssentialNumber, Place, SiteSetting
 
+    seed_emergency(db)
     modules = {"kurnool": town_kurnool, **town_anantapur.TOWNS}
     for slug, rows in (BANKS | {t: m.BANKS for t, m in modules.items()}).items():
         town = locations.get(slug)
