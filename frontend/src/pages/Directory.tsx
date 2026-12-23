@@ -12,7 +12,7 @@ import { NotFound } from "./NotFound";
 
 interface Fact { key: string; label_en: string; label_te: string | null; value: string; value_te?: string | null; source: string }
 interface GuideCard { slug: string; icon: string; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null }
-interface Directory { facts: Fact[]; bank_branches: number; groups: { slug: string; name_en: string; name_te: string | null; places: Card[] }[]; guides: GuideCard[] }
+interface Directory { facts: Fact[]; bank_branches: number; groups: { slug: string; name_en: string; name_te: string | null; places: Card[]; on_map?: boolean }[]; guides: GuideCard[] }
 
 const ICON: Record<string, string> = {
   "government-offices": "🏛️", police: "👮", "post-offices": "📮", sachivalayam: "🏢", "meeseva-aadhaar": "🪪", hospitals: "🏥",
@@ -38,8 +38,8 @@ export function Directory() {
   const q = useQuery({ queryKey: ["directory"], queryFn: () => request<Directory>("/directory") });
   const d = q.data;
   const filled = d?.groups.filter((g) => g.places.length > 0) ?? [];
-  // Bank branches are on their own page, so "Banks and ATMs" isn't missing in a town that has them.
-  const empty = d?.groups.filter((g) => g.places.length === 0 && !(g.slug === "banks-atms" && d.bank_branches > 0)) ?? [];
+  // Bank branches are on their own page and the town's list has its own pages, so those kinds aren't missing.
+  const empty = d?.groups.filter((g) => g.places.length === 0 && !g.on_map && !(g.slug === "banks-atms" && d.bank_branches > 0)) ?? [];
   return (
     <div className="wrap" style={{ maxWidth: 1040 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Directory", "డైరెక్టరీ")}</nav>

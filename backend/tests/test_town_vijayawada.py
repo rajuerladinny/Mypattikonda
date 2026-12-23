@@ -8,7 +8,7 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app import locations, town_data, town_landmarks, town_vijayawada
-from app.models import EssentialNumber, Place
+from app.models import AreaPlace, EssentialNumber, Place
 
 VJA = {"X-Location": "vijayawada"}
 CITY = Path(__file__).resolve().parents[2] / "data" / "places" / "city"
@@ -59,3 +59,13 @@ def test_well_known_areas_have_their_telugu_name():
     have = {x["name"]: x.get("name_te") for x in data["localities"]}
     assert all(have[n] == te for n, te in names["names"].items())
     assert not [te for te in have.values() if te and re.search("[\u0c66-\u0c6f]", te)]  # a zero typed as a letter
+
+
+def test_a_kind_on_the_towns_list_is_not_still_being_collected(client, db):
+    with locations.using("vijayawada"):
+        for n, (kind, active) in enumerate((("pharmacies", True), ("petrol-bunks", False))):
+            db.add(AreaPlace(ref_id=f"t{n}", area="vijayawada-city", list="retail", name=f"Example {n}", category=kind, type="Shop",
+                             locality="Patamata", band=1, active=active))
+        db.commit()
+    on_map = {g["slug"]: g["on_map"] for g in client.get("/api/directory", headers=VJA).json()["groups"]}
+    assert on_map["pharmacies"] and not on_map["petrol-bunks"] and not on_map["ration-shops"]

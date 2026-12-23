@@ -46,7 +46,7 @@
 - **Area names.** Fourteen well-known areas (Labbipet, Gunadala, Bhavanipuram, Governorpet…) take their Telugu name from the NTR district's Telugu website (`names-te.json`). Two pins of one area no longer lose the Telugu name. Area pages: 28 → 54. For 36 more areas, `docs/telugu-review/vijayawada.csv` has our suggestion only; it isn't on the site.
 - **Details** (`app/town_vijayawada.py`): PIN and STD codes, Collectorate, corporation, police commissioner's office, 12 police stations and a government hospital from ntr.ap.gov.in, and 214 bank branches from RBI's list. The 15 phone numbers are drafts until someone calls.
 - **Places to visit:** 13, from Wikipedia and the district website, with six Wikimedia Commons photos.
-- Long codes get a full-width card in the directory, and "Restaurants" no longer breaks in two on area pages.
+- Long codes get a full-width card in the directory, and "Restaurants" no longer breaks in two on area pages. In every town, a kind of place the map list already has is no longer shown as "still being collected".
 - Tests: `test_town_vijayawada.py`, `test_town_tidy.py`, `test_city_refresh.py`.
 
 ## Many visitors at the same moment · 23 December 2026
