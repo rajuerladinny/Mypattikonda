@@ -56,6 +56,9 @@ class ClaimIn(BaseModel):
         return v
 
 
+PUBLIC_OFFICES = frozenset({"government-offices", "police", "post-offices", "sachivalayam"})
+
+
 @router.post("/places/{slug}/claim", status_code=201, dependencies=[Depends(limit("place-claim", 5, 3600))])
 def claim_place(slug: str, data: ClaimIn, db: Session = Depends(get_db)):
     if data.website:  # bots fill every field
@@ -63,6 +66,8 @@ def claim_place(slug: str, data: ClaimIn, db: Session = Depends(get_db)):
     p = db.scalar(svc.public_places_query().where(Place.slug == slug))
     if not p:
         raise HTTPException(404, "Listing not found.")
+    if p.category.slug in PUBLIC_OFFICES:
+        raise HTTPException(422, "This is a public office, so nobody can claim it. Use Report a change instead.")
     phash = lookup_hash(data.phone)
     open_claims = db.scalars(select(PlaceClaim).where(PlaceClaim.phone_hash == phash, PlaceClaim.status == "pending")).all()
     if any(c.place_id == p.id for c in open_claims):

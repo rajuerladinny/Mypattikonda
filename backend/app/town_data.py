@@ -86,11 +86,12 @@ NUMBERS = {
 
 
 def seed(db: Session) -> None:
-    """Add these towns' bank branches, draft helplines and facts if missing (never overwrites editors' changes)."""
-    from . import locations
-    from .models import BankBranch, EssentialNumber, SiteSetting
+    """Add these towns' bank branches, offices, draft helplines and facts if missing (never overwrites editors' changes)."""
+    from . import locations, town_kurnool
+    from .models import BankBranch, Category, EssentialNumber, Place, SiteSetting
 
-    for slug, rows in BANKS.items():
+    modules = {"kurnool": town_kurnool}
+    for slug, rows in (BANKS | {t: m.BANKS for t, m in modules.items()}).items():
         town = locations.get(slug)
         if town is None:
             continue
@@ -100,7 +101,17 @@ def seed(db: Session) -> None:
                 if data["ifsc"] not in have:
                     db.add(BankBranch(**data))
             db.flush()
-    for slug, rows in NUMBERS.items():
+    for slug, m in modules.items():
+        if (town := locations.get(slug)) is None:
+            continue
+        with locations.using(town):
+            have = set(db.scalars(select(Place.slug)).all())
+            cats = {c.slug: c for c in db.scalars(select(Category))}
+            for data in m.PLACES:
+                if data["slug"] not in have:
+                    db.add(Place(status="published", **{**data, "category": cats[data["category"]]}))
+            db.flush()
+    for slug, rows in (NUMBERS | {t: m.NUMBERS for t, m in modules.items()}).items():
         town = locations.get(slug)
         if town is None:
             continue
@@ -110,7 +121,7 @@ def seed(db: Session) -> None:
                 if data["number"] not in have:
                     db.add(EssentialNumber(**data, scope="local", is_emergency=False, sort_order=100 + i, status="draft"))
             db.flush()
-    for slug, facts in FACTS.items():
+    for slug, facts in (FACTS | {t: m.FACTS for t, m in modules.items()}).items():
         key = f"town_facts@{slug}"
         if locations.get(slug) is not None and db.get(SiteSetting, key) is None:
             db.add(SiteSetting(key=key, value={"facts": facts}))

@@ -28,6 +28,9 @@ const SECTION = {
   visit: { key: "nav.visit", to: "/visit" },
 } as const;
 
+/** Public offices: nobody owns them, so there is no "Is this your business?" (the server refuses such claims too). */
+const PUBLIC_OFFICES = new Set(["government-offices", "police", "post-offices", "sachivalayam"]);
+
 /** The single listing template used by every place page and by the owner's private preview. */
 export function PlaceView({ place, preview = false }: { place: PlaceDetail; preview?: boolean }) {
   const { t, pick, lang, locale } = useLang();
@@ -53,7 +56,9 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/">{t("nav.home")}</Link> / <Link to={section.to}>{t(section.key)}</Link> / {name}
+        <Link to="/">{t("nav.home")}</Link> / {section.to === "/"
+          ? <Link to="/directory">{pick("Directory", "డైరెక్టరీ")}</Link>
+          : <Link to={section.to}>{t(section.key)}</Link>} / {name}
       </nav>
 
       {place.is_fictional && (
@@ -231,7 +236,7 @@ export function PlaceView({ place, preview = false }: { place: PlaceDetail; prev
               {t("place.wrong")} <Link to={`/contact?type=correction&place=${encodeURIComponent(place.slug)}`}>{t("footer.report")}</Link>
             </p>
           )}
-          {!preview && !place.is_fictional && <div id="claim-listing"><ClaimListing slug={place.slug} /></div>}
+          {!preview && !place.is_fictional && !PUBLIC_OFFICES.has(place.category.slug) && <div id="claim-listing"><ClaimListing slug={place.slug} /></div>}
         </aside>
       </div>
       {!preview && <AdSlot placement="listing" />}
