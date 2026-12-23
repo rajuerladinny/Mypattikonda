@@ -1,7 +1,7 @@
 /* Opening a city (M12): its data, coverage, storage and language checks, and the area names a native speaker reads
    through. The names come with the map data; a checked or corrected one is used on the site at once. */
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { request } from "../../api";
 import { siteUrl, useOoru } from "../../ooru";
 import { auth, ErrorLine, useAct } from "./Admin";
@@ -41,6 +41,11 @@ const STEP = 25;
 export function AreaNames() {
   const { town } = useOoru();
   const q = useQuery({ queryKey: ["area-names", town.slug], queryFn: () => request<Names>("/admin/area-names", auth) });
+  // Editors read both scripts even when the rest of the dashboard is in English.
+  useEffect(()=>{
+    if(town.second_lang==="kn") void import("../../fonts/kannada.css");
+    else void import("../../fonts/telugu.css");
+  },[town.second_lang]);
   const [onlyPages,setOnlyPages] = useState(false);
   const [show, setShow] = useState<(typeof SHOW)[number]>("To check");
   const [term, setTerm] = useState(""), [count, setCount] = useState(STEP);
@@ -64,11 +69,11 @@ export function AreaNames() {
     <p role="status"><strong>{pages_checked} / {pages}</strong> {ta("areas with a page checked")}</p>
     <progress value={pages_checked} max={pages || 1} style={{ width: "100%", maxWidth: 420, marginBottom: 16, accentColor: "var(--leaf)" }} aria-label={ta("areas with a page checked")} />
     <details className="panel panel-mist mb-4" data-testid="launch-review">
-      <summary className="cursor-pointer font-semibold">Phone review · {q.data.samples?.length ?? 0} pages</summary>
+      <summary className="cursor-pointer font-semibold">{town.name_en} · Review {q.data.samples?.length ?? 0} pages</summary>
       <p>Compare up to five areas and two categories in both languages. Opening a page does not approve it.</p>
-      {q.data.samples?.map(s=><div key={s.path} className="mb-2">
+      {q.data.samples?.map(s=><div key={s.path} className="mb-3 rounded-2xl border border-clay bg-white p-3">
         <strong>{s.title}</strong>
-        <div className="btn-row">{["en",lang].map(code=><a key={code} className="btn btn-small btn-quiet"
+        <div className="btn-row">{["en",lang].map(code=><a key={code} lang={code} className={code==="en"?"btn btn-small btn-quiet":"btn btn-small"}
           href={siteUrl(s.path+"?lang="+code)} target="_blank" rel="noreferrer">
           {code==="en"?"English":code==="te"?"తెలుగు":"ಕನ್ನಡ"}</a>)}</div>
       </div>)}

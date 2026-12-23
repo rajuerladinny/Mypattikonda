@@ -42,6 +42,8 @@ test("an item is only kept once the shop accepts", async ({ page, request }, inf
   await page.reload();
   const daily=mine.getByTestId("daily-stock");
   await expect(daily).toContainText("Sample toor dal");
+  await daily.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+  await daily.screenshot({path:"search-previews/Daily-stock.png",scale:"css",animations:"disabled"});
   await daily.getByRole("button",{name:/Still correct/}).click();
   await expect(daily).toHaveCount(0);
   await page.unroute("**/api/owner/stock");

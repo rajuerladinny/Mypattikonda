@@ -25,7 +25,9 @@ test("an admin checks a city and corrects an area name", async ({ page, request 
   await review.locator("summary").click();
   await expect(review.getByRole("link",{name:"తెలుగు"}).first()).toHaveAttribute("href",/vijayawada\/near\/.+lang=te/);
   await expect(review.getByRole("link",{name:"English"})).toHaveCount(7);
-  await review.evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+  await page.setViewportSize({width:390,height:1580});
+  await page.evaluate(async()=>{await document.fonts.ready;});
+  await review.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
   await review.screenshot({path:"search-previews/City-review.png",scale:"css",animations:"disabled"});
   await review.locator("summary").click();
   await names.getByLabel("Find an area (English or local name)").fill("Patamata");
