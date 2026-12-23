@@ -336,7 +336,8 @@ LANDMARKS: dict[str, list[dict]] = {
 
 
 def seed(db: Session) -> None:
-    """Add each town's landmarks if they're missing (never overwrites editors' changes)."""
+    """Add each town's landmarks if they're missing (never overwrites editors' changes). One added earlier without a map
+    position gets the position listed here, so it can be sorted by distance."""
     from . import locations
     from .models import Category, Place
 
@@ -349,7 +350,11 @@ def seed(db: Session) -> None:
             for data in items:
                 data = dict(data)
                 category = cats.get(data.pop("category"))
-                if category is None or db.scalar(select(Place.id).where(Place.slug == data["slug"])):
+                if category is None:
+                    continue
+                if there := db.scalar(select(Place).where(Place.slug == data["slug"])):
+                    if there.latitude is None and there.longitude is None and data.get("latitude"):
+                        there.latitude, there.longitude = data["latitude"], data["longitude"]
                     continue
                 data.setdefault("source", "Checked by the editors")
                 status = "draft" if data.pop("draft", False) else "published"

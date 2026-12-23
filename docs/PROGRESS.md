@@ -39,6 +39,17 @@
 
 ## Historical notes
 
+## Hyderabad made ready to publish · 23 December 2026
+
+- M23, part 3. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.
+- **A cleaner list.** Left out: 782 entries of firms that come to your home, 377 of hospitals' doctors listed one by one, 593 pinned to the middle of an area and not to where they are (one exact spot shared by six or more unrelated places), closed banks, repeats, and about 57 looked at by hand (`left-out.json`: branches in other cities, places marked closed). The centre-point and doctor rules are for a list this big only (`town_tidy.CITIES`).
+- **Real areas.** Ward numbers, survey numbers, single housing projects and firms are no longer offered as areas (`city_import.real_areas`); KPHB's "Phase 3" now says so.
+- **An entry in two categories stopped a fresh start.** A pharmacy "opposite the post office" came in twice and the database refused it. The import keeps the first, and a test checks every city file.
+- **Details** (`app/town_hyderabad.py`): PIN and STD codes, the Collectorate, GHMC and electricity head offices, the General Post Office and two universities from hyderabad.telangana.gov.in. Five phone numbers wait as drafts for a call. Its list of police stations is older than the December 2025 change of police limits, so it isn't used. The page to report a local problem says GHMC does not cover the areas of the new Cyberabad and Malkajgiri corporations.
+- **1,579 bank branches of 46 banks** from RBI's list (`data/banks/hyderabad.json`). The Banks page shows 60 and then "Show more"; search looks at every word on the card ("sbi kukatpally").
+- **Places to visit:** Qutb Shahi Tombs and Paigah Tombs added. A sight added earlier without a map position now gets the one listed in the code, so near ones come first.
+- Tests: `test_town_hyderabad.py`, `test_town_tidy.py`, `hyderabad-banks.spec.ts`.
+
 ## Visakhapatnam made ready to publish · 23 December 2026
 
 - M23, part 2. Released (#358). #356 added five of the same sights at the same time; the two lists are joined, and a test stops a town being listed twice. The city stays a draft: the owner publishes it in Admin → Mana Ooru towns.

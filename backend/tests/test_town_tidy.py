@@ -82,3 +82,12 @@ def test_a_city_list_leaves_out_area_centre_pins_hospital_doctors_and_repeats():
     # An OpenStreetMap position is someone's own mapping, and smaller towns keep places pinned near enough.
     assert {x["id"] for x in centre} <= {x["id"] for x in town_tidy.tidy([{**x, "pos": "osm"} for x in centre], "hyderabad")[0]}
     assert {x["id"] for x in centre} <= {x["id"] for x in town_tidy.tidy(everything, "vijayawada")[0]}
+
+
+def test_no_city_file_has_an_entry_twice():
+    """The database takes each entry once per list: a repeat would stop the site from starting."""
+    for path in sorted((Path(__file__).resolve().parents[2] / "data" / "places" / "city").glob("*.json.gz")):
+        ids = [p["id"] for p in json.load(gzip.open(path))["places"]]
+        assert len(ids) == len(set(ids)), path.name
+    row = {"id": "ovt-1", "name": "Pharmacy opposite Post Office", "type": "x", "lat": 17.4, "lon": 78.4, "pos": "overture"}
+    assert len(town_tidy.tidy([{**row, "category": "pharmacies"}, {**row, "category": "post-offices"}], "gooty")[0]) == 1

@@ -15,7 +15,7 @@ In the two categories places of worship and stops:
 
 * The kind follows the name: Overture files many temples and dargahs as churches.
 * Left out: entries that are not a place of worship or a stop by their own name (a pooja shop, a school, "Platform 1",
-  a bus depot), or that Overture calls one while the name does not ("Ambedkar Nagar").
+  a bus depot, a metro station still being built), or that Overture calls one while the name does not ("Ambedkar Nagar").
 * Railway stations come from OpenStreetMap only. Overture repeats them a few hundred metres off, or puts them in the
   wrong place.
 * The same place entered twice under one name within SAME_M is kept once, OpenStreetMap's entry first.
@@ -68,7 +68,7 @@ TEMPLE = re.compile(r"temple|devalay|devasthan|alayam|swam[iy]|swmay|gudi\b|anja
 NOT_WORSHIP = re.compile(r"samagri|vidya mandir|samarakshana|\bsteps\b|utsava samithi", re.I)
 # Overture's guess counts only when the name says so too: it files "Ambedkar Nagar" and "Ananthapuram" as temples.
 SAYS_SO = re.compile("|".join(x.pattern for x in (DARGAH, MOSQUE, CHURCH, TEMPLE)) + r"|\bsri\b|\bsree\b|\blord\b|eswar|hazrat", re.I)
-NOT_A_STOP = re.compile(r"^platform\b|\bdepot\b|^auto stand$|loco pilot", re.I)
+NOT_A_STOP = re.compile(r"^platform\b|\bdepot\b|^auto stand$|loco pilot|\(u/c\)|under construction", re.I)
 STAND = re.compile(r"bus (station|stand)", re.I)
 
 
@@ -119,13 +119,15 @@ def crowded(places: list[dict]) -> dict[str, str]:
 def tidy(places: list[dict], town: str = "") -> tuple[list[dict], list[str]]:
     """The tidied places, and a line for each one left out."""
     out, gone, seen, by_hand = [], [], [], left_out(town)
+    ids: set[str] = set()  # one entry can come in two categories (a pharmacy "opposite the post office"): the first stays
     crowd = crowded(places) if town in CITIES else {}
     for p in sorted(places, key=lambda p: (p["pos"] != "osm", len(p["name"]) if p["category"] in CIVIC and town in CITIES else 0)):
         name, cat = p["name"].strip(), p["category"]
         if p["pos"] == "osm" and ";" in name:  # OpenStreetMap puts two names for one place this way: keep the first
             name = name.split(";")[0].strip()
             p = {**p, "name": name}
-        why = ""
+        why = f"in two categories: {name}" if p["id"] in ids else ""
+        ids.add(p["id"])
         if p["id"] in by_hand:
             why = f"looked at by hand: {by_hand[p['id']]}"
         elif p["id"] in crowd:
