@@ -32,7 +32,8 @@ residents check the information themselves, so a town doesn't need a full-time e
 > **Status:** Live at **[mana-ooru.com](https://mana-ooru.com)** since 12 December 2026. Pattikonda (Kurnool
 > district, Andhra Pradesh) is the first town. **Bengaluru** is live as **Namma Ooru** (ನಮ್ಮ ಊರು) in Kannada and
 > English, with a neighbourhood pilot in **Kodigehalli**. **Hyderabad**, **Vijayawada** and **Visakhapatnam** are set up
-> as Telugu city drafts with area pages. Adoni, Kurnool, Guntakal, Gooty and Anantapur open with their own place lists.
+> as Telugu city drafts with area pages. **Adoni, Kurnool, Guntakal, Gooty and Anantapur** are live too, each with its own
+> shops, doctors, schools, services, temples and bus stands from open map data.
 > Screenshots are from the live site; the editor screen shows sample content.
 
 **What it does:** Residents find shops, today's market prices, the next bus, doctors' OPD timings, temple
@@ -56,7 +57,8 @@ in the repository keep their own free licenses; see [NOTICE](NOTICE).
 
 ### System overview
 
-The phone downloads one small React app. Every page then asks the FastAPI server for data. Each request
+The phone downloads one small React app. The server writes the small answers every page needs into the page
+itself, and the app asks the FastAPI server for the rest. Each request
 names its town, and the database keeps every town's content apart. Search, the journey planner and photo
 shrinking run on the phone itself, in Rust compiled to WebAssembly, so they are instant and work offline.
 
@@ -142,6 +144,18 @@ For security details, see [docs/SECURITY.md](docs/SECURITY.md). When something g
 [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).
 
 ## Recently added
+
+### Every town's own pages (December 2026)
+
+- **Places from the open map** in Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur: the Shops, Doctors,
+  Education, Services, Temples and Buses pages list each town's places by kind, nearest first, with a map link. They
+  come from OpenStreetMap and Overture, never Google Maps, and say that nobody from Mana Ooru has visited them yet.
+- **"Is this your shop?"** on each shop: its owner can ask for the page, and nothing shows until it is checked.
+- **Bus and temple times** show only where we have them. Where a town has no bus times yet, its Buses page says so and
+  shows the bus stands and railway stations.
+- **Last dates to apply**, each with a link to its official source, and **pages that are still empty stay out of the menus**.
+- **Faster opening:** a town's home page makes 9 requests instead of 32 while it opens.
+- **What comes next** is in the [product roadmap](docs/PRODUCT_ROADMAP.md).
 
 ### Telugu cities and an outage alarm (December 2026)
 
