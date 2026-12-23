@@ -35,7 +35,7 @@ const ICONS: Record<string, string> = {
 };
 /** Shown until a town has enough visits to know what its people open most. Emergency is always there. */
 const DEFAULT_TILES = ["/market-prices", "/buses", "/journey", "/weather", "/doctors", "/ask", "/add-place",
-  "/temples", "/visit", "/banks", "/schemes", "/directory", "/timings"]; // the later ones where the first are still empty
+  "/temples", "/visit", "/banks", "/schemes", "/directory", "/timings", "/tirumala", "/map"]; // the later ones where the first are still empty
 const TILES = 8;
 const ENOUGH_VIEWS = 100;
 

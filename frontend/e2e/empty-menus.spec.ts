@@ -9,6 +9,7 @@ type Counts = Record<string, number>;
 const open = async (page: Page, path: string, change: (s: Counts) => Counts) => {
   const json = change(await (await page.request.get("/api/sections")).json());
   await page.route("**/api/sections*", (r) => r.fulfill({ json }));
+  await page.route("**/api/site/popular-pages*", (r) => r.fulfill({ json: { total: 0, pages: [] } })); // a new town: no visits counted yet
   const loaded = page.waitForResponse("**/api/sections*");
   await page.goto(path);
   await loaded;
@@ -33,6 +34,11 @@ test("empty pages leave the footer, and the ones open for a first post are liste
   for (const p of ["/missing", "/blood", "/emergency"]) expect(await inFooter(page, p).count(), p).toBeGreaterThan(0);
   await expect(page.locator(".mana-tile")).toHaveCount(8);
   await expect(page.locator("header nav a[href$='/shops'], main a[href$='/updates']")).toHaveCount(0);
+  // My Ooru still has four shortcuts, and others to choose from.
+  const mine = page.getByTestId("my-ooru");
+  await expect(mine.locator(".mo-tiles a")).toHaveCount(4);
+  await mine.getByRole("button", { name: "Customise" }).click();
+  await expect(mine.locator(".mo-choices button[aria-pressed=false]").first()).toBeDisabled();
   const button = page.getByRole("button", { name: /Be the first to post/ });
   await button.click();
   await expect(inFooter(page, "/ask", "first")).toBeVisible();
