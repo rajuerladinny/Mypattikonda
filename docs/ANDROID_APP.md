@@ -6,10 +6,10 @@ Store words and pictures: `android/store/`. This page has the steps and the answ
 
 ## Steps
 
-1. **Create the app** in the existing Play developer account: name "Mana Ooru", default language English (India), app, free. Accept Play App Signing.
-2. **Upload key.** Its own key, not shared with another app. Alias `mana-ooru`, one password for the file and the key. Keep the file and password in a password manager, and add them as the repository secrets `MANA_SIGNING_KEYSTORE_BASE64` and `MANA_SIGNING_PASSWORD`. Never commit them or paste them in a chat.
-3. **Build.** GitHub → Actions → Android release → Run workflow. Download the `.aab` from the run.
-4. **Internal test.** Upload the `.aab` to Internal testing. In Play Console open App integrity and copy the SHA-256 of the *app signing key*. On Render set `ANDROID_PACKAGE=com.manaooru.app` and `ANDROID_CERT_SHA256` to it. Then run `python android/check_release.py --live` and the device tests in `android/README.md`.
+1. **The owner's part**, once: create the app, make the upload key, let GitHub send versions, upload the first version. Step by step in [PLAY_SETUP.md](PLAY_SETUP.md). Language English (India), app, free, Play App Signing.
+2. **Store page.** GitHub → Actions → Android release → "store page" sends the words and pictures in `android/store/`.
+3. **Forms.** The owner copies the answers below into Play Console.
+4. **Internal test.** Run "signing certificate", then on Render set `ANDROID_PACKAGE=com.manaooru.app` and `ANDROID_CERT_SHA256` to what it prints. Then run `python android/check_release.py --live` and the device tests in `android/README.md`.
 5. **Closed test.** A personal developer account made after 13 November 2023 needs at least 12 testers who stay opted in for 14 days in a row, for each app. Ask 15 to 20 people. ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en))
 6. **Production.** Apply for access, answer Google's questions about the test, then release.
 

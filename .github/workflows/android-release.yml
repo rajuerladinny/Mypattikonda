@@ -1,18 +1,29 @@
 name: Android release
 
-# Builds the signed bundle for Google Play. Started by hand only: Actions, Android release, Run workflow.
-# It never uploads anything to Play. Needs two repository secrets (docs/ANDROID_APP.md, step 2):
+# Builds the signed app and, if asked, sends it to a test on Google Play. Started by hand only, from main. It can't make the
+# app public: the owner does that in Play Console. Needs three repository secrets (docs/PLAY_SETUP.md):
 #   MANA_SIGNING_KEYSTORE_BASE64   the upload key file, as base64
 #   MANA_SIGNING_PASSWORD          its password (alias: mana-ooru)
+#   PLAY_ACCESS                    which Google helper account this repository may use; not needed for "build only"
 on:
   workflow_dispatch:
+    inputs:
+      play:
+        description: What to do
+        type: choice
+        default: build only
+        options: [build only, internal test, closed test, store page, signing certificate]
+      version:
+        description: For "signing certificate", the version code
+        type: number
+        default: 5
 
 permissions:
   contents: read
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["build only", "internal test", "closed test"]'), inputs.play)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -23,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Release checks
-        run: python3 check_release.py
+        run: python3 check_release.py && python3 play_upload.py --check
       - name: Gradle 8.14.3
         run: |
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
@@ -62,3 +73,36 @@ jobs:
             android/build/outputs/apk/release/*.apk
             android/signing-certificate.txt
           retention-days: 14
+
+  play:
+    needs: release
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && inputs.play != 'build only' && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # lets Google check that this run is ours; no Google key is stored
+    concurrency: google-play
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: needs.release.result == 'success'
+        with:
+          name: mana-ooru-android-${{ github.run_number }}
+          path: android/signed
+      - name: Google Play
+        env:
+          PLAY_ACCESS: ${{ secrets.PLAY_ACCESS }}
+          WHAT: ${{ inputs.play }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          case "$WHAT" in
+            "store page") python3 play_upload.py --store ;;
+            "signing certificate") python3 play_upload.py --signing-key "$VERSION" ;;
+            *) python3 play_upload.py --bundle "$(find signed -name '*.aab')" --track "${WHAT% test}" ;;
+          esac
