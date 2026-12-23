@@ -1,2 +1,5 @@
 .city-cache/
 frontend/search-previews/
+
+# Local notes passed between AI coding tools
+/HANDOFF.md
