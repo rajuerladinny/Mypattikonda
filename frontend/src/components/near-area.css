@@ -54,3 +54,6 @@
   border: 1.5px solid #cfe5d9; border-radius: 12px; background: #fff; text-align: left; }
 .city-pick-list small { color: var(--ink-2); }
 .city-pick-popular { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.town-group { margin-top: 24px; }
+.town-group h3 { font-size: 1.15rem; margin: 0 0 8px; }

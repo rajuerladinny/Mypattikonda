@@ -217,7 +217,7 @@ def test_a_towns_shops_page_lists_its_map_shops(client, db):
     assert client.get("/api/sections", headers=knl).json()["shops"] == 2
     assert client.get("/api/sections").json()["shops"] == here  # only in its own town
     # From the centre, a town's list reaches its edge (the lodge is about 8 km out).
-    far = client.get("/api/nearby", params={"lat": c[0], "lon": c[1], "radius": 10000, "category": ",".join(area_places.TOWN_SHOPS)}, headers=knl).json()
+    far = client.get("/api/nearby", params={"lat": c[0], "lon": c[1], "radius": 10000, "category": ",".join(area_places.TOWN_SECTIONS["shops"])}, headers=knl).json()
     assert [p["name"] for p in far["places"]] == ["Sample Kirana", "Sample Lodge"] and far["radius"] == 10000
 
 
@@ -228,3 +228,28 @@ def test_a_big_city_is_still_read_5_km_at_a_time(client):
         assert area_places.reach(10000) == 5000
     with locations.using(locations.get("gooty")):
         assert area_places.reach(10000) == 10000
+
+
+def test_doctors_schools_and_services_list_the_towns_places(client, db):
+    from dataclasses import replace
+
+    knl = {"X-Location": "kurnool"}
+    town = locations.get("kurnool")
+    before = client.get("/api/sections", headers=knl).json()
+    with locations.using(replace(town, status="published")):
+        for i, (name, cat) in enumerate([("Sample Clinic", "hospitals"), ("Sample Medicals", "pharmacies"), ("Sample School", "schools"),
+                                         ("Sample Bank", "banks-atms"), ("Sample Salon", "salons"), ("Sample Park", "parks")]):
+            p = _place(f"d-{i}", name, cat, 15.83, 78.04)
+            db.add(AreaPlace(area="kurnool-city", ref_id=p["id"], active=True, location_id=town.id, **area_places._row(p)))
+        db.commit()
+        pages = {h: seo.build(f"/{h}", db, "en") for h in ("doctors", "education", "services", "shops")}
+        assert not {"doctors", "education", "services"} & seo.empty_pages(db)
+        assert "Sample Clinic" in pages["doctors"].body and "Sample Medicals" in pages["doctors"].body
+        assert "timings are not added yet" in pages["doctors"].description and "108" in pages["doctors"].description
+        assert pages["doctors"].title.startswith("Hospitals, clinics and pharmacies in Kurnool")
+        assert "Sample School" in pages["education"].body and "Sample Clinic" not in pages["education"].body
+        assert "Sample Bank" in pages["services"].body and "Sample Salon" in pages["services"].body
+        assert not any("Sample Park" in p.body for p in pages.values())
+        assert "కర్నూలు: బడులు" in seo.build("/education", db, "te").body
+    after = client.get("/api/sections", headers=knl).json()
+    assert {k: after[k] - before[k] for k in ("shops", "doctors", "education", "services")} == {"shops": 0, "doctors": 2, "education": 1, "services": 2}

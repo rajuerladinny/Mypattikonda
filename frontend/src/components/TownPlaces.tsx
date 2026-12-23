@@ -1,0 +1,84 @@
+import { useMemo, type ReactNode } from "react";
+import type { PlaceCard } from "../api";
+import { useLang } from "../i18n";
+import { useOoru } from "../ooru";
+import { CityRetail } from "./CityRetail";
+import { useCityStart } from "./cityStart";
+import { useCitySummary, type CityRow } from "./cityNearby";
+import { makeTr } from "./cityText";
+import { shopKey } from "./localRetail";
+import type { Placed } from "./myApartment";
+import { labels } from "./NearbyRetail";
+import { categoryIcon } from "./PilotStart";
+import { ShopIcon } from "./ShopIcon";
+import "./near-area.css";
+
+/* A town's places from its open map list on its Shops, Doctors, Education and Services pages, under the ones owners
+   and editors added (Bengaluru has its own Kodigehalli lists there instead). */
+
+type Kinds = readonly [string, string, string][]; // category, English, Telugu
+const RADIUS_KM = 10; // a town from its centre to its edge; the server looks 5 km in a big city
+
+/** Whether this town's pages carry its map list. */
+export function useOnMap(): boolean {
+  const { town } = useOoru();
+  return !!town.city_list && town.slug !== "bengaluru";
+}
+
+/** Buttons for the kinds of places this town has. */
+export function TownKinds({ kinds, selected, onPick }: { kinds: Kinds; selected: string[]; onPick: (category: string) => void }) {
+  const { lang } = useLang();
+  const t = makeTr(lang);
+  const { chosen } = useCityStart(true);
+  const counts = useCitySummary(chosen, RADIUS_KM).data?.counts ?? {};
+  const here = kinds.filter(([c]) => counts[c] || selected.includes(c));
+  if (here.length < 2) return null;
+  const now = selected.length === 1 ? selected[0] : selected.length ? null : "";
+  return <div className="city-cats one-row" role="group" aria-label={t("Which kind?", "", "ఏ రకం?")} data-testid="town-kinds">
+    <button type="button" aria-pressed={now === ""} onClick={() => onPick("")}><ShopIcon kind="general" />{t("All", "", "అన్నీ")}</button>
+    {here.map(([c, en, te]) => <button type="button" key={c} aria-pressed={now === c} onClick={() => onPick(now === c ? "" : c)}>
+      <ShopIcon kind={categoryIcon(c)} />{t(en, "", te)}</button>)}
+  </div>;
+}
+
+/** One list. A place with a page of its own (``own``) is not repeated. */
+export function TownList({ start, category, term = "", own = [], first = 12, noTypes = false, part }: {
+  start: Placed; category: string; term?: string; own?: readonly PlaceCard[]; first?: number; noTypes?: boolean; part?: "first" | "middle" | "last";
+}) {
+  const te = useLang().lang === "te";
+  const names = own.map((p) => shopKey(p.name_en)).join(" ");
+  const only = useMemo(() => {
+    const known = new Set(names.split(" "));
+    return (s: CityRow) => !known.has(shopKey(s.name));
+  }, [names]);
+  return <CityRetail key={start.id + category + term} category={category} term={term} radius={RADIUS_KM} home={start} kn={false}
+    te={te} hero={false} labels={labels} only={only} picker={null} first={first} noTypes={noTypes} part={part} />;
+}
+
+/** Several lists under each other, one per category, leaving out those with nothing on the map. */
+export function TownLists({ start, of }: { start: Placed; of: readonly { category: string; title: string; own?: readonly PlaceCard[]; first?: number }[] }) {
+  const counts = useCitySummary(start, RADIUS_KM).data?.counts;
+  const some = counts ? of.filter((l) => counts[l.category]) : of;
+  const shown = some.length ? some : of.slice(0, 1); // nothing at all: one list says so
+  return <>{shown.map((l, i) => <section key={l.category} className="town-group" aria-labelledby={`c-${l.category}`}>
+    <h3 id={`c-${l.category}`}>{l.title}</h3>
+    <TownList start={start} category={l.category} own={l.own} first={l.first}
+      part={shown.length === 1 ? undefined : i === 0 ? "first" : i === shown.length - 1 ? "last" : "middle"} />
+  </section>)}</>;
+}
+
+/** "On the map in Kurnool", where distances start, then the page's list or lists. */
+export function TownPlaces({ more, children }: { more: boolean; children: (start: Placed) => ReactNode }) {
+  const { lang } = useLang();
+  const { town } = useOoru();
+  const t = makeTr(lang);
+  const { chosen, picking, picker, line, cancel } = useCityStart(true);
+  if (!chosen) return null;
+  return <section className="mt-6" aria-labelledby="town-places-title" data-testid="town-places">
+    <h2 id="town-places-title" className="m-0 mb-2">{more
+      ? t(`More on the map in ${town.name_en}`, "", `${town.name_te}: మ్యాప్‌లో ఉన్న మరిన్ని`)
+      : t(`On the map in ${town.name_en}`, "", `${town.name_te}: మ్యాప్‌లో ఉన్నవి`)}</h2>
+    {picking ? <>{picker}{cancel}</> : line}
+    {children(chosen)}
+  </section>;
+}

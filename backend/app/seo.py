@@ -17,13 +17,13 @@ import time
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import locations, page_facts
 from . import services as svc
 from .config import get_settings
-from .models import Article, BusRoute, Category, HistoryEntry, MarketPrice, Place
+from .models import Article, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
 
 e = html.escape
 
@@ -1249,7 +1249,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         arts = db.scalars(select(Article).where(Article.status == "published").order_by(Article.published_at.desc())).all()
         page.body = "<ul>" + "".join(f"<li>{_link('/learn/' + a.slug, _pick(lang, a.title_en, a.title_te), lang)} — "
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
-    if rest == 0 and head in ("shops", "education", "doctors"):
+    if rest == 0 and head in ("shops", "education", "doctors", "services"):
         _area_lists(page, db, head, lang)
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
@@ -1285,8 +1285,8 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
     OpenStreetMap and Overture Maps (data/places), never from Google."""
     from .area_places import SEO_AREA, section_groups
 
-    if head == "shops" and locations.here().slug not in SEO_AREA:
-        _town_shops(page, db, lang)
+    if locations.here().slug not in SEO_AREA:
+        _town_lists(page, db, head, lang)
         return
     groups = section_groups(db, head)
     if not groups:
@@ -1329,21 +1329,34 @@ def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
                         "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
 
 
-def _town_shops(page: Page, db: Session, lang: str) -> None:
-    """A town's shops, places to eat and places to stay from its open map list, on its Shops page: the same places the
-    app shows, by kind, the nearest to the centre first."""
-    from .area_places import category_label, town_shop_groups
+# What a town's section page lists, in English and Telugu.
+TOWN_LISTS = {
+    "shops": ("shops, places to eat and places to stay", "దుకాణాలు, హోటళ్లు, లాడ్జీలు"),
+    "doctors": ("hospitals, clinics and pharmacies", "ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు"),
+    "education": ("schools, colleges and tuition centres", "బడులు, కాలేజీలు, ట్యూషన్ సెంటర్లు"),
+    "services": ("banks, salons, mechanics, repair shops and gyms", "బ్యాంకులు, సెలూన్లు, మెకానిక్‌లు, రిపేర్ షాపులు, జిమ్‌లు"),
+}
 
-    groups = town_shop_groups(db)
+
+def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
+    """A town's places from its open map list on one of its section pages: the same places the app shows, by kind, the
+    nearest to the centre first."""
+    from .area_places import category_label, town_groups
+
+    groups = town_groups(db, head)
     if not groups:
         return
     here, te = locations.here(), lang == "te"
     name, total = here.name_te if te else here.name_en, sum(n for _c, n, _r in groups)
     kinds = [(category_label(c, lang), n) for c, n, _r in groups]
     top = "; ".join(f"{label}: {n}" for label, n in kinds[:3]) if te else ", ".join(f"{n} {label.split(',')[0].lower()}" for label, n in kinds[:3])
-    page.description = (f"{name}: మ్యాప్‌లో ఉన్న {total} దుకాణాలు, హోటళ్లు, లాడ్జీలు ({top}). దూరం, మ్యాప్ లింక్‌తో, ఉచితం." if te else
-                        f"{total:,} shops, places to eat and places to stay on the map in {name}: {top}. "
+    page.description = (f"{name}: మ్యాప్‌లో ఉన్న {total} {TOWN_LISTS[head][1]} ({top}). దూరం, మ్యాప్ లింక్‌తో, ఉచితం." if te else
+                        f"{total:,} {TOWN_LISTS[head][0]} on the map in {name}: {top}. "
                         "With distance and a map link, free.")
+    if head == "doctors" and not db.scalar(select(func.count()).select_from(Doctor).where(Doctor.status == "published")):
+        page.title = f"{name}: ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు" if te else f"Hospitals, clinics and pharmacies in {name}"
+        page.description += (" డాక్టర్ల పేర్లు, సమయాలు ఇంకా చేర్చలేదు. అత్యవసరమైతే 108." if te else
+                             " Doctors' names and timings are not added yet. In an emergency call 108.")
     parts = [f"<p>{e(page.description)}</p>", "<p>" + e(
         f"దూరం {name} మధ్య నుంచి. సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు." if te else
         f"Distances are from the centre of {name}. Place data: OpenStreetMap contributors and Overture Maps. "
@@ -1362,7 +1375,7 @@ def _town_shops(page: Page, db: Session, lang: str) -> None:
             if r.lat is not None and r.lon is not None and r.pos_source in ("osm", "overture"):
                 thing["geo"] = {"@type": "GeoCoordinates", "latitude": round(r.lat, 5), "longitude": round(r.lon, 5)}
             items.append(thing)
-    page.body += "".join(parts)  # the shops with a page of their own come first
+    page.body += "".join(parts)  # the places with a page of their own come first
     page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,
                         "numberOfItems": len(items),
                         "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
