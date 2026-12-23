@@ -212,3 +212,32 @@ test("draft city guides include sightseeing and local directions",async({page})=
   )).toBeGreaterThan(0);
   await page.screenshot({path:"search-previews/Vizag-guide.png",scale:"css",animations:"disabled"});
 });
+
+test("a city day plan stays local and a shared plan cannot replace it",async({page})=>{
+  await page.goto("/hyderabad/visit?lang=en&area=private");
+  const plan=page.locator(".city-day");
+  const add=plan.locator("select");
+  for(const slug of ["charminar","salarjung-museum","chowmahalla-palace"]) await add.selectOption(slug);
+  await plan.getByRole("button",{name:"Move up · Chowmahalla Palace"}).click();
+  await page.reload();
+  await expect(plan.locator("li a")).toHaveText(["Charminar","Chowmahalla Palace","Salar Jung Museum"]);
+  await plan.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+  await plan.screenshot({path:"search-previews/City-day.png",scale:"css",animations:"disabled"});
+  const share=new URL((await plan.locator('a[href^="https://wa.me/"]').getAttribute("href"))!);
+  const link=new URL(share.searchParams.get("text")!.trim().split("\n").pop()!);
+  expect(link.pathname).toBe("/hyderabad/visit");
+  expect([...link.searchParams.keys()]).toEqual(["stops"]);
+  expect(link.searchParams.get("stops")).toBe("charminar,chowmahalla-palace,salarjung-museum");
+  await plan.getByRole("button",{name:"Remove · Charminar"}).click();
+  await page.goto(link.pathname+link.search+"&lang=en");
+  await expect(plan.locator("li")).toHaveCount(3);
+  await expect(add).toHaveCount(0);
+  await plan.getByText("Back to my plan").click();
+  await expect(plan.locator("li")).toHaveCount(2);
+  await page.goto("/visakhapatnam/visit?lang=en&stops=charminar,kailasagiri,kailasagiri");
+  await expect(plan.locator("li a")).toHaveText(["Kailasagiri"]);
+  await expect(plan).toContainText("unavailable");
+  await page.goto("/vijayawada/visit?lang=te");
+  await expect(add).toBeVisible();
+  await expect(plan.locator("li")).toHaveCount(0);
+});

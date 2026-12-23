@@ -22,6 +22,7 @@ public class LinksTest {
 
     @Test public void tripLinksTakePriorityOverAnOldShortcut() {
         for (String path : new String[] {
+                "/visakhapatnam/visit?stops=kailasagiri%2Cramakrishna-beach&lang=te",
                 "/journey/hyderabad?day=4&start=2027-01-05&lang=te",
                 "/journey?trip=hyderabad&day=2&lang=kn#route",
                 "/hyderabad/journey/hyderabad?day=1&lang=en"})
