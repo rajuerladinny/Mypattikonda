@@ -33,8 +33,9 @@ def test_owner_switches_enquiries_on_and_handles_them(client, editor, db):
     send = lambda p: client.post(f"/api/places/{p.slug}/enquiry", json=ASK)  # noqa: E731
     assert send(a).status_code == 404 and client.get(f"/api/places/{a.slug}").json()["takes_enquiries"] is False
     one, two = _owner(client, editor, a), _owner(client, editor, b)
-    assert client.get("/api/owner/tools", headers=one).json()["enquiries"] == {"can": True, "always": False, "on": False}
+    assert client.get("/api/owner/tools", headers=one).json()["enquiries"] == {"can": True, "always": False, "on": False, "asked": False}
     assert client.put("/api/owner/enquiries", headers=one, json={"on": True}).json() == {"on": True}
+    assert client.get("/api/owner/tools", headers=one).json()["enquiries"]["asked"] is True  # not asked a second time
     assert client.get(f"/api/places/{a.slug}").json()["takes_enquiries"] is True
     assert send(a).json() == {"ok": True, "direct": True}
     row = client.get("/api/owner/enquiries", headers=one).json()["enquiries"][0]
@@ -77,6 +78,8 @@ def test_enquiry_alert_reaches_only_the_shops_phone(client, editor, db, monkeypa
     assert client.post("/api/owner/stock/alerts", headers=owner, json=phone).status_code == 403  # nothing to be told about yet
     client.put("/api/owner/enquiries", headers=owner, json={"on": True})
     assert client.post("/api/owner/stock/alerts", headers=owner, json=phone).status_code == 204
+    assert [(to, x["title"]) for to, x in sent] == [(phone["endpoint"], "Alerts are on")]  # one test alert, to this phone
+    sent.clear()
     client.post(f"/api/places/{p.slug}/enquiry", json=ASK)
     assert len(sent) == 1 and sent[0][0] == phone["endpoint"]
     text = str(sent[0][1])
