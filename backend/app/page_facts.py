@@ -6,14 +6,14 @@ Also which pages are left out of the sitemap: those with nothing in them yet, an
 from __future__ import annotations
 
 import html
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import locations
 from . import services as svc
-from .models import BankBranch, BloodDonor, Classified, Memory, Poll, Property, ServiceWorker, Train, WeeklyDigest
+from .models import BankBranch, BloodDonor, Classified, Holiday, Memory, Notice, Poll, Property, ServiceWorker, Train, WeeklyDigest
 
 e = html.escape
 DAYS = (("Monday", "సోమవారం", "ಸೋಮವಾರ"), ("Tuesday", "మంగళవారం", "ಮಂಗಳವಾರ"), ("Wednesday", "బుధవారం", "ಬುಧವಾರ"),
@@ -192,26 +192,41 @@ TOOLS = frozenset({"map", "share-photos", "list-your-shop", "advertise"})
 FIRST_TOWN = frozenset({"contact", "journey"})
 
 
-def unlisted(db: Session) -> frozenset[str]:
-    """Pages of the current town left out of the sitemap for now. They still open, and are listed once they have something."""
+def filled(db: Session) -> dict[str, bool]:
+    """Whether each of these pages has something to show in the current town. The menus and the sitemap both ask here."""
     from .routers.area_updates import _clinics, _events, _notices, _posts
     from .routers.civic import CivicIssue, _listed
     from .routers.deadlines import upcoming
 
     now, today = svc.local_now(), svc.local_today()
     any_ = lambda q: db.scalar(q.limit(1)) is not None  # noqa: E731
-    first = locations.here().slug == locations.DEFAULT_SLUG
-    full = {
+    return {
         "trains": any_(select(Train.id).where(Train.status == "published")),
         "deadlines": bool(upcoming(db, today, limit=1)),
+        "holidays": any_(select(Holiday.id).where(Holiday.status == "published", Holiday.day >= date(today.year, 1, 1))),
         "polls": any_(select(Poll.id).where(Poll.status == "published", Poll.closes_on >= today)),
         "issues": any_(select(CivicIssue.id).where(_listed(now))),
+        "notices": any_(select(Notice.id).where(Notice.status == "published", (Notice.ends_at.is_(None)) | (Notice.ends_at > now),
+                                                Notice.starts_at <= now + timedelta(days=14))),
         "updates": any(f(db, now) for f in (_notices, _events, _posts, _clinics)),
         "this-week": _digest(db) is not None,
         "board": any_(select(Classified.id).where(Classified.status == "published", Classified.resolved_at.is_(None), Classified.expires_on >= today)),
         "rentals": any_(select(Property.id).where(Property.status == "published", Property.deal == "rent", Property.expires_on >= today,
                                                   Property.resolved_at.is_(None))),
         "home-services": any_(select(ServiceWorker.id).where(ServiceWorker.status == "published")),
+    }
+
+
+# Listed in the sitemap even while empty, as before.
+IN_SITEMAP_ANYWAY = frozenset({"holidays", "notices"})
+
+
+def unlisted(db: Session) -> frozenset[str]:
+    """Pages of the current town left out of the sitemap for now. They still open, and are listed once they have something."""
+    any_ = lambda q: db.scalar(q.limit(1)) is not None  # noqa: E731
+    first = locations.here().slug == locations.DEFAULT_SLUG
+    full = {
+        **{p: has for p, has in filled(db).items() if p not in IN_SITEMAP_ANYWAY},
         "blood": any_(select(BloodDonor.id).where(BloodDonor.available.is_(True))),
         "90s": first or any_(select(Memory.id).where(Memory.status == "published")),
     }

@@ -468,6 +468,7 @@ const STRINGS = {
   "cat.services": ["Offices & services", "కార్యాలయాలు, సేవలు"],
   "cat.events": ["Events", "కార్యక్రమాలు"],
   "cat.jobs": ["Jobs", "ఉద్యోగాలు"],
+  "nav.allAreas": ["All areas", "అన్ని ప్రాంతాలు"],
   "cat.map": ["Map", "మ్యాప్"],
   "cat.notices": ["Notices", "ప్రకటనలు"],
   "nav.issues": ["Local issues", "స్థానిక సమస్యలు"],

@@ -11,7 +11,7 @@ import { useWeather, weatherLook } from "./Weather";
 import { usePopular } from "./popular";
 import { Logo } from "./Logo";
 import { useOoru } from "../ooru";
-import { FARM_PAGES, useSections } from "../sections";
+import { CAN_POST, useSections } from "../sections";
 import { trackShare } from "./shareCount";
 
 type L = [string, Key];
@@ -21,13 +21,10 @@ const GROUPS: { id: string; en: string; te: string; kn: string; icon: string; li
   { id: "community", en: "Community", te: "సమాజం", kn: "ಸಮುದಾಯ", icon: "🤝", links: [["/ask", "nav.ask"], ["/missing", "nav.missing"], ["/polls", "nav.polls"], ["/local-news", "nav.localNews"], ["/feedback", "nav.feedback"], ["/offers", "nav.offers"], ["/weddings", "nav.weddings"], ["/farm-hire", "nav.farmHire"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
     ["/property", "nav.property"], ["/board", "nav.board"], ["/rentals", "nav.rentals"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
   { id: "explore", en: "Explore", te: "చూడండి", kn: "ನೋಡಿ", icon: "🧭", links: [["/temples", "tmp.title"], ["/tirumala", "nav.tirumala"], ["/visit", "visit.homeTitle"], ["/stories", "stories.title"],
-    ["/towns", "nav.towns"], ["/map", "cat.map"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
+    ["/towns", "nav.towns"], ["/map", "cat.map"], ["/near", "nav.allAreas"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
   { id: "help", en: "Help & info", te: "సమాచారం", kn: "ಮಾಹಿತಿ", icon: "ℹ️", links: [["/directory", "nav.directory"], ["/guides", "nav.guides"], ["/schemes", "nav.schemes"], ["/banks", "nav.banks"], ["/deadlines", "nav.deadlines"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
     ["/list-your-shop", "footer.listShop"], ["/add-place", "footer.addPlace"], ["/volunteer", "footer.volunteer"], ["/invite", "footer.invite"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/advertise", "ad.advertise"], ["/get-a-website", "nav.studio"]] },
 ];
-
-/** Pages a town may not have (the metro, games switched off). */
-const OPTIONAL = ["/metro", "/play", "/quiz", "/photo-contest", "/get-a-website", "/gold"];
 
 const ICONS: Record<string, string> = {
   "/market-prices": "📈", "/gold": "🪙", "/farmers": "🌾", "/agri": "🌱", "/buses": "🚌", "/trains": "🚆", "/journey": "🧭", "/metro": "🚇", "/play": "🔤", "/quiz": "❓", "/instagram": "📸",
@@ -37,7 +34,8 @@ const ICONS: Record<string, string> = {
   "/schemes": "📋", "/banks": "🏦", "/deadlines": "⏳", "/exams": "📝", "/add-place": "➕", "/map": "📍", "/weddings": "💍", "/polls": "🗳️",
 };
 /** Shown until a town has enough visits to know what its people open most. Emergency is always there. */
-const DEFAULT_TILES = ["/market-prices", "/buses", "/journey", "/weather", "/doctors", "/ask", "/add-place"];
+const DEFAULT_TILES = ["/market-prices", "/buses", "/journey", "/weather", "/doctors", "/ask", "/add-place",
+  "/temples", "/visit", "/banks", "/schemes", "/directory", "/timings", "/tirumala", "/map"]; // the later ones where the first are still empty
 const TILES = 8;
 const ENOUGH_VIEWS = 100;
 
@@ -115,8 +113,11 @@ export function Footer() {
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const { town } = useOoru();
   const { has } = useSections();
-  const ok = (to: string) => (!OPTIONAL.includes(to) && !FARM_PAGES.has(to)) || has(to); // farm pages: hidden in cities
-  const tiles = useTiles(ok);
+  const tiles = useTiles(has);
+  const first = CAN_POST.filter((to) => !has(to)); // still empty, and open for anyone's first post
+  const groups = [...GROUPS.map((g) => ({ ...g, links: g.links.filter(([to]) => has(to)) })),
+    { id: "first", en: "Be the first to post", te: "మొదట మీరే రాయండి", kn: "ಮೊದಲು ನೀವೇ ಬರೆಯಿರಿ", icon: "✍️", links: first.map((to): L => [to, LABEL[to]]) }]
+    .filter((g) => g.links.length > 0);
   const wide = useWide();
   const [open, setOpen] = useState<string | null>(null);
   const [tab, setTab] = useState(GROUPS[0].id);
@@ -153,10 +154,10 @@ export function Footer() {
           </nav>
         </div>
 
-        {/* Phones: four folding groups. Wide screens: a row of tabs with one group's links below. */}
+        {/* Phones: folding groups. Wide screens: a row of tabs with one group's links below. */}
         <nav aria-label={say("All pages", "అన్ని పేజీలు", "ಎಲ್ಲಾ ಪುಟಗಳು")} className="mana-groups">
-          {GROUPS.map((g) => {
-            const links = g.links.filter(([to]) => ok(to));
+          {groups.map((g) => {
+            const { links } = g;
             const isOpen = wide ? tab === g.id : open === g.id;
             const id = `footer-${g.id}`;
             return (

@@ -25,6 +25,9 @@ const paths = {
   buses: "M5 18V6q0-3 7-3t7 3v12ZM5 7h14M5 13h14M8 16h1m6 0h1M7 18v3m10-3v3",
   health: "M12 22S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 14-10 14ZM9 12h6m-3-3v6",
   services: "M20 4l-4 4-2-2 4-4a6 6 0 0 0-8 7l-7 7a3 3 0 0 0 5 5l7-7a6 6 0 0 0 5-10Z",
+  temples: "M4 21h16M6 21v-8h12v8M8 13l1-5h6l1 5M12 8V4M12 4l4 1.5-4 1.5M10 21v-4h4v4",
+  schemes: "M6 3h9l4 4v14H6ZM15 3v4h4M9 12h7M9 16h7",
+  emergency: "M12 3 2 20h20ZM12 9v5M12 17v.5",
   edit: "M3 7h9m4 0h5M3 17h4m4 0h10M12 5h4v4h-4ZM7 15h4v4H7Z",
 };
 function Icon({ id }: { id: keyof typeof paths }) {
@@ -60,6 +63,10 @@ export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean })
     { id: "pilgrimage", name: t("Pilgrimage","తీర్థయాత్ర","ತೀರ್ಥಯಾತ್ರೆ"), to: "/pilgrimage" },
     { id: "buses", name: t("Buses","బస్సులు","ಬಸ್ಸುಗಳು"), to: "/buses" },
     { id: "health", name: t("Doctors","వైద్యులు","ವೈದ್ಯರು"), to: "/doctors" },
+    // These have something in every town, so a new town can still fill its four and choose.
+    { id: "temples", name: t("Temples","దేవాలయాలు","ದೇವಾಲಯಗಳು"), to: "/temples" },
+    { id: "schemes", name: t("Schemes","పథకాలు","ಯೋಜನೆಗಳು"), to: "/schemes" },
+    { id: "emergency", name: t("Emergency","అత్యవసరం","ತುರ್ತು"), to: "/emergency" },
   ] as const;
   const available = options.filter(x => has(x.to) && !(city && x.id === "prices"));
   // A section can turn out to be empty after Customise is opened: it must not count as one of the four.
@@ -80,6 +87,9 @@ export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean })
     pilgrimage: ["/temples", t("Temples","ఆలయాలు","ದೇವಾಲಯಗಳು")],
     buses: ["/journey", t("Plan a trip","ప్రయాణ ప్రణాళిక","ಪ್ರಯಾಣ ಯೋಜನೆ")],
     health: ["/emergency", t("Emergency contacts","అత్యవసర నంబర్లు","ತುರ್ತು ಸಂಖ್ಯೆಗಳು")],
+    temples: ["/visit", t("Places to visit","చూడదగ్గ స్థలాలు","ನೋಡಬೇಕಾದ ಸ್ಥಳಗಳು")],
+    schemes: ["/guides", t("Certificates: how to apply","సర్టిఫికెట్లు: ఎలా దరఖాస్తు","ಪ್ರಮಾಣಪತ್ರಗಳು: ಅರ್ಜಿ ಹೇಗೆ")],
+    emergency: ["/blood", t("Blood donors","రక్తదాతలు","ರಕ್ತದಾನಿಗಳು")],
   };
   const suggestions = picked.flatMap(x => {
     const [to, label] = related[x.id];
@@ -111,9 +121,9 @@ export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean })
           {chosen && <p>{areaName(chosen, lang)}</p>}
           <div className="mo-tiles">{tiles.map(x => <Link key={x.id} to={x.to}>
             <span><Icon id={x.id} /></span>{x.name}</Link>)}</div>
-          <Link className="mo-more" style={{marginTop:12, borderTop:"1px solid var(--mo-line)"}} to="/updates">
+          {has("/updates") && <Link className="mo-more" style={{marginTop:12, borderTop:"1px solid var(--mo-line)"}} to="/updates">
             {t("Area updates","ప్రాంత సమాచారం","ಪ್ರದೇಶದ ಮಾಹಿತಿ")} · {t("Outages, roads, clinics, events","కోతలు, రోడ్లు, క్లినిక్‌లు, కార్యక్రమాలు","ವ್ಯತ್ಯಯ, ರಸ್ತೆ, ಕ್ಲಿನಿಕ್, ಕಾರ್ಯಕ್ರಮ")} →
-          </Link>
+          </Link>}
           <Link className="mo-more" style={{borderBottom:0}} to="/search?mode=mana">
             Mana AI · {t("Ask a local question","స్థానిక సమాచారం అడగండి","ಸ್ಥಳೀಯ ಮಾಹಿತಿ ಕೇಳಿ")} →
           </Link>
