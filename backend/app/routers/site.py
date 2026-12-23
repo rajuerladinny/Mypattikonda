@@ -57,7 +57,7 @@ def sections(db: Session = Depends(get_db)):
     count = lambda q: db.scalar(q) or 0  # noqa: E731
     news = dict(db.execute(select(NewsItem.section, func.count()).join(NewsItem.feed).where(NewsItem.hidden.is_(False), NewsItem.published_at >= week)
                            .group_by(NewsItem.section)).all())
-    area = section_counts(db)  # Kodigehalli's list fills Bengaluru's Education and Doctors pages, a town's own list all four
+    area = section_counts(db)  # Kodigehalli's list fills Bengaluru's Education and Doctors pages, a town's own list all six
     town = {} if locations.here().slug in SEO_AREA else area
     return {
         **{page.replace("-", "_"): int(has) for page, has in page_facts.filled(db).items()},
@@ -65,7 +65,8 @@ def sections(db: Session = Depends(get_db)):
         "gold": count(select(func.count()).select_from(MetalRate).where(MetalRate.day >= today - timedelta(days=2))),
         "property": count(select(func.count()).select_from(Property).where(
             Property.status == "published", Property.expires_on >= today, Property.resolved_at.is_(None))),
-        "temples": _places(db, category="pattikonda-temples") + count(select(func.count()).select_from(TripPlan).where(TripPlan.status == "published")),
+        "temples": _places(db, category="pattikonda-temples") + count(select(func.count()).select_from(TripPlan).where(TripPlan.status == "published"))
+        + town.get("temples", 0),
         "visit": _places(db, group="visit"),
         "education": _places(db, group="education") + area.get("education", 0),
         "cinemas": _places(db, group="movies"),
@@ -73,6 +74,7 @@ def sections(db: Session = Depends(get_db)):
         "doctors": count(select(func.count()).select_from(Doctor).where(Doctor.status == "published")) + area.get("doctors", 0),
         "buses": count(select(func.count()).select_from(BusRoute).where(BusRoute.status == "published")),
         "bus_times": count(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")),
+        "bus_stops": town.get("buses", 0),  # bus stands and railway stations on the town's map
         "events": count(select(func.count()).select_from(Event).where(Event.status == "published")),
         "jobs": count(select(func.count()).select_from(Job).where(Job.status == "published", Job.expires_on >= today)),
         "learn": count(select(func.count()).select_from(Article).where(Article.status == "published")),

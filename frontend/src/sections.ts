@@ -38,6 +38,7 @@ export function useSections() {
     if (city && FARM_PAGES.has(path.split("?")[0])) return false;
     if (path === "/near") return !!town.city_list; // the list of all its places, by area
     if (path === "/buses" && town.slug === "bengaluru") return true; // a trip planner and the BMTC and metro links, with no timetable of ours
+    if (path === "/buses" && data?.bus_stops) return true; // no times yet, but the stands and stations on the town's map
     const key = KEY_FOR[path.split("?")[0]];
     if (key && ONLY_SOME_TOWNS.has(key)) return (data?.[key] ?? 0) > 0; // never shown while loading
     return !data || !key || (data[key] ?? 1) > 0;

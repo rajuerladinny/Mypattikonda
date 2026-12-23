@@ -45,7 +45,7 @@ export function ForYou() {
   const { lang, pick } = useLang();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const { town } = useOoru();
-  const { has } = useSections();
+  const { has, data } = useSections();
   const [pins, setPinsState] = useState<Pins>(() => readJSON(pinKey(town.slug), { crops: [], buses: [] }));
   const [editing, setEditing] = useState(false);
   const save = (next: Pins) => {
@@ -58,7 +58,7 @@ export function ForYou() {
     else if (list.length < MAX) save({ ...pins, [kind]: [...list, slug] });
   };
 
-  const showPrices = has("/market-prices"), showBuses = has("/buses");
+  const showPrices = has("/market-prices"), showBuses = has("/buses") && data?.bus_times !== 0;
   const week = useQuery({ queryKey: ["price-week"], staleTime: 10 * 60_000, enabled: showPrices,
     queryFn: () => request<{ items: Crop[] }>("/market-prices/week") });
   const routes = useQuery({ queryKey: ["bus-routes"], staleTime: 10 * 60_000, enabled: showBuses, queryFn: () => api.busRoutes() });

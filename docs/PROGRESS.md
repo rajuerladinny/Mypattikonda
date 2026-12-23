@@ -39,9 +39,18 @@
 
 ## Historical notes
 
+## Temples and bus stands from the open map · 23 December 2026
+
+- M20, part 1. In review.
+- The Temples and Buses pages of Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur list the town's places of worship, and its bus stands, bus stops and railway stations, with distance and a map link. Bengaluru's pages are unchanged.
+- Where no bus time is published, the Buses page says so and opens with the stands and stations instead of an empty timetable. The menus link to it again. Darshan and prayer times show only where we have them.
+- The lists were tidied first (`scripts/town_tidy.py`, also run at each rebuild of these six lists): the kind follows the name, dargahs have their own label, entries that are not a place of worship or a stop are out, repeats are out, and railway stations come from OpenStreetMap only because Overture's were often repeated or misplaced.
+- Search engines get the same lists, by kind (`area_places.town_kinds`).
+- Tests: `test_town_tidy.py`, `test_city.py`, `e2e/town-temples-buses.spec.ts`.
+
 ## Pages open faster on slow phones · 23 December 2026
 
-- M19, part 4. In review.
+- M19, part 4. Released (#340).
 - A town's home page used to ask the server about 32 separate questions after its code had loaded. The server now writes the small answers into the page (`backend/app/page_data.py`, read by `frontend/src/pageData.ts`), so 9 are left, all for parts further down.
 - Buttons for empty pages no longer show for a moment and then disappear, and the page no longer jumps while it loads.
 - Left out of the page on purpose: anything with people's names or phone numbers (property, posts), and answers over 6 KB.

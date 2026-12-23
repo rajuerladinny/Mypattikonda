@@ -171,6 +171,15 @@ Exit when no menu link in an open town leads to an empty page.
 - [x] **Part 1** Shops page: each town's shops, places to eat and places to stay from its open map list, by kind, with distance and a map link, under the shops owners and editors added (released, PR #337).
 - [x] **Part 2** The same for Doctors, Schools and Services (released, PR #338).
 - [x] **Part 3** "Is this your shop?" on each place, checked by the site's owner before anything shows (released, PR #339).
-- [ ] **Part 4** Faster opening: fewer requests on the home page, no buttons for empty pages while it loads, and no early download of the town list on a slow phone (in review).
+- [x] **Part 4** Faster opening: fewer requests on the home page, no buttons for empty pages while it loads, and no early download of the town list on a slow phone (released, PR #340).
 
 Exit when each open town's Shops, Doctors, Education and Services pages show its own map list, with its source named.
+
+### M20 · Everyday places and prices
+
+- [ ] **Part 1** Temples, churches, mosques and dargahs, bus stands and railway stations from each town's open map list (in review).
+- [ ] **Part 2** Petrol bunks, post offices, police stations and cinemas from the open map.
+- [ ] **Part 3** Bring shop owners in: a ready WhatsApp message and a printable card that open a shop's "Is this your shop?" page.
+- [ ] **Part 4** Daily market prices, once an official source we may use is confirmed.
+
+Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.

@@ -149,6 +149,8 @@ TOWN_SECTIONS: dict[str, tuple[str, ...]] = {
     "doctors": ("hospitals", "pharmacies"),
     "education": ("schools", "colleges", "tuition-preschools"),
     "services": ("banks-atms", "salons", "auto-repair", "repairs-services", "gyms-yoga", "pet-care"),
+    "temples": ("places-of-worship",),
+    "buses": ("transport-stops",),
 }
 
 
@@ -183,6 +185,25 @@ def town_groups(db: Session, section: str, per_group: int = 25) -> list[tuple[st
     return [(cat, n, list(db.scalars(select(AreaPlace).where(*where, AreaPlace.category == cat)
                                      .order_by(AreaPlace.band, AreaPlace.name).limit(per_group))))
             for cat, n in sorted(counts.items(), key=lambda c: (-c[1], c[0]))]
+
+
+# The two sections with one category each are listed by kind instead: (English, Telugu), in the order shown.
+KINDS: dict[str, dict[str, tuple[str, str]]] = {
+    "temples": {"temple": ("Temples", "గుడులు"), "mosque": ("Mosques", "మసీదులు"), "church": ("Churches", "చర్చిలు"),
+                "dargah": ("Dargahs", "దర్గాలు")},
+    "buses": {"stand": ("Bus stands", "బస్టాండ్లు"), "bus": ("Bus stops", "బస్ స్టాపులు"), "rail": ("Railway stations", "రైల్వే స్టేషన్లు")},
+}
+
+
+def town_kinds(db: Session, section: str, per_group: int = 25) -> list[tuple[str, int, list[AreaPlace]]]:
+    """Like town_groups, by kind of place, for a section in KINDS."""
+    where = _town_rows(TOWN_SECTIONS[section])
+    if where is None:
+        return []
+    rows: dict[str, list[AreaPlace]] = {}
+    for r in db.scalars(select(AreaPlace).where(*where).order_by(AreaPlace.band, AreaPlace.name)):
+        rows.setdefault(r.type, []).append(r)
+    return [(kind, len(rows[kind]), rows[kind][:per_group]) for kind in KINDS[section] if kind in rows]
 
 
 def section_counts(db: Session) -> dict[str, int]:
