@@ -94,3 +94,33 @@ def test_weather_api_has_warnings(client, db, monkeypatch):
     monkeypatch.setattr(svc, "local_today", lambda: date(2027, 4, 22))
     w = client.get("/api/weather").json()["warnings"]
     assert [x["kind"] for x in w] == ["severe_heat", "heavy_rain", "severe_heat"]
+
+
+def test_event_eve_opt_in_calendar_and_duplicate_prevention(db, monkeypatch):
+    from datetime import timedelta
+    from app.models import Event, PushSubscription
+    from app.routers.push import SubscribeIn
+
+    assert "event_eve" not in SubscribeIn(endpoint="https://example.test", keys={"auth": "a"*16, "p256dh": "b"*60}).topics
+    now = _at("2034-01-10", 18)
+    tomorrow = now + timedelta(days=1)
+    db.add_all([
+        Event(title_en="Fair", title_te="సంత", starts_at=tomorrow, status="published"),
+        Event(title_en="Weekly", starts_at=tomorrow - timedelta(days=7), weekly_weekday=tomorrow.weekday(), status="published"),
+        Event(title_en="Hidden", starts_at=tomorrow, status="draft"),
+        Event(title_en="Later", starts_at=_at("2034-01-12", 0), status="published"),
+        Event(title_en="Earlier", starts_at=now, ends_at=tomorrow, status="published"),
+    ])
+    db.commit()
+    sent = []
+    monkeypatch.setattr(push, "send_topic", lambda db, topic, title, body, **kw: sent.append((topic, body, kw)))
+    assert auto_alerts.send_event_eve(db, now) == 0
+    db.add(PushSubscription(endpoint="https://example.test/events", auth="sample", p256dh="sample", topics=["event_eve"]))
+    db.commit()
+    assert auto_alerts.send_event_eve(db, now - timedelta(minutes=1)) == 0
+    assert auto_alerts.send_event_eve(db, now) == 1
+    assert auto_alerts.send_event_eve(db, now + timedelta(hours=1)) == 0
+    assert len(sent) == 1
+    topic, body, options = sent[0]
+    assert topic == "event_eve" and body["en"] == "Fair · Weekly" and "సంత" in body["te"]
+    assert options["url"] == "/events" and options["ttl"] == 21600

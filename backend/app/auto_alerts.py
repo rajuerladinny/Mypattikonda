@@ -151,11 +151,53 @@ def send_price_week(db: Session, now: datetime) -> int:
     return 1
 
 
+def send_event_eve(db: Session, now: datetime) -> int:
+    """One opt-in digest per audience, using the same local calendar as the events page."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    from .models import Event, Place, PushSubscription
+    from .push import send_topic
+    from .routers.community import expand_events
+
+    if now.hour not in EVENING:
+        return 0
+    audience = select(PushSubscription.area_id).where(PushSubscription.topics.contains(["event_eve"])).distinct()
+    areas = set(db.scalars(audience))
+    if not areas:
+        return 0
+    start = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=1)
+    events = list(db.scalars(select(Event).where(
+        Event.status == "published", Event.starts_at < end,
+        (Event.starts_at >= start) | Event.weekly_weekday.is_not(None)
+    ).options(selectinload(Event.place).selectinload(Place.category)).order_by(Event.id)))
+    targets = {e.id: e.town_id or (e.place.town_id if e.place else None) for e in events}
+    groups = {}
+    for item in expand_events(events, start, 1):
+        if start <= item.starts_at < end:
+            area = targets[item.id] if locations.here().kind == "city" else None
+            if area is None or area in areas:
+                groups.setdefault(area, []).append(item)
+    sent = 0
+    for area, items in groups.items():
+        tag = f"event-eve-{start.date()}-{area or 0}"
+        if not claim(db, tag):
+            continue
+        title = {"en": f"Tomorrow · {len(items)}", "te": f"రేపు · {len(items)}", "kn": f"ನಾಳೆ · {len(items)}"}
+        body = {lang: " · ".join((x.title_te if lang != "en" else None) or x.title_en for x in items[:3])[:180]
+                for lang in title}
+        send_topic(db, "event_eve", title, body, url="/events", area_id=area, tag=tag,
+                   ttl=int((start - now).total_seconds()))
+        sent += 1
+    return sent
+
+
 # ---------- loop ----------
 
 def run_town(db: Session, now: datetime | None = None) -> int:
     now = now or svc.local_now()
-    n = send_tithi(db, now) + send_price_week(db, now)
+    n = send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now)
     if now.hour in EVENING or now.hour in MORNING:
         n += send_weather(db, now, weather.get_forecast(db))
     return n

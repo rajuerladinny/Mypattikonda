@@ -235,8 +235,10 @@ def _owner_view(p: Place, db: Session) -> dict:
     items = db.scalars(select(ShopItem).where(ShopItem.place_id == p.id).order_by(ShopItem.name, ShopItem.id)).all()
     asks = db.scalars(select(ShopReservation).where(ShopReservation.place_id == p.id)
                       .order_by(ShopReservation.created_at.desc()).limit(50)).all()
+    now = services.local_now()
     return {"pilot": True, "fresh_hours": FRESH_HOURS, "answer_hours": ANSWER_HOURS,
-            "items": [{**item_out(i), "usual_paise": i.paise, "offer_paise": i.offer_paise, "offer_until": i.offer_until, "stock": i.stock}
+            "items": [{**item_out(i), "review_today": i.confirmed_at.astimezone(now.tzinfo).date() < now.date(),
+                       "usual_paise": i.paise, "offer_paise": i.offer_paise, "offer_until": i.offer_until, "stock": i.stock}
                       for i in items],
             "reservations": [{**reservation_out(r), "id": r.id, "name": r.name,
                               # the number is only needed while the request is open
