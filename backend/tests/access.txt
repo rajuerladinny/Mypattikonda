@@ -267,6 +267,7 @@ PUT /api/admin/quiz  admin
 GET /api/admin/recheck  editor
 GET /api/admin/reports  editor
 POST /api/admin/reports/{kind}/{tid}/resolve  editor
+POST /api/admin/reports/{kind}/{tid}/{action}  editor
 GET /api/admin/resident-changes  editor
 POST /api/admin/retail-prices  editor
 POST /api/admin/retail-prices/remove  editor
@@ -526,6 +527,7 @@ DELETE /api/society/space/posts/{pid}  key x-member-key or x-society-key
 PATCH /api/society/space/posts/{pid}/availability  key x-member-key or x-society-key
 POST /api/society/space/posts/{pid}/enquiries  key x-member-key
 GET /api/society/space/posts/{pid}/photo  key x-member-key or x-society-key
+POST /api/society/space/posts/{pid}/report  key x-member-key
 POST /api/sports-organiser/matches  key x-organiser-key
 PUT /api/sports-organiser/matches/{mid}  key x-organiser-key
 GET /api/sports-organiser/me  key x-organiser-key
