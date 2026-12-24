@@ -31,7 +31,7 @@ Google asks that people [accept the posting rules before they post, and can repo
 
 | Question | Answer |
 | --- | --- |
-| App access | Everything works without signing in. Editors' and shop owners' pages are not needed to use the app |
+| App access | Select restricted access. Public browsing is open. See the reviewer access checks below before saving. |
 | Ads | Yes. Local businesses' ads, marked "Sponsored" |
 | Target audience | 18 and over. Not made for children |
 | News app | No. Headlines link to the newspapers and are a small part. Do not choose the News & Magazines category |
@@ -41,6 +41,16 @@ Google asks that people [accept the posting rules before they post, and can repo
 | Advertising ID | Not used |
 
 Content rating: no violence, sexual content, drugs or gambling. Yes, people can post content others see. Yes, some features use location. No digital purchases.
+
+## Reviewer access and submission order · 24 December 2026
+
+Play Console requires Sign in details before Target audience, then Target audience before Data safety can be submitted. The saved Data safety draft has responses for all currently selected categories. Reconcile the preview with the running release before saving. It includes categories beyond the initial inventory below.
+
+1. Prepare dedicated reviewer accounts or private links for each restricted role. Use an isolated copy with fictional records. Include editor, approved merchant, clinic and association access. Confirm no route exposes live residents, sends a real notification or changes production listings. Never share a production administrator account.
+2. From a clean session, verify every link and sign-in, including after logout. Confirm access works without personal devices, location checks or one-time codes. Record only the result here. Put reusable review details directly in Play Console, never in GitHub.
+3. In Sign in details choose Yes and Add details. Give the entry point, exact steps and test data for each role. Confirm full access only after testing. Save, then complete Target audience using the intended 18+ audience above.
+4. Review Data safety, including accounts provisioned outside the app, deletion, financial information, messages and diagnostics. Do not replace the existing draft with the shorter planning table below. Save once the disclosures match the release.
+5. Keep production inactive during testing. Record the closed test start only once 12 people have opted in. Check continuity for 14 days.
 
 ## Data safety
 
