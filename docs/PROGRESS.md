@@ -4,6 +4,12 @@
 
 [Phase 2](https://github.com/rajuerladinny/Mypattikonda/pull/370) and [Phases 3–5](https://github.com/rajuerladinny/Mypattikonda/pull/371) merged into main. Render confirmed e6a6584 live. All 23 pre-merge jobs passed across the two PRs. The [live association](https://mana-ooru.com/.well-known/assetlinks.json) matches Play Console’s Digital Asset Links statement for com.mana_ooru.app, including the entire SHA-256 fingerprint and URL handling relation.
 
+### Reviewer environment and access checks
+
+The separate free Render service started with a disposable local database and sample accounts. The startup checks covered resident, editor, merchant, clinic, association and member access, a rejected password and logout. See the [isolated service guide](https://github.com/rajuerladinny/Mypattikonda/blob/play-review-isolated/review/README.md). Keep the service branch separate from production.
+
+Open https://mana-ooru.com/app-review from an installed test build. The entry must show the demo hostname before leaving the verified domain. Check that the role selector opens after signing in on the separate host. The demo intentionally limits external integrations. Do not claim the installed build has been tested until a device run confirms it.
+
 Open work, in order:
 
 1. Resolve the three outstanding Play setup entries (sign-in details, target audience and data safety). Review the [draft declarations](ANDROID_APP.md) against the release. The dashboard showed 8 of 11 complete.
