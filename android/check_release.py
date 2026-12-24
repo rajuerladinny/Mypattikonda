@@ -47,10 +47,15 @@ def verify(rows, package, expected):
         raise ValueError("Expected an array of Digital Asset Links")
     found = set()
     for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("target", {}), dict):
+            raise ValueError("Invalid Digital Asset Links statement or target")
         target = row.get("target", {})
         if (target.get("namespace") == "android_app" and target.get("package_name") == package
                 and isinstance(row.get("relation"), list) and RELATION in row["relation"]):
-            found.update(fingerprint(v) for v in target.get("sha256_cert_fingerprints", []))
+            certificates = target.get("sha256_cert_fingerprints")
+            if not isinstance(certificates, list) or not certificates:
+                raise ValueError("Expected a non-empty list of signing fingerprints")
+            found.update(fingerprint(v) for v in certificates)
     if not found:
         raise ValueError(f"No live app link for {package}")
     if fingerprint(expected) not in found:
