@@ -1,5 +1,11 @@
 # Mana Ooru progress
 
+## Isolated Play review service · 24 December 2026
+
+Render reports e36fe04 live on the free Singapore web service. The [review guide](../review/README.md) covers the separate password, temporary PostgreSQL database and sample roles. Startup tests cover the resident page, owner, clinic, association, member and editor, including invalid credentials and session termination. Production data and secrets are not used. Live weather and external delivery are disabled.
+
+Still open: verify role navigation from the Android release and agree how to provide access to Google before saving the three dependent declarations. No reviewer password has been submitted. Closed tester participation and real merchant feedback remain separate.
+
 ## Release verification · 24 December 2026
 
 [Phase 2](https://github.com/rajuerladinny/Mypattikonda/pull/370) and [Phases 3–5](https://github.com/rajuerladinny/Mypattikonda/pull/371) merged into main. Render confirmed e6a6584 live. All 23 pre-merge jobs passed across the two PRs. The [live association](https://mana-ooru.com/.well-known/assetlinks.json) matches Play Console’s Digital Asset Links statement for com.mana_ooru.app, including the entire SHA-256 fingerprint and URL handling relation.
