@@ -65,7 +65,20 @@ def test_another_refusal_is_not_hidden(monkeypatch, bundle):
         play.send("t", bundle, "internal")
 
 
-def test_store_page_and_signing_certificate(monkeypatch):
+def test_store_page_and_signing_certificate(monkeypatch, tmp_path):
+    # Exercise the upload with synthetic native captures, independent of archived website images.
+    monkeypatch.setattr(play, "STORE", tmp_path)
+    for lang, count in zip(play.LANGS, (5, 5, 4)):
+        folder = tmp_path / lang
+        shots = folder / "directory-v6"
+        shots.mkdir(parents=True)
+        for key in play.LIMITS:
+            (folder / f"{key}.txt").write_text("Sample")
+        for index in range(count):
+            (shots / f"{index}.jpg").write_bytes(b"native")
+    (tmp_path / "graphics").mkdir()
+    for image in ("icon-512.png", "feature-1024x500.png"):
+        (tmp_path / "graphics" / image).write_bytes(b"sample")
     google = Google()
     monkeypatch.setattr(play, "call", google)
     play.send("t", store=True)
@@ -108,3 +121,4 @@ case "$*" in *projectNumber*) echo 12345;; *describe*) exit 1;; esac
     assert "repository_id == '1469806647' && assertion.ref == 'refs/heads/main'" in log
     run()  # a second run keeps the same key
     assert (tmp_path / "m/password.txt").read_text() == password and (tmp_path / "m/mana-ooru-github-secrets.txt").read_text() == made
+
