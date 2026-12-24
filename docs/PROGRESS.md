@@ -10,9 +10,13 @@ The separate free Render service started with a disposable local database and sa
 
 Open https://mana-ooru.com/app-review from an installed test build. The entry must show the demo hostname before leaving the verified domain. Check that the role selector opens after signing in on the separate host. The demo intentionally limits external integrations. Do not claim the installed build has been tested until a device run confirms it.
 
-Open work, in order:
+### Play Console setup · 24 December 2026
 
-1. Resolve the three outstanding Play setup entries (sign-in details, target audience and data safety). Review the [draft declarations](ANDROID_APP.md) against the release. The dashboard showed 8 of 11 complete.
+Google confirmed that the private sign-in details, target audience (18 and over) and existing Data safety answers were saved. Optional partner-device testing is off. Publishing overview lists the changes as awaiting submission. No release has been sent for review.
+
+Closed testing showed 0 of 5 tasks complete. The dashboard requires the following steps.
+
+1. Select countries and regions, select the tester group, create the closed release, preview and confirm it, then send it to Google for review.
 2. Run the physical phone checks below. Confirm deep links open in the installed app. The site association alone cannot demonstrate this.
 3. Publish a closed test after setup. The dashboard showed zero opted-in closed testers and requires at least 12 continuously for 14 days before applying for production.
 4. Verify the first consenting inventory pilot and aggregate price responses from ten distinct real shops. Current counts unverified. Do not count test records.
