@@ -40,7 +40,11 @@ function CardMeta({ place }: { place: Place }) {
   return (
     <div className="meta">
       <span>{pick(place.category.name_en, place.category.name_te)}</span>
-      {place.landmark && <span>📍 {place.landmark}</span>}
+      {(place.landmark || place.locality || place.area) && (
+        <span className="break-words">📍 {Array.from(new Set([
+          place.landmark?.trim(), place.locality?.trim(), place.area && name(place.area).trim(),
+        ].filter(Boolean))).join(" · ")}</span>
+      )}
       {dl.length > 0 && <span>🛵 {t("place.deliversTo")} {dl.slice(0, 3).map(name).join(", ")}{dl.length > 3 && ` +${dl.length - 3}`}</span>}
       {place.is_fictional && <span className="tag tag-demo">{t("sample")}</span>}
     </div>
