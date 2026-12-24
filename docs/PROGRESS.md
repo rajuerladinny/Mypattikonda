@@ -1,6 +1,21 @@
 # Mana Ooru progress
 
-## Current status · 22 December 2026
+## Phase 2 · Daily experience · 24 December 2026
+
+**In progress.** The [roadmap](PRODUCT_ROADMAP.md) groups personalised home, Mana AI and neighbourhood updates under Phase 2. The pilot features exist. This pass checks how they work together on phones while Android testing continues.
+
+Added [three Playwright cases](../frontend/e2e/phase2-phone.spec.ts) for English, Telugu and Kannada at 320 × 640 in dark mode. They check search mode and language in the URL, input focus and horizontal fit, reload, Back and Forward, and the order of home shortcuts on return. Browser results pending. Run from frontend against the seeded test server with `npx playwright test phase2-phone.spec.ts`.
+
+| Next in order | Evidence needed to close |
+| --- | --- |
+| 1 · M4 home | Run the new tests and my-ooru.spec.ts. On a small phone switch languages, reset shortcuts and open a map and correction form. Check that the keyboard leaves the submit control reachable. |
+| 2 · M5 Mana AI | In each language speak a shop query and a dated market query. Compare town, date and answer with the source. Record recognition errors and time to answer. Check a missing date gives no invented price. |
+| 3 · M6 alerts | On consenting test phones select different areas. Send one controlled notice, retry it and let it expire. Confirm one delivery in the matching area only. Stop alerts and confirm a new notice stays silent. |
+| 4 · Android test track | Follow [Play setup](PLAY_SETUP.md). Confirm the installed Play build uses com.mana_ooru.app (#369). Match the Play signing fingerprint to the live site association. Open a shared link from another app and verify the correct town and language. |
+
+For each run record build, device, language, result and issue link here. Keep real-device checks open until observed. No public rollout is part of this pass.
+
+## Earlier milestone snapshot · 22 December 2026
 
 **Live through M14. M8 waits for its first real shop. M14 · Android and offline use is live, and closes after tests on real phones. M15 · Discovery and growth is live. M16 · Security and privacy review is live; a few owner checks remain. The last part of M2 · Search is in review.** The pilot uses published records and local rules. It makes no paid model calls. [Open Mana AI](https://mana-ooru.com/search?mode=mana) · [Full roadmap and acceptance criteria](PRODUCT_ROADMAP.md)
 
