@@ -29,6 +29,18 @@
 | Community and revenue | **M10** Civic issue reporting and participation (released) · **M11** Merchant tools and pricing trials (released; needs 10 price answers) · **M12** Aggregate insights and city onboarding (released; needs native speakers) |
 | Quality and distribution | **M13** Performance budgets and low-data mode · **M14** Android and offline improvements · **M15** Multilingual discovery and sharing (released) · **M16** Security and privacy review |
 
+## Phases 3–5 · Pilot checks · 24 December 2026
+
+These checks use test data. They do not count as participation or Play approval.
+
+| Phase | Added in this change | Next evidence |
+| --- | --- | --- |
+| 3 · Commerce (M8) | Two phones watch a product. One unsubscribes twice. The other should receive one alert when the item returns at the target price. | With a consenting shop, confirm a price and pack size, update stock and verify that a request stays pending until the merchant accepts it. |
+| 4 · Merchant tools (M11) | Test the transition from nine to ten distinct shops. A revised vote replaces the previous answer and a demo shop adds no vote. | Check aggregate results after ten real responses. Review the free, ₹199, ₹499 and ₹999 options before changing prices. No billing changes. |
+| 5 · Android (M14) | Reject malformed signing lists, including an object with a fingerprint as its key. Local package and version 5 checks passed against previous code 4. Four malformed and two valid examples passed locally. | Verify the deployed association against Play signing, then test fresh install, upgrade, offline use and denied permissions on real phones. |
+
+Run from backend with `pytest tests/test_stock_alerts.py tests/test_owner_plan.py tests/test_android_release.py`. Full suites pending CI. Record test results separately from real pilot observations. Keep phone numbers, owner keys and notification endpoints out of this log.
+
 ## 22 December 2026 · Hyderabad planner merged in #321
 
 - Visit tracking in review. Check nearby once to suggest selected stops for the current day within 300 m (accuracy ≤100 m). Only user-confirmed stop names persist by start date on this browser, with undo and trip clearing. Undated trips share one checklist. Validate on real devices and at entrances before relying on proximity.
