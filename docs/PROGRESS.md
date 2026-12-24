@@ -21,7 +21,21 @@ Google confirmed that the private sign-in details, target audience (18 and over)
 1. Select countries and regions, select the tester group, create the closed release, preview and confirm it, then send it to Google for review.
 2. Run the physical phone checks below. Confirm deep links open in the installed app. The site association alone cannot demonstrate this.
 3. Publish a closed test after setup. The dashboard showed zero opted-in closed testers and requires at least 12 continuously for 14 days before applying for production.
-**Separate merchant milestone.** Verify the first consenting inventory pilot and aggregate price responses from ten distinct real shops. Current counts unverified. Do not count test records.
+### Merchant pilot · M8 and M11 · Fieldwork pending
+
+Start with one consenting grocery shop near Sowmya Sankalp, Kodigehalli. No shop has been confirmed here. Record only anonymous results in this log. Keep owner links, phone numbers and customer information out of GitHub.
+
+| Check | What to do | Evidence to record |
+| --- | --- | --- |
+| Consent | Ask the owner which item, pack size, price and hours may be shown. Verify the owner before enabling stock. | Date and consent confirmed, or stop |
+| Stock | Have the owner enter a real item and check its listing from a resident phone. Compare the displayed price and unit against the actual pack. | Match or mismatch, plus correction if needed |
+| Request | Arrange a test request with the owner. Confirm it stays pending until accepted. Close the test request with the owner. | Observed status sequence and time to response |
+| Alerts | With two consenting testers, unsubscribe one before a genuine price or availability change. Never invent a live discount. | Delivery counts, expected zero for the opted-out tester |
+| Finish | Recheck the public listing, remove any temporary information and confirm whether the owner wants to continue. | Continue, pause or withdraw |
+
+**Pricing question.** Ask each owner independently which monthly price they would actually choose for their shop. Offer free, ₹199, ₹499 or ₹999 as research options only. Record responses through each owner's private page. Review editor totals at ten distinct non-demo shops. A changed vote replaces the previous answer. Do not change billing.
+
+**Results to date.** Real inventory and pricing counts are unverified. Automated tests do not count as pilot evidence.
 
 ## Phase 2 · Daily experience · 24 December 2026
 
