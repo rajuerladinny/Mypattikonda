@@ -1,17 +1,28 @@
 # Mana Ooru progress
 
+## Release verification · 24 December 2026
+
+[Phase 2](https://github.com/rajuerladinny/Mypattikonda/pull/370) and [Phases 3–5](https://github.com/rajuerladinny/Mypattikonda/pull/371) merged into main. Render confirmed e6a6584 live. All 23 pre-merge jobs passed across the two PRs. The [live association](https://mana-ooru.com/.well-known/assetlinks.json) matches Play Console’s Digital Asset Links statement for com.mana_ooru.app, including the entire SHA-256 fingerprint and URL handling relation.
+
+Open work, in order:
+
+1. Resolve the three outstanding Play setup entries (sign-in details, target audience and data safety). Review the [draft declarations](ANDROID_APP.md) against the release. The dashboard showed 8 of 11 complete.
+2. Run the physical phone checks below. Confirm deep links open in the installed app. The site association alone cannot demonstrate this.
+3. Publish a closed test after setup. The dashboard showed zero opted-in closed testers and requires at least 12 continuously for 14 days before applying for production.
+4. Verify the first consenting inventory pilot and aggregate price responses from ten distinct real shops. Current counts unverified. Do not count test records.
+
 ## Phase 2 · Daily experience · 24 December 2026
 
 **In progress.** The [roadmap](PRODUCT_ROADMAP.md) groups personalised home, Mana AI and neighbourhood updates under Phase 2. The pilot features exist. This pass checks how they work together on phones while Android testing continues.
 
-Added [three Playwright cases](../frontend/e2e/phase2-phone.spec.ts) for English, Telugu and Kannada at 320 × 640 in dark mode. They check search mode and language in the URL, input focus and horizontal fit, reload, Back and Forward, and the order of home shortcuts on return. Browser results pending. Run from frontend against the seeded test server with `npx playwright test phase2-phone.spec.ts`.
+Added [three Playwright cases](../frontend/e2e/phase2-phone.spec.ts) for English, Telugu and Kannada at 320 × 640 in dark mode. They check search mode and language in the URL, input focus and horizontal fit, reload, Back and Forward, and the order of home shortcuts on return. Browser CI passed. Run from frontend against the seeded test server with `npx playwright test phase2-phone.spec.ts`.
 
 | Next in order | Evidence needed to close |
 | --- | --- |
 | 1 · M4 home | Run the new tests and my-ooru.spec.ts. On a small phone switch languages, reset shortcuts and open a map and correction form. Check that the keyboard leaves the submit control reachable. |
 | 2 · M5 Mana AI | In each language speak a shop query and a dated market query. Compare town, date and answer with the source. Record recognition errors and time to answer. Check a missing date gives no invented price. |
 | 3 · M6 alerts | On consenting test phones select different areas. Send one controlled notice, retry it and let it expire. Confirm one delivery in the matching area only. Stop alerts and confirm a new notice stays silent. |
-| 4 · Android test track | Follow [Play setup](PLAY_SETUP.md). Confirm the installed Play build uses com.mana_ooru.app (#369). Match the Play signing fingerprint to the live site association. Open a shared link from another app and verify the correct town and language. |
+| 4 · Android test track | Follow [Play setup](PLAY_SETUP.md). Confirm the installed Play build uses com.mana_ooru.app (#369). Play fingerprint matched the live site. Open a shared link from another app and verify the correct town and language. |
 
 For each run record build, device, language, result and issue link here. Keep real-device checks open until observed. No public rollout is part of this pass.
 
@@ -52,9 +63,9 @@ These checks use test data. They do not count as participation or Play approval.
 | --- | --- | --- |
 | 3 · Commerce (M8) | Two phones watch a product. One unsubscribes twice. The other should receive one alert when the item returns at the target price. | With a consenting shop, confirm a price and pack size, update stock and verify that a request stays pending until the merchant accepts it. |
 | 4 · Merchant tools (M11) | Test the transition from nine to ten distinct shops. A revised vote replaces the previous answer and a demo shop adds no vote. | Check aggregate results after ten real responses. Review the free, ₹199, ₹499 and ₹999 options before changing prices. No billing changes. |
-| 5 · Android (M14) | Reject malformed signing lists, including an object with a fingerprint as its key. Local package and version 5 checks passed against previous code 4. Four malformed and two valid examples passed locally. | Verify the deployed association against Play signing, then test fresh install, upgrade, offline use and denied permissions on real phones. |
+| 5 · Android (M14) | Reject malformed signing lists, including an object with a fingerprint as its key. Local package and version 5 checks passed against previous code 4. Four malformed and two valid examples passed locally. | Play association matched. Test fresh install, upgrade, offline use and denied permissions on real phones. |
 
-Run from backend with `pytest tests/test_stock_alerts.py tests/test_owner_plan.py tests/test_android_release.py`. Full suites pending CI. Record test results separately from real pilot observations. Keep phone numbers, owner keys and notification endpoints out of this log.
+Run from backend with `pytest tests/test_stock_alerts.py tests/test_owner_plan.py tests/test_android_release.py`. Pre-merge CI passed. Record test results separately from real pilot observations. Keep phone numbers, owner keys and notification endpoints out of this log.
 
 ## 22 December 2026 · Hyderabad planner merged in #321
 
