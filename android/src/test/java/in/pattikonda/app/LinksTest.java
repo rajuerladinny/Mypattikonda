@@ -7,6 +7,12 @@ import org.junit.Test;
 public class LinksTest {
     private static final String HOME = "https://mana-ooru.com/?source=android-app";
 
+    @Test public void reviewEntryStaysOnVerifiedHost() {
+        String entry = "https://mana-ooru.com/app-review";
+        assertEquals(entry, Links.destination(entry, null));
+        assertEquals(HOME, Links.destination("https://mana-ooru-play-review.onrender.com/review", null));
+    }
+
     @Test public void opensTheTappedPageAsItIs() {
         for (String page : new String[] {"/hyderabad/market-prices?crop=tomato#today", "/notices", "/search?q=%E0%B0%AA%E0%B1%82", "/"})
             assertEquals(Links.SITE + page, Links.destination(Links.SITE + page, null));
