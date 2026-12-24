@@ -110,3 +110,20 @@ def test_a_phone_that_is_gone_is_forgotten(client, shop, monkeypatch, db):  # no
     client.post("/api/owner/stock/alerts", headers=head, json=phone())
     assert client.post(f"/api/places/{slug}/reservations", json={**ASK, "item_id": iid}).status_code == 201  # a failed alert never blocks a request
     assert stock.MAX_OPEN_PER_PHONE == 3
+
+
+def test_price_opt_out_leaves_the_other_phone_subscribed(client, shop, sent):  # noqa: F811
+    slug, head = shop
+    iid = add(client, head)[0]["id"]
+    url = f"/api/places/{slug}/items/{iid}/price-alert"
+    first = client.post(url, json=phone("one", below_paise=8500))
+    assert first.status_code == 201
+    assert client.post(url, json=phone("two", below_paise=8500)).status_code == 201
+    remove = f"/api/stock-price-alerts/{first.json()['id']}/delete"
+    for _ in range(2):
+        assert client.post(remove, json={"endpoint": FCM + "one"}).status_code == 204
+    edit = f"/api/owner/stock/items/{iid}"
+    client.put(edit, headers=head, json={**ITEM, "paise": 8500, "stock": "out"}).raise_for_status()
+    assert not sent
+    client.put(edit, headers=head, json={**ITEM, "paise": 8500}).raise_for_status()
+    assert [who for who, _ in sent] == ["two"]

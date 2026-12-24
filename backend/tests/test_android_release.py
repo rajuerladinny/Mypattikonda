@@ -43,3 +43,13 @@ def test_device_release(monkeypatch, version, domain, ok):
     else:
         with pytest.raises(ValueError):
             checks["check_device"]("com.mana_ooru.app", 4)
+
+
+def test_malformed_certificate_container_is_not_a_match():
+    package, _ = checks["project"]()
+    cert = ":".join(["AA"] * 32)
+    for value in ({cert: True}, None, cert, []):
+        row = {"relation": [checks["RELATION"]], "target": {"namespace": "android_app",
+               "package_name": package, "sha256_cert_fingerprints": value}}
+        with pytest.raises(ValueError, match="list of signing fingerprints"):
+            checks["verify"]([row], package, cert)
