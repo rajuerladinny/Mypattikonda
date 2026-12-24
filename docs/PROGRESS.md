@@ -12,7 +12,7 @@ Open https://mana-ooru.com/app-review from an installed test build. The entry mu
 
 ### Android remediation · PR #373
 
-Code 6 (1.5.0) replaces the website launcher with a native public directory. The first Android CI run built the debug APK and release bundle and passed unit tests and lint. Eight local release tests passed including a wildcard link regression test. Publication, device validation, screenshots, Play declarations and Google approval are still open. See [the release checklist](ANDROID_APP.md). Website services remain unchanged.
+Code 6 (1.5.0) replaces the website launcher with a native public directory. The first Android CI run built the debug APK and release bundle and passed unit tests and lint. Nine local release tests passed including wildcard link and legacy screenshot regression tests. Publication, device validation, screenshots, Play declarations and Google approval are still open. See [the release checklist](ANDROID_APP.md). Website services remain unchanged.
 
 ### Android release blocker · 24 December 2026
 

@@ -66,3 +66,31 @@ def test_directory_rejects_site_wide_filter(tmp_path, monkeypatch):
     monkeypatch.setitem(checks["project"].__globals__, "ROOT", tmp_path)
     with pytest.raises(ValueError, match="public /shops"):
         checks["project"]()
+
+
+def test_store_does_not_send_legacy_screenshots(tmp_path, monkeypatch):
+    api = runpy.run_path(str(Path(__file__).resolve().parents[2] / "android" / "play_upload.py"))
+    send = api["send_store"]
+    calls = []
+    monkeypatch.setitem(send.__globals__, "STORE", tmp_path)
+    monkeypatch.setitem(send.__globals__, "call", lambda *args: calls.append(args))
+    for lang in api["LANGS"]:
+        folder = tmp_path / lang
+        folder.mkdir()
+        for key in api["LIMITS"]:
+            (folder / f"{key}.txt").write_text("Sample")
+        (folder / "old.jpg").write_bytes(b"legacy")
+    with pytest.raises(api["PlayError"], match="native directory"):
+        send("edit", "test")
+    assert not calls
+    for lang in api["LANGS"]:
+        native = tmp_path / lang / "directory-v6"
+        native.mkdir()
+        for i in (1, 2):
+            (native / f"{i}.jpg").write_bytes(b"native")
+    (tmp_path / "graphics").mkdir()
+    for name in ("icon-512.png", "feature-1024x500.png"):
+        (tmp_path / "graphics" / name).touch()
+    send("edit", "test")
+    photos = [c[3] for c in calls if c[0] == "POST" and "phoneScreenshots" in c[1]]
+    assert photos == [b"native"] * 6
