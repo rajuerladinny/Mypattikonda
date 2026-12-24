@@ -10,11 +10,15 @@ The separate free Render service started with a disposable local database and sa
 
 Open https://mana-ooru.com/app-review from an installed test build. The entry must show the demo hostname before leaving the verified domain. Check that the role selector opens after signing in on the separate host. The demo intentionally limits external integrations. Do not claim the installed build has been tested until a device run confirms it.
 
+### Android remediation · PR #373
+
+Code 6 (1.5.0) replaces the website launcher with a native public directory. The first Android CI run built the debug APK and release bundle and passed unit tests and lint. Eight local release tests passed including a wildcard link regression test. Publication, device validation, screenshots, Play declarations and Google approval are still open. See [the release checklist](ANDROID_APP.md). Website services remain unchanged.
+
 ### Android release blocker · 24 December 2026
 
 **P0 — Google Play rejected closed Alpha 5 (1.4.0).** The India track and volunteer group were configured and submitted. Google identified the developer account under Play Console Requirements, without naming a specific feature. The test is unavailable. A community signup does not count as a Play opt-in.
 
-1. **Resolve eligibility before resubmitting.** The health form selects Healthcare services and management. Financial features and government app are negative. The current launcher accepts all site paths. Check clinic queues, doctors, donor requests and health alerts, including shortcuts, direct links, offline copies and the reviewer experience. Removing a shortcut alone is insufficient. Retaining regulated functionality requires the appropriate verified account. [Requirements](https://support.google.com/googleplay/android-developer/answer/10788890) · [Health guidance](https://support.google.com/googleplay/android-developer/answer/14738291)
+1. **Resolve eligibility before resubmitting.** The health form selects Healthcare services and management. Financial features and government app are negative. The rejected launcher accepts all site paths. Check clinic queues, doctors, donor requests and health alerts, including shortcuts, direct links, offline copies and the reviewer experience. Removing a shortcut alone is insufficient. Retaining regulated functionality requires the appropriate verified account. [Requirements](https://support.google.com/googleplay/android-developer/answer/10788890) · [Health guidance](https://support.google.com/googleplay/android-developer/answer/14738291)
 2. **P1 — Verify the actual distribution.** Reconcile all three store listings, screenshots, app access, privacy, data safety, health and ads forms with the tested build. Check install and upgrade on a physical phone. Record the exact build and outcome before sending for review.
 3. **P2 — Resume recruitment after access works.** Confirm a volunteer can opt in and install from India. Record genuine feedback and fixes. Use the Play dashboard to verify at least 12 continuous opt-ins for 14 days before applying for production.
 4. **P3 — Product backlog.** Verify Vijayawada publication separately from direct URL access. Resume Bengaluru and Pattikonda listings, mobile filters and shop-owner editing. No change to live merchant data.

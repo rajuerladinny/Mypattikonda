@@ -94,9 +94,14 @@ def check_store():
 
 def send_store(edit, token):
     for lang in LANGS:
+        if len(sorted((STORE / lang / "directory-v6").glob("*.jpg"))) < 2:
+            raise PlayError(f"Capture at least two native directory screenshots in store/{lang}/directory-v6 before changing Play listings")
+    for lang in LANGS:
         call("PUT", f"{HOST}{edit}/listings/{lang}", token, {
             "language": lang, "title": words(lang, "title"), "shortDescription": words(lang, "short"), "fullDescription": words(lang, "full")})
         for kind, files in pictures(lang).items():
+            if kind == "phoneScreenshots":
+                files = sorted((STORE / lang / "directory-v6").glob("*.jpg"))[:8]
             call("DELETE", f"{HOST}{edit}/listings/{lang}/{kind}", token)
             for f in files:
                 call("POST", f"{HOST}/upload{edit}/listings/{lang}/{kind}?uploadType=media", token, f.read_bytes(),

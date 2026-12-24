@@ -53,3 +53,16 @@ def test_malformed_certificate_container_is_not_a_match():
                "package_name": package, "sha256_cert_fingerprints": value}}
         with pytest.raises(ValueError, match="list of signing fingerprints"):
             checks["verify"]([row], package, cert)
+
+
+def test_directory_rejects_site_wide_filter(tmp_path, monkeypatch):
+    import shutil
+    original = checks["project"].__globals__["ROOT"]
+    shutil.copyfile(original / "build.gradle", tmp_path / "build.gradle")
+    target = tmp_path / "src/main/AndroidManifest.xml"
+    target.parent.mkdir(parents=True)
+    source = (original / "src/main/AndroidManifest.xml").read_text()
+    target.write_text(source.replace('android:path="/shops"', 'android:pathPrefix="/"'))
+    monkeypatch.setitem(checks["project"].__globals__, "ROOT", tmp_path)
+    with pytest.raises(ValueError, match="public /shops"):
+        checks["project"]()

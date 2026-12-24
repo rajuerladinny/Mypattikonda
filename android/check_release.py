@@ -28,6 +28,13 @@ def project():
                any(d.get(ANDROID + "scheme") == "https" and d.get(ANDROID + "host") == SITE[8:]
                    for d in f.findall("data")) for f in filters):
         raise ValueError("Missing verified HTTPS intent filter")
+    if int(code[1]) >= 6:
+        # A wildcard here would capture clinic and private role URLs as well.
+        routes = [f for f in filters if any(a.get(ANDROID + "name") == "android.intent.action.VIEW"
+                                             for a in f.findall("action"))]
+        expected = {ANDROID + "scheme": "https", ANDROID + "host": SITE[8:], ANDROID + "path": "/shops"}
+        if len(routes) != 1 or [d.attrib for d in routes[0].findall("data")] != [expected]:
+            raise ValueError("The Android directory accepts only the public /shops app link")
     strings = ET.parse(ROOT / "src/main/res/values/strings.xml")
     raw = strings.findtext(".//string[@name='asset_statements']", "")
     links = json.loads(raw.replace('\\"', '"'))

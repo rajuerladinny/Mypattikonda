@@ -85,7 +85,11 @@ public final class Launcher extends Activity {
         LinearLayout root = box(LinearLayout.VERTICAL);
         root.setGravity(Gravity.TOP);
         root.setBackgroundColor(0xfff7f8f2);
-        root.setFitsSystemWindows(true);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(dp(12)+insets.getSystemWindowInsetLeft(), dp(8)+insets.getSystemWindowInsetTop(),
+                dp(12)+insets.getSystemWindowInsetRight(), dp(4)+insets.getSystemWindowInsetBottom());
+            return insets;
+        });
         root.setPadding(dp(12), dp(8), dp(12), dp(4));
         LinearLayout head = box(LinearLayout.HORIZONTAL);
         TextView brand = label("Mana Ooru", 22);
@@ -130,6 +134,7 @@ public final class Launcher extends Activity {
         root.addView(label("© OpenStreetMap contributors · ODbL / Overture Maps Places · CDLA-Permissive-2.0", 11));
         setContentView(root);
         search.clearFocus();
+        root.requestApplyInsets();
         search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             public boolean onQueryTextSubmit(String s) { search.clearFocus(); return true; }
             public boolean onQueryTextChange(String s) { render(); return true; }
@@ -293,6 +298,17 @@ public final class Launcher extends Activity {
             case "places-of-worship": return tr("Worship","ప్రార్థనా స్థలాలు","ಪ್ರಾರ್ಥನಾ ಸ್ಥಳಗಳು");
             case "parks": return tr("Parks","పార్కులు","ಉದ್ಯಾನಗಳು");
             case "cinemas": return tr("Cinemas","సినిమా హాళ్లు","ಚಿತ್ರಮಂದಿರಗಳು");
+            case "bakeries": return tr("Bakeries","బేకరీలు","ಬೇಕರಿಗಳು");
+            case "cafes-juice": return tr("Cafés and juice","కాఫీ, జ్యూస్","ಕಾಫಿ ಮತ್ತು ಜ್ಯೂಸ್");
+            case "hotels-lodges": return tr("Stays","వసతి","ವಸತಿ");
+            case "mobile-shops": return tr("Mobile shops","మొబైల్ దుకాణాలు","ಮೊಬೈಲ್ ಅಂಗಡಿಗಳು");
+            case "home-hardware": return tr("Hardware","హార్డ్‌వేర్","ಹಾರ್ಡ್‌ವೇರ್");
+            case "stationery-gifts": return tr("Stationery and gifts","స్టేషనరీ, బహుమతులు","ಲೇಖನ ಸಾಮಗ್ರಿ ಮತ್ತು ಉಡುಗೊರೆಗಳು");
+            case "fruit-veg-flowers": return tr("Produce and flowers","పండ్లు, కూరగాయలు, పూలు","ಹಣ್ಣು, ತರಕಾರಿ, ಹೂವು");
+            case "auto-repair": return tr("Vehicle repair","వాహన మరమ్మతులు","ವಾಹನ ದುರಸ್ತಿ");
+            case "salons": return tr("Salons","సెలూన్లు","ಸಲೂನ್‌ಗಳು");
+            case "petrol-bunks": return tr("Fuel","పెట్రోల్ బంకులు","ಪೆಟ್ರೋಲ್ ಬಂಕ್");
+            case "repairs-services": return tr("Repair services","మరమ్మతులు","ದುರಸ್ತಿ ಸೇವೆಗಳು");
             default: return key.substring(0,1).toUpperCase(Locale.ROOT)+key.substring(1).replace('-',' ');
         }
     }
