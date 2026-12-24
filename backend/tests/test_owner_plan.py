@@ -99,3 +99,28 @@ def test_the_plan_pages_need_the_right_key(client, db, editor):
     assert client.put("/api/owner/price-answer", json={"rupees": 199}, headers={"X-Owner-Key": "nope"}).status_code in (401, 403, 404)
     for path in ("/api/admin/plan-asks", "/api/admin/price-trial"):
         assert client.get(path).status_code in (401, 403)
+
+
+def test_trial_needs_ten_distinct_non_demo_shops(client, db, editor):
+    def answer(slug, amount):
+        key = _owner(client, editor, slug)
+        response = client.put("/api/owner/price-answer", headers=key, json={"rupees": amount})
+        assert response.json()["answer"] == amount
+
+    def totals():
+        return client.get("/api/admin/price-trial", headers=editor).json()
+
+    for index in range(9):
+        slug = f"trial-shop-{index}"
+        _place(db, slug)
+        answer(slug, 199)
+    _place(db, "trial-demo", is_fictional=True)
+    answer("trial-demo", 999)
+    answer("trial-shop-0", 0)
+    before = totals()
+    assert (before["answers"], before["enough"]) == (9, False)
+    _place(db, "trial-final")
+    answer("trial-final", 499)
+    after = totals()
+    assert (after["answers"], after["enough"]) == (10, True)
+    assert {t["rupees"]: t["shops"] for t in after["tiers"]} == {0: 1, 199: 8, 499: 1, 999: 0}
