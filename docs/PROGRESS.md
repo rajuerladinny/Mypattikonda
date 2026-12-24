@@ -10,17 +10,15 @@ The separate free Render service started with a disposable local database and sa
 
 Open https://mana-ooru.com/app-review from an installed test build. The entry must show the demo hostname before leaving the verified domain. Check that the role selector opens after signing in on the separate host. The demo intentionally limits external integrations. Do not claim the installed build has been tested until a device run confirms it.
 
-### Android testing milestone · Closed with field testing deferred · 24 December 2026
+### Android release blocker · 24 December 2026
 
-Play Console setup is complete. Closed testing and physical phone checks are deferred and remain prerequisites for release. This project status change leaves all Play tracks unchanged.
+**P0 — Google Play rejected closed Alpha 5 (1.4.0).** The India track and volunteer group were configured and submitted. Google identified the developer account under Play Console Requirements, without naming a specific feature. The test is unavailable. A community signup does not count as a Play opt-in.
 
-Google confirmed that the private sign-in details, target audience (18 and over) and existing Data safety answers were saved. Optional partner-device testing is off. Publishing overview lists the changes as awaiting submission. No release has been sent for review.
+1. **Resolve eligibility before resubmitting.** The health form selects Healthcare services and management. Financial features and government app are negative. The current launcher accepts all site paths. Check clinic queues, doctors, donor requests and health alerts, including shortcuts, direct links, offline copies and the reviewer experience. Removing a shortcut alone is insufficient. Retaining regulated functionality requires the appropriate verified account. [Requirements](https://support.google.com/googleplay/android-developer/answer/10788890) · [Health guidance](https://support.google.com/googleplay/android-developer/answer/14738291)
+2. **P1 — Verify the actual distribution.** Reconcile all three store listings, screenshots, app access, privacy, data safety, health and ads forms with the tested build. Check install and upgrade on a physical phone. Record the exact build and outcome before sending for review.
+3. **P2 — Resume recruitment after access works.** Confirm a volunteer can opt in and install from India. Record genuine feedback and fixes. Use the Play dashboard to verify at least 12 continuous opt-ins for 14 days before applying for production.
+4. **P3 — Product backlog.** Verify Vijayawada publication separately from direct URL access. Resume Bengaluru and Pattikonda listings, mobile filters and shop-owner editing. No change to live merchant data.
 
-**Deferred release checklist.** The last dashboard check showed 0 of 5 closed-testing tasks complete. Resume here when testers are available.
-
-1. Select countries and regions, select the tester group, create the closed release, preview and confirm it, then send it to Google for review.
-2. Run the physical phone checks below. Confirm deep links open in the installed app. The site association alone cannot demonstrate this.
-3. Publish a closed test after setup. The dashboard showed zero opted-in closed testers and requires at least 12 continuously for 14 days before applying for production.
 ### Merchant pilot · M8 and M11 · Fieldwork pending
 
 Start with one consenting grocery shop near Sowmya Sankalp, Kodigehalli. No shop has been confirmed here. Record only anonymous results in this log. Keep owner links, phone numbers and customer information out of GitHub.
