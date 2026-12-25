@@ -6,6 +6,8 @@
    In an emergency people still need the numbers, so /emergency stays, with 108 and 112. */
 
 const KEY = "mana-in-app";
+/** The separate demo site for Google's app reviewers shows what the app shows. */
+const REVIEW_HOST = "mana-ooru-play-review.onrender.com";
 const SOURCE = /^android-(app|shortcut|link)$/;
 
 function detect(): boolean {
@@ -15,10 +17,13 @@ function detect(): boolean {
   const opened = document.referrer.startsWith("android-app://com.mana_ooru.app")
     || SOURCE.test(new URLSearchParams(location.search).get("source") ?? "");
   if (opened && !known) { try { sessionStorage.setItem(KEY, "1"); } catch { /* as above */ } }
-  return known || opened;
+  return known || opened || location.hostname === REVIEW_HOST;
 }
 export const IN_APP = detect();
 if (IN_APP) document.documentElement.classList.add("in-app"); // index.css hides any link to a health page that is left
+
+/** Opened from the app's own icon: the plain address, which says nothing about the town. */
+export const FROM_APP_ICON = typeof document !== "undefined" && new URLSearchParams(location.search).get("source") === "android-app";
 
 /** Takes the launcher's mark out of the address, so a link shared from the app opens the whole website for others. */
 export function dropAppMark() {
@@ -75,8 +80,13 @@ export function withoutHealth<T>(answer: T): T | undefined {
   if (!IN_APP) return answer;
   const clean = (x: unknown): unknown => {
     if (Array.isArray(x)) return x.filter((i) => typeof i === "string" ? !CATEGORIES.has(i) : !isHealth(i)).map(clean);
-    if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).filter(([k]) => !CATEGORIES.has(k))
-      .map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) && isHealth(v) ? null : clean(v)]));
+    if (x && typeof x === "object") {
+      const rest = Object.fromEntries(Object.entries(x).filter(([k]) => !CATEGORIES.has(k))
+        .map(([k, v]) => [k, v && typeof v === "object" && !Array.isArray(v) && isHealth(v) ? null : clean(v)]));
+      const { items, total } = x as { items?: unknown; total?: unknown };
+      if (Array.isArray(items) && typeof total === "number") rest.total = total - (items.length - (rest.items as unknown[]).length);
+      return rest;
+    }
     return x;
   };
   return isHealth(answer) ? undefined : clean(answer) as T;

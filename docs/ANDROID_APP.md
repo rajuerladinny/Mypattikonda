@@ -2,6 +2,8 @@
 
 The app is a small launcher in [`android/`](../android/README.md) that opens mana-ooru.com full screen. Changes to the website show in the app without a new release. Its Play ID is `com.mana_ooru.app`, which can never change after the first upload.
 
+**The app has no health parts.** Doctors, clinics, pharmacies, clinic tokens, blood donors, the Nipah page and health news are left out of the app (since version 1.5.0, code 6). Google lets only organisation accounts offer health services, and ours is a personal one; it turned version 5 down for that on 24 December 2026. The website keeps them all. `frontend/src/inApp.ts` does this and `frontend/e2e/in-app.spec.ts` opens every page as the app. A new page or list about health must go through `forApp` or carry its category, or that test fails. Emergency numbers, with 108, stay.
+
 Store words and pictures: `android/store/`. This page has the steps and the answers for Play Console. Check the answers again whenever the site starts keeping something new.
 
 ## Steps
@@ -37,7 +39,7 @@ Google asks that people [accept the posting rules before they post, and can repo
 | News app | No. Headlines link to the newspapers and are a small part. Do not choose the News & Magazines category |
 | Government app | No. The store text says so and names official sources ([rule](https://support.google.com/googleplay/android-developer/answer/9514050?hl=en)) |
 | Financial features | None. "Pay by UPI" opens the person's own UPI app |
-| Health | Lists of clinics and pharmacies, and a blood donor list. No medical advice. Read the form's options and tick only what fits |
+| Health | "My app does not have any health features". True only from version 6: send the form after that version is live, never with version 5 |
 | Advertising ID | Not used |
 
 Content rating: no violence, sexual content, drugs or gambling. Yes, people can post content others see. Yes, some features use location. No digital purchases.
@@ -62,7 +64,7 @@ Drafted from the code on 23 December 2026. All of it is optional except the dail
 | Approximate and precise location | Yes, when someone taps "I'm here", adds a place, reports an issue or asks what is near. Readings from residents are rounded to about 11 m | App functionality | "I'm here" readings: at most 30 days |
 | Photos | Yes, with a post | App functionality | With the post |
 | Other content people write | Yes | App functionality | With the post |
-| Health information | Yes, the blood group of a donor or request, encrypted | App functionality | Donor: until they leave. Request: 30 days |
+| Health information | No. The blood donor pages are not in the app | | |
 | App interactions | Yes, as daily totals | Analytics | No link to a person |
 | Device or other IDs | Yes: the alert address, and one-way marks of a random number and the connection that stop double votes | App functionality, fraud prevention | Until alerts are off; one year |
 

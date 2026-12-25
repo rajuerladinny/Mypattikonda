@@ -15,7 +15,7 @@ A successful check still needs the device tests below.
 
 1. Confirm the package ID before the first Play upload. Increase versionCode for every subsequent upload. Use Play App Signing and keep an encrypted backup of the upload key.
 2. Set ANDROID_PACKAGE to the release application ID and ANDROID_CERT_SHA256 to the Play app signing certificate fingerprint on the server. Confirm https://mana-ooru.com/.well-known/assetlinks.json includes both. Keep debug keys out of production.
-3. Install from the internal test track. Verify the home screen, Telugu and English, long-press shortcuts for shops, doctors, buses and this week, Back, offline reload after a visit, and the HTTPS browser fallback. Confirm the Play-signed build opens without the address bar in a supported browser.
+3. Install from the internal test track. Verify the home screen, Telugu and English, long-press shortcuts for shops, buses and this week, Back, offline reload after a visit, and the HTTPS browser fallback. Confirm the Play-signed build opens without the address bar in a supported browser.
 4. Check the privacy notice, website data collection, user submissions, ads, app access, news content, audience and rating with the account owner before submitting declarations. Use actual phone screenshots.
 
 ## Store page
@@ -24,13 +24,15 @@ The words are in `store/<language>/` (title, short and full text) and the pictur
 
 ## Versions
 
-The proposed Play ID is `com.mana_ooru.app`. Verify it in Play Console before release. Deploy the web shortcut handler first. Select a city in the app and check all four long-press shortcuts after switching cities. Only advertise cities that have launched.
+The proposed Play ID is `com.mana_ooru.app`. Verify it in Play Console before release. Deploy the web shortcut handler first. Select a city in the app and check all long-press shortcuts after switching cities. Only advertise cities that have launched.
 
 Version 1.2.0 (code 3) adds a fourth launcher shortcut for the Bengaluru resident dashboard. Test on a launcher that permits four shortcuts. Check the other three still follow the selected city.
 
 Version 1.3.0 (code 4) opens links to mana-ooru.com in the app. Android allows this only after step 2 above; until then the links open in the browser. GitHub builds the app and runs its tests whenever this folder changes (`.github/workflows/android.yml`).
 
 Version 1.4.0 (code 5) uses the Mana Ooru pin as its icon, in place of Pattikonda's tomato. The four shortcuts are Shops, Doctors, Buses and This week, and all follow the town the phone remembers. "My apartment" was for Bengaluru only. The first opening asks for the town (`/?source=android-app`, `frontend/src/components/FirstTown.tsx`).
+
+Version 1.5.0 (code 6) has no health parts, so no Doctors shortcut; one kept on the home screen from an older version is turned off. Links opened in the app carry `source=android-link`, which tells the site it is in the app. The site takes the mark out of the address again.
 
 ## Device tests
 

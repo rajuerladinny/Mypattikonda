@@ -61,6 +61,7 @@ def test_search_endpoint(client, db, monkeypatch):
     assert "no-store" in response.headers["cache-control"]
     assert response.json()["items"][0]["id"] == "public"
     assert response.json()["items"][0]["metres"] is None
+    assert response.json()["items"][0]["kind"] == "pharmacies"  # the Android app leaves these out by it
     for extra in ({"km": 1}, {"lat": 12}, {"lat": 12, "lon": 77, "km": 8}):
         assert client.post("/api/city-search", headers=headers, json={"q": "fixture", **extra}).status_code == 422
     assert client.post("/api/city-search", json={"q": "fixture"}).json()["items"] == []

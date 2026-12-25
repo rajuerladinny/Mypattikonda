@@ -46,12 +46,12 @@ test.describe("every page, as the app", () => {
       const mine = PAGES.filter((_, i) => i % PARTS === part);
       const wrong: string[] = [];
       let opened = 0;
-      await Promise.all([0, 1, 2].map(async () => {
+      await Promise.all([0, 1, 2, 3, 4, 5].map(async () => {
         const page = await context.newPage();
         for (let path = mine.shift(); path; path = mine.shift()) {
           const address = town + asApp(path) + `&lang=${lang}`;
           await page.goto(address);
-          await expect(page.locator("h1").first()).toBeAttached();
+          await expect(page.locator("main")).toContainText(/\S{2,}/);
           await page.waitForLoadState("networkidle");
           const { text, links, inApp } = await read(page);
           opened++;
@@ -90,6 +90,7 @@ test("a hospital can't be found or opened in the app", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await expect(page.locator("main").getByRole("link", { name: /general hospital/i })).toHaveCount(0);
   await expect(page.locator("main article, main li").filter({ hasText: /Hospitals and clinics/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^0 places/ })).toBeVisible(); // and the count doesn't include it
 });
 
 test("the website keeps its health pages, also beside the app on the same phone", async ({ context }) => {
@@ -101,7 +102,7 @@ test("the website keeps its health pages, also beside the app on the same phone"
   const web = await context.newPage();
   await web.goto("/?lang=en");
   await expect(web.locator("html")).not.toHaveClass(/in-app/);
-  await expect(web.locator('main a[href="/doctors"]').first()).toBeVisible();
+  await expect(web.locator('main a[href="/doctors"]:visible').first()).toBeVisible();
   await web.goto("/emergency");
   await expect(web.getByRole("heading", { name: "Pharmacies open now" })).toBeVisible();
   await web.goto("/kurnool/places/government-general-hospital-kurnool");
