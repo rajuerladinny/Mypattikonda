@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">మన ఊరు</string>
-    <string name="doctors">వైద్యులు</string>
     <string name="buses">బస్సులు</string>
     <string name="shops">దుకాణాలు</string>
     <string name="this_week">ఈ వారం</string>

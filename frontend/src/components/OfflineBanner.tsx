@@ -1,3 +1,4 @@
+import { IN_APP } from "../inApp";
 import { useOldestSaved } from "./savedCopy";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -36,7 +37,7 @@ export function OfflineBanner() {
           {say(`Saved ${when}:`, `${when}న సేవ్ అయ్యాయి:`, `${when}ರಂದು ಉಳಿಸಲಾಗಿದೆ:`)}{" "}
           <Link to="/emergency">🆘 {t("nav.emergency")}</Link>
           <Link to="/buses">🚌 {t("footer.buses")}</Link>
-          <Link to="/doctors">🩺 {t("doc.short")}</Link>
+          {!IN_APP && <Link to="/doctors">🩺 {t("doc.short")}</Link>}
           <Link to="/market-prices">📈 {t("footer.prices")}</Link>
         </span>)}
     </div>);

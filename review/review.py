@@ -14,8 +14,7 @@ sys.addaudithook(local_only)
 
 from app.main import app
 from app.db import SessionLocal
-from app.models import AdminUser, Place, Society, Doctor, SocietyMember
-from app.auth import hash_password
+from app.models import Place, Society, SocietyMember
 from app.security import new_key, key_hash, seal, lookup_hash
 from app import locations
 from app.seed import seed, dev_sample
@@ -26,18 +25,14 @@ if len(password) < 24:
     raise RuntimeError("Set a strong review password")
 member = new_key()
 session = secrets.token_urlsafe(32)
-owner, clinic, society = new_key(), new_key(), new_key()
+owner, society = new_key(), new_key()
 with SessionLocal() as db:
     seed(db)
     dev_sample(db)
     with locations.using(locations.DEFAULT_SLUG):
-        db.add(AdminUser(email="reviewer@example.com", name="Review Editor", role="admin",
-                         password_hash=hash_password(password)))
         shop = db.scalar(select(Place).where(Place.slug=="demo-kirana", Place.is_fictional.is_(True)))
         shop.owner_key_hash = key_hash(owner)
         shop.stock_pilot = True
-        doctor = db.scalar(select(Doctor).where(Doctor.is_fictional.is_(True)))
-        doctor.token_hash = key_hash(clinic)
         building = Society(name="Sample Gardens", contact_name="Review Contact",
                        phone_sealed=seal("0000000000"), status="approved", key_hash=key_hash(society),
                        members_enabled=True)
@@ -53,8 +48,8 @@ head = """<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport c
 login = head + """<h1>Reviewer sign-in</h1><p>Private test environment. Use fictional data only.</p>
 <form method=post action="/review"><label>Review password<input required type=password name=password autocomplete=current-password maxlength=128></label><button>Continue</button></form></main>"""
 menu = head + f"""<h1>Choose a role</h1><p>Use fictional details only. Changes reset on restart. Do not contact real people or open external services.</p>
-<a href="/?lang=en">Resident</a><a href="/owner#{owner}">Shop owner</a><a href="/clinic-token#{clinic}">Clinic staff</a><a href="/society#{society}">Association</a><a href="/society/space#{member}">Association member</a><a href="/admin">Editor</a>
-<p>Editor email: reviewer@example.com<br>Use the same review password. Return to /review to switch roles.</p><form method=post action="/review/logout"><button>End session</button></form></main>"""
+<a href="/?lang=en">Resident</a><a href="/owner#{owner}">Shop owner</a><a href="/society#{society}">Association</a><a href="/society/space#{member}">Association member</a>
+<p>These are all the private roles in the Android app. Return to /review to switch roles.</p><form method=post action="/review/logout"><button>End session</button></form></main>"""
 
 async def review(scope, receive, send):
     if scope["type"] == "lifespan":
@@ -83,7 +78,7 @@ async def review(scope, receive, send):
         response = RedirectResponse("/review",303)
         response.delete_cookie("__Host-review",secure=True)
     elif not secrets.compare_digest(req.cookies.get("__Host-review","").encode(),session.encode()):
-        response = HTMLResponse(login) if path in ("/","/review","/admin") else PlainTextResponse("Sign in at /review",401)
+        response = HTMLResponse(login) if path in ("/","/review") else PlainTextResponse("Sign in at /review",401)
     elif path == "/review":
         response = HTMLResponse(menu)
     elif "service-worker" in req.headers:
@@ -102,17 +97,12 @@ async def smoke():
         check(await client.post("/review",data={"password":"invalid"}),403,"reject invalid password")
         check(await client.post("/review",data={"password":password}),303,"review login")
         check(await client.get("/review"),200,"role menu")
-        for route,header,key in [("owner/me","owner",owner),("clinic-token","clinic",clinic),
-                                 ("society","society",society),("society/space","member",member)]:
+        for route,header,key in [("owner/me","owner",owner),("society","society",society),("society/space","member",member)]:
             check(await client.get("/api/"+route,headers={"X-"+header+"-Key":key}),200,route)
-        result = await client.post("/api/admin/login",json={"email":"reviewer@example.com","password":password})
-        check(result,200,"editor")
-        if not result.json().get("token"):
-            raise RuntimeError("Editor token missing")
         check(await client.get("/?lang=en"),200,"resident")
         check(await client.post("/review/logout"),303,"logout")
         check(await client.get("/api/society"),401,"session ended")
-        print("Review smoke passed: gate, six roles, logout")
+        print("Review smoke passed: gate, four roles, logout")
 
 asyncio.run(smoke())
 uvicorn.run(review,host="0.0.0.0",port=int(os.environ["PORT"]),access_log=False)

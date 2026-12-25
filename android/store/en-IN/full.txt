@@ -3,7 +3,7 @@ Mana Ooru ("our town") helps you find what you need in your own town, in your ow
 Choose your town once and the app opens there every time.
 
 WHAT YOU CAN DO
-• Find shops, clinics, hospitals, schools, temples and banks, and open directions
+• Find shops, schools, temples and banks, and open directions
 • See bus stands and railway stations
 • Keep emergency numbers one tap away
 • Read "This week": last dates to apply, weather and local events on one page you can send on WhatsApp

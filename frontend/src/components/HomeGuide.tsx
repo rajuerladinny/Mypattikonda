@@ -1,3 +1,4 @@
+import { appWords, forApp } from "../inApp";
 import { Pulse, PulseLink } from "./Pulse";
 import { OpportunityMap } from "./OpportunityMap";
 import { BeforeRent } from "./BeforeRent";
@@ -22,7 +23,7 @@ import { CompareEducation } from "./CompareEducation";
 import { tools, NeighbourTools, type Tool } from "./NeighbourTools";
 import "./home-guide.css";
 
-const everyday=["kirana","pharmacies","schools","restaurants","colleges","bakeries"];
+const everyday=forApp(["kirana","pharmacies","schools","restaurants","colleges","bakeries"]);
 const choices=[...new Set([...everyday,...PILL_CATEGORIES,"tuition-preschools","places-of-worship"])];
 const shortcutKey="mana.kodigehalli.essentials.v1";
 function readShortcuts():string[]{
@@ -116,7 +117,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
       <button aria-pressed={star} aria-label={t("Save ","ಉಳಿಸಿ ")+r.name} onClick={()=>toggleFavourite(r.id)}>{star?"★":"☆"}</button>
     </article>;
   };
-  const prompts=kn?["ಹತ್ತಿರದ ಶಾಲೆಗಳು","ಔಷಧಾಲಯ","ಕಿರಾಣಿ"]:["Schools near me","Open pharmacies","Groceries"];
+  const prompts=appWords(kn?["ಹತ್ತಿರದ ಶಾಲೆಗಳು","ಔಷಧಾಲಯ","ಕಿರಾಣಿ"]:["Schools near me","Open pharmacies","Groceries"],kn?["ಹತ್ತಿರದ ಶಾಲೆಗಳು","ಬೇಕರಿ","ಕಿರಾಣಿ"]:["Schools near me","Open bakeries","Groceries"]);
   const links=(category:string)=>map+"&radius="+radius+"&category="+category;
   if(mode==="pulse")return <Pulse kn={kn} radius={radius} setRadius={setRadius} back={()=>setMode("home")}
     map={()=>setMode("opportunities")} ask={category=>{setRequestCategory(category);setMode("check");}}/>;
@@ -208,7 +209,7 @@ export function HomeGuide({kn,radius,setRadius,back}:{kn:boolean;radius:number;s
         <small>{t("Missing or approximate positions","ಅಂದಾಜು ಅಥವಾ ಕಾಣೆಯಾದ ಸ್ಥಳಗಳು")}</small>
         <Link to="/help-check">{t("Help verify places","ಪರಿಶೀಲಿಸಲು ಸಹಾಯ ಮಾಡಿ")} →</Link></div>
       <div className="hg-box"><strong>{unknown.length} / {shops.length} {t("without clear hours","ಸಮಯ ತಿಳಿದಿಲ್ಲ")}</strong>
-        <small>{t("Groceries, pharmacies, restaurants and bakeries","ದಿನಸಿ, ಔಷಧಾಲಯ, ಹೋಟೆಲ್ ಮತ್ತು ಬೇಕರಿ")}</small>
+        <small>{t(appWords("Groceries, pharmacies, restaurants and bakeries","Groceries, restaurants and bakeries"),appWords("ದಿನಸಿ, ಔಷಧಾಲಯ, ಹೋಟೆಲ್ ಮತ್ತು ಬೇಕರಿ","ದಿನಸಿ, ಹೋಟೆಲ್ ಮತ್ತು ಬೇಕರಿ"))}</small>
         <button style={{padding:0,textDecoration:"underline"}} onClick={()=>setCheckHours(v=>!v)}>{checkHours?t("Show nearest six","ಆರು ಸ್ಥಳಗಳು"):t("Review all hours","ಎಲ್ಲ ಸಮಯ ಪರಿಶೀಲಿಸಿ")} →</button></div>
       {missing.length>0&&<p>{t("No entries yet","ಪಟ್ಟಿ ಇಲ್ಲ")} · {missing.map(c=>categoryLabel(c,kn)).join(", ")}</p>}
       <Link to="/add-place">{t("Suggest a missing place","ಸ್ಥಳ ಸೂಚಿಸಿ")} →</Link>

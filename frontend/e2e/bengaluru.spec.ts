@@ -42,15 +42,15 @@ test("Android shortcuts use the selected city without rewriting ordinary shared 
   await page.goto("/bengaluru/");
   await expect(page.locator("#blr-question")).toBeVisible();
   await page.goto("/buses?source=android-shortcut");
-  await expect(page).toHaveURL(/\/bengaluru\/buses\?source=android-shortcut/);
+  await expect(page).toHaveURL(/\/bengaluru\/buses$/);
   await expect(page.getByRole("link", {name: /Namma BMTC/})).toBeVisible();
   await expect(page.locator("main")).not.toContainText("APSRTC");
-  for (const page_ of ["shops", "doctors", "this-week"]) {
+  for (const page_ of ["shops", "this-week"]) {
     await page.goto(`/${page_}?source=android-shortcut`);
     await expect(page).toHaveURL(new RegExp(`/bengaluru/${page_}`));
   }
   await page.goto("/buses");
-  await expect(page).toHaveURL(/\/buses$/);
+  await expect(page).toHaveURL(/:\d+\/buses$/);
   await expect(page.locator("main")).toContainText("APSRTC");
 });
 

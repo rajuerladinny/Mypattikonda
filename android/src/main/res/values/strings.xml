@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">Mana Ooru</string>
-    <string name="doctors">Doctors</string>
     <string name="buses">Buses</string>
     <string name="shops">Shops</string>
     <string name="this_week">This week</string>

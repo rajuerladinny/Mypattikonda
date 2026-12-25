@@ -1,3 +1,4 @@
+import { appCut, appWords } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -125,9 +126,9 @@ export function NearAll() {
   return <div className="wrap near-page near-all-page" style={{ maxWidth: 960 }}>
     <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{local ? town.name_te : town.name_en}</Link> / {t("All areas", "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "అన్ని ప్రాంతాలు")}</nav>
     <h1 data-testid="near-all-title">{heading}</h1>
-    <p className="near-all-intro">{q.data ? t(`${all.length} neighbourhoods. Open yours to see pharmacies, hospitals, schools, groceries and more around it, nearest first.`,
-      `${all.length} ಪ್ರದೇಶಗಳು. ನಿಮ್ಮ ಪ್ರದೇಶ ತೆರೆಯಿರಿ: ಹತ್ತಿರದ ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ, ಶಾಲೆ, ದಿನಸಿ ಮತ್ತು ಇನ್ನಷ್ಟು, ಹತ್ತಿರದವು ಮೊದಲು.`,
-      `${all.length} ప్రాంతాలు. మీ ప్రాంతం తెరవండి: దగ్గరి మందుల షాపులు, ఆసుపత్రులు, బడులు, కిరాణా ఇంకా చాలా, దగ్గరివి ముందు.`) : "…"}</p>
+    <p className="near-all-intro">{q.data ? t(appWords(`${all.length} neighbourhoods. Open yours to see pharmacies, hospitals, schools, groceries and more around it, nearest first.`, `${all.length} neighbourhoods. Open yours to see schools, groceries, restaurants and more around it, nearest first.`),
+      appCut(`${all.length} ಪ್ರದೇಶಗಳು. ನಿಮ್ಮ ಪ್ರದೇಶ ತೆರೆಯಿರಿ: ಹತ್ತಿರದ ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ, ಶಾಲೆ, ದಿನಸಿ ಮತ್ತು ಇನ್ನಷ್ಟು, ಹತ್ತಿರದವು ಮೊದಲು.`, " ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ,"),
+      appCut(`${all.length} ప్రాంతాలు. మీ ప్రాంతం తెరవండి: దగ్గరి మందుల షాపులు, ఆసుపత్రులు, బడులు, కిరాణా ఇంకా చాలా, దగ్గరివి ముందు.`, " మందుల షాపులు, ఆసుపత్రులు,")) : "…"}</p>
     <input className="near-all-search" type="search" value={term} onChange={(e) => setTerm(e.target.value)} data-testid="near-all-search"
       placeholder={town.slug === "bengaluru" ? t("Search an area: Hoodi, ಹೂಡಿ…", "ಪ್ರದೇಶ ಹುಡುಕಿ: ಹೂಡಿ, Hoodi…")
         : t(`Search an area: ${exampleArea(town.slug)[0]}, ${exampleArea(town.slug)[1]}…`, "", `ప్రాంతం వెతకండి: ${exampleArea(town.slug)[1]}, ${exampleArea(town.slug)[0]}…`)}

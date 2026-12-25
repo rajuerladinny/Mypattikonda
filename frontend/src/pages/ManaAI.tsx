@@ -1,3 +1,4 @@
+import { IN_APP, appCut } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -48,13 +49,14 @@ export default function ManaAI() {
     };
   }, [enabled,expiry]);
   const answer = expiry && expiry <= Math.max(clock,Date.now()) ? null : record;
-  const examples = [
+  const allExamples = [
     t("Pharmacies","మందుల దుకాణాలు","ಔಷಧ ಅಂಗಡಿಗಳು"),
     t("Tomato price","టమాట ధర","ಟೊಮೇಟೊ ಬೆಲೆ"),
     t("TTD bookings","తిరుమల బుకింగ్","ತಿರುಮಲ ಬುಕಿಂಗ್"),
   ];
+  const examples = IN_APP ? allExamples.slice(1) : allExamples;
   const placeNames = {
-    pharmacy: examples[0],
+    pharmacy: allExamples[0],
     supermarket: t("Supermarkets","సూపర్ మార్కెట్లు","ಸೂಪರ್ ಮಾರ್ಕೆಟ್‌ಗಳು"),
     bakery: t("Bakeries","బేకరీలు","ಬೇಕರಿಗಳು"),
     hospital: t("Hospitals","ఆసుపత్రులు","ಆಸ್ಪತ್ರೆಗಳು"),
@@ -72,9 +74,9 @@ export default function ManaAI() {
   const open = t("Open now","ఇప్పుడు తెరిచి ఉన్నవి","ಈಗ ತೆರೆದಿವೆ");
   const retry = i?.kind === "unknown" ? i.retry : undefined;
   const nut = t("Groundnut","వేరుశనగ","ಶೇಂಗಾ");
-  const retryName = retry?.kind === "places" ? placeNames[retry.topic] : retry?.kind === "darshan" ? examples[2] :
-    retry?.topic === "groundnut" ? nut : examples[1];
-  const more = [placeNames.bakery, placeNames.hospital, placeNames.supermarket, nut];
+  const retryName = retry?.kind === "places" ? placeNames[retry.topic] : retry?.kind === "darshan" ? allExamples[2] :
+    retry?.topic === "groundnut" ? nut : allExamples[1];
+  const more = [placeNames.bakery, ...(IN_APP ? [] : [placeNames.hospital]), placeNames.supermarket, nut];
   return <div className="wrap mana-wrap">
     <section className="mana" aria-labelledby="mana-title">
       <header>
@@ -97,7 +99,7 @@ export default function ManaAI() {
               <p>{labels[i.reason]}</p>
               {retry && <button onClick={() => ask(retryName)}>{retryName} · {retry.kind === "crop" ? market : retry.kind === "darshan" ? "TTD" : selected ? areaName(selected,lang) : town.name_en} →</button>}
             </> :
-            i.kind === "unknown" ? <p>{t("Try one topic at a time. Choose a suggestion or open More topics.","ఒక్కో అంశం అడగండి. మందుల దుకాణాలు, సూపర్ మార్కెట్లు, టమాట, వేరుశనగ ధరలు లేదా తిరుమల బుకింగ్.","ಒಂದು ವಿಷಯ ಕೇಳಿ. ಔಷಧ ಅಂಗಡಿ, ಸೂಪರ್ ಮಾರ್ಕೆಟ್, ಟೊಮೇಟೊ, ಶೇಂಗಾ ಬೆಲೆ ಅಥವಾ ತಿರುಮಲ ಬುಕಿಂಗ್.")}</p> :
+            i.kind === "unknown" ? <p>{t("Try one topic at a time. Choose a suggestion or open More topics.",appCut("ఒక్కో అంశం అడగండి. మందుల దుకాణాలు, సూపర్ మార్కెట్లు, టమాట, వేరుశనగ ధరలు లేదా తిరుమల బుకింగ్.", " మందుల దుకాణాలు,"),appCut("ಒಂದು ವಿಷಯ ಕೇಳಿ. ಔಷಧ ಅಂಗಡಿ, ಸೂಪರ್ ಮಾರ್ಕೆಟ್, ಟೊಮೇಟೊ, ಶೇಂಗಾ ಬೆಲೆ ಅಥವಾ ತಿರುಮಲ ಬುಕಿಂಗ್.", " ಔಷಧ ಅಂಗಡಿ,"))}</p> :
             enabled && result.isPending ? <LoadingPanel /> :
             result.isError ? <p>{t("Records unavailable. Try again.","సమాచారం అందలేదు. మళ్లీ ప్రయత్నించండి.","ಮಾಹಿತಿ ಸಿಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.")}</p> :
             !answer && i.kind === "crop" && i.day !== "latest" ? <>

@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 // Local intent retrieval. The vocabulary is reviewed with the routes, and no queries leave the phone.
 export const sources = {
   bus: "https://play.google.com/store/apps/details?id=com.bmtc.bmtcavls.two",
@@ -24,7 +25,7 @@ export const shops = [
 
 const keywords = (rows: string[][]) => rows.map(row => row.slice(1).join(" ")).join(" ");
 
-export const topics = [
+export const topics = forApp([
   ["/buses", "BMTC buses", "ಬಿಎಂಟಿಸಿ ಬಸ್", "bus airport vajra vayu commute timetable ಬಸ್ಸು ವಿಮಾನ ನಿಲ್ದಾಣ బస్సు విమానాశ్రయం बस हवाई अड्डा"],
   ["/metro", "Metro fares", "ಮೆಟ್ರೋ ದರಗಳು", "namma metro fares ticket price ದರ ನಮ್ಮ టికెట్ किराया train station route interchange directions change lines transfer ಮಾರ್ಗ ಬದಲಾವಣೆ ನಿಲ್ದಾಣ ರೈಲು మెట్రో రైలు मेट्रो स्टेशन"],
   ["/notices?kind=road", "Traffic", "ಸಂಚಾರ", "road closed diversion jam traffic ರಸ್ತೆ ಟ್ರಾಫಿಕ್ రోడ్డు ట్రాఫిక్ ट्रैफिक सड़क"],
@@ -45,7 +46,7 @@ export const topics = [
   ["/offers", "Shop offers", "ಅಂಗಡಿಗಳ ಕೊಡುಗೆಗಳು", "discount sale deals ರಿಯಾಯಿತಿ ఆఫర్లు छूट"],
   ["/property", "Property", "ಆಸ್ತಿ", "plot house rent flat house ಮನೆ స్థలం मकान"],
   ["/alerts", "Get alerts", "ಸೂಚನೆ ಪಡೆಯಿರಿ", "notifications subscribe updates ಎಚ್ಚರಿಕೆ అలర్ట్ सूचना"],
-] as const;
+] as const);
 
 const tokenize = (s: string) => s.normalize("NFC").toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 const documents = topics.map(([, en, kn, seeds]) => new Set(tokenize([en, kn, seeds].join(" "))));

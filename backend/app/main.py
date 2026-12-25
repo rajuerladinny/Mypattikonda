@@ -7,7 +7,7 @@ from time import monotonic
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import Headers, MutableHeaders
 
@@ -294,6 +294,30 @@ def health_status():
 
     with SessionLocal() as db:
         return {**ops.status(db), "runtime_alerts": monitor.snapshot(db)["alerts"], "late_sources": freshness.late(freshness.sources(db))}
+
+
+@app.get("/app-review", include_in_schema=False)
+def app_review_entry():
+    """Fixed destination for the verified Android App Link. Never collect credentials here."""
+    return HTMLResponse("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App review · Mana Ooru</title>
+<style>
+body{background:#edf5f0;color:#16372b;font:17px/1.55 system-ui;margin:0;padding:clamp(16px,6vw,64px)}
+main{max-width:31rem;margin:5vh auto;background:white;padding:clamp(18px,5vw,40px);border-radius:20px}
+h1{font-size:1.65rem;line-height:1.2}a{color:#145a3e}small{overflow-wrap:anywhere}
+.cta{display:block;background:#145a3e;color:white;padding:14px;border-radius:10px;text-align:center;font-weight:600}
+a:focus-visible{outline:3px solid #af5300;outline-offset:4px}
+</style></head><body><main><strong>Mana Ooru</strong>
+<h1>Open the review environment</h1>
+<p>Use the live app for public browsing. To try a private role, continue to the separate demo and use the review password supplied in Play Console.</p>
+<p>Use fictional details only. Changes reset when the demo restarts. The first visit may take a few minutes.</p>
+<a class="cta" rel="noreferrer" href="https://mana-ooru-play-review.onrender.com/review">Continue to the demo</a>
+<small>mana-ooru-play-review.onrender.com</small>
+<p><a href="/?source=android-link">Return to Mana Ooru</a></p></main></body></html>""",
+        headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store",
+                 "Referrer-Policy": "no-referrer"})
 
 
 # Must be last: catch-all that serves the built frontend with share-preview tags.

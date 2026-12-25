@@ -1,3 +1,4 @@
+import { NOT_IN_APP, withoutHealth } from "./inApp";
 import { noteAnswer } from "./components/savedCopy";
 import { agreeFirst, seenByOthers, withoutHidden } from "./components/posting";
 import { ooruSlug } from "./ooru";
@@ -291,7 +292,10 @@ export async function request<T>(
   }
   if (res.status === 204) return undefined as T;
   const answer = await res.json() as T;
-  return method === "GET" && !opts.auth ? withoutHidden(answer) : answer;
+  if (opts.auth || (method !== "GET" && path !== "/city-search")) return answer;
+  const shown = withoutHealth(answer); // in the Android app only
+  if (shown === undefined) throw new ApiError(404, NOT_IN_APP);
+  return method === "GET" ? withoutHidden(shown) : shown;
 }
 
 export const api = {

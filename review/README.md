@@ -1,6 +1,6 @@
 # Mana Ooru Play review
 
-Open /review on the separate review host. Enter the REVIEW_PASSWORD value held in that service’s Render environment. The editor email is reviewer@example.com and the password is the same. Use fictional records only. The role menu provides resident, merchant, clinic, association, association member and editor entry points. Return to /review between roles. End the session and close the private browser window after testing.
+Open /review on the separate review host. Enter the REVIEW_PASSWORD value held in that service’s Render environment. Use fictional records only. The role menu provides resident, merchant, association and association member entry points. The site shows what the Android app shows (`REVIEW_HOST` in `frontend/src/inApp.ts`): no health pages, no clinic role and no editors' screens. Return to /review between roles. End the session and close the private browser window after testing.
 
 ## Operating the review service
 

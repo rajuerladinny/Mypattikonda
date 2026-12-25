@@ -1,3 +1,4 @@
+import { IN_APP } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -35,7 +36,7 @@ export function Services() {
         <Link className="btn btn-secondary" to="/emergency">{t("emg.button")}</Link>
         <Link className="btn btn-quiet" to="/map">{t("cat.map")}</Link>
       </div>
-      {onMap && <p><Link className="btn btn-quiet" to="/doctors">🩺 {pick("Hospitals, clinics and pharmacies", "ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు")} →</Link></p>}
+      {onMap && !IN_APP && <p><Link className="btn btn-quiet" to="/doctors">🩺 {pick("Hospitals, clinics and pharmacies", "ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు")} →</Link></p>}
       {cats.data?.filter((c) => !onMap || has(c.slug)).map((c) => {
         const items = places.data?.items.filter((p) => p.category.slug === c.slug) ?? [];
         return (

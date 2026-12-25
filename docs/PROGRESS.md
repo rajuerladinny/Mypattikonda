@@ -1,5 +1,16 @@
 # Mana Ooru progress
 
+## The Android app without the health parts · 25 December 2026
+
+Google turned the closed test of version 5 down on 24 December: health services need an organisation account and ours is a personal one. The owner chose to leave those parts out of the app. **The website is unchanged.**
+
+- **Left out of the app:** doctors, hospitals, pharmacies, clinic tokens, blood donors, the Nipah page, health news, and every tile, menu entry, search result, map entry and saved page that leads to them. An old link to one says "This page isn't part of the app", with 112 and 108. The privacy page says it too. The editors' screens list doctors and donors throughout, so editors use the website.
+- **Kept:** everything else, with emergency numbers and 108.
+- **How the site knows:** the launcher marks the address it opens. The answer is kept for that one tab only, so Chrome on the same phone shows the whole website, and the mark is taken out of the address so a shared link opens the whole website too.
+- **App version 1.5.0 (code 6):** no Doctors shortcut; store words without clinics and doctors.
+- **Tests:** `in-app.spec.ts` opens every page as the app, for Pattikonda (English, Telugu) and Bengaluru (English, Kannada), and fails on a health word or link. It found two real faults, now fixed: hospitals in the city-wide search, and the app no longer asking for the town on its first opening.
+- **Still to do:** the demo site for reviewers (branch `play-review-isolated`) needs this change and its clinic role taken out; send version 6 to the internal test; phone checks; then Google's forms; then send to Google again. No database change.
+
 ## Isolated Play review service · 24 December 2026
 
 Render reports e36fe04 live on the free Singapore web service. The [review guide](../review/README.md) covers the separate password, temporary PostgreSQL database and sample roles. Startup tests cover the resident page, owner, clinic, association, member and editor, including invalid credentials and session termination. Production data and secrets are not used. Live weather and external delivery are disabled.
@@ -10,12 +21,38 @@ Still open: verify role navigation from the Android release and agree how to pro
 
 [Phase 2](https://github.com/rajuerladinny/Mypattikonda/pull/370) and [Phases 3–5](https://github.com/rajuerladinny/Mypattikonda/pull/371) merged into main. Render confirmed e6a6584 live. All 23 pre-merge jobs passed across the two PRs. The [live association](https://mana-ooru.com/.well-known/assetlinks.json) matches Play Console’s Digital Asset Links statement for com.mana_ooru.app, including the entire SHA-256 fingerprint and URL handling relation.
 
-Open work, in order:
+### Reviewer environment and access checks
 
-1. Resolve the three outstanding Play setup entries (sign-in details, target audience and data safety). Review the [draft declarations](ANDROID_APP.md) against the release. The dashboard showed 8 of 11 complete.
+The separate free Render service started with a disposable local database and sample accounts. The startup checks covered resident, editor, merchant, clinic, association and member access, a rejected password and logout. See the [isolated service guide](https://github.com/rajuerladinny/Mypattikonda/blob/play-review-isolated/review/README.md). Keep the service branch separate from production.
+
+Open https://mana-ooru.com/app-review from an installed test build. The entry must show the demo hostname before leaving the verified domain. Check that the role selector opens after signing in on the separate host. The demo intentionally limits external integrations. Do not claim the installed build has been tested until a device run confirms it.
+
+### Android testing milestone · Closed with field testing deferred · 24 December 2026
+
+Play Console setup is complete. Closed testing and physical phone checks are deferred and remain prerequisites for release. This project status change leaves all Play tracks unchanged.
+
+Google confirmed that the private sign-in details, target audience (18 and over) and existing Data safety answers were saved. Optional partner-device testing is off. Publishing overview lists the changes as awaiting submission. No release has been sent for review.
+
+**Deferred release checklist.** The last dashboard check showed 0 of 5 closed-testing tasks complete. Resume here when testers are available.
+
+1. Select countries and regions, select the tester group, create the closed release, preview and confirm it, then send it to Google for review.
 2. Run the physical phone checks below. Confirm deep links open in the installed app. The site association alone cannot demonstrate this.
 3. Publish a closed test after setup. The dashboard showed zero opted-in closed testers and requires at least 12 continuously for 14 days before applying for production.
-4. Verify the first consenting inventory pilot and aggregate price responses from ten distinct real shops. Current counts unverified. Do not count test records.
+### Merchant pilot · M8 and M11 · Fieldwork pending
+
+Start with one consenting grocery shop near Sowmya Sankalp, Kodigehalli. No shop has been confirmed here. Record only anonymous results in this log. Keep owner links, phone numbers and customer information out of GitHub.
+
+| Check | What to do | Evidence to record |
+| --- | --- | --- |
+| Consent | Ask the owner which item, pack size, price and hours may be shown. Verify the owner before enabling stock. | Date and consent confirmed, or stop |
+| Stock | Have the owner enter a real item and check its listing from a resident phone. Compare the displayed price and unit against the actual pack. | Match or mismatch, plus correction if needed |
+| Request | Arrange a test request with the owner. Confirm it stays pending until accepted. Close the test request with the owner. | Observed status sequence and time to response |
+| Alerts | With two consenting testers, unsubscribe one before a genuine price or availability change. Never invent a live discount. | Delivery counts, expected zero for the opted-out tester |
+| Finish | Recheck the public listing, remove any temporary information and confirm whether the owner wants to continue. | Continue, pause or withdraw |
+
+**Pricing question.** Ask each owner independently which monthly price they would actually choose for their shop. Offer free, ₹199, ₹499 or ₹999 as research options only. Record responses through each owner's private page. Review editor totals at ten distinct non-demo shops. A changed vote replaces the previous answer. Do not change billing.
+
+**Results to date.** Real inventory and pricing counts are unverified. Automated tests do not count as pilot evidence.
 
 ## Phase 2 · Daily experience · 24 December 2026
 

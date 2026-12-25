@@ -1,3 +1,4 @@
+import { appWords } from "../inApp";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { LocalRow } from "./areaData";
@@ -41,7 +42,7 @@ type Props = { kn: boolean; radius: number; rows: LocalRow[]; ready: boolean; ra
 export function OpportunityMap({ kn, radius, rows, ready, radar }: Props) {
   const t = (en: string, k: string) => (kn ? k : en);
   const query = useDemand(radius);
-  const [category, choose] = useState("pharmacies");
+  const [category, choose] = useState(appWords("pharmacies","kirana"));
   const [show, setShow] = useState(4);
   const [focus, select] = useState("");
   const needs = query.isError

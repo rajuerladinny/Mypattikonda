@@ -1,3 +1,4 @@
+import { IN_APP, forApp } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, type NewsSection } from "../api";
@@ -9,7 +10,7 @@ import { NotFound } from "./NotFound";
 import { HealthAlert } from "../components/HealthAlert";
 import { useOoru } from "../ooru";
 
-export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
+export const NEWS_SECTIONS = forApp<{ id: NewsSection; key: Key }>([
   { id: "cricket", key: "news.cricket" },
   { id: "cinema", key: "news.cinema" },
   { id: "tech", key: "news.tech" },
@@ -17,7 +18,7 @@ export const NEWS_SECTIONS: { id: NewsSection; key: Key }[] = [
   { id: "agri", key: "news.agri" },
   { id: "health", key: "news.health" },
   { id: "trending", key: "news.trending" },
-];
+]);
 
 export function News() {
   const { t, locale, pick } = useLang();
@@ -39,7 +40,7 @@ export function News() {
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("news.title")}</nav>
       <h1>{t("news.title")}</h1>
-      {section !== "health" && <HealthAlert className="mb-4" />}
+      {section !== "health" && !IN_APP && <HealthAlert className="mb-4" />}
       <nav className="tabs" aria-label={t("news.sections")}>
         {NEWS_SECTIONS.map((s) => (
           <Link key={s.id} to={`/news/${s.id}${lang ? `?lang=${lang}` : ""}`}

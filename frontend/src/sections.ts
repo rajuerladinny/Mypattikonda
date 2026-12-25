@@ -1,3 +1,4 @@
+import { IN_APP, isHealthPath } from "./inApp";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "./api";
 import { useOoru } from "./ooru";
@@ -35,6 +36,7 @@ export function useSections() {
   const data = q.data;
   /** True unless we know the section is empty (while loading, everything shows). */
   const has = (path: string) => {
+    if (IN_APP && isHealthPath(path)) return false;
     if (city && FARM_PAGES.has(path.split("?")[0])) return false;
     if (path === "/near") return !!town.city_list; // the list of all its places, by area
     if (path === "/buses" && town.slug === "bengaluru") return true; // a trip planner and the BMTC and metro links, with no timetable of ours

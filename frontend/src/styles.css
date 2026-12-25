@@ -2057,3 +2057,6 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .bus-notice-preview { overflow: hidden; width: calc(210mm * .4); height: calc(148mm * .4); border: 1px solid #a8a29e; margin-bottom: 12px; }
 .bus-notice-preview .bus-notice { transform: scale(.4); transform-origin: 0 0; }
 @media print { .bus-notice-sheet { height: 296mm; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* The Android app has no health pages (inApp.ts). Its menus leave them out; this hides a link that was missed, such as one an editor wrote. */
+.in-app :is(a[href$="/doctors"], a[href*="/doctors?"], a[href$="/blood"], a[href$="/nipah"], a[href$="/clinic-token"], a[href*="/news/health"]) { display: none !important; }

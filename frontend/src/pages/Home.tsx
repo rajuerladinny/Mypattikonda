@@ -1,3 +1,4 @@
+import { appCut, appWords, forApp } from "../inApp";
 import { usePhotos } from "../components/lowData";
 import { withArea } from "../components/areaStore";
 import { MyOoru } from "../components/MyOoru";
@@ -394,12 +395,12 @@ function TopGrid({ onAll }: { onAll: () => void }) {
   );
 }
 
-const HERO_LINKS: { to: string; key: Key; icon: string; urgent?: boolean }[] = [
+const HERO_LINKS = forApp<{ to: string; key: Key; icon: string; urgent?: boolean }>([
   { to: "/emergency", key: "nav.emergency", icon: "🆘", urgent: true },
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
   { to: "/buses", key: "cat.buses", icon: "🚌" },
   { to: "/doctors", key: "doc.short", icon: "🩺" },
-];
+]);
 
 /** First thing on the page: the town's name, what it is, and search. The town's own picture sits
  *  behind the text on wide screens and below it on phones: Pattikonda's market painting, or another
@@ -414,8 +415,8 @@ function MantralayamStrip() {
         <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-2xl shadow-sm">🛕</span>
         <span className="flex min-w-0 flex-1 basis-60 flex-col">
           <strong className="font-display text-lg leading-tight">{pick("Going to Mantralayam?", "మంత్రాలయం వెళ్తున్నారా?")} <span lang="kn" className="font-semibold text-tomato-700">· ಮಂತ್ರಾಲಯಕ್ಕೆ ಹೋಗುತ್ತಿದ್ದೀರಾ?</span></strong>
-          <span className="text-sm text-ink-2">{pick("Food, fuel, ATMs, hospitals and buses on your way through Pattikonda, in Kannada too.",
-            "పత్తికొండ మీదుగా వెళ్లేవారికి భోజనం, ఇంధనం, ఏటీఎంలు, ఆసుపత్రులు, బస్సులు — కన్నడలో కూడా.")}</span>
+          <span className="text-sm text-ink-2">{pick(appWords("Food, fuel, ATMs, hospitals and buses on your way through Pattikonda, in Kannada too.", "Food, fuel, ATMs and buses on your way through Pattikonda, in Kannada too."),
+            appCut("పత్తికొండ మీదుగా వెళ్లేవారికి భోజనం, ఇంధనం, ఏటీఎంలు, ఆసుపత్రులు, బస్సులు — కన్నడలో కూడా.", " ఆసుపత్రులు,"))}</span>
         </span>
         <span aria-hidden="true" className="ml-auto text-2xl text-tomato-600 transition group-hover:translate-x-1">›</span>
       </Link>

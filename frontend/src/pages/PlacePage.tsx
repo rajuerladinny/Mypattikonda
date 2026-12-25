@@ -1,3 +1,5 @@
+import { NOT_IN_APP } from "../inApp";
+import { NotInApp } from "../components/NotInApp";
 import { useEffect } from "react";
 import { useResident, rememberView, togglePlace } from "../resident";
 import { useQuery } from "@tanstack/react-query";
@@ -29,7 +31,7 @@ export function PlacePage({ slug: fixedSlug }: { slug?: string }) {
     history.replaceState(history.state, "", url.pathname + url.search + url.hash);
   }, [id]);
   useTitle(q.data ? pick(q.data.name_en, q.data.name_te) : "");
-  if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.error instanceof ApiError && q.error.status === 404) return q.error.message === NOT_IN_APP ? <NotInApp /> : <NotFound />;
   if (q.error) return <div className="wrap"><p className="error-box">{t("err.load")}</p></div>;
   if (!q.data) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
   const place = q.data;
