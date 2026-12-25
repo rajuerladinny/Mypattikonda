@@ -7,8 +7,8 @@ import { DirectoryFallback } from "../components/DirectoryFallback";
 import { SHOP_CATS } from "../components/cityText";
 import { TownKinds, TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
 import { ShopSlider } from "../components/ShopSlider";
-import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect, useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { AdSlot } from "../components/AdSlot";
@@ -42,6 +42,7 @@ export function Shops() {
   const verified = params.get("verified") === "1";
   const openNow = params.get("open") === "1";
   const [draftQ, setDraftQ] = useState(q);
+  useEffect(() => setDraftQ(q), [q]);
   const navigate = useNavigate();
   const browse = BROWSE.find((b) => selected.length === 1 && b.key === selected[0]) ?? (selected.length === 0 ? BROWSE[0] : null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -56,14 +57,23 @@ export function Shops() {
   const onMap = useOnMap() && !verified && !openNow;
   const showLocal=town.slug==="bengaluru" && area==="kodigehalli-kr-puram"
     && !verified && !openNow && hasLocalResults(retailCategory) && (retailCategory==="shops" || cats.data?.some(c=>c.slug===retailCategory));
-  const places = useQuery({
-    queryKey: ["places", { group: "shops", q, selected, openNow, verified, area }],
-    queryFn: () => api.places({ group: "shops", q, category: selected, limit: 60, verified: verified ? "true" : undefined, open_now: openNow ? "true" : undefined, area: area || undefined }),
-
+  const places = useInfiniteQuery({
+    queryKey: ["places", "shop-pages", town.slug, { group: "shops", q, selected, openNow, verified, area }],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => api.places({ offset: pageParam, group: "shops", q, category: selected, limit: 60, verified: verified ? "true" : undefined, open_now: openNow ? "true" : undefined, area: area || undefined }),
+    getNextPageParam: (last, _pages, offset) => {
+      const next = offset + last.items.length;
+      return last.items.length && next < last.total ? next : undefined;
+    },
+    select: ({ pages }) => ({
+      total: pages[0].total,
+      items: Array.from(new Map(pages.flatMap(page => page.items).map(item => [item.slug, item] as const)).values()),
+    }),
   });
 
   const update = (next: { q?: string; category?: string[]; verified?: boolean; open?: boolean }) => {
     const sp = new URLSearchParams();
+    if (params.has("area")) sp.set("area", params.get("area")!);
     const nq = next.q ?? q;
     if (nq) sp.set("q", nq);
     (next.category ?? selected).forEach((c) => sp.append("category", c));
@@ -104,6 +114,22 @@ export function Shops() {
         </div>
       </form>
 
+      {(openNow || verified || selected.length > 0 || q) && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {openNow && <button type="button" className="btn btn-secondary min-h-11" onClick={() => update({ open: false })}>{t("shops.openNow")} ×</button>}
+          {verified && <button type="button" className="btn btn-secondary min-h-11" onClick={() => update({ verified: false })}>
+            {lang === "kn" ? "ಪರಿಶೀಲಿಸಲಾಗಿದೆ" : pick("Verified", "ధృవీకరించినవి")} ×</button>}
+          {Array.from(new Set(selected)).map((slug) => {
+            const cat = cats.data?.find(c => c.slug === slug);
+            return <button type="button" key={slug} className="btn btn-secondary min-h-11 max-w-full break-words" onClick={() => toggle(slug)}>
+              {cat ? pick(cat.name_en, cat.name_te) : slug} ×</button>;
+          })}
+          <button type="button" className="btn btn-quiet min-h-11" onClick={() => {
+            setDraftQ("");
+            update({ q: "", category: [], verified: false, open: false });
+          }}>{t("shops.clear")}</button>
+        </div>
+      )}
       <div className="listing-layout">
         <div>
           <button
@@ -134,12 +160,7 @@ export function Shops() {
                 </label>
               ))}
             </fieldset>
-            {(selected.length > 0 || q || verified || openNow) && (
-              <button type="button" className="btn btn-quiet" style={{ marginTop: 8, width: "100%" }}
-                onClick={() => { setDraftQ(""); setParams((p) => new URLSearchParams(p.has("area") ? { area: p.get("area")! } : {}), { replace: true }); }}>
-                {t("shops.clear")}
-              </button>
-            )}
+
           </div>
         </div>
 
@@ -157,6 +178,15 @@ export function Shops() {
             <ul className="cards-grid grid-3" style={{ opacity: places.isPlaceholderData ? 0.6 : 1 }}>
               {places.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}
             </ul>
+          )}
+          {places.hasNextPage && (
+            <div className="my-4 flex flex-wrap items-center justify-center gap-3">
+              <span role="status">{places.data?.items.length} / {places.data?.total}</span>
+              <button className="btn btn-secondary min-h-11" type="button" disabled={places.isFetching}
+                onClick={() => void places.fetchNextPage()}>
+                {places.isFetchingNextPage ? "…" : lang === "kn" ? "ಇನ್ನಷ್ಟು ಅಂಗಡಿಗಳು" : pick("Show more shops", "మరిన్ని దుకాణాలు")}
+              </button>
+            </div>
           )}
           {showLocal && <>
             {(retailCategory==="kirana" || retailCategory==="shops") && <ResidentShops term={q} verified={places.data?.items??[]}/>}

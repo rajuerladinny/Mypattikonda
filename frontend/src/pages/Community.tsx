@@ -565,7 +565,19 @@ export function OwnerPortal() {
         {inp("phone", pick("Phone", "ఫోన్"), "tel")}
         {!draft && <>{inp("whatsapp", pick("WhatsApp", "వాట్సాప్"), "tel")}
         {inp("summary", pick("One-line summary", "ఒక వాక్యంలో పరిచయం"))}
-        <div className="field"><label htmlFor="o-desc">{pick("About your shop", "మీ దుకాణం గురించి")}</label><textarea id="o-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} /></div></>}
+        <div className="field"><label htmlFor="o-desc">{pick("About your shop", "మీ దుకాణం గురించి")}</label><textarea id="o-desc" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} />
+          <small className="muted">{f.description.length} / 4000</small>
+        </div>
+        <details className="panel panel-mist">
+          <summary className="cursor-pointer py-3 font-semibold">{say("Preview shop description", "దుకాణం వివరాల ప్రివ్యూ", "ಅಂಗಡಿ ವಿವರಗಳ ಮುನ್ನೋಟ")}</summary>
+          <div className="break-words">
+            <h2>{q.data.name_en}</h2>
+            {f.summary.trim() && <p><strong>{f.summary}</strong></p>}
+            {f.description.trim() && <p className="whitespace-pre-wrap">{f.description}</p>}
+            {!f.summary.trim() && !f.description.trim() && <p>{say("Add a summary or description above.", "పైన పరిచయం లేదా వివరాలు రాయండి.", "ಮೇಲೆ ಪರಿಚಯ ಅಥವಾ ವಿವರಗಳನ್ನು ಬರೆಯಿರಿ.")}</p>}
+          </div>
+          <small>{say("Only you see this preview. An editor reviews submitted changes.", "ఈ ప్రివ్యూ మీకు మాత్రమే కనిపిస్తుంది. పంపిన మార్పులను ఎడిటర్ పరిశీలిస్తారు.", "ಈ ಮುನ್ನೋಟ ನಿಮಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಕಳುಹಿಸಿದ ಬದಲಾವಣೆಗಳನ್ನು ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸುತ್ತಾರೆ.")}</small>
+        </details></>}
         <div id="o-hours" tabIndex={-1} role="group" aria-label={say("Opening hours", "తెరిచే సమయాలు", "ತೆರೆಯುವ ಸಮಯ")}>
           {blocks ? <HoursBlocks id="o" blocks={blocks} onChange={setPicked} required={false} />
             : <><strong>{say("Opening hours", "తెరిచే సమయాలు", "ತೆರೆಯುವ ಸಮಯ")}</strong><HoursList rows={typed} />
