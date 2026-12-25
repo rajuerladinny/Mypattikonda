@@ -65,4 +65,6 @@ From GitHub: Actions, Android release, Run workflow, on `main`:
 | store page | Sends the words and pictures in `android/store/` |
 | signing certificate | Prints Google's signing certificate, for `ANDROID_CERT_SHA256` on Render |
 
+After Google turns a version down, it doesn't take changes for review from here. The run then says "SAVED, NOT SENT": the owner checks the forms and sends them from Play Console, Publishing overview.
+
 How it signs in: GitHub vouches for the run and Google gives a pass that lasts 30 minutes. Google accepts only this repository's `main` branch, and no Google key is stored. To switch it off, remove the user in Play Console.

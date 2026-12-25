@@ -15,8 +15,8 @@ spec.loader.exec_module(play)
 
 
 class Google:
-    def __init__(self, draft_app=False):
-        self.calls, self.draft_app, self.status = [], draft_app, None
+    def __init__(self, draft_app=False, turned_down=False):
+        self.calls, self.draft_app, self.status, self.turned_down = [], draft_app, None, turned_down
 
     def __call__(self, method, url, token=None, body=None, kind=None):
         self.calls.append((method, url.replace(play.HOST, "")))
@@ -28,6 +28,8 @@ class Google:
             self.status = body["releases"][0]["status"]
         if url.endswith(":commit") and self.draft_app and self.status == "completed":
             raise play.PlayError("400: Only releases with status draft may be created on draft app.")
+        if url.endswith(":commit") and self.turned_down:
+            raise play.PlayError("400: Changes cannot be sent for review automatically. Please set the query parameter changesNotSentForReview to true.")
         if "generatedApks" in url:
             return {"generatedApks": [{"certificateSha256Hash": "ab" * 32}, {"certificateSha256Hash": "AB" * 32}]}
         return {}
@@ -52,6 +54,15 @@ def test_a_version_goes_to_a_test_track(monkeypatch, bundle, draft_app, status, 
     assert google.status == status and google.calls[-1][1].endswith("E1:commit")
     assert any(u.endswith("/tracks/alpha") for _, u in google.calls) and not any("production" in u for _, u in google.calls)
     assert ("DRAFT" in capsys.readouterr().out) == draft_app
+
+
+@pytest.mark.parametrize("store", [False, True])
+def test_after_a_rejection_changes_are_saved_for_the_owner_to_send(monkeypatch, bundle, store, capsys):
+    google = Google(turned_down=True)
+    monkeypatch.setattr(play, "call", google)
+    play.send("t", store=True) if store else play.send("t", bundle, "internal")
+    assert google.calls[-1][1].endswith("E1:commit?changesNotSentForReview=true")
+    assert "SAVED, NOT SENT" in capsys.readouterr().out
 
 
 def test_another_refusal_is_not_hidden(monkeypatch, bundle):
