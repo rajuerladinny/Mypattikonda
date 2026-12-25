@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { hiddenPeople, showPerson } from "../components/posting";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ export function DeleteMyData() {
   const { w } = useWords();
   const title = w("Delete my data", "నా వివరాలు తొలగించండి", "ನನ್ನ ಮಾಹಿತಿ ಅಳಿಸಿ");
   useTitle(title);
-  const own: [string, string][] = [
+  const own = forApp<[string, string]>([
     ["/board/manage", w("Community board post", "కమ్యూనిటీ బోర్డు పోస్ట్", "ಸಮುದಾಯ ಫಲಕದ ಪೋಸ್ಟ್")],
     ["/property/manage", w("House, plot or rental post", "ఇల్లు, స్థలం లేదా అద్దె పోస్ట్", "ಮನೆ, ನಿವೇಶನ ಅಥವಾ ಬಾಡಿಗೆ ಪೋಸ್ಟ್")],
     ["/wishes", w("Birthday wish or condolence", "శుభాకాంక్ష లేదా శ్రద్ధాంజలి", "ಶುಭಾಶಯ ಅಥವಾ ಶ್ರದ್ಧಾಂಜಲಿ")],
@@ -24,7 +25,7 @@ export function DeleteMyData() {
     ["/issues/mine", w("Local issue report", "స్థానిక సమస్య నివేదిక", "ಸ್ಥಳೀಯ ಸಮಸ್ಯೆಯ ವರದಿ")],
     ["/blood", w("Blood donor list", "రక్తదాతల జాబితా", "ರಕ್ತದಾನಿಗಳ ಪಟ್ಟಿ")],
     ["/invite", w("Invite link", "ఆహ్వాన లింక్", "ಆಹ್ವಾನ ಲಿಂಕ್")],
-  ];
+  ]);
   return (
     <div className="wrap" style={{ maxWidth: 640, paddingTop: 20, paddingBottom: 40 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{w("Home", "హోమ్", "ಮುಖಪುಟ")}</Link> / <Link to="/privacy">{w("Privacy", "గోప్యత", "ಗೌಪ್ಯತೆ")}</Link> / {title}</nav>

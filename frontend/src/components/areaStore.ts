@@ -1,3 +1,4 @@
+import { IN_APP, withoutHealth } from "../inApp";
 import { ooruSlug } from "../ooru";
 import type { LocalRow } from "./areaData";
 
@@ -21,7 +22,7 @@ export function filled() {
 
 /** Also used by the browser tests, which read the lists from the files themselves. */
 export function fillArea(near: unknown, details: unknown) {
-  store.near = near as Area;
+  store.near = (IN_APP ? withoutHealth(near) : near) as Area;
   store.details = details;
   store.filled = true;
 }

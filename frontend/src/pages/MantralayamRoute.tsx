@@ -1,3 +1,4 @@
+import { appCut, appWords, forApp } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,7 +17,7 @@ type L3 = "en" | "kn" | "te";
 type T3 = [string, string, string]; // English, Kannada, Telugu
 const LANG_KEY = "ptk-route-lang";
 
-const STOPS: { key: string; icon: string; cats: string[]; title: T3; hint: T3 }[] = [
+const STOPS = forApp<{ key: string; icon: string; cats: string[]; title: T3; hint: T3 }>([
   { key: "food", icon: "🍛", cats: ["restaurants"], title: ["Meals and tiffin", "ಊಟ ಮತ್ತು ತಿಂಡಿ", "భోజనం, టిఫిన్"],
     hint: ["Hotels and tiffin centres in town", "ಊರಿನ ಹೋಟೆಲ್‌ಗಳು ಮತ್ತು ತಿಂಡಿ ಕೇಂದ್ರಗಳು", "ఊరిలోని హోటళ్లు, టిఫిన్ సెంటర్లు"] },
   { key: "fuel", icon: "⛽", cats: ["petrol-bunks"], title: ["Petrol and diesel", "ಪೆಟ್ರೋಲ್ ಮತ್ತು ಡೀಸೆಲ್", "పెట్రోల్, డీజిల్"],
@@ -27,7 +28,7 @@ const STOPS: { key: string; icon: string; cats: string[]; title: T3; hint: T3 }[
     hint: ["If someone feels unwell on the way", "ದಾರಿಯಲ್ಲಿ ಯಾರಿಗಾದರೂ ಅಸ್ವಸ್ಥವಾದರೆ", "దారిలో ఎవరికైనా బాగోలేకపోతే"] },
   { key: "stay", icon: "🛏️", cats: ["hotels-lodges"], title: ["Rooms and lodges", "ಕೊಠಡಿ ಮತ್ತು ಲಾಡ್ಜ್", "గదులు, లాడ్జీలు"],
     hint: ["For a night's rest on a long drive", "ದೂರದ ಪ್ರಯಾಣದಲ್ಲಿ ರಾತ್ರಿ ವಿಶ್ರಾಂತಿಗೆ", "దూర ప్రయాణంలో రాత్రి విశ్రాంతికి"] },
-];
+]);
 
 const SIGHTS: { to: string; icon: string; title: T3; body: T3 }[] = [
   { to: "/market-prices", icon: "🍅", title: ["The tomato market", "ಟೊಮೆಟೊ ಮಾರುಕಟ್ಟೆ", "టమాటా మార్కెట్"],
@@ -89,17 +90,17 @@ export function MantralayamRoute() {
         <h1 className="relative mb-2 mt-5 text-[clamp(1.75rem,3vw+1rem,2.75rem)] leading-tight" lang={lang}>
           🛕 {t3(["Going to Mantralayam?", "ಮಂತ್ರಾಲಯಕ್ಕೆ ಹೋಗುತ್ತಿದ್ದೀರಾ?", "మంత్రాలయం వెళ్తున్నారా?"])}</h1>
         <p className="relative mb-4 max-w-[60ch] text-lg text-ink-2" lang={lang}>
-          {t3(["Many pilgrims pass through Pattikonda on the way. Here is what you need for a comfortable stop: food, fuel, cash, medical help and buses.",
-            "ದಾರಿಯಲ್ಲಿ ಅನೇಕ ಭಕ್ತರು ಪತ್ತಿಕೊಂಡದ ಮೂಲಕ ಹಾದುಹೋಗುತ್ತಾರೆ. ಆರಾಮವಾಗಿ ನಿಲ್ಲಲು ಬೇಕಾದ ಎಲ್ಲವೂ ಇಲ್ಲಿದೆ: ಊಟ, ಇಂಧನ, ನಗದು, ವೈದ್ಯಕೀಯ ಸಹಾಯ ಮತ್ತು ಬಸ್‌ಗಳು.",
-            "దారిలో చాలామంది భక్తులు పత్తికొండ మీదుగా వెళ్తారు. హాయిగా ఆగడానికి కావలసినవన్నీ ఇక్కడ: భోజనం, ఇంధనం, నగదు, వైద్య సహాయం, బస్సులు."])}</p>
+          {t3([appWords("Many pilgrims pass through Pattikonda on the way. Here is what you need for a comfortable stop: food, fuel, cash, medical help and buses.", "Many pilgrims pass through Pattikonda on the way. Here is what you need for a comfortable stop: food, fuel, cash and buses."),
+            appCut("ದಾರಿಯಲ್ಲಿ ಅನೇಕ ಭಕ್ತರು ಪತ್ತಿಕೊಂಡದ ಮೂಲಕ ಹಾದುಹೋಗುತ್ತಾರೆ. ಆರಾಮವಾಗಿ ನಿಲ್ಲಲು ಬೇಕಾದ ಎಲ್ಲವೂ ಇಲ್ಲಿದೆ: ಊಟ, ಇಂಧನ, ನಗದು, ವೈದ್ಯಕೀಯ ಸಹಾಯ ಮತ್ತು ಬಸ್‌ಗಳು.", ", ವೈದ್ಯಕೀಯ ಸಹಾಯ"),
+            appCut("దారిలో చాలామంది భక్తులు పత్తికొండ మీదుగా వెళ్తారు. హాయిగా ఆగడానికి కావలసినవన్నీ ఇక్కడ: భోజనం, ఇంధనం, నగదు, వైద్య సహాయం, బస్సులు.", " వైద్య సహాయం,")])}</p>
         <div className="relative flex flex-wrap items-center gap-3">
           {km != null && (
             <span className="inline-flex min-h-11 items-center gap-2 rounded-full bg-leaf-700 px-4 font-bold text-white shadow-sm" lang={lang}>
               📍 {t3([`Mantralayam is about ${Math.round(km)} km away (straight line)`, `ಮಂತ್ರಾಲಯ ಸುಮಾರು ${Math.round(km)} ಕಿ.ಮೀ ದೂರ (ನೇರ ರೇಖೆ)`, `మంత్రాలయం సుమారు ${Math.round(km)} కి.మీ దూరం (సరళ రేఖ)`])}</span>)}
           <ShareButton small={false} path="/mantralayam-route"
-            text={t3(["Going to Mantralayam via Pattikonda? Food, fuel, ATMs, hospitals and buses on the way:",
-              "ಪತ್ತಿಕೊಂಡ ಮೂಲಕ ಮಂತ್ರಾಲಯಕ್ಕೆ ಹೋಗುತ್ತಿದ್ದೀರಾ? ದಾರಿಯಲ್ಲಿ ಊಟ, ಇಂಧನ, ಎಟಿಎಂ, ಆಸ್ಪತ್ರೆ ಮತ್ತು ಬಸ್ ಮಾಹಿತಿ:",
-              "పత్తికొండ మీదుగా మంత్రాలయం వెళ్తున్నారా? దారిలో భోజనం, ఇంధనం, ఏటీఎం, ఆసుపత్రి, బస్సుల వివరాలు:"])} />
+            text={t3([appWords("Going to Mantralayam via Pattikonda? Food, fuel, ATMs, hospitals and buses on the way:", "Going to Mantralayam via Pattikonda? Food, fuel, ATMs and buses on the way:"),
+              appCut("ಪತ್ತಿಕೊಂಡ ಮೂಲಕ ಮಂತ್ರಾಲಯಕ್ಕೆ ಹೋಗುತ್ತಿದ್ದೀರಾ? ದಾರಿಯಲ್ಲಿ ಊಟ, ಇಂಧನ, ಎಟಿಎಂ, ಆಸ್ಪತ್ರೆ ಮತ್ತು ಬಸ್ ಮಾಹಿತಿ:", ", ಆಸ್ಪತ್ರೆ"),
+              appCut("పత్తికొండ మీదుగా మంత్రాలయం వెళ్తున్నారా? దారిలో భోజనం, ఇంధనం, ఏటీఎం, ఆసుపత్రి, బస్సుల వివరాలు:", " ఆసుపత్రి,")])} />
         </div>
       </section>
 
@@ -168,9 +169,9 @@ export function MantralayamRoute() {
       </section>
 
       <p className="mt-10 rounded-3xl bg-sand p-5 text-ink-2" lang={lang}>
-        {t3(["Run a hotel, petrol bunk, lodge or medical shop in Pattikonda? Travellers are looking for you. ",
-          "ಪತ್ತಿಕೊಂಡದಲ್ಲಿ ಹೋಟೆಲ್, ಪೆಟ್ರೋಲ್ ಬಂಕ್, ಲಾಡ್ಜ್ ಅಥವಾ ಮೆಡಿಕಲ್ ಅಂಗಡಿ ನಡೆಸುತ್ತೀರಾ? ಪ್ರಯಾಣಿಕರು ನಿಮ್ಮನ್ನು ಹುಡುಕುತ್ತಿದ್ದಾರೆ. ",
-          "పత్తికొండలో హోటల్, పెట్రోల్ బంక్, లాడ్జ్ లేదా మెడికల్ షాప్ నడుపుతున్నారా? ప్రయాణికులు మీ కోసం వెతుకుతున్నారు. "])}
+        {t3([appWords("Run a hotel, petrol bunk, lodge or medical shop in Pattikonda? Travellers are looking for you. ", "Run a hotel, petrol bunk or lodge in Pattikonda? Travellers are looking for you. "),
+          appCut("ಪತ್ತಿಕೊಂಡದಲ್ಲಿ ಹೋಟೆಲ್, ಪೆಟ್ರೋಲ್ ಬಂಕ್, ಲಾಡ್ಜ್ ಅಥವಾ ಮೆಡಿಕಲ್ ಅಂಗಡಿ ನಡೆಸುತ್ತೀರಾ? ಪ್ರಯಾಣಿಕರು ನಿಮ್ಮನ್ನು ಹುಡುಕುತ್ತಿದ್ದಾರೆ. ", " ಅಥವಾ ಮೆಡಿಕಲ್ ಅಂಗಡಿ"),
+          appCut("పత్తికొండలో హోటల్, పెట్రోల్ బంక్, లాడ్జ్ లేదా మెడికల్ షాప్ నడుపుతున్నారా? ప్రయాణికులు మీ కోసం వెతుకుతున్నారు. ", " లేదా మెడికల్ షాప్")])}
         <Link to="/list-your-shop" className="font-bold">{t3(["Add your place →", "ನಿಮ್ಮ ಸ್ಥಳ ಸೇರಿಸಿ →", "మీ ప్రదేశాన్ని చేర్చండి →"])}</Link>
       </p>
     </div>

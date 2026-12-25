@@ -1,3 +1,4 @@
+import { appCut, appWords, forApp } from "../inApp";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -20,7 +21,7 @@ export function AddPlace() {
   useTitle(say("Add a shop or service", "దుకాణం లేదా సేవను చేర్చండి", "ಅಂಗಡಿ ಅಥವಾ ಸೇವೆ ಸೇರಿಸಿ"));
   const [sp] = useSearchParams();
   const opts = useQuery({ queryKey: ["add-place-options"], queryFn: () => request<Options>("/places/add/options") });
-  const [f, setF] = useState({ name: sp.get("name") ?? "", category: town.slug==="bengaluru" && ["kirana","bakeries","fruit-veg-flowers","pharmacies","salons","auto-repair","restaurants","cafes-juice"].includes(sp.get("category")??"") ? sp.get("category")! : "", landmark: town.slug==="bengaluru"?(sp.get("landmark")??"").slice(0,200):"", phone: "", website: "" });
+  const [f, setF] = useState({ name: sp.get("name") ?? "", category: town.slug==="bengaluru" && forApp(["kirana","bakeries","fruit-veg-flowers","pharmacies","salons","auto-repair","restaurants","cafes-juice"]).includes(sp.get("category")??"") ? sp.get("category")! : "", landmark: town.slug==="bengaluru"?(sp.get("landmark")??"").slice(0,200):"", phone: "", website: "" });
   const [where, setWhere] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -78,7 +79,7 @@ export function AddPlace() {
             <option value="">{say("Choose…", "ఎంచుకోండి…", "ಆಯ್ಕೆಮಾಡಿ…")}</option>
             {opts.data?.categories.map((c) => <option key={c.slug} value={c.slug}>{pick(c.name_en, c.name_te)}</option>)}
           </select>
-          <p className="help">{say("Hospitals, offices, banks and police are added by editors: use Report a problem for those.", "ఆసుపత్రులు, కార్యాలయాలు, బ్యాంకులు, పోలీసులను ఎడిటర్లు చేరుస్తారు: వాటికి \"సమస్య తెలపండి\" వాడండి.", "ಆಸ್ಪತ್ರೆ, ಕಚೇರಿ, ಬ್ಯಾಂಕ್, ಪೊಲೀಸ್ ಅನ್ನು ಸಂಪಾದಕರು ಸೇರಿಸುತ್ತಾರೆ: ಅವಕ್ಕೆ \"ಸಮಸ್ಯೆ ತಿಳಿಸಿ\" ಬಳಸಿ.")}</p></div>
+          <p className="help">{say(appWords("Hospitals, offices, banks and police are added by editors: use Report a problem for those.", "Offices, banks and police are added by editors: use Report a problem for those."), appCut("ఆసుపత్రులు, కార్యాలయాలు, బ్యాంకులు, పోలీసులను ఎడిటర్లు చేరుస్తారు: వాటికి \"సమస్య తెలపండి\" వాడండి.", "ఆసుపత్రులు, "), appCut("ಆಸ್ಪತ್ರೆ, ಕಚೇರಿ, ಬ್ಯಾಂಕ್, ಪೊಲೀಸ್ ಅನ್ನು ಸಂಪಾದಕರು ಸೇರಿಸುತ್ತಾರೆ: ಅವಕ್ಕೆ \"ಸಮಸ್ಯೆ ತಿಳಿಸಿ\" ಬಳಸಿ.", "ಆಸ್ಪತ್ರೆ, "))}</p></div>
         <div className="field"><label htmlFor="ap-mark">{say("Near which landmark?", "ఏ గుర్తు దగ్గర?", "ಯಾವ ಗುರುತಿನ ಬಳಿ?")} <span className="muted">{say("optional", "ఐచ్ఛికం", "ಐಚ್ಛಿಕ")}</span></label>
           <input id="ap-mark" className="input" maxLength={200} value={f.landmark} onChange={set("landmark")} placeholder={say("e.g. opposite the bus stand", "ఉదా. బస్ స్టాండ్ ఎదురుగా", "ಉದಾ. ಬಸ್ ನಿಲ್ದಾಣದ ಎದುರು")} /></div>
         <div className="field"><label htmlFor="ap-phone">{say("Shop's phone number", "దుకాణం ఫోన్ నంబర్", "ಅಂಗಡಿಯ ಫೋನ್ ಸಂಖ್ಯೆ")} <span className="muted">{say("optional", "ఐచ్ఛికం", "ಐಚ್ಛಿಕ")}</span></label>

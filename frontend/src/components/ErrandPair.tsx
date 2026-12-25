@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import {useState} from "react";
 import type {LocalRow} from "./areaData";
 import {exactSpot,localMapUrl} from "./localRetail";
@@ -5,7 +6,7 @@ import {hasPosition,metresBetween,type Origin} from "./myApartment";
 import {openNow} from "./placeDetails";
 import {categoryLabel} from "./PilotStart";
 
-const choices=["kirana","pharmacies","bakeries","fruit-veg-flowers","banks-atms","stationery-gifts","restaurants","salons"];
+const choices=forApp(["kirana","pharmacies","bakeries","fruit-veg-flowers","banks-atms","stationery-gifts","restaurants","salons"]);
 type Stop={r:LocalRow;lat:number;lon:number;distance:number};
 function findPair(home:Origin,rows:LocalRow[],first:string,second:string,limit:number,open:boolean,kn:boolean){
   if(!hasPosition(home))return;
@@ -33,7 +34,7 @@ function findPair(home:Origin,rows:LocalRow[],first:string,second:string,limit:n
 }
 
 export function ErrandPair({home,rows,radius,kn}:{home:Origin;rows:LocalRow[];radius:number;kn:boolean}){
-  const [first,setFirst]=useState("kirana"),[second,setSecond]=useState("pharmacies");
+  const [first,setFirst]=useState("kirana"),[second,setSecond]=useState(choices[1]);
   const [open,setOpen]=useState(false);
   const t=(en:string,k:string)=>kn?k:en;
   const pair=findPair(home,rows,first,second,radius*1000,open,kn);

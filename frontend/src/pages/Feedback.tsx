@@ -1,5 +1,6 @@
 /* Share your feedback: an emoji rating, what to add next, an optional note. Only editors read it. */
 
+import { forApp } from "../inApp";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -14,7 +15,7 @@ const RATINGS: { v: number; icon: string; en: string; te: string }[] = [
   { v: 1, icon: "🙁", en: "Not good", te: "బాలేదు" },
 ];
 
-const WANTS: { k: string; icon: string; en: string; te: string }[] = [
+const WANTS = forApp<{ k: string; icon: string; en: string; te: string }>([
   { k: "prices", icon: "🍅", en: "Market prices", te: "మార్కెట్ ధరలు" },
   { k: "doctors", icon: "🩺", en: "Doctors", te: "డాక్టర్లు" },
   { k: "buses", icon: "🚌", en: "Bus timings", te: "బస్సు టైమింగ్స్" },
@@ -23,7 +24,7 @@ const WANTS: { k: string; icon: string; en: string; te: string }[] = [
   { k: "news", icon: "📰", en: "Town news", te: "ఊరి వార్తలు" },
   { k: "alerts", icon: "🔔", en: "Alerts", te: "అలర్ట్‌లు" },
   { k: "other", icon: "✨", en: "Something else", te: "ఇంకేదైనా" },
-];
+]);
 
 const SENT_KEY = "ptk-feedback-sent";
 const wasSent = () => { try { return localStorage.getItem(SENT_KEY) === "1"; } catch { return false; } };

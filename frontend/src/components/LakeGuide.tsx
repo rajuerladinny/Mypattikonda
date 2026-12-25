@@ -1,10 +1,11 @@
+import { forApp } from "../inApp";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import "./lake-guide.css";
 
 // Public category slugs only. The authenticated field queue is never queried here.
-export const lakeTypes = [
+export const lakeTypes = forApp([
   ["apartments","Apartments","ಅಪಾರ್ಟ್‌ಮೆಂಟ್‌ಗಳು","M3 21h18M5 21V3h10v18m0-12h4v12M8 7h1m2 0h1M8 11h1m2 0h1M9 21v-5h2v5"],
   ["kirana","Groceries","ದಿನಸಿ","M2 4h3l3 12h11l3-9H6M10 20h.1M18 20h.1M14 4v7m-3-3h6"],
   ["bakeries","Bakeries","ಬೇಕರಿಗಳು","M3 17h18v4H3zM4 17v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6M4 13q2 3 4 0 2 3 4 0 2 3 4 0 2 3 4 0M12 9V6m0-3v1"],
@@ -29,7 +30,7 @@ export const lakeTypes = [
   ["transport-stops","Bus, metro & rail","ಸಾರಿಗೆ ನಿಲ್ದಾಣಗಳು","M5 18V6q0-3 7-3t7 3v12H5M5 12h14M8 15h1m6 0h1M7 18v3m10-3v3"],
   ["home-hardware","Home & hardware","ಮನೆ ಮತ್ತು ಹಾರ್ಡ್‌ವೇರ್","M3 21h18M5 21V11l7-6 7 6v10M9 21v-6h6v6M12 2v3"],
   ["parks","Parks","ಉದ್ಯಾನಗಳು","M12 21v-6m-7 6h14M12 3q-4 0-5 5-8 8 5 8t5-8q-1-5-5-5"],
-] as const;
+] as const);
 
 export function lakeCategories(key: string | null) {
   if (!key || !lakeTypes.some(([id]) => id === key)) return undefined;

@@ -1,3 +1,4 @@
+import { dropAppMark } from "./inApp";
 import { listenForRelease, watchReleases } from "./components/release";
 import { repairPush } from "./push";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -23,7 +24,9 @@ const queryClient = new QueryClient({
 });
 
 fillFromPage(queryClient);
-if (!redirectToRememberedTown()) createRoot(document.getElementById("root")!).render(
+const leaving = redirectToRememberedTown();
+if (!leaving) dropAppMark();
+if (!leaving) createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <OoruProvider>

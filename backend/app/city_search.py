@@ -176,6 +176,7 @@ def _search(db: Session, query: CityQuery, by_sound: bool = False) -> list[dict]
         distance = None if query.lat is None else round(area_places._metres(query.lat, query.lon, y, x))
         kept[index] = dict(key=key, id=row.ref_id, name=row.name, area=row.locality,
                            category=area_places.category_label(row.category, query.lang),
+                           kind=row.category,  # the Android app leaves some out (frontend/src/inApp.ts)
                            lat=y, lon=x, metres=distance, hours=hours.get(row.ref_id))
     # Let the browser evaluate all posted candidates before taking the first 24.
     limit = 96 if query.with_hours else 24

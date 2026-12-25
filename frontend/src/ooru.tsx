@@ -1,3 +1,4 @@
+import { FROM_APP_ICON } from "./inApp";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { request } from "./api";
@@ -48,7 +49,7 @@ const CHOSEN = "mana-town-chosen";
  *  default one. A website visitor came to a town's page, so they aren't asked. */
 export function askForTown(): boolean {
   try {
-    return new URLSearchParams(window.location.search).get("source") === "android-app" && !stored() && !localStorage.getItem(CHOSEN);
+    return FROM_APP_ICON && !stored() && !localStorage.getItem(CHOSEN);
   } catch { return false; }
 }
 

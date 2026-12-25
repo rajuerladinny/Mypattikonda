@@ -1,3 +1,4 @@
+import { IN_APP, forApp } from "../inApp";
 import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -21,10 +22,10 @@ export function Emergency() {
   useTitle(t("emg.title"));
   const onMap = useOnMap();
   const numbers = useQuery({ queryKey: ["numbers"], queryFn: api.numbers });
-  const pharmacies = useQuery({ queryKey: ["places", { category: ["pharmacies"], open: true }],
+  const pharmacies = useQuery({ enabled: !IN_APP, queryKey: ["places", { category: ["pharmacies"], open: true }],
     queryFn: () => api.places({ category: ["pharmacies"], open_now: "true", limit: 20 }) });
-  const local = useQuery({ queryKey: ["places", { category: ["hospitals", "police"] }],
-    queryFn: () => api.places({ category: ["hospitals", "police"], limit: 30 }) });
+  const local = useQuery({ queryKey: ["places", { category: forApp(["hospitals", "police"]) }],
+    queryFn: () => api.places({ category: forApp(["hospitals", "police"]), limit: 30 }) });
   const listed = numbers.data?.filter((n) => n.is_emergency) ?? [];
   const emergency = listed.length > 0 ? listed
     : ALWAYS.map(([number, en, te, kn]) => ({ number, label_en: en, label_te: lang === "kn" ? kn : te }));
@@ -68,22 +69,22 @@ export function Emergency() {
       )}
       {/* After the numbers have loaded, so the sections below aren't pushed down when they arrive. */}
       {!numbers.isLoading && <>
-      <section className="section" aria-labelledby="ph-h">
+      {!IN_APP && <section className="section" aria-labelledby="ph-h">
         <h2 id="ph-h">{t("emg.pharmacyOpen")}</h2>
         {pharmacies.data && (pharmacies.data.items.length > 0
           ? <ul className="cards-grid grid-3">{pharmacies.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
           : <p className="panel panel-mist">{t("emg.noPharmacy")}</p>)}
-      </section>
+      </section>}
       {local.data && local.data.items.length > 0 && (
         <section className="section" aria-labelledby="loc-h">
           <h2 id="loc-h">{t("emg.local")}</h2>
           <ul className="cards-grid grid-3">{local.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
         </section>
       )}
-      <KodigehalliNearby category="pharmacies" en="Pharmacies near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಔಷಧ ಅಂಗಡಿಗಳು"
+      {!IN_APP && <><KodigehalliNearby category="pharmacies" en="Pharmacies near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಔಷಧ ಅಂಗಡಿಗಳು"
         note={["Opening hours are not checked; call before you go. In an emergency, call 108.", "ತೆರೆಯುವ ಸಮಯ ಪರಿಶೀಲಿಸಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ. ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 108 ಗೆ ಕರೆ ಮಾಡಿ."]} />
-      <KodigehalliNearby category="hospitals" en="Hospitals and clinics near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಆಸ್ಪತ್ರೆಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು" />
-      <p className="btn-row"><Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link>
+      <KodigehalliNearby category="hospitals" en="Hospitals and clinics near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಆಸ್ಪತ್ರೆಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು" /></>}
+      <p className="btn-row">{!IN_APP && <Link className="btn btn-secondary" to="/doctors">{t("doc.title")}</Link>}
         {onMap && <Link className="btn btn-secondary" to="/services?kind=police">🚓 {pick("Police stations on the map", "మ్యాప్‌లో పోలీస్ స్టేషన్లు")}</Link>}</p>
       <p className="small muted">{t("emg.check")} <Link to="/contact?type=correction">{t("footer.report")}</Link></p>
       </>}

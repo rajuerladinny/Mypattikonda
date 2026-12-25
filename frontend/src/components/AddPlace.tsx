@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { editorToken, request } from "../api";
@@ -14,13 +15,13 @@ import { shareLink } from "./shareLink";
    from Google Maps. */
 
 /** Shop kinds residents can add (backend routers/positions.SHOP_TYPES), with English and Kannada names. */
-export const SHOP_KINDS: [string, string, string][] = [
+export const SHOP_KINDS = forApp<[string, string, string]>([
   ["kirana", "Grocery", "ದಿನಸಿ"], ["bakeries", "Bakery", "ಬೇಕರಿ"], ["fruit-veg-flowers", "Fruit & veg", "ಹಣ್ಣು ತರಕಾರಿ"],
   ["pharmacies", "Pharmacy", "ಔಷಧಾಲಯ"], ["restaurants", "Restaurant", "ಉಪಾಹಾರ ಗೃಹ"], ["cafes-juice", "Juice & café", "ಜ್ಯೂಸ್ ಕೆಫೆ"],
   ["salons", "Salon", "ಸಲೂನ್"], ["auto-repair", "Mechanic", "ಮೆಕ್ಯಾನಿಕ್"], ["stationery-gifts", "Stationery & gifts", "ಸ್ಟೇಷನರಿ ಮತ್ತು ಉಡುಗೊರೆ"],
   ["gyms-yoga", "Gym & yoga", "ಜಿಮ್ ಮತ್ತು ಯೋಗ"], ["home-hardware", "Hardware", "ಹಾರ್ಡ್‌ವೇರ್"],
   ["repairs-services", "Tailor, laundry or repair", "ಟೈಲರ್, ಲಾಂಡ್ರಿ ಅಥವಾ ದುರಸ್ತಿ"],
-];
+]);
 export const isShopKind = (c: string) => SHOP_KINDS.some(([k]) => k === c);
 /** Link to the add form, carrying what the resident searched for. */
 export const addLink = (kind: "apartment" | "shop", name = "", category = "") => {

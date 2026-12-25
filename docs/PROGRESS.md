@@ -1,5 +1,16 @@
 # Mana Ooru progress
 
+## The Android app without the health parts · 25 December 2026
+
+Google turned the closed test of version 5 down on 24 December: health services need an organisation account and ours is a personal one. The owner chose to leave those parts out of the app. **The website is unchanged.**
+
+- **Left out of the app:** doctors, hospitals, pharmacies, clinic tokens, blood donors, the Nipah page, health news, and every tile, menu entry, search result, map entry and saved page that leads to them. An old link to one says "This page isn't part of the app", with 112 and 108. The privacy page says it too. The editors' screens list doctors and donors throughout, so editors use the website.
+- **Kept:** everything else, with emergency numbers and 108.
+- **How the site knows:** the launcher marks the address it opens. The answer is kept for that one tab only, so Chrome on the same phone shows the whole website, and the mark is taken out of the address so a shared link opens the whole website too.
+- **App version 1.5.0 (code 6):** no Doctors shortcut; store words without clinics and doctors.
+- **Tests:** `in-app.spec.ts` opens every page as the app, for Pattikonda (English, Telugu) and Bengaluru (English, Kannada), and fails on a health word or link. It found two real faults, now fixed: hospitals in the city-wide search, and the app no longer asking for the town on its first opening.
+- **Still to do:** the demo site for reviewers (branch `play-review-isolated`) needs this change and its clinic role taken out; send version 6 to the internal test; phone checks; then Google's forms; then send to Google again. No database change.
+
 ## Release verification · 24 December 2026
 
 [Phase 2](https://github.com/rajuerladinny/Mypattikonda/pull/370) and [Phases 3–5](https://github.com/rajuerladinny/Mypattikonda/pull/371) merged into main. Render confirmed e6a6584 live. All 23 pre-merge jobs passed across the two PRs. The [live association](https://mana-ooru.com/.well-known/assetlinks.json) matches Play Console’s Digital Asset Links statement for com.mana_ooru.app, including the entire SHA-256 fingerprint and URL handling relation.

@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { agreeFirst } from "../components/posting";
 import { OwnerPhotos, type OwnerPhoto } from "../components/OwnerPhotos";
 import { OwnerStock } from "../components/ShopStock";
@@ -329,8 +330,8 @@ interface Scheme {
   slug: string; level: "central" | "state"; topic: string; name_en: string; name_te: string | null; benefit_en: string; benefit_te: string | null;
   who_en: string; who_te: string | null; how_en: string; how_te: string | null; documents: string[]; official_url: string; checked_on: string;
 }
-const TOPICS: [string, string, string][] = [["farmers", "Farmers", "రైతులు"], ["women", "Women", "మహిళలు"], ["students", "Students", "విద్యార్థులు"],
-  ["health", "Health", "ఆరోగ్యం"], ["pensions", "Pensions", "పింఛన్లు"], ["housing", "Housing", "ఇళ్లు"], ["jobs", "Work", "ఉపాధి"]];
+const TOPICS = forApp<[string, string, string]>([["farmers", "Farmers", "రైతులు"], ["women", "Women", "మహిళలు"], ["students", "Students", "విద్యార్థులు"],
+  ["health", "Health", "ఆరోగ్యం"], ["pensions", "Pensions", "పింఛన్లు"], ["housing", "Housing", "ఇళ్లు"], ["jobs", "Work", "ఉపాధి"]]);
 
 export function Schemes() {
   const { pick } = useLang();

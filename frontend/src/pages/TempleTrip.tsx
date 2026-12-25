@@ -1,3 +1,4 @@
+import { appCut } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -140,7 +141,7 @@ function Needs({ needs, set }: { needs: string[]; set: (n: string[]) => void }) 
       w("Carry water, food and a change of clothes for the queue.", "క్యూ కోసం నీళ్లు, ఆహారం, మార్చుకునే బట్టలు తీసుకెళ్లండి.", "ಸರದಿಗಾಗಿ ನೀರು, ಆಹಾರ, ಬದಲಿ ಬಟ್ಟೆ ಒಯ್ಯಿರಿ."),
       w("Put your phone number in the child's pocket, and agree on a meeting place.", "పిల్లల జేబులో మీ ఫోన్ నంబర్ పెట్టండి, తప్పిపోతే కలిసే చోటు ముందే అనుకోండి.", "ಮಗುವಿನ ಜೇಬಿನಲ್ಲಿ ನಿಮ್ಮ ಫೋನ್ ನಂಬರ್ ಇಡಿ, ಭೇಟಿಯಾಗುವ ಜಾಗ ಮೊದಲೇ ನಿರ್ಧರಿಸಿ.")] },
     { id: "elders", label: w("Older people", "పెద్దవాళ్లు", "ಹಿರಿಯರು"), tips: [
-      w("Pack daily medicines and the doctor's note. Stop about every two hours.", "రోజువారీ మందులు, డాక్టర్ చీటీ తీసుకెళ్లండి. సుమారు రెండు గంటలకోసారి ఆగండి.", "ದಿನನಿತ್ಯದ ಔಷಧ, ವೈದ್ಯರ ಚೀಟಿ ಒಯ್ಯಿರಿ. ಸುಮಾರು ಎರಡು ಗಂಟೆಗೊಮ್ಮೆ ನಿಲ್ಲಿಸಿ."),
+      w(appCut("Pack daily medicines and the doctor's note. Stop about every two hours.", "Pack daily medicines and the doctor's note. "), appCut("రోజువారీ మందులు, డాక్టర్ చీటీ తీసుకెళ్లండి. సుమారు రెండు గంటలకోసారి ఆగండి.", "రోజువారీ మందులు, డాక్టర్ చీటీ తీసుకెళ్లండి. "), appCut("ದಿನನಿತ್ಯದ ಔಷಧ, ವೈದ್ಯರ ಚೀಟಿ ಒಯ್ಯಿರಿ. ಸುಮಾರು ಎರಡು ಗಂಟೆಗೊಮ್ಮೆ ನಿಲ್ಲಿಸಿ.", "ದಿನನಿತ್ಯದ ಔಷಧ, ವೈದ್ಯರ ಚೀಟಿ ಒಯ್ಯಿರಿ. ")),
       w("Ask the temple about a separate queue and the ID it needs.", "ప్రత్యేక క్యూ, కావలసిన గుర్తింపు కార్డు గురించి ఆలయాన్ని అడగండి.", "ಪ್ರತ್ಯೇಕ ಸರದಿ ಮತ್ತು ಬೇಕಾದ ಗುರುತಿನ ಚೀಟಿ ಬಗ್ಗೆ ದೇವಸ್ಥಾನವನ್ನು ಕೇಳಿ.")] },
     { id: "steps", label: w("Trouble with steps", "మెట్లు ఎక్కడం కష్టం", "ಮೆಟ್ಟಿಲು ಹತ್ತಲು ಕಷ್ಟ"), tips: [
       w("We have no checked details on ramps or wheelchairs. Call the temple before you leave.", "ర్యాంపులు, వీల్‌చెయిర్ల గురించి సరిచూసిన వివరాలు మా దగ్గర లేవు. బయలుదేరే ముందు ఆలయానికి ఫోన్ చేయండి.", "ಇಳಿಜಾರು ದಾರಿ, ಗಾಲಿಕುರ್ಚಿ ಬಗ್ಗೆ ಪರಿಶೀಲಿಸಿದ ಮಾಹಿತಿ ನಮ್ಮಲ್ಲಿಲ್ಲ. ಹೊರಡುವ ಮುನ್ನ ದೇವಸ್ಥಾನಕ್ಕೆ ಕರೆ ಮಾಡಿ.")] },

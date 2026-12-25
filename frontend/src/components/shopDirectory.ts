@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { placeMatcher } from "./placeMatch";
 import { loadFarPlaces, onFarPlaces } from "./areaData";
 import { placeGroups } from "./localPlaces";
@@ -19,7 +20,7 @@ export const groups={
   ...placeGroups,
 };
 export type Group=keyof typeof groups;
-export const groupKeys=Object.keys(groups) as Group[];
+export const groupKeys=forApp(Object.keys(groups) as Group[]);
 export type Entry={name:string;area:string;category:Group;type:string;band:number;id:string;tip?:boolean};
 export const directory:Entry[]=[
   ...residentTips.map(s=>({name:s.name,area:s.landmark,id:s.placeId,type:"store",category:"kirana" as const,tip:true,band:100})),

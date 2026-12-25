@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { AssociationSteps } from "../components/LocalOnboarding";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
@@ -20,10 +21,10 @@ interface Mine {
 const STORE = "mana-ooru-society-key";
 const read = () => { try { return localStorage.getItem(STORE) || ""; } catch { return ""; } };
 const save = (k: string) => { try { localStorage.setItem(STORE, k); } catch { /* private mode */ } };
-const KINDS: [string, string, T3][] = [
+const KINDS = forApp<[string, string, T3]>([
   ["water", "💧", ["Water", "నీరు", "ನೀರು"]], ["power", "⚡", ["Power", "కరెంటు", "ವಿದ್ಯುತ್"]], ["road", "🚧", ["Road / parking", "రోడ్డు / పార్కింగ్", "ರಸ್ತೆ / ಪಾರ್ಕಿಂಗ್"]],
   ["health", "🩺", ["Health camp", "ఆరోగ్య శిబిరం", "ಆರೋಗ್ಯ ಶಿಬಿರ"]], ["general", "📢", ["Meeting / other", "సమావేశం / ఇతర", "ಸಭೆ / ಇತರೆ"]],
-];
+]);
 
 async function call<R>(key: string, path: string, init?: RequestInit): Promise<R> {
   const r = await fetch(`/api${path}`, { ...init, headers: { "X-Society-Key": key, "X-Location": ooruSlug(), "Content-Type": "application/json" } });

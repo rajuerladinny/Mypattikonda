@@ -315,7 +315,7 @@ a:focus-visible{outline:3px solid #af5300;outline-offset:4px}
 <p>Use fictional details only. Changes reset when the demo restarts. The first visit may take a few minutes.</p>
 <a class="cta" rel="noreferrer" href="https://mana-ooru-play-review.onrender.com/review">Continue to the demo</a>
 <small>mana-ooru-play-review.onrender.com</small>
-<p><a href="/">Return to Mana Ooru</a></p></main></body></html>""",
+<p><a href="/?source=android-link">Return to Mana Ooru</a></p></main></body></html>""",
         headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store",
                  "Referrer-Policy": "no-referrer"})
 

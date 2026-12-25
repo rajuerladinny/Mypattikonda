@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { LoadingPanel } from "../components/LoadingPanel";
 import { HomeGuide } from "../components/HomeGuide";
 import { placeGroups } from "../components/localPlaces";
@@ -32,13 +33,13 @@ const sections = [
   ["near","Nearby","ಹತ್ತಿರ"], ["saved","Saved","ಉಳಿಸಿದವು"], ["board","Community","ಸಮುದಾಯ"],
   ["offers","Offers","ಆಫರ್‌ಗಳು"], ["alerts","Alerts","ಸೂಚನೆಗಳು"], ["ask","Ask","ಕೇಳಿ"],
 ] as const;
-const categories = [
+const categories = forApp([
   ["kirana","Groceries","ದಿನಸಿ"], ["bakeries","Bakeries & cakes","ಬೇಕರಿ ಮತ್ತು ಕೇಕ್"], ["fruit-veg-flowers","Fruit & veg","ಹಣ್ಣು ಮತ್ತು ತರಕಾರಿ"], ["shops","All shops","ಎಲ್ಲಾ ಅಂಗಡಿಗಳು"], ["pharmacies","Pharmacies","ಔಷಧಾಲಯಗಳು"],
   ["restaurants","Restaurants","ಉಪಾಹಾರ ಗೃಹಗಳು"], ["cafes-juice","Juice & cafés","ಜ್ಯೂಸ್ ಮತ್ತು ಕೆಫೆ"], ["salons","Salons","ಸಲೂನ್‌ಗಳು"], ["schools","Schools","ಶಾಲೆಗಳು"],
   ["tuition-preschools","Tuition & preschool","ಟ್ಯೂಷನ್ ಮತ್ತು ಪೂರ್ವಶಾಲೆ"],
   ["colleges","Colleges","ಕಾಲೇಜುಗಳು"], ["auto-repair","Mechanics","ಮೆಕ್ಯಾನಿಕ್‌ಗಳು"],
   ...Object.entries(placeGroups).map(([key,[en,kn]])=>[key,en,kn] as const),
-] as const;
+] as const);
 
 export function Neighbourhood() {
   return useOoru().town.slug === "bengaluru" ? <Dashboard/> : <Navigate replace to="/"/>;

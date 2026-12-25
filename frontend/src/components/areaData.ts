@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { useEffect, useSyncExternalStore } from "react";
 import { filled, type Area } from "./areaStore";
 
@@ -39,7 +40,7 @@ export const farPlacesLoaded = () => version > 0;
 
 export function loadFarPlaces(): Promise<void> {
   return far ??= import("../../../data/places/kodigehalli.json?far").then((m) => {
-    const rows = (m.default as unknown as { places: LocalRow[] }).places;
+    const rows = forApp((m.default as unknown as { places: LocalRow[] }).places);
     AREA.places.push(...rows);
     for (const p of rows) if (p.check) CHECK_ROWS.push(p); else lists[p.list]?.push(p);
     for (const f of afterFar) f(rows);

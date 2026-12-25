@@ -1,3 +1,4 @@
+import { appCut, appWords } from "../inApp";
 import { areaReady } from "./areaStore";
 import { lazy, Suspense, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -122,7 +123,7 @@ export function MyOoru({ navigationOnly = false }: { navigationOnly?: boolean })
           <div className="mo-tiles">{tiles.map(x => <Link key={x.id} to={x.to}>
             <span><Icon id={x.id} /></span>{x.name}</Link>)}</div>
           {has("/updates") && <Link className="mo-more" style={{marginTop:12, borderTop:"1px solid var(--mo-line)"}} to="/updates">
-            {t("Area updates","ప్రాంత సమాచారం","ಪ್ರದೇಶದ ಮಾಹಿತಿ")} · {t("Outages, roads, clinics, events","కోతలు, రోడ్లు, క్లినిక్‌లు, కార్యక్రమాలు","ವ್ಯತ್ಯಯ, ರಸ್ತೆ, ಕ್ಲಿನಿಕ್, ಕಾರ್ಯಕ್ರಮ")} →
+            {t("Area updates","ప్రాంత సమాచారం","ಪ್ರದೇಶದ ಮಾಹಿತಿ")} · {t(appWords("Outages, roads, clinics, events", "Outages, roads, events"),appCut("కోతలు, రోడ్లు, క్లినిక్‌లు, కార్యక్రమాలు", " క్లినిక్‌లు,"),appCut("ವ್ಯತ್ಯಯ, ರಸ್ತೆ, ಕ್ಲಿನಿಕ್, ಕಾರ್ಯಕ್ರಮ", " ಕ್ಲಿನಿಕ್,"))} →
           </Link>}
           <Link className="mo-more" style={{borderBottom:0}} to="/search?mode=mana">
             Mana AI · {t("Ask a local question","స్థానిక సమాచారం అడగండి","ಸ್ಥಳೀಯ ಮಾಹಿತಿ ಕೇಳಿ")} →

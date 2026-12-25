@@ -1,3 +1,4 @@
+import { appWords, forApp } from "../inApp";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
@@ -14,14 +15,14 @@ import "./near-area.css";
    use the phone's location), then the nearest pharmacies, hospitals, groceries and the rest around it, from the
    server's whole-city list (Overture Maps and OpenStreetMap). The choice is kept on this phone, per city. */
 
-const CATS: [string, string, string, string][] = [
+const CATS = forApp<[string, string, string, string]>([
   ["pharmacies", "Pharmacies", "ಔಷಧಾಲಯಗಳು", "మందుల షాపులు"], ["hospitals", "Hospitals", "ಆಸ್ಪತ್ರೆಗಳು", "ఆసుపత్రులు"],
   ["kirana", "Groceries", "ದಿನಸಿ", "కిరాణా"], ["restaurants", "Restaurants", "ಹೋಟೆಲ್‌ಗಳು", "హోటళ్లు"],
   ["schools", "Schools", "ಶಾಲೆಗಳು", "బడులు"], ["bakeries", "Bakeries", "ಬೇಕರಿಗಳು", "బేకరీలు"],
   ["banks-atms", "Banks and ATMs", "ಬ್ಯಾಂಕ್, ಎಟಿಎಂ", "బ్యాంకులు, ఏటీఎంలు"], ["salons", "Salons", "ಸಲೂನ್‌ಗಳು", "సెలూన్లు"],
   ["gyms-yoga", "Gyms and yoga", "ಜಿಮ್, ಯೋಗ", "జిమ్, యోగా"], ["tuition-preschools", "Preschools and tuition", "ಪೂರ್ವಶಾಲೆ, ಟ್ಯೂಷನ್", "ప్రీస్కూల్, ట్యూషన్"],
   ["places-of-worship", "Temples, mosques, churches", "ದೇವಾಲಯಗಳು", "గుడులు, మసీదులు, చర్చిలు"], ["transport-stops", "Metro and rail stations", "ನಿಲ್ದಾಣಗಳು", "మెట్రో, రైలు స్టేషన్లు"],
-];
+]);
 
 export function CityHome() {
   const { lang } = useLang();
@@ -31,7 +32,7 @@ export function CityHome() {
   // A small town starts at its centre, so its list shows at once; a city asks for the area first.
   const small = town.kind !== "city";
   const { chosen, picking, picker, line, cancel, none } = useCityStart(small);
-  const [cat, setCat] = useState("pharmacies");
+  const [cat, setCat] = useState(CATS[0][0]);
   const [km, setRadius] = useState(0);
   const radius = km || (small ? 5 : 2);
   if (none) return null; // a city without a whole-city list yet
@@ -42,8 +43,8 @@ export function CityHome() {
         {!small && <Link to="/near" data-testid="city-all-areas">{t("All areas, A to Z", "", "అన్ని ప్రాంతాలు")} →</Link>}
       </div>
       {!chosen || picking ? <>
-        <p className="m-0 mb-2 font-semibold">{t("Where are you? Choose your area to see the nearest pharmacies, hospitals, groceries and more.", "",
-          "మీరు ఎక్కడ ఉన్నారు? మీ ప్రాంతం ఎంచుకోండి: దగ్గరి మందుల షాపులు, ఆసుపత్రులు, కిరాణా ఇంకా చాలా.")}</p>
+        <p className="m-0 mb-2 font-semibold">{t(appWords("Where are you? Choose your area to see the nearest pharmacies, hospitals, groceries and more.", "Where are you? Choose your area to see the nearest groceries, schools, restaurants and more."), "",
+          appWords("మీరు ఎక్కడ ఉన్నారు? మీ ప్రాంతం ఎంచుకోండి: దగ్గరి మందుల షాపులు, ఆసుపత్రులు, కిరాణా ఇంకా చాలా.", "మీరు ఎక్కడ ఉన్నారు? మీ ప్రాంతం ఎంచుకోండి: దగ్గరి కిరాణా, బడులు, హోటళ్లు ఇంకా చాలా."))}</p>
         {picker}
         {chosen && cancel}
       </> : <>

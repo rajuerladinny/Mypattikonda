@@ -1,3 +1,4 @@
+import { appWords } from "../inApp";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -13,12 +14,12 @@ const DONE_KEY = "mana-ooru-tour-done";
 export interface Step { target?: string; en: [string, string]; te?: [string, string]; kn?: [string, string] }
 
 const STEPS: Step[] = [
-  { en: ["Welcome to Mana Ooru 👋", "Everything about {town} in one place: prices, buses, doctors, notices and more. A quick 30-second tour?"],
-    te: ["మన ఊరుకి స్వాగతం 👋", "{townTe} సమాచారం అంతా ఒకే చోట: ధరలు, బస్సులు, డాక్టర్లు, నోటీసులు ఇంకా ఎన్నో. 30 సెకన్ల పరిచయం చూస్తారా?"] },
-  { target: "search", en: ["Search anything", "Type a shop, doctor or place in Telugu or English, or tap 🎤 and just speak."],
-    te: ["ఏదైనా వెతకండి", "దుకాణం, డాక్టర్ లేదా ప్రదేశం పేరు తెలుగులో లేదా ఇంగ్లీష్‌లో రాయండి, లేదా 🎤 నొక్కి మాట్లాడండి."] },
-  { target: "grid", en: ["Everyday sections", "Prices, weather, buses, doctors, emergency numbers and more, one tap away."],
-    te: ["రోజూ కావాల్సినవి", "ధరలు, వాతావరణం, బస్సులు, డాక్టర్లు, అత్యవసర నంబర్లు, అన్నీ ఒక్క టచ్‌లో."] },
+  { en: ["Welcome to Mana Ooru 👋", appWords("Everything about {town} in one place: prices, buses, doctors, notices and more. A quick 30-second tour?", "Everything about {town} in one place: prices, buses, notices and more. A quick 30-second tour?")],
+    te: ["మన ఊరుకి స్వాగతం 👋", appWords("{townTe} సమాచారం అంతా ఒకే చోట: ధరలు, బస్సులు, డాక్టర్లు, నోటీసులు ఇంకా ఎన్నో. 30 సెకన్ల పరిచయం చూస్తారా?", "{townTe} సమాచారం అంతా ఒకే చోట: ధరలు, బస్సులు, నోటీసులు ఇంకా ఎన్నో. 30 సెకన్ల పరిచయం చూస్తారా?")] },
+  { target: "search", en: ["Search anything", appWords("Type a shop, doctor or place in Telugu or English, or tap 🎤 and just speak.", "Type a shop or place in Telugu or English, or tap 🎤 and just speak.")],
+    te: ["ఏదైనా వెతకండి", appWords("దుకాణం, డాక్టర్ లేదా ప్రదేశం పేరు తెలుగులో లేదా ఇంగ్లీష్‌లో రాయండి, లేదా 🎤 నొక్కి మాట్లాడండి.", "దుకాణం లేదా ప్రదేశం పేరు తెలుగులో లేదా ఇంగ్లీష్‌లో రాయండి, లేదా 🎤 నొక్కి మాట్లాడండి.")] },
+  { target: "grid", en: ["Everyday sections", appWords("Prices, weather, buses, doctors, emergency numbers and more, one tap away.", "Prices, weather, buses, emergency numbers and more, one tap away.")],
+    te: ["రోజూ కావాల్సినవి", appWords("ధరలు, వాతావరణం, బస్సులు, డాక్టర్లు, అత్యవసర నంబర్లు, అన్నీ ఒక్క టచ్‌లో.", "ధరలు, వాతావరణం, బస్సులు, అత్యవసర నంబర్లు, అన్నీ ఒక్క టచ్‌లో.")] },
   { target: "shop", en: ["Have a shop?", "Add your shop so people in town can find you, call you and get directions."],
     te: ["మీకు దుకాణం ఉందా?", "మీ దుకాణం చేర్చండి, ఊరి వాళ్లు మిమ్మల్ని వెతికి, ఫోన్ చేసి, దారి తెలుసుకుంటారు."] },
   { target: "live", en: ["What's happening now", "Notices, prices and town news as they come in. Use the share button to send any update on WhatsApp, Facebook or Instagram."],

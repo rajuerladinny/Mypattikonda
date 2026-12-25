@@ -9,14 +9,17 @@ public class LinksTest {
 
     @Test public void reviewEntryStaysOnVerifiedHost() {
         String entry = "https://mana-ooru.com/app-review";
-        assertEquals(entry, Links.destination(entry, null));
+        assertEquals(entry + "?source=android-link", Links.destination(entry, null));
         assertEquals(HOME, Links.destination("https://mana-ooru-play-review.onrender.com/review", null));
     }
 
     @Test public void opensTheTappedPageAsItIs() {
-        for (String page : new String[] {"/hyderabad/market-prices?crop=tomato#today", "/notices", "/search?q=%E0%B0%AA%E0%B1%82", "/"})
-            assertEquals(Links.SITE + page, Links.destination(Links.SITE + page, null));
-        assertEquals("https://mana-ooru.com/", Links.destination("HTTPS://Mana-Ooru.com", null));
+        assertEquals(Links.SITE + "/hyderabad/market-prices?source=android-link&crop=tomato#today",
+            Links.destination(Links.SITE + "/hyderabad/market-prices?crop=tomato#today", null));
+        assertEquals(Links.SITE + "/search?source=android-link&q=%E0%B0%AA%E0%B1%82", Links.destination(Links.SITE + "/search?q=%E0%B0%AA%E0%B1%82", null));
+        for (String page : new String[] {"/notices", "/"})
+            assertEquals(Links.SITE + page + "?source=android-link", Links.destination(Links.SITE + page, null));
+        assertEquals("https://mana-ooru.com/?source=android-link", Links.destination("HTTPS://Mana-Ooru.com", null));
     }
 
     @Test public void neverLeavesOurSite() {
@@ -32,11 +35,12 @@ public class LinksTest {
                 "/journey/hyderabad?day=4&start=2027-01-05&lang=te",
                 "/journey?trip=hyderabad&day=2&lang=kn#route",
                 "/hyderabad/journey/hyderabad?day=1&lang=en"})
-            assertEquals(Links.SITE + path, Links.destination(Links.SITE + path, "buses"));
+            assertEquals(Links.SITE + path.replace("?", "?source=android-link&"), Links.destination(Links.SITE + path, "buses"));
     }
 
     @Test public void shortcutsComeFromTheFixedList() {
         assertEquals("https://mana-ooru.com/buses?source=android-shortcut", Links.destination(null, "buses"));
+        assertEquals("the shortcut of older versions", HOME, Links.destination(null, "doctors"));
         assertEquals(HOME, Links.destination(null, "https://example.com"));
         assertEquals(HOME, Links.destination(null, null));
     }
