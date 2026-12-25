@@ -109,19 +109,31 @@ def set_track(edit, token, track, code, status):
         "versionCodes": [str(code)], "status": status, "releaseNotes": [{"language": x, "text": words(x, "whatsnew")} for x in LANGS]}]})
 
 
+def commit(edit, token):
+    """Saves the edit. After Google turns a version down it no longer takes changes for review by itself: they wait in Play
+    Console until the owner sends them, which is also the moment to check the forms."""
+    try:
+        call("POST", f"{HOST}{edit}:commit", token)
+    except PlayError as e:
+        if "changesNotSentForReview" not in str(e):
+            raise
+        call("POST", f"{HOST}{edit}:commit?changesNotSentForReview=true", token)
+        print("SAVED, NOT SENT: Google wants a person to send these changes for review, in Play Console, Publishing overview.")
+
+
 def send(token, bundle=None, track=None, store=False):
     edit = f"{APP}/edits/" + call("POST", f"{HOST}{APP}/edits", token, {})["id"]
     if store:
         send_store(edit, token)
     if not bundle:
-        call("POST", f"{HOST}{edit}:commit", token)
+        commit(edit, token)
         print("Store page sent.")
         return None
     code = call("POST", f"{HOST}/upload{edit}/bundles?uploadType=media", token, bundle.read_bytes(), "application/octet-stream")["versionCode"]
     for status in ("completed", "draft"):
         try:
             set_track(edit, token, TRACKS[track], code, status)
-            call("POST", f"{HOST}{edit}:commit", token)
+            commit(edit, token)
             break
         except PlayError as e:  # until the app has been through Google's review once, only drafts can come from here
             if status == "draft" or "draft app" not in str(e).lower():

@@ -9,7 +9,8 @@ Google turned the closed test of version 5 down on 24 December: health services 
 - **How the site knows:** the launcher marks the address it opens. The answer is kept for that one tab only, so Chrome on the same phone shows the whole website, and the mark is taken out of the address so a shared link opens the whole website too.
 - **App version 1.5.0 (code 6):** no Doctors shortcut; store words without clinics and doctors.
 - **Tests:** `in-app.spec.ts` opens every page as the app, for Pattikonda (English, Telugu) and Bengaluru (English, Kannada), and fails on a health word or link. It found two real faults, now fixed: hospitals in the city-wide search, and the app no longer asking for the town on its first opening.
-- **Still to do:** the demo site for reviewers (branch `play-review-isolated`) needs this change and its clinic role taken out; send version 6 to the internal test; phone checks; then Google's forms; then send to Google again. No database change.
+- **Reviewers' demo site:** updated the same day. It shows what the app shows, without its clinic and editor roles.
+- **Still to do:** version 6 is built and signed, and Google wants the owner to send changes for review by hand after the rejection (`play_upload.py` now saves them for that); phone checks; then Google's forms; then send to Google again. No database change.
 
 ## Release verification · 24 December 2026
 
