@@ -62,6 +62,7 @@ From GitHub: Actions, Android release, Run workflow, on `main`:
 | --- | --- |
 | build only | Builds and signs. Sends nothing |
 | internal test, closed test | Builds, signs and sends to that test. Raise `versionCode` first |
+| saved version to closed test | Puts a version Play Console already has (box "version") on the closed test, in place of the one there |
 | store page | Sends the words and pictures in `android/store/` |
 | signing certificate | Prints Google's signing certificate, for `ANDROID_CERT_SHA256` on Render |
 

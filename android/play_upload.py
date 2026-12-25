@@ -145,6 +145,18 @@ def send(token, bundle=None, track=None, store=False):
     return code
 
 
+def move(token, code, track):
+    """Puts a version Play already has on a test track, in place of the one there. The same version can't be uploaded twice."""
+    edit = f"{APP}/edits/" + call("POST", f"{HOST}{APP}/edits", token, {})["id"]
+    have = [b["versionCode"] for b in call("GET", f"{HOST}{edit}/bundles", token).get("bundles", [])]
+    if code not in have:
+        raise PlayError(f"Version {code} is not in Play Console; it has {have or 'none'}")
+    set_track(edit, token, TRACKS[track], code, "completed")
+    now = call("GET", f"{HOST}{edit}/tracks/{TRACKS[track]}", token).get("releases", [])
+    commit(edit, token)
+    print(f"Closed test now holds: {', '.join('version ' + '+'.join(r.get('versionCodes', [])) + ' (' + r['status'] + ')' for r in now)}")
+
+
 def signing_key(token, code):
     """The SHA-256 of the key Google signs the app with: public, and what ANDROID_CERT_SHA256 on the server must hold."""
     found = call("GET", f"{HOST}{APP}/generatedApks/{code}", token).get("generatedApks", [])
@@ -157,6 +169,7 @@ def main():
     a.add_argument("--bundle", type=Path)
     a.add_argument("--track", choices=sorted(TRACKS))
     a.add_argument("--store", action="store_true", help="send the words and pictures in store/")
+    a.add_argument("--move", type=int, metavar="VERSION", help="put a version Play already has on the closed test")
     a.add_argument("--signing-key", type=int, metavar="VERSION", help="only print Google's signing certificate for this version")
     a.add_argument("--check", action="store_true", help="only check the files in store/, without signing in")
     o = a.parse_args()
@@ -168,6 +181,8 @@ def main():
             print("Store words and pictures fit Play's limits.")
         elif o.signing_key:
             print("Google's signing certificate (SHA-256):", *signing_key(sign_in(), o.signing_key) or ["none yet"])
+        elif o.move:
+            move(sign_in(), o.move, "closed")
         elif o.bundle or o.store:
             send(sign_in(), o.bundle, o.track, o.store)
         else:
