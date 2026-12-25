@@ -38,7 +38,8 @@ export const NOT_IN_APP = "This isn't part of the app";
 
 const CATEGORIES = new Set(["hospitals", "pharmacies", "diagnostic-labs"]);
 const NAMES = new Set([...CATEGORIES, "health", "healthcare", "clinic", "clinics", "doctor", "doctors", "hospital", "pharmacy", "blood"]);
-const PAGES = /^(?:\/[a-z0-9-]+)?\/(?:doctors|blood|nipah|clinic-token|news\/health|near\/[^/]+\/(?:hospitals|pharmacies|diagnostic-labs))\/?$/;
+// The editors' screens have lists of doctors, donors and hospitals throughout: editors use the website.
+const PAGES = /^(?:\/[a-z0-9-]+)?\/(?:admin|doctors|blood|nipah|clinic-token|news\/health|near\/[^/]+\/(?:hospitals|pharmacies|diagnostic-labs))\/?$/;
 
 /** Is this address a health page of ours, or a list opened at a health category ("/shops?category=pharmacies")? */
 export function isHealthPath(address: string): boolean {

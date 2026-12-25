@@ -13,7 +13,7 @@ const LEGAL = ["/privacy", "/terms"];
 
 // Every address in App.tsx, so a new page is tested without anyone remembering it.
 const ROUTES = [...readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8").matchAll(/<Route path="(\/[^":*]*)"/g)]
-  .map((m) => m[1]).filter((p) => p !== "/admin");
+  .map((m) => m[1]);
 const MORE = ["/?tour=1", "/search?q=grocery", "/search?q=zzqqxx", "/search?mode=mana", "/news/cinema", "/news/health", "/near/hoodi",
   "/shops?category=pharmacies", "/map?pilot=kodigehalli&view=list", "/map?category=hospitals", "/send-timings?kind=clinic",
   "/neighbourhood?tab=ask", "/neighbourhood?tab=board", "/ask/new", "/add-place", "/schemes"];
@@ -77,8 +77,10 @@ test("a health page opened from an old link says it isn't in the app, and the re
   await expect(page.getByText(/pharmac|hospital/i)).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("link", { name: /108/ }).first()).toBeVisible();
-  await page.goto("/bengaluru/blood");
-  await expect(page.getByTestId("not-in-app")).toBeVisible();
+  for (const path of ["/bengaluru/blood", "/admin", "/admin?tab=Doctors"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("not-in-app")).toBeVisible();
+  }
 });
 
 test("a hospital can't be found or opened in the app", async ({ page }) => {
@@ -107,7 +109,7 @@ test("the website keeps its health pages, also beside the app on the same phone"
   await expect(web.getByRole("heading", { name: "Pharmacies open now" })).toBeVisible();
   await web.goto("/kurnool/places/government-general-hospital-kurnool");
   await expect(web.getByRole("heading", { level: 1 })).toContainText("Hospital");
-  for (const [path, title] of [["/doctors", /doctors|hospitals/i], ["/blood", /blood/i], ["/nipah", /nipah/i], ["/clinic-token", /token/i]] as const) {
+  for (const [path, title] of [["/doctors", /doctors|hospitals/i], ["/blood", /blood/i], ["/nipah", /nipah/i], ["/clinic-token", /token/i], ["/admin", /./]] as const) {
     await web.goto(path);
     await expect(web.getByRole("heading", { level: 1 })).toContainText(title);
   }

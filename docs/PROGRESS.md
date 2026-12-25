@@ -4,7 +4,7 @@
 
 Google turned the closed test of version 5 down on 24 December: health services need an organisation account and ours is a personal one. The owner chose to leave those parts out of the app. **The website is unchanged.**
 
-- **Left out of the app:** doctors, hospitals, pharmacies, clinic tokens, blood donors, the Nipah page, health news, and every tile, menu entry, search result, map entry and saved page that leads to them. An old link to one says "This page isn't part of the app", with 112 and 108. The privacy page says it too.
+- **Left out of the app:** doctors, hospitals, pharmacies, clinic tokens, blood donors, the Nipah page, health news, and every tile, menu entry, search result, map entry and saved page that leads to them. An old link to one says "This page isn't part of the app", with 112 and 108. The privacy page says it too. The editors' screens list doctors and donors throughout, so editors use the website.
 - **Kept:** everything else, with emergency numbers and 108.
 - **How the site knows:** the launcher marks the address it opens. The answer is kept for that one tab only, so Chrome on the same phone shows the whole website, and the mark is taken out of the address so a shared link opens the whole website too.
 - **App version 1.5.0 (code 6):** no Doctors shortcut; store words without clinics and doctors.

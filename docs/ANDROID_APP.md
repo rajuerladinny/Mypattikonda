@@ -2,7 +2,7 @@
 
 The app is a small launcher in [`android/`](../android/README.md) that opens mana-ooru.com full screen. Changes to the website show in the app without a new release. Its Play ID is `com.mana_ooru.app`, which can never change after the first upload.
 
-**The app has no health parts.** Doctors, clinics, pharmacies, clinic tokens, blood donors, the Nipah page and health news are left out of the app (since version 1.5.0, code 6). Google lets only organisation accounts offer health services, and ours is a personal one; it turned version 5 down for that on 24 December 2026. The website keeps them all. `frontend/src/inApp.ts` does this and `frontend/e2e/in-app.spec.ts` opens every page as the app. A new page or list about health must go through `forApp` or carry its category, or that test fails. Emergency numbers, with 108, stay.
+**The app has no health parts.** Doctors, clinics, pharmacies, clinic tokens, blood donors, the Nipah page and health news are left out of the app (since version 1.5.0, code 6). Google lets only organisation accounts offer health services, and ours is a personal one; it turned version 5 down for that on 24 December 2026. The editors' screens (/admin) are left out too, as they list doctors and donors. The website keeps them all. `frontend/src/inApp.ts` does this and `frontend/e2e/in-app.spec.ts` opens every page as the app. A new page or list about health must go through `forApp` or carry its category, or that test fails. Emergency numbers, with 108, stay.
 
 Store words and pictures: `android/store/`. This page has the steps and the answers for Play Console. Check the answers again whenever the site starts keeping something new.
 
