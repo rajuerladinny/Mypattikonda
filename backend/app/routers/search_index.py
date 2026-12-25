@@ -38,7 +38,7 @@ def build(db: Session) -> list[dict]:
             continue
         c = p.category
         items.append({
-            "url": svc.place_path(p), "kind": "place",
+            "url": svc.place_path(p), "kind": "place", "category": c.slug,  # the Android app leaves some out (inApp.ts)
             "name_en": p.name_en, "name_te": p.name_te,
             "sub_en": c.name_en, "sub_te": c.name_te,
             "names": _clean([p.name_en, p.name_te, *(p.alt_names or [])]),

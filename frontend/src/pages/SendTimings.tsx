@@ -1,3 +1,4 @@
+import { IN_APP } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -29,7 +30,7 @@ function Choose({ title }: { title: string }) {
   const say = useSay();
   const { pick } = useLang();
   const [params, setParams] = useSearchParams();
-  const kind = params.get("kind") === "clinic" ? "clinic" : "worship";
+  const kind = !IN_APP && params.get("kind") === "clinic" ? "clinic" : "worship";
   const [term, setTerm] = useState("");
   const q = useQuery({ queryKey: ["send-timings"], queryFn: () => request<TimingPlace[]>("/send-timings") });
   const want = term.trim().toLowerCase();
@@ -38,10 +39,10 @@ function Choose({ title }: { title: string }) {
     <h1>{title}</h1>
     <p>{say("Choose your place. It is free, and we call you before anything shows.", "మీ స్థలాన్ని ఎంచుకోండి. ఇది ఉచితం. సైట్‌లో చూపించే ముందు మేము ఫోన్ చేస్తాం.",
       "ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಆರಿಸಿ. ಇದು ಉಚಿತ. ತೋರಿಸುವ ಮೊದಲು ನಾವು ಕರೆ ಮಾಡುತ್ತೇವೆ.")}</p>
-    <div className="seg" role="group" aria-label={say("Which kind?", "ఏ రకం?", "ಯಾವ ಬಗೆ?")} style={{ marginBottom: 12 }}>
+    {!IN_APP && <div className="seg" role="group" aria-label={say("Which kind?", "ఏ రకం?", "ಯಾವ ಬಗೆ?")} style={{ marginBottom: 12 }}>
       <button type="button" aria-pressed={kind === "worship"} onClick={() => setParams({}, { replace: true })}>{say("Temple, church, mosque", "గుడి, చర్చి, మసీదు", "ದೇವಾಲಯ, ಚರ್ಚ್, ಮಸೀದಿ")}</button>
       <button type="button" aria-pressed={kind === "clinic"} onClick={() => setParams({ kind: "clinic" }, { replace: true })}>{say("Clinic, hospital", "క్లినిక్, ఆసుపత్రి", "ಕ್ಲಿನಿಕ್, ಆಸ್ಪತ್ರೆ")}</button>
-    </div>
+    </div>}
     <div className="field"><label htmlFor="st-find">{say("Name", "పేరు", "ಹೆಸರು")}</label>
       <input id="st-find" type="search" className="input" value={term} onChange={(e) => setTerm(e.target.value)} /></div>
     {q.isPending && <div className="skeleton" style={{ height: 200 }} />}

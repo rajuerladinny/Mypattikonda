@@ -1,10 +1,11 @@
+import { forApp } from "../inApp";
 import {useMemo,useState} from "react";
 import {ANCHOR,metresBetween} from "./myApartment";
 import {exactSpot,localMapUrl} from "./localRetail";
 import {categoryLabel} from "./PilotStart";
 import type {LocalRow} from "./areaData";
 
-const categories=["schools","kirana","pharmacies","tuition-preschools","banks-atms","bakeries"];
+const categories=forApp(["schools","kirana","pharmacies","tuition-preschools","banks-atms","bakeries"]);
 const money=(amount:number)=>"₹"+amount.toLocaleString("en-IN");
 const blank=["","",""];
 const total=(values:string[])=>values.every((v,i)=>/^\d{1,8}$/.test(v)&&(i!==0||Number(v)>0))

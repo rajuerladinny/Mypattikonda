@@ -1,3 +1,4 @@
+import { appCut, appWords, forApp } from "../inApp";
 import { contestDevice } from "../components/contest";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -37,12 +38,12 @@ export function Ask() {
     <div className="wrap" style={{ maxWidth: 900 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {title}</nav>
       <div className="section-head"><h1 style={{ margin: 0 }}>🙋 {title}</h1><Link className="btn" to="/ask/new">✍️ {pick("Ask a question", "ప్రశ్న అడగండి")}</Link></div>
-      <p className="muted">{pick("Which doctor sees children on Sunday? Which office issues a caste certificate? Ask, and residents or our editors answer.",
-        "ఆదివారం పిల్లల డాక్టర్ ఎవరు? కుల పత్రం ఏ కార్యాలయంలో? అడగండి — ప్రజలు లేదా మా ఎడిటర్లు జవాబిస్తారు.")}</p>
+      <p className="muted">{pick(appCut("Which doctor sees children on Sunday? Which office issues a caste certificate? Ask, and residents or our editors answer.", "Which doctor sees children on Sunday? "),
+        appCut("ఆదివారం పిల్లల డాక్టర్ ఎవరు? కుల పత్రం ఏ కార్యాలయంలో? అడగండి — ప్రజలు లేదా మా ఎడిటర్లు జవాబిస్తారు.", "ఆదివారం పిల్లల డాక్టర్ ఎవరు? "))}</p>
       <ul className="chips" style={{ marginBottom: 16 }}>
         <li><button type="button" className={`chip${!t && !open ? " chip-on" : ""}`} onClick={() => setSp({})}>{pick("All", "అన్నీ")}</button></li>
         <li><button type="button" className={`chip${open ? " chip-on" : ""}`} onClick={() => setSp({ open: "1" })}>❓ {pick("Not answered yet", "ఇంకా జవాబు లేనివి")}</button></li>
-        {TOPICS.map(([k, icon, en, te]) => <li key={k}><button type="button" className={`chip${t === k ? " chip-on" : ""}`} onClick={() => setSp({ t: k })}>{icon} {pick(en, te)}</button></li>)}
+        {forApp(TOPICS).map(([k, icon, en, te]) => <li key={k}><button type="button" className={`chip${t === k ? " chip-on" : ""}`} onClick={() => setSp({ t: k })}>{icon} {pick(en, te)}</button></li>)}
       </ul>
       {q.isLoading && <div className="skeleton" style={{ height: 220 }} aria-hidden="true" />}
       {q.data?.length === 0 && <p className="panel panel-mist">{pick("No questions here yet. Be the first to ask.", "ఇక్కడ ఇంకా ప్రశ్నలు లేవు. మొదట మీరే అడగండి.")}</p>}
@@ -93,11 +94,11 @@ export function AskNew() {
       <h1>✍️ {title}</h1>
       <form className="form" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
         <fieldset className="field" style={{ border: 0, padding: 0 }}><legend>{pick("About", "విషయం")}</legend>
-          <div className="chips" style={{ marginTop: 0 }}>{TOPICS.map(([k, icon, en, te]) => (
+          <div className="chips" style={{ marginTop: 0 }}>{forApp(TOPICS).map(([k, icon, en, te]) => (
             <button key={k} type="button" className={`chip${f.topic === k ? " chip-on" : ""}`} aria-pressed={f.topic === k} onClick={() => setF({ ...f, topic: k })}>{icon} {pick(en, te)}</button>))}</div>
         </fieldset>
         <div className="field"><label htmlFor="aq-t">{pick("Your question", "మీ ప్రశ్న")}</label>
-          <input id="aq-t" className="input" required minLength={10} maxLength={200} value={f.title} onChange={set("title")} placeholder={pick("e.g. Which doctor sees children on Sunday?", "ఉదా: ఆదివారం పిల్లల డాక్టర్ ఎవరు?")} /></div>
+          <input id="aq-t" className="input" required minLength={10} maxLength={200} value={f.title} onChange={set("title")} placeholder={pick(appWords("e.g. Which doctor sees children on Sunday?", "e.g. Which office issues a caste certificate?"), appWords("ఉదా: ఆదివారం పిల్లల డాక్టర్ ఎవరు?", "ఉదా: కుల పత్రం ఏ కార్యాలయంలో ఇస్తారు?"))} /></div>
         <div className="field"><label htmlFor="aq-d">{pick("More details (optional)", "మరిన్ని వివరాలు (ఐచ్ఛికం)")}</label><textarea id="aq-d" rows={4} maxLength={1500} value={f.details} onChange={set("details")} /></div>
         <TownSelect id="aq-town" value={f.town_slug} onChange={(v) => setF({ ...f, town_slug: v })} />
         <div className="field"><label htmlFor="aq-n">{pick("Your name (optional, shown)", "మీ పేరు (ఐచ్ఛికం, చూపిస్తాం)")}</label><input id="aq-n" className="input" maxLength={80} value={f.asker_name} onChange={set("asker_name")} /></div>

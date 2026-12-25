@@ -1,3 +1,4 @@
+import { appCut } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -68,9 +69,9 @@ export function AreaUpdates() {
     <div className="wrap au" data-testid="area-updates">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{tk("nav.home")}</Link> / {title}</nav>
       <h1>{title}</h1>
-      <p className="lead">{t("Outages, road changes, clinic tokens, events and residents' posts, each with its source and end time.",
-        "కోతలు, రోడ్డు మార్పులు, క్లినిక్ టోకెన్లు, కార్యక్రమాలు, ప్రజల పోస్టులు: ఆధారం, ముగిసే సమయంతో.",
-        "ವ್ಯತ್ಯಯಗಳು, ರಸ್ತೆ ಬದಲಾವಣೆ, ಕ್ಲಿನಿಕ್ ಟೋಕನ್, ಕಾರ್ಯಕ್ರಮ ಮತ್ತು ನಿವಾಸಿಗಳ ಪೋಸ್ಟ್‌ಗಳು: ಮೂಲ ಮತ್ತು ಮುಕ್ತಾಯ ಸಮಯದೊಂದಿಗೆ.")}</p>
+      <p className="lead">{t(appCut("Outages, road changes, clinic tokens, events and residents' posts, each with its source and end time.", " clinic tokens,"),
+        appCut("కోతలు, రోడ్డు మార్పులు, క్లినిక్ టోకెన్లు, కార్యక్రమాలు, ప్రజల పోస్టులు: ఆధారం, ముగిసే సమయంతో.", " క్లినిక్ టోకెన్లు,"),
+        appCut("ವ್ಯತ್ಯಯಗಳು, ರಸ್ತೆ ಬದಲಾವಣೆ, ಕ್ಲಿನಿಕ್ ಟೋಕನ್, ಕಾರ್ಯಕ್ರಮ ಮತ್ತು ನಿವಾಸಿಗಳ ಪೋಸ್ಟ್‌ಗಳು: ಮೂಲ ಮತ್ತು ಮುಕ್ತಾಯ ಸಮಯದೊಂದಿಗೆ.", " ಕ್ಲಿನಿಕ್ ಟೋಕನ್,"))}</p>
       <AreaBar share="/updates" />
       <AreaAlerts area={area} />
       {chips.length > 0 && (

@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApartmentPicker } from "./ApartmentPicker";
@@ -15,9 +16,9 @@ import "./pilot-start.css";
    the same lists the cards use, measured from the chosen starting point. */
 
 // Categories offered as pills, in this order. The full set stays in the "All categories" sheet.
-export const PILL_CATEGORIES = ["restaurants", "kirana", "pharmacies", "schools", "bakeries", "hospitals",
-  "home-hardware", "salons", "repairs-services", "cafes-juice", "fruit-veg-flowers", "apartments"] as const;
-const POPULAR = ["restaurants", "kirana", "pharmacies", "schools"] as const;
+export const PILL_CATEGORIES = forApp(["restaurants", "kirana", "pharmacies", "schools", "bakeries", "hospitals",
+  "home-hardware", "salons", "repairs-services", "cafes-juice", "fruit-veg-flowers", "apartments"] as const);
+const POPULAR = forApp(["restaurants", "kirana", "pharmacies", "schools"] as const);
 const SHORT: Record<string, [string, string]> = {
   restaurants: ["Food", "ಊಟ"], kirana: ["Groceries", "ದಿನಸಿ"], pharmacies: ["Medicines", "ಔಷಧ"],
   hospitals: ["Clinics", "ಕ್ಲಿನಿಕ್"], "home-hardware": ["Hardware", "ಹಾರ್ಡ್‌ವೇರ್"], "cafes-juice": ["Cafés", "ಕೆಫೆ"],

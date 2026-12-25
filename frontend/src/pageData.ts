@@ -1,3 +1,4 @@
+import { withoutHealth } from "./inApp";
 import type { QueryClient } from "@tanstack/react-query";
 import { withoutHidden } from "./components/posting";
 import { ooruSlug } from "./ooru";
@@ -12,6 +13,9 @@ export function fillFromPage(client: QueryClient): void {
     const page = JSON.parse(document.getElementById("page-data")?.textContent ?? "null") as PageData | null;
     if (!page || page.town !== ooruSlug()) return;
     const updatedAt = Math.min(page.at, Date.now()); // a phone's clock can be behind
-    for (const [name, answer] of page.data) client.setQueryData(name, withoutHidden(answer), { updatedAt });
+    for (const [name, answer] of page.data) {
+      const shown = withoutHealth(answer);
+      if (shown !== undefined) client.setQueryData(name, withoutHidden(shown), { updatedAt });
+    }
   } catch { /* the app asks for everything, as before */ }
 }

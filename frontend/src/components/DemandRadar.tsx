@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import {useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {Link} from "react-router-dom";
@@ -7,7 +8,7 @@ import {categoryLabel} from "./PilotStart";
 type Entry={category:string;count:number};
 type Poll={week:string;through:string;needs:Entry[]};
 type Receipt={week:string;token:string;category:string|null;radius:number};
-export const categories=["kirana","pharmacies","schools","colleges","tuition-preschools","bakeries","fruit-veg-flowers","hospitals","auto-repair","transport-stops"];
+export const categories=forApp(["kirana","pharmacies","schools","colleges","tuition-preschools","bakeries","fruit-veg-flowers","hospitals","auto-repair","transport-stops"]);
 const storage="mana.kodigehalli.request.v1";
 function receipt():Receipt|null{
   try{

@@ -1,3 +1,4 @@
+import { forApp } from "./inApp";
 import { api, request, type MarketPrice } from "./api";
 import { inUnit } from "./marketUnit";
 
@@ -29,7 +30,7 @@ const quantities = /\b(kg|kilos?|kilograms?|quintals?|tonnes?|bags?)\b|కిల
 
 export function intent(text: string, last?: Intent): Intent {
   const q = text.trim().normalize("NFC").replace(/[?!.]+$/u,"").trim();
-  const hits = (Object.keys(topics) as Topic[]).filter(k => topics[k].test(q));
+  const hits = forApp(Object.keys(topics) as Topic[]).filter(k => topics[k].test(q));
   const prior = last?.kind === "unknown" ? last.retry : last;
   const compare = compareWords.test(q);
   const open = openWords.test(q);

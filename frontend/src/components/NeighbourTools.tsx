@@ -1,3 +1,4 @@
+import { IN_APP } from "../inApp";
 import { ErrandPair } from "./ErrandPair";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -50,7 +51,7 @@ function Urgent({kn,rows,card}:Props){
       <a href="tel:112"><strong>112</strong>{t("Police, fire & medical","ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ, ವೈದ್ಯಕೀಯ")}</a>
       <a href="tel:108"><strong>108</strong>{t("Ambulance","ಆಂಬುಲೆನ್ಸ್")}</a>
     </div>
-    <p>{t("Call first. The directory cannot confirm emergency care or live availability.","ಮೊದಲು ಕರೆ ಮಾಡಿ. ತುರ್ತು ಚಿಕಿತ್ಸೆ ಅಥವಾ ಲಭ್ಯತೆಯನ್ನು ಖಚಿತಪಡಿಸಲಾಗುವುದಿಲ್ಲ.")}</p>
+    {!IN_APP&&<><p>{t("Call first. The directory cannot confirm emergency care or live availability.","ಮೊದಲು ಕರೆ ಮಾಡಿ. ತುರ್ತು ಚಿಕಿತ್ಸೆ ಅಥವಾ ಲಭ್ಯತೆಯನ್ನು ಖಚಿತಪಡಿಸಲಾಗುವುದಿಲ್ಲ.")}</p>
     <div className="hg-chips">{["hospital","pharmacy"].map((k,i)=><button key={k} aria-pressed={kind===k} onClick={()=>{choose(k);show(4);}}>{i?t("Pharmacies","ಔಷಧಾಲಯಗಳು"):t("Hospitals","ಆಸ್ಪತ್ರೆಗಳು")}</button>)}
       <button aria-pressed={onlyOpen} onClick={()=>filter(!onlyOpen)}>{t("Open now","ಈಗ ತೆರೆದಿವೆ")}</button></div>
     <small role="status">{matches.length} {t("listed · nearest first","ಸ್ಥಳಗಳು · ಹತ್ತಿರದವು ಮೊದಲು")}</small>
@@ -59,6 +60,7 @@ function Urgent({kn,rows,card}:Props){
     {!matches.length&&<p>{t("No matches. Widen the range or clear Open now.","ಹೊಂದುವ ಸ್ಥಳಗಳಿಲ್ಲ. ವ್ಯಾಪ್ತಿ ಹೆಚ್ಚಿಸಿ.")}</p>}
     {matches.slice(0,limit).map(card)}
     {matches.length>limit&&<button className="hg-cta" onClick={()=>show(limit+8)}>{t("Show more","ಇನ್ನಷ್ಟು")}</button>}
+    </>}
     <Link to="/emergency">{t("More helplines","ಇನ್ನಷ್ಟು ಸಹಾಯವಾಣಿ")} →</Link>
   </section>;
 }

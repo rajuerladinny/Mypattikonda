@@ -1,3 +1,4 @@
+import { appWords } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -20,7 +21,7 @@ const KINDS: Kind[] = [
   { key: "wishes", path: "/wishes", icon: "🎂", te: "శుభాకాంక్షలు, శ్రద్ధాంజలి", en: "Wishes and condolences",
     sub_te: "పుట్టినరోజు, వివాహ శుభాకాంక్షలు ఫోటోతో పెట్టండి", sub_en: "Post birthday and wedding wishes with a photo" },
   { key: "site", path: "/", icon: "📱", te: "మన ఊరి వెబ్‌సైట్", en: "Our town's website",
-    sub_te: "దుకాణాలు, వైద్యులు, ప్రకటనలు, ప్రభుత్వ పథకాలు, బస్సులు", sub_en: "Shops, doctors, notices, government schemes, buses" },
+    sub_te: appWords("దుకాణాలు, వైద్యులు, ప్రకటనలు, ప్రభుత్వ పథకాలు, బస్సులు", "దుకాణాలు, ప్రకటనలు, ప్రభుత్వ పథకాలు, బస్సులు"), sub_en: appWords("Shops, doctors, notices, government schemes, buses", "Shops, notices, government schemes, buses") },
   { key: "shop", path: "", icon: "🛍️", te: "మా దుకాణం ఆన్‌లైన్‌లో", en: "Find our shop online",
     sub_te: "సమయాలు, ఫోన్, వాట్సాప్, UPI చెల్లింపు", sub_en: "Hours, phone, WhatsApp and Pay by UPI" },
 ];

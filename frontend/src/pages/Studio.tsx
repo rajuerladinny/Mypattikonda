@@ -1,3 +1,4 @@
+import { appCut, appWords } from "../inApp";
 import { Link } from "react-router-dom";
 import { type StudioInfo, useStudio } from "../components/studio";
 import { useLang } from "../i18n";
@@ -20,9 +21,9 @@ const OFFERS = [
     "ప్లే స్టోర్‌లో ఆండ్రాయిడ్ యాప్, లేదా మీ వెబ్‌సైట్ నుంచే ఇన్‌స్టాల్ అయ్యే యాప్.",
     "ಪ್ಲೇ ಸ್ಟೋರ್‌ನಲ್ಲಿ ಆಂಡ್ರಾಯ್ಡ್ ಆಪ್, ಅಥವಾ ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ನಿಂದಲೇ ಇನ್‌ಸ್ಟಾಲ್ ಆಗುವ ಆಪ್."],
   ["🩺", "Bookings and tokens", "బుకింగ్‌లు, టోకెన్లు", "ಬುಕಿಂಗ್, ಟೋಕನ್",
-    "For clinics, tuition centres, salons and function halls: book a slot or a date online.",
-    "క్లినిక్‌లు, ట్యూషన్ సెంటర్లు, సెలూన్లు, ఫంక్షన్ హాళ్లకు: ఆన్‌లైన్‌లో సమయం లేదా తేదీ బుకింగ్.",
-    "ಕ್ಲಿನಿಕ್, ಟ್ಯೂಷನ್ ಸೆಂಟರ್, ಸಲೂನ್, ಫಂಕ್ಷನ್ ಹಾಲ್‌ಗಳಿಗೆ: ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಸಮಯ ಅಥವಾ ದಿನಾಂಕ ಬುಕಿಂಗ್."],
+    appWords("For clinics, tuition centres, salons and function halls: book a slot or a date online.", "For tuition centres, salons and function halls: book a slot or a date online."),
+    appCut("క్లినిక్‌లు, ట్యూషన్ సెంటర్లు, సెలూన్లు, ఫంక్షన్ హాళ్లకు: ఆన్‌లైన్‌లో సమయం లేదా తేదీ బుకింగ్.", "క్లినిక్‌లు, "),
+    appCut("ಕ್ಲಿನಿಕ್, ಟ್ಯೂಷನ್ ಸೆಂಟರ್, ಸಲೂನ್, ಫಂಕ್ಷನ್ ಹಾಲ್‌ಗಳಿಗೆ: ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಸಮಯ ಅಥವಾ ದಿನಾಂಕ ಬುಕಿಂಗ್.", "ಕ್ಲಿನಿಕ್, ")],
   ["🏫", "School and college sites", "స్కూల్, కాలేజీ సైట్లు", "ಶಾಲೆ, ಕಾಲೇಜು ಸೈಟ್‌ಗಳು",
     "Admissions, notices, results and photo galleries that parents can open on any phone.",
     "అడ్మిషన్లు, ప్రకటనలు, ఫలితాలు, ఫోటోలు: తల్లిదండ్రులు ఏ ఫోన్‌లోనైనా చూడొచ్చు.",
@@ -93,9 +94,9 @@ export function Studio() {
         <p className="studio-kicker">{s?.name ?? "Websites & apps by Mana Ooru"}</p>
         <h1>{say("Websites, apps and AI projects", "వెబ్‌సైట్లు, యాప్‌లు, AI ప్రాజెక్టులు", "ವೆಬ್‌ಸೈಟ್, ಆಪ್, AI ಪ್ರಾಜೆಕ್ಟ್‌ಗಳು")}</h1>
         <p className="studio-lead">{say(
-          "We built this site, used every day by the whole town. We can build one for your shop, clinic, school or business too, and we take freelance full-stack and AI projects for companies anywhere.",
-          "ఊరంతా రోజూ వాడే ఈ సైట్‌ను మేమే తయారు చేశాం. మీ షాపు, క్లినిక్, స్కూల్ లేదా వ్యాపారానికీ తయారు చేస్తాం. ఎక్కడి కంపెనీలకైనా ఫ్రీలాన్స్ ఫుల్-స్టాక్, AI ప్రాజెక్టులు చేస్తాం.",
-          "ಊರಿನವರೆಲ್ಲ ದಿನವೂ ಬಳಸುವ ಈ ಸೈಟ್ ಅನ್ನು ನಾವೇ ಮಾಡಿದ್ದೇವೆ. ನಿಮ್ಮ ಅಂಗಡಿ, ಕ್ಲಿನಿಕ್, ಶಾಲೆ ಅಥವಾ ವ್ಯಾಪಾರಕ್ಕೂ ಮಾಡಿಕೊಡುತ್ತೇವೆ. ಎಲ್ಲಿಯ ಕಂಪನಿಗಳಿಗೂ ಫ್ರೀಲ್ಯಾನ್ಸ್ ಫುಲ್-ಸ್ಟ್ಯಾಕ್, AI ಪ್ರಾಜೆಕ್ಟ್ ಮಾಡುತ್ತೇವೆ.")}</p>
+          appCut("We built this site, used every day by the whole town. We can build one for your shop, clinic, school or business too, and we take freelance full-stack and AI projects for companies anywhere.", " clinic,"),
+          appCut("ఊరంతా రోజూ వాడే ఈ సైట్‌ను మేమే తయారు చేశాం. మీ షాపు, క్లినిక్, స్కూల్ లేదా వ్యాపారానికీ తయారు చేస్తాం. ఎక్కడి కంపెనీలకైనా ఫ్రీలాన్స్ ఫుల్-స్టాక్, AI ప్రాజెక్టులు చేస్తాం.", " క్లినిక్,"),
+          appCut("ಊರಿನವರೆಲ್ಲ ದಿನವೂ ಬಳಸುವ ಈ ಸೈಟ್ ಅನ್ನು ನಾವೇ ಮಾಡಿದ್ದೇವೆ. ನಿಮ್ಮ ಅಂಗಡಿ, ಕ್ಲಿನಿಕ್, ಶಾಲೆ ಅಥವಾ ವ್ಯಾಪಾರಕ್ಕೂ ಮಾಡಿಕೊಡುತ್ತೇವೆ. ಎಲ್ಲಿಯ ಕಂಪನಿಗಳಿಗೂ ಫ್ರೀಲ್ಯಾನ್ಸ್ ಫುಲ್-ಸ್ಟ್ಯಾಕ್, AI ಪ್ರಾಜೆಕ್ಟ್ ಮಾಡುತ್ತೇವೆ.", " ಕ್ಲಿನಿಕ್,"))}</p>
         <Contact s={s} say={say} message={message} />
       </section>
 

@@ -1,3 +1,4 @@
+import { forApp } from "../inApp";
 import { useWords } from "../components/stockText";
 import { useMutation } from "@tanstack/react-query";
 import { IndependentNote } from "../components/IndependentNote";
@@ -114,13 +115,13 @@ export function Contact() {
   );
 }
 
-const PROBLEMS = [
+const PROBLEMS = forApp([
   { k: "power", icon: "⚡", en: "Power cut", te: "కరెంట్ కోత" },
   { k: "water", icon: "💧", en: "No water", te: "నీళ్లు రావడం లేదు" },
   { k: "road", icon: "🚧", en: "Road blocked or damaged", te: "రోడ్డు మూసివేత / పాడైంది" },
   { k: "health", icon: "🩺", en: "Health (e.g. fever cases, mosquitoes)", te: "ఆరోగ్యం (జ్వరాలు, దోమలు)" },
   { k: "general", icon: "📣", en: "Something else", te: "ఇంకేదైనా" },
-] as const;
+] as const);
 
 /** "Report a problem": a resident tells the town about a power cut, no water, a blocked road… It reaches
  *  the editors as a draft notice; once they've checked it, it shows on Notices and the live feed. */

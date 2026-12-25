@@ -1,3 +1,4 @@
+import { IN_APP, isHealthPath } from "./inApp";
 import { PostingHost } from "./components/PostingRules";
 import { arrivedFrom } from "./arrival";
 import { loadNewRelease } from "./components/release";
@@ -17,6 +18,7 @@ import { InstallPrompt } from "./components/InstallPrompt";
 import { useLang } from "./i18n";
 import { townPath, withOoru } from "./ooru";
 import { Home } from "./pages/Home";
+import { NotInApp } from "./components/NotInApp";
 import { NotFound } from "./pages/NotFound";
 import { P, prefetchPath } from "./routes";
 import { markSeen } from "./components/badges";
@@ -80,8 +82,9 @@ function countView(path: string) {
 /** Around every page: a placeholder while its code downloads, and an error message (not a blank
  *  screen) if it breaks. */
 function PageShell({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { pick } = useLang();
+  if (IN_APP && isHealthPath(pathname + search)) return <NotInApp />;
   return (
     <ErrorBoundary resetKey={pathname} fallback={(retry) => (
       <div className="wrap" role="alert" style={{ marginTop: 32 }}>

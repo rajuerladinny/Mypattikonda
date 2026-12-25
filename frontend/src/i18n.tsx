@@ -1,3 +1,4 @@
+import { IN_APP } from "./inApp";
 import { useLowData } from "./components/lowData";
 import { CITY, KN, OTHER_TOWNS, SWITCH } from "./i18n_kn";
 import { useOoru } from "./ooru";
@@ -11,6 +12,15 @@ const TELUGU_SCRIPT = /[\u0C00-\u0C7F]/;
 /** Interface text in English and Telugu. Content from the database (names, history) carries
  *  its own Telugu fields; `pick()` chooses between them. Telugu strings should be reviewed by
  *  a native speaker before launch. */
+/** The Android app has no health pages (inApp.ts), so these lines don't promise them there. */
+const APP_WORDS: Partial<Record<Key, [string, string, string]>> = {
+  "town.leadGeneric": ["Shops, temples, market prices, buses and town news, in English and Telugu.", "దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, ఊరి వార్తలు — తెలుగు, ఇంగ్లీషుల్లో.", "ಅಂಗಡಿಗಳು, ದೇವಾಲಯಗಳು, ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು, ಬಸ್ಸುಗಳು, ಊರಿನ ಸುದ್ದಿ — ಕನ್ನಡ, ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ."],
+  "town.lead": ["A market town known for its tomatoes. Shops, temples, market prices and buses, in English and Telugu.", "టమాటా మార్కెట్‌కు పేరొందిన పట్టణం. దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు — తెలుగు, ఇంగ్లీషులో.", "A market town known for its tomatoes. Shops, temples, market prices and buses."],
+  "town.intro2": ["This site brings the town's everyday information together in English and Telugu: shops, temples, market prices, buses, notices and the stories of the area.", "ఊరి రోజువారీ సమాచారం — దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.", "This site brings the town's everyday information together: shops, temples, market prices, buses, notices and the stories of the area."],
+  "emg.local": ["Local police stations", "స్థానిక పోలీస్ స్టేషన్లు", "ಸ್ಥಳೀಯ ಪೊಲೀಸ್ ಠಾಣೆಗಳು"],
+  "svc.intro": ["Government offices, banks and ATMs, with opening hours.", "ప్రభుత్వ కార్యాలయాలు, బ్యాంకులు, ATMలు — సమయాలతో.", "ಸರ್ಕಾರಿ ಕಚೇರಿಗಳು, ಬ್ಯಾಂಕುಗಳು, ಎಟಿಎಂಗಳು — ಸಮಯದೊಂದಿಗೆ."],
+};
+
 const STRINGS = {
   // header & footer
   "nav.home": ["Home", "హోమ్"],
@@ -826,7 +836,9 @@ export function LangProvider({ children }: { children: ReactNode }) {
     locale: lang === "te" ? "te-IN" : lang === "kn" ? "kn-IN" : "en-IN",
     t: (key, vars) => {
       let s: string;
-      if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
+      const app = IN_APP ? APP_WORDS[key] : undefined;
+      if (app) s = app[lang === "en" ? 0 : lang === "te" ? 1 : 2];
+      else if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
       else if (local === "kn" && key === "site.tagline") s = KN[key]; // bilingual line: Kannada half, never Telugu
       else if (key === "lang.switch") s = lang === "en" ? SWITCH[local].label : "English";
       else if (key === "lang.switchLabel") s = lang === "en" ? SWITCH[local].aria : "Read this site in English";

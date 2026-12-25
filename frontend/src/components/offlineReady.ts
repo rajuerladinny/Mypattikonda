@@ -1,3 +1,4 @@
+import { IN_APP, forApp } from "../inApp";
 import { releaseId } from "./release";
 import { lowData } from "./lowData";
 import { api, request } from "../api";
@@ -13,7 +14,7 @@ import { prefetchPath } from "../routes";
 
 const EVERY = 6 * 3600_000;
 const key = (slug: string) => `mana-offline:${slug}`;
-export const OFFLINE_PAGES = ["/emergency", "/buses", "/doctors", "/market-prices", "/weather"];
+export const OFFLINE_PAGES = forApp(["/emergency", "/buses", "/doctors", "/market-prices", "/weather"]);
 
 export function savedAt(slug = ooruSlug()): number | null {
   try { const v = Number(localStorage.getItem(key(slug))); return v > 0 ? v : null; } catch { return null; }
@@ -24,9 +25,9 @@ export async function saveForOffline(): Promise<boolean> {
   // The same requests the pages make (same address and query), so the saved copy is the one they ask for.
   const results = await Promise.allSettled([
     api.numbers(),
-    api.places({ category: ["hospitals", "police"], limit: 30 }),
+    api.places({ category: forApp(["hospitals", "police"]), limit: 30 }),
     request("/buses/board"),
-    api.doctors(undefined, false, undefined),
+    ...(IN_APP ? [] : [api.doctors(undefined, false, undefined)]),
     api.marketPrices(7),
     api.weather(),
   ]);

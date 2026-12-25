@@ -1,3 +1,4 @@
+import { appCut, appWords, forApp } from "../inApp";
 import { Img } from "../components/lowData";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -20,7 +21,7 @@ export interface Story {
   lang: string; published_at: string | null; photo: Photo | null;
 }
 
-export const NEWS_CATS: { k: Cat; icon: string; en: string; te: string }[] = [
+export const NEWS_CATS = forApp<{ k: Cat; icon: string; en: string; te: string }>([
   { k: "town", icon: "🏘️", en: "Town", te: "ఊరు" },
   { k: "school", icon: "🎓", en: "Schools", te: "పాఠశాలలు" },
   { k: "sports", icon: "🏏", en: "Sports", te: "క్రీడలు" },
@@ -28,7 +29,7 @@ export const NEWS_CATS: { k: Cat; icon: string; en: string; te: string }[] = [
   { k: "farming", icon: "🌾", en: "Farming", te: "వ్యవసాయం" },
   { k: "heritage", icon: "🪔", en: "Town stories", te: "ఊరి కథలు" },
   { k: "other", icon: "📰", en: "Other", te: "ఇతరాలు" },
-];
+]);
 const catOf = (k: Cat) => NEWS_CATS.find((c) => c.k === k) ?? NEWS_CATS[NEWS_CATS.length - 1];
 const photoUrl = (p: Photo | null, want = 960) => (p ? (p.variants.find((v) => v.width >= want) ?? p.variants[p.variants.length - 1])?.url ?? p.src : null);
 
@@ -74,8 +75,8 @@ export function LocalNews() {
       {q.data && q.data.length > 0 && <ul className="cards-grid grid-2 news-cards">{q.data.map((s) => <StoryCard key={s.id} s={s} />)}</ul>}
       {q.data && q.data.length === 0 && (
         <div className="panel panel-mist">
-          <p style={{ marginTop: 0 }}>{pick("No stories here yet. Did something happen in {town}? A school prize, a health camp, a match, a new road? Tell everyone.",
-            "ఇంకా వార్తలు లేవు. {townTe}లో ఏదైనా జరిగిందా? పాఠశాల బహుమతి, ఆరోగ్య శిబిరం, మ్యాచ్, కొత్త రోడ్డు? అందరికీ చెప్పండి.")}</p>
+          <p style={{ marginTop: 0 }}>{pick(appWords("No stories here yet. Did something happen in {town}? A school prize, a health camp, a match, a new road? Tell everyone.", "No stories here yet. Did something happen in {town}? A school prize, a match, a new road? Tell everyone."),
+            appCut("ఇంకా వార్తలు లేవు. {townTe}లో ఏదైనా జరిగిందా? పాఠశాల బహుమతి, ఆరోగ్య శిబిరం, మ్యాచ్, కొత్త రోడ్డు? అందరికీ చెప్పండి.", " ఆరోగ్య శిబిరం,"))}</p>
           <Link className="btn" to="/local-news/post">{pick("Send the first story", "మొదటి వార్త పంపండి")}</Link>
         </div>
       )}

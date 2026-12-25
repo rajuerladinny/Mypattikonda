@@ -1,3 +1,4 @@
+import { appCut } from "../inApp";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -141,7 +142,7 @@ function LiveRow({ i, fresh }: { i: LiveItem; fresh: boolean }) {
   const { pick, locale, lang } = useLang();  const look = LOOK[i.kind] ?? LOOK.notice;
   const icon = (i.kind === "notice" && i.tag && NOTICE_ICON[i.tag]) || (i.kind === "bus" && i.tag === "cancelled" ? "⛔" : "") || (i.kind === "sport" && i.tag === "live" ? "🔴" : "") || look.icon;
   const title = pick(i.title_en, i.title_te);
-  const body = pick(i.body_en ?? "", i.body_te);
+  const body = i.id === "welcome" ? appCut(pick(i.body_en ?? "", i.body_te), " doctors and", " డాక్టర్లు,") : pick(i.body_en ?? "", i.body_te);
   const when = i.upcoming ? pick("Coming up", "త్వరలో") : timeAgo(i.at, locale);
   const inner = (
     <>

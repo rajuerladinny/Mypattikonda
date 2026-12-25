@@ -1,3 +1,4 @@
+import { IN_APP } from "../inApp";
 import { withArea } from "../components/areaStore";
 import { LoadingPanel } from "../components/LoadingPanel";
 import { useQuery } from "@tanstack/react-query";
@@ -17,8 +18,9 @@ import { useTitle } from "../util";
 const CitySearch = lazy(withArea(() => import("../components/CitySearch")));
 
 // Searches that find something in every city, for when a search finds nothing. [icon, English, Telugu, Kannada]
-const COMMON = [["💊", "Medical shop", "మందుల షాపు", "ಔಷಧಿ"], ["🏥", "Hospital", "ఆసుపత్రి", "ಆಸ್ಪತ್ರೆ"], ["🛒", "Grocery", "కిరాణా", "ದಿನಸಿ"],
+const COMMON_ALL = [["💊", "Medical shop", "మందుల షాపు", "ಔಷಧಿ"], ["🏥", "Hospital", "ఆసుపత్రి", "ಆಸ್ಪತ್ರೆ"], ["🛒", "Grocery", "కిరాణా", "ದಿನಸಿ"],
   ["🍽️", "Restaurant", "హోటల్", "ಹೋಟೆಲ್"], ["🏫", "School", "స్కూల్", "ಶಾಲೆ"], ["🛕", "Temple", "గుడి", "ದೇವಸ್ಥಾನ"]] as const;
+const COMMON = IN_APP ? COMMON_ALL.slice(2) : COMMON_ALL; // the first two are health
 
 const ManaAI = lazy(withArea(() => import("./ManaAI")));
 

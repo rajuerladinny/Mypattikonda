@@ -64,7 +64,11 @@ public final class Launcher extends Activity {
         try {
             ShortcutManager manager = getSystemService(ShortcutManager.class);
             if (manager != null && !manager.isRateLimitingActive()) {
-                List<ShortcutInfo> items = Arrays.asList(shortcut("shops", R.string.shops), shortcut("doctors", R.string.doctors),
+                // Versions before 6 had a Doctors shortcut. This also turns off one kept on the home screen.
+                for (List<ShortcutInfo> old : Arrays.asList(manager.getDynamicShortcuts(), manager.getPinnedShortcuts()))
+                    for (ShortcutInfo one : old)
+                        if (one.getId().equals("doctors") && one.isEnabled()) manager.disableShortcuts(Collections.singletonList("doctors"));
+                List<ShortcutInfo> items = Arrays.asList(shortcut("shops", R.string.shops),
                     shortcut("buses", R.string.buses), shortcut("this-week", R.string.this_week));
                 if (manager.getDynamicShortcuts().size() != Math.min(items.size(), manager.getMaxShortcutCountPerActivity()))
                     manager.setDynamicShortcuts(items.subList(0, Math.min(items.size(), manager.getMaxShortcutCountPerActivity())));
