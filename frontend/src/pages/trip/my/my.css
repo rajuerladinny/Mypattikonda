@@ -48,3 +48,28 @@
 .my-pick form .my-main { grid-column:1/-1 }
 .my-trips { display:flex; flex-wrap:wrap; align-items:end; gap:8px; margin-top:14px; padding-top:14px; border-top:1px solid var(--line) }
 .my-trips label { display:grid; gap:4px; flex:1 1 100%; font-size:.84rem; font-weight:650 }
+.my-warn { list-style:none; margin:0 0 12px; padding:4px 14px; border-radius:16px; background:#fdecd2; color:#5b2c0c }
+.my-warn li { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:8px 0; font-size:.92rem }
+.my-warn li+li { border-top:1px solid #e8c795 }
+.my-warn span { flex:1 1 210px }
+.my-warn .my-more { background:#fff; color:#5b2c0c; border-color:#d9a45f }
+.my-tidy { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin-bottom:8px }
+.my-tidy span { font-weight:700; font-size:.9rem; color:var(--hyd-green) }
+.my-ready h4 { margin:4px 0 8px }
+.my-ready ul { list-style:none; margin:0; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)) }
+.my-ready button { display:grid; gap:4px; width:100%; height:100%; padding:14px 16px; border:0; border-radius:18px; background:var(--hyd-faint); color:var(--ink); font:inherit; text-align:left; cursor:pointer }
+.my-ready strong { color:var(--hyd-green); font-size:1.05rem }
+.my-ready small { color:var(--ink-2) }
+.my-print { display:none }
+@page trip { margin:15mm }
+@media print {
+  body:has(>.my-print)>:not(.my-print) { display:none!important }
+  body>.my-print { display:block; page:trip; color:#000; background:#fff; font-size:12pt }
+  .my-print-title { font-size:20pt; font-weight:700; margin:0 }
+  .my-print h2 { font-size:14pt; margin:14pt 0 4pt }
+  .my-print-day { break-inside:avoid }
+  .my-print table { width:100%; border-collapse:collapse }
+  .my-print td { border-top:1px solid #999; padding:5pt 4pt; vertical-align:top }
+  .my-print td:first-child { width:32%; white-space:nowrap }
+  .my-print small { display:block; color:#333; font-size:10pt }
+}

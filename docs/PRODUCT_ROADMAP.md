@@ -191,7 +191,7 @@ Exit when parts 1 and 2 are live in each open town and market prices either show
 - [x] **Part 1** Visakhapatnam and Araku trip planner (live, #379).
 - [x] **Part 2** Bengaluru and Vijayawada trips (live, #380).
 - [x] **Part 3** One "Trips" page with every trip, linked from each town's home page (live, #381).
-- [ ] **Part 4** My own trip: families choose their own places and days. Step 4a: choose, add own stops, times, budget, save on the phone, share (in review). Step 4b: "Put in a good order", warnings, ready starts, print page.
+- [ ] **Part 4** My own trip: families choose their own places and days. Step 4a: choose, add own stops, times, budget, save on the phone, share (live, #382). Step 4b: "Put in a good order", warnings, ready trips, print page (in review).
 
 Exit when each trip shows hours and prices only from named official pages and can be shared on WhatsApp.
 
