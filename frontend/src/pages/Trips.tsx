@@ -36,6 +36,10 @@ export function Trips() {
       <p className="trips-lead">{t(["Ready day plans with maps, opening hours and a budget. Pick a city, change the stops and send the plan to your family.",
         "మ్యాప్‌లు, తెరిచే వేళలు, బడ్జెట్‌తో రోజువారీ ప్లాన్లు సిద్ధం. నగరం ఎంచుకుని, ప్రదేశాలు మార్చుకుని, కుటుంబానికి పంపండి.",
         "ನಕ್ಷೆ, ತೆರೆದಿರುವ ಸಮಯ ಮತ್ತು ಬಜೆಟ್‌ನೊಂದಿಗೆ ದಿನದ ಯೋಜನೆಗಳು ಸಿದ್ಧ. ನಗರ ಆರಿಸಿ, ಸ್ಥಳಗಳನ್ನು ಬದಲಿಸಿ, ಕುಟುಂಬಕ್ಕೆ ಕಳುಹಿಸಿ."])}</p>
+      <Link to="/trips/my" className="trips-own"><span aria-hidden="true">🗺️</span>
+        <span><strong>{t(["Make my own trip", "నా సొంత యాత్ర చేసుకుంటాను", "ನನ್ನ ಸ್ವಂತ ಪ್ರವಾಸ ಮಾಡುತ್ತೇನೆ"])}</strong>
+          {t(["Choose your places and days. We work out the times.", "ప్రదేశాలు, రోజులు మీరు ఎంచుకోండి. సమయాలు మేం లెక్కిస్తాం.", "ಸ್ಥಳ, ದಿನಗಳನ್ನು ನೀವು ಆರಿಸಿ. ಸಮಯವನ್ನು ನಾವು ಲೆಕ್ಕ ಹಾಕುತ್ತೇವೆ."])}</span>
+        <span aria-hidden="true">→</span></Link>
       <ul className="trips-grid">
         {trips.map((x, i) => {
           const p = PHOTOS[x.slug];

@@ -38,7 +38,8 @@ function ScrollToTop() {
     if (!hash || hash.length < 2) { window.scrollTo(0, 0); return; }
     // A link to a section (e.g. /education#c-schools): wait for the page's data, then scroll to it.
     let tries = 0;
-    const id = decodeURIComponent(hash.slice(1));
+    let id = hash.slice(1);
+    try { id = decodeURIComponent(id); } catch { /* a link cut short: the page still opens */ }
     const timer = setInterval(() => {
       const el = document.getElementById(id);
       if (el || ++tries > 30) {
@@ -140,6 +141,7 @@ export function App() {
           <Route path="/buses" element={<P.Buses />} />
           <Route path="/help-check" element={<P.HelpCheck />} />
           <Route path="/trips" element={<P.Trips />} />
+          <Route path="/trips/my" element={<P.MyTrip />} />
           <Route path="/journey/hyderabad" element={<P.Journey />} />
           <Route path="/journey/visakhapatnam" element={<P.Journey />} />
           <Route path="/journey/bengaluru" element={<P.Journey />} />

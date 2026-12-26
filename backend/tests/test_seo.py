@@ -525,6 +525,12 @@ def test_the_trips_page_lists_every_trip(client, site):
     assert any(x["@type"] == "ItemList" and len(x["itemListElement"]) == len(seo.TRIPS) for x in _jsonld(r.text))
     assert "కుటుంబ యాత్రలు" in client.get("/trips?lang=te").text
     assert "card=trips" in html.unescape(r.text) and client.get("/trips/more").status_code == 404
+    # The page where a family makes its own trip.
+    assert 'href="/trips/my"' in r.text
+    for path, title in (("/trips/my", "Make your own family trip plan"), ("/trips/my?lang=te", "మీ సొంత కుటుంబ యాత్ర"), ("/bengaluru/trips/my?lang=kn", "ನಿಮ್ಮ ಸ್ವಂತ ಕುಟುಂಬ ಪ್ರವಾಸ")):
+        r = client.get(path)
+        assert r.status_code == 200 and title in r.text and "card=trips" in html.unescape(r.text), path
+    assert COUNTED.match("/trips/my") and not COUNTED.match("/trips/other")
     pictures = {client.get(f"/api/brand/pattikonda/share.png?card=trips&lang={lang}").content for lang in ("en", "te", "kn")}
     assert len(pictures) == 3 and logos.trip_card("hyderabad", "en") not in pictures
     assert "trips" in locations.RESERVED

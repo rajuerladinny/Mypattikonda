@@ -1,6 +1,10 @@
 /* The Trips page: one picture card a trip, two across on wide screens. */
 .trips { max-width:980px; padding-bottom:40px }
 .trips-lead { max-width:60ch; font-size:1.05rem }
+.trips-own { display:flex; align-items:center; gap:14px; margin-top:16px; padding:15px 18px; border-radius:22px; background:linear-gradient(114deg,#082f33,#116662); color:#e3f6ef; text-decoration:none; line-height:1.5 }
+.trips-own>span:first-child { font-size:1.8rem }
+.trips-own>span:last-child { margin-left:auto; font-size:1.3rem }
+.trips-own strong { display:block; color:#fff; font-size:1.12rem }
 .trips-grid { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)) }
 .trips-card { display:flex; flex-direction:column; background:var(--paper); border:1px solid var(--line); border-radius:22px; overflow:hidden }
 .trips-main { display:block; color:var(--ink); text-decoration:none }

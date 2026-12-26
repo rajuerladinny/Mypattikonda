@@ -134,7 +134,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
     image = _abs(page.image or brand["share"] + ("" if lang == "en" else f"&lang={lang}"))
-    if (trip := norm.removeprefix("/journey/")) in seo.TRIPS or (trip := norm.strip("/")) == "trips":
+    if (trip := norm.removeprefix("/journey/")) in seo.TRIPS or (norm in ("/trips", "/trips/my") and (trip := "trips")):
         image = _abs(brand["share"] + f"&card={trip}&lang=" + lang)
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
