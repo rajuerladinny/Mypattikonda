@@ -197,7 +197,7 @@ test("Friday skips the closed palace in plan order without checking location",as
   for(const i of [0,1]) await mark.nth(i).click();
   await expect(next).toContainText("Laad Bazaar");
   for(const i of [3,4]) await mark.nth(i).click();
-  await expect(next).toContainText("closed on Friday");
+  await expect(next).toContainText("closed that day");
   await expect(next.locator("a")).toHaveCount(0);
   await mark.nth(2).click();
   await expect(next).toContainText("All stops visited");

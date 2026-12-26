@@ -1,8 +1,8 @@
-import type { Stop, Text } from "./hyderabadStops";
+import type { Stop, Text } from "./types";
 
 /* The clock for one day. All times are minutes after midnight. Stay times are our own suggestions, which the family
    can change; drives are the same rough estimate as before. Opening hours are shown only where an official page gives
-   them (hyderabad.telangana.gov.in, read on 26 December 2026). */
+   them. */
 
 export const FIRST = 9*60;
 export const STEP = 15;
@@ -21,26 +21,30 @@ export const minutes = (a:Stop,b:Stop) => drivingMinutes(roadKm(a,b)/1.35);
 
 export type Leg = { stop:Stop; drive:number; km:number; free:number; from:number; to:number; stay:number; late:boolean };
 
-// Hotels differ, so trips out and back are counted from the middle of the city, near Abids.
-const CENTRE = {point:[17.39,78.475]} as Stop;
-export function fromCentre(legs:Leg[]) {
+// Hotels differ, so trips out and back are counted from the middle of the city.
+export function fromCentre(legs:Leg[],point:[number,number]) {
+  const centre = {point} as Stop;
   const first = legs[0], last = legs[legs.length-1];
-  return {leave:first.from-minutes(CENTRE,first.stop),back:last.to+minutes(last.stop,CENTRE),
-    km:roadKm(CENTRE,first.stop)+legs.reduce((sum,l)=>sum+l.km,0)+roadKm(last.stop,CENTRE)};
+  return {leave:first.from-minutes(centre,first.stop),back:last.to+minutes(last.stop,centre),
+    km:roadKm(centre,first.stop)+legs.reduce((sum,l)=>sum+l.km,0)+roadKm(last.stop,centre)};
 }
 
-export function schedule(stops:Stop[],first:number,stay:(s:Stop)=>number):Leg[] {
+// Some places keep other hours on Saturday and Sunday. Without a start date, the weekday hours count.
+export const hoursOn = (s:Stop,weekday?:number) => s.weekend && (weekday===0 || weekday===6) ? s.weekend : s.hours;
+
+export function schedule(stops:Stop[],first:number,stay:(s:Stop)=>number,weekday?:number):Leg[] {
   const legs:Leg[] = [];
   for(const stop of stops) {
     const before = legs.at(-1);
     const drive = before ? minutes(before.stop,stop) : 0;
     const arrive = before ? before.to+drive : first;
     let from = before ? Math.max(arrive,PERIOD_START[stop.period]) : arrive;
-    const open = stop.hours?.find(([,close])=>from<close);
+    const hours = hoursOn(stop,weekday);
+    const open = hours?.find(([,close])=>from<close);
     if(open) from = Math.max(from,open[0]);
     const length = stay(stop);
-    legs.push({stop,drive,km:before?roadKm(before.stop,stop):0,free:from-arrive,from,to:from+length,stay:length,
-      late:!!stop.hours && (!open || from+length>open[1])});
+    legs.push({stop,drive,km:before?roadKm(before.stop,stop):0,free:before?from-arrive:0,from,to:from+length,stay:length,
+      late:!!hours && (!open || from+length>open[1])});
   }
   return legs;
 }

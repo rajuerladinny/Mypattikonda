@@ -1,5 +1,17 @@
 # Mana Ooru progress
 
+## M26, part 1: Visakhapatnam and Araku trip planner · 26 December 2026
+
+`/journey/visakhapatnam`, the same kind of page as Hyderabad's: Beach Road and museums, temple, zoo and hilltop, the Bheemili coast, Borra Caves and Araku.
+
+- **One planner, a list per city.** The page is now `pages/trip/TripPlanner.tsx`; a city is a folder with its days, photos and picture. On the server the titles are in `seo.TRIPS` and the WhatsApp pictures in `logos.TRIP_CARDS`. A new city needs those, a route in `App.tsx` and an entry in `Journey.tsx`. Links to the Hyderabad page and visits saved on a phone keep working.
+- **Hours** for ten places from the Government of India tourism site (Incredible India) and the district website, read on 26 December 2026. A place can be shut on any weekday (the submarine, Visakha Museum and the zoo on Mondays) and can have weekend hours (the aircraft museum).
+- **Tickets**: submarine ₹40 / ₹20, aircraft museum ₹70 / ₹40, Kambalakonda ₹10 / ₹5. Travel sites give ₹70 for the submarine; the official page is used. No official price was found for the zoo, Borra Caves or the ropeway, and the page says so.
+- **Photos** for 17 places from Wikimedia Commons, with credits. RK Beach, the Kali temple, VUDA Park, Victory at Sea, the coffee museum and Chaparai show a symbol.
+- Map positions from OpenStreetMap, Overture Maps and Wikipedia. Kambalakonda's is approximate (across the highway from the zoo).
+- To check: Telugu and Kannada wording by a native reader; hours and prices again before the summer.
+- Tests: `visakhapatnam-trip.spec.ts`, `hyderabad-trip.spec.ts`, `test_seo.py`.
+
 ## Hyderabad trip planner with clock times and costs · 26 December 2026
 
 The owner asked for a more useful and more attractive `/journey/hyderabad`.

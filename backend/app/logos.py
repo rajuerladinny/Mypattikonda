@@ -306,15 +306,18 @@ def _share(motif: str, colour: str, letter: str, name: str, tagline: str, font, 
     return _png(img, (W, H))
 
 
-@lru_cache(maxsize=3)
-def hyderabad_card(lang: str) -> bytes:
-    """One public image per language, independent of the sender's private itinerary."""
-    args = ("charminar", "#115950", "H")
+TRIP_CARDS = {  # emblem, colour, letter, then the city's name in each language
+    "hyderabad": ("charminar", "#115950", "H", {"en": "Hyderabad", "te": "హైదరాబాద్", "kn": "ಹೈದರಾಬಾದ್"}),
+    "visakhapatnam": ("lighthouse", "#0E5E9C", "V", {"en": "Visakhapatnam", "te": "విశాఖపట్నం", "kn": "ವಿಶಾಖಪಟ್ಟಣ"}),
+}
+TRIP_LINE = {"te": "నాలుగు రోజుల కుటుంబ యాత్ర, మ్యాప్‌లు, బడ్జెట్", "kn": "ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ, ನಕ್ಷೆ, ಬಜೆಟ್"}
+
+
+@lru_cache(maxsize=6)
+def trip_card(city: str, lang: str) -> bytes:
+    """One public image per trip and language, independent of the sender's private itinerary."""
+    *args, names = TRIP_CARDS[city]
     if lang in LOCAL and features.check("raqm"):
         file, site, _ = LOCAL[lang]
-        name, caption = {
-            "te": ("హైదరాబాద్", "నాలుగు రోజుల కుటుంబ యాత్ర, మ్యాప్‌లు, బడ్జెట్"),
-            "kn": ("ಹೈದರಾಬಾದ್", "ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ, ನಕ್ಷೆ, ಬಜೆಟ್"),
-        }[lang]
-        return _share(*args, name, caption, lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
-    return share_png(*args, "Hyderabad", "Four days with the family, maps and a trip budget")
+        return _share(*args, names[lang], TRIP_LINE[lang], lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
+    return share_png(*args, names["en"], "Four days with the family, maps and a trip budget")

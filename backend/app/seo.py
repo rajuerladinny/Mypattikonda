@@ -467,21 +467,40 @@ NAV_KN = {"": "ಮುಖಪುಟ", "temples": "ದೇವಾಲಯಗಳು", "v
           "emergency": "ತುರ್ತು", "weather": "ಹವಾಮಾನ", "notices": "ಸೂಚನೆಗಳು"}
 
 
-HYD_TRIP = {
-    "en": ("Hyderabad in 4 days: family trip planner",
-           "Plan four days in Hyderabad with maps, a family budget and a checklist. Pick your stops and share your itinerary on WhatsApp.",
-           ("Golconda Fort, Birla Mandir and the Hussain Sagar lakefront",
-            "Sanghi Temple and Ramoji Film City",
-            "Yadadri and Swarnagiri temples, with an optional stop at Surendrapuri",
-            "Charminar, Chowmahalla Palace, Laad Bazaar and Koti")),
-    "te": ("హైదరాబాద్ నాలుగు రోజుల కుటుంబ యాత్ర",
-           "మ్యాప్‌లు, కుటుంబ బడ్జెట్‌తో హైదరాబాద్ యాత్ర ప్లాన్ చేయండి. ప్రదేశాలు ఎంచుకుని వాట్సాప్‌లో పంచుకోండి.",
-           ("గోల్కొండ కోట, బిర్లా మందిర్, హుస్సేన్ సాగర్", "సంఘీ ఆలయం, రామోజీ ఫిల్మ్ సిటీ",
-            "యాదాద్రి, స్వర్ణగిరి ఆలయాలు, కావాలంటే సురేంద్రపురి", "చార్మినార్, చౌమహల్లా ప్యాలెస్, లాడ్ బజార్, కోఠి")),
-    "kn": ("ಹೈದರಾಬಾದ್ ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
-           "ನಕ್ಷೆ ಮತ್ತು ಕುಟುಂಬದ ಬಜೆಟ್ ಬಳಸಿ ಹೈದರಾಬಾದ್ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
-           ("ಗೋಲ್ಕೊಂಡ ಕೋಟೆ, ಬಿರ್ಲಾ ಮಂದಿರ, ಹುಸೇನ್ ಸಾಗರ್", "ಸಂಘಿ ದೇವಸ್ಥಾನ ಮತ್ತು ರಾಮೋಜಿ ಫಿಲ್ಮ್ ಸಿಟಿ",
-            "ಯಾದಾದ್ರಿ ಮತ್ತು ಸ್ವರ್ಣಗಿರಿ, ಬೇಕಿದ್ದರೆ ಸುರೇಂದ್ರಪುರಿ", "ಚಾರ್ಮಿನಾರ್, ಚೌಮಹಲ್ಲಾ ಅರಮನೆ, ಲಾಡ್ ಬಜಾರ್ ಮತ್ತು ಕೋಟಿ")),
+# Family trip planners, one page each: /journey/<city> (title, description, one line a day).
+TRIPS = {
+    "hyderabad": {
+        "en": ("Hyderabad in 4 days: family trip planner",
+               "Plan four days in Hyderabad with maps, a family budget and a checklist. Pick your stops and share your itinerary on WhatsApp.",
+               ("Golconda Fort, Birla Mandir and the Hussain Sagar lakefront",
+                "Sanghi Temple and Ramoji Film City",
+                "Yadadri and Swarnagiri temples, with an optional stop at Surendrapuri",
+                "Charminar, Chowmahalla Palace, Laad Bazaar and Koti")),
+        "te": ("హైదరాబాద్ నాలుగు రోజుల కుటుంబ యాత్ర",
+               "మ్యాప్‌లు, కుటుంబ బడ్జెట్‌తో హైదరాబాద్ యాత్ర ప్లాన్ చేయండి. ప్రదేశాలు ఎంచుకుని వాట్సాప్‌లో పంచుకోండి.",
+               ("గోల్కొండ కోట, బిర్లా మందిర్, హుస్సేన్ సాగర్", "సంఘీ ఆలయం, రామోజీ ఫిల్మ్ సిటీ",
+                "యాదాద్రి, స్వర్ణగిరి ఆలయాలు, కావాలంటే సురేంద్రపురి", "చార్మినార్, చౌమహల్లా ప్యాలెస్, లాడ్ బజార్, కోఠి")),
+        "kn": ("ಹೈದರಾಬಾದ್ ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
+               "ನಕ್ಷೆ ಮತ್ತು ಕುಟುಂಬದ ಬಜೆಟ್ ಬಳಸಿ ಹೈದರಾಬಾದ್ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
+               ("ಗೋಲ್ಕೊಂಡ ಕೋಟೆ, ಬಿರ್ಲಾ ಮಂದಿರ, ಹುಸೇನ್ ಸಾಗರ್", "ಸಂಘಿ ದೇವಸ್ಥಾನ ಮತ್ತು ರಾಮೋಜಿ ಫಿಲ್ಮ್ ಸಿಟಿ",
+                "ಯಾದಾದ್ರಿ ಮತ್ತು ಸ್ವರ್ಣಗಿರಿ, ಬೇಕಿದ್ದರೆ ಸುರೇಂದ್ರಪುರಿ", "ಚಾರ್ಮಿನಾರ್, ಚೌಮಹಲ್ಲಾ ಅರಮನೆ, ಲಾಡ್ ಬಜಾರ್ ಮತ್ತು ಕೋಟಿ")),
+    },
+    "visakhapatnam": {
+        "en": ("Visakhapatnam and Araku in 4 days: trip planner",
+               "Plan four days in Vizag with maps, a family budget and a checklist. Pick your stops and share your itinerary on WhatsApp.",
+               ("RK Beach, the submarine and aircraft museums and VUDA Park",
+                "Simhachalam temple, the zoo and Kailasagiri",
+                "Thotlakonda, the red sand hills, Bheemili and Rushikonda beach",
+                "Borra Caves and Araku Valley")),
+        "te": ("విశాఖపట్నం, అరకు నాలుగు రోజుల కుటుంబ యాత్ర",
+               "మ్యాప్‌లు, కుటుంబ బడ్జెట్‌తో విశాఖ యాత్ర ప్లాన్ చేయండి. ప్రదేశాలు ఎంచుకుని వాట్సాప్‌లో పంచుకోండి.",
+               ("ఆర్కే బీచ్, జలాంతర్గామి, విమాన మ్యూజియాలు, వుడా పార్క్", "సింహాచలం ఆలయం, జూ, కైలాసగిరి",
+                "తొట్లకొండ, ఎర్రమట్టి దిబ్బలు, భీమిలి, రుషికొండ బీచ్", "బొర్రా గుహలు, అరకు లోయ")),
+        "kn": ("ವಿಶಾಖಪಟ್ಟಣ, ಅರಕು ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ",
+               "ನಕ್ಷೆ ಮತ್ತು ಕುಟುಂಬದ ಬಜೆಟ್ ಬಳಸಿ ವಿಶಾಖಪಟ್ಟಣ ಪ್ರವಾಸ ಯೋಜಿಸಿ. ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ.",
+               ("ಆರ್‌ಕೆ ಬೀಚ್, ಜಲಾಂತರ್ಗಾಮಿ ಮತ್ತು ವಿಮಾನ ವಸ್ತುಸಂಗ್ರಹಾಲಯ, ವುಡಾ ಪಾರ್ಕ್", "ಸಿಂಹಾಚಲಂ ದೇವಸ್ಥಾನ, ಮೃಗಾಲಯ, ಕೈಲಾಸಗಿರಿ",
+                "ತೊಟ್ಲಕೊಂಡ, ಕೆಂಪು ಮರಳು ದಿಬ್ಬಗಳು, ಭೀಮಿಲಿ, ರುಷಿಕೊಂಡ ಬೀಚ್", "ಬೊರ್ರಾ ಗುಹೆಗಳು ಮತ್ತು ಅರಕು ಕಣಿವೆ")),
+    },
 }
 
 
@@ -490,8 +509,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
     if locations.here().second_lang != "kn":
         return None
     parts = [p for p in path.strip("/").split("/") if p]
-    if parts == ["journey", "hyderabad"]:
-        return HYD_TRIP["kn"][:2]
+    if len(parts) == 2 and parts[0] == "journey" and parts[1] in TRIPS:
+        return TRIPS[parts[1]]["kn"][:2]
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
     if len(parts) == 2 and parts[0] == "invite":
@@ -1030,14 +1049,15 @@ def build(path: str, db: Session, lang: str) -> Page:
     if not parts:
         _home(page, db, lang)
     elif head == "journey":
-        title, description, days = HYD_TRIP.get(lang, HYD_TRIP["en"])
         if not rest:
-            page.body = f"<p>{e(page.description)}</p><p>{_link('/journey/hyderabad', title, lang)}</p>"
-        elif parts[1] != "hyderabad":
+            page.body = f"<p>{e(page.description)}</p>" + "".join(
+                f"<p>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</p>" for city, trip in TRIPS.items())
+        elif rest > 1 or parts[1] not in TRIPS:
             return _not_found(lang)
         else:
+            title, description, days = TRIPS[parts[1]].get(lang, TRIPS[parts[1]]["en"])
             page.title, page.description = title, description
-            page.crumbs.append((title, "/journey/hyderabad"))
+            page.crumbs.append((title, "/journey/" + parts[1]))
             page.body = f"<p>{e(description)}</p><ol>" + "".join(f"<li>{e(day)}</li>" for day in days) + "</ol>"
             page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": title,
                                 "itemListElement": [{"@type": "ListItem", "position": i, "name": day}
