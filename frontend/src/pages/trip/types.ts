@@ -9,6 +9,7 @@ export type Stop = {
   icon: string;
   hours?: [number,number][]; // minutes after midnight, only from an official page
   weekend?: [number,number][]; // Saturday and Sunday, where they differ
+  sunday?: [number,number][]; // Sunday only, where it alone differs
   hoursFrom?: string;
   ticket?: {adult:number; child:number; onwards?:boolean}; // rupees, from the official page in source
   note?: Text; // from an official page about the place
@@ -28,7 +29,7 @@ export type Trip = {
   region: string; // added to a place's English name in map searches
   centre: [number,number]; // where trips out and back are counted from, as hotels differ
   art: ReactNode;
-  days: Day[]; // always four
+  days: Day[]; // three or four
   covers: (Photo & {stop:string})[]; // one a day, from Wikimedia Commons
   photos: Record<string,Photo>; // by the stop's English name
   sources: Text; // where hours and prices come from, and when they were read

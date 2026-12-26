@@ -1,5 +1,18 @@
 # Mana Ooru progress
 
+## M26, part 2: Bengaluru and Vijayawada trip planners · 26 December 2026
+
+Part 1 (Visakhapatnam, #379) is merged and was checked on the live site. This adds two trips on the same shared planner.
+
+- **`/journey/bengaluru`**, four days: Lalbagh, Tipu's palace and the science museum; Bannerghatta and ISKCON; Nandi Hills; Srirangapatna and Mysuru.
+- **`/journey/vijayawada`**, three days: Durga temple, Bhavani Island and the barrage; Undavalli and Amaravati; Kondapalli fort and toys. The planner, budget and WhatsApp picture now follow the number of days.
+- **Hours** from the places' own sites (Durga temple, ISKCON, science museum, Mysuru zoo, Mysore Palace), Incredible India and Karnataka Tourism, checked on 26 December 2026. The Mysore Palace and Karnataka Tourism pages could not be opened from here: their hours and prices were read through web search results, so check these two first.
+- **Tickets**: science museum ₹100, Bannerghatta zoo ₹120 / ₹60, Mysore Palace ₹100 / ₹50, Mysuru zoo ₹120 / ₹60. Karnataka Tourism gives ₹120 for the palace; its own page is used. No official price was found in Vijayawada, and the page says so.
+- **Sunday-only hours** (Tipu's palace) and faster, straighter driving beyond 90 km (Bengaluru to Mysuru) are new in the planner.
+- **Photos** for 33 places from Wikimedia Commons, with credits. Ragigudda, Ulsoor Lake, Commercial Street, Gavi Gangadhareshwara, Gandhi Hill and Bhavani Island show a symbol.
+- To check: Telugu and Kannada wording by a native reader.
+- Tests: `bengaluru-vijayawada-trips.spec.ts`, `test_seo.py`.
+
 ## M26, part 1: Visakhapatnam and Araku trip planner · 26 December 2026
 
 `/journey/visakhapatnam`, the same kind of page as Hyderabad's: Beach Road and museums, temple, zoo and hilltop, the Bheemili coast, Borra Caves and Araku.

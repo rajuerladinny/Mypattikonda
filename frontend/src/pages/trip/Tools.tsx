@@ -94,8 +94,12 @@ const fields:Text[] = [
   ["Room / night ₹","గది / రాత్రి ₹","ಕೊಠಡಿ / ರಾತ್ರಿ ₹"],["Food / person / day ₹","భోజనం / వ్యక్తి / రోజు ₹","ಊಟ / ವ್ಯಕ್ತಿ / ದಿನ ₹"],
   ["All transport ₹","మొత్తం ప్రయాణం ₹","ಒಟ್ಟು ಸಾರಿಗೆ ₹"],["Tickets & extras ₹","టికెట్లు, ఇతరాలు ₹","ಟಿಕೆಟ್ ಮತ್ತು ಇತರೆ ₹"]
 ];
-const initial = ["4","3","","","",""];
-export function Budget({t,km,note,tickets}:{t:Translate;km:number;note:Text;tickets:NonNullable<Stop["ticket"]>[]}) {
+// The planner's own words for the length of a trip.
+export const dayCount = (n:number):Text => n===3 ? ["three days","మూడు రోజులు","ಮೂರು ದಿನಗಳು"] : ["four days","నాలుగు రోజులు","ನಾಲ್ಕು ದಿನಗಳು"];
+
+export function Budget({t,days,km,note,tickets}:{t:Translate;days:number;km:number;note:Text;tickets:NonNullable<Stop["ticket"]>[]}) {
+  const initial = ["4",String(days-1),"","","",""];
+  const count = t(dayCount(days));
   const [values,setValues] = useState(initial);
   const [rate,setRate] = useState("");
   const [children,setChildren] = useState("");
@@ -103,13 +107,13 @@ export function Budget({t,km,note,tickets}:{t:Translate;km:number;note:Text;tick
   const ticketCost = tickets.reduce((sum,p)=>sum+p.adult*(Math.floor(Number(values[0]) || 0)-kids)+p.child*kids,0);
   const valid = values.every((v,i)=> (i>1 || v!=="") && Number.isInteger(+v) && +v>=(i===0?1:0) && +v<=(i<2?999:99999999));
   const [people,nights,room,food,transport,extras] = values.map(Number);
-  const total = nights*room + food*people*4 + transport + extras;
+  const total = nights*room + food*people*days + transport + extras;
   const money = (n:number)=>"₹"+Math.round(n).toLocaleString("en-IN");
   return <details className="hyd-cab hyd-budget">
     <summary>{t(["Family budget","కుటుంబ బడ్జెట్","ಕುಟುಂಬದ ಬಜೆಟ್"])} {valid && total>0 && " · "+money(total)}</summary>
-    <p>{t(["Four days. Enter total room nights (2 rooms × 3 nights = 6). Blank costs count as zero. These entries stay off shared links and clear on reload.",
-      "నాలుగు రోజులు. 2 గదులు × 3 రాత్రులు = 6. ఖాళీ ఖర్చులు సున్నా. లింకులో ఇవి ఉండవు. రీలోడ్ చేస్తే తొలగుతాయి.",
-      "ನಾಲ್ಕು ದಿನಗಳು. 2 ಕೊಠಡಿಗಳು × 3 ರಾತ್ರಿಗಳು = 6. ಖಾಲಿ ವೆಚ್ಚ ಶೂನ್ಯ. ಲಿಂಕ್‌ನಲ್ಲಿ ಹಂಚಲಾಗುವುದಿಲ್ಲ. ಮರುಲೋಡ್ ಮಾಡಿದರೆ ಅಳಿಯುತ್ತದೆ."])}</p>
+    <p>{t([`For ${count}. Enter total room nights (2 rooms × ${days-1} nights = ${2*days-2}). Blank costs count as zero. These entries stay off shared links and clear on reload.`,
+      `${count}. 2 గదులు × ${days-1} రాత్రులు = ${2*days-2}. ఖాళీ ఖర్చులు సున్నా. లింకులో ఇవి ఉండవు. రీలోడ్ చేస్తే తొలగుతాయి.`,
+      `${count}. 2 ಕೊಠಡಿಗಳು × ${days-1} ರಾತ್ರಿಗಳು = ${2*days-2}. ಖಾಲಿ ವೆಚ್ಚ ಶೂನ್ಯ. ಲಿಂಕ್‌ನಲ್ಲಿ ಹಂಚಲಾಗುವುದಿಲ್ಲ. ಮರುಲೋಡ್ ಮಾಡಿದರೆ ಅಳಿಯುತ್ತದೆ.`])}</p>
     <div>{fields.map((field,i)=><label key={i}>{t(field)}
       <input type="number" min={i===0?1:0} max={i<2?999:99999999} inputMode="numeric" placeholder="0" value={values[i]}
         onChange={e=>setValues(values.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
@@ -118,9 +122,9 @@ export function Budget({t,km,note,tickets}:{t:Translate;km:number;note:Text;tick
           const next=e.target.value; setRate(next);
           setValues(values.map((v,j)=>j===4?(Number(next)>0?String(Math.round(Number(next)*km)):""):v));
         }}/></label>
-      <small>{t([`Your plan has ≈ ${km} km over four days, from the city centre and back each day. Type your driver's rate to fill in transport. Tolls, parking and driver charges are extra.`,
-        `మీ ప్లాన్‌లో నాలుగు రోజులకు ≈ ${km} కి.మీ. (ప్రతి రోజూ నగర మధ్య నుంచి వెళ్లి రావడం కలిపి). డ్రైవర్ రేటు రాస్తే ప్రయాణ ఖర్చు వస్తుంది. టోల్, పార్కింగ్, డ్రైవర్ ఛార్జీలు అదనం.`,
-        `ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ ನಾಲ್ಕು ದಿನಕ್ಕೆ ≈ ${km} ಕಿಮೀ (ಪ್ರತಿದಿನ ನಗರದ ಮಧ್ಯಭಾಗದಿಂದ ಹೋಗಿ ಬರುವುದು ಸೇರಿ). ಚಾಲಕರ ದರ ಬರೆದರೆ ಸಾರಿಗೆ ವೆಚ್ಚ ಬರುತ್ತದೆ. ಟೋಲ್, ಪಾರ್ಕಿಂಗ್, ಚಾಲಕರ ಶುಲ್ಕ ಹೆಚ್ಚುವರಿ.`])}</small></div>
+      <small>{t([`Your plan has ≈ ${km} km over ${count}, from the city centre and back each day. Type your driver's rate to fill in transport. Tolls, parking and driver charges are extra.`,
+        `మీ ప్లాన్‌లో ${days} రోజులకు ≈ ${km} కి.మీ. (ప్రతి రోజూ నగర మధ్య నుంచి వెళ్లి రావడం కలిపి). డ్రైవర్ రేటు రాస్తే ప్రయాణ ఖర్చు వస్తుంది. టోల్, పార్కింగ్, డ్రైవర్ ఛార్జీలు అదనం.`,
+        `ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ ${days} ದಿನಕ್ಕೆ ≈ ${km} ಕಿಮೀ (ಪ್ರತಿದಿನ ನಗರದ ಮಧ್ಯಭಾಗದಿಂದ ಹೋಗಿ ಬರುವುದು ಸೇರಿ). ಚಾಲಕರ ದರ ಬರೆದರೆ ಸಾರಿಗೆ ವೆಚ್ಚ ಬರುತ್ತದೆ. ಟೋಲ್, ಪಾರ್ಕಿಂಗ್, ಚಾಲಕರ ಶುಲ್ಕ ಹೆಚ್ಚುವರಿ.`])}</small></div>
     {tickets.length>0 && <div className="hyd-rate"><label>{t(["Children among them","వారిలో పిల్లలు","ಅವರಲ್ಲಿ ಮಕ್ಕಳು"])}
         <input type="number" min="0" max={values[0] || 0} inputMode="numeric" placeholder="0" value={children} onChange={e=>setChildren(e.target.value)}/></label>
       <button type="button" className="hyd-fill" disabled={ticketCost<=0} onClick={()=>setValues(values.map((v,j)=>j===5?String(ticketCost):v))}>

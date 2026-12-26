@@ -48,7 +48,7 @@ export function TripPlanner({trip}:{trip:Trip}) {
   const t = (v:Text) => v[lang==="te"?1:lang==="kn"?2:0];
   const [params,setParams] = useSearchParams();
   const city = t(trip.name);
-  useTitle(city + " · " + t(["4-day trip","4 రోజుల యాత్ర","4 ದಿನಗಳ ಪ್ರವಾಸ"]));
+  useTitle(city + " · " + t([`${days.length}-day trip`,`${days.length} రోజుల యాత్ర`,`${days.length} ದಿನಗಳ ಪ್ರವಾಸ`]));
   const idx = Math.max(0,days.findIndex((_,i)=>String(i+1)===params.get("day")));
   const start = validDate(params.get("start") ?? "");
   const visits = useVisits(trip,start);
@@ -123,7 +123,7 @@ export function TripPlanner({trip}:{trip:Trip}) {
     <Link className="hyd-back" to="/journey">← {t(["Journey planner","ప్రయాణ ప్రణాళిక","ಪ್ರಯಾಣ ಯೋಜನೆ"])}</Link>
     <section className="hyd-hero">
       {trip.art}
-      <div><span>{t(["4 DAYS  /  CITY GUIDE","4 రోజులు  /  నగర గైడ్","4 ದಿನಗಳು  /  ನಗರ ಮಾರ್ಗದರ್ಶಿ"])}</span>
+      <div><span>{t([`${days.length} DAYS  /  CITY GUIDE`,`${days.length} రోజులు  /  నగర గైడ్`,`${days.length} ದಿನಗಳು  /  ನಗರ ಮಾರ್ಗದರ್ಶಿ`])}</span>
         <h1>{city}</h1>
         <div className="hyd-when">
           <label>{t(["Start date","ప్రారంభ తేదీ","ಆರಂಭದ ದಿನಾಂಕ"])}
@@ -205,7 +205,7 @@ export function TripPlanner({trip}:{trip:Trip}) {
         "ಪ್ರತಿ ನಿಲ್ದಾಣದ ಸಮಯ ನಮ್ಮ ಸಲಹೆ ಮಾತ್ರ: − ಮತ್ತು + ಬಳಸಿ ಬದಲಿಸಿ."])+" "+t(trip.sources)}</small>}
       {!editing && !isToday && visitPanel}
       {idx===trip.farDay && <CabCheck t={t}/>}
-      <Budget t={t} km={tripKm} note={trip.ticketNote} tickets={stops.filter(active).flatMap(s=>s.ticket ?? [])}/>
+      <Budget t={t} days={days.length} km={tripKm} note={trip.ticketNote} tickets={stops.filter(active).flatMap(s=>s.ticket ?? [])}/>
       <div className="hyd-foot"><ShareButton card="trip" text={message} path={"/journey/"+trip.slug+"?"+url.toString()}/>
         <button onClick={reset}>{t(["Reset stops","మళ్లీ మొదటిలా","ಮರುಹೊಂದಿಸಿ"])}</button></div>
       <PhotoCredits trip={trip} t={t}/>

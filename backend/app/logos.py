@@ -309,15 +309,20 @@ def _share(motif: str, colour: str, letter: str, name: str, tagline: str, font, 
 TRIP_CARDS = {  # emblem, colour, letter, then the city's name in each language
     "hyderabad": ("charminar", "#115950", "H", {"en": "Hyderabad", "te": "హైదరాబాద్", "kn": "ಹೈದರಾಬಾದ್"}),
     "visakhapatnam": ("lighthouse", "#0E5E9C", "V", {"en": "Visakhapatnam", "te": "విశాఖపట్నం", "kn": "ವಿಶಾಖಪಟ್ಟಣ"}),
+    "bengaluru": ("tree", "#2F7D4A", "B", {"en": "Bengaluru", "te": "బెంగళూరు", "kn": "ಬೆಂಗಳೂರು"}),
+    "vijayawada": ("barrage", "#1F6F78", "V", {"en": "Vijayawada", "te": "విజయవాడ", "kn": "ವಿಜಯವಾಡ"}),
 }
-TRIP_LINE = {"te": "నాలుగు రోజుల కుటుంబ యాత్ర, మ్యాప్‌లు, బడ్జెట్", "kn": "ನಾಲ್ಕು ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ, ನಕ್ಷೆ, ಬಜೆಟ್"}
+THREE_DAYS = {"vijayawada"}  # the others are four
+TRIP_LINE = {"te": "{} రోజుల కుటుంబ యాత్ర, మ్యాప్‌లు, బడ్జెట్", "kn": "{} ದಿನಗಳ ಕುಟುಂಬ ಪ್ರವಾಸ, ನಕ್ಷೆ, ಬಜೆಟ್", "en": "{} days with the family, maps and a trip budget"}
+TRIP_DAYS = {"te": ("నాలుగు", "మూడు"), "kn": ("ನಾಲ್ಕು", "ಮೂರು"), "en": ("Four", "Three")}
 
 
-@lru_cache(maxsize=6)
+@lru_cache(maxsize=12)
 def trip_card(city: str, lang: str) -> bytes:
     """One public image per trip and language, independent of the sender's private itinerary."""
     *args, names = TRIP_CARDS[city]
+    line = lambda code: TRIP_LINE[code].format(TRIP_DAYS[code][city in THREE_DAYS])  # noqa: E731
     if lang in LOCAL and features.check("raqm"):
         file, site, _ = LOCAL[lang]
-        return _share(*args, names[lang], TRIP_LINE[lang], lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
-    return share_png(*args, names["en"], "Four days with the family, maps and a trip budget")
+        return _share(*args, names[lang], line(lang), lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)
+    return share_png(*args, names["en"], line("en"))
