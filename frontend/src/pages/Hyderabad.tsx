@@ -7,7 +7,9 @@ import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { days, type Text } from "./hyderabadStops";
-import { DayPhoto, RouteTools, minutes, Budget } from "./HyderabadTools";
+import { DayPhoto, RouteTools, Budget } from "./HyderabadTools";
+import { FIRST, STEP, changeStay, clock, fromCentre, length, readStays, readTime, roadKm, schedule, typed } from "./hyderabadTime";
+import { StopPhoto, PhotoCredits } from "./HyderabadPhotos";
 import { VisitPanel, VisitButton, useVisits } from "./HyderabadVisits";
 import "./hyderabad.css";
 
@@ -55,6 +57,7 @@ function CabCheck({t}:{t:(v:Text)=>string}) {
 }
 
 const periods: Text[] = [["Morning","ఉదయం","ಬೆಳಿಗ್ಗೆ"],["Afternoon","మధ్యాహ్నం","ಮಧ್ಯಾಹ್ನ"],["Evening","సాయంత్రం","ಸಂಜೆ"],["Night","రాత్రి","ರಾತ್ರಿ"]];
+const rupees = (n:number) => n.toLocaleString("en-IN");
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value:string) {
   const date = new Date(value+"T00:00:00Z");
@@ -81,14 +84,28 @@ export default function Hyderabad() {
   const [plan,setPlan] = useState(savedPlan);
   useEffect(() => setPlan(savedPlan), [savedPlan]);
   const active = (s:typeof stops[number])=>plan[stops.indexOf(s)]==="1";
+  const first = readTime(params.get("at")) ?? FIRST;
+  const stays = readStays(params.get("stay"),stops);
+  const stayParam = params.get("stay") && Object.keys(stays).length ? Object.entries(stays).map(([i,m])=>i+"."+m).join("-") : "";
+  const stay = (s:typeof stops[number]) => stays[stops.indexOf(s)] ?? s.stay;
   const url = new URLSearchParams({trip:"hyderabad",day:String(idx+1),plan});
   if(start) url.set("start",start);
+  if(first!==FIRST) url.set("at",typed(first));
+  if(stayParam) url.set("stay",stayParam);
   const change = (key:string,value:string) => {
     if (key==="plan") setPlan(value || defaults);
     const next = new URLSearchParams(url);
     if(value) next.set(key,value); else next.delete(key);
     if(params.has("lang")) next.set("lang",lang);
     setParams(next,{replace:true,preventScrollReset:true});
+  };
+  const reset = () => {
+    setPlan(defaults);
+    const next = new URLSearchParams(url);
+    for(const key of ["plan","stay","at"]) next.delete(key);
+    if(params.has("lang")) next.set("lang",lang);
+    setParams(next,{replace:true,preventScrollReset:true});
+    setEditing(false);
   };
   const day = days[idx];
   const [swipe,setSwipe] = useState<[number,number]>();
@@ -101,6 +118,12 @@ export default function Hyderabad() {
   const selected = day.stops.filter(active);
   const closed = t(["Closed on Fridays","శుక్రవారం మూసివేత","ಶುಕ್ರವಾರ ಮುಚ್ಚಿರುತ್ತದೆ"]);
   const friday = (i:number) => date(i)?.getUTCDay()===5;
+  const isShut = (s:typeof stops[number],i:number) => !!s.fridayClosed && friday(i);
+  // A place that is shut that day takes no time; the rest of the day closes up around it.
+  const dayLegs = (i:number) => schedule(days[i].stops.filter(s=>active(s) && !isShut(s,i)),first,stay);
+  const legs = dayLegs(idx);
+  const tripKm = Math.round(days.reduce((sum,_,i)=>{const d=dayLegs(i); return sum+(d.length?fromCentre(d).km:0);},0));
+  const isToday = !!start && date(idx)?.toISOString().slice(0,10)===new Date(Date.now()+330*60000).toISOString().slice(0,10); // India's date
   // A public post always starts with the default guide, never the active family's choices.
   const caption = [
     t(["Four days in Hyderabad","హైదరాబాద్‌లో నాలుగు రోజులు","ಹೈದರಾಬಾದ್‌ನಲ್ಲಿ ನಾಲ್ಕು ದಿನಗಳು"]),
@@ -110,8 +133,13 @@ export default function Hyderabad() {
   ].join("\n");
   const message = ["*"+city+"*",...days.map((d,i)=>[
     "*"+label(i)+" "+stamp(i)+" · "+t(d.title)+"*",
-    ...d.stops.filter(active).map(s=>"• "+t(periods[s.period])+" · "+t(s.name)+(s.fridayClosed && friday(i)?" — "+closed:""))
+    ...d.stops.filter(active).map(s=>{
+      const leg = dayLegs(i).find(l=>l.stop===s);
+      return "• "+(leg?clock(leg.from)+" · ":"")+t(s.name)+(leg?"":" — "+closed);
+    })
   ].join("\n"))].join("\n\n");
+  const visitPanel = <VisitPanel key={idx+":"+start+":"+plan} friday={friday(idx)} stops={selected} visits={visits} t={t}/>;
+  const link = (place:typeof stops[number])=>encodeURIComponent(place.query ?? place.name[0]+", Hyderabad, Telangana");
 
   return <div className="wrap hyd">
     <Link className="hyd-back" to="/journey">← {t(["Journey planner","ప్రయాణ ప్రణాళిక","ಪ್ರಯಾಣ ಯೋಜನೆ"])}</Link>
@@ -119,8 +147,12 @@ export default function Hyderabad() {
       <Skyline/>
       <div><span>{t(["4 DAYS  /  CITY GUIDE","4 రోజులు  /  నగర గైడ్","4 ದಿನಗಳು  /  ನಗರ ಮಾರ್ಗದರ್ಶಿ"])}</span>
         <h1>{city}</h1>
-        <label>{t(["Start date","ప్రారంభ తేదీ","ಆರಂಭದ ದಿನಾಂಕ"])}
-          <input type="date" value={start} onChange={e=>change("start",validDate(e.target.value))}/></label>
+        <div className="hyd-when">
+          <label>{t(["Start date","ప్రారంభ తేదీ","ಆರಂಭದ ದಿನಾಂಕ"])}
+            <input type="date" value={start} onChange={e=>change("start",validDate(e.target.value))}/></label>
+          <label>{t(["At the first stop by","మొదటి స్టాప్‌కు","ಮೊದಲ ನಿಲ್ದಾಣಕ್ಕೆ"])}
+            <input type="time" step={900} value={typed(first)} onChange={e=>{const at=readTime(e.target.value); if(at!==null) change("at",at===FIRST?"":typed(at));}}/></label>
+        </div>
       </div>
     </section>
     <nav className="hyd-days" aria-label={city}>
@@ -136,36 +168,69 @@ export default function Hyderabad() {
         if (Math.abs(dx)>70 && Math.abs(dx)>2*Math.abs(dy)) chooseDay(idx+(dx<0?1:-1));
         setSwipe(undefined);
       }}>
-      <DayPhoto index={idx} title={t(day.stops[idx===1?1:0].name)} t={t}/>
-      <div className="hyd-top"><h2>{t(day.title)}</h2>
-        <button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Edit stops","మార్చండి","ಬದಲಿಸಿ"])}</button></div>
+      <DayPhoto index={idx} title={t(day.stops[idx===1?1:0].name)} heading={t(day.title)}
+        eyebrow={label(idx)+(start?" · "+stamp(idx):"")} t={t}/>
       <p>{t(day.tip)}</p>
-      {!editing && <RouteTools stops={selected} t={t}/>}
-      {!editing && <VisitPanel key={idx+":"+start+":"+plan} friday={friday(idx)} stops={selected} visits={visits} t={t}/>}
-      {idx===2 && <CabCheck t={t}/>}
-      <ol className="hyd-list">
-        {(editing?day.stops:selected).map((s,n)=>{
-          const index=stops.indexOf(s);
-          const query = (place:typeof s)=>encodeURIComponent(place.query ?? place.name[0]+", Hyderabad, Telangana");
-          const prev = !editing && n>0 ? selected[n-1] : null;
-          const map = prev ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+query(prev)+"&destination="+query(s)
-            : "https://www.google.com/maps/search/?api=1&query="+query(s);
-          return <li key={index}>
-            {editing?<input type="checkbox" aria-label={t(s.name)} checked={active(s)} disabled={active(s)&&selected.length===1}
-              onChange={()=>change("plan",plan.slice(0,index)+(active(s)?"0":"1")+plan.slice(index+1))}/>:<b>{n+1}</b>}
-            <div><small>{t(periods[s.period])}</small><strong>{t(s.name)}</strong>
-              {prev && <span className="hyd-time">≈ {minutes(prev,s)} {t(["min from previous stop","నిమి మునుపటి స్టాప్ నుంచి","ನಿಮಿಷ ಹಿಂದಿನ ನಿಲ್ದಾಣದಿಂದ"])}</span>}
-              {s.fridayClosed && friday(idx) && <em>{closed}</em>}
-              {s.source && <a href={s.source} target="_blank" rel="noreferrer">{t(["Visitor info","సందర్శన వివరాలు","ಭೇಟಿ ಮಾಹಿತಿ"])} ↗</a>}
-              {!editing && <VisitButton stop={s} visits={visits} t={t}/>}
+      {!editing && isToday && visitPanel}
+      {!editing && legs.length>0 && <RouteTools legs={legs} t={t}/>}
+      <div className="hyd-top"><h3>{editing?t(["Pick your stops","స్టాప్‌లు ఎంచుకోండి","ನಿಲ್ದಾಣ ಆರಿಸಿ"]):t(["Your day","మీ రోజు","ನಿಮ್ಮ ದಿನ"])}</h3>
+        <button aria-pressed={editing} onClick={()=>setEditing(!editing)}>{editing?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Edit stops","మార్చండి","ಬದಲಿಸಿ"])}</button></div>
+      {editing ? <ol className="hyd-list hyd-pick">{day.stops.map(s=>{
+        const index=stops.indexOf(s);
+        return <li key={index}><label>
+          <input type="checkbox" aria-label={t(s.name)} checked={active(s)} disabled={active(s)&&selected.length===1}
+            onChange={()=>change("plan",plan.slice(0,index)+(active(s)?"0":"1")+plan.slice(index+1))}/>
+          <StopPhoto stop={s} small/>
+          <span><small>{t(periods[s.period])}</small><strong>{t(s.name)}</strong></span></label></li>;
+      })}</ol> : <ol className="hyd-list">{selected.map((s,n)=>{
+        const leg = legs.find(l=>l.stop===s);
+        const index = stops.indexOf(s);
+        const prev = leg ? legs[legs.indexOf(leg)-1]?.stop : undefined;
+        const map = prev ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+link(prev)+"&destination="+link(s)
+          : "https://www.google.com/maps/search/?api=1&query="+link(s);
+        return <li key={index}>
+          {leg && leg.drive>0 && <span className="hyd-time">🚗 ≈ {leg.drive} {t(["min from previous stop","నిమి మునుపటి స్టాప్ నుంచి","ನಿಮಿಷ ಹಿಂದಿನ ನಿಲ್ದಾಣದಿಂದ"])}
+            {prev && roadKm(prev,s)>=1 && <> · {Math.round(roadKm(prev,s))} {t(["km","కి.మీ","ಕಿಮೀ"])}</>}</span>}
+          {leg && leg.free>=30 && <button className="hyd-free" onClick={()=>setEditing(true)}>
+            ☕ {t([`${length(leg.free,t)} free for a meal or rest`,`${length(leg.free,t)} ఖాళీ: భోజనం లేదా విశ్రాంతి`,`${length(leg.free,t)} ಬಿಡುವು: ಊಟ ಅಥವಾ ವಿಶ್ರಾಂತಿ`])}
+            {day.stops.some(o=>!active(o)) && <b>{t(["Add a stop","స్టాప్ కలపండి","ನಿಲ್ದಾಣ ಸೇರಿಸಿ"])}</b>}</button>}
+          <article className="hyd-card" data-done={visits.has(s)}>
+            <StopPhoto stop={s}/>
+            <div className="hyd-info">
+              <small>{leg ? clock(leg.from)+" – "+clock(leg.to) : t(periods[s.period])}</small>
+              <strong>{n+1}. {t(s.name)}</strong>
+              {!leg && <em>{closed}</em>}
+              {s.note && <p>{t(s.note)}</p>}
             </div>
-            <a href={map} target="_blank" rel="noreferrer" aria-label={t(s.name)+" · Maps"}>{t(["Map","మ్యాప్","ನಕ್ಷೆ"])} ↗</a>
-          </li>;
-        })}
-      </ol>
-      <Budget t={t}/>
+            {s.hours && <div className="hyd-open" data-late={leg?.late}>
+              <a href={s.hoursFrom} target="_blank" rel="noreferrer">{leg?.late ? "⚠ " : "🕘 "}{t(["Open","తెరిచే వేళలు","ತೆರೆದಿರುವ ಸಮಯ"])} {s.hours.map(h=>clock(h[0])+" – "+clock(h[1])).join(", ")} ↗</a>
+              {leg?.late && <b>{t(["Your visit runs past this. Come earlier or stay less.","మీ సందర్శన ఈ సమయం దాటుతోంది. ముందుగా రండి లేదా తక్కువసేపు ఉండండి.","ನಿಮ್ಮ ಭೇಟಿ ಈ ಸಮಯ ಮೀರುತ್ತದೆ. ಬೇಗ ಬನ್ನಿ ಅಥವಾ ಕಡಿಮೆ ಸಮಯ ಇರಿ."])}</b>}
+            </div>}
+            {s.source && <a className="hyd-info-link" href={s.source} target="_blank" rel="noreferrer">🎟️ {s.ticket
+              ? t([`Adult ₹${rupees(s.ticket.adult)} · child ₹${rupees(s.ticket.child)}`,`పెద్దలు ₹${rupees(s.ticket.adult)} · పిల్లలు ₹${rupees(s.ticket.child)}`,`ವಯಸ್ಕರು ₹${rupees(s.ticket.adult)} · ಮಕ್ಕಳು ₹${rupees(s.ticket.child)}`])
+                +(s.ticket.onwards?" "+t(["onwards","నుంచి","ರಿಂದ"]):"")
+              : t(["Visitor info","సందర్శన వివరాలు","ಭೇಟಿ ಮಾಹಿತಿ"])} ↗</a>}
+            <div className="hyd-acts">
+              {leg && <div className="hyd-stay" role="group" aria-label={t(["Time here","ఇక్కడ సమయం","ಇಲ್ಲಿನ ಸಮಯ"])+" · "+t(s.name)}>
+                <button aria-label={t(["Less time","తక్కువ సమయం","ಕಡಿಮೆ ಸಮಯ"])+" · "+t(s.name)} disabled={leg.stay<=STEP} onClick={()=>change("stay",changeStay(stays,index,stops,-STEP))}>−</button>
+                <span aria-live="polite">{length(leg.stay,t)}</span>
+                <button aria-label={t(["More time","ఎక్కువ సమయం","ಹೆಚ್ಚು ಸಮಯ"])+" · "+t(s.name)} disabled={leg.stay>=600} onClick={()=>change("stay",changeStay(stays,index,stops,STEP))}>+</button>
+              </div>}
+              <VisitButton stop={s} visits={visits} t={t}/>
+              <a href={map} target="_blank" rel="noreferrer" title={t(["Map","మ్యాప్","ನಕ್ಷೆ"])} aria-label={t(s.name)+" · Maps"}>📍</a>
+            </div>
+          </article>
+        </li>;
+      })}</ol>}
+      {!editing && <small className="hyd-note">{t(["Time at each stop is our suggestion: use − and + to change it. Opening hours are from the Hyderabad district website and ticket prices from each place's own site, read on 26 December 2026. Check before you go.",
+        "ప్రతి స్టాప్‌లో సమయం మా సూచన మాత్రమే: − మరియు + తో మార్చండి. తెరిచే వేళలు హైదరాబాద్ జిల్లా వెబ్‌సైట్ నుంచి, టికెట్ ధరలు ఆయా ప్రదేశాల సొంత సైట్ల నుంచి, 26 డిసెంబర్ 2026న చూశాం. వెళ్లే ముందు నిర్ధారించుకోండి.",
+        "ಪ್ರತಿ ನಿಲ್ದಾಣದ ಸಮಯ ನಮ್ಮ ಸಲಹೆ ಮಾತ್ರ: − ಮತ್ತು + ಬಳಸಿ ಬದಲಿಸಿ. ತೆರೆದಿರುವ ಸಮಯ ಹೈದರಾಬಾದ್ ಜಿಲ್ಲಾ ವೆಬ್‌ಸೈಟ್‌ನಿಂದ, ಟಿಕೆಟ್ ದರ ಆಯಾ ಸ್ಥಳದ ಸ್ವಂತ ಸೈಟ್‌ನಿಂದ, 26 ಡಿಸೆಂಬರ್ 2026ರಂದು ನೋಡಿದ್ದು. ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ."])}</small>}
+      {!editing && !isToday && visitPanel}
+      {idx===2 && <CabCheck t={t}/>}
+      <Budget t={t} km={tripKm} tickets={stops.filter(active).flatMap(s=>s.ticket ?? [])}/>
       <div className="hyd-foot"><ShareButton card="trip" text={message} path={"/journey/hyderabad?"+url.toString()}/>
-        <button onClick={()=>{change("plan","");setEditing(false);}}>{t(["Reset stops","మళ్లీ మొదటిలా","ಮರುಹೊಂದಿಸಿ"])}</button></div>
+        <button onClick={reset}>{t(["Reset stops","మళ్లీ మొదటిలా","ಮರುಹೊಂದಿಸಿ"])}</button></div>
+      <PhotoCredits t={t}/>
       <PublicPost caption={caption} card="trip" image={`/api/brand/${ooruSlug()}/share.png?card=hyderabad&lang=${lang}`}/>
     </section>
   </div>;
