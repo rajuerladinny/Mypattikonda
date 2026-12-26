@@ -59,6 +59,7 @@
 .hyd-sum small { display:block; font-size:.73rem; opacity:.85 }
 .hyd-sum b { font-size:.95rem }
 .hyd-sum div:first-child b { font-size:1.22rem }
+.hyd-board .hyd-centre { font-size:.86rem; margin:0 0 12px; line-height:1.5 }
 .hyd-bar { display:flex; height:34px; gap:2px; border-radius:11px; overflow:hidden; background:var(--hyd-faint) }
 .hyd-bar>* { flex-basis:0; min-width:4px }
 .hyd-bar span { min-width:26px; display:grid; place-items:center; background:#1a7a6b; font-size:.95rem }

@@ -91,7 +91,7 @@ test("Hyderabad map, driving legs and private family costs",async({page})=>{
   await budget.getByRole("button",{name:"Fill tickets"}).click();
   await expect(budget.getByLabel("Tickets & extras")).toHaveValue("5000"); // 2 × (1350 + 150) + 2 × (950 + 50)
   await budget.getByLabel("Cab rate").fill("20");
-  await expect(budget.getByLabel("All transport")).not.toHaveValue("4321");
+  expect(Number(await budget.getByLabel("All transport").inputValue())).toBeGreaterThan(4000); // Yadadri and back alone is over 100 km
   await expect(trip.locator('a[href^="https://wa.me/"]')).not.toHaveAttribute("href",/5000/);
   await budget.getByRole("button",{name:"Reset budget"}).click();
   await expect(budget.locator("strong")).toHaveText("₹0");
@@ -256,6 +256,7 @@ test("each stop has a clock time, and changed times travel in the shared link",a
   await expect(cards.nth(0)).toContainText("9:00 am – 11:30 am");
   await expect(cards.nth(1)).toContainText("4:00 pm – 5:00 pm"); // Birla Mandir is an evening stop, and shuts from noon to 3
   await expect(page.locator(".hyd-free").first()).toContainText("4 h free");
+  await expect(page.locator(".hyd-centre")).toContainText(/leave by about 8:\d\d am/);
   await page.getByRole("button",{name:"More time · Golconda Fort"}).click();
   await expect(cards.nth(0)).toContainText("9:00 am – 11:45 am");
   await page.locator("input[type=time]").fill("15:00");

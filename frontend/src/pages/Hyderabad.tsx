@@ -8,7 +8,7 @@ import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { days, type Text } from "./hyderabadStops";
 import { DayPhoto, RouteTools, Budget } from "./HyderabadTools";
-import { FIRST, STEP, changeStay, clock, length, readStays, readTime, roadKm, schedule, typed } from "./hyderabadTime";
+import { FIRST, STEP, changeStay, clock, fromCentre, length, readStays, readTime, roadKm, schedule, typed } from "./hyderabadTime";
 import { StopPhoto, PhotoCredits } from "./HyderabadPhotos";
 import { VisitPanel, VisitButton, useVisits } from "./HyderabadVisits";
 import "./hyderabad.css";
@@ -122,7 +122,7 @@ export default function Hyderabad() {
   // A place that is shut that day takes no time; the rest of the day closes up around it.
   const dayLegs = (i:number) => schedule(days[i].stops.filter(s=>active(s) && !isShut(s,i)),first,stay);
   const legs = dayLegs(idx);
-  const tripKm = Math.round(days.reduce((sum,_,i)=>sum+dayLegs(i).reduce((km,l)=>km+l.km,0),0));
+  const tripKm = Math.round(days.reduce((sum,_,i)=>{const d=dayLegs(i); return sum+(d.length?fromCentre(d).km:0);},0));
   const isToday = !!start && date(idx)?.toISOString().slice(0,10)===new Date(Date.now()+330*60000).toISOString().slice(0,10); // India's date
   // A public post always starts with the default guide, never the active family's choices.
   const caption = [

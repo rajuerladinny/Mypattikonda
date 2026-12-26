@@ -21,6 +21,14 @@ export const minutes = (a:Stop,b:Stop) => drivingMinutes(roadKm(a,b)/1.35);
 
 export type Leg = { stop:Stop; drive:number; km:number; free:number; from:number; to:number; stay:number; late:boolean };
 
+// Hotels differ, so trips out and back are counted from the middle of the city, near Abids.
+const CENTRE = {point:[17.39,78.475]} as Stop;
+export function fromCentre(legs:Leg[]) {
+  const first = legs[0], last = legs[legs.length-1];
+  return {leave:first.from-minutes(CENTRE,first.stop),back:last.to+minutes(last.stop,CENTRE),
+    km:roadKm(CENTRE,first.stop)+legs.reduce((sum,l)=>sum+l.km,0)+roadKm(last.stop,CENTRE)};
+}
+
 export function schedule(stops:Stop[],first:number,stay:(s:Stop)=>number):Leg[] {
   const legs:Leg[] = [];
   for(const stop of stops) {

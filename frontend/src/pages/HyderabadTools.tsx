@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { clock, length, type Leg } from "./hyderabadTime";
+import { clock, fromCentre, length, type Leg } from "./hyderabadTime";
 import type { Stop, Text } from "./hyderabadStops";
 
 import fort from "./hyderabad/day-1.webp";
@@ -81,18 +81,22 @@ function MapPanel({stops,t}:{stops:Stop[];t:Translate}) {
 export function RouteTools({legs,t}:{legs:Leg[];t:Translate}) {
   const [open,setOpen] = useState(false);
   const drive = legs.reduce((sum,l)=>sum+l.drive,0), km = Math.round(legs.reduce((sum,l)=>sum+l.km,0));
+  const city = fromCentre(legs);
   const from = legs[0].from, to = legs[legs.length-1].to;
   return <>
     <div className="hyd-sum">
       <div><small>{t(["The day","రోజు","ದಿನ"])}</small><b>{clock(from)} – {clock(to)}</b></div>
       <div><small>{t(["At the stops","స్టాప్‌లలో","ನಿಲ್ದಾಣಗಳಲ್ಲಿ"])}</small><b>{length(legs.reduce((sum,l)=>sum+l.stay,0),t)}</b></div>
-      <div><small>{t(["Driving","డ్రైవింగ్","ಚಾಲನೆ"])}</small><b>{drive ? <>≈ {length(drive,t)} · {Math.max(1,km)} {t(["km","కి.మీ","ಕಿಮೀ"])}</> : "–"}</b></div>
+      <div><small>{t(["Between stops","స్టాప్‌ల మధ్య","ನಿಲ್ದಾಣಗಳ ನಡುವೆ"])}</small><b>{drive ? <>≈ {length(drive,t)} · {Math.max(1,km)} {t(["km","కి.మీ","ಕಿಮೀ"])}</> : "–"}</b></div>
     </div>
+    <p className="hyd-centre">🏨 {t([`From the city centre: leave by about ${clock(city.leave)}, back by about ${clock(city.back)}. ≈ ${Math.round(city.km)} km for the day.`,
+      `నగర మధ్య నుంచి: సుమారు ${clock(city.leave)}కు బయలుదేరండి, సుమారు ${clock(city.back)}కు తిరిగి వస్తారు. రోజుకు ≈ ${Math.round(city.km)} కి.మీ.`,
+      `ನಗರದ ಮಧ್ಯಭಾಗದಿಂದ: ಸುಮಾರು ${clock(city.leave)}ಕ್ಕೆ ಹೊರಡಿ, ಸುಮಾರು ${clock(city.back)}ಕ್ಕೆ ವಾಪಸ್. ದಿನಕ್ಕೆ ≈ ${Math.round(city.km)} ಕಿಮೀ.`])}</p>
     <div className="hyd-bar" aria-hidden="true">{legs.map((l,i)=><Fragment key={i}>
       {l.drive>0 && <i style={{flexGrow:l.drive}}/>}{l.free>0 && <i data-free="" style={{flexGrow:l.free}}/>}
       <span style={{flexGrow:l.stay}}>{l.stop.icon}</span></Fragment>)}</div>
     <div className="hyd-route">
-      <small className="hyd-note">{t(["Rough driving time between stops only. Traffic and parking vary.","స్టాప్‌ల మధ్య అంచనా సమయం మాత్రమే. ట్రాఫిక్, పార్కింగ్ మారవచ్చు.","ನಿಲ್ದಾಣಗಳ ನಡುವಿನ ಅಂದಾಜು ಸಮಯ ಮಾತ್ರ. ಸಂಚಾರ ಮತ್ತು ಪಾರ್ಕಿಂಗ್ ಬದಲಾಗಬಹುದು."])}</small>
+      <small className="hyd-note">{t(["Driving times are rough. Traffic and parking vary.","డ్రైవింగ్ సమయాలు అంచనా మాత్రమే. ట్రాఫిక్, పార్కింగ్ మారవచ్చు.","ಚಾಲನೆಯ ಸಮಯ ಅಂದಾಜು ಮಾತ್ರ. ಸಂಚಾರ ಮತ್ತು ಪಾರ್ಕಿಂಗ್ ಬದಲಾಗಬಹುದು."])}</small>
       <button aria-expanded={open} onClick={()=>setOpen(!open)}>{open?t(["Hide map","దాచు","ಮರೆಮಾಡಿ"]):t(["Route map","మార్గం","ಮಾರ್ಗ"])}</button>
     </div>
     {open && <MapPanel stops={legs.map(l=>l.stop)} t={t}/>}
@@ -128,9 +132,9 @@ export function Budget({t,km,tickets}:{t:Translate;km:number;tickets:NonNullable
           const next=e.target.value; setRate(next);
           setValues(values.map((v,j)=>j===4?(Number(next)>0?String(Math.round(Number(next)*km)):""):v));
         }}/></label>
-      <small>{t([`Your plan has ≈ ${km} km between stops over four days. Type your driver's rate to fill in transport, then add trips from your hotel.`,
-        `మీ ప్లాన్‌లో నాలుగు రోజుల్లో స్టాప్‌ల మధ్య ≈ ${km} కి.మీ. డ్రైవర్ రేటు రాస్తే ప్రయాణ ఖర్చు వస్తుంది. హోటల్ నుంచి వెళ్లే దూరం కూడా కలపండి.`,
-        `ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ ನಾಲ್ಕು ದಿನ ನಿಲ್ದಾಣಗಳ ನಡುವೆ ≈ ${km} ಕಿಮೀ. ಚಾಲಕರ ದರ ಬರೆದರೆ ಸಾರಿಗೆ ವೆಚ್ಚ ಬರುತ್ತದೆ. ಹೋಟೆಲ್‌ನಿಂದ ಹೋಗುವ ದೂರವನ್ನೂ ಸೇರಿಸಿ.`])}</small></div>
+      <small>{t([`Your plan has ≈ ${km} km over four days, from the city centre and back each day. Type your driver's rate to fill in transport. Tolls, parking and driver charges are extra.`,
+        `మీ ప్లాన్‌లో నాలుగు రోజులకు ≈ ${km} కి.మీ. (ప్రతి రోజూ నగర మధ్య నుంచి వెళ్లి రావడం కలిపి). డ్రైవర్ రేటు రాస్తే ప్రయాణ ఖర్చు వస్తుంది. టోల్, పార్కింగ్, డ్రైవర్ ఛార్జీలు అదనం.`,
+        `ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ ನಾಲ್ಕು ದಿನಕ್ಕೆ ≈ ${km} ಕಿಮೀ (ಪ್ರತಿದಿನ ನಗರದ ಮಧ್ಯಭಾಗದಿಂದ ಹೋಗಿ ಬರುವುದು ಸೇರಿ). ಚಾಲಕರ ದರ ಬರೆದರೆ ಸಾರಿಗೆ ವೆಚ್ಚ ಬರುತ್ತದೆ. ಟೋಲ್, ಪಾರ್ಕಿಂಗ್, ಚಾಲಕರ ಶುಲ್ಕ ಹೆಚ್ಚುವರಿ.`])}</small></div>
     {tickets.length>0 && <div className="hyd-rate"><label>{t(["Children among them","వారిలో పిల్లలు","ಅವರಲ್ಲಿ ಮಕ್ಕಳು"])}
         <input type="number" min="0" max={values[0] || 0} inputMode="numeric" placeholder="0" value={children} onChange={e=>setChildren(e.target.value)}/></label>
       <button type="button" className="hyd-fill" disabled={ticketCost<=0} onClick={()=>setValues(values.map((v,j)=>j===5?String(ticketCost):v))}>

@@ -4,9 +4,9 @@
 
 The owner asked for a more useful and more attractive `/journey/hyderabad`.
 
-- **A real day plan.** Each stop shows when you arrive and leave, from the time you choose for the first stop. The time at each stop is our own suggestion (only Chowmahalla's two hours is the palace's advice); − and + change it by 15 minutes. Driving, distance and free time are shown too. Start time and changed stays travel in the shared link and the WhatsApp message (`hyderabadTime.ts`).
+- **A real day plan.** Each stop shows when you arrive and leave, from the time you choose for the first stop. The time at each stop is our own suggestion (only Chowmahalla's two hours is the palace's advice); − and + change it by 15 minutes. Driving, distance and free time are shown too, with a rough time to leave the city centre and get back. Start time and changed stays travel in the shared link and the WhatsApp message (`hyderabadTime.ts`).
 - **Opening hours** for five places from hyderabad.telangana.gov.in, with a warning when a visit runs past them. A place shut on Friday takes no time that day. The site gives no hours for the other stops, so none are shown.
-- **Tickets** from the places' own sites: Ramoji Film City from ₹1,350 / ₹950, Chowmahalla Palace ₹150 / ₹50. The budget can fill them in, and fills in transport from the driver's rate per km. ASI's site did not open here (certificate error), and travel sites disagree about Golconda and Charminar, so those prices are left out.
+- **Tickets** from the places' own sites: Ramoji Film City from ₹1,350 / ₹950, Chowmahalla Palace ₹150 / ₹50. The budget can fill them in, and fills in transport from the driver's rate per km, counting each day's trip out from the city centre and back. ASI's site did not open here (certificate error), and travel sites disagree about Golconda and Charminar, so those prices are left out.
 - **Photos** for 18 stops from Wikimedia Commons, with credits on the page. No photo in low data mode, and none where only a wrong or branded one was found.
 - Read again before the summer: hours and prices were read on 26 December 2026. Telugu and Kannada wording needs a native reader.
 - Tests: `hyderabad-trip.spec.ts`.
