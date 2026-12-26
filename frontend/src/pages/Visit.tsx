@@ -99,7 +99,7 @@ export function Visit() {
       <p style={{ fontSize: "1.0625rem", maxWidth: 760 }}>{town.slug === "hyderabad"
         ? <Link to="/journey/hyderabad">{pick("Plan four days in Hyderabad →", "హైదరాబాద్‌లో నాలుగు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
         : town.slug === "visakhapatnam"
-          ? pick("Explore the coast, parks and museums of Visakhapatnam.", "విశాఖపట్నంలోని సముద్ర తీరం, పార్కులు, మ్యూజియాలు చూడండి.")
+          ? <Link to="/journey/visakhapatnam">{pick("Plan four days in Visakhapatnam and Araku →", "విశాఖపట్నం, అరకులో నాలుగు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
           : t("visit.intro")}</p>
       {places.data?.items.length && ["hyderabad", "visakhapatnam", "vijayawada"].includes(town.slug)
         ? <CityDayPlan key={town.slug} places={places.data.items} /> : null}

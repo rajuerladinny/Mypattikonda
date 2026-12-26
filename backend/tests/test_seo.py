@@ -489,3 +489,24 @@ def test_hyderabad_trip_public_card_and_search_copy(client, site):
     image = client.get(card.removeprefix("https://pattikonda.example"))
     assert image.status_code == 200
     assert Image.open(io.BytesIO(image.content)).size == (1200, 630)
+
+
+def test_every_family_trip_has_its_own_page_card_and_languages(client, site):
+    from app import logos, seo
+
+    assert set(logos.TRIP_CARDS) == set(seo.TRIPS)
+    listed, planner = whole_sitemap(client), client.get("/journey").text
+    cards = set()
+    for city, trip in seo.TRIPS.items():
+        path = "/journey/" + city
+        assert path in listed and path in planner
+        for lang in ("en", "te"):
+            r = client.get(f"{path}?lang={lang}")
+            title, _, days = trip[lang]
+            assert r.status_code == 200 and html.escape(title) in r.text and len(days) == 4
+            assert all(html.escape(day) in r.text for day in days)
+        assert len(trip["kn"][2]) == 4
+        cards.add(client.get(f"/api/brand/pattikonda/share.png?card={city}").content)
+        assert client.get(f"/journey?trip={city}", follow_redirects=False).headers["location"].startswith(path + "?")
+    assert len(cards) == len(seo.TRIPS)
+    assert client.get("/journey/visakhapatnam/more").status_code == 404

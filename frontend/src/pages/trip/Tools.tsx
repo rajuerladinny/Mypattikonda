@@ -1,29 +1,15 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { clock, fromCentre, length, type Leg } from "./hyderabadTime";
-import type { Stop, Text } from "./hyderabadStops";
-
-import fort from "./hyderabad/day-1.webp";
-import cinema from "./hyderabad/day-2.webp";
-import temple from "./hyderabad/day-3.webp";
-import markets from "./hyderabad/day-4.webp";
-
-const covers = [fort,cinema,temple,markets];
+import { clock, fromCentre, length, type Leg } from "./time";
+import type { Stop, Text, Trip } from "./types";
 
 type Translate = (v:Text)=>string;
-const photos = [
-  ["Golconda_Fort_Hyderabad.jpg", "Adityarajdatla", "3.0"],
-  ["Ramoji_Film_City.jpg", "Shillika", "3.0"],
-  ["Yadagirigutta_temple_main_Gopuram.jpg", "Adityamadhav83/Wikimedia Commons", "4.0"],
-  ["Charminar,_Hyderabad,_Telangana,_India.jpg", "Craftofolio.media", "4.0"],
-];
-
-export function DayPhoto({index,title,heading,eyebrow,t}:{index:number;title:string;heading:string;eyebrow:string;t:Translate}) {
-  const [file,author,version] = photos[index];
+export function DayPhoto({cover,title,heading,eyebrow,t}:{cover:Trip["covers"][number];title:string;heading:string;eyebrow:string;t:Translate}) {
+  const {file,by,licence,url} = cover;
   return <figure className="hyd-photo">
-    <img src={covers[index]} alt={title}/>
+    <img src={cover.src} alt={title}/>
     <figcaption><small className="hyd-eyebrow">{eyebrow}</small><h2>{heading}</h2>
-      <small>{title}{" · "}<a target="_blank" rel="noreferrer" href={"https://commons.wikimedia.org/wiki/File:"+file}>{author}</a>
-        {" · "}<a target="_blank" rel="noreferrer" href={"https://creativecommons.org/licenses/by-sa/"+version+"/"}>CC BY-SA {version}</a>
+      <small>{title}{" · "}<a target="_blank" rel="noreferrer" href={"https://commons.wikimedia.org/wiki/File:"+file}>{by}</a>
+        {" · "}<a target="_blank" rel="noreferrer" href={url}>{licence}</a>
         {" · "}{t(["cropped","కత్తిరించబడింది","ಕತ್ತರಿಸಲಾಗಿದೆ"])}</small>
     </figcaption>
   </figure>;
@@ -78,10 +64,10 @@ function MapPanel({stops,t}:{stops:Stop[];t:Translate}) {
   </>;
 }
 
-export function RouteTools({legs,t}:{legs:Leg[];t:Translate}) {
+export function RouteTools({legs,centre,t}:{legs:Leg[];centre:Trip["centre"];t:Translate}) {
   const [open,setOpen] = useState(false);
   const drive = legs.reduce((sum,l)=>sum+l.drive,0), km = Math.round(legs.reduce((sum,l)=>sum+l.km,0));
-  const city = fromCentre(legs);
+  const city = fromCentre(legs,centre);
   const from = legs[0].from, to = legs[legs.length-1].to;
   return <>
     <div className="hyd-sum">
@@ -109,7 +95,7 @@ const fields:Text[] = [
   ["All transport ₹","మొత్తం ప్రయాణం ₹","ಒಟ್ಟು ಸಾರಿಗೆ ₹"],["Tickets & extras ₹","టికెట్లు, ఇతరాలు ₹","ಟಿಕೆಟ್ ಮತ್ತು ಇತರೆ ₹"]
 ];
 const initial = ["4","3","","","",""];
-export function Budget({t,km,tickets}:{t:Translate;km:number;tickets:NonNullable<Stop["ticket"]>[]}) {
+export function Budget({t,km,note,tickets}:{t:Translate;km:number;note:Text;tickets:NonNullable<Stop["ticket"]>[]}) {
   const [values,setValues] = useState(initial);
   const [rate,setRate] = useState("");
   const [children,setChildren] = useState("");
@@ -139,9 +125,7 @@ export function Budget({t,km,tickets}:{t:Translate;km:number;tickets:NonNullable
         <input type="number" min="0" max={values[0] || 0} inputMode="numeric" placeholder="0" value={children} onChange={e=>setChildren(e.target.value)}/></label>
       <button type="button" className="hyd-fill" disabled={ticketCost<=0} onClick={()=>setValues(values.map((v,j)=>j===5?String(ticketCost):v))}>
         {t(["Fill tickets","టికెట్లు నింపు","ಟಿಕೆಟ್ ತುಂಬಿ"])} · {money(ticketCost)}</button></div>}
-    {tickets.length>0 && <small>{t(["Tickets: Ramoji Film City (lowest price) and Chowmahalla Palace, if they are in your plan. Each place sets its own child age. Other places may charge too.",
-      "టికెట్లు: మీ ప్లాన్‌లో ఉంటే రామోజీ ఫిల్మ్ సిటీ (కనీస ధర), చౌమహల్లా ప్యాలెస్. పిల్లల వయసు ఒక్కో చోట వేరు. ఇతర చోట్ల కూడా రుసుము ఉండవచ్చు.",
-      "ಟಿಕೆಟ್: ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿದ್ದರೆ ರಾಮೋಜಿ ಫಿಲ್ಮ್ ಸಿಟಿ (ಕನಿಷ್ಠ ದರ) ಮತ್ತು ಚೌಮಹಲ್ಲಾ ಅರಮನೆ. ಮಕ್ಕಳ ವಯಸ್ಸು ಒಂದೊಂದು ಕಡೆ ಬೇರೆ. ಬೇರೆ ಕಡೆಯೂ ಶುಲ್ಕ ಇರಬಹುದು."])}</small>}
+    {tickets.length>0 && <small>{t(note)}</small>}
     <section aria-live="polite">{valid?<><strong>{money(total)}</strong> · {money(total/people)} {t(["per person","ఒక్కొక్కరికి","ತಲಾ"])}</>:
       t(["Use whole numbers and at least one traveller.","పూర్ణ సంఖ్యలు, కనీసం ఒక యాత్రికుడు అవసరం.","ಪೂರ್ಣ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಕನಿಷ್ಠ ಒಬ್ಬ ಪ್ರಯಾಣಿಕರು ಅಗತ್ಯ."])}</section>
     <button onClick={()=>{setValues(initial);setRate("");}}>{t(["Reset budget","బడ్జెట్ రీసెట్","ಬಜೆಟ್ ಮರುಹೊಂದಿಸಿ"])}</button>

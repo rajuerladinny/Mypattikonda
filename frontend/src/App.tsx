@@ -140,6 +140,7 @@ export function App() {
           <Route path="/buses" element={<P.Buses />} />
           <Route path="/help-check" element={<P.HelpCheck />} />
           <Route path="/journey/hyderabad" element={<P.Journey />} />
+          <Route path="/journey/visakhapatnam" element={<P.Journey />} />
           <Route path="/journey" element={<P.Journey />} />
           <Route path="/gold" element={<P.Gold />} />
           <Route path="/links" element={<P.Links />} />

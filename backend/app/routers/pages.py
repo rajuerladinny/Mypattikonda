@@ -134,8 +134,8 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
     image = _abs(page.image or brand["share"] + ("" if lang == "en" else f"&lang={lang}"))
-    if norm == "/journey/hyderabad":
-        image = _abs(brand["share"] + "&card=hyderabad&lang=" + lang)
+    if (trip := norm.removeprefix("/journey/")) in seo.TRIPS:
+        image = _abs(brand["share"] + f"&card={trip}&lang=" + lang)
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
         f'<meta property="og:site_name" content="{e(site_name)}" />',
@@ -318,7 +318,7 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     daily = ("", "market-prices", "notices", "updates", "weather", "play", "photo-contest")
     quiet = page_facts.unlisted(db)
     urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
-    urls.append(("/journey/hyderabad", None))
+    urls += [("/journey/" + trip, None) for trip in seo.TRIPS]
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
@@ -386,8 +386,8 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
     if path and candidate.is_file() and root in candidate.parents:
         headers = {"Cache-Control": "no-cache"} if candidate.name in ("sw.js", "manifest.webmanifest") else None
         return FileResponse(candidate, headers=headers)
-    if path.strip("/") == "journey" and request.query_params.get("trip") == "hyderabad":
-        return RedirectResponse(locations.path("/journey/hyderabad") + "?" + request.url.query, status_code=302)
+    if path.strip("/") == "journey" and (trip := request.query_params.get("trip")) in seo.TRIPS:
+        return RedirectResponse(locations.path(f"/journey/{trip}") + "?" + request.url.query, status_code=302)
     if (alias := ALIASES.get(path.strip("/"))) is not None:
         query = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(locations.path(alias) + query, status_code=301)

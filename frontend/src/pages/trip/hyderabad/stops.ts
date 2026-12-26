@@ -1,20 +1,5 @@
-export type Text = [string,string,string];
-export type Stop = {
-  point: [number,number];
-  name: Text;
-  period: number;
-  stay: number; // our suggestion in minutes; the family can change it
-  icon: string;
-  hours?: [number,number][]; // minutes after midnight, only from an official page
-  hoursFrom?: string;
-  ticket?: {adult:number; child:number; onwards?:boolean}; // rupees, from the place's own site (source), 26 December 2026
-  note?: Text; // from the district's official page about the place
-  query?: string;
-  optional?: boolean;
-  source?: string;
-  fridayClosed?: boolean;
-};
-type Day = { title: Text; short: Text; tip: Text; stops: Stop[] };
+import type { Day } from "../types";
+
 export const days: Day[] = [
   {
     title:["Fort to lakefront","కోట నుంచి సరస్సు వరకు","ಕೋಟೆಯಿಂದ ಸರೋವರದವರೆಗೆ"],
@@ -76,7 +61,7 @@ export const days: Day[] = [
       {point:[17.3606,78.4733],name:["Mecca Masjid","మక్కా మసీదు","ಮಕ್ಕಾ ಮಸೀದಿ"],period:0,stay:30,icon:"🕌"},
       {point:[17.35825,78.4717],name:["Chowmahalla Palace","చౌమహల్లా ప్యాలెస్","ಚೌಮಹಲ್ಲಾ ಅರಮನೆ"],period:0,stay:120,icon:"👑",
         hours:[[600,1020]],hoursFrom:"https://hyderabad.telangana.gov.in/tourist-place/chowmahalla-palace/",
-        note:["Four palaces around the southern courtyard, and a clock that still works.", "దక్షిణ ప్రాంగణం చుట్టూ నాలుగు ప్యాలెస్‌లు, ఇప్పటికీ నడిచే గడియారం.", "ದಕ್ಷಿಣ ಅಂಗಳದ ಸುತ್ತ ನಾಲ್ಕು ಅರಮನೆಗಳು, ಇಂದಿಗೂ ನಡೆಯುವ ಗಡಿಯಾರ."],source:"https://www.chowmahalla.in/visit/",ticket:{adult:150,child:50},fridayClosed:true},
+        note:["Four palaces around the southern courtyard, and a clock that still works.", "దక్షిణ ప్రాంగణం చుట్టూ నాలుగు ప్యాలెస్‌లు, ఇప్పటికీ నడిచే గడియారం.", "ದಕ್ಷಿಣ ಅಂಗಳದ ಸುತ್ತ ನಾಲ್ಕು ಅರಮನೆಗಳು, ಇಂದಿಗೂ ನಡೆಯುವ ಗಡಿಯಾರ."],source:"https://www.chowmahalla.in/visit/",ticket:{adult:150,child:50},closedOn:5},
       {point:[17.36192,78.47284],name:["Laad Bazaar","లాడ్ బజార్","ಲಾಡ್ ಬಜಾರ್"],period:1,stay:75,icon:"💍"},
       {point:[17.3853,78.4836],name:["Koti · Sultan Bazaar","కోఠి · సుల్తాన్ బజార్","ಕೋಟಿ · ಸುಲ್ತಾನ್ ಬಜಾರ್"],period:1,stay:90,icon:"🛍️",query:"Sultan Bazaar Koti Hyderabad"},
       {point:[17.3845,78.47505],name:["Karachi Bakery","కరాచీ బేకరీ","ಕರಾಚಿ ಬೇಕರಿ"],period:2,stay:30,icon:"🍪",query:"Karachi Bakery Mozamjahi Market Hyderabad",optional:true},

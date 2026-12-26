@@ -186,6 +186,15 @@ Exit when each open town's Shops, Doctors, Education and Services pages show its
 
 Exit when parts 1 and 2 are live in each open town and market prices either show from a named source or stay out of the menus.
 
+### M26 · Family trips
+
+- [ ] **Part 1** Visakhapatnam and Araku trip planner (in review).
+- [ ] **Part 2** Bengaluru and Vijayawada trips.
+- [ ] **Part 3** One "Trips" page with every trip, linked from each town's home page.
+- [ ] **Part 4** My own trip: families choose their own places and days.
+
+Exit when each trip shows hours and prices only from named official pages and can be shared on WhatsApp.
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.

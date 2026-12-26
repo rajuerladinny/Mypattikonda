@@ -1,24 +1,25 @@
 // Wikimedia Commons photos, checked by eye on 26 December 2026; cropped to a square and made smaller.
-import p0 from "./hyderabad/stop-birla-mandir.webp";
-import p1 from "./hyderabad/stop-hussain-sagar.webp";
-import p2 from "./hyderabad/stop-chowmahalla-palace.webp";
-import p3 from "./hyderabad/stop-durgam-cheruvu.webp";
-import p4 from "./hyderabad/stop-laad-bazaar.webp";
-import p5 from "./hyderabad/stop-lumbini-park.webp";
-import p6 from "./hyderabad/stop-mecca-masjid.webp";
-import p7 from "./hyderabad/stop-ntr-gardens.webp";
-import p8 from "./hyderabad/stop-necklace-road.webp";
-import p9 from "./hyderabad/stop-sanghi-temple.webp";
-import p10 from "./hyderabad/stop-surendrapuri.webp";
-import p11 from "./hyderabad/stop-martyrs-memorial.webp";
-import p12 from "./hyderabad/stop-telangana-secretariat.webp";
-import p13 from "./hyderabad/stop-ambedkar-statue.webp";
-import p14 from "./hyderabad/stop-golconda-fort.webp";
-import p15 from "./hyderabad/stop-ramoji-film-city.webp";
-import p16 from "./hyderabad/stop-yadadri-temple.webp";
-import p17 from "./hyderabad/stop-charminar.webp";
+import type { Photo } from "../types";
+import p0 from "./stop-birla-mandir.webp";
+import p1 from "./stop-hussain-sagar.webp";
+import p2 from "./stop-chowmahalla-palace.webp";
+import p3 from "./stop-durgam-cheruvu.webp";
+import p4 from "./stop-laad-bazaar.webp";
+import p5 from "./stop-lumbini-park.webp";
+import p6 from "./stop-mecca-masjid.webp";
+import p7 from "./stop-ntr-gardens.webp";
+import p8 from "./stop-necklace-road.webp";
+import p9 from "./stop-sanghi-temple.webp";
+import p10 from "./stop-surendrapuri.webp";
+import p11 from "./stop-martyrs-memorial.webp";
+import p12 from "./stop-telangana-secretariat.webp";
+import p13 from "./stop-ambedkar-statue.webp";
+import p14 from "./stop-golconda-fort.webp";
+import p15 from "./stop-ramoji-film-city.webp";
+import p16 from "./stop-yadadri-temple.webp";
+import p17 from "./stop-charminar.webp";
 
-export const photos: Record<string,{src:string;file:string;by:string;licence:string;url:string}> = {
+export const photos: Record<string,Photo> = {
   "Birla Mandir": {src:p0,file:"Birla_Mandir_in_Hyderabad,_2015.JPG",by:"Nikhilb239",licence:"CC BY-SA 4.0",url:"https://creativecommons.org/licenses/by-sa/4.0/"},
   "Hussain Sagar · Tank Bund": {src:p1,file:"BuddhaStatueHussainSagar_0188.JPG",by:"Primejyothi",licence:"CC BY-SA 3.0",url:"https://creativecommons.org/licenses/by-sa/3.0/"},
   "Chowmahalla Palace": {src:p2,file:"Chowmahalla_Palace_01.jpg",by:"Bernard Gagnon",licence:"CC BY-SA 3.0",url:"https://creativecommons.org/licenses/by-sa/3.0/"},

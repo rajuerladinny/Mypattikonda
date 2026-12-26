@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from . import locations
 from . import services as svc
 from .models import Category, Guide, Place, Scheme
+from .seo import TRIPS
 
 # Section pages with the same text in every town of a state. Pages with town news, listings or prices are never here.
 SHARED = ("agri", "tech", "nipah", "pilgrimage", "temple-trip", "tirumala", "privacy", "terms")
@@ -33,7 +34,7 @@ def main_town(db: Session, path: str) -> locations.Here | None:
 
 def is_shared(path: str) -> bool:
     """A page about something wider than the current town, in the towns that share a main copy (the first town's state)."""
-    if path.strip("/") == "journey/hyderabad":
+    if path.strip("/") in {f"journey/{trip}" for trip in TRIPS}:
         return True
     section, _, rest = path.strip("/").partition("/")
     return locations.here().state == locations.default().state and (
@@ -48,7 +49,8 @@ def _copies(db: Session, towns: list[locations.Here]) -> dict[tuple[str, str], l
     fields = [c.key for c in inspect(Place).column_attrs if c.key not in _ROW_ONLY]
     for t in towns:
         with locations.using(t):
-            same.setdefault(("/journey/hyderabad", t.second_lang), []).append(t)
+            for trip in TRIPS:
+                same.setdefault((f"/journey/{trip}", t.second_lang), []).append(t)
             for p in SHARED:
                 same.setdefault((f"/{p}", t.state), []).append(t)
             for model, section in ((Guide, "guides"), (Scheme, "schemes")):  # one row for a whole state, or for all

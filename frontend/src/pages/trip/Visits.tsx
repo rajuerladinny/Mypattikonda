@@ -1,12 +1,11 @@
-import { drivingMinutes } from "./hyderabadTime";
+import { drivingMinutes } from "./time";
 import { useEffect, useState } from "react";
-import { days, type Stop, type Text } from "./hyderabadStops";
+import type { Stop, Text, Trip } from "./types";
 
 type Translate = (v:Text)=>string;
-const all = days.flatMap(d=>d.stops);
 const id = (s:Stop)=>s.name[0];
 
-function readVisits(key:string) {
+function readVisits(key:string,all:Stop[]) {
   try {
     const saved:unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(saved) ? all.map(id).filter(name=>saved.includes(name)) : [];
@@ -14,10 +13,11 @@ function readVisits(key:string) {
 }
 
 // One checklist per start date. Never put location or visit state in shared URLs.
-export function useVisits(start:string) {
-  const key = "mana:hyd:visits:v1:"+(start || "undated");
-  const [state,setState] = useState(()=>({key,list:readVisits(key),temporary:false}));
-  if(key!==state.key) setState({key,list:readVisits(key),temporary:false});
+export function useVisits(trip:Trip,start:string) {
+  const all = trip.days.flatMap(d=>d.stops);
+  const key = `mana:${trip.store}:visits:v1:`+(start || "undated");
+  const [state,setState] = useState(()=>({key,list:readVisits(key,all),temporary:false}));
+  if(key!==state.key) setState({key,list:readVisits(key,all),temporary:false});
   function save(list:string[]) {
     let temporary = false;
     try {
@@ -43,7 +43,7 @@ const messages: Record<string,Text> = {
   found:["Nearby at last check · Tap to confirm a visit","దగ్గరలో · సందర్శనను నిర్ధారించండి","ಹತ್ತಿರದಲ್ಲಿದೆ · ಭೇಟಿಯನ್ನು ದೃಢಪಡಿಸಿ"],
 };
 
-export function VisitPanel({stops,visits,t,friday}:{stops:Stop[];visits:Visits;t:Translate;friday:boolean}) {
+export function VisitPanel({stops,visits,t,region,shut}:{stops:Stop[];visits:Visits;t:Translate;region:string;shut:(s:Stop)=>boolean}) {
   const [status,setStatus] = useState("");
   const [ranking,setRanking] = useState<{stop:Stop;km:number;near:boolean}[]>([]);
   useEffect(()=>{
@@ -51,7 +51,7 @@ export function VisitPanel({stops,visits,t,friday}:{stops:Stop[];visits:Visits;t
     const timer=window.setTimeout(()=>{setRanking([]);setStatus("");},300000);
     return ()=>window.clearTimeout(timer);
   },[ranking]);
-  const eligible = (s:Stop)=>!visits.has(s) && !(friday && s.fridayClosed);
+  const eligible = (s:Stop)=>!visits.has(s) && !shut(s);
   const nearest = ranking.find(r=>eligible(r.stop));
   const next = nearest?.stop ?? stops.find(eligible);
   const matches = ranking.filter(r=>r.near).map(r=>r.stop);
@@ -97,11 +97,11 @@ export function VisitPanel({stops,visits,t,friday}:{stops:Stop[];visits:Visits;t
           {nearest && <small>{nearest.km<0.1?"<0.1":nearest.km} {t(["km straight-line","కి.మీ. నేరుగా","ಕಿಮೀ ನೇರವಾಗಿ"])}
             {" · ~"}{drivingMinutes(nearest.km)} {t(["min by car","నిమి. కారులో","ನಿಮಿಷ ಕಾರಿನಲ್ಲಿ"])}</small>}
         </div>
-        <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(next.query ?? next.name[0]+", Hyderabad, Telangana")}>
+        <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(next.query ?? next.name[0]+region)}>
           {t(["Directions","దారి","ದಾರಿ"])} ↗
         </a>
       </>:count===stops.length?t(["All stops visited for this day","ఈ రోజు అన్ని ప్రదేశాలు చూశారు","ಇಂದಿನ ಎಲ್ಲಾ ಸ್ಥಳಗಳನ್ನು ನೋಡಿದ್ದೀರಿ"])
-        :t(["Remaining stop closed on Friday","మిగిలిన ప్రదేశం శుక్రవారం మూసివుంటుంది","ಉಳಿದ ಸ್ಥಳ ಶುಕ್ರವಾರ ಮುಚ್ಚಿರುತ್ತದೆ"])}
+        :t(["The remaining stop is closed that day","మిగిలిన ప్రదేశం ఆ రోజు మూసివుంటుంది","ಉಳಿದ ಸ್ಥಳ ಆ ದಿನ ಮುಚ್ಚಿರುತ್ತದೆ"])}
     </div>
     {visits.temporary && <small>{t(["Storage unavailable. Changes may be lost on reload.","నిల్వ అందుబాటులో లేదు. మార్పులు పోవచ్చు.","ಸಂಗ್ರಹ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಾವಣೆಗಳು ಕಳೆದುಹೋಗಬಹುದು."])}</small>}
     {visits.count>0 && (confirm ? <div>
