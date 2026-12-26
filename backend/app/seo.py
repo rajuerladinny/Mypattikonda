@@ -331,7 +331,7 @@ ROUTES: dict[str, set[int]] = {
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
+    "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
 
@@ -472,6 +472,13 @@ NAV_KN = {"": "ಮುಖಪುಟ", "temples": "ದೇವಾಲಯಗಳು", "v
           "emergency": "ತುರ್ತು", "weather": "ಹವಾಮಾನ", "notices": "ಸೂಚನೆಗಳು"}
 
 
+# The page where a family makes its own trip: /trips/my
+MY_TRIP = {
+    "en": ("Make your own family trip plan", "Choose temples, forts and city sights, add your own stops and get clock times, driving time and a budget. Free, kept on your phone, shared on WhatsApp."),
+    "te": ("మీ సొంత కుటుంబ యాత్ర ప్లాన్", "ఆలయాలు, కోటలు, నగర ప్రదేశాలు ఎంచుకుని, మీ స్టాప్‌లు కలపండి. సమయాలు, ప్రయాణం, బడ్జెట్ వస్తాయి. ఉచితం, మీ ఫోన్‌లోనే ఉంటుంది."),
+    "kn": ("ನಿಮ್ಮ ಸ್ವಂತ ಕುಟುಂಬ ಪ್ರವಾಸ ಯೋಜನೆ", "ದೇವಸ್ಥಾನ, ಕೋಟೆ, ನಗರದ ಸ್ಥಳಗಳನ್ನು ಆರಿಸಿ, ನಿಮ್ಮ ನಿಲ್ದಾಣ ಸೇರಿಸಿ. ಸಮಯ, ಪ್ರಯಾಣ, ಬಜೆಟ್ ಸಿಗುತ್ತದೆ. ಉಚಿತ, ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ."),
+}
+
 # Family trip planners, one page each: /journey/<city> (title, description, one line a day).
 TRIPS = {
     "hyderabad": {
@@ -547,6 +554,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
     parts = [p for p in path.strip("/").split("/") if p]
     if len(parts) == 2 and parts[0] == "journey" and parts[1] in TRIPS:
         return TRIPS[parts[1]]["kn"][:2]
+    if parts == ["trips", "my"]:
+        return MY_TRIP["kn"]
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
     if len(parts) == 2 and parts[0] == "invite":
@@ -1084,8 +1093,14 @@ def build(path: str, db: Session, lang: str) -> Page:
 
     if not parts:
         _home(page, db, lang)
+    elif head == "trips" and rest:
+        if parts[1:] != ["my"]:
+            return _not_found(lang)
+        page.title, page.description = MY_TRIP.get(lang, MY_TRIP["en"])
+        page.crumbs.append((page.title, "/trips/my"))
+        page.body = f"<p>{e(page.description)}</p>"
     elif head == "trips":
-        page.body = f"<p>{e(page.description)}</p>" + "".join(
+        page.body = f"<p>{e(page.description)}</p><p>{_link('/trips/my', MY_TRIP.get(lang, MY_TRIP['en'])[0], lang)}</p>" + "".join(
             f"<h2>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</h2><p>{e('; '.join(trip.get(lang, trip['en'])[2]))}</p>"
             for city, trip in TRIPS.items())
         page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,

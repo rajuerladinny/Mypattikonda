@@ -15,7 +15,7 @@ export function DayPhoto({cover,title,heading,eyebrow,t}:{cover:Trip["covers"][n
   </figure>;
 }
 
-function MapPanel({stops,t}:{stops:Stop[];t:Translate}) {
+export function MapPanel({stops,t}:{stops:Stop[];t:Translate}) {
   const ref = useRef<HTMLDivElement>(null);
   const focusStop = useRef<(index:number)=>void>(()=>{});
   const [failed,setFailed] = useState(false);
@@ -95,10 +95,12 @@ const fields:Text[] = [
   ["All transport ₹","మొత్తం ప్రయాణం ₹","ಒಟ್ಟು ಸಾರಿಗೆ ₹"],["Tickets & extras ₹","టికెట్లు, ఇతరాలు ₹","ಟಿಕೆಟ್ ಮತ್ತು ಇತರೆ ₹"]
 ];
 // The planner's own words for the length of a trip.
-export const dayCount = (n:number):Text => n===3 ? ["three days","మూడు రోజులు","ಮೂರು ದಿನಗಳು"] : ["four days","నాలుగు రోజులు","ನಾಲ್ಕು ದಿನಗಳು"];
+const COUNTS:Text[] = [["one day","ఒక రోజు","ಒಂದು ದಿನ"],["two days","రెండు రోజులు","ಎರಡು ದಿನಗಳು"],["three days","మూడు రోజులు","ಮೂರು ದಿನಗಳು"],
+  ["four days","నాలుగు రోజులు","ನಾಲ್ಕು ದಿನಗಳು"],["five days","ఐదు రోజులు","ಐದು ದಿನಗಳು"]];
+export const dayCount = (n:number):Text => COUNTS[n-1];
 
-export function Budget({t,days,km,note,tickets}:{t:Translate;days:number;km:number;note:Text;tickets:NonNullable<Stop["ticket"]>[]}) {
-  const initial = ["4",String(days-1),"","","",""];
+export function Budget({t,days,nights:away=days-1,km,route,note,tickets}:{t:Translate;days:number;nights?:number;km:number;route?:string;note:Text;tickets:NonNullable<Stop["ticket"]>[]}) {
+  const initial = ["4",String(away),"","","",""];
   const count = t(dayCount(days));
   const [values,setValues] = useState(initial);
   const [rate,setRate] = useState("");
@@ -111,9 +113,11 @@ export function Budget({t,days,km,note,tickets}:{t:Translate;days:number;km:numb
   const money = (n:number)=>"₹"+Math.round(n).toLocaleString("en-IN");
   return <details className="hyd-cab hyd-budget">
     <summary>{t(["Family budget","కుటుంబ బడ్జెట్","ಕುಟುಂಬದ ಬಜೆಟ್"])} {valid && total>0 && " · "+money(total)}</summary>
-    <p>{t([`For ${count}. Enter total room nights (2 rooms × ${days-1} nights = ${2*days-2}). Blank costs count as zero. These entries stay off shared links and clear on reload.`,
-      `${count}. 2 గదులు × ${days-1} రాత్రులు = ${2*days-2}. ఖాళీ ఖర్చులు సున్నా. లింకులో ఇవి ఉండవు. రీలోడ్ చేస్తే తొలగుతాయి.`,
-      `${count}. 2 ಕೊಠಡಿಗಳು × ${days-1} ರಾತ್ರಿಗಳು = ${2*days-2}. ಖಾಲಿ ವೆಚ್ಚ ಶೂನ್ಯ. ಲಿಂಕ್‌ನಲ್ಲಿ ಹಂಚಲಾಗುವುದಿಲ್ಲ. ಮರುಲೋಡ್ ಮಾಡಿದರೆ ಅಳಿಯುತ್ತದೆ.`])}</p>
+    <p>{away===0 ? t([`For ${count}. Blank costs count as zero. These entries stay off shared links and clear on reload.`,
+      `${count}. ఖాళీ ఖర్చులు సున్నా. లింకులో ఇవి ఉండవు. రీలోడ్ చేస్తే తొలగుతాయి.`,
+      `${count}. ಖಾಲಿ ವೆಚ್ಚ ಶೂನ್ಯ. ಲಿಂಕ್‌ನಲ್ಲಿ ಹಂಚಲಾಗುವುದಿಲ್ಲ. ಮರುಲೋಡ್ ಮಾಡಿದರೆ ಅಳಿಯುತ್ತದೆ.`]) : t([`For ${count}. Enter total room nights (2 rooms × ${away} nights = ${2*away}). Blank costs count as zero. These entries stay off shared links and clear on reload.`,
+      `${count}. 2 గదులు × ${away} రాత్రులు = ${2*away}. ఖాళీ ఖర్చులు సున్నా. లింకులో ఇవి ఉండవు. రీలోడ్ చేస్తే తొలగుతాయి.`,
+      `${count}. 2 ಕೊಠಡಿಗಳು × ${away} ರಾತ್ರಿಗಳು = ${2*away}. ಖಾಲಿ ವೆಚ್ಚ ಶೂನ್ಯ. ಲಿಂಕ್‌ನಲ್ಲಿ ಹಂಚಲಾಗುವುದಿಲ್ಲ. ಮರುಲೋಡ್ ಮಾಡಿದರೆ ಅಳಿಯುತ್ತದೆ.`])}</p>
     <div>{fields.map((field,i)=><label key={i}>{t(field)}
       <input type="number" min={i===0?1:0} max={i<2?999:99999999} inputMode="numeric" placeholder="0" value={values[i]}
         onChange={e=>setValues(values.map((v,j)=>i===j?e.target.value:v))}/></label>)}</div>
@@ -122,7 +126,8 @@ export function Budget({t,days,km,note,tickets}:{t:Translate;days:number;km:numb
           const next=e.target.value; setRate(next);
           setValues(values.map((v,j)=>j===4?(Number(next)>0?String(Math.round(Number(next)*km)):""):v));
         }}/></label>
-      <small>{t([`Your plan has ≈ ${km} km over ${count}, from the city centre and back each day. Type your driver's rate to fill in transport. Tolls, parking and driver charges are extra.`,
+      <small>{route ? route+" "+t(["Type your driver's rate to fill in transport. Tolls, parking and driver charges are extra.",
+        "డ్రైవర్ రేటు రాస్తే ప్రయాణ ఖర్చు వస్తుంది. టోల్, పార్కింగ్, డ్రైవర్ ఛార్జీలు అదనం.","ಚಾಲಕರ ದರ ಬರೆದರೆ ಸಾರಿಗೆ ವೆಚ್ಚ ಬರುತ್ತದೆ. ಟೋಲ್, ಪಾರ್ಕಿಂಗ್, ಚಾಲಕರ ಶುಲ್ಕ ಹೆಚ್ಚುವರಿ."]) : t([`Your plan has ≈ ${km} km over ${count}, from the city centre and back each day. Type your driver's rate to fill in transport. Tolls, parking and driver charges are extra.`,
         `మీ ప్లాన్‌లో ${days} రోజులకు ≈ ${km} కి.మీ. (ప్రతి రోజూ నగర మధ్య నుంచి వెళ్లి రావడం కలిపి). డ్రైవర్ రేటు రాస్తే ప్రయాణ ఖర్చు వస్తుంది. టోల్, పార్కింగ్, డ్రైవర్ ఛార్జీలు అదనం.`,
         `ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ ${days} ದಿನಕ್ಕೆ ≈ ${km} ಕಿಮೀ (ಪ್ರತಿದಿನ ನಗರದ ಮಧ್ಯಭಾಗದಿಂದ ಹೋಗಿ ಬರುವುದು ಸೇರಿ). ಚಾಲಕರ ದರ ಬರೆದರೆ ಸಾರಿಗೆ ವೆಚ್ಚ ಬರುತ್ತದೆ. ಟೋಲ್, ಪಾರ್ಕಿಂಗ್, ಚಾಲಕರ ಶುಲ್ಕ ಹೆಚ್ಚುವರಿ.`])}</small></div>
     {tickets.length>0 && <div className="hyd-rate"><label>{t(["Children among them","వారిలో పిల్లలు","ಅವರಲ್ಲಿ ಮಕ್ಕಳು"])}

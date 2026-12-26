@@ -1,5 +1,18 @@
 # Mana Ooru progress
 
+## M26, part 4, step 4a: my own trip · 26 December 2026
+
+Part 3 (the Trips page, #381) is merged and was checked on the live site.
+
+- **`/trips/my`**: a family picks its starting town, date and one to five days, then adds places from the four city trips and from every published town's places to visit (`/api/trip-places`), nearest first or by name. Ten stops a day.
+- **Own stops** ("Uncle's house") are typed. We don't know where they are, so the family sets those driving times, and they are left out of the kilometres.
+- **Times**: clock times, a rough driving time (25% more than the straight line; slower in town, faster on highways), nights near the last stop or back home, and the family budget. Official hours are used where we have them; other places say "check before you go".
+- **Private**: trips are kept on the phone. A shared link carries the plan after the `#`, which browsers do not send to the server. The page says that anyone with the link can see it. An opened link is read-only until "Save my copy", and never replaces the reader's own trips.
+- Links keep place ids made from English names (`pages/trip/my/spots.ts`): renaming a stop makes old links show "Place not on our list now".
+- **Fixed**: a link cut short in the middle of a `%` code after `#` crashed any page of the site.
+- To check: Telugu and Kannada wording by a native reader.
+- Tests: `my-trip.spec.ts`, `test_trip_places.py`, `test_seo.py`.
+
 ## M26, part 3: one page for all family trips · 26 December 2026
 
 Part 2 (Bengaluru and Vijayawada, #380) is merged; all seven days were checked on the live site.
