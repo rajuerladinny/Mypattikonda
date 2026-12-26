@@ -21,7 +21,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import locations, sankranti
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import current_location_id, get_db
@@ -84,6 +84,8 @@ def number(week: date) -> int:
 
 
 def theme(week: date) -> dict:
+    if week == sankranti.WEEK:
+        return dict(sankranti.THEME)
     e, en, te, kn, tip_en, tip_te, tip_kn = THEMES[((week - LAUNCH).days // 7) % len(THEMES)]
     return {"emoji": e, "en": en, "te": te, "kn": kn, "tip_en": tip_en, "tip_te": tip_te, "tip_kn": tip_kn}
 
@@ -101,7 +103,11 @@ def _settings(db: Session) -> dict:
 
 
 def state(db: Session) -> dict:
+    """Switched on by an admin, or for Sankranti week in every town. An admin can still switch it off that week."""
     s = _settings(db)
+    festival = week_of(svc.local_today()) == sankranti.WEEK and s.get("off_week") != sankranti.WEEK.isoformat()
+    if festival and not s.get("on"):
+        return {"on": True, "checked_by": "Sankranti", "on_since": sankranti.WEEK.isoformat()}
     return {"on": bool(s.get("on")), "checked_by": s.get("checked_by"), "on_since": s.get("on_since")}
 
 
@@ -178,6 +184,20 @@ def contest(device: str | None = Query(default=None, max_length=64), db: Session
             "theme": theme(week), "next_theme": theme(week + timedelta(weeks=1)),
             "entries": [_entry(e, votes.get(e.id, 0)) for e in entries], "my_vote": mine,
             "voters": sum(votes.values()), "winners": winners}
+
+
+@router.get("/sankranti")
+def sankranti_page(db: Session = Depends(get_db)):
+    """This town's muggulu photos. They stay on the page after the contest closes."""
+    week, today = sankranti.WEEK, svc.local_today()
+    votes = _votes(db, week)
+    entries = db.scalars(select(ContestEntry).where(ContestEntry.week == week, ContestEntry.status == "approved")
+                         .order_by(ContestEntry.created_at.desc())).all()
+    rows = sorted((_entry(e, votes.get(e.id, 0)) for e in entries), key=lambda e: -e["votes"])
+    best = winner(db, week) if today > week + timedelta(days=6) else None
+    if week_of(today) > week + timedelta(weeks=KEEP_WEEKS):  # the promise for photos that did not win
+        rows = [e for e in rows if best and e["id"] == best["id"]]
+    return {"contest": {"open": week_of(today) == week and state(db)["on"], "count": len(rows), "photos": rows[:6], "winner": best}}
 
 
 @router.get("/contest/me")
@@ -291,7 +311,8 @@ class SwitchIn(BaseModel):
 @router.put("/admin/contest", dependencies=[Depends(require_admin)])
 def switch(data: SwitchIn, db: Session = Depends(get_db), user: AdminUser = Depends(require_admin)):
     value = {"on": data.on, "checked_by": user.name if data.on else None,
-             "on_since": svc.local_today().isoformat() if data.on else None}
+             "on_since": svc.local_today().isoformat() if data.on else None,
+             "off_week": None if data.on else week_of(svc.local_today()).isoformat()}
     db.execute(insert(SiteSetting).values(key=locations.key(KEY), value=value)
                .on_conflict_do_update(index_elements=["key"], set_={"value": value}))
     db.commit()
