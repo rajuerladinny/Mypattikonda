@@ -13,6 +13,9 @@ import type { Stop, Text } from "../types";
 import { Picker } from "./Picker";
 import { MAX_DAYS, MAX_STOPS, OWN, NAME_LENGTH, clocks, decode, encode, hasStops, isShut, keepTrips, newTrip, openOn, readTrips, realDate, tidy,
   type Item, type MyDay, type MyLeg, type MyTrip } from "./plan";
+import { LATE_HOME, canSort, goodOrder, tooLong } from "./order";
+import { PrintPlan } from "./PrintPlan";
+import { readyTrips } from "./ready";
 import { CITY_SPOTS, townSpots, type ApiPlace, type PhotoSpot } from "./spots";
 import "../trip.css";
 import "./my.css";
@@ -47,7 +50,8 @@ export default function MyTripPage() {
   const [picking,setPicking] = useState(false);
   const [ordering,setOrdering] = useState(false);
   const [map,setMap] = useState(false);
-  useEffect(()=>{setAt(0);setPicking(false);setOrdering(false);},[trip.key]);
+  const [ordered,setOrdered] = useState<{text:string;before?:Item[];after:Item[]}|null>(null);
+  useEffect(()=>{setAt(0);setPicking(false);setOrdering(false);setOrdered(null);},[trip.key]);
 
   const store = (list:MyTrip[]) => { setTrips(list); setRefused(!keepTrips(list)); };
   const change = (part:Partial<MyTrip>) => {
@@ -100,6 +104,29 @@ export default function MyTripPage() {
   };
   const toDay = (n:number,target:number) => change({days:mine.days.map((d,i)=>i===idx ? {...d,items:d.items.filter((_,x)=>x!==n)}
     : i===target ? {...d,items:[...d.items,items[n]]} : d)});
+  const tidyUp = () => {
+    const better = goodOrder(mine,idx,homePoint,spotOf);
+    if(!better) { setOrdered({text:t(["This is already a good order.","ఇప్పటికే మంచి క్రమంలో ఉంది.","ಈಗಾಗಲೇ ಒಳ್ಳೆಯ ಕ್ರಮದಲ್ಲಿದೆ."]),after:items}); return; }
+    changeDay({items:better.items});
+    setOrdered({before:items,after:better.items,text:better.fits
+      ? t(["Changed the order to fit more opening hours.","తెరిచే వేళలకు సరిపోయేలా క్రమం మార్చాం.","ತೆರೆಯುವ ಸಮಯಕ್ಕೆ ಹೊಂದುವಂತೆ ಕ್ರಮ ಬದಲಿಸಿದ್ದೇವೆ."])
+      : t([`Changed the order. Saves about ${length(better.saved,t)}.`,`క్రమం మార్చాం. సుమారు ${length(better.saved,t)} ఆదా.`,`ಕ್ರಮ ಬದಲಿಸಿದ್ದೇವೆ. ಸುಮಾರು ${length(better.saved,t)} ಉಳಿತಾಯ.`])});
+  };
+  const canOrder = !sent && canSort(mine,idx,spotOf);
+  const weekdayOf = (i:number) => date(i)?.getUTCDay();
+  const openDay = (item:Item) => trip.days.findIndex((d,i)=>i!==idx && d.items.length<MAX_STOPS && !isShut(spotOf(item),weekdayOf(i)));
+  // Too much for one day: its last stop goes to the start of the next one, which is added when there is none.
+  const canPass = items.length>1 && (idx<trip.days.length-1 ? trip.days[idx+1].items.length<MAX_STOPS : trip.days.length<MAX_DAYS);
+  const passOn = () => {
+    const list = idx<mine.days.length-1 ? mine.days : [...mine.days,{items:[]}];
+    change({days:list.map((d,i)=>i===idx ? {...d,items:items.slice(0,-1),back:undefined} : i===idx+1 ? {...d,items:[{...items.at(-1)!,drive:undefined},...d.items]} : d)});
+  };
+  const longDay = (d:typeof day) => d.end>LATE_HOME
+    ? t([`This day ends at about ${time(d.end)}. Stay less, take out a stop, or use another day.`,`ఈ రోజు సుమారు ${time(d.end)}కు ముగుస్తుంది. తక్కువసేపు ఉండండి, ఒక స్టాప్ తీసేయండి, లేదా మరో రోజు వాడండి.`,`ಈ ದಿನ ಸುಮಾರು ${time(d.end)}ಕ್ಕೆ ಮುಗಿಯುತ್ತದೆ. ಕಡಿಮೆ ಸಮಯ ಇರಿ, ಒಂದು ನಿಲ್ದಾಣ ತೆಗೆಯಿರಿ, ಅಥವಾ ಇನ್ನೊಂದು ದಿನ ಬಳಸಿ.`])
+    : t([`About ${length(d.drive,t)} of driving in one day. Think of a second driver, or use another day.`,`ఒకే రోజు సుమారు ${length(d.drive,t)} డ్రైవింగ్. ఇంకో డ్రైవర్ ఉంటే మంచిది, లేదా మరో రోజు వాడండి.`,`ಒಂದೇ ದಿನ ಸುಮಾರು ${length(d.drive,t)} ಚಾಲನೆ. ಇನ್ನೊಬ್ಬ ಚಾಲಕರಿದ್ದರೆ ಒಳ್ಳೆಯದು, ಅಥವಾ ಇನ್ನೊಂದು ದಿನ ಬಳಸಿ.`]);
+  const settled = !(missing && (list.isLoading || list.isError)); // no warnings from places still loading
+  const warned = (d:typeof day) => settled && (d.legs.some(l=>l.shut || l.late) || tooLong(d));
+  const ready = !sent && !hasStops(mine) ? readyTrips(mine.from,home && !towns.includes(home)?[...towns,home]:towns,byId) : [];
   const fresh = () => { setMine(newTrip(town.slug)); };
   const saveSent = () => {
     if(!sent) return;
@@ -155,7 +182,7 @@ export default function MyTripPage() {
     </section>
     {trip.days.length>1 && <nav className="hyd-days" aria-label={title}>
       {trip.days.map((d,i)=><button key={i} aria-pressed={idx===i} onClick={()=>{setAt(i);setOrdering(false);}}>
-        <b>{label(i)}</b>{trip.start?stamp(i):t([`${d.items.length} stops`,`${d.items.length} స్టాప్‌లు`,`${d.items.length} ನಿಲ್ದಾಣ`])}</button>)}
+        <b>{label(i)}{warned(days[i]) && <span role="img" aria-label={t(["something to check","చూడాల్సింది ఉంది","ಗಮನಿಸಬೇಕಾದದ್ದಿದೆ"])}> ⚠</span>}</b>{trip.start?stamp(i):t([`${d.items.length} stops`,`${d.items.length} స్టాప్‌లు`,`${d.items.length} ನಿಲ್ದಾಣ`])}</button>)}
     </nav>}
     <section className="hyd-board">
       {trip.days.length>1 && !sent && <fieldset className="my-nights"><legend>{t(["At night","రాత్రి","ರಾತ್ರಿ"])}</legend>
@@ -168,7 +195,25 @@ export default function MyTripPage() {
       </div>}
       <div className="hyd-top"><h3>{trip.days.length>1?label(idx):t(["Your day","మీ రోజు","ನಿಮ್ಮ ದಿನ"])}</h3>
         {!sent && items.length>0 && <button aria-pressed={ordering} onClick={()=>{setOrdering(!ordering);setPicking(false);}}>{ordering?t(["Done","పూర్తి","ಮುಗಿದಿದೆ"]):t(["Move or remove","మార్చండి, తీసేయండి","ಸರಿಸಿ, ತೆಗೆಯಿರಿ"])}</button>}</div>
-      {items.length===0 && <p>{sent?t(["Nothing planned for this day.","ఈ రోజుకు ఏమీ లేదు.","ಈ ದಿನಕ್ಕೆ ಏನೂ ಇಲ್ಲ."]):t(["Add the first place. We'll work out the times.","మొదటి ప్రదేశం కలపండి. సమయాలు మేం లెక్కిస్తాం.","ಮೊದಲ ಸ್ಥಳ ಸೇರಿಸಿ. ಸಮಯವನ್ನು ನಾವು ಲೆಕ್ಕ ಹಾಕುತ್ತೇವೆ."])}</p>}
+      {warned(day) && <ul className="my-warn" aria-label={t(["Check these","ఇవి చూడండి","ಇವನ್ನು ಗಮನಿಸಿ"])}>
+        {day.legs.filter(l=>l.shut).map(l=>{
+          const other = openDay(l.item), name = t(l.spot.name);
+          return <li key={l.index}><span>⚠ {t([`${name} is closed on this day.`,`${name} ఈ రోజు మూసి ఉంటుంది.`,`${name} ಈ ದಿನ ಮುಚ್ಚಿರುತ್ತದೆ.`])}
+            {other<0 && trip.days.length>1 && " "+t(["No other day of the trip suits it.","ఈ యాత్రలో వేరే రోజు కుదరదు.","ಈ ಪ್ರವಾಸದ ಬೇರೆ ದಿನ ಹೊಂದುವುದಿಲ್ಲ."])}</span>
+            {!sent && other>=0 && <button className="my-more" onClick={()=>toDay(l.index,other)}>{t([`Move to ${label(other)}`,`${label(other)}కు మార్చు`,`${label(other)}ಕ್ಕೆ ಸರಿಸಿ`])}</button>}</li>;
+        })}
+        {day.legs.filter(l=>l.late).map(l=><li key={l.index}><span>⚠ {t([`${t(l.spot.name)}: your visit runs past opening hours.`,`${t(l.spot.name)}: మీ సందర్శన తెరిచే వేళలు దాటుతోంది.`,`${t(l.spot.name)}: ನಿಮ್ಮ ಭೇಟಿ ತೆರೆದಿರುವ ಸಮಯ ಮೀರುತ್ತದೆ.`])}</span></li>)}
+        {tooLong(day) && <li><span>⚠ {longDay(day)}</span>
+          {!sent && canPass && <button className="my-more" onClick={passOn}>{t([`Move the last stop to ${label(idx+1)}`,`చివరి స్టాప్‌ను ${label(idx+1)}కు మార్చు`,`ಕೊನೆಯ ನಿಲ್ದಾಣವನ್ನು ${label(idx+1)}ಕ್ಕೆ ಸರಿಸಿ`])}</button>}</li>}
+      </ul>}
+      {canOrder && <div className="my-tidy"><button className="my-more" onClick={tidyUp}>✨ {t(["Put in a good order","మంచి క్రమంలో పెట్టు","ಒಳ್ಳೆಯ ಕ್ರಮದಲ್ಲಿ ಇಡಿ"])}</button>
+        <span role="status">{ordered?.after===items && ordered.text}</span>
+        {ordered?.after===items && ordered.before && <button className="my-more" onClick={()=>{changeDay({items:ordered.before!});setOrdered(null);}}>{t(["Undo","వెనక్కి","ಹಿಂದಿನಂತೆ"])}</button>}</div>}
+      {ready.length>0 && !picking && <div className="my-ready"><h4>{t([`Ready trips from ${homeName}`,`${homeName} నుంచి సిద్ధమైన యాత్రలు`,`${homeName}ನಿಂದ ಸಿದ್ಧ ಪ್ರವಾಸಗಳು`])}</h4>
+        <ul>{ready.map(r=><li key={r.id}><button onClick={()=>{change({title:tidy(t(r.title)),days:r.trip.days});setAt(0);}}><strong>{t(r.title)}</strong>
+          <small>{r.places.map(p=>t(p.name)).join(" · ")}</small><small>🚗 {t([`≈ ${length(r.drive,t)} of driving in all`,`మొత్తం ≈ ${length(r.drive,t)} డ్రైవింగ్`,`ಒಟ್ಟು ≈ ${length(r.drive,t)} ಚಾಲನೆ`])}</small></button></li>)}</ul>
+        <p>{t(["Or add your own places below. You can change everything.","లేదా కింద మీ ప్రదేశాలు కలపండి. అన్నీ మార్చుకోవచ్చు.","ಅಥವಾ ಕೆಳಗೆ ನಿಮ್ಮ ಸ್ಥಳಗಳನ್ನು ಸೇರಿಸಿ. ಎಲ್ಲವನ್ನೂ ಬದಲಿಸಬಹುದು."])}</p></div>}
+      {items.length===0 && !(ready.length>0 && !picking) && <p>{sent?t(["Nothing planned for this day.","ఈ రోజుకు ఏమీ లేదు.","ಈ ದಿನಕ್ಕೆ ಏನೂ ಇಲ್ಲ."]):t(["Add the first place. We'll work out the times.","మొదటి ప్రదేశం కలపండి. సమయాలు మేం లెక్కిస్తాం.","ಮೊದಲ ಸ್ಥಳ ಸೇರಿಸಿ. ಸಮಯವನ್ನು ನಾವು ಲೆಕ್ಕ ಹಾಕುತ್ತೇವೆ."])}</p>}
       {ordering && !sent ? <ol className="hyd-list my-order">{items.map((item,n)=>{
         const name = t(spotOf(item).name);
         return <li key={n}><strong>{n+1}. {name}</strong><div>
@@ -223,7 +268,8 @@ export default function MyTripPage() {
             +(guessed?" "+t(["Drives you timed yourself are not in it.","మీరు సమయం రాసిన ప్రయాణాలు ఇందులో లేవు.","ನೀವೇ ಸಮಯ ಹಾಕಿದ ಪ್ರಯಾಣಗಳು ಇದರಲ್ಲಿಲ್ಲ."]):"")}
           note={["Only tickets with an official price. Other places may charge too.","అధికారిక ధర ఉన్న టికెట్లు మాత్రమే. ఇతర చోట్ల కూడా రుసుము ఉండవచ్చు.","ಅಧಿಕೃತ ದರ ಇರುವ ಟಿಕೆಟ್ ಮಾತ್ರ. ಬೇರೆ ಸ್ಥಳಗಳಲ್ಲೂ ಶುಲ್ಕ ಇರಬಹುದು."]}
           tickets={days.flatMap(d=>d.legs.flatMap(l=>l.shut?[]:l.spot.ticket ?? []))}/>
-        <div className="hyd-foot"><ShareButton card="trip" text={message} path={"/trips/my#"+encode(trip)}/></div>
+        <div className="hyd-foot"><ShareButton card="trip" text={message} path={"/trips/my#"+encode(trip)}/>
+          <button className="my-more" onClick={()=>window.print()}>🖨️ {t(["Print","ప్రింట్","ಮುದ್ರಿಸಿ"])}</button></div>
         <small className="hyd-note">🔒 {t(["Your trip is kept only on this phone. Anyone you send the link to can see the plan, with the stops you typed.",
           "మీ యాత్ర ఈ ఫోన్‌లో మాత్రమే ఉంటుంది. మీరు లింక్ పంపిన వారు మీరు రాసిన స్టాప్‌లతో సహా ప్లాన్ చూడగలరు.",
           "ನಿಮ್ಮ ಪ್ರವಾಸ ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತದೆ. ನೀವು ಲಿಂಕ್ ಕಳುಹಿಸಿದವರು ನೀವು ಬರೆದ ನಿಲ್ದಾಣಗಳೊಂದಿಗೆ ಯೋಜನೆ ನೋಡಬಹುದು."])}</small></>}
@@ -235,6 +281,8 @@ export default function MyTripPage() {
             {trips.map((x,i)=><option key={x.key} value={x.key}>{x.title || t(["My trip","నా యాత్ర","ನನ್ನ ಪ್ರವಾಸ"])+" "+(trips.length-i)}</option>)}</select></label>}
         {hasStops(mine) && <><button onClick={fresh}>{t(["Start a new trip","కొత్త యాత్ర మొదలుపెట్టండి","ಹೊಸ ಪ್ರವಾಸ ಆರಂಭಿಸಿ"])}</button>
           <button onClick={remove}>{t(["Delete this trip","ఈ యాత్ర తొలగించు","ಈ ಪ್ರವಾಸ ಅಳಿಸಿ"])}</button></>}</div>}
+      {hasStops(trip) && settled && <PrintPlan t={t} title={title} from={homeName} days={days.map((d,i)=>({...d,name:label(i)+(trip.start?" · "+stamp(i):""),weekday:weekdayOf(i),
+        start:d.startsAt==="home"?homeName:t(d.near!)}))} time={time} km={km} closed={closedText}/>}
       <Credits t={t} spots={items.map(spotOf)}/>
     </section>
   </div>;

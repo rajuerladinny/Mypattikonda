@@ -1,5 +1,17 @@
 # Mana Ooru progress
 
+## M26, part 4, step 4b: good order, warnings, ready trips, print · 26 December 2026
+
+Step 4a (`/trips/my`, #382) is merged and was checked on the live site.
+
+- **"Put in a good order"** sorts one day's stops by our rough driving times, opening hours and where the next day starts, says what it saves, and can be undone. Up to six movable stops every order is tried; above that it improves step by step. A typed stop stays with the place before it, and a drive the family timed keeps both its ends (`my/order.ts`).
+- **Warnings** at the top of the day and on its tab: a place shut that day (with "Move to Day 2" when another day suits), a visit past opening hours, a day that ends after 9:30 pm or has more than 8 hours of driving (with "Move the last stop to the next day").
+- **Ready trips** (`my/ready.ts`): eleven one and two-day trips from places on our lists. Each town sees up to four, shortest driving first, and only those without a too-long day. Konda Reddy Fort has no map position, so its drive is estimated from Kurnool's centre and can be changed.
+- **Print**: every day on plain paper with times, drives, hours and a box to tick.
+- **Changed**: after a typed stop, the next drive starts from our estimate from the last place we know, not a flat 30 minutes. It can still be changed.
+- To check: Telugu and Kannada wording by a native reader; printing from a real phone.
+- Tests: `my-trip.spec.ts`.
+
 ## M26, part 4, step 4a: my own trip · 26 December 2026
 
 Part 3 (the Trips page, #381) is merged and was checked on the live site.

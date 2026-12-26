@@ -98,7 +98,7 @@ export function keepTrips(trips:MyTrip[]):boolean {
 
 /* Rough, like the city trips, but for longer roads too: 25% more than the straight line; the first 5 km as in a town,
    then district roads, then highway. */
-type Point = [number,number];
+export type Point = [number,number];
 const straightKm = (a:Point,b:Point) => Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*111*Math.cos((a[0]+b[0])/2*Math.PI/180));
 export const roadKm = (a:Point,b:Point) => straightKm(a,b)*1.25;
 export function driveMinutes(km:number) {
@@ -125,31 +125,33 @@ export type DayClock = { legs:MyLeg[]; leave:number; end:number; km:number; driv
 /** Every day of the trip. Day 1 leaves from home. Later days start near the last stop, or from home when the family
  *  comes back each night. The last day always ends at home. */
 export function clocks(trip:MyTrip,home:Point|undefined,spotOf:(item:Item)=>Spot):DayClock[] {
-  let night:{point?:Point;name:Text}|undefined; // where the family slept, when not at home
+  // `exact` is false after a stop we can't place: the drive is then our guess from the last place we know.
+  let night:{point?:Point;exact:boolean;name:Text}|undefined; // where the family slept, when not at home
   return trip.days.map((day,i)=>{
     const weekday = trip.start ? new Date(Date.parse(trip.start+"T00:00:00Z")+i*86400000).getUTCDay() : undefined;
     const startsAt = night ? "near" as const : "home" as const, near = night?.name;
-    let here = night ? night.point : home, time = trip.at, km = 0, drive = 0;
+    let here = night ? night.point : home, exact = night ? night.exact : true, time = trip.at, km = 0, drive = 0;
     const legs = day.items.map((item,index):MyLeg=>{
       const spot = spotOf(item), shut = isShut(spot,weekday);
       if(shut) return {item,spot,index,drive:0,km:0,guessed:false,shut,arrive:time,from:time,to:time,late:false};
-      const known = !!here && !!spot.point;
-      const far = known ? roadKm(here!,spot.point!) : 0, minutes = known ? driveMinutes(far) : item.drive ?? GUESS;
+      const known = exact && !!here && !!spot.point;
+      const far = known ? roadKm(here!,spot.point!) : 0;
+      const minutes = known ? driveMinutes(far) : item.drive ?? (here && spot.point ? driveMinutes(roadKm(here,spot.point)) : GUESS);
       const arrive = time+minutes, hours = openOn(spot,weekday), open = hours?.find(([,close])=>arrive<close);
       const from = Math.max(arrive,open?.[0] ?? 0), to = from+item.stay;
-      here = spot.point; time = to; km += far; drive += minutes;
+      here = spot.point ?? here; exact = !!spot.point; time = to; km += far; drive += minutes;
       return {item,spot,index,drive:minutes,km:far,guessed:!known,shut,arrive,from,to,late:!!hours?.length && (!open || to>open[1])};
     });
     const seen = legs.filter(l=>!l.shut), last = seen.at(-1);
     const goesHome = trip.nights==="home" || i===trip.days.length-1;
     let back:DayClock["back"];
     if(goesHome && (last || night)) {
-      const known = !!here && !!home, far = known ? roadKm(here!,home!) : 0;
-      back = {drive:known?driveMinutes(far):day.back ?? GUESS,km:far,guessed:!known};
+      const known = exact && !!here && !!home, far = known ? roadKm(here!,home!) : 0;
+      back = {drive:known?driveMinutes(far):day.back ?? (here && home ? driveMinutes(roadKm(here,home)) : GUESS),km:far,guessed:!known};
       time += back.drive; km += far; drive += back.drive;
     }
     if(goesHome) night = undefined;
-    else if(last) night = {point:last.spot.point,name:last.spot.name};
+    else if(last) night = {point:here,exact,name:last.spot.name};
     return {legs,leave:trip.at,end:time,km,drive,back,startsAt,near};
   });
 }

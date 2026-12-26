@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { goodOrder } from "../src/pages/trip/my/order";
+import { clocks, newTrip, type Item, type MyTrip, type Spot } from "../src/pages/trip/my/plan";
 import { freshStart, watchErrors } from "./helpers";
 
 test.beforeEach(async ({ page }) => { await freshStart(page); });
@@ -137,4 +139,78 @@ test("when the towns' places don't load, the plan is kept and says so", async ({
   await page.unroute("**/api/trip-places");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".hyd-card").first()).toContainText("Yaganti");
+});
+
+test("a good order is as short as trying every order, and keeps typed stops where they belong", () => {
+  const home: [number, number] = [15, 77];
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const every = (list: Item[]): Item[][] => list.length < 2 ? [list] : list.flatMap((x, i) => every([...list.slice(0, i), ...list.slice(i + 1)]).map((r) => [x, ...r]));
+  for (let round = 0; round < 6; round++) {
+    const places = new Map<string, Spot>(Array.from({ length: 7 }, (_, i) => ["x" + i, { id: "x" + i, name: ["", "", ""], icon: "", stay: 30, group: "", region: "", point: [15 + random(), 77 + random()] }]));
+    const items = [...places.keys()].map((id) => ({ id, stay: 30 }));
+    const trip = (list: Item[]): MyTrip => ({ ...newTrip("x"), days: [{ items: list }] });
+    const end = (list: Item[]) => clocks(trip(list), home, (i) => places.get(i.id)!)[0].end;
+    const best = Math.min(...every(items).map(end));
+    const found = goodOrder(trip(items), 0, home, (i) => places.get(i.id)!)?.items ?? items;
+    expect(found.map((i) => i.id).sort()).toEqual(items.map((i) => i.id));
+    expect(end(found) - best).toBeLessThanOrEqual(10); // 7 stops is past the point where every order is tried
+  }
+});
+
+test("puts a day in a good order, with undo, and lunch stays with the place before it", async ({ page }) => {
+  await page.goto("/trips/my?lang=en#from=pattikonda&d=&s=p-mahanandi.60&s=own.60&o=Lunch&s=p-gooty-fort.60&s=p-yaganti.60");
+  await page.locator(".my-sent button").click();
+  const cards = page.locator(".hyd-card strong");
+  // After a typed stop the drive starts from our estimate for the last place we know, not a flat half hour.
+  await expect(page.getByRole("group", { name: "Drive to · Gooty Fort" })).toContainText("h");
+  await page.getByRole("button", { name: "Put in a good order" }).click();
+  await expect(page.locator(".my-tidy span")).toContainText("Saves about");
+  const names = (await cards.allInnerTexts()).map((x) => x.replace(/^\d+\. /, ""));
+  expect(names.indexOf("Lunch")).toBe(names.indexOf("Mahanandi") + 1);
+  expect(names).not.toEqual(["Mahanandi", "Lunch", "Gooty Fort", "Yaganti"]);
+  await page.getByRole("button", { name: "Put in a good order" }).click();
+  await expect(page.locator(".my-tidy span")).toContainText("already a good order");
+  await page.goto("/trips/my?lang=en#from=pattikonda&d=&s=p-mahanandi.60&s=p-gooty-fort.60&s=p-yaganti.60");
+  await page.locator(".my-sent button").click();
+  await page.getByRole("button", { name: "Put in a good order" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(cards).toHaveText(["1. Mahanandi", "2. Gooty Fort", "3. Yaganti"]);
+});
+
+test("warns about a shut day and a day that is too long, and offers the way out", async ({ page }) => {
+  // Tuesday, then Wednesday: the zoo is shut only on the first day.
+  await page.goto("/trips/my?lang=en#from=bengaluru&start=2027-01-12&d=&s=blr-bannerghatta-zoo.120&s=blr-lalbagh.60&d=&s=blr-lalbagh.60");
+  await expect(page.locator(".my-warn")).toContainText("closed on this day");
+  await expect(page.locator(".my-warn button")).toHaveCount(0); // someone else's plan: nothing to change
+  await page.locator(".my-sent button").click();
+  await page.getByRole("button", { name: "Move to Day 2" }).click();
+  await expect(page.locator(".my-warn")).toHaveCount(0);
+  await page.goto("/trips/my?lang=en#from=pattikonda&d=&s=p-srisailam.300&s=p-lepakshi.120");
+  await page.locator(".my-sent button").click();
+  await expect(page.locator(".my-warn")).toContainText("This day ends at about");
+  await page.getByRole("button", { name: "Move the last stop to Day 2" }).click();
+  await expect(page.locator(".hyd-days button")).toHaveCount(2);
+  await expect(page.locator(".hyd-card strong")).toHaveText(["1. Srisailam"]);
+});
+
+test("starts from a ready trip, and prints every day on paper", async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto("/trips/my?lang=en");
+  const ready = page.locator(".my-ready li button");
+  await expect(ready.first()).toBeVisible();
+  expect(await ready.count()).toBeLessThanOrEqual(4);
+  await page.getByLabel("Starting from").selectOption("kurnool");
+  await ready.filter({ hasText: "Kurnool and Alampur" }).click();
+  await expect(page.locator("h1")).toHaveText("Kurnool and Alampur in one day");
+  await expect(page.locator(".hyd-card strong")).toHaveText([/Konda Reddy Fort/, /Jogulamba/]);
+  await expect(page.locator(".my-warn, .my-ready")).toHaveCount(0);
+  await page.goto("/trips/my?lang=en#from=pattikonda&n=Paper&d=&s=p-yaganti.60&d=&s=p-ahobilam.60");
+  await expect(page.locator(".hyd-card")).toHaveCount(1);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".my-print")).toBeVisible();
+  await expect(page.locator(".my-print")).toContainText("Yaganti");
+  await expect(page.locator(".my-print")).toContainText("Ahobilam");
+  await expect(page.locator(".my-trip")).toBeHidden();
+  w.check();
 });
