@@ -105,7 +105,7 @@ export function VisitPanel({stops,visits,t,region,shut}:{stops:Stop[];visits:Vis
     </div>
     {visits.temporary && <small>{t(["Storage unavailable. Changes may be lost on reload.","నిల్వ అందుబాటులో లేదు. మార్పులు పోవచ్చు.","ಸಂಗ್ರಹ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಾವಣೆಗಳು ಕಳೆದುಹೋಗಬಹುದು."])}</small>}
     {visits.count>0 && (confirm ? <div>
-      <button onClick={()=>{visits.clear();setConfirm(false);setStatus("");setRanking([]);}}>{t(["Clear all four days","నాలుగు రోజులూ తొలగించు","ನಾಲ್ಕೂ ದಿನಗಳನ್ನು ಅಳಿಸಿ"])}</button>
+      <button onClick={()=>{visits.clear();setConfirm(false);setStatus("");setRanking([]);}}>{t(["Clear every day","అన్ని రోజులూ తొలగించు","ಎಲ್ಲಾ ದಿನಗಳನ್ನು ಅಳಿಸಿ"])}</button>
       <button onClick={()=>setConfirm(false)}>{t(["Cancel","రద్దు","ರದ್ದು"])}</button>
     </div>:<button onClick={()=>setConfirm(true)}>{t(["Clear trip visits","సందర్శనలు తొలగించు","ಭೇಟಿಗಳನ್ನು ಅಳಿಸಿ"])}</button>)}
   </section>;

@@ -100,7 +100,10 @@ function TripCard({ trip, first }: { trip: Trip; first: boolean }) {
   );
 }
 
-const TRIPS = { hyderabad: lazy(() => import("./trip/hyderabad")), visakhapatnam: lazy(() => import("./trip/visakhapatnam")) };
+const TRIPS = {
+  hyderabad: lazy(() => import("./trip/hyderabad")), visakhapatnam: lazy(() => import("./trip/visakhapatnam")),
+  bengaluru: lazy(() => import("./trip/bengaluru")), vijayawada: lazy(() => import("./trip/vijayawada")),
+};
 
 export function Journey() {
   const [sp] = useSearchParams();
@@ -138,6 +141,12 @@ function TransitJourney() {
       </Link>{" "}
       <Link to="/journey/visakhapatnam" className="btn btn-secondary mb-4">
         {T(["Visakhapatnam & Araku · 4-day trip planner", "విశాఖపట్నం, అరకు · 4 రోజుల ప్రణాళిక", "ವಿಶಾಖಪಟ್ಟಣ, ಅರಕು · 4 ದಿನಗಳ ಯೋಜನೆ"])} →
+      </Link>{" "}
+      <Link to="/journey/bengaluru" className="btn btn-secondary mb-4">
+        {T(["Bengaluru & Mysuru · 4-day trip planner", "బెంగళూరు, మైసూరు · 4 రోజుల ప్రణాళిక", "ಬೆಂಗಳೂರು, ಮೈಸೂರು · 4 ದಿನಗಳ ಯೋಜನೆ"])} →
+      </Link>{" "}
+      <Link to="/journey/vijayawada" className="btn btn-secondary mb-4">
+        {T(["Vijayawada & Amaravati · 3-day trip planner", "విజయవాడ, అమరావతి · 3 రోజుల ప్రణాళిక", "ವಿಜಯವಾಡ, ಅಮರಾವತಿ · 3 ದಿನಗಳ ಯೋಜನೆ"])} →
       </Link>
       {q.isLoading && <div className="skeleton" style={{ height: 220 }} aria-hidden="true" />}
       {q.isError && <p className="notice" role="alert">{T(["The planner couldn't load. Check your connection and try again.", "ప్లానర్ లోడ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.", "ಯೋಜಕ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."])}</p>}

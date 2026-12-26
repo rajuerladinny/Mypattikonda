@@ -10,14 +10,16 @@ const LONGEST = 10*60;
 const PERIOD_START = [0,12*60,16*60,19*60]; // morning, afternoon, evening, night
 
 // Planning heuristic only. Approximate the road detour and allow for local traffic.
-export function roadKm(a:Stop,b:Stop) {
-  return Math.hypot((a.point[0]-b.point[0])*111,(a.point[1]-b.point[1])*106)*1.35;
-}
+// Beyond about 90 km the way is mostly highway (Bengaluru to Mysuru): fewer turns and faster.
+const FAR = 90;
+const straight = (a:Stop,b:Stop) => Math.hypot((a.point[0]-b.point[0])*111,(a.point[1]-b.point[1])*106);
+const detour = (km:number) => km>FAR ? 1.15 : 1.35;
+export const roadKm = (a:Stop,b:Stop) => straight(a,b)*detour(straight(a,b));
 export function drivingMinutes(straightKm:number) {
-  const mid = straightKm*1.35*60/(straightKm>12?35:20);
+  const mid = straightKm*detour(straightKm)*60/(straightKm>FAR?50:straightKm>12?35:20);
   return Math.max(5,Math.round(mid/5)*5);
 }
-export const minutes = (a:Stop,b:Stop) => drivingMinutes(roadKm(a,b)/1.35);
+export const minutes = (a:Stop,b:Stop) => drivingMinutes(straight(a,b));
 
 export type Leg = { stop:Stop; drive:number; km:number; free:number; from:number; to:number; stay:number; late:boolean };
 
@@ -30,7 +32,7 @@ export function fromCentre(legs:Leg[],point:[number,number]) {
 }
 
 // Some places keep other hours on Saturday and Sunday. Without a start date, the weekday hours count.
-export const hoursOn = (s:Stop,weekday?:number) => s.weekend && (weekday===0 || weekday===6) ? s.weekend : s.hours;
+export const hoursOn = (s:Stop,weekday?:number) => weekday===0 && s.sunday ? s.sunday : s.weekend && (weekday===0 || weekday===6) ? s.weekend : s.hours;
 
 export function schedule(stops:Stop[],first:number,stay:(s:Stop)=>number,weekday?:number):Leg[] {
   const legs:Leg[] = [];

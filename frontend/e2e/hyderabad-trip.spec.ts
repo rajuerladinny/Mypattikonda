@@ -154,7 +154,7 @@ test("denied location still allows manual visits and clearing",async({page})=>{
   await page.locator(".hyd-mark").first().click();
   await expect(panel).toContainText("1/2");
   await panel.getByText("Clear trip visits").click();
-  await panel.getByText("Clear all four days").click();
+  await panel.getByText("Clear every day").click();
   await expect(panel).toContainText("0/2");
 });
 

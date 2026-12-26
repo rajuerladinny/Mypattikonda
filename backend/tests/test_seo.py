@@ -503,9 +503,9 @@ def test_every_family_trip_has_its_own_page_card_and_languages(client, site):
         for lang in ("en", "te"):
             r = client.get(f"{path}?lang={lang}")
             title, _, days = trip[lang]
-            assert r.status_code == 200 and html.escape(title) in r.text and len(days) == 4
+            assert r.status_code == 200 and html.escape(title) in r.text and len(days) == (3 if city in logos.THREE_DAYS else 4)
             assert all(html.escape(day) in r.text for day in days)
-        assert len(trip["kn"][2]) == 4
+        assert len(trip["kn"][2]) == len(days)
         cards.add(client.get(f"/api/brand/pattikonda/share.png?card={city}").content)
         assert client.get(f"/journey?trip={city}", follow_redirects=False).headers["location"].startswith(path + "?")
     assert len(cards) == len(seo.TRIPS)
