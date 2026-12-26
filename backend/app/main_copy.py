@@ -14,7 +14,7 @@ from .models import Category, Guide, Place, Scheme
 from .seo import TRIPS
 
 # Section pages with the same text in every town of a state. Pages with town news, listings or prices are never here.
-SHARED = ("agri", "tech", "nipah", "pilgrimage", "temple-trip", "tirumala", "privacy", "terms")
+SHARED = ("agri", "tech", "nipah", "pilgrimage", "temple-trip", "tirumala", "sankranti", "privacy", "terms")
 TRIP_PAGES = ("trips", "trips/my", *(f"journey/{trip}" for trip in TRIPS))  # the same in every state
 KEEP_S = 600  # every page view asks; the answer changes when an editor changes a page
 _kept: tuple[float, tuple[str, ...], dict[tuple[str, str], locations.Here]] | None = None

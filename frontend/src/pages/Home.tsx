@@ -20,7 +20,7 @@ import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
 import { HeroSlides, type HeroSlide } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
-import { useTitle } from "../util";
+import { todayIST, useTitle } from "../util";
 import { gamesPath, useSections } from "../sections";
 import { StudioTeaser } from "../components/studio";
 import { ContestTeaser } from "../components/contest";
@@ -41,6 +41,7 @@ import { SocialIcons } from "../components/SocialIcons";
 import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 import { TopNews } from "../components/TopNews";
 import { TRIP_LIST } from "./trip/list";
+import { LAST_DAY as SANKRANTI_ENDS } from "./sankranti/days";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -204,6 +205,12 @@ export function Home() {
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <MyOoru />
+      {todayIST() <= SANKRANTI_ENDS && <div className="wrap mt-4">
+        <Link to="/sankranti" className="sankranti-strip flex items-center justify-between gap-3 rounded-2xl bg-leaf-900 p-4 font-bold text-white no-underline">
+          <span>🌸 {lang === "kn" ? "ಸಂಕ್ರಾಂತಿ: ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ" : town.second_lang === "kn" ? "Sankranti: greeting picture and rangoli contest" : pick("Sankranti: greeting picture and muggulu contest", "సంక్రాంతి: శుభాకాంక్షల చిత్రం, ముగ్గుల పోటీ")}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>}
       {has("/tirumala") && <DwaraLink />}
       <div className="wrap mt-4">
         <Link to="/pilgrimage" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-50">

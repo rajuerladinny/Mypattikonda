@@ -1,5 +1,6 @@
 import os
 import tempfile
+from datetime import date
 
 os.environ.setdefault(
     "DATABASE_URL", "postgresql+psycopg://pattikonda:pattikonda@localhost:5432/pattikonda_test"
@@ -52,6 +53,12 @@ def db():
             yield session
         finally:
             current_location.reset(token)
+
+
+@pytest.fixture(autouse=True)
+def no_festival(monkeypatch):
+    """The photo contest opens by itself in Sankranti week. Other tests must give the same result on those days too."""
+    monkeypatch.setattr("app.sankranti.WEEK", date(2000, 1, 3))
 
 
 @pytest.fixture

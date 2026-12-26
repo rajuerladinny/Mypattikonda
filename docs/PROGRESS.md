@@ -1,5 +1,17 @@
 # Mana Ooru progress
 
+## M27: Sankranti in our towns · 26 December 2026
+
+Step 4b of the family trips (#383) is merged and was checked on the live site.
+
+- **`/sankranti`** in every town: Bhogi 14, Sankranti 15 and Kanuma 16 January 2027 (dates given by the owner), a countdown, events that residents sent, and links to the ready trips. Bengaluru has Kannada wording and its own customs (ellu-bella, rangoli).
+- **Greeting picture** with the family's name, drawn on the phone (`pages/sankranti/card.ts`). The name is never sent to the server.
+- **Muggulu photo contest**: the weekly contest opens by itself in every town from 11 to 17 January with this theme (`app/sankranti.py`), then goes back to the town's own setting. An admin can switch it off for that week. Photos are still shown only after an editor approves them, and stay on the page afterwards (all for 8 weeks, then the winner's).
+- **Goes away by itself**: the home page link after 17 January; the sitemap entry after 31 January. The page then keeps only the days and the photos.
+- For next year: change the dates in `app/sankranti.py` and `pages/sankranti/days.ts` (a test compares them) and the year in the page's texts.
+- To check: Telugu and Kannada wording by a native reader; sharing the picture from a real phone.
+- Tests: `test_sankranti.py`, `sankranti.spec.ts`.
+
 ## M26, part 4, step 4b: good order, warnings, ready trips, print · 26 December 2026
 
 Step 4a (`/trips/my`, #382) is merged and was checked on the live site.

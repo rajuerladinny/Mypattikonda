@@ -40,7 +40,7 @@ const SLUG = /^[a-z][a-z0-9-]{1,39}$/;
 export const RESERVED = new Set(["about", "stories", "contact", "report", "instagram", "search", "shops", "places", "education", "cinemas",
   "buses", "news", "learn", "market-prices", "temples", "visit", "emergency", "weather", "doctors", "privacy",
   "services", "notices", "updates", "alerts", "events", "jobs", "map", "share-photos", "list-your-shop", "your-shop", "send-timings", "terms", "posters",
-  "today", "wishes", "board", "rentals", "property", "plots", "links", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "pilgrimage", "temple-trip", "trips", "issues", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "invite", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "shopping-list",
+  "today", "wishes", "board", "rentals", "property", "plots", "links", "blood", "schemes", "exams", "towns", "owner", "ad-report", "clinic-token", "this-week", "trains", "pilgrimage", "temple-trip", "trips", "sankranti", "issues", "tirumala", "mantralayam-route", "tech", "agri", "nipah", "90s", "neighbourhood", "home-services", "feedback", "deadlines", "metro", "play", "quiz", "me", "invite", "photo-contest", "get-a-website", "society", "timings", "holidays", "local-news", "sports", "offers", "shopping-list",
   "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "missing", "polls", "admin",
   "api", "media", "assets", "icons"]);
 

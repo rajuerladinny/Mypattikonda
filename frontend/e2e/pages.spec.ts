@@ -10,7 +10,7 @@ const PAGES = [
   "/links", "/list-your-shop", "/local-news", "/local-news/post", "/local-news/post?c=heritage", "/map",
   "/market-prices", "/me", "/metro", "/missing", "/missing/report", "/news", "/notices", "/updates", "/issues", "/issues/report", "/issues/mine", "/offers",
   "/photo-contest", "/play", "/plots", "/polls", "/posters", "/privacy", "/property", "/property/post", "/quiz",
-  "/rentals", "/rentals/post", "/schemes", "/search?q=tomato", "/services", "/share-photos", "/shopping-list", "/shops", "/society",
+  "/rentals", "/rentals/post", "/sankranti", "/schemes", "/search?q=tomato", "/services", "/share-photos", "/shopping-list", "/shops", "/society",
   "/sports", "/stories", "/temple-trip", "/temples", "/terms", "/this-week", "/timings", "/tirumala", "/today", "/towns",
   "/trains", "/trips", "/trips/my", "/visit", "/volunteer", "/weather", "/weddings", "/wishes", "/wishes/post",
 ];

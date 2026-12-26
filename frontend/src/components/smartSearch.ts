@@ -23,6 +23,7 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు", kn: "ಬಸ್‌ಗಳು", words: "bus timings apsrtc ksrtc rtc బస్సు సమయాలు ಬಸ್ ಸಮಯ" },
   { to: "/trains", icon: "🚆", en: "Trains", te: "రైళ్లు", kn: "ರೈಲುಗಳು", words: "train railway station రైలు స్టేషన్ ರೈಲು ನಿಲ್ದಾಣ" },
   { to: "/journey", icon: "🧭", en: "Plan a journey", te: "ప్రయాణం ప్లాన్", kn: "ಪ್ರಯಾಣ ಯೋಜನೆ", words: "journey route how to reach travel planner change bus train ప్రయాణం ఎలా వెళ్ళాలి ಪ್ರಯಾಣ ಹೇಗೆ ಹೋಗುವುದು" },
+  { to: "/sankranti", icon: "🌸", en: "Sankranti", te: "సంక్రాంతి", kn: "ಸಂಕ್ರಾಂತಿ", words: "festival bhogi kanuma pongal muggulu muggu rangoli greeting wishes పండుగ భోగి కనుమ ముగ్గులు శుభాకాంక్షలు ಹಬ್ಬ ರಂಗೋಲಿ ಎಳ್ಳು ಬೆಲ್ಲ" },
   { to: "/trips", icon: "🧳", en: "Family trips", te: "కుటుంబ యాత్రలు", kn: "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು", words: "trip tour holiday vacation itinerary hyderabad vizag araku mysore mysuru amaravati యాత్ర టూర్ ಪ್ರವಾಸ" },
   { to: "/metro", icon: "🚇", en: "Namma Metro route", te: "నమ్మ మెట్రో మార్గం", kn: "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ", words: "metro bmrcl purple green yellow line మెట్రో ಮೆಟ್ರೋ" },
   { to: "/doctors", icon: "🩺", en: "Doctors", te: "వైద్యులు", kn: "ವೈದ್ಯರು", words: "doctor hospital clinic opd వైద్యుడు ఆసుపత్రి డాక్టర్ ಆಸ್ಪತ್ರೆ ಡಾಕ್ಟರ್" },
