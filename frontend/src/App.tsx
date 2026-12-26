@@ -140,6 +140,7 @@ export function App() {
           <Route path="/places/:slug" element={<P.PlacePage />} />
           <Route path="/buses" element={<P.Buses />} />
           <Route path="/help-check" element={<P.HelpCheck />} />
+          <Route path="/sankranti" element={<P.Sankranti />} />
           <Route path="/trips" element={<P.Trips />} />
           <Route path="/trips/my" element={<P.MyTrip />} />
           <Route path="/journey/hyderabad" element={<P.Journey />} />

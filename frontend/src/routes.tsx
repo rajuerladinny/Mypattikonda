@@ -25,6 +25,7 @@ const load = {
   journey: () => import("./pages/Journey"),
   trips: () => import("./pages/Trips"),
   myTrip: () => import("./pages/trip/my"),
+  sankranti: () => import("./pages/sankranti"),
   gold: () => import("./pages/Gold"),
   links: () => import("./pages/Links"),
   addPlace: () => import("./pages/AddPlace"),
@@ -122,6 +123,7 @@ export const P = {
   Journey: page(load.journey, "Journey"),
   Trips: page(load.trips, "Trips"),
   MyTrip: page(load.myTrip, "default"),
+  Sankranti: page(load.sankranti, "default"),
   Gold: page(load.gold, "Gold"),
   Links: page(load.links, "Links"),
   AddPlace: page(load.addPlace, "AddPlace"),
@@ -246,7 +248,7 @@ export const P = {
 
 /** First part of the address -> the code that page needs. */
 const BY_SECTION: Record<string, Loader> = {
-  gold: load.gold, trips: load.trips,
+  gold: load.gold, trips: load.trips, sankranti: load.sankranti,
   about: load.about, stories: load.stories, contact: load.contact, report: load.contact, instagram: load.instagram, search: load.search, shops: load.shops,
   places: load.place, education: load.education, cinemas: load.cinemas, buses: load.buses, news: load.news,
   learn: load.learn, "market-prices": load.prices, temples: load.temples, visit: load.visit,

@@ -1,0 +1,32 @@
+.sankranti { max-width:980px; padding-top:18px; padding-bottom:44px }
+.sankranti section { margin-top:34px }
+.sankranti h2 { margin:0 0 8px }
+.sk-hero { display:flex; align-items:center; gap:28px; padding:26px 30px; border-radius:26px; background:linear-gradient(114deg,#0a3b34,#14695a); color:#e3f6ef }
+.sk-hero h1 { margin:2px 0 8px; color:#fff; line-height:1.25 }
+.sk-hero p { margin:0 }
+.sk-hero .sk-count { display:inline-block; margin-bottom:14px; padding:5px 15px; border-radius:20px; background:#ffd36b; color:#3b2a00; font-weight:700 }
+.sk-muggu { width:min(38%,250px); flex:none }
+.sk-days { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)) }
+.sk-days li { padding:15px 18px; border:1px solid var(--line); border-radius:18px; background:var(--paper) }
+.sk-days li.today { border:2px solid #14695a }
+.sk-days time { display:block; color:#115950; font-size:.88rem; font-weight:700 }
+.sk-days strong { display:block; margin:2px 0; font-size:1.2rem }
+.sk-greet { display:grid; gap:22px; align-items:center; grid-template-columns:1fr minmax(0,320px); padding:24px; border-radius:22px; background:#eef8f3 }
+.sk-greet label { display:block; font-weight:700; margin-bottom:5px }
+.sk-greet input { width:100%; min-height:48px; margin-bottom:12px }
+.sk-card { width:100%; height:auto; aspect-ratio:4/5; border-radius:16px; display:block }
+.sk-photos { list-style:none; margin:14px 0; padding:0; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(46%,240px),1fr)) }
+.sk-photos img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:14px; display:block; margin-bottom:6px }
+.sk-photos strong { margin-right:8px; overflow-wrap:anywhere }
+.sk-events { list-style:none; margin:0 0 14px; padding:0; display:grid; gap:10px }
+.sk-events li { padding:12px 16px; border-left:4px solid #14695a; background:var(--paper) }
+.sk-events strong { display:block }
+.sk-trips { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)) }
+.sk-trips a { padding:16px 18px; border:1px solid var(--line); border-radius:18px; background:var(--paper); color:var(--ink); text-decoration:none }
+.sk-trips a:hover { border-color:#14695a }
+.sk-trips strong { display:block; color:#115950; font-size:1.08rem }
+@media (max-width:640px) {
+  .sk-hero { padding:20px; gap:16px }
+  .sk-muggu { width:34% }
+  .sk-greet { grid-template-columns:1fr; padding:18px }
+}
