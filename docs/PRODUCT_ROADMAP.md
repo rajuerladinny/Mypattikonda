@@ -189,8 +189,8 @@ Exit when parts 1 and 2 are live in each open town and market prices either show
 ### M26 · Family trips
 
 - [x] **Part 1** Visakhapatnam and Araku trip planner (live, #379).
-- [ ] **Part 2** Bengaluru and Vijayawada trips (in review).
-- [ ] **Part 3** One "Trips" page with every trip, linked from each town's home page.
+- [x] **Part 2** Bengaluru and Vijayawada trips (live, #380).
+- [ ] **Part 3** One "Trips" page with every trip, linked from each town's home page (in review).
 - [ ] **Part 4** My own trip: families choose their own places and days.
 
 Exit when each trip shows hours and prices only from named official pages and can be shared on WhatsApp.

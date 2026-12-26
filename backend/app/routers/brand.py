@@ -66,7 +66,7 @@ def share_png(slug: str, lang: str = Query("en", max_length=5), card: str = ""):
     """The picture shown when a link is shared: in the town's own language for a link in that language."""
     h = _town(slug)
     motif, colour = logo_of(h)
-    if card in logos.TRIP_CARDS:
+    if card in logos.TRIP_CARDS or card == "trips":
         return Response(logos.trip_card(card, lang if lang in ("te", "kn") else "en"), media_type="image/png", headers=LONG)
     if lang == h.second_lang and h.name_te and (png := logos.share_png_local(motif, colour, h.name_en, h.name_te, lang)):
         return Response(png, media_type="image/png", headers=LONG)

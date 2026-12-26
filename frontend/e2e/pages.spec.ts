@@ -12,7 +12,7 @@ const PAGES = [
   "/photo-contest", "/play", "/plots", "/polls", "/posters", "/privacy", "/property", "/property/post", "/quiz",
   "/rentals", "/rentals/post", "/schemes", "/search?q=tomato", "/services", "/share-photos", "/shopping-list", "/shops", "/society",
   "/sports", "/stories", "/temple-trip", "/temples", "/terms", "/this-week", "/timings", "/tirumala", "/today", "/towns",
-  "/trains", "/visit", "/volunteer", "/weather", "/weddings", "/wishes", "/wishes/post",
+  "/trains", "/trips", "/visit", "/volunteer", "/weather", "/weddings", "/wishes", "/wishes/post",
 ];
 
 test.beforeEach(async ({ page }) => { await freshStart(page); });

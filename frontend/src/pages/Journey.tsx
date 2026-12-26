@@ -136,17 +136,8 @@ function TransitJourney() {
       <p className="muted">{T(["Buses and trains from every town on the site, with where to change. It works on your phone, even with no signal once loaded.",
         "సైట్‌లోని అన్ని ఊళ్ల బస్సులు, రైళ్లు, ఎక్కడ మారాలో సహా. ఒకసారి తెరిచాక సిగ్నల్ లేకపోయినా మీ ఫోన్‌లోనే పనిచేస్తుంది.",
         "ಸೈಟ್‌ನ ಎಲ್ಲಾ ಊರುಗಳ ಬಸ್, ರೈಲುಗಳು, ಎಲ್ಲಿ ಬದಲಿಸಬೇಕು ಎಂಬುದರೊಂದಿಗೆ. ಒಮ್ಮೆ ತೆರೆದ ನಂತರ ಸಿಗ್ನಲ್ ಇಲ್ಲದಿದ್ದರೂ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ."])}</p>
-      <Link to="/journey/hyderabad" className="btn btn-secondary mb-4">
-        {T(["Hyderabad · 4-day trip planner", "హైదరాబాద్ · 4 రోజుల ప్రణాళిక", "ಹೈದರಾಬಾದ್ · 4 ದಿನಗಳ ಯೋಜನೆ"])} →
-      </Link>{" "}
-      <Link to="/journey/visakhapatnam" className="btn btn-secondary mb-4">
-        {T(["Visakhapatnam & Araku · 4-day trip planner", "విశాఖపట్నం, అరకు · 4 రోజుల ప్రణాళిక", "ವಿಶಾಖಪಟ್ಟಣ, ಅರಕು · 4 ದಿನಗಳ ಯೋಜನೆ"])} →
-      </Link>{" "}
-      <Link to="/journey/bengaluru" className="btn btn-secondary mb-4">
-        {T(["Bengaluru & Mysuru · 4-day trip planner", "బెంగళూరు, మైసూరు · 4 రోజుల ప్రణాళిక", "ಬೆಂಗಳೂರು, ಮೈಸೂರು · 4 ದಿನಗಳ ಯೋಜನೆ"])} →
-      </Link>{" "}
-      <Link to="/journey/vijayawada" className="btn btn-secondary mb-4">
-        {T(["Vijayawada & Amaravati · 3-day trip planner", "విజయవాడ, అమరావతి · 3 రోజుల ప్రణాళిక", "ವಿಜಯವಾಡ, ಅಮರಾವತಿ · 3 ದಿನಗಳ ಯೋಜನೆ"])} →
+      <Link to="/trips" className="btn btn-secondary mb-4">
+        🧳 {T(["Family trips · ready day plans", "కుటుంబ యాత్రలు · రోజువారీ ప్లాన్లు", "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು · ದಿನದ ಯೋಜನೆಗಳು"])} →
       </Link>
       {q.isLoading && <div className="skeleton" style={{ height: 220 }} aria-hidden="true" />}
       {q.isError && <p className="notice" role="alert">{T(["The planner couldn't load. Check your connection and try again.", "ప్లానర్ లోడ్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.", "ಯೋಜಕ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."])}</p>}

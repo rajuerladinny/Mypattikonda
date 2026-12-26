@@ -1,5 +1,16 @@
 # Mana Ooru progress
 
+## M26, part 3: one page for all family trips · 26 December 2026
+
+Part 2 (Bengaluru and Vijayawada, #380) is merged; all seven days were checked on the live site.
+
+- **`/trips`** shows the four trips as photo cards: days, main places, a "Plan this trip" button and WhatsApp. In a town with its own trip, that one comes first. In English, Telugu and Kannada; no photos in low data mode.
+- **Links**: a strip near the top of every town's home page (a city with a trip links straight to it), the menu, search, Places to visit, and the journey planner, where one button replaces four. Each trip's back link now goes to this page.
+- **Google and WhatsApp**: its own title, list data, sitemap entry (first town only) and share picture.
+- **Fixed**: visits to the Visakhapatnam, Bengaluru and Vijayawada trips were not counted in Stats; only Hyderabad's were.
+- `frontend/src/pages/trip/list.ts` is the one list to add a new trip to.
+- Tests: `trips.spec.ts`, `test_seo.py`.
+
 ## M26, part 2: Bengaluru and Vijayawada trip planners · 26 December 2026
 
 Part 1 (Visakhapatnam, #379) is merged and was checked on the live site. This adds two trips on the same shared planner.

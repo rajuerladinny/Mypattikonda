@@ -120,7 +120,7 @@ export function TripPlanner({trip}:{trip:Trip}) {
   const link = (place:Stop)=>encodeURIComponent(place.query ?? place.name[0]+trip.region);
 
   return <div className="wrap hyd">
-    <Link className="hyd-back" to="/journey">← {t(["Journey planner","ప్రయాణ ప్రణాళిక","ಪ್ರಯಾಣ ಯೋಜನೆ"])}</Link>
+    <Link className="hyd-back" to="/trips">← {t(["All family trips","అన్ని కుటుంబ యాత్రలు","ಎಲ್ಲಾ ಕುಟುಂಬ ಪ್ರವಾಸಗಳು"])}</Link>
     <section className="hyd-hero">
       {trip.art}
       <div><span>{t([`${days.length} DAYS  /  CITY GUIDE`,`${days.length} రోజులు  /  నగర గైడ్`,`${days.length} ದಿನಗಳು  /  ನಗರ ಮಾರ್ಗದರ್ಶಿ`])}</span>

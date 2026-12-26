@@ -510,3 +510,21 @@ def test_every_family_trip_has_its_own_page_card_and_languages(client, site):
         assert client.get(f"/journey?trip={city}", follow_redirects=False).headers["location"].startswith(path + "?")
     assert len(cards) == len(seo.TRIPS)
     assert client.get("/journey/visakhapatnam/more").status_code == 404
+
+
+def test_the_trips_page_lists_every_trip(client, site):
+    from app import locations, logos, seo
+    from app.routers.community import COUNTED
+
+    r = client.get("/trips")
+    assert r.status_code == 200 and "Family trips" in r.text and "/trips<" in whole_sitemap(client)
+    for city, trip in seo.TRIPS.items():
+        assert f"/journey/{city}" in r.text and html.escape(trip["en"][0]) in r.text
+        assert COUNTED.match(f"/journey/{city}")
+    assert COUNTED.match("/trips") and not COUNTED.match("/journey/unknown")
+    assert any(x["@type"] == "ItemList" and len(x["itemListElement"]) == len(seo.TRIPS) for x in _jsonld(r.text))
+    assert "కుటుంబ యాత్రలు" in client.get("/trips?lang=te").text
+    assert "card=trips" in html.unescape(r.text) and client.get("/trips/more").status_code == 404
+    pictures = {client.get(f"/api/brand/pattikonda/share.png?card=trips&lang={lang}").content for lang in ("en", "te", "kn")}
+    assert len(pictures) == 3 and logos.trip_card("hyderabad", "en") not in pictures
+    assert "trips" in locations.RESERVED

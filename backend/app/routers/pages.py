@@ -134,7 +134,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     url = seo.url_for(canonical_path, lang)
     brand = brand_urls(town)
     image = _abs(page.image or brand["share"] + ("" if lang == "en" else f"&lang={lang}"))
-    if (trip := norm.removeprefix("/journey/")) in seo.TRIPS:
+    if (trip := norm.removeprefix("/journey/")) in seo.TRIPS or (trip := norm.strip("/")) == "trips":
         image = _abs(brand["share"] + f"&card={trip}&lang=" + lang)
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
@@ -220,7 +220,7 @@ def robots():
 STATIC_SITEMAP = ["", "market-prices", "temples", "visit", "stories", "about", "shops", "doctors", "emergency", "weather",
                   "buses", "notices", "updates", "issues", "events", "services", "education", "cinemas", "jobs", "learn", "news/cricket",
                   "news/cinema", "news/trending", "news/tech", "news/jobs", "news/agri", "tech", "agri", "nipah", "90s", "home-services", "map", "alerts", "share-photos", "list-your-shop", "contact", "privacy",
-                  "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "pilgrimage", "temple-trip", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "gold"]
+                  "board", "rentals", "property", "plots", "blood", "schemes", "exams", "towns", "terms", "today", "timings", "holidays", "this-week", "trains", "pilgrimage", "temple-trip", "tirumala", "mantralayam-route", "deadlines", "local-news", "sports", "offers", "advertise", "weddings", "farmers", "farm-hire", "banks", "directory", "guides", "ask", "polls", "journey", "trips", "gold"]
 
 
 def _xml(root: str, namespaces: str, rows: list[str]) -> Response:

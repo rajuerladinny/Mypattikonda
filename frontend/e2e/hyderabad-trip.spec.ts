@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.use({viewport:{width:390,height:980},reducedMotion:"reduce"});
 test("Hyderabad day edits survive reload and WhatsApp carries just the selected plan",async ({page})=>{
-  await page.goto("/journey?lang=en");
+  await page.goto("/trips?lang=en");
   await page.locator('a[href*="/journey/hyderabad"]').first().click();
   const trip=page.locator(".hyd");
   await expect(trip.locator("h1")).toHaveText("Hyderabad");
