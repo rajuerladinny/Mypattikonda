@@ -40,6 +40,7 @@ import { FeedbackForm } from "./Feedback";
 import { SocialIcons } from "../components/SocialIcons";
 import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 import { TopNews } from "../components/TopNews";
+import { TRIP_LIST } from "./trip/list";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/market-prices", key: "cat.prices", icon: "🍅" },
@@ -68,6 +69,7 @@ const QUICK: { to: string; key: Key; icon: string }[] = [
   { to: "/board", key: "nav.board", icon: "📌" },
   { to: "/exams", key: "nav.exams", icon: "📝" },
   { to: "/visit", key: "visit.homeTitle", icon: "🧭" },
+  { to: "/trips", key: "nav.trips", icon: "🧳" },
   { to: "/services", key: "cat.services", icon: "🏢" },
   { to: "/stories", key: "stories.title", icon: "📜" },
   { to: "/schemes", key: "nav.schemes", icon: "📋" },
@@ -194,6 +196,7 @@ export function Home() {
   const available = byUse(QUICK.filter((q) => has(q.to)), popular);
   const tiles = more ? available : available.slice(0, 8);
   const [firstTime] = useState(askForTown);
+  const trip = TRIP_LIST.find((x) => x.slug === town.slug);
 
   return (
     <>
@@ -205,6 +208,13 @@ export function Home() {
       <div className="wrap mt-4">
         <Link to="/pilgrimage" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-50">
           <span>{lang === "te" ? "పుణ్యక్షేత్రాలు, ఉత్సవ సమాచారం" : lang === "kn" ? "ತೀರ್ಥಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಉತ್ಸವ ಮಾಹಿತಿ" : "Pilgrimage & Festival Updates"}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+      <div className="wrap mt-3">
+        <Link to={trip ? `/journey/${trip.slug}` : "/trips"} className="trip-strip flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-leaf-900 no-underline ring-1 ring-leaf-700/25 hover:bg-leaf-50">
+          <span>🧳 {trip ? (lang === "kn" ? trip.title[2] : pick(trip.title[0], trip.title[1]))
+            : lang === "kn" ? "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು: ದಿನದ ಯೋಜನೆಗಳು ಸಿದ್ಧ" : pick("Family trips: ready day plans", "కుటుంబ యాత్రలు: రోజువారీ ప్లాన్లు సిద్ధం")}</span>
           <span aria-hidden="true">→</span>
         </Link>
       </div>

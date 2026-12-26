@@ -105,6 +105,7 @@ export function Visit() {
             : town.slug === "vijayawada"
               ? <Link to="/journey/vijayawada">{pick("Plan three days in Vijayawada and Amaravati →", "విజయవాడ, అమరావతిలో మూడు రోజుల పర్యటన ప్లాన్ చేయండి →")}</Link>
               : t("visit.intro")}</p>
+      <p><Link to="/trips">🧳 {t("nav.trips")} →</Link></p>
       {places.data?.items.length && ["hyderabad", "visakhapatnam", "vijayawada"].includes(town.slug)
         ? <CityDayPlan key={town.slug} places={places.data.items} /> : null}
       {places.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}

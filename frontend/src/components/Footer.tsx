@@ -20,14 +20,14 @@ const GROUPS: { id: string; en: string; te: string; kn: string; icon: string; li
     ["/weather", "wx.short"], ["/updates", "nav.updates"], ["/notices", "cat.notices"], ["/issues", "nav.issues"], ["/doctors", "doc.short"], ["/emergency", "nav.emergency"], ["/alerts", "alerts.short"]] },
   { id: "community", en: "Community", te: "సమాజం", kn: "ಸಮುದಾಯ", icon: "🤝", links: [["/ask", "nav.ask"], ["/missing", "nav.missing"], ["/polls", "nav.polls"], ["/local-news", "nav.localNews"], ["/feedback", "nav.feedback"], ["/offers", "nav.offers"], ["/weddings", "nav.weddings"], ["/farm-hire", "nav.farmHire"], ["/wishes", "nav.wishes"], ["/sports", "nav.sports"],
     ["/property", "nav.property"], ["/board", "nav.board"], ["/rentals", "nav.rentals"], ["/blood", "nav.blood"], ["/events", "cat.events"], ["/jobs", "cat.jobs"], ["/share-photos", "footer.oldPhotos"]] },
-  { id: "explore", en: "Explore", te: "చూడండి", kn: "ನೋಡಿ", icon: "🧭", links: [["/temples", "tmp.title"], ["/tirumala", "nav.tirumala"], ["/visit", "visit.homeTitle"], ["/stories", "stories.title"],
+  { id: "explore", en: "Explore", te: "చూడండి", kn: "ನೋಡಿ", icon: "🧭", links: [["/temples", "tmp.title"], ["/tirumala", "nav.tirumala"], ["/visit", "visit.homeTitle"], ["/trips", "nav.trips"], ["/stories", "stories.title"],
     ["/towns", "nav.towns"], ["/map", "cat.map"], ["/near", "nav.allAreas"], ["/education", "footer.education"], ["/cinemas", "footer.movies"], ["/services", "cat.services"]] },
   { id: "help", en: "Help & info", te: "సమాచారం", kn: "ಮಾಹಿತಿ", icon: "ℹ️", links: [["/directory", "nav.directory"], ["/guides", "nav.guides"], ["/schemes", "nav.schemes"], ["/banks", "nav.banks"], ["/deadlines", "nav.deadlines"], ["/exams", "nav.exams"], ["/news", "nav.news"], ["/learn", "nav.learn"],
     ["/list-your-shop", "footer.listShop"], ["/add-place", "footer.addPlace"], ["/volunteer", "footer.volunteer"], ["/invite", "footer.invite"], ["/posters", "footer.posters"], ["/contact?type=correction", "footer.report"], ["/advertise", "ad.advertise"], ["/get-a-website", "nav.studio"]] },
 ];
 
 const ICONS: Record<string, string> = {
-  "/market-prices": "📈", "/gold": "🪙", "/farmers": "🌾", "/agri": "🌱", "/buses": "🚌", "/trains": "🚆", "/journey": "🧭", "/metro": "🚇", "/play": "🔤", "/quiz": "❓", "/instagram": "📸",
+  "/market-prices": "📈", "/gold": "🪙", "/farmers": "🌾", "/agri": "🌱", "/buses": "🚌", "/trains": "🚆", "/journey": "🧭", "/trips": "🧳", "/metro": "🚇", "/play": "🔤", "/quiz": "❓", "/instagram": "📸",
   "/today": "🌅", "/timings": "🕰️", "/holidays": "🎉", "/this-week": "📅", "/weather": "🌦️", "/notices": "📌", "/updates": "📣", "/issues": "🛠️", "/doctors": "🩺",
   "/emergency": "🆘", "/alerts": "🔔", "/ask": "💬", "/missing": "🔎", "/local-news": "📰", "/feedback": "💬", "/offers": "🏷️", "/wishes": "🎂", "/jobs": "💼",
   "/board": "🛒", "/property": "🏡", "/rentals": "🔑", "/blood": "🩸", "/events": "🎪", "/temples": "🛕", "/visit": "🗺️", "/tirumala": "🙏", "/directory": "☎️",

@@ -189,7 +189,7 @@ def bank(b: BankBranch, db: Session, lang: str) -> str:
 # A form or a tool: useful to someone already here, but nothing to read, and the same in every town.
 TOOLS = frozenset({"map", "share-photos", "list-your-shop", "advertise"})
 # The same text in every town, so only the first town's is listed.
-FIRST_TOWN = frozenset({"contact", "journey"})
+FIRST_TOWN = frozenset({"contact", "journey", "trips"})
 
 
 def filled(db: Session) -> dict[str, bool]:

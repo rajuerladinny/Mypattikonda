@@ -317,11 +317,20 @@ TRIP_LINE = {"te": "{} రోజుల కుటుంబ యాత్ర, మ�
 TRIP_DAYS = {"te": ("నాలుగు", "మూడు"), "kn": ("ನಾಲ್ಕು", "ಮೂರು"), "en": ("Four", "Three")}
 
 
-@lru_cache(maxsize=12)
+# The page that lists them all.
+ALL_TRIPS = ("charminar", "#115950", "T", {"en": "Family trips", "te": "కుటుంబ యాత్రలు", "kn": "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು"})
+
+
+@lru_cache(maxsize=15)
 def trip_card(city: str, lang: str) -> bytes:
     """One public image per trip and language, independent of the sender's private itinerary."""
-    *args, names = TRIP_CARDS[city]
-    line = lambda code: TRIP_LINE[code].format(TRIP_DAYS[code][city in THREE_DAYS])  # noqa: E731
+    *args, names = TRIP_CARDS.get(city, ALL_TRIPS)
+
+    def line(code: str) -> str:
+        if city not in TRIP_CARDS:
+            return ", ".join(trip[3][code] for trip in TRIP_CARDS.values())
+        return TRIP_LINE[code].format(TRIP_DAYS[code][city in THREE_DAYS])
+
     if lang in LOCAL and features.check("raqm"):
         file, site, _ = LOCAL[lang]
         return _share(*args, names[lang], line(lang), lambda size, bold: ImageFont.truetype(str(FONTS / file), size), site)

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.use({viewport:{width:390,height:980},reducedMotion:"reduce"});
 
 test("four Bengaluru and Mysuru days keep to official hours and come home the same night",async({page})=>{
-  await page.goto("/journey?lang=en");
+  await page.goto("/trips?lang=en");
   await page.locator('a[href*="/journey/bengaluru"]').first().click();
   const trip=page.locator(".hyd"), cards=page.locator(".hyd-card");
   await expect(trip.locator("h1")).toHaveText("Bengaluru");

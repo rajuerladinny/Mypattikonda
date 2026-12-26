@@ -1,0 +1,17 @@
+/* The Trips page: one picture card a trip, two across on wide screens. */
+.trips { max-width:980px; padding-bottom:40px }
+.trips-lead { max-width:60ch; font-size:1.05rem }
+.trips-grid { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)) }
+.trips-card { display:flex; flex-direction:column; background:var(--paper); border:1px solid var(--line); border-radius:22px; overflow:hidden }
+.trips-main { display:block; color:var(--ink); text-decoration:none }
+.trips-photo { position:relative; display:block; aspect-ratio:16/9; background:linear-gradient(114deg,#082f33,#116662 73%,#408476); overflow:hidden }
+.trips-photo img { width:100%; height:100%; object-fit:cover; object-position:50% 38%; display:block; transition:transform .3s }
+.trips-main:hover img { transform:scale(1.03) }
+.trips-photo b { position:absolute; left:12px; bottom:12px; background:#fff; color:#115950; border-radius:20px; padding:4px 13px; font-size:.86rem }
+.trips-main h2 { margin:14px 16px 4px; font-size:1.25rem; line-height:1.35 }
+.trips-places { display:block; margin:0 16px; color:var(--ink-2,var(--ink)); font-size:.94rem; line-height:1.6 }
+.trips-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:14px 16px 10px; margin-top:auto }
+.trips-card small { padding:0 16px 14px; font-size:.75rem; overflow-wrap:anywhere }
+.trips-more { list-style:none; margin:22px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:4px 24px }
+.trips-more a { display:inline-flex; align-items:center; min-height:44px; font-weight:700 }
+@media (prefers-reduced-motion:reduce) { .trips-photo img { transition:none } }
