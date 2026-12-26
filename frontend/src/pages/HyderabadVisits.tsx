@@ -1,4 +1,4 @@
-import { drivingMinutes } from "./HyderabadTools";
+import { drivingMinutes } from "./hyderabadTime";
 import { useEffect, useState } from "react";
 import { days, type Stop, type Text } from "./hyderabadStops";
 
