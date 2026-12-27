@@ -8,7 +8,7 @@ from time import monotonic
 from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import distances, locations
 from . import services as svc
 from .models import Category, Guide, Place, Scheme
 from .seo import TRIPS
@@ -35,7 +35,7 @@ def main_town(db: Session, path: str) -> locations.Here | None:
 
 def is_shared(path: str) -> bool:
     """A page about something wider than the current town, in the towns that share a main copy (the first town's state)."""
-    if path.strip("/") in TRIP_PAGES:
+    if path.strip("/") in TRIP_PAGES or path.startswith("/distance/"):
         return True
     section, _, rest = path.strip("/").partition("/")
     return locations.here().state == locations.default().state and (
@@ -69,4 +69,7 @@ def _copies(db: Session, towns: list[locations.Here]) -> dict[tuple[str, str], l
         if lat is not None and lon is not None:  # a place belongs to the town nearest to it: Gooty Fort to Gooty
             main = min(group, key=lambda t: math.hypot(t.latitude - lat, (t.longitude - lon) * math.cos(math.radians(lat))))
         out.update({(t.slug, k[0]): main for t in group if t is not main})
+    for pair in distances.pairs():
+        if home := next((t for t in towns if t.slug == pair["town"]), None):
+            out.update({(t.slug, f"/distance/{distances.slug(pair)}"): home for t in towns if t is not home})
     return out

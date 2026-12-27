@@ -1,5 +1,13 @@
 # Mana Ooru progress
 
+## M17: road distances people search for · 27 December 2026
+
+- Search Console showed distance searches ("Gooty to Kasapuram distance") as the largest group without a click: about 430 views, none of them answered in our titles. `/distance` lists a town's distances and 26 pages such as `/gooty/distance/gooty-to-kasapuram` give one each: distance in the title, in English and Telugu (Kannada for Ghati Subramanya and Bhoga Nandeeshwara).
+- **Where the numbers come from:** `data/distances.json`, measured by `scripts/road_distances.py` with two OpenStreetMap route planners between bus stands and temples. A distance is written only when both find a road of the same length (within 5%); otherwise the script reports the pair and stops. Gooty to Ahobilam did not agree and is left out. Srisailam is measured through Dornala, because one planner used a track through the forest. No driving time from the planners (they differ by half); the page shows a plain sum at 40 km an hour.
+- Each pair has one main page, in one town, and opens in every town; the other way round is sent to the same page. Places to visit, trips and bus pages list the distances and mention them in their descriptions. Their titles and addresses are unchanged.
+- **Fixed:** Kasapuram's map point was about 7 km off, on the wrong side of Guntakal. Migration `0117` moves it, unless an editor has changed it.
+- Tests: `test_distances.py`, `distance.spec.ts`. Known: Pattikonda's town centre used for "km away" is about 2 km from the bus stand; not changed here.
+
 ## M34: Ugadi page · 27 December 2026
 
 - `/ugadi` in every town: Wednesday 7 April 2027, the year Plavanga (our panchangam and published calendars agree; confirmed by the owner), three customs (bevu-bella in Karnataka, pachadi elsewhere), the six tastes, a greeting picture with the family's name (our own drawing; the name never leaves the phone), up to four temples within about 200 km, and local programmes.

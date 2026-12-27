@@ -158,7 +158,7 @@ DESTINATIONS = [
         description=("Kasapuram, a few kilometres from Guntakal, is home to the Sri Nettikanti Anjaneya Swamy temple, "
                      "one of the best-known Hanuman temples in the region. Tradition links the installation of the idol "
                      "to the saint Vyasaraya; accounts differ on the date."),
-        locality="Kasapuram, near Guntakal", latitude=15.135, longitude=77.395,
+        locality="Kasapuram, near Guntakal", latitude=15.19462, longitude=77.39192,
         travel=dict(
             deity_en="Sri Nettikanti Anjaneya Swamy (Hanuman)", deity_te="శ్రీ నెట్టికంటి ఆంజనేయ స్వామి",
             district="Anantapur", state="Andhra Pradesh",
