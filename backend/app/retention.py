@@ -255,6 +255,12 @@ def run(db: Session, today: date | None = None) -> dict[str, int]:
         from .routers.community2 import _drop_photo
         for key, variants in files:
             _drop_photo(key, variants)
+    from . import locations
+    from .routers import contest
+    for town in locations.published():  # contest photos that did not win, also in towns where nobody sends one now
+        with locations.using(town):
+            contest._clean_up(db, today)
+            db.commit()
     last_run.update({"on": today.isoformat(), "deleted": done})
     return done
 

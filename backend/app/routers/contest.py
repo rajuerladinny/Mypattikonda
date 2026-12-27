@@ -22,21 +22,25 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import contest_alerts, locations, push, sankranti
+from .. import contest_alerts, crowd, locations, push, sankranti
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import current_location_id, get_db
 from ..models import AdminUser, ContestEntry, ContestVote, PushSubscription, SiteSetting
 from ..ratelimit import client_ip, limit
 from ..security import author_tag, lookup_hash
-from ..storage import get_storage, process_photo
+from ..storage import get_storage, og_key, process_in_turn
 
 router = APIRouter(prefix="/api", tags=["contest"])
 
 KEY = "photo_contest"
 LAUNCH = date(2026, 11, 30)  # a Monday: week 1
 PER_PHONE = 2  # photos a phone may send each week
-VOTES_PER_IP = 25  # votes one connection may cast in a week (a family, a hostel, a shared phone network)
+# Mobile networks put hundreds of homes behind one address, so these only stop a machine. An editor sees when many of a
+# photo's votes came from one address (`_from_one_place`).
+PHOTOS_PER_IP = 40  # a day
+VOTES_PER_IP = 150  # a week
+TELL_FROM = 10
 KEEP_WEEKS = 8
 
 # (emoji, English, Telugu, Kannada, tip in English, Telugu, Kannada)
@@ -143,15 +147,30 @@ def winner(db: Session, week: date) -> dict | None:
     return {**_entry(best, votes[best.id]), "number": number(week), "theme": theme(week)}
 
 
-def _delete(db: Session, entries: list[ContestEntry]) -> None:
+def _delete_files(e: ContestEntry) -> None:
     storage = get_storage()
-    for e in entries:
-        for key in {e.storage_key, *(v["key"] for v in e.variants)}:
+    if e.storage_key:
+        for key in {e.storage_key, og_key(e.storage_key), *(v["key"] for v in e.variants)}:
             try:
                 storage.delete(key)
             except Exception:  # noqa: BLE001 - a missing file must not stop the clean-up
                 pass
+
+
+def _delete(db: Session, entries: list[ContestEntry]) -> None:
+    for e in entries:
+        _delete_files(e)
         db.delete(e)
+
+
+def _from_one_place(db: Session, week: date) -> dict[int, int]:
+    """For each photo, the most votes that came from one address, when that is many."""
+    n = func.count().label("n")
+    per = select(ContestVote.entry_id, n).where(ContestVote.week == week).group_by(ContestVote.entry_id, ContestVote.ip_hash)
+    out: dict[int, int] = {}
+    for entry, votes in db.execute(per.having(n >= TELL_FROM)).all():
+        out[entry] = max(votes, out.get(entry, 0))
+    return out
 
 
 def _clean_up(db: Session, today: date) -> None:
@@ -234,11 +253,11 @@ def my_contest(device: str = Query(min_length=8, max_length=64), db: Session = D
             "voted_weeks": voted}
 
 
-@router.post("/contest/entries", status_code=201, dependencies=[Depends(limit("contest-entry", 6, 86400))])
+@router.post("/contest/entries", status_code=201, dependencies=[Depends(limit("contest-entry", PHOTOS_PER_IP, 86400))])
 async def send_entry(request: Request, file: UploadFile = File(...),
                      name: str = Form(..., min_length=2, max_length=60), caption: str | None = Form(None, max_length=200),
                      device: str = Form(..., min_length=8, max_length=64), consent: bool = Form(...),
-                     website: str | None = Form(None), db: Session = Depends(get_db)):
+                     send_id: str | None = Form(None, max_length=36), website: str | None = Form(None), db: Session = Depends(get_db)):
     if not state(db)["on"]:
         raise HTTPException(404, "There is no photo contest in this town yet.")
     if website:  # honeypot
@@ -248,16 +267,40 @@ async def send_entry(request: Request, file: UploadFile = File(...),
     today = svc.local_today()
     week = week_of(today)
     sender = lookup_hash(f"contest:{device}")
-    sent = db.scalar(select(func.count()).select_from(ContestEntry).where(ContestEntry.week == week,
-                                                                          ContestEntry.sender_hash == sender)) or 0
-    if sent >= PER_PHONE:
-        raise HTTPException(429, f"You have sent {PER_PHONE} photos this week. Next week has a new theme!")
+
+    def already() -> bool:
+        """This very photo is here (the phone didn't hear our answer). Refuses a phone's third photo."""
+        mine = db.scalars(select(ContestEntry.send_id).where(ContestEntry.week == week, ContestEntry.sender_hash == sender)).all()
+        if send_id and send_id in mine:
+            return True
+        if len(mine) >= PER_PHONE:
+            raise HTTPException(429, f"You have sent {PER_PHONE} photos this week. Next week has a new theme!")
+        return False
+
+    if already():
+        return {"ok": True}
+    db.close()  # the wait for our turn can be long: give the connection and the place in the site's line back
+    entry = None
     try:
-        img = await process_photo(await file.read())
+        async with crowd.outside_the_line(request):
+            img = await process_in_turn(file)
+            entry = ContestEntry(week=week, name=name.strip(), caption=(caption or "").strip() or None, storage_key=img.storage_key,
+                                 send_id=send_id, variants=img.variants, width=img.width, height=img.height, sender_hash=sender)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    db.add(ContestEntry(week=week, name=name.strip(), caption=(caption or "").strip() or None, storage_key=img.storage_key,
-                        variants=img.variants, width=img.width, height=img.height, sender_hash=sender))
+    except HTTPException:  # no place came free afterwards: the phone sends it again
+        if entry:
+            _delete_files(entry)
+        raise
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtext(sender))))  # two photos sent at once are counted one after the other
+    try:
+        if already():
+            _delete_files(entry)
+            return {"ok": True}
+    except HTTPException:
+        _delete_files(entry)
+        raise
+    db.add(entry)
     _clean_up(db, today)
     db.commit()
     return {"ok": True}
@@ -268,7 +311,7 @@ class VoteIn(BaseModel):
     device: str = Field(min_length=8, max_length=64)
 
 
-@router.post("/contest/vote", dependencies=[Depends(limit("contest-vote", 60, 3600))])
+@router.post("/contest/vote", dependencies=[Depends(limit("contest-vote", 300, 3600))])
 def vote(data: VoteIn, request: Request, db: Session = Depends(get_db)):
     if not state(db)["on"]:
         raise HTTPException(404, "There is no photo contest in this town yet.")
@@ -294,11 +337,17 @@ def vote(data: VoteIn, request: Request, db: Session = Depends(get_db)):
 @router.get("/admin/contest", dependencies=[Depends(require_editor)])
 def admin_contest(db: Session = Depends(get_db)):
     week = week_of(svc.local_today())
-    votes = _votes(db, week)
-    rows = db.scalars(select(ContestEntry).where(ContestEntry.week == week).order_by(ContestEntry.created_at)).all()
+    last = week - timedelta(weeks=1)  # photos sent late on Sunday are checked on Monday
+    votes, one_place = {**_votes(db, last), **_votes(db, week)}, {**_from_one_place(db, last), **_from_one_place(db, week)}
+    rows = db.scalars(select(ContestEntry).where(ContestEntry.week.in_((last, week))).order_by(ContestEntry.created_at)).all()
+
+    def shown(of: date) -> list[dict]:
+        return [{**_entry(e, votes.get(e.id, 0)), "from_one_place": one_place.get(e.id, 0)}
+                for e in rows if e.status == "approved" and e.week == of]
+
     return {**state(db), "week": week.isoformat(), "number": number(week), "theme": theme(week),
-            "pending": [_entry(e) for e in rows if e.status == "pending"],
-            "approved": [_entry(e, votes.get(e.id, 0)) for e in rows if e.status == "approved"],
+            "pending": [{**_entry(e), "late": e.week == last} for e in rows if e.status == "pending"],
+            "approved": shown(week), "last_week": shown(last),
             "winners": [w for w in (winner(db, week - timedelta(weeks=i)) for i in range(1, 5)) if w]}
 
 

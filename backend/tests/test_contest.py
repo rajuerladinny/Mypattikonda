@@ -2,11 +2,13 @@
 approves them, one vote per phone per week (which can move), and the winner picked automatically."""
 
 import io
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
+import pytest
 from PIL import Image
 
-from app import locations
+from app import locations, retention, storage
 from app.models import ContestEntry, ContestVote
 from app.routers import contest
 from app.routers.pages import _town_pages
@@ -111,3 +113,77 @@ def test_my_badges_counts(client, db, editor):
         db.add(ContestVote(week=last, entry_id=e.id, voter_hash="x", ip_hash="y"))
         db.commit()
     assert client.get("/api/contest/me", params={"device": "badge-phone-1"}).json()["wins"][0]["week"] == last.isoformat()
+
+
+def _entries(db):
+    db.expire_all()
+    with locations.using("pattikonda"):
+        return db.query(ContestEntry).all()
+
+
+def test_a_photo_sent_again_after_a_lost_answer_is_kept_once(client, db, editor):
+    client.put("/api/admin/contest", json={"on": True}, headers=editor)
+    assert [_send(client, send_id="try-1").status_code for _ in range(3)] == [201] * 3
+    assert len(_entries(db)) == 1
+    assert _send(client, send_id="try-2").status_code == 201 and _send(client, send_id="try-3").status_code == 429
+    assert _send(client, send_id="try-2").status_code == 201 and len(_entries(db)) == 2
+
+
+def test_photos_sent_together_wait_their_turn_and_a_phone_still_gets_two(client, db, editor):
+    client.put("/api/admin/contest", json={"on": True}, headers=editor)
+    with ThreadPoolExecutor(9) as ex:  # more than ten would share the site's own line, which belongs to one event loop
+        others = [ex.submit(_send, client, device=f"phone-many-{i}") for i in range(5)]
+        same = [ex.submit(_send, client, device="phone-same-1") for _ in range(4)]
+        assert [f.result().status_code for f in others] == [201] * 5
+        assert sorted(f.result().status_code for f in same) == [201, 201, 429, 429]
+    assert len(_entries(db)) == 7 and not storage._line
+
+
+def test_the_line_has_an_end(monkeypatch, client, db, editor):
+    client.put("/api/admin/contest", json={"on": True}, headers=editor)
+    monkeypatch.setattr(storage, "MAX_LINE", 0)
+    r = _send(client)
+    assert r.status_code == 503 and r.headers["Retry-After"] == "60"
+
+
+def test_late_sunday_photos_can_be_checked_on_monday(client, db, editor, monkeypatch):
+    client.put("/api/admin/contest", json={"on": True}, headers=editor)
+    _send(client, name="Late Lakshmi")
+    today = local_today()
+    monkeypatch.setattr(contest.svc, "local_today", lambda: today + timedelta(weeks=1))
+    a = client.get("/api/admin/contest", headers=editor).json()
+    assert [(e["name"], e["late"]) for e in a["pending"]] == [("Late Lakshmi", True)]
+    assert [r["count"] for r in client.get("/api/admin/contest/waiting", headers=editor).json()] == [1]
+    a = client.put(f"/api/admin/contest/entries/{a['pending'][0]['id']}", json={"approve": True}, headers=editor).json()
+    assert [e["name"] for e in a["last_week"]] == ["Late Lakshmi"] and a["approved"] == a["pending"] == []
+    e = a["last_week"][0]["id"]
+    assert client.post("/api/contest/vote", json={"entry_id": e, "device": "voter-0001"}).status_code == 404  # the week is over
+    assert client.put(f"/api/admin/contest/entries/{e}", json={"approve": False}, headers=editor).json()["last_week"] == []
+
+
+def test_an_editor_sees_many_votes_from_one_connection(client, db, editor):
+    client.put("/api/admin/contest", json={"on": True}, headers=editor)
+    _send(client)
+    e = client.get("/api/admin/contest", headers=editor).json()["pending"][0]["id"]
+    client.put(f"/api/admin/contest/entries/{e}", json={"approve": True}, headers=editor)
+    seen = lambda: client.get("/api/admin/contest", headers=editor).json()["approved"][0]["from_one_place"]  # noqa: E731
+    for i in range(contest.TELL_FROM - 1):
+        client.post("/api/contest/vote", json={"entry_id": e, "device": f"voter-{i:04}"})
+    assert seen() == 0
+    client.post("/api/contest/vote", json={"entry_id": e, "device": "voter-last"})
+    assert seen() == contest.TELL_FROM and "from_one_place" not in client.get("/api/contest").json()["entries"][0]
+
+
+def test_old_photos_go_with_every_file_even_when_nobody_sends_a_new_one(client, db, editor, monkeypatch):
+    client.put("/api/admin/contest", json={"on": True}, headers=editor)
+    _send(client)
+    key = _entries(db)[0].storage_key
+    st = storage.get_storage()
+    assert st.read(key) and st.read(storage.og_key(key))
+    retention.run(db, local_today() + timedelta(weeks=8))
+    assert len(_entries(db)) == 1
+    retention.run(db, local_today() + timedelta(weeks=9))
+    assert _entries(db) == []
+    for k in (key, storage.og_key(key)):
+        with pytest.raises(FileNotFoundError):
+            st.read(k)

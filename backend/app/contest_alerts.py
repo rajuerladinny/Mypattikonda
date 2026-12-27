@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -41,12 +41,12 @@ def send_open(db: Session, now: datetime) -> int:
 
 
 def waiting(db: Session, today) -> list[tuple]:
-    """(town, photos waiting) this week, the most first. Every published town."""
+    """(town, photos waiting) from this week and last (sent late on Sunday), the most first. Every published town."""
     from .routers.contest import week_of
 
     with locations.all_towns():
         n = dict(db.execute(select(ContestEntry.location_id, func.count()).where(
-            ContestEntry.week == week_of(today), ContestEntry.status == "pending").group_by(ContestEntry.location_id)).all())
+            ContestEntry.week >= week_of(today) - timedelta(weeks=1), ContestEntry.status == "pending").group_by(ContestEntry.location_id)).all())
     return sorted(((t, n[t.id]) for t in locations.published() if n.get(t.id)), key=lambda x: -x[1])
 
 

@@ -8,9 +8,9 @@ import { currentPush, phonePush, pushSupported } from "../../push";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 
-type Entry = { id: number; name: string; caption: string | null; src: string; votes?: number };
+type Entry = { id: number; name: string; caption: string | null; src: string; votes?: number; late?: boolean; from_one_place?: number };
 type Theme = { emoji: string; en: string; te: string };
-interface Data { on: boolean; checked_by: string | null; on_since: string | null; number: number; theme: Theme; pending: Entry[]; approved: Entry[]; winners: (Entry & { theme: Theme; number: number })[] }
+interface Data { on: boolean; checked_by: string | null; on_since: string | null; number: number; theme: Theme; pending: Entry[]; approved: Entry[]; last_week: Entry[]; winners: (Entry & { theme: Theme; number: number })[] }
 
 /** Photos waiting in the other towns, each a tap away. */
 function Elsewhere() {
@@ -65,6 +65,8 @@ export function ContestAdmin({ isAdmin }: { isAdmin: boolean }) {
     <li key={e.id} className="panel" style={{ padding: 10 }}>
       <a href={e.src} target="_blank" rel="noreferrer"><img src={e.src} alt="" style={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover", borderRadius: 12 }} /></a>
       <p style={{ margin: "8px 0" }}><strong>{e.name}</strong>{e.caption && <span className="small muted"> · {e.caption}</span>}{!pending && <span className="small"> · ❤️ {e.votes}</span>}</p>
+      {e.late && <p className="small">🕛 {ta("Sent last week. It can be shown, but voting has closed.")}</p>}
+      {!!e.from_one_place && <p className="small">⚠️ {e.from_one_place} {ta("of these votes came from one connection (one Wi-Fi or one mobile network).")}</p>}
       <div className="btn-row">
         {pending && <button type="button" className="btn btn-small" disabled={act.isPending} onClick={() => decide(e.id, true)}>✅ {ta("Approve")}</button>}
         <button type="button" className="btn btn-quiet btn-small" disabled={act.isPending}
@@ -89,6 +91,8 @@ export function ContestAdmin({ isAdmin }: { isAdmin: boolean }) {
         : <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>{d.pending.map((e) => card(e, true))}</ul>}
       <h3>{ta("Shown this week")} <span className="small muted">({d.approved.length})</span></h3>
       <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>{d.approved.map((e) => card(e, false))}</ul>
+      {d.last_week.length > 0 && <><h3>{ta("Shown last week")} <span className="small muted">({d.last_week.length})</span></h3>
+        <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>{d.last_week.map((e) => card(e, false))}</ul></>}
       {d.winners.length > 0 && <><h3>🏆 {ta("Recent winners")}</h3>
         <ul>{d.winners.map((w) => <li key={w.id}>{ta("Week")} {w.number} · {w.theme.emoji} {w.theme.en}: <strong>{w.name}</strong> (❤️ {w.votes})</li>)}</ul></>}
     </>);

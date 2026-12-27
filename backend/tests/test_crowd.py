@@ -169,3 +169,38 @@ def test_a_new_server_says_not_ready_until_its_first_pages_are_made(client, monk
     assert client.get("/api/health").status_code == 200
     monkeypatch.setattr(main, "_warm_until", time.monotonic() - 1)  # and never for longer than its limit
     assert client.get("/api/health").status_code == 200
+
+
+def test_a_long_job_gives_its_place_to_others():
+    """Photos waiting for each other must not keep readers out: here the only place is taken by a photo."""
+    from starlette.requests import Request
+
+    async def run():
+        photo_waits, may_finish = asyncio.Event(), asyncio.Event()
+
+        async def app(scope, receive, send):
+            if scope["path"] == "/photo":
+                async with crowd.outside_the_line(Request(scope)):
+                    photo_waits.set()
+                    await may_finish.wait()
+                assert line.slots.locked()  # it has a place again for the rest
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+
+        line = OneLine(app, at_once=1, wait_s=0.5)
+        seen = []
+
+        async def ask(path):
+            async def send(m):
+                if m["type"] == "http.response.start":
+                    seen.append((path, m["status"]))
+            await line({"type": "http", "method": "GET", "path": path, "headers": []}, None, send)
+
+        photo = asyncio.create_task(ask("/photo"))
+        await photo_waits.wait()
+        await ask("/read")
+        may_finish.set()
+        await photo
+        assert seen == [("/read", 200), ("/photo", 200)] and not line.slots.locked()
+
+    asyncio.run(run())
