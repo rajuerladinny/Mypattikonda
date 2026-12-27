@@ -13,7 +13,7 @@
 .police-address { padding:12px 18px; border:1px solid var(--line); border-radius:14px; background:var(--paper) }
 .police-address p { margin:0; color:var(--ink-2); font-size:.92rem }
 .police .btn-row { margin:14px 0; gap:8px }
-.police .btn-row .btn { padding-inline:16px }
+.police .btn-row .btn { padding-inline:13px; font-size:.95rem }
 .police h2 { margin:22px 0 4px; font-size:1.2rem }
 .police-list { list-style:none; margin:0 0 16px; padding:0 }
 .police-list a { display:flex; justify-content:space-between; gap:12px; padding:12px 2px; border-bottom:1px solid var(--line); color:inherit; font-weight:600; text-decoration:none }
