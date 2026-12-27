@@ -67,3 +67,12 @@ test("fits small phones in Telugu and Kannada, with each state's own customs", a
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
+
+test("the greeting picture waits for the Telugu letters on a slow connection", async ({ page }) => {
+  await on(page, "2027-01-05");
+  await contest(page, {});
+  await page.route(/telugu.*\.css/, async (r) => { await new Promise((done) => setTimeout(done, 1500)); await r.continue(); });
+  await page.goto("/sankranti?lang=te");
+  await expect(page.locator("img.sk-card")).toBeVisible();
+  expect(await page.evaluate(() => [...document.fonts].filter((f) => f.family.includes("Telugu")).map((f) => f.status))).toEqual(["loaded"]);
+});
