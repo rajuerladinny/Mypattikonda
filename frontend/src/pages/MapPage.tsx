@@ -245,7 +245,7 @@ function DirectoryMap({centre}: {centre?:Centre}) {
   useEffect(() => {
     if (list || !mapEl.current || map.current) return;
     setTilesFailed(false);
-    map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView([town.latitude ?? 15.4, town.longitude ?? 77.52], 15);
+    map.current = L.map(mapEl.current, { scrollWheelZoom: false }).setView([town.latitude ?? 15.39542, town.longitude ?? 77.5014], 15);
     layer.current = L.layerGroup().addTo(map.current);
     return () => { map.current?.remove(); map.current = null; layer.current = null; };
   }, [list]);

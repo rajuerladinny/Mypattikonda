@@ -51,7 +51,7 @@ Shop owner links and organiser links for other towns include `?ooru=<town>`, so 
 
 | slug | status | market | centre |
 |---|---|---|---|
-| pattikonda | published | Pattikonda | 15.40, 77.52 |
+| pattikonda | published | Pattikonda | 15.39542, 77.50140 |
 | adoni | draft (pilot) | Adoni | 15.63, 77.28 (approximate) |
 
 A draft town is reachable, so editors can prepare it. It isn't on the town picker.

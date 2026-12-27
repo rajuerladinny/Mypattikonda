@@ -25,7 +25,7 @@ def test_bengaluru_is_a_kannada_city_draft(client):
     assert (b["kind"], b["second_lang"], b["name_te"], b["state"], b["status"]) == ("city", "kn", "ಬೆಂಗಳೂರು", "Karnataka", "draft")
     # Town centres are public so the phone can suggest the nearest town.
     p = client.get("/api/locations").json()[0]
-    assert p["latitude"] == 15.40 and p["second_lang"] == "te"
+    assert p["latitude"] == 15.39542 and p["second_lang"] == "te"
 
 
 def test_state_schemes_and_guides_stay_in_their_state(client, editor, db):

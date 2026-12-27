@@ -1,5 +1,10 @@
 # Mana Ooru progress
 
+## Pattikonda's centre point · 28 December 2026
+
+- The point used for distances, the map, weather and "nearest town" was about 2 km east of the town and 2.4 km from the bus stand. It is now the town's own point in OpenStreetMap (15.39542, 77.50140), 340 m from the bus stand. Migration `0119`; a point an editor has set is left alone.
+- What visitors see change: Yaganti "about 65 km" becomes "about 70 km" (straight line). Every other rounded distance stays. Page addresses and the measured road distances are unchanged.
+
 ## M35: photo contest rehearsal · 27 December 2026
 
 - The Sankranti contest week (10 to 18 January 2027) was acted out on a private copy with a clock we could move: opening, alerts, photos, checks, votes, a restart, misuse, closing and winners. 44 checks pass; 5 failed before the fixes.
@@ -17,7 +22,7 @@
 - **Where the numbers come from:** `data/distances.json`, measured by `scripts/road_distances.py` with two OpenStreetMap route planners between bus stands and temples. A distance is written only when both find a road of the same length (within 5%); otherwise the script reports the pair and stops. Gooty to Ahobilam did not agree and is left out. Srisailam is measured through Dornala, because one planner used a track through the forest. No driving time from the planners (they differ by half); the page shows a plain sum at 40 km an hour.
 - Each pair has one main page, in one town, and opens in every town; the other way round is sent to the same page. Places to visit, trips and bus pages list the distances and mention them in their descriptions. Their titles and addresses are unchanged.
 - **Fixed:** Kasapuram's map point was about 7 km off, on the wrong side of Guntakal. Migration `0117` moves it, unless an editor has changed it.
-- Tests: `test_distances.py`, `distance.spec.ts`. Known: Pattikonda's town centre used for "km away" is about 2 km from the bus stand; not changed here.
+- Tests: `test_distances.py`, `distance.spec.ts`. Pattikonda's town centre was about 2 km from the bus stand; moved the next day (above).
 
 ## M34: Ugadi page · 27 December 2026
 
