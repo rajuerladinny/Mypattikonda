@@ -1,3 +1,4 @@
+import { trackTap } from "../components/shareCount";
 import { CityDayPlan } from "./CityDayPlan";
 import { useLowData } from "../components/lowData";
 import { useEffect, useRef } from "react";
@@ -225,7 +226,7 @@ export function VisitPlace() {
             {dir && <a className="btn" href={dir} target="_blank" rel="noopener noreferrer">{t("place.directions")}</a>}
             <Link className="btn btn-secondary" to={`/buses`}>{t("visit.buses")}</Link>
           </div>
-          <Link className="btn btn-secondary add-trip" style={{ width: "100%", marginTop: 12 }} to={`/trips/my?add=${p.slug}`}>🧳 {lang === "kn" ? "ನನ್ನ ಪ್ರವಾಸಕ್ಕೆ ಸೇರಿಸಿ" : pick("Add to my trip", "నా యాత్రకు చేర్చండి")}</Link>
+          <Link className="btn btn-secondary add-trip" style={{ width: "100%", marginTop: 12 }} to={`/trips/my?add=${p.slug}`} onClick={() => trackTap("place-add-trip")}>🧳 {lang === "kn" ? "ನನ್ನ ಪ್ರವಾಸಕ್ಕೆ ಸೇರಿಸಿ" : pick("Add to my trip", "నా యాత్రకు చేర్చండి")}</Link>
           {tr.official_url && <p style={{ marginTop: 12 }}><a href={tr.official_url} target="_blank" rel="noopener noreferrer">{t("visit.official")}</a></p>}
           <div style={{ marginTop: 16 }}>
             <a className="btn btn-quiet" style={{ width: "100%" }} href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">{t("visit.share")}</a>

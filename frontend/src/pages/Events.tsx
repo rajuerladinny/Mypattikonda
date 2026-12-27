@@ -65,7 +65,7 @@ export function Events() {
           {lang==="te"?"రేపటి కార్యక్రమాల కోసం సాయంత్రం అలర్ట్‌లు":lang==="kn"?"ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳಿಗೆ ಸಂಜೆ ಸೂಚನೆಗಳು":"Evening reminders for tomorrow’s events"}</Link>
         <Link className="btn btn-quiet" to="/this-week">{t("nav.thisWeek")}</Link>
       </div>
-      <div className="mb-4 max-w-md"><SankrantiLink /></div>
+      <div className="mb-4 max-w-md"><SankrantiLink on="events" /></div>
       <AreaBar share="/events" />
       {q.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {q.data?.length === 0 && <p className="panel panel-mist">{t("evt.none")}</p>}
