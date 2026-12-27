@@ -1,5 +1,13 @@
 # Mana Ooru progress
 
+## M32: Maha Shivaratri page · 27 December 2026
+
+- `/shivaratri` in every town: Saturday 6 March 2027 (confirmed by the owner), three customs, a greeting picture with the family's name (never leaves the phone), the four nearest of our Shiva temples with estimated distance and "Add to my trip", and local programmes.
+- No festival timings: they are shown only when a temple announces them.
+- The greeting is our own drawing: a trishul, a crescent moon and lamps. The owner tried a Ravi Varma painting in it and preferred the drawing.
+- Search engines get the whole page with each town's own temple distances (`app/shivaratri.py`); in the sitemap until 20 March. Home, Holidays and Events link to it from 1 February to 7 March, after Sankranti's links are gone; the events form offers the day too.
+- No migration. For next year change the date in `app/shivaratri.py` and `pages/shivaratri/day.ts`. Tests: `test_shivaratri.py`, `shivaratri.spec.ts`.
+
 ## M30 part 1: easier events form · 27 December 2026
 
 - `/events/submit` is three short steps, mostly taps: kind, day (today, tomorrow, the Sankranti days while they are near, or another), time, place and phone. A preview shows how the event will look. Fully in Kannada too.

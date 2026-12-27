@@ -220,6 +220,11 @@ Exit when every place shows checked hours or clearly says to check before going.
 - [ ] Part 2: 2027 holidays from the two government orders (waiting for the owner's PDFs).
 - [ ] Part 3: train times from the January 2027 timetable.
 
+### M32 · Maha Shivaratri
+
+- [x] Festival page for every town: date, greeting picture, nearest Shiva temples, programmes.
+- [ ] Festival timings of the temples, only once they announce them (late February).
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.

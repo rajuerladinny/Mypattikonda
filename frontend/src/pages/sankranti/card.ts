@@ -91,17 +91,43 @@ export async function drawWinner(photo: string, text: { title: string; name: str
   return c;
 }
 
-export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }): Promise<HTMLCanvasElement> {
+/** Maha Shivaratri: a crescent moon and a trishul in the night sky, with a row of lamps. */
+function shivaNight(g: CanvasRenderingContext2D) {
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#0b1f3f"); sky.addColorStop(1, "#14573b");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "#f7b733"; g.lineWidth = 5; g.strokeRect(34, 34, W - 68, H - 68);
+  g.fillStyle = "#fff7e6";
+  for (let i = 0; i < 46; i++) { g.globalAlpha = 0.35 + (i % 5) * 0.12; g.beginPath(); g.arc(70 + ((i * 337) % 940), 70 + ((i * 211) % 600), 2 + (i % 3), 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = 1;
+  g.beginPath(); g.arc(800, 220, 92, 0.18 * Math.PI, 1.42 * Math.PI); g.arc(838, 188, 80, 1.33 * Math.PI, 0.27 * Math.PI, true); g.closePath(); g.fill();
+  g.strokeStyle = "#f7b733"; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 20;
+  g.beginPath(); g.moveTo(W / 2, 690); g.lineTo(W / 2, 240); g.stroke();
+  g.lineWidth = 16; g.beginPath(); g.moveTo(W / 2 - 104, 262); g.bezierCurveTo(W / 2 - 128, 430, W / 2 - 40, 452, W / 2, 452); g.bezierCurveTo(W / 2 + 40, 452, W / 2 + 128, 430, W / 2 + 104, 262); g.stroke();
+  g.fillStyle = "#f7b733";
+  for (const [x, y, k] of [[W / 2, 158, 1.25], [W / 2 - 104, 196, 1], [W / 2 + 104, 196, 1]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 * k, y + 74 * k); g.lineTo(x, y + 98 * k); g.lineTo(x - 26 * k, y + 74 * k); g.closePath(); g.fill(); }
+  g.fillStyle = "#c8402b"; g.beginPath(); g.moveTo(W / 2 - 46, 500); g.lineTo(W / 2 + 46, 500); g.lineTo(W / 2 - 46, 606); g.lineTo(W / 2 + 46, 606); g.closePath(); g.fill();
+  for (let i = 0; i < 7; i++) {
+    const x = 180 + i * 120, y = 755;
+    g.fillStyle = "#ffd36b"; g.beginPath(); g.moveTo(x, y - 50); g.quadraticCurveTo(x + 20, y - 14, x, y - 4); g.quadraticCurveTo(x - 20, y - 14, x, y - 50); g.fill();
+    g.fillStyle = "#c8402b"; g.beginPath(); g.arc(x, y, 34, 0, Math.PI); g.closePath(); g.fill();
+  }
+}
+
+export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }, festival: "sankranti" | "shivaratri" = "sankranti"): Promise<HTMLCanvasElement> {
   await lettersFor(Object.values(text).join(" "));
   const [c, g] = ground();
-  kite(g, 160, 165, 66, -0.35, "#e4577a", "#f7b733");
-  kite(g, 925, 150, 58, 0.4, "#7ad3a8", "#fff7e6");
-  muggu(g, W / 2, 440, 1.18);
+  if (festival === "shivaratri") shivaNight(g);
+  else {
+    kite(g, 160, 165, 66, -0.35, "#e4577a", "#f7b733");
+    kite(g, 925, 150, 58, 0.4, "#7ad3a8", "#fff7e6");
+    muggu(g, W / 2, 440, 1.18);
+  }
   g.fillStyle = "#ffffff";
   g.font = FONT(800, 74);
   let y = wrapText(g, text.hello, W / 2, 870, 920, 92, 2);
   g.font = FONT(400, 38); g.fillStyle = "#d9f2e6";
-  y = wrapText(g, text.line, W / 2, y + 2, 860, 56, 2);
+  y = wrapText(g, text.line, W / 2, y + 2, festival === "shivaratri" && g.measureText(text.line).width > 860 ? 700 : 860, 56, 2); // no single word on the last line
   if (text.from) {
     g.font = FONT(700, 48); g.fillStyle = "#ffd36b";
     fitText(g, text.from, W / 2, Math.max(y + 34, 1165), 900);

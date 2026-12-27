@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import locations, page_facts, trip_text
+from . import locations, page_facts, shivaratri, trip_text
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -244,6 +244,9 @@ PAGES.update({
     "sankranti": ("Sankranti 2027: Bhogi 14, Sankranti 15, Kanuma 16 January", "సంక్రాంతి 2027: భోగి జనవరి 14, సంక్రాంతి 15, కనుమ 16",
                   "Bhogi 14, Sankranti 15 and Kanuma 16 January 2027: greeting pictures with your family's name, the muggulu photo contest, events and trips.",
                   "భోగి జనవరి 14, సంక్రాంతి 15, కనుమ 16: మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, ముగ్గుల ఫోటో పోటీ, కార్యక్రమాలు, యాత్రలు."),
+    "shivaratri": ("Maha Shivaratri 2027: 6 March, Shiva temples near Pattikonda", "మహా శివరాత్రి 2027: మార్చి 6, పత్తికొండకు దగ్గరి శివాలయాలు",
+                   "Maha Shivaratri is on Saturday, 6 March 2027. Shiva temples near Pattikonda with distances, a greeting picture with your family's name, and local programmes.",
+                   "మహా శివరాత్రి 2027 మార్చి 6, శనివారం. పత్తికొండకు దగ్గరి శివాలయాలు, దూరాలు, మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, కార్యక్రమాలు."),
     "trips": ("Family trips: Hyderabad, Vizag, Bengaluru, Vijayawada", "కుటుంబ యాత్రలు: హైదరాబాద్, విశాఖ, బెంగళూరు, విజయవాడ",
               "Ready day plans for family trips to Hyderabad, Visakhapatnam and Araku, Bengaluru and Mysuru, and Vijayawada, with maps, opening hours and a budget.",
               "హైదరాబాద్, విశాఖపట్నం, అరకు, బెంగళూరు, మైసూరు, విజయవాడ కుటుంబ యాత్రల రోజువారీ ప్లాన్లు: మ్యాప్‌లు, తెరిచే వేళలు, బడ్జెట్‌తో."),
@@ -334,7 +337,7 @@ ROUTES: dict[str, set[int]] = {
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "sankranti": {0}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
+    "sankranti": {0}, "shivaratri": {0}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
 
@@ -409,6 +412,8 @@ GENERIC = {
 KN_PAGES: dict[str, tuple[str, str]] = {
     "sankranti": ("ಸಂಕ್ರಾಂತಿ 2027: ಶುಭಾಶಯ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ, ಪ್ರವಾಸ",
                   "ಸಂಕ್ರಾಂತಿ 15 ಜನವರಿ 2027: ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಫೋಟೋ ಸ್ಪರ್ಧೆ, ಕಾರ್ಯಕ್ರಮಗಳು, ಪ್ರವಾಸಗಳು."),
+    "shivaratri": ("ಮಹಾ ಶಿವರಾತ್ರಿ 2027: 6 ಮಾರ್ಚ್, ಶಿವ ದೇವಾಲಯಗಳು",
+                   "ಮಹಾ ಶಿವರಾತ್ರಿ ಶನಿವಾರ, 6 ಮಾರ್ಚ್ 2027: ಶಿವ ದೇವಾಲಯಗಳು ಮತ್ತು ದೂರ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಕಾರ್ಯಕ್ರಮಗಳು."),
     "trips": ("ಕುಟುಂಬ ಪ್ರವಾಸಗಳು: ಹೈದರಾಬಾದ್, ವಿಶಾಖ, ಬೆಂಗಳೂರು, ವಿಜಯವಾಡ",
               "ಹೈದರಾಬಾದ್, ವಿಶಾಖಪಟ್ಟಣ, ಅರಕು, ಬೆಂಗಳೂರು, ಮೈಸೂರು ಮತ್ತು ವಿಜಯವಾಡ ಕುಟುಂಬ ಪ್ರವಾಸದ ದಿನದ ಯೋಜನೆಗಳು: ನಕ್ಷೆ, ತೆರೆದಿರುವ ಸಮಯ, ಬಜೆಟ್."),
     "send-timings": ("ನಿಮ್ಮ ದೇವಾಲಯ ಅಥವಾ ಕ್ಲಿನಿಕ್ ಸಮಯ ಕಳುಹಿಸಿ",
@@ -1115,6 +1120,9 @@ def build(path: str, db: Session, lang: str) -> Page:
     elif head == "sankranti":
         page.body = (f"<p>{e(page.description)}</p>{trip_text.sankranti(lang, locations.here().second_lang == 'kn')}<ul>"
                      + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("photo-contest", "holidays", "events", "temples", "trips")) + "</ul>")
+    elif head == "shivaratri":
+        page.body = (f"<p>{e(page.description)}</p>{shivaratri.text(db, lang)}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("temples", "events", "holidays", "trips")) + "</ul>")
     elif head == "journey":
         if not rest:
             page.body = f"<p>{e(page.description)}</p>" + "".join(

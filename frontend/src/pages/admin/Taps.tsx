@@ -10,6 +10,7 @@ import { auth } from "./Admin";
 interface Report { days: number; since: string | null; links: { link: LinkName; taps: number; views: number }[] }
 
 const NAME: Record<LinkName, string> = {
+  "home-shivaratri": "Home page: Shivaratri", "holidays-shivaratri": "Holidays page: Shivaratri", "events-shivaratri": "Events page: Shivaratri",
   "home-sankranti": "Home page: Sankranti", "home-trips": "Home page: family trips",
   "holidays-sankranti": "Holidays page: Sankranti", "holidays-trips": "Holidays page: family trips",
   "events-sankranti": "Events page: Sankranti", "buses-trips": "Buses page: family trips", "trains-trips": "Trains page: family trips",
