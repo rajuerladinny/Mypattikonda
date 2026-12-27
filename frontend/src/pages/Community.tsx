@@ -4,7 +4,7 @@ import { OwnerPhotos, type OwnerPhoto } from "../components/OwnerPhotos";
 import { OwnerStock } from "../components/ShopStock";
 import { rememberedShop } from "../components/StockAlerts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { request, type Notice } from "../api";
 import { NoticeItem } from "../components/NoticeList";
@@ -19,6 +19,7 @@ import { OwnerDashboard, OwnerSteps } from "../components/OwnerDashboard";
 import { HighlightOffer, trackTap } from "../components/Promo";
 import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { OwnerEnquiries, OwnerHallCalendar } from "./Weddings";
+import { Crumbs } from "../components/Crumbs";
 import { useLang } from "../i18n";
 import { formatDate, telHref, todayIST, useTitle } from "../util";
 import { ReportButton, ShareButton } from "../components/Share";
@@ -47,11 +48,6 @@ interface Post {
 }
 const hl = (p: { boosted_until?: string | null }) => !!p.boosted_until && p.boosted_until >= new Date().toISOString().slice(0, 10);
 const PER: Record<string, [string, string]> = { hour: ["/hour", "/గంట"], acre: ["/acre", "/ఎకరా"], day: ["/day", "/రోజు"], trip: ["/trip", "/ట్రిప్"] };
-
-function Crumbs({ children }: { children: ReactNode }) {
-  const { t } = useLang();
-  return <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {children}</nav>;
-}
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
@@ -389,40 +385,6 @@ export function SchemePage() {
         <ShareButton small={false} text={`${pick(s.name_en, s.name_te)}: ${pick(s.benefit_en, s.benefit_te)}`} />
       </div>
       <p className="small muted" style={{ marginTop: 16 }}>{pick("Checked on", "పరిశీలించిన తేదీ")} {formatDate(s.checked_on, locale)}. {pick("Confirm at your village/ward secretariat before applying.", "దరఖాస్తు చేసే ముందు గ్రామ/వార్డు సచివాలయంలో నిర్ధారించుకోండి.")}</p>
-    </div>
-  );
-}
-
-/* ---------------- exams ---------------- */
-
-interface Exam { id: number; title_en: string; title_te: string | null; body_en: string | null; body_te: string | null; starts_at: string; source: string | null }
-
-export function Exams() {
-  const { pick, locale } = useLang();
-  const title = pick("Exams and results", "పరీక్షలు, ఫలితాలు");
-  useTitle(title);
-  const q = useQuery({ queryKey: ["exams"], queryFn: () => request<Exam[]>("/exams") });
-  return (
-    <div className="wrap" style={{ maxWidth: 760 }}>
-      <Crumbs>{title}</Crumbs>
-      <div className="section-head"><h1 style={{ margin: 0 }}>📝 {title}</h1><Link className="btn" to="/alerts">{pick("Get alerts on my phone", "నా ఫోన్‌కు అలర్ట్‌లు")}</Link></div>
-      <p>{pick("Exam dates, hall tickets and results for SSC, Intermediate, DSC, police, group exams and more. Always download from the official website.",
-        "ఎస్‌ఎస్‌సీ, ఇంటర్, డీఎస్సీ, పోలీస్, గ్రూప్ పరీక్షల తేదీలు, హాల్ టికెట్లు, ఫలితాలు. ఎప్పుడూ అధికారిక వెబ్‌సైట్ నుంచే డౌన్‌లోడ్ చేయండి.")}</p>
-      {q.isLoading && <div className="skeleton" style={{ height: 160 }} aria-hidden="true" />}
-      {q.data?.length === 0 && <p className="panel panel-mist">{pick("No exam news right now. Turn on alerts to hear first.", "ప్రస్తుతం పరీక్షల వార్తలు లేవు. ముందుగా తెలుసుకోవడానికి అలర్ట్‌లు ఆన్ చేయండి.")}</p>}
-      <ul className="job-list">
-        {q.data?.map((x) => {
-          const link = x.source && /^https?:\/\//.test(x.source) ? x.source : null;
-          return (
-            <li key={x.id} className="panel">
-              <p className="small muted" style={{ margin: 0 }}>{formatDate(x.starts_at, locale)}</p>
-              <h2 style={{ fontSize: "1.125rem", margin: "4px 0" }}>{pick(x.title_en, x.title_te)}</h2>
-              {(x.body_en || x.body_te) && <p style={{ whiteSpace: "pre-wrap" }}>{pick(x.body_en ?? "", x.body_te)}</p>}
-              {link && <a className="btn btn-secondary" href={link} target="_blank" rel="noopener noreferrer">{pick("Official website", "అధికారిక వెబ్‌సైట్")} ↗</a>}
-            </li>
-          );
-        })}
-      </ul>
     </div>
   );
 }
