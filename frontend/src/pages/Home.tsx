@@ -43,6 +43,7 @@ import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 import { TopNews } from "../components/TopNews";
 import { TRIP_LIST } from "./trip/list";
 import { shivaratriSeason } from "./shivaratri/day";
+import { ugadiSeason } from "./ugadi/day";
 import { LAST_DAY as SANKRANTI_ENDS } from "./sankranti/days";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
@@ -470,6 +471,14 @@ function SeasonCards() {
           <span aria-hidden="true" className="text-2xl">🔱</span>
           <span className="min-w-0 flex-1"><b className="block">{say("Maha Shivaratri, 6 March", "మహా శివరాత్రి, మార్చి 6", "ಮಹಾ ಶಿವರಾತ್ರಿ, ಮಾರ್ಚ್ 6")}</b>
             <span className="block text-sm">{say("Greeting picture and Shiva temples", "శుభాకాంక్షల చిత్రం, శివాలయాలు", "ಶುಭಾಶಯ ಚಿತ್ರ, ಶಿವ ದೇವಾಲಯಗಳು")}</span></span>
+          <b aria-hidden="true">→</b>
+        </Link>
+      )}
+      {ugadiSeason(todayIST()) && (
+        <Link to="/ugadi" onClick={() => trackTap("home-ugadi")} className={`ugadi-strip ${card} bg-turmeric-400 hover:bg-turmeric-200`}>
+          <span aria-hidden="true" className="text-2xl">🌿</span>
+          <span className="min-w-0 flex-1"><b className="block">{say("Ugadi, 7 April", "ఉగాది, ఏప్రిల్ 7", "ಯುಗಾದಿ, ಏಪ್ರಿಲ್ 7")}</b>
+            <span className="block text-sm">{say("Greeting picture and the six tastes", "శుభాకాంక్షల చిత్రం, ఆరు రుచులు", "ಶುಭಾಶಯ ಚಿತ್ರ, ಆರು ರುಚಿಗಳು")}</span></span>
           <b aria-hidden="true">→</b>
         </Link>
       )}
