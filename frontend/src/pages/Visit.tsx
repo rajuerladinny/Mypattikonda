@@ -19,7 +19,7 @@ import { trackShare } from "../components/shareCount";
 import { thisPageLink } from "../components/shareLink";
 
 const RoadDistances = lazy(() => import("./distance/List"));
-const TOWN = { lat: 15.4, lng: 77.52 };
+const TOWN = { lat: 15.39542, lng: 77.5014 };
 const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
 
 function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {

@@ -77,3 +77,21 @@ def test_trips_and_places_give_road_distances(client, site):  # noqa: F811
     assert "Gooty to Kasapuram distance: about 34 km by road" in place
     trip = client.get("/visit/trips/kasapuram-day-trip").text
     assert re.search(r'<meta name="description" content="[^"]*Pattikonda to Kasapuram distance: about 28 km by road\.', trip)
+
+
+def test_pattikondas_centre_is_in_the_town_everywhere(client):
+    """Distances, weather and "nearest town" start here; it was 2.4 km from the bus stand once."""
+    import re
+    from pathlib import Path
+
+    from app.config import Settings
+    from app.services import haversine_km
+
+    p = client.get("/api/locations").json()[0]
+    centre = (p["latitude"], p["longitude"])
+    assert p["slug"] == "pattikonda" and haversine_km(*centre, 15.39426, 77.49843) < 0.5  # the bus stand in OpenStreetMap
+    assert centre == (Settings.model_fields["town_lat"].default, Settings.model_fields["town_lng"].default)
+    src = Path(__file__).parents[2] / "frontend/src"
+    for file, find in (("ooru.tsx", r'latitude: (15\.\d+), longitude: ([\d.]+)'), ("pages/Visit.tsx", r"TOWN = \{ lat: ([\d.]+), lng: ([\d.]+)"),
+                       ("pages/MapPage.tsx", r"\?\? (15\.\d+), town\.longitude \?\? ([\d.]+)")):
+        assert tuple(map(float, re.search(find, (src / file).read_text()).groups())) == centre, file

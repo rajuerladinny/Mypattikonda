@@ -52,7 +52,7 @@ _loaded_at = 0.0
 # forecast and "km from town" distances. Both are in Kurnool district.
 STARTER_LOCATIONS = (
     {"slug": "pattikonda", "name_en": "Pattikonda", "name_te": "పత్తికొండ", "district": "Kurnool", "district_te": "కర్నూలు",
-     "state": "Andhra Pradesh", "latitude": 15.40, "longitude": 77.52, "mandi_market": "Pattikonda",
+     "state": "Andhra Pradesh", "latitude": 15.39542, "longitude": 77.50140, "mandi_market": "Pattikonda",
      "mandi_district": "Kurnool", "status": "published", "sort_order": 0},
     {"slug": "adoni", "name_en": "Adoni", "name_te": "ఆదోని", "district": "Kurnool", "district_te": "కర్నూలు",
      "state": "Andhra Pradesh", "latitude": 15.63, "longitude": 77.28, "mandi_market": "Adoni",
