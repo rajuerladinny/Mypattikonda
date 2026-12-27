@@ -27,7 +27,7 @@ export function Taps({ days }: { days: number }) {
       <h3 id="taps-h" style={{ marginTop: 0 }}>👆 {ta("Taps on our links")}</h3>
       {!d.since ? <p className="muted" style={{ margin: 0 }}>{ta("No taps counted yet.")}</p> : <>
         <p className="small muted">{ta("Counted from")} {d.since}. {ta("Taps, not people: one person can tap twice. Nothing about who tapped is kept.")}</p>
-        <div className="table-scroll"><table className="admin-table">
+        <div className="table-scroll"><table className="admin-table" style={{ minWidth: 0 }}>
           <thead><tr><th>{ta("Link")}</th><th style={{ textAlign: "right" }}>{ta("Taps")}</th><th style={{ textAlign: "right" }}>{ta("Page opened")}</th></tr></thead>
           <tbody>{d.links.map((x) => <tr key={x.link}><td>{ta(NAME[x.link])}</td><td style={{ textAlign: "right" }}><strong>{n(x.taps)}</strong></td>
             <td style={{ textAlign: "right" }}>{n(x.views)}</td></tr>)}</tbody>

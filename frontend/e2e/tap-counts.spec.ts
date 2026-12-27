@@ -32,6 +32,8 @@ test("an editor sees the taps beside the page openings", async ({ page }) => {
   await expect(box.getByRole("row", { name: /Home page: Sankranti/ })).toContainText("42");
   await expect(box.getByRole("row", { name: /Add to my trip/ })).toContainText("95");
   await expect(box).toContainText("Taps, not people");
+  // The numbers are on the phone's screen, not off to the right of a table that must be moved.
+  expect(await box.locator(".table-scroll").evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (process.env.SHOT) await box.screenshot({ path: process.env.SHOT });
   log.check();
