@@ -584,6 +584,10 @@ NEAR_RADIUS_M = 3000
 NEAR_MIN_TOTAL = 100  # places within NEAR_RADIUS_M for an area page
 NEAR_MIN_CATEGORY = 10  # places of one category for its own page
 NEAR_SAME_M = 400  # areas whose centres are this close make one page (the better-known name)
+# Search engines are offered only some of the area pages: neighbours a few hundred metres apart list mostly the same
+# shops, and thousands of near-copies keep a young site's good pages from being read. The best-known areas come first,
+# then others at least this far from every area already offered. The rest still open for visitors.
+NEAR_LISTED_M = 2000
 NEAR_CATEGORIES = ("pharmacies", "hospitals", "schools", "restaurants", "kirana", "bakeries", "salons", "gyms-yoga",
                    "tuition-preschools", "banks-atms")
 NEAR_CACHE_S = 6 * 3600
@@ -600,6 +604,21 @@ NEAR_PREFER: dict[str, tuple[str, ...]] = {
                       "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"),
     "anantapur": ("Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony",
                   "Old Town"),
+}
+# Other names people search for. Unlike NEAR_PREFER they don't decide which pages exist, only that a page they have is
+# offered to search engines however close its neighbours are. Spelt as in the city lists.
+NEAR_SEARCHED: dict[str, tuple[str, ...]] = {
+    "bengaluru": ("JP Nagar", "Basavanagudi", "Rajajinagar", "Vijaya Nagar", "Bellandur", "Domlur", "RT Nagar", "Peenya",
+                  "Bommanahalli", "Kengeri", "Frazer Town", "Banaswadi", "HRBR Layout", "Kundalahalli", "Nagarbhavi",
+                  "Sadashivanagar", "Sanjay Nagara", "Vidyaranyapura", "Jalahalli", "Thanisandra", "Ramamurthy Nagar",
+                  "C V Raman Nagar", "Beguru", "Hulimavu", "Arekere", "Bommasandra", "Madiwala", "Padmanabha Nagar",
+                  "Kumaraswamy Layout", "Panathur", "Adugodi", "Cox Town", "Sahakaranagara", "Hennur", "BTM Layout",
+                  "Kodigehalli"),
+    "hyderabad": ("HITEC City", "Himayat Nagar", "Abids", "Koti", "SR Nagar", "Lingampally", "KPHB Colony", "Tolichowki",
+                  "Somajiguda", "Panjagutta", "Moosapet", "AS Rao Nagar", "Nagole", "Saroor Nagar", "Khairatabad",
+                  "Lakdi-ka-pul", "Musheerabad"),
+    "vijayawada": ("Governorpeta", "Penamaluru"),
+    "visakhapatnam": ("Lawsons Bay Colony", "Pedagantyada", "Kommadi", "NAD Junction", "Jagadamba Junction", "Chinna Waltair"),
 }
 _NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
 _near_cache: dict[str, tuple[float, list[dict]]] = {}
@@ -729,8 +748,31 @@ def _build_near_pages(db: Session, town: str) -> list[dict]:
             out.append({"slug": s, "name": loc["name"], "name_local": loc["name_local"], "lat": loc["lat"], "lon": loc["lon"],
                         "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if counts[c] >= NEAR_MIN_CATEGORY}})
         _near_alias[town] = aliases
+        _mark_listed(out, prefer | {n.casefold() for n in NEAR_SEARCHED.get(town, ())}, {aliases.get(slug, slug) for slug in _found_by_search(db)})
     _near_cache[town] = (time.monotonic(), out)
     return out
+
+
+def _found_by_search(db: Session) -> set[str]:
+    """Areas of this town that people already reached from a search engine: their pages stay offered."""
+    from .found import SEARCH_ENGINES
+    from .models import Arrival
+
+    paths = db.scalars(select(Arrival.path).where(Arrival.source.in_(SEARCH_ENGINES), Arrival.path.startswith("/near/")).distinct())
+    return {p.split("/")[2] for p in paths}
+
+
+def _mark_listed(pages: list[dict], known: set[str], found: set[str]) -> None:
+    """Say which pages search engines are offered ("listed"). `pages` is best known first."""
+    kept: list[dict] = []
+    for sure in (True, False):  # the certain ones first, so that no lesser neighbour is added next to them
+        for p in pages:
+            certain = p["name"].casefold() in known or p["slug"] in found
+            if sure != certain:
+                continue
+            p["listed"] = certain or all(_metres(p["lat"], p["lon"], k["lat"], k["lon"]) >= NEAR_LISTED_M for k in kept)
+            if p["listed"]:
+                kept.append(p)
 
 
 def near_page(db: Session, slug: str) -> dict | None:
@@ -782,8 +824,8 @@ def near_list(db: Session, page: dict, category: str) -> list[dict]:
 
 
 def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = None) -> list[dict]:
-    """Other area pages nearest to this one (with a page for the category, when given)."""
-    others = [p for p in near_pages(db) if p["slug"] != page["slug"] and (not category or category in p["counts"])]
+    """The nearest area pages that search engines are offered (with a page for the category, when given)."""
+    others = [p for p in near_pages(db) if p["listed"] and p["slug"] != page["slug"] and (not category or category in p["counts"])]
     others.sort(key=lambda p: _metres(page["lat"], page["lon"], p["lat"], p["lon"]))
     return others[:n]
 
@@ -798,7 +840,7 @@ def near_top(db: Session, n: int = 12) -> list[dict]:
     if hit is None and _near_building.locked():
         return []
     pages = hit[1] if hit else near_pages(db)
-    return [{k: p[k] for k in ("slug", "name", "name_local")} for p in pages[:n]]
+    return [{k: p[k] for k in ("slug", "name", "name_local")} for p in [p for p in pages if p["listed"]][:n]]
 
 
 def near_index(db: Session) -> list[tuple[str, list[dict]]]:

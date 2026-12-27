@@ -1,5 +1,13 @@
 # Mana Ooru progress
 
+## Fewer area pages for search engines · 27 December 2026
+
+- The sitemaps listed 19,809 addresses, 17,110 of them "shops near this area" pages. Two neighbouring areas in Bengaluru (400 to 900 m apart) shared about 69% of the shops on their lists.
+- Search engines are now offered about 3,760 area addresses: every well-known name (`NEAR_PREFER`, `NEAR_SEARCHED` in `app/area_places.py`), then other areas at least 2 km from those already offered. On the test copy: Bengaluru 148 of 703 areas, Visakhapatnam 26 of 74, Vijayawada 27 of 54, Anantapur 11 of 42, Kurnool 5 of 5.
+- **An area that anyone reached from Google, Bing, DuckDuckGo or Yahoo is always offered**, with all its lists. Those counts began on 22 December, so the owner's Search Console list of pages is checked before release.
+- The other pages still open for visitors and stay in the A to Z list; they carry "noindex" and are not in the sitemap. "Nearby areas" and the home page lead to offered pages.
+- No migration. To undo: set `NEAR_LISTED_M = 0`. Tests: `test_area_listing.py`.
+
 ## M34: Ugadi page · 27 December 2026
 
 - `/ugadi` in every town: Wednesday 7 April 2027, the year Plavanga (our panchangam and published calendars agree; confirmed by the owner), three customs (bevu-bella in Karnataka, pachadi elsewhere), the six tastes, a greeting picture with the family's name (our own drawing; the name never leaves the phone), up to four temples within about 200 km, and local programmes.

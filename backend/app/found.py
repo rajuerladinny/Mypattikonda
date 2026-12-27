@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 BOTS = {"google": (re.compile(r"Googlebot/", re.I), (".googlebot.com", ".google.com")),
         "bing": (re.compile(r"bingbot/", re.I), (".search.msn.com",))}
 SOURCES = ("google", "bing", "duckduckgo", "yahoo", "ai", "whatsapp", "facebook", "instagram", "youtube")
+SEARCH_ENGINES = SOURCES[:4]
 MAX_WAITING = 30_000  # pages held in memory between saves; more than the whole site has
 MAX_CHECKS = 200  # new addresses looked up per round
 NOT_PAGES = ("/api/", "/assets/", "/media/", "/icons/", "/.well-known/")
@@ -198,7 +199,7 @@ def report(db: Session, days: int) -> dict:
         if loc in town_of:
             people.setdefault(town_of[loc].slug, {})[source] = int(n)
     top = db.execute(select(a.c.location_id, a.c.path, func.sum(a.c.people).label("n"))
-                     .where(a.c.day >= since_day, a.c.source.in_(SOURCES[:4]), a.c.location_id.in_(town_of))
+                     .where(a.c.day >= since_day, a.c.source.in_(SEARCH_ENGINES), a.c.location_id.in_(town_of))
                      .group_by(a.c.location_id, a.c.path).order_by(func.sum(a.c.people).desc(), a.c.path).limit(10)).all()
     reads = db.execute(select(SearchRead.bot, SearchRead.page, SearchRead.last_read, SearchRead.status)).all()
     good = {bot: {r.page: r.last_read for r in reads if r.bot == bot and r.status in (200, 304)} for bot in BOTS}

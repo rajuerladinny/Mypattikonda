@@ -284,12 +284,14 @@ def addresses(town: locations.Here, path: str) -> list[str]:
 
 
 def _area_pages(db: Session) -> list[tuple[str, str | None]]:
-    """Area pages of the whole-city list (B3): "Pharmacies near Hoodi"."""
+    """Area pages of the whole-city list (B3): "Pharmacies near Hoodi", for the areas search engines are offered."""
     from .. import area_places
 
     pages = area_places.near_pages(db)
     urls: list[tuple[str, str | None]] = [("/near", None)] if pages else []
     for area in pages:
+        if not area["listed"]:
+            continue
         urls.append((f"/near/{area['slug']}", None))
         urls.extend((f"/near/{area['slug']}/{c}", None) for c in area["counts"])
     return urls

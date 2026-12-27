@@ -1571,6 +1571,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     cat = rest[1] if len(rest) == 2 else None
     if area is None or (cat and cat not in area["counts"]):
         return False
+    page.noindex = page.noindex or not area["listed"]  # opens for visitors, but nearly the same as a better-known area's page
     local = near_lang(lang)
     t = NEAR_TEXT.get(local or "", {})
     here = locations.here()
