@@ -1,0 +1,9 @@
+.ug-hero { background:linear-gradient(114deg,#0a3b34,#3c7a2c) }
+.ug-art { width:min(34%,220px); flex:none }
+.sk-hero .ug-date { margin:0 0 4px; font-weight:700; font-size:1.08rem }
+.sk-hero .ug-year { margin:0 0 12px }
+.ug-tastes { list-style:none; margin:14px 0; padding:0; display:grid; gap:12px; grid-template-columns:repeat(3,1fr) }
+.ug-tastes li { padding:14px 10px; border:1px solid var(--line); border-radius:18px; background:var(--paper); text-align:center; overflow-wrap:anywhere }
+.ug-tastes span { display:block; font-size:1.9rem; line-height:1.2 }
+.ug-tastes strong { display:block; margin-top:4px; color:#115950 }
+@media (max-width:640px) { .ug-tastes { grid-template-columns:repeat(2,1fr) } }
