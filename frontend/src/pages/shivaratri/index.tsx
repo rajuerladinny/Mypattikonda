@@ -1,20 +1,20 @@
-import "./sankranti/sankranti.css";
+import "../sankranti/sankranti.css";
 import "./shivaratri.css";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { request, type EventOccurrence } from "../api";
-import { ShareButton } from "../components/Share";
-import { useLang } from "../i18n";
-import { useOoru } from "../ooru";
-import { todayIST, useTitle } from "../util";
-import { useSay } from "./PhotoContest";
-import { daysBetween } from "./sankranti/days";
-import { FestivalGreeting } from "./sankranti/Greeting";
-import { roadKm } from "./trip/my/plan";
-import type { ApiPlace } from "./trip/my/spots";
+import { request, type EventOccurrence } from "../../api";
+import { ShareButton } from "../../components/Share";
+import { useLang } from "../../i18n";
+import { useOoru } from "../../ooru";
+import { todayIST, useTitle } from "../../util";
+import { useSay } from "../PhotoContest";
+import { daysBetween } from "../sankranti/days";
+import { SHIVARATRI } from "./day";
+import { FestivalGreeting } from "../sankranti/Greeting";
+import { roadKm } from "../trip/my/plan";
+import type { ApiPlace } from "../trip/my/spots";
 
 /* The town's Maha Shivaratri page: the date, a greeting picture, Shiva temples to visit from here, and events sent by residents. */
-export const SHIVARATRI = "2027-03-06";
 const SHIVA = ["srisailam", "mahanandi", "yaganti", "tadipatri-bugga-ramalingeswara", "lepakshi", "bhoga-nandeeshwara"];
 
 function Night() {

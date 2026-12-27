@@ -91,8 +91,16 @@ export async function drawWinner(photo: string, text: { title: string; name: str
   return c;
 }
 
-/** Maha Shivaratri: a crescent moon and a trishul in the night sky, with a row of lamps. */
-function shivaNight(g: CanvasRenderingContext2D) {
+const load = (src: string) => new Promise<HTMLImageElement | null>((done) => {
+  const img = new Image();
+  img.onload = () => done(img); img.onerror = () => done(null);
+  img.src = src;
+});
+
+/** Maha Shivaratri: the painting of Lord Shiva in a temple arch under the night sky, with a crescent moon and lamps.
+ *  Without the painting (no signal) a trishul stands in its place. */
+async function shivaNight(g: CanvasRenderingContext2D, painting?: string) {
+  const art = painting ? await load(painting) : null;
   const sky = g.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, "#0b1f3f"); sky.addColorStop(1, "#14573b");
   g.fillStyle = sky; g.fillRect(0, 0, W, H);
@@ -100,24 +108,36 @@ function shivaNight(g: CanvasRenderingContext2D) {
   g.fillStyle = "#fff7e6";
   for (let i = 0; i < 46; i++) { g.globalAlpha = 0.35 + (i % 5) * 0.12; g.beginPath(); g.arc(70 + ((i * 337) % 940), 70 + ((i * 211) % 600), 2 + (i % 3), 0, Math.PI * 2); g.fill(); }
   g.globalAlpha = 1;
-  g.beginPath(); g.arc(800, 220, 92, 0.18 * Math.PI, 1.42 * Math.PI); g.arc(838, 188, 80, 1.33 * Math.PI, 0.27 * Math.PI, true); g.closePath(); g.fill();
-  g.strokeStyle = "#f7b733"; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 20;
-  g.beginPath(); g.moveTo(W / 2, 690); g.lineTo(W / 2, 240); g.stroke();
-  g.lineWidth = 16; g.beginPath(); g.moveTo(W / 2 - 104, 262); g.bezierCurveTo(W / 2 - 128, 430, W / 2 - 40, 452, W / 2, 452); g.bezierCurveTo(W / 2 + 40, 452, W / 2 + 128, 430, W / 2 + 104, 262); g.stroke();
-  g.fillStyle = "#f7b733";
-  for (const [x, y, k] of [[W / 2, 158, 1.25], [W / 2 - 104, 196, 1], [W / 2 + 104, 196, 1]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 * k, y + 74 * k); g.lineTo(x, y + 98 * k); g.lineTo(x - 26 * k, y + 74 * k); g.closePath(); g.fill(); }
-  g.fillStyle = "#c8402b"; g.beginPath(); g.moveTo(W / 2 - 46, 500); g.lineTo(W / 2 + 46, 500); g.lineTo(W / 2 - 46, 606); g.lineTo(W / 2 + 46, 606); g.closePath(); g.fill();
+  const moon = (x: number, y: number) => { g.beginPath(); g.arc(x, y, 92, 0.18 * Math.PI, 1.42 * Math.PI); g.arc(x + 38, y - 32, 80, 1.33 * Math.PI, 0.27 * Math.PI, true); g.closePath(); g.fill(); };
+  if (art) {
+    moon(890, 190);
+    const w = 540, x = (W - w) / 2, top = 70, bottom = 740, r = w / 2;
+    const arch = (pad: number) => { g.beginPath(); g.moveTo(x - pad, bottom + pad); g.lineTo(x - pad, top + r); g.arc(W / 2, top + r, r + pad, Math.PI, 0); g.lineTo(x + w + pad, bottom + pad); g.closePath(); };
+    g.fillStyle = "#f7b733"; arch(12); g.fill();
+    g.save(); arch(0); g.clip();
+    const k = Math.max(w / art.width, (bottom - top) / art.height);
+    g.drawImage(art, W / 2 - (art.width * k) / 2, top, art.width * k, art.height * k);
+    g.restore();
+  } else {
+    moon(800, 220);
+    g.strokeStyle = "#f7b733"; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 20;
+    g.beginPath(); g.moveTo(W / 2, 690); g.lineTo(W / 2, 240); g.stroke();
+    g.lineWidth = 16; g.beginPath(); g.moveTo(W / 2 - 104, 262); g.bezierCurveTo(W / 2 - 128, 430, W / 2 - 40, 452, W / 2, 452); g.bezierCurveTo(W / 2 + 40, 452, W / 2 + 128, 430, W / 2 + 104, 262); g.stroke();
+    g.fillStyle = "#f7b733";
+    for (const [x, y, k] of [[W / 2, 158, 1.25], [W / 2 - 104, 196, 1], [W / 2 + 104, 196, 1]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 * k, y + 74 * k); g.lineTo(x, y + 98 * k); g.lineTo(x - 26 * k, y + 74 * k); g.closePath(); g.fill(); }
+    g.fillStyle = "#c8402b"; g.beginPath(); g.moveTo(W / 2 - 46, 500); g.lineTo(W / 2 + 46, 500); g.lineTo(W / 2 - 46, 606); g.lineTo(W / 2 + 46, 606); g.closePath(); g.fill();
+  }
   for (let i = 0; i < 7; i++) {
-    const x = 180 + i * 120, y = 755;
+    const x = 180 + i * 120, y = 780;
     g.fillStyle = "#ffd36b"; g.beginPath(); g.moveTo(x, y - 50); g.quadraticCurveTo(x + 20, y - 14, x, y - 4); g.quadraticCurveTo(x - 20, y - 14, x, y - 50); g.fill();
     g.fillStyle = "#c8402b"; g.beginPath(); g.arc(x, y, 34, 0, Math.PI); g.closePath(); g.fill();
   }
 }
 
-export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }, festival: "sankranti" | "shivaratri" = "sankranti"): Promise<HTMLCanvasElement> {
+export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }, festival: "sankranti" | "shivaratri" = "sankranti", painting?: string): Promise<HTMLCanvasElement> {
   await lettersFor(Object.values(text).join(" "));
   const [c, g] = ground();
-  if (festival === "shivaratri") shivaNight(g);
+  if (festival === "shivaratri") await shivaNight(g, painting);
   else {
     kite(g, 160, 165, 66, -0.35, "#e4577a", "#f7b733");
     kite(g, 925, 150, 58, 0.4, "#7ad3a8", "#fff7e6");

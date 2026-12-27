@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { LAST_DAY as SANKRANTI_ENDS } from "../pages/sankranti/days";
+import { shivaratriSeason } from "../pages/shivaratri/day";
 import { todayIST } from "../util";
 import { trackTap, type LinkName } from "./shareCount";
 
@@ -39,7 +40,17 @@ export function TripsLink({ on }: { on: keyof typeof TRIPS }) {
   return <Card name={`${on}-trips`} to={x.to} icon="🧳" look="bg-white ring-leaf-700/25 hover:bg-leaf-50" title={x.title[i]} more={x.more[i]} />;
 }
 
-export function SankrantiLink({ on }: { on: "holidays" | "events" }) {
+/** The festival people are getting ready for now: Sankranti, then Maha Shivaratri from February. */
+export function FestivalLink({ on }: { on: "holidays" | "events" }) {
+  const { lang } = useLang();
+  const say = (en: string, te: string, kn: string) => (lang === "te" ? te : lang === "kn" ? kn : en);
+  if (!shivaratriSeason(todayIST())) return <SankrantiLink on={on} />;
+  return <Card name={`${on}-shivaratri`} to="/shivaratri" icon="🔱" look="bg-turmeric-50 ring-turmeric-400 hover:bg-turmeric-100"
+    title={say("Maha Shivaratri, 6 March", "మహా శివరాత్రి, మార్చి 6", "ಮಹಾ ಶಿವರಾತ್ರಿ, ಮಾರ್ಚ್ 6")}
+    more={say("Greeting picture and Shiva temples", "శుభాకాంక్షల చిత్రం, శివాలయాలు", "ಶುಭಾಶಯ ಚಿತ್ರ, ಶಿವ ದೇವಾಲಯಗಳು")} />;
+}
+
+function SankrantiLink({ on }: { on: "holidays" | "events" }) {
   const { lang } = useLang();
   const { town } = useOoru();
   if (todayIST() > SANKRANTI_ENDS) return null;

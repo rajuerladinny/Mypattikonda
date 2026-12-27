@@ -17,9 +17,9 @@ from .models import Arrival, PageStat
 
 # link -> the page it is on (a slash at the end: every page under it)
 LINKS = {
-    "home-sankranti": "/", "home-trips": "/",
-    "holidays-sankranti": "/holidays", "holidays-trips": "/holidays",
-    "events-sankranti": "/events",
+    "home-sankranti": "/", "home-shivaratri": "/", "home-trips": "/",
+    "holidays-sankranti": "/holidays", "holidays-shivaratri": "/holidays", "holidays-trips": "/holidays",
+    "events-sankranti": "/events", "events-shivaratri": "/events",
     "buses-trips": "/buses", "trains-trips": "/trains", "temples-trips": "/temples",
     "place-add-trip": "/visit/",
 }

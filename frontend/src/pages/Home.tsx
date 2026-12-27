@@ -42,6 +42,7 @@ import { SocialIcons } from "../components/SocialIcons";
 import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 import { TopNews } from "../components/TopNews";
 import { TRIP_LIST } from "./trip/list";
+import { shivaratriSeason } from "./shivaratri/day";
 import { LAST_DAY as SANKRANTI_ENDS } from "./sankranti/days";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
@@ -461,6 +462,14 @@ function SeasonCards() {
           <span aria-hidden="true" className="text-2xl">🌸</span>
           <span className="min-w-0 flex-1"><b className="block">{say("Sankranti, 14–16 January", "సంక్రాంతి, జనవరి 14–16", "ಸಂಕ್ರಾಂತಿ, ಜನವರಿ 14–16")}</b>
             <span className="block text-sm">{say(kn ? "Greeting picture and rangoli contest" : "Greeting picture and muggulu contest", "శుభాకాంక్షల చిత్రం, ముగ్గుల పోటీ", "ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ")}</span></span>
+          <b aria-hidden="true">→</b>
+        </Link>
+      )}
+      {shivaratriSeason(todayIST()) && (
+        <Link to="/shivaratri" onClick={() => trackTap("home-shivaratri")} className={`shivaratri-strip ${card} bg-turmeric-400 hover:bg-turmeric-200`}>
+          <span aria-hidden="true" className="text-2xl">🔱</span>
+          <span className="min-w-0 flex-1"><b className="block">{say("Maha Shivaratri, 6 March", "మహా శివరాత్రి, మార్చి 6", "ಮಹಾ ಶಿವರಾತ್ರಿ, ಮಾರ್ಚ್ 6")}</b>
+            <span className="block text-sm">{say("Greeting picture and Shiva temples", "శుభాకాంక్షల చిత్రం, శివాలయాలు", "ಶುಭಾಶಯ ಚಿತ್ರ, ಶಿವ ದೇವಾಲಯಗಳು")}</span></span>
           <b aria-hidden="true">→</b>
         </Link>
       )}
