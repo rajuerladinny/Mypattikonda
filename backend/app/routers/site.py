@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import locations, page_facts, usage
+from .. import exam_timetables, locations, page_facts, usage
 from .. import services as svc
 from ..area_places import SEO_AREA, section_counts
 from ..weather import cache_key as weather_key
@@ -94,7 +94,7 @@ def sections(db: Session = Depends(get_db)):
         "sports": count(select(func.count()).select_from(Tournament).where(Tournament.status == "published",
                                                                           (Tournament.ends_on.is_(None)) | (Tournament.ends_on >= today - timedelta(days=30)))),
         "exams": count(select(func.count()).select_from(Notice).where(Notice.kind == "exam", Notice.status == "published",
-                                                                       Notice.starts_at >= now - timedelta(days=60))),
+                                                                       Notice.starts_at >= now - timedelta(days=60))) + exam_timetables.listed(today),
         "prices": count(select(func.count()).select_from(MarketPrice).where(MarketPrice.price_date >= today - timedelta(days=7))),
         "cricket": news.get("cricket", 0),
         "cinema": news.get("cinema", 0),

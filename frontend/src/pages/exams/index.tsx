@@ -25,7 +25,7 @@ const saved = (): { board?: string; papers?: Record<string, string[]>; name?: st
 
 export default function Exams() {
   const { town } = useOoru();
-  const { locale, lang } = useLang();
+  const { locale } = useLang();
   const say = useSay();
   const t = (x: T3) => say(...x) || x[0];
   const title = say("Exam timetables 2027", "పరీక్షల టైమ్‌టేబుల్ 2027", "ಪರೀಕ್ಷಾ ವೇಳಾಪಟ್ಟಿ 2027");
@@ -65,7 +65,7 @@ export default function Exams() {
         <p>{say("See it on the board's own website.", "బోర్డు అధికారిక వెబ్‌సైట్‌లో చూడండి.", "ಮಂಡಳಿಯ ಅಧಿಕೃತ ಜಾಲತಾಣದಲ್ಲಿ ನೋಡಿ.")}</p></div>}
       {next && <div className="ex-next">
         <p>{say("Next exam", "తర్వాతి పరీక్ష", "ಮುಂದಿನ ಪರೀಕ್ಷೆ")}</p>
-        <strong>{t(next.name)}</strong>
+        <strong>{papers.filter((p) => p.day === next.day && p.from === next.from).map((p) => t(p.name)).join(" · ")}</strong>
         <span>{day(next.day)} · {time(next)}</span>
         <b>{left === 0 ? say("Today", "ఈరోజే", "ಇಂದು") : left === 1 ? say("Tomorrow", "రేపే", "ನಾಳೆ") : say(`${left} days left`, `ఇంకా ${left} రోజులు`, `ಇನ್ನು ${left} ದಿನಗಳು`)}</b>
       </div>}
@@ -75,7 +75,7 @@ export default function Exams() {
           <p className="small muted">🔒 {say("Your choice stays on this phone.", "మీ ఎంపిక ఈ ఫోన్‌లోనే ఉంటుంది.", "ನಿಮ್ಮ ಆಯ್ಕೆ ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ.")}</p></details>
         <h2>{t(board.name)}</h2>
         {board.tentative && <p className="ex-tentative">⚠️ {say("The board calls this timetable tentative: dates may change.", "ఇది తాత్కాలిక టైమ్‌టేబుల్ అని బోర్డు తెలిపింది: తేదీలు మారవచ్చు.", "ಇದು ತಾತ್ಕಾಲಿಕ ವೇಳಾಪಟ್ಟಿ ಎಂದು ಮಂಡಳಿ ತಿಳಿಸಿದೆ: ದಿನಾಂಕ ಬದಲಾಗಬಹುದು.")}</p>}
-        <ol className="ex-list">{papers.map((p) => <li key={p.id} className={p.day < today ? "done" : p === next ? "next" : ""}>
+        <ol className="ex-list">{papers.map((p) => <li key={p.id} className={p.day < today ? "done" : p.day === next?.day ? "next" : ""}>
           <time dateTime={p.day}>{day(p.day)}</time><div><strong>{t(p.name)}</strong><span>{time(p)}</span></div></li>)}</ol>
         <div className="ex-share no-print">
           <label htmlFor="ex-name">{say("Student's name on the picture (optional)", "చిత్రంపై విద్యార్థి పేరు (ఐచ్ఛికం)", "ಚಿತ್ರದ ಮೇಲೆ ವಿದ್ಯಾರ್ಥಿಯ ಹೆಸರು (ಐಚ್ಛಿಕ)")}</label>
@@ -88,19 +88,20 @@ export default function Exams() {
       {board && <div className="ex-official">
         <p>{board.issued && <>{say("From the board's timetable of", "బోర్డు టైమ్‌టేబుల్ తేదీ:", "ಮಂಡಳಿಯ ವೇಳಾಪಟ್ಟಿಯ ದಿನಾಂಕ:")} {formatDate(board.issued, locale)}. </>}
           {say("Always check with your hall ticket.", "మీ హాల్ టికెట్‌తో తప్పక సరిచూసుకోండి.", "ನಿಮ್ಮ ಪ್ರವೇಶ ಪತ್ರದೊಂದಿಗೆ ತಪ್ಪದೇ ಪರಿಶೀಲಿಸಿ.")}</p>
-        <a className="btn btn-secondary" href={board.site} target="_blank" rel="noopener noreferrer">{say("Hall tickets and results: official website", "హాల్ టికెట్లు, ఫలితాలు: అధికారిక వెబ్‌సైట్", "ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ: ಅಧಿಕೃತ ಜಾಲತಾಣ")} ↗</a></div>}
-      <p><Link className="btn btn-quiet no-print" to="/alerts">🔔 {say("Remind me the evening before", "ముందు రోజు సాయంత్రం గుర్తు చేయండి", "ಹಿಂದಿನ ದಿನ ಸಂಜೆ ನೆನಪಿಸಿ")}</Link></p>
-      <ExamNews key={lang} />
+        <a className="btn btn-secondary" href={board.site} target="_blank" rel="noopener noreferrer">{say("Hall tickets, results: official site", "హాల్ టికెట్లు, ఫలితాలు: అధికారిక వెబ్‌సైట్", "ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ: ಅಧಿಕೃತ ಜಾಲತಾಣ")} ↗</a></div>}
+      {board && board.papers.length > 0 && board.papers[board.papers.length - 1].day > today && <p><Link className="btn btn-quiet no-print" to={`/alerts?topic=${board.id}`}>🔔 {say("Remind me the evening before", "ముందు రోజు సాయంత్రం గుర్తు చేయండి", "ಹಿಂದಿನ ದಿನ ಸಂಜೆ ನೆನಪಿಸಿ")}</Link></p>}
+      {q.isError && <p className="ex-none">{say("Couldn't load the timetables. Check your connection.", "టైమ్‌టేబుల్స్ లోడ్ కాలేదు. ఇంటర్నెట్ చూడండి.", "ವೇಳಾಪಟ್ಟಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ.")}</p>}
+      <ExamNews none={q.isSuccess && !boards.length} />
     </div>
   );
 }
 
 /** Other exam news that editors publish: DSC, police, group exams. */
-function ExamNews() {
+function ExamNews({ none }: { none: boolean }) {
   const { pick, locale } = useLang();
   const say = useSay();
   const q = useQuery({ queryKey: ["exams"], queryFn: () => request<News[]>("/exams") });
-  if (!q.data?.length) return null;
+  if (!q.data?.length) return none ? <p>{say("No exam news right now.", "ప్రస్తుతం పరీక్షల వార్తలు లేవు.", "ಈಗ ಪರೀಕ್ಷೆಗಳ ಸುದ್ದಿ ಇಲ್ಲ.")}</p> : null;
   return (
     <section className="no-print"><h2>{say("Other exams and results", "ఇతర పరీక్షలు, ఫలితాలు", "ಇತರ ಪರೀಕ್ಷೆಗಳು, ಫಲಿತಾಂಶಗಳು")}</h2>
       <ul className="job-list">{q.data.map((x) => (

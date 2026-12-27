@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import locations, page_facts, shivaratri, trip_text
+from . import exam_timetables, locations, page_facts, shivaratri, trip_text
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -412,6 +412,8 @@ GENERIC = {
 KN_PAGES: dict[str, tuple[str, str]] = {
     "sankranti": ("ಸಂಕ್ರಾಂತಿ 2027: ಶುಭಾಶಯ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ, ಪ್ರವಾಸ",
                   "ಸಂಕ್ರಾಂತಿ 15 ಜನವರಿ 2027: ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಫೋಟೋ ಸ್ಪರ್ಧೆ, ಕಾರ್ಯಕ್ರಮಗಳು, ಪ್ರವಾಸಗಳು."),
+    "exams": ("ಪರೀಕ್ಷೆ ದಿನಾಂಕ, ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ",
+              "SSLC, ಪಿಯುಸಿ ಮತ್ತು ಇತರ ಪರೀಕ್ಷೆಗಳ ದಿನಾಂಕ, ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ, ಅಧಿಕೃತ ಜಾಲತಾಣದ ಕೊಂಡಿಗಳೊಂದಿಗೆ."),
     "shivaratri": ("ಮಹಾ ಶಿವರಾತ್ರಿ 2027: 6 ಮಾರ್ಚ್, ಶಿವ ದೇವಾಲಯಗಳು",
                    "ಮಹಾ ಶಿವರಾತ್ರಿ ಶನಿವಾರ, 6 ಮಾರ್ಚ್ 2027: ಶಿವ ದೇವಾಲಯಗಳು ಮತ್ತು ದೂರ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಕಾರ್ಯಕ್ರಮಗಳು."),
     "trips": ("ಕುಟುಂಬ ಪ್ರವಾಸಗಳು: ಹೈದರಾಬಾದ್, ವಿಶಾಖ, ಬೆಂಗಳೂರು, ವಿಜಯವಾಡ",
@@ -1120,6 +1122,12 @@ def build(path: str, db: Session, lang: str) -> Page:
     elif head == "sankranti":
         page.body = (f"<p>{e(page.description)}</p>{trip_text.sankranti(lang, locations.here().second_lang == 'kn')}<ul>"
                      + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("photo-contest", "holidays", "events", "temples", "trips")) + "</ul>")
+    elif head == "exams":
+        found = exam_timetables.heading(lang)
+        if found:
+            page.title, page.description = found
+        page.body = (f"<p>{e(page.description)}</p>{exam_timetables.text(lang)}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("deadlines", "holidays", "education")) + "</ul>")
     elif head == "shivaratri":
         page.body = (f"<p>{e(page.description)}</p>{shivaratri.text(db, lang)}<ul>"
                      + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("temples", "events", "holidays", "trips")) + "</ul>")

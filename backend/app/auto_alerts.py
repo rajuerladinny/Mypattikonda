@@ -231,9 +231,10 @@ def send_event_eve(db: Session, now: datetime) -> int:
 
 def run_town(db: Session, now: datetime | None = None) -> int:
     from .contest_alerts import send_open
+    from .exam_timetables import send_eve
 
     now = now or svc.local_now()
-    n = send_open(db, now) + send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now) + send_week(db, now)
+    n = send_open(db, now) + send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now) + send_eve(db, now) + send_week(db, now)
     if now.hour in EVENING or now.hour in MORNING:
         n += send_weather(db, now, weather.get_forecast(db))
     return n

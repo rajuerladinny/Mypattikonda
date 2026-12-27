@@ -225,6 +225,12 @@ Exit when every place shows checked hours or clearly says to check before going.
 - [x] Festival page for every town: date, greeting picture, nearest Shiva temples, programmes.
 - [ ] Festival timings of the temples, only once they announce them (late February).
 
+### M33 · Exam season
+
+- [x] Part 1: exam page, own timetable to share, reminder the evening before.
+- [ ] Add the 2027 dates from the boards' own PDFs (waiting for the owner's files).
+- [ ] Results season: links to the official results pages on the day (April to May).
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
