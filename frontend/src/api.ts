@@ -99,6 +99,8 @@ export interface PlaceDetail extends PlaceCard {
   upi_link?: string | null;
   confirmed_by_residents?: boolean;
   residents_fix_phone?: boolean;
+  phone_checked_on?: string | null;
+  other_stations?: { slug: string; name_en: string; name_te: string | null }[];
   amenities?: string[];
   upcoming_screenings: Screening[];
 }

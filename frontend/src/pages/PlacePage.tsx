@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { ApiError, api } from "../api";
 import { PlaceView } from "../components/PlaceView";
+import { PoliceStation } from "./police/PoliceStation";
 import { NotFound } from "./NotFound";
 import { useLang } from "../i18n";
 import { trackTap } from "../components/Promo";
@@ -35,6 +36,7 @@ export function PlacePage({ slug: fixedSlug }: { slug?: string }) {
   if (q.error) return <div className="wrap"><p className="error-box">{t("err.load")}</p></div>;
   if (!q.data) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
   const place = q.data;
+  const station = place.category.slug === "police" && !place.is_fictional;
   return <>
     <div className="wrap mt-4 flex justify-end">
       <button type="button" className="btn btn-small btn-quiet" aria-pressed={saved} onClick={() => togglePlace(place)}>
@@ -43,6 +45,6 @@ export function PlacePage({ slug: fixedSlug }: { slug?: string }) {
           : (lang === "kn" ? "ನನ್ನ ಊರಿಗೆ ಉಳಿಸಿ" : pick("Save to My Ooru", "నా ఊరిలో సేవ్ చేయండి"))}
       </button>
     </div>
-    <PlaceView place={place} />
+    {station ? <PoliceStation place={place} /> : <PlaceView place={place} />}
   </>;
 }

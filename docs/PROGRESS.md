@@ -1,5 +1,13 @@
 # Mana Ooru progress
 
+## Police station pages · 28 December 2026
+
+- Search Console showed about 90 views in two weeks for police station searches and no click. The 25 stations and offices we list (Vijayawada 13, Anantapur 6, Kurnool 5, Visakhapatnam 1) now have a page made for that question: the number with a call button and the day it was checked, 112, address, route, WhatsApp share and the town's other stations, in English and Telugu. Addresses of the pages are unchanged.
+- **Numbers stay drafts until an editor has called them.** Publishing one in Admin → Numbers puts it on its station's page, title and description by itself; taking it back removes it (`app/police.py`). Without one, the page says so, and its title promises only the address and route.
+- The district websites give no map points, so "Open the route" asks the map app for the name and address.
+- **Fixed:** the search-result path of offices and services pointed at `/places`, a page that does not exist; it is now the town's directory.
+- Tests: `test_police.py`, `police.spec.ts`. No numbers were called or published in this work.
+
 ## Pattikonda's centre point · 28 December 2026
 
 - The point used for distances, the map, weather and "nearest town" was about 2 km east of the town and 2.4 km from the bus stand. It is now the town's own point in OpenStreetMap (15.39542, 77.50140), 340 m from the bus stand. Migration `0119`; a point an editor has set is left alone.

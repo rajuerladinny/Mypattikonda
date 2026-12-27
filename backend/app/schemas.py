@@ -165,6 +165,12 @@ class FieldCheck(BaseModel):
     date: date | None
 
 
+class NearStation(Schema):
+    slug: str
+    name_en: str
+    name_te: str | None
+
+
 class PlaceDetail(PlaceCard):
     field_checks: list[FieldCheck] = []
     alt_names: list[str]
@@ -188,6 +194,8 @@ class PlaceDetail(PlaceCard):
     stock_pilot: bool = False  # lists its items and takes reservation requests
     upi_link: str | None = None
     confirmed_by_residents: bool = False
+    phone_checked_on: date | None = None  # police stations: the day an editor called the number (app/police.py)
+    other_stations: list[NearStation] = []  # police stations: the others of the town
     amenities: list[str] = []  # apartments: checked by an editor (models.AMENITIES)
 
 

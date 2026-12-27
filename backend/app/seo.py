@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import distances, exam_timetables, locations, page_facts, shivaratri, trip_text, ugadi
+from . import distances, exam_timetables, locations, page_facts, police, shivaratri, trip_text, ugadi
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1877,15 +1877,32 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
         page.noindex = True
     page.description = " · ".join(bits)
     page.image = place_image(place)
+    station = police.is_station(place) and not place.is_fictional
+    found = police.number(db, place) if station and not place.phone else None
+    phone = found.number if found else place.phone
+    if station:
+        page.title = police.title(place, phone, lang)
+        page.description = police.description(place, phone, bool(found and found.checked_on), lang)
     ld = place_jsonld(place, url_for(path, lang), svc_abs(page.image) if page.image else None, lang)
+    if ld and station:
+        ld["@type"] = "PoliceStation"
+        if phone:
+            ld["telephone"] = phone
     if ld:
         page.jsonld.insert(0, ld)
     section = path.split("/")[1]
-    page.crumbs = [(town_name(lang), "/"),
-                   ((page_text(section)[1 if lang == "te" else 0].split(":")[0] if section in PAGES else "") or section, "/" + section),
-                   (name, path)]
+    if section == "places":  # offices and services have no list of their own: the town's directory lists them
+        parent = ("పోలీస్ స్టేషన్లు" if lang == "te" else "Police stations") if station else ("డైరెక్టరీ" if lang == "te" else "Directory")
+        page.crumbs = [(town_name(lang), "/"), (parent, "/directory"), (name, path)]
+    else:
+        page.crumbs = [(town_name(lang), "/"),
+                       ((page_text(section)[1 if lang == "te" else 0].split(":")[0] if section in PAGES else "") or section, "/" + section),
+                       (name, path)]
     body = [f"<p>{e(page.description)}</p>"]
     body.append(_paras(place.description))
+    if station:
+        page.body = "".join(body) + police.body(db, place, phone, lang)
+        return True
     facts = []
     if place.address or place.landmark:
         facts.append(("Address" if lang != "te" else "చిరునామా", place.address or place.landmark))

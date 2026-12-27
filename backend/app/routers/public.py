@@ -12,7 +12,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations
+from .. import locations, police
 from .. import services as svc
 from .. import mandi
 from .. import big_story
@@ -148,6 +148,12 @@ def get_place(slug: str, db: Session = Depends(get_db)):
     from .autofill import phone_fixable
 
     out.residents_fix_phone = phone_fixable(place)
+    if police.is_station(place):
+        found = None if place.phone else police.number(db, place)
+        if found:
+            out.phone, out.phone_checked_on = found.number, found.checked_on
+        out.directions_url = police.route_url(place)
+        out.other_stations = [s.NearStation(slug=p.slug, name_en=p.name_en, name_te=p.name_te) for p in police.others(db, place)]
     return out
 
 

@@ -1,0 +1,19 @@
+.police { max-width:680px; padding-bottom:44px }
+.police h1 { margin-bottom:0 }
+.police-other { margin:4px 0 0; color:var(--ink-2) }
+.police-card { margin:16px 0; padding:20px; border-radius:22px; background:linear-gradient(114deg,#0a3b34,#14695a); color:#e3f6ef }
+.police-card p { margin:0 }
+.police-card > strong { display:block; color:#fff; font-size:clamp(1.9rem,9vw,2.5rem); line-height:1.25; overflow-wrap:anywhere }
+.police-call { display:block; margin:12px 0 10px; padding:13px; border-radius:14px; background:#ffd36b; color:#3b2a00; font-weight:800; text-align:center; text-decoration:none }
+.police-card small { display:block; font-size:.92rem }
+.police-none { display:grid; gap:2px; margin:16px 0; padding:16px 18px; border-radius:16px; background:#eef8f3 }
+.police-112 { display:block; margin:14px 0; padding:12px 18px; border:2px solid #b3261e; border-radius:16px; background:#fff; color:#8c1d18; text-decoration:none }
+.police-112 strong { display:block; font-size:1.1rem }
+.police-112 span { font-size:.95rem }
+.police-address { padding:12px 18px; border:1px solid var(--line); border-radius:14px; background:var(--paper) }
+.police-address p { margin:0; color:var(--ink-2); font-size:.92rem }
+.police .btn-row { margin:14px 0; gap:8px }
+.police .btn-row .btn { padding-inline:16px }
+.police h2 { margin:22px 0 4px; font-size:1.2rem }
+.police-list { list-style:none; margin:0 0 16px; padding:0 }
+.police-list a { display:flex; justify-content:space-between; gap:12px; padding:12px 2px; border-bottom:1px solid var(--line); color:inherit; font-weight:600; text-decoration:none }
