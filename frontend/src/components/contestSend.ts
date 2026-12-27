@@ -8,8 +8,9 @@ type Say = (en: string, te: string, kn: string) => string;
 export const CONTEST_PHOTO = { maxSide: 2200, target: 600_000 };
 export const RETRY_AFTER = [4, 8, 15, 25, 40]; // seconds
 
-/** No answer at all (signal gone), or the server is busy: worth another try. A refusal is not. */
-export const mayPass = (e: unknown) => !(e instanceof ApiError) || [502, 503, 504, 520, 522, 524].includes(e.status);
+/** No answer at all (fetch gives a TypeError when the signal is gone), or the server is busy: worth another try. A
+ *  refusal is not, nor is "Not now" to the posting rules. */
+export const mayPass = (e: unknown) => e instanceof TypeError || e instanceof ApiError && [502, 503, 504, 520, 522, 524].includes(e.status);
 
 const wait = (s: number) => new Promise<void>((done) => {
   const finish = () => { clearTimeout(t); window.removeEventListener("online", finish); done(); };
@@ -33,6 +34,7 @@ export async function sendPhoto(form: FormData, again: (n: number) => void): Pro
 }
 
 export function contestProblem(say: Say, e: unknown, what: "photo" | "vote"): string {
+  if (!(e instanceof ApiError || e instanceof TypeError)) return (e as Error).message; // "Not now" to the posting rules, in the reader's language
   const status = e instanceof ApiError ? e.status : 0;
   if (mayPass(e)) {
     return status

@@ -1,5 +1,16 @@
 # Mana Ooru progress
 
+## M35: photo contest rehearsal · 27 December 2026
+
+- The Sankranti contest week (10 to 18 January 2027) was acted out on a private copy with a clock we could move: opening, alerts, photos, checks, votes, a restart, misuse, closing and winners. 44 checks pass; 5 failed before the fixes.
+- **A crowd:** with 100 phones sending a photo at once, 5 got through; now all 100 do, the slowest in about 40 seconds on one processor core. Contest photos wait in line (`storage.process_in_turn`) without a database connection or a place in the site's own line (`crowd.outside_the_line`), and the phone tries again by itself.
+- **Weak signal:** the phone sends again when the signal returns, says so, and the server keeps the photo once (`contest_entries.send_id`, migration `0118`). Uploads are about half the size. Problems are explained in English, Telugu and Kannada, beside the photo that was tapped.
+- **Shared mobile networks:** limits per connection are now 40 photos a day and 150 votes a week (were 6 and 25). Editors see when 10 or more of a photo's votes came from one connection. A phone still gets two photos, also when it sends several at once (it could get four).
+- **Editors:** photos sent late on Sunday stay in Admin on Monday, and last week's shown photos can still be removed.
+- **Deleting:** a rejected photo's preview copy is deleted too. Photos that did not win go after 8 weeks even when nobody sends a new one (`retention.run`).
+- **Memory:** the live server ran out of its 512 MB on 25 December. `MALLOC_ARENA_MAX=2` in the Dockerfile used about 85 MB less in the same crowd test; watch the live figures after the release.
+- Tests: `test_contest.py`, `test_crowd.py`, `contest-signal.spec.ts`. Not proven here: a real alert on a real phone, and real mobile networks.
+
 ## M17: road distances people search for · 27 December 2026
 
 - Search Console showed distance searches ("Gooty to Kasapuram distance") as the largest group without a click: about 430 views, none of them answered in our titles. `/distance` lists a town's distances and 26 pages such as `/gooty/distance/gooty-to-kasapuram` give one each: distance in the title, in English and Telugu (Kannada for Ghati Subramanya and Bhoga Nandeeshwara).
