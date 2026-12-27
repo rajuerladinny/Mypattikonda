@@ -1,5 +1,11 @@
 # Mana Ooru progress
 
+## Tap counts for our links · 27 December 2026
+
+- **Admin → Stats → "Taps on our links"** (`app/taps.py`, `GET /api/admin/taps`): taps on each link to the family trips and Sankranti, per town, beside how often its page was opened since counting began.
+- **Totals only**: one more for that town, day and link (`POST /api/stats/tap`), never who tapped. Only the nine links named in the code are accepted. The privacy page says so. Kept in the `arrivals` table under the source "tap", so no migration.
+- Tests: `test_taps.py`, `tap-counts.spec.ts`.
+
 ## Links to trips and Sankranti on other pages · 27 December 2026
 
 - One small link (`components/SeasonLink.tsx`) on Holidays, Buses, Trains and Temples to the family trips, and on Holidays and Events to the Sankranti page. The Sankranti ones go away by themselves after 17 January.

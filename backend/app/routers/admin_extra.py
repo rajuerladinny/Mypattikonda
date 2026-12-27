@@ -327,6 +327,13 @@ def demand_report(db: Session = Depends(get_db)):
     return demand.report(db)
 
 
+@router.get("/taps", dependencies=[editor])
+def taps_report(days: int = 30, db: Session = Depends(get_db)):
+    """How often our links to the family trips and the festival page are tapped (see app/taps.py)."""
+    from .. import taps
+    return taps.report(db, max(1, min(days, 365)))
+
+
 @router.get("/come-back", dependencies=[editor])
 def come_back_report(db: Session = Depends(get_db)):
     """Do more people come back since "This week" and Sunday's message began (see app/come_back.py)?"""

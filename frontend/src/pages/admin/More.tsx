@@ -7,6 +7,7 @@ import guideTe from "../../content/editor-guide.te.md?raw";
 import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { ComeBack } from "./ComeBack";
+import { Taps } from "./Taps";
 import { Demand } from "./Demand";
 import { useOoru } from "../../ooru";
 import { TownSelect } from "../../components/TownSelect";
@@ -259,6 +260,7 @@ export function StatsAdmin() {
       <div className="seg" role="group" aria-label="Period" style={{ marginBottom: 16 }}>
         {[7, 30, 90].map((n) => <a key={n} href="#" aria-current={days === n} onClick={(e) => { e.preventDefault(); setDays(n); }}>Last {n} days</a>)}
       </div>
+      <Taps days={days} />
       {town.slug === "bengaluru" && <LaunchStats days={days} />}
       {d?.recent && d.recent.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 16 }}>

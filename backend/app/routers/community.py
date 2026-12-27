@@ -219,6 +219,23 @@ def count_alert_tap(data: AlertTap, db: Session = Depends(get_db)):
     return None
 
 
+class LinkTap(BaseModel):
+    link: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/stats/tap", status_code=204, dependencies=[Depends(limit("link-taps", 120, 3600))])
+def count_link_tap(data: LinkTap, request: Request, db: Session = Depends(get_db)):
+    """Somebody tapped one of our links to the trips or the festival page (app/taps.py). One more for that town, day and link."""
+    from .. import taps
+
+    if data.link not in taps.LINKS:
+        raise HTTPException(422, "Unknown link")
+    if not BOT_RE.search(request.headers.get("user-agent", "")):
+        taps.tapped(db, data.link)
+        db.commit()
+    return None
+
+
 def record_search(db: Session, query: str, results: int, count: int = 1) -> None:
     """One search page asks several lists (the directory, the city's places, bus routes). The directory counts the
     search; the others only add what they found (``count=0``), in whichever order they answer. ``results`` is the most

@@ -262,7 +262,7 @@ function BusBoard() {
         </section>
       )}
 
-      {(noTimes || !q.isLoading) && <div className="my-5 max-w-md"><TripsLink on="travel" /></div>}
+      {(noTimes || !q.isLoading) && <div className="my-5 max-w-md"><TripsLink on="buses" /></div>}
       {onMap && (noTimes || !q.isLoading) && <TownPlaces more={false}>{(start) => <TownList start={start} category="transport-stops" />}</TownPlaces>}
 
       {routes.length > 0 && !to && (

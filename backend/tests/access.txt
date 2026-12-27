@@ -309,6 +309,7 @@ GET /api/admin/stock-pilot  editor
 PUT /api/admin/studio  admin
 GET /api/admin/submissions  editor
 PATCH /api/admin/submissions/{reference}  editor
+GET /api/admin/taps  editor
 GET /api/admin/timing-reports  editor
 POST /api/admin/timing-reports/{rid}  editor
 POST /api/admin/tirumala/checked  admin
@@ -532,6 +533,7 @@ POST /api/sports-organiser/matches  key x-organiser-key
 PUT /api/sports-organiser/matches/{mid}  key x-organiser-key
 GET /api/sports-organiser/me  key x-organiser-key
 POST /api/stats/alert  public
+POST /api/stats/tap  public
 POST /api/stats/view  public
 POST /api/stock-price-alerts/list  public
 POST /api/stock-price-alerts/{aid}/delete  public

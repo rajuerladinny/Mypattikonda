@@ -1,3 +1,4 @@
+import { trackTap } from "../components/shareCount";
 import { appCut, appWords, forApp } from "../inApp";
 import { usePhotos } from "../components/lowData";
 import { withArea } from "../components/areaStore";
@@ -456,14 +457,14 @@ function SeasonCards() {
   return (
     <div className="mt-4 grid max-w-2xl gap-2.5 sm:mt-5 sm:grid-cols-2">
       {todayIST() <= SANKRANTI_ENDS && (
-        <Link to="/sankranti" className={`sankranti-strip ${card} bg-turmeric-400 hover:bg-turmeric-200`}>
+        <Link to="/sankranti" onClick={() => trackTap("home-sankranti")} className={`sankranti-strip ${card} bg-turmeric-400 hover:bg-turmeric-200`}>
           <span aria-hidden="true" className="text-2xl">🌸</span>
           <span className="min-w-0 flex-1"><b className="block">{say("Sankranti, 14–16 January", "సంక్రాంతి, జనవరి 14–16", "ಸಂಕ್ರಾಂತಿ, ಜನವರಿ 14–16")}</b>
             <span className="block text-sm">{say(kn ? "Greeting picture and rangoli contest" : "Greeting picture and muggulu contest", "శుభాకాంక్షల చిత్రం, ముగ్గుల పోటీ", "ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ")}</span></span>
           <b aria-hidden="true">→</b>
         </Link>
       )}
-      <Link to={trip ? `/journey/${trip.slug}` : "/trips"} className={`trip-strip ${card} bg-white hover:bg-leaf-50`}>
+      <Link to={trip ? `/journey/${trip.slug}` : "/trips"} onClick={() => trackTap("home-trips")} className={`trip-strip ${card} bg-white hover:bg-leaf-50`}>
         <span aria-hidden="true" className="text-2xl">🧳</span>
         <span className="min-w-0 flex-1"><b className="block">{trip ? say(...trip.title) : say("Family trips", "కుటుంబ యాత్రలు", "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು")}</b>
           <span className="block text-sm">{say("Ready day plans for your family", "మీ కుటుంబం కోసం రోజువారీ ప్లాన్లు సిద్ధం", "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ದಿನದ ಯೋಜನೆಗಳು ಸಿದ್ಧ")}</span></span>

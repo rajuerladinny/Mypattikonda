@@ -1,0 +1,50 @@
+"""How often people tap our own links to the family trips and the festival page (Admin -> Stats).
+
+One number per town, day and link, kept beside the arrivals under the source "tap". Nothing about who tapped.
+Only the links named here are counted, so nobody can fill the table with made-up names.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from . import found
+from . import services as svc
+from .models import Arrival, PageStat
+
+# link -> the page it is on (a slash at the end: every page under it)
+LINKS = {
+    "home-sankranti": "/", "home-trips": "/",
+    "holidays-sankranti": "/holidays", "holidays-trips": "/holidays",
+    "events-sankranti": "/events",
+    "buses-trips": "/buses", "trains-trips": "/trains", "temples-trips": "/temples",
+    "place-add-trip": "/visit/",
+}
+
+
+def tapped(db: Session, link: str) -> None:
+    found.arrived(db, "tap", link)
+
+
+def _views(db: Session, page: str, since) -> int:
+    where = PageStat.path == page
+    if len(page) > 1 and page.endswith("/"):  # places to visit, without the ready trips that share the address
+        where = PageStat.path.startswith(page, autoescape=True) & ~or_(PageStat.path == page + "trips", PageStat.path.startswith(page + "trips/", autoescape=True))
+    return int(db.scalar(select(func.sum(PageStat.views)).where(PageStat.day >= since, where)) or 0)
+
+
+def report(db: Session, days: int) -> dict:
+    """Taps on each link, beside how often its page was opened on the days since taps were first counted."""
+    since = svc.local_today() - timedelta(days=days - 1)
+    first = db.scalar(select(func.min(Arrival.day)).where(Arrival.source == "tap"))
+    if first is None:
+        return {"days": days, "since": None, "links": []}
+    start = max(since, first)
+    taps = dict(db.execute(select(Arrival.path, func.sum(Arrival.people)).where(Arrival.source == "tap", Arrival.day >= start)
+                           .group_by(Arrival.path)).all())
+    views = {page: _views(db, page, start) for page in set(LINKS.values())}
+    rows = [{"link": link, "taps": int(taps.get(link, 0)), "views": views[page]} for link, page in LINKS.items()]
+    return {"days": days, "since": start, "links": sorted(rows, key=lambda r: -r["taps"])}

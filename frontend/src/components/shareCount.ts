@@ -2,11 +2,20 @@ import { withOoru } from "../ooru";
 
 export type ShareCard = "prices" | "prices_text" | "morning" | "padham" | "quiz" | "bus" | "holidays" | "wish" | "league" | "channel" | "trip" | "story" | "instagram" | "live" | "directory" | "week";
 
-/** Count one share of a town card (a number per card per day; nothing about the person is sent). */
-export function trackShare(card: ShareCard) {
-  const body = JSON.stringify({ card });
+/** Our links to the family trips and the festival page, by the page they are on (backend: app/taps.py). */
+export type LinkName = "home-sankranti" | "home-trips" | "holidays-sankranti" | "holidays-trips" | "events-sankranti" | "buses-trips"
+  | "trains-trips" | "temples-trips" | "place-add-trip";
+
+function send(path: string, what: object) {
+  const body = JSON.stringify(what);
   try {
-    if (navigator.sendBeacon?.(withOoru("/api/share"), new Blob([body], { type: "application/json" }))) return;
+    if (navigator.sendBeacon?.(withOoru(path), new Blob([body], { type: "application/json" }))) return;
   } catch { /* fall through */ }
-  fetch(withOoru("/api/share"), { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+  fetch(withOoru(path), { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
 }
+
+/** Count one share of a town card (a number per card per day; nothing about the person is sent). */
+export const trackShare = (card: ShareCard) => send("/api/share", { card });
+
+/** Count one tap on one of those links (a number per link per day; nothing about the person is sent). */
+export const trackTap = (link: LinkName) => send("/api/stats/tap", { link });

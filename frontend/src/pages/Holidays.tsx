@@ -59,7 +59,7 @@ export function Holidays() {
           <div className="post-actions"><ShareButton text={`${KIND[nx.kind].icon} ${tr("next")}: ${name(nx)} · ${fmt(nx.day, { weekday: "long", day: "numeric", month: "long" })}`} path="/holidays" card="holidays" /></div>
         </section>
       )}
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-2"><SankrantiLink /><TripsLink on="holidays" /></div>
+      <div className="mt-4 grid gap-2.5 sm:grid-cols-2"><SankrantiLink on="holidays" /><TripsLink on="holidays" /></div>
       <div className="btn-row" style={{ margin: "16px 0" }}>
         {[thisYear, thisYear + 1].map((y) => (
           <button key={y} type="button" className={`chip${y === year ? " chip-on" : ""}`} aria-pressed={y === year}
