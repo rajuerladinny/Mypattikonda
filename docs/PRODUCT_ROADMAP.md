@@ -197,7 +197,7 @@ Exit when each trip shows hours and prices only from named official pages and ca
 
 ### M27 · Sankranti in our towns
 
-- [ ] One festival page per town: days, greeting picture, muggulu photo contest, events and trips (in review).
+- [x] One festival page per town: days, greeting picture, muggulu photo contest, events and trips (live, #384).
 
 Exit when the page is live before 11 January 2027 and an editor approves contest photos daily that week.
 

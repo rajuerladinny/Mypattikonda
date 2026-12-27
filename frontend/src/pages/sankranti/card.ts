@@ -49,8 +49,11 @@ function kite(g: CanvasRenderingContext2D, x: number, y: number, size: number, t
 }
 
 export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }): Promise<HTMLCanvasElement> {
-  await ensureFonts();
   const all = Object.values(text).join(" ");
+  // The page fetches these letters only once it shows that language; the picture can't be redrawn later, so it waits.
+  if (/[\u0C00-\u0C7F]/.test(all)) await import("../../fonts/telugu.css").catch(() => undefined);
+  if (/[\u0C80-\u0CFF]/.test(all)) await import("../../fonts/kannada.css").catch(() => undefined);
+  await ensureFonts();
   await Promise.all([400, 700, 800].map((w) => document.fonts.load(FONT(w, 40), all))).catch(() => undefined);
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
