@@ -1,5 +1,11 @@
 # Mana Ooru progress
 
+## Home page: Sankranti and family trips on the first screen · 27 December 2026
+
+- The two links were more than one phone screen down, so visitors could miss them. They are now two cards right under the search box (`SeasonCards` in `pages/Home.tsx`), with "Follow us" below them. The old links lower down are gone.
+- The Sankranti card goes away by itself after 17 January; the trips card stays. Put the next festival in Sankranti's place, so there are never more than two cards.
+- A browser test checks that both cards fit on a phone's first screen.
+
 ## M28: Places to visit, hours and positions · 27 December 2026
 
 - **Opening hours** for 18 more places (20 of 46 now), each with its source and the date it was checked (`app/visit_checked.py`). Kanaka Durga's are from the temple's own site; the others are from government sites (Incredible India, Visakhapatnam district) and the pages say so. Only a place's own site gets the "Official" tag.

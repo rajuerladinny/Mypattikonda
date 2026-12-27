@@ -197,7 +197,6 @@ export function Home() {
   const available = byUse(QUICK.filter((q) => has(q.to)), popular);
   const tiles = more ? available : available.slice(0, 8);
   const [firstTime] = useState(askForTown);
-  const trip = TRIP_LIST.find((x) => x.slug === town.slug);
 
   return (
     <>
@@ -205,23 +204,10 @@ export function Home() {
       <HomeHero gallery={gallery} />
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <MyOoru />
-      {todayIST() <= SANKRANTI_ENDS && <div className="wrap mt-4">
-        <Link to="/sankranti" className="sankranti-strip flex items-center justify-between gap-3 rounded-2xl bg-leaf-900 p-4 font-bold text-white no-underline">
-          <span>🌸 {lang === "kn" ? "ಸಂಕ್ರಾಂತಿ: ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ" : town.second_lang === "kn" ? "Sankranti: greeting picture and rangoli contest" : pick("Sankranti: greeting picture and muggulu contest", "సంక్రాంతి: శుభాకాంక్షల చిత్రం, ముగ్గుల పోటీ")}</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>}
       {has("/tirumala") && <DwaraLink />}
       <div className="wrap mt-4">
         <Link to="/pilgrimage" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-50">
           <span>{lang === "te" ? "పుణ్యక్షేత్రాలు, ఉత్సవ సమాచారం" : lang === "kn" ? "ತೀರ್ಥಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಉತ್ಸವ ಮಾಹಿತಿ" : "Pilgrimage & Festival Updates"}</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-      <div className="wrap mt-3">
-        <Link to={trip ? `/journey/${trip.slug}` : "/trips"} className="trip-strip flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-leaf-900 no-underline ring-1 ring-leaf-700/25 hover:bg-leaf-50">
-          <span>🧳 {trip ? (lang === "kn" ? trip.title[2] : pick(trip.title[0], trip.title[1]))
-            : lang === "kn" ? "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು: ದಿನದ ಯೋಜನೆಗಳು ಸಿದ್ಧ" : pick("Family trips: ready day plans", "కుటుంబ యాత్రలు: రోజువారీ ప్లాన్లు సిద్ధం")}</span>
           <span aria-hidden="true">→</span>
         </Link>
       </div>
@@ -458,6 +444,35 @@ const OLD_TOWN_SLIDE: HeroSlide = {
     caption: null, credit: "Old photo, shared by Raju", focal_x: 0.5, focal_y: 0 },
 };
 
+/** On the first screen, under the search: what the season is about (Sankranti until it is over) and the family trips.
+ *  Two cards at most, so the search stays the main thing; the next festival takes Sankranti's place. */
+function SeasonCards() {
+  const { pick, lang } = useLang();
+  const { town } = useOoru();
+  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
+  const kn = town.second_lang === "kn"; // English readers in a Kannada town see rangoli, not muggulu
+  const trip = TRIP_LIST.find((x) => x.slug === town.slug);
+  const card = "flex min-h-14 items-center gap-3 rounded-2xl px-3.5 py-2.5 leading-snug text-leaf-900 no-underline transition";
+  return (
+    <div className="mt-4 grid max-w-2xl gap-2.5 sm:mt-5 sm:grid-cols-2">
+      {todayIST() <= SANKRANTI_ENDS && (
+        <Link to="/sankranti" className={`sankranti-strip ${card} bg-turmeric-400 hover:bg-turmeric-200`}>
+          <span aria-hidden="true" className="text-2xl">🌸</span>
+          <span className="min-w-0 flex-1"><b className="block">{say("Sankranti, 14–16 January", "సంక్రాంతి, జనవరి 14–16", "ಸಂಕ್ರಾಂತಿ, ಜನವರಿ 14–16")}</b>
+            <span className="block text-sm">{say(kn ? "Greeting picture and rangoli contest" : "Greeting picture and muggulu contest", "శుభాకాంక్షల చిత్రం, ముగ్గుల పోటీ", "ಶುಭಾಶಯ ಚಿತ್ರ, ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ")}</span></span>
+          <b aria-hidden="true">→</b>
+        </Link>
+      )}
+      <Link to={trip ? `/journey/${trip.slug}` : "/trips"} className={`trip-strip ${card} bg-white hover:bg-leaf-50`}>
+        <span aria-hidden="true" className="text-2xl">🧳</span>
+        <span className="min-w-0 flex-1"><b className="block">{trip ? say(...trip.title) : say("Family trips", "కుటుంబ యాత్రలు", "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು")}</b>
+          <span className="block text-sm">{say("Ready day plans for your family", "మీ కుటుంబం కోసం రోజువారీ ప్లాన్లు సిద్ధం", "ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕೆ ದಿನದ ಯೋಜನೆಗಳು ಸಿದ್ಧ")}</span></span>
+        <b aria-hidden="true">→</b>
+      </Link>
+    </div>
+  );
+}
+
 function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "title_en" | "title_te" | "caption">[] }) {
   const { t, lang } = useLang();
   const { town } = useOoru();
@@ -501,6 +516,7 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
             </li>
           ))}
         </ul>
+        <SeasonCards />
         <SocialIcons variant="hero" />
         </div>
         {side && <div className="town-gallery hero-side mt-6 shadow-lift ring-1 ring-white/15 lg:mt-0"><HeroSlides slides={sideSlides} /></div>}

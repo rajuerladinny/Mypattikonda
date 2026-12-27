@@ -14,6 +14,11 @@ test("the home page leads to the days, the greeting picture and the trips", asyn
   const sent: string[] = [];
   page.on("request", (r) => sent.push(decodeURIComponent(r.url()) + (r.postData() ?? "")));
   await page.goto("/?lang=en");
+  // Both cards are on the first screen, before any scrolling.
+  for (const card of [".sankranti-strip", ".trip-strip"]) {
+    const box = (await page.locator(card).boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
   await page.locator(".sankranti-strip").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sankranti 2027");
   await expect(page.locator(".sk-count")).toHaveText("10 days to go");
@@ -52,6 +57,7 @@ test("afterwards only the photos stay and the home page link goes away", async (
   await expect(page.locator(".sk-greet, .sk-events, .sk-trips, .sk-count")).toHaveCount(0);
   await page.goto("/?lang=en");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.locator(".trip-strip")).toBeVisible();
   await expect(page.locator(".sankranti-strip")).toHaveCount(0);
 });
 
