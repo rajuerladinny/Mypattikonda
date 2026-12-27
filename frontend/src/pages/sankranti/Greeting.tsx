@@ -7,7 +7,7 @@ import { useSay } from "../PhotoContest";
 import { drawCard } from "./card";
 
 /** A greeting picture with the family's name, drawn on the phone. */
-export function FestivalGreeting({ hello, line, festival, painting }: { hello: string; line: string; festival: "sankranti" | "shivaratri"; painting?: string }) {
+export function FestivalGreeting({ hello, line, festival }: { hello: string; line: string; festival: "sankranti" | "shivaratri" }) {
   const { town } = useOoru();
   const say = useSay();
   const { lang, pick } = useLang();
@@ -21,13 +21,13 @@ export function FestivalGreeting({ hello, line, festival, painting }: { hello: s
   useEffect(() => {
     let off = false;
     const wait = setTimeout(async () => {
-      const c = await drawCard({ hello, line, from, town: place, site: new URL(siteUrl("")).host }, festival, painting);
+      const c = await drawCard({ hello, line, from, town: place, site: new URL(siteUrl("")).host }, festival);
       if (off) return;
       canvas.current = c;
       setPicture(c.toDataURL("image/png"));
     }, 250);
     return () => { off = true; clearTimeout(wait); };
-  }, [hello, line, from, place, lang, festival, painting]);
+  }, [hello, line, from, place, lang, festival]);
   const send = async (e: FormEvent) => {
     e.preventDefault();
     if (!canvas.current) return;

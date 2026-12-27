@@ -22,13 +22,6 @@ test("the home page leads there in February, with a greeting to send and the nea
   expect((await saved).suggestedFilename()).toBe("shivaratri.png");
 });
 
-test("the greeting is still made when the painting can't load", async ({ page }) => {
-  await on(page, "2027-02-20");
-  await page.route(/shiva-[^/]*\.webp/, (r) => r.abort());
-  await page.goto("/shivaratri?lang=en");
-  await expect(page.locator("img.sk-card")).toBeVisible();
-});
-
 test("the links go away after the festival, and the page stays", async ({ page }) => {
   await on(page, "2027-03-08");
   await page.goto("/?lang=en");
