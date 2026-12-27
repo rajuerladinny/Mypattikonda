@@ -136,8 +136,9 @@ def town_icon(location_id: int | None) -> str:
     return f"/api/brand/{town.slug}/icon-192.png?v={version(town)}"
 
 
-def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str) -> str:
-    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", locations.by_id(sub.location_id)), "tag": tag,
+def send_one(db: Session, sub: PushSubscription, title: str, body: str, url: str, tag: str, town=None) -> str:
+    """`town`: whose page the tap opens, when it isn't the phone's own town."""
+    result = _deliver(sub, _vapid(db), _subject(), {"title": title, "body": body, "url": locations.path(url if url.startswith("/") else "/", town or locations.by_id(sub.location_id)), "tag": tag,
                                                     "icon": town_icon(sub.location_id)})
     if result == "gone":
         db.delete(sub)

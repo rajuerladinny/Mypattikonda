@@ -1,4 +1,4 @@
-import { ensureFonts, fitText, wrapText } from "../../canvasUtil";
+import { ensureFonts, fitText, loadImage, wrapText } from "../../canvasUtil";
 
 /* The Sankranti greeting picture, drawn on the phone: a muggu on green ground, two kites, the greeting and the family's
    name. The name is never sent to the server. */
@@ -48,13 +48,15 @@ function kite(g: CanvasRenderingContext2D, x: number, y: number, size: number, t
   g.restore();
 }
 
-export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }): Promise<HTMLCanvasElement> {
-  const all = Object.values(text).join(" ");
+async function lettersFor(all: string) {
   // The page fetches these letters only once it shows that language; the picture can't be redrawn later, so it waits.
   if (/[\u0C00-\u0C7F]/.test(all)) await import("../../fonts/telugu.css").catch(() => undefined);
   if (/[\u0C80-\u0CFF]/.test(all)) await import("../../fonts/kannada.css").catch(() => undefined);
   await ensureFonts();
   await Promise.all([400, 700, 800].map((w) => document.fonts.load(FONT(w, 40), all))).catch(() => undefined);
+}
+
+function ground(): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
@@ -62,10 +64,39 @@ export async function drawCard(text: { hello: string; line: string; from: string
   bg.addColorStop(0, "#0a3b34"); bg.addColorStop(1, "#14695a");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.strokeStyle = "#f7b733"; g.lineWidth = 5; g.strokeRect(34, 34, W - 68, H - 68);
+  g.textAlign = "center";
+  return [c, g];
+}
+
+/** The winning photo with the name and votes, for everyone to share after the contest. */
+export async function drawWinner(photo: string, text: { title: string; name: string; votes: string; town: string; site: string }): Promise<HTMLCanvasElement> {
+  await lettersFor(Object.values(text).join(" "));
+  const [c, g] = ground(), size = 800, x = (W - size) / 2, y = 190;
+  g.fillStyle = "#ffd36b"; g.font = FONT(800, 60);
+  fitText(g, text.title, W / 2, 140, 920);
+  const img = await loadImage(photo);
+  g.save();
+  g.beginPath(); g.roundRect(x, y, size, size, 36); g.clip();
+  if (img) { // the middle of the photo, filling the square
+    const s = Math.max(size / img.width, size / img.height);
+    g.drawImage(img, W / 2 - (img.width * s) / 2, y + size / 2 - (img.height * s) / 2, img.width * s, img.height * s);
+  } else { g.fillStyle = "#0c3324"; g.fillRect(x, y, size, size); muggu(g, W / 2, y + size / 2, 1.3); }
+  g.restore();
+  g.fillStyle = "#ffffff"; g.font = FONT(800, 66);
+  fitText(g, text.name, W / 2, 1090, 900);
+  g.fillStyle = "#d9f2e6"; g.font = FONT(700, 42);
+  g.fillText(text.votes, W / 2, 1160);
+  g.font = FONT(400, 30); g.fillStyle = "#bfe3d5";
+  g.fillText(`${text.town} · ${text.site}`, W / 2, 1262);
+  return c;
+}
+
+export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }): Promise<HTMLCanvasElement> {
+  await lettersFor(Object.values(text).join(" "));
+  const [c, g] = ground();
   kite(g, 160, 165, 66, -0.35, "#e4577a", "#f7b733");
   kite(g, 925, 150, 58, 0.4, "#7ad3a8", "#fff7e6");
   muggu(g, W / 2, 440, 1.18);
-  g.textAlign = "center";
   g.fillStyle = "#ffffff";
   g.font = FONT(800, 74);
   let y = wrapText(g, text.hello, W / 2, 870, 920, 92, 2);

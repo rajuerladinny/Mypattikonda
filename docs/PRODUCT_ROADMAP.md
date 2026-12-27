@@ -209,6 +209,11 @@ Exit when the page is live before 11 January 2027 and an editor approves contest
 
 Exit when every place shows checked hours or clearly says to check before going.
 
+### M29 · Sankranti week
+
+- [x] Alert when the photo contest opens, reminder for admins about waiting photos, and the winner's picture to share.
+- [ ] After 18 January: check that the alert went out, how many tapped it, and that each town's winner shows.
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.

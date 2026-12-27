@@ -1,5 +1,12 @@
 # Mana Ooru progress
 
+## M29: Sankranti week · 27 December 2026
+
+- **Contest alert** (`app/contest_alerts.py`): Monday 11 January from 10 am, once per town, to phones with "Festivals and events" alerts, in their language. Wording approved by the owner. Not sent in a town whose admin switched the contest off.
+- **Photo reminder for admins** (Admin → Photo contest, off until turned on): a message on that phone at noon and 7 pm, only when a photo waits in any published town. The tab also links to other towns with photos waiting, and Admin → Today lists them for its own town.
+- **Winner's picture** on the Sankranti page from 18 January: photo, name and votes, drawn on the phone. The photo comes through `/api/contest/winners/<id>/photo`, only for a finished week's winner.
+- No migration. Tests: `test_contest_alerts.py`, `photo-reminder.spec.ts`, `sankranti.spec.ts`.
+
 ## Tap counts for our links · 27 December 2026
 
 - **Admin → Stats → "Taps on our links"** (`app/taps.py`, `GET /api/admin/taps`): taps on each link to the family trips and Sankranti, per town, beside how often its page was opened since counting began.

@@ -46,6 +46,9 @@ class LocalStorage:
     def delete(self, key: str) -> None:
         (self.root / key).unlink(missing_ok=True)
 
+    def read(self, key: str) -> bytes:
+        return (self.root / key).read_bytes()
+
     def exists(self, key: str) -> bool:
         return (self.root / key).is_file()
 
@@ -72,6 +75,9 @@ class S3Storage:
 
     def delete(self, key: str) -> None:
         self.client.delete_object(Bucket=self.bucket, Key=key)
+
+    def read(self, key: str) -> bytes:
+        return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
     def exists(self, key: str) -> bool:
         from botocore.exceptions import ClientError

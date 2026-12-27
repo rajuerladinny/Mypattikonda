@@ -12,6 +12,7 @@ from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
 from .. import mandi, price_alerts
+from ..contest_alerts import CHECKERS
 from ..models import PUSH_TOPICS, CivicAlert, PriceAlert, PushSubscription, StockAlert, Town
 from ..ratelimit import limit
 
@@ -74,15 +75,19 @@ def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
     topics = sorted({t for t in data.topics if t in PUSH_TOPICS})
     lang = data.lang if data.lang in ("en", "te", "kn") else "en"  # kn: Kannada (Bengaluru)
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
+    kept = [CHECKERS] if sub and CHECKERS in sub.topics else []  # an admin's photo reminder isn't one of these choices
     if not topics:
         if sub:
-            db.delete(sub)
+            if kept:
+                sub.topics = kept
+            else:
+                db.delete(sub)
             db.commit()
         return
     if not sub:
         sub = PushSubscription(endpoint=data.endpoint)
         db.add(sub)
-    sub.p256dh, sub.auth, sub.topics, sub.lang = data.keys.p256dh, data.keys.auth, topics, lang
+    sub.p256dh, sub.auth, sub.topics, sub.lang = data.keys.p256dh, data.keys.auth, topics + kept, lang
     sub.area_id = _area_id(db, data.area)
     db.commit()
 
@@ -98,7 +103,8 @@ def _area_id(db: Session, slug: str | None) -> int | None:
 def subscription_status(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     area = db.get(Town, sub.area_id) if sub and sub.area_id else None
-    return {"subscribed": bool(sub), "topics": sub.topics if sub else [], "lang": sub.lang if sub else None,
+    topics = [t for t in sub.topics if t in PUSH_TOPICS] if sub else []
+    return {"subscribed": bool(topics), "topics": topics, "lang": sub.lang if sub else None,
             "area": area.slug if area else None}
 
 

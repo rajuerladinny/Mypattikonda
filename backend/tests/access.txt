@@ -58,6 +58,8 @@ GET /api/admin/come-back  editor
 GET /api/admin/contest  editor
 PUT /api/admin/contest  admin
 PUT /api/admin/contest/entries/{entry_id}  editor
+POST /api/admin/contest/reminder  admin
+GET /api/admin/contest/waiting  admin
 GET /api/admin/data-requests  editor
 GET /api/admin/data-requests/{rid}  editor
 POST /api/admin/data-requests/{rid}/close  editor

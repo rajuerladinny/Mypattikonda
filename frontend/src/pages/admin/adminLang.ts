@@ -56,6 +56,8 @@ const TE: Record<string, string> = {
   "Holidays page: Sankranti": "సెలవుల పేజీ: సంక్రాంతి", "Holidays page: family trips": "సెలవుల పేజీ: కుటుంబ యాత్రలు",
   "Events page: Sankranti": "కార్యక్రమాల పేజీ: సంక్రాంతి", "Buses page: family trips": "బస్సుల పేజీ: కుటుంబ యాత్రలు", "Trains page: family trips": "రైళ్ల పేజీ: కుటుంబ యాత్రలు",
   "Temples page: own trip": "ఆలయాల పేజీ: సొంత యాత్ర", "Places to visit: Add to my trip": "చూడదగ్గ ప్రదేశాలు: నా యాత్రకు చేర్చండి",
+  "Remind me about waiting photos": "వేచి ఉన్న ఫోటోలను గుర్తు చేయి", "A message on this phone at noon and 7 pm, only when a photo is waiting in any town.": "ఏ ఊర్లోనైనా ఫోటో వేచి ఉంటేనే, మధ్యాహ్నం 12కు, రాత్రి 7కు ఈ ఫోన్‌కు సందేశం.",
+  "Turn on for this phone": "ఈ ఫోన్‌కు ఆన్ చేయి", "On. Tap to stop": "ఆన్‌లో ఉంది. ఆపడానికి నొక్కండి", "Photos waiting in other towns": "ఇతర ఊళ్లలో వేచి ఉన్న ఫోటోలు",
   "Do people come back?": "ప్రజలు మళ్లీ వస్తున్నారా?",
   "Too early to say. First answer on": "ఇప్పుడే చెప్పలేం. మొదటి సమాధానం వచ్చే తేదీ:",
   "Yes, more people come back than before.": "అవును, మునుపటి కంటే ఎక్కువ మంది మళ్లీ వస్తున్నారు.",
