@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { request } from "../../../api";
 import { ShareButton } from "../../../components/Share";
 import { useLang } from "../../../i18n";
@@ -16,7 +16,7 @@ import { MAX_DAYS, MAX_STOPS, OWN, NAME_LENGTH, clocks, decode, encode, hasStops
 import { LATE_HOME, canSort, goodOrder, tooLong } from "./order";
 import { PrintPlan } from "./PrintPlan";
 import { readyTrips } from "./ready";
-import { CITY_SPOTS, townSpots, type ApiPlace, type PhotoSpot } from "./spots";
+import { CITY_SPOTS, cityTwin, townSpots, type ApiPlace, type PhotoSpot } from "./spots";
 import "../trip.css";
 import "./my.css";
 
@@ -51,7 +51,8 @@ export default function MyTripPage() {
   const [ordering,setOrdering] = useState(false);
   const [map,setMap] = useState(false);
   const [ordered,setOrdered] = useState<{text:string;before?:Item[];after:Item[]}|null>(null);
-  useEffect(()=>{setAt(0);setPicking(false);setOrdering(false);setOrdered(null);},[trip.key]);
+  const [came,setCame] = useState("");
+  useEffect(()=>{setAt(0);setPicking(false);setOrdering(false);setOrdered(null);setCame("");},[trip.key]);
 
   const store = (list:MyTrip[]) => { setTrips(list); setRefused(!keepTrips(list)); };
   const change = (part:Partial<MyTrip>) => {
@@ -99,6 +100,28 @@ export default function MyTripPage() {
   const add = (item:Item) => {
     if(items.length<MAX_STOPS) changeDay({items:[...items,item]});
   };
+  // "Add to my trip" on a place's own page brings its name in the address. It goes on the last day in use that has room.
+  const [params] = useSearchParams();
+  const wanted = params.get("add");
+  useEffect(()=>{
+    if(!wanted || sent || list.isLoading) return;
+    const place = list.data?.find(p=>p.slug===wanted);
+    const spot = place && (cityTwin(place) ?? byId.get("p-"+wanted));
+    const name = spot ? t(spot.name) : "";
+    const there = spot ? mine.days.findIndex(d=>d.items.some(i=>i.id===spot.id)) : -1;
+    const room = mine.days.map((d,i)=>({i,n:d.items.length})).filter(d=>d.n<MAX_STOPS);
+    const target = room.filter(d=>d.n>0).at(-1) ?? room[0];
+    if(!spot) setCame(t(["We couldn't add that place. Choose it from the list below.","ఆ ప్రదేశాన్ని చేర్చలేకపోయాం. కింద జాబితా నుంచి ఎంచుకోండి.","ಆ ಸ್ಥಳವನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ಕೆಳಗಿನ ಪಟ್ಟಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ."]));
+    else if(there>=0) { setAt(there); setCame(t([`${name} is already in this trip.`,`${name} ఇప్పటికే ఈ యాత్రలో ఉంది.`,`${name} ಈಗಾಗಲೇ ಈ ಪ್ರವಾಸದಲ್ಲಿದೆ.`])); }
+    else if(!target) setCame(t(["Every day of this trip is full. Add a day or take out a stop.","ఈ యాత్రలో అన్ని రోజులూ నిండాయి. ఒక రోజు పెంచండి లేదా ఒక స్టాప్ తీసేయండి.","ಈ ಪ್ರವಾಸದ ಎಲ್ಲಾ ದಿನಗಳು ತುಂಬಿವೆ. ಒಂದು ದಿನ ಸೇರಿಸಿ ಅಥವಾ ಒಂದು ನಿಲ್ದಾಣ ತೆಗೆಯಿರಿ."]));
+    else {
+      change({days:mine.days.map((d,i)=>i===target.i?{...d,items:[...d.items,{id:spot.id,stay:spot.stay}]}:d)});
+      setAt(target.i);
+      setCame(t([`${name} is added to your trip.`,`${name} మీ యాత్రకు చేర్చాం.`,`${name} ನಿಮ್ಮ ಪ್ರವಾಸಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ.`]));
+    }
+    navigate("/trips/my",{replace:true}); // so a reload doesn't add it again
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each address, when the list has come
+  },[wanted,list.isLoading]);
   const move = (from:number,to:number) => {
     const next = [...items]; const [one] = next.splice(from,1); next.splice(to,0,one); changeDay({items:next});
   };
@@ -160,6 +183,7 @@ export default function MyTripPage() {
     </section>}
     {!sent && hash.length>1 && <p className="my-sent" role="alert">{t(["This link has no trip we can read. Ask for it again, or make your own below.",
       "ఈ లింక్‌లోని యాత్రను చదవలేకపోయాం. మళ్లీ పంపమనండి, లేదా కింద మీ సొంతది చేయండి.","ಈ ಲಿಂಕ್‌ನಲ್ಲಿನ ಪ್ರವಾಸ ಓದಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಕೇಳಿ, ಅಥವಾ ಕೆಳಗೆ ನಿಮ್ಮದೇ ಮಾಡಿ."])}</p>}
+    <p className={came && !sent ? "my-came" : undefined} role="status">{!sent && came}</p>
     <section className="hyd-hero">
       {art}
       <div><span>{t(["MY OWN TRIP","నా సొంత యాత్ర","ನನ್ನ ಸ್ವಂತ ಪ್ರವಾಸ"])}</span>

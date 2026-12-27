@@ -1,5 +1,10 @@
 # Mana Ooru progress
 
+## Links to trips and Sankranti on other pages · 27 December 2026
+
+- One small link (`components/SeasonLink.tsx`) on Holidays, Buses, Trains and Temples to the family trips, and on Holidays and Events to the Sankranti page. The Sankranti ones go away by themselves after 17 January.
+- **"Add to my trip"** on every place to visit (`/trips/my?add=<slug>`): puts the place in the family's trip on the last day in use that has room, once, and says so. Nothing is sent to the server.
+
 ## Home page: Sankranti and family trips on the first screen · 27 December 2026
 
 - The two links were more than one phone screen down, so visitors could miss them. They are now two cards right under the search box (`SeasonCards` in `pages/Home.tsx`), with "Follow us" below them. The old links lower down are gone.
