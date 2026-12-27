@@ -11,7 +11,7 @@ import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
 type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on" | "error";
 
-const KN: Record<string, string> = { event_eve: "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ", week: "ಈ ವಾರ ನಿಮ್ಮ ಊರಲ್ಲಿ: ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ" };
+const KN: Record<string, string> = { exam_ka_sslc: "SSLC ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", exam_ka_puc2: "ದ್ವಿತೀಯ ಪಿಯುಸಿ ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", event_eve: "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ", week: "ಈ ವಾರ ನಿಮ್ಮ ಊರಲ್ಲಿ: ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ" };
 
 export function Alerts() {
   const { t, lang } = useLang();

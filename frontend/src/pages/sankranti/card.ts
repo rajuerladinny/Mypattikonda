@@ -48,7 +48,7 @@ function kite(g: CanvasRenderingContext2D, x: number, y: number, size: number, t
   g.restore();
 }
 
-async function lettersFor(all: string) {
+export async function lettersFor(all: string) {
   // The page fetches these letters only once it shows that language; the picture can't be redrawn later, so it waits.
   if (/[\u0C00-\u0C7F]/.test(all)) await import("../../fonts/telugu.css").catch(() => undefined);
   if (/[\u0C80-\u0CFF]/.test(all)) await import("../../fonts/kannada.css").catch(() => undefined);

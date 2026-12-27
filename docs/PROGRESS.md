@@ -1,5 +1,12 @@
 # Mana Ooru progress
 
+## M33 part 1: exam timetables · 27 December 2026
+
+- `/exams` shows the board exams of the town's own state (AP: 10th, Inter 1st and 2nd year; Karnataka: SSLC, 2nd PUC): the next exam with days left, "Choose my papers", a timetable picture to share, print, and links to the board for hall tickets and results. The choice and the student's name stay on the phone.
+- **No dates yet.** They go in `data/exams.json`, copied only from the boards' own timetables, with the date and source of the PDF (a test insists on both). The boards' websites do not open from the build machine, so the owner sends the PDFs. Until then the page says so and links to the board, and stays out of the menus and the sitemap.
+- **Reminder** (`app/exam_timetables.py`): 6 pm the evening before a paper, only to phones that chose that class on the Alerts page. Offered only while papers are still to come.
+- Search engines get every paper as text, in three languages. No migration. Tests: `test_exam_timetables.py`, `exam-timetables.spec.ts`.
+
 ## M32: Maha Shivaratri page · 27 December 2026
 
 - `/shivaratri` in every town: Saturday 6 March 2027 (confirmed by the owner), three customs, a greeting picture with the family's name (never leaves the phone), the four nearest of our Shiva temples with estimated distance and "Add to my trip", and local programmes.

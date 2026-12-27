@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import area_updates, locations, push
+from .. import area_updates, exam_timetables, locations, push
 from .. import services as svc
 from ..auth import require_editor
 from ..db import get_db
@@ -64,7 +64,8 @@ def push_config(db: Session = Depends(get_db)):
     shown = [t for t in PUSH_TOPICS if (t != "tithi" or state(db)["on"]) and (t != "games" or games_on)]
     return {
         "public_key": push.public_key(db),
-        "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in shown],
+        "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in shown]
+        + [dict(zip(("slug", "name_en", "name_te"), (b["id"], *exam_timetables.label(b)))) for b in exam_timetables.reminders(svc.local_today())],
     }
 
 
@@ -72,7 +73,7 @@ def push_config(db: Session = Depends(get_db)):
 def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
     if not push.allowed_endpoint(data.endpoint):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "This browser's push service isn't supported.")
-    topics = sorted({t for t in data.topics if t in PUSH_TOPICS})
+    topics = sorted({t for t in data.topics if t in PUSH_TOPICS or t in exam_timetables.topics()})
     lang = data.lang if data.lang in ("en", "te", "kn") else "en"  # kn: Kannada (Bengaluru)
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     kept = [CHECKERS] if sub and CHECKERS in sub.topics else []  # an admin's photo reminder isn't one of these choices
@@ -103,7 +104,7 @@ def _area_id(db: Session, slug: str | None) -> int | None:
 def subscription_status(data: EndpointIn, db: Session = Depends(get_db)):
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
     area = db.get(Town, sub.area_id) if sub and sub.area_id else None
-    topics = [t for t in sub.topics if t in PUSH_TOPICS] if sub else []
+    topics = [t for t in sub.topics if t in PUSH_TOPICS or t in exam_timetables.topics()] if sub else []
     return {"subscribed": bool(topics), "topics": topics, "lang": sub.lang if sub else None,
             "area": area.slug if area else None}
 
@@ -144,7 +145,7 @@ def renew(data: RenewIn, db: Session = Depends(get_db)):
 def push_stats(db: Session = Depends(get_db)):
     total = db.scalar(select(func.count()).select_from(PushSubscription)) or 0
     by_topic = {t: db.scalar(select(func.count()).select_from(PushSubscription).where(PushSubscription.topics.contains([t]))) or 0
-                for t in PUSH_TOPICS}
+                for t in (*PUSH_TOPICS, *(b["id"] for b in exam_timetables.reminders(svc.local_today())))}
     by_area = dict(db.execute(select(Town.slug, func.count()).join(PushSubscription, PushSubscription.area_id == Town.id)
                               .group_by(Town.slug)).all())
     return {"subscribers": total, "by_topic": by_topic, "by_area": by_area}

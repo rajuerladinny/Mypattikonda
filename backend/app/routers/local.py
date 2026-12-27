@@ -15,7 +15,7 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -566,6 +566,15 @@ class ExamOut(Out):
     starts_at: datetime
     ends_at: datetime | None
     source: str | None
+
+
+@router.get("/exam-timetables")
+def exam_timetables(response: Response):
+    """The board exam timetables of this town's state (data/exams.json)."""
+    from ..exam_timetables import boards
+
+    response.headers["Cache-Control"] = "public, max-age=600"
+    return [{k: b[k] for k in ("id", "short", "name", "site", "issued", "tentative", "papers")} for b in boards()]
 
 
 @router.get("/exams", response_model=list[ExamOut])
