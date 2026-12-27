@@ -303,7 +303,7 @@ def section_paths(db: Session) -> list[str]:
     from .metro import state as metro_state
     from .quiz import state as quiz_state
     from .site import studio_ready
-    from .. import sankranti, shivaratri, ugadi
+    from .. import distances, sankranti, shivaratri, ugadi
 
     empty = empty_pages(db)
     return ([p for p in STATIC_SITEMAP if p not in empty]
@@ -311,11 +311,13 @@ def section_paths(db: Session) -> list[str]:
             + (["sankranti"] if svc.local_today() <= sankranti.LISTED_UNTIL else [])
             + (["shivaratri"] if svc.local_today() <= shivaratri.LISTED_UNTIL else [])
             + (["ugadi"] if svc.local_today() <= ugadi.LISTED_UNTIL else [])
+            + (["distance"] if distances.of_town(locations.here().slug) else [])
             + (["get-a-website"] if studio_ready(db) else []))
 
 
 def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     """(path, last modified) of the current town's public pages."""
+    from .. import distances
     from ..models import BankBranch, Guide, Scheme, Town, TripPlan
 
     today = svc.local_today().isoformat()
@@ -323,6 +325,7 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     quiet = page_facts.unlisted(db)
     urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
     urls += [("/trips/my", None), *(("/journey/" + trip, None) for trip in seo.TRIPS)]
+    urls += [(f"/distance/{distances.slug(p)}", None) for p in distances.pairs() if p["town"] == locations.here().slug]
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))
@@ -395,6 +398,12 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
     if (alias := ALIASES.get(path.strip("/"))) is not None:
         query = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(locations.path(alias) + query, status_code=301)
+    if path.startswith("distance/"):
+        from .. import distances
+
+        if right := distances.turned(path[len("distance/"):].strip("/")):  # asked for the other way round
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(locations.path(f"/distance/{right}") + query, status_code=301)
     if (m := re.fullmatch(r"near/([a-z0-9-]{1,80})(/[a-z-]{1,40})?/?", path)) is not None:
         from .. import area_places
 

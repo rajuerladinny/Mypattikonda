@@ -1,7 +1,7 @@
 import { trackTap } from "../components/shareCount";
 import { CityDayPlan } from "./CityDayPlan";
 import { useLowData } from "../components/lowData";
-import { useEffect, useRef } from "react";
+import { Suspense, lazy, useEffect, useRef } from "react";
 import { ReadAloud } from "../components/ReadAloud";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
@@ -18,6 +18,7 @@ import { dayLabel, weatherLook } from "../components/Weather";
 import { trackShare } from "../components/shareCount";
 import { thisPageLink } from "../components/shareLink";
 
+const RoadDistances = lazy(() => import("./distance/List"));
 const TOWN = { lat: 15.4, lng: 77.52 };
 const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
 
@@ -119,6 +120,7 @@ export function Visit() {
           <ul className="cards-grid grid-3">{trips.data.map((tr) => <li key={tr.slug}><TripCard trip={tr} /></li>)}</ul>
         </section>
       )}
+      <Suspense fallback={null}><RoadDistances /></Suspense>
       <AdSlot placement="visit" />
       <p className="small muted">{t("visit.timingsNote")} <Link to="/map?group=visit">{t("cat.map")}</Link> · <Link to="/events">{t("visit.events")}</Link></p>
     </div>
@@ -200,6 +202,7 @@ export function VisitPlace() {
               ))}</ul>
             </section>
           )}
+          <Suspense fallback={null}><RoadDistances places={[p.slug]} /></Suspense>
           {inTrips.length > 0 && (
             <section aria-labelledby="it-h" className="section" data-noread>
               <h2 id="it-h">{t("visit.inTrip")}</h2>
@@ -329,6 +332,7 @@ export function TripPage() {
         ))}
       </ol>
       {notes && <p className="notice notice-info">{notes}</p>}
+      <Suspense fallback={null}><RoadDistances places={trip.stops.map((x) => x.place.slug)} /></Suspense>
       <TripWeather slug={trip.slug} />
       {trip.total_km != null && <p className="small muted">{t("visit.totalKm", { k: roundKm(trip.total_km) })}</p>}
       <p className="small muted">{t("visit.timingsNote")}</p>

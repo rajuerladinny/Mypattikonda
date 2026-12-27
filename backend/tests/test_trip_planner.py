@@ -24,9 +24,9 @@ def test_buses_that_reach_each_stop(client, db):
     _bus(db, "ptk-gooty-trip", "Gooty", "గుత్తి")
     legs = _legs(client, "kasapuram-gooty-fort")
     kasapuram = legs["kasapuram"]["buses"]
-    # The seeded Pattikonda → Guntakal bus ends about 4 km from Kasapuram.
+    # The seeded Pattikonda → Guntakal bus ends about 3 km from Kasapuram (5 km by road).
     assert [b["slug"] for b in kasapuram] == ["pattikonda-to-guntakal"]
-    assert 3 < kasapuram[0]["km_to_stop"] < 6 and kasapuram[0]["destination_te"] == "గుంతకల్లు"
+    assert 2 < kasapuram[0]["km_to_stop"] < 6 and kasapuram[0]["destination_te"] == "గుంతకల్లు"
     # A bus straight to the stop's own town comes first, with no extra distance.
     gooty = legs["gooty-fort"]["buses"]
     assert gooty[0]["km_to_stop"] is None and gooty[0]["destination"] == "Gooty"

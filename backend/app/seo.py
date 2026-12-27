@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import exam_timetables, locations, page_facts, shivaratri, trip_text, ugadi
+from . import distances, exam_timetables, locations, page_facts, shivaratri, trip_text, ugadi
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -247,6 +247,9 @@ PAGES.update({
     "shivaratri": ("Maha Shivaratri 2027: 6 March, Shiva temples near Pattikonda", "మహా శివరాత్రి 2027: మార్చి 6, పత్తికొండకు దగ్గరి శివాలయాలు",
                    "Maha Shivaratri is on Saturday, 6 March 2027. Shiva temples near Pattikonda with distances, a greeting picture with your family's name, and local programmes.",
                    "మహా శివరాత్రి 2027 మార్చి 6, శనివారం. పత్తికొండకు దగ్గరి శివాలయాలు, దూరాలు, మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, కార్యక్రమాలు."),
+    "distance": ("Road distances from Pattikonda", "పత్తికొండ నుండి రోడ్డు దూరాలు",
+                 "Road distances from Pattikonda to nearby towns and temples, measured on OpenStreetMap roads.",
+                 "పత్తికొండ నుండి దగ్గరి ఊళ్లు, ఆలయాలకు రోడ్డు దూరాలు, ఓపెన్‌స్ట్రీట్‌మ్యాప్ రోడ్ల మీద కొలిచినవి."),
     "ugadi": ("Ugadi 2027: 7 April, Plavanga new year, greeting picture", "ఉగాది 2027: ఏప్రిల్ 7, శ్రీ ప్లవంగ నామ సంవత్సరం",
               "Ugadi is on Wednesday, 7 April 2027. The new year Plavanga, the six tastes of Ugadi pachadi, a greeting picture with your family's name, and temples near Pattikonda.",
               "ఉగాది 2027 ఏప్రిల్ 7, బుధవారం. ఉగాది పచ్చడిలో ఆరు రుచులు, మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, పత్తికొండకు దగ్గరి ఆలయాలు, కార్యక్రమాలు."),
@@ -340,7 +343,7 @@ ROUTES: dict[str, set[int]] = {
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "sankranti": {0}, "shivaratri": {0}, "ugadi": {0}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
+    "sankranti": {0}, "shivaratri": {0}, "ugadi": {0}, "distance": {0, 1}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
 
@@ -419,6 +422,7 @@ KN_PAGES: dict[str, tuple[str, str]] = {
               "SSLC, ಪಿಯುಸಿ ಮತ್ತು ಇತರ ಪರೀಕ್ಷೆಗಳ ದಿನಾಂಕ, ಪ್ರವೇಶ ಪತ್ರ, ಫಲಿತಾಂಶ, ಅಧಿಕೃತ ಜಾಲತಾಣದ ಕೊಂಡಿಗಳೊಂದಿಗೆ."),
     "shivaratri": ("ಮಹಾ ಶಿವರಾತ್ರಿ 2027: 6 ಮಾರ್ಚ್, ಶಿವ ದೇವಾಲಯಗಳು",
                    "ಮಹಾ ಶಿವರಾತ್ರಿ ಶನಿವಾರ, 6 ಮಾರ್ಚ್ 2027: ಶಿವ ದೇವಾಲಯಗಳು ಮತ್ತು ದೂರ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಕಾರ್ಯಕ್ರಮಗಳು."),
+    "distance": ("ರಸ್ತೆ ದೂರಗಳು", "ದೇವಾಲಯಗಳು ಮತ್ತು ಊರುಗಳ ನಡುವಿನ ರಸ್ತೆ ದೂರ, ಓಪನ್‌ಸ್ಟ್ರೀಟ್‌ಮ್ಯಾಪ್ ರಸ್ತೆಗಳಲ್ಲಿ ಅಳೆದದ್ದು."),
     "ugadi": ("ಯುಗಾದಿ 2027: 7 ಏಪ್ರಿಲ್, ಶ್ರೀ ಪ್ಲವಂಗ ನಾಮ ಸಂವತ್ಸರ",
               "ಯುಗಾದಿ ಬುಧವಾರ, 7 ಏಪ್ರಿಲ್ 2027: ಬೇವು-ಬೆಲ್ಲ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಹತ್ತಿರದ ದೇವಾಲಯಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು."),
     "trips": ("ಕುಟುಂಬ ಪ್ರವಾಸಗಳು: ಹೈದರಾಬಾದ್, ವಿಶಾಖ, ಬೆಂಗಳೂರು, ವಿಜಯವಾಡ",
@@ -575,6 +579,9 @@ def kn_text(path: str) -> tuple[str, str] | None:
         return MY_TRIP["kn"]
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
+    if len(parts) == 2 and parts[0] == "distance":
+        pair = distances.get(parts[1])
+        return (distances.title(pair, "kn"), distances.description(pair, "kn")) if pair and distances.kannada(pair) else None
     if len(parts) == 2 and parts[0] == "invite":
         return f"ನಿಮಗೆ ಆಹ್ವಾನ: ನಮ್ಮ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
     if len(parts) > 1:
@@ -1139,6 +1146,9 @@ def build(path: str, db: Session, lang: str) -> Page:
     elif head == "ugadi":
         page.body = (f"<p>{e(page.description)}</p>{ugadi.text(db, lang)}<ul>"
                      + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("temples", "events", "holidays", "trips")) + "</ul>")
+    elif head == "distance":
+        if not _distance(page, db, parts[1] if rest else "", lang):
+            return _not_found(lang)
     elif head == "journey":
         if not rest:
             page.body = f"<p>{e(page.description)}</p>" + "".join(
@@ -1183,6 +1193,9 @@ def build(path: str, db: Session, lang: str) -> Page:
         rows = "".join(f"<li>{d.departs:%H:%M} · {e(TYPES.get(d.bus_type, TYPES['other'])[1 if lang == 'te' else 0])}"
                        + (f" · via {e(d.via)}" if d.via else "") + "</li>" for d in deps)
         page.body = f"<p>{e(page.description)}</p>" + (f"<ul>{rows}</ul>" if rows else "")
+        if pair := distances.get(r.slug):
+            page.description += " " + distances.answer(pair, lang)
+            page.body += distances.links([pair], lang)
         page.crumbs.append((r.destination, "/" + path.strip("/")))
     elif head == "learn" and rest == 1:
         if not _article(page, db, parts[1], lang):
@@ -1213,6 +1226,7 @@ def build(path: str, db: Session, lang: str) -> Page:
             if trips:
                 page.body += (f"<h2>{e(_pick(lang, 'Suggested trips', 'సూచించిన యాత్రలు'))}</h2><ul>"
                               + "".join(f"<li>{_link('/visit/trips/' + t.slug, _pick(lang, t.title_en, t.title_te), lang)}</li>" for t in trips) + "</ul>")
+            page.body += distances.links(distances.of_town(locations.here().slug), lang)
     elif head in ("shops", "education", "cinemas", "services"):
         group = {"cinemas": "movies"}.get(head, head)
         page.body = _place_list(_places(db, group=group), lang)
@@ -1882,7 +1896,24 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
         facts.append(("Open" if lang != "te" else "సమయం", f"{days} {row.get('opens')}–{row.get('closes')}"))
     if facts:
         body.append("<dl>" + "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in facts) + "</dl>")
+    body.append(distances.links(distances.touching([place.slug], locations.here().slug), lang))
     page.body = "".join(body)
+    return True
+
+
+def _distance(page: Page, db: Session, name: str, lang: str) -> bool:
+    """A town's road distances, or one of them ("Gooty to Kasapuram distance: about 34 km by road")."""
+    if not name:
+        found = distances.of_town(locations.here().slug)
+        page.noindex = page.noindex or not found  # a town with none of its own still opens the page, with all of them
+        page.body = f"<p>{html.escape(page.description)}</p>" + distances.links(found or distances.pairs(), lang, 40)
+        return True
+    pair = distances.get(name)
+    if pair is None:
+        return False
+    page.title, page.description = distances.title(pair, lang), distances.description(pair, lang)
+    page.crumbs.append((page.title.split(":")[0], f"/distance/{name}"))
+    page.body = distances.body(pair, lang, {p.slug for p in _places(db, group="visit")})
     return True
 
 
@@ -1906,6 +1937,10 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
     names = [(_pick(lang, leg.place.name_en, leg.place.name_te), leg.place.slug) for leg in trip.stops]
     days = f"{tp.days} day" + ("s" if tp.days > 1 else "") if lang != "te" else f"{tp.days} రోజు" + ("లు" if tp.days > 1 else "")
     page.body = f"<p>{e(page.description or '')}</p><p>{e(days)}</p>" + page_facts.trip(tp, trip, lang)
+    if near := distances.touching([leg.place.slug for leg in trip.stops], locations.here().slug):
+        page.body += distances.links(near, lang)
+        ld_text = page.description
+        page.description = " ".join([ld_text, *(distances.title(p, lang) + ("" if lang == "te" else ".") for p in near[:2])])
     page.jsonld.insert(0, {
         "@context": "https://schema.org", "@type": "TouristTrip", "name": _pick(lang, tp.title_en, tp.title_te), "description": page.description,
        
