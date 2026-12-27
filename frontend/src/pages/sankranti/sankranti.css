@@ -28,6 +28,10 @@
 .sk-trips a { padding:16px 18px; border:1px solid var(--line); border-radius:18px; background:var(--paper); color:var(--ink); text-decoration:none }
 .sk-trips a:hover { border-color:#14695a }
 .sk-trips strong { display:block; color:#115950; font-size:1.08rem }
+.sh-temples { list-style:none; margin:14px 0; padding:0; display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)) }
+.sh-temples li { padding:16px 18px; border:1px solid var(--line); border-radius:18px; background:var(--paper) }
+.sh-temples strong { display:block; font-size:1.1rem; overflow-wrap:anywhere }
+.sh-temples span { display:block; margin:2px 0 10px; color:#115950; font-weight:600 }
 @media (max-width:640px) {
   .sk-hero { padding:20px; gap:16px }
   .sk-muggu { width:34% }

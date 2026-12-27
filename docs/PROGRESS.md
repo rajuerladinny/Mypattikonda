@@ -1,5 +1,12 @@
 # Mana Ooru progress
 
+## M34: Ugadi page · 27 December 2026
+
+- `/ugadi` in every town: Wednesday 7 April 2027, the year Plavanga (our panchangam and published calendars agree; confirmed by the owner), three customs (bevu-bella in Karnataka, pachadi elsewhere), the six tastes, a greeting picture with the family's name (our own drawing; the name never leaves the phone), up to four temples within about 200 km, and local programmes.
+- Home, Holidays, Events and the events form link to it from 15 March to 7 April. Search engines get the whole page (`app/ugadi.py`); in the sitemap until 21 April.
+- Temple and event lists are now shared by the festival pages (`pages/sankranti/Parts.tsx`). No festival timings until a temple announces them.
+- No migration. For next year change `app/ugadi.py`, `pages/ugadi/day.ts` and the year's name. Tests: `test_ugadi.py` (also checks the date against the panchangam), `ugadi.spec.ts`.
+
 ## M33 part 1: exam timetables · 27 December 2026
 
 - `/exams` shows the board exams of the town's own state (AP: 10th, Inter 1st and 2nd year; Karnataka: SSLC, 2nd PUC): the next exam with days left, "Choose my papers", a timetable picture to share, print, and links to the board for hall tickets and results. The choice and the student's name stay on the phone.

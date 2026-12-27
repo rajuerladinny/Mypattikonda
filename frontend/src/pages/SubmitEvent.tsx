@@ -7,6 +7,7 @@ import { useLang, type Key } from "../i18n";
 import { todayIST, useTitle } from "../util";
 import { useSay } from "./PhotoContest";
 import { SHIVARATRI, shivaratriSeason } from "./shivaratri/day";
+import { UGADI, ugadiSeason } from "./ugadi/day";
 import { BHOGI, KANUMA, SANKRANTI, daysBetween } from "./sankranti/days";
 
 const KINDS = [["festival", "🪔"], ["community", "🤝"], ["school", "🏫"], ["sports", "🏏"], ["market", "🧺"], ["other", "📅"]] as const;
@@ -26,7 +27,8 @@ export function SubmitEvent() {
   const date = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", ...o }).format(new Date(iso));
   const dayName = (d: string) => date(`${d}T12:00:00+05:30`, { weekday: "short", day: "numeric", month: "short" });
   const clock = (c: string) => date(`2027-01-01T${c}:00+05:30`, { hour: "numeric", minute: "2-digit" });
-  const festival = shivaratriSeason(today) ? [[SHIVARATRI, say("Shivaratri", "శివరాత్రి", "ಶಿವರಾತ್ರಿ")]].filter(([d]) => d > plus(today, 1))
+  const festival = ugadiSeason(today) ? [[UGADI, say("Ugadi", "ఉగాది", "ಯುಗಾದಿ")]].filter(([d]) => d > plus(today, 1))
+    : shivaratriSeason(today) ? [[SHIVARATRI, say("Shivaratri", "శివరాత్రి", "ಶಿವರಾತ್ರಿ")]].filter(([d]) => d > plus(today, 1))
     : daysBetween(today, SANKRANTI) <= 30 ? [[BHOGI, say("Bhogi", "భోగి", "ಭೋಗಿ")], [SANKRANTI, say("Sankranti", "సంక్రాంతి", "ಸಂಕ್ರಾಂತಿ")], [KANUMA, say("Kanuma", "కనుమ", "ಕನುಮ")]].filter(([d]) => d > plus(today, 1)) : [];
   const days = [[today, say("Today", "ఈరోజు", "ಇಂದು")], [plus(today, 1), say("Tomorrow", "రేపు", "ನಾಳೆ")], ...festival];
   const missing = !f.day ? say("Choose the day.", "రోజు ఎంచుకోండి.", "ದಿನ ಆರಿಸಿ.") : !f.time ? say("Choose the time.", "సమయం ఎంచుకోండి.", "ಸಮಯ ಆರಿಸಿ.") : "";

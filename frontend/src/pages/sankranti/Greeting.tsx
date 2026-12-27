@@ -4,10 +4,10 @@ import { trackShare } from "../../components/shareCount";
 import { useLang } from "../../i18n";
 import { siteUrl, useOoru } from "../../ooru";
 import { useSay } from "../PhotoContest";
-import { drawCard } from "./card";
+import { drawCard, type Festival } from "./card";
 
 /** A greeting picture with the family's name, drawn on the phone. */
-export function FestivalGreeting({ hello, line, festival }: { hello: string; line: string; festival: "sankranti" | "shivaratri" }) {
+export function FestivalGreeting({ hello, line, festival }: { hello: string; line: string; festival: Festival }) {
   const { town } = useOoru();
   const say = useSay();
   const { lang, pick } = useLang();

@@ -114,10 +114,68 @@ function shivaNight(g: CanvasRenderingContext2D) {
   }
 }
 
-export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }, festival: "sankranti" | "shivaratri" = "sankranti"): Promise<HTMLCanvasElement> {
+/** Ugadi: a toranam of mango leaves and marigolds, a kalasham with a coconut, and neem flowers beside it. */
+function ugadiDoor(g: CanvasRenderingContext2D) {
+  const leaf = (x: number, y: number, long: number, wide: number, turn: number, colour: string, vein = "rgba(255,255,255,.35)") => {
+    g.save(); g.translate(x, y); g.rotate(turn);
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(wide, long * 0.25, wide * 0.8, long * 0.7, 0, long); g.bezierCurveTo(-wide * 0.8, long * 0.7, -wide, long * 0.25, 0, 0);
+    g.fillStyle = colour; g.fill();
+    g.strokeStyle = vein; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 6); g.lineTo(0, long * 0.88); g.stroke();
+    g.restore();
+  };
+  const marigold = (x: number, y: number, r: number) => {
+    for (const [k, n, colour] of [[1, 12, "#f08a24"], [0.68, 10, "#f7b733"], [0.36, 7, "#ffd36b"]] as [number, number, string][]) {
+      g.fillStyle = colour;
+      for (let i = 0; i < n; i++) { const a = (i * 2 * Math.PI) / n; g.beginPath(); g.arc(x + Math.cos(a) * r * k * 0.72, y + Math.sin(a) * r * k * 0.72, r * 0.34, 0, Math.PI * 2); g.fill(); }
+    }
+  };
+  const glow = g.createRadialGradient(W / 2, 520, 40, W / 2, 520, 460);
+  glow.addColorStop(0, "rgba(255,211,107,.42)"); glow.addColorStop(1, "rgba(255,211,107,0)");
+  g.fillStyle = glow; g.fillRect(37, 37, W - 74, 950);
+  // the toranam: a string that dips twice, leaves hanging from it, a marigold between them
+  const dip = (x: number) => 92 + 58 * Math.abs(Math.sin(((x - 60) / (W - 120)) * 2 * Math.PI));
+  g.strokeStyle = "#ffd36b"; g.lineWidth = 6; g.beginPath(); g.moveTo(60, dip(60));
+  for (let x = 60; x <= W - 60; x += 8) g.lineTo(x, dip(x));
+  g.stroke();
+  for (let i = 0; i < 16; i++) { const x = 90 + i * 60; leaf(x, dip(x), 118, 27, 0, i % 2 ? "#3f9b4f" : "#65b85a"); }
+  for (let i = 0; i < 17; i++) { const x = 60 + i * 60; marigold(x, dip(x), 19); }
+  // the kalasham
+  const cx = W / 2;
+  for (const [turn, long] of [[2.05, 150], [-2.05, 150], [2.45, 185], [-2.45, 185], [2.8, 200], [-2.8, 200]]) leaf(cx + Math.sin(-turn) * 26, 478, long, 40, turn, Math.abs(turn) > 2.4 ? "#4aa556" : "#2f8544");
+  g.fillStyle = "#8a4b22"; g.beginPath(); g.ellipse(cx, 412, 62, 76, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#a5622f"; g.beginPath(); g.moveTo(cx - 24, 350); g.quadraticCurveTo(cx, 268, cx + 10, 262); g.quadraticCurveTo(cx + 12, 310, cx + 26, 352); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(255,230,190,.35)"; g.lineWidth = 3;
+  for (const k of [-30, 0, 30]) { g.beginPath(); g.moveTo(cx + k * 0.4, 352); g.quadraticCurveTo(cx + k * 1.5, 412, cx + k * 0.7, 478); g.stroke(); }
+  const brass = g.createLinearGradient(cx - 150, 0, cx + 150, 0);
+  brass.addColorStop(0, "#c98a1b"); brass.addColorStop(0.38, "#ffe08a"); brass.addColorStop(1, "#b97712");
+  g.fillStyle = brass;
+  g.beginPath(); g.roundRect(cx - 92, 470, 184, 26, 13); g.fill();
+  g.beginPath(); g.moveTo(cx - 66, 494); g.lineTo(cx + 66, 494); g.lineTo(cx + 74, 530); g.lineTo(cx - 74, 530); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(cx - 74, 526); g.bezierCurveTo(cx - 190, 570, cx - 170, 720, cx - 70, 744); g.lineTo(cx + 70, 744); g.bezierCurveTo(cx + 170, 720, cx + 190, 570, cx + 74, 526); g.closePath(); g.fill();
+  g.beginPath(); g.roundRect(cx - 88, 740, 176, 22, 11); g.fill();
+  g.fillStyle = "#c8402b"; g.beginPath(); g.arc(cx, 640, 21, 0, Math.PI * 2); g.fill();
+  for (let i = -5; i <= 5; i++) if (i) { g.fillStyle = i % 2 ? "#fff7e6" : "#c8402b"; g.beginPath(); g.arc(cx + i * 26, 640 - Math.abs(i) * 5, i % 2 ? 7 : 9, 0, Math.PI * 2); g.fill(); }
+  // neem: a sprig on each side with small white flowers
+  for (const side of [-1, 1]) {
+    g.save(); g.translate(cx + side * 330, 752); g.scale(side, 1);
+    g.strokeStyle = "#8fcf7a"; g.lineWidth = 6; g.beginPath(); g.moveTo(-60, 0); g.quadraticCurveTo(-10, -170, 60, -300); g.stroke();
+    for (let i = 0; i < 6; i++) { const k = i / 6, x = -60 + 120 * k + Math.sin(k * 3) * -8, y = -300 * k - 18; leaf(x, y, 92 - i * 6, 17, 2.1, "#5fae55"); leaf(x, y, 92 - i * 6, 17, -2.0, "#7cc46b"); }
+    leaf(60, -296, 60, 14, 3.4, "#7cc46b");
+    for (const [x, y] of [[-96, -40], [-70, -66], [-112, -78], [92, -150], [112, -186], [76, -192], [-24, -262], [-46, -236], [6, -286]]) {
+      g.fillStyle = "#ffffff"; for (let i = 0; i < 5; i++) { const a = (i * 2 * Math.PI) / 5; g.beginPath(); g.arc(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 6.5, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = "#f7b733"; g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+}
+
+export type Festival = "sankranti" | "shivaratri" | "ugadi";
+
+export async function drawCard(text: { hello: string; line: string; from: string; town: string; site: string }, festival: Festival = "sankranti"): Promise<HTMLCanvasElement> {
   await lettersFor(Object.values(text).join(" "));
   const [c, g] = ground();
   if (festival === "shivaratri") shivaNight(g);
+  else if (festival === "ugadi") ugadiDoor(g);
   else {
     kite(g, 160, 165, 66, -0.35, "#e4577a", "#f7b733");
     kite(g, 925, 150, 58, 0.4, "#7ad3a8", "#fff7e6");
@@ -127,7 +185,7 @@ export async function drawCard(text: { hello: string; line: string; from: string
   g.font = FONT(800, 74);
   let y = wrapText(g, text.hello, W / 2, 870, 920, 92, 2);
   g.font = FONT(400, 38); g.fillStyle = "#d9f2e6";
-  y = wrapText(g, text.line, W / 2, y + 2, festival === "shivaratri" && g.measureText(text.line).width > 860 ? 700 : 860, 56, 2); // no single word on the last line
+  y = wrapText(g, text.line, W / 2, y + 2, festival !== "sankranti" && g.measureText(text.line).width > 860 ? 700 : 860, 56, 2); // no single word on the last line
   if (text.from) {
     g.font = FONT(700, 48); g.fillStyle = "#ffd36b";
     fitText(g, text.from, W / 2, Math.max(y + 34, 1165), 900);

@@ -25,30 +25,36 @@ CUSTOMS = (
 )
 
 
-def temples(db: Session) -> list[tuple[dict, int | None]]:
-    """The four nearest of our Shiva temples, with the road distance estimated as the page does it."""
+def temples(db: Session, only: tuple[str, ...] | None = TEMPLES) -> list[tuple[dict, int | None]]:
+    """The four nearest of these temples, with the road distance estimated as the pages do it. None: every temple on our
+    lists within 200 km (the Ugadi page)."""
     from .routers.trip_places import trip_places
 
     here = locations.here()
     rows = []
     for p in trip_places(db):
-        if p["slug"] in TEMPLES:
+        if p["slug"] in only if only else p["kind"] == "temples":
             known = None not in (here.latitude, here.longitude, p["latitude"], p["longitude"])
-            rows.append((p, round(svc.haversine_km(here.latitude, here.longitude, p["latitude"], p["longitude"]) * 1.25) if known else None))
+            km = round(svc.haversine_km(here.latitude, here.longitude, p["latitude"], p["longitude"]) * 1.25) if known else None
+            if only or km is None or km <= 200:
+                rows.append((p, km))
     return sorted(rows, key=lambda x: 9999 if x[1] is None else x[1])[:4]
+
+
+def temple_list(found: list[tuple[dict, int | None]], i: int, title: str) -> str:
+    here = locations.here()
+    rows = []
+    for p, km in found:
+        name = (p["name"], p["te"] or p["name"], p["kn"] or p["name"])[i]
+        far = "" if km is None else (f": about {km} km from {here.name_en}", f": {here.name_te} నుంచి సుమారు {km} కి.మీ.", f": ದೂರ ಸುಮಾರು {km} ಕಿ.ಮೀ.")[i]
+        rows.append(f'<li><a href="{e(p["page"])}">{e(name)}</a>{e(far)}</li>')
+    return f"<h2>{title}</h2><ul>{''.join(rows)}</ul>" if rows else ""
 
 
 def text(db: Session, lang: str) -> str:
     """The page as plain text for search engines."""
     i = {"te": 1, "kn": 2}.get(lang, 0)
-    here = locations.here()
     when = ("Maha Shivaratri: Saturday, 6 March 2027", "మహా శివరాత్రి: 2027 మార్చి 6, శనివారం", "ಮಹಾ ಶಿವರಾತ್ರಿ: ಶನಿವಾರ, 6 ಮಾರ್ಚ್ 2027")[i]
     out = [f"<h2>{when}</h2>"] + [f"<h3>{e(name[i])}</h3><p>{e(about[i])}</p>" for name, about in CUSTOMS]
-    rows = []
-    for p, km in temples(db):
-        name = (p["name"], p["te"] or p["name"], p["kn"] or p["name"])[i]
-        far = "" if km is None else (f": about {km} km from {here.name_en}", f": {here.name_te} నుంచి సుమారు {km} కి.మీ.", f": ದೂರ ಸುಮಾರು {km} ಕಿ.ಮೀ.")[i]
-        rows.append(f'<li><a href="{e(p["page"])}">{e(name)}</a>{e(far)}</li>')
-    if rows:
-        out.append(f"<h2>{('Shiva temples to visit', 'దర్శించదగిన శివాలయాలు', 'ದರ್ಶನಕ್ಕೆ ಶಿವ ದೇವಾಲಯಗಳು')[i]}</h2><ul>{''.join(rows)}</ul>")
+    out.append(temple_list(temples(db), i, ('Shiva temples to visit', 'దర్శించదగిన శివాలయాలు', 'ದರ್ಶನಕ್ಕೆ ಶಿವ ದೇವಾಲಯಗಳು')[i]))
     return "".join(out)

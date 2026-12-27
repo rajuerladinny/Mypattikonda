@@ -52,6 +52,7 @@ const TE: Record<string, string> = {
   "Taps on our links": "మా లింక్‌లపై ట్యాప్‌లు", "No taps counted yet.": "ఇంకా ట్యాప్‌లు లెక్కించలేదు.", "Counted from": "లెక్క మొదలైన తేదీ:",
   "Taps, not people: one person can tap twice. Nothing about who tapped is kept.": "ఇవి ట్యాప్‌లు, మనుషుల సంఖ్య కాదు: ఒకరే రెండుసార్లు నొక్కవచ్చు. ఎవరు నొక్కారో ఏదీ భద్రపరచం.",
   "Page opened": "పేజీ తెరిచినవి",
+  "Home page: Ugadi": "హోమ్ పేజీ: ఉగాది", "Holidays page: Ugadi": "సెలవుల పేజీ: ఉగాది", "Events page: Ugadi": "కార్యక్రమాల పేజీ: ఉగాది",
   "Home page: Shivaratri": "హోమ్ పేజీ: శివరాత్రి", "Holidays page: Shivaratri": "సెలవుల పేజీ: శివరాత్రి", "Events page: Shivaratri": "కార్యక్రమాల పేజీ: శివరాత్రి",
   "Home page: Sankranti": "హోమ్ పేజీ: సంక్రాంతి", "Home page: family trips": "హోమ్ పేజీ: కుటుంబ యాత్రలు",
   "Holidays page: Sankranti": "సెలవుల పేజీ: సంక్రాంతి", "Holidays page: family trips": "సెలవుల పేజీ: కుటుంబ యాత్రలు",

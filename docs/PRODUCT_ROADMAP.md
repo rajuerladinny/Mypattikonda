@@ -231,6 +231,11 @@ Exit when every place shows checked hours or clearly says to check before going.
 - [ ] Add the 2027 dates from the boards' own PDFs (waiting for the owner's files).
 - [ ] Results season: links to the official results pages on the day (April to May).
 
+### M34 · Ugadi
+
+- [x] Page, greeting picture, links from mid-March, full text for search engines.
+- [ ] Temple programmes, only once they announce them (late March).
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
