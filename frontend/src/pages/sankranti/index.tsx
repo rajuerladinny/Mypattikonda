@@ -1,6 +1,6 @@
 import "./sankranti.css";
 import { useQuery } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { request, type EventOccurrence } from "../../api";
 import { shareCanvas } from "../../canvasUtil";
@@ -12,7 +12,8 @@ import { siteUrl, useOoru, withOoru } from "../../ooru";
 import { todayIST, useTitle } from "../../util";
 import { useSay, type Entry } from "../PhotoContest";
 import { BHOGI, CONTEST_OPENS, KANUMA, LAST_DAY, SANKRANTI, daysBetween } from "./days";
-import { RINGS, drawCard, drawWinner } from "./card";
+import { RINGS, drawWinner } from "./card";
+import { FestivalGreeting } from "./Greeting";
 
 /* The town's Sankranti page: the three days, a greeting picture to share, the muggulu photo contest, events that
    residents sent, and trips for the holidays. After the festival it keeps the muggulu photos. */
@@ -34,57 +35,12 @@ function Muggu() {
 function Greeting() {
   const { town } = useOoru();
   const say = useSay();
-  const { lang, pick } = useLang();
-  const [name, setName] = useState("");
-  const [picture, setPicture] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const canvas = useRef<HTMLCanvasElement | null>(null);
   const kannada = town.second_lang === "kn";
   const hello = say("Happy Sankranti!", "సంక్రాంతి శుభాకాంక్షలు!", "ಸಂಕ್ರಾಂತಿ ಹಬ್ಬದ ಶುಭಾಶಯಗಳು!");
   const line = kannada
     ? say("May your home be full of sweetness and good words.", "", "ಎಳ್ಳು ಬೆಲ್ಲ ತಿಂದು ಒಳ್ಳೆಯ ಮಾತಾಡೋಣ.")
     : say("May your home be full of colour, harvest and happiness.", "మీ ఇంట రంగవల్లులు, పాడిపంటలు, సంతోషాలు నిండాలి.", "");
-  const who = name.trim();
-  const from = who && say(`From ${who}`, `ఇట్లు, ${who}`, `ಇಂತಿ, ${who}`);
-  const place = pick(town.name_en, town.name_te);
-  useEffect(() => {
-    let off = false;
-    const wait = setTimeout(async () => {
-      const c = await drawCard({ hello, line, from, town: place, site: new URL(siteUrl("")).host });
-      if (off) return;
-      canvas.current = c;
-      setPicture(c.toDataURL("image/png"));
-    }, 250);
-    return () => { off = true; clearTimeout(wait); };
-  }, [hello, line, from, place, lang]);
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!canvas.current) return;
-    trackShare("wish");
-    const url = await shareCanvas(canvas.current, "sankranti.png", `${hello}${from ? ` ${from}` : ""}\n${siteUrl("/sankranti")}`);
-    if (!url) return;
-    const a = document.createElement("a");
-    a.href = url; a.download = "sankranti.png"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    setSaved(true);
-  };
-  return (
-    <section className="sk-greet" id="greeting">
-      <div>
-        <h2>💌 {say("Send a greeting", "శుభాకాంక్షలు పంపండి", "ಶುಭಾಶಯ ಕಳುಹಿಸಿ")}</h2>
-        <p>{say("Type your family's name. The picture is ready to send on WhatsApp.", "మీ కుటుంబం పేరు రాయండి. వాట్సాప్‌లో పంపడానికి చిత్రం సిద్ధం.",
-          "ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರು ಬರೆಯಿರಿ. ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಲು ಚಿತ್ರ ಸಿದ್ಧ.")}</p>
-        <form onSubmit={send}>
-          <label htmlFor="sk-name">{say("Your name or family", "మీ పేరు లేదా కుటుంబం", "ನಿಮ್ಮ ಹೆಸರು ಅಥವಾ ಕುಟುಂಬ")}</label>
-          <input id="sk-name" value={name} maxLength={40} autoComplete="off" onChange={(e) => { setName(e.target.value); setSaved(false); }} />
-          <button className="btn" disabled={!picture}>{say("Share the picture", "చిత్రాన్ని పంపండి", "ಚಿತ್ರ ಕಳುಹಿಸಿ")}</button>
-        </form>
-        <p className="small muted">🔒 {say("The name stays on your phone. We never receive it.", "పేరు మీ ఫోన్‌లోనే ఉంటుంది. మాకు రాదు.", "ಹೆಸರು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ. ನಮಗೆ ಬರುವುದಿಲ್ಲ.")}</p>
-        {saved && <p role="status">✓ {say("Picture saved to your downloads. Send it from there.", "చిత్రం డౌన్‌లోడ్స్‌లో ఉంది. అక్కడి నుంచి పంపండి.", "ಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ಸ್‌ನಲ್ಲಿದೆ. ಅಲ್ಲಿಂದ ಕಳುಹಿಸಿ.")}</p>}
-      </div>
-      {picture ? <img className="sk-card" src={picture} width={1080} height={1350} alt={`${hello} ${from}`.trim()} /> : <div className="sk-card skeleton" aria-hidden="true" />}
-    </section>
-  );
+  return <FestivalGreeting hello={hello} line={line} festival="sankranti" />;
 }
 
 /** The winner's picture, ready to send: the same for the family that won, their friends and our own channels. */
