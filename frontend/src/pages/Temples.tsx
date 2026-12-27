@@ -1,3 +1,4 @@
+import { TripsLink } from "../components/SeasonLink";
 import { TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
 import { useOoru } from "../ooru";
 import { KodigehalliNearby } from "../components/KodigehalliNearby";
@@ -60,6 +61,8 @@ export function Temples() {
           <ul className="cards-grid grid-3">{circuits.map((tr) => <li key={tr.slug}><TripCard trip={tr} /></li>)}</ul>
         </section>
       )}
+
+      <div className="mt-6 max-w-md"><TripsLink on="temples" /></div>
 
       <section className="section" aria-labelledby="fest-h">
         <div className="section-head"><h2 id="fest-h">{t("tmp.festivals")}</h2><Link to="/events">{t("evt.title")}</Link></div>

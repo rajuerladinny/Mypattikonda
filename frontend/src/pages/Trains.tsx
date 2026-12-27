@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
 import { ShareButton } from "../components/Share";
+import { TripsLink } from "../components/SeasonLink";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { formatDate, useTitle } from "../util";
@@ -70,6 +71,7 @@ export function Trains() {
           <div className="post-actions" style={{ marginTop: 8 }}><ShareButton text={T([`🚆 Train timings at ${st?.name ?? name}`, `🚆 ${st?.name_te || st?.name || name} రైళ్ల సమయాలు`, `🚆 ${st?.name_te || st?.name || name} ರೈಲು ಸಮಯಗಳು`])} path="/trains" /></div>
         </section>
       )}
+      {q.data && <div className="my-5 max-w-md"><TripsLink on="travel" /></div>}
       {(q.data?.trains.length ?? 0) > 0 && (
         <section aria-labelledby="all-h">
           <h2 id="all-h">{T(["All trains", "అన్ని రైళ్లు", "ಎಲ್ಲಾ ರೈಲುಗಳು"])}</h2>

@@ -1,3 +1,4 @@
+import { TripsLink } from "../components/SeasonLink";
 import { TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
 import { KodigehalliNearby } from "../components/KodigehalliNearby";
 import { CityTrip } from "../components/CityTrip";
@@ -261,6 +262,7 @@ function BusBoard() {
         </section>
       )}
 
+      {(noTimes || !q.isLoading) && <div className="my-5 max-w-md"><TripsLink on="travel" /></div>}
       {onMap && (noTimes || !q.isLoading) && <TownPlaces more={false}>{(start) => <TownList start={start} category="transport-stops" />}</TownPlaces>}
 
       {routes.length > 0 && !to && (

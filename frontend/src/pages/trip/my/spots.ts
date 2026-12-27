@@ -33,15 +33,15 @@ const words = (name:string) => name.toLowerCase().split(/[^a-z0-9]+/).filter(w=>
 const near = (a:[number,number],b:[number,number]) => Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*106)<.8;
 
 /** The same place under both lists would be confusing: the city trip's own entry, with photo and hours, is kept. */
-function twice(place:ApiPlace) {
+export function cityTwin(place:ApiPlace) {
   const mine = words(place.name);
-  return CITY_SPOTS.some(s=>{
+  return CITY_SPOTS.find(s=>{
     const other = words(s.name[0]);
     if(place.latitude!==null && place.longitude!==null) return near(s.point!,[place.latitude,place.longitude]) && mine.some(w=>other.includes(w));
     return mine.every(w=>other.includes(w)) || other.every(w=>mine.includes(w));
   });
 }
-export const townSpots = (places:ApiPlace[]):PhotoSpot[] => places.filter(p=>!twice(p)).map(p=>({
+export const townSpots = (places:ApiPlace[]):PhotoSpot[] => places.filter(p=>!cityTwin(p)).map(p=>({
   id:"p-"+p.slug,name:[p.name,p.te ?? p.name,p.kn ?? p.name],point:p.latitude!==null && p.longitude!==null?[p.latitude,p.longitude]:undefined,
   icon:LOOK[p.kind]?.[0] ?? "🌄",stay:LOOK[p.kind]?.[1] ?? 60,group:"towns",region:(p.locality && !p.name.includes(p.locality)?", "+p.locality:"")+", "+p.state,
   rules:p.hours.length?p.hours:undefined,page:p.page}));
