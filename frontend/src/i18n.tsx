@@ -713,10 +713,7 @@ const STRINGS = {
 
   // event submissions
   "evs.title": ["Tell us about an event", "కార్యక్రమం గురించి తెలియజేయండి"],
-  "evs.intro": ["Organising a jatara, festival, school event or tournament? Send the details; an editor checks them before they appear on the calendar.", "జాతర, పండుగ, బడి కార్యక్రమం లేదా టోర్నమెంట్ నిర్వహిస్తున్నారా? వివరాలు పంపండి; ఎడిటర్ పరిశీలించాక క్యాలెండర్‌లో కనిపిస్తుంది."],
   "evs.what": ["Event name", "కార్యక్రమం పేరు"],
-  "evs.kind": ["Type", "రకం"],
-  "evs.when": ["Date and start time", "తేదీ, ప్రారంభ సమయం"],
   "evs.where": ["Where", "ఎక్కడ"],
   "evs.details": ["Details", "వివరాలు"],
   "evs.contact": ["Your phone or email, for the editor", "ఎడిటర్ కోసం మీ ఫోన్ లేదా ఈమెయిల్"],

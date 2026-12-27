@@ -1,5 +1,10 @@
 # Mana Ooru progress
 
+## M30 part 1: easier events form · 27 December 2026
+
+- `/events/submit` is three short steps, mostly taps: kind, day (today, tomorrow, the Sankranti days while they are near, or another), time, place and phone. A preview shows how the event will look. Fully in Kannada too.
+- Nothing changed on the server: an event stays a draft until an editor approves it. Tests: `event-form.spec.ts`.
+
 ## M17: trips and Sankranti for search engines · 27 December 2026
 
 - The four trip pages sent search engines one line a day. They now send every place with its hours, closed days, ticket prices and notes, in three languages, plus schema.org TouristTrip and links to the other trips (`app/trip_text.py`).
