@@ -320,7 +320,7 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     daily = ("", "market-prices", "notices", "updates", "weather", "play", "photo-contest")
     quiet = page_facts.unlisted(db)
     urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
-    urls += [("/journey/" + trip, None) for trip in seo.TRIPS]
+    urls += [("/trips/my", None), *(("/journey/" + trip, None) for trip in seo.TRIPS)]
     for place in db.scalars(svc.public_places_query()).all():
         if not place.is_fictional:
             urls.append((svc.place_path(place), place.updated_at.date().isoformat()))

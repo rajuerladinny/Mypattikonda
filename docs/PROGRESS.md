@@ -1,5 +1,11 @@
 # Mana Ooru progress
 
+## M17: trips and Sankranti for search engines · 27 December 2026
+
+- The four trip pages sent search engines one line a day. They now send every place with its hours, closed days, ticket prices and notes, in three languages, plus schema.org TouristTrip and links to the other trips (`app/trip_text.py`).
+- The text comes from `data/trips.json`, written from the page's own `stops.ts` by `node scripts/export_trips.mjs`; `trip-export.spec.ts` fails when the two differ.
+- The Sankranti page sends the three dates and customs; "Make your own trip" lists its places and is in the sitemap. English titles use the words people type ("Hyderabad 4 day trip plan with family").
+
 ## M29: Sankranti week · 27 December 2026
 
 - **Contest alert** (`app/contest_alerts.py`): Monday 11 January from 10 am, once per town, to phones with "Festivals and events" alerts, in their language. Wording approved by the owner. Not sent in a town whose admin switched the contest off.
