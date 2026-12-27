@@ -11,12 +11,14 @@ import asyncio
 import io
 import mimetypes
 import threading
+import time
 import uuid
+from collections import deque
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 from PIL import Image, ImageOps
 
 from .config import get_settings
@@ -114,18 +116,46 @@ class ProcessedImage:
 _one_at_a_time = threading.Lock()
 _queue = 0
 MAX_QUEUE = 4
+_line: deque[object] = deque()  # contest photos waiting for their turn
+MAX_LINE = 40
+MAX_WAIT = 45  # seconds; phones give up after about 100
+
+
+def busy() -> HTTPException:
+    return HTTPException(503, "Many photos are being added right now. Please try again in a minute.", headers={"Retry-After": "60"})
 
 
 async def process_photo(data: bytes) -> ProcessedImage:
     """process_upload for request handlers: off the main loop, so the site keeps answering while a photo is resized."""
     global _queue
     if _queue >= MAX_QUEUE:
-        raise HTTPException(503, "Many photos are being added right now. Please try again in a minute.", headers={"Retry-After": "60"})
+        raise busy()
     _queue += 1
     try:
         return await asyncio.to_thread(process_upload, data, get_storage())
     finally:
         _queue -= 1
+
+
+async def process_in_turn(file: UploadFile) -> ProcessedImage:
+    """process_photo for a day when a whole town sends photos together: wait in line instead of being turned away.
+    The photo stays on disk until its turn, so a long line needs no memory. The caller must not hold a database
+    connection meanwhile."""
+    if len(_line) >= MAX_LINE:
+        raise busy()
+    me, until = object(), time.monotonic() + MAX_WAIT
+    _line.append(me)
+    try:
+        while _line[0] is not me or _queue >= 2:
+            if time.monotonic() > until:
+                raise busy()
+            await asyncio.sleep(0.1)
+        data = await file.read()
+        work = asyncio.ensure_future(process_photo(data))
+        await asyncio.sleep(0)  # it has taken its place before the next in line looks
+    finally:
+        _line.remove(me)
+    return await work
 
 
 def _decode(data: bytes) -> tuple[Image.Image, int, int]:

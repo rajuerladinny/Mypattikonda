@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import { request } from "../api";
 import { ReportButton, ShareButton } from "../components/Share";
 import { contestDevice } from "../components/contest";
-import { KEEP_DETAIL, useShrunkPhoto } from "../components/photoShrink";
+import { CONTEST_PHOTO, contestProblem, mayPass, sendPhoto } from "../components/contestSend";
+import { useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 
@@ -50,6 +51,8 @@ export function PhotoContest() {
   useTitle(say("Photo contest", "ఫోటో పోటీ", "ಫೋಟೋ ಸ್ಪರ್ಧೆ"));
   const vote = useMutation({
     mutationFn: (entry_id: number) => request<{ my_vote: number; votes: Record<string, number> }>("/contest/vote", { body: { entry_id, device } }),
+    retry: (n, e) => n < 2 && mayPass(e),
+    networkMode: "always",
     onSuccess: (r) => qc.setQueryData<Contest | { enabled: false }>(["contest", device], (old) => old && old.enabled
       ? { ...old, my_vote: r.my_vote, voters: Object.values(r.votes).reduce((a, b) => a + b, 0),
           entries: old.entries.map((e) => ({ ...e, votes: r.votes[String(e.id)] ?? 0 })) } : old),
@@ -112,12 +115,12 @@ export function PhotoContest() {
                     <span className="sr-only">{say("vote for this photo", "ఈ ఫోటోకు ఓటు", "ಈ ಫೋಟೋಗೆ ಮತ")}</span>
                   </button>
                 </div>
+                {vote.error && vote.variables === e.id && <p className="error small" role="alert" style={{ margin: "0 12px 8px" }}>{contestProblem(say, vote.error, "vote")}</p>}
                 <div className="post-actions"><ReportButton kind="contest" id={e.id} author={e.author} name={e.name} /></div>
               </li>);
           })}
         </ul>}
       {c.my_vote != null && <p className="small"><Link to="/me">🏅 {say("Your vote counts towards your badges →", "మీ ఓటు మీ బ్యాడ్జ్‌లకు లెక్కలోకి →", "ನಿಮ್ಮ ಮತ ನಿಮ್ಮ ಬ್ಯಾಡ್ಜ್‌ಗೆ ಸೇರುತ್ತದೆ →")}</Link></p>}
-      {vote.error && <p className="error" role="alert">{(vote.error as Error).message}</p>}
 
       <SendPhoto theme={c.theme} next={c.next_theme} say={say} device={device} />
 
@@ -136,7 +139,7 @@ export function PhotoContest() {
 
 function SendPhoto({ theme, next, say, device }: { theme: Theme; next: Theme; say: Say; device: string }) {
   const qc = useQueryClient();
-  const { file, choose: setFile, busy } = useShrunkPhoto(KEEP_DETAIL);
+  const { file, choose: setFile, busy } = useShrunkPhoto(CONTEST_PHOTO);
   const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
     if (!file) { setPreview(null); return; }
@@ -145,14 +148,24 @@ function SendPhoto({ theme, next, say, device }: { theme: Theme; next: Theme; sa
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const m = useMutation({
-    mutationFn: (form: FormData) => request("/contest/entries", { form }),
+    mutationFn: (form: FormData) => { setTry(0); return sendPhoto(form, setTry); },
+    networkMode: "always",
     onSuccess: () => qc.invalidateQueries({ queryKey: ["contest"] }),
   });
+  const [tries, setTry] = useState(0), [slow, setSlow] = useState(false);
+  // The same photo keeps its number when Send is tapped again, so it is never kept twice.
+  const [sendId, setSendId] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    if (!m.isPending) return setSlow(false);
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, [m.isPending]);
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     form.set("consent", form.get("consent") ? "true" : "false");
     form.set("device", device);
+    form.set("send_id", sendId);
     if (file) form.set("file", file);
     if (!form.get("website")) form.delete("website");
     m.mutate(form);
@@ -165,13 +178,13 @@ function SendPhoto({ theme, next, say, device }: { theme: Theme; next: Theme; sa
           <p><strong>🎉 {say("Got it!", "అందింది!", "ತಲುಪಿತು!")}</strong> {say("Your photo appears here once an editor has checked it, usually the same day. Then ask your friends to vote!",
             "ఎడిటర్ సరిచూశాక (సాధారణంగా అదే రోజు) మీ ఫోటో ఇక్కడ కనిపిస్తుంది. తర్వాత మీ స్నేహితులను ఓటు వేయమనండి!",
             "ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದ ನಂತರ (ಸಾಮಾನ್ಯವಾಗಿ ಅದೇ ದಿನ) ನಿಮ್ಮ ಫೋಟೋ ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ. ನಂತರ ಸ್ನೇಹಿತರಿಗೆ ಮತ ಹಾಕಲು ಹೇಳಿ!")}</p>
-          <button type="button" className="btn btn-small" onClick={() => { m.reset(); setFile(null); }}>{say("Send another", "మరొకటి పంపండి", "ಇನ್ನೊಂದು ಕಳುಹಿಸಿ")}</button>
+          <button type="button" className="btn btn-small" onClick={() => { m.reset(); setFile(null); setSendId(crypto.randomUUID()); }}>{say("Send another", "మరొకటి పంపండి", "ಇನ್ನೊಂದು ಕಳುಹಿಸಿ")}</button>
         </div>
       ) : (
         <form className="form" onSubmit={submit}>
           <div className="field">
             <label htmlFor="pc-file">{say("Photo", "ఫోటో", "ಫೋಟೋ")}</label>
-            <input id="pc-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input id="pc-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(e) => { setFile(e.target.files?.[0] ?? null); setSendId(crypto.randomUUID()); }} />
             {preview && <img src={preview} alt="" className="pc-preview" />}
           </div>
           <div className="field"><label htmlFor="pc-name">{say("Your name (shown with the photo)", "మీ పేరు (ఫోటోతో కనిపిస్తుంది)", "ನಿಮ್ಮ ಹೆಸರು (ಫೋಟೋ ಜೊತೆ ಕಾಣುತ್ತದೆ)")}</label>
@@ -183,8 +196,11 @@ function SendPhoto({ theme, next, say, device }: { theme: Theme; next: Theme; sa
             "I took this photo myself, and everyone in it agreed to be in it.",
             "ఈ ఫోటో నేనే తీశాను, ఇందులో ఉన్నవారందరూ ఒప్పుకున్నారు.",
             "ಈ ಫೋಟೋ ನಾನೇ ತೆಗೆದಿದ್ದೇನೆ, ಇದರಲ್ಲಿರುವ ಎಲ್ಲರೂ ಒಪ್ಪಿದ್ದಾರೆ.")}</label>
-          <button className="btn" disabled={m.isPending || !file || busy}>{m.isPending ? "…" : say("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button>
-          {m.error && <p className="error" role="alert">{(m.error as Error).message}</p>}
+          <button className="btn" disabled={m.isPending || !file || busy}>{m.isPending ? say("Sending…", "పంపుతున్నాం…", "ಕಳುಹಿಸುತ್ತಿದ್ದೇವೆ…") : say("Send", "పంపండి", "ಕಳುಹಿಸಿ")}</button>
+          {m.isPending && (tries > 0 || slow) && <p className="small" role="status">📶 {tries > 0
+            ? say("Weak signal or a busy moment. We keep trying: please leave this page open.", "సిగ్నల్ బలహీనంగా ఉంది లేదా రద్దీగా ఉంది. మళ్లీ ప్రయత్నిస్తున్నాం: ఈ పేజీని తెరిచే ఉంచండి.", "ಸಿಗ್ನಲ್ ದುರ್ಬಲವಾಗಿದೆ ಅಥವಾ ದಟ್ಟಣೆ ಇದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತಿದ್ದೇವೆ: ಈ ಪುಟ ತೆರೆದೇ ಇರಲಿ.")
+            : say("Still sending. On a weak signal this can take a few minutes: please leave this page open.", "ఇంకా పంపుతున్నాం. సిగ్నల్ బలహీనంగా ఉంటే కొన్ని నిమిషాలు పట్టవచ్చు: ఈ పేజీని తెరిచే ఉంచండి.", "ಇನ್ನೂ ಕಳುಹಿಸುತ್ತಿದ್ದೇವೆ. ಸಿಗ್ನಲ್ ದುರ್ಬಲವಿದ್ದರೆ ಕೆಲವು ನಿಮಿಷ ಬೇಕಾಗಬಹುದು: ಈ ಪುಟ ತೆರೆದೇ ಇರಲಿ.")}</p>}
+          {m.error && <p className="error" role="alert">{contestProblem(say, m.error, "photo")}</p>}
           <p className="small muted">{say("Two photos a week per phone. Next week's theme:", "ఒక్కో ఫోన్ నుంచి వారానికి రెండు ఫోటోలు. వచ్చే వారం అంశం:", "ಒಂದು ಫೋನ್‌ನಿಂದ ವಾರಕ್ಕೆ ಎರಡು ಫೋಟೋ. ಮುಂದಿನ ವಾರದ ವಿಷಯ:")} {next.emoji} {themeName(say, next)}.
             {" "}<Link to="/privacy">{say("Privacy", "గోప్యత", "ಗೌಪ್ಯತೆ")}</Link></p>
         </form>)}

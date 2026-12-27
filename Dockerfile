@@ -31,6 +31,8 @@ COPY --from=web /web/dist /app/frontend-dist
 COPY --from=textkit /src/wasm/textkit/target/release/textkit /usr/local/bin/textkit
 RUN useradd --create-home app && mkdir -p /app/media /app/backups && chown -R app /app/media /app/backups
 USER app
+# Two memory pools instead of one per thread: glibc keeps freed memory in each, and the server has 512 MB.
+ENV MALLOC_ARENA_MAX=2
 ENV FRONTEND_DIST=/app/frontend-dist ENVIRONMENT=production TRUST_PROXY_HEADERS=true PORT=8000
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/api/health')"

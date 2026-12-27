@@ -409,4 +409,7 @@ export const KN: Record<string, string> = {
   "Lost the link? Make a new one": "ಲಿಂಕ್ ಕಳೆದುಹೋಯಿತೇ? ಹೊಸದು ಮಾಡಿ",
   "Where to look for real dates": "ನಿಜವಾದ ದಿನಾಂಕಗಳನ್ನು ಎಲ್ಲಿ ನೋಡಬೇಕು", "Add only dates the organiser has announced.": "ಆಯೋಜಕರು ಪ್ರಕಟಿಸಿದ ದಿನಾಂಕಗಳನ್ನು ಮಾತ್ರ ಸೇರಿಸಿ.",
   "Organiser's page (link, optional)": "ಆಯೋಜಕರ ಪುಟ (ಲಿಂಕ್, ಐಚ್ಛಿಕ)", "Organiser's page": "ಆಯೋಜಕರ ಪುಟ", "Same dates there? Then publish.": "ಅಲ್ಲಿ ಅದೇ ದಿನಾಂಕಗಳಿವೆಯೇ? ಹಾಗಾದರೆ ಪ್ರಕಟಿಸಿ.",
+  "Sent last week. It can be shown, but voting has closed.": "ಕಳೆದ ವಾರ ಬಂದಿದೆ. ತೋರಿಸಬಹುದು, ಆದರೆ ಮತದಾನ ಮುಗಿದಿದೆ.",
+  "of these votes came from one connection (one Wi-Fi or one mobile network).": "ಮತಗಳು ಒಂದೇ ಸಂಪರ್ಕದಿಂದ ಬಂದಿವೆ (ಒಂದು Wi-Fi ಅಥವಾ ಒಂದು ಮೊಬೈಲ್ ನೆಟ್‌ವರ್ಕ್).",
+  "Shown last week": "ಕಳೆದ ವಾರ ತೋರಿಸಿದವು",
 };

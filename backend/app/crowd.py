@@ -18,6 +18,7 @@ import gzip
 import re
 import time
 from collections import OrderedDict
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from starlette.datastructures import Headers, MutableHeaders
@@ -175,6 +176,18 @@ class SharedAnswers:
         await send({"type": "http.response.body", "body": body})
 
 
+@asynccontextmanager
+async def outside_the_line(request):
+    """For a long job that needs no database (photos wait for each other): others may use this request's place. The
+    caller must have given its connection back. It takes a place again before it goes on."""
+    step_out, step_in = request.scope.get("line", (None, None))
+    if step_out:
+        step_out()
+    yield
+    if step_in:
+        await step_in()
+
+
 class OneLine:
     def __init__(self, app, at_once: int = AT_ONCE, wait_s: float = WAIT_S, max_waiting: int = MAX_WAITING):
         self.app, self.wait_s, self.max_waiting = app, wait_s, max_waiting
@@ -204,14 +217,26 @@ class OneLine:
             if not held:
                 return await BusyGate._busy(scope, receive, send)
 
-        async def receive_then_enter():
-            """A photo sent over a slow line takes its place in line only once it has arrived."""
+        async def step_in():
             nonlocal held
-            message = await receive()
-            if not held and message["type"] == "http.request" and not message.get("more_body"):
+            if not held:
                 held = await self._enter()
                 if not held:
                     raise HTTPException(503, "The site is busy. Please try again in a moment.", headers={"Retry-After": "30"})
+
+        def step_out():
+            nonlocal held
+            if held:
+                held = False
+                self.slots.release()
+
+        scope["line"] = (step_out, step_in)
+
+        async def receive_then_enter():
+            """A photo sent over a slow line takes its place in line only once it has arrived."""
+            message = await receive()
+            if message["type"] == "http.request" and not message.get("more_body"):
+                await step_in()
             return message
 
         try:

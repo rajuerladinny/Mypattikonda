@@ -1866,6 +1866,7 @@ class ContestEntry(LocationScoped, Base):
     height: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     sender_hash: Mapped[str] = mapped_column(String(64))  # keyed hash of the phone's random id, to allow 2 a week
+    send_id: Mapped[str | None] = mapped_column(String(36))  # the same each time a phone tries again, so a photo is kept once
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
