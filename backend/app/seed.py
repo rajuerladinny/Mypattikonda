@@ -485,12 +485,14 @@ def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
 
 def _seed_timings(db: Session) -> None:
     """Fill in researched opening hours, but never overwrite hours an editor has already set."""
+    from . import locations
+
     for slug, t in TIMINGS.items():
         place = db.scalar(select(Place).where(Place.slug == slug))
         if place is None:
             continue
-        # The same hours, now found on the temple's own site: only the source changes, and only on hours nobody edited.
-        same_hours = (place.opening_hours == parse_spec(t["spec"]) and "replaces" in t
+        # Hours nobody edited, now found on a better site: the source changes, and the hours too when they differ ("was").
+        same_hours = (place.opening_hours == parse_spec(t.get("was", t["spec"])) and "replaces" in t
                       and ((place.travel or {}).get("timings_source") or {}).get("url") == t["replaces"])
         if place.opening_hours and not same_hours:
             continue
@@ -503,7 +505,9 @@ def _seed_timings(db: Session) -> None:
         travel.update({"timings_source": t["source"], "timings_checked": t.get("checked", TIMINGS_CHECKED),
                        "timings_official": bool(t.get("official"))})
         if t.get("note_en"):
-            travel["timings_note_en"], travel["timings_note_te"] = t["note_en"], t.get("note_te")
+            travel["timings_note_en"] = t["note_en"]
+            if locations.here().second_lang != "kn":  # a Kannada town's pages fall back to the English note
+                travel["timings_note_te"] = t.get("note_te")
         if t.get("official_url") and not travel.get("official_url"):
             travel["official_url"] = t["official_url"]
         place.travel = travel
@@ -570,6 +574,8 @@ def seed(db: Session) -> None:
     seed_official_events(db)  # events from the organisers' own pages, drafts too
     from .temple_circuits import seed as seed_circuits
     seed_circuits(db)  # temple circuits for every town, from one regional list
+    from .visit_checked import seed as seed_points
+    seed_points(db)  # map positions found later for places to visit
 
 
 def _seed_pattikonda(db: Session) -> None:

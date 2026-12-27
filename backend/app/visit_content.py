@@ -5,6 +5,8 @@ accommodation are deliberately not included because they change; visitors are po
 temple's own information. Editors should check each entry and add a checked road distance.
 """
 
+from .visit_checked import HOURS
+
 WIKI = "https://en.wikipedia.org/wiki/"
 COMMON_TIPS_EN = [
     "Check darshan timings and any dress code with the temple before you travel; they can change on festival days.",
@@ -312,12 +314,6 @@ TIMINGS = {
         official_url="https://www.srsmatha.org/",
         note_en="Swamiji usually gives blessings around 10:00–11:30 am and 6:30–8:30 pm (official site).",
         note_te="స్వామీజీ సాధారణంగా ఉదయం 10:00–11:30, సాయంత్రం 6:30–8:30 మధ్య ఆశీర్వచనం ఇస్తారు (అధికారిక సైట్)."),
-    "srisailam": dict(
-        spec="Daily 04:30-15:30, 18:00-21:00",
-        source=dict(title="Trawell and Yatradham temple guides (third-party)", url="https://trawell.in/andhra/srisailam/mallikarjuna-swamy-temple"),
-        official_url="https://www.srisailadevasthanam.org/",
-        note_en="The temple has recently revised some darshan slots, including Sparsha Darshan. Check the official site or aptemples.ap.gov.in before you go.",
-        note_te="స్పర్శ దర్శనం సహా కొన్ని దర్శన సమయాలను ఆలయం ఇటీవల మార్చింది. వెళ్ళే ముందు అధికారిక సైట్ లేదా aptemples.ap.gov.in చూడండి."),
     "mahanandi": dict(
         spec="Daily 05:30-21:00", phone="08514 234726",
         source=dict(title="Temple guides (third-party; other listings differ)", url="https://hindupad.com/mahanandi-temple-timings-daily-pujas-sevas/"),
@@ -348,9 +344,5 @@ TIMINGS = {
         source=dict(title="Templesinindiainfo (third-party, single source)", url="https://templesinindiainfo.com/?p=16488"),
         note_en="Phone number from the Endowments department listing; call to confirm, especially in Shravana masam.",
         note_te="ఫోన్ నంబర్ దేవాదాయ శాఖ జాబితా నుండి; ముఖ్యంగా శ్రావణ మాసంలో కాల్ చేసి నిర్ధారించుకోండి."),
-    "gooty-fort": dict(
-        spec="Daily 06:00-18:00",
-        source=dict(title="Gosahin and India-guide (third-party)", url="https://www.gosahin.com/places-to-visit/gooty-fort"),
-        note_en="Listed entry fees differ between sources, so we don't show one.",
-        note_te="ప్రవేశ రుసుము వివిధ ఆధారాల్లో వేరుగా ఉంది, కాబట్టి చూపించడం లేదు."),
+    **HOURS,  # from the places' own sites and government tourism sites
 }

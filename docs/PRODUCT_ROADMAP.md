@@ -201,6 +201,14 @@ Exit when each trip shows hours and prices only from named official pages and ca
 
 Exit when the page is live before 11 January 2027 and an editor approves contest photos daily that week.
 
+### M28 · Complete the places to visit
+
+- [x] Hours from official and government pages, map positions and Kannada names (27 December 2026).
+- [ ] Hours for the other 26 places, when an official source can be read or an editor calls.
+- [ ] Photos for places without one, free licence only.
+
+Exit when every place shows checked hours or clearly says to check before going.
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.

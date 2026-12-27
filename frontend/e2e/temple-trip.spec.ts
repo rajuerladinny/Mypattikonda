@@ -38,8 +38,8 @@ test("a family plans a trip, and the link opens the same plan without their cost
   await page.getByLabel("How long").selectOption("2");
   await expect(plan).toContainText("We can't see whether rooms are free");
   await expect(plan).toContainText(/Our estimate from the straight-line distance|40–60 km an hour/);
-  await expect(plan).toContainText("4:30 am – 3:30 pm, 6:00 pm – 9:00 pm");
-  await expect(plan).toContainText("From travel guides, not the temple");
+  await expect(plan).toContainText("6:00 am – 3:30 pm, 6:00 pm – 10:00 pm");
+  await expect(plan).toContainText("From the government's tourism site, not the temple");
   await page.getByLabel("Trouble with steps").check();
   await expect(plan).toContainText("no checked details on ramps");
   await expect(plan).toContainText("We don't guess prices");
