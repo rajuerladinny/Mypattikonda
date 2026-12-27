@@ -534,3 +534,29 @@ def test_the_trips_page_lists_every_trip(client, site):
     pictures = {client.get(f"/api/brand/pattikonda/share.png?card=trips&lang={lang}").content for lang in ("en", "te", "kn")}
     assert len(pictures) == 3 and logos.trip_card("hyderabad", "en") not in pictures
     assert "trips" in locations.RESERVED
+
+
+def test_search_engines_get_the_whole_trip_not_one_line_a_day(client, site):
+    from app import seo, trip_text
+
+    assert set(trip_text.trips()) == set(seo.TRIPS)
+    for city in seo.TRIPS:
+        for lang, i in (("en", 0), ("te", 1)):
+            text = html.unescape(client.get(f"/journey/{city}?lang={lang}").text)
+            for day in trip_text.trips()[city]["days"]:
+                assert day["title"][i] in text and all(s["name"][i] in text for s in day["stops"])
+    r = html.unescape(client.get("/journey/visakhapatnam").text)
+    assert "Closed on Mondays" in r and "Adult ₹40 · child ₹20" in r and "Open 2:00 pm – 9:00 pm" in r
+    trip = next(x for x in _jsonld(client.get("/journey/hyderabad").text) if x["@type"] == "TouristTrip")
+    assert trip["itinerary"]["itemListElement"][0]["item"]["name"] == "Golconda Fort"
+    assert "Golconda Fort" in client.get("/trips/my").text and "/trips/my<" in whole_sitemap(client)
+    with_kn = client.get("/bengaluru/journey/bengaluru?lang=kn").text
+    assert "ಮುಚ್ಚಿರುತ್ತದೆ" in with_kn
+
+
+def test_the_sankranti_page_tells_search_engines_the_dates(client, site):
+    r = client.get("/sankranti").text
+    for line in ("Bhogi: Thursday, 14 January 2027", "Sankranti: Friday, 15 January 2027", "Kanuma: Saturday, 16 January 2027", "gobbemmalu", 'href="/photo-contest"'):
+        assert line in r
+    assert "గొబ్బెమ్మలు" in client.get("/sankranti?lang=te").text
+    assert "Rangoli at the door" in client.get("/bengaluru/sankranti").text

@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import locations, page_facts
+from . import locations, page_facts, trip_text
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -241,7 +241,7 @@ PAGES.update({
     "journey": ("Plan a journey by bus and train from Pattikonda", "పత్తికొండ నుండి బస్సు, రైలు ప్రయాణ ప్రణాళిక",
                 "How to get there by bus and train, with where to change: departures from every town on the site, worked out on your phone.",
                 "బస్సు, రైలులో ఎలా వెళ్ళాలి, ఎక్కడ మారాలి: సైట్‌లోని అన్ని ఊళ్ల బయలుదేరే సమయాలతో, మీ ఫోన్‌లోనే."),
-    "sankranti": ("Sankranti 2027: Bhogi, Sankranti and Kanuma in Pattikonda", "సంక్రాంతి 2027: పత్తికొండలో భోగి, సంక్రాంతి, కనుమ",
+    "sankranti": ("Sankranti 2027: Bhogi 14, Sankranti 15, Kanuma 16 January", "సంక్రాంతి 2027: భోగి జనవరి 14, సంక్రాంతి 15, కనుమ 16",
                   "Bhogi 14, Sankranti 15 and Kanuma 16 January 2027: greeting pictures with your family's name, the muggulu photo contest, events and trips.",
                   "భోగి జనవరి 14, సంక్రాంతి 15, కనుమ 16: మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, ముగ్గుల ఫోటో పోటీ, కార్యక్రమాలు, యాత్రలు."),
     "trips": ("Family trips: Hyderabad, Vizag, Bengaluru, Vijayawada", "కుటుంబ యాత్రలు: హైదరాబాద్, విశాఖ, బెంగళూరు, విజయవాడ",
@@ -487,8 +487,8 @@ MY_TRIP = {
 # Family trip planners, one page each: /journey/<city> (title, description, one line a day).
 TRIPS = {
     "hyderabad": {
-        "en": ("Hyderabad in 4 days: family trip planner",
-               "Plan four days in Hyderabad with maps, a family budget and a checklist. Pick your stops and share your itinerary on WhatsApp.",
+        "en": ("Hyderabad 4 day trip plan with family: places, timings",
+               "Golconda Fort, Ramoji Film City, Yadadri and Charminar in four days: opening hours, ticket prices, a map and a family budget. Change it and share it on WhatsApp.",
                ("Golconda Fort, Birla Mandir and the Hussain Sagar lakefront",
                 "Sanghi Temple and Ramoji Film City",
                 "Yadadri and Swarnagiri temples, with an optional stop at Surendrapuri",
@@ -503,8 +503,8 @@ TRIPS = {
                 "ಯಾದಾದ್ರಿ ಮತ್ತು ಸ್ವರ್ಣಗಿರಿ, ಬೇಕಿದ್ದರೆ ಸುರೇಂದ್ರಪುರಿ", "ಚಾರ್ಮಿನಾರ್, ಚೌಮಹಲ್ಲಾ ಅರಮನೆ, ಲಾಡ್ ಬಜಾರ್ ಮತ್ತು ಕೋಟಿ")),
     },
     "visakhapatnam": {
-        "en": ("Visakhapatnam and Araku in 4 days: trip planner",
-               "Plan four days in Vizag with maps, a family budget and a checklist. Pick your stops and share your itinerary on WhatsApp.",
+        "en": ("Vizag and Araku 4 day trip plan: places, timings, budget",
+               "RK Beach, Simhachalam, Bheemili, Borra Caves and Araku in four days from Visakhapatnam: opening hours, a map and a family budget. Share it on WhatsApp.",
                ("RK Beach, the submarine and aircraft museums and VUDA Park",
                 "Simhachalam temple, the zoo and Kailasagiri",
                 "Thotlakonda, the red sand hills, Bheemili and Rushikonda beach",
@@ -519,8 +519,8 @@ TRIPS = {
                 "ತೊಟ್ಲಕೊಂಡ, ಕೆಂಪು ಮರಳು ದಿಬ್ಬಗಳು, ಭೀಮಿಲಿ, ರುಷಿಕೊಂಡ ಬೀಚ್", "ಬೊರ್ರಾ ಗುಹೆಗಳು ಮತ್ತು ಅರಕು ಕಣಿವೆ")),
     },
     "bengaluru": {
-        "en": ("Bengaluru and Mysuru in 4 days: trip planner",
-               "Plan four days in Bengaluru, Nandi Hills and Mysuru with maps, a family budget and opening hours. Share your itinerary on WhatsApp.",
+        "en": ("Bangalore and Mysore 4 day trip plan: places, timings",
+               "Lalbagh, Bannerghatta zoo, Nandi Hills and Mysore Palace in four days from Bengaluru: opening hours, tickets, a map and a family budget.",
                ("Lalbagh, Tipu Sultan's palace, the science museum and Cubbon Park",
                 "Bannerghatta zoo and the ISKCON temple",
                 "Nandi Hills, Bhoga Nandeeshwara temple and Devanahalli fort",
@@ -535,8 +535,8 @@ TRIPS = {
                 "ನಂದಿ ಬೆಟ್ಟ, ಭೋಗ ನಂದೀಶ್ವರ ದೇವಸ್ಥಾನ, ದೇವನಹಳ್ಳಿ ಕೋಟೆ", "ಶ್ರೀರಂಗಪಟ್ಟಣ, ಮೈಸೂರು ಅರಮನೆ, ಮೃಗಾಲಯ, ಚಾಮುಂಡಿ ಬೆಟ್ಟ")),
     },
     "vijayawada": {
-        "en": ("Vijayawada and Amaravati in 3 days: trip planner",
-               "Plan three days in Vijayawada, Amaravati and Kondapalli with maps, a family budget and opening hours. Share your itinerary on WhatsApp.",
+        "en": ("Vijayawada and Amaravati 3 day trip plan: places, timings",
+               "Kanaka Durga temple, Undavalli Caves, Amaravati and Kondapalli in three days: opening hours, a map and a family budget. Share it on WhatsApp.",
                ("Kanaka Durga temple, Bhavani Island, Prakasam Barrage and the Ambedkar statue",
                 "Undavalli Caves, Mangalagiri and Amaravati",
                 "Kondapalli fort and toys, and Gunadala")),
@@ -1103,7 +1103,8 @@ def build(path: str, db: Session, lang: str) -> Page:
             return _not_found(lang)
         page.title, page.description = MY_TRIP.get(lang, MY_TRIP["en"])
         page.crumbs.append((page.title, "/trips/my"))
-        page.body = f"<p>{e(page.description)}</p>"
+        page.body = f"<p>{e(page.description)}</p>" + "".join(
+            f"<h2>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</h2><p>{trip_text.places(city, lang)}</p>" for city, trip in TRIPS.items())
     elif head == "trips":
         page.body = f"<p>{e(page.description)}</p><p>{_link('/trips/my', MY_TRIP.get(lang, MY_TRIP['en'])[0], lang)}</p>" + "".join(
             f"<h2>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</h2><p>{e('; '.join(trip.get(lang, trip['en'])[2]))}</p>"
@@ -1112,7 +1113,8 @@ def build(path: str, db: Session, lang: str) -> Page:
                             "itemListElement": [{"@type": "ListItem", "position": i, "name": trip.get(lang, trip["en"])[0], "url": url_for("/journey/" + city, lang)}
                                                 for i, (city, trip) in enumerate(TRIPS.items(), 1)]})
     elif head == "sankranti":
-        page.body = f"<p>{e(page.description)}</p><p>{_link('/trips', _section_name('trips', lang), lang)}</p>"
+        page.body = (f"<p>{e(page.description)}</p>{trip_text.sankranti(lang, locations.here().second_lang == 'kn')}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("photo-contest", "holidays", "events", "temples", "trips")) + "</ul>")
     elif head == "journey":
         if not rest:
             page.body = f"<p>{e(page.description)}</p>" + "".join(
@@ -1123,7 +1125,9 @@ def build(path: str, db: Session, lang: str) -> Page:
             title, description, days = TRIPS[parts[1]].get(lang, TRIPS[parts[1]]["en"])
             page.title, page.description = title, description
             page.crumbs.append((title, "/journey/" + parts[1]))
-            page.body = f"<p>{e(description)}</p><ol>" + "".join(f"<li>{e(day)}</li>" for day in days) + "</ol>"
+            page.body = f"<p>{e(description)}</p><ol>" + "".join(f"<li>{e(day)}</li>" for day in days) + "</ol>" + trip_text.itinerary(parts[1], lang) + "<ul>" + "".join(
+                f"<li>{_link('/journey/' + city, trip.get(lang, trip['en'])[0], lang)}</li>" for city, trip in TRIPS.items() if city != parts[1]) + f"<li>{_link('/trips/my', MY_TRIP.get(lang, MY_TRIP['en'])[0], lang)}</li></ul>"
+            page.jsonld.append(trip_text.structured(parts[1], title, description, url_for("/journey/" + parts[1], lang)))
             page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": title,
                                 "itemListElement": [{"@type": "ListItem", "position": i, "name": day}
                                                     for i, day in enumerate(days, 1)]})
