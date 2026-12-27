@@ -13,19 +13,20 @@ connection from casting hundreds of votes) is stored. Entries that did not win a
 
 from __future__ import annotations
 
+import mimetypes
 from datetime import date, datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import locations, sankranti
+from .. import contest_alerts, locations, push, sankranti
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import current_location_id, get_db
-from ..models import AdminUser, ContestEntry, ContestVote, SiteSetting
+from ..models import AdminUser, ContestEntry, ContestVote, PushSubscription, SiteSetting
 from ..ratelimit import client_ip, limit
 from ..security import author_tag, lookup_hash
 from ..storage import get_storage, process_photo
@@ -200,6 +201,20 @@ def sankranti_page(db: Session = Depends(get_db)):
     return {"contest": {"open": week_of(today) == week and state(db)["on"], "count": len(rows), "photos": rows[:6], "winner": best}}
 
 
+@router.get("/contest/winners/{entry_id}/photo", dependencies=[Depends(limit("winner-photo", 60, 3600))])
+def winner_photo(entry_id: int, db: Session = Depends(get_db)):
+    """A finished week's winning photo from the site's own address, so a phone may draw it into the picture people share."""
+    e = db.get(ContestEntry, entry_id)
+    best = winner(db, e.week) if e and e.week < week_of(svc.local_today()) else None
+    if not best or best["id"] != entry_id:
+        raise HTTPException(404, "Not found")
+    try:
+        data = get_storage().read(e.storage_key)
+    except Exception as exc:  # noqa: BLE001 - gone from the storage: the picture is made without it
+        raise HTTPException(404, "Not found") from exc
+    return Response(data, media_type=mimetypes.guess_type(e.storage_key)[0] or "image/webp", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @router.get("/contest/me")
 def my_contest(device: str = Query(min_length=8, max_length=64), db: Session = Depends(get_db)):
     """For the phone's own badges page: how many photos this phone sent and had shown, and the weeks it won.
@@ -285,6 +300,47 @@ def admin_contest(db: Session = Depends(get_db)):
             "pending": [_entry(e) for e in rows if e.status == "pending"],
             "approved": [_entry(e, votes.get(e.id, 0)) for e in rows if e.status == "approved"],
             "winners": [w for w in (winner(db, week - timedelta(weeks=i)) for i in range(1, 5)) if w]}
+
+
+@router.get("/admin/contest/waiting", dependencies=[Depends(require_admin)])
+def waiting_everywhere(db: Session = Depends(get_db)):
+    """Photos waiting for a check in every town, so an admin need not open them one by one."""
+    return [{"slug": t.slug, "name_en": t.name_en, "name_te": t.name_te, "second_lang": t.second_lang, "count": n,
+             "path": locations.path("/admin?tab=Photo%20contest", t)} for t, n in contest_alerts.waiting(db, svc.local_today())]
+
+
+class ReminderIn(BaseModel):
+    endpoint: str = Field(max_length=1000)
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+    lang: str = Field(default="en", max_length=10)
+    on: bool | None = None  # empty: only say whether it is on
+
+
+@router.post("/admin/contest/reminder", dependencies=[Depends(require_admin)])
+def reminder(data: ReminderIn, db: Session = Depends(get_db)):
+    """"Photos waiting" messages on this admin's phone, for every town."""
+    if not push.allowed_endpoint(data.endpoint):
+        raise HTTPException(422, "This browser's push service isn't supported.")
+    key = contest_alerts.CHECKERS
+    with locations.all_towns():
+        rows = db.scalars(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint)).all()
+        on = any(key in s.topics for s in rows)
+        if data.on is False:
+            for s in rows:
+                s.topics = [t for t in s.topics if t != key]
+                if not s.topics:
+                    db.delete(s)
+            db.commit()
+            return {"on": False}
+    if data.on and not on:
+        s = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
+        if not s:
+            s = PushSubscription(endpoint=data.endpoint, topics=[], lang=data.lang if data.lang in ("en", "te", "kn") else "en")
+            db.add(s)
+        s.p256dh, s.auth, s.topics = data.p256dh, data.auth, [*s.topics, key]
+        db.commit()
+    return {"on": on or bool(data.on)}
 
 
 class DecisionIn(BaseModel):

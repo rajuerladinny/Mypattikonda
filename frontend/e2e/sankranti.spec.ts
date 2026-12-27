@@ -55,6 +55,14 @@ test("afterwards only the photos stay and the home page link goes away", async (
   await page.goto("/sankranti?lang=en");
   await expect(page.locator(".sk-photos li").first()).toContainText("🏆 Sita");
   await expect(page.locator(".sk-greet, .sk-events, .sk-trips, .sk-count")).toHaveCount(0);
+  // The winner's picture is drawn from the site's own copy of the photo, and can be saved or sent.
+  const asked: string[] = [];
+  await page.route("**/api/contest/winners/1/photo*", (r) => { asked.push(r.request().url()); return process.env.SHOT_PHOTO ? r.fulfill({ path: process.env.SHOT_PHOTO }) : r.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='30'/>" }); });
+  await expect(page.locator(".sk-winner")).toContainText("Muggulu contest winner: Sita");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Share the winner's picture" }).click();
+  expect((await saved).suggestedFilename()).toBe("sankranti-winner.png");
+  expect(asked).toHaveLength(1);
   await page.goto("/?lang=en");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await expect(page.locator(".trip-strip")).toBeVisible();

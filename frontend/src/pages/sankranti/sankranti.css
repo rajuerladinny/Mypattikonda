@@ -16,6 +16,8 @@
 .sk-greet input { width:100%; min-height:48px; margin-bottom:12px; padding:10px 14px; border:1px solid #8fb5a8; border-radius:12px; background:#fff; color:var(--ink); font:inherit }
 .sk-greet form+p, .sk-trips+p { margin-top:12px }
 .sk-card { width:100%; height:auto; aspect-ratio:4/5; border-radius:16px; display:block }
+.sk-winner { margin:14px 0; padding:18px; border-radius:18px; background:#fff4d6 }
+.sk-winner h3 { margin:0 0 12px; color:var(--ink); overflow-wrap:anywhere }
 .sk-photos { list-style:none; margin:14px 0; padding:0; display:grid; gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(46%,240px),1fr)) }
 .sk-photos img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:14px; display:block; margin-bottom:6px }
 .sk-photos strong { margin-right:8px; overflow-wrap:anywhere }

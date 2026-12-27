@@ -230,8 +230,10 @@ def send_event_eve(db: Session, now: datetime) -> int:
 # ---------- loop ----------
 
 def run_town(db: Session, now: datetime | None = None) -> int:
+    from .contest_alerts import send_open
+
     now = now or svc.local_now()
-    n = send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now) + send_week(db, now)
+    n = send_open(db, now) + send_tithi(db, now) + send_price_week(db, now) + send_event_eve(db, now) + send_week(db, now)
     if now.hour in EVENING or now.hour in MORNING:
         n += send_weather(db, now, weather.get_forecast(db))
     return n
@@ -246,6 +248,13 @@ def run_all_towns() -> None:
                     log.info("automatic alerts sent for %s: %s", town.slug, n)
         except Exception:  # noqa: BLE001
             log.exception("automatic alerts failed for %s", town.slug)
+    try:
+        from .contest_alerts import remind
+
+        with locations.using(locations.default()), SessionLocal() as db:
+            remind(db, svc.local_now())
+    except Exception:  # noqa: BLE001
+        log.exception("photo reminder failed")
 
 
 async def loop(every_seconds: int = 900) -> None:

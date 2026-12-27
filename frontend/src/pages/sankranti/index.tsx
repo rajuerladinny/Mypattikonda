@@ -8,11 +8,11 @@ import { Img } from "../../components/lowData";
 import { ReportButton, ShareButton } from "../../components/Share";
 import { trackShare } from "../../components/shareCount";
 import { useLang } from "../../i18n";
-import { siteUrl, useOoru } from "../../ooru";
+import { siteUrl, useOoru, withOoru } from "../../ooru";
 import { todayIST, useTitle } from "../../util";
 import { useSay, type Entry } from "../PhotoContest";
 import { BHOGI, CONTEST_OPENS, KANUMA, LAST_DAY, SANKRANTI, daysBetween } from "./days";
-import { RINGS, drawCard } from "./card";
+import { RINGS, drawCard, drawWinner } from "./card";
 
 /* The town's Sankranti page: the three days, a greeting picture to share, the muggulu photo contest, events that
    residents sent, and trips for the holidays. After the festival it keeps the muggulu photos. */
@@ -87,6 +87,35 @@ function Greeting() {
   );
 }
 
+/** The winner's picture, ready to send: the same for the family that won, their friends and our own channels. */
+function WinnerCard({ e }: { e: Entry }) {
+  const { town } = useOoru();
+  const say = useSay();
+  const [busy, setBusy] = useState(false), [saved, setSaved] = useState(false);
+  const title = town.second_lang === "kn" ? say("Rangoli contest winner", "", "ರಂಗೋಲಿ ಸ್ಪರ್ಧೆ ವಿಜೇತರು") : say("Muggulu contest winner", "ముగ్గుల పోటీ విజేత", "");
+  const send = async () => {
+    setBusy(true); setSaved(false);
+    try {
+      const name = say(town.name_en, town.name_te, town.name_te);
+      const c = await drawWinner(withOoru(`/api/contest/winners/${e.id}/photo`), { title: `🏆 ${title}`, name: e.name, votes: `❤️ ${e.votes}`, town: name, site: "mana-ooru.com" });
+      trackShare("wish");
+      const url = await shareCanvas(c, "sankranti-winner.png", `🏆 ${title}: ${e.name} (${name})\n${siteUrl("/sankranti")}`);
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url; a.download = "sankranti-winner.png"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setSaved(true);
+    } finally { setBusy(false); }
+  };
+  return (
+    <div className="sk-winner">
+      <h3>🏆 {title}: {e.name}</h3>
+      <button type="button" className="btn" disabled={busy} onClick={send}>{say("Share the winner's picture", "విజేత చిత్రాన్ని పంపండి", "ವಿಜೇತರ ಚಿತ್ರ ಕಳುಹಿಸಿ")}</button>
+      {saved && <p role="status">✓ {say("Picture saved to your downloads. Send it from there.", "చిత్రం డౌన్‌లోడ్స్‌లో ఉంది. అక్కడి నుంచి పంపండి.", "ಚಿತ್ರ ಡೌನ್‌ಲೋಡ್‌ಗಳಲ್ಲಿದೆ. ಅಲ್ಲಿಂದ ಕಳುಹಿಸಿ.")}</p>}
+    </div>
+  );
+}
+
 function Contest({ today, f }: { today: string; f?: Festival }) {
   const { town } = useOoru();
   const say = useSay();
@@ -101,6 +130,7 @@ function Contest({ today, f }: { today: string; f?: Festival }) {
           ? say("Opens on Monday, 11 January. Take a photo of the design at your door and send it here.", "జనవరి 11, సోమవారం మొదలు. మీ ఇంటి ముందు వేసిన ముగ్గు ఫోటో తీసి ఇక్కడ పంపండి.", "ಜನವರಿ 11, ಸೋಮವಾರ ಆರಂಭ. ನಿಮ್ಮ ಮನೆ ಮುಂದಿನ ರಂಗೋಲಿಯ ಫೋಟೋ ತೆಗೆದು ಇಲ್ಲಿ ಕಳುಹಿಸಿ.")
           : say("Open until Sunday, 17 January. Send yours and vote for your favourite.", "జనవరి 17, ఆదివారం వరకు. మీ ఫోటో పంపండి, నచ్చిన దానికి ఓటు వేయండి.", "ಜನವರಿ 17, ಭಾನುವಾರದವರೆಗೆ. ನಿಮ್ಮ ಫೋಟೋ ಕಳುಹಿಸಿ, ಇಷ್ಟವಾದದ್ದಕ್ಕೆ ಮತ ಹಾಕಿ.")}</p>
           <p className="small muted">{say("Two photos and one vote per phone. We check each photo before it is shown.", "ఒక్కో ఫోన్‌కు రెండు ఫోటోలు, ఒక ఓటు. చూపించే ముందు ప్రతి ఫోటోనూ పరిశీలిస్తాం.", "ಒಂದು ಫೋನ್‌ಗೆ ಎರಡು ಫೋಟೋ, ಒಂದು ಮತ. ತೋರಿಸುವ ಮೊದಲು ಪ್ರತಿ ಫೋಟೋ ಪರಿಶೀಲಿಸುತ್ತೇವೆ.")}</p></>}
+      {over && c?.winner && <WinnerCard e={c.winner} />}
       {!!c?.photos.length && <ul className="sk-photos">{c.photos.map((e) => (
         <li key={e.id}>
           <Img src={e.src} srcSet={e.variants.map((v) => `${v.url} ${v.width}w`).join(", ") || undefined} sizes="(min-width: 700px) 300px, 50vw"
