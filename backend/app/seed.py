@@ -489,8 +489,8 @@ def _seed_timings(db: Session) -> None:
         place = db.scalar(select(Place).where(Place.slug == slug))
         if place is None:
             continue
-        # The same hours, now found on the temple's own site: only the source changes, and only on hours nobody edited.
-        same_hours = (place.opening_hours == parse_spec(t["spec"]) and "replaces" in t
+        # Hours nobody edited, now found on a better site: the source changes, and the hours too when they differ ("was").
+        same_hours = (place.opening_hours == parse_spec(t.get("was", t["spec"])) and "replaces" in t
                       and ((place.travel or {}).get("timings_source") or {}).get("url") == t["replaces"])
         if place.opening_hours and not same_hours:
             continue
@@ -570,6 +570,8 @@ def seed(db: Session) -> None:
     seed_official_events(db)  # events from the organisers' own pages, drafts too
     from .temple_circuits import seed as seed_circuits
     seed_circuits(db)  # temple circuits for every town, from one regional list
+    from .visit_checked import seed as seed_points
+    seed_points(db)  # map positions found later for places to visit
 
 
 def _seed_pattikonda(db: Session) -> None:

@@ -18,6 +18,7 @@ from .. import hours, weather
 from .. import services as svc
 from ..db import get_db
 from ..models import Place
+from ..visit_checked import from_government
 from ..visit_content import DESTINATIONS, TIMINGS, TIMINGS_CHECKED
 
 router = APIRouter(prefix="/api", tags=["temple-plan"])
@@ -115,11 +116,12 @@ def _timings(slug: str, place: Place | None) -> dict | None:
         src = tr.get("timings_source") or {}
         return {"rules": place.opening_hours, "rows": place.hours or hours.display_rows(place.opening_hours),
                 "source": src.get("title"), "url": src.get("url"), "checked": tr.get("timings_checked"),
-                "official": bool(tr.get("timings_official")), "tourism": False}
+                "official": bool(tr.get("timings_official")),
+                "tourism": not tr.get("timings_official") and from_government(src.get("url"))}
     if place is None and slug in TIMINGS:
         t = TIMINGS[slug]
         return _built_in(t["spec"], t.get("rows"), t["source"]["title"], t["source"]["url"], t.get("checked", TIMINGS_CHECKED),
-                         "temple" if t.get("official") else "guide")
+                         "temple" if t.get("official") else "tourism" if from_government(t["source"]["url"]) else "guide")
     own = TEMPLES[slug].get("timings")
     return _built_in(own["spec"], None, own["title"], own["url"], own["checked"], own["by"]) if own else None
 

@@ -23,7 +23,7 @@ def test_trip_places_are_published_and_listed_once(client, db):
     assert "yaganti" not in left or not left["yaganti"]["page"].startswith("/visit/")
 
 
-def test_hours_are_sent_only_from_the_places_own_site(client, db):
+def test_hours_are_sent_only_from_official_sites(client, db):
     rules = [{"days": [0, 1, 2, 3, 4, 5, 6], "opens": "06:00", "closes": "20:00"}]
     place = db.scalar(select(Place).where(Place.slug == "yaganti"))
     place.opening_hours, place.travel = rules, {**(place.travel or {}), "timings_official": False}

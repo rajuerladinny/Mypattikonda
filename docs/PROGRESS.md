@@ -1,5 +1,14 @@
 # Mana Ooru progress
 
+## M28: Places to visit, hours and positions · 27 December 2026
+
+- **Opening hours** for 18 more places (20 of 46 now), each with its source and the date it was checked (`app/visit_checked.py`). Kanaka Durga's are from the temple's own site; the others are from government sites (Incredible India, Visakhapatnam district) and the pages say so. Only a place's own site gets the "Official" tag.
+- **Gooty Fort and Srisailam**: hours from travel guides are replaced with the government site's. This happens only where nobody edited them.
+- **Map positions** for 9 of the 12 places that had none, from OpenStreetMap, Wikipedia and Overture Maps. A position somebody set is never moved.
+- **Kannada names** for every place in "My own trip". A native reader still has to check them.
+- "My own trip" now uses government hours too, so it warns about closed days and early arrivals.
+- Not done: Dolphin's Nose, Kambalakonda and Urukunda have no position we can trust. Bugga Ramalingeswara's hours on the government page contain a mistake, so none are shown. The AP Endowments, Annavaram and Bengaluru Palace sites did not answer. No new photos were added.
+
 ## M27: Sankranti in our towns · 26 December 2026
 
 Step 4b of the family trips (#383) is merged and was checked on the live site.
