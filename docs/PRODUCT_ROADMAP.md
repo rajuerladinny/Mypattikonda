@@ -214,6 +214,12 @@ Exit when every place shows checked hours or clearly says to check before going.
 - [x] Alert when the photo contest opens, reminder for admins about waiting photos, and the winner's picture to share.
 - [ ] After 18 January: check that the alert went out, how many tapped it, and that each town's winner shows.
 
+### M30 · Fill the empty pages
+
+- [x] Part 1: an events form that is quick on a phone.
+- [ ] Part 2: 2027 holidays from the two government orders (waiting for the owner's PDFs).
+- [ ] Part 3: train times from the January 2027 timetable.
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.
