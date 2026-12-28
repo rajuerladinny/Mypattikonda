@@ -1,6 +1,14 @@
 # Mana Ooru progress
 
-## M36 part 1 · A town's own name (all nine published towns) · 28 December 2026 · in review
+## M36 part 2 · A map update can never take an area page away · 28 December 2026 · in review
+
+- Which areas have a page was worked out afresh from each month's map data. An area could lose its page by falling under 100 places, by a tie with a neighbour within 400 m (Valmiki Nagar and Azad Nagar), or by leaving the map data; its smaller pages ("Pharmacies near …") by falling under 10 places.
+- `data/places/city/near-pages.json` now lists every area page that is live (907 areas in five cities, taken from the live sitemaps on 28 December) with its categories, names and centre. Those come first in `area_places._build_near_pages` and always stay; the rules only decide about new ones.
+- A page whose last place goes stays, says so in English, Telugu or Kannada, and leads to nearby areas.
+- `scripts/near_pages.py` reads the live sitemaps and only adds. The monthly refresh runs it before fetching new data; if the live site can't be read, the refresh stops.
+- Tests: `test_saved_area_pages.py`, including every page on the real list with no places at all.
+
+## M36 part 1 · A town's own name (all nine published towns) · 28 December 2026 · live, #404
 
 - People who search only "Pattikonda" saw us around 10th place, mostly through the history page. The other towns' About pages were almost empty and their home pages shared one sentence.
 - `app/town_facts.py` (Pattikonda, Guntakal) and `app/town_texts.py` (Adoni, Gooty, Kurnool, Anantapur, Vijayawada, Visakhapatnam, Bengaluru) hold each town's introduction, facts with their sources, titles, descriptions and short timeline. PIN and STD codes still come from the directory's facts; an editor can take any fact away in Admin.
@@ -16,7 +24,7 @@
 - They are listed in `data/places/city/known-areas.json`, with names in Telugu and Kannada written by us and confirmed by the owner, and added after all other areas (`area_places._build_near_pages`). The ordinary limits still count: 100 places within 3 km, 10 for a list. Benz Circle's point is its bus station in OpenStreetMap.
 - **Usual spellings** on nine existing pages (Seethammadhara, Yendada, Moghalrajpuram, Governorpet, Tadepalli, Yeshwanthpur, Begur, Nagawara, Kadubeesanahalli). The address stays; the usual spelling's address redirects to it.
 - Richmond Town's Kannada name in the map data is that of another name (Mirza Ismail Nagar); we show ರಿಚ್ಮಂಡ್ ಟೌನ್.
-- Known limit: two ordinary areas within 400 m of each other are ranked by how many places carry their name, so a data refresh can swap which one has the page (Valmiki Nagar and Azad Nagar are equal today). Look for this before the next refresh.
+- Known limit: two ordinary areas within 400 m of each other are ranked by how many places carry their name, so a data refresh could swap which one has the page (solved in M36 part 2).
 - Tests: `test_known_areas.py`.
 
 ## Police station pages · 28 December 2026

@@ -240,8 +240,8 @@ Exit when every place shows checked hours or clearly says to check before going.
 
 ### M36 · Answer what people already search for
 
-- [ ] **Part 1** A town's own name: facts, a real About page and a title that begins with the town, for all nine towns (Pattikonda and Guntakal first).
-- [ ] **Part 2** A map data refresh can never drop an area page that search engines have.
+- [x] **Part 1** A town's own name: facts, a real About page and a title that begins with the town, for all nine towns (Pattikonda and Guntakal first).
+- [x] **Part 2** A map data refresh can never drop an area page that search engines have.
 - [ ] **Part 3** Railway station to bus stand, and more distances people ask for.
 - [ ] **Part 4** NTR Bharosa pension page (its official website refuses automated reading; needs the owner's screenshot or PDF).
 

@@ -621,6 +621,7 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
         "area_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ, ಶಾಲೆ, ದಿನಸಿ ಮತ್ತು ಹೋಟೆಲ್‌ಗಳು, ಹತ್ತಿರದವು ಮೊದಲು. ಉಚಿತ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.",
         "cat_title": "{area} ಬಳಿಯ {what} · {city}",
         "cat_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ {what}, ಹತ್ತಿರದವು ಮೊದಲು, ದೂರ ಮತ್ತು ನಕ್ಷೆಯೊಂದಿಗೆ.",
+        "cat_none": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗೆ {what} ಈಗ ನಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ. ಹತ್ತಿರದ ಪ್ರದೇಶಗಳನ್ನು ನೋಡಿ.",
         "credit": "ಮಾಹಿತಿ: OpenStreetMap ಮತ್ತು Overture Maps. ನಮ್ಮ ಊರು ಈ ಸ್ಥಳಗಳಿಗೆ ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
         "all_areas": "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "all_of_city": "{city_in} ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "see_all": "ಎಲ್ಲ {n} ನೋಡಿ",
         "also": "ಇನ್ನಷ್ಟು: {area}", "nearby": "ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು",
@@ -632,6 +633,7 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
         "area_desc": "{area} నుంచి {km} కి.మీ. లోపు మందుల షాపులు, ఆసుపత్రులు, బడులు, కిరాణా, హోటళ్లు, దగ్గరివి ముందు. ఉచితం, తెలుగు, ఇంగ్లీషులో.",
         "cat_title": "{area} దగ్గరి {what} · {city}",
         "cat_desc": "{area} నుంచి {km} కి.మీ. లోపు {what}, దగ్గరివి ముందు, దూరం, మ్యాప్‌తో.",
+        "cat_none": "{area} నుంచి {km} కి.మీ. లోపు {what} ఇప్పుడు మా జాబితాలో లేవు. దగ్గరి ప్రాంతాలు చూడండి.",
         "credit": "సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఈ స్థలాలను ఇంకా చూడలేదు; వెళ్లే ముందు ఒకసారి నిర్ధారించుకోండి.",
         "all_areas": "అన్ని ప్రాంతాలు", "all_of_city": "{city_in} అన్ని ప్రాంతాలు", "see_all": "మొత్తం {n} చూడండి",
         "also": "{area} దగ్గర ఇంకా", "nearby": "దగ్గరి ప్రాంతాలు",
@@ -1615,7 +1617,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     if cat is None:
         detail = near_detail(db, area)
         exact = detail["summary"]["counts"]  # the page's figures: exact, not the grid's
-        cats = sorted(area["counts"], key=lambda c: -exact.get(c, 0))
+        cats = [c for c in sorted(area["counts"], key=lambda c: -exact.get(c, 0)) if exact.get(c)]
         if not local:
             top = ", ".join(f"{exact.get(c, 0)} {label(c).split(' and ')[0].split(',')[0].lower()}" for c in cats[:3])
             page.title = f"Shops, schools and hospitals near {name}, {city}"
@@ -1632,8 +1634,6 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         body = "".join(sections)
     else:
         places = near_list(db, area, cat)
-        if len(places) < 3:
-            return False
         if not local:
             page.title = f"{label(cat)} near {name}, {city}"
             page.description = f"{label(cat)} within {km} km of {name}, {city}, nearest first"
@@ -1645,6 +1645,9 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             page.description += " and more."
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
+        if not places:  # a page search engines have stays when its last place goes, and says so
+            page.description = (t["cat_none"].format(area=name, km=km, what=label(cat)) if local else
+                                f"Our list has no {label(cat).lower()} within {km} km of {name}, {city} now. See the nearby areas.")
         page.crumbs.append((label(cat), base + "/" + cat))
         others = [c for c in area["counts"] if c != cat]
         body = (f"<ul>{''.join(li(p) for p in places)}</ul>"
@@ -1655,8 +1658,9 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
                               "addressCountry": "IN"},
                   **({"geo": {"@type": "GeoCoordinates", "latitude": round(p["lat"], 5), "longitude": round(p["lon"], 5)}}
                      if p["pos"] in ("osm", "overture", "pilot") else {})} for p in places[:10]]
-        page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title, "numberOfItems": len(items),
-                            "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
+        if items:
+            page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title, "numberOfItems": len(items),
+                                "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": t} for i, t in enumerate(items)]})
     near = near_neighbours(db, area, 8, cat)
     if near:
         body += (f"<h2>{e(t['nearby'] if local else 'Nearby areas')}</h2><ul>"
