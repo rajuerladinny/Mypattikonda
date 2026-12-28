@@ -46,7 +46,7 @@ class Here:
     mandi_market: str
     status: str
     kind: str = "town"  # "town", or "city" (organised in areas, e.g. Bengaluru)
-    second_lang: str = "te"  # the town's own language besides English: "te" Telugu, "kn" Kannada
+    second_lang: str = "te"  # the town's own language besides English: "te" Telugu, "kn" Kannada, "hi" Hindi (names only)
     mandi_district: str | None = None  # district name in the Agmarknet price data
     logo: tuple[str, str] | None = None  # (motif, colour) an admin chose; None: the built-in emblem
 

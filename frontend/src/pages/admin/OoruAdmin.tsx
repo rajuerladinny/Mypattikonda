@@ -16,7 +16,7 @@ interface Health { visitors: number; returning_pct: number | null; alert_phones:
 interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
   latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
-  second_lang: "te" | "kn"; status: "draft" | "published"; sort_order: number;
+  second_lang: "te" | "kn" | "hi"; status: "draft" | "published"; sort_order: number;
   is_default: boolean; known_market: boolean; city_list: boolean; address: string; readiness: Check[]; health?: Health;
   logo: { motif: string; colour: string; custom: boolean; v: string };
 }
@@ -51,7 +51,7 @@ function TownForm({ initial, isNew, onDone }: { initial: Form; isNew: boolean; o
         {field("name_en", "Name in English", { required: true })}
         <div className="field"><label htmlFor="loc-second_lang">{ta("Town's own language")}</label>
           <select id="loc-second_lang" value={f.second_lang} onChange={(e) => setF({ ...f, second_lang: e.target.value })}>
-            <option value="te">తెలుగు (Telugu)</option><option value="kn">ಕನ್ನಡ (Kannada)</option></select></div>
+            <option value="te">తెలుగు (Telugu)</option><option value="kn">ಕನ್ನಡ (Kannada)</option><option value="hi">हिन्दी (Hindi: names only, pages in English)</option></select></div>
         {field("name_te", "Name in the town's language", { required: true, lang: f.second_lang })}
         {field("district", "District", { required: true })}
         {field("district_te", "District in the town's language", { lang: f.second_lang })}
@@ -103,8 +103,8 @@ export function OoruAdmin() {
                 <div className="flex items-start gap-3">
                   <img src={logoUrl(t.slug, t.logo.v)} width={48} height={48} alt="" />
                   <div>
-                  <h3 className="m-0 text-xl">{t.name_en} <span lang="te" className="font-te text-base text-ink-2">{t.name_te}</span></h3>
-                  <p className="small muted m-0">{t.kind === "city" ? ta("City") : ta("Town")} · {t.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు"} · {t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
+                  <h3 className="m-0 text-xl">{t.name_en} <span lang={t.second_lang} className="font-te text-base text-ink-2">{t.name_te}</span></h3>
+                  <p className="small muted m-0">{t.kind === "city" ? ta("City") : ta("Town")} · {{ kn: "ಕನ್ನಡ", te: "తెలుగు", hi: "हिन्दी" }[t.second_lang]} · {t.district} · {t.state} · <a href={t.address} target="_blank" rel="noreferrer">{t.address}</a> · {ta("market")}: {t.mandi_market}
                     {!t.known_market && <> ({ta("no automatic prices for this market yet")})</>}</p>
                   <LogoPicker t={t} />
                   </div>

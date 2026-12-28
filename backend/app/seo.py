@@ -682,6 +682,26 @@ def lang_query(lang: str) -> str:
     return "?lang=te" if lang == "te" else "?lang=kn" if lang == "kn" else ""
 
 
+# A city outside the Telugu and Kannada states: the town pages' words about tomato prices, farms, MeeSeva and Telugu cinema
+# don't fit it.
+ENGLISH_CITY: dict[str, tuple[str, str]] = {
+    "": ("Mana Ooru {town} ({local}): shops, services and places near you",
+         "{town} city guide: shops, pharmacies, hospitals, schools, restaurants and banks around your sector, nearest first, with emergency numbers."),
+    "market-prices": ("Vegetable and crop prices at the {town} market today", "Daily wholesale vegetable and crop prices at the {town} market, with a 30-day chart."),
+    "education": ("Schools and colleges in {town}", "Schools and colleges in {town} by sector and area."),
+    "weather": ("{town} weather today and 7-day rain forecast", "Today's weather in {town} and the 7-day forecast, with rain alerts."),
+    "alerts": ("Phone alerts for {town}", "Get power cut, water supply, area notice and festival alerts on your phone. No sign-up needed."),
+    "news": ("News: cricket, cinema, AI and tech, jobs and trending",
+             "Cricket, cinema, AI and technology, job notifications and trending headlines, linking to the original publishers."),
+    "learn": ("Learn: AI, online safety and fact-checking", "Plain-language guides to AI, UPI scams and checking viral messages."),
+    "nipah": ("Nipah virus: precautions, symptoms and latest news",
+              "How Nipah spreads, the precautions to take, the symptoms, when to go to hospital, and the latest news."),
+    "towns": ("Sectors and areas of {town}", "Explore shops and services by sector and area in {town}."),
+    "local-news": ("Local news from {town}", "News sent in by {town} residents and checked by our editors: schools, sports, health and city events."),
+    "directory": ("{town} at a glance: offices and services", "{town}'s key facts, government offices, hospitals, pharmacies and more."),
+}
+
+
 def page_text(head: str) -> tuple[str, str, str, str]:
     """(title_en, title_te, description_en, description_te) of a page, for the current town."""
     h = locations.here()
@@ -753,6 +773,9 @@ def page_text(head: str) -> tuple[str, str, str, str]:
         if head in city:
             title, summary = city[head]
             return title, title, summary, summary
+    if h.second_lang == "hi" and head in ENGLISH_CITY:
+        title, summary = (x.format(town=h.name_en, local=h.name_te) for x in ENGLISH_CITY[head])
+        return title, title, summary, summary
     if head in GENERIC:
         return tuple(x.format(town=h.name_en, te=h.name_te, district=h.district) for x in GENERIC[head])  # type: ignore[return-value]
     return tuple(x.replace("Pattikonda", h.name_en).replace("పత్తికొండ", h.name_te) for x in PAGES[head])  # type: ignore[return-value]
@@ -1605,7 +1628,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
     name = area["name_local"] if local else area["name"]
     km = NEAR_RADIUS_M // 1000
     base = f"/near/{area['slug']}"
-    langs = "Kannada and English" if here.second_lang == "kn" else "Telugu and English"
+    langs = locations.pages_in(here)
 
     def label(c: str) -> str:
         return category_label(c, local or "en")
@@ -1679,7 +1702,8 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
 KNOWN_AREAS = {"bengaluru": ("Whitefield", "Koramangala", "Hoodi", "Jayanagar", "Indiranagar", "Hebbal"),
                "hyderabad": ("Madhapur", "Gachibowli", "Kukatpally", "Banjara Hills", "Ameerpet", "Secunderabad"),
                "vijayawada": ("Patamata", "Krishna Lanka", "Kanuru", "Gollapudi", "Labbipet", "Gunadala"),
-               "visakhapatnam": ("MVP Colony", "Gajuwaka", "Maddilapalem", "Rushikonda", "Pendurthi", "Marripalem")}
+               "visakhapatnam": ("MVP Colony", "Gajuwaka", "Maddilapalem", "Rushikonda", "Pendurthi", "Marripalem"),
+               "gurugram": ("Cyber City", "DLF Phase 1", "Sector 14", "Sector 56", "Palam Vihar", "Manesar")}
 
 
 def _near_index(page: Page, db: Session, lang: str) -> bool:
@@ -1698,7 +1722,7 @@ def _near_index(page: Page, db: Session, lang: str) -> bool:
         page.title = f"All areas of {here.name_en}: shops, schools and hospitals near you"
         have = {a["name"] for _, g in groups for a in g}
         known = [n for n in KNOWN_AREAS.get(here.slug, ()) if n in have][:4]
-        langs = "Kannada and English" if here.second_lang == "kn" else "Telugu and English"
+        langs = locations.pages_in(here)
         page.description = (f"{count} {here.name_en} neighbourhoods from A to Z" + (f", including {', '.join(known)}" if known else "")
                             + ": pharmacies, hospitals, schools and groceries near each, nearest first. "
                             f"Free, in {langs}.")
@@ -1820,14 +1844,14 @@ def _home(page: Page, db: Session, lang: str) -> None:
     # (manaooru.co.in) uses as its whole name, so this site never claims plain "Mana Ooru". Search engines
     # show one name for the whole domain (taken from the home page), and the domain serves every town, so
     # that name is the web address itself; each town's own name is given as another name.
-    local = "ನಮ್ಮ ಊರು" if h.second_lang == "kn" else "మన ఊరు"
+    local = {"kn": "ನಮ್ಮ ಊರು", "te": "మన ఊరు"}.get(h.second_lang, "Mana Ooru")
     root = h.slug == locations.DEFAULT_SLUG
     page.jsonld.append({
         "@context": "https://schema.org", "@type": "WebSite",
         "name": "mana-ooru.com" if root else f"Mana Ooru {h.name_en}",
         "alternateName": [f"Mana Ooru {h.name_en}", f"{local} {h.name_te}", "Mana-Ooru.com", h.name_en, h.name_te]
         if root else [f"{local} {h.name_te}", h.name_en, h.name_te],
-        "url": url_for("/", "en"), "inLanguage": ["en", h.second_lang],
+        "url": url_for("/", "en"), "inLanguage": ["en", h.second_lang] if h.second_lang in locations.PAGES_IN else ["en"],
         "description": INDEPENDENT["en"],
         "disambiguatingDescription": f"An independent town guide for {h.name_en}, {h.state}, at mana-ooru.com; "
                                      "not the app or site of any other \"Mana Ooru\".",
@@ -1851,7 +1875,7 @@ def _home(page: Page, db: Session, lang: str) -> None:
              "బస్సులు, వైద్యులు, ప్రకటనలు, మన ప్రాంత కథలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
     if h.slug != locations.DEFAULT_SLUG:
         intro = (f"{h.name_en}, {h.district} district, {h.state}: shops, temples, market prices, buses, doctors and notices, "
-                 f"in English and {'Kannada' if h.second_lang == 'kn' else 'Telugu'}.") if lang != "te" else (
+                 f"in {' and '.join(reversed(locations.pages_in(h).split(' and ')))}.") if lang != "te" else (
                  f"{h.name_te}: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
     if glance := _glance(db, lang):
         bits.append(glance + f"<p>{_link('/about', _section_name("about", lang), lang)}</p>")

@@ -80,7 +80,7 @@ function useGuideFont() {
   const { town } = useOoru();
   const saving = useLowData();
   useEffect(() => {
-    if (saving || !town.second_lang) return;
+    if (saving || !town.second_lang || town.second_lang === "hi") return;
     if (town.second_lang === "kn") void import("../fonts/kannada.css");
     else void import("../fonts/telugu.css");
   }, [saving, town.second_lang]);

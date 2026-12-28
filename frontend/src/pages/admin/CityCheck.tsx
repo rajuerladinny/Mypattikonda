@@ -34,7 +34,7 @@ export function CityCheck({ slug, address, draft }: { slug: string; address: str
 }
 
 interface Name { name: string; name_local: string | null; from_map: string | null; page: string | null; places: number; checked_on: string | null }
-interface Names { samples?: {title:string; path:string}[]; items: Name[]; pages: number; pages_checked: number; lang: "te" | "kn" }
+interface Names { samples?: {title:string; path:string}[]; items: Name[]; pages: number; pages_checked: number; lang: "te" | "kn" | "hi" }
 const SHOW = ["To check", "No name yet", "Checked"] as const;
 const STEP = 25;
 

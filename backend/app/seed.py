@@ -506,7 +506,7 @@ def _seed_timings(db: Session) -> None:
                        "timings_official": bool(t.get("official"))})
         if t.get("note_en"):
             travel["timings_note_en"] = t["note_en"]
-            if locations.here().second_lang != "kn":  # a Kannada town's pages fall back to the English note
+            if locations.here().second_lang == "te":  # a Kannada town's pages fall back to the English note
                 travel["timings_note_te"] = t.get("note_te")
         if t.get("official_url") and not travel.get("official_url"):
             travel["official_url"] = t["official_url"]

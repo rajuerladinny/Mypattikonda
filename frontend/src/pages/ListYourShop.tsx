@@ -47,7 +47,7 @@ export function ListYourShop() {
           <fieldset className="field" style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 16 }}>
             <legend><h2 style={{ fontSize: "1.25rem" }}>{t("ls.yourShop")}</h2></legend>
             <Field id="shop_name_en" label={t("ls.nameEn")} value={f.shop_name_en} onChange={set("shop_name_en")} required />
-            <Field id="shop_name_te" label={town.second_lang==="kn" ? (lang==="kn" ? "ಅಂಗಡಿ ಹೆಸರು (ಕನ್ನಡ)" : "Shop name (Kannada)") : t("ls.nameTe")} value={f.shop_name_te} onChange={set("shop_name_te")} lang={town.second_lang ?? "te"} optional optionalLabel={t("optional")} />
+            <Field id="shop_name_te" label={town.second_lang==="kn" ? (lang==="kn" ? "ಅಂಗಡಿ ಹೆಸರು (ಕನ್ನಡ)" : "Shop name (Kannada)") : town.second_lang === "hi" ? "Shop name (Hindi)" : t("ls.nameTe")} value={f.shop_name_te} onChange={set("shop_name_te")} lang={town.second_lang ?? "te"} optional optionalLabel={t("optional")} />
             <div className="field">
               <label htmlFor="category_slug">{t("ls.type")}</label>
               <select id="category_slug" value={f.category_slug} onChange={set("category_slug")} required>

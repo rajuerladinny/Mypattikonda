@@ -53,8 +53,10 @@ def default_facts() -> list[dict]:
 
 
 # Labels in each town's own language (the *_te fields hold Kannada for Bengaluru).
-LOCAL_WORDS = {"te": {"district": "జిల్లా", "state": "రాష్ట్రం"}, "kn": {"district": "ಜಿಲ್ಲೆ", "state": "ರಾಜ್ಯ"}}
-STATE_NAMES = {"Andhra Pradesh": {"te": "ఆంధ్రప్రదేశ్", "kn": "ಆಂಧ್ರ ಪ್ರದೇಶ"}, "Karnataka": {"te": "కర్ణాటక", "kn": "ಕರ್ನಾಟಕ"}}
+LOCAL_WORDS = {"te": {"district": "జిల్లా", "state": "రాష్ట్రం"}, "kn": {"district": "ಜಿಲ್ಲೆ", "state": "ರಾಜ್ಯ"},
+               "hi": {"district": "ज़िला", "state": "राज्य"}}
+STATE_NAMES = {"Andhra Pradesh": {"te": "ఆంధ్రప్రదేశ్", "kn": "ಆಂಧ್ರ ಪ್ರದೇಶ"}, "Karnataka": {"te": "కర్ణాటక", "kn": "ಕರ್ನಾಟಕ"},
+               "Haryana": {"hi": "हरियाणा"}}
 
 
 def facts(db: Session) -> list[dict]:

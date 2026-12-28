@@ -19,8 +19,8 @@ from .models import AreaName, AreaPlace
 MAX_AGE_DAYS = 120  # the monthly refresh (scripts/city_refresh.py) should have run by then
 MIN_PAGES = 10
 MIN_PER_CATEGORY = 10
-SCRIPT = {"te": re.compile(r"[\u0C00-\u0C7F]"), "kn": re.compile(r"[\u0C80-\u0CFF]")}
-LANGUAGE = {"te": "Telugu", "kn": "Kannada"}
+SCRIPT = {"te": re.compile(r"[\u0C00-\u0C7F]"), "kn": re.compile(r"[\u0C80-\u0CFF]"), "hi": re.compile(r"[\u0900-\u097F]")}
+LANGUAGE = {"te": "Telugu", "kn": "Kannada", "hi": "Hindi"}
 
 
 def clean_name(text: str, lang: str) -> str:

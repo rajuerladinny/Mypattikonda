@@ -797,7 +797,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const [pref, setPref] = useState<Pref>(initialPref);
   const { town } = useOoru();
   const local: "te" | "kn" = town.second_lang === "kn" ? "kn" : "te";
-  const lang: Lang = pref === "en" ? "en" : local;
+  const englishOnly = town.second_lang === "hi"; // Hindi names, but no Hindi pages yet
+  const lang: Lang = pref === "en" || englishOnly ? "en" : local;
   const saving = useLowData();
   const city = town.kind === "city";
   useEffect(() => {
@@ -812,8 +813,9 @@ export function LangProvider({ children }: { children: ReactNode }) {
       ? raw.replaceAll("{townTe}", town.name_te || town.name_en).replaceAll("{town}", town.name_en) : raw;
     // In a Kannada town the "other language" is Kannada: "in English and Telugu" reads "in English and Kannada".
     if (kannadaTown) text = text.replace(/\bTelugu\b/g, "Kannada");
+    if (englishOnly) text = text.replace(/ (?:in|both) (?:Telugu and English|English and Telugu)\b/g, " in English");
     return text;
-  }, [town, kannadaTown]);
+  }, [town, kannadaTown, englishOnly]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -838,6 +840,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
       const app = IN_APP ? APP_WORDS[key] : undefined;
       if (app) s = app[lang === "en" ? 0 : lang === "te" ? 1 : 2];
       else if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
+      else if (englishOnly && key === "site.tagline") s = "Our town, our information";
       else if (local === "kn" && key === "site.tagline") s = KN[key]; // bilingual line: Kannada half, never Telugu
       else if (key === "lang.switch") s = lang === "en" ? SWITCH[local].label : "English";
       else if (key === "lang.switchLabel") s = lang === "en" ? SWITCH[local].aria : "Read this site in English";
@@ -852,7 +855,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     // The second argument is the town's own language: Telugu interface text, or the database's local
     // field (Kannada for Bengaluru). In a Kannada town, Telugu text is skipped for English.
     pick: (en, te) => withTown(lang === "en" || !te || (lang === "kn" && TELUGU_SCRIPT.test(te)) ? en : te),
-  }), [lang, local, city, town.slug, setLang, withTown]);
+  }), [lang, local, englishOnly, city, town.slug, setLang, withTown]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

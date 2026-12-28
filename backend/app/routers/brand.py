@@ -24,8 +24,6 @@ from ..ratelimit import limit
 router = APIRouter(prefix="/api", tags=["brand"])
 LONG = {"Cache-Control": "public, max-age=604800"}
 ICONS = {"icon-192": (192, "any"), "icon-512": (512, "any"), "maskable-512": (512, "maskable"), "apple-touch-icon": (180, "apple")}
-LANGUAGE = {"te": "Telugu", "kn": "Kannada"}
-
 
 def _town(slug: str) -> Here:
     h = locations.get(slug)
@@ -51,7 +49,7 @@ def urls(h: Here) -> dict[str, str]:
 
 
 def tagline(h: Here) -> str:
-    return f"Market prices, buses, notices, doctors and shops in {h.name_en}, in {LANGUAGE.get(h.second_lang, 'Telugu')} and English."
+    return f"Market prices, buses, notices, doctors and shops in {h.name_en}, in {locations.pages_in(h)}."
 
 
 @router.get("/brand/{slug}/logo.svg")
