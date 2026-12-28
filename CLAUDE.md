@@ -8,6 +8,7 @@ Bengaluru pilot: Kodigehalli, measured from Sowmya Sankalp (13.004874, 77.730565
 - `frontend/` React 19 + TS + Vite + Tailwind. Pages in `src/pages/`, shared parts in `src/components/`.
   Kodigehalli lists: `NearbyRetail.tsx` (cards), `CategoryHero.tsx` (banner), `PilotStart.tsx` (top block),
   `myApartment.ts` (starting point, distances), `areaData.ts` (bundled area lists).
+- `frontend/src/townOpening.ts`: which town the plain address opens (nearest, chosen or default), for every town.
 - `data/places/<area>.json` area lists (bundled by the frontend, synced to `area_places` at bootstrap).
 - `scripts/area_import.py` builds/fills area lists from OSM + Overture. `wasm/` Rust crates.
 - Progress log: `docs/PROGRESS.md` (append a short section per feature). Pilot notes: `docs/KODIGEHALLI_*.md`.

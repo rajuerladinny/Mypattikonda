@@ -1,0 +1,122 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { askForEverything, watchErrors } from "./helpers";
+import { nearestTown, townToOpen } from "../src/townOpening";
+import type { Ooru } from "../src/ooru";
+
+/* Which town the plain address opens: the one near the phone, or the one its reader chose, or the default. Never one that was only read. */
+type Live = Ooru & { latitude: number; longitude: number };
+const near = async (context: BrowserContext, t: { latitude: number; longitude: number }, off = 0.03) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: t.latitude + off, longitude: t.longitude });
+};
+const chose = (page: Page, slug: string) => page.addInitScript((s) => { if (!localStorage.getItem("mana-town-chosen")) localStorage.setItem("mana-town-chosen", s); }, slug);
+const DELHI = { latitude: 28.61, longitude: 77.21 };
+
+test("every published town opens on a phone near it, with a way back", async ({ page, context, request }) => {
+  const towns = await (await request.get("/api/locations")).json() as Live[];
+  expect(towns.length).toBeGreaterThan(5);
+  for (const t of towns) {
+    await near(context, t);
+    const p = await context.newPage(); // each a new visit
+    await p.goto("/?lang=en");
+    await expect(p.locator('meta[name="ooru"]')).toHaveAttribute("content", t.slug);
+    await expect(p).toHaveURL(t.slug === "pattikonda" ? /:\d+\/\?/ : new RegExp(`/${t.slug}/\\?`));
+    await expect(p.getByRole("banner")).toBeVisible();
+    await expect(p.getByTestId("town-opened")).toHaveCount(t.slug === "pattikonda" ? 0 : 1);
+    await p.close();
+  }
+  await page.close();
+});
+
+test("near Gooty after reading about Hyderabad: Gooty opens, and going back is remembered", async ({ page, context, request }) => {
+  const log = watchErrors(page);
+  const towns = await (await request.get("/api/locations")).json() as Live[];
+  await page.goto("/hyderabad?lang=en"); // read, not chosen
+  await expect(page.getByRole("banner")).toBeVisible();
+  await page.goto("/?lang=en"); // no location: the default town
+  await expect(page).toHaveURL(/:\d+\/\?lang=en/);
+  await expect(page.locator('meta[name="ooru"]')).toHaveAttribute("content", "pattikonda");
+
+  await near(context, towns.find((t) => t.slug === "gooty")!);
+  await page.evaluate(() => localStorage.setItem("mana-town-chosen", "adoni"));
+  await page.goto("/?lang=en");
+  const line = page.getByTestId("town-opened");
+  await expect(line).toContainText("Opened Gooty, the town nearest to you.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await line.getByRole("button", { name: "OK" }).click();
+  await expect(line).toHaveCount(0);
+
+  await page.goto("/?lang=en");
+  await line.getByRole("button", { name: "Go back to Adoni" }).click();
+  await expect(page).toHaveURL(/\/adoni\/$/);
+  await page.goto("/?lang=en"); // still near Gooty, but the reader said which town they want
+  await expect(page).toHaveURL(/\/adoni\/\?/);
+  await page.goto("/gooty?lang=en"); // an address that names a town always opens it
+  await expect(page).toHaveURL(/\/gooty\/?\?/);
+  await expect(line).toHaveCount(0);
+  log.check();
+});
+
+test("without a location the chosen town opens, never a draft, and the phone is not asked", async ({ page }) => {
+  await page.addInitScript(() => { navigator.geolocation.getCurrentPosition = () => { (window as unknown as { asked: boolean }).asked = true; }; });
+  await chose(page, "adoni");
+  await page.goto("/?lang=en");
+  await expect(page).toHaveURL(/\/adoni\/\?/);
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByTestId("town-opened")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { asked?: boolean }).asked)).toBeUndefined();
+  await page.evaluate(() => localStorage.setItem("mana-town-chosen", "hyderabad")); // a draft
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page).toHaveURL(/:\d+\/\?lang=en/);
+  // What phones have from before: "1", with the town kept beside it.
+  await page.evaluate(() => { localStorage.setItem("mana-town-chosen", "1"); localStorage.setItem("mana-ooru", "kurnool"); });
+  await page.goto("/?lang=en");
+  await expect(page).toHaveURL(/\/kurnool\/\?/);
+});
+
+test("choosing the default town near another one stays there, and a forgotten location is not used", async ({ page, context, request }) => {
+  const towns = await (await request.get("/api/locations")).json() as Live[];
+  await near(context, towns.find((t) => t.slug === "gooty")!);
+  await page.goto("/?lang=en");
+  await page.getByRole("button", { name: "Go back to Pattikonda" }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.locator('meta[name="ooru"]')).toHaveAttribute("content", "pattikonda");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("mana-ooru-here-ask:all", "1"); }); // "Forget my location"
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page).toHaveURL(/:\d+\/\?lang=en/);
+});
+
+test("a phone slow to find itself shows the page without waiting for it", async ({ page, context }) => {
+  await near(context, DELHI);
+  await page.addInitScript(() => { navigator.geolocation.getCurrentPosition = () => undefined; });
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("banner")).toBeVisible({ timeout: 6000 });
+  await expect(page).toHaveURL(/:\d+\/\?lang=en/);
+});
+
+test("a town published later needs no code: the server's list decides", async ({ page, context }) => {
+  const later = { slug: "newtown", name_en: "New Town", name_te: "New Town", district: "X", district_te: null, state: "X", latitude: 28.6, longitude: 77.2, kind: "town", second_lang: "hi" };
+  await askForEverything(page);
+  await page.route(/\/api\/locations(\?|$)/, (r) => r.fulfill({ json: [{ ...later, slug: "pattikonda", latitude: 15.39, longitude: 77.5 }, later] }));
+  await page.route("**/newtown/**", (r) => r.fulfill({ contentType: "text/html", body: "<title>New Town</title>" }));
+  await near(context, DELHI, 0);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/newtown\/$/);
+});
+
+test("the rule: nearest within 40 km, and only when clearly closer than the chosen town", () => {
+  const town = (slug: string, latitude: number) => ({ slug, latitude, longitude: 77 }) as Ooru;
+  const towns = [town("pattikonda", 15), town("a", 15.3), town("b", 17)]; // a is 33 km from the first
+  const at = (latitude: number) => ({ latitude, longitude: 77 });
+  expect(nearestTown(at(15.28), towns)?.town.slug).toBe("a");
+  expect(nearestTown(at(16), towns)).toBeNull();
+  expect(townToOpen(towns, null, at(15.16)).slug).toBe("a");
+  expect(townToOpen(towns, "pattikonda", at(15.16)).slug).toBe("pattikonda"); // half way: the choice stands
+  expect(townToOpen(towns, "pattikonda", at(15.28))).toEqual({ slug: "a", own: "pattikonda", located: true });
+  expect(townToOpen(towns, "b", at(16)).slug).toBe("b");
+  expect(townToOpen(towns, "draft", null).slug).toBe("pattikonda");
+  expect(townToOpen(null, "b", null).slug).toBe("b"); // offline
+});

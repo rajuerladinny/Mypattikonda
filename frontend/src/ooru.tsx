@@ -5,10 +5,10 @@ import { request } from "./api";
 
 /* Mana Ooru ("our town"): one app serving several towns. Every API call says which town it is for
    (the X-Location header, added by api.request); this context gives components the town's name and
-   details. Phase 1 keeps the chosen town on the phone; phase 2 moves it into the address (/adoni/...). */
+   details. The town is in the address (/adoni/...); townOpening.ts decides which one the plain address opens. */
 
 export const DEFAULT_OORU = "pattikonda";
-const STORE = "mana-ooru";
+const OLD_STORE = "mana-ooru";
 
 export interface Ooru {
   slug: string;
@@ -47,22 +47,24 @@ export const RESERVED = new Set(["about", "stories", "contact", "report", "insta
   "api", "media", "assets", "icons"]);
 
 const CHOSEN = "mana-town-chosen";
-/** The Android app opened for the first time: nobody has said which town they want, and the plain address is only the
- *  default one. A website visitor came to a town's page, so they aren't asked. */
-export function askForTown(): boolean {
+/** The town this phone's reader chose, or null if they never did. Reading a town's page is not choosing it. */
+export function chosenTown(): string | null {
   try {
-    return FROM_APP_ICON && !stored() && !localStorage.getItem(CHOSEN);
-  } catch { return false; }
-}
-
-function stored(): string | null {
-  try { return localStorage.getItem(STORE); } catch { return null; }
+    const slug = localStorage.getItem(CHOSEN);
+    // Before 29 December 2026 this only said "1", and the town was kept beside it, where every page that was read also wrote.
+    const town = slug === "1" ? localStorage.getItem(OLD_STORE) ?? DEFAULT_OORU : slug;
+    return town && SLUG.test(town) && !RESERVED.has(town) ? town : null;
+  } catch { return null; }
 }
 
 function remember(slug: string) {
-  try {
-    if (slug === DEFAULT_OORU) localStorage.removeItem(STORE); else localStorage.setItem(STORE, slug);
-  } catch { /* private mode: the choice lasts for this visit */ }
+  try { localStorage.setItem(CHOSEN, slug); localStorage.removeItem(OLD_STORE); } catch { /* private mode: the choice lasts for this visit */ }
+}
+
+/** The Android app opened for the first time: nobody has said which town they want, and the plain address is only the
+ *  default one. A website visitor came to a town's page, so they aren't asked. */
+export function askForTown(): boolean {
+  return FROM_APP_ICON && !chosenTown();
 }
 
 /** Which town this page is for. Other towns live under their own address (/adoni/buses); the default
@@ -104,23 +106,6 @@ const pageMadeAt: number = (() => {
     return typeof at === "number" ? Math.min(at, Date.now()) : 0;
   } catch { return 0; }
 })();
-if (current !== DEFAULT_OORU) remember(current);
-
-/** Opening the plain home page on a phone that chose another town goes to that town's home, like
- *  delivery apps remember your area. Deep links (/buses) are left alone: they are the default town's. */
-export function redirectToRememberedTown(): boolean {
-  const s = stored();
-  const url = new URL(window.location.href);
-  // Only Android launch shortcuts follow the saved city. Shared web links keep their own town.
-  const shortcut = url.searchParams.get("source") === "android-shortcut"
-    && ["/shops", "/doctors", "/buses", "/this-week"].includes(url.pathname);
-  if (current === DEFAULT_OORU && (url.pathname === "/" || shortcut) && s && s !== DEFAULT_OORU
-      && SLUG.test(s) && !RESERVED.has(s) && !url.searchParams.has("ooru")) {
-    window.location.replace(`/${s}${url.pathname}${url.search}${url.hash}`);
-    return true;
-  }
-  return false;
-}
 
 /** The town slug every API call is made for. */
 export function ooruSlug(): string {
@@ -152,7 +137,6 @@ export function withOoru(url: string): string {
  *  stays on screen. */
 export function chooseOoru(slug: string) {
   remember(slug);
-  try { localStorage.setItem(CHOSEN, "1"); } catch { /* private mode */ }
   window.location.assign(slug === DEFAULT_OORU ? "/" : `/${slug}/`);
 }
 
@@ -175,9 +159,9 @@ export function OoruProvider({ children }: { children: ReactNode }) {
     staleTime: 30 * 60_000,
     queryFn: () => request<Ooru[]>("/locations"),
   });
-  // A remembered town that no longer exists: go back to the default rather than show errors everywhere.
+  // A town that no longer exists: open the default one rather than show errors everywhere. What the reader chose stays.
   useEffect(() => {
-    if ((here.error as { status?: number } | null)?.status === 404 && slug !== DEFAULT_OORU) chooseOoru(DEFAULT_OORU);
+    if ((here.error as { status?: number } | null)?.status === 404 && slug !== DEFAULT_OORU) window.location.replace("/");
   }, [here.error, slug]);
   const choose = useCallback((s: string) => { if (s !== slug) chooseOoru(s); }, [slug]);
   const value = useMemo<Ctx>(() => ({

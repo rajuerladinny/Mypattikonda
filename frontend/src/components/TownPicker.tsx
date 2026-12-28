@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n";
 import { logoUrl } from "./Logo";
-import { districtLine, kmBetween, useOoru, type Ooru } from "../ooru";
-
-/** Beyond this distance a town isn't "near you" (Bengaluru's limits reach about 25 km from its centre). */
-const NEAR_KM = 40;
+import { districtLine, useOoru, type Ooru } from "../ooru";
+import { nearestTown } from "../townOpening";
 
 type Found = { state: "idle" | "finding" | "denied" | "far" } | { state: "near"; town: Ooru; km: number };
 
@@ -43,11 +41,8 @@ export function TownPicker() {
     if (!("geolocation" in navigator)) { setFound({ state: "denied" }); return; }
     setFound({ state: "finding" });
     navigator.geolocation.getCurrentPosition((pos) => {
-      const me = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
-      const best = towns.filter((t) => t.latitude != null && t.longitude != null)
-        .map((t) => ({ town: t, km: kmBetween(me, { latitude: t.latitude!, longitude: t.longitude! }) }))
-        .sort((a, b) => a.km - b.km)[0];
-      setFound(best && best.km <= NEAR_KM ? { state: "near", town: best.town, km: Math.round(best.km) } : { state: "far" });
+      const best = nearestTown(pos.coords, towns);
+      setFound(best ? { state: "near", town: best.town, km: Math.round(best.km) } : { state: "far" });
     }, () => setFound({ state: "denied" }), { enableHighAccuracy: false, timeout: 10_000, maximumAge: 600_000 });
   };
 

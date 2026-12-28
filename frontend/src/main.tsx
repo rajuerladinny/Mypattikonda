@@ -11,7 +11,8 @@ import "@fontsource-variable/bricolage-grotesque";
 import "./fonts/latin.css";
 import "./tailwind.css";
 import "./lowdata.css";
-import { OoruProvider, ooruBase, redirectToRememberedTown, withOoru } from "./ooru";
+import { OoruProvider, ooruBase, withOoru } from "./ooru";
+import { openRightTown } from "./townOpening";
 import { scheduleOfflineSave } from "./components/offlineReady";
 import { fillFromPage } from "./pageData";
 
@@ -24,21 +25,24 @@ const queryClient = new QueryClient({
 });
 
 fillFromPage(queryClient);
-const leaving = redirectToRememberedTown();
-if (!leaving) dropAppMark();
-if (!leaving) createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <OoruProvider>
-        <LangProvider>
-          <BrowserRouter basename={ooruBase()}>
-            <App />
-          </BrowserRouter>
-        </LangProvider>
-      </OoruProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+function draw() {
+  dropAppMark();
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <OoruProvider>
+          <LangProvider>
+            <BrowserRouter basename={ooruBase()}>
+              <App />
+            </BrowserRouter>
+          </LangProvider>
+        </OoruProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+const leaving = openRightTown(); // only the plain address has to wait, and only for a moment
+if (leaving) void leaving.then((gone) => { if (!gone) draw(); }); else draw();
 
 // Send JavaScript errors to the server (at most 5 per page load), so problems on visitors' phones get noticed.
 if (import.meta.env.PROD) {

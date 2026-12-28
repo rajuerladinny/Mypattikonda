@@ -41,6 +41,9 @@ test("Bengaluru area, local guide and official sources", async ({ page }) => {
 test("Android shortcuts use the selected city without rewriting ordinary shared links", async ({page}) => {
   await page.goto("/bengaluru/");
   await expect(page.locator("#blr-question")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("mana-town-chosen", "bengaluru")); // as "Change town" does
+  await askForEverything(page); // the test database keeps Bengaluru as a draft, and drafts are never opened this way
+  await page.route(/\/api\/locations(\?|$)/, r => r.fulfill({json: [{slug: "bengaluru", name_en: "Bengaluru", name_te: "ಬೆಂಗಳೂರು"}]}));
   await page.goto("/buses?source=android-shortcut");
   await expect(page).toHaveURL(/\/bengaluru\/buses$/);
   await expect(page.getByRole("link", {name: /Namma BMTC/})).toBeVisible();
