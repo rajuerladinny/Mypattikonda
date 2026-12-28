@@ -10,14 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import distances, locations
-from .models import HistoryEntry
-
-WIKI = "https://en.wikipedia.org/wiki/"
-
-
-def _fact(key: str, en: str, te: str, value: str, value_te: str | None, source: str) -> dict:
-    return {"key": key, "label_en": en, "label_te": te, "value": value, "value_te": value_te, "source": source}
-
+from .models import HistoryEntry, Photo, Slide
+from .town_texts import CENSUS, WIKI, fact as _fact
+from .town_texts import TOWNS as MORE_TOWNS
 
 # title/about: (title_en, title_te, description_en, description_te) of the home page and the About page
 TOWNS: dict[str, dict] = {
@@ -52,8 +47,7 @@ TOWNS: dict[str, dict] = {
                   "at Kasapuram is close to the town.",
                   "గుంతకల్లు (Guntakal) ఆంధ్రప్రదేశ్‌లోని అనంతపురం జిల్లాలో ఉన్న రైల్వే జంక్షన్ పట్టణం. గుంతకల్లు మండలానికి, రెవెన్యూ "
                   "డివిజన్‌కు, రైల్వే డివిజన్‌కు కేంద్రం. కసాపురం నెట్టికంటి ఆంజనేయ స్వామి ఆలయం పట్టణానికి దగ్గరలో ఉంది."),
-        "facts": [_fact("population", "Population (Census 2011)", "జనాభా (2011 జనగణన)", "126,479", None,
-                        f"Census of India 2011, municipality, provisional list of cities above 1 lakh, as given on Wikipedia ({WIKI}Guntakal)"),
+        "facts": [_fact("population", "Population (Census 2011)", "జనాభా (2011 జనగణన)", "126,270", None, CENSUS),
                   _fact("division", "Revenue division", "రెవెన్యూ డివిజన్", "Guntakal", "గుంతకల్లు",
                         "Ananthapuramu district website (ananthapuramu.ap.gov.in/subdivision-blocks)"),
                   _fact("station", "Railway station", "రైల్వే స్టేషన్", "Guntakal Junction (GTL)", "గుంతకల్లు జంక్షన్ (GTL)",
@@ -85,6 +79,7 @@ TOWNS: dict[str, dict] = {
         ],
     },
 }
+TOWNS |= MORE_TOWNS
 
 
 def here() -> dict | None:
@@ -93,11 +88,29 @@ def here() -> dict | None:
 
 def text(head: str) -> tuple[str, str, str, str] | None:
     """The town's own title and description of its home page ("") or its About page."""
-    return (here() or {}).get({"": "home", "about": "about"}.get(head, ""))
+    t = (here() or {}).get({"": "home", "about": "about"}.get(head, ""))
+    if t and locations.here().second_lang == "kn":  # the second fields are for ?lang=te; Kannada pages take kannada()
+        return t[0], t[0], t[2], t[2]
+    return t
+
+
+def kannada(head: str) -> tuple[str, str] | None:
+    """(title, description) of a Kannada town's home or About page."""
+    t = (here() or {}).get({"": "home", "about": "about"}.get(head, ""))
+    return (t[1], t[3]) if t and locations.here().second_lang == "kn" else None
 
 
 def extra(have: set[str], removed: list[str]) -> list[dict]:
     return [f for f in (here() or {}).get("facts", []) if f["key"] not in have and f["key"] not in removed]
+
+
+def cover(db: Session) -> dict | None:
+    """The town's picture on its About page: its first approved slide, also of a place whose own page is still a draft."""
+    from . import services as svc
+
+    sl = db.scalar(select(Slide).join(Slide.photo).where(Slide.status == "published", Photo.status == "published",
+                                                         Photo.permission_recorded.is_(True)).order_by(Slide.sort_order, Slide.id))
+    return {"title_en": sl.title_en, "title_te": sl.title_te, "photo": svc.photo_out(sl.photo).model_dump(mode="json")} if sl else None
 
 
 def roads(limit: int = 6) -> list[dict]:
@@ -121,28 +134,38 @@ MIN_LIST = 5  # fewer says that the map data is thin, not what the town has
 
 
 def lists(db: Session) -> list[dict]:
-    from .area_places import section_counts
+    from .area_places import SEO_AREA, section_counts
 
+    if locations.here().slug in SEO_AREA:  # Bengaluru's lists are of one neighbourhood, not of the city
+        return []
     n = section_counts(db)
     return [{"section": s, "label_en": en, "label_te": te, "count": n[s]} for s, (en, te) in LISTS.items() if n.get(s, 0) >= MIN_LIST]
 
 
 def body(facts: list[dict], found: list[dict], lang: str, *, full: bool) -> str:
     """The same introduction and facts as text for search engines; the About page (full) also says where each comes from."""
-    from .seo import _link, _pick
+    from .seo import _link
 
     if not (t := here()):
         return ""
     h = locations.here()
-    head = _pick(lang, f"{h.name_en} at a glance", f"{h.name_te} ఒక్క చూపులో")
-    rows = "".join(f"<li>{e(_pick(lang, f['label_en'], f['label_te']))}: <strong>{e(_pick(lang, f['value'], f.get('value_te') or f['value']))}</strong>"
-                   + (f" ({e(_pick(lang, 'source', 'ఆధారం'))}: {e(f['source'])})" if full else "") + "</li>" for f in facts)
-    ways = "".join(f"<li>{_link('/distance/' + r['slug'], _pick(lang, r['name_en'], r['name_te']), lang)}: "
-                   f"{_pick(lang, 'about {} km', 'సుమారు {} కి.మీ.').format(r['km'])}</li>" for r in roads())
-    have = "".join(f"<li>{_link('/' + x['section'], _pick(lang, x['label_en'], x['label_te']), lang)}: {x['count']}</li>" for x in found)
-    return (f"<p>{e(_pick(lang, *t['intro']))}</p><h2>{e(head)}</h2><ul>{rows}</ul>"
-            + (f"<h2>{e(_pick(lang, f'Road distances from {h.name_en}', f'{h.name_te} నుండి రోడ్డు దూరాలు'))}</h2><ul>{ways}</ul>" if ways else "")
-            + (f"<h2>{e(_pick(lang, f'What {h.name_en} has', f'{h.name_te}లో ఉన్నవి'))}</h2><ul>{have}</ul>" if have else ""))
+    kn = lang == "kn"
+
+    def say(en: str, te: str | None, kannada: str | None = None) -> str:
+        return e((kannada if kn else te if lang == "te" and h.second_lang == "te" else en) or en)
+
+    def own(en: str, local: str | None) -> str:  # text kept in the town's own language
+        return say(en, local, local)
+
+    name = own(h.name_en, h.name_te)
+    rows = "".join(f"<li>{own(f['label_en'], f['label_te'])}: <strong>{own(f['value'], f.get('value_te') or f['value'])}</strong>"
+                   + (f" ({say('source', 'ఆధారం', 'ಆಧಾರ')}: {e(f['source'])})" if full else "") + "</li>" for f in facts)
+    ways = "".join(f"<li>{_link('/distance/' + r['slug'], r['name_te'] if lang == 'te' else r['name_en'], lang)}: "
+                   f"{say('about {} km', 'సుమారు {} కి.మీ.', 'ಸುಮಾರು {} ಕಿ.ಮೀ.').format(r['km'])}</li>" for r in roads())
+    have = "".join(f"<li>{_link('/' + x['section'], x['label_te'] if lang == 'te' else x['label_en'], lang)}: {x['count']}</li>" for x in found)
+    return (f"<p>{own(*t['intro'])}</p><h2>{say(f'{name} at a glance', f'{name} ఒక్క చూపులో', f'ಒಂದು ನೋಟದಲ್ಲಿ {name}')}</h2><ul>{rows}</ul>"
+            + (f"<h2>{say(f'Road distances from {name}', f'{name} నుండి రోడ్డు దూరాలు', f'{name} ಇಂದ ರಸ್ತೆ ದೂರ')}</h2><ul>{ways}</ul>" if ways else "")
+            + (f"<h2>{say(f'What {name} has', f'{name}లో ఉన్నవి')}</h2><ul>{have}</ul>" if have else ""))
 
 
 def seed_history(db: Session) -> None:

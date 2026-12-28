@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { request } from "../api";
+import { request, type Photo } from "../api";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 
 type Fact = { key: string; label_en: string; label_te: string | null; value: string; value_te: string | null; source: string };
 export type Glance = { intro_en: string | null; intro_te: string | null; tagline_en: string | null; tagline_te: string | null; facts: Fact[];
+  cover: { title_en: string; title_te: string | null; photo: Photo } | null;
   lists: { section: string; label_en: string; label_te: string; count: number }[];
   roads: { slug: string; name_en: string; name_te: string; km: number }[] };
 
@@ -22,9 +23,9 @@ export function TownGlance({ data }: { data: Glance }) {
     <div data-testid="town-glance">
       <p className="mb-3 text-sm text-ink-2">{pick(data.intro_en!, data.intro_te)}</p>
       <h3 className="sr-only">{t("town.factsLabel")}</h3>
-      <dl className="m-0 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <dl className="m-0 grid grid-flow-dense grid-cols-2 gap-2 sm:grid-cols-3">
         {data.facts.filter((f) => f.key !== "state").map((f) => (
-          <div key={f.key} className="rounded-2xl bg-leaf-50 p-3">
+          <div key={f.key} className={`rounded-2xl bg-leaf-50 p-3 ${f.value.length > 30 ? "col-span-2" : ""}`}>
             <dt className="text-xs font-semibold text-ink-2">{pick(f.label_en, f.label_te)}</dt>
             <dd className="m-0 font-display text-base font-extrabold text-leaf-700 [overflow-wrap:anywhere]" translate="no">{pick(f.value, f.value_te)}</dd>
           </div>))}

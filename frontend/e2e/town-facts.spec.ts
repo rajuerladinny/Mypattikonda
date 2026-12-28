@@ -17,10 +17,12 @@ test("a town's own page answers its name: facts, sources and roads", async ({ pa
   await expect(page).toHaveURL(/\/distance\/guntakal-to-kasapuram$/);
 });
 
-test("the home page has the same facts, and a town without them keeps its plain line", async ({ page }) => {
+test("the home page has the same facts, in the town's own language too", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("town-glance")).toContainText("518380");
-  await page.goto("/gooty");
-  await expect(page.getByRole("heading", { name: "About Gooty" })).toBeVisible();
-  await expect(page.getByTestId("town-glance")).toHaveCount(0);
+  await page.goto("/vijayawada");
+  await expect(page.getByTestId("town-glance")).toContainText("1,034,358");
+  await page.goto("/bengaluru/about?lang=kn");
+  await expect(page.getByTestId("town-glance")).toContainText("ಕರ್ನಾಟಕದ ರಾಜಧಾನಿ");
+  await expect(page.getByTestId("town-glance").getByText(/[\u0C00-\u0C7F]/)).toHaveCount(0); // no Telugu on a Kannada page
 });

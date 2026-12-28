@@ -89,9 +89,11 @@ def at_a_glance(response: Response, db: Session = Depends(get_db)):
     """The introduction, facts and road distances on the home and About pages; intro is null for a town without them yet."""
     response.headers["Cache-Control"] = "public, max-age=300"
     if not (t := town_facts.here()):
-        return {"intro_en": None, "intro_te": None, "tagline_en": None, "tagline_te": None, "facts": [], "roads": [], "lists": []}
+        return {"intro_en": None, "intro_te": None, "tagline_en": None, "tagline_te": None, "facts": [], "roads": [], "lists": [],
+                "cover": town_facts.cover(db)}
     return {"intro_en": t["intro"][0], "intro_te": t["intro"][1], "tagline_en": t["tagline"][0], "tagline_te": t["tagline"][1],
-            "facts": facts(db), "roads": town_facts.roads(), "lists": town_facts.lists(db)}
+            "facts": facts(db), "roads": town_facts.roads(), "lists": town_facts.lists(db),
+            "cover": town_facts.cover(db)}
 
 
 class FactIn(BaseModel):

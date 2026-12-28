@@ -586,7 +586,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
         return f"ನಿಮಗೆ ಆಹ್ವಾನ: ನಮ್ಮ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
     if len(parts) > 1:
         return None
-    return KN_PAGES.get(parts[0] if parts else "")
+    head = parts[0] if parts else ""
+    return town_facts.kannada(head) or KN_PAGES.get(head)
 
 
 def _near_meta(slug: str) -> dict | None:
@@ -1236,10 +1237,11 @@ def build(path: str, db: Session, lang: str) -> Page:
         sections = ("story",) if head == "stories" else ("name", "timeline")
         entries = db.scalars(select(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section.in_(sections))
                              .order_by(HistoryEntry.section, HistoryEntry.sort_order, HistoryEntry.id)).all()
+        local = "te" if lang == locations.here().second_lang else "en"  # Kannada towns keep Kannada in the _te fields
         page.body = "".join(
-            f"<section><h2>{e(_pick(lang, h.title_en, h.title_te))}</h2>"
+            f"<section><h2>{e(_pick(local, h.title_en, h.title_te))}</h2>"
             + (f"<p><em>{e(h.period_label)}</em></p>" if h.period_label else "")
-            + _paras(_pick(lang, h.body_en, h.body_te)) + "</section>" for h in entries)
+            + _paras(_pick(local, h.body_en, h.body_te)) + "</section>" for h in entries)
         if head == "about":
             page.body = _glance(db, lang, full=True) + page.body
     elif head == "events":
@@ -1850,7 +1852,7 @@ def _home(page: Page, db: Session, lang: str) -> None:
                  f"in English and {'Kannada' if h.second_lang == 'kn' else 'Telugu'}.") if lang != "te" else (
                  f"{h.name_te}: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
     if glance := _glance(db, lang):
-        bits.append(glance + f"<p>{_link('/about', page_text('about')[1 if lang == 'te' else 0], lang)}</p>")
+        bits.append(glance + f"<p>{_link('/about', _section_name("about", lang), lang)}</p>")
     else:
         bits.append(f"<p>{e(intro)}</p>")
     visit = _places(db, group="visit", limit=20)

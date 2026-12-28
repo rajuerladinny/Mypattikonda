@@ -1,13 +1,13 @@
 # Mana Ooru progress
 
-## M36 part 1 · A town's own name (Pattikonda and Guntakal) · 28 December 2026 · in progress
+## M36 part 1 · A town's own name (all nine published towns) · 28 December 2026 · in review
 
 - People who search only "Pattikonda" saw us around 10th place, mostly through the history page. The other towns' About pages were almost empty and their home pages shared one sentence.
-- `app/town_facts.py` holds each town's introduction, facts with their sources, titles and short timeline. PIN and STD codes still come from the directory's facts; an editor can take any fact away in Admin.
-- The About page is redesigned (`TownStory.tsx`): the town's picture, facts, today's weather and price, how many places our list has, places worth seeing, road distances, then the history. A list with fewer than 5 places and a price older than 3 days are left out.
-- The home page's "About" card shows the same facts (`TownGlance.tsx`). Titles of the two towns now begin with the town's name.
-- Guntakal's population is the 2011 Census figure for the municipality (126,479); Wikipedia's box shows another figure for it.
-- Next: the other seven towns. A town without a text yet keeps its titles and gets the new header only.
+- `app/town_facts.py` (Pattikonda, Guntakal) and `app/town_texts.py` (Adoni, Gooty, Kurnool, Anantapur, Vijayawada, Visakhapatnam, Bengaluru) hold each town's introduction, facts with their sources, titles, descriptions and short timeline. PIN and STD codes still come from the directory's facts; an editor can take any fact away in Admin.
+- The About page is redesigned (`TownStory.tsx`): the town's picture (its logo where there is no photo), facts, today's weather and price, how many places our list has, places worth seeing, road distances, then the history. A list with fewer than 5 places and a price older than 3 days are left out. Bengaluru shows no counts: its lists cover one neighbourhood.
+- The home page's "About" card shows the same facts (`TownGlance.tsx`). Titles now begin with the town's name. Bengaluru has the page in Kannada too.
+- Populations are the 2011 Census city figures; two Wikipedia lists agree on them for the larger places, while some town articles show other figures. Left out because sources disagree: Gooty's revenue division, and the first year of Adoni's and Visakhapatnam's municipalities.
+- Telugu and Kannada wording still needs a native reader. Anantapur (Clock Tower) and Visakhapatnam (lighthouse) got free-licence photos the owner chose; Adoni shows its fort. A picture may belong to a place whose own page is still a draft.
 - Tests: `test_town_facts.py`, `town-facts.spec.ts`.
 
 ## Well-known areas get their own page · 28 December 2026
