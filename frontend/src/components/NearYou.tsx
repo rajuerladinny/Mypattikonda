@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { useLocalities } from "./cityNearby";
-import { HERE_ID, hasChosenStart, hasPosition, metresBetween, saveHere, useMyApartment, type Locality, type Origin } from "./myApartment";
+import { HERE_ID, hasChosenStart, hasPosition, metresBetween, saveHere, useFreshHere, useMyApartment, type Locality, type Origin } from "./myApartment";
 
 /* Bengaluru's home page, under the city's name: where this phone is, or the area chosen on it, and a link to what is around.
    Before anything is chosen it offers to look; the phone asks for permission only after a tap. */
@@ -37,17 +37,7 @@ export function NearYou() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
-  // Someone who shared their location moves around: look again on each visit, but only where it is already allowed.
-  useEffect(() => {
-    if (home.id !== HERE_ID || !navigator.geolocation || !navigator.permissions?.query) return;
-    let gone = false;
-    navigator.permissions.query({ name: "geolocation" as PermissionName }).then((s) => {
-      if (gone || s.state !== "granted") return;
-      navigator.geolocation.getCurrentPosition((p) => { if (!gone) saveHere(p.coords.latitude, p.coords.longitude); }, () => { /* keep the last one */ },
-        { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 });
-    }).catch(() => { /* older browser */ });
-    return () => { gone = true; };
-  }, [home.id]);
+  useFreshHere(home);
 
   const locate = () => {
     if (!navigator.geolocation) { setProblem(t("This phone can't share its location.", "ಈ ಫೋನ್ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಲಾಗದು.")); return; }

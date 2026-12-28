@@ -271,3 +271,35 @@ def test_show_only_one_area_hides_the_others_and_brings_them_back(client, editor
     assert "whitefield" in back
     assert public() == before - {"jayanagar"}
     assert client.get("/api/admin/towns/hidden-areas", headers={**editor, **BLR}).json()["slugs"] == []
+
+
+def test_every_town_with_a_list_sends_the_app_its_centre_and_well_known_areas(client):
+    from app import area_places
+
+    for city in area_places._city_meta():
+        h = {"X-Location": city["town"]}
+        here = client.get("/api/location", headers=h).json()
+        assert here["centre"] == {"lat": city["anchor"]["lat"], "lon": city["anchor"]["lon"]}
+        r = client.get("/api/localities", headers=h).json()
+        names = {x["name"].lower() for x in r["localities"]}
+        chosen = area_places.NEAR_PREFER.get(city["town"]) or area_places._POPULAR_MORE.get(city["town"]) or ()
+        assert r["popular"][:len(chosen)] == list(chosen)
+        assert sum(n.lower() in names for n in r["popular"]) >= min(4, len(chosen)), city["town"]
+
+
+def test_a_new_town_needs_nothing_in_the_app(client, db, monkeypatch):
+    """Its row and its list of places are enough: centre, areas and well-known areas follow from them."""
+    from app import area_places
+
+    db.add(Location(slug="newtown", name_en="Newtown", name_te="న్యూటౌన్", district="Kurnool", state="Andhra Pradesh",
+                    latitude=15.5, longitude=77.9, mandi_market="Newtown", status="published", sort_order=99))
+    db.commit()
+    locations.refresh(db)
+    area = {"name": "Fort Road", "name_local": "ఫోర్ట్ రోడ్", "lat": 15.51, "lon": 77.91}
+    city = {"town": "newtown", "area": "newtown", "lang": "te", "anchor": {"name": "Newtown", "lat": 15.5012, "lon": 77.9034}, "localities": [area]}
+    monkeypatch.setattr(area_places, "_city_meta", lambda: (city,))
+    monkeypatch.setattr(area_places, "near_pages", lambda _db: [area | {"slug": "fort-road", "map_name": "Fort Road"}])
+    h = {"X-Location": "newtown"}
+    here = client.get("/api/location", headers=h).json()
+    assert here["city_list"] and here["centre"] == {"lat": 15.5012, "lon": 77.9034} and here["metro"] is False
+    assert client.get("/api/localities", headers=h).json()["popular"] == ["Fort Road"]

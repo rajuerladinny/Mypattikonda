@@ -47,6 +47,9 @@ _cache: dict[str, Here] = {}
 _loaded_at = 0.0
 
 
+# Towns with a metro: their rail stops are called "Metro and rail".
+METRO = frozenset({"bengaluru", "hyderabad"})
+
 # The towns the app starts with. Pattikonda is live; Adoni (pilot) and Bengaluru are drafts until
 # editors have filled them in. Coordinates are town centres (Wikipedia / OpenStreetMap), used only for the weather
 # forecast and "km from town" distances. Both are in Kurnool district.
