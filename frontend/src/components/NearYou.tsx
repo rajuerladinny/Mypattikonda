@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { useLocalities } from "./cityNearby";
+import { nearBox, nearWord } from "./nearWord";
 import { HERE_ID, hasChosenStart, hasPosition, inCity, isAway, metresBetween, saveHere, useFreshHere, useMyApartment, type Locality, type Origin } from "./myApartment";
 
 /* Under the town's name on its home page: where this phone is, or the area chosen on it. A tap goes to what is around:
@@ -31,9 +32,10 @@ export function useStartName(home: Origin): string {
 }
 
 const toAround = () => document.getElementById("around-you")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-const box = "mb-3 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-turmeric-200 px-4 py-2 text-left font-bold text-leaf-900 no-underline";
+const box = nearBox;
 
-export function NearYou() {
+/** `tapped`: the button was already tapped while this code was on its way (NearDoor). */
+export function NearYou({ tapped = false }: { tapped?: boolean }) {
   const { lang } = useLang();
   const town = useOoru().town;
   const t = (en: string, kn: string, te: string) => (lang === "kn" ? kn : lang === "te" ? te : en);
@@ -55,6 +57,8 @@ export function NearYou() {
     { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
   };
 
+  useEffect(() => { if (tapped) locate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, for that one tap
+
   const choose = t("Choose your area", "ನಿಮ್ಮ ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ", "మీ ప్రాంతం ఎంచుకోండి");
   if (hasChosenStart() && (pilot || (isAway(home) && hasPosition(home) && inCity(home)))) {
     const label = <><span aria-hidden="true">📍</span><span>{t(`Near ${name}`, `${name} ಹತ್ತಿರ`, `${name} దగ్గర`)}</span><span aria-hidden="true">{pilot ? "→" : "↓"}</span></>;
@@ -63,7 +67,7 @@ export function NearYou() {
   }
   return <div data-testid="near-you">
     <button type="button" className={`${box} cursor-pointer border-0 text-base`} style={{ fontFamily: "inherit" }} onClick={locate} disabled={busy}>
-      <span aria-hidden="true">📍</span>{busy ? t("Finding you…", "ಹುಡುಕಲಾಗುತ್ತಿದೆ…", "మీ లొకేషన్ చూస్తున్నాం…") : t("Find places near you", "ನಿಮ್ಮ ಹತ್ತಿರದ ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ", "మీ దగ్గరి చోట్లు చూడండి")}</button>
+      <span aria-hidden="true">📍</span>{nearWord(busy ? "finding" : "find", lang)}</button>
     {problem && <p className="mb-3 mt-0" role="status">{problem} {pilot ? <Link className="font-bold text-turmeric-200" to="/near">{choose}</Link>
       : <a className="font-bold text-turmeric-200" href="#around-you" onClick={(e) => { e.preventDefault(); toAround(); }}>{choose}</a>}</p>}
   </div>;

@@ -4,6 +4,7 @@
 
 - Under the town's name, every town with a place list now shows where the phone is or the area chosen on it ("Near Ayyappa Society Colony"), as Bengaluru did. Before, it was about one and a half screens down the page.
 - A tap goes to "Around you" on the same page; Bengaluru's still opens its Nearby page. Without a location the button offers to look, and points to the list of areas when it can't.
+- The location code comes only with the tap, or on a phone that already chose a place or allows location (`NearDoor.tsx`), so a town's first visit stays under its 200 KB limit.
 - The new Telugu lines need a native reader. No migration. Tests: `my-location.spec.ts` (two new).
 
 ## Location without a second tap in every town · 28 December 2026 · in review
