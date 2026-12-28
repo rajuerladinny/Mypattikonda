@@ -16,7 +16,7 @@ const KIND: Record<string, [string, string, string]> = {
   "banks-atms": ["Bank or ATM", "ಬ್ಯಾಂಕ್ ಅಥವಾ ಎಟಿಎಂ", "బ్యాంకు లేదా ఏటీఎం"], kirana: ["Groceries", "ದಿನಸಿ", "కిరాణా"],
 };
 const RIDE: Record<Travel["kind"], [string, string, string, string]> = {
-  railway: ["🚆", "Railway station", "ರೈಲು ನಿಲ್ದಾಣ", "రైల్వే స్టేషన్"], bus: ["🚌", "Main bus station", "ಮುಖ್ಯ ಬಸ್ ನಿಲ್ದಾಣ", "ప్రధాన బస్ స్టేషన్"],
+  railway: ["🚆", "Main railway station", "ಮುಖ್ಯ ರೈಲು ನಿಲ್ದಾಣ", "ప్రధాన రైల్వే స్టేషన్"], bus: ["🚌", "Main bus station", "ಮುಖ್ಯ ಬಸ್ ನಿಲ್ದಾಣ", "ప్రధాన బస్ స్టేషన్"],
   metro: ["🚇", "Metro", "ಮೆಟ್ರೋ", "మెట్రో"],
 };
 
