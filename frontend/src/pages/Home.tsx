@@ -155,6 +155,8 @@ const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ defa
 const NearYou = lazy(() => withArea(() => import("../components/NearYou"))().then(m => ({ default: m.NearYou })));
 const CityHome = lazy(() => withArea(() => import("../components/CityHome"))().then(m => ({ default: m.CityHome })));
 
+const AROUND = "around-you"; // where the "Near ..." button in the banner goes (NearYou)
+
 /** Holds back a block below the first screen until the reader is about to reach it, so the first visit stays light. */
 function OnApproach({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -218,8 +220,10 @@ export function Home() {
         </Link>
       </div>
       {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
-      {town.city_list && town.kind === "city" && town.slug !== "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-64" aria-busy="true" />}><CityHome /></Suspense>}
-      {town.city_list && town.kind !== "city" && <OnApproach><Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><CityHome /></Suspense></OnApproach>}
+      <div id={AROUND} className="scroll-mt-20">
+        {town.city_list && town.kind === "city" && town.slug !== "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-64" aria-busy="true" />}><CityHome /></Suspense>}
+        {town.city_list && town.kind !== "city" && <OnApproach><Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><CityHome /></Suspense></OnApproach>}
+      </div>
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
       <TopNews className="wrap mt-4" />
@@ -525,7 +529,7 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
           {lang === "en" ? town.name_en : town.name_te}{" "}
           <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
         </h1>
-        {town.slug === "bengaluru" && <Suspense fallback={<div className="mb-3 min-h-11" aria-hidden="true" />}><NearYou /></Suspense>}
+        {town.city_list && <Suspense fallback={<div className="mb-3 min-h-11" aria-hidden="true" />}><NearYou /></Suspense>}
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
         <p className="mb-6 hidden max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85 sm:block">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
         <div className="max-w-2xl" data-tour="search"><SearchBox variant="hero" /></div>
