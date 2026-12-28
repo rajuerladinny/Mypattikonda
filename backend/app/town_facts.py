@@ -116,7 +116,7 @@ def cover(db: Session) -> dict | None:
 def roads(limit: int = 6) -> list[dict]:
     """The nearest towns and temples with a distance page, nearest first."""
     town = locations.here().slug
-    found = sorted((p for p in distances.pairs() if town in (p["a"], p["b"])), key=lambda p: p["km"])[:limit]
+    found = sorted((p for p in distances.pairs() if town in (p["a"], p["b"]) and not distances.is_station(p)), key=lambda p: p["km"])[:limit]
     out = []
     for p in found:
         other = distances.place(p["b"] if p["a"] == town else p["a"])

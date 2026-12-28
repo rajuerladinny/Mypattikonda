@@ -23,7 +23,7 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/buses", icon: "🚌", en: "Buses", te: "బస్సులు", kn: "ಬಸ್‌ಗಳು", words: "bus timings apsrtc ksrtc rtc బస్సు సమయాలు ಬಸ್ ಸಮಯ" },
   { to: "/trains", icon: "🚆", en: "Trains", te: "రైళ్లు", kn: "ರೈಲುಗಳು", words: "train railway station రైలు స్టేషన్ ರೈಲು ನಿಲ್ದಾಣ" },
   { to: "/journey", icon: "🧭", en: "Plan a journey", te: "ప్రయాణం ప్లాన్", kn: "ಪ್ರಯಾಣ ಯೋಜನೆ", words: "journey route how to reach travel planner change bus train ప్రయాణం ఎలా వెళ్ళాలి ಪ್ರಯಾಣ ಹೇಗೆ ಹೋಗುವುದು" },
-  { to: "/distance", icon: "🛣️", en: "Road distances", te: "రోడ్డు దూరాలు", kn: "ರಸ್ತೆ ದೂರಗಳು", words: "distance km kilometre how far road route దూరం ఎంత దూరం కిలోమీటర్లు ದೂರ ಎಷ್ಟು ದೂರ ಕಿಲೋಮೀಟರ್" },
+  { to: "/distance", icon: "🛣️", en: "Road distances", te: "రోడ్డు దూరాలు", kn: "ರಸ್ತೆ ದೂರಗಳು", words: "distance km kilometre how far road route railway station to bus stand దూరం ఎంత దూరం కిలోమీటర్లు ದೂರ ಎಷ್ಟು ದೂರ ಕಿಲೋಮೀಟರ್" },
   { to: "/ugadi", icon: "🌿", en: "Ugadi", te: "ఉగాది", kn: "ಯುಗಾದಿ", words: "festival yugadi new year telugu kannada pachadi bevu bella panchangam greeting wishes పండుగ కొత్త సంవత్సరం పచ్చడి పంచాంగం శుభాకాంక్షలు ಹಬ್ಬ ಹೊಸ ವರ್ಷ ಬೇವು ಬೆಲ್ಲ ಪಂಚಾಂಗ ಶುಭಾಶಯ" },
   { to: "/shivaratri", icon: "🔱", en: "Maha Shivaratri", te: "మహా శివరాత్రి", kn: "ಮಹಾ ಶಿವರಾತ್ರಿ", words: "festival shiva sivaratri shivratri jagaram greeting wishes temples పండుగ శివుడు జాగరణ శివాలయం శుభాకాంక్షలు ಹಬ್ಬ ಶಿವ ಜಾಗರಣೆ ದೇವಾಲಯ" },
   { to: "/sankranti", icon: "🌸", en: "Sankranti", te: "సంక్రాంతి", kn: "ಸಂಕ್ರಾಂತಿ", words: "festival bhogi kanuma pongal muggulu muggu rangoli greeting wishes పండుగ భోగి కనుమ ముగ్గులు శుభాకాంక్షలు ಹಬ್ಬ ರಂಗೋಲಿ ಎಳ್ಳು ಬೆಲ್ಲ" },

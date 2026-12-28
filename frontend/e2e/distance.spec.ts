@@ -37,3 +37,30 @@ test("fits small phones in Telugu and Kannada", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
+
+test("a railway station page: by road and on foot, reached from the buses page", async ({ page }) => {
+  await page.goto("/adoni/buses?lang=en");
+  await page.getByTestId("station-to-bus-stand").getByRole("link", { name: /Adoni railway station – Bus stand/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Adoni railway station to bus stand");
+  await expect(page.locator(".dist-ways")).toContainText("2.1 km");
+  await expect(page.locator(".dist-ways")).toContainText("1.8 km about 25 minutes");
+  await expect(page).toHaveTitle(/Adoni railway station to bus stand distance: 2\.1 km/);
+  await expect(page.getByRole("link", { name: "Open the route in maps" })).toHaveAttribute("href", /origin=15\.61761%2C77\.27469.*travelmode=driving/);
+  await expect(page.getByRole("link", { name: "Trains at Adoni" })).toHaveCount(0); // no train times there yet
+  await page.goto("/adoni/distance/adoni-bus-stand-to-railway-station?lang=te"); // the other way round
+  await expect(page).toHaveURL(/adoni-railway-station-to-bus-stand/);
+});
+
+test("where the planners differ on the road, the page gives the walk and a range; small phones fit", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const lang of ["en", "te"]) {
+    await page.goto(`/vijayawada/distance/vijayawada-railway-station-to-bus-stand?lang=${lang}`);
+    await expect(page.locator(".dist-ways div").first()).toContainText("1.3");
+    await expect(page.locator(".dist-ways div").last()).toContainText("2–3");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+  await page.goto("/gooty/distance/gooty-junction-railway-station-to-bus-stand?lang=en");
+  await expect(page.locator(".dist")).toContainText("two railway stations");
+  await page.getByRole("link", { name: /Gooty Fort railway station/ }).click();
+  await expect(page.locator(".dist-ways")).toContainText("4.3 km");
+});

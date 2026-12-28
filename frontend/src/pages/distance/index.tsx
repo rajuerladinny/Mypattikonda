@@ -10,8 +10,9 @@ import { useOoru } from "../../ooru";
 import { formatDate, useTitle } from "../../util";
 import { NotFound } from "../NotFound";
 import { useSay } from "../PhotoContest";
-import { MEASURED, PAIRS, byName, drive, ends, nameOf, ofTown, points, route, sharing, slug, visits, type Pair } from "./data";
+import { MEASURED, PAIRS, byName, drive, ends, isStation, nameOf, ofTown, points, route, sharing, slug, visits, type Pair } from "./data";
 import { DistanceList } from "./List";
+import { StationPage } from "./Station";
 
 /* How far is it by road? One page per pair people search for, and each town's list. */
 export default function Distance() {
@@ -19,7 +20,8 @@ export default function Distance() {
   const pair = name ? byName(name) : undefined;
   if (!name) return <All />;
   if (!pair) return <NotFound />;
-  return slug(pair) === name ? <One key={name} pair={pair} /> : <Navigate to={`/distance/${slug(pair)}`} replace />;
+  if (slug(pair) !== name) return <Navigate to={`/distance/${slug(pair)}`} replace />;
+  return isStation(pair) ? <StationPage key={name} pair={pair} source={<Source />} /> : <One key={name} pair={pair} />;
 }
 
 function All() {
