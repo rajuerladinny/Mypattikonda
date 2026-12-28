@@ -78,6 +78,8 @@ def local_text(d: Deadline) -> tuple[str | None, str | None]:
     gets the Kannada (or English when there is none), never the Telugu."""
     if d.state is None and locations.here().second_lang == "kn":
         return d.title_kn, d.body_kn
+    if d.state is None and locations.here().second_lang == "hi":
+        return None, None
     return d.title_te, d.body_te
 
 

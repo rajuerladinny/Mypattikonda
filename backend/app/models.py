@@ -59,7 +59,7 @@ class TimestampMixin:
 
 LOCATION_STATUSES = ("draft", "published")
 LOCATION_KINDS = ("town", "city")
-SECOND_LANGUAGES = ("te", "kn")  # Telugu, Kannada
+SECOND_LANGUAGES = ("te", "kn", "hi")  # Telugu, Kannada; Hindi for names only (its pages are in English)
 
 
 class Location(TimestampMixin, Base):

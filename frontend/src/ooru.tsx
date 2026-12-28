@@ -21,7 +21,7 @@ export interface Ooru {
   city_list?: boolean; // it has a list of all its places (data/places/city)
   centre?: { lat: number; lon: number } | null; // the centre of that list
   metro?: boolean; // it has a metro
-  second_lang?: "te" | "kn";
+  second_lang?: "te" | "kn" | "hi"; // hi: Hindi names only, the pages are in English
   status?: "draft" | "published";
   is_default?: boolean;
   latitude?: number;

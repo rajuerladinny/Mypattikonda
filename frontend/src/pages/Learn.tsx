@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, api } from "../api";
 import { AdSlot } from "../components/AdSlot";
+import { useOoru } from "../ooru";
 import { useLang } from "../i18n";
 import { formatDate, useTitle } from "../util";
 import { LoadFailed, unlessMissing } from "../components/LoadFailed";
@@ -43,6 +44,7 @@ export function Learn() {
 export function LearnArticle() {
   const { slug } = useParams();
   const { t, lang, setLang, locale } = useLang();
+  const { town } = useOoru();
   const readRef = useRef<HTMLElement>(null);
   const q = useQuery({ queryKey: ["article", slug], queryFn: () => api.article(slug!), retry: unlessMissing });
   const a = q.data;
@@ -51,7 +53,7 @@ export function LearnArticle() {
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
   if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!a) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
-  const hasOther = lang === "te" ? true : !!a.body_te;
+  const hasOther = town.second_lang !== "hi" && (lang === "te" || !!a.body_te);
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/learn">{t("learn.title")}</Link></nav>

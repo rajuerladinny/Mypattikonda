@@ -176,7 +176,7 @@ def build(db: Session, week_start: date) -> dict[str, str]:
     w = gather(db, week_start)
     week_end = week_start + timedelta(days=6)
     out = {}
-    for lang, i in (("en", 0), ("te", 2 if h.second_lang == "kn" else 1)):
+    for lang, i in (("en", 0), ("te", {"te": 1, "kn": 2}.get(h.second_lang, 0))):
         town = h.name_en if i == 0 else (h.name_te or h.name_en)
         lines = [L["title"][i].format(town=town) + f" ({_day(week_start, i)} – {_day(week_end, i)})"]
         if w.closing:

@@ -74,7 +74,7 @@ class LocationIn(BaseModel):
     mandi_market: str = Field(min_length=2, max_length=80)
     mandi_district: str | None = Field(default=None, max_length=80)  # Agmarknet district, for automatic prices
     kind: str = Field(default="town", pattern="^(town|city)$")
-    second_lang: str = Field(default="te", pattern="^(te|kn)$")
+    second_lang: str = Field(default="te", pattern="^(te|kn|hi)$")
     sort_order: int = Field(default=0, ge=0, le=1000)
 
 

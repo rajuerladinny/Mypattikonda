@@ -33,9 +33,10 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOWNS = ("pattikonda", "adoni", "guntakal", "gooty", "kurnool", "anantapur", "vijayawada", "visakhapatnam", "hyderabad")
+TOWNS = ("pattikonda", "adoni", "guntakal", "gooty", "kurnool", "anantapur", "vijayawada", "visakhapatnam", "hyderabad",
+         "gurugram")
 SAME_M = 500
-CITIES = ("hyderabad",)  # crowded() is for a list this big: in a small town the middle of the area is near enough
+CITIES = ("hyderabad", "gurugram")  # crowded() is for a list this big: in a small town the middle of the area is near enough
 
 # Overture lists the areas these firms serve as if each were a shop.
 AT_HOME = re.compile(r"^urban company\b|^asian paints beautiful homes painting service$|\bcuemath$", re.I)
@@ -55,7 +56,7 @@ DOCTORS_MANY = 3  # this many doctors within about ten metres: a hospital's staf
 # Police stations and post offices in CITIES: the words that only say what it is or name the city, and how far apart two
 # entries of one of them can be on the map.
 CIVIC = ("police", "post-offices")
-CIVIC_WORDS = re.compile(r"\b(police|station|ps|post|office|branch|sub|india|hyderabad|city|telangana|state|new|the|cyb)\b|[^a-z]", re.I)
+CIVIC_WORDS = re.compile(r"\b(police|station|ps|post|office|branch|sub|india|hyderabad|gurugram|gurgaon|city|telangana|haryana|state|new|the|cyb)\b|[^a-z]", re.I)
 CIVIC_M = 2500
 
 DARGAH = re.compile(r"darg[ah]*h?\b|dharga|astana-e", re.I)

@@ -1,0 +1,40 @@
+/* The city of lights (CityLights.tsx): always dark, whatever the phone's setting. */
+.lights { --up: #0a3329; --soft: #a9cdbd; --sun: #ffd977; --edge: #1d5243; color: #f2fbf6; }
+.lights h2 { color: inherit; font-size: 1.5rem; margin: 0 0 10px; }
+.lights :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.lights-stage { position: relative; height: min(56svh, 600px); min-height: 340px; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; background: #04201a; }
+.lights-stage[data-held] { touch-action: none; }
+.lights-stage:active { cursor: grabbing; }
+.lights-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lights-lead { position: absolute; inset: 0 0 auto; margin: 0; padding: 12px var(--gutter) 30px; color: var(--soft); pointer-events: none; background: linear-gradient(#04201af2 35%, #04201a00); }
+.lights-where { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: 84%; min-height: 46px; border: 0; border-radius: 16px; padding: 9px 18px; background: var(--sun); color: #0b2f25; font: inherit; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.lights-zoom { position: absolute; right: 14px; bottom: 76px; display: grid; gap: 8px; }
+.lights-zoom button, .lights-row button, .lights-open { min-height: 46px; border-radius: 14px; background: var(--up); border: 1px solid var(--edge); color: inherit; font: inherit; cursor: pointer; }
+.lights-zoom button { width: 46px; font-size: 22px; line-height: 1; }
+.lights-open { padding: 0 18px; font-weight: 700; color: #f2fbf6; }
+.lights-panel { display: grid; gap: 24px; padding-top: 22px; padding-bottom: 34px; }
+.lights-panel > *, .lights-two > * { min-width: 0; }
+.lights label { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: var(--soft); }
+.lights input { width: 110px; height: 50px; border-radius: 14px; border: 2px solid var(--sun); background: none; padding: 0 14px; font: inherit; font-size: 1.375rem; font-weight: 700; color: #f2fbf6; }
+.lights input::placeholder { color: #7da596; opacity: 1; }
+.lights-row { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+.lights-row::-webkit-scrollbar { display: none; }
+.lights-row button { flex: none; padding: 0 16px; font-weight: 500; }
+.lights-row button[aria-pressed="true"] { background: var(--sun); border-color: var(--sun); color: #0b2f25; font-weight: 700; }
+.lights-dial button { min-width: 58px; font-weight: 700; font-size: 1.25rem; }
+.lights-missing { color: var(--sun); min-height: 1.5em; margin: 0; }
+.lights-bars { display: grid; gap: 4px; }
+.lights-bars button { display: grid; grid-template-columns: 9.4em minmax(0, 1fr) 3em; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lights-bars i { display: block; height: 14px; border-radius: 7px; background: #3fae86; transition: width 0.25s; }
+.lights-bars [aria-pressed="true"] { color: var(--sun); font-weight: 700; }
+.lights-bars [aria-pressed="true"] i { background: var(--sun); }
+.lights-bars b { text-align: right; font-variant-numeric: tabular-nums; }
+.lights ol { list-style: none; margin: 0; padding: 0; }
+.lights li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; border-top: 1px solid var(--edge); }
+.lights li a { color: inherit; font-weight: 500; overflow-wrap: anywhere; padding: 12px 0; text-decoration-color: var(--edge); text-underline-offset: 4px; }
+.lights li span { flex: none; color: var(--sun); font-variant-numeric: tabular-nums; }
+.lights-note, .lights-credit { color: var(--soft); margin: 0; }
+.lights-credit { font-size: 0.875rem; }
+.lights-two { display: grid; gap: 28px; }
+@media (min-width: 800px) { .lights-two { grid-template-columns: 1fr 1fr; gap: 36px; } }
+@media (prefers-reduced-motion: reduce) { .lights-bars i { transition: none; } }

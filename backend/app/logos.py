@@ -35,6 +35,7 @@ MOTIFS: dict[str, tuple[str, str]] = {
     "barrage": ("River barrage", "A long barrage of arches across a river, a temple hill behind."),
     "lighthouse": ("Lighthouse", "A port city by the sea."),
     "charminar": ("Charminar", "Four minarets and a great arch: Hyderabad's old-city landmark."),
+    "skyline": ("City towers", "A city of tall office towers."),
     "letter": ("First letter", "The town's initial, when no picture fits yet."),
 }
 
@@ -50,6 +51,7 @@ BUILT_IN: dict[str, tuple[str, str]] = {
     "hyderabad": ("charminar", "#6B4C9A"),
     "vijayawada": ("barrage", "#1F6F78"),  # Prakasam Barrage on the Krishna, Indrakeeladri hill behind
     "visakhapatnam": ("lighthouse", "#0E5E9C"),  # by the Bay of Bengal
+    "gurugram": ("skyline", "#1D4E6B"),  # the office towers of Cyber City and Golf Course Road
 }
 PALETTE = ("#145A3E", "#2F6690", "#8C2F39", "#6B4C9A", "#9A5B1E", "#1F6F78", "#A13D63", "#4F6D1F")
 
@@ -115,6 +117,11 @@ def shapes(motif: str, letter: str = "") -> list[tuple]:
         s += [("rect", 28.5, 34, 7, 18, WHITE), ("rect", 15, 50, 34, 3.5, WHITE),
               ("circle", 32, 19, 10, WHITE), ("circle", 22, 28, 9, WHITE), ("circle", 42, 28, 9, WHITE),
               ("circle", 32, 30, 10, WHITE)]
+    elif motif == "skyline":  # five towers, the middle one tallest, their windows cut out
+        for x, y, w in ((10.5, 33, 8), (20, 22, 8), (29.5, 11, 8), (39, 19, 8), (48.5, 30, 6)):
+            s.append(("rect", x, y, w, 52 - y, WHITE))
+            s += [("rect", x + 1.8 + 2.7 * i, wy, 1.6, 2.6, "bg") for i in range(2) for wy in range(int(y) + 4, 47, 6) if w > 6 or i == 0]
+        s += [("poly", [(29.5, 11.2), (37.5, 11.2), (37.5, 6)], WHITE), ("rect", 9, 52, 46, 2.6, WHITE)]
     elif motif == "tower":
         s += [("rect", 20, 25, 24, 30, WHITE), ("rect", 17.5, 21, 29, 5, WHITE),
               ("rect", 17.5, 14, 6, 8, WHITE), ("rect", 29, 14, 6, 8, WHITE), ("rect", 40.5, 14, 6, 8, WHITE),

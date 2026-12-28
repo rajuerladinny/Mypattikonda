@@ -211,7 +211,7 @@ export function TodayCardPage() {
       <p className="lead">{pick("Today in {town} in one picture: prices, weather, power cuts, events and buses. Forward it to your family and groups.",
         "ఒకే చిత్రంలో నేటి {townTe}: ధరలు, వాతావరణం, కరెంట్ కోతలు, కార్యక్రమాలు, బస్సులు. మీ కుటుంబం, గ్రూపులకు పంపండి.")}</p>
       <div className="seg" role="group" aria-label={pick("Card language", "కార్డు భాష")} style={{ marginBottom: 12 }}>
-        {town.second_lang !== "kn" && <button type="button" aria-pressed={cardLang === "te"} onClick={() => setCardLang("te")}>తెలుగు</button>}
+        {town.second_lang !== "kn" && town.second_lang !== "hi" && <button type="button" aria-pressed={cardLang === "te"} onClick={() => setCardLang("te")}>తెలుగు</button>}
         <button type="button" aria-pressed={cardLang === "en"} onClick={() => setCardLang("en")}>English</button>
       </div>
       {!img && <div className="skeleton" style={{ aspectRatio: "4 / 5", maxWidth: 480 }} aria-hidden="true" />}

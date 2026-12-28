@@ -42,7 +42,9 @@ def test_the_six_lists_are_tidied():
             data = json.load(fh)
         assert town_tidy.tidy(data["places"], town if town == "vijayawada" else "") == (data["places"], []), town
         kinds = {p["type"] for p in data["places"] if p["category"] in ("places-of-worship", "transport-stops")}
-        assert {"temple", "stand"} <= kinds <= {"temple", "church", "mosque", "dargah", "stand", "bus", "rail"}
+        # Bus stands come from OpenStreetMap: Gurugram's first download is the next monthly refresh.
+        first = town == "gurugram" and not data.get("osm_date")
+        assert ({"temple"} if first else {"temple", "stand"}) <= kinds <= {"temple", "church", "mosque", "dargah", "stand", "bus", "rail"}
 
 
 def test_home_visit_brands_nameless_pins_and_merged_banks_are_left_out():

@@ -57,7 +57,7 @@ export function ThisWeek() {
           <div className="btn-row" style={{ marginTop: 16 }}>
             <a className="btn btn-whatsapp" href={waLink(text)} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("week")}>{T(["Send on WhatsApp", "వాట్సాప్‌లో పంపండి", "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ"])}</a>
             <button type="button" className="btn btn-quiet" onClick={copy}>{copied ? T(["Copied ✓", "కాపీ అయింది ✓", "ನಕಲಿಸಲಾಗಿದೆ ✓"]) : T(["Copy text", "టెక్స్ట్ కాపీ", "ಪಠ್ಯ ನಕಲಿಸಿ"])}</button>
-            {d.text_te && <button type="button" className="btn btn-quiet" onClick={() => setOther(!other)}>{showLocal ? "English" : (town.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు")}</button>}
+            {d.text_te && town.second_lang !== "hi" && <button type="button" className="btn btn-quiet" onClick={() => setOther(!other)}>{showLocal ? "English" : (town.second_lang === "kn" ? "ಕನ್ನಡ" : "తెలుగు")}</button>}
           </div>
           {d.by_site && <p className="small muted" style={{ margin: "12px 0 0" }}>{T(["Put together by the site from what is on it. The weather can change.",
             "సైట్‌లో ఉన్న సమాచారం నుండి సైటే తయారు చేసింది. వాతావరణం మారవచ్చు.",

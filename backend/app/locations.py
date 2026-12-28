@@ -48,7 +48,10 @@ _loaded_at = 0.0
 
 
 # Towns with a metro: their rail stops are called "Metro and rail".
-METRO = frozenset({"bengaluru", "hyderabad"})
+METRO = frozenset({"bengaluru", "hyderabad", "gurugram"})
+
+# The languages a town's pages can be read in. A Hindi town has Hindi names, but the site itself has no Hindi text yet.
+PAGES_IN = {"te": "Telugu and English", "kn": "Kannada and English"}
 
 # The towns the app starts with. Pattikonda is live; Adoni (pilot) and Bengaluru are drafts until
 # editors have filled them in. Coordinates are town centres (Wikipedia / OpenStreetMap), used only for the weather
@@ -95,6 +98,11 @@ STARTER_LOCATIONS = (
     {"slug": "anantapur", "name_en": "Anantapur", "name_te": "అనంతపురం", "district": "Anantapur", "district_te": "అనంతపురం",
      "state": "Andhra Pradesh", "latitude": 14.68, "longitude": 77.60, "mandi_market": "Anantapur",
      "mandi_district": "Anantapur", "kind": "city", "status": "draft", "sort_order": 6},
+    # Beside Delhi: English pages with Hindi names. Centre: Wikipedia's coordinates. No price import until
+    # the market's name in the price data is checked. Draft until the owner opens it.
+    {"slug": "gurugram", "name_en": "Gurugram", "name_te": "गुरुग्राम", "district": "Gurugram", "district_te": "गुरुग्राम",
+     "state": "Haryana", "latitude": 28.4595, "longitude": 77.0266, "mandi_market": "Gurgaon",
+     "kind": "city", "second_lang": "hi", "status": "draft", "sort_order": 10},
 )
 
 
@@ -104,6 +112,11 @@ STARTER_FIXES = (
     # Agmarknet lists "Vijayawada APMC" under district NTR (split from Krishna in 2022), checked on data.gov.in.
     ("vijayawada", "mandi_district", "Krishna", "NTR"),
 )
+
+
+def pages_in(town: Here | None = None) -> str:
+    """"Telugu and English", or just "English"."""
+    return PAGES_IN.get((town or here()).second_lang, "English")
 
 
 def ensure_starter_locations(db: Session) -> None:

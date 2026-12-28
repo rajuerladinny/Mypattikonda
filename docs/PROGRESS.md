@@ -1,13 +1,23 @@
 # Mana Ooru progress
 
-## "Near ..." button in every town's banner · 28 December 2026 · in review
+## Gurugram, steps 1 and 2 · Draft city, and a home page of lights · 28 December 2026 · in review
+
+- A draft that only the owner and editors open: 13,067 places cut at the district border (Delhi is next door), 243 areas, its own logo, and pages for 98 sectors and areas.
+- Hindi is a third town language, for names only: such a town's pages, alerts and weekly summary are in English, with no language button, Telugu typing or Tirumala links. Migration 0121 (going back makes a Hindi town a draft again).
+- The home page opens with the city of lights (`CityLights.tsx`, `/api/city-lights`, 33 KB): every place is a light on a map that moves under a ring of 500 m, 1 km or 2 km, counted by kind at once. A sector number, a tap or the phone's location moves it, and the lists below start from the same place.
+- One finger still scrolls the page up and down until the map is tapped. Arrow keys, reduced motion and low data mode are covered. The first visit is held under 240 KB of code.
+- Fixed: the weekly summary and morning card failed for a town whose market isn't in the price data.
+- Left for steps 3 to 5: the metro page, places to visit, local numbers, news, a photo and an introduction. Prices stay off until the market's name is checked. Bus stands and more temples come with OpenStreetMap at the 22 January refresh. Hindi names need a native reader.
+- Tests: `test_gurugram_town.py`, `test_gurugram_list.py`, `gurugram.spec.ts`, `page-weight.spec.ts`.
+
+## "Near ..." button in every town's banner · 28 December 2026 · merging, #420
 
 - Under the town's name, every town with a place list now shows where the phone is or the area chosen on it ("Near Ayyappa Society Colony"), as Bengaluru did. Before, it was about one and a half screens down the page.
 - A tap goes to "Around you" on the same page; Bengaluru's still opens its Nearby page. Without a location the button offers to look, and points to the list of areas when it can't.
 - The location code comes only with the tap, or on a phone that already chose a place or allows location (`NearDoor.tsx`), so a town's first visit stays under its 200 KB limit.
 - The new Telugu lines need a native reader. No migration. Tests: `my-location.spec.ts` (two new).
 
-## Location without a second tap in every town · 28 December 2026 · in review
+## Location without a second tap in every town · 28 December 2026 · live, #419
 
 - A phone that already allows location for the site is used as the starting point in every town it is in, with no tap. Before, each town asked for its own tap (`useFreshHere` in `myApartment.ts`).
 - The phone's question is still shown only after a tap. An area or apartment someone chose always stays, going back to the usual starting point stays, and area pages keep measuring from their own area.
@@ -15,7 +25,7 @@
 - Fixed: a phone near Kodigehalli that tapped "Use my location" in another town got no answer. It now hears how far away it is.
 - Only the position rounded to about 100 m is sent, as before. No migration. Tests: `my-location.spec.ts` (four new).
 
-## M37 part 3 · Names, kinds and towns put right in the city lists · 28 December 2026 · merging, #418
+## M37 part 3 · Names, kinds and towns put right in the city lists · 28 December 2026 · live, #418
 
 - 140 entries hidden after the owner saw them: 20 names that say nothing ("Gym"), 29 branches of another town, 86 banks that closed or merged, 5 that are not what their list says. Bengaluru now leaves out empty names and closed banks at every refresh, as the other towns do (`town_tidy.basics`).
 - 11 entries moved to the right list, such as bank branches listed as restaurants. Pattikonda's Andhra Bank near the bus stand is shown as Union Bank of India, as the owner confirmed (`right-names.json`, used at every refresh for as long as the map has the old name).

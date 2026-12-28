@@ -73,7 +73,7 @@ const TOWN_TABS: readonly string[] = ["Notices", "Events", "Local news", "Board"
 export function Admin() {
   const { lang } = useLang();  // the header's language switch also switches the editor
   const { town } = useOoru();
-  setAdminLang(lang === "te" || lang === "kn" ? lang : "en", town.second_lang); // editor screens: English, Telugu or (Bengaluru) Kannada
+  setAdminLang(lang === "te" || lang === "kn" ? lang : "en", town.second_lang === "kn" ? "kn" : "te"); // editor screens: English, Telugu or (Bengaluru) Kannada
   useTitle(ta("Editor"));
   const [token, setToken] = useState(editorToken.get());
   // ?tab=Numbers opens that tab (the launch checklist links straight to where each item is filled in).

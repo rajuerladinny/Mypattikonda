@@ -65,7 +65,7 @@ export function News() {
           <Link to={langLink()} aria-current={!lang}>{t("news.all")}</Link>
           <Link to={langLink("en")} aria-current={lang === "en"} lang="en">English</Link>
           {/* Headlines come in English and Telugu; Kannada towns' feeds are English for now. */}
-          {town.second_lang !== "kn" && <Link to={langLink("te")} aria-current={lang === "te"} lang="te">తెలుగు</Link>}
+          {town.second_lang !== "kn" && town.second_lang !== "hi" && <Link to={langLink("te")} aria-current={lang === "te"} lang="te">తెలుగు</Link>}
         </div>
         {q.data?.updated_at && <p className="small muted" style={{ margin: 0 }}>{t("news.updated", { t: timeAgo(q.data.updated_at, locale) })}</p>}
       </div>

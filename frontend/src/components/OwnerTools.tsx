@@ -9,7 +9,7 @@ import { useWords } from "./stockText";
 /* The shop owner's private page: taking enquiries, and messages to share. */
 
 type Draft = { kind: "intro" | "offer" | "prices"; title: string | null; text: Record<string, string> };
-export type OwnerToolsData = { published: boolean; path: string; second_lang: "te" | "kn"; alerts: boolean;
+export type OwnerToolsData = { published: boolean; path: string; second_lang: "te" | "kn" | "hi"; alerts: boolean;
   enquiries: { can: boolean; always: boolean; on: boolean; asked?: boolean }; drafts: Draft[] };
 
 export const useOwnerTools = (ownerKey: string) => useQuery({ queryKey: ["owner-tools", ownerKey], enabled: !!ownerKey, retry: false,

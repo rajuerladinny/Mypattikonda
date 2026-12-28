@@ -125,6 +125,8 @@ def phone_lang(sub: PushSubscription) -> str:
     if sub.lang not in ("te", "kn"):
         return "en"
     town = locations.by_id(sub.location_id)
+    if town is not None and town.second_lang not in ("te", "kn"):
+        return "en"  # no messages in Hindi yet
     return town.second_lang if town is not None else sub.lang
 
 

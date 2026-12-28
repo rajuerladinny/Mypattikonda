@@ -113,8 +113,8 @@ def seed_emergency(db: Session) -> None:
             for en, te, number, note_en, note_te, scope, emergency, order in STANDARD:
                 if number in KANNADA and number not in have:
                     db.add(EssentialNumber(
-                        label_en=en, label_te=KANNADA[number] if kannada else te, number=number, note_en=note_en,
-                        note_te=KANNADA_NOTES.get(number) if kannada else note_te,
+                        label_en=en, label_te=KANNADA[number] if kannada else te if town.second_lang == "te" else None, number=number, note_en=note_en,
+                        note_te=KANNADA_NOTES.get(number) if kannada else note_te if town.second_lang == "te" else None,
                         scope=scope, is_emergency=emergency, sort_order=order, status="published"))
             db.flush()
 

@@ -323,6 +323,18 @@ def known_areas(town: str | None) -> dict:
     return json.loads(path.read_text(encoding="utf-8")).get(town, {}) if town and path.exists() else {}
 
 
+@lru_cache
+def border(town: str) -> list[list[float]] | None:
+    """The edge of a town's list, [lat, lon] around it, where a district border cuts it (data/places/city/borders.json)."""
+    path = CITY / "borders.json"
+    ring = json.loads(path.read_text(encoding="utf-8")).get(town, {}).get("ring") if path.exists() else None
+    out: list[list[float]] = []
+    for lat, lon in ring or []:  # a corner every 300 m or so is enough to draw it
+        if not out or _metres(lat, lon, *out[-1]) > 300:
+            out.append([round(lat, 4), round(lon, 4)])
+    return out or None
+
+
 def saved_pages(town: str | None) -> dict:
     """data/places/city/near-pages.json for one town: every area page that has been live (search engines have it), so
     new map data can never take it away. {"pages": {slug: [area's map name, local name, lat, lon, "category category"]},
@@ -665,6 +677,8 @@ NEAR_PREFER: dict[str, tuple[str, ...]] = {
                       "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"),
     "anantapur": ("Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony",
                   "Old Town"),
+    "gurugram": ("Cyber City", "DLF Phase 1", "DLF Phase 4", "Sector 14", "Sadar Bazar", "Sushant Lok Phase 1", "Sector 56",
+                 "South City 1", "Palam Vihar", "Sector 31", "Sector 48", "Manesar"),
 }
 # "Popular areas" in the smaller towns: chosen by hand, but they don't decide which areas get a page.
 _POPULAR_MORE: dict[str, tuple[str, ...]] = {
@@ -686,6 +700,7 @@ def popular_areas(db: Session, town: str) -> list[str]:
 
 
 _NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
+_NUMBERED = {"gurugram"}  # people there say "Sector 14" and "DLF Phase 2": the numbered places are its areas
 _near_cache: dict[str, tuple[float, list[dict]]] = {}
 _near_building = Lock()
 
@@ -805,8 +820,8 @@ def _build_near_pages(db: Session, town: str) -> list[dict]:
             add(loc, s, sum(counts.values()), counts, tuple(cats.split()))
         for loc in city["localities"]:
             s = slugify(loc["name"])
-            if (s in saved.get("pages", {}) or not loc.get("name_local") or loc["name"] in by_extra or slugs[s] > 1 or s == town
-                    or re.search(_NOT_AN_AREA, loc["name"], re.I)):
+            if (s in saved.get("pages", {}) or not (loc.get("name_local") or city.get("lang") == "hi") or loc["name"] in by_extra or slugs[s] > 1 or s == town
+                    or (town not in _NUMBERED and re.search(_NOT_AN_AREA, loc["name"], re.I))):
                 continue
             counts = around(loc)
             total = sum(counts.values())

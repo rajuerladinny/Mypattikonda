@@ -109,7 +109,7 @@ def test_admins_can_add_a_city(client, editor):
         "slug": "mysuru", "name_en": "Mysuru", "name_te": "ಮೈಸೂರು", "district": "Mysuru", "state": "Karnataka",
         "latitude": 12.30, "longitude": 76.64, "mandi_market": "Mysore", "mandi_district": "Mysore", "kind": "city", "second_lang": "kn"})
     assert r.status_code == 201 and (r.json()["kind"], r.json()["second_lang"]) == ("city", "kn")
-    bad = client.post("/api/admin/locations", headers=editor, json={**r.json(), "slug": "x2", "second_lang": "hi"})
+    bad = client.post("/api/admin/locations", headers=editor, json={**r.json(), "slug": "x2", "second_lang": "ta"})
     assert bad.status_code == 422
 
 

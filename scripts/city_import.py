@@ -80,6 +80,24 @@ def merge(rows: list[dict]) -> list[dict]:
     return kept
 
 
+def inside(town: str, rows: list[dict]) -> list[dict]:
+    """Only what is inside the town's border, for a town that has one in data/places/city/borders.json: sector numbers
+    are the same in Gurugram and in Dwarka, Delhi, so the next city's places can't be told apart by name."""
+    path = ROOT / "data" / "places" / "city" / "borders.json"
+    ring = json.loads(path.read_text(encoding="utf-8")).get(town, {}).get("ring") if path.exists() else None
+    if not ring:
+        return rows
+
+    def within(lat: float, lon: float) -> bool:
+        odd = False
+        for (a, b), (c, d) in zip(ring, ring[1:]):
+            if (a > lat) != (c > lat) and lon < (d - b) * (lat - a) / (c - a) + b:
+                odd = not odd
+        return odd
+
+    return [r for r in rows if within(r["lat"], r["lon"])]
+
+
 def keep(r: dict) -> bool:
     if "osm" in r["src"]:
         return True
@@ -182,6 +200,24 @@ def real_areas(locs: list[dict]) -> list[dict]:
     return out
 
 
+def known_areas(town: str, locs: list[dict]) -> list[dict]:
+    """Only sectors and the hand-checked areas, each under one name, for a town in data/places/city/area-names.json."""
+    path = ROOT / "data" / "places" / "city" / "area-names.json"
+    names = json.loads(path.read_text(encoding="utf-8")).get(town) if path.exists() else None
+    if not names:
+        return locs
+    other, out = names.get("not here", {}), []
+    for r in locs:
+        name, here = r["name"], (r["lat"], r["lon"])
+        if re.fullmatch(r"Sector \d+[A-Z]?", name):
+            own = [t["name"] for t in names.get("own sectors", ())
+                   if int(re.search(r"\d+", name)[0]) <= t["up to"] and ai.metres(t["at"], here) < t["metres"]]
+            out.append({**r, "name": f"{own[0]} {name}"} if own else r)
+        elif name in names and not (name in other and ai.metres(other[name], here) < 1000):
+            out.append({**r, "name": names[name]})
+    return out
+
+
 def nearest_locality(lat: float, lon: float, locs: list[dict], grid: dict) -> str:
     gi, gj = int(lat / 0.03), int(lon / 0.03)
     best, best_m = "", LOCALITY_MAX_M
@@ -234,15 +270,16 @@ def main() -> None:
         elements = elements.get("elements", [])
     locs = localities(elements, a.localities, a.lang)
     if a.town in town_tidy.TOWNS:
-        locs = real_areas(locs)
-    osm = ai.from_osm(elements, anchor, radius_m)
-    ov = ai.from_overture(a.overture, anchor, radius_m)
+        locs = known_areas(a.town, real_areas(locs))
+    locs = inside(a.town, locs)
+    osm = inside(a.town, ai.from_osm(elements, anchor, radius_m))
+    ov = inside(a.town, ai.from_overture(a.overture, anchor, radius_m))
     print(f"OpenStreetMap: {len(osm)} places, {len(locs)} localities; Overture: {len(ov)} places in our categories")
     merged = merge(osm + ov)
     good = [r for r in merged if keep(r)]
     print(f"merged: {len(merged)}; kept {len(good)} ({sum(len(r['src']) > 1 for r in good)} in both sources)")
     if a.town in town_tidy.TOWNS:
-        good += town_civic.rows(elements, a.overture, anchor, radius_m, a.town)
+        good += inside(a.town, town_civic.rows(elements, a.overture, anchor, radius_m, a.town))
     places = placed(good, locs, a.name, a.town in town_tidy.CITIES)
     places.sort(key=lambda p: (p["band"], p["category"], p["name"]))
     listed = {r["name"].casefold(): r["name"] for r in picker(locs, anchor, radius_m)}
