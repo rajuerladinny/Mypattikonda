@@ -152,8 +152,9 @@ def city_localities(db: Session = Depends(get_db)) -> dict:
 def near_areas(db: Session = Depends(get_db)) -> dict:
     """Every area page, A to Z (the "All areas" page)."""
     groups = area_places.near_index(db)
+    have = {a["name"].casefold() for _, areas in groups for a in areas}
     return {"groups": [{"letter": k, "areas": v} for k, v in groups],
-            "popular": area_places.popular_areas(db, locations.here().slug) if groups else []}
+            "popular": [n for n in area_places.popular_areas(db, locations.here().slug) if n.casefold() in have] if groups else []}
 
 
 @router.get("/near-top")
