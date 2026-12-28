@@ -380,7 +380,7 @@ def test_area_pages_for_hyderabad_in_telugu(client, site, db, monkeypatch):
         assert re.search(r"<title>(.*?)</title>", page).group(1).startswith("Pharmacies and medical stores near Madhapur, Hyderabad")
         assert "Hitec Medicals 0" in page and "Telugu and English" in client.get("/hyderabad/near/madhapur").text
         description = re.search(r'<meta name="description" content="(.*?)"', page).group(1)
-        assert "nearest first: Hitec Medicals 0, " in description and len(description) <= 160  # search results cut longer ones
+        assert "nearest first: Hitec Medicals 0 (" in description and len(description) <= 160  # search results cut longer ones
         item = [d for d in _jsonld(page) if d["@type"] == "ItemList"][0]["itemListElement"][0]["item"]
         assert item["address"]["addressRegion"] == "Telangana"
         te = client.get("/hyderabad/near/madhapur/pharmacies?lang=te").text

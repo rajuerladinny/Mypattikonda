@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import distances, exam_timetables, locations, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi
+from . import area_answers, distances, exam_timetables, locations, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1607,7 +1607,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         return category_label(c, local or "en")
 
     def dist(m: int) -> str:
-        return "≈ " + (f"{m // 50 * 50 or 50} m" if m < 1000 else f"{m / 1000:.1f} km")
+        return "≈ " + area_answers.dist(m)
 
     def li(p: dict) -> str:
         return f"<li>{e(p['name'])}" + (f" — {e(p['area'])}" if p["area"] else "") + f" · {dist(p['dist'])}</li>"
@@ -1624,17 +1624,11 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             page.title = f"Shops, schools and hospitals near {name}, {city}"
             page.description = (f"Within {km} km of {name}, {city}: {top} and more. Nearest first, with distance "
                                 f"and map. Free, in {langs}.")
-            if len(detail["answers"]) > 1:  # names and distances say more than counts
-                page.description = f"Close to {name}:"
-                for p in detail["answers"]:
-                    longer = page.description + f" {p['name']} ({dist(p['dist'])[2:]}),"
-                    if len(longer) > 125:
-                        break
-                    page.description = longer
-                page.description = page.description.rstrip(",") + ". More with distance and map."
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
-        sections = []
+        page.description = area_answers.sentence(name, detail["answers"], local or "en") or page.description  # names say more than counts
+        sections = [area_answers.block(name, detail["answers"], area_answers.travel(area["lat"], area["lon"]), local or "en",
+                                       lambda c, words: _link(base + "/" + c, words, lang))]
         for c in cats:
             places = detail["first"][c]
             more = t["see_all"].format(n=exact.get(c, 0)) if local else f"See all {exact.get(c, 0)}"
@@ -1647,7 +1641,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             page.title = f"{label(cat)} near {name}, {city}"
             page.description = f"{label(cat)} near {name}, nearest first"
             for n, p in enumerate(places[:3]):  # as many names as search results have room for
-                longer = page.description + (": " if n == 0 else ", ") + f"{p['name']} ({dist(p['dist'])[2:]})"
+                longer = page.description + (": " if n == 0 else ", ") + f"{p['name']} ({area_answers.dist(p['dist'])})"
                 if len(longer) > 145:
                     break
                 page.description = longer

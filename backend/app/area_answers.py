@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from functools import cache
+from html import escape as e
 from pathlib import Path
 
 from . import distances, locations
@@ -38,6 +39,19 @@ RULES: dict[str, tuple[re.Pattern, re.Pattern]] = {
                re.compile(r"distribut|wholesale|agenc|fish|meat|chicken|furniture|electr|medical|sweets|bakery|cement|mobile", _I)),
 }
 ORDER = tuple(RULES)
+# What each line is called, in English, Kannada and Telugu; the same words as frontend AreaAnswers.tsx.
+KIND = {
+    "hospitals": ("Hospital", "ಆಸ್ಪತ್ರೆ", "ఆసుపత్రి"), "pharmacies": ("Medical shop", "ಔಷಧ ಅಂಗಡಿ", "మందుల షాపు"),
+    "schools": ("School", "ಶಾಲೆ", "బడి"), "banks-atms": ("Bank or ATM", "ಬ್ಯಾಂಕ್ ಅಥವಾ ಎಟಿಎಂ", "బ్యాంకు లేదా ఏటీఎం"),
+    "kirana": ("Groceries", "ದಿನಸಿ", "కిరాణా"), "railway": ("Railway station", "ರೈಲು ನಿಲ್ದಾಣ", "రైల్వే స్టేషన్"),
+    "bus": ("Main bus station", "ಮುಖ್ಯ ಬಸ್ ನಿಲ್ದಾಣ", "ప్రధాన బస్ స్టేషన్"), "metro": ("Metro", "ಮೆಟ್ರೋ", "మెట్రో"),
+}
+HEAD = ("Close to {area}", "{area} ಹತ್ತಿರದಲ್ಲೇ", "{area} దగ్గరలోనే")
+NOTE = ("Straight-line distance from the middle of {area}; the road is longer. Check before you go.",
+        "{area} ಮಧ್ಯದಿಂದ ನೇರ ದೂರ; ರಸ್ತೆ ದೂರ ಹೆಚ್ಚು. ಹೋಗುವ ಮುನ್ನ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+        "{area} మధ్య నుంచి నేరు దూరం; రోడ్డు దూరం ఎక్కువ. వెళ్లే ముందు కనుక్కోండి.")
+MORE = (" More with distance and map.", " ಇನ್ನಷ್ಟು ಸ್ಥಳಗಳು, ದೂರ ಮತ್ತು ನಕ್ಷೆಯೊಂದಿಗೆ.", " ఇంకా చాలా, దూరం, మ్యాప్‌తో.")
+UNITS = (("m", "km"), ("ಮೀ", "ಕಿಮೀ"), ("మీ.", "కి.మీ."))
 TOWN_STATION = {"gooty": "gooty-junction-railway-station", "adoni": "adoni-railway-station", "guntakal": "guntakal-railway-station",
                 "anantapur": "anantapur-railway-station", "kurnool": "kurnool-railway-station",
                 "vijayawada": "vijayawada-railway-station", "visakhapatnam": "visakhapatnam-railway-station"}
@@ -79,3 +93,34 @@ def travel(lat: float, lon: float) -> list[dict]:
     if b := _bus(town):
         out.append({"kind": "bus", "name": b["name_en"], "name_local": b["name_te"], "dist": int(_metres(lat, lon, b["latitude"], b["longitude"]))})
     return out
+
+
+def _n(lang: str) -> int:
+    return {"kn": 1, "te": 2}.get(lang, 0)
+
+
+def dist(m: int, lang: str = "en") -> str:
+    """"350 m", "1.2 km": the same rounding as the page itself."""
+    metre, km = UNITS[_n(lang)]
+    return f"{m // 50 * 50 or 50} {metre}" if m < 1000 else f"{m / 1000:.1f} {km}"
+
+
+def sentence(area: str, answers: list[dict], lang: str, room: int = 125) -> str | None:
+    """The page's description: as many of the names as search results have room for. None with fewer than two."""
+    text, n = HEAD[_n(lang)].format(area=area) + ":", 0
+    for p in answers:
+        longer = text + (", " if n else " ") + f"{p['name']} ({dist(p['dist'], lang)})"
+        if len(longer) > room:
+            break
+        text, n = longer, n + 1
+    return text + "." + MORE[_n(lang)] if n > 1 else None
+
+
+def block(area: str, answers: list[dict], rides: list[dict], lang: str, link) -> str:
+    """The same card as text, for search engines. ``link(category, words)`` makes the link to a category's page."""
+    if not answers and not rides:
+        return ""
+    n = _n(lang)
+    rows = [f"<li>{link(p['category'], KIND[p['category']][n])}: {e(p['name'])} · ≈ {dist(p['dist'], lang)}</li>" for p in answers]
+    rows += [f"<li>{e(KIND[r['kind']][n])}: {e((r['name_local'] if n else None) or r['name'])} · ≈ {dist(r['dist'], lang)}</li>" for r in rides]
+    return f"<section><h2>{e(HEAD[n].format(area=area))}</h2><ul>{''.join(rows)}</ul><p>{e(NOTE[n].format(area=area))}</p></section>"
