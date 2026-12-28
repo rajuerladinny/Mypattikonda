@@ -21,6 +21,7 @@
 - 11 entries moved to the right list, such as bank branches listed as restaurants. Pattikonda's Andhra Bank near the bus stand is shown as Union Bank of India, as the owner confirmed (`right-names.json`, used at every refresh for as long as the map has the old name).
 - An entry that an owner, editor or resident has added something to stays on the site. Kodigehalli's own lists are unchanged.
 - No page lost: 11,149 area pages before and after on the test copy. No migration; the lists load at the next start.
+- Later the owner also had the two closed banks taken out of Kodigehalli's own list (Allahabad Bank ATM, Andhra Bank Whitefield: both merged into other banks in 2020). It now has 3,199 places.
 - The owner says Krishna Hospital (Adoni) is in Adoni, so it stays; Preethi Nursing Home (Guntakal) is not confirmed and stays too. Tests: `test_same_place.py`, `test_town_tidy.py`.
 
 ## M37 part 3 · Each place once in the city lists · 28 December 2026 · merged, #417

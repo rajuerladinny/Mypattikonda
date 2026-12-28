@@ -349,7 +349,7 @@ def rescue(merged: list[dict], area_file: Path, area_name: str, today: str) -> l
 
 # --fill: names that aren't the category's shop whatever the map data files them under (web addresses, a chocolate or
 # optician's shop filed as a restaurant or clinic, a cycle shop as a grocery, a car company's technical centre…).
-FILL_SKIP = re.compile(r"\.(com|in|live|net|org)\b|cafeteria|lenskart|optic|chocolate|cycle mart|snooker|\bshoe|"
+FILL_SKIP = re.compile(r"\b(allahabad|andhra) bank\b|\.(com|in|live|net|org)\b|cafeteria|lenskart|optic|chocolate|cycle mart|snooker|\bshoe|"
                        r"samsung|technical cent|computer hardware|jewel|catering services|\d{6,}|"
                        # OYO and homestay listings: often pinned in the wrong city (a Coorg OYO sat in Kodigehalli)
                        r"\boyo\b|home ?stay", re.I)
