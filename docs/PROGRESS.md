@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## M37 · Three small fixes after the area pages · 28 December 2026 · in review
+## M37 part 1 · Weather, timings and emergency pages say what matters now · 28 December 2026 · in review
+
+- Weather: the page a search engine reads now holds the forecast itself (high, low and rain for each day) and one sentence, "No rain expected in Pattikonda for the next 6 days. Days 29–31°C, nights 19–21°C." (`weather.week_line`), which is also the description, with its date. New card with a bar from low to high.
+- In the evening the forecast holds only the hours left, so "today's high" was the evening's (26°C on a 31°C day). From 3 pm the page says "Tonight, down to 23°" and the server's table starts tomorrow. The Today picture and the WhatsApp answer still use the old figure.
+- Timings: today's Rahu kalam in large, whether it is on now, and a bar from sunrise to sunset. The date and times are in the description.
+- Emergency: 112 in large, then 108, 100 and 101. The town's own police stations and hospitals are listed, also in the server's text; a town without any shows no heading. Hospitals stay out of the Android app.
+- Titles and addresses are unchanged. The new Telugu and Kannada sentences need a native reader.
+- Tests: `test_weather.py`, `test_page_facts.py`, `day-pages.spec.ts`, `emergency.spec.ts`.
+
+## M37 · Three small fixes after the area pages · 28 December 2026 · live, #412
 
 - Telugu and Kannada list pages ("పోరంకి దగ్గరి ఆసుపత్రులు") name places with distances in their description, as the English ones do.
 - Trending puts the town's own headlines above the "Big story".
