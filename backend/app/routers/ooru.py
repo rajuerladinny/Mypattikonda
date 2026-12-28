@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import area_places, city_check, locations, logos, mandi
+from .. import area_places, city_check, locations, logos, mandi, town_checklist
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import Here, get_db
@@ -158,7 +158,9 @@ def _readiness(db: Session, row: Location) -> list[dict]:
             {"key": "metro", "ok": checked, "label_en": "Metro network reviewed and enabled",
              "label_te": "ಮೆಟ್ರೋ ಜಾಲದ ಪರಿಶೀಲನೆ", "have": int(checked), "tab": "Metro"},
         ])
-    return checks
+    with locations.using(town):
+        more = town_checklist.lines(db, row)
+    return [{**c, "group": town_checklist.GROUPS[c["key"]], "must": c["key"] in town_checklist.MUST} for c in checks] + more
 
 
 def health(db: Session, town: Here) -> dict:

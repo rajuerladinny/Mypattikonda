@@ -9,10 +9,10 @@ import { auth, ErrorLine, useAct } from "./Admin";
 import { ta } from "./adminLang";
 import { CampaignsOverview } from "./Campaigns";
 import { CityCheck } from "./CityCheck";
+import { TownChecklist, TownsAtAGlance, mustLeft, type Check } from "./TownChecklist";
 import { logoUrl } from "../../components/Logo";
 
 interface Health { visitors: number; returning_pct: number | null; alert_phones: number; drafts: number; stale: number; shares?: number; channel_taps?: number; income_month?: number; missed_searches: { query: string; searches: number }[] }
-interface Check { key: string; ok: boolean; label_en: string; have: number; tab: string }
 interface Town {
   slug: string; name_en: string; name_te: string; district: string; district_te: string | null; state: string;
   latitude: number; longitude: number; mandi_market: string; mandi_district: string | null; kind: "town" | "city";
@@ -94,11 +94,11 @@ export function OoruAdmin() {
       {editing === "" ? <TownForm initial={EMPTY} isNew onDone={() => setEditing(null)} />
         : <button className="btn" onClick={() => setEditing("")}>+ {ta("Add a town")}</button>}
       <ErrorLine error={act.error} />
+      {q.data && <TownsAtAGlance towns={q.data} />}
       <ul className="m-0 mt-6 grid list-none gap-4 p-0">
         {q.data?.map((t) => {
-          const ready = t.readiness.filter((c) => c.ok).length;
           return (
-            <li key={t.slug} className="rounded-3xl border border-clay bg-white p-5 shadow-card">
+            <li key={t.slug} id={`town-${t.slug}`} className="scroll-mt-24 rounded-3xl border border-clay bg-white p-5 shadow-card">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <img src={logoUrl(t.slug, t.logo.v)} width={48} height={48} alt="" />
@@ -122,17 +122,12 @@ export function OoruAdmin() {
                     <p className="m-0">🔍 {ta("Searched for, not found")}: {t.health.missed_searches.map((m) => `${m.query} (${m.searches})`).join(", ")}</p>)}
                   <p className="m-0"><a href={`${t.address}admin?tab=Stats`}>📈 {ta("How it is doing")} →</a></p>
                 </div>)}
-              <p className="mb-2 mt-4 font-semibold">{ta("Ready for launch")}: {ready}/{t.readiness.length}</p>
-              <ul className="m-0 grid list-none gap-1 p-0 text-sm sm:grid-cols-2">
-                {t.readiness.map((c) => <li key={c.key}>{c.ok ? "✅" : "⬜"} {ta(c.label_en)} <span className="muted">({c.have})</span>
-                  {/* Opens this town's editor on the tab where the item is filled in. */}
-                  {!c.ok && <> · <a href={`${t.address}admin?tab=${encodeURIComponent(c.tab)}`}>{ta("Fill in")} →</a></>}</li>)}
-              </ul>
+              <TownChecklist town={t} />
               {t.city_list && <CityCheck slug={t.slug} address={t.address} draft={t.status === "draft"} />}
               <div className="btn-row mt-4">
                 <button className="btn btn-quiet btn-small" onClick={() => setEditing(editing === t.slug ? null : t.slug)}>{ta("Edit")}</button>
                 {!t.is_default && (t.status === "draft"
-                  ? <button className="btn btn-small" onClick={() => (ready === t.readiness.length || confirm(ta("Some launch items are still missing. Publish anyway?")))
+                  ? <button className="btn btn-small" onClick={() => (!mustLeft(t.readiness).length || confirm(ta("Some must-haves are still missing. Publish anyway?")))
                       && act.mutate(() => publish(t.slug))}>{ta("Publish")}</button>
                   : <button className="btn btn-quiet btn-small" onClick={() => confirm(ta("Hide this town from visitors?"))
                       && act.mutate(() => request(`/admin/locations/${t.slug}/status/draft`, { ...auth, method: "POST" }))}>{ta("Back to draft")}</button>)}
