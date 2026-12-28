@@ -19,7 +19,6 @@ MUST = {"numbers", "places"}  # a town can start without an editor of its own
 def lines(db: Session, row: Location) -> list[dict]:
     """For the town in ``row``, which must be the current one."""
     slug, city, big = row.slug, area_places.city_of(row.slug), row.kind == "city"
-    lang = city_check.LANGUAGE[row.second_lang]
     names = city_check.names(db)
     areas = city["localities"] if city else []
     named = sum(bool(a.get("name_local")) for a in areas)
@@ -29,25 +28,28 @@ def lines(db: Session, row: Location) -> list[dict]:
     roads = len(town_facts.roads(99))
     trips = db.scalar(select(func.count()).select_from(TripPlan).where(TripPlan.status == "published")) or 0
 
-    def line(group: str, key: str, ok: object, label: str, have: object, must: bool = False, tab: str | None = None) -> dict:
-        return {"group": group, "key": key, "ok": bool(ok), "label_en": label, "have": str(have), "must": must, "tab": tab}
+    def line(group: str, key: str, ok: object, label: str, have: object, must: bool = False, tab: str | None = None,
+             note: str | None = None) -> dict:
+        return {"group": group, "key": key, "ok": bool(ok), "label_en": label, "have": str(have), "must": must, "tab": tab, "note": note}
 
     out = [
-        line("basics", "name", city_check.SCRIPT[row.second_lang].search(row.name_te or ""), f"Name in {lang}", row.name_te or "–", True),
+        line("basics", "name", city_check.SCRIPT[row.second_lang].search(row.name_te or ""), "Name in the town's language", row.name_te or "–", True),
         line("basics", "logo", slug in logos.BUILT_IN or row.logo, "Its own logo", "yes" if slug in logos.BUILT_IN or row.logo else "a letter", True),
         line("places", "list", city and city["count"], "List of places from the open maps", f"{city['count']:,}" if city else "none", True),
-        line("places", "popular", popular, "Popular areas to choose from", f"{len(popular)}, " + ("chosen by hand" if chosen else "automatic") if popular else "none"),
-        line("language", "area_names", areas and 2 * named >= len(areas), f"Areas with a {lang} name (half or more)", f"{named:,} of {len(areas):,}"),
+        line("places", "popular", popular, "Popular areas to choose from", len(popular) or "none",
+             note=("chosen by hand" if chosen else "chosen automatically") if popular else None),
+        line("language", "area_names", areas and 2 * named >= len(areas), "Areas named in the town's language (half or more)", f"{named:,} / {len(areas):,}"),
         line("pages", "intro", town_facts.text("about") and town_facts.text(""), "Its own introduction for Google", "yes" if town_facts.text("about") else "none", True),
         line("pages", "photo", town_facts.cover(db), "A photo of the town", "yes" if town_facts.cover(db) else "none", True, "Photos & slides"),
-        line("travel", "station", stations, "Railway station for distances", stations or "none"),
         line("travel", "roads", roads, "Road distances to towns and temples", roads or "none"),
         line("travel", "trips", trips, "Suggested trips", trips or "none", tab="Trips"),
     ]
+    if slug != "bengaluru":  # its area pages give the nearest metro station instead
+        out.append(line("travel", "station", stations, "Railway station for distances", stations or "none"))
     if names["pages"]:
-        out.append(line("language", "names_checked", names["pages_checked"] == names["pages"], f"Names on area pages checked by a {lang} reader",
-                        f"{names['pages_checked']} of {names['pages']}", tab="Area names"))
+        out.append(line("language", "names_checked", names["pages_checked"] == names["pages"], "Names on area pages checked by a native reader",
+                        f"{names['pages_checked']} / {names['pages']}", tab="Area names"))
     if big:
-        out.append(line("pages", "area_pages", names["pages"] >= city_check.MIN_PAGES, f"Areas with their own page ({city_check.MIN_PAGES} or more)", names["pages"]))
+        out.append(line("pages", "area_pages", names["pages"] >= city_check.MIN_PAGES, "Areas with their own page (10 or more)", names["pages"]))
         out.append(line("travel", "planner", slug in seo.TRIPS, "Trip planner for visitors", "yes" if slug in seo.TRIPS else "none"))
     return out
