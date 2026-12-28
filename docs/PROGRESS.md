@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## M36 part 3 · Railway station to bus stand · 28 December 2026 · in review
+## M37 part 1 · Each town's own trip page · 28 December 2026 · in review
+
+- Why: of 708 live pages that exist in several towns, 429 were at least 85% the same as another town's. The temple trips matter most: 923 of 4,560 Google views in the last report, 1 click. Area pages are not copies (closest pair 61%).
+- A trip's title and first line now name the town and the road: "Anantapur to Kasapuram trip: about 85 km by road" (`app/trip_roads.py`). Titles stay within Google's 60 characters. No page, address or canonical changed.
+- `data/trip-roads.json` has 62 more road distances, measured by `scripts/trip_roads.py` with two route planners; a leg they don't agree on keeps the straight line and says so (Pattikonda and Adoni to Tadipatri). Annavaram's map point is 1.4 km from a road, so that trip has none until the point is corrected.
+- New page design (`pages/trip/Plan.tsx`): a route card whose stops open, the same trip from other towns (also in the server's text), and a fuel share that uses only the price the visitor types.
+- Still English on Telugu pages: the temples' short descriptions. The new Telugu wording needs a native reader.
+- Tests: `test_trip_roads.py`, `trip-page.spec.ts`.
+
+## M36 part 3 · Railway station to bus stand · 28 December 2026 · live, #408
 
 - Eight pages in seven towns, English and Telugu, at `/distance/<town>-railway-station-to-bus-stand`; asked the other way round, the address turns to the same page. Gooty has two stations, each with a page.
 - `scripts/road_distances.py` measures both directions with two route planners, by road and on foot, to 100 metres. What they don't agree on is left out: no walk for Guntakal, Gooty and Kurnool; Vijayawada gives the walk (1.3 km) and a range by road (2 to 3 km).

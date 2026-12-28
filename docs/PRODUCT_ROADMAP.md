@@ -242,8 +242,15 @@ Exit when every place shows checked hours or clearly says to check before going.
 
 - [x] **Part 1** A town's own name: facts, a real About page and a title that begins with the town, for all nine towns (Pattikonda and Guntakal first).
 - [x] **Part 2** A map data refresh can never drop an area page that search engines have.
-- [ ] **Part 3** Railway station to bus stand, and more distances people ask for.
+- [x] **Part 3** Railway station to bus stand, and more distances people ask for.
 - [ ] **Part 4** NTR Bharosa pension page (its official website refuses automated reading; needs the owner's screenshot or PDF).
+
+### M37 · Help search engines show more of our pages
+
+- [ ] **Part 1** Pages that are nearly the same in every town get the town's own content: temple trips first, then news, then weather, timings and emergency.
+- [ ] **Part 2** Area pages answer at the top (nearest hospital, bank, school, distance to the bus stand).
+- [ ] **Part 3** Clean the lists: a place shown once, names that say nothing hidden.
+- [ ] **Part 4** More links from town and place pages to nearby areas.
 
 ### City, engagement and Android milestones
 
