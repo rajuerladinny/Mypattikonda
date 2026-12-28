@@ -3,10 +3,11 @@
 ## M37 part 1 · News pages with their headlines inside · 28 December 2026 · in review
 
 - The page a search engine first received had about seven words, the same in every town. It now holds up to 20 headlines, each with its publisher, time and link (`app/news_page.py`). Never the story itself.
-- Headlines that name the town or its district (last three days, any section) have their own block: on top in Trending, below the section's own headlines elsewhere. No such headline, no block. "NTR" the actor and "గుత్తి వంకాయ" the curry are not towns.
+- Headlines that name the town or its district (last three days, any section but health, which stays out of the app) have their own block: on top in Trending, below the section's own headlines elsewhere. No such headline, no block. "NTR" the actor and "గుత్తి వంకాయ" the curry are not towns.
 - Bengaluru had no cricket news: an empty state in the seed took the current town's state. Migration 0120 frees the two all-India feeds; the seed is fixed. Its cinema page is now called Kannada cinema.
 - Bengaluru's cinema feed searched for "Sandalwood" and found trees and an American school's teams; it now searches for Kannada films, movies, cinema and actors.
 - A headline that a feed repeats is shown once.
+- `shareLink` now leaves another site's address as it is. It used to put ours in front, which crashed the home page on an address with a port (tests, never the live site).
 - Andhra towns still share most headlines, so these pages stay alike; the aim is that they are no longer empty.
 - Tests: `test_news_page.py`, `news-page.spec.ts`.
 

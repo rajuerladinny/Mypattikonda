@@ -98,3 +98,8 @@ def test_feeds_for_every_town_have_no_state(client, db):
 def test_a_story_that_comes_twice_is_shown_once(client, db):
     _add(db, "cinema", "Director's next is a thriller", "Another film", "Director’s  next is a thriller".replace("’", "'"))
     assert [i["title"] for i in client.get("/api/news?section=cinema").json()["items"]] == ["Director's next is a thriller", "Another film"]
+
+
+def test_health_news_stays_out_of_the_towns_block(client, db):
+    _add(db, "health", "Kurnool hospital opens a new ward")
+    assert client.get("/api/news?section=trending").json()["town_items"] == []

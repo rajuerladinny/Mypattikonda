@@ -49,12 +49,13 @@ def once(items) -> list[NewsItem]:
 
 
 def of_town(db: Session, lang: str | None = None) -> list[NewsItem]:
-    """Headlines of the last days, from any section, that name the town or its district; newest first."""
+    """Headlines of the last days, from any section but health, that name the town or its district; newest first."""
     from .services import local_now
 
     words = _words()
     q = (select(NewsItem).join(NewsItem.feed)
          .where(NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True), NewsItem.published_at >= local_now() - timedelta(days=TOWN_DAYS),
+                NewsItem.section != "health",  # the app shows this block too, and health news stays out of the app
                 NewsItem.title.regexp_match("|".join(re.escape(w) for w in words)))
          .order_by(NewsItem.published_at.desc()).limit(60))
     if lang:

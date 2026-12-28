@@ -22,3 +22,14 @@ test("Bengaluru's cinema tab says Kannada cinema", async ({ page }) => {
   await expect(page.locator(".tabs")).not.toContainText("Telugu cinema");
   await expect(page.getByTestId("town-news")).toHaveCount(0);
 });
+
+test("the home page opens when its live feed carries a story from another site", async ({ page }) => {
+  await page.route("**/api/live*", async (r) => {
+    const real = await (await r.fetch()).json();
+    const story = { ...real.items[0], id: "news-1", kind: "cinema", title_en: "A story from elsewhere", title_te: null, url: "https://example.org/story", external: true, source: "Example Daily", lang: "en" };
+    await r.fulfill({ json: { ...real, items: [story, ...real.items] } });
+  });
+  await page.goto("/?lang=en");
+  await expect(page.getByText("A story from elsewhere").first()).toBeAttached();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+});
