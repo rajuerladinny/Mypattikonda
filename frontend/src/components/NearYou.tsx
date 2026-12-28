@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
+import { useOoru } from "../ooru";
 import { useLocalities } from "./cityNearby";
-import { HERE_ID, hasChosenStart, hasPosition, metresBetween, saveHere, useFreshHere, useMyApartment, type Locality, type Origin } from "./myApartment";
+import { nearBox, nearWord } from "./nearWord";
+import { HERE_ID, hasChosenStart, hasPosition, inCity, isAway, metresBetween, saveHere, useFreshHere, useMyApartment, type Locality, type Origin } from "./myApartment";
 
-/* Bengaluru's home page, under the city's name: where this phone is, or the area chosen on it, and a link to what is around.
+/* Under the town's name on its home page: where this phone is, or the area chosen on it. A tap goes to what is around:
+   Bengaluru's Nearby page, or the "Around you" list further down the same page in every other town.
    Before anything is chosen it offers to look; the phone asks for permission only after a tap, and once it is
    given no other tap is needed (useFreshHere). */
 
@@ -22,39 +25,50 @@ export function useStartName(home: Origin): string {
   const { lang } = useLang();
   const here = home.id === HERE_ID && hasPosition(home);
   const locs = useLocalities(here);
-  const kn = lang === "kn";
-  if (!here) return (kn && home.name_kn) || home.name;
+  const kn = lang === "kn", local = lang !== "en";
+  if (!here) return (kn && home.name_kn) || (local && home.name_local) || home.name;
   const a = nearestArea(home, locs.data ?? []);
-  return a ? (kn && (a.name_local ?? a.name_kn)) || a.name : kn ? "ನಿಮ್ಮ ಸ್ಥಳ" : "your location";
+  return a ? (local && (a.name_local ?? a.name_kn)) || a.name : kn ? "ನಿಮ್ಮ ಸ್ಥಳ" : lang === "te" ? "మీ లొకేషన్" : "your location";
 }
 
-const box = "mb-3 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-turmeric-200 px-4 py-2 text-left font-bold text-leaf-900 no-underline";
+const toAround = () => document.getElementById("around-you")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+const box = nearBox;
 
-export function NearYou() {
-  const kn = useLang().lang === "kn";
-  const t = (en: string, k: string) => (kn ? k : en);
+/** `tapped`: the button was already tapped while this code was on its way (NearDoor). */
+export function NearYou({ tapped = false }: { tapped?: boolean }) {
+  const { lang } = useLang();
+  const town = useOoru().town;
+  const t = (en: string, kn: string, te: string) => (lang === "kn" ? kn : lang === "te" ? te : en);
   const [home] = useMyApartment();
   const name = useStartName(home);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const pilot = town.slug === "bengaluru";
 
   useFreshHere(home);
 
   const locate = () => {
-    if (!navigator.geolocation) { setProblem(t("This phone can't share its location.", "ಈ ಫೋನ್ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಲಾಗದು.")); return; }
+    if (!navigator.geolocation) { setProblem(t("This phone can't share its location.", "ಈ ಫೋನ್ ಸ್ಥಳವನ್ನು ಹಂಚಿಕೊಳ್ಳಲಾಗದು.", "ఈ ఫోన్ లొకేషన్ ఇవ్వలేదు.")); return; }
     setBusy(true); setProblem("");
     navigator.geolocation.getCurrentPosition((p) => {
       setBusy(false);
-      if (!saveHere(p.coords.latitude, p.coords.longitude)) setProblem(t("You seem to be outside Bengaluru.", "ನೀವು ಬೆಂಗಳೂರಿನ ಹೊರಗೆ ಇರುವಂತಿದೆ."));
-    }, () => { setBusy(false); setProblem(t("Couldn't get your location.", "ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ.")); },
+      if (!saveHere(p.coords.latitude, p.coords.longitude)) setProblem(t(`You seem to be outside ${town.name_en}.`, "ನೀವು ಬೆಂಗಳೂರಿನ ಹೊರಗೆ ಇರುವಂತಿದೆ.", `మీరు ${town.name_te} బయట ఉన్నట్టున్నారు.`));
+    }, () => { setBusy(false); setProblem(t("Couldn't get your location.", "ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ.", "లొకేషన్ రాలేదు.")); },
     { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 });
   };
 
-  if (hasChosenStart()) return <Link className={box} to="/neighbourhood" data-testid="near-you">
-    <span aria-hidden="true">📍</span><span>{t(`Near ${name}`, `${name} ಹತ್ತಿರ`)}</span><span aria-hidden="true">→</span></Link>;
+  useEffect(() => { if (tapped) locate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, for that one tap
+
+  const choose = t("Choose your area", "ನಿಮ್ಮ ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ", "మీ ప్రాంతం ఎంచుకోండి");
+  if (hasChosenStart() && (pilot || (isAway(home) && hasPosition(home) && inCity(home)))) {
+    const label = <><span aria-hidden="true">📍</span><span>{t(`Near ${name}`, `${name} ಹತ್ತಿರ`, `${name} దగ్గర`)}</span><span aria-hidden="true">{pilot ? "→" : "↓"}</span></>;
+    return pilot ? <Link className={box} to="/neighbourhood" data-testid="near-you">{label}</Link>
+      : <button type="button" className={`${box} cursor-pointer border-0 text-base`} style={{ fontFamily: "inherit" }} onClick={toAround} data-testid="near-you">{label}</button>;
+  }
   return <div data-testid="near-you">
     <button type="button" className={`${box} cursor-pointer border-0 text-base`} style={{ fontFamily: "inherit" }} onClick={locate} disabled={busy}>
-      <span aria-hidden="true">📍</span>{busy ? t("Finding you…", "ಹುಡುಕಲಾಗುತ್ತಿದೆ…") : t("Find places near you", "ನಿಮ್ಮ ಹತ್ತಿರದ ಸ್ಥಳಗಳನ್ನು ಹುಡುಕಿ")}</button>
-    {problem && <p className="mb-3 mt-0" role="status">{problem} <Link className="font-bold text-turmeric-200" to="/near">{t("Choose your area", "ನಿಮ್ಮ ಪ್ರದೇಶ ಆಯ್ಕೆಮಾಡಿ")}</Link></p>}
+      <span aria-hidden="true">📍</span>{nearWord(busy ? "finding" : "find", lang)}</button>
+    {problem && <p className="mb-3 mt-0" role="status">{problem} {pilot ? <Link className="font-bold text-turmeric-200" to="/near">{choose}</Link>
+      : <a className="font-bold text-turmeric-200" href="#around-you" onClick={(e) => { e.preventDefault(); toAround(); }}>{choose}</a>}</p>}
   </div>;
 }

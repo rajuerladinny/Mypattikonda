@@ -96,3 +96,27 @@ test("a location the phone was told to forget is not looked up again, and an are
   await page.waitForTimeout(800);
   expect(await page.evaluate(saved)).toEqual([null, null]);
 });
+
+test("the banner names where the phone is in every town, and a tap goes to the list", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  for (const [town, at] of [["hyderabad", KUKATPALLY], ["adoni", { latitude: 15.63, longitude: 77.28 }]] as const) {
+    await context.setGeolocation(at);
+    await page.goto(`/${town}?lang=en`);
+    const near = page.getByTestId("near-you");
+    await expect(near).toContainText(/Near \S/);
+    await expect(near).toBeInViewport();
+    await near.click();
+    await expect(page.getByTestId("city-home").getByTestId("city-where")).toBeInViewport();
+    await expect(page.getByTestId("city-home").getByTestId("city-where")).toContainText("your location");
+  }
+});
+
+test("without a location the banner offers to look, and points to the areas when it can't", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition: (_: unknown, no: (e: object) => void) => no({ code: 1 }) } }));
+  await page.goto("/vijayawada?lang=en");
+  const near = page.getByTestId("near-you");
+  await near.getByRole("button", { name: "Find places near you" }).click();
+  await expect(near.getByRole("status")).toContainText("Couldn't get your location");
+  await near.getByRole("link", { name: "Choose your area" }).click();
+  await expect(page.getByTestId("city-home").getByTestId("city-pick")).toBeInViewport();
+});
