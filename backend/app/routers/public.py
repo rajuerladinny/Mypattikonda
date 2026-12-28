@@ -12,7 +12,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations, police, trip_roads
+from .. import locations, news_page, police, trip_roads
 from .. import services as svc
 from .. import mandi
 from .. import big_story
@@ -440,7 +440,7 @@ def news(
 ):
     """Headlines that link to the original publisher. Hidden items and disabled feeds are excluded."""
     q = (select(NewsItem).join(NewsItem.feed)
-         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True)).limit(limit))
+         .where(NewsItem.section == section, NewsItem.hidden.is_(False), NewsFeed.enabled.is_(True)).limit(limit * 2))
     if section == "trending":
         # Google's own order of importance: what is in the feeds right now, top places first (the feeds take turns),
         # then older headlines newest first. Sorting only by time let small new stories bury big ones.
@@ -450,12 +450,13 @@ def news(
         q = q.order_by(NewsItem.published_at.desc())
     if lang:
         q = q.where(NewsItem.language == lang)
-    items = db.scalars(q).all()
+    items = news_page.once(db.scalars(q))[:limit]
     updated = db.scalar(select(func.max(NewsFeed.last_fetched_at)).where(NewsFeed.section == section, NewsFeed.enabled))
     big = None
     if section == "trending" and (found := big_story.find(db)):
         big = s.BigStory(label=found["label"], sources=found["sources"], items=[s.NewsItemOut.model_validate(i) for i in found["items"]])
-    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated, big_story=big)
+    return s.NewsOut(section=section, items=[s.NewsItemOut.model_validate(i) for i in items], updated_at=updated, big_story=big,
+                     town_items=[s.NewsItemOut.model_validate(i) for i in news_page.of_town(db, lang)])
 
 
 def _article_card(a: Article) -> s.ArticleCard:

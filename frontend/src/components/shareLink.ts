@@ -8,6 +8,7 @@ import { siteUrl } from "../ooru";
  *  `area` is only for a page that shows one area's list, when the sender chose to share that area: never add it
  *  quietly, because it can tell people where the sender lives. */
 export function shareLink(path: string, lang: string, area?: string): string {
+  if (/^https?:\/\//.test(path)) return path; // a news story on its publisher's site: the address as it is
   const url = new URL(siteUrl(path));
   if (lang !== "en") url.searchParams.set("lang", lang);
   if (area) url.searchParams.set("area", area);

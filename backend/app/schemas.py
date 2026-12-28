@@ -674,6 +674,7 @@ class NewsOut(BaseModel):
     items: list[NewsItemOut]
     updated_at: datetime | None
     big_story: BigStory | None = None
+    town_items: list[NewsItemOut] = []  # headlines that name this town or its district
 
 
 class NewsItemAdminOut(NewsItemOut):
