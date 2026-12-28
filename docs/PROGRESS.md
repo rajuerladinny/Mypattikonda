@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## Gurugram, steps 1 and 2 · Draft city, and a home page of lights · 28 December 2026 · in review
+## Gurugram, step 3 · What is around each metro station · 28 December 2026 · in review
+
+- `/gurugram/metro`: both metro lines glow on the city of lights. A tapped station lights up the places within 300 m, 500 m or 1 km, counts them by kind and names the nearest. A strip of stations does the same without the map, and each station has its own address (`?station=cyber-city`).
+- "Find my nearest station" works on the phone itself; the location is not sent to the server. A phone that already shares its location needs no tap.
+- 15 stations in `data/metro/gurugram.json`, from OpenStreetMap, each within 30 m of its Wikipedia coordinates. The wrong "HUDA City Centre" pin is not used. Another city needs only its own file (`app/metro_map.py`, `metroMaps.ts`). Bengaluru keeps its journey planner.
+- Sector and area pages in Gurugram now name the nearest metro station. The home page and menus link to the metro page.
+- Not on the page: fares and train times (it links to Delhi Metro) and Hindi names for ten Rapid Metro stations, which the map does not have. Distances are in a straight line.
+- Tests: `test_metro_map.py`, `metro-map.spec.ts`. No migration.
+
+## Gurugram, steps 1 and 2 · Draft city, and a home page of lights · 28 December 2026 · merging, #421
 
 - A draft that only the owner and editors open: 13,067 places cut at the district border (Delhi is next door), 243 areas, its own logo, and pages for 98 sectors and areas.
 - Hindi is a third town language, for names only: such a town's pages, alerts and weekly summary are in English, with no language button, Telugu typing or Tirumala links. Migration 0121 (going back makes a Hindi town a draft again).
@@ -10,7 +19,7 @@
 - Left for steps 3 to 5: the metro page, places to visit, local numbers, news, a photo and an introduction. Prices stay off until the market's name is checked. Bus stands and more temples come with OpenStreetMap at the 22 January refresh. Hindi names need a native reader.
 - Tests: `test_gurugram_town.py`, `test_gurugram_list.py`, `gurugram.spec.ts`, `page-weight.spec.ts`.
 
-## "Near ..." button in every town's banner · 28 December 2026 · merging, #420
+## "Near ..." button in every town's banner · 28 December 2026 · live, #420
 
 - Under the town's name, every town with a place list now shows where the phone is or the area chosen on it ("Near Ayyappa Society Colony"), as Bengaluru did. Before, it was about one and a half screens down the page.
 - A tap goes to "Around you" on the same page; Bengaluru's still opens its Nearby page. Without a location the button offers to look, and points to the list of areas when it can't.

@@ -12,6 +12,7 @@
 .lights-zoom button, .lights-row button, .lights-open { min-height: 46px; border-radius: 14px; background: var(--up); border: 1px solid var(--edge); color: inherit; font: inherit; cursor: pointer; }
 .lights-zoom button { width: 46px; font-size: 22px; line-height: 1; }
 .lights-open { padding: 0 18px; font-weight: 700; color: #f2fbf6; }
+.lights-link { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px; border-radius: 14px; background: var(--up); border: 1px solid var(--edge); color: inherit; font-weight: 700; text-decoration: none; }
 .lights-panel { display: grid; gap: 24px; padding-top: 22px; padding-bottom: 34px; }
 .lights-panel > *, .lights-two > * { min-width: 0; }
 .lights label { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: var(--soft); }

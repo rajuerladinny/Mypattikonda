@@ -841,6 +841,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
       if (app) s = app[lang === "en" ? 0 : lang === "te" ? 1 : 2];
       else if (city && CITY[key]) s = CITY[key][lang === "en" ? 0 : lang === "te" ? 1 : 2];
       else if (englishOnly && key === "site.tagline") s = "Our town, our information";
+      else if (englishOnly && key === "nav.metro") s = "Metro stations";
       else if (local === "kn" && key === "site.tagline") s = KN[key]; // bilingual line: Kannada half, never Telugu
       else if (key === "lang.switch") s = lang === "en" ? SWITCH[local].label : "English";
       else if (key === "lang.switchLabel") s = lang === "en" ? SWITCH[local].aria : "Read this site in English";

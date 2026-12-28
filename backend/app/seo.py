@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, distances, exam_timetables, locations, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi, visit_page
+from . import area_answers, distances, exam_timetables, locations, metro_map, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -698,6 +698,8 @@ ENGLISH_CITY: dict[str, tuple[str, str]] = {
               "How Nipah spreads, the precautions to take, the symptoms, when to go to hospital, and the latest news."),
     "towns": ("Sectors and areas of {town}", "Explore shops and services by sector and area in {town}."),
     "local-news": ("Local news from {town}", "News sent in by {town} residents and checked by our editors: schools, sports, health and city events."),
+    "metro": ("{town} metro stations: what is near each one",
+              "Every metro station in {town} on one map: cafés, banks, hospitals and shops within 300 m, 500 m or 1 km, and where to change lines."),
     "directory": ("{town} at a glance: offices and services", "{town}'s key facts, government offices, hospitals, pharmacies and more."),
 }
 
@@ -1176,6 +1178,8 @@ def build(path: str, db: Session, lang: str) -> Page:
     elif head == "ugadi":
         page.body = (f"<p>{e(page.description)}</p>{ugadi.text(db, lang)}<ul>"
                      + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("temples", "events", "holidays", "trips")) + "</ul>")
+    elif head == "metro" and (stations := metro_map.body()):
+        page.body = f"<p>{e(page.description)}</p>{stations}"
     elif head == "distance":
         if not _distance(page, db, parts[1] if rest else "", lang):
             return _not_found(lang)

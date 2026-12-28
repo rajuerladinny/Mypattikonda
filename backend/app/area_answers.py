@@ -14,7 +14,7 @@ from functools import cache
 from html import escape as e
 from pathlib import Path
 
-from . import distances, locations
+from . import distances, locations, metro_map
 
 _I = re.IGNORECASE
 # category: (the name must say this, and must not say this)
@@ -66,7 +66,11 @@ def says_so(category: str, name: str) -> bool:
 
 
 @cache
-def _metro() -> list:
+def _metro(town: str) -> list:
+    if data := metro_map.of(town):
+        return [(s["name"], s["name_local"], s["lat"], s["lon"]) for s in data["stations"]]
+    if town != "bengaluru":
+        return []
     return json.loads((Path(__file__).resolve().parents[2] / "data" / "metro-stations.json").read_text(encoding="utf-8"))["stations"]
 
 
@@ -79,14 +83,14 @@ def _bus(town: str) -> dict | None:
 
 
 def travel(lat: float, lon: float) -> list[dict]:
-    """The town's railway station and main bus station, or Bengaluru's nearest metro station, in a straight line."""
+    """The town's railway station and main bus station, or the nearest metro station, in a straight line."""
     from .area_places import _metres
 
     town, out = locations.here().slug, []
-    if town == "bengaluru":
-        name, kn, a, b = min(_metro(), key=lambda s: _metres(lat, lon, s[2], s[3]))
+    if stations := _metro(town):
+        name, local, a, b = min(stations, key=lambda s: _metres(lat, lon, s[2], s[3]))
         if (d := _metres(lat, lon, a, b)) <= METRO_MAX_M:
-            out.append({"kind": "metro", "name": name, "name_local": kn, "dist": int(d)})
+            out.append({"kind": "metro", "name": name, "name_local": local, "dist": int(d)})
     if key := TOWN_STATION.get(town):
         p = distances.place(key)
         out.append({"kind": "railway", "name": p["name"][0], "name_local": p["name"][1], "dist": int(_metres(lat, lon, *p["point"]))})

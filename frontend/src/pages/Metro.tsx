@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { pickT, type T3 } from "../components/Deadline";
 import { useAreas } from "../components/AreaBar";
 import { loadPlanner, type Journey, type Match, type Near, type Planner } from "../components/metro";
+import { hasMetroMap, loadMetroMap } from "../components/metroMaps";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
+import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 
 /* Namma Metro journey planner (Bengaluru). Type two stations, spelling mistakes and other names welcome
@@ -119,7 +121,22 @@ export function JourneyView({ j, T }: { j: Extract<Journey, { found: true }>; T:
   );
 }
 
+const MetroMap = lazy(() => import("../components/MetroMap"));
+const waiting = <div className="min-h-[80svh]" aria-busy="true" />;
+
+/** What is around each station, in the cities that have such a map (Gurugram); the journey planner in Bengaluru. */
 export function Metro() {
+  const { town } = useOoru();
+  return hasMetroMap(town.slug) ? <StationMap town={town.slug} /> : <MetroPlanner />;
+}
+
+function StationMap({ town }: { town: string }) {
+  const q = useQuery({ queryKey: ["metro-map", town], queryFn: () => loadMetroMap(town), staleTime: Infinity });
+  if (q.isError) return <div className="wrap py-6"><p>The metro map could not load. <button type="button" className="btn btn-secondary" onClick={() => void q.refetch()}>Try again</button></p></div>;
+  return q.data ? <Suspense fallback={waiting}><MetroMap key={town} data={q.data} /></Suspense> : waiting;
+}
+
+function MetroPlanner() {
   const { lang, pick } = useLang();
   const T = (x: T3) => pickT(lang, x);
   const title = T(["Namma Metro route planner", "నమ్మ మెట్రో మార్గం", "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ"]);
