@@ -601,7 +601,7 @@ def _near_meta(slug: str) -> dict | None:
     if hit is None or hit[0] is not city:  # a new list, or names an editor has just corrected
         names: dict[str, dict] = {}
         for loc in city["localities"]:
-            names.setdefault(slugify(loc["name"]), loc)
+            names.setdefault(loc.get("page_slug") or slugify(loc["name"]), loc)
         hit = _near_by_slug[town] = (city, names)
     return hit[1].get(slug)
 

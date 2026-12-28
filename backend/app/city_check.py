@@ -38,7 +38,7 @@ def names(db: Session) -> dict:
     if city is None:
         return {"items": [], "pages": 0, "pages_checked": 0, "lang": locations.here().second_lang}
     checked = {r.name: r for r in db.scalars(select(AreaName))}
-    pages = {p["name"]: p for p in area_places.near_pages(db)}
+    pages = {p["map_name"]: p for p in area_places.near_pages(db)}
     items, seen = [], set()
     for loc in city["localities"]:
         n = loc["name"]

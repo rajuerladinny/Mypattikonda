@@ -1,0 +1,174 @@
+{
+ "about": "Well-known areas that get their own page although the map data has no name for them in the city's language, or a smaller neighbour stands within 400 m of them (app/area_places.py). 'map' is the name in the map data, 'name' the usual spelling, 'local' the name in the city's language where the map data has none: written by us, confirmed by the owner on 28 December 2026. 'also' is a second name of the same area; its address redirects. 'spelling' only changes the name shown on a page that exists already: its address stays.",
+ "vijayawada": {
+  "areas": [
+   {
+    "map": "Benz Circle",
+    "name": "Benz Circle",
+    "local": "బెంజ్ సర్కిల్",
+    "lat": 16.49805,
+    "lon": 80.65378,
+    "source": "OpenStreetMap node 13944903337 (Benz Circle Bus Stop), read on 28 December 2026"
+   },
+   {
+    "map": "Satyanarayana Puram",
+    "name": "Satyanarayanapuram",
+    "local": "సత్యనారాయణపురం"
+   },
+   {
+    "map": "Suryaraopeta",
+    "name": "Suryaraopet",
+    "local": "సూర్యారావుపేట"
+   },
+   {
+    "map": "Patamata Lanka",
+    "name": "Patamata Lanka",
+    "local": "పటమటలంక"
+   },
+   {
+    "map": "Currency Nagar",
+    "name": "Currency Nagar",
+    "local": "కరెన్సీ నగర్"
+   },
+   {
+    "map": "Chittinagar",
+    "name": "Chitti Nagar",
+    "local": "చిట్టినగర్"
+   },
+   {
+    "map": "Ayodhya Nagar",
+    "name": "Ayodhya Nagar",
+    "local": "అయోధ్య నగర్"
+   },
+   {
+    "map": "Vidhyadharapuram",
+    "name": "Vidyadharapuram",
+    "local": "విద్యాధరపురం"
+   },
+   {
+    "map": "Payakapuram",
+    "name": "Payakapuram",
+    "local": "పాయకాపురం"
+   }
+  ],
+  "spelling": {
+   "Moghalraja Puram": "Moghalrajpuram",
+   "Governorpeta": "Governorpet",
+   "Tadepalle": "Tadepalli"
+  }
+ },
+ "visakhapatnam": {
+  "areas": [
+   {
+    "map": "Akkayyapalem",
+    "name": "Akkayyapalem",
+    "local": "అక్కయ్యపాలెం"
+   },
+   {
+    "map": "Old Gajuwaka",
+    "name": "Old Gajuwaka",
+    "local": "పాత గాజువాక"
+   },
+   {
+    "map": "New Gajuwaka",
+    "name": "New Gajuwaka",
+    "local": "కొత్త గాజువాక"
+   },
+   {
+    "map": "Kurmannapalem",
+    "name": "Kurmannapalem",
+    "local": "కూర్మన్నపాలెం"
+   },
+   {
+    "map": "Railway New Colony",
+    "name": "Railway New Colony",
+    "local": "రైల్వే న్యూ కాలనీ"
+   },
+   {
+    "map": "Balayya Sastri Layout",
+    "name": "Balayya Sastri Layout",
+    "local": "బాలయ్య శాస్త్రి లేఅవుట్"
+   },
+   {
+    "map": "Venkojipalem",
+    "name": "Venkojipalem",
+    "local": "వెంకోజీపాలెం"
+   },
+   {
+    "map": "Allipuram",
+    "name": "Allipuram",
+    "local": "అల్లిపురం"
+   },
+   {
+    "map": "Isukathota",
+    "name": "Isukathota",
+    "local": "ఇసుకతోట"
+   },
+   {
+    "map": "Duvvada",
+    "name": "Duvvada",
+    "local": "దువ్వాడ"
+   }
+  ],
+  "spelling": {
+   "Seethammadara": "Seethammadhara",
+   "Endada": "Yendada"
+  }
+ },
+ "bengaluru": {
+  "areas": [
+   {
+    "map": "Banashankari",
+    "name": "Banashankari",
+    "local": "ಬನಶಂಕರಿ"
+   },
+   {
+    "map": "Horamavu",
+    "name": "Horamavu"
+   },
+   {
+    "map": "Ejipura",
+    "name": "Ejipura"
+   },
+   {
+    "map": "Mahadevapura",
+    "name": "Mahadevapura"
+   },
+   {
+    "map": "Ulsoor",
+    "name": "Ulsoor",
+    "also": [
+     "Halasuru"
+    ]
+   },
+   {
+    "map": "Chickpete",
+    "name": "Chickpet"
+   },
+   {
+    "map": "Mahalakshmi Layout",
+    "name": "Mahalakshmi Layout"
+   },
+   {
+    "map": "Kamakshipalya",
+    "name": "Kamakshipalya"
+   },
+   {
+    "map": "Richmond Town",
+    "name": "Richmond Town",
+    "local": "ರಿಚ್ಮಂಡ್ ಟೌನ್",
+    "replace": true
+   },
+   {
+    "map": "Benson Town",
+    "name": "Benson Town"
+   }
+  ],
+  "spelling": {
+   "Yeswanthpur": "Yeshwanthpur",
+   "Beguru": "Begur",
+   "Nagavara": "Nagawara",
+   "Kaadubeesanahalli": "Kadubeesanahalli"
+  }
+ }
+}
