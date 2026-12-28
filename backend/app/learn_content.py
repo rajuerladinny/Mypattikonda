@@ -212,7 +212,7 @@ FEEDS = [
     ("cricket", "Google News · క్రికెట్ (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%95%E0%B1%8D%E0%B0%B0%E0%B0%BF%E0%B0%95%E0%B1%86%E0%B0%9F%E0%B1%8D&hl=te&gl=IN&ceid=IN:te", "te", AP),
     ("cinema", "Google News · Telugu cinema (English)", "https://news.google.com/rss/search?q=Tollywood+OR+%22Telugu+movie%22&hl=en-IN&gl=IN&ceid=IN:en", "en", AP),
     ("cinema", "Google News · తెలుగు సినిమా (Telugu)", "https://news.google.com/rss/search?q=%E0%B0%A4%E0%B1%86%E0%B0%B2%E0%B1%81%E0%B0%97%E0%B1%81+%E0%B0%B8%E0%B0%BF%E0%B0%A8%E0%B0%BF%E0%B0%AE%E0%B0%BE&hl=te&gl=IN&ceid=IN:te", "te", AP),
-    ("cinema", "Google News · Kannada cinema (English)", "https://news.google.com/rss/search?q=Sandalwood+OR+%22Kannada+film%22&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
+    ("cinema", "Google News · Kannada cinema (English)", "https://news.google.com/rss/search?q=%22Kannada+film%22+OR+%22Kannada+movie%22+OR+%22Kannada+cinema%22+OR+%22Kannada+actor%22&hl=en-IN&gl=IN&ceid=IN:en", "en", KA),
     ("trending", "Google News · Top stories India (English)", "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en", "en", None),
     ("trending", "Google News · ముఖ్య వార్తలు (Telugu)", "https://news.google.com/rss?hl=te&gl=IN&ceid=IN:te", "te", AP),
     # Tirumala (also added by migration 0045 on existing sites)
