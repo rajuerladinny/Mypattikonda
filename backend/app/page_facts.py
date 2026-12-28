@@ -75,7 +75,7 @@ def _forecast(db: Session) -> tuple[dict | None, dict | None]:
 
 
 def _weather(db: Session, lang: str) -> str:
-    data, line = _forecast(db)
+    data, _ = _forecast(db)  # the sentence is the page's description, just above
     if data is None:
         return ""
     here, today = locations.here(), svc.local_today()
@@ -88,7 +88,7 @@ def _weather(db: Session, lang: str) -> str:
         "<tr>" + "".join(f"<td>{e(c)}</td>" for c in (_day(date.fromisoformat(d["date"]), lang), f"{d['max_c']}°C", f"{d['min_c']}°C", f"{d['rain_mm']:g} {mm}")) + "</tr>"
         for d in rows) + "</table>"
     return _section(_t(lang, f"{here.name_en}: the days ahead", f"{here.name_te}: రాబోయే రోజులు", f"{here.name_te}: ಮುಂದಿನ ದಿನಗಳು"),
-                    (f"<p>{e(line['kn' if lang == 'kn' else 'te' if lang == 'te' else 'en'])}</p>" if line else "") + table + f"<p>{e(data['attribution'])}</p>")
+                    table + f"<p>{e(data['attribution'])}</p>")
 
 
 def _emergency(db: Session, lang: str) -> str:
