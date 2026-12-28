@@ -10,6 +10,13 @@ test("headlines that name the town come first in Trending and last in cinema", a
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("News: Trending");
   await expect(page.getByRole("heading", { name: /Pattikonda and Kurnool district in the news/ })).toBeVisible();
   await expect(page.locator(".headlines li").first()).toContainText("Kurnool gets rain");
+  // Above the big story too, on days that have one.
+  await page.unrouteAll();
+  const big = { label: "Cyclone Test", sources: 7, items: [item(3, "Cyclone Test nears the coast")] };
+  await page.route("**/api/news?**", (r) => r.fulfill({ json: { ...answer, big_story: r.request().url().includes("section=trending") ? big : null } }));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Cyclone Test", exact: true })).toBeVisible();
+  await expect(page.locator(".headlines li").first()).toContainText("Kurnool gets rain");
   await page.goto("/news/cinema");
   await expect(page.locator(".headlines li").first()).toContainText("A headline of the section");
   await expect(page.locator(".headlines li").last()).toContainText("Kurnool gets rain");

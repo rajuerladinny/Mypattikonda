@@ -66,6 +66,22 @@ def _names(titles: list[str]) -> set[str]:
     return {w for w, n in caps.items() if n >= 2 and n * 5 >= (n + lower[w]) * 4}
 
 
+def _partner(word: str, hits: list[NewsItem], known: set[str]) -> tuple[str, str] | None:
+    """"Nipah virus" or "Cyclone Montha" reads better than one word: the word just before or after it, when most of
+    its headlines use the two together and that word is a name too, or itself carried by enough publishers."""
+    before, after = Counter(), Counter()
+    for r in hits:
+        ws = _words(r.title)
+        before.update({ws[i - 1] for i, w in enumerate(ws) if w == word and i > 0})
+        after.update({ws[i + 1] for i, w in enumerate(ws[:-1]) if w == word})
+    for side, counts in (("before", before), ("after", after)):
+        if counts:
+            other, n = counts.most_common(1)[0]
+            if n * 5 >= len(hits) * 3 and other in known:
+                return side, other
+    return None
+
+
 def find(db: Session, now: datetime | None = None) -> dict | None:
     """The big story right now, or None. Uses only the feeds shown in the current town (state scoping)."""
     now = now or datetime.now(timezone.utc)
@@ -79,25 +95,22 @@ def find(db: Session, now: datetime | None = None) -> dict | None:
             if w not in _STOP:
                 sources[w].add((r.source_name or "").lower())
     ranked = sorted(((len(s), w) for w, s in sources.items() if len(s) >= MIN_SOURCES and w in names), reverse=True)
-    if not ranked:
+    known = {w for w, src in sources.items() if len(src) >= MIN_SOURCES or w in names}
+    for count, word in ranked:
+        hits = sorted((r for r in rows if word in _words(r.title)), key=lambda r: r.published_at, reverse=True)
+        label, other = word.capitalize(), _partner(word, hits, known)
+        if other:
+            # "Sheikh Hasina" is the story, not every Sheikh: only headlines with both words belong to it, and on their
+            # own they must come from enough publishers. Otherwise no pin is better than a wrong one.
+            hits = [r for r in hits if other[1] in _words(r.title)]
+            count = len({(r.source_name or "").lower() for r in hits})
+            if count < MIN_SOURCES:
+                continue
+            second = other[1].capitalize() if other[1] in names else other[1]
+            label = f"{other[1].capitalize()} {label}" if other[0] == "before" else f"{label} {second}"
+        break
+    else:
         return None
-    count, word = ranked[0]
-    hits = sorted((r for r in rows if word in _words(r.title)), key=lambda r: r.published_at, reverse=True)
-    # "Nipah virus" or "Cyclone Montha" reads better than one word: add the word just before or after it when most
-    # of its headlines use the two together and that word is itself carried by enough publishers.
-    big = {w for w, src in sources.items() if len(src) >= MIN_SOURCES}
-    before, after = Counter(), Counter()
-    for r in hits:
-        ws = _words(r.title)
-        before.update({ws[i - 1] for i, w in enumerate(ws) if w == word and i > 0})
-        after.update({ws[i + 1] for i, w in enumerate(ws[:-1]) if w == word})
-    label = word.capitalize()
-    for side, counts in (("before", before), ("after", after)):
-        if counts:
-            other, n = counts.most_common(1)[0]
-            if n * 5 >= len(hits) * 3 and other in big:
-                label = f"{other.capitalize()} {label}" if side == "before" else f"{label} {other}"
-                break
     seen, items = set(), []
     for r in hits:  # one headline per publisher, newest first
         key = (r.source_name or "").lower()
