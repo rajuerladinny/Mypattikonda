@@ -1361,10 +1361,10 @@ test("all areas: A to Z with search and popular areas, linked from area pages", 
   await page.route("**/api/near", r => r.fulfill({ json: { groups: [
     { letter: "H", areas: [{ slug: "hoodi", name: "Hoodi", name_local: "ಹೂಡಿ" }, { slug: "hsr-layout", name: "HSR Layout", name_local: "ಎಚ್‌ಎಸ್‌ಆರ್ ಬಡಾವಣೆ" }] },
     { letter: "I", areas: [{ slug: "indiranagar", name: "Indiranagar", name_local: "ಇಂದಿರಾನಗರ" }] },
-    { letter: "K", areas: [{ slug: "kodigehalli", name: "Kodigehalli", name_local: "ಕೊಡಿಗೇಹಳ್ಳಿ" }] }] } }));
+    { letter: "K", areas: [{ slug: "kodigehalli", name: "Kodigehalli", name_local: "ಕೊಡಿಗೇಹಳ್ಳಿ" }] }], popular: ["Whitefield", "Hoodi", "Indiranagar", "HSR Layout"] } }));
   await page.goto("/bengaluru/near?lang=en");
   await expect(page.getByTestId("near-all-title")).toHaveText("All areas of Bengaluru");
-  await expect(page.locator(".near-popular a")).toHaveText(["Hoodi", "Indiranagar", "HSR Layout"]); // in POPULAR_AREAS order
+  await expect(page.locator(".near-popular a")).toHaveText(["Hoodi", "Indiranagar", "HSR Layout"]); // in the server's order
   await expect(page.locator(".near-letters a")).toHaveText(["H", "I", "K"]);
   const list = page.getByTestId("near-all-list");
   await expect(list.getByRole("link")).toHaveCount(4);

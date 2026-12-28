@@ -48,9 +48,12 @@ def this_location(response: Response):
 
 def details(h: Here) -> dict:
     """What the app needs to know about its town. Also written into every page (pages.py)."""
+    city = area_places.city_of(h.slug)
     return {**_public(h), "status": h.status, "is_default": h.slug == locations.DEFAULT_SLUG,
             "latitude": h.latitude, "longitude": h.longitude, "mandi_market": h.mandi_market,
-            "city_list": area_places.city_of(h.slug) is not None}  # it has a list of all its places
+            "city_list": city is not None,  # it has a list of all its places
+            "centre": {k: city["anchor"][k] for k in ("lat", "lon")} if city else None,  # what that list is measured from
+            "metro": h.slug in locations.METRO}
 
 
 # ======================= admin: add and manage towns (phase 3) =======================

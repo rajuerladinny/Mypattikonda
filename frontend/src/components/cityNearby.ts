@@ -1,3 +1,4 @@
+import { popularOf } from "./cityText";
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../api";
@@ -54,13 +55,19 @@ export function useCityPlaces(origin: Placed | null, filter: string, radius: num
 }
 
 /** The city's neighbourhoods for "Choose your area", loaded the first time the picker opens. */
+type CityAreas = { localities: Locality[]; popular?: string[] };
+const useAreas = <T,>(enabled: boolean, select: (r: CityAreas) => T) =>
+  useQuery({ queryKey: ["localities"], enabled, staleTime: Infinity, queryFn: () => request<CityAreas>("/localities"), select });
+const areasOf = (r: CityAreas) => r.localities;
+const popularIn = (r: CityAreas) => popularOf(r.localities, r.popular);
+
 export function useLocalities(enabled: boolean) {
-  return useQuery({
-    queryKey: ["localities"],
-    enabled,
-    staleTime: Infinity,
-    queryFn: () => request<{ localities: Locality[] }>("/localities").then((r) => r.localities),
-  });
+  return useAreas(enabled, areasOf);
+}
+
+/** The well-known areas of this town, chosen by the server. */
+export function usePopularAreas(enabled: boolean): Locality[] {
+  return useAreas(enabled, popularIn).data ?? [];
 }
 
 /** Names that mean the same area ("K R Puram", "Krishnarajapuram") compare equal. */

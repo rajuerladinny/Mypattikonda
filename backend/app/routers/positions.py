@@ -140,16 +140,20 @@ def _city_covers(lat: float, lon: float) -> bool:
 
 
 @router.get("/localities")
-def city_localities() -> dict:
-    """The city's neighbourhoods, suburbs and villages (name, name in the city's language, centre), for "choose your area"."""
+def city_localities(db: Session = Depends(get_db)) -> dict:
+    """The city's neighbourhoods, suburbs and villages (name, name in the city's language, centre), for "choose your
+    area", and the well-known ones to offer first."""
     city = area_places.city_of(locations.here().slug)
-    return {"localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
+    return {"popular": area_places.popular_areas(db, city["town"]) if city else [],
+            "localities": city["localities"] if city else [], "anchor": city["anchor"] if city else None}
 
 
 @router.get("/near")
 def near_areas(db: Session = Depends(get_db)) -> dict:
     """Every area page, A to Z (the "All areas" page)."""
-    return {"groups": [{"letter": k, "areas": v} for k, v in area_places.near_index(db)]}
+    groups = area_places.near_index(db)
+    return {"groups": [{"letter": k, "areas": v} for k, v in groups],
+            "popular": area_places.popular_areas(db, locations.here().slug) if groups else []}
 
 
 @router.get("/near-top")
