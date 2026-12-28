@@ -98,9 +98,29 @@ def left_out(town: str) -> dict[str, str]:
 
 
 def right_names(places: list[dict], town: str) -> list[dict]:
-    """The places with the names from data/places/city/right-names.json, where the map still has the old one."""
+    """The places with the names and kinds from data/places/city/right-names.json, where the map still has the old name."""
     now = json.loads((ROOT / "data" / "places" / "city" / "right-names.json").read_text(encoding="utf-8")).get(town, {})
-    return [{**p, "name": now[p["id"]]["name"]} if p["id"] in now and p["name"] == now[p["id"]]["was"] else p for p in places]
+    return [{**p, **{k: v for k, v in now[p["id"]].items() if k in ("name", "category", "type")}}
+            if p["id"] in now and p["name"] == now[p["id"]]["was"] else p for p in places]
+
+
+def why_not(p: dict, by_hand: dict[str, str]) -> str:
+    """Why an entry is left out in every town, or ""."""
+    name, cat = p["name"].strip(), p["category"]
+    if p["id"] in by_hand:
+        return f"looked at by hand: {by_hand[p['id']]}"
+    if cat == "banks-atms" and GONE_BANK.search(name):
+        return f"a bank that is no more: {name}"
+    if cat != "places-of-worship" and VAGUE.fullmatch(name):
+        return f"a name that says nothing: {name}"
+    return ""
+
+
+def basics(places: list[dict], town: str) -> tuple[list[dict], list[str]]:
+    """Only what every town leaves out, for a city that tidy() is not made for (Bengaluru)."""
+    by_hand = left_out(town)
+    why = {p["id"]: w for p in places if (w := why_not(p, by_hand))}
+    return [p for p in places if p["id"] not in why], list(why.values())
 
 
 def crowded(places: list[dict]) -> dict[str, str]:
@@ -134,16 +154,12 @@ def tidy(places: list[dict], town: str = "") -> tuple[list[dict], list[str]]:
             p = {**p, "name": name}
         why = f"in two categories: {name}" if p["id"] in ids else ""
         ids.add(p["id"])
-        if p["id"] in by_hand:
-            why = f"looked at by hand: {by_hand[p['id']]}"
-        elif p["id"] in crowd:
+        if p["id"] in crowd and p["id"] not in by_hand:
             why = crowd[p["id"]]
         elif town and AT_HOME.search(name):
             why = f"comes to your home, no shop: {name}"
-        elif town and cat == "banks-atms" and GONE_BANK.search(name):
-            why = f"a bank that is no more: {name}"
-        elif town and cat != "places-of-worship" and VAGUE.fullmatch(name):
-            why = f"a name that says nothing: {name}"
+        elif town:
+            why = why_not(p, by_hand) or why
         if why:
             gone.append(why)
             continue

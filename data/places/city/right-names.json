@@ -1,6 +1,82 @@
 {
-  "about": "Places whose name on the map is out of date, with the name people who know the place gave. Used by scripts/town_tidy.py each time a list is rebuilt, for as long as the map still has the old name (was).",
+  "about": "Entries whose name or kind on the map is wrong, with the right one. Used by scripts/town_tidy.py each time a list is rebuilt, for as long as the map still has the old name (was).",
   "pattikonda": {
-    "osm-way-768454580": {"was": "Andhra Bank", "name": "Union Bank of India", "why": "the owner, 28 December 2026: the same building near the bus stand is Union Bank now"}
+    "osm-way-768454580": {
+      "was": "Andhra Bank",
+      "name": "Union Bank of India",
+      "why": "the owner, 28 December 2026: the same building near the bus stand is Union Bank now"
+    }
+  },
+  "visakhapatnam": {
+    "ovt-00773c04-cef0-4058-8add-": {
+      "was": "Indian Overseas Bank",
+      "category": "banks-atms",
+      "type": "bank",
+      "why": "its name says so; the map had it under restaurants (seen by the owner, 28 December 2026)"
+    }
+  },
+  "hyderabad": {
+    "ovt-974c4a67-692a-4da0-8e9e-": {
+      "was": "Indian Overseas Bank",
+      "category": "banks-atms",
+      "type": "bank",
+      "why": "its name says so; the map had it under restaurants (seen by the owner, 28 December 2026)"
+    },
+    "ovt-f7efe42d-0475-4798-87cd-": {
+      "was": "Indian springs high school",
+      "category": "schools",
+      "type": "school",
+      "why": "its name says so; the map had it under restaurants (seen by the owner, 28 December 2026)"
+    },
+    "ovt-8b345fe9-a9d1-443f-a5d5-": {
+      "was": "Srijan special school",
+      "category": "schools",
+      "type": "school",
+      "why": "its name says so; the map had it under hospitals (seen by the owner, 28 December 2026)"
+    }
+  },
+  "bengaluru": {
+    "ovt-13e380f2-ca4d-4ec8-bb5c-": {
+      "was": "Karnataka Bank ATM - Chamrajpet 7th Cross",
+      "category": "banks-atms",
+      "type": "atm",
+      "why": "its name says so; the map had it under pharmacies (seen by the owner, 28 December 2026)"
+    },
+    "ovt-5df6fed4-636b-4b7c-87ae-": {
+      "was": "Axis Bank ATM",
+      "category": "banks-atms",
+      "type": "atm",
+      "why": "its name says so; the map had it under pharmacies (seen by the owner, 28 December 2026)"
+    },
+    "ovt-d1066a98-b551-444a-874d-": {
+      "was": "South Indian Bank, Mathikere",
+      "category": "banks-atms",
+      "type": "bank",
+      "why": "its name says so; the map had it under restaurants (seen by the owner, 28 December 2026)"
+    },
+    "ovt-604580ff-e10d-46c9-a629-": {
+      "was": "Indian Bank Kodigehalli Branch",
+      "category": "banks-atms",
+      "type": "bank",
+      "why": "its name says so; the map had it under restaurants (seen by the owner, 28 December 2026)"
+    },
+    "ovt-011b1aee-dee6-4a29-9cba-": {
+      "was": "Axis Bank ATM",
+      "category": "banks-atms",
+      "type": "atm",
+      "why": "its name says so; the map had it under pharmacies (seen by the owner, 28 December 2026)"
+    },
+    "ovt-10537e83-6ed5-4b1d-9a12-": {
+      "was": "South Indian Bank Bannerghatta Road Branch",
+      "category": "banks-atms",
+      "type": "bank",
+      "why": "its name says so; the map had it under restaurants (seen by the owner, 28 December 2026)"
+    },
+    "ovt-fb76dcfb-0858-4b19-8f23-": {
+      "was": "Fabindia Home, 12th Main Road, Indiranagar",
+      "category": "home-hardware",
+      "type": "furniture",
+      "why": "its name says so; the map had it under pharmacies (seen by the owner, 28 December 2026)"
+    }
   }
 }

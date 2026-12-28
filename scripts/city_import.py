@@ -266,9 +266,10 @@ def main() -> None:
 
     data = fix_areas(data)
     data["places"] = town_tidy.right_names(data["places"], a.town)  # before the banks that are no more are left out
-    if a.town in town_tidy.TOWNS:
-        data["places"], gone = town_tidy.tidy(data["places"], a.town)
-        print(f"tidied: {len(gone)} left out", *gone, sep="\n  ")
+    before = {p["id"] for p in data["places"]}
+    data["places"], gone = (town_tidy.tidy if a.town in town_tidy.TOWNS else town_tidy.basics)(data["places"], a.town)
+    data["hidden"] = sorted(before - {p["id"] for p in data["places"]})  # still on the map: kept if someone added to it
+    print(f"tidied: {len(gone)} left out", *gone, sep="\n  ")
     data["places"], once, twice = same_place.merge(data["places"], a.town)
     if once:
         data["same"] = once

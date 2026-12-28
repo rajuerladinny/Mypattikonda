@@ -1,13 +1,20 @@
 # Mana Ooru progress
 
-## M37 part 3 · Each place once in the city lists · 28 December 2026 · in review
+## M37 part 3 · Names, kinds and towns put right in the city lists · 28 December 2026 · in review
+
+- 140 entries hidden after the owner saw them: 20 names that say nothing ("Gym"), 29 branches of another town, 86 banks that closed or merged, 5 that are not what their list says. Bengaluru now leaves out empty names and closed banks at every refresh, as the other towns do (`town_tidy.basics`).
+- 11 entries moved to the right list, such as bank branches listed as restaurants. Pattikonda's Andhra Bank near the bus stand is shown as Union Bank of India, as the owner confirmed (`right-names.json`, used at every refresh for as long as the map has the old name).
+- An entry that an owner, editor or resident has added something to stays on the site. Kodigehalli's own lists are unchanged.
+- No page lost: 11,149 area pages before and after on the test copy. No migration; the lists load at the next start.
+- The owner says Krishna Hospital (Adoni) is in Adoni, so it stays; Preethi Nursing Home (Guntakal) is not confirmed and stays too. Tests: `test_same_place.py`, `test_town_tidy.py`.
+
+## M37 part 3 · Each place once in the city lists · 28 December 2026 · merged, #417
 
 - 121 entries that were one place under two spellings ("Jyothi Mall", "Jyoti Mall") are now one: Hyderabad 62, Vijayawada 25, Visakhapatnam 13, Bengaluru 9, Anantapur 6, Kurnool 6. The owner saw and approved the pairs (`data/places/city/same-places.json`); look-alikes that are two places are kept apart.
 - `scripts/same_place.py` applies the same strict rules each time a list is rebuilt: same kind, within 75 m (60 m when the spelling differs), and names that differ in spelling only. Any doubt leaves two.
 - An entry that an owner, editor or resident has added something to stays on the site. Kodigehalli's own lists are unchanged.
 - No page lost: 11,149 area pages before and after on the test copy. No migration; the lists load at the next start.
-- Pattikonda: Andhra Bank near the bus stand is shown as Union Bank of India, as the owner confirmed (`right-names.json`, used at every refresh; on the next branch, not in #417).
-- Tests: `test_same_place.py`. Still to do in part 3: names that say nothing, wrong kinds and wrong towns.
+- Tests: `test_same_place.py`.
 
 ## Town checklist in Admin · 28 December 2026 · live, #416
 

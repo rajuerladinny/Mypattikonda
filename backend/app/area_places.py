@@ -440,7 +440,7 @@ def load_names(db: Session) -> None:
 
 
 def _touched(db: Session, refs: set[str]) -> set[str]:
-    """Of the entries left out because their place is in the list twice (scripts/same_place.py), those that an owner,
+    """Of the entries we left out ourselves (twice in the list, a name that says nothing, a closed bank), those that an owner,
     an editor or a resident has added something to in the current town: they stay on the site."""
     from .models import OwnerInvite, PinLink, PlaceClaim, ShopPositionTip, TimingReport
 
@@ -477,7 +477,7 @@ def sync_city(db: Session) -> list[str]:
                     new.append({"ref_id": p["id"], "area": area, "location_id": town.id, "active": True, **want})
                 elif not row.active or any(getattr(row, c) != want[c] for c in cols):
                     changed.append({"id": row.id, "active": True, "name_key": None, **want})  # fill_keys spells it again
-            keep = _touched(db, set(data.get("same", ())) - seen)
+            keep = _touched(db, {*data.get("same", ()), *data.get("hidden", ())} - seen)
             retired = [r.id for ref, r in have.items() if ref not in seen and r.active and not ref.startswith(ADDED) and ref not in keep]
             for i in range(0, len(new), 5000):
                 db.execute(insert(AreaPlace), new[i:i + 5000])
