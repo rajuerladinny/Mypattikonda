@@ -115,6 +115,10 @@ def answers(db: Session, home: bool) -> list:
 def of_page(db: Session, path: str) -> list:
     """The answer one page is about, for area pages ("Pharmacies near Hoodi"): search engines open thousands of them, and
     one that had to ask a busy server again could look like a page that doesn't exist."""
+    if path.strip("/") == "emergency":  # so the list below it isn't pushed down when they arrive
+        found = _answer(db, (["places", {"category": ["hospitals", "police"]}], "/places", lambda db: public.list_places(
+            q=None, category=["hospitals", "police"], near_lat=None, near_lng=None, radius_km=None, area=None, limit=30, offset=0, db=db), s.PlaceList))
+        return [] if found is None else [[["places", {"category": ["hospitals", "police"]}], found]]
     if (m := re.fullmatch(r"/?near/([a-z0-9-]{1,80})(?:/[a-z-]{1,40})?/?", path)) is None:
         return []
     value = _answer(db, (["near", m[1]], f"/near/{m[1]}", lambda db: positions.near_area(m[1], db), None))

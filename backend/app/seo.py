@@ -1425,6 +1425,8 @@ def build(path: str, db: Session, lang: str) -> Page:
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
     if rest == 0 and head in ("shops", "education", "doctors", "services", "temples", "buses", "cinemas"):
         _area_lists(page, db, head, lang)
+    if rest == 0 and (today := page_facts.description(head, db, lang)):
+        page.description = today
     if not page.body:
         page.body = f"<p>{e(page.description)}</p>"
     if rest == 0:

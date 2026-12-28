@@ -50,7 +50,7 @@ export function Emergency() {
           <h2 id={`loc-${slug}`}>{lang === "kn" ? kn : pick(en, te)}</h2>
           <ul className="near-help">{mine.map((p) => <li key={p.slug}><Link to={`/places/${p.slug}`}><span aria-hidden="true">{icon}</span>
             <span><b>{pick(p.name_en, p.name_te).replace(new RegExp(`, (${town.name_en}|${town.name_te})$`), "")}</b>
-              <small>{lang === "kn" ? "ವಿಳಾಸ, ದಾರಿ" : pick("Address and route", "చిరునామా, దారి")} →</small></span></Link></li>)}</ul></section>;
+              <small>{slug === "police" ? (lang === "kn" ? "ವಿಳಾಸ, ದಾರಿ" : pick("Address and route", "చిరునామా, దారి")) : (lang === "kn" ? "ವಿಳಾಸ" : pick("Address", "చిరునామా"))} →</small></span></Link></li>)}</ul></section>;
       })}
       {numbers.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {helplines.length > 0 && (

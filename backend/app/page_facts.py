@@ -6,7 +6,7 @@ Also which pages are left out of the sitemap: those with nothing in them yet, an
 from __future__ import annotations
 
 import html
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -61,6 +61,64 @@ def _timings(db: Session, lang: str) -> str:
              f"ಸೂರ್ಯೋದಯ, ಸೂರ್ಯಾಸ್ತವನ್ನು {here.name_te} ಕೇಂದ್ರಕ್ಕೆ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ. ನಿಮ್ಮ ಪಂಚಾಂಗದೊಂದಿಗೆ ಕೆಲವು ನಿಮಿಷ ವ್ಯತ್ಯಾಸ ಇರಬಹುದು.")
     return _section(_t(lang, "This week", "ఈ వారం", "ಈ ವಾರ"),
                     "<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in heads) + "</tr>" + "".join(rows) + f"</table><p>{e(how)}</p>")
+
+
+def _forecast(db: Session) -> tuple[dict | None, dict | None]:
+    """The kept forecast without days that are over, and its sentence. Every page already asks for it (page_data.py)."""
+    from . import weather
+
+    today = svc.local_today().isoformat()
+    data = weather.get_forecast(db)
+    if data is None:
+        return None, None
+    return {**data, "days": [d for d in data["days"] if d["date"] >= today]}, weather.week_line(data, today)
+
+
+def _weather(db: Session, lang: str) -> str:
+    data, line = _forecast(db)
+    if data is None:
+        return ""
+    here, today = locations.here(), svc.local_today()
+    # Late in the day the forecast no longer holds today's high, so the table starts tomorrow.
+    late = datetime.fromisoformat(data["fetched_at"]).astimezone(svc.local_now().tzinfo).hour >= 15
+    rows = [d for d in data["days"] if not (late and d["date"] == today.isoformat())]
+    heads = [_t(lang, *x) for x in (("Day", "రోజు", "ದಿನ"), ("High", "గరిష్ఠం", "ಗರಿಷ್ಠ"), ("Low", "కనిష్ఠం", "ಕನಿಷ್ಠ"), ("Rain", "వర్షం", "ಮಳೆ"))]
+    mm = _t(lang, "mm", "మి.మీ", "ಮಿ.ಮೀ")
+    table = "<table><tr>" + "".join(f"<th>{e(h)}</th>" for h in heads) + "</tr>" + "".join(
+        "<tr>" + "".join(f"<td>{e(c)}</td>" for c in (_day(date.fromisoformat(d["date"]), lang), f"{d['max_c']}°C", f"{d['min_c']}°C", f"{d['rain_mm']:g} {mm}")) + "</tr>"
+        for d in rows) + "</table>"
+    return _section(_t(lang, f"{here.name_en}: the days ahead", f"{here.name_te}: రాబోయే రోజులు", f"{here.name_te}: ಮುಂದಿನ ದಿನಗಳು"),
+                    (f"<p>{e(line['kn' if lang == 'kn' else 'te' if lang == 'te' else 'en'])}</p>" if line else "") + table + f"<p>{e(data['attribution'])}</p>")
+
+
+def _emergency(db: Session, lang: str) -> str:
+    """The town's own police stations and hospitals. The phone numbers themselves come from seo.py."""
+    from .models import Category, Place
+    from .seo import _link
+
+    here, out = locations.here(), ""
+    for slug, *title in (("police", f"Police stations in {here.name_en}", f"{here.name_te} పోలీస్ స్టేషన్లు", f"{here.name_te} ಪೊಲೀಸ್ ಠಾಣೆಗಳು"),
+                         ("hospitals", f"Hospitals in {here.name_en}", f"{here.name_te} ఆసుపత్రులు", f"{here.name_te} ಆಸ್ಪತ್ರೆಗಳು")):
+        rows = db.scalars(svc.public_places_query().where(Category.slug == slug).order_by(Place.name_en).limit(30)).all()
+        out += _section(_t(lang, *title), _ul([_link(f"/places/{p.slug}", _own(lang, p.name_en, p.name_te), lang)
+                                              + (f": {e(p.address)}" if p.address else "") for p in rows]))
+    return out
+
+
+def description(head: str, db: Session, lang: str) -> str | None:
+    """Today's own answer as the page's description, with its date: a search engine may show it a day later."""
+    here, today = locations.here(), svc.local_today()
+    town = _own(lang, here.name_en, here.name_te)
+    if head == "weather" and (line := _forecast(db)[1]):
+        return f"{_day(today, lang)}: {line[lang if lang in line else 'en']}"
+    if head == "timings":
+        from . import suntimes
+        d = suntimes.week(today, here.latitude, here.longitude, 1)[0]
+        r, y, g = ((f"{d[k]['start']}–{d[k]['end']}") for k in ("rahu", "yamagandam", "gulika"))
+        return _t(lang, f"{town}, {_day(today, lang)}: Rahu kalam {r}, Yamagandam {y}, Gulika {g}. Sunrise {d['sunrise']}, sunset {d['sunset']}. Times for the week.",
+                  f"{town}, {_day(today, lang)}: రాహుకాలం {r}, యమగండం {y}, గుళిక {g}. సూర్యోదయం {d['sunrise']}, సూర్యాస్తమయం {d['sunset']}.",
+                  f"{town}, {_day(today, lang)}: ರಾಹುಕಾಲ {r}, ಯಮಗಂಡ {y}, ಗುಳಿಕ {g}. ಸೂರ್ಯೋದಯ {d['sunrise']}, ಸೂರ್ಯಾಸ್ತ {d['sunset']}.")
+    return None
 
 
 def _trains(db: Session, lang: str) -> str:
@@ -118,7 +176,7 @@ def _digest(db: Session) -> WeeklyDigest | None:
     return db.scalar(select(WeeklyDigest).where(WeeklyDigest.status == "published").order_by(WeeklyDigest.week_start.desc()).limit(1))
 
 
-SECTIONS = {"timings": _timings, "trains": _trains, "deadlines": _deadlines, "directory": _directory, "issues": _issues, "this-week": _this_week}
+SECTIONS = {"weather": _weather, "emergency": _emergency, "timings": _timings, "trains": _trains, "deadlines": _deadlines, "directory": _directory, "issues": _issues, "this-week": _this_week}
 
 
 def section(head: str, db: Session, lang: str) -> str:

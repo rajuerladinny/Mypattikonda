@@ -61,3 +61,15 @@ def test_weather_endpoint(client, monkeypatch):
 def test_user_agent_identifies_site_without_personal_data():
     ua = weather._user_agent()
     assert ua.startswith("ManaOoru/1.0 (+http") and "@" not in ua
+
+
+def test_the_days_ahead_in_one_sentence():
+    def days(*rain):
+        return {"days": [{"date": f"2026-12-{28 + n}", "min_c": 20, "max_c": 25 if n == 0 else 30 + n % 2, "rain_mm": mm} for n, mm in enumerate(rain)]}
+
+    dry = weather.week_line(days(9, 0, 0, 0), "2026-12-28")  # today is left out: late in the day it holds only the hours left
+    assert dry["en"] == "No rain expected in Pattikonda for the next 3 days. Days 30–31°C, nights 20°C."
+    assert weather.week_line(days(0, 0, 2.4, 0.4), "2026-12-28")["en"].startswith("Some rain likely in Pattikonda on Wed 30.")
+    assert weather.week_line(days(0, 0, 0.3, 0), "2026-12-28")["en"].startswith("Little or no rain")
+    assert "బుధ 30" in weather.week_line(days(0, 0, 2.4, 0), "2026-12-28")["te"]
+    assert weather.week_line(days(0, 0), "2026-12-28") is None and weather.week_line(None, "2026-12-28") is None

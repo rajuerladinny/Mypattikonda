@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { api, type Weather, type WeatherDay, type WeatherWarning } from "../api";
+import { api, type WeatherDay, type WeatherWarning } from "../api";
 import { useLang, type Key } from "../i18n";
 import { timeAgo } from "../util";
-import { useOoru } from "../ooru";
-import "./day-pages.css";
 
 /** MET Norway symbol codes -> icon + label key. */
 export function weatherLook(symbol: string | null | undefined): { icon: string; key: Key } {
@@ -123,79 +121,5 @@ export function AirCard() {
       <p className="small muted" style={{ marginBottom: 0 }}>{q.data.stale && "⚠️ "}{t("wx.updated", { t: timeAgo(q.data.fetched_at, locale) })} · {q.data.attribution}</p>
       <p className="small muted" style={{ margin: 0 }}>{t("air.note")}</p>
     </section>
-  );
-}
-
-/** One plain line about the days ahead, from the forecast itself. */
-function useWeekLine(w: Weather) {
-  const { lang, locale } = useLang();
-  const { town } = useOoru();
-  const next = w.days.slice(1);
-  if (next.length < 3) return null;
-  const range = (k: "min_c" | "max_c") => { const v = next.map((d) => d[k]), a = Math.min(...v), b = Math.max(...v); return a === b ? `${a}` : `${a}–${b}`; };
-  const wet = next.filter((d) => d.rain_mm >= 1).map((d) => dayLabel(d.date, locale, ""));
-  const name = lang === "en" ? town.name_en : town.name_te;
-  const n = next.length;
-  if (lang === "te") return `${wet.length ? `${name}లో ${wet.join(", ")} న వర్షం పడే అవకాశం.` : `${name}లో వచ్చే ${n} రోజులు వర్షం లేదు.`} పగలు ${range("max_c")}°C, రాత్రి ${range("min_c")}°C.`;
-  if (lang === "kn") return `${wet.length ? `${name}: ${wet.join(", ")} ಮಳೆ ಸಾಧ್ಯತೆ.` : `${name}: ಮುಂದಿನ ${n} ದಿನ ಮಳೆ ಇಲ್ಲ.`} ಹಗಲು ${range("max_c")}°C, ರಾತ್ರಿ ${range("min_c")}°C.`;
-  return `${wet.length ? `Some rain likely in ${name} on ${wet.join(", ")}.` : `No rain expected in ${name} for the next ${n} days.`} Days ${range("max_c")}°C, nights ${range("min_c")}°C.`;
-}
-
-function WeekCard({ w }: { w: Weather }) {
-  const { t, locale, lang } = useLang();
-  const now = weatherLook(w.current.symbol), line = useWeekLine(w);
-  // After three in the afternoon the forecast no longer holds today's high, only what is left of the day.
-  const late = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date(w.fetched_at))) >= 15;
-  const shown = w.days.slice(late ? 1 : 0), lo = Math.min(...shown.map((d) => d.min_c)), hi = Math.max(...shown.map((d) => d.max_c)), wide = Math.max(1, hi - lo);
-  return (
-    <section className="day-top" aria-labelledby="wx-now-h">
-      <h2 id="wx-now-h">{t("wx.now")}</h2>
-      <div className="day-now"><span aria-hidden="true">{/_night$/.test(w.current.symbol ?? "") && /^(clear|fair)/.test(w.current.symbol ?? "") ? "🌙" : now.icon}</span><div>
-        <strong>{w.current.temp_c != null ? `${Math.round(w.current.temp_c)}°C` : "—"}</strong>
-        <p>{t(now.key)}{w.current.humidity != null && <> · {t("wx.humidity", { h: Math.round(w.current.humidity) })}</>} · {t("wx.wind", { w: w.current.wind_kmh })}</p></div></div>
-      {line && <p className="day-say">{line}</p>}
-      <ul className="day-week" aria-label={t("wx.week")}>
-        {w.days.map((d, n) => {
-          const tonight = late && n === 0, sky = weatherLook(d.symbol);
-          // The day's one symbol can be a clear sky although it rains at another hour.
-          const look = d.rain_mm >= 1 && /☀|🌤|⛅/.test(sky.icon) ? weatherLook("lightrain") : tonight && sky.icon === "☀️" ? { ...sky, icon: "🌙" } : sky;
-          return <li key={d.date}>
-            <b>{tonight ? (lang === "te" ? "ఈ రాత్రి" : lang === "kn" ? "ಇಂದು ರಾತ್ರಿ" : "Tonight") : dayLabel(d.date, locale, t("wx.today"))}</b>
-            <span role="img" aria-label={t(look.key)}>{look.icon}</span>
-            {tonight ? <span className="tonight">{lang === "te" ? `కనిష్ఠం ${d.min_c}°` : lang === "kn" ? `ಕನಿಷ್ಠ ${d.min_c}°` : `down to ${d.min_c}°`}</span> : <>
-              <span className="lo">{d.min_c}°</span>
-              <i aria-hidden="true" style={{ "--l": `${((d.min_c - lo) / wide) * 100}%`, "--r": `${((hi - d.max_c) / wide) * 100}%` } as React.CSSProperties} />
-              <b>{d.max_c}°</b></>}
-            {d.rain_mm > 0 && <em>💧 {t("wx.rain", { mm: d.rain_mm })}</em>}
-          </li>;
-        })}
-      </ul>
-      <p className="day-from">{t("wx.updated", { t: timeAgo(w.fetched_at, locale) })} · {w.attribution}</p>
-    </section>
-  );
-}
-
-export function WeatherPage() {
-  const { t, locale } = useLang();
-  const q = useWeather();
-  const w = q.data;
-  return (
-    <div className="wrap" style={{ maxWidth: 860 }}>
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("wx.short")}</nav>
-      <h1>{t("wx.title")}</h1>
-      {q.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
-      {q.isError && <p className="panel panel-mist">{t("wx.unavailable")}</p>}
-      {w && (
-        <>
-          {w.stale && <p className="notice">{t("wx.stale")}</p>}
-          <WeatherWarnings />
-          {w.rain_alert && !w.warnings?.some((x) => x.kind === "heavy_rain" && x.date === w.rain_alert) &&
-            <p className="wx-alert" role="note">🌧️ {t("wx.rainAlert", { d: dayLabel(w.rain_alert, locale, t("wx.today")) })}</p>}
-          <WeekCard w={w} />
-          <AirCard />
-          <p className="small muted">{t("wx.note")}</p>
-        </>
-      )}
-    </div>
   );
 }

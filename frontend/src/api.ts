@@ -211,6 +211,8 @@ export interface Weather {
   current: { temp_c: number | null; humidity: number | null; wind_kmh: number; symbol: string | null };
   days: WeatherDay[]; rain_alert: string | null; fetched_at: string; attribution: string; stale: boolean;
   warnings?: WeatherWarning[];
+  /** The days ahead in one sentence, missing when the forecast is too short or was saved before this existed. */
+  line?: L3 | null;
 }
 type L3 = { en: string; te: string; kn: string };
 /** Heat or heavy rain, worked out by the server from the forecast. */
