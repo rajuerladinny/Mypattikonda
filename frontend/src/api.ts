@@ -61,6 +61,7 @@ export interface PlaceCard extends PlaceCardGeo {
   landmark: string | null;
   locality: string | null;
   summary: string | null;
+  summary_te?: string | null;
   cover: Photo | null;
   is_fictional: boolean;
   verified: boolean;

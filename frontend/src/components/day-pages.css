@@ -41,3 +41,11 @@
 .near-help a > span:first-child { font-size:1.5rem }
 .near-help b { display:block; line-height:1.3 }
 .near-help small { color:#14695a; font-weight:600; font-size:.9rem }
+.temple-hours { display:flex; flex-direction:column; gap:2px }
+.temple-hours + .temple-hours { margin-top:10px }
+.temple-hours strong { color:#fff; font:800 clamp(1.45rem,6.6vw,2.2rem)/1.3 var(--font-display); font-variant-numeric:tabular-nums }
+.temple-do { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:8px; margin-top:16px }
+.temple-do a { display:flex; flex-direction:column; justify-content:center; min-height:60px; padding:8px 16px; border-radius:16px; background:#fff; color:var(--ink); text-decoration:none; line-height:1.35 }
+.temple-do a:focus-visible { outline:3px solid #ffd36b; outline-offset:2px }
+.temple-do small { color:#14695a; font-weight:600 }
+.day-from a { color:#fff }

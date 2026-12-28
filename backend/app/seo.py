@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, distances, exam_timetables, locations, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi
+from . import area_answers, distances, exam_timetables, locations, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -791,7 +791,7 @@ def _rupees(paise: int | None) -> str:
 def _place_list(places: list[Place], lang: str) -> str:
     items = []
     for p in places:
-        extra = p.summary or (p.category.name_en if p.category else "")
+        extra = (visit_page.summary_te(p) if lang == "te" else None) or p.summary or (p.category.name_en if p.category else "")
         items.append(f"<li>{_link(svc.place_path(p), _pick(lang, p.name_en, p.name_te), lang)}"
                      + (f" — {e(extra)}" if extra else "") + "</li>")
     return "<ul>" + "".join(items) + "</ul>" if items else ""
@@ -1900,6 +1900,10 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
     if station:
         page.title = police.title(place, phone, lang)
         page.description = police.description(place, phone, bool(found and found.checked_on), lang)
+    visit = place.category.group_key == "visit" and not place.is_fictional
+    if visit:
+        page.title = visit_page.title(place, lang) or page.title
+        page.description = visit_page.description(place, lang) or page.description
     ld = place_jsonld(place, url_for(path, lang), svc_abs(page.image) if page.image else None, lang)
     if ld and station:
         ld["@type"] = "PoliceStation"
@@ -1925,12 +1929,13 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
         facts.append(("Address" if lang != "te" else "చిరునామా", place.address or place.landmark))
     if place.phone:
         facts.append(("Phone" if lang != "te" else "ఫోన్", place.phone))
-    for row in place.opening_hours or []:
-        days = ", ".join(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d] for d in row.get("days", []))
-        facts.append(("Open" if lang != "te" else "సమయం", f"{days} {row.get('opens')}–{row.get('closes')}"))
+    if at := visit_page.hours_text(place.opening_hours, lang):
+        facts.append(("Open" if lang != "te" else "సమయం", at[0].upper() + at[1:]))
     if facts:
         body.append("<dl>" + "".join(f"<dt>{e(k)}</dt><dd>{e(str(v))}</dd>" for k, v in facts) + "</dl>")
     body.append(distances.links(distances.touching([place.slug], locations.here().slug), lang))
+    if visit:
+        body.append(visit_page.more(db, place, lang))
     page.body = "".join(body)
     return True
 

@@ -1,5 +1,15 @@
 # Mana Ooru progress
 
+## M37 · Temple and sightseeing pages answer first · 28 December 2026 · in review
+
+- These pages had 458 impressions and no clicks in the last Search Console export. Their title was the name, and the hours read "Mon, Tue, Wed, Thu, Fri, Sat, Sun 06:00–14:00".
+- A card at the top: the hours, open now or when it opens, the way there with the measured road distance, and the phone where one is published. The hours are no longer repeated further down.
+- Hours from the temple itself or a government site go in the title ("Mantralayam temple timings: 6 am–2 pm, 4–8:30 pm"). Hours only travel guides give (Urukunda, Kasapuram, Mahanandi, Yaganti, Jogulamba) stay out of it, are called unconfirmed, and are never shown as "open now", also not in the Visit list. When an editor marks timings as told by the temple, the page changes by itself. The rule is in `app/visit_page.py`, and `TempleTop.tsx` follows it.
+- The page the server sends links the trips that stop there and the three closest sights.
+- Telugu summaries for 51 places (`app/visit_te.py`), used only while the English is unchanged. They wait for a native reader. Five Bengaluru places have none, and Kannada pages still show English summaries.
+- Hours in the server's text of every place now read "Monday to Saturday 9 am to 6 pm".
+- Tests: `test_visit_page.py`, `temple-page.spec.ts`.
+
 ## The lists follow the phone in every town · 28 December 2026 · in review
 
 - Only Bengaluru looked up the phone's position again on each visit. Now every town does, where the phone already allows it. "Use my location" is beside "Change" instead of behind it, and the position is shown with the name of the area around it, worked out on the phone. The server still gets only a rounded position.
