@@ -2192,3 +2192,11 @@ These replace the figures first published with PR #306. That script stopped earl
 - M23. Keep the fuller 19-entry Visakhapatnam list from #358, including the five shared sights. Its two transport hubs stay outside Visit. Check for duplicate city keys and place slugs before release.
 - M24. On the Visit page in Hyderabad, Vijayawada and Visakhapatnam, build an ordered day plan of up to six places in English or Telugu. One list per city stays on this device. Share an ordered link with the family without including the current area. Incoming plans open separately and cannot overwrite the saved list.
 - M25. Cover the encoded day-plan link in Android routing tests. Play signing association and real-device verification remain outstanding. No city published.
+
+## 28 December 2026 · News upstream HTTP 429 cooldown (PR #403; awaiting CI and review)
+
+- **Observed in production Render logs:** Google News RSS returned several HTTP 429 responses on 27–28 December, including the 28 December deploy. This is an upstream refusal, not evidence of API outages. Render HTTP 5xx query was empty, health checks answered 200, and latest main CI passed all 11 jobs.
+- **Proposed fix:** avoid retrying *every* RSS URL on a host when that publisher rate-limits one of them. Remember HTTP 429 for two hours using the existing `NewsFeed.last_error` and `last_fetched_at` fields. Keep cached headlines; leave other hosts unaffected. Existing 429 error text is supported. No migration, new service or paid dependency.
+- **Tests added:** 429 blocks the same host for the current and next refresh cycles, a different publisher keeps updating, the blocked host is retried after the cooldown, and old stored 429 errors are respected.
+- **Review state:** PR #403 open. CI had queued when this entry was written. No new live deployment was performed. Do not merge until CI and reviewer checks pass; revert the PR to roll back.
+- **Google Play, still separate:** Version code 6 and its store text are *saved, not sent* in the Play publishing workflow (25 December). Google Play's Publishing overview needs an owner review and **Send for review** action; real-phone testing and the 12-tester closed-test requirement remain unverified.
