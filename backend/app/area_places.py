@@ -19,7 +19,7 @@ from threading import Lock
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import area_answers, locations
 from .models import AreaPlace, ShopPosition
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "places"
@@ -851,14 +851,17 @@ def _keep(db: Session, key: tuple, work):
 
 def near_detail(db: Session, page: dict) -> dict:
     """An area page's exact figures ("summary", as nearby_summary) and the five nearest places of each of its
-    categories ("first"), from one read of the places around it. Shared between requests: don't change it."""
+    categories ("first"), and the one named at the top ("answers"), from one read of the places around it. Shared between requests: don't change it."""
     def work() -> dict:
         found = _around(db, page["lat"], page["lon"], NEAR_RADIUS_M)
         by_cat: dict[str, list[tuple]] = {c: [] for c in page["counts"]}
         for t in found:
             if t[2].category in by_cat:
                 by_cat[t[2].category].append(t)
-        return {"summary": _summary(found), "first": {c: [_public(t) for t in _unique(ts)[:5]] for c, ts in by_cat.items()}}
+        near = {c: _unique(ts) for c, ts in by_cat.items()}
+        answers = [t for c in area_answers.ORDER if (t := next((t for t in near.get(c, ()) if area_answers.says_so(c, t[2].name)), None))]
+        return {"summary": _summary(found), "first": {c: [_public(t) for t in ts[:5]] for c, ts in near.items()},
+                "answers": [_public(t) for t in answers]}
     return _keep(db, (page["slug"],), work)
 
 

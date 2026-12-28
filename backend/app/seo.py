@@ -1624,6 +1624,14 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             page.title = f"Shops, schools and hospitals near {name}, {city}"
             page.description = (f"Within {km} km of {name}, {city}: {top} and more. Nearest first, with distance "
                                 f"and map. Free, in {langs}.")
+            if len(detail["answers"]) > 1:  # names and distances say more than counts
+                page.description = f"Close to {name}:"
+                for p in detail["answers"]:
+                    longer = page.description + f" {p['name']} ({dist(p['dist'])[2:]}),"
+                    if len(longer) > 125:
+                        break
+                    page.description = longer
+                page.description = page.description.rstrip(",") + ". More with distance and map."
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
         sections = []
@@ -1637,9 +1645,9 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         places = near_list(db, area, cat)
         if not local:
             page.title = f"{label(cat)} near {name}, {city}"
-            page.description = f"{label(cat)} within {km} km of {name}, {city}, nearest first"
+            page.description = f"{label(cat)} near {name}, nearest first"
             for n, p in enumerate(places[:3]):  # as many names as search results have room for
-                longer = page.description + (": " if n == 0 else ", ") + p["name"]
+                longer = page.description + (": " if n == 0 else ", ") + f"{p['name']} ({dist(p['dist'])[2:]})"
                 if len(longer) > 145:
                     break
                 page.description = longer

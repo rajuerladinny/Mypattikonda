@@ -6,10 +6,11 @@ import { request } from "../api";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { NearbyRetail } from "../components/NearbyRetail";
-import { PopularNear, StartHead } from "../components/PilotStart";
+import { StartHead } from "../components/PilotStart";
 import { ShopIcon } from "../components/ShopIcon";
 import { categoryIcon } from "../components/PilotStart";
 import "../components/near-area.css";
+import { AreaAnswers, about, type Answer, type Travel } from "../components/AreaAnswers";
 import { AREA_PREFIX, saveArea, useMyApartment } from "../components/myApartment";
 import { CityRetail } from "../components/CityRetail";
 import { POPULAR_BY_CITY, exampleArea, makeTr, teIn } from "../components/cityText";
@@ -27,7 +28,8 @@ import { NotFound } from "./NotFound";
 
 type Near = {
   slug: string; name: string; name_local: string | null; lat: number; lon: number; radius: number;
-  counts: Record<string, number>; neighbours: { slug: string; name: string; name_local: string | null }[];
+  counts: Record<string, number>; neighbours: { slug: string; name: string; name_local: string | null; dist?: number }[];
+  answers?: Answer[]; travel?: Travel[];
 };
 
 export const NEAR_LABELS: Record<string, [string, string, string]> = {
@@ -73,25 +75,26 @@ export function NearArea() {
       <Link to="/near">{t("All areas", "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "అన్ని ప్రాంతాలు")}</Link> / {category && area
       ? <><Link to={`/near/${slug}`}>{name}</Link> / {label}</> : name}</nav>
     <h1 data-testid="near-title">{area ? title : "…"}</h1>
+    {area && !category && <AreaAnswers slug={area.slug} name={name} answers={area.answers ?? []} travel={area.travel ?? []} lang={lang} />}
     {area && <>
-      {blr ? <StartHead kn={kn} radius={radius} onRadius={setRadius} testid="near-start" />
+      {!category ? null : blr ? <StartHead kn={kn} radius={radius} onRadius={setRadius} testid="near-start" />
         : <div className="city-km" role="group" aria-label={t("How far", "ಎಷ್ಟು ದೂರ", "ఎంత దూరం")} data-testid="near-start">
           {[1, 3, 5].map((k) => <button key={k} type="button" aria-pressed={k === radius} onClick={() => setRadius(k)}>{k} {t("km", "ಕಿಮೀ", "కి.మీ.")}</button>)}
         </div>}
       {category ? (blr ? <NearbyRetail key={slug + category + radius} category={category} radius={radius} verified={[]} picker={false} />
         : <CityRetail key={slug + category + radius} category={category} term="" radius={radius} kn={false} te={te} hero={false} labels={labels} picker={null}
           home={{ id: AREA_PREFIX + area.name.toLowerCase(), name: area.name, name_local: area.name_local ?? undefined, band: 0, lat: area.lat, lon: area.lon } as Placed} />)
-        : <>
+        : <section className="near-all-kinds">
+          <h2>{t(`Everything near ${name}`, `${name} ಬಳಿ ಎಲ್ಲವೂ`, `${name} దగ్గర అన్నీ`)}</h2>
           <div className="near-cats" data-testid="near-cats">
             {Object.entries(area.counts).sort((a, b) => b[1] - a[1]).map(([c, n]) => <Link key={c} to={`/near/${slug}/${c}`} className="near-cat">
               <ShopIcon kind={categoryIcon(c)} /><span><b>{NEAR_LABELS[c]?.[L(lang)] ?? c}</b>
-                <small>{n} {t(`within ${area.radius / 1000} km`, `${area.radius / 1000} ಕಿಮೀ ಒಳಗೆ`, `${area.radius / 1000} కి.మీ. లోపు`)}</small></span></Link>)}
+                <small>{n} {t(`within ${area.radius / 1000} km`, `· ${area.radius / 1000} ಕಿಮೀ ಒಳಗೆ`, `· ${area.radius / 1000} కి.మీ. లోపు`)}</small></span></Link>)}
           </div>
-          {blr && <PopularNear kn={kn} radius={radius} onPick={(c) => { if (c in area.counts) navigate(`/near/${slug}/${c}`); }} />}
-        </>}
+        </section>}
       {area.neighbours.length > 0 && <section className="near-areas" data-testid="near-areas">
         <h2>{t("Nearby areas", "ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು", "దగ్గరి ప్రాంతాలు")}</h2>
-        <div>{area.neighbours.map((n) => <Link key={n.slug} to={`/near/${n.slug}${category ? "/" + category : ""}`}>{local && n.name_local ? n.name_local : n.name}</Link>)}</div>
+        <div>{area.neighbours.map((n) => <Link key={n.slug} to={`/near/${n.slug}${category ? "/" + category : ""}`}>{local && n.name_local ? n.name_local : n.name}{n.dist !== undefined && <small>{about(n.dist, lang)}</small>}</Link>)}</div>
       </section>}
       <p className="near-all"><Link to="/near" data-testid="near-all">{t(`All areas of ${town.name_en}, A to Z →`, "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು →", `${teIn(town.name_te)} అన్ని ప్రాంతాలు →`)}</Link></p>
     </>}
