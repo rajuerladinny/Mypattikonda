@@ -1,0 +1,6 @@
+{
+  "about": "Places whose name on the map is out of date, with the name people who know the place gave. Used by scripts/town_tidy.py each time a list is rebuilt, for as long as the map still has the old name (was).",
+  "pattikonda": {
+    "osm-way-768454580": {"was": "Andhra Bank", "name": "Union Bank of India", "why": "the owner, 28 December 2026: the same building near the bus stand is Union Bank now"}
+  }
+}

@@ -97,6 +97,12 @@ def left_out(town: str) -> dict[str, str]:
     return json.loads((ROOT / "data" / "places" / "city" / "left-out.json").read_text(encoding="utf-8")).get(town, {})
 
 
+def right_names(places: list[dict], town: str) -> list[dict]:
+    """The places with the names from data/places/city/right-names.json, where the map still has the old one."""
+    now = json.loads((ROOT / "data" / "places" / "city" / "right-names.json").read_text(encoding="utf-8")).get(town, {})
+    return [{**p, "name": now[p["id"]]["name"]} if p["id"] in now and p["name"] == now[p["id"]]["was"] else p for p in places]
+
+
 def crowded(places: list[dict]) -> dict[str, str]:
     """{id: why} for Overture's places at an area's centre point, and for a hospital's doctors listed one by one."""
     spots, near, why = defaultdict(list), defaultdict(list), {}

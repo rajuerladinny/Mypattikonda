@@ -265,6 +265,7 @@ def main() -> None:
     from app.area_places import fix_areas  # the owner's corrections of area names ("A Adugodi" is Adugodi)
 
     data = fix_areas(data)
+    data["places"] = town_tidy.right_names(data["places"], a.town)  # before the banks that are no more are left out
     if a.town in town_tidy.TOWNS:
         data["places"], gone = town_tidy.tidy(data["places"], a.town)
         print(f"tidied: {len(gone)} left out", *gone, sep="\n  ")

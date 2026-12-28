@@ -6,6 +6,7 @@
 - `scripts/same_place.py` applies the same strict rules each time a list is rebuilt: same kind, within 75 m (60 m when the spelling differs), and names that differ in spelling only. Any doubt leaves two.
 - An entry that an owner, editor or resident has added something to stays on the site. Kodigehalli's own lists are unchanged.
 - No page lost: 11,149 area pages before and after on the test copy. No migration; the lists load at the next start.
+- Pattikonda: Andhra Bank near the bus stand is shown as Union Bank of India, as the owner confirmed (`right-names.json`, used at every refresh; on the next branch, not in #417).
 - Tests: `test_same_place.py`. Still to do in part 3: names that say nothing, wrong kinds and wrong towns.
 
 ## Town checklist in Admin · 28 December 2026 · live, #416

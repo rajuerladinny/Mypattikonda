@@ -75,3 +75,15 @@ def test_an_entry_someone_added_to_stays_on_the_site(db, city, monkeypatch):  # 
             area_places.sync_city(db)
         on = {r.ref_id: r.active for r in db.scalars(select(AreaPlace))}
     assert on["ovt-b"] and not on["ovt-a"]
+
+
+def test_a_name_the_owner_corrected_is_used_until_the_map_has_a_new_one():
+    import town_tidy
+
+    bank = {**row("osm-way-768454580", "Andhra Bank", pos="osm", cat="banks-atms"), "type": "bank"}
+    renamed = town_tidy.right_names([bank], "pattikonda")
+    assert renamed[0]["name"] == "Union Bank of India" and town_tidy.tidy(renamed, "pattikonda")[0]  # not left out as closed
+    assert town_tidy.right_names([{**bank, "name": "Union Bank"}], "pattikonda")[0]["name"] == "Union Bank"
+    assert town_tidy.right_names([bank], "adoni")[0]["name"] == "Andhra Bank"
+    with gzip.open(ROOT / "data" / "places" / "city" / "pattikonda.json.gz", "rt", encoding="utf-8") as fh:
+        assert {p["id"]: p["name"] for p in json.load(fh)["places"]}[bank["id"]] == "Union Bank of India"
