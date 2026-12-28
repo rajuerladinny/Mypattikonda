@@ -34,30 +34,17 @@ export const SERVICE_CATS: [string, string, string][] = [
   ["pet-care", "Pets", "పెంపుడు జంతువులు"],
 ];
 
-/** Well-known areas offered before anything is typed, per city (only those with a page or in the list show). */
-export const POPULAR_BY_CITY: Record<string, string[]> = {
-  bengaluru: ["Whitefield", "KR Puram", "Hoodi", "Marathahalli", "Indiranagar", "Koramangala",
-    "HSR Layout", "Electronic City", "Hebbal", "Yelahanka", "Jayanagar", "Malleshwaram"],
-  hyderabad: ["Madhapur", "Gachibowli", "Kukatpally", "Ameerpet", "Banjara Hills", "Jubilee Hills",
-    "Secunderabad", "Kondapur", "Miyapur", "Dilsukh Nagar", "Uppal", "Begumpet"],
-  vijayawada: ["Patamata", "Labbipet", "Gunadala", "Auto Nagar", "Bhavanipuram", "Ajit Singh Nagar",
-    "Kanuru", "Gollapudi", "Machavaram", "Poranki", "Krishna Lanka", "Ramavarappadu"],
-  visakhapatnam: ["MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhuravada", "Maddilapalem", "Rushikonda",
-    "Pendurthi", "Siripuram", "Marripalem", "Gopalapatnam", "Arilova", "Simhachalam"],
-  kurnool: ["Rajvihar", "B Camp", "C Camp", "Old Bus Stand Area", "Prakash Nagar", "Budhwar Pet", "Kotha Peta", "Kallur"],
-  anantapur: ["Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony", "Old Town"],
-  adoni: ["Havanapet", "HBG Nagar", "SKD Colony", "Old Town", "Ambedkar Nagar"],
-  guntakal: ["P&T Colony", "Hanumesh Nagar", "Tilak Nagar", "Patha Guntakal", "Kasapuram"],
-  gooty: ["Railway Colony", "Sai Nagar", "Kothapeta", "Jangala Colony"],
-};
+/** The areas the server names as well known, in its order (only those in the list). */
+export function popularOf<T extends { name: string }>(all: readonly T[], names: readonly string[] = []): T[] {
+  const by = new Map(all.map((a) => [a.name.toLowerCase(), a]));
+  return names.map((n) => by.get(n.toLowerCase())).filter((a): a is T => !!a);
+}
 
-/** One area per city for the search box's hint: [English, Telugu]. */
-const EXAMPLE_AREA: Record<string, [string, string]> = {
-  hyderabad: ["Madhapur", "మాదాపూర్"], vijayawada: ["Patamata", "పటమట"], visakhapatnam: ["Gajuwaka", "గాజువాక"],
-  kurnool: ["Kallur", "కల్లూరు"], anantapur: ["Sai Nagar", "సాయి నగర్"], adoni: ["Old Town", "ఓల్డ్ టౌన్"],
-  guntakal: ["Kasapuram", "కసాపురం"], gooty: ["Railway Colony", "రైల్వే కాలనీ"], pattikonda: ["Hosur", "హోసూరు"],
+/** One area for the search box's hint, in English and the town's language: the first well-known one with both names. */
+export const exampleOf = (popular: readonly { name: string; name_local?: string | null }[]): [string, string] | null => {
+  const a = popular.find((x) => x.name_local && x.name_local !== x.name);
+  return a ? [a.name, a.name_local!] : null;
 };
-export const exampleArea = (slug: string): [string, string] => EXAMPLE_AREA[slug] ?? EXAMPLE_AREA.hyderabad;
 
 /** "In <city>" in Telugu: హైదరాబాద్‌లోని (a joiner after a final ్ ), విజయవాడలోని. */
 export const teIn = (name: string) => name + (name.endsWith("\u0c4d") ? "\u200c" : "") + "లోని";

@@ -335,7 +335,7 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         assert "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು" in client.get("/bengaluru/near?lang=kn").text
         assert client.get("/near").status_code == 404
         assert client.get("/api/near", headers={"X-Location": "bengaluru"}).json() == {
-            "groups": [{"letter": "H", "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}]}
+            "groups": [{"letter": "H", "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}], "popular": ["Hoodi"]}
     finally:
         for f in (area_places.city_files, area_places._city_meta, area_places._locality_grid):
             f.cache_clear()

@@ -19,6 +19,8 @@ export interface Ooru {
   state: string;
   kind?: "town" | "city";
   city_list?: boolean; // it has a list of all its places (data/places/city)
+  centre?: { lat: number; lon: number } | null; // the centre of that list
+  metro?: boolean; // it has a metro
   second_lang?: "te" | "kn";
   status?: "draft" | "published";
   is_default?: boolean;
@@ -87,6 +89,13 @@ const inPage: Ooru | undefined = (() => {
     return t?.slug === current ? t : undefined;
   } catch { return undefined; }
 })();
+
+let known: Ooru | undefined = inPage ?? KNOWN[current];
+/** The centre of this town, from the server's details (so a new town needs nothing here); null until they are known. */
+export function townCentre(): { lat: number; lon: number } | null {
+  if (known?.centre) return known.centre;
+  return known?.latitude && known.longitude ? { lat: known.latitude, lon: known.longitude } : null;
+}
 
 /** When the server made this page (see pageData.ts); 0 when it doesn't say, so its answers count as old. */
 const pageMadeAt: number = (() => {
@@ -160,6 +169,7 @@ export function OoruProvider({ children }: { children: ReactNode }) {
     initialData: inPage,
     initialDataUpdatedAt: pageMadeAt, // shown at once; checked in the background when the page is a saved copy
   });
+  if (here.data) known = here.data; // before the pages below are drawn
   const list = useQuery({
     queryKey: ["ooru-list"],
     staleTime: 30 * 60_000,

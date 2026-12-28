@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## M37 part 1 · Weather, timings and emergency pages say what matters now · 28 December 2026 · in review
+## The lists follow the phone in every town · 28 December 2026 · in review
+
+- Only Bengaluru looked up the phone's position again on each visit. Now every town does, where the phone already allows it. "Use my location" is beside "Change" instead of behind it, and the position is shown with the name of the area around it, worked out on the phone. The server still gets only a rounded position.
+- Opening an area page ("Near Kukatpally", often from a search engine) silently saved that area as the visitor's own starting point. It now measures from the area only while the page is open.
+- One shared place for a town's details: the app no longer keeps its own table of town centres, popular areas and example areas, nor asks whether the town is Hyderabad to name metro stops. `/api/location` sends `centre` and `metro`; `/api/localities` and `/api/near` send `popular`. A town nobody has chosen popular areas for gets its best-known areas with a page.
+- To add a town: its row (Admin → Mana Ooru towns), its place list in `data/places/city`, and, if it has a metro, `locations.METRO`. `test_a_new_town_needs_nothing_in_the_app` guards this.
+- Still by hand per town: the emblem (there is a plain one), introductions, trip planners, which railway and bus station the area pages measure to, and Telugu area names.
+- Tests: `my-location.spec.ts`, `test_ooru_city.py`.
+
+## M37 part 1 · Weather, timings and emergency pages say what matters now · 28 December 2026 · live, #413
 
 - Weather: the page a search engine reads now holds the forecast itself (high, low and rain for each day) and one sentence, "No rain expected in Pattikonda for the next 6 days. Days 29–31°C, nights 19–21°C." (`weather.week_line`), which is also the description, with its date. New card with a bar from low to high.
 - In the evening the forecast holds only the hours left, so "today's high" was the evening's (26°C on a 31°C day). From 3 pm the page says "Tonight, down to 23°" and the server's table starts tomorrow. The Today picture and the WhatsApp answer still use the old figure.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { localRetail } from "./localRetail";
 import { CHECK_ROWS, useFarPlaces, type LocalRow } from "./areaData";
 import { request } from "../api";
-import { ooruSlug } from "../ooru";
+import { ooruSlug, townCentre } from "../ooru";
 import { HERE_ID } from "./savedLocation";
 
 /* "My apartment" for the Kodigehalli lists. Distances were measured from one point, Sowmya Sankalp. When a resident
@@ -130,12 +130,8 @@ function readHere(): Origin | null {
 /* Anywhere else in Bengaluru: a neighbourhood picked by name ("Choose your area") or the phone's position away from
    Kodigehalli. Lists then come from the whole-city list on the server (/api/nearby), not the bundled Kodigehalli one. */
 export const CITY_CENTRE = { lat: 12.9716, lon: 77.5946 };
-/** The centre of each city with a whole-city list (the server's data/places/city files). */
-export const CITY_CENTRES: Record<string, { lat: number; lon: number }> = { bengaluru: CITY_CENTRE, hyderabad: { lat: 17.385, lon: 78.4867 },
-  vijayawada: { lat: 16.5144, lon: 80.6192 }, visakhapatnam: { lat: 17.6939, lon: 83.2922 },
-  kurnool: { lat: 15.8309, lon: 78.0425 }, anantapur: { lat: 14.6783, lon: 77.6065 }, adoni: { lat: 15.6261, lon: 77.2724 },
-  guntakal: { lat: 15.163, lon: 77.3769 }, gooty: { lat: 15.1228, lon: 77.636 }, pattikonda: { lat: 15.3954, lon: 77.5014 } };
-export const cityCentre = () => CITY_CENTRES[ooruSlug()] ?? CITY_CENTRE;
+/** The centre of the town being looked at (from the server, like everything else about a town). */
+export const cityCentre = () => townCentre() ?? CITY_CENTRE;
 export const CITY_REACH_KM = 30; // the server's whole-city list answers this far from the centre
 const CITY_MODE_M = 2000; // the phone this close to Sowmya Sankalp keeps the hand-checked Kodigehalli list
 export const AREA_PREFIX = "area:";
@@ -158,20 +154,33 @@ function readArea(): Origin | null {
   } catch { return null; }
 }
 
+/* An area page ("Pharmacies near Hoodi") measures from its area while it is open. That is not a choice: someone who came
+   from a search engine keeps the starting point they had, or none. Choosing anything on the page ends it. */
+let viewing: Origin | null = null;
+const changed = () => { viewing = null; window.dispatchEvent(new Event(EVENT)); };
+
+/** Measure from this area until the returned function is called. */
+export function viewArea(l: Locality): () => void {
+  const mine: Origin = { id: AREA_PREFIX + l.name.toLowerCase(), name: l.name, name_kn: l.name_kn ?? undefined, name_local: l.name_local ?? l.name_kn ?? undefined, band: 0, lat: l.lat, lon: l.lon };
+  viewing = mine;
+  window.dispatchEvent(new Event(EVENT));
+  return () => { if (viewing === mine) changed(); };
+}
+
 /** Saves a neighbourhood (from /api/localities) as the starting point. */
 export function saveArea(l: Locality) {
   try {
     localStorage.setItem(AREA_KEY_(), JSON.stringify({ name: l.name, name_kn: l.name_kn ?? null, name_local: l.name_local ?? null, lat: l.lat, lon: l.lon }));
     localStorage.setItem(KEY_(), AREA_PREFIX + l.name.toLowerCase());
   } catch { /* private mode */ }
-  window.dispatchEvent(new Event(EVENT));
+  changed();
 }
 
 /** Saves the phone's position as the starting point. Returns false when it is outside Bengaluru. */
 export function saveHere(lat: number, lon: number): boolean {
   if (metresBetween(ANCHOR, { lat, lon }) > HERE_MAX_KM * 1000 && !inCity({ lat, lon })) return false;
   try { localStorage.setItem(HERE_KEY_(), JSON.stringify({ lat, lon })); localStorage.setItem(KEY_(), HERE_ID); } catch { /* private mode */ }
-  window.dispatchEvent(new Event(EVENT));
+  changed();
   return true;
 }
 
@@ -180,7 +189,24 @@ export function hasChosenStart(): boolean {
   try { return localStorage.getItem(KEY_()) !== null; } catch { return false; }
 }
 
+/* Someone who shared their location moves around: look again on each visit, but only where it is already allowed. */
+let looked = 0;
+export function useFreshHere(home: Origin) {
+  useEffect(() => {
+    if (home.id !== HERE_ID || Date.now() - looked < 60_000 || !navigator.geolocation || !navigator.permissions?.query) return;
+    let gone = false;
+    navigator.permissions.query({ name: "geolocation" as PermissionName }).then((s) => {
+      if (gone || s.state !== "granted") return;
+      looked = Date.now();
+      navigator.geolocation.getCurrentPosition((p) => { if (!gone) saveHere(p.coords.latitude, p.coords.longitude); }, () => { /* keep the last one */ },
+        { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 });
+    }).catch(() => { /* older browser */ });
+    return () => { gone = true; };
+  }, [home.id]);
+}
+
 function read(origins: Origin[]): Origin {
+  if (viewing) return viewing;
   try {
     const id = localStorage.getItem(KEY_());
     if (id === HERE_ID) return readHere() ?? ANCHOR;
@@ -201,7 +227,7 @@ export function useMyApartment(origins: Origin[] = apartmentOrigins): [Origin, (
   }, [origins]);
   const choose = useCallback((id: string) => {
     try { if (id === ANCHOR.id) localStorage.removeItem(KEY_()); else localStorage.setItem(KEY_(), id); } catch { /* private mode */ }
-    window.dispatchEvent(new Event(EVENT));
+    changed();
   }, []);
   return [origin, choose];
 }

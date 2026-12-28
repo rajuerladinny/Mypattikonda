@@ -11,17 +11,17 @@ import { ShopIcon } from "../components/ShopIcon";
 import { categoryIcon } from "../components/PilotStart";
 import "../components/near-area.css";
 import { AreaAnswers, about, type Answer, type Travel } from "../components/AreaAnswers";
-import { AREA_PREFIX, saveArea, useMyApartment } from "../components/myApartment";
+import { AREA_PREFIX, viewArea } from "../components/myApartment";
 import { CityRetail } from "../components/CityRetail";
-import { POPULAR_BY_CITY, exampleArea, makeTr, teIn } from "../components/cityText";
+import { exampleOf, makeTr, popularOf, teIn } from "../components/cityText";
 import { labels } from "../components/NearbyRetail";
 import { useOoru } from "../ooru";
 import type { Placed } from "../components/myApartment";
 import { LoadFailed, isMissing, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 
-/* Area pages of the whole-city list (B3), the pages search engines list: "Pharmacies near Hoodi". Opening one starts
-   distances from that area (the same as choosing it in "Choose your area"); Change in the green block undoes it.
+/* Area pages of the whole-city list (B3), the pages search engines list: "Pharmacies near Hoodi". Opening one measures
+   from that area while it is open, without changing where the visitor's own lists start.
    The server decides which pages exist (enough real places) and writes the same list as text for search engines.
    Bengaluru's pages are in Kannada and English, Hyderabad's in Telugu and English (name_local: the area's name in the
    city's language). */
@@ -49,7 +49,6 @@ export function NearArea() {
   const t = makeTr(lang);
   const city = local ? town.name_te : town.name_en;
   const q = useQuery({ queryKey: ["near", slug], queryFn: () => request<Near>(`/near/${slug}`), retry: unlessMissing, staleTime: 10 * 60_000 });
-  const [home] = useMyApartment();
   const [radius, setRadius] = useState(3);
   const navigate = useNavigate();
   const area = q.data;
@@ -63,9 +62,9 @@ export function NearArea() {
     if (area && area.slug !== slug) navigate(`/near/${area.slug}${category ? "/" + category : ""}`, { replace: true });
   }, [area?.slug, slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Opening an area page measures from that area (once per area; the visitor can Change it back).
+  // An area page measures from its area while it is open; the visitor's own starting point is left as it was.
   useEffect(() => {
-    if (area && home.id !== AREA_PREFIX + area.name.toLowerCase()) saveArea({ ...area, name_kn: town.second_lang === "kn" ? area.name_local : null });
+    if (area) return viewArea({ ...area, name_kn: town.second_lang === "kn" ? area.name_local : null });
   }, [area?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (q.isError && !area && !isMissing(q.error)) return <LoadFailed again={() => void q.refetch()} />;
@@ -102,10 +101,10 @@ export function NearArea() {
 }
 
 /* "All areas" (/near): every area page, A to Z, with a search box and popular areas first. Only areas with enough
-   real places have pages (the server decides); tapping one opens its page, which starts distances from there. */
+   real places have pages (the server decides); tapping one opens its page. */
 
 type AreaLink = { slug: string; name: string; name_local: string | null };
-type NearIndex = { groups: { letter: string; areas: AreaLink[] }[] };
+type NearIndex = { groups: { letter: string; areas: AreaLink[] }[]; popular?: string[] };
 
 const foldName = (s: string) => s.toLowerCase().normalize("NFKC").replace(/[\s.\-'’]+/g, "");
 
@@ -120,7 +119,8 @@ export function NearAll() {
   useTitle(heading);
   const groups = q.data?.groups ?? [];
   const all = useMemo(() => groups.flatMap((g) => g.areas), [groups]);
-  const popular = useMemo(() => (POPULAR_BY_CITY[town.slug] ?? []).map((n) => all.find((a) => a.name.toLowerCase() === n.toLowerCase())).filter((a): a is AreaLink => !!a), [all, town.slug]);
+  const popular = useMemo(() => popularOf(all, q.data?.popular), [all, q.data?.popular]);
+  const ex = exampleOf(popular);
   const f = foldName(term);
   const shown = f ? groups.map((g) => ({ ...g, areas: g.areas.filter((a) => foldName(a.name).includes(f) || (!!a.name_local && foldName(a.name_local).includes(f))) }))
     .filter((g) => g.areas.length) : groups;
@@ -137,7 +137,7 @@ export function NearAll() {
       appCut(`${all.length} ప్రాంతాలు. మీ ప్రాంతం తెరవండి: దగ్గరి మందుల షాపులు, ఆసుపత్రులు, బడులు, కిరాణా ఇంకా చాలా, దగ్గరివి ముందు.`, " మందుల షాపులు, ఆసుపత్రులు,")) : "…"}</p>
     <input className="near-all-search" type="search" value={term} onChange={(e) => setTerm(e.target.value)} data-testid="near-all-search"
       placeholder={town.slug === "bengaluru" ? t("Search an area: Hoodi, ಹೂಡಿ…", "ಪ್ರದೇಶ ಹುಡುಕಿ: ಹೂಡಿ, Hoodi…")
-        : t(`Search an area: ${exampleArea(town.slug)[0]}, ${exampleArea(town.slug)[1]}…`, "", `ప్రాంతం వెతకండి: ${exampleArea(town.slug)[1]}, ${exampleArea(town.slug)[0]}…`)}
+        : ex ? t(`Search an area: ${ex[0]}, ${ex[1]}…`, "", `ప్రాంతం వెతకండి: ${ex[1]}, ${ex[0]}…`) : t("Search an area", "", "ప్రాంతం వెతకండి")}
       aria-label={t("Search an area", "ಪ್ರದೇಶ ಹುಡುಕಿ", "ప్రాంతం వెతకండి")} />
     {!f && popular.length > 0 && <section className="near-areas near-popular">
       <h2>{t("Popular areas", "ಜನಪ್ರಿಯ ಪ್ರದೇಶಗಳು", "ప్రసిద్ధ ప్రాంతాలు")}</h2>

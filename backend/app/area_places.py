@@ -652,6 +652,25 @@ NEAR_PREFER: dict[str, tuple[str, ...]] = {
     "anantapur": ("Sai Nagar", "Kamalanagar", "Ashok Nagar", "Aravinda Nagar", "Ram Nagar", "Adimurthy Nagar", "Srinagar Colony",
                   "Old Town"),
 }
+# "Popular areas" in the smaller towns: chosen by hand, but they don't decide which areas get a page.
+_POPULAR_MORE: dict[str, tuple[str, ...]] = {
+    "kurnool": ("Rajvihar", "B Camp", "C Camp", "Old Bus Stand Area", "Prakash Nagar", "Budhwar Pet", "Kotha Peta", "Kallur"),
+    "adoni": ("Havanapet", "HBG Nagar", "SKD Colony", "Old Town", "Ambedkar Nagar"),
+    "guntakal": ("P&T Colony", "Hanumesh Nagar", "Tilak Nagar", "Patha Guntakal", "Kasapuram"),
+    "gooty": ("Railway Colony", "Sai Nagar", "Kothapeta", "Jangala Colony"),
+}
+POPULAR_MAX = 12
+
+
+def popular_areas(db: Session, town: str) -> list[str]:
+    """The areas offered before anything is typed, as the city list names them. A town nobody has chosen them for gets
+    its best-known areas with a page, so a new town needs no list of its own."""
+    chosen = NEAR_PREFER.get(town) or _POPULAR_MORE.get(town)
+    if chosen:
+        return list(chosen)
+    return [p.get("map_name", p["name"]) for p in near_pages(db)[:POPULAR_MAX]]
+
+
 _NOT_AN_AREA = r"\d|\b(ward|block|stage|phase|sector|cross|main|road|extension)\b"
 _near_cache: dict[str, tuple[float, list[dict]]] = {}
 _near_building = Lock()
