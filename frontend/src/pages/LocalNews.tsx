@@ -9,6 +9,7 @@ import { TownChip, TownSelect, type TownRef } from "../components/TownSelect";
 import { useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { timeAgo, useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 
 /* Local news (మన ఊరి వార్తలు) sent in by residents: school results, sports, health camps, farming,
@@ -87,10 +88,11 @@ export function LocalNews() {
 export function StoryPage() {
   const { id = "" } = useParams();
   const { pick, locale } = useLang();
-  const q = useQuery({ queryKey: ["local-news-item", id], queryFn: () => request<Story>(`/local-news/${encodeURIComponent(id)}`), retry: false });
+  const q = useQuery({ queryKey: ["local-news-item", id], queryFn: () => request<Story>(`/local-news/${encodeURIComponent(id)}`), retry: unlessMissing });
   const s = q.data;
   useTitle(s ? s.title : pick("Local news", "మన ఊరి వార్తలు"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!s) return <div className="wrap skeleton" style={{ height: 320, marginTop: 32 }} />;
   const c = catOf(s.category);
   return (

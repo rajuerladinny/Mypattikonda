@@ -5,6 +5,7 @@ import { PlaceCard } from "../components/PlaceCard";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 
 /* Milestone 6: "Pattikonda at a glance" (key facts with sources, and every essential service), and
@@ -123,12 +124,13 @@ interface Guide extends GuideCard {
 export function GuidePage() {
   const { slug = "" } = useParams();
   const { pick } = useLang();
-  const q = useQuery({ queryKey: ["guide", slug], queryFn: () => request<Guide>(`/guides/${encodeURIComponent(slug)}`), retry: false });
+  const q = useQuery({ queryKey: ["guide", slug], queryFn: () => request<Guide>(`/guides/${encodeURIComponent(slug)}`), retry: unlessMissing });
   const g = q.data;
   const howto = g?.kind === "howto";
   const heading = g ? (howto ? pick(g.title_en, g.title_te) : pick(`How to get: ${g.title_en}`, `ఎలా పొందాలి: ${g.title_te ?? g.title_en}`)) : "";
   useTitle(g ? heading : pick("Guides", "గైడ్‌లు"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!g) return <div className="wrap skeleton" style={{ height: 320, marginTop: 32 }} />;
   return (
     <div className="wrap" style={{ maxWidth: 760 }}>

@@ -8,6 +8,7 @@ import { ReportButton, ShareButton } from "../components/Share";
 import { useShrunkPhoto } from "../components/photoShrink";
 import { useLang } from "../i18n";
 import { formatDate, todayIST, useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 import { siteUrl } from "../ooru";
 import { trackShare } from "../components/shareCount";
@@ -145,7 +146,7 @@ export function Wishes() {
 export function WishPage() {
   const { id = "" } = useParams();
   const { pick, lang } = useLang();
-  const q = useQuery({ queryKey: ["wish", id], queryFn: () => request<Wish>(`/wishes/${encodeURIComponent(id)}`), retry: false });
+  const q = useQuery({ queryKey: ["wish", id], queryFn: () => request<Wish>(`/wishes/${encodeURIComponent(id)}`), retry: unlessMissing });
   const w = q.data;
   const k = w ? kindOf(w.kind) : null;
   useTitle(w && k ? `${pick(k.head_en, k.head_te)} · ${w.person_name}` : pick("Wishes", "శుభాకాంక్షలు"));
@@ -165,6 +166,7 @@ export function WishPage() {
     return () => { off = true; };
   }, [w, lang]);
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!w || !k) return <div className="wrap skeleton" style={{ height: 320, marginTop: 32 }} />;
   const shareText = pick(`${k.icon} ${k.head_en}, ${w.person_name}!`, `${k.icon} ${w.person_name}${w.kind === "condolence" ? " గారికి" : "కి"} ${k.head_te}`);
   return (

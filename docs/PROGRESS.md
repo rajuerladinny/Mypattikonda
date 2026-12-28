@@ -1,6 +1,13 @@
 # Mana Ooru progress
 
-## M36 part 2 · A map update can never take an area page away · 28 December 2026 · in review
+## Pages that can't load no longer say "not found" (Search Console's Soft 404) · 28 December 2026 · in review
+
+- Google reported 50 "Soft 404" pages (15,853 are indexed). The export doesn't name them. Found by test: when an area page's data didn't come for a moment, the page said "We couldn't find that page"; visit, bus route, bank, guide and other detail pages stayed blank.
+- An area page now carries its own answer (`page_data.of_page`), so it needs no second request. Detail pages ask twice more, then say they couldn't load, with "Try again" (`LoadFailed.tsx`). "Not found" shows only when the server says 404.
+- Still to confirm with the list of the 50 addresses; some may be pages with little on them yet (news, notices, prices).
+- Tests: `test_known_areas.py`, `load-failed.spec.ts`.
+
+## M36 part 2 · A map update can never take an area page away · 28 December 2026 · live, #406
 
 - Which areas have a page was worked out afresh from each month's map data. An area could lose its page by falling under 100 places, by a tie with a neighbour within 400 m (Valmiki Nagar and Azad Nagar), or by leaving the map data; its smaller pages ("Pharmacies near …") by falling under 10 places.
 - `data/places/city/near-pages.json` now lists every area page that is live (907 areas in five cities, taken from the live sitemaps on 28 December) with its categories, names and centre. Those come first in `area_places._build_near_pages` and always stay; the rules only decide about new ones.

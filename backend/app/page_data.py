@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from . import locations
 from . import schemas as s
-from .routers import ads, bot, community, deadlines, holidays, live, local, panchang, public, safety, site
+from .routers import ads, bot, community, deadlines, holidays, live, local, panchang, positions, public, safety, site
 from .routers import ooru
 
 KEEP_SECONDS = 60
@@ -109,6 +110,15 @@ def answers(db: Session, home: bool) -> list:
         if _writes == before:  # nothing was saved while working these out
             _kept[key] = (time.monotonic(), found)
     return found
+
+
+def of_page(db: Session, path: str) -> list:
+    """The answer one page is about, for area pages ("Pharmacies near Hoodi"): search engines open thousands of them, and
+    one that had to ask a busy server again could look like a page that doesn't exist."""
+    if (m := re.fullmatch(r"/?near/([a-z0-9-]{1,80})(?:/[a-z-]{1,40})?/?", path)) is None:
+        return []
+    value = _answer(db, (["near", m[1]], f"/near/{m[1]}", lambda db: positions.near_area(m[1], db), None))
+    return [] if value is None else [[["near", m[1]], value]]
 
 
 def script(found: list) -> str:

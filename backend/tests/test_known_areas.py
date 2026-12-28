@@ -89,3 +89,15 @@ def test_the_real_list_names_areas_that_are_in_the_map_data():
             count += 1
         assert all(n in names for n in want["spelling"])
     assert count == 29
+
+
+def test_an_area_page_carries_its_own_answer(client, city):
+    """So search engines, and slow phones, need not ask a busy server again to see the page."""
+    for path in ("hoodi", "hoodi/restaurants", "big-hoodi?lang=kn"):
+        html = client.get(f"/bengaluru/near/{path}").text
+        slug = re.split(r"[/?]", path)[0]
+        [text] = re.findall(r'<script type="application/json" id="page-data">(.*?)</script>', html)
+        data = {json.dumps(k): v for k, v in json.loads(text)["data"]}
+        assert data[json.dumps(["near", slug])] == client.get(f"/api/near/{slug}", headers=BLR).json()
+    assert '["near",' not in client.get("/bengaluru/near").text
+    assert client.get("/bengaluru/near/no-such-area").status_code == 404
