@@ -1,5 +1,14 @@
 # Mana Ooru progress
 
+## Well-known areas get their own page · 28 December 2026
+
+- 29 areas people know had no page: 9 in Vijayawada (Benz Circle, Suryaraopet …), 10 in Visakhapatnam (Akkayyapalem, Kurmannapalem …) and 10 in Bengaluru (Banashankari, Horamavu …). In Andhra the map data has no Telugu name for them; in Bengaluru a smaller neighbour within 400 m had the page. With their lists that is about 300 pages, each in two languages. **No existing page goes away or changes its address.**
+- They are listed in `data/places/city/known-areas.json`, with names in Telugu and Kannada written by us and confirmed by the owner, and added after all other areas (`area_places._build_near_pages`). The ordinary limits still count: 100 places within 3 km, 10 for a list. Benz Circle's point is its bus station in OpenStreetMap.
+- **Usual spellings** on nine existing pages (Seethammadhara, Yendada, Moghalrajpuram, Governorpet, Tadepalli, Yeshwanthpur, Begur, Nagawara, Kadubeesanahalli). The address stays; the usual spelling's address redirects to it.
+- Richmond Town's Kannada name in the map data is that of another name (Mirza Ismail Nagar); we show ರಿಚ್ಮಂಡ್ ಟೌನ್.
+- Known limit: two ordinary areas within 400 m of each other are ranked by how many places carry their name, so a data refresh can swap which one has the page (Valmiki Nagar and Azad Nagar are equal today). Look for this before the next refresh.
+- Tests: `test_known_areas.py`.
+
 ## Police station pages · 28 December 2026
 
 - Search Console showed about 90 views in two weeks for police station searches and no click. The 25 stations and offices we list (Vijayawada 13, Anantapur 6, Kurnool 5, Visakhapatnam 1) now have a page made for that question: the number with a call button and the day it was checked, 112, address, route, WhatsApp share and the town's other stations, in English and Telugu. Addresses of the pages are unchanged.
