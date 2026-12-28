@@ -238,6 +238,13 @@ Exit when every place shows checked hours or clearly says to check before going.
 - [x] Page, greeting picture, links from mid-March, full text for search engines.
 - [ ] Temple programmes, only once they announce them (late March).
 
+### M36 · Answer what people already search for
+
+- [ ] **Part 1** A town's own name: facts, a real About page and a title that begins with the town, for all nine towns (Pattikonda and Guntakal first).
+- [ ] **Part 2** A map data refresh can never drop an area page that search engines have.
+- [ ] **Part 3** Railway station to bus stand, and more distances people ask for.
+- [ ] **Part 4** NTR Bharosa pension page (its official website refuses automated reading; needs the owner's screenshot or PDF).
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.

@@ -1,5 +1,15 @@
 # Mana Ooru progress
 
+## M36 part 1 · A town's own name (Pattikonda and Guntakal) · 28 December 2026 · in progress
+
+- People who search only "Pattikonda" saw us around 10th place, mostly through the history page. The other towns' About pages were almost empty and their home pages shared one sentence.
+- `app/town_facts.py` holds each town's introduction, facts with their sources, titles and short timeline. PIN and STD codes still come from the directory's facts; an editor can take any fact away in Admin.
+- The About page is redesigned (`TownStory.tsx`): the town's picture, facts, today's weather and price, how many places our list has, places worth seeing, road distances, then the history. A list with fewer than 5 places and a price older than 3 days are left out.
+- The home page's "About" card shows the same facts (`TownGlance.tsx`). Titles of the two towns now begin with the town's name.
+- Guntakal's population is the 2011 Census figure for the municipality (126,479); Wikipedia's box shows another figure for it.
+- Next: the other seven towns. A town without a text yet keeps its titles and gets the new header only.
+- Tests: `test_town_facts.py`, `town-facts.spec.ts`.
+
 ## Well-known areas get their own page · 28 December 2026
 
 - 29 areas people know had no page: 9 in Vijayawada (Benz Circle, Suryaraopet …), 10 in Visakhapatnam (Akkayyapalem, Kurmannapalem …) and 10 in Bengaluru (Banashankari, Horamavu …). In Andhra the map data has no Telugu name for them; in Bengaluru a smaller neighbour within 400 m had the page. With their lists that is about 300 pages, each in two languages. **No existing page goes away or changes its address.**

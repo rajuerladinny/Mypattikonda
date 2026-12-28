@@ -21,6 +21,7 @@ import { PriceCardButton } from "../components/PriceCardImage";
 import { SearchBox } from "../components/SearchBox";
 import { HeroSlides, type HeroSlide } from "../components/HeroSlides";
 import { formatTime, useLang, type Key } from "../i18n";
+import { TownGlance, useGlance } from "../components/TownGlance";
 import { todayIST, useTitle } from "../util";
 import { gamesPath, useSections } from "../sections";
 import { StudioTeaser } from "../components/studio";
@@ -182,6 +183,7 @@ export function Home() {
   const { t, pick, lang } = useLang();
   const { town } = useOoru();
   useTitle("");
+  const glance = useGlance();
   const slides = useQuery({ queryKey: ["slides"], queryFn: api.slides });
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
   const destinations = slides.data ?? [];
@@ -242,9 +244,9 @@ export function Home() {
             <StudioTeaser />
             <div className="rounded-3xl border border-clay bg-white p-5 shadow-card sm:col-span-2">
               <h2 className="mb-2 text-lg">{t("town.title")}</h2>
-              {/* Pattikonda's intro carries its own checked facts; other towns get a plain line until theirs are written. */}
-              <p className="mb-3 text-sm text-ink-2">{town.slug === DEFAULT_OORU ? t("town.intro")
-                : pick("History, stories and photos of {town}, collected and checked by local editors.", "{townTe} చరిత్ర, కథలు, ఫోటోలు — స్థానిక ఎడిటర్లు సేకరించి పరిశీలించినవి.")}</p>
+              {glance?.intro_en ? <div className="mb-4"><TownGlance data={glance} /></div> : (
+                <p className="mb-3 text-sm text-ink-2">{town.slug === DEFAULT_OORU ? t("town.intro")
+                : pick("History, stories and photos of {town}, collected and checked by local editors.", "{townTe} చరిత్ర, కథలు, ఫోటోలు — స్థానిక ఎడిటర్లు సేకరించి పరిశీలించినవి.")}</p>)}
               <div className="flex flex-wrap gap-2">
                 <Link className={chip} to="/about">{t("town.history")}</Link>
                 <Link className={chip} to="/stories">{t("stories.title")}</Link>
