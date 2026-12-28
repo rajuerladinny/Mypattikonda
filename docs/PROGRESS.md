@@ -1,5 +1,13 @@
 # Mana Ooru progress
 
+## Town checklist in Admin · 28 December 2026 · in review
+
+- Admin → Mana Ooru towns: every town at a glance (how much is ready, which must-haves are left), then each town's list in six groups: basics, places, language, pages for Google, travel, local details.
+- The earlier seven launch items stay. New ones cover the work done in the code: logo, place list, popular areas, area names, introduction, photo, area pages, railway station, road distances, trips and trip planner (`app/town_checklist.py`).
+- Each missing line opens the right Admin tab, or says that it needs a code change. Trip planners and area pages are asked of cities only. A local editor is now good to have, not a must.
+- Advice only: publishing is not blocked, and public pages are unchanged. No migration.
+- The new Telugu and Kannada labels need a native reader. Tests: `test_ooru_admin.py`, `town-checklist.spec.ts`.
+
 ## M37 · Temple and sightseeing pages answer first · 28 December 2026 · in review
 
 - These pages had 458 impressions and no clicks in the last Search Console export. Their title was the name, and the hours read "Mon, Tue, Wed, Thu, Fri, Sat, Sun 06:00–14:00".
