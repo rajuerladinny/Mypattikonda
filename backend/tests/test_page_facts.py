@@ -74,7 +74,7 @@ def test_a_trip_says_what_each_stop_is_and_how_far(client, site, db):  # noqa: F
     slug = db.scalar(select(TripPlan.slug).where(TripPlan.status == "published"))
     stop = next((s for s in client.get(f"/api/trips/{slug}").json()["stops"] if s["km_from_previous"]), None)
     text = _text(client, f"/visit/trips/{slug}")
-    assert stop and stop["place"]["name_en"] in text and f"{stop['km_from_previous']:g} km from" in text
+    assert stop and stop["place"]["name_en"] in text and f"{stop['road_km'] or stop['km_from_previous']:g} km from" in text
     if stop["place"]["summary"]:
         assert stop["place"]["summary"] in text
         assert stop["place"]["summary"] not in _text(client, f"/visit/trips/{slug}?lang=te")

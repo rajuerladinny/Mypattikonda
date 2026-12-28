@@ -15,8 +15,6 @@ import { useTitle } from "../util";
 import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 import { useOoru, type Ooru } from "../ooru";
-import { dayLabel, weatherLook } from "../components/Weather";
-import { trackShare } from "../components/shareCount";
 import { thisPageLink } from "../components/shareLink";
 
 const RoadDistances = lazy(() => import("./distance/List"));
@@ -249,100 +247,5 @@ export function VisitPlace() {
   );
 }
 
-/** MET Norway's forecast at each stop of the trip for the next 3 days, with heat and heavy-rain flags. */
-function TripWeather({ slug }: { slug: string }) {
-  const { lang, locale, pick, t } = useLang();
-  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
-  const q = useQuery({ queryKey: ["trip-weather", slug], queryFn: () => api.tripWeather(slug), staleTime: 15 * 60_000, retry: false });
-  const stops = q.data?.stops.filter((x) => x.days.length > 0) ?? [];
-  if (!stops.length) return null;
-  const L = (x: { en: string; te: string; kn: string }) => x[lang] || x.en;
-  return (
-    <section className="section" aria-labelledby="tw-h" style={{ marginTop: 24 }}>
-      <h2 id="tw-h">{say("Weather on the way, next 3 days", "దారిలో వాతావరణం, రాబోయే 3 రోజులు", "ದಾರಿಯಲ್ಲಿ ಹವಾಮಾನ, ಮುಂದಿನ 3 ದಿನ")}</h2>
-      <div className="trip-weather">
-        {stops.map((st) => (
-          <div key={st.slug} className="panel">
-            <h3 style={{ fontSize: "1rem", margin: "0 0 8px" }}>{pick(st.name_en, st.name_te)}</h3>
-            <ul className="tw-days">
-              {st.days.map((d) => {
-                const look = weatherLook(d.symbol);
-                return (
-                  <li key={d.date}>
-                    <span className="small muted">{dayLabel(d.date, locale, t("wx.today"))}</span>
-                    <span aria-hidden="true" style={{ fontSize: "1.5rem" }}>{look.icon}</span>
-                    <strong>{d.max_c}°</strong> <span className="small muted">{d.min_c}°</span>
-                    {d.rain_mm > 0 && <span className="small">{d.rain_mm} mm</span>}
-                    <span className="sr-only">{t(look.key)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            {st.warnings.map((w) => (
-              <p key={w.date + w.kind} role="note" className="notice small" style={{ margin: "8px 0 0" }}>
-                {w.kind === "heavy_rain" ? "🌧️" : "🥵"} {dayLabel(w.date, locale, t("wx.today"))}: {L(w.title)}. {L(w.tips)}
-              </p>
-            ))}
-          </div>
-        ))}
-      </div>
-      <p className="small muted">{say("A forecast, which can change.", "వాతావరణ అంచనా, మారవచ్చు.", "ಮುನ್ಸೂಚನೆ, ಬದಲಾಗಬಹುದು.")} {q.data?.attribution}</p>
-    </section>
-  );
-}
-
-export function TripPage() {
-  const { slug } = useParams();
-  const { t, pick, lang } = useLang();
-  const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
-  const { town } = useOoru();
-  const q = useQuery({ queryKey: ["trip", slug], queryFn: () => api.trip(slug!), retry: unlessMissing });
-  const trip = q.data;
-  useTitle(trip ? pick(trip.title_en, trip.title_te) : t("visit.trips"));
-  if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
-  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
-  if (!trip) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
-  const title = pick(trip.title_en, trip.title_te);
-  const share = [title, trip.stops.map((s, i) => `${i + 1}. ${pick(s.place.name_en, s.place.name_te)}`).join("\n"),
-    trip.maps_url ?? "", thisPageLink(lang)].filter(Boolean).join("\n");
-  const notes = pick(trip.notes_en ?? "", trip.notes_te);
-  return (
-    <div className="wrap" style={{ maxWidth: 860 }}>
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / <Link to="/visit">{t("nav.visit")}</Link> / {title}</nav>
-      <p className="topic">{trip.days === 1 ? t("visit.days", { n: 1 }) : t("visit.daysN", { n: trip.days })} · {(trip.stops.length === 1 ? t("visit.stop1") : t("visit.stops", { n: trip.stops.length }))}</p>
-      <h1>{title}</h1>
-      <p style={{ fontSize: "1.0625rem" }}>{pick(trip.summary_en, trip.summary_te)}</p>
-      <div className="btn-row" style={{ margin: "16px 0 24px" }}>
-        {trip.maps_url && <a className="btn" href={trip.maps_url} target="_blank" rel="noopener noreferrer">🗺️ {t("visit.route")}</a>}
-        <a className="btn btn-secondary" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" onClick={() => trackShare("trip")}>{t("visit.shareTrip")}</a>
-      </div>
-      <ol className="trip-steps">
-        <li className="trip-start"><strong>{town.name_en}</strong> <span className="te" lang="te">{town.name_te}</span></li>
-        {trip.stops.map((s, i) => (
-          <li key={s.place.slug}>
-            {s.km_from_previous != null && <p className="trip-leg">{t(i === 0 ? "visit.legFirst" : "visit.leg", { k: roundKm(s.km_from_previous) })}</p>}
-            <div className="panel">
-              <h2 style={{ fontSize: "1.1875rem", margin: 0 }}><Link to={`/visit/${s.place.slug}`}>{pick(s.place.name_en, s.place.name_te)}</Link></h2>
-              {s.place.summary && <p style={{ margin: "6px 0 0" }}>{s.place.summary}</p>}
-              {(s.buses ?? []).map((b) => (
-                <p key={b.slug} className="small" style={{ margin: "8px 0 0" }}>
-                  🚌 <Link to={`/buses/${b.slug}`}>{say(`Bus to ${b.destination}`, `${b.destination_te ?? b.destination} బస్సు`, `${b.destination_te ?? b.destination} ಬಸ್`)}</Link>
-                  {b.km_to_stop != null && <span className="muted"> · {say(`then about ${roundKm(b.km_to_stop)} km to get there`, `తర్వాత అక్కడికి సుమారు ${roundKm(b.km_to_stop)} కి.మీ`, `ನಂತರ ಅಲ್ಲಿಗೆ ಸುಮಾರು ${roundKm(b.km_to_stop)} ಕಿ.ಮೀ`)}</span>}
-                </p>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {notes && <p className="notice notice-info">{notes}</p>}
-      <Suspense fallback={null}><RoadDistances places={trip.stops.map((x) => x.place.slug)} /></Suspense>
-      <TripWeather slug={trip.slug} />
-      {trip.total_km != null && <p className="small muted">{t("visit.totalKm", { k: roundKm(trip.total_km) })}</p>}
-      <p className="small muted">{t("visit.timingsNote")}</p>
-      <AdSlot placement="visit" />
-      <p><Link to="/visit">← {t("visit.all")}</Link></p>
-    </div>
-  );
-}
-
+export { TripPage } from "./trip/Plan";
 export { TOWN };

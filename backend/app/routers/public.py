@@ -12,7 +12,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations, police
+from .. import locations, police, trip_roads
 from .. import services as svc
 from .. import mandi
 from .. import big_story
@@ -493,7 +493,9 @@ def trip(slug: str, db: Session = Depends(get_db)):
     r = db.scalar(select(TripPlan).where(TripPlan.slug == slug, TripPlan.status == "published"))
     if not r:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Trip not found.")
-    return svc.trip_out(db, r)
+    out = svc.trip_out(db, r)
+    out.other_towns = trip_roads.elsewhere(db, slug)
+    return out
 
 
 @router.get("/trips/{slug}/weather")
