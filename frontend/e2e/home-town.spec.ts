@@ -89,6 +89,28 @@ test("choosing the default town near another one stays there, and a forgotten lo
   await expect(page).toHaveURL(/:\d+\/\?lang=en/);
 });
 
+test("Change town: find my town, switch, and keeping the town on screen all count as choosing", async ({ page, context, request }) => {
+  const towns = await (await request.get("/api/locations")).json() as Live[];
+  await page.goto("/kurnool?lang=en");
+  const panel = page.getByTestId("town-panel");
+  const open = async () => {
+    const button = page.getByRole("button", { name: /Change town/ });
+    if (!await button.isVisible()) await page.getByRole("button", { name: /menu/i }).first().click();
+    await button.click();
+  };
+  const chosen = () => page.evaluate(() => localStorage.getItem("mana-town-chosen"));
+  await open();
+  expect(await chosen()).toBeNull();
+  await panel.getByRole("button", { name: /^Kurnool/ }).click(); // the town on screen
+  expect(await chosen()).toBe("kurnool");
+  await near(context, towns.find((t) => t.slug === "gooty")!);
+  await open();
+  await panel.getByRole("button", { name: /Find my town/ }).click();
+  await panel.getByRole("button", { name: "Switch to Gooty" }).click();
+  await expect(page).toHaveURL(/\/gooty\/$/);
+  expect(await chosen()).toBe("gooty");
+});
+
 test("a phone slow to find itself shows the page without waiting for it", async ({ page, context }) => {
   await near(context, DELHI);
   await page.addInitScript(() => { navigator.geolocation.getCurrentPosition = () => undefined; });

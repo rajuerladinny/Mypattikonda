@@ -6,6 +6,7 @@
 - One rule for every town (`townOpening.ts`), from the server's list of published towns, so a town published later needs no code: the nearest town within 40 km on phones that already allow location; or the town the reader chose; or Pattikonda. Drafts are never opened this way. The Android app's shortcuts follow it too.
 - When the location decided, a line says so, with "Go back to ..." that is kept for 30 days. A chosen town stays unless another is clearly closer (10 km).
 - The phone's question is never shown for this, the location is not sent or stored, and "Forget my location" is respected. The "You seem to be near ..." line now respects it as well. The page waits at most 1.5 seconds for the phone's answer.
+- "Change town" also saves the town already on screen. Its list and these lines load only when needed, so the first visit is no heavier.
 - Addresses that name a town are unchanged. A search engine has no location or choice, so it still sees Pattikonda at the plain address.
 - Phones that never chose a town, but were reopening one they had read, now get the nearest town or Pattikonda. The new Telugu and Kannada lines need a native reader. No migration. Tests: `home-town.spec.ts`.
 

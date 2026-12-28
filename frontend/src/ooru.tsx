@@ -163,7 +163,7 @@ export function OoruProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if ((here.error as { status?: number } | null)?.status === 404 && slug !== DEFAULT_OORU) window.location.replace("/");
   }, [here.error, slug]);
-  const choose = useCallback((s: string) => { if (s !== slug) chooseOoru(s); }, [slug]);
+  const choose = useCallback((s: string) => { if (s !== slug) chooseOoru(s); else remember(s); }, [slug]);
   const value = useMemo<Ctx>(() => ({
     town: here.data ?? KNOWN[slug] ?? { slug, name_en: "", name_te: "", district: "", district_te: null, state: "" },
     ready: here.isSuccess,
