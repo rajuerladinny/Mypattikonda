@@ -323,6 +323,18 @@ def known_areas(town: str | None) -> dict:
     return json.loads(path.read_text(encoding="utf-8")).get(town, {}) if town and path.exists() else {}
 
 
+@lru_cache
+def border(town: str) -> list[list[float]] | None:
+    """The edge of a town's list, [lat, lon] around it, where a district border cuts it (data/places/city/borders.json)."""
+    path = CITY / "borders.json"
+    ring = json.loads(path.read_text(encoding="utf-8")).get(town, {}).get("ring") if path.exists() else None
+    out: list[list[float]] = []
+    for lat, lon in ring or []:  # a corner every 300 m or so is enough to draw it
+        if not out or _metres(lat, lon, *out[-1]) > 300:
+            out.append([round(lat, 4), round(lon, 4)])
+    return out or None
+
+
 def saved_pages(town: str | None) -> dict:
     """data/places/city/near-pages.json for one town: every area page that has been live (search engines have it), so
     new map data can never take it away. {"pages": {slug: [area's map name, local name, lat, lon, "category category"]},

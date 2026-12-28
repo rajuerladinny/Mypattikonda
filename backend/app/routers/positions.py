@@ -25,7 +25,7 @@ import math
 import re
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -699,3 +699,50 @@ def use_pin_link(data: PinIn, x_pin_key: str = Header(default=""), db: Session =
     link.used_on = svc.local_today()
     db.commit()
     return {"saved": True, "name": place.name}
+
+
+# ---------- the city of lights (home page of a city, frontend/src/components/CityLights.tsx) ----------
+
+LIGHT_KINDS = {"restaurants": "food", "bakeries": "food", "cafes-juice": "food", "kirana": "groceries", "supermarkets": "groceries",
+               "pharmacies": "pharmacies", "hospitals": "hospitals", "clinics": "hospitals", "banks-atms": "banks", "schools": "schools",
+               "tuition-preschools": "schools", "colleges": "schools", "places-of-worship": "worship"}
+LIGHT_STEP = 1e4  # degrees are sent as whole ten-thousandths: about 11 m
+_lights_kept: dict[str, tuple[float, dict]] = {}
+
+
+@router.get("/city-lights", dependencies=[Depends(limit("nearby", 120, 60))])
+def city_lights(response: Response, db: Session = Depends(get_db)) -> dict:
+    """Every place of the city list as a point, by kind and with no names, to draw the whole city at once. Each kind is one
+    list of numbers: latitude, longitude, latitude, longitude..., from the city's south-west corner in ten-thousandths of a
+    degree, sorted by latitude, which is sent as the step from the point before (small numbers pack well)."""
+    import time
+
+    town = locations.here().slug
+    city = area_places.city_of(town)
+    if city is None:
+        raise HTTPException(404, "This town has no list of all its places.")
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    hit = _lights_kept.get(town)
+    if hit and time.monotonic() - hit[0] < area_places.NEAR_CACHE_S:
+        return hit[1]
+    rows = db.execute(select(AreaPlace.lat, AreaPlace.lon, AreaPlace.category).where(
+        AreaPlace.area == city["area"], AreaPlace.active.is_(True), AreaPlace.gone_on.is_(None), AreaPlace.lat.is_not(None),
+        AreaPlace.lon.is_not(None), or_(AreaPlace.check.is_(False), AreaPlace.decided == "confirmed"))).all()
+    if not rows:
+        raise HTTPException(404, "This town's places are not loaded yet.")
+    south, west = min(r[0] for r in rows), min(r[1] for r in rows)
+    points: dict[str, list[tuple[int, int]]] = {}
+    for lat, lon, category in rows:
+        points.setdefault(LIGHT_KINDS.get(category, "other"), []).append((round((lat - south) * LIGHT_STEP), round((lon - west) * LIGHT_STEP)))
+    lights = {}
+    for kind, spots in points.items():
+        spots.sort()
+        flat, before = [], 0
+        for a, b in spots:
+            flat += [a - before, b]
+            before = a
+        lights[kind] = flat
+    out = {"south": south, "west": west, "step": LIGHT_STEP, "total": len(rows), "lights": lights,
+           "edge": area_places.border(town), "credit": CITY_CREDIT}
+    _lights_kept[town] = (time.monotonic(), out)
+    return out

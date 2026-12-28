@@ -29,15 +29,19 @@ export const FARM_PAGES = new Set(["/farmers", "/agri", "/farm-hire"]);
 /** Pages anyone can add to. While empty they are in the footer's "Be the first" list only. */
 export const CAN_POST = ["/ask", "/board", "/property", "/jobs", "/events", "/buses", "/issues", "/wishes"];
 
+/** Temples and pilgrim routes of Andhra Pradesh and its neighbours, not offered far from them (Gurugram). */
+const SOUTH = new Set(["/tirumala", "/pilgrimage", "/mantralayam-route", "/temple-trip"]);
+
 export function useSections() {
   const { town } = useOoru();
-  const city = town.kind === "city";
+  const city = town.kind === "city", far = town.second_lang === "hi";
   const q = useQuery({ queryKey: ["sections"], queryFn: () => request<Sections>("/sections"), staleTime: 5 * 60_000 });
   const data = q.data;
   /** True unless we know the section is empty (while loading, everything shows). */
   const has = (path: string) => {
     if (IN_APP && isHealthPath(path)) return false;
     if (city && FARM_PAGES.has(path.split("?")[0])) return false;
+    if (far && SOUTH.has(path)) return false;
     if (path === "/near") return !!town.city_list; // the list of all its places, by area
     if (path === "/buses" && town.slug === "bengaluru") return true; // a trip planner and the BMTC and metro links, with no timetable of ours
     if (path === "/buses" && data?.bus_stops) return true; // no times yet, but the stands and stations on the town's map

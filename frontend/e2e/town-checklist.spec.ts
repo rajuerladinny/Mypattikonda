@@ -8,7 +8,7 @@ test("an admin sees what each town still needs", async ({ page }) => {
   await signIn(page);
   await page.goto("/admin?tab=" + encodeURIComponent("Mana Ooru towns"));
   const glance = page.getByTestId("towns-glance");
-  await expect(glance.getByRole("listitem")).toHaveCount(10, { timeout: 20_000 });
+  await expect(glance.getByRole("listitem")).toHaveCount(11, { timeout: 20_000 });
   await expect(glance.getByRole("link", { name: /Hyderabad/ })).toContainText("Its own introduction for Google");
   await glance.getByRole("link", { name: /Hyderabad/ }).click();
   const card = page.locator("#town-hyderabad");

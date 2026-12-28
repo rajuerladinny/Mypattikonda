@@ -156,6 +156,8 @@ const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ defa
 const NearYou = lazy(() => withArea(() => import("../components/NearYou"))().then(m => ({ default: m.NearYou })));
 const CityHome = lazy(() => withArea(() => import("../components/CityHome"))().then(m => ({ default: m.CityHome })));
 
+const CityLights = lazy(() => withArea(() => import("../components/CityLights"))());
+const LIGHTS = new Set(["gurugram"]); // cities whose home page opens with the city of lights
 const AROUND = "around-you"; // where the "Near ..." button in the banner goes (NearYou)
 
 /** Holds back a block below the first screen until the reader is about to reach it, so the first visit stays light. */
@@ -210,20 +212,20 @@ export function Home() {
   return (
     <>
       {firstTime ? <FirstTown /> : <WelcomeTour />}
-      <HomeHero gallery={gallery} />
+      {LIGHTS.has(town.slug) && town.city_list ? <LightsHero /> : <HomeHero gallery={gallery} />}
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <MyOoru />
       {has("/tirumala") && <DwaraLink />}
-      <div className="wrap mt-4">
+      {has("/pilgrimage") && <div className="wrap mt-4">
         <Link to="/pilgrimage" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-50">
           <span>{lang === "te" ? "పుణ్యక్షేత్రాలు, ఉత్సవ సమాచారం" : lang === "kn" ? "ತೀರ್ಥಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಉತ್ಸವ ಮಾಹಿತಿ" : "Pilgrimage & Festival Updates"}</span>
           <span aria-hidden="true">→</span>
         </Link>
-      </div>
+      </div>}
       {town.slug === "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><Bengaluru /></Suspense>}
       <div id={AROUND} className="scroll-mt-20">
-        {town.city_list && town.kind === "city" && town.slug !== "bengaluru" && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-64" aria-busy="true" />}><CityHome /></Suspense>}
-        {town.city_list && town.kind !== "city" && <OnApproach><Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><CityHome /></Suspense></OnApproach>}
+        {town.city_list && town.kind === "city" && town.slug !== "bengaluru" && !LIGHTS.has(town.slug) && <Suspense fallback={<div className="wrap skeleton mt-6 min-h-64" aria-busy="true" />}><CityHome /></Suspense>}
+        {town.city_list && (town.kind !== "city" || LIGHTS.has(town.slug)) && <OnApproach><Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><CityHome /></Suspense></OnApproach>}
       </div>
       <WeatherWarnings compact className="wrap mt-4" />
       <HealthAlert className="wrap mt-4" />
@@ -553,3 +555,21 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
   );
 }
 
+/** A city of lights: the name, the place this phone is at and the search, then the city itself. */
+function LightsHero() {
+  const { lang } = useLang();
+  const { town } = useOoru();
+  return (
+    <section className="bg-[#04201a] text-white" aria-labelledby="hero-h">
+      <div className="wrap pb-5 pt-6 sm:pt-9">
+        <TownHint />
+        <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
+          {town.name_en}{" "}<span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={town.second_lang}>{town.name_te}</span></h1>
+        <Suspense fallback={<div className="mb-3 min-h-11" aria-hidden="true" />}><NearYou /></Suspense>
+        <p className="mb-4 text-white/80">{districtLine(town, lang)}</p>
+        <div className="max-w-2xl" data-tour="search"><SearchBox variant="hero" /></div>
+      </div>
+      <Suspense fallback={<div className="min-h-[56svh]" aria-busy="true" />}><CityLights /></Suspense>
+    </section>
+  );
+}

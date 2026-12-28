@@ -813,7 +813,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
       ? raw.replaceAll("{townTe}", town.name_te || town.name_en).replaceAll("{town}", town.name_en) : raw;
     // In a Kannada town the "other language" is Kannada: "in English and Telugu" reads "in English and Kannada".
     if (kannadaTown) text = text.replace(/\bTelugu\b/g, "Kannada");
-    if (englishOnly) text = text.replace(/ (?:in|both) (?:Telugu and English|English and Telugu)\b/g, " in English");
+    if (englishOnly) text = text.replace(/\b(?:Telugu (?:and|or) English|English (?:and|or) Telugu)\b/g, "English").replace(" or the Telugu name", " or its Hindi name").replaceAll("Telugu cinema", "Cinema");
     return text;
   }, [town, kannadaTown, englishOnly]);
   useEffect(() => {
