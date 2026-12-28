@@ -2192,3 +2192,21 @@ These replace the figures first published with PR #306. That script stopped earl
 - M23. Keep the fuller 19-entry Visakhapatnam list from #358, including the five shared sights. Its two transport hubs stay outside Visit. Check for duplicate city keys and place slugs before release.
 - M24. On the Visit page in Hyderabad, Vijayawada and Visakhapatnam, build an ordered day plan of up to six places in English or Telugu. One list per city stays on this device. Share an ordered link with the family without including the current area. Incoming plans open separately and cannot overwrite the saved list.
 - M25. Cover the encoded day-plan link in Android routing tests. Play signing association and real-device verification remain outstanding. No city published.
+
+## 28 December 2026 · Resumption checkpoint (status verified; no code change)
+
+- **Production website:** Render service `pattikonda-qnan` reported deployment `dep-dcoruih5efls73fa68p0` **live** at commit `c606032c854dd08c99095a9cc077e3f64aa07bc8` (28 December, 01:47 UTC). This includes merged #397 (road distances), #398 (contest reliability), #399 (Pattikonda centre), #400 (police-station pages) and #401 (29 area pages). #396 was closed **without merge**; do not treat its noindex reduction as shipped.
+- **Checks:** #401 pull-request CI succeeded (run 52202951436). Main-branch CI run 52204523250 was **in progress** when reviewed; do not infer that all checks passed. This checkpoint reviewed GitHub and Render metadata; it did not run tests or physical-device checks.
+- **Android release:** #375 separated the app's non-health features from the full website. The 25 December Android release workflow (run 51831644394) reported **"SAVED, NOT SENT"** for closed-test version **6**. Store-page workflow 51829678400 likewise reported **"SAVED, NOT SENT"**. These successful workflow runs are **not Google Play approval** or confirmation of reviewer submission.
+- **Play review demo:** Render `mana-ooru-play-review` reports its 25 December deployment live on a separate service. The review site does not establish Play approval, device readiness or closed-test enrolment.
+- **Indexing:** Google Search Console emailed warnings on 28 December (India time) about excluded-by-noindex and soft-404 pages. These are alerts, not independently verified defects. First check affected URLs in Search Console; retain intentional noindex on drafts, duplicates and genuinely empty pages.
+- **Unverified:** Current Play Console review status, number of continuously enrolled closed testers, Play signing/domain association on a real Play build, native-device smoke tests, Google indexing counts, and current real shop/telephone verification.
+
+**Next actions, in order:**
+1. **Owner / Play Console:** Check declarations against the health-free version 6; open *Publishing overview* and send the saved closed-test changes for review if still pending. Confirm exact reviewer feedback and current tester count; do not claim release until approved.
+2. **Android:** Verify code 6 on an authorized physical phone (fresh install, upgrade, app links, offline, language, shortcuts, denied permissions), then verify Play certificate association; record actual evidence.
+3. **Search Console:** Inspect a representative soft-404 URL and unintended noindex URLs. Compare the site index and generated sitemaps, then create a targeted fix if confirmed; don't blanket-remove noindex.
+4. **Web release:** Confirm the completed result of main CI run 52204523250 and smoke-test `/api/health`, a new area page and one police page on production.
+5. **Local data quality:** Verify proposed police numbers by call before publishing, review Telugu/Kannada labels with native readers, and continue the first real-shop pilot.
+
+Status is a 28 December checkpoint, not evidence that the blocked Play submission or device testing has been completed.
