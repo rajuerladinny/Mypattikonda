@@ -222,6 +222,7 @@ const STRINGS = {
   // not found / errors
   "nf.title": ["We couldn't find that page", "ఆ పేజీ దొరకలేదు"],
   "nf.text": ["It may have moved or not be published yet. Try searching, or suggest it.", "అది మారి ఉండవచ్చు లేదా ఇంకా ప్రచురించలేదు. వెతకండి లేదా మాకు తెలియజేయండి."],
+  "err.again": ["Try again", "మళ్లీ ప్రయత్నించండి"],
   "err.load": ["Couldn't load this page. Check your connection and try again.", "పేజీ లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి."],
 
   // share photos

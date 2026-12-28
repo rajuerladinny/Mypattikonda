@@ -16,6 +16,7 @@ import { POPULAR_BY_CITY, exampleArea, makeTr, teIn } from "../components/cityTe
 import { labels } from "../components/NearbyRetail";
 import { useOoru } from "../ooru";
 import type { Placed } from "../components/myApartment";
+import { LoadFailed, isMissing, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 
 /* Area pages of the whole-city list (B3), the pages search engines list: "Pharmacies near Hoodi". Opening one starts
@@ -45,7 +46,7 @@ export function NearArea() {
   const kn = lang === "kn", te = lang === "te", local = kn || te;
   const t = makeTr(lang);
   const city = local ? town.name_te : town.name_en;
-  const q = useQuery({ queryKey: ["near", slug], queryFn: () => request<Near>(`/near/${slug}`), retry: false, staleTime: 10 * 60_000 });
+  const q = useQuery({ queryKey: ["near", slug], queryFn: () => request<Near>(`/near/${slug}`), retry: unlessMissing, staleTime: 10 * 60_000 });
   const [home] = useMyApartment();
   const [radius, setRadius] = useState(3);
   const navigate = useNavigate();
@@ -65,7 +66,8 @@ export function NearArea() {
     if (area && home.id !== AREA_PREFIX + area.name.toLowerCase()) saveArea({ ...area, name_kn: town.second_lang === "kn" ? area.name_local : null });
   }, [area?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (q.isError || (area && category && !(category in area.counts))) return <NotFound />;
+  if (q.isError && !area && !isMissing(q.error)) return <LoadFailed again={() => void q.refetch()} />;
+  if ((q.isError && !area) || (area && category && !(category in area.counts))) return <NotFound />;
   return <div className="wrap near-page" style={{ maxWidth: 960 }}>
     <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{city}</Link> /{" "}
       <Link to="/near">{t("All areas", "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "అన్ని ప్రాంతాలు")}</Link> / {category && area
@@ -109,7 +111,7 @@ export function NearAll() {
   const town = useOoru().town;
   const kn = lang === "kn", local = kn || lang === "te";
   const t = makeTr(lang);
-  const q = useQuery({ queryKey: ["near-index"], queryFn: () => request<NearIndex>("/near"), retry: false, staleTime: 30 * 60_000 });
+  const q = useQuery({ queryKey: ["near-index"], queryFn: () => request<NearIndex>("/near"), retry: unlessMissing, staleTime: 30 * 60_000 });
   const [term, setTerm] = useState("");
   const heading = t(`All areas of ${town.name_en}`, "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು", `${teIn(town.name_te)} అన్ని ప్రాంతాలు`);
   useTitle(heading);
@@ -122,7 +124,8 @@ export function NearAll() {
   const name = (a: AreaLink) => (local && a.name_local ? a.name_local : a.name);
   const other = (a: AreaLink) => (local ? (a.name_local ? a.name : null) : a.name_local);
   const otherLang = local ? "en" : town.second_lang ?? "te";
-  if (q.isError || (q.data && !groups.length)) return <NotFound />;
+  if (q.isError && !q.data && !isMissing(q.error)) return <LoadFailed again={() => void q.refetch()} />;
+  if ((q.isError && !q.data) || (q.data && !groups.length)) return <NotFound />;
   return <div className="wrap near-page near-all-page" style={{ maxWidth: 960 }}>
     <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{local ? town.name_te : town.name_en}</Link> / {t("All areas", "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "అన్ని ప్రాంతాలు")}</nav>
     <h1 data-testid="near-all-title">{heading}</h1>

@@ -32,6 +32,8 @@ export const KN: Record<string, string> = {
   "nav.localNews": "ನಮ್ಮ ಊರಿನ ಸುದ್ದಿ",
   "nav.ask": "ಊರನ್ನು ಕೇಳಿ",
   "nav.missing": "ಕಾಣೆಯಾದವರು",
+  "err.load": "ಈ ಪುಟ ಈಗ ತೆರೆಯಲಿಲ್ಲ. ಸಂಪರ್ಕ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "err.again": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   "nav.polls": "ಅಭಿಪ್ರಾಯ ಸಂಗ್ರಹ",
   "nav.directory": "{townTe} ಒಂದು ನೋಟದಲ್ಲಿ",
   "nav.guides": "ಪ್ರಮಾಣಪತ್ರಗಳು, ದಾಖಲೆಗಳು",

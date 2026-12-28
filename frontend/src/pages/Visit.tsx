@@ -12,6 +12,7 @@ import { OpenBadge } from "../components/OpenBadge";
 import { Picture } from "../components/Picture";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
+import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
 import { useOoru, type Ooru } from "../ooru";
 import { dayLabel, weatherLook } from "../components/Weather";
@@ -133,12 +134,13 @@ export function VisitPlace() {
   const { slug } = useParams();
   const { t, pick, lang } = useLang();
   const { town } = useOoru();
-  const q = useQuery({ queryKey: ["place", slug], queryFn: () => api.place(slug!), retry: false });
+  const q = useQuery({ queryKey: ["place", slug], queryFn: () => api.place(slug!), retry: unlessMissing });
   const others = useQuery({ queryKey: ["places", { group: "visit", sort: "distance" }], queryFn: () => api.places({ group: "visit", sort: "distance", limit: 60 }) });
   const trips = useQuery({ queryKey: ["trips"], queryFn: api.trips });
   const p = q.data;
   useTitle(p ? pick(p.name_en, p.name_te) : t("nav.visit"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!p) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
   const tr = p.travel ?? {};
   const isTemple = p.category.slug === "temples";
@@ -294,10 +296,11 @@ export function TripPage() {
   const { t, pick, lang } = useLang();
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   const { town } = useOoru();
-  const q = useQuery({ queryKey: ["trip", slug], queryFn: () => api.trip(slug!), retry: false });
+  const q = useQuery({ queryKey: ["trip", slug], queryFn: () => api.trip(slug!), retry: unlessMissing });
   const trip = q.data;
   useTitle(trip ? pick(trip.title_en, trip.title_te) : t("visit.trips"));
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
+  if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!trip) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
   const title = pick(trip.title_en, trip.title_te);
   const share = [title, trip.stops.map((s, i) => `${i + 1}. ${pick(s.place.name_en, s.place.name_te)}`).join("\n"),

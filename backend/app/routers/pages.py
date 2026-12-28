@@ -197,7 +197,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     out = out.replace("</head>", "\n".join(tags) + "\n</head>", 1)
     out = out.replace('<div id="root"></div>', f'<div id="root">{seo.snapshot(page, lang, canonical_path)}</div>', 1)
     # At the end of the page, so the code and styles named above it start loading first.
-    out = out.replace("</body>", page_data.script(start) + "</body>", 1)
+    out = out.replace("</body>", page_data.script(start + page_data.of_page(db, canonical_path)) + "</body>", 1)
     return out, 200 if page.found else 404
 
 
