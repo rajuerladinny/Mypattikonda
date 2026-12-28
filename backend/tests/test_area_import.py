@@ -143,6 +143,13 @@ def test_fill_leaves_out_street_names_web_addresses_and_misfiled_shops():
         assert not ai.FILL_SKIP.search(name), name
 
 
+def test_closed_banks_stay_out_of_kodigehallis_list():
+    """Merged into Indian Bank and Union Bank in 2020; taken out on the owner's word, 28 December 2026."""
+    names = [p["name"] for p in json.loads((ai.ROOT / "data" / "places" / "kodigehalli.json").read_text(encoding="utf-8"))["places"]]
+    assert len(names) > 3000 and not [n for n in names if "Allahabad Bank" in n or "Andhra Bank" in n]
+    assert ai.FILL_SKIP.search("Andhra Bank Whitefield") and not ai.FILL_SKIP.search("Union Bank of India")
+
+
 def test_tailors_laundry_and_phone_repair_are_found_by_tag_and_name():
     assert ai.repairs_type("laundry_service", "Spin Cycles") == "laundry"
     assert ai.repairs_type("shopping", "Vivek Tailors") == "tailor"
