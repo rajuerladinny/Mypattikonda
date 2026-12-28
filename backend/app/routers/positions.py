@@ -31,7 +31,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import area_places, locations, retention
+from .. import area_answers, area_places, locations, retention
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
@@ -165,9 +165,14 @@ def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     page = area_places.near_page(db, area_places.near_alias(db, slug) or slug) if ok else None
     if page is None:
         raise HTTPException(404, "No page for this area.")
-    exact = area_places.near_detail(db, page)["summary"]["counts"]
+    detail = area_places.near_detail(db, page)
+    exact = detail["summary"]["counts"]
     return {**page, "counts": {c: exact.get(c, 0) for c in page["counts"]}, "radius": area_places.NEAR_RADIUS_M,
-            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"]} for p in area_places.near_neighbours(db, page)]}
+            "answers": [{k: p[k] for k in ("category", "name", "area", "dist")} for p in detail["answers"]],
+            "travel": area_answers.travel(page["lat"], page["lon"]),
+            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"],
+                            "dist": int(area_places._metres(page["lat"], page["lon"], p["lat"], p["lon"]))}
+                           for p in area_places.near_neighbours(db, page)]}
 
 
 # ---------- apartments waiting for a check ----------

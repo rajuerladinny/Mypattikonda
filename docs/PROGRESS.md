@@ -1,6 +1,16 @@
 # Mana Ooru progress
 
-## M37 part 1 · News pages with their headlines inside · 28 December 2026 · in review
+## M37 part 2 · Area pages answer at the top · 28 December 2026 · in review
+
+- 728 of the 1,000 pages in the last Search Console export are area pages: 1,784 impressions, 12 clicks. Their description said "757 hospitals, 442 restaurants".
+- A card at the top now names a hospital, medical shop, school, bank and grocery store close by, with the distance, and how far the railway station, main bus station or (Bengaluru) nearest metro is. The same text is in the page the server sends, and the names are the description. Titles are unchanged.
+- The lists are broad (dental clinics, a cattle hospital, a study-abroad office), so a place is named only when its own name says what it is (`app/area_answers.py`); otherwise the line is left out. That is why it says "close to", never "nearest".
+- Distances are straight lines from the middle of the area, and the card says so.
+- List pages ("Restaurants near Gandhinagar") give each name's distance in their description. Nearby areas show how far they are.
+- `data/metro-stations.json` repeats the metro planner's list (a test compares them).
+- Tests: `test_area_answers.py`, `area-answers.spec.ts`.
+
+## M37 part 1 · News pages with their headlines inside · 28 December 2026 · live, #410
 
 - The page a search engine first received had about seven words, the same in every town. It now holds up to 20 headlines, each with its publisher, time and link (`app/news_page.py`). Never the story itself.
 - Headlines that name the town or its district (last three days, any section but health, which stays out of the app) have their own block: on top in Trending, below the section's own headlines elsewhere. No such headline, no block. "NTR" the actor and "గుత్తి వంకాయ" the curry are not towns.
