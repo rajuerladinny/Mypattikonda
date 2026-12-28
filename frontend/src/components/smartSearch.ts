@@ -28,7 +28,7 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/shivaratri", icon: "🔱", en: "Maha Shivaratri", te: "మహా శివరాత్రి", kn: "ಮಹಾ ಶಿವರಾತ್ರಿ", words: "festival shiva sivaratri shivratri jagaram greeting wishes temples పండుగ శివుడు జాగరణ శివాలయం శుభాకాంక్షలు ಹಬ್ಬ ಶಿವ ಜಾಗರಣೆ ದೇವಾಲಯ" },
   { to: "/sankranti", icon: "🌸", en: "Sankranti", te: "సంక్రాంతి", kn: "ಸಂಕ್ರಾಂತಿ", words: "festival bhogi kanuma pongal muggulu muggu rangoli greeting wishes పండుగ భోగి కనుమ ముగ్గులు శుభాకాంక్షలు ಹಬ್ಬ ರಂಗೋಲಿ ಎಳ್ಳು ಬೆಲ್ಲ" },
   { to: "/trips", icon: "🧳", en: "Family trips", te: "కుటుంబ యాత్రలు", kn: "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು", words: "trip tour holiday vacation itinerary hyderabad vizag araku mysore mysuru amaravati యాత్ర టూర్ ಪ್ರವಾಸ" },
-  { to: "/metro", icon: "🚇", en: "Namma Metro route", te: "నమ్మ మెట్రో మార్గం", kn: "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ", words: "metro bmrcl purple green yellow line మెట్రో ಮೆಟ್ರೋ" },
+  { to: "/metro", icon: "🚇", en: "Metro route and stations", te: "నమ్మ మెట్రో మార్గం", kn: "ನಮ್ಮ ಮೆಟ್ರೋ ಮಾರ್ಗ", words: "namma metro rapid dmrc bmrcl purple green yellow line మెట్రో ಮೆಟ್ರೋ" },
   { to: "/doctors", icon: "🩺", en: "Doctors", te: "వైద్యులు", kn: "ವೈದ್ಯರು", words: "doctor hospital clinic opd వైద్యుడు ఆసుపత్రి డాక్టర్ ಆಸ್ಪತ್ರೆ ಡಾಕ್ಟರ್" },
   { to: "/emergency", icon: "🆘", en: "Emergency numbers", te: "అత్యవసర నంబర్లు", kn: "ತುರ್ತು ಸಂಖ್ಯೆಗಳು", words: "police ambulance 108 100 fire emergency పోలీస్ అంబులెన్స్ ಪೊಲೀಸ್ ಆಂಬುಲೆನ್ಸ್" },
   { to: "/blood", icon: "🩸", en: "Need blood", te: "రక్తం కావాలి", kn: "ರಕ್ತ ಬೇಕು", words: "blood donor రక్తదాత ರಕ್ತದಾನಿ" },

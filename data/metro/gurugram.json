@@ -1,0 +1,28 @@
+{
+  "town": "gurugram",
+  "about": "Metro stations inside Gurugram district. Positions and Hindi names: OpenStreetMap (© OpenStreetMap contributors, ODbL) through Overture Maps, release 2026-11-18.0. Checked on 28 December 2026 against the coordinates in each station's Wikipedia article: all 15 within 30 m. A name_local of null means the map has no Hindi name. Used by app/metro_map.py and frontend/src/components/MetroMap.tsx.",
+  "official": "https://www.delhimetrorail.com/",
+  "official_name": "Delhi Metro",
+  "lines": [
+    {"key": "yellow", "name": "Yellow Line", "colour": "#ffd34d", "stops": ["guru-dronacharya", "sikanderpur", "mg-road", "iffco-chowk", "millennium-city-centre"]},
+    {"key": "rapid", "name": "Rapid Metro", "colour": "#6fb7ff", "stops": ["phase-3", "moulsari-avenue", "cyber-city", "belvedere-towers", "phase-2", "sikanderpur", "phase-1", "sector-42-43", "sector-53-54", "sector-54-chowk", "sector-55-56"],
+     "joins": ["phase-3", "phase-2"], "note": "The five stations north of Sikanderpur form a loop: Phase 2 and Phase 3 are also joined."}
+  ],
+  "stations": [
+    {"id": "guru-dronacharya", "name": "Guru Dronacharya", "name_local": "गुरु द्रोणाचार्य", "lat": 28.482019, "lon": 77.102264},
+    {"id": "sikanderpur", "name": "Sikanderpur", "name_local": "सिकंदरपुर", "lat": 28.48127, "lon": 77.092999},
+    {"id": "mg-road", "name": "MG Road", "name_local": "एम जी रोड", "lat": 28.479553, "lon": 77.079887},
+    {"id": "iffco-chowk", "name": "IFFCO Chowk", "name_local": "इफ़को चॉक", "lat": 28.472326, "lon": 77.072418},
+    {"id": "millennium-city-centre", "name": "Millennium City Centre", "name_local": "मिलेनियम सिटी सेंटर", "lat": 28.459341, "lon": 77.072662},
+    {"id": "phase-3", "name": "Phase 3", "name_local": null, "lat": 28.493567, "lon": 77.093666},
+    {"id": "moulsari-avenue", "name": "Moulsari Avenue", "name_local": null, "lat": 28.500776, "lon": 77.094635},
+    {"id": "cyber-city", "name": "Cyber City", "name_local": null, "lat": 28.498072, "lon": 77.08926},
+    {"id": "belvedere-towers", "name": "Belvedere Towers", "name_local": null, "lat": 28.491701, "lon": 77.088127},
+    {"id": "phase-2", "name": "Phase 2", "name_local": null, "lat": 28.487558, "lon": 77.092987},
+    {"id": "phase-1", "name": "Phase 1", "name_local": null, "lat": 28.471424, "lon": 77.093956},
+    {"id": "sector-42-43", "name": "Sector 42-43", "name_local": null, "lat": 28.457424, "lon": 77.096951},
+    {"id": "sector-53-54", "name": "Sector 53-54", "name_local": null, "lat": 28.446384, "lon": 77.10046},
+    {"id": "sector-54-chowk", "name": "Sector 54 Chowk", "name_local": null, "lat": 28.432976, "lon": 77.1049},
+    {"id": "sector-55-56", "name": "Sector 55-56", "name_local": null, "lat": 28.423357, "lon": 77.105129}
+  ]
+}

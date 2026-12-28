@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { request } from "../api";
-import { IN_APP } from "../inApp";
 import { useOoru } from "../ooru";
+import { useSections } from "../sections";
+import { about, KINDS, km, lamp, spots, type CityLightsData } from "./cityMap";
 import { useLocalities, type CityRow } from "./cityNearby";
 import { localMapUrl } from "./localRetail";
 import { useLowData } from "./lowData";
@@ -13,28 +15,11 @@ import "./city-lights.css";
    the ring is counted by kind at once, on the phone; only the names of the nearest places come from the server. Choosing a
    sector or an area makes it the starting point of the lists below too (saveArea). Gurugram first; the words are English. */
 
-const KINDS = ([
-  ["food", "Food and cafés", "restaurants,bakeries,cafes-juice"], ["groceries", "Groceries", "kirana,supermarkets"],
-  ["pharmacies", "Pharmacies", "pharmacies"], ["hospitals", "Hospitals, clinics", "hospitals,clinics"], ["banks", "Banks, ATMs", "banks-atms"],
-  ["schools", "Schools", "schools,tuition-preschools,colleges"], ["worship", "Temples, mosques", "places-of-worship"], ["other", "Other places", ""],
-] as const).filter(([k]) => !IN_APP || (k !== "pharmacies" && k !== "hospitals"));
-const NAMED = KINDS.filter(([, , c]) => c).map(([, , c]) => c).join(",");
 const RINGS = [500, 1000, 2000];
-const km = (m: number) => (m < 1000 ? `${m} m` : `${m / 1000} km`);
-const about = (m: number) => (m < 100 ? "under 100 m" : m < 1000 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(1)} km`);
+const NAMED = KINDS.filter(([, , c]) => c).map(([, , c]) => c).join(",");
 
-type Data = { south: number; west: number; step: number; total: number; lights: Record<string, number[]>; edge: [number, number][] | null };
 type Spot = { x: number; y: number }; // metres east and south of the city's centre
 type Seen = { counts: number[]; area: Locality | null };
-
-/** A round glow, drawn once and stamped for every light: far cheaper than a shadow for each. */
-function lamp(rgb: string): HTMLCanvasElement {
-  const c = document.createElement("canvas"); c.width = c.height = 48;
-  const g = c.getContext("2d")!, f = g.createRadialGradient(24, 24, 0, 24, 24, 24);
-  for (const [at, a] of [[0, 1], [0.2, 0.88], [0.3, 0.25], [1, 0]]) f.addColorStop(at, `rgba(${rgb},${a})`);
-  g.fillStyle = f; g.fillRect(0, 0, 48, 48);
-  return c;
-}
 
 const sectorOf = (l: Locality) => /^Sector (\d+[A-Z]?)$/.exec(l.name)?.[1];
 
@@ -48,10 +33,11 @@ export default function CityLights() {
 
 function LightsMap() {
   const { town } = useOoru();
+  const { has } = useSections();
   const centre = town.centre!;
   const [home] = useMyApartment();
   const areas = useLocalities(true).data;
-  const q = useQuery({ queryKey: ["city-lights"], queryFn: () => request<Data>("/city-lights"), staleTime: Infinity });
+  const q = useQuery({ queryKey: ["city-lights"], queryFn: () => request<CityLightsData>("/city-lights"), staleTime: Infinity });
   const [ring, setRing] = useState(1000);
   const [kind, setKind] = useState(-1);
   const [seen, setSeen] = useState<Seen>({ counts: KINDS.map(() => 0), area: null });
@@ -66,13 +52,7 @@ function LightsMap() {
     if (!q.data) return null;
     const d = q.data;
     const at = (lat: number, lon: number) => [(lon - centre.lon) * east, (centre.lat - lat) * south] as const;
-    const xy: number[] = [], of: number[] = [];
-    KINDS.forEach(([k], n) => {
-      let row = 0;
-      const flat = d.lights[k] ?? [];
-      for (let i = 0; i < flat.length; i += 2) { row += flat[i]; xy.push(...at(d.south + row / d.step, d.west + flat[i + 1] / d.step)); of.push(n); }
-    });
-    return { xy: Float32Array.from(xy), of: Uint8Array.from(of), edge: (d.edge ?? []).map(([a, b]) => at(a, b)) };
+    return { ...spots(d, at), edge: (d.edge ?? []).map(([a, b]) => at(a, b)) };
   }, [q.data, centre.lat, centre.lon, east]);
   const named = useMemo(() => (areas ?? []).map((l) => ({ l, ...toSpot(l) })), [areas]); // eslint-disable-line react-hooks/exhaustive-deps -- the centre is the town's
   const sectors = useMemo(() => (areas ?? []).filter(sectorOf).sort((a, b) => parseInt(sectorOf(a)!) - parseInt(sectorOf(b)!) || a.name.localeCompare(b.name)), [areas]);
@@ -268,6 +248,7 @@ function LightsMap() {
           onClick={() => { setMissing(""); setTyped(sectorOf(l)!); saveArea(l); }}>{sectorOf(l)}</button>)}</div>
         <p className="lights-missing" role="status">{missing}</p>
       </section>}
+      {has("/metro") && <p><Link className="lights-link" to="/metro"><span aria-hidden="true">🚇</span> What's around each metro station <span aria-hidden="true">→</span></Link></p>}
       <div className="lights-two">
         <section aria-labelledby="lights-count">
           <h2 id="lights-count">{total.toLocaleString("en-IN")} places within {km(ring)}</h2>

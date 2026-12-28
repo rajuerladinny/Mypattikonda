@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import locations
+from .. import locations, metro_map
 from .. import services as svc
 from ..auth import require_admin, require_editor
 from ..db import get_db
@@ -38,7 +38,8 @@ def state(db: Session) -> dict:
     v = (row.value if row else None) or {}
     switched_on = available() and bool(v.get("on"))
     checked = v.get("network") == NETWORK
-    return {"available": available(), "on": switched_on and checked, "compared_with": v.get("compared_with"),
+    mapped = metro_map.of(locations.here().slug) is not None  # a map of the stations, checked when it was made: no switch
+    return {"available": available(), "on": mapped or (switched_on and checked), "compared_with": v.get("compared_with"),
             "on_since": v.get("on_since"), "official": OFFICIAL, "network": NETWORK,
             # switched on for an older station list: hidden until the new list is compared
             "needs_recheck": switched_on and not checked, "checked_network": v.get("network")}
