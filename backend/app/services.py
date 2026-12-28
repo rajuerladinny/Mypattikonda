@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import schemas as s
 from . import hours as hrs
-from . import locations, place_aliases
+from . import locations, place_aliases, visit_page
 from .listing_evidence import public_checks
 from .config import get_settings
 from .models import (
@@ -162,10 +162,11 @@ def place_card(place: Place, *, include_drafts: bool = False) -> s.PlaceCard:
         landmark=place.landmark,
         locality=place.locality,
         summary=place.summary,
+        summary_te=visit_page.summary_te(place),
         cover=photo_out(cover) if cover else None,
         is_fictional=place.is_fictional,
         verified=is_verified(place),
-        open_status=hrs.open_status(place.opening_hours or [], local_now()) if hours_ok else None,
+        open_status=hrs.open_status(place.opening_hours or [], local_now()) if hours_ok and (place.category.group_key != "visit" or visit_page.sure(place)) else None,
         latitude=place.latitude,
         longitude=place.longitude,
         town_km=town_km(place),

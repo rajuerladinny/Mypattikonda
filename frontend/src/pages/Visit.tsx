@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, api, type PlaceCard as Place, type PlaceDetail, type Trip } from "../api";
 import { AdSlot } from "../components/AdSlot";
-import { HoursList, TimingsSource } from "../components/HoursList";
 import { OpenBadge } from "../components/OpenBadge";
 import { TempleTop } from "../components/TempleTop";
 import { Picture } from "../components/Picture";
@@ -54,7 +53,7 @@ export function VisitCard({ place }: { place: Place }) {
       <div className="card-body">
         <h3><Link to={`/visit/${place.slug}`}>{name}</Link></h3>
         {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
-        {place.summary && <p className="small" style={{ margin: "4px 0 0" }}>{place.summary}</p>}
+        {place.summary && <p className="small" style={{ margin: "4px 0 0" }}>{pick(place.summary, place.summary_te)}</p>}
         <OpenBadge status={place.open_status} compact />
         {place.town_km != null && <div className="meta"><span className="visit-km">🧭 <DistanceLabel place={place} /></span></div>}
       </div>
@@ -142,7 +141,6 @@ export function VisitPlace() {
   if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!p) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
   const tr = p.travel ?? {};
-  const isTemple = p.category.slug === "temples";
   const name = pick(p.name_en, p.name_te);
   const other = lang === "te" ? p.name_en : p.name_te;
   const highlights = lang === "te" && tr.highlights_te?.length ? tr.highlights_te : tr.highlights_en ?? [];
@@ -156,6 +154,7 @@ export function VisitPlace() {
   const share = [name, tr.deity_en && pick(tr.deity_en, tr.deity_te), dir && `${t("visit.directions")}: ${dir}`,
     thisPageLink(lang)].filter(Boolean).join("\n");
   const main = p.photos[0];
+  const summary = p.summary && pick(p.summary, p.summary_te);
 
   return (
     <div className="wrap">
@@ -164,8 +163,8 @@ export function VisitPlace() {
         <p className="eyebrow">{pick(p.category.name_en, p.category.name_te)}</p>
         <h1 lang={lang === "te" && p.name_te ? "te" : undefined}>{name}</h1>
         {other && other !== name && <p className="te" lang={lang === "te" ? "en" : "te"}>{other}</p>}
-        {p.summary && <p style={{ fontSize: "1.125rem", maxWidth: 760, margin: 0 }}>{p.summary}</p>}
-        <div style={{ marginTop: 12 }}><ReadAloud target={readRef} intro={[name, p.summary]} /></div>
+        {summary && <p style={{ fontSize: "1.125rem", maxWidth: 760, margin: 0 }}>{summary}</p>}
+        <div style={{ marginTop: 12 }}><ReadAloud target={readRef} intro={[name, summary]} /></div>
       </header>
       <TempleTop place={p} route={dir} />
 
@@ -217,19 +216,10 @@ export function VisitPlace() {
           <dl>
             {tr.deity_en && <div><dt>{t("visit.deity")}</dt><dd>{pick(tr.deity_en, tr.deity_te)}</dd></div>}
             {tr.district && <div><dt>{t("visit.district")}</dt><dd>{t("visit.state", { d: tr.district, s: tr.state ?? "" })}</dd></div>}
-            <div>
-              <dt>{t(isTemple ? "hours.title" : "hours.titleGeneral")}</dt>
-              <dd>
-                {p.hours.length > 0 ? (
-                  <><OpenBadge status={p.open_status} /><div style={{ marginTop: 4 }}><HoursList rows={p.hours} /></div><TimingsSource travel={tr} temple={isTemple} /></>
-                ) : <span className="small">{t("hours.unknown")} <Link to={`/contact?type=correction&place=${p.slug}`}>{t("footer.report")}</Link></span>}
-              </dd>
-            </div>
             <div><dt>{t("visit.directions")}</dt><dd>{p.town_km == null && !tr.road_km ? t("visit.noLocation") : <DistanceLabel place={p} long />}</dd></div>
           </dl>
           <div className="btn-row">
-            {dir && <a className="btn" href={dir} target="_blank" rel="noopener noreferrer">{t("place.directions")}</a>}
-            <Link className="btn btn-secondary" to={`/buses`}>{t("visit.buses")}</Link>
+            <Link className="btn btn-secondary" to="/buses">{t("visit.buses")}</Link>
           </div>
           <Link className="btn btn-secondary add-trip" style={{ width: "100%", marginTop: 12 }} to={`/trips/my?add=${p.slug}`} onClick={() => trackTap("place-add-trip")}>🧳 {lang === "kn" ? "ನನ್ನ ಪ್ರವಾಸಕ್ಕೆ ಸೇರಿಸಿ" : pick("Add to my trip", "నా యాత్రకు చేర్చండి")}</Link>
           {tr.official_url && <p style={{ marginTop: 12 }}><a href={tr.official_url} target="_blank" rel="noopener noreferrer">{t("visit.official")}</a></p>}

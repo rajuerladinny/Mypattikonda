@@ -1,6 +1,16 @@
 # Mana Ooru progress
 
-## M37 part 1 · Weather, timings and emergency pages say what matters now · 28 December 2026 · in review
+## M37 · Temple and sightseeing pages answer first · 28 December 2026 · in review
+
+- These pages had 458 impressions and no clicks in the last Search Console export. Their title was the name, and the hours read "Mon, Tue, Wed, Thu, Fri, Sat, Sun 06:00–14:00".
+- A card at the top: the hours, open now or when it opens, the way there with the measured road distance, and the phone where one is published. The hours are no longer repeated further down.
+- Hours from the temple itself or a government site go in the title ("Mantralayam temple timings: 6 am–2 pm, 4–8:30 pm"). Hours only travel guides give (Urukunda, Kasapuram, Mahanandi, Yaganti, Jogulamba) stay out of it, are called unconfirmed, and are never shown as "open now", also not in the Visit list. When an editor marks timings as told by the temple, the page changes by itself. The rule is in `app/visit_page.py`, and `TempleTop.tsx` follows it.
+- The page the server sends links the trips that stop there and the three closest sights.
+- Telugu summaries for 51 places (`app/visit_te.py`), used only while the English is unchanged. They wait for a native reader. Five Bengaluru places have none, and Kannada pages still show English summaries.
+- Hours in the server's text of every place now read "Monday to Saturday 9 am to 6 pm".
+- Tests: `test_visit_page.py`, `temple-page.spec.ts`.
+
+## M37 part 1 · Weather, timings and emergency pages say what matters now · 28 December 2026 · live, #413
 
 - Weather: the page a search engine reads now holds the forecast itself (high, low and rain for each day) and one sentence, "No rain expected in Pattikonda for the next 6 days. Days 29–31°C, nights 19–21°C." (`weather.week_line`), which is also the description, with its date. New card with a bar from low to high.
 - In the evening the forecast holds only the hours left, so "today's high" was the evening's (26°C on a 31°C day). From 3 pm the page says "Tonight, down to 23°" and the server's table starts tomorrow. The Today picture and the WhatsApp answer still use the old figure.

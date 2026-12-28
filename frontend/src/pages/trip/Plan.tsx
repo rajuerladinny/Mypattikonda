@@ -104,7 +104,7 @@ function Route({ trip }: { trip: Trip }) {
               </button></h2>
               <div id={`stop-${i}`} className="plan-stop" hidden={!shown}>
                 {p.cover && <div className="plan-photo"><Picture photo={p.cover} sizes="(min-width: 760px) 680px, 100vw" alt="" /></div>}
-                {p.summary && <p>{p.summary}</p>}
+                {p.summary && <p>{pick(p.summary, p.summary_te)}</p>}
                 {p.open_status && <div className="plan-open"><OpenBadge status={p.open_status} compact /></div>}
                 {(s.buses ?? []).map((b) => (
                   <p key={b.slug}>🚌 <Link to={`/buses/${b.slug}`}>{say(`Bus to ${b.destination}`, `${b.destination_te ?? b.destination} బస్సు`, `${b.destination_te ?? b.destination} ಬಸ್`)}</Link>

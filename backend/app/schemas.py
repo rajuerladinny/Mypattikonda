@@ -133,6 +133,7 @@ class PlaceCard(Schema):
     landmark: str | None
     locality: str | None
     summary: str | None
+    summary_te: str | None = None
     cover: PhotoOut | None
     is_fictional: bool
     verified: bool
