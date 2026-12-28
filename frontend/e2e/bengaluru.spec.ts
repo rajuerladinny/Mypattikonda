@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { EDITOR, kodigehalliList, watchErrors } from "./helpers";
+import { EDITOR, askForEverything, kodigehalliList, watchErrors } from "./helpers";
 import { CATEGORY_PHOTOS } from "../src/components/categoryPhotos";
 
 // "My apartment" opens a sheet: pick an apartment by name, or "📍 Use my location". On the Kodigehalli map page the
@@ -1335,6 +1335,7 @@ test("choose your area: any Bengaluru neighbourhood by name fills the lists from
 
 test("area pages: Pharmacies near Indiranagar measures from Indiranagar and links to nearby areas", async ({ page }) => {
   await mockCity(page);
+  await askForEverything(page); // the page carries the real area; this test gives its own
   await page.route("**/api/near/indiranagar", r => r.fulfill({ json: { slug: "indiranagar", name: "Indiranagar", name_local: "ಇಂದಿರಾನಗರ",
     lat: 12.9784, lon: 77.6408, radius: 3000, total: 900, counts: { pharmacies: 17, restaurants: 228 },
     neighbours: [{ slug: "domlur", name: "Domlur", name_local: "ದೊಮ್ಮಲೂರು" }] } }));
