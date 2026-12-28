@@ -439,6 +439,19 @@ def load_names(db: Session) -> None:
                 page["name_local"] = local.get(page["map_name"]) or page["name_local"]
 
 
+def _touched(db: Session, refs: set[str]) -> set[str]:
+    """Of the entries left out because their place is in the list twice (scripts/same_place.py), those that an owner,
+    an editor or a resident has added something to in the current town: they stay on the site."""
+    from .models import OwnerInvite, PinLink, PlaceClaim, ShopPositionTip, TimingReport
+
+    if not refs:
+        return set()
+    found: set[str] = set()
+    for col in (ShopPosition.ref_id, ShopPositionTip.ref_id, PlaceClaim.ref_id, OwnerInvite.ref_id, PinLink.ref_id, TimingReport.place):
+        found |= set(db.scalars(select(col).where(col.in_(refs))))
+    return found
+
+
 def sync_city(db: Session) -> list[str]:
     """Like sync, for the big city files: compares plain tuples and writes in bulk (50,000 rows in seconds)."""
     from sqlalchemy import insert, update
@@ -464,7 +477,8 @@ def sync_city(db: Session) -> list[str]:
                     new.append({"ref_id": p["id"], "area": area, "location_id": town.id, "active": True, **want})
                 elif not row.active or any(getattr(row, c) != want[c] for c in cols):
                     changed.append({"id": row.id, "active": True, "name_key": None, **want})  # fill_keys spells it again
-            retired = [r.id for ref, r in have.items() if ref not in seen and r.active and not ref.startswith(ADDED)]
+            keep = _touched(db, set(data.get("same", ())) - seen)
+            retired = [r.id for ref, r in have.items() if ref not in seen and r.active and not ref.startswith(ADDED) and ref not in keep]
             for i in range(0, len(new), 5000):
                 db.execute(insert(AreaPlace), new[i:i + 5000])
             if changed:

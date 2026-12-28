@@ -1,6 +1,14 @@
 # Mana Ooru progress
 
-## Town checklist in Admin · 28 December 2026 · in review
+## M37 part 3 · Each place once in the city lists · 28 December 2026 · in review
+
+- 121 entries that were one place under two spellings ("Jyothi Mall", "Jyoti Mall") are now one: Hyderabad 62, Vijayawada 25, Visakhapatnam 13, Bengaluru 9, Anantapur 6, Kurnool 6. The owner saw and approved the pairs (`data/places/city/same-places.json`); look-alikes that are two places are kept apart.
+- `scripts/same_place.py` applies the same strict rules each time a list is rebuilt: same kind, within 75 m (60 m when the spelling differs), and names that differ in spelling only. Any doubt leaves two.
+- An entry that an owner, editor or resident has added something to stays on the site. Kodigehalli's own lists are unchanged.
+- No page lost: 11,149 area pages before and after on the test copy. No migration; the lists load at the next start.
+- Tests: `test_same_place.py`. Still to do in part 3: names that say nothing, wrong kinds and wrong towns.
+
+## Town checklist in Admin · 28 December 2026 · live, #416
 
 - Admin → Mana Ooru towns: every town at a glance (how much is ready, which must-haves are left), then each town's list in six groups: basics, places, language, pages for Google, travel, local details.
 - The earlier seven launch items stay. New ones cover the work done in the code: logo, place list, popular areas, area names, introduction, photo, area pages, railway station, road distances, trips and trip planner (`app/town_checklist.py`).
@@ -8,7 +16,7 @@
 - Advice only: publishing is not blocked, and public pages are unchanged. No migration.
 - The new Telugu and Kannada labels need a native reader. Tests: `test_ooru_admin.py`, `town-checklist.spec.ts`.
 
-## M37 · Temple and sightseeing pages answer first · 28 December 2026 · in review
+## M37 · Temple and sightseeing pages answer first · 28 December 2026 · live, #415
 
 - These pages had 458 impressions and no clicks in the last Search Console export. Their title was the name, and the hours read "Mon, Tue, Wed, Thu, Fri, Sat, Sun 06:00–14:00".
 - A card at the top: the hours, open now or when it opens, the way there with the measured road distance, and the phone where one is published. The hours are no longer repeated further down.
@@ -18,7 +26,7 @@
 - Hours in the server's text of every place now read "Monday to Saturday 9 am to 6 pm".
 - Tests: `test_visit_page.py`, `temple-page.spec.ts`.
 
-## The lists follow the phone in every town · 28 December 2026 · in review
+## The lists follow the phone in every town · 28 December 2026 · live, #414
 
 - Only Bengaluru looked up the phone's position again on each visit. Now every town does, where the phone already allows it. "Use my location" is beside "Change" instead of behind it, and the position is shown with the name of the area around it, worked out on the phone. The server still gets only a rounded position.
 - Opening an area page ("Near Kukatpally", often from a search engine) silently saved that area as the visitor's own starting point. It now measures from the area only while the page is open.

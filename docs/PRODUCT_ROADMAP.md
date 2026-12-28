@@ -247,9 +247,9 @@ Exit when every place shows checked hours or clearly says to check before going.
 
 ### M37 · Help search engines show more of our pages
 
-- [ ] **Part 1** Pages that are nearly the same in every town get the town's own content: temple trips first (live, #409), then news (live, #410), then weather, timings and emergency (live, #413), then temples and sights (in review).
+- [ ] **Part 1** Pages that are nearly the same in every town get the town's own content: temple trips first (live, #409), then news (live, #410), then weather, timings and emergency (live, #413), then temples and sights (live, #415).
 - [ ] **Part 2** Area pages answer at the top (a hospital, bank and school close by, distance to the bus stand; live, #411).
-- [ ] **Part 3** Clean the lists: a place shown once, names that say nothing hidden.
+- [ ] **Part 3** Clean the lists: a place shown once (in review), then names that say nothing hidden.
 - [ ] **Part 4** More links from town and place pages to nearby areas.
 
 ### City, engagement and Android milestones

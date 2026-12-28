@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import area_import as ai  # noqa: E402
 import town_civic  # noqa: E402
+import same_place  # noqa: E402
 import town_tidy  # noqa: E402
 
 MIN_OVERTURE = ai.FILL_SHOWN
@@ -267,6 +268,10 @@ def main() -> None:
     if a.town in town_tidy.TOWNS:
         data["places"], gone = town_tidy.tidy(data["places"], a.town)
         print(f"tidied: {len(gone)} left out", *gone, sep="\n  ")
+    data["places"], once, twice = same_place.merge(data["places"], a.town)
+    if once:
+        data["same"] = once
+        print(f"one place under two names: {len(twice)}", *twice, sep="\n  ")
     with gzip.open(out, "wt", encoding="utf-8", compresslevel=9) as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"wrote {out}: {len(data['places'])} places, {len(data['localities'])} localities, {out.stat().st_size / 1e6:.1f} MB")
