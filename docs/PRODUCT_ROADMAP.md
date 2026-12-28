@@ -213,6 +213,7 @@ Exit when every place shows checked hours or clearly says to check before going.
 
 - [x] Alert when the photo contest opens, reminder for admins about waiting photos, and the winner's picture to share.
 - [x] M35: the whole week rehearsed on a private copy, with fixes for crowds, weak signal and shared networks.
+- [x] Police station pages for the towns that list stations. Left: call the draft numbers and publish the ones that answer.
 - [ ] After 18 January: check that the alert went out, how many tapped it, and that each town's winner shows.
 
 ### M30 · Fill the empty pages
