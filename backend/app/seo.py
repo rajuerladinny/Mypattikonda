@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import distances, exam_timetables, locations, page_facts, police, shivaratri, trip_text, ugadi
+from . import distances, exam_timetables, locations, page_facts, police, shivaratri, town_facts, trip_text, ugadi
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -586,7 +586,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
         return f"ನಿಮಗೆ ಆಹ್ವಾನ: ನಮ್ಮ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
     if len(parts) > 1:
         return None
-    return KN_PAGES.get(parts[0] if parts else "")
+    head = parts[0] if parts else ""
+    return town_facts.kannada(head) or KN_PAGES.get(head)
 
 
 def _near_meta(slug: str) -> dict | None:
@@ -680,6 +681,8 @@ def lang_query(lang: str) -> str:
 def page_text(head: str) -> tuple[str, str, str, str]:
     """(title_en, title_te, description_en, description_te) of a page, for the current town."""
     h = locations.here()
+    if own := town_facts.text(head) if head in ("", "about") else None:
+        return own
     if h.slug == locations.DEFAULT_SLUG:
         return PAGES[head]
     if h.slug == "bengaluru":
@@ -1234,10 +1237,13 @@ def build(path: str, db: Session, lang: str) -> Page:
         sections = ("story",) if head == "stories" else ("name", "timeline")
         entries = db.scalars(select(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section.in_(sections))
                              .order_by(HistoryEntry.section, HistoryEntry.sort_order, HistoryEntry.id)).all()
+        local = "te" if lang == locations.here().second_lang else "en"  # Kannada towns keep Kannada in the _te fields
         page.body = "".join(
-            f"<section><h2>{e(_pick(lang, h.title_en, h.title_te))}</h2>"
+            f"<section><h2>{e(_pick(local, h.title_en, h.title_te))}</h2>"
             + (f"<p><em>{e(h.period_label)}</em></p>" if h.period_label else "")
-            + _paras(_pick(lang, h.body_en, h.body_te)) + "</section>" for h in entries)
+            + _paras(_pick(local, h.body_en, h.body_te)) + "</section>" for h in entries)
+        if head == "about":
+            page.body = _glance(db, lang, full=True) + page.body
     elif head == "events":
         _events(page, db, lang)
     elif head == "schemes" and rest == 1:
@@ -1800,6 +1806,12 @@ def _top_areas(db: Session, lang: str) -> str:
     return f"<h2>{e(title)}</h2><ul>{items}<li>{_link('/near', NEAR_TEXT[local]['all_areas'] if local else 'All areas, A to Z', lang)}</li></ul>"
 
 
+def _glance(db: Session, lang: str, *, full: bool = False) -> str:
+    from .routers.directory import facts
+
+    return town_facts.body(facts(db), town_facts.lists(db), lang, full=full) if town_facts.here() else ""
+
+
 def _home(page: Page, db: Session, lang: str) -> None:
     h = locations.here()
     # The site's name for search results. "Mana Ooru" ("our town") is a common phrase that another app
@@ -1824,7 +1836,7 @@ def _home(page: Page, db: Session, lang: str) -> None:
         "@context": "https://schema.org", "@type": "City", "name": h.name_en, "alternateName": h.name_te,
         "geo": {"@type": "GeoCoordinates", "latitude": h.latitude, "longitude": h.longitude},
         "containedInPlace": {"@type": "AdministrativeArea", "name": f"{h.district} district, {h.state}, India"},
-        "url": url_for("/about", "en"),
+        "url": url_for("/about", "en"), **({"sameAs": t["same_as"]} if (t := town_facts.here()) else {}),
     })
     bits = []
     p = latest_price(db)
@@ -1839,7 +1851,10 @@ def _home(page: Page, db: Session, lang: str) -> None:
         intro = (f"{h.name_en}, {h.district} district, {h.state}: shops, temples, market prices, buses, doctors and notices, "
                  f"in English and {'Kannada' if h.second_lang == 'kn' else 'Telugu'}.") if lang != "te" else (
                  f"{h.name_te}: దుకాణాలు, దేవాలయాలు, మార్కెట్ ధరలు, బస్సులు, వైద్యులు, ప్రకటనలు — తెలుగు, ఇంగ్లీషులో ఒకే చోట.")
-    bits.append(f"<p>{e(intro)}</p>")
+    if glance := _glance(db, lang):
+        bits.append(glance + f"<p>{_link('/about', _section_name("about", lang), lang)}</p>")
+    else:
+        bits.append(f"<p>{e(intro)}</p>")
     visit = _places(db, group="visit", limit=20)
     if visit:
         bits.append(f"<h2>{e(f'Places to visit near {h.name_en}' if lang != 'te' else f'{h.name_te} దగ్గర దర్శనీయ స్థలాలు')}</h2>"

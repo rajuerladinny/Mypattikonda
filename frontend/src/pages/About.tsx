@@ -7,30 +7,31 @@ import { api, type Confidence, type HistoryEntry } from "../api";
 import { Picture } from "../components/Picture";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
-import { useOoru } from "../ooru";
+import { TownStory } from "../components/TownStory";
+import { useGlance } from "../components/TownGlance";
 
 const CONFIDENCE: Confidence[] = ["recorded", "reported", "tradition"];
 
 export function About() {
   const readRef = useRef<HTMLDivElement>(null);
-  const { t, lang, pick } = useLang();
-  const { town } = useOoru();
+  const { t, pick } = useLang();
   useTitle(t("nav.about"));
   const history = useQuery({ queryKey: ["history"], queryFn: api.history });
   const h = history.data;
+  const glance = useGlance();
 
   return (
     <div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.about")}</nav>
 
-      <header style={{ maxWidth: 760 }}>
-        <p className="eyebrow">{t("about.eyebrow")}</p>
-        <h1>{t("about.title")}</h1>
-        {lang === "en" && <p className="te" lang={town.second_lang ?? "te"} style={{ fontSize: "1.25rem" }}>
-          {town.name_te} — {town.second_lang === "kn" ? "ಅಂದು, ಇಂದು" : "అప్పుడు, ఇప్పుడు"}</p>}
-        <p style={{ fontSize: "1.125rem" }}>{t("about.intro")}</p>
+      <TownStory data={glance} />
+
+
+      <div className="mt-10" style={{ maxWidth: 760 }}>
+        <h2>{t("about.title")}</h2>
+        <p>{t("about.intro")}</p>
         <ReadAloud target={readRef} intro={t("about.title")} />
-      </header>
+      </div>
 
       <details className="panel panel-mist" style={{ maxWidth: 760, marginTop: 16 }}>
         <summary style={{ cursor: "pointer", fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center" }}>{t("about.labels")}</summary>

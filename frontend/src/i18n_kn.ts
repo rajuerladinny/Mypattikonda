@@ -60,6 +60,8 @@ export const KN: Record<string, string> = {
   "nav.waChannel": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಫಾಲೋ ಮಾಡಿ",
   "nav.waBot": "ನಮ್ಮ ವಾಟ್ಸಾಪ್ ಬಾಟ್ ಕೇಳಿ",
   "nav.about": "{townTe} ಬಗ್ಗೆ",
+  "town.factsLabel": "ಒಂದು ನೋಟದಲ್ಲಿ {townTe}",
+  "about.title": "{townTe}: ಅಂದು ಮತ್ತು ಇಂದು",
   "nav.shops": "ಅಂಗಡಿಗಳು",
   "nav.contact": "ಸಂಪರ್ಕಿಸಿ",
   "nav.news": "ಸುದ್ದಿ",

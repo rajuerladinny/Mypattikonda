@@ -52,7 +52,9 @@ def test_state_schemes_and_guides_stay_in_their_state(client, editor, db):
 
 def test_facts_in_kannada(client):
     facts = client.get("/api/directory", headers=BLR).json()["facts"]
-    assert [(f["label_te"], f["value_te"]) for f in facts] == [("ಜಿಲ್ಲೆ", "ಬೆಂಗಳೂರು ನಗರ"), ("ರಾಜ್ಯ", "ಕರ್ನಾಟಕ")]
+    assert [(f["label_te"], f["value_te"]) for f in facts][:2] == [("ಜಿಲ್ಲೆ", "ಬೆಂಗಳೂರು ನಗರ"), ("ರಾಜ್ಯ", "ಕರ್ನಾಟಕ")]
+    assert [f["key"] for f in facts[2:]] == ["std", "population", "station"]
+    assert all(any("\u0c80" <= c <= "\u0cff" for c in f["label_te"]) for f in facts)  # every label is Kannada
 
 
 def test_city_pages_for_search_engines_in_english_and_kannada(client, db, tmp_path, monkeypatch):

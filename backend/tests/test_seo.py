@@ -28,7 +28,7 @@ def _jsonld(page):
 
 def test_home_has_keyword_title_town_data_and_content(client, site):
     page = client.get("/").text
-    assert re.search(r"<title>Mana Ooru Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
+    assert re.search(r"<title>Pattikonda \(పత్తికొండ\).*tomato prices.*</title>", page)
     types = [d["@type"] for d in _jsonld(page)]
     assert "WebSite" in types and "City" in types
     root = re.search(r'<div id="root">(.*?)</div>(?:<script type="application/json" id="page-data">.*?</script>)?</body>', page, re.S).group(1)
@@ -166,7 +166,7 @@ def test_site_name_tells_this_site_apart(client, site):
     assert {"Mana Ooru Pattikonda", "మన ఊరు పత్తికొండ"} <= set(site["alternateName"])
     assert "Mana Ooru" not in site["alternateName"]
     assert 'property="og:site_name" content="Mana Ooru Pattikonda · mana-ooru.com"' in page
-    assert "<title>మన ఊరు పత్తికొండ" in client.get("/?lang=te").text
+    assert re.search("<title>పత్తికొండ[^<]*మన ఊరు</title>", client.get("/?lang=te").text)
 
 
 def test_short_price_address_goes_to_the_prices_page(client, tmp_path, monkeypatch):

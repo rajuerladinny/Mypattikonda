@@ -1296,6 +1296,85 @@
           "file": "_sized/vijayawada/kanaka-durga-1280.webp"
         }
       ]
+    },
+    {
+      "file": "anantapur/clock-tower.jpg",
+      "town": "anantapur",
+      "place": "anantapur-clock-tower",
+      "kind": "landmark",
+      "alt": "The white Clock Tower of Anantapur above a busy junction, under a clear blue sky",
+      "caption": "Clock Tower, Anantapur (September 2012)",
+      "credit": "Chittichanu / Wikimedia Commons (CC BY-SA 3.0, cropped)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        1.0,
+        0.3
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:ANANTAPUR_TOWER_CLOCK.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Anantapur Clock Tower",
+        "title_te": "అనంతపురం క్లాక్ టవర్",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 803,
+      "height": 412,
+      "variants": [
+        {
+          "width": 480,
+          "height": 246,
+          "file": "_sized/anantapur/clock-tower-480.webp"
+        },
+        {
+          "width": 803,
+          "height": 412,
+          "file": "_sized/anantapur/clock-tower-803.webp"
+        }
+      ]
+    },
+    {
+      "file": "visakhapatnam/dolphins-nose-lighthouse.jpg",
+      "town": "visakhapatnam",
+      "place": "dolphins-nose",
+      "kind": "landmark",
+      "alt": "The lighthouse at Dolphin's Nose, with a black and white tower and a red top, and the sea behind",
+      "caption": "Lighthouse at Dolphin's Nose, Visakhapatnam (before 2012)",
+      "credit": "Utpal Basu / Wikimedia Commons (CC BY-SA 3.0, cropped)",
+      "permission": "Free licence: CC BY-SA 3.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.6,
+        0.35
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Dolphin%27s_Nose_Lighthouse_-_panoramio.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Dolphin's Nose Lighthouse",
+        "title_te": "డాల్ఫిన్స్ నోస్ లైట్ హౌస్",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 1280,
+      "height": 604,
+      "variants": [
+        {
+          "width": 480,
+          "height": 226,
+          "file": "_sized/visakhapatnam/dolphins-nose-lighthouse-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 453,
+          "file": "_sized/visakhapatnam/dolphins-nose-lighthouse-960.webp"
+        },
+        {
+          "width": 1280,
+          "height": 604,
+          "file": "_sized/visakhapatnam/dolphins-nose-lighthouse-1280.webp"
+        }
+      ]
     }
   ]
 }

@@ -20,6 +20,10 @@ def _data() -> dict:
     return json.loads((Path(__file__).resolve().parents[2] / "data" / "distances.json").read_text(encoding="utf-8"))
 
 
+def place(key: str) -> dict:
+    return _data()["places"][key]
+
+
 def slug(pair: dict) -> str:
     return f"{pair['a']}-to-{pair['b']}"
 
