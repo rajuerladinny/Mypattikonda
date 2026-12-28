@@ -9,6 +9,7 @@ import { ApiError, api, type PlaceCard as Place, type PlaceDetail, type Trip } f
 import { AdSlot } from "../components/AdSlot";
 import { HoursList, TimingsSource } from "../components/HoursList";
 import { OpenBadge } from "../components/OpenBadge";
+import { TempleTop } from "../components/TempleTop";
 import { Picture } from "../components/Picture";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
@@ -166,6 +167,7 @@ export function VisitPlace() {
         {p.summary && <p style={{ fontSize: "1.125rem", maxWidth: 760, margin: 0 }}>{p.summary}</p>}
         <div style={{ marginTop: 12 }}><ReadAloud target={readRef} intro={[name, p.summary]} /></div>
       </header>
+      <TempleTop place={p} route={dir} />
 
       <div className="place-layout">
         <div ref={readRef}>
