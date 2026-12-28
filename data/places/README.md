@@ -97,3 +97,8 @@ Maps Places (and OpenStreetMap via `scripts/osm_tiles.py` when Overpass answers)
 divisions, Kannada names) for "choose your area". The file is gzipped and **not** bundled by the site: the server
 loads it into `area_places` as area `<town>-city` (`area_places.sync_city`) and answers `/api/nearby` for any point,
 merging in the hand-checked area lists, which win. Re-run the import to refresh (monthly, with a new Overture release).
+
+## Area pages that must stay
+
+`city/near-pages.json` lists every area page that has been live. New map data never removes one of them. Don't take
+entries out by hand; `python scripts/near_pages.py` adds the pages that went live since (the monthly refresh does it).
