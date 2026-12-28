@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { request } from "../api";
@@ -5,6 +6,7 @@ import { useLang } from "../i18n";
 import { formatTime } from "../i18n";
 import { useOoru } from "../ooru";
 import { useTitle } from "../util";
+import "../components/day-pages.css";
 import { ShareButton } from "../components/Share";
 import { dayTitle, nm, PanchangCard, SpecialDays, usePanchang } from "../components/Panchang";
 
@@ -34,6 +36,36 @@ const LABEL: Record<string, T3> = {
 
 export function useTimings(days = 7) {
   return useQuery({ queryKey: ["timings", days], queryFn: () => request<{ town: string; days: Day[] }>("/timings", { params: { days } }), staleTime: 3_600_000 });
+}
+
+const mins = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+const nowIn = () => mins(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date()));
+
+/** Today's Rahu kalam in large, whether it is on now, and where it falls between sunrise and sunset. */
+function TodayCard({ d, next, tr, tm, i }: { d: Day; next?: Day; tr: (k: string) => string; tm: (s: string) => string; i: number }) {
+  const [now, setNow] = useState(nowIn);
+  useEffect(() => { const id = setInterval(() => setNow(nowIn()), 30_000); return () => clearInterval(id); }, []);
+  const a = mins(d.rahu.start), b = mins(d.rahu.end), rise = mins(d.sunrise), set = mins(d.sunset);
+  const at = (m: number) => `${((m - rise) / (set - rise)) * 100}%`;
+  const span = (m: number) => { const h = Math.floor(m / 60), r = m % 60; return i === 0 ? [h && `${h} h`, r && `${r} min`].filter(Boolean).join(" ") : i === 1 ? [h && `${h} గం.`, r && `${r} ని.`].filter(Boolean).join(" ") : [h && `${h} ಗಂ.`, r && `${r} ನಿ.`].filter(Boolean).join(" "); };
+  const state = now < a ? [`Starts in ${span(a - now)}`, `ఇంకా ${span(a - now)} లో మొదలు`, `ಇನ್ನೂ ${span(a - now)} ನಲ್ಲಿ ಶುರು`][i]
+    : now < b ? [`On now, ends in ${span(b - now)}`, `ఇప్పుడు రాహుకాలం, ఇంకా ${span(b - now)}`, `ಈಗ ರಾಹುಕಾಲ, ಇನ್ನೂ ${span(b - now)}`][i]
+      : ["Over for today", "ఈరోజుకు అయిపోయింది", "ಇಂದು ಮುಗಿದಿದೆ"][i] + (next ? ` · ${WEEKDAYS[next.weekday][i]}: ${tm(next.rahu.start)}` : "");
+  const COLOUR = { rahu: "#e0a100", yamagandam: "#f08a5d", gulika: "#5fb9a3" };
+  return (
+    <div className="day-top">
+      <h2 id="tm-today">{tr("rahu")} · {WEEKDAYS[d.weekday][i]} {d.date.split("-").reverse().join("-")}</h2>
+      <strong className="day-time">{tm(d.rahu.start)} – {tm(d.rahu.end)}</strong>
+      <span className={`day-state ${now >= b ? "is-over" : ""}`}>{state}</span>
+      <div className="day-bar" aria-hidden="true">
+        {(["rahu", "yamagandam", "gulika"] as const).map((k) => <span key={k} className={k} style={{ left: at(mins(d[k].start)), right: `calc(100% - ${at(mins(d[k].end))})` }} />)}
+        {now > rise && now < set && <i style={{ left: at(now) }} />}
+      </div>
+      <p className="day-ends"><span>🌅 {tm(d.sunrise)}</span><span>{tm(d.sunset)} 🌇</span></p>
+      <dl className="day-rows">{(["rahu", "yamagandam", "gulika"] as const).map((k) =>
+        <div key={k} style={{ "--c": COLOUR[k] } as React.CSSProperties}><dt>{tr(k)}</dt><dd>{tm(d[k].start)} – {tm(d[k].end)}</dd></div>)}</dl>
+    </div>
+  );
 }
 
 export function Timings() {
@@ -68,14 +100,8 @@ export function Timings() {
       )}
       <SpecialDays />
       {d && (
-        <section className="panel" aria-labelledby="tm-today">
-          <h2 id="tm-today" style={{ marginTop: 0 }}>{tr("today")}, {WEEKDAYS[d.weekday][i]}</h2>
-          <dl className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", margin: 0 }}>
-            {([["rahu", range(d.rahu)], ["yamagandam", range(d.yamagandam)], ["gulika", range(d.gulika)],
-               ["sunrise", tm(d.sunrise)], ["sunset", tm(d.sunset)], ["length", d.day_length]] as [string, string][]).map(([k, v]) => (
-              <div key={k} className={`rounded-2xl border p-3 ${k === "rahu" ? "border-turmeric-400 bg-turmeric-50" : "border-clay bg-white"}`}>
-                <dt className="small muted">{tr(k)}</dt><dd className="m-0 text-xl font-bold">{v}</dd></div>))}
-          </dl>
+        <section aria-labelledby="tm-today">
+          <TodayCard d={d} next={q.data!.days[1]} tr={tr} tm={tm} i={i} />
           <div className="post-actions" style={{ marginTop: 12 }}>
             <ShareButton text={`🕉️ ${tr("short")} · ${townName} · ${WEEKDAYS[d.weekday][i]}\n${tr("rahu")}: ${range(d.rahu)}\n${tr("yamagandam")}: ${range(d.yamagandam)}\n${tr("gulika")}: ${range(d.gulika)}\n${tr("sunrise")} ${tm(d.sunrise)} · ${tr("sunset")} ${tm(d.sunset)}`} path="/timings" />
           </div>

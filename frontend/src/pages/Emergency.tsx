@@ -8,6 +8,8 @@ import { ConfirmedByResidents, StillRight } from "../components/stillRight";
 import { useOnMap } from "../components/TownPlaces";
 import { useLang } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
+import { useOoru } from "../ooru";
+import "../components/day-pages.css";
 
 /** The same in every Indian town, so they are on screen at once: before the list loads, and when it can't. [number, English, Telugu, Kannada] */
 const ALWAYS: [string, string, string, string][] = [
@@ -21,6 +23,7 @@ export function Emergency() {
   const { t, pick, lang, locale } = useLang();
   useTitle(t("emg.title"));
   const onMap = useOnMap();
+  const { town } = useOoru();
   const numbers = useQuery({ queryKey: ["numbers"], queryFn: api.numbers });
   const pharmacies = useQuery({ enabled: !IN_APP, queryKey: ["places", { category: ["pharmacies"], open: true }],
     queryFn: () => api.places({ category: ["pharmacies"], open_now: "true", limit: 20 }) });
@@ -35,16 +38,20 @@ export function Emergency() {
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.emergency")}</nav>
       <h1>{t("emg.title")}</h1>
       <p style={{ fontSize: "1.0625rem", maxWidth: 720 }}>{t("emg.intro")}</p>
-      <ul className="dial-grid">
+      <section className="day-top" aria-label={t("emg.title")}><ul className="call-top">
         {emergency.map((n) => (
-          <li key={n.number}>
-            <a className="dial dial-emergency" href={telHref(n.number)} aria-label={`${t("emg.call", { n: n.number })}: ${pick(n.label_en, n.label_te)}`}>
-              <span className="dial-num">{n.number}</span>
-              <span className="dial-label" lang={lang === "te" && n.label_te ? "te" : undefined}>{pick(n.label_en, n.label_te)}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+          <li key={n.number}><a href={telHref(n.number)} aria-label={`${t("emg.call", { n: n.number })}: ${pick(n.label_en, n.label_te)}`}>
+            <b>{n.number}</b><span lang={lang === "te" && n.label_te ? "te" : undefined}>{pick(n.label_en, n.label_te)}</span></a></li>))}
+      </ul></section>
+      {([["police", "🚓", `Police stations in ${town.name_en}`, `${town.name_te} పోలీస్ స్టేషన్లు`, `${town.name_te} ಪೊಲೀಸ್ ಠಾಣೆಗಳು`],
+         ["hospitals", "🏥", `Hospitals in ${town.name_en}`, `${town.name_te} ఆసుపత్రులు`, `${town.name_te} ಆಸ್ಪತ್ರೆಗಳು`]] as const).map(([slug, icon, en, te, kn]) => {
+        const mine = local.data?.items.filter((p) => p.category.slug === slug) ?? [];
+        return mine.length > 0 && <section className="section" key={slug} aria-labelledby={`loc-${slug}`}>
+          <h2 id={`loc-${slug}`}>{lang === "kn" ? kn : pick(en, te)}</h2>
+          <ul className="near-help">{mine.map((p) => <li key={p.slug}><Link to={`/places/${p.slug}`}><span aria-hidden="true">{icon}</span>
+            <span><b>{pick(p.name_en, p.name_te).replace(new RegExp(`, (${town.name_en}|${town.name_te})$`), "")}</b>
+              <small>{slug === "police" ? (lang === "kn" ? "ವಿಳಾಸ, ದಾರಿ" : pick("Address and route", "చిరునామా, దారి")) : (lang === "kn" ? "ವಿಳಾಸ" : pick("Address", "చిరునామా"))} →</small></span></Link></li>)}</ul></section>;
+      })}
       {numbers.isLoading && <div className="skeleton" style={{ height: 200 }} aria-hidden="true" />}
       {helplines.length > 0 && (
         <section className="section" aria-labelledby="help-h">
@@ -75,12 +82,6 @@ export function Emergency() {
           ? <ul className="cards-grid grid-3">{pharmacies.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
           : <p className="panel panel-mist">{t("emg.noPharmacy")}</p>)}
       </section>}
-      {local.data && local.data.items.length > 0 && (
-        <section className="section" aria-labelledby="loc-h">
-          <h2 id="loc-h">{t("emg.local")}</h2>
-          <ul className="cards-grid grid-3">{local.data.items.map((p) => <li key={p.slug}><PlaceCard place={p} /></li>)}</ul>
-        </section>
-      )}
       {!IN_APP && <><KodigehalliNearby category="pharmacies" en="Pharmacies near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಔಷಧ ಅಂಗಡಿಗಳು"
         note={["Opening hours are not checked; call before you go. In an emergency, call 108.", "ತೆರೆಯುವ ಸಮಯ ಪರಿಶೀಲಿಸಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ. ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 108 ಗೆ ಕರೆ ಮಾಡಿ."]} />
       <KodigehalliNearby category="hospitals" en="Hospitals and clinics near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಆಸ್ಪತ್ರೆಗಳು, ಕ್ಲಿನಿಕ್‌ಗಳು" /></>}

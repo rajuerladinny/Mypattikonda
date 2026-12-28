@@ -255,7 +255,8 @@ def weather(db: Session = Depends(get_db)):
     data = weather_svc.get_forecast(db)
     if data is None:
         raise HTTPException(503, "Weather forecast is not available right now.")
-    return {**data, "warnings": weather_svc.warnings(data, svc.local_today().isoformat())}
+    today = svc.local_today().isoformat()
+    return {**data, "warnings": weather_svc.warnings(data, today), "line": weather_svc.week_line(data, today)}
 
 
 @router.get("/timings")
