@@ -385,6 +385,7 @@ def test_area_pages_for_hyderabad_in_telugu(client, site, db, monkeypatch):
         assert item["address"]["addressRegion"] == "Telangana"
         te = client.get("/hyderabad/near/madhapur/pharmacies?lang=te").text
         assert "మాదాపూర్ దగ్గరి మందుల షాపులు" in te and "ಬಳಿಯ" not in te
+        assert re.search(r'name="description" content="మాదాపూర్ దగ్గరి [^"]*దగ్గరివి ముందు: Hitec Medicals 0 \(\d+ మీ\.\)[^"]*ఇంకా చాలా', te)
         assert "మాదాపూర్ దగ్గరి దుకాణాలు" in client.get("/hyderabad/near/madhapur?lang=te").text
         index = client.get("/hyderabad/near").text
         assert "<title>All areas of Hyderabad" in index and "/hyderabad/near/madhapur" in index

@@ -1,6 +1,13 @@
 # Mana Ooru progress
 
-## M37 part 2 · Area pages answer at the top · 28 December 2026 · in review
+## M37 · Three small fixes after the area pages · 28 December 2026 · in review
+
+- Telugu and Kannada list pages ("పోరంకి దగ్గరి ఆసుపత్రులు") name places with distances in their description, as the English ones do.
+- Trending puts the town's own headlines above the "Big story".
+- "Big story" counted every headline with "Sheikh", so a story about Sheikh Hasina also showed one about Rubel Sheikh. When its name has two words, only headlines with both count, and they need six publishers of their own. Known limit: two people sharing a name, with neither clearly ahead, can still mix.
+- Tests: `test_news.py`, `test_seo.py`, `news-page.spec.ts`.
+
+## M37 part 2 · Area pages answer at the top · 28 December 2026 · live, #411
 
 - 728 of the 1,000 pages in the last Search Console export are area pages: 1,784 impressions, 12 clicks. Their description said "757 hospitals, 442 restaurants".
 - A card at the top now names a hospital, medical shop, school, bank and grocery store close by, with the distance, and how far the railway station, main bus station or (Bengaluru) nearest metro is. The same text is in the page the server sends, and the names are the description. Titles are unchanged.

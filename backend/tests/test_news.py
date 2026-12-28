@@ -200,3 +200,25 @@ def test_big_story_is_pinned_when_many_publishers_carry_it(db, client):
     db.execute(NewsItem.__table__.update().values(published_at=now - timedelta(days=3)))
     db.commit()
     assert client.get("/api/news?section=trending").json()["big_story"] is None
+
+
+def test_big_story_leaves_out_someone_else_with_the_same_name(db, client):
+    f = _feed(db)
+    now = datetime.now(timezone.utc)
+
+    def add(titles, start=0):
+        news.store_items(db, f, [{"title": t, "summary": None, "url": f"https://e.org/h{start + n}", "source_name": f"Paper {start + n}",
+                                  "published_at": now - timedelta(hours=2)} for n, t in enumerate(titles)])
+        f.last_fetched_at = now
+        db.commit()
+
+    news.store_items(db, f, [{"title": "Court orders probe into the death of Rubel Sheikh", "summary": None, "url": "https://e.org/r",
+                              "source_name": "Law Paper", "published_at": now}])
+    add([f"Leaders respond after Sheikh Hasina speaks, part {n}" for n in range(5)])
+    # Six publishers carry "Sheikh", but only five are about her: not yet.
+    assert client.get("/api/news?section=trending").json()["big_story"] is None
+    add(["Dhaka stays tense as Sheikh Hasina plans to return"], 5)
+    big = client.get("/api/news?section=trending").json()["big_story"]
+    assert big["label"] == "Sheikh Hasina" and big["sources"] == 6
+    assert all("Hasina" in i["title"] for i in big["items"])
+

@@ -621,6 +621,7 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
         "area_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ ಔಷಧಾಲಯ, ಆಸ್ಪತ್ರೆ, ಶಾಲೆ, ದಿನಸಿ ಮತ್ತು ಹೋಟೆಲ್‌ಗಳು, ಹತ್ತಿರದವು ಮೊದಲು. ಉಚಿತ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ.",
         "cat_title": "{area} ಬಳಿಯ {what} · {city}",
         "cat_desc": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗಿನ {what}, ಹತ್ತಿರದವು ಮೊದಲು, ದೂರ ಮತ್ತು ನಕ್ಷೆಯೊಂದಿಗೆ.",
+        "cat_names": "{area} ಬಳಿಯ {what}, ಹತ್ತಿರದವು ಮೊದಲು", "more": ". ಇನ್ನಷ್ಟು ಸ್ಥಳಗಳು ಪುಟದಲ್ಲಿ.",
         "cat_none": "{area} ಇಂದ {km} ಕಿಮೀ ಒಳಗೆ {what} ಈಗ ನಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ. ಹತ್ತಿರದ ಪ್ರದೇಶಗಳನ್ನು ನೋಡಿ.",
         "credit": "ಮಾಹಿತಿ: OpenStreetMap ಮತ್ತು Overture Maps. ನಮ್ಮ ಊರು ಈ ಸ್ಥಳಗಳಿಗೆ ಇನ್ನೂ ಭೇಟಿ ನೀಡಿಲ್ಲ; ಹೋಗುವ ಮೊದಲು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
         "all_areas": "ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "all_of_city": "{city_in} ಎಲ್ಲ ಪ್ರದೇಶಗಳು", "see_all": "ಎಲ್ಲ {n} ನೋಡಿ",
@@ -633,6 +634,7 @@ NEAR_TEXT: dict[str, dict[str, str]] = {
         "area_desc": "{area} నుంచి {km} కి.మీ. లోపు మందుల షాపులు, ఆసుపత్రులు, బడులు, కిరాణా, హోటళ్లు, దగ్గరివి ముందు. ఉచితం, తెలుగు, ఇంగ్లీషులో.",
         "cat_title": "{area} దగ్గరి {what} · {city}",
         "cat_desc": "{area} నుంచి {km} కి.మీ. లోపు {what}, దగ్గరివి ముందు, దూరం, మ్యాప్‌తో.",
+        "cat_names": "{area} దగ్గరి {what}, దగ్గరివి ముందు", "more": ". ఇంకా చాలా ఈ పేజీలో.",
         "cat_none": "{area} నుంచి {km} కి.మీ. లోపు {what} ఇప్పుడు మా జాబితాలో లేవు. దగ్గరి ప్రాంతాలు చూడండి.",
         "credit": "సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఈ స్థలాలను ఇంకా చూడలేదు; వెళ్లే ముందు ఒకసారి నిర్ధారించుకోండి.",
         "all_areas": "అన్ని ప్రాంతాలు", "all_of_city": "{city_in} అన్ని ప్రాంతాలు", "see_all": "మొత్తం {n} చూడండి",
@@ -1607,7 +1609,7 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         return category_label(c, local or "en")
 
     def dist(m: int) -> str:
-        return "≈ " + area_answers.dist(m)
+        return "≈ " + area_answers.dist(m, local or "en")
 
     def li(p: dict) -> str:
         return f"<li>{e(p['name'])}" + (f" — {e(p['area'])}" if p["area"] else "") + f" · {dist(p['dist'])}</li>"
@@ -1639,15 +1641,11 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         places = near_list(db, area, cat)
         if not local:
             page.title = f"{label(cat)} near {name}, {city}"
-            page.description = f"{label(cat)} near {name}, nearest first"
-            for n, p in enumerate(places[:3]):  # as many names as search results have room for
-                longer = page.description + (": " if n == 0 else ", ") + f"{p['name']} ({area_answers.dist(p['dist'])})"
-                if len(longer) > 145:
-                    break
-                page.description = longer
-            page.description += " and more."
+            page.description = area_answers.listing(f"{label(cat)} near {name}, nearest first", places, " and more.")[0]
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
+            named, n = area_answers.listing(t["cat_names"].format(area=name, what=label(cat)), places, t["more"], local, room=135)
+            page.description = named if n else page.description
         if not places:  # a page search engines have stays when its last place goes, and says so
             page.description = (t["cat_none"].format(area=name, km=km, what=label(cat)) if local else
                                 f"Our list has no {label(cat).lower()} within {km} km of {name}, {city} now. See the nearby areas.")

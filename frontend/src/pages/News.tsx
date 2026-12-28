@@ -71,6 +71,7 @@ export function News() {
       </div>
       {q.isLoading && <div className="skeleton" style={{ height: 320 }} aria-hidden="true" />}
       {q.isError && <p className="error-box">{t("err.load")}</p>}
+      {section === "trending" && ours}
       {q.data?.big_story && (
         <section className="big-story" aria-labelledby="big-story-h">
           <p className="big-story-tag">🔥 {pick("Big story", "పెద్ద వార్త")}</p>
@@ -80,7 +81,6 @@ export function News() {
           <Headlines items={q.data.big_story.items} compact />
         </section>
       )}
-      {section === "trending" && ours}
       {q.data && (q.data.items.length > 0 ? <Headlines items={q.data.items} /> : <p className="panel panel-mist">{t("news.empty")}</p>)}
       {section !== "trending" && ours}
       <AdSlot placement="news" />

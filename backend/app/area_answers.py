@@ -116,6 +116,17 @@ def sentence(area: str, answers: list[dict], lang: str, room: int = 125) -> str 
     return text + "." + MORE[_n(lang)] if n > 1 else None
 
 
+def listing(lead: str, places: list[dict], end: str, lang: str = "en", room: int = 145) -> tuple[str, int]:
+    """A list page's description, "Schools near X, nearest first: A (50 m), B (300 m) and more.", and how many it names."""
+    text, n = lead, 0
+    for p in places[:3]:
+        longer = text + (", " if n else ": ") + f"{p['name']} ({dist(p['dist'], lang)})"
+        if len(longer) > room:
+            break
+        text, n = longer, n + 1
+    return text + end, n
+
+
 def block(area: str, answers: list[dict], rides: list[dict], lang: str, link) -> str:
     """The same card as text, for search engines. ``link(category, words)`` makes the link to a category's page."""
     if not answers and not rides:
