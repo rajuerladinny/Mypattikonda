@@ -759,7 +759,8 @@ class TripBus(BaseModel):
 
 class TripLeg(BaseModel):
     place: PlaceCard
-    km_from_previous: float | None  # straight line; the first stop is measured from Pattikonda
+    km_from_previous: float | None  # straight line; the first stop is measured from the town
+    road_km: float | None = None  # by road, where two route planners agree (trip_roads.py)
     buses: list[TripBus] = []
 
 
@@ -773,7 +774,15 @@ class TripOut(BaseModel):
     notes_en: str | None
     notes_te: str | None
     stops: list[TripLeg]
-    total_km: float | None  # straight line, Pattikonda → stops → back
+    total_km: float | None  # straight line, town → stops → back
+    road_total_km: int | None = None
+    heading_en: str | None = None  # "Anantapur to Kasapuram trip", with the town it starts from
+    heading_te: str | None = None
+    page_title_en: str | None = None
+    page_title_te: str | None = None
+    road_en: str | None = None  # the legs by road, as one sentence
+    road_te: str | None = None
+    other_towns: list[dict] = []  # the same trip from other towns (one trip's own page only)
     maps_url: str | None
 
 

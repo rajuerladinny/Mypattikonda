@@ -138,19 +138,32 @@ def trip(tp, out, lang: str) -> str:
         bits = [_link(f"/visit/{p.slug}", _own(lang, p.name_en, p.name_te), lang), e(_own(lang, p.category.name_en, p.category.name_te))]
         if lang == "en" and p.summary:  # summaries are written in English only
             bits.append(e(p.summary))
-        if leg.km_from_previous:
+        if leg.road_km or leg.km_from_previous:
             prev = town if i == 0 else _own(lang, out.stops[i - 1].place.name_en, out.stops[i - 1].place.name_te)
-            km = f"{leg.km_from_previous:g}"
-            bits.append(e(_t(lang, f"{km} km from {prev} in a straight line", f"{prev} నుండి నేరుగా {km} కి.మీ.", f"{prev} ಇಂದ ನೇರವಾಗಿ {km} ಕಿ.ಮೀ.")))
+            km = f"{leg.road_km or leg.km_from_previous:g}"
+            bits.append(e(_t(lang, f"{km} km from {prev} by road", f"{prev} నుండి రోడ్డు మార్గంలో {km} కి.మీ.", f"{prev} ಇಂದ ರಸ್ತೆಯಲ್ಲಿ {km} ಕಿ.ಮೀ.") if leg.road_km else _t(lang, f"{km} km from {prev} in a straight line", f"{prev} నుండి నేరుగా {km} కి.మీ.", f"{prev} ಇಂದ ನೇರವಾಗಿ {km} ಕಿ.ಮೀ.")))
         items.append(" · ".join(bits))
     body = "<ol>" + "".join(f"<li>{i}</li>" for i in items) + "</ol>"
-    if out.total_km:
+    if out.total_km and not out.road_total_km:
         body += "<p>" + e(_t(lang, f"About {out.total_km:g} km in all, there and back, measured in straight lines; the road is longer.",
                              f"వెళ్లి రావడానికి మొత్తం సుమారు {out.total_km:g} కి.మీ. (నేరుగా కొలిచినది; రోడ్డు దూరం ఎక్కువ ఉంటుంది).",
                              f"ಹೋಗಿ ಬರಲು ಒಟ್ಟು ಸುಮಾರು {out.total_km:g} ಕಿ.ಮೀ. (ನೇರ ದೂರ; ರಸ್ತೆ ದೂರ ಹೆಚ್ಚು).")) + "</p>"
     if note := (tp.notes_en if lang == "en" else tp.notes_te):
         body += f"<p>{e(note)}</p>"
     return body
+
+
+def trip_elsewhere(towns: list[dict], lang: str) -> str:
+    """Links to the same trip from the other towns."""
+    rows = []
+    for t in towns:
+        te = lang == "te" and t["name_te"]
+        name = t["name_te"] if te else t["name_en"]
+        km = "" if not t["km"] else f": {t['km']:g} " + ("కి.మీ." if lang == "te" else "ಕಿ.ಮೀ." if lang == "kn" else "km")
+        rows.append(f'<li><a href="{e(t["path"])}{"?lang=te" if te else ""}">{e(name)}</a>{e(km)}</li>')
+    if not rows:
+        return ""
+    return f"<h2>{e(_t(lang, 'Starting from another town?', 'వేరే ఊరి నుండి బయలుదేరుతున్నారా?', 'ಬೇರೆ ಊರಿನಿಂದ ಹೊರಡುತ್ತೀರಾ?'))}</h2><ul>{''.join(rows)}</ul>"
 
 
 def guide(g, lang: str) -> str:

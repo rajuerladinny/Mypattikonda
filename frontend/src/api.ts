@@ -39,7 +39,7 @@ export interface TravelInfo {
   official_url?: string | null; road_km?: number | null; sources?: { title: string; url?: string | null }[];
 }
 export interface TripBus { slug: string; destination: string; destination_te: string | null; km_to_stop: number | null }
-export interface TripLeg { place: PlaceCard; km_from_previous: number | null; buses?: TripBus[] }
+export interface TripLeg { place: PlaceCard; km_from_previous: number | null; road_km?: number | null; buses?: TripBus[] }
 export interface TripWeather {
   stops: { slug: string; name_en: string; name_te: string | null; days: WeatherDay[]; warnings: WeatherWarning[] }[];
   stale: boolean; attribution: string;
@@ -47,6 +47,9 @@ export interface TripWeather {
 export interface Trip {
   slug: string; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null; days: number;
   notes_en: string | null; notes_te: string | null; stops: TripLeg[]; total_km: number | null; maps_url: string | null;
+  road_total_km?: number | null; heading_en?: string | null; heading_te?: string | null; page_title_en?: string | null; page_title_te?: string | null;
+  road_en?: string | null; road_te?: string | null;
+  other_towns?: { slug: string; name_en: string; name_te: string | null; path: string; km: number | null }[];
 }
 export interface PlaceCard extends PlaceCardGeo {
   id?: number;

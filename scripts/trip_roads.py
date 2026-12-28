@@ -1,0 +1,87 @@
+"""Road distances for the legs of the suggested trips (town -> first stop -> ... -> home), into data/trip-roads.json.
+
+The trips and their stops come from the live site, so an editor's trip is measured too. Every leg is measured by two
+route planners and kept only when both agree (see road_distances.py); a distance page's own number is used where there is
+one. The trip page keeps the straight line for a leg that isn't here. Run by hand after changing a trip (two or three
+minutes; legs already in the file are kept, unless --all):
+
+    python3 scripts/trip_roads.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from pathlib import Path
+
+import road_distances as roads
+
+SITE = "https://mana-ooru.com/api/trips"
+FILE = roads.FILE.with_name("trip-roads.json")
+START = {"bengaluru": [12.9778, 77.57225]}  # Kempegowda bus station (Majestic); other towns: the bus stand in distances.json
+
+VIA = {"srisailam": "dornala"}  # the main road; the planners would take a forest track that is closed to visitors
+
+
+def _trips(town: str) -> list[dict]:
+    req = urllib.request.Request(SITE, headers={"User-Agent": "town-list-tool/1.0", "X-Location": town})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def _measure(way: list[list[float]]) -> tuple[list[float], list[float]]:
+    with ThreadPoolExecutor(2) as ex:
+        a, b = ex.submit(roads.osrm, way), ex.submit(roads.valhalla, way)
+        return a.result(), b.result()
+
+
+def _save(legs: dict) -> None:
+    rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(legs.items()))
+    FILE.write_text(f'{{\n "measured": "{date.today().isoformat()}",\n "legs": {{\n{rows}\n }}\n}}\n', encoding="utf-8")
+
+
+def main() -> int:
+    data = json.loads(roads.FILE.read_text(encoding="utf-8"))
+    towns = {k: p["point"] for k, p in data["places"].items() if p.get("town")} | START
+    points = {p["visit"]: p["point"] for p in data["places"].values() if p.get("visit")}
+    own = {p["visit"]: k for k, p in data["places"].items() if p.get("visit")}
+    paged = {frozenset((p["a"], p["b"])) for p in data["pairs"] if "slug" not in p}
+    old = json.loads(FILE.read_text(encoding="utf-8"))["legs"] if FILE.exists() and "--all" not in sys.argv else {}
+    legs, wanted = {}, {}
+    for town, start in towns.items():
+        for trip in _trips(town):
+            stops = [s["place"] for s in trip["stops"]]
+            for p in stops:
+                if p["slug"] not in points and p.get("latitude") is not None:
+                    points[p["slug"]] = [p["latitude"], p["longitude"]]
+            names = [town, *(p["slug"] for p in stops), town]
+            for a, b in zip(names, names[1:]):
+                if frozenset((own.get(a, a), own.get(b, b))) in paged or a == b:
+                    continue
+                key = " > ".join(sorted((a, b)))
+                if key in old:
+                    legs[key] = old[key]
+                elif (pa := start if a == town else points.get(a)) and (pb := start if b == town else points.get(b)):
+                    wanted[key] = [pa, *(data["junctions"][VIA[x]] for x in (a, b) if x in VIA), pb]
+    print(f"{len(legs)} kept, {len(wanted)} to measure", flush=True)
+    for key, way in wanted.items():
+        try:
+            a, b = _measure(way)
+        except SystemExit as far:
+            print(f"LEFT OUT {key}: {far}", flush=True)
+            continue
+        if found := roads.agreed(a, b):
+            km = sum(found[0]) / 2
+            legs[key] = {"km": roads.tidy(km) if km >= 10 else round(km, 1), "checks": [round(x, 1) for x in found[0]]}
+            _save(legs)  # as it goes: a stopped run picks up where it was
+        else:
+            print(f"NOT AGREED {key}: {[round(x, 1) for x in a + b]}", flush=True)
+    _save(legs)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import distances, exam_timetables, locations, page_facts, police, shivaratri, town_facts, trip_text, ugadi
+from . import distances, exam_timetables, locations, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1955,6 +1955,10 @@ def _distance(page: Page, db: Session, name: str, lang: str) -> bool:
     return True
 
 
+def _own_words(lang: str, en: str | None, te: str | None) -> str | None:
+    return te if lang == "te" else en
+
+
 def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
     from .models import TripPlan
 
@@ -1963,18 +1967,22 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
         return False
     page.title = tp.title_en + (f" · {tp.title_te}" if tp.title_te else "") if lang != "te" else (tp.title_te or tp.title_en)
     page.description = _pick(lang, tp.summary_en, getattr(tp, "summary_te", None))
-    page.crumbs.append((page.title, f"/visit/trips/{slug}"))
+    page.crumbs.append((page.title, f"/visit/trips/{slug}"))  # its short name; the title below also says from where and how far
     # The stops in order, as text and as schema.org TouristTrip, so search engines can show the itinerary.
     from . import services as svc
 
     trip = svc.trip_out(db, tp)
     if not trip.stops:
         return True
+    page.title = _own_words(lang, trip.page_title_en, trip.page_title_te) or page.title
+    if road := _own_words(lang, trip.road_en, trip.road_te):
+        page.description = f"{road} {page.description or ''}".strip()
     e = html.escape
     base = get_settings().site_url.rstrip("/")
     names = [(_pick(lang, leg.place.name_en, leg.place.name_te), leg.place.slug) for leg in trip.stops]
     days = f"{tp.days} day" + ("s" if tp.days > 1 else "") if lang != "te" else f"{tp.days} రోజు" + ("లు" if tp.days > 1 else "")
     page.body = f"<p>{e(page.description or '')}</p><p>{e(days)}</p>" + page_facts.trip(tp, trip, lang)
+    page.body += page_facts.trip_elsewhere(trip_roads.elsewhere(db, slug), lang)
     if near := distances.touching([leg.place.slug for leg in trip.stops], locations.here().slug):
         page.body += distances.links(near, lang)
         ld_text = page.description
