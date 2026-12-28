@@ -5,7 +5,8 @@ import { useLocalities } from "./cityNearby";
 import { HERE_ID, hasChosenStart, hasPosition, metresBetween, saveHere, useFreshHere, useMyApartment, type Locality, type Origin } from "./myApartment";
 
 /* Bengaluru's home page, under the city's name: where this phone is, or the area chosen on it, and a link to what is around.
-   Before anything is chosen it offers to look; the phone asks for permission only after a tap. */
+   Before anything is chosen it offers to look; the phone asks for permission only after a tap, and once it is
+   given no other tap is needed (useFreshHere). */
 
 const NEAR_M = 1500; // further than this from any named area, say "your location"
 

@@ -1740,6 +1740,8 @@ test("a resident or owner adds a missing shop from the list; it waits as a shop 
 
 test("location first: inside Kodigehalli the lists measure from the phone; picking an apartment hides the question", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
+  // A phone that hasn't been asked yet: with a "yes" already given, the lists start from it without the card (my-location.spec.ts).
+  await page.addInitScript(() => { navigator.permissions.query = () => Promise.resolve({ state: "prompt" } as PermissionStatus); });
   await context.setGeolocation({ latitude: 13.0062, longitude: 77.7321, accuracy: 20 }); // about 200 m from Sowmya Sankalp
   await page.goto("/bengaluru/neighbourhood?lang=en");
   const card = page.getByTestId("locate-first");
@@ -2100,8 +2102,7 @@ test("the home page names the area the phone is in, and follows it", async ({ pa
   await context.setGeolocation({ latitude: 12.9785, longitude: 77.6965, accuracy: 20 }); // Ferns City
   await page.goto("/bengaluru/?lang=en");
   const near = page.getByTestId("near-you");
-  await near.getByRole("button", { name: "Find places near you" }).click();
-  await expect(near).toContainText("Near Doddanekundi");
+  await expect(near).toContainText("Near Doddanekundi"); // location is already allowed: no tap needed
   await context.setGeolocation({ latitude: 12.979, longitude: 77.641, accuracy: 20 });
   await page.reload();
   await expect(near).toContainText("Near Indiranagar");

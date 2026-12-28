@@ -41,3 +41,58 @@ test("opening an area page leaves the saved starting point alone", async ({ page
   await page.goto("/hyderabad?lang=en");
   await expect(page.getByTestId("city-home").getByTestId("city-pick")).toBeVisible();
 });
+
+const saved = () => [localStorage.getItem("mana-ooru-apartment:hyderabad"), localStorage.getItem("mana-ooru-here:hyderabad")];
+
+test("a phone that already allows location is not asked to tap in each town", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(KUKATPALLY);
+  await page.goto("/hyderabad?lang=en");
+  const where = page.getByTestId("city-home").getByTestId("city-where");
+  await expect(where).toContainText("your location (");
+  // An area someone picks stays, also on the next visit.
+  await where.getByTestId("city-change").click();
+  await page.getByTestId("city-area-search").fill("Ameerpet");
+  await page.getByTestId("city-area-hits").getByRole("button", { name: /^Ameerpet/ }).first().click();
+  await expect(where).toContainText("Distances from Ameerpet");
+  await page.reload();
+  await page.waitForTimeout(800); // time enough for a look-up
+  await expect(where).toContainText("Distances from Ameerpet");
+});
+
+test("Bengaluru's home page also starts from a phone that already allows it", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 12.9784, longitude: 77.6408 });
+  await page.goto("/bengaluru?lang=en");
+  await expect(page.getByTestId("near-you").getByText(/^Near /)).toBeVisible();
+});
+
+test("a phone in another town leaves the lists as they were, and hears so after a tap", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 13.0049, longitude: 77.7306 }); // Kodigehalli
+  await page.goto("/hyderabad?lang=en");
+  const pick = page.getByTestId("city-home").getByTestId("city-pick");
+  await expect(pick).toBeVisible();
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(saved)).toEqual([null, null]);
+  await expect(pick.getByRole("status")).toHaveCount(0);
+  await pick.getByTestId("city-locate").click();
+  await expect(pick.getByRole("status")).toContainText("km from Hyderabad");
+});
+
+test("a location the phone was told to forget is not looked up again, and an area page keeps its own area", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation(MADHAPUR);
+  await page.goto("/hyderabad/near/kukatpally?lang=en");
+  await expect(page.getByTestId("near-title")).toHaveText("Near Kukatpally");
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(saved)).toEqual([null, null]);
+  await page.goto("/hyderabad?lang=en");
+  await expect(page.getByTestId("city-home").getByTestId("city-where")).toContainText("your location (");
+  await page.goto("/hyderabad/delete-my-data?lang=en");
+  await page.getByRole("button", { name: "Forget my location" }).click();
+  await page.goto("/hyderabad?lang=en");
+  await expect(page.getByTestId("city-home").getByTestId("city-pick")).toBeVisible();
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(saved)).toEqual([null, null]);
+});
