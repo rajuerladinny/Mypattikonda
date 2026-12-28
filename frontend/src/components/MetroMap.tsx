@@ -204,7 +204,7 @@ function Picture({ data, city, at, current, ring, kind, calm, onChoose }: {
     for (const d of all) {
       const px = X(d.x), py = Y(d.y), w = g.measureText(d.s.name).width;
       if (px < 0 || px > v.w || py < 0 || py > v.h) continue;
-      const spot = ([[px + 15, py + 4], [px - 15 - w, py + 4], [px - w / 2, py + 26], [px - w / 2, py - 16]] as const).find(([x, y]) =>
+      const spot = ([[px + 15, py + 4], [px - 15 - w, py + 4], [px - w / 2, py + 28], [px - w / 2, py - 16]] as const).find(([x, y]) =>
         x > 4 && x + w < v.w - 4 && y > 14 && y < v.h - 6 && !(x < 150 && y > v.h - 72)
         && !all.some((o) => o !== d && Math.abs(Y(o.y) - y + 4) < 15 && X(o.x) > x - 10 && X(o.x) < x + w + 10)
         && !used.some((u) => x < u[1] + 5 && x + w > u[0] - 5 && Math.abs(u[2] - y) < 16));
