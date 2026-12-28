@@ -44,6 +44,10 @@ jobs:
           path: .city-cache/*-osm.json.part
           key: osm-tiles-${{ github.run_id }}
           restore-keys: osm-tiles-
+      # Every area page that is live now goes on the list first, so the new data can't take one away
+      # (data/places/city/near-pages.json; backend/tests/test_saved_area_pages.py checks it in CI).
+      - name: Save the list of live area pages
+        run: python scripts/near_pages.py
       - name: Refresh from the newest Overture release and OpenStreetMap
         env:
           WITH_OSM: ${{ github.event_name == 'schedule' || inputs.osm }}
@@ -69,7 +73,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- data/places/city; then
+          if git diff --quiet -- 'data/places/city/*.json.gz'; then
             echo "No new Overture release: nothing to do." >> "$GITHUB_STEP_SUMMARY"
             cat "$RUNNER_TEMP/refresh.md" >> "$GITHUB_STEP_SUMMARY"
             exit 0

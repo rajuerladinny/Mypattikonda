@@ -311,6 +311,7 @@ def fix_areas(data: dict) -> dict:
     for p in data.get("places", []):
         if p.get("area") in AREA_FIXES:
             p["area"] = AREA_FIXES[p["area"]]
+    _saved_names(data)
     _known_names(data)
     return data
 
@@ -320,6 +321,25 @@ def known_areas(town: str | None) -> dict:
     below say, and the usual spelling of areas the map data spells its own way."""
     path = CITY / "known-areas.json"
     return json.loads(path.read_text(encoding="utf-8")).get(town, {}) if town and path.exists() else {}
+
+
+def saved_pages(town: str | None) -> dict:
+    """data/places/city/near-pages.json for one town: every area page that has been live (search engines have it), so
+    new map data can never take it away. {"pages": {slug: [area's map name, local name, lat, lon, "category category"]},
+    "also": {other spelling's slug: slug}}. scripts/near_pages.py adds to it from the live site; nothing is taken out."""
+    path = CITY / "near-pages.json"
+    return json.loads(path.read_text(encoding="utf-8")).get(town, {}) if town and path.exists() else {}
+
+
+def _saved_names(data: dict) -> None:
+    """An area with a saved page stays in the city's list, with its local name, when the map data drops either."""
+    by_name = {loc["name"]: loc for loc in data["localities"]}
+    for name, local, lat, lon, _cats in saved_pages(data.get("town")).get("pages", {}).values():
+        loc = by_name.get(name)
+        if loc is None:
+            loc = by_name[name] = {"name": name, "lat": lat, "lon": lon, "name_local": None}
+            data["localities"].append(loc)
+        loc["name_local"] = loc["name_local"] or local
 
 
 def _known_names(data: dict) -> None:
@@ -701,7 +721,8 @@ def warm_near_pages() -> None:
 
 
 def _build_near_pages(db: Session, town: str) -> list[dict]:
-    """Counted on a ~550 m grid (good enough to decide which pages exist)."""
+    """Counted on a ~550 m grid (good enough to decide which pages exist). Pages that have been live (saved_pages) come
+    first and always stay, with their categories; the rules below only decide about new ones."""
     import math
     import re
     import time
@@ -725,6 +746,9 @@ def _build_near_pages(db: Session, town: str) -> list[dict]:
         slugs = Counter(slugify(loc["name"]) for loc in city["localities"])
         extra = known_areas(town).get("areas", [])
         by_extra = {n for a in extra for n in (a["map"], *a.get("also", []))}  # added below, so they never take another's page
+        order = {a["map"]: n for n, a in enumerate(extra)}
+        by_name = {loc["name"]: loc for loc in city["localities"]}
+        saved = saved_pages(town)
         reach = math.ceil(NEAR_RADIUS_M / 111320 / cell) + 1
         cands = []
 
@@ -738,13 +762,17 @@ def _build_near_pages(db: Session, town: str) -> list[dict]:
                         counts += c
             return counts
 
-        def add(loc: dict, s: str, total: int, counts: Counter) -> None:
+        def add(loc: dict, s: str, total: int, counts: Counter, keep: tuple[str, ...] = ()) -> None:
             out.append({"slug": s, "name": loc["name"], "name_local": loc["name_local"], "lat": loc["lat"], "lon": loc["lon"],
-                        "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if counts[c] >= NEAR_MIN_CATEGORY}})
+                        "total": total, "counts": {c: counts[c] for c in NEAR_CATEGORIES if c in keep or counts[c] >= NEAR_MIN_CATEGORY}})
 
+        for s, (name, _local, lat, lon, cats) in saved.get("pages", {}).items():
+            loc = by_name[name] | {"lat": lat, "lon": lon}
+            counts = around(loc)
+            add(loc, s, sum(counts.values()), counts, tuple(cats.split()))
         for loc in city["localities"]:
             s = slugify(loc["name"])
-            if (not loc.get("name_local") or loc["name"] in by_extra or slugs[s] > 1 or s == town
+            if (s in saved.get("pages", {}) or not loc.get("name_local") or loc["name"] in by_extra or slugs[s] > 1 or s == town
                     or re.search(_NOT_AN_AREA, loc["name"], re.I)):
                 continue
             counts = around(loc)
@@ -753,32 +781,34 @@ def _build_near_pages(db: Session, town: str) -> list[dict]:
                 cands.append((known.get(loc["name"], 0), total, s, loc, counts))
         prefer = {n.casefold() for n in NEAR_PREFER.get(town, ())}
         cands.sort(key=lambda t: (t[3]["name"].casefold() not in prefer, -t[0], -t[1], t[2]))
-        aliases: dict[str, str] = {}
+        aliases: dict[str, str] = dict(saved.get("also", {}))
         for _known, total, s, loc, counts in cands:
             key = _alias_key(loc["name"])
-            twin = next((p for p in out if _alias_key(p["name"]) == key
+            twin = next((p for p in out if p["name"] not in order and _alias_key(p["name"]) == key
                          and _metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_ALIAS_M), None)
             if twin:  # another spelling of an area that already has a page: send its address there
                 mine, theirs = (re.sub(r"[^a-z]", "", n.lower()) for n in (loc["name"], twin["name"]))
-                if theirs[:-1] == mine and theirs[-1:] in ("a", "u"):
+                if theirs[:-1] == mine and theirs[-1:] in ("a", "u") and twin["slug"] not in saved.get("pages", {}):
                     # the page takes the shorter, usual English spelling ("Bellandur", not "Bellanduru")
                     aliases = {k: (s if v == twin["slug"] else v) for k, v in aliases.items()} | {twin["slug"]: s}
                     twin.update(slug=s, name=loc["name"], name_local=loc["name_local"])
                 else:
                     aliases[s] = twin["slug"]
                 continue
-            if any(_metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_SAME_M for p in out):
+            if any(_metres(loc["lat"], loc["lon"], p["lat"], p["lon"]) < NEAR_SAME_M for p in out if p["name"] not in order):
                 continue
             add(loc, s, total, counts)
-        by_name = {loc["name"]: loc for loc in city["localities"]}
         for a in extra:  # well-known areas, beside their smaller neighbours: nobody's page goes away for them
             loc = by_name.get(a["map"])
-            if loc is None or not loc.get("name_local") or any(p["slug"] == loc["page_slug"] for p in out):
+            if loc is None or not loc.get("name_local"):
                 continue
-            counts = around(loc)
-            if (total := sum(counts.values())) >= NEAR_MIN_TOTAL:
-                add(loc, loc["page_slug"], total, counts)
+            if not any(p["slug"] == loc["page_slug"] for p in out):
+                counts = around(loc)
+                if (total := sum(counts.values())) >= NEAR_MIN_TOTAL:
+                    add(loc, loc["page_slug"], total, counts)
+            if any(p["slug"] == loc["page_slug"] and p["name"] == a["map"] for p in out):
                 aliases |= {slugify(n): loc["page_slug"] for n in (a["map"], *a.get("also", []))}
+        out.sort(key=lambda p: (order.get(p["name"], -1), p["name"].casefold() not in prefer, -known.get(p["name"], 0), -p["total"], p["slug"]))
         have = {p["slug"] for p in out}
         for p in out:  # the usual spelling is shown, and its address leads to the page; the page's own address stays
             p["map_name"] = p["name"]
