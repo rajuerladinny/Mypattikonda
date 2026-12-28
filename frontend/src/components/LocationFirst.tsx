@@ -4,7 +4,7 @@ import { request } from "../api";
 import { contestDevice } from "./contest";
 import { waLink } from "./DigestText";
 import { useLang } from "../i18n";
-import { ANCHOR, CITY_CENTRE, HERE_ID, HERE_MAX_KM, hasChosenStart, isAway, metresBetween, saveHere, useMyApartment } from "./myApartment";
+import { ANCHOR, CITY_CENTRE, HERE_ID, HERE_MAX_KM, hasChosenStart, isAway, metresBetween, saveHere, useFreshHere, useMyApartment } from "./myApartment";
 import { thisPageLink } from "./shareLink";
 
 /* "Location first" for the Kodigehalli guide. On a first visit it offers to measure from where the phone is.
@@ -32,6 +32,7 @@ export function LocationFirst() {
   const [error, setError] = useState("");
   const [area, setArea] = useState("");
   const [fresh, setFresh] = useState(false); // asked during this visit: show the thank-you in full
+  useFreshHere(home, !saved || saved.step === "here");
   const set = (s: Saved | null) => { store(s); setSaved(s); };
   const outside = saved?.step === "outside" || saved?.step === "asked";
   const top = useQuery({ queryKey: ["area-requests"], queryFn: () => request<Areas>("/area-requests"), enabled: outside, staleTime: 60_000, retry: false });

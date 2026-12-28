@@ -3,7 +3,7 @@ import { localRetail } from "./localRetail";
 import { CHECK_ROWS, useFarPlaces, type LocalRow } from "./areaData";
 import { request } from "../api";
 import { ooruSlug, townCentre } from "../ooru";
-import { HERE_ID } from "./savedLocation";
+import { HERE_ID, WAIT_FOR_TAP } from "./savedLocation";
 
 /* "My apartment" for the Kodigehalli lists. Distances were measured from one point, Sowmya Sankalp. When a resident
    picks another apartment that has an OpenStreetMap position, places that also have one are re-measured from it
@@ -118,6 +118,8 @@ const EVENT = "mana-ooru-apartment";
 /* "Use my location": the phone's own position as the starting point. It is kept only on this phone. */
 export { HERE_ID };
 const HERE_KEY_ = () => "mana-ooru-here:" + ooruSlug();
+/* Set when someone goes back to the town's usual starting point: their location is then not used until they ask again. */
+const ASK_KEY_ = () => WAIT_FOR_TAP + ooruSlug();
 export const HERE_MAX_KM = 6; // the Kodigehalli lists reach about 5 km from Sowmya Sankalp
 
 function readHere(): Origin | null {
@@ -176,10 +178,10 @@ export function saveArea(l: Locality) {
   changed();
 }
 
-/** Saves the phone's position as the starting point. Returns false when it is outside Bengaluru. */
+/** Saves the phone's position as the starting point. Returns false when it is outside the town being looked at. */
 export function saveHere(lat: number, lon: number): boolean {
-  if (metresBetween(ANCHOR, { lat, lon }) > HERE_MAX_KM * 1000 && !inCity({ lat, lon })) return false;
-  try { localStorage.setItem(HERE_KEY_(), JSON.stringify({ lat, lon })); localStorage.setItem(KEY_(), HERE_ID); } catch { /* private mode */ }
+  if (!inCity({ lat, lon })) return false;
+  try { localStorage.removeItem(ASK_KEY_()); localStorage.removeItem(WAIT_FOR_TAP + "all"); localStorage.setItem(HERE_KEY_(), JSON.stringify({ lat, lon })); localStorage.setItem(KEY_(), HERE_ID); } catch { /* private mode */ }
   changed();
   return true;
 }
@@ -189,20 +191,28 @@ export function hasChosenStart(): boolean {
   try { return localStorage.getItem(KEY_()) !== null; } catch { return false; }
 }
 
-/* Someone who shared their location moves around: look again on each visit, but only where it is already allowed. */
-let looked = 0;
-export function useFreshHere(home: Origin) {
+/* A phone that already lets this site see its location is not asked to tap again: its position is the starting point in
+   every town it is in, and is looked up again on each visit. Never where the phone would show its question, never in
+   place of an area or apartment someone chose, and not on an area page, which measures from its own area. */
+const looked = new Map<string, number>(); // when, by town
+const mayLook = () => {
+  if (viewing) return false;
+  try { const id = localStorage.getItem(KEY_()); return id === HERE_ID || (id === null && localStorage.getItem(ASK_KEY_()) === null && localStorage.getItem(WAIT_FOR_TAP + "all") === null); } catch { return false; }
+};
+export function useFreshHere(home: Origin, on = true) {
+  const town = ooruSlug(), known = !!townCentre();
   useEffect(() => {
-    if (home.id !== HERE_ID || Date.now() - looked < 60_000 || !navigator.geolocation || !navigator.permissions?.query) return;
+    if (!on || !known || !mayLook() || Date.now() - (looked.get(town) ?? 0) < 60_000 || !navigator.geolocation || !navigator.permissions?.query) return;
     let gone = false;
+    const still = () => !gone && ooruSlug() === town && mayLook();
     navigator.permissions.query({ name: "geolocation" as PermissionName }).then((s) => {
-      if (gone || s.state !== "granted") return;
-      looked = Date.now();
-      navigator.geolocation.getCurrentPosition((p) => { if (!gone) saveHere(p.coords.latitude, p.coords.longitude); }, () => { /* keep the last one */ },
+      if (!still() || s.state !== "granted") return;
+      looked.set(town, Date.now());
+      navigator.geolocation.getCurrentPosition((p) => { if (still()) saveHere(p.coords.latitude, p.coords.longitude); }, () => { /* keep the last one */ },
         { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 });
     }).catch(() => { /* older browser */ });
     return () => { gone = true; };
-  }, [home.id]);
+  }, [home.id, town, known, on]);
 }
 
 function read(origins: Origin[]): Origin {
@@ -226,7 +236,7 @@ export function useMyApartment(origins: Origin[] = apartmentOrigins): [Origin, (
     return () => { window.removeEventListener(EVENT, sync); window.removeEventListener("storage", sync); };
   }, [origins]);
   const choose = useCallback((id: string) => {
-    try { if (id === ANCHOR.id) localStorage.removeItem(KEY_()); else localStorage.setItem(KEY_(), id); } catch { /* private mode */ }
+    try { if (id === ANCHOR.id) { localStorage.removeItem(KEY_()); localStorage.setItem(ASK_KEY_(), "1"); } else localStorage.setItem(KEY_(), id); } catch { /* private mode */ }
     changed();
   }, []);
   return [origin, choose];

@@ -1,6 +1,14 @@
 # Mana Ooru progress
 
-## M37 part 3 · Names, kinds and towns put right in the city lists · 28 December 2026 · in review
+## Location without a second tap in every town · 28 December 2026 · in review
+
+- A phone that already allows location for the site is used as the starting point in every town it is in, with no tap. Before, each town asked for its own tap (`useFreshHere` in `myApartment.ts`).
+- The phone's question is still shown only after a tap. An area or apartment someone chose always stays, going back to the usual starting point stays, and area pages keep measuring from their own area.
+- "Forget my location" also stops the automatic look-up, in every town, until the person taps for it again.
+- Fixed: a phone near Kodigehalli that tapped "Use my location" in another town got no answer. It now hears how far away it is.
+- Only the position rounded to about 100 m is sent, as before. No migration. Tests: `my-location.spec.ts` (four new).
+
+## M37 part 3 · Names, kinds and towns put right in the city lists · 28 December 2026 · merging, #418
 
 - 140 entries hidden after the owner saw them: 20 names that say nothing ("Gym"), 29 branches of another town, 86 banks that closed or merged, 5 that are not what their list says. Bengaluru now leaves out empty names and closed banks at every refresh, as the other towns do (`town_tidy.basics`).
 - 11 entries moved to the right list, such as bank branches listed as restaurants. Pattikonda's Andhra Bank near the bus stand is shown as Union Bank of India, as the owner confirmed (`right-names.json`, used at every refresh for as long as the map has the old name).
