@@ -125,6 +125,7 @@ function BusTip() {
   );
 }
 
+const StationToBusStand = lazy(() => import("./distance/List").then((m) => ({ default: m.StationToBusStand })));
 const MetroFares = lazy(() => import("../components/MetroFares"));
 
 export function Buses() {
@@ -289,7 +290,7 @@ function BusBoard() {
       )}
 
       {/* After the timetable has loaded, so it doesn't push these down when it arrives. */}
-      {!q.isLoading && <>{!telling && <BusTip />}<BusNotes /></>}
+      {!q.isLoading && <><Suspense fallback={null}><StationToBusStand /></Suspense>{!telling && <BusTip />}<BusNotes /></>}
       {q.data && routes.length === 0 && !onMap && <p className="muted">{t("bus.none")}</p>}
       <KodigehalliNearby category="transport-stops" en="Bus stops and Metro stations near Kodigehalli" kn="ಕೊಡಿಗೇಹಳ್ಳಿ ಬಳಿಯ ಬಸ್ ನಿಲ್ದಾಣಗಳು, ಮೆಟ್ರೋ ನಿಲ್ದಾಣಗಳು"
         note={["Stops only; BMTC route numbers and timings are not added yet.", "ನಿಲ್ದಾಣಗಳು ಮಾತ್ರ; BMTC ಮಾರ್ಗ ಸಂಖ್ಯೆ ಮತ್ತು ಸಮಯ ಇನ್ನೂ ಸೇರಿಸಿಲ್ಲ."]} />

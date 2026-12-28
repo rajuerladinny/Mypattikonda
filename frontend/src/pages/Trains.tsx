@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
 import { ShareButton } from "../components/Share";
@@ -7,6 +7,8 @@ import { TripsLink } from "../components/SeasonLink";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
 import { formatDate, useTitle } from "../util";
+
+const StationToBusStand = lazy(() => import("./distance/List").then((m) => ({ default: m.StationToBusStand })));
 
 /* Trains at the town's station: the next ones from now, then every train with its days and platform.
    Entered by editors from the railway timetable; timings can change, so the page says when each was checked. */
@@ -71,6 +73,7 @@ export function Trains() {
           <div className="post-actions" style={{ marginTop: 8 }}><ShareButton text={T([`🚆 Train timings at ${st?.name ?? name}`, `🚆 ${st?.name_te || st?.name || name} రైళ్ల సమయాలు`, `🚆 ${st?.name_te || st?.name || name} ರೈಲು ಸಮಯಗಳು`])} path="/trains" /></div>
         </section>
       )}
+      {q.data && <Suspense fallback={null}><StationToBusStand /></Suspense>}
       {q.data && <div className="my-5 max-w-md"><TripsLink on="trains" /></div>}
       {(q.data?.trains.length ?? 0) > 0 && (
         <section aria-labelledby="all-h">

@@ -1428,6 +1428,8 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body = f"<p>{e(page.description)}</p>"
     if rest == 0:
         page.body += page_facts.section(head, db, lang)
+    if rest == 0 and head in ("buses", "trains"):
+        page.body += distances.links(distances.stations(locations.here().slug), lang)
     if not parts or (rest == 0 and head in ("about", "contact")):
         page.body += _independent(lang)
     if rest == 0 and head == "directory":

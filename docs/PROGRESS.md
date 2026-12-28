@@ -1,6 +1,14 @@
 # Mana Ooru progress
 
-## Pages that can't load no longer say "not found" (Search Console's Soft 404) · 28 December 2026 · in review
+## M36 part 3 · Railway station to bus stand · 28 December 2026 · in review
+
+- Eight pages in seven towns, English and Telugu, at `/distance/<town>-railway-station-to-bus-stand`; asked the other way round, the address turns to the same page. Gooty has two stations, each with a page.
+- `scripts/road_distances.py` measures both directions with two route planners, by road and on foot, to 100 metres. What they don't agree on is left out: no walk for Guntakal, Gooty and Kurnool; Vijayawada gives the walk (1.3 km) and a range by road (2 to 3 km).
+- Linked from the Buses, Trains and distance pages, and in the town sitemaps. No auto fares.
+- Not published: Gooty to Ahobilam. The planners give 134, 144 and 152 km on different roads; it needs somebody who drives there.
+- Tests: `test_distances.py`, `distance.spec.ts`.
+
+## Pages that can't load no longer say "not found" (Search Console's Soft 404) · 28 December 2026 · live, #407
 
 - Google reported 50 "Soft 404" pages (15,853 are indexed). The export doesn't name them. Found by test: when an area page's data didn't come for a moment, the page said "We couldn't find that page"; visit, bus route, bank, guide and other detail pages stayed blank.
 - An area page now carries its own answer (`page_data.of_page`), so it needs no second request. Detail pages ask twice more, then say they couldn't load, with "Try again" (`LoadFailed.tsx`). "Not found" shows only when the server says 404.
