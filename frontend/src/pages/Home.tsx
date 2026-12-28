@@ -42,6 +42,7 @@ import { FeedbackForm } from "./Feedback";
 import { SocialIcons } from "../components/SocialIcons";
 import { FestivalCountdown, ScamAlert } from "../components/HomeCards";
 import { TopNews } from "../components/TopNews";
+import { newsName } from "../components/newsName";
 import { TRIP_LIST } from "./trip/list";
 import { shivaratriSeason } from "./shivaratri/day";
 import { ugadiSeason } from "./ugadi/day";
@@ -308,7 +309,7 @@ export function Home() {
             <li key={q.to}>
               <Link to={q.to} className="group flex h-full min-h-24 flex-col items-start gap-2.5 rounded-2xl border border-clay bg-white p-4 font-semibold leading-snug [overflow-wrap:break-word] sm:flex-row sm:items-center sm:gap-3 text-ink no-underline shadow-card transition hover:-translate-y-0.5 hover:border-leaf-200 hover:shadow-lift">
                 <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-2xl text-2xl transition group-hover:scale-110 ${TINTS[i % TINTS.length]}`}>{q.icon}</span>
-                <span>{t(q.key)}</span>
+                <span>{q.to === "/news/cinema" ? newsName("cinema", t(q.key), town.second_lang, lang) : t(q.key)}</span>
               </Link>
             </li>
           ))}

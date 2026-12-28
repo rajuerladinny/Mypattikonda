@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import distances, exam_timetables, locations, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi
+from . import distances, exam_timetables, locations, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1206,10 +1206,9 @@ def build(path: str, db: Session, lang: str) -> Page:
         if not _article(page, db, parts[1], lang):
             return _not_found(lang)
     elif head == "news" and rest == 1:
-        if parts[1] not in NEWS_NAMES:
+        if parts[1] not in news_page.NAMES:
             return _not_found(lang)
-        page.title = _pick(lang, *NEWS_NAMES[parts[1]])
-        page.description = "Headlines linking to the original publishers."
+        news_page.fill(page, db, parts[1], lang)
     elif head in ("events", "jobs") and rest == 1:
         if parts[1] not in ("submit", "post"):
             return _not_found(lang)
@@ -1761,11 +1760,6 @@ def _independent(lang: str) -> str:
     return f"<div data-nosnippet><p>{e(INDEPENDENT.get(lang, INDEPENDENT['en']))}</p></div>"
 
 
-NEWS_NAMES = {
-    "cricket": ("Cricket news", "క్రికెట్ వార్తలు"), "cinema": ("Telugu cinema news", "తెలుగు సినిమా వార్తలు"),
-    "trending": ("Trending", "ట్రెండింగ్"), "tech": ("AI and tech news", "ఏఐ, టెక్ వార్తలు"),
-    "jobs": ("Job notifications", "ఉద్యోగ నోటిఫికేషన్లు"), "agri": ("Farming news", "వ్యవసాయ వార్తలు"), "health": ("Health alerts", "ఆరోగ్య హెచ్చరికలు"),
-}
 SECTIONS_KEEP_S = 600  # which sections have something in them changes rarely, and every home page view needs it
 _sections_kept: dict[str, tuple[float, list[str]]] = {}
 
@@ -1792,7 +1786,7 @@ def _all_sections(db: Session, lang: str) -> str:
 
 def _section_name(path: str, lang: str) -> str:
     if path.startswith("news/"):
-        return _pick(lang, *NEWS_NAMES[path.removeprefix("news/")])
+        return news_page.name(path.removeprefix("news/"), lang)
     kn = kn_text(path) if lang == "kn" else None
     title = kn[0] if kn else page_text(path)[1 if lang == "te" else 0]
     return title.split(" · ")[0].split(":")[0]

@@ -2061,3 +2061,4 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 
 /* The Android app has no health pages (inApp.ts). Its menus leave them out; this hides a link that was missed, such as one an editor wrote. */
 .in-app :is(a[href$="/doctors"], a[href*="/doctors?"], a[href$="/blood"], a[href$="/nipah"], a[href$="/clinic-token"], a[href*="/news/health"]) { display: none !important; }
+.headlines + .town-news { margin-top: 24px; }

@@ -17,7 +17,7 @@ import io
 from datetime import timedelta
 
 from PIL import Image, ImageDraw, ImageFont
-from sqlalchemy import select
+from sqlalchemy import null, select
 from sqlalchemy.orm import Session
 
 from . import services as svc
@@ -462,7 +462,7 @@ def _seed_learn_and_feeds(db: Session) -> None:
             db.add(Article(status="published", published_at=svc.local_now(), **a))
     for section, name, url, lang, state in FEEDS:
         if not db.scalar(select(NewsFeed.id).where(NewsFeed.url == url).execution_options(all_locations=True)):
-            db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True, state=state))
+            db.add(NewsFeed(section=section, name=name, url=url, language=lang, enabled=True, state=state or null()))  # a plain None takes the current town's state
 
 
 def _seed_visit(db: Session, cats: dict[str, Category]) -> None:
