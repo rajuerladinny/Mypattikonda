@@ -8,7 +8,7 @@
 - `scripts/near_pages.py` reads the live sitemaps and only adds. The monthly refresh runs it before fetching new data; if the live site can't be read, the refresh stops.
 - Tests: `test_saved_area_pages.py`, including every page on the real list with no places at all.
 
-## M36 part 1 · A town's own name (all nine published towns) · 28 December 2026 · in review
+## M36 part 1 · A town's own name (all nine published towns) · 28 December 2026 · live, #404
 
 - People who search only "Pattikonda" saw us around 10th place, mostly through the history page. The other towns' About pages were almost empty and their home pages shared one sentence.
 - `app/town_facts.py` (Pattikonda, Guntakal) and `app/town_texts.py` (Adoni, Gooty, Kurnool, Anantapur, Vijayawada, Visakhapatnam, Bengaluru) hold each town's introduction, facts with their sources, titles, descriptions and short timeline. PIN and STD codes still come from the directory's facts; an editor can take any fact away in Admin.
