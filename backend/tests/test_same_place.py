@@ -63,7 +63,8 @@ def test_the_lists_have_each_place_once_and_the_owners_choices_hold():
             assert set(pair["ids"]) <= have.keys()
 
 
-def test_an_entry_someone_added_to_stays_on_the_site(db, city, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("ours", [{"same": {"ovt-a": "ovt-c", "ovt-b": "ovt-c"}}, {"hidden": ["ovt-a", "ovt-b"]}])
+def test_an_entry_someone_added_to_stays_on_the_site(db, city, monkeypatch, ours):  # noqa: F811
     area_places.sync_city(db)
     with locations.using(locations.get("bengaluru")):
         db.add(ShopPosition(ref_id="ovt-b", lat=12.99, lon=77.71, source="editor", saved_on=svc.local_today()))
@@ -71,7 +72,33 @@ def test_an_entry_someone_added_to_stays_on_the_site(db, city, monkeypatch):  # 
         city([p for p in PLACES if p["id"] not in ("ovt-a", "ovt-b")])
         read = area_places.city_files()
         with monkeypatch.context() as m:
-            m.setattr(area_places, "city_files", lambda: {k: v | {"same": {"ovt-a": "ovt-c", "ovt-b": "ovt-c"}} for k, v in read.items()})
+            m.setattr(area_places, "city_files", lambda: {k: v | ours for k, v in read.items()})
             area_places.sync_city(db)
         on = {r.ref_id: r.active for r in db.scalars(select(AreaPlace))}
     assert on["ovt-b"] and not on["ovt-a"]
+
+
+def test_a_name_the_owner_corrected_is_used_until_the_map_has_a_new_one():
+    import town_tidy
+
+    bank = {**row("osm-way-768454580", "Andhra Bank", pos="osm", cat="banks-atms"), "type": "bank"}
+    renamed = town_tidy.right_names([bank], "pattikonda")
+    assert renamed[0]["name"] == "Union Bank of India" and town_tidy.tidy(renamed, "pattikonda")[0]  # not left out as closed
+    assert town_tidy.right_names([{**bank, "name": "Union Bank"}], "pattikonda")[0]["name"] == "Union Bank"
+    assert town_tidy.right_names([bank], "adoni")[0]["name"] == "Andhra Bank"
+    with gzip.open(ROOT / "data" / "places" / "city" / "pattikonda.json.gz", "rt", encoding="utf-8") as fh:
+        assert {p["id"]: p["name"] for p in json.load(fh)["places"]}[bank["id"]] == "Union Bank of India"
+
+
+def test_every_town_leaves_out_closed_banks_and_empty_names_and_moves_what_is_in_the_wrong_list():
+    import town_tidy
+
+    rows = [row("1", "Gym", cat="gyms-yoga"), row("2", "Syndicate Bank", cat="banks-atms"), row("3", "Delhi Sweets", cat="bakeries"),
+            row("4", "Temple", cat="places-of-worship")]
+    left, gone = town_tidy.basics(rows, "bengaluru")
+    assert [p["id"] for p in left] == ["3", "4"] and len(gone) == 2
+    for path in (ROOT / "data" / "places" / "city").glob("*.json.gz"):
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            data = json.load(fh)
+        assert town_tidy.basics(data["places"], data["town"])[1] == []
+        assert town_tidy.right_names(data["places"], data["town"]) == data["places"]
