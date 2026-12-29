@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## The right town, one school once, and Gurugram's trip page · 29 December 2026 · in review
+## Gurugram, step 5 · Final check before publishing · 29 December 2026 · in review
+
+- All 183 pages linked from Gurugram's menus were opened at phone size: none failed. What belonged to other states is gone there: MeeSeva and Sachivalayam (Directory, Services, Guides), "Telugu cinema news", the Tirumala temple trip and the Sankranti, Shivaratri and Ugadi links.
+- Those pages still open from a shared link, but in a city outside the Telugu and Kannada states they stay out of the menus, sitemap and search results (`SOUTH` in `backend/app/seo.py` and `frontend/src/sections.ts`; keep the two the same). Nothing changes for the published towns.
+- `/gurugram/trips` starts with the city's own two-day plan; "My trip" there starts from Gurugram only. The southern city trips point search engines to the first town's copy.
+- Every town: the Property page was wider than a phone (a hidden label escaped the filter row). The Directory no longer shows "Bank branches 0".
+- Still open before publishing: at least three local numbers checked by phone, ten checked shops, a Hindi reader for the names. The owner publishes.
+- No migration. Tests: `test_gurugram_town.py`, `gurugram.spec.ts`.
+
+## The right town, one school once, and Gurugram's trip page · 29 December 2026 · live, #426
 
 - The owner, in Bengaluru, still got Pattikonda from the plain address. "Go back to ..." and "Stay on ..." held for 30 days wherever the phone went; now they hold only near the town where they were tapped.
 - A phone that needs more than 1.5 seconds to find itself used to stay on Pattikonda. If nothing on the page has been touched, it now goes to its town when the answer comes (up to 10 seconds); otherwise the "You seem to be near ..." line shows, as before.

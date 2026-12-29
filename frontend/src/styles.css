@@ -1414,7 +1414,7 @@ h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 .prop-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--color-sand,#f5efe3);margin:4px 0 12px}
 .prop-tabs button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;font-weight:700;color:inherit;cursor:pointer}
 .prop-tabs button[aria-pressed="true"]{background:var(--color-leaf-700,#1d6b45);color:#fff;box-shadow:0 1px 3px rgb(0 0 0/.15)}
-.chips-scroll{display:flex;gap:8px;align-items:center;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
+.chips-scroll{position:relative;display:flex;gap:8px;align-items:center;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
 .chips-scroll .chip{flex:none;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--color-leaf-700,#1d6b45);color:#fff;border-color:transparent}
 .prop-sort{margin-left:auto;flex:none}

@@ -12,7 +12,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas as s
-from .. import locations, news_page, police, trip_roads
+from .. import locations, news_page, police, seo, trip_roads
 from .. import services as svc
 from .. import mandi
 from .. import big_story
@@ -21,6 +21,7 @@ from ..ratelimit import limit
 from ..db import get_db
 from ..models import TripPlan, Article, BusRoute, Category, HistoryEntry, MarketPrice, Merchant, NewsFeed, NewsItem, Photo, Place, Screening, Slide, Submission, Town
 from ..storage import process_photo
+from .directory import SOUTH_OFFICES
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -53,6 +54,8 @@ def list_categories(group: s.Group | None = None, db: Session = Depends(get_db))
         .group_by(Place.category_id)
     ).all())
     q = select(Category).where(Category.status == "published").order_by(Category.sort_order, Category.name_en)
+    if seo.far():
+        q = q.where(Category.slug.not_in(SOUTH_OFFICES))
     if group:
         q = q.where(Category.group_key == group)
     return [s.CategoryOut(**svc.category_ref(c).model_dump(), place_count=counts.get(c.id, 0)) for c in db.scalars(q)]

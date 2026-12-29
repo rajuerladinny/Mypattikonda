@@ -685,6 +685,8 @@ def lang_query(lang: str) -> str:
 # A city outside the Telugu and Kannada states: the town pages' words about tomato prices, farms, MeeSeva and Telugu cinema
 # don't fit it.
 ENGLISH_CITY: dict[str, tuple[str, str]] = {
+    "trips": ("Trips from {town}: ready plans with a map", "Ready day plans in and around {town}, and longer family trips in the south, with maps, opening hours and a budget."),
+    "events": ("Events in {town}: festivals, schools and sports", "Festivals, school events, city events and local sports in {town}."),
     "": ("Mana Ooru {town} ({local}): shops, services and places near you",
          "{town} city guide: shops, pharmacies, hospitals, schools, restaurants and banks around your sector, nearest first, with emergency numbers."),
     "market-prices": ("Vegetable and crop prices at the {town} market today", "Daily wholesale vegetable and crop prices at the {town} market, with a 30-day chart."),
@@ -704,6 +706,16 @@ ENGLISH_CITY: dict[str, tuple[str, str]] = {
               "Every metro station in {town} on one map: cafés, banks, hospitals and shops within 300 m, 500 m or 1 km, and where to change lines."),
     "directory": ("{town} at a glance: offices and services", "{town}'s key facts, government offices, hospitals, pharmacies and more."),
 }
+
+
+# Temples and festivals of the Telugu and Kannada states. Far from them (Gurugram) the pages still open from a shared link,
+# but no menu, sitemap or search result offers them there. The same list for the menus: SOUTH in frontend/src/sections.ts.
+SOUTH = frozenset({"tirumala", "pilgrimage", "temple-trip", "mantralayam-route", "sankranti", "shivaratri", "ugadi"})
+
+
+def far() -> bool:
+    """The current town is outside the Telugu and Kannada states."""
+    return locations.here().second_lang == "hi"
 
 
 def page_text(head: str) -> tuple[str, str, str, str]:
@@ -1140,7 +1152,7 @@ def build(path: str, db: Session, lang: str) -> Page:
         page = Page(title=town_name(lang), description=_pick(lang, home[2], home[3]))
     page.noindex = head in ("neighbourhood", "search", "admin", "owner", "your-shop", "send-timings", "ad-report", "clinic-token", "shopping-list", "society", "wishes", "posters", "me", "pin", "invite") or (head in ("list-your-shop", "issues") and rest > 0)
     # Towns still being prepared stay out of search engines until they are published.
-    page.noindex = page.noindex or locations.here().status != "published"
+    page.noindex = page.noindex or locations.here().status != "published" or (far() and head in SOUTH)
     if lang == "kn" and (kt := kn_text(path)):
         page.title, page.description = kt
     if rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db):

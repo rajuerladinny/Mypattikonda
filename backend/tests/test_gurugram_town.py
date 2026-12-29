@@ -1,12 +1,13 @@
 """Gurugram's pages: a draft, named in Hindi, readable in English only, with its sectors as areas and every place as a light."""
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
-from app import area_places, city_days, locations, push, seo, town_data, town_gurugram, town_landmarks
+from app import area_places, city_days, locations, news_page, push, seo, town_data, town_gurugram, town_landmarks
 from app.models import AreaPlace, EssentialNumber, Place, TripPlan
 from app.routers import civic, deadlines, digest, pages, positions
 from tests.test_seo import site  # noqa: F401
@@ -48,6 +49,33 @@ def test_its_pages_say_nothing_about_telugu_or_andhra():
         assert locations.pages_in() == "English"
         assert [o["key"] for o in civic.offices()] == ["cpgrams"]  # not Andhra Pradesh's portal
         assert seo.page_text("")[0] == "Gurugram (Gurgaon): shops, metro, sectors · Mana Ooru"
+
+
+def test_southern_offices_festivals_and_temples_are_not_offered(client, db, monkeypatch):
+    there = {"X-Location": "pattikonda"}
+    office = {"sachivalayam", "meeseva-aadhaar"}
+    for path, slugs in (("/api/categories", lambda d: {c["slug"] for c in d}), ("/api/directory", lambda d: {g["slug"] for g in d["groups"]})):
+        assert not office & slugs(client.get(path, headers=HERE).json()), path
+        assert office <= slugs(client.get(path, headers=there).json()), path
+    with locations.using("gurugram"):
+        for head in ("events", "trips"):
+            assert not re.search("jatara|market day|Vizag", " ".join(seo.page_text(head))), head
+        assert news_page.name("cinema", "en") == "Cinema news"
+        assert not seo.SOUTH & set(pages.section_paths(db))
+    # Once it is published, too: those pages open from a link but aren't for search engines there.
+    real = locations.here
+    with locations.using("gurugram"):
+        live = replace(locations.here(), status="published")
+        monkeypatch.setattr(locations, "here", lambda: live)
+        try:
+            assert all(seo.build("/" + p, db, "en").noindex for p in seo.SOUTH - {"mantralayam-route"})
+            assert not seo.build("/trips", db, "en").noindex
+        finally:
+            monkeypatch.setattr(locations, "here", real)
+    with locations.using("pattikonda"):
+        assert not seo.build("/tirumala", db, "en").noindex
+        assert "tirumala" in pages.section_paths(db)
+        assert news_page.name("cinema", "en") == "Telugu cinema news"
 
 
 def test_a_sector_has_its_page_and_numbers_stay_out_elsewhere(db, city):

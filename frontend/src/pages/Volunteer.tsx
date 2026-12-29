@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { request } from "../api";
 import { useLang } from "../i18n";
+import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 
 const LANGS: [string, string][] = [["te", "తెలుగు"], ["kn", "ಕನ್ನಡ"], ["en", "English"], ["hi", "हिन्दी"], ["ur", "اردو"]];
@@ -14,7 +15,9 @@ export function Volunteer() {
   useTitle(say("Become your town's editor", "మీ ఊరి ఎడిటర్ అవ్వండి", "ನಿಮ್ಮ ಊರಿನ ಸಂಪಾದಕರಾಗಿ"));
   const info = useQuery({ queryKey: ["volunteer"], queryFn: () => request<{ town: string; town_te: string; has_editor: boolean }>("/volunteer") });
   const [f, setF] = useState({ name: "", phone: "", email: "", hours: "1-2", about: "", website: "" });
-  const [langs, setLangs] = useState<string[]>([lang === "kn" ? "kn" : "te"]);
+  const { town: here } = useOoru();
+  const far = here.second_lang === "hi"; // a Hindi-speaking city: Telugu and Kannada aren't needed there
+  const [langs, setLangs] = useState<string[]>([far ? "en" : lang === "kn" ? "kn" : "te"]);
   const [consent, setConsent] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const m = useMutation({ mutationFn: () => request("/volunteer", { body: { ...f, email: f.email || null, website: f.website || null, languages: langs, consent } }) });
@@ -54,7 +57,7 @@ export function Volunteer() {
           <input id="v-email" className="input" type="email" maxLength={255} autoComplete="email" value={f.email} onChange={set("email")} /></div>
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend>{say("Languages you read and write", "మీరు చదివి రాసే భాషలు", "ನೀವು ಓದಿ ಬರೆಯುವ ಭಾಷೆಗಳು")}</legend>
-          <div className="flex flex-wrap gap-3">{LANGS.map(([code, name]) => (
+          <div className="flex flex-wrap gap-3">{LANGS.filter(([code]) => !far || !["te", "kn"].includes(code)).map(([code, name]) => (
             <label key={code} className="flex items-center gap-1"><input type="checkbox" checked={langs.includes(code)}
               onChange={(e) => setLangs(e.target.checked ? [...langs, code] : langs.filter((x) => x !== code))} /> {name}</label>))}</div>
         </fieldset>

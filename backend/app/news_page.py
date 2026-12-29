@@ -31,6 +31,8 @@ ENDS = r"(?![A-Za-z]| వంకాయ)"  # whole English words; and "గుత�
 def name(section: str, lang: str) -> str:
     if section == "cinema" and locations.here().second_lang == "kn":
         return "Kannada cinema news"  # what Karnataka's feed carries
+    if section == "cinema" and locations.here().second_lang == "hi":
+        return "Cinema news"
     en, te = NAMES[section]
     return te if lang == "te" else en
 

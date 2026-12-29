@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { api } from "../api";
 import { ShareButton } from "../components/Share";
 import { useLowData } from "../components/lowData";
 import { useLang } from "../i18n";
@@ -28,6 +30,8 @@ export function Trips() {
   const t = (x: Text) => (lang === "kn" ? x[2] : pick(x[0], x[1]));
   const title = t(["Family trips", "కుటుంబ యాత్రలు", "ಕುಟುಂಬ ಪ್ರವಾಸಗಳು"]);
   useTitle(title);
+  const far = town.second_lang === "hi";
+  const own = useQuery({ queryKey: ["trips"], queryFn: api.trips, enabled: far });
   const trips = [...TRIP_LIST].sort((a, b) => Number(b.slug === town.slug) - Number(a.slug === town.slug));
   return (
     <div className="wrap trips">
@@ -40,6 +44,10 @@ export function Trips() {
         <span><strong>{t(["Make my own trip", "నా సొంత యాత్ర చేసుకుంటాను", "ನನ್ನ ಸ್ವಂತ ಪ್ರವಾಸ ಮಾಡುತ್ತೇನೆ"])}</strong>
           {t(["Choose your places and days. We work out the times.", "ప్రదేశాలు, రోజులు మీరు ఎంచుకోండి. సమయాలు మేం లెక్కిస్తాం.", "ಸ್ಥಳ, ದಿನಗಳನ್ನು ನೀವು ಆರಿಸಿ. ಸಮಯವನ್ನು ನಾವು ಲೆಕ್ಕ ಹಾಕುತ್ತೇವೆ."])}</span>
         <span aria-hidden="true">→</span></Link>
+      {far && own.data?.map((x) => (
+        <Link key={x.slug} to={`/visit/trips/${x.slug}`} className="trips-own"><span aria-hidden="true">📍</span>
+          <span><strong>{x.title_en}</strong>{x.summary_en}</span><span aria-hidden="true">→</span></Link>))}
+      {far && <h2 className="mt-8">Longer trips in the south</h2>}
       <ul className="trips-grid">
         {trips.map((x, i) => {
           const p = PHOTOS[x.slug];
@@ -65,7 +73,7 @@ export function Trips() {
         })}
       </ul>
       <ul className="trips-more">
-        <li><Link to="/temple-trip">🛕 {t(["Plan a temple trip", "ఆలయ యాత్ర ప్లాన్", "ದೇವಸ್ಥಾನ ಯಾತ್ರೆ ಯೋಜಿಸಿ"])}</Link></li>
+        {!far && <li><Link to="/temple-trip">🛕 {t(["Plan a temple trip", "ఆలయ యాత్ర ప్లాన్", "ದೇವಸ್ಥಾನ ಯಾತ್ರೆ ಯೋಜಿಸಿ"])}</Link></li>}
         <li><Link to="/journey">🚌 {t(["Find a bus or train", "బస్సు, రైలు చూడండి", "ಬಸ್, ರೈಲು ಹುಡುಕಿ"])}</Link></li>
       </ul>
     </div>

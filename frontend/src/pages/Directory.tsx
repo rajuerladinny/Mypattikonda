@@ -4,6 +4,7 @@ import { ApiError, request, type PlaceCard as Card } from "../api";
 import { PlaceCard } from "../components/PlaceCard";
 import { ShareButton } from "../components/Share";
 import { useLang } from "../i18n";
+import { useOoru } from "../ooru";
 import { useTitle } from "../util";
 import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
@@ -55,13 +56,13 @@ export function Directory() {
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-2">{pick(f.label_en, f.label_te)}</span>
                 <span className={`font-display font-extrabold text-leaf-700 ${f.value.length > 40 || /\S{12}/.test(f.value) ? "text-lg" : "text-2xl"}`} translate="no">{pick(f.value, f.value_te)}</span>
               </li>))}
-            <li>
+            {d.bank_branches > 0 && <li>
               <Link to="/banks" className="block h-full rounded-2xl border border-clay bg-white p-4 no-underline shadow-card hover:border-leaf-200">
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-2">{pick("Bank branches", "బ్యాంకు శాఖలు")}</span>
                 <span className="font-display text-2xl font-extrabold text-leaf-700">{d.bank_branches}</span>
                 <span className="block text-sm text-leaf-700">IFSC →</span>
               </Link>
-            </li>
+            </li>}
           </ul>
           <details className="mt-2 text-sm text-ink-2"><summary className="cursor-pointer">{pick("Where these facts come from", "ఈ వివరాలు ఎక్కడివి")}</summary>
             <ul className="mt-2">{d.facts.map((f) => <li key={f.key}>{pick(f.label_en, f.label_te)}: {f.source}</li>)}</ul></details>
@@ -98,6 +99,7 @@ export function Directory() {
 
 export function Guides() {
   const { pick } = useLang();
+  const { town } = useOoru();
   const title = pick("How-to guides: certificates, documents and money", "ఎలా చేయాలి: సర్టిఫికెట్లు, పత్రాలు, డబ్బు");
   useTitle(title);
   const q = useQuery({ queryKey: ["guides"], queryFn: () => request<GuideCard[]>("/guides") });
@@ -105,7 +107,7 @@ export function Guides() {
     <div className="wrap" style={{ maxWidth: 960 }}>
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{pick("Home", "హోమ్")}</Link> / {pick("Guides", "గైడ్‌లు")}</nav>
       <h1>📄 {title}</h1>
-      <p className="muted">{pick("Where to go, what to bring and the steps, in plain words. Most of these are done at your village or ward secretariat (Sachivalayam).",
+      <p className="muted">{pick("Where to go, what to bring and the steps, in plain words." + (town.second_lang === "hi" ? "" : " Most of these are done at your village or ward secretariat (Sachivalayam)."),
         "ఎక్కడికి వెళ్లాలి, ఏమి తీసుకెళ్లాలి, దశలు — సులభంగా. ఇవి చాలావరకు మీ గ్రామ/వార్డు సచివాలయంలో జరుగుతాయి.")}</p>
       {q.isLoading && <div className="skeleton" style={{ height: 240 }} aria-hidden="true" />}
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">{q.data?.map((g) => <GuideTile key={g.slug} g={g} />)}</ul>

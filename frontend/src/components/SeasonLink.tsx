@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n";
 import { useOoru } from "../ooru";
+import { useSections } from "../sections";
 import { LAST_DAY as SANKRANTI_ENDS } from "../pages/sankranti/days";
 import { shivaratriSeason } from "../pages/shivaratri/day";
 import { ugadiSeason } from "../pages/ugadi/day";
@@ -37,14 +38,18 @@ const TRIPS: Record<"holidays" | "buses" | "trains" | "temples", { to: string; t
 export function TripsLink({ on }: { on: keyof typeof TRIPS }) {
   const { lang } = useLang();
   const i = lang === "te" ? 1 : lang === "kn" ? 2 : 0;
-  const x = TRIPS[on];
+  const { town } = useOoru();
+  // Far from the south the ready trips are the city's own.
+  const x = town.second_lang === "hi" && on !== "temples" ? { to: "/visit", title: ["Going out?", "", ""], more: ["Places to visit, with a ready day plan", "", ""] } : TRIPS[on];
   return <Card name={`${on}-trips`} to={x.to} icon="🧳" look="bg-white ring-leaf-700/25 hover:bg-leaf-50" title={x.title[i]} more={x.more[i]} />;
 }
 
 /** The festival people are getting ready for now: Sankranti, Maha Shivaratri from February, Ugadi from mid-March. */
 export function FestivalLink({ on }: { on: "holidays" | "events" }) {
   const { lang } = useLang();
+  const { has } = useSections();
   const say = (en: string, te: string, kn: string) => (lang === "te" ? te : lang === "kn" ? kn : en);
+  if (!has("/sankranti")) return null; // far from the states that keep these festivals
   if (ugadiSeason(todayIST())) return <Card name={`${on}-ugadi`} to="/ugadi" icon="🌿" look="bg-turmeric-50 ring-turmeric-400 hover:bg-turmeric-100"
     title={say("Ugadi, 7 April", "ఉగాది, ఏప్రిల్ 7", "ಯುಗಾದಿ, ಏಪ್ರಿಲ್ 7")}
     more={say("Greeting picture and the six tastes", "శుభాకాంక్షల చిత్రం, ఆరు రుచులు", "ಶುಭಾಶಯ ಚಿತ್ರ, ಆರು ರುಚಿಗಳು")} />;
