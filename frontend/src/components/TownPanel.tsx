@@ -7,7 +7,7 @@ import { nearestTown } from "../townOpening";
 type Found = { state: "idle" | "finding" | "denied" | "far" } | { state: "near"; town: Ooru; km: number };
 
 /** What "Change town" opens (TownPicker.tsx): "Find my town" and the list. `look` counts the times the page asked it to look by itself. */
-export default function TownPanel({ look, close }: { look: number; close: () => void }): ReactElement | null {
+export default function TownPanel({ onHome, look, close }: { onHome: boolean; look: number; close: () => void }): ReactElement | null {
   const { pick, lang } = useLang();
   const { town, towns, choose } = useOoru();
   const [found, setFound] = useState<Found>({ state: "idle" });
@@ -24,7 +24,8 @@ export default function TownPanel({ look, close }: { look: number; close: () => 
   useEffect(() => { if (look) findMe(); }, [look, findMe]);
 
   return (
-    <div data-testid="town-panel" className="absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl border border-clay bg-white p-2 shadow-lift">
+    <div data-testid="town-panel" className={`absolute top-full z-30 mt-2 w-72 rounded-2xl border border-clay bg-white p-2 text-ink shadow-lift ${
+      onHome ? "left-0 max-h-[min(55svh,28rem)] max-w-full overflow-y-auto overscroll-contain" : "right-0"}`}>
       <div className="px-1 pb-2" aria-live="polite">
         {found.state === "near" ? (
           found.town.slug === town.slug
