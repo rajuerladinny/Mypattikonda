@@ -509,7 +509,7 @@ def buses_to(place, ends: list[tuple]) -> list[s.TripBus]:
 
 
 def trip_out(db, trip) -> s.TripOut:
-    from . import trip_roads
+    from . import city_days, trip_roads
 
     places = {p.slug: p for p in db.scalars(public_places_query().where(Place.slug.in_(trip.stops))).all()}
     centre = locations.here()
@@ -538,4 +538,5 @@ def trip_out(db, trip) -> s.TripOut:
                     summary_te=trip.summary_te, days=trip.days, notes_en=trip.notes_en, notes_te=trip.notes_te,
                     stops=legs, total_km=round(total) if legs and complete else None, maps_url=google_maps_route(points))
     trip_roads.add(out)
+    city_days.add(out)
     return out

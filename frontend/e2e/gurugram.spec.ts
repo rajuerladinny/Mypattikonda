@@ -50,7 +50,7 @@ test("the map answers to taps and arrow keys, and up and down still scroll the p
 
 test("no Telugu or Kannada, even for a phone set to it, and no language button", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ptk-lang", "local"));
-  for (const path of ["/gurugram", "/gurugram/near", "/gurugram/near/sector-14", "/gurugram/shops", "/gurugram/emergency", "/gurugram/about", "/gurugram/weather"]) {
+  for (const path of ["/gurugram", "/gurugram/near", "/gurugram/near/sector-14", "/gurugram/shops", "/gurugram/emergency", "/gurugram/about", "/gurugram/weather", "/gurugram/visit", "/gurugram/visit/sheetla-mata-temple-gurugram", "/gurugram/visit/trips/two-days-in-gurugram"]) {
     await page.goto(path);
     await expect(page.locator("main h1").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -60,4 +60,53 @@ test("no Telugu or Kannada, even for a phone set to it, and no language button",
     expect(shown, path).not.toMatch(/Telugu|Tirumala|Andhra/);
     await expect(page.locator("[data-tour=lang]")).toHaveCount(0);
   }
+});
+
+test("places to visit: a tapped number shows that place, and the list does the same", async ({ page }) => {
+  await page.goto("/gurugram/visit");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Places to visit in Gurugram");
+  const map = page.getByTestId("places-map"), one = page.getByTestId("chosen-place");
+  await expect(map.getByRole("button")).toHaveCount(9);
+  const boxes = await map.getByRole("button").evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
+  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(0, i)) expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(40); // a finger each
+  await map.getByRole("button", { name: /Museo Camera/ }).click();
+  await expect(one.getByRole("heading", { level: 2 })).toHaveText("Museo Camera");
+  await expect(one.locator(".open-badge")).toBeVisible();
+  await expect(one).toContainText("Tickets were ₹200");
+  await page.getByRole("button", { name: /Sultanpur bird sanctuary.*15 km/ }).click();
+  await expect(one).toContainText("Check the opening hours before you go");
+  await expect(one).toBeFocused();
+  await expect(one.getByRole("link", { name: "Show the way" })).toHaveAttribute("href", /destination=28\.468/);
+  await expect(map.getByRole("button", { name: /Sultanpur/ })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("link", { name: /Two days in Gurugram/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Two days in Gurugram");
+});
+
+test("two days: each day has its own stops, road and address", async ({ page }) => {
+  await page.goto("/gurugram/visit/trips/two-days-in-gurugram");
+  const day = page.getByTestId("day");
+  await expect(day).toContainText("31 km of driving");
+  await expect(day.getByRole("heading", { level: 2 }).first()).toHaveText("Sheetla Mata temple");
+  await page.getByRole("button", { name: "Day 2: outside" }).click();
+  await expect(page).toHaveURL(/day=2/);
+  await expect(day).toContainText("89 km of driving in all, about 1 hour 40 minutes");
+  await expect(day.getByRole("heading", { level: 2 })).toHaveText(["Sultanpur bird sanctuary", "Stepwell of Ghaus Ali Shah", "Sheesh Mahal", "Heritage Transport Museum", "Back in the city"]);
+  await expect(day.getByRole("link", { name: "Open the day's route" })).toHaveAttribute("href", /waypoints=28\.468/);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Day 2: outside" })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("numbers and About are dark here and as before in other towns; office numbers wait", async ({ page }) => {
+  await page.goto("/gurugram/emergency");
+  await expect(page.locator('.night a[href="tel:112"]')).toBeVisible();
+  for (const n of ["1098", "1091", "1090", "1070"]) await expect(page.locator(`a[href="tel:${n}"]`)).toBeVisible();
+  await expect(page.locator('main a[href^="tel:0124"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "All office numbers on the district website" })).toBeVisible();
+  await page.goto("/gurugram/about");
+  await expect(page.locator(".night")).toContainText("Guru Dronacharya");
+  await page.goto("/adoni/about?lang=en");
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".night")).toHaveCount(0);
 });

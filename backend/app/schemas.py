@@ -782,6 +782,7 @@ class TripOut(BaseModel):
     heading_te: str | None = None
     page_title_en: str | None = None
     page_title_te: str | None = None
+    day_plan: bool = False  # its days, times and roads are in data/city-days (city_days.py)
     road_en: str | None = None  # the legs by road, as one sentence
     road_te: str | None = None
     other_towns: list[dict] = []  # the same trip from other towns (one trip's own page only)

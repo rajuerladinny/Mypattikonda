@@ -48,7 +48,7 @@ export interface Trip {
   slug: string; title_en: string; title_te: string | null; summary_en: string; summary_te: string | null; days: number;
   notes_en: string | null; notes_te: string | null; stops: TripLeg[]; total_km: number | null; maps_url: string | null;
   road_total_km?: number | null; heading_en?: string | null; heading_te?: string | null; page_title_en?: string | null; page_title_te?: string | null;
-  road_en?: string | null; road_te?: string | null;
+  road_en?: string | null; road_te?: string | null; day_plan?: boolean;
   other_towns?: { slug: string; name_en: string; name_te: string | null; path: string; km: number | null }[];
 }
 export interface PlaceCard extends PlaceCardGeo {

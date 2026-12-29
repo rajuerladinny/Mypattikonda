@@ -1,12 +1,15 @@
 """Gurugram's pages: a draft, named in Hindi, readable in English only, with its sectors as areas and every place as a light."""
 
 import re
+from pathlib import Path
 
 import pytest
+from sqlalchemy import select
 
-from app import area_places, locations, push, seo
-from app.models import AreaPlace, EssentialNumber
-from app.routers import civic, deadlines, digest, positions
+from app import area_places, city_days, locations, push, seo, town_data, town_gurugram, town_landmarks
+from app.models import AreaPlace, EssentialNumber, TripPlan
+from app.routers import civic, deadlines, digest, pages, positions
+from tests.test_seo import site  # noqa: F401
 
 TELUGU = re.compile(r"[\u0C00-\u0CFF]|Telugu|Tomato|MeeSeva|Andhra")
 HERE = {"X-Location": "gurugram"}
@@ -44,7 +47,7 @@ def test_its_pages_say_nothing_about_telugu_or_andhra():
                 assert not TELUGU.search(title + summary), head
         assert locations.pages_in() == "English"
         assert [o["key"] for o in civic.offices()] == ["cpgrams"]  # not Andhra Pradesh's portal
-        assert "Mana Ooru Gurugram" in seo.page_text("")[0]
+        assert seo.page_text("")[0] == "Gurugram (Gurgaon): shops, metro, sectors · Mana Ooru"
 
 
 def test_a_sector_has_its_page_and_numbers_stay_out_elsewhere(db, city):
@@ -86,3 +89,71 @@ def test_a_town_without_prices_yet_has_an_empty_card(client):
     assert r.status_code == 200 and r.json()["items"] == []
     assert client.get("/api/today", headers=HERE).status_code == 200
     assert client.get("/api/market-prices/summary?market=Nowhere", headers=HERE).status_code == 404
+
+
+PLACES = [x["slug"] for x in town_landmarks.LANDMARKS["gurugram"]]
+
+
+def test_its_places_have_sources_and_the_road_file_has_the_same_points(client):
+    plan = city_days.of("gurugram")
+    assert plan["points"] == {x["slug"]: [x["latitude"], x["longitude"]] for x in town_landmarks.LANDMARKS["gurugram"]}
+    assert set(plan["from"]) == set(PLACES) and all(x["source"] and x["travel"]["sources"][0]["title"] for x in town_landmarks.LANDMARKS["gurugram"])
+    shown = client.get("/api/places?group=visit&limit=60", headers=HERE).json()["items"]
+    assert {p["slug"] for p in shown} == set(PLACES)
+    timed = {p["slug"] for p in shown if p["open_status"]}
+    assert timed == {"museo-camera", "heritage-transport-museum"}  # only what the places say themselves
+    museum = client.get("/api/places/heritage-transport-museum", headers=HERE).json()["travel"]
+    assert "both 10 am and 11 am" in museum["timings_note_en"] and museum["road_km"] == 36
+
+
+def test_the_two_days_start_and_end_in_the_city(client, db, site):  # noqa: F811
+    plan, trip = city_days.of("gurugram"), client.get("/api/trips/two-days-in-gurugram", headers=HERE).json()
+    assert [s["place"]["slug"] for s in trip["stops"]] == city_days.stops(plan) and trip["day_plan"]
+    for day, road in zip(plan["days"], plan["road"]):
+        assert len(road["legs"]) == len(day["stops"]) + 1 and all(km > 0 and mins > 0 for km, mins in road["legs"])
+        for end in (road["line"][0], road["line"][-1]):
+            assert end == pytest.approx(plan["start"]["point"], abs=0.004)
+    first_of_day_two = trip["stops"][4]
+    assert first_of_day_two["road_km"] == plan["road"][1]["legs"][0][0] and first_of_day_two["km_from_previous"] is None
+    assert trip["road_total_km"] == sum(city_days.day_km(r) for r in plan["road"]) and "on day 2 (outside)" in trip["road_en"]
+    page = client.get("/gurugram/visit/trips/two-days-in-gurugram").text
+    assert "Day 2: outside" in page and "Sultanpur bird sanctuary" in page and not TELUGU.search(page.split("<main")[-1].split("</main")[0])
+
+
+def test_a_trip_an_editor_changed_goes_back_to_the_ordinary_page(client, db):
+    with locations.using("gurugram"):
+        tp = db.scalar(select(TripPlan).where(TripPlan.slug == "two-days-in-gurugram"))
+        kept = list(tp.stops)
+        try:
+            tp.stops = kept[:3]
+            db.commit()
+            trip = client.get("/api/trips/two-days-in-gurugram", headers=HERE).json()
+            assert not trip["day_plan"] and len(trip["stops"]) == 3
+        finally:
+            tp.stops = kept
+            db.commit()
+
+
+def test_office_numbers_wait_for_a_call_and_the_short_ones_are_shown_once(client, db):
+    town_data.seed(db)
+    shown = [n["number"] for n in client.get("/api/essential-numbers", headers=HERE).json()]
+    assert {"112", "108", "1098", "1091", "1090", "1070"} <= set(shown) and len(shown) == len(set(shown))
+    assert not [n for n in shown if n.startswith(("0124", "1800"))]
+    with locations.using("gurugram"):
+        drafts = db.scalars(select(EssentialNumber).where(EssentialNumber.status == "draft")).all()
+        assert {n["number"] for n in town_gurugram.NUMBERS} <= {n.number for n in drafts}
+
+
+def test_about_and_place_pages_are_english(client, site):  # noqa: F811
+    about = client.get("/gurugram/about").text
+    assert "Guru Dronacharya" in about and "1,253 sq km" in about and "gurugram.gov.in/history/" in client.get("/api/history", headers=HERE).text
+    for path in ("about", "visit", *(f"visit/{s}" for s in PLACES)):
+        page = client.get(f"/gurugram/{path}")
+        assert page.status_code == 200 and not TELUGU.search(page.text.split("<title>")[1].split("</title>")[0]), path
+    assert "from its own website" in client.get("/gurugram/visit/museo-camera").text
+
+
+def test_the_home_of_lights_does_not_fetch_a_photo_it_never_shows(client, site):  # noqa: F811
+    assert 'as="image"' not in client.get("/gurugram/").text
+    listed = (Path(__file__).parents[2] / "frontend/src/components/lightsTowns.ts").read_text()
+    assert set(re.findall(r'"([a-z-]+)"', listed)) == pages.LIGHTS

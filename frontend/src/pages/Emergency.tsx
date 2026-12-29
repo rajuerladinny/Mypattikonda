@@ -9,6 +9,7 @@ import { useOnMap } from "../components/TownPlaces";
 import { useLang } from "../i18n";
 import { formatDate, telHref, useTitle } from "../util";
 import { useOoru } from "../ooru";
+import { Night } from "../components/Night";
 import "../components/day-pages.css";
 
 /** The same in every Indian town, so they are on screen at once: before the list loads, and when it can't. [number, English, Telugu, Kannada] */
@@ -18,6 +19,9 @@ const ALWAYS: [string, string, string, string][] = [
   ["100", "Police", "పోలీస్", "ಪೊಲೀಸ್"],
   ["101", "Fire", "అగ్నిమాపక", "ಅಗ್ನಿಶಾಮಕ"],
 ];
+
+/** The district's own list of office numbers, for a city whose numbers are still being checked. */
+const OFFICES: Record<string, string> = { gurugram: "https://gurugram.gov.in/telephone-directory/" };
 
 export function Emergency() {
   const { t, pick, lang, locale } = useLang();
@@ -34,7 +38,7 @@ export function Emergency() {
     : ALWAYS.map(([number, en, te, kn]) => ({ number, label_en: en, label_te: lang === "kn" ? kn : te }));
   const helplines = numbers.data?.filter((n) => !n.is_emergency) ?? [];
   return (
-    <div className="wrap">
+    <Night><div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.emergency")}</nav>
       <h1>{t("emg.title")}</h1>
       <p style={{ fontSize: "1.0625rem", maxWidth: 720 }}>{t("emg.intro")}</p>
@@ -74,6 +78,10 @@ export function Emergency() {
           </ul>
         </section>
       )}
+      {OFFICES[town.slug] && !numbers.isLoading && <section className="section" aria-labelledby="off-h">
+        <h2 id="off-h">City and government offices</h2>
+        <p>An office number appears on this page after someone has called it and it answered. <a href={OFFICES[town.slug]} target="_blank" rel="noopener noreferrer">All office numbers on the district website</a></p>
+      </section>}
       {/* After the numbers have loaded, so the sections below aren't pushed down when they arrive. */}
       {!numbers.isLoading && <>
       {!IN_APP && <section className="section" aria-labelledby="ph-h">
@@ -89,6 +97,6 @@ export function Emergency() {
         {onMap && <Link className="btn btn-secondary" to="/services?kind=police">🚓 {pick("Police stations on the map", "మ్యాప్‌లో పోలీస్ స్టేషన్లు")}</Link>}</p>
       <p className="small muted">{t("emg.check")} <Link to="/contact?type=correction">{t("footer.report")}</Link></p>
       </>}
-    </div>
+    </div></Night>
   );
 }

@@ -1375,6 +1375,132 @@
           "file": "_sized/visakhapatnam/dolphins-nose-lighthouse-1280.webp"
         }
       ]
+    },
+    {
+      "file": "gurugram/cyber-hub.jpg",
+      "town": "gurugram",
+      "place": "cyber-hub",
+      "kind": "landmark",
+      "alt": "Cyber Hub at night, with visitors on the plaza",
+      "caption": "Cyber Hub in the evening",
+      "credit": "Slyronit / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:DLF_Cyber_Hub,_Gurgaon.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Cyber Hub",
+        "title_te": null,
+        "action_label": "View place",
+        "order": 2
+      },
+      "width": 1600,
+      "height": 1110,
+      "variants": [
+        {
+          "width": 480,
+          "height": 333,
+          "file": "_sized/gurugram/cyber-hub-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 666,
+          "file": "_sized/gurugram/cyber-hub-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1110,
+          "file": "_sized/gurugram/cyber-hub-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "gurugram/cyber-city-metro.jpg",
+      "town": "gurugram",
+      "place": "cyber-hub",
+      "kind": "landmark",
+      "alt": "Metro line beside the office towers of DLF Cyber City at sunset",
+      "caption": "The metro at DLF Cyber City",
+      "credit": "Slyronit / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": "2015",
+      "focal": [
+        0.35,
+        0.6
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:DLF_Cyber_City_with_Rapid_Metro,_Gurgaon.jpg",
+      "order": 2,
+      "slide": {
+        "title_en": "The metro at Cyber City",
+        "title_te": null,
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 1600,
+      "height": 1200,
+      "variants": [
+        {
+          "width": 480,
+          "height": 360,
+          "file": "_sized/gurugram/cyber-city-metro-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 720,
+          "file": "_sized/gurugram/cyber-city-metro-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1200,
+          "file": "_sized/gurugram/cyber-city-metro-1600.webp"
+        }
+      ]
+    },
+    {
+      "file": "gurugram/sultanpur-lake.jpg",
+      "town": "gurugram",
+      "place": "sultanpur-national-park",
+      "kind": "landmark",
+      "alt": "A bare tree standing in the lake at Sultanpur on a foggy morning",
+      "caption": "The lake at Sultanpur on a foggy morning",
+      "credit": "Slyronit / Wikimedia Commons (CC BY-SA 4.0)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": "2015",
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sultanpur_National_Park_on_a_foggy_morning.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Sultanpur bird sanctuary",
+        "title_te": null,
+        "action_label": "View place",
+        "order": 3
+      },
+      "width": 1600,
+      "height": 1067,
+      "variants": [
+        {
+          "width": 480,
+          "height": 320,
+          "file": "_sized/gurugram/sultanpur-lake-480.webp"
+        },
+        {
+          "width": 960,
+          "height": 640,
+          "file": "_sized/gurugram/sultanpur-lake-960.webp"
+        },
+        {
+          "width": 1600,
+          "height": 1067,
+          "file": "_sized/gurugram/sultanpur-lake-1600.webp"
+        }
+      ]
     }
   ]
 }

@@ -108,6 +108,8 @@ def main_copy_header(db: Session, path: str, lang: str) -> dict[str, str]:
 
 
 # As in HeroSlides.tsx (SIZES): with another value the browser would fetch the photo twice.
+# Towns whose home page opens with the city of lights, not a photo: the same list as frontend/src/components/lightsTowns.ts.
+LIGHTS = {"gurugram"}
 HERO_SIZES = "(max-width: 640px) 320px, (min-width: 1200px) 1200px, 100vw"
 
 
@@ -161,7 +163,7 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
         # run; asking for it here makes it the first image to arrive (it is the largest thing on screen).
         tags.append('<link rel="preload" as="image" href="/assets/pattikonda-market.webp" fetchpriority="high" />')
     start = page_data.answers(db, home=canonical_path == "/")
-    photo = page_data.first_photo(start) if canonical_path == "/" and town.slug != locations.DEFAULT_SLUG and not low_data else None
+    photo = page_data.first_photo(start) if canonical_path == "/" and town.slug not in {locations.DEFAULT_SLUG, *LIGHTS} and not low_data else None
     if photo and photo["variants"]:
         # The same for the other towns' first photo, in the size the app will ask for.
         sizes = ", ".join(f'{v["url"]} {v["width"]}w' for v in photo["variants"])

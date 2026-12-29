@@ -9,7 +9,7 @@ import html
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import distances, locations
+from . import city_days, distances, locations
 from .models import Place, TripPlan
 from .titles import ROOM, width
 from .visit_checked import from_government
@@ -105,6 +105,8 @@ def road_km(place: Place) -> int | float | None:
     for p in distances.touching([place.slug], town):
         if town in (p["a"], p["b"]) and not distances.is_station(p) and p.get("km"):
             return p["km"]
+    if km := city_days.road_km(place.slug):
+        return km
     return (place.travel or {}).get("road_km") if town == locations.DEFAULT_SLUG else None
 
 
@@ -137,6 +139,8 @@ def _source(place: Place, lang: str) -> str:
     if tr.get("timings_told"):
         return _t(lang, ", told to us by the people who run it", " (నిర్వాహకులు చెప్పినవి)", " (ನಡೆಸುವವರು ತಿಳಿಸಿದ್ದು)")
     if tr.get("timings_official"):
+        if place.category.slug != "temples":
+            return _t(lang, ", from its own website", " (అధికారిక వెబ్‌సైట్ నుండి)", " (ಅಧಿಕೃತ ಜಾಲತಾಣದಿಂದ)")
         return _t(lang, ", from the temple's own website", " (ఆలయ అధికారిక వెబ్‌సైట్ నుండి)", " (ದೇವಸ್ಥಾನದ ಅಧಿಕೃತ ಜಾಲತಾಣದಿಂದ)")
     return _t(lang, ", from a government website", " (ప్రభుత్వ వెబ్‌సైట్ నుండి)", " (ಸರ್ಕಾರಿ ಜಾಲತಾಣದಿಂದ)")
 
