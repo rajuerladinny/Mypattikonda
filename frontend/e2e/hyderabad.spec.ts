@@ -26,9 +26,9 @@ test("hyderabad home: choose an area in Telugu, then pharmacies and other places
   await expect(page.getByTestId("city-area-hits").getByRole("button").first()).toContainText("Kukatpally");
 });
 
-test("on a phone the home page's categories are one row to swipe, in every city", async ({ page }) => {
+test("on a phone the home page's categories are one row to swipe, in the big cities", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [town, area] of [["hyderabad", "kukat"], ["kurnool", "camp"]]) {
+  for (const [town, area] of [["hyderabad", "kukat"], ["vijayawada", "benz"]]) {
     await page.goto(`/${town}/?lang=en`);
     await page.getByTestId("city-area-search").fill(area);
     await page.getByTestId("city-area-hits").getByRole("button").first().click();

@@ -92,7 +92,7 @@ def around(db: Session, s: dict) -> dict:
         for t in _around(db, s["lat"], s["lon"], WALK_M, list(KINDS)):
             by[t[2].category].append(t)
         near = {c: _unique(ts) for c, ts in by.items() if ts}
-        first = [t for c in area_answers.ORDER if (t := next((t for t in near.get(c, ()) if area_answers.says_so(c, t[2].name)), None))]
+        first = area_answers.named(near)
         return {"kinds": [{"category": c, "n": len(ts), "places": [_public(t) for t in ts[:SHOWN]]} for c, ts in near.items()],
                 "answers": [_public(t) for t in first]}
     return _keep(db, ("metro", s["slug"]), work)

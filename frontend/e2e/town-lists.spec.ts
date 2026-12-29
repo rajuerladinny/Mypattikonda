@@ -7,8 +7,16 @@ test("a small town shows the places around its centre at once", async ({ page })
   await expect(page.locator("main h1").first()).toBeVisible();
   await expect(async () => { // it loads as the reader comes near
     await page.mouse.wheel(0, 500);
-    await expect(page.getByTestId("city-home")).toBeVisible({ timeout: 500 });
+    await expect(page.getByTestId("near-card")).toBeVisible({ timeout: 500 });
   }).toPass();
+  // First what people look for most, each by a name that says what it is; then every list.
+  const card = page.getByTestId("near-card");
+  await expect(card).toContainText("Close to the town centre");
+  await expect(card.getByRole("link", { name: /^Hospital\s*Vinayaka Hospital/ })).toHaveAttribute("href", "/doctors");
+  await expect(card.getByRole("link", { name: /Bus station/ })).toHaveAttribute("href", "/buses");
+  await expect(card).not.toContainText("Eye Hospital");
+  expect((await card.locator("li svg").first().boundingBox())!.width).toBeGreaterThan(20); // the icon brings its own size
+  await card.getByRole("button", { name: /^See all kinds/ }).click();
   const home = page.getByTestId("city-home");
   await expect(home.getByTestId("city-where")).toContainText("Pattikonda");
   await expect(home).toContainText("Apollo Pharmacy");
@@ -28,11 +36,11 @@ test("search in a small town covers its whole list", async ({ page }) => {
   await expect(page.getByTestId("city-search")).toContainText("Apollo Pharmacy");
 });
 
-test("a larger town asks for the area first", async ({ page }) => {
+test("a big city asks for the area first", async ({ page }) => {
   await freshStart(page);
-  await page.goto("/kurnool?lang=en");
+  await page.goto("/hyderabad?lang=en");
   const home = page.getByTestId("city-home");
-  await home.getByRole("button", { name: "Rajvihar" }).click();
+  await home.getByRole("button", { name: "Ameerpet" }).click();
   await expect(home.getByRole("button", { name: "2 km", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(home.locator("[data-place]").first()).toBeVisible();
 });

@@ -128,6 +128,13 @@ def nearby_summary(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180
     return {**area_places.nearby_summary(db, lat, lon, radius), "covered": True, "radius": radius, "credit": CITY_CREDIT}
 
 
+@router.get("/nearby/close", dependencies=[Depends(limit("nearby", 120, 60))])
+def close_places(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180), db: Session = Depends(get_db)) -> dict:
+    """A hospital, medical shop, bank and the bus station near a point, by name (a town's home page)."""
+    places = area_places.close_by(db, lat, lon, area_places.reach(area_places.TOWN_MAX_M)) if _city_covers(lat, lon) else []
+    return {"places": places, "credit": CITY_CREDIT}
+
+
 CITY_CREDIT = "Overture Maps Places (CDLA-Permissive-2.0); © OpenStreetMap contributors (ODbL)"
 
 

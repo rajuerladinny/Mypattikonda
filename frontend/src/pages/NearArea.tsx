@@ -8,7 +8,7 @@ import { useTitle } from "../util";
 import { NearbyRetail } from "../components/NearbyRetail";
 import { StartHead } from "../components/PilotStart";
 import { ShopIcon } from "../components/ShopIcon";
-import { categoryIcon } from "../components/PilotStart";
+import { categoryIcon } from "../components/categoryIcon";
 import "../components/near-area.css";
 import { AreaAnswers, type Answer, type Travel } from "../components/AreaAnswers";
 import { about } from "../components/distText";

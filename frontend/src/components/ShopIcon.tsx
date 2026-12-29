@@ -1,3 +1,4 @@
+import "./shop-icon.css";
 import { placePaths } from "./localPlaces";
 import type { ReactNode } from "react";
 

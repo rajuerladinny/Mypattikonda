@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from . import locations
 from . import schemas as s
-from .routers import ads, bot, community, deadlines, holidays, live, local, panchang, positions, public, safety, site
+from .routers import ads, bot, community, deadlines, directory, holidays, live, local, panchang, positions, public, safety, site
 from .routers import ooru
 
 KEEP_SECONDS = 60
@@ -46,6 +46,7 @@ EVERY_PAGE: list[Item] = [
 HOME: list[Item] = [
     (["slides"], "/slides", lambda db: public.list_slides(db), list[s.SlideOut]),
     (["history"], "/history", lambda db: public.get_history(db), s.HistoryOut),
+    (["town-facts"], "/town-facts", lambda db: directory.at_a_glance(Response(), db), None),
     (["ticker"], "/ticker", lambda db: live.ticker(Response(), db), None),
     (["news", "health", "alert"], "/news?section=health&limit=1", lambda db: public.news("health", None, 1, db), s.NewsOut),
     (["price-summary", ""], "/market-prices/summary", lambda db: local.price_summary(None, db), None),

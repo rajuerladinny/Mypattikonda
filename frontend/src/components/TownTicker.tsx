@@ -6,6 +6,9 @@ import { useLang } from "../i18n";
 
 interface Tick { id: string; icon: string; kind: string; text_en: string; text_te: string; url: string }
 
+export const useTicker = () => useQuery({ queryKey: ["ticker"], staleTime: 60_000, refetchInterval: 5 * 60_000,
+  queryFn: () => request<{ items: Tick[] }>("/ticker") });
+
 /** One scrolling strip under the Home hero with what's worth knowing today: notices, weather, prices,
  *  holidays, Tirumala bookings, new shops, offers, last dates and doctors. Every item opens its page.
  *  Pauses on hover, focus or touch; stands still (and wraps) for people who prefer reduced motion.
@@ -13,8 +16,7 @@ interface Tick { id: string; icon: string; kind: string; text_en: string; text_t
 export function TownTicker() {
   const { pick, lang } = useLang();
   const [held, setHeld] = useState(false);
-  const q = useQuery({ queryKey: ["ticker"], staleTime: 60_000, refetchInterval: 5 * 60_000,
-    queryFn: () => request<{ items: Tick[] }>("/ticker") });
+  const q = useTicker();
   const items = q.data?.items ?? [];
   if (items.length === 0) return null;
   // Slower when there's more to read: about 4 seconds per item, never under 24 s.

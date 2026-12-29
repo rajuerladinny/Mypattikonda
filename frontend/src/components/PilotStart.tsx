@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApartmentPicker } from "./ApartmentPicker";
 import { labels as typeLabels, localCandidates } from "./NearbyRetail";
+import { categoryIcon } from "./categoryIcon";
 import { ShopIcon } from "./ShopIcon";
 import { ANCHOR, HERE_ID, fromOrigin, hasPosition, isAway, metresBetween, originsWith, saveArea, saveHere,
   useConfirmedRows, useMyApartment, usePositions, withPositions, CITY_CENTRE, type Origin, type Placed } from "./myApartment";
@@ -32,9 +33,6 @@ const SHORT: Record<string, [string, string]> = {
   "pet-care": ["Pet care", "ಸಾಕುಪ್ರಾಣಿ ಆರೈಕೆ"], "transport-stops": ["Bus, metro & rail", "ಸಾರಿಗೆ ನಿಲ್ದಾಣಗಳು"],
   parks: ["Parks", "ಉದ್ಯಾನಗಳು"],
 };
-// Icon kinds for category keys the shop icons don't know by that name.
-const ICON: Record<string, string> = { hospitals: "pharmacy", "tuition-preschools": "school", apartments: "apartment", parks: "park" };
-export const categoryIcon = (c: string) => ICON[c] ?? c;
 export const categoryLabel = (c: string, kn: boolean) => label(c, kn);
 const label = (c: string, kn: boolean) => {
   const s = SHORT[c];

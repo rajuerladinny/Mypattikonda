@@ -44,14 +44,16 @@ test("a button for an empty page never shows, not even while the page loads", as
 
 test("the list of a town's places waits for a scroll, however slow the line", async ({ page }) => {
   const code: string[] = [];
-  page.on("request", (r) => { if (/\/assets\/(CityHome|leaflet)/.test(r.url())) code.push(r.url()); });
-  await page.route("**/api/live*", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
+  page.on("request", (r) => { if (/\/assets\/(NearCard|CityHome|leaflet)/.test(r.url())) code.push(r.url()); });
+  await page.route("**/api/ticker*", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.continue(); });
   await page.goto("/?lang=en");
   await expect(page.getByTestId("town-list-soon")).toBeAttached();
   await page.waitForTimeout(2200); // longer than the one second it used to wait
   expect(code).toEqual([]);
   await page.getByTestId("town-list-soon").scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 200);
-  await expect.poll(() => code.some((c) => /CityHome/.test(c))).toBe(true);
+  await expect.poll(() => code.some((c) => /NearCard/.test(c))).toBe(true);
+  await page.getByRole("button", { name: /^See all kinds/ }).click(); // the full lists only for someone who asks
+  await expect(page.getByTestId("city-home")).toBeVisible();
   expect(code.filter((c) => /leaflet/.test(c))).toEqual([]); // the map's code only comes with a map
 });

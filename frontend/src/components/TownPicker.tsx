@@ -37,7 +37,7 @@ export function TownPicker({ onHome = false }: { onHome?: boolean }) {
   }, [onHome]);
   if (towns.length < 2 && towns.some((t) => t.slug === town.slug)) return null;
   const label = onHome
-    ? lang === "kn" ? "ಊರು ಬದಲಿಸಿ" : pick("Change city", "ఊరు మార్చండి")
+    ? lang === "kn" ? "ಊರು ಬದಲಿಸಿ" : pick(town.kind === "city" ? "Change city" : "Change town", "ఊరు మార్చండి")
     : pick("Change town", "ఊరు మార్చండి");
   return (
     <div className={onHome ? "shrink-0" : "relative"} ref={ref}>

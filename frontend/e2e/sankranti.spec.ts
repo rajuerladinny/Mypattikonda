@@ -14,11 +14,10 @@ test("the home page leads to the days, the greeting picture and the trips", asyn
   const sent: string[] = [];
   page.on("request", (r) => sent.push(decodeURIComponent(r.url()) + (r.postData() ?? "")));
   await page.goto("/?lang=en");
-  // Both cards are on the first screen, before any scrolling.
-  for (const card of [".sankranti-strip", ".trip-strip"]) {
-    const box = (await page.locator(card).boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
-  }
+  // The festival is on the first screen, before any scrolling; the trips are with the places to go.
+  const box = (await page.locator(".sankranti-strip").boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await expect(page.locator(".trip-strip")).toBeVisible();
   await page.locator(".sankranti-strip").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sankranti 2027");
   await expect(page.locator(".sk-count")).toHaveText("10 days to go");
