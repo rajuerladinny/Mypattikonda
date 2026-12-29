@@ -6,15 +6,16 @@ import { expect, test, type Page } from "@playwright/test";
    itself must keep all of it, also in another tab of the same browser. */
 
 const HEALTH = /doctor|hospital|clinic|pharmac|blood|nipah|medical|medicine|\bhealth|diagnostic|వైద్య|ఆసుపత్రి|మందుల|డాక్టర్|రక్త|ఆరోగ్య|క్లినిక్|మెడికల్|ఫార్మసీ|ಆಸ್ಪತ್ರೆ|ವೈದ್ಯ|ಔಷಧ|ರಕ್ತ|ಆರೋಗ್ಯ|ಕ್ಲಿನಿಕ್|ಮೆಡಿಕಲ್|ಚಿಕಿತ್ಸಾ/i;
-/** Not health services: animals, farming, a college's name, what may not be sold, where a birth is registered. */
-const FINE = /veterinary hospitals?|పశు వైద్యశాలలు|agri-clinics|soil health card|healthy food|ఆరోగ్య ఆహారం\S*|పురుగు\s?మందులు?|allied healthcare|animals or medicines|జంతువులు\/మందుల|births in hospitals|reported by the hospital|ఆసుపత్రిలో జన్మిస్తే|సాధారణంగా ఆసుపత్రి|doctors layout/gi;
+/** Not health services: animals, farming, a college's name, what may not be sold, where a birth is registered,
+    two metro stations' names. */
+const FINE = /veterinary hospitals?|పశు వైద్యశాలలు|agri-clinics|soil health card|healthy food|ఆరోగ్య ఆహారం\S*|పురుగు\s?మందులు?|allied healthcare|animals or medicines|జంతువులు\/మందుల|births in hospitals|reported by the hospital|ఆసుపత్రిలో జన్మిస్తే|సాధారణంగా ఆసుపత్రి|doctors layout|(jayadeva|sri sathya sai) hospital|(ಜಯದೇವ|ಸಾಯಿ) ಆಸ್ಪತ್ರೆ/gi;
 /** The policy and the terms cover the website too, so they name its blood donor list. Their links are still checked. */
 const LEGAL = ["/privacy", "/terms"];
 
 // Every address in App.tsx, so a new page is tested without anyone remembering it.
 const ROUTES = [...readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8").matchAll(/<Route path="(\/[^":*]*)"/g)]
   .map((m) => m[1]);
-const MORE = ["/?tour=1", "/search?q=grocery", "/search?q=zzqqxx", "/search?mode=mana", "/news/cinema", "/news/health", "/near/hoodi",
+const MORE = ["/?tour=1", "/search?q=grocery", "/search?q=zzqqxx", "/search?mode=mana", "/news/cinema", "/news/health", "/near/hoodi", "/metro/indiranagar", "/metro/jayadeva-hospital",
   "/shops?category=pharmacies", "/map?pilot=kodigehalli&view=list", "/map?category=hospitals", "/send-timings?kind=clinic",
   "/neighbourhood?tab=ask", "/neighbourhood?tab=board", "/ask/new", "/add-place", "/schemes"];
 const PAGES = [...new Set([...ROUTES, ...MORE])];

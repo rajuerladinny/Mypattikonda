@@ -179,7 +179,7 @@ function MetroPlanner() {
     return (
       <div className="wrap" style={{ maxWidth: 760 }}>{head}
         <p>{st.data?.available
-          ? T(["Tap a station to see food, ATMs and hospitals within 1 km. A route planner will open here once we have checked it against BMRCL's map.", "స్టేషన్‌ను నొక్కితే 1 కి.మీ. లోపు హోటళ్లు, ఏటీఎంలు, ఆసుపత్రులు కనిపిస్తాయి. బీఎంఆర్‌సీఎల్ మ్యాప్‌తో సరిచూసిన తర్వాత మార్గదర్శి ఇక్కడ వస్తుంది.", "ನಿಲ್ದಾಣವನ್ನು ಒತ್ತಿ, 1 ಕಿಮೀ ಒಳಗಿನ ಹೋಟೆಲ್, ಎಟಿಎಂ, ಆಸ್ಪತ್ರೆಗಳನ್ನು ನೋಡಿ. ಬಿಎಂಆರ್‌ಸಿಎಲ್ ನಕ್ಷೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿದ ನಂತರ ಮಾರ್ಗದರ್ಶಿ ಇಲ್ಲಿ ಬರುತ್ತದೆ."])
+          ? T(["Tap a station to see food, ATMs, hotels and shops within 1 km. A route planner will open here once we have checked it against BMRCL's map.", "స్టేషన్‌ను నొక్కితే 1 కి.మీ. లోపు హోటళ్లు, ఏటీఎంలు, షాపులు కనిపిస్తాయి. బీఎంఆర్‌సీఎల్ మ్యాప్‌తో సరిచూసిన తర్వాత మార్గదర్శి ఇక్కడ వస్తుంది.", "ನಿಲ್ದಾಣವನ್ನು ಒತ್ತಿ, 1 ಕಿಮೀ ಒಳಗಿನ ಹೋಟೆಲ್, ಎಟಿಎಂ, ಅಂಗಡಿಗಳನ್ನು ನೋಡಿ. ಬಿಎಂಆರ್‌ಸಿಎಲ್ ನಕ್ಷೆಯೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿದ ನಂತರ ಮಾರ್ಗದರ್ಶಿ ಇಲ್ಲಿ ಬರುತ್ತದೆ."])
           : T(["The metro planner is for Bengaluru.", "మెట్రో మార్గదర్శి బెంగళూరు కోసం.", "ಮೆಟ್ರೋ ಮಾರ್ಗದರ್ಶಿ ಬೆಂಗಳೂರಿಗಾಗಿ."])}</p>
         <a className="btn btn-secondary" href="https://english.bmrc.co.in/" target="_blank" rel="noopener noreferrer">BMRCL ↗</a>
         {st.data?.available && <Suspense fallback={waiting}><StationList /></Suspense>}
