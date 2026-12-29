@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
+from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, shop_page, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -1303,7 +1303,7 @@ def build(path: str, db: Session, lang: str) -> Page:
             page.body += distances.links(distances.of_town(locations.here().slug), lang)
     elif head in ("shops", "education", "cinemas", "services"):
         group = {"cinemas": "movies"}.get(head, head)
-        page.body = _place_list(_places(db, group=group), lang)
+        page.body = _place_list([p for p in _places(db, group=group) if not p.is_fictional], lang)  # never a made-up example shop
     elif head in ("about", "stories"):
         sections = ("story",) if head == "stories" else ("name", "timeline")
         entries = db.scalars(select(HistoryEntry).where(HistoryEntry.status == "published", HistoryEntry.section.in_(sections))
@@ -1627,6 +1627,8 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
         page.title = f"{name}: ఆసుపత్రులు, క్లినిక్‌లు, మందుల షాపులు" if te else f"Hospitals, clinics and pharmacies in {name}"
         page.description += (" డాక్టర్ల పేర్లు, సమయాలు ఇంకా చేర్చలేదు. అత్యవసరమైతే 108." if te else
                              " Doctors' names and timings are not added yet. In an emergency call 108.")
+    elif head == "shops":
+        page.title, page.description = shop_page.words([(c, n) for c, n, _r in groups], total, lang)
     elif head == "temples" and not kept:
         page.title = f"{name}: గుడులు, చర్చిలు, మసీదులు" if te else f"Temples, churches and mosques in {name}"
         page.description += " దర్శనం, ప్రార్థన సమయాలు ఇంకా చేర్చలేదు." if te else " Darshan and prayer times are not added yet."
@@ -1665,6 +1667,8 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
             if r.lat is not None and r.lon is not None and r.pos_source in ("osm", "overture"):
                 thing["geo"] = {"@type": "GeoCoordinates", "latitude": round(r.lat, 5), "longitude": round(r.lon, 5)}
             items.append(thing)
+    if head == "shops":
+        parts.append(shop_page.links(shop_page.towns(db, total), lang) if total <= shop_page.FEW else "")
     page.description = kept or page.description
     page.body += "".join(parts)  # the places with a page of their own come first
     page.jsonld.append({"@context": "https://schema.org", "@type": "ItemList", "name": page.title,

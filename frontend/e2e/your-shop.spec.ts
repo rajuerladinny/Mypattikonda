@@ -5,7 +5,7 @@ import { EDITOR, freshStart, watchErrors } from "./helpers";
 test.beforeEach(async ({ page }) => { await freshStart(page); });
 
 test("A map place has the link, a bank and a government school don't", async ({ page }) => {
-  await page.goto("/gooty/shops?lang=en");
+  await page.goto("/gooty/shops?list=all&lang=en");
   const card = page.getByTestId("town-places").locator("[data-place]").first();
   await card.getByRole("link", { name: /Is this your shop\?/ }).click();
   await expect(page).toHaveURL(/\/gooty\/your-shop\/.+/);
@@ -20,7 +20,7 @@ test("From the claim to a live page: nothing shows until an editor has checked i
   const w = watchErrors(page);
   const { token } = await (await request.post("/api/admin/login", { data: EDITOR })).json();
   const editor = { Authorization: `Bearer ${token}`, "X-Location": "gooty" };
-  await page.goto("/gooty/shops?lang=en");
+  await page.goto("/gooty/shops?list=all&lang=en");
   const card = page.getByTestId("town-places").locator("[data-place]").nth(3);
   const name = (await card.locator("strong").innerText()).trim();
   await card.locator(".shop-mine").click();
@@ -61,7 +61,7 @@ test("From the claim to a live page: nothing shows until an editor has checked i
     expect((await live()).status()).toBe(404);
     expect((await request.post(`/api/admin/owner-updates/${slug}`, { headers: editor, data: { approve: true } })).ok()).toBe(true);
     expect((await live()).status()).toBe(200);
-    await page.goto("/gooty/shops?lang=en");
+    await page.goto("/gooty/shops?list=all&lang=en");
     await expect(page.locator("main").getByText(name, { exact: true })).toHaveCount(1); // its own card, not repeated in the map list
     w.check();
   } finally { // leave the town as it was for the other tests

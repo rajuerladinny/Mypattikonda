@@ -1,6 +1,17 @@
 # Mana Ooru progress
 
-## A better Buses page for every town · 29 December 2026 · in review
+## A better Shops page for every town · 29 December 2026 · in review
+
+- The page opens with a search card ("Near me", filters), then the kinds of shops with their number, then the nearest three of the main kinds by name with distance and a map link. Before, a phone showed menus, an advert slider and made-up example shops first.
+- A town the map knows little about (12 shops or fewer) shows every shop, asks for the missing ones and names the published towns nearby that have more, with road distance. Pattikonda has four.
+- `backend/app/shop_page.py` works it out for any town from its map list (`/api/nearby/shops`, also written into the page) and for search engines. A new town needs no code. A shop whose own name says what it is comes before one that the map only calls so, among the 15 nearest.
+- "Near me" and "choose your area" measure again from there. Bengaluru gets the same page from the reader's area and, for the first time, the city's whole map list for each kind; Kodigehalli keeps its own lists. Kannada words for the starting point were missing and are added.
+- The six example shops are no longer listed as if they were real, on the page or in its text for search engines. They are behind "See how a shop page looks"; their addresses still work.
+- Google title: "Shops in Kurnool: groceries, restaurants and bakeries", only with kinds the town has. Bengaluru's title is unchanged. Same addresses. The advert slider and the "Browse" menu are gone; schools and colleges are on the Education page.
+- The Buses and Shops pages share one look (`components/TownPageTop.tsx`, `town-page.css`) for the pages to come. The Android app leaves out medical shops. No migration.
+- Telugu and Kannada words need a native reader. Tests: `test_shop_page.py`, `shops-page.spec.ts`.
+
+## A better Buses page for every town · 29 December 2026 · live (#436)
 
 - The page opens with the town's bus stand by name, the way there and how far it is from the reader; then "Where do you want to go?" with road distances, the railway station, the stands and stops on the map, and family trips. Before, six towns' pages opened with "Bus times are not added yet" (about 98 showings in Google, no clicks).
 - Next buses show only where a town has real times, and then each place shows its own next bus. Otherwise one yellow card says there are none and opens the form for a bus time. No times or fares are invented.

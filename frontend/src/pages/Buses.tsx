@@ -134,7 +134,7 @@ function KnowATime({ timed }: { timed: boolean }) {
   const [open, setOpen] = useState(false);
   if (open) return <BusTip />;
   return (
-    <button type="button" className="bus-know" onClick={() => setOpen(true)}>
+    <button type="button" className="tell-card" onClick={() => setOpen(true)}>
       <span aria-hidden="true">🕒</span>
       <span><b>{say(["Know a bus time?", "బస్సు సమయం తెలుసా?", "ಬಸ್ ಸಮಯ ಗೊತ್ತೇ?"])}</b>
         <small>{timed ? say(["Add one we are missing.", "ఇక్కడ లేనిది ఉంటే చేర్చండి.", "ಇಲ್ಲಿ ಇಲ್ಲದ್ದನ್ನು ಸೇರಿಸಿ."])
@@ -197,7 +197,7 @@ function BusBoard() {
   return (
     <>
     <BusHero title={title}>{telling ? <BusTip /> : <BusStand />}</BusHero>
-    <div className="wrap bus-page">
+    <div className="wrap page-body">
       {telling && <div className="mt-6"><BusStand /></div>}
       {city && <><div className="mt-5"><Link className="btn btn-secondary mb-3" to="/buses?mode=metro">🚇 {kn ? "ಮೆಟ್ರೋ ದರಗಳು" : "Metro fares"} →</Link></div><CityTrip /></>}
       {city && <section className="panel panel-mist mb-4">

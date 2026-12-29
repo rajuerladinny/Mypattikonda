@@ -259,7 +259,11 @@ One home page for every town that isn't a big city, with the design the owner ap
 
 ### M39 · A better Buses page for every town
 
-The bus stand, road distances and railway station first, next buses where a town has real times, and one card to add a time. In review. Next: the Shops page, then train times after the January 2027 timetable.
+The bus stand, road distances and railway station first, next buses where a town has real times, and one card to add a time. Live (#436). Next: train times after the January 2027 timetable.
+
+### M40 · A better Shops page for every town
+
+Search first, then the kinds of shops with their number and the nearest by name; in a town with few known shops, all of them, a card to add the missing ones and the towns nearby. The made-up example shops leave the lists. In review. Proposed next: distance pages for the pairs of towns people travel between.
 
 ### City, engagement and Android milestones
 

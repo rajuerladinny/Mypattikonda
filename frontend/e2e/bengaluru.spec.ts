@@ -668,8 +668,9 @@ test("Kodigehalli everyday shops include near-apartment groceries, bakeries and 
   await page.goto("/bengaluru/shops?category=bakeries&lang=en");
   await page.locator("#area-pick").selectOption("kodigehalli-kr-puram");
   await expect(panel.getByText("Cake Lane")).toBeVisible();
-  await page.locator("#area-pick").selectOption("whitefield");
-  await expect(panel).toHaveCount(0);
+  await page.locator("#area-pick").selectOption("whitefield"); // the city's own list there, not Kodigehalli's
+  await expect(page.locator(".near-retail:not([data-source=city])")).toHaveCount(0);
+  await expect(page.locator(".near-retail[data-source=city] [data-place]").first()).toBeVisible();
 });
 
 test("Kodigehalli service coverage stays separate from verified listings",async({page})=>{

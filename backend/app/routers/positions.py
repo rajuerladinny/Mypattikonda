@@ -31,7 +31,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .. import area_answers, area_places, locations, retention
+from .. import area_answers, area_places, locations, retention, shop_page
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
@@ -133,6 +133,15 @@ def close_places(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, 
     """A hospital, medical shop, bank and the bus station near a point, by name (a town's home page)."""
     places = area_places.close_by(db, lat, lon, area_places.reach(area_places.TOWN_MAX_M)) if _city_covers(lat, lon) else []
     return {"places": places, "credit": CITY_CREDIT}
+
+
+@router.get("/nearby/shops", dependencies=[Depends(limit("nearby", 120, 60))])
+def shops_near(lat: float | None = Query(default=None, ge=-90, le=90), lon: float | None = Query(default=None, ge=-180, le=180),
+               db: Session = Depends(get_db)) -> dict:
+    """The top of a town's Shops page: kinds with their number and the nearest few, from a point or the town's centre."""
+    if lat is not None and lon is not None and not _city_covers(lat, lon):
+        lat = lon = None
+    return {**shop_page.data(db, lat, lon), "credit": CITY_CREDIT}
 
 
 CITY_CREDIT = "Overture Maps Places (CDLA-Permissive-2.0); © OpenStreetMap contributors (ODbL)"

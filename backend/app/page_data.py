@@ -123,6 +123,9 @@ def of_page(db: Session, path: str) -> list:
     if path.strip("/") == "buses":
         found = _answer(db, (["bus-page"], "/buses/page", bus_page.data, None))
         return [] if found is None else [[["bus-page"], found]]
+    if path.strip("/") == "shops":
+        found = _answer(db, (["shops-page"], "/nearby/shops", lambda db: positions.shops_near(None, None, db), None))
+        return [] if found is None else [[["shops-page"], found]]
     if (m := re.fullmatch(r"/?near/([a-z0-9-]{1,80})(?:/[a-z-]{1,40})?/?", path)) is None:
         return []
     value = _answer(db, (["near", m[1]], f"/near/{m[1]}", lambda db: positions.near_area(m[1], db), None))
