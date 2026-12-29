@@ -19,6 +19,7 @@ from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1] / "frontend" / "public" / "assets" / "photos"
 SIZED = "_sized"
+QUALITY = 82  # a very detailed photo can ask for less with its own "quality" in photos.json, to keep the home page light
 WIDTHS = (480, 960, 1600)
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 BLANK = {"place": "", "kind": "landmark", "alt": "", "caption": "", "credit": "", "permission": "",
@@ -48,7 +49,7 @@ def main(root: Path = ROOT) -> int:
             out = root / rel
             out.parent.mkdir(parents=True, exist_ok=True)
             th = round(h * target / w)
-            img.resize((target, th), Image.LANCZOS).save(out, "WEBP", quality=82)
+            img.resize((target, th), Image.LANCZOS).save(out, "WEBP", quality=e.get("quality", QUALITY), method=6 if "quality" in e else 4)
             variants.append({"width": target, "height": th, "file": rel})
         e["width"], e["height"], e["variants"] = w, h, variants
         print(f"prepared {e['file']}: {w}x{h}, {len(variants)} sizes")

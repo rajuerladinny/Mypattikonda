@@ -58,3 +58,10 @@ def test_the_page_carries_the_answer_and_links_the_roads(client, db, site):  # n
     assert '"bus-page"' in html and "/distance/pattikonda-to-gooty" in html
     assert "This timetable lists buses" not in html  # until there is one
     assert "bus timings" not in seo.build("/buses", db, "en").title
+
+
+def test_a_city_far_from_our_other_towns_still_says_where_its_roads_lead(db):
+    with locations.using("hyderabad"):
+        title, told = bus_page.words(bus_page.data(db), "en")
+    assert title == "Hyderabad bus stand: distances to Kurnool, Vijayawada, Adoni"
+    assert "By road: Secunderabad station 9 km, Shamshabad airport 23 km, Yadagirigutta 61 km." in told

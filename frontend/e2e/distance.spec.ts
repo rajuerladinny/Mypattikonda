@@ -89,3 +89,10 @@ test("the list fits small phones in Telugu and Kannada", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
+
+test("a city with several main stations names the nearest one", async ({ page }) => {
+  await page.goto("/hyderabad/near/kukatpally?lang=en");
+  await expect(page.getByTestId("area-answers")).toContainText("Lingampally railway station");
+  await page.goto("/hyderabad/distance/hyderabad-to-warangal?lang=en");
+  await expect(page.locator(".dist-card")).toContainText("150");
+});

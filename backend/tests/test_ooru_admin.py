@@ -59,7 +59,8 @@ def test_checklist_covers_the_work_done_in_the_code(client, editor):
     assert new["name"]["ok"] and not new["editors"]["must"] and new["popular"]["have"] == "none"
     assert "planner" not in new and "area_pages" not in new  # asked of cities only
     assert all(rows["guntakal"][k]["ok"] for k in ("logo", "list", "popular", "intro", "station", "roads"))
-    assert rows["hyderabad"]["planner"]["ok"] and not rows["hyderabad"]["intro"]["ok"]
+    assert all(rows["hyderabad"][k]["ok"] for k in ("planner", "intro", "roads"))
+    assert not rows["hyderabad"]["numbers"]["ok"]  # nobody has called them yet
     assert "station" not in rows["bengaluru"]  # its pages give the nearest metro station
     assert new["intro"]["tab"] is None and new["photo"]["tab"] == "Photos & slides"
 

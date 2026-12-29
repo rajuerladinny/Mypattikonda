@@ -52,8 +52,11 @@ MORE = (" More with distance and map.", " ಇನ್ನಷ್ಟು ಸ್ಥಳ�
 UNITS = (("m", "km"), ("ಮೀ", "ಕಿಮೀ"), ("మీ.", "కి.మీ."))
 TOWN_STATION = {"gooty": "gooty-junction-railway-station", "adoni": "adoni-railway-station", "guntakal": "guntakal-railway-station",
                 "anantapur": "anantapur-railway-station", "kurnool": "kurnool-railway-station",
-                "vijayawada": "vijayawada-railway-station", "visakhapatnam": "visakhapatnam-railway-station"}
+                "vijayawada": "vijayawada-railway-station", "visakhapatnam": "visakhapatnam-railway-station",
+                "hyderabad": ("secunderabad-railway-station", "nampally-railway-station", "kacheguda-railway-station",
+                              "lingampally-railway-station")}  # a city with several main ones: the nearest
 BUS_STATION = {"vijayawada": "pandit-nehru-bus-station", "visakhapatnam": "dwaraka-bus-station"}
+BUS_STATIONS = {"hyderabad": ("hyderabad", "jubilee-bus-station")}  # places of data/distances.json: the nearest
 METRO_MAX_M = 5000  # further than this, the nearest metro station is no answer
 
 
@@ -118,9 +121,16 @@ def travel(lat: float, lon: float) -> list[dict]:
         name, local, a, b, *page = min(stations, key=lambda s: _metres(lat, lon, s[2], s[3]))
         if (d := _metres(lat, lon, a, b)) <= METRO_MAX_M:
             out.append({"kind": "metro", "name": name, "name_local": local, "dist": int(d), **({"slug": page[0]} if page else {})})
-    if key := TOWN_STATION.get(town):
-        p = distances.place(key)
-        out.append({"kind": "railway", "name": p["name"][0], "name_local": p["name"][1], "dist": int(_metres(lat, lon, *p["point"]))})
+
+    def nearest(kind: str, keys: tuple[str, ...], words: str) -> None:
+        p = min(map(distances.place, keys), key=lambda x: _metres(lat, lon, *x["point"]))
+        out.append({"kind": kind, "name": p[words][0], "name_local": p[words][1], "dist": int(_metres(lat, lon, *p["point"])),
+                    **({"several": True} if len(keys) > 1 else {})})  # the page then says which one it is
+
+    if keys := TOWN_STATION.get(town):
+        nearest("railway", (keys,) if isinstance(keys, str) else keys, "name")
+    if keys := BUS_STATIONS.get(town):
+        nearest("bus", keys, "from")
     if b := _bus(town):
         out.append({"kind": "bus", "name": b["name_en"], "name_local": b["name_te"], "dist": int(_metres(lat, lon, b["latitude"], b["longitude"]))})
     return out

@@ -179,7 +179,7 @@ export function useOoru(): Ctx {
   return ctx;
 }
 
-const STATES: Record<string, Partial<Record<"te" | "kn", string>>> = {
+const STATES: Record<string, Partial<Record<"te" | "kn", string>>> = { Telangana: { te: "తెలంగాణ", kn: "ತೆಲಂಗಾಣ" },
   "Andhra Pradesh": { te: "ఆంధ్రప్రదేశ్", kn: "ಆಂಧ್ರ ಪ್ರದೇಶ" }, Karnataka: { te: "కర్ణాటక", kn: "ಕರ್ನಾಟಕ" },
 };
 

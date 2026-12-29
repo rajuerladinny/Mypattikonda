@@ -59,7 +59,8 @@ export function CityRetail({ category, term, radius, home, kn, hero, labels, onl
   const shown = rows.slice(0, expanded ? Math.max(200, flashed) : first);
   const sectioned = !term && new Set(shown.map((s) => sectionOf(s.band))).size > 1;
   const headed = new Set<Section>();
-  const typeText = (x: string) => (te && x === "rail" && !city.metro ? "రైల్వే స్టేషన్" : te ? TE_TYPES[x] : undefined) ?? labels[x]?.[kn ? 1 : 0] ?? x;
+  // the map's list doesn't say which stations are the metro's, so a city with one names both
+  const typeText = (x: string) => (x === "rail" ? (city.metro ? t("Train or metro station", "ರೈಲು / ಮೆಟ್ರೋ ನಿಲ್ದಾಣ", TE_TYPES.rail) : te ? "రైల్వే స్టేషన్" : undefined) : te ? TE_TYPES[x] : undefined) ?? labels[x]?.[kn ? 1 : 0] ?? x;
 
   const yours = (c: string) => isShopKind(c) ? t("Is this your shop?", "ಇದು ನಿಮ್ಮ ಅಂಗಡಿಯೇ?", "ఇది మీ దుకాణమా?") : t("Is this yours?", "ಇದು ನಿಮ್ಮದೇ?", "ఇది మీదేనా?");
 

@@ -233,6 +233,53 @@ TOWNS: dict[str, dict] = {
                   "ఇప్పటి బ్యారేజీ 1957లో పూర్తయింది. ఆంధ్ర రాష్ట్ర మొదటి ముఖ్యమంత్రి టంగుటూరి ప్రకాశం పేరు పెట్టారు.", "Prakasam_Barrage"),
         ],
     },
+    "hyderabad": {
+        "tagline": ("The city of Charminar", "చార్మినార్ నగరం"),
+        "intro": ("Hyderabad (హైదరాబాద్) is the capital and largest city of Telangana, on the banks of the Musi river. Muhammad Quli Qutb "
+                  "Shah founded it in 1591. It is known for Charminar, Golconda Fort, Hussain Sagar lake and the offices of HITEC City.",
+                  "హైదరాబాద్ (Hyderabad) తెలంగాణ రాజధాని, రాష్ట్రంలో అతిపెద్ద నగరం. మూసీ నది ఒడ్డున ఉంది. 1591లో ముహమ్మద్ కులీ కుతుబ్ షా "
+                  "స్థాపించాడు. చార్మినార్, గోల్కొండ కోట, హుస్సేన్ సాగర్, హైటెక్ సిటీ ఇక్కడి ప్రసిద్ధ ప్రదేశాలు."),
+        "facts": [people("6,809,970", f"Census of India 2011, as given on Wikipedia ({WIKI}Hyderabad)"),
+                  fact("station", "Main railway stations", "ప్రధాన రైల్వే స్టేషన్లు",
+                       "Secunderabad Junction (SC), Hyderabad Deccan Nampally (HYB), Kacheguda (KCG)",
+                       "సికింద్రాబాద్ జంక్షన్ (SC), హైదరాబాద్ దక్కన్ నాంపల్లి (HYB), కాచిగూడ (KCG)",
+                       "OpenStreetMap nodes 10252989488, 289656763 and 307023348")],
+        "home": ("Hyderabad (హైదరాబాద్): areas, shops, trips · Mana Ooru",
+                 "హైదరాబాద్ (Hyderabad): ప్రాంతాలు, దుకాణాలు · మన ఊరు",
+                 "Hyderabad city: pages for each area, hospitals, shops, places to visit, a four-day trip plan, road distances, buses and "
+                 "emergency numbers, in English and Telugu.",
+                 "హైదరాబాద్ నగరం: ప్రాంతాల పేజీలు, ఆసుపత్రులు, దుకాణాలు, చూడదగిన ప్రదేశాలు, నాలుగు రోజుల యాత్ర ప్లాన్, రోడ్డు దూరాలు, "
+                 "బస్సులు, అత్యవసర నంబర్లు."),
+        "about": ("About Hyderabad: history, PIN codes, population",
+                  "హైదరాబాద్ గురించి: చరిత్ర, పిన్ కోడ్‌లు, జనాభా",
+                  "Hyderabad, Telangana: PIN codes, STD code, population, railway stations, places to see, road distances, and a short "
+                  "history from 1591 to today, each with its source.",
+                  "హైదరాబాద్, తెలంగాణ: పిన్ కోడ్‌లు, STD కోడ్, జనాభా, రైల్వే స్టేషన్లు, చూడదగిన ప్రదేశాలు, రోడ్డు దూరాలు, 1591 నుండి "
+                  "నేటి వరకు చరిత్ర."),
+        "same_as": [WIKI + "Hyderabad"],
+        "history": [
+            event(10, "1591", "The city is founded", "నగరం స్థాపన",
+                  "Muhammad Quli Qutb Shah established Hyderabad in 1591, to extend the capital beyond the fort of Golconda. Charminar is "
+                  "from the same year.",
+                  "గోల్కొండ కోట బయటకు రాజధానిని విస్తరించడానికి ముహమ్మద్ కులీ కుతుబ్ షా 1591లో హైదరాబాద్‌ను స్థాపించాడు. చార్మినార్ కూడా అదే "
+                  "ఏడాది నాటిది.", "Hyderabad"),
+            event(20, "1724", "The Nizams", "నిజాం పాలన",
+                  "The Mughals took the city in 1687. In 1724 their viceroy Asaf Jah I declared his own rule and founded the dynasty known "
+                  "as the Nizams.",
+                  "1687లో మొఘలులు నగరాన్ని స్వాధీనం చేసుకున్నారు. 1724లో వారి ప్రతినిధి మొదటి అసఫ్ జా స్వతంత్రం ప్రకటించుకుని నిజాం వంశాన్ని "
+                  "స్థాపించాడు.", "Hyderabad"),
+            event(30, "1918", "Osmania University", "ఉస్మానియా విశ్వవిద్యాలయం",
+                  "Osmania University was established in 1918. The seventh Nizam, Mir Osman Ali Khan, had ordered its creation in August 1917.",
+                  "1918లో ఉస్మానియా విశ్వవిద్యాలయం ఏర్పడింది. ఏడవ నిజాం మీర్ ఉస్మాన్ అలీ ఖాన్ 1917 ఆగస్టులో దీని ఏర్పాటుకు ఆదేశం ఇచ్చాడు.",
+                  "Osmania_University"),
+            event(40, "1948–1956", "Part of India, then a new capital", "భారతదేశంలో విలీనం, కొత్త రాజధాని",
+                  "Hyderabad became part of the Indian Union in 1948. In 1956 it was made the capital of the new state of Andhra Pradesh.",
+                  "1948లో హైదరాబాద్ భారత యూనియన్‌లో భాగమైంది. 1956లో కొత్తగా ఏర్పడిన ఆంధ్రప్రదేశ్ రాష్ట్రానికి రాజధాని అయింది.", "Hyderabad"),
+            event(50, "2014", "Capital of Telangana", "తెలంగాణ రాజధాని",
+                  "Telangana became a state on 2 June 2014. Hyderabad was the joint capital of Telangana and Andhra Pradesh until 2024.",
+                  "2014 జూన్ 2న తెలంగాణ రాష్ట్రం ఏర్పడింది. 2024 వరకు హైదరాబాద్ తెలంగాణ, ఆంధ్రప్రదేశ్‌లకు ఉమ్మడి రాజధానిగా ఉంది.", "Telangana"),
+        ],
+    },
     "visakhapatnam": {
         "tagline": ("The port city of Andhra Pradesh", "ఆంధ్రప్రదేశ్ ఓడరేవు నగరం"),
         "intro": ("Visakhapatnam (విశాఖపట్నం), also called Vizag, is the largest city in Andhra Pradesh and the headquarters of "
