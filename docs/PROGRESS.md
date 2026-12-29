@@ -1,6 +1,16 @@
 # Mana Ooru progress
 
-## WhatsApp SIM rule: what should I do? · 29 December 2026 · in review
+## A page for every Bengaluru metro station · 29 December 2026 · in review
+
+- `/metro/<station>` for all 88 stations, English and Kannada: the line, the stations before and after, the nearest hospital, medical shop, school, bank and grocery shop, then fifteen kinds of places within 1 km with a small map and walking routes, and the areas around it. "Fares from here" opens the metro fares on the Buses page. No train times: no source.
+- `/metro` lists every station by line, also while the route planner is hidden (it still waits for the check in Admin → Metro). Area pages lead to their nearest station.
+- `data/metro-stations.json` now holds lines and stations, made by `scripts/metro_stations.py`: the planner's lines, which agree stop by stop with the fares file (another source), and positions from OpenStreetMap.
+- Fixed: positions came from Wikipedia and several were wrong (Jayanagar on South End Circle, Konanakunte Cross on Doddakallasandra, Pantharapalya on Mysuru Road, Electronic City and Infosys Foundation swapped) and two were missing (Attiguppe, Banashankari). Area pages near them named the wrong station; the planner's "nearest station" is corrected too.
+- Search engines get 82 stations; six with fewer than three of the five answers around them (`few`) are open to readers but not offered. Each has its own link picture. Places come from the same open data as the area pages. No migration.
+- Every city's lists load 3 KB less: they no longer fetch Kodigehalli's lake guide for a few labels.
+- Kannada words need a native reader. Tests: `test_metro_stations.py`, `metro-stations.spec.ts`, the planner's own.
+
+## WhatsApp SIM rule: what should I do? · 29 December 2026 · live (#433)
 
 - `/whatsapp-sim` in English, Telugu and Kannada: the reader taps their own case (SIM in this phone, two SIMs, another phone, lost, computer, going abroad) and sees what to do; then the steps in order and a warning about fake "verify your SIM" calls with 1930.
 - Facts from the Ministry of Communications notice of 12 December 2026 (PIB 2348812): new accounts need the SIM from 1 January 2027; old accounts are checked in steps, with no final date. Where the notice is silent (abroad) the page says so.

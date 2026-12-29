@@ -13,6 +13,7 @@
 .area-top dt { font-size:.9rem }
 .area-top dd { margin:0; color:#ffd36b; font-weight:700; font-size:1.25rem }
 .area-top dd small { display:block; color:#e3f6ef; font-weight:400; font-size:.9rem }
+.area-top dd a { display:inline-block; padding:6px 0; color:#fff }
 .area-top p { margin:12px 4px 0; font-size:.875rem }
 .near-all-kinds h2 { margin:0 0 10px; font-size:1.2rem }
 .near-areas a small { margin-left:6px; color:var(--ink-2) }

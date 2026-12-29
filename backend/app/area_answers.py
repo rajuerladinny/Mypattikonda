@@ -8,13 +8,11 @@ stand in another town than the one they name, so those are not used either.) Bec
 
 from __future__ import annotations
 
-import json
 import re
 from functools import cache
 from html import escape as e
-from pathlib import Path
 
-from . import distances, locations, metro_map
+from . import distances, locations, metro_map, metro_stations
 
 _I = re.IGNORECASE
 # category: (the name must say this, and must not say this)
@@ -71,7 +69,7 @@ def _metro(town: str) -> list:
         return [(s["name"], s["name_local"], s["lat"], s["lon"]) for s in data["stations"]]
     if town != "bengaluru":
         return []
-    return json.loads((Path(__file__).resolve().parents[2] / "data" / "metro-stations.json").read_text(encoding="utf-8"))["stations"]
+    return [(s["name"], s["name_local"], s["lat"], s["lon"], s["slug"]) for s in metro_stations.data()["stations"]]
 
 
 @cache
@@ -88,9 +86,9 @@ def travel(lat: float, lon: float) -> list[dict]:
 
     town, out = locations.here().slug, []
     if stations := _metro(town):
-        name, local, a, b = min(stations, key=lambda s: _metres(lat, lon, s[2], s[3]))
+        name, local, a, b, *page = min(stations, key=lambda s: _metres(lat, lon, s[2], s[3]))
         if (d := _metres(lat, lon, a, b)) <= METRO_MAX_M:
-            out.append({"kind": "metro", "name": name, "name_local": local, "dist": int(d)})
+            out.append({"kind": "metro", "name": name, "name_local": local, "dist": int(d), **({"slug": page[0]} if page else {})})
     if key := TOWN_STATION.get(town):
         p = distances.place(key)
         out.append({"kind": "railway", "name": p["name"][0], "name_local": p["name"][1], "dist": int(_metres(lat, lon, *p["point"]))})
@@ -131,11 +129,16 @@ def listing(lead: str, places: list[dict], end: str, lang: str = "en", room: int
     return text + end, n
 
 
-def block(area: str, answers: list[dict], rides: list[dict], lang: str, link) -> str:
-    """The same card as text, for search engines. ``link(category, words)`` makes the link to a category's page."""
+def block(area: str, answers: list[dict], rides: list[dict], lang: str, link, station=None) -> str:
+    """The same card as text, for search engines. ``link(category, words)`` makes the link to a category's page,
+    ``station(slug, words)`` the one to a metro station's."""
+    def ride(r: dict) -> str:
+        words = (r["name_local"] if n else None) or r["name"]
+        return station(r["slug"], words) if station and r.get("slug") else e(words)
+
     if not answers and not rides:
         return ""
     n = _n(lang)
     rows = [f"<li>{link(p['category'], KIND[p['category']][n])}: {e(p['name'])} · ≈ {dist(p['dist'], lang)}</li>" for p in answers]
-    rows += [f"<li>{e(KIND[r['kind']][n])}: {e((r['name_local'] if n else None) or r['name'])} · ≈ {dist(r['dist'], lang)}</li>" for r in rides]
+    rows += [f"<li>{e(KIND[r['kind']][n])}: {ride(r)} · ≈ {dist(r['dist'], lang)}</li>" for r in rides]
     return f"<section><h2>{e(HEAD[n].format(area=area))}</h2><ul>{''.join(rows)}</ul><p>{e(NOTE[n].format(area=area))}</p></section>"

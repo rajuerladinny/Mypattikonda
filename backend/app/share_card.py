@@ -300,6 +300,18 @@ def area(h: Here, name: str, name_local: str | None, category: str | None, lang:
                  above=category_label(category, lang) if category else "", lang=lang)
 
 
+@lru_cache(maxsize=30)
+def station(h: Here, name: str, name_local: str, lang: str) -> bytes:
+    """A metro station's page (metro_stations.py)."""
+    lang = _lang(h, lang)
+    i = ("en", "te", "kn").index(lang)
+    local = name_local if can_write(h.second_lang) else ""
+    title, second = (local or name, h.name_te) if lang == "kn" else (name, local)
+    return _card(f"{SITE[lang]} {h.name_en if lang == 'en' else h.name_te}", (*logos.choice(h.slug, h.logo), h.name_en), title, second,
+                 [("Food", "హోటళ్లు", "ಹೋಟೆಲ್")[i], word("atms", lang), word("hospitals", lang)], word("close", lang), None,
+                 above=("Namma Metro station", "నమ్మ మెట్రో స్టేషన్", "ನಮ್ಮ ಮೆಟ್ರೋ ನಿಲ್ದಾಣ")[i], lang=lang)
+
+
 @lru_cache(maxsize=15)
 def trip(city: str, lang: str) -> bytes:
     """One picture per family trip and language, the same for everyone: never the sender's own plan."""

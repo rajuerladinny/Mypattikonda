@@ -1,521 +1,840 @@
 {
-"source": "wasm/metro/src/data.rs; Kannada names from frontend/src/components/metroFares.json",
-"stations": [
-[
-"Whitefield (Kadugodi)",
-"ವೈಟ್‌ಫೀಲ್ಡ್ (ಕಾಡುಗೋಡಿ)",
-12.99507,
-77.75777
-],
-[
-"Hopefarm Channasandra",
-"ಹೋಪ್ ಫಾರ್ಮ್ ಚನ್ನಸಂದ್ರ",
-12.98793,
-77.75409
-],
-[
-"Kadugodi Tree Park",
-"ಕಾಡುಗೋಡಿ ಟ್ರೀ ಪಾರ್ಕ್",
-12.98565,
-77.7469
-],
-[
-"Pattandur Agrahara",
-"ಪಟ್ಟಂದೂರು ಅಗ್ರಹಾರ",
-12.987613,
-77.738211
-],
-[
-"Sri Sathya Sai Hospital",
-"ಶ್ರೀ ಸತ್ಯ ಸಾಯಿ ಆಸ್ಪತ್ರೆ",
-12.98102,
-77.72762
-],
-[
-"Nallurhalli",
-"ನಲ್ಲೂರಹಳ್ಳಿ",
-12.976528,
-77.724763
-],
-[
-"Kundalahalli",
-"ಕುಂದಲಹಳ್ಳಿ",
-12.977461,
-77.715761
-],
-[
-"Seetharampalya",
-"ಸೀತಾರಾಮ ಪಾಳ್ಯ",
-12.98092,
-77.70887
-],
-[
-"Hoodi",
-"ಹೂಡಿ",
-12.98873,
-77.71127
-],
-[
-"Garudacharpalya",
-"ಗರುಡಾಚಾರ್ ಪಾಳ್ಯ",
-12.99356,
-77.70376
-],
-[
-"Singayyanapalya",
-"ಸಿಂಗಯ್ಯನಪಾಳ್ಯ",
-12.99678,
-77.69217
-],
-[
-"Krishnarajapura (KR Puram)",
-"ಕೃಷ್ಣರಾಜಪುರ (ಕೆ.ಆರ್.ಪುರ)",
-13.0,
-77.6775
-],
-[
-"Benniganahalli",
-"ಬೆನ್ನಿಗಾನಹಳ್ಳಿ",
-12.99655,
-77.66828
-],
-[
-"Baiyappanahalli",
-"ಬೈಯ್ಯಪ್ಪನಹಳ್ಳಿ ಮೆಟ್ರೋ ನಿಲ್ದಾಣ",
-12.990763,
-77.652468
-],
-[
-"Swami Vivekananda Road",
-"ಸ್ವಾಮಿ ವಿವೇಕಾನಂದ ರಸ್ತೆ",
-12.985958,
-77.64494
-],
-[
-"Indiranagar",
-"ಇಂದಿರಾನಗರ",
-12.9786,
-77.6388
-],
-[
-"Halasuru",
-"ಹಲಸೂರು",
-12.97566,
-77.62628
-],
-[
-"Trinity",
-"ಟ್ರಿನಿಟಿ ಮೆಟ್ರೊ ನಿಲ್ದಾಣ",
-12.972953,
-77.617044
-],
-[
-"MG Road",
-"ಮಹಾತ್ಮ ಗಾಂಧಿ ರಸ್ತೆ",
-12.975536,
-77.60683
-],
-[
-"Cubbon Park",
-"ಕಬ್ಬನ್ ಪಾರ್ಕ್",
-12.981095,
-77.59686
-],
-[
-"Vidhana Soudha",
-"ಡಾ.ಬಿ.ಆರ್. ಅಂಬೇಡ್ಕರ್ ಠಾಣೆ, ವಿಧಾನಸೌಧ",
-12.979823,
-77.592745
-],
-[
-"Central College",
-"ಸರ್ ಎಂ ವಿಶ್ವೇಶ್ವರಯ್ಯ - ಸೆಂಟ್ರಲ್ ಕಾಲೇಜು",
-12.974104,
-77.584017
-],
-[
-"Majestic (Kempegowda)",
-"ನಾಡಪ್ರಭು ಕೆಂಪೇಗೌಡ ನಿಲ್ದಾಣ, ಮೆಜೆಸ್ಟಿಕ್",
-12.975692,
-77.572836
-],
-[
-"City Railway Station",
-"ಕ್ರಾಂತಿವೀರ ಸಂಗೊಳ್ಳಿ ರಾಯಣ್ಣ",
-12.975814,
-77.565708
-],
-[
-"Magadi Road",
-"ಮಾಗಡಿ ರಸ್ತೆ ಮೆಟ್ರೊ",
-12.975578,
-77.55543
-],
-[
-"Hosahalli",
-"ಶ್ರೀ ಬಾಲಗಂಗಾಧರನಾಥ",
-12.974178,
-77.545538
-],
-[
-"Vijayanagar",
-"ವಿಜಯನಗರ",
-12.970801,
-77.537285
-],
-[
-"Deepanjali Nagar",
-"ದೀಪಾಂಜಲಿ ನಗರ",
-12.952187,
-77.536939
-],
-[
-"Mysuru Road",
-"ಮೈಸೂರು ರಸ್ತೆ",
-12.946507,
-77.52978
-],
-[
-"Pantharapalya - Nayandahalli",
-"ಪಂತರಪಾಳ್ಯ - ನಾಯಂಡಹಳ್ಳಿ",
-12.9468183,
-77.53132036
-],
-[
-"Rajarajeshwari Nagar",
-"ರಾಜರಾಜೇಶ್ವರಿ ನಗರ",
-12.93672677,
-77.51958224
-],
-[
-"Jnanabharathi",
-"ಜ್ಞಾನ ಭಾರತಿ",
-12.93555592,
-77.51201871
-],
-[
-"Pattanagere",
-"ಪಟ್ಟಣಗೆರೆ",
-12.92441468,
-77.49825635
-],
-[
-"Kengeri Bus Terminal",
-"ಕೆಂಗೇರಿ ಬಸ್ ಟರ್ಮಿನಲ್",
-12.91489755,
-77.48759284
-],
-[
-"Kengeri",
-"ಕೆಂಗೇರಿ",
-12.908,
-77.4765
-],
-[
-"Challaghatta",
-"ಚಲ್ಲಘಟ್ಟ",
-12.89742,
-77.46124
-],
-[
-"Madavara",
-"ಮದವರ",
-13.0574294,
-77.4729466
-],
-[
-"Chikkabidarakallu",
-"ಚಿಕ್ಕಬಿದರಕಲ್ಲು",
-13.0524077,
-77.4879204
-],
-[
-"Manjunathanagar",
-"ಮಂಜುನಾಥನಗರ",
-13.0501368,
-77.4944134
-],
-[
-"Nagasandra",
-"ನಾಗಸಂದ್ರ",
-13.048041,
-77.500091
-],
-[
-"Dasarahalli",
-"ದಾಸರಹಳ್ಳಿ",
-13.043567,
-77.512464
-],
-[
-"Jalahalli",
-"ಜಾಲಹಳ್ಳಿ",
-13.039491,
-77.519703
-],
-[
-"Peenya Industry",
-"ಪೀಣ್ಯ ಇಂಡಸ್ಟ್ರಿ",
-13.036341,
-77.525465
-],
-[
-"Peenya",
-"ಪೀಣ್ಯ",
-13.032921,
-77.533297
-],
-[
-"Goraguntepalya",
-"ಗೊರಗುಂಟೆಪಾಳ್ಯ",
-13.02837,
-77.540753
-],
-[
-"Yeshwanthpur",
-"ಯಶವಂತಪುರ",
-13.023181,
-77.549942
-],
-[
-"Sandal Soap Factory",
-"ಸಾಂಡಲ್ ಸೋಪ್ ಕಾರ್ಖಾನೆ",
-13.014707,
-77.553962
-],
-[
-"Mahalakshmi",
-"ಮಹಾಲಕ್ಷ್ಮಿ",
-13.008217,
-77.548821
-],
-[
-"Rajajinagar",
-"ರಾಜಾಜಿನಗರ",
-13.000334,
-77.549701
-],
-[
-"Mahakavi Kuvempu Road",
-"ಮಹಾಕವಿ ಕುವೆಂಪು ರಸ್ತೆ",
-12.998456,
-77.556951
-],
-[
-"Srirampura",
-"ಶ್ರೀರಾಮಪುರ",
-12.996508,
-77.563283
-],
-[
-"Mantri Square Sampige Road",
-"ಮಂತ್ರಿ ಸ್ಕ್ವೇರ್ ಸಂಪಿಗೆ ರಸ್ತೆ",
-12.990508,
-77.570729
-],
-[
-"Chickpete",
-"ಚಿಕ್ಕಪೇಟೆ",
-12.966759,
-77.574782
-],
-[
-"Krishna Rajendra Market",
-"ಕೃಷ್ಣರಾಜೇಂದ್ರ ಮಾರುಕಟ್ಟೆ",
-12.961353,
-77.574571
-],
-[
-"National College",
-"ನ್ಯಾಶನಲ್ ಕಾಲೇಜು",
-12.950548,
-77.573712
-],
-[
-"Lalbagh",
-"ಲಾಲ್ ಬಾಗ್",
-12.946355,
-77.58005
-],
-[
-"South End Circle",
-"ತಿ.ನಂ.ಶ್ರೀ ವೃತ್ತ",
-12.938237,
-77.580076
-],
-[
-"Jayanagar",
-"ಜಯನಗರ",
-12.938237,
-77.580076
-],
-[
-"Rashtreeya Vidyalaya Road",
-"ರಾಷ್ಟ್ರೀಯ ವಿದ್ಯಾಲಯ ರಸ್ತೆ",
-12.921458,
-77.580375
-],
-[
-"Jayaprakash Nagar",
-"ಜೆಪಿ ನಗರ",
-12.907299,
-77.573133
-],
-[
-"Yelachenahalli",
-"ಯಲಚೇನಹಳ್ಳಿ",
-12.895983,
-77.570159
-],
-[
-"Konanakunte Cross",
-"ಕೋಣನಕುಂಟೆ ಕ್ರಾಸ್",
-12.88474096,
-77.55289793
-],
-[
-"Doddakallasandra",
-"ದೊಡ್ಡಕಲ್ಲಸಂದ್ರ",
-12.88471422,
-77.5528456
-],
-[
-"Vajarahalli",
-"ವಾಜರಹಳ್ಳಿ",
-12.87745466,
-77.54459442
-],
-[
-"Thalaghattapura",
-"ತಲಘಟ್ಟಪುರ",
-12.87167848,
-77.53875836
-],
-[
-"Silk Institute",
-"ರೇಷ್ಮೆ ಸಂಸ್ಥೆ",
-12.8618582,
-77.53000671
-],
-[
-"Ragigudda",
-"ರಾಗಿಗುಡ್ಡ",
-12.917,
-77.5884
-],
-[
-"Jayadeva Hospital",
-"ಜಯದೇವ ಆಸ್ಪತ್ರೆ",
-12.916744,
-77.600117
-],
-[
-"Kalena Agrahara",
-"ಕಾಳೇನ ಅಗ್ರಹಾರ",
-12.87158,
-77.59363
-],
-[
-"Hulimavu",
-"ಹುಳಿಮಾವು",
-12.88108,
-77.59579
-],
-[
-"Bilekahalli IIMB",
-"ಬಿಲೇಕಹಳ್ಳಿ-ಐ.ಐ.ಎಂ.ಬಿ.",
-12.8956378,
-77.5996666
-],
-[
-"NS Palya - JP Nagar 4th Phase",
-"ಎನ್.ಎಸ್.ಪಾಳ್ಯ-ಜೆಪಿ ನಗರ 4ನೇ ಹಂತ",
-12.909841,
-77.600237
-],
-[
-"SG Palya (Suddagunte Palya)",
-"ಎಸ್‌ಜಿ ಪಾಳ್ಯ",
-12.92942,
-77.60049
-],
-[
-"BTM Layout",
-"ಬಿಟಿಎಂ ಬಡಾವಣೆ",
-12.91656,
-77.60825
-],
-[
-"Central Silk Board",
-"ಸೆಂಟ್ರಲ್ ಸಿಲ್ಕ ಬೋರ್ಡ್",
-12.91652,
-77.62056
-],
-[
-"Bommanahalli",
-"ಬೊಮ್ಮನಹಳ್ಳಿ",
-12.91066,
-77.62657
-],
-[
-"Hongasandra",
-"ಹೊಂಗಸಂದ್ರ",
-12.90165,
-77.63208
-],
-[
-"Kudlu Gate",
-"ಕುಡ್ಲು ಗೇಟ್",
-12.88992,
-77.63929
-],
-[
-"Singasandra",
-"ಸಿಂಗಸಂದ್ರ",
-12.88069,
-77.64498
-],
-[
-"Hosa Road",
-"ಹೊಸ ರಸ್ತೆ",
-12.87078,
-77.65248
-],
-[
-"Beratena Agrahara",
-"ಬೆರಟೇನ ಅಗ್ರಹಾರ",
-12.86385,
-77.65798
-],
-[
-"Electronic City",
-"ಎಲೆಕ್ಟ್ರಾನಿಕ್ ಸಿಟಿ",
-12.84649,
-77.67112
-],
-[
-"Infosys Foundation Konappana Agrahara",
-"ಇನ್ಫೋಸಿಸ್ ಫೌಂಡೇಶನ್ ಕೊನಪ್ಪನ ಅಗ್ರಹಾರ",
-12.85648,
-77.66361
-],
-[
-"Huskur Road",
-"ಹುಸ್ಕೂರು ರಸ್ತೆ",
-12.83901,
-77.67754
-],
-[
-"Hebbagodi",
-"ಬಯೋಕಾನ್ ಹೆಬ್ಬಗೋಡಿ",
-12.82909,
-77.68133
-],
-[
-"Bommasandra",
-"ಡೆಲ್ಟಾ ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ ಬೊಮ್ಮಸಂದ್ರ",
-12.81933,
-77.68834
-]
-]
+ "source": "Lines: wasm/metro/src/data.rs, the same order in metroFares.json (scripts/metro_stations.py). Positions: © OpenStreetMap contributors (ODbL), read from Overture Maps 2026-11-18.0. few: too little around it for search engines.",
+ "lines": [
+  {
+   "id": "purple",
+   "name": "Purple Line",
+   "name_local": "ನೇರಳೆ ಮಾರ್ಗ",
+   "colour": "#7b2d8e",
+   "stops": [
+    "Whitefield (Kadugodi)",
+    "Hopefarm Channasandra",
+    "Kadugodi Tree Park",
+    "Pattandur Agrahara",
+    "Sri Sathya Sai Hospital",
+    "Nallurhalli",
+    "Kundalahalli",
+    "Seetharampalya",
+    "Hoodi",
+    "Garudacharpalya",
+    "Singayyanapalya",
+    "Krishnarajapura (KR Puram)",
+    "Benniganahalli",
+    "Baiyappanahalli",
+    "Swami Vivekananda Road",
+    "Indiranagar",
+    "Halasuru",
+    "Trinity",
+    "MG Road",
+    "Cubbon Park",
+    "Vidhana Soudha",
+    "Central College",
+    "Majestic (Kempegowda)",
+    "City Railway Station",
+    "Magadi Road",
+    "Hosahalli",
+    "Vijayanagar",
+    "Attiguppe",
+    "Deepanjali Nagar",
+    "Mysuru Road",
+    "Pantharapalya - Nayandahalli",
+    "Rajarajeshwari Nagar",
+    "Jnanabharathi",
+    "Pattanagere",
+    "Kengeri Bus Terminal",
+    "Kengeri",
+    "Challaghatta"
+   ]
+  },
+  {
+   "id": "green",
+   "name": "Green Line",
+   "name_local": "ಹಸಿರು ಮಾರ್ಗ",
+   "colour": "#1f8a3b",
+   "stops": [
+    "Madavara",
+    "Chikkabidarakallu",
+    "Manjunathanagar",
+    "Nagasandra",
+    "Dasarahalli",
+    "Jalahalli",
+    "Peenya Industry",
+    "Peenya",
+    "Goraguntepalya",
+    "Yeshwanthpur",
+    "Sandal Soap Factory",
+    "Mahalakshmi",
+    "Rajajinagar",
+    "Mahakavi Kuvempu Road",
+    "Srirampura",
+    "Mantri Square Sampige Road",
+    "Majestic (Kempegowda)",
+    "Chickpete",
+    "Krishna Rajendra Market",
+    "National College",
+    "Lalbagh",
+    "South End Circle",
+    "Jayanagar",
+    "Rashtreeya Vidyalaya Road",
+    "Banashankari",
+    "Jayaprakash Nagar",
+    "Yelachenahalli",
+    "Konanakunte Cross",
+    "Doddakallasandra",
+    "Vajarahalli",
+    "Thalaghattapura",
+    "Silk Institute"
+   ]
+  },
+  {
+   "id": "yellow",
+   "name": "Yellow Line",
+   "name_local": "ಹಳದಿ ಮಾರ್ಗ",
+   "colour": "#d4a20c",
+   "stops": [
+    "Rashtreeya Vidyalaya Road",
+    "Ragigudda",
+    "Jayadeva Hospital",
+    "BTM Layout",
+    "Central Silk Board",
+    "Bommanahalli",
+    "Hongasandra",
+    "Kudlu Gate",
+    "Singasandra",
+    "Hosa Road",
+    "Beratena Agrahara",
+    "Electronic City",
+    "Infosys Foundation Konappana Agrahara",
+    "Huskur Road",
+    "Hebbagodi",
+    "Bommasandra"
+   ]
+  },
+  {
+   "id": "pink",
+   "name": "Pink Line",
+   "name_local": "ಗುಲಾಬಿ ಮಾರ್ಗ",
+   "colour": "#e0457b",
+   "stops": [
+    "Kalena Agrahara",
+    "Hulimavu",
+    "Bilekahalli IIMB",
+    "NS Palya - JP Nagar 4th Phase",
+    "Jayadeva Hospital",
+    "SG Palya (Suddagunte Palya)"
+   ]
+  }
+ ],
+ "stations": [
+  {
+   "slug": "whitefield-kadugodi",
+   "name": "Whitefield (Kadugodi)",
+   "name_local": "ವೈಟ್‌ಫೀಲ್ಡ್ (ಕಾಡುಗೋಡಿ)",
+   "lat": 12.99574,
+   "lon": 77.75795,
+   "fare": "whitefield"
+  },
+  {
+   "slug": "hopefarm-channasandra",
+   "name": "Hopefarm Channasandra",
+   "name_local": "ಹೋಪ್ ಫಾರ್ಮ್ ಚನ್ನಸಂದ್ರ",
+   "lat": 12.9873,
+   "lon": 77.75389,
+   "fare": "hopefarm_channasandra"
+  },
+  {
+   "slug": "kadugodi-tree-park",
+   "name": "Kadugodi Tree Park",
+   "name_local": "ಕಾಡುಗೋಡಿ ಟ್ರೀ ಪಾರ್ಕ್",
+   "lat": 12.98565,
+   "lon": 77.74702,
+   "fare": "kadugodi_tree_park"
+  },
+  {
+   "slug": "pattandur-agrahara",
+   "name": "Pattandur Agrahara",
+   "name_local": "ಪಟ್ಟಂದೂರು ಅಗ್ರಹಾರ",
+   "lat": 12.98764,
+   "lon": 77.73777,
+   "fare": "pattandur_agrahara"
+  },
+  {
+   "slug": "sri-sathya-sai-hospital",
+   "name": "Sri Sathya Sai Hospital",
+   "name_local": "ಶ್ರೀ ಸತ್ಯ ಸಾಯಿ ಆಸ್ಪತ್ರೆ",
+   "lat": 12.9812,
+   "lon": 77.72753,
+   "fare": "sri_sathya_sai_hospital"
+  },
+  {
+   "slug": "nallurhalli",
+   "name": "Nallurhalli",
+   "name_local": "ನಲ್ಲೂರಹಳ್ಳಿ",
+   "lat": 12.97664,
+   "lon": 77.72489,
+   "fare": "nallurhalli"
+  },
+  {
+   "slug": "kundalahalli",
+   "name": "Kundalahalli",
+   "name_local": "ಕುಂದಲಹಳ್ಳಿ",
+   "lat": 12.97759,
+   "lon": 77.71555,
+   "fare": "kundalahalli"
+  },
+  {
+   "slug": "seetharampalya",
+   "name": "Seetharampalya",
+   "name_local": "ಸೀತಾರಾಮ ಪಾಳ್ಯ",
+   "lat": 12.98085,
+   "lon": 77.70878,
+   "fare": "seetharampalya"
+  },
+  {
+   "slug": "hoodi",
+   "name": "Hoodi",
+   "name_local": "ಹೂಡಿ",
+   "lat": 12.9888,
+   "lon": 77.71132,
+   "fare": "hoodi"
+  },
+  {
+   "slug": "garudacharpalya",
+   "name": "Garudacharpalya",
+   "name_local": "ಗರುಡಾಚಾರ್ ಪಾಳ್ಯ",
+   "lat": 12.99345,
+   "lon": 77.70368,
+   "fare": "garudacharpalya"
+  },
+  {
+   "slug": "singayyanapalya",
+   "name": "Singayyanapalya",
+   "name_local": "ಸಿಂಗಯ್ಯನಪಾಳ್ಯ",
+   "lat": 12.99654,
+   "lon": 77.69271,
+   "fare": "singayyanapalya"
+  },
+  {
+   "slug": "krishnarajapura-kr-puram",
+   "name": "Krishnarajapura (KR Puram)",
+   "name_local": "ಕೃಷ್ಣರಾಜಪುರ (ಕೆ.ಆರ್.ಪುರ)",
+   "lat": 12.9999,
+   "lon": 77.67767,
+   "fare": "krishnarajapura"
+  },
+  {
+   "slug": "benniganahalli",
+   "name": "Benniganahalli",
+   "name_local": "ಬೆನ್ನಿಗಾನಹಳ್ಳಿ",
+   "lat": 12.99652,
+   "lon": 77.66846,
+   "fare": "benniganahalli"
+  },
+  {
+   "slug": "baiyappanahalli",
+   "name": "Baiyappanahalli",
+   "name_local": "ಬೈಯ್ಯಪ್ಪನಹಳ್ಳಿ ಮೆಟ್ರೋ ನಿಲ್ದಾಣ",
+   "lat": 12.99076,
+   "lon": 77.65237,
+   "fare": "baiyappanahalli"
+  },
+  {
+   "slug": "swami-vivekananda-road",
+   "name": "Swami Vivekananda Road",
+   "name_local": "ಸ್ವಾಮಿ ವಿವೇಕಾನಂದ ರಸ್ತೆ",
+   "lat": 12.98593,
+   "lon": 77.64489,
+   "fare": "swami_vivekananda_road"
+  },
+  {
+   "slug": "indiranagar",
+   "name": "Indiranagar",
+   "name_local": "ಇಂದಿರಾನಗರ",
+   "lat": 12.97833,
+   "lon": 77.63866,
+   "fare": "indiranagar"
+  },
+  {
+   "slug": "halasuru",
+   "name": "Halasuru",
+   "name_local": "ಹಲಸೂರು",
+   "lat": 12.9765,
+   "lon": 77.62668,
+   "fare": "halasuru"
+  },
+  {
+   "slug": "trinity",
+   "name": "Trinity",
+   "name_local": "ಟ್ರಿನಿಟಿ ಮೆಟ್ರೊ ನಿಲ್ದಾಣ",
+   "lat": 12.97302,
+   "lon": 77.61702,
+   "fare": "trinity"
+  },
+  {
+   "slug": "mg-road",
+   "name": "MG Road",
+   "name_local": "ಮಹಾತ್ಮ ಗಾಂಧಿ ರಸ್ತೆ",
+   "lat": 12.97553,
+   "lon": 77.60679,
+   "fare": "mg_road"
+  },
+  {
+   "slug": "cubbon-park",
+   "name": "Cubbon Park",
+   "name_local": "ಕಬ್ಬನ್ ಪಾರ್ಕ್",
+   "lat": 12.98096,
+   "lon": 77.59758,
+   "fare": "cubbon_park"
+  },
+  {
+   "slug": "vidhana-soudha",
+   "name": "Vidhana Soudha",
+   "name_local": "ಡಾ.ಬಿ.ಆರ್. ಅಂಬೇಡ್ಕರ್ ಠಾಣೆ, ವಿಧಾನಸೌಧ",
+   "lat": 12.97874,
+   "lon": 77.59164,
+   "fare": "vidhana_soudha"
+  },
+  {
+   "slug": "central-college",
+   "name": "Central College",
+   "name_local": "ಸರ್ ಎಂ ವಿಶ್ವೇಶ್ವರಯ್ಯ - ಸೆಂಟ್ರಲ್ ಕಾಲೇಜು",
+   "lat": 12.97452,
+   "lon": 77.58422,
+   "fare": "central_college"
+  },
+  {
+   "slug": "majestic-kempegowda",
+   "name": "Majestic (Kempegowda)",
+   "name_local": "ನಾಡಪ್ರಭು ಕೆಂಪೇಗೌಡ ನಿಲ್ದಾಣ, ಮೆಜೆಸ್ಟಿಕ್",
+   "lat": 12.97571,
+   "lon": 77.57287,
+   "fare": "majestic"
+  },
+  {
+   "slug": "city-railway-station",
+   "name": "City Railway Station",
+   "name_local": "ಕ್ರಾಂತಿವೀರ ಸಂಗೊಳ್ಳಿ ರಾಯಣ್ಣ",
+   "lat": 12.97588,
+   "lon": 77.56538,
+   "fare": "ksr_railway_station"
+  },
+  {
+   "slug": "magadi-road",
+   "name": "Magadi Road",
+   "name_local": "ಮಾಗಡಿ ರಸ್ತೆ ಮೆಟ್ರೊ",
+   "lat": 12.97563,
+   "lon": 77.55536,
+   "fare": "magadi_road"
+  },
+  {
+   "slug": "hosahalli",
+   "name": "Hosahalli",
+   "name_local": "ಶ್ರೀ ಬಾಲಗಂಗಾಧರನಾಥ",
+   "lat": 12.97429,
+   "lon": 77.54562,
+   "fare": "hosahalli"
+  },
+  {
+   "slug": "vijayanagar",
+   "name": "Vijayanagar",
+   "name_local": "ವಿಜಯನಗರ",
+   "lat": 12.97096,
+   "lon": 77.5374,
+   "fare": "vijayanagara"
+  },
+  {
+   "slug": "attiguppe",
+   "name": "Attiguppe",
+   "name_local": "ಅತ್ತಿಗುಪ್ಪೆ",
+   "lat": 12.96189,
+   "lon": 77.53358,
+   "fare": "attiguppe"
+  },
+  {
+   "slug": "deepanjali-nagar",
+   "name": "Deepanjali Nagar",
+   "name_local": "ದೀಪಾಂಜಲಿ ನಗರ",
+   "lat": 12.95206,
+   "lon": 77.53701,
+   "fare": "deepanjali_nagar"
+  },
+  {
+   "slug": "mysuru-road",
+   "name": "Mysuru Road",
+   "name_local": "ಮೈಸೂರು ರಸ್ತೆ",
+   "lat": 12.94672,
+   "lon": 77.53016,
+   "fare": "mysuru_road"
+  },
+  {
+   "slug": "pantharapalya-nayandahalli",
+   "name": "Pantharapalya - Nayandahalli",
+   "name_local": "ಪಂತರಪಾಳ್ಯ - ನಾಯಂಡಹಳ್ಳಿ",
+   "lat": 12.94167,
+   "lon": 77.52512,
+   "fare": "pantharapalya_nayandahalli"
+  },
+  {
+   "slug": "rajarajeshwari-nagar",
+   "name": "Rajarajeshwari Nagar",
+   "name_local": "ರಾಜರಾಜೇಶ್ವರಿ ನಗರ",
+   "lat": 12.9366,
+   "lon": 77.51968,
+   "fare": "rajarajeshwari_nagar"
+  },
+  {
+   "slug": "jnanabharathi",
+   "name": "Jnanabharathi",
+   "name_local": "ಜ್ಞಾನ ಭಾರತಿ",
+   "lat": 12.93542,
+   "lon": 77.51218,
+   "fare": "jnanabharathi"
+  },
+  {
+   "slug": "pattanagere",
+   "name": "Pattanagere",
+   "name_local": "ಪಟ್ಟಣಗೆರೆ",
+   "lat": 12.9243,
+   "lon": 77.49828,
+   "fare": "pattanagere"
+  },
+  {
+   "slug": "kengeri-bus-terminal",
+   "name": "Kengeri Bus Terminal",
+   "name_local": "ಕೆಂಗೇರಿ ಬಸ್ ಟರ್ಮಿನಲ್",
+   "lat": 12.91479,
+   "lon": 77.48778,
+   "fare": "kengeri_bus_terminal"
+  },
+  {
+   "slug": "kengeri",
+   "name": "Kengeri",
+   "name_local": "ಕೆಂಗೇರಿ",
+   "lat": 12.90791,
+   "lon": 77.47658,
+   "fare": "kengeri"
+  },
+  {
+   "slug": "challaghatta",
+   "name": "Challaghatta",
+   "name_local": "ಚಲ್ಲಘಟ್ಟ",
+   "lat": 12.89735,
+   "lon": 77.46128,
+   "fare": "challaghatta",
+   "few": true
+  },
+  {
+   "slug": "madavara",
+   "name": "Madavara",
+   "name_local": "ಮದವರ",
+   "lat": 13.05742,
+   "lon": 77.4728,
+   "fare": "madavara",
+   "few": true
+  },
+  {
+   "slug": "chikkabidarakallu",
+   "name": "Chikkabidarakallu",
+   "name_local": "ಚಿಕ್ಕಬಿದರಕಲ್ಲು",
+   "lat": 13.05236,
+   "lon": 77.48792,
+   "fare": "chikkabidarakallu",
+   "few": true
+  },
+  {
+   "slug": "manjunathanagar",
+   "name": "Manjunathanagar",
+   "name_local": "ಮಂಜುನಾಥನಗರ",
+   "lat": 13.05009,
+   "lon": 77.49445,
+   "fare": "manjunath_nagar"
+  },
+  {
+   "slug": "nagasandra",
+   "name": "Nagasandra",
+   "name_local": "ನಾಗಸಂದ್ರ",
+   "lat": 13.04795,
+   "lon": 77.50014,
+   "fare": "nagasandra"
+  },
+  {
+   "slug": "dasarahalli",
+   "name": "Dasarahalli",
+   "name_local": "ದಾಸರಹಳ್ಳಿ",
+   "lat": 13.04326,
+   "lon": 77.51256,
+   "fare": "dasarahalli"
+  },
+  {
+   "slug": "jalahalli",
+   "name": "Jalahalli",
+   "name_local": "ಜಾಲಹಳ್ಳಿ",
+   "lat": 13.03941,
+   "lon": 77.51973,
+   "fare": "jalahalli"
+  },
+  {
+   "slug": "peenya-industry",
+   "name": "Peenya Industry",
+   "name_local": "ಪೀಣ್ಯ ಇಂಡಸ್ಟ್ರಿ",
+   "lat": 13.03632,
+   "lon": 77.5255,
+   "fare": "peenya_industry"
+  },
+  {
+   "slug": "peenya",
+   "name": "Peenya",
+   "name_local": "ಪೀಣ್ಯ",
+   "lat": 13.03302,
+   "lon": 77.5332,
+   "fare": "peenya"
+  },
+  {
+   "slug": "goraguntepalya",
+   "name": "Goraguntepalya",
+   "name_local": "ಗೊರಗುಂಟೆಪಾಳ್ಯ",
+   "lat": 13.02833,
+   "lon": 77.54085,
+   "fare": "goraguntepalya"
+  },
+  {
+   "slug": "yeshwanthpur",
+   "name": "Yeshwanthpur",
+   "name_local": "ಯಶವಂತಪುರ",
+   "lat": 13.02327,
+   "lon": 77.54988,
+   "fare": "yeshwanthpur"
+  },
+  {
+   "slug": "sandal-soap-factory",
+   "name": "Sandal Soap Factory",
+   "name_local": "ಸಾಂಡಲ್ ಸೋಪ್ ಕಾರ್ಖಾನೆ",
+   "lat": 13.01466,
+   "lon": 77.55398,
+   "fare": "sandal_soap_factory"
+  },
+  {
+   "slug": "mahalakshmi",
+   "name": "Mahalakshmi",
+   "name_local": "ಮಹಾಲಕ್ಷ್ಮಿ",
+   "lat": 13.00805,
+   "lon": 77.54881,
+   "fare": "mahalakshmi"
+  },
+  {
+   "slug": "rajajinagar",
+   "name": "Rajajinagar",
+   "name_local": "ರಾಜಾಜಿನಗರ",
+   "lat": 13.00053,
+   "lon": 77.54965,
+   "fare": "rajajinagar"
+  },
+  {
+   "slug": "mahakavi-kuvempu-road",
+   "name": "Mahakavi Kuvempu Road",
+   "name_local": "ಮಹಾಕವಿ ಕುವೆಂಪು ರಸ್ತೆ",
+   "lat": 12.99853,
+   "lon": 77.5569,
+   "fare": "mahakavi_kuvempu_road"
+  },
+  {
+   "slug": "srirampura",
+   "name": "Srirampura",
+   "name_local": "ಶ್ರೀರಾಮಪುರ",
+   "lat": 12.99652,
+   "lon": 77.5632,
+   "fare": "srirampura"
+  },
+  {
+   "slug": "mantri-square-sampige-road",
+   "name": "Mantri Square Sampige Road",
+   "name_local": "ಮಂತ್ರಿ ಸ್ಕ್ವೇರ್ ಸಂಪಿಗೆ ರಸ್ತೆ",
+   "lat": 12.99046,
+   "lon": 77.57072,
+   "fare": "mantri_square_sampige_road"
+  },
+  {
+   "slug": "chickpete",
+   "name": "Chickpete",
+   "name_local": "ಚಿಕ್ಕಪೇಟೆ",
+   "lat": 12.9669,
+   "lon": 77.57456,
+   "fare": "chickpete"
+  },
+  {
+   "slug": "krishna-rajendra-market",
+   "name": "Krishna Rajendra Market",
+   "name_local": "ಕೃಷ್ಣರಾಜೇಂದ್ರ ಮಾರುಕಟ್ಟೆ",
+   "lat": 12.96088,
+   "lon": 77.57465,
+   "fare": "krishna_rajendra_market"
+  },
+  {
+   "slug": "national-college",
+   "name": "National College",
+   "name_local": "ನ್ಯಾಶನಲ್ ಕಾಲೇಜು",
+   "lat": 12.95053,
+   "lon": 77.57368,
+   "fare": "national_college"
+  },
+  {
+   "slug": "lalbagh",
+   "name": "Lalbagh",
+   "name_local": "ಲಾಲ್ ಬಾಗ್",
+   "lat": 12.94653,
+   "lon": 77.58001,
+   "fare": "lalbagh"
+  },
+  {
+   "slug": "south-end-circle",
+   "name": "South End Circle",
+   "name_local": "ತಿ.ನಂ.ಶ್ರೀ ವೃತ್ತ",
+   "lat": 12.93826,
+   "lon": 77.58006,
+   "fare": "south_end_circle"
+  },
+  {
+   "slug": "jayanagar",
+   "name": "Jayanagar",
+   "name_local": "ಜಯನಗರ",
+   "lat": 12.92951,
+   "lon": 77.58014,
+   "fare": "jayanagar"
+  },
+  {
+   "slug": "rashtreeya-vidyalaya-road",
+   "name": "Rashtreeya Vidyalaya Road",
+   "name_local": "ರಾಷ್ಟ್ರೀಯ ವಿದ್ಯಾಲಯ ರಸ್ತೆ",
+   "lat": 12.92158,
+   "lon": 77.5802,
+   "fare": "rv_road"
+  },
+  {
+   "slug": "banashankari",
+   "name": "Banashankari",
+   "name_local": "ಬನಶಂಕರಿ",
+   "lat": 12.91522,
+   "lon": 77.57359,
+   "fare": "banashankari"
+  },
+  {
+   "slug": "jayaprakash-nagar",
+   "name": "Jayaprakash Nagar",
+   "name_local": "ಜೆಪಿ ನಗರ",
+   "lat": 12.90748,
+   "lon": 77.57313,
+   "fare": "jaya_prakash_nagar"
+  },
+  {
+   "slug": "yelachenahalli",
+   "name": "Yelachenahalli",
+   "name_local": "ಯಲಚೇನಹಳ್ಳಿ",
+   "lat": 12.89605,
+   "lon": 77.57011,
+   "fare": "yelachenahalli"
+  },
+  {
+   "slug": "konanakunte-cross",
+   "name": "Konanakunte Cross",
+   "name_local": "ಕೋಣನಕುಂಟೆ ಕ್ರಾಸ್",
+   "lat": 12.88897,
+   "lon": 77.56266,
+   "fare": "konanakunte_cross"
+  },
+  {
+   "slug": "doddakallasandra",
+   "name": "Doddakallasandra",
+   "name_local": "ದೊಡ್ಡಕಲ್ಲಸಂದ್ರ",
+   "lat": 12.88464,
+   "lon": 77.55275,
+   "fare": "doddakallasandra"
+  },
+  {
+   "slug": "vajarahalli",
+   "name": "Vajarahalli",
+   "name_local": "ವಾಜರಹಳ್ಳಿ",
+   "lat": 12.87744,
+   "lon": 77.54475,
+   "fare": "vajarahalli"
+  },
+  {
+   "slug": "thalaghattapura",
+   "name": "Thalaghattapura",
+   "name_local": "ತಲಘಟ್ಟಪುರ",
+   "lat": 12.87141,
+   "lon": 77.53839,
+   "fare": "thalaghattapura",
+   "few": true
+  },
+  {
+   "slug": "silk-institute",
+   "name": "Silk Institute",
+   "name_local": "ರೇಷ್ಮೆ ಸಂಸ್ಥೆ",
+   "lat": 12.86173,
+   "lon": 77.52996,
+   "fare": "silk_institute",
+   "few": true
+  },
+  {
+   "slug": "ragigudda",
+   "name": "Ragigudda",
+   "name_local": "ರಾಗಿಗುಡ್ಡ",
+   "lat": 12.91708,
+   "lon": 77.5883,
+   "fare": "ragigudda"
+  },
+  {
+   "slug": "jayadeva-hospital",
+   "name": "Jayadeva Hospital",
+   "name_local": "ಜಯದೇವ ಆಸ್ಪತ್ರೆ",
+   "lat": 12.91673,
+   "lon": 77.59996,
+   "fare": "jayadeva_hospital"
+  },
+  {
+   "slug": "btm-layout",
+   "name": "BTM Layout",
+   "name_local": "ಬಿಟಿಎಂ ಬಡಾವಣೆ",
+   "lat": 12.91659,
+   "lon": 77.60812,
+   "fare": "btm_layout"
+  },
+  {
+   "slug": "central-silk-board",
+   "name": "Central Silk Board",
+   "name_local": "ಸೆಂಟ್ರಲ್ ಸಿಲ್ಕ ಬೋರ್ಡ್",
+   "lat": 12.91658,
+   "lon": 77.62056,
+   "fare": "central_silk_board"
+  },
+  {
+   "slug": "bommanahalli",
+   "name": "Bommanahalli",
+   "name_local": "ಬೊಮ್ಮನಹಳ್ಳಿ",
+   "lat": 12.91061,
+   "lon": 77.62648,
+   "fare": "bommanahalli"
+  },
+  {
+   "slug": "hongasandra",
+   "name": "Hongasandra",
+   "name_local": "ಹೊಂಗಸಂದ್ರ",
+   "lat": 12.90169,
+   "lon": 77.63198,
+   "fare": "hongasandra"
+  },
+  {
+   "slug": "kudlu-gate",
+   "name": "Kudlu Gate",
+   "name_local": "ಕುಡ್ಲು ಗೇಟ್",
+   "lat": 12.88993,
+   "lon": 77.63922,
+   "fare": "kudlu_gate"
+  },
+  {
+   "slug": "singasandra",
+   "name": "Singasandra",
+   "name_local": "ಸಿಂಗಸಂದ್ರ",
+   "lat": 12.88082,
+   "lon": 77.64485,
+   "fare": "singasandra"
+  },
+  {
+   "slug": "hosa-road",
+   "name": "Hosa Road",
+   "name_local": "ಹೊಸ ರಸ್ತೆ",
+   "lat": 12.87075,
+   "lon": 77.65244,
+   "fare": "hosa_road"
+  },
+  {
+   "slug": "beratena-agrahara",
+   "name": "Beratena Agrahara",
+   "name_local": "ಬೆರಟೇನ ಅಗ್ರಹಾರ",
+   "lat": 12.86388,
+   "lon": 77.6579,
+   "fare": "beratena_agrahara"
+  },
+  {
+   "slug": "electronic-city",
+   "name": "Electronic City",
+   "name_local": "ಎಲೆಕ್ಟ್ರಾನಿಕ್ ಸಿಟಿ",
+   "lat": 12.8565,
+   "lon": 77.66352,
+   "fare": "electronic_city"
+  },
+  {
+   "slug": "infosys-foundation-konappana-agrahara",
+   "name": "Infosys Foundation Konappana Agrahara",
+   "name_local": "ಇನ್ಫೋಸಿಸ್ ಫೌಂಡೇಶನ್ ಕೊನಪ್ಪನ ಅಗ್ರಹಾರ",
+   "lat": 12.84644,
+   "lon": 77.67118,
+   "fare": "infosys_foundation"
+  },
+  {
+   "slug": "huskur-road",
+   "name": "Huskur Road",
+   "name_local": "ಹುಸ್ಕೂರು ರಸ್ತೆ",
+   "lat": 12.83916,
+   "lon": 77.67738,
+   "fare": "huskur_road"
+  },
+  {
+   "slug": "hebbagodi",
+   "name": "Hebbagodi",
+   "name_local": "ಬಯೋಕಾನ್ ಹೆಬ್ಬಗೋಡಿ",
+   "lat": 12.82903,
+   "lon": 77.68138,
+   "fare": "biocon_hebbagodi"
+  },
+  {
+   "slug": "bommasandra",
+   "name": "Bommasandra",
+   "name_local": "ಡೆಲ್ಟಾ ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ ಬೊಮ್ಮಸಂದ್ರ",
+   "lat": 12.8194,
+   "lon": 77.68834,
+   "fare": "bommasandra",
+   "few": true
+  },
+  {
+   "slug": "kalena-agrahara",
+   "name": "Kalena Agrahara",
+   "name_local": "ಕಾಳೇನ ಅಗ್ರಹಾರ",
+   "lat": 12.87158,
+   "lon": 77.59373,
+   "fare": "kalena_agrahara"
+  },
+  {
+   "slug": "hulimavu",
+   "name": "Hulimavu",
+   "name_local": "ಹುಳಿಮಾವು",
+   "lat": 12.88083,
+   "lon": 77.59586,
+   "fare": "hulimavu"
+  },
+  {
+   "slug": "bilekahalli-iimb",
+   "name": "Bilekahalli IIMB",
+   "name_local": "ಬಿಲೇಕಹಳ್ಳಿ-ಐ.ಐ.ಎಂ.ಬಿ.",
+   "lat": 12.89573,
+   "lon": 77.59959,
+   "fare": "iimb"
+  },
+  {
+   "slug": "ns-palya-jp-nagar-4th-phase",
+   "name": "NS Palya - JP Nagar 4th Phase",
+   "name_local": "ಎನ್.ಎಸ್.ಪಾಳ್ಯ-ಜೆಪಿ ನಗರ 4ನೇ ಹಂತ",
+   "lat": 12.90977,
+   "lon": 77.60014,
+   "fare": "jp_nagar_4th_phase"
+  },
+  {
+   "slug": "sg-palya-suddagunte-palya",
+   "name": "SG Palya (Suddagunte Palya)",
+   "name_local": "ಎಸ್‌ಜಿ ಪಾಳ್ಯ",
+   "lat": 12.9295,
+   "lon": 77.60053,
+   "fare": "tavarekere"
+  }
+ ]
 }

@@ -122,43 +122,21 @@ fn nearest_station_to_a_point() {
 }
 
 #[test]
-fn suspicious_positions_are_flagged_for_an_admin() {
-    let w = position_warnings();
-    // the Pink Line's positions are all plausible: nothing flagged there
-    let pink = |n: &str| PINK_STATIONS.contains(&n);
-    assert!(!w.iter().any(|x| match x {
-        Warning::NoPosition(s) => pink(s),
-        Warning::Spacing { a, b, .. } => pink(a) && pink(b),
-    }));
-    assert!(w.contains(&Warning::NoPosition("Attiguppe")));
-    assert!(w.contains(&Warning::NoPosition("Banashankari")));
-    // Wikipedia gives South End Circle exactly Jayanagar's position: flagged
-    assert!(w.iter().any(|x| matches!(
-        x,
-        Warning::Spacing {
-            a: "South End Circle",
-            b: "Jayanagar",
-            ..
-        }
-    )));
-    assert!(w.iter().any(|x| matches!(
-        x,
-        Warning::Spacing {
-            a: "Konanakunte Cross",
-            b: "Doddakallasandra",
-            ..
-        }
-    )));
-    assert!(warnings_json().contains("\"kind\":\"no_position\""));
+fn every_station_has_a_plausible_position() {
+    assert_eq!(position_warnings(), vec![]);
     assert!(nearest_json(12.978, 77.641, 1).starts_with("[{\"name\":\"Indiranagar\",\"km\":"));
 }
 
 #[test]
-fn doubtful_positions_are_not_offered_as_nearest() {
-    let near: Vec<&str> = nearest(12.938237, 77.580076, 3)
-        .into_iter()
-        .map(|(s, _)| s)
-        .collect();
-    assert!(!near.contains(&"South End Circle") && !near.contains(&"Jayanagar"));
-    assert_eq!(near[0], "Lalbagh");
+fn neighbours_are_told_apart() {
+    // the first list had each of these at its neighbour's place
+    let first = |lat, lon| nearest(lat, lon, 1)[0].0;
+    assert_eq!(first(12.92951, 77.58014), "Jayanagar");
+    assert_eq!(first(12.93826, 77.58006), "South End Circle");
+    assert_eq!(first(12.88897, 77.56266), "Konanakunte Cross");
+    assert_eq!(first(12.8565, 77.66352), "Electronic City");
+    assert_eq!(
+        first(12.84644, 77.67118),
+        "Infosys Foundation Konappana Agrahara"
+    );
 }

@@ -259,6 +259,7 @@ export function App() {
           <Route path="/feedback" element={<P.Feedback />} />
           <Route path="/deadlines" element={<P.Deadlines />} />
           <Route path="/metro" element={<P.Metro />} />
+          <Route path="/metro/:slug" element={<P.MetroStation />} />
           <Route path="/play" element={<P.Play />} />
           <Route path="/get-a-website" element={<P.Studio />} />
           <Route path="/photo-contest" element={<P.PhotoContest />} />

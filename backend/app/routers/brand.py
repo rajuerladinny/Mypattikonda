@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import area_places, locations, logos, share_card
+from .. import area_places, locations, logos, metro_stations, share_card
 from ..auth import require_admin
 from ..db import Here, get_db
 from ..models import Location
@@ -64,18 +64,25 @@ def logo_svg(slug: str):
 @router.get("/brand/{slug}/share.png", include_in_schema=False)  # the address in links shared before December 2026
 def share_picture(slug: str, lang: str = Query("en", max_length=5), card: str = Query("", max_length=130), db: Session = Depends(get_db)):
     """The picture shown when a link is shared (share_card.py), in the town's own language for a link in that language.
-    card: a trip ("hyderabad", "trips"), or "near/<area>" and "near/<area>/<category>" for an area page."""
+    card: a trip ("hyderabad", "trips"), "near/<area>" and "near/<area>/<category>" for an area page, or "metro/<station>"."""
     h = _town(slug)
     if card in logos.TRIP_CARDS or card == "trips":
         picture = share_card.trip(card, lang)
     elif card == "whatsapp-sim":
         picture = share_card.sim_rule(h, lang)
+    elif card.startswith("metro/") and (station := _station(h, card.removeprefix("metro/"))):
+        picture = share_card.station(h, station["name"], station["name_local"], lang)
     elif card.startswith("near/") and (found := _area(db, h, card.split("/")[1:])):
         page, category = found
         picture = share_card.area(h, page["name"], page["name_local"], category, lang)
     else:
         picture = share_card.town(h, lang)
     return Response(picture, media_type="image/jpeg", headers=LONG)
+
+
+def _station(h: Here, slug: str) -> dict | None:
+    with locations.using(h):
+        return metro_stations.get(slug)
 
 
 def _area(db: Session, h: Here, parts: list[str]) -> tuple[dict, str | None] | None:
