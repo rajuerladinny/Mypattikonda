@@ -36,7 +36,7 @@ import { FirstTown } from "../components/FirstTown";
 import { askForTown, DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
-import { TownHint } from "../components/TownSuggest";
+import { TownPicker } from "../components/TownPicker";
 import { AreaLinks } from "../components/AreaLinks";
 import { NearDoor } from "../components/NearDoor";
 import { PropertyStrip } from "../components/PropertyStrip";
@@ -527,11 +527,13 @@ function HomeHero({ gallery }: { gallery: Pick<Slide, "photo" | "place_path" | "
         <div className="min-w-0">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold ring-1 ring-white/20 backdrop-blur">
           <span aria-hidden="true">📍</span>{myArea ? `${areaName(myArea, lang)} · ` : ""}{districtLine(town, lang)}</p>
-        <TownHint />
-        <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
-          {lang === "en" ? town.name_en : town.name_te}{" "}
-          <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
-        </h1>
+        <div className="relative mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 id="hero-h" className="text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
+            {lang === "en" ? town.name_en : town.name_te}{" "}
+            <span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={lang === "en" ? town.second_lang ?? "te" : "en"}>{lang === "en" ? town.name_te : town.name_en}</span>
+          </h1>
+          <TownPicker onHome />
+        </div>
         {town.city_list && <Suspense fallback={<div className="mb-3 min-h-11" aria-hidden="true" />}>{town.kind === "city" ? <NearYou /> : <NearDoor key={town.slug} />}</Suspense>}
         <p className="mb-3 font-display text-[clamp(1.05rem,1vw+0.85rem,1.35rem)] font-semibold text-turmeric-200">{t("site.tagline")}</p>
         <p className="mb-6 hidden max-w-[46ch] text-[clamp(1.0625rem,1vw+0.8rem,1.25rem)] text-white/85 sm:block">{t(town.slug === "pattikonda" ? "town.lead" : "town.leadGeneric")}</p>
@@ -562,9 +564,11 @@ function LightsHero() {
   return (
     <section className="bg-[#04201a] text-white" aria-labelledby="hero-h">
       <div className="wrap pb-5 pt-6 sm:pt-9">
-        <TownHint />
-        <h1 id="hero-h" className="mb-3 text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
-          {town.name_en}{" "}<span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={town.second_lang}>{town.name_te}</span></h1>
+        <div className="relative mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 id="hero-h" className="text-[clamp(2.5rem,6vw+0.5rem,4.25rem)] font-extrabold leading-none text-white">
+            {town.name_en}{" "}<span className="whitespace-nowrap font-te text-[0.5em] font-semibold text-turmeric-200" lang={town.second_lang}>{town.name_te}</span></h1>
+          <TownPicker onHome />
+        </div>
         <Suspense fallback={<div className="mb-3 min-h-11" aria-hidden="true" />}><NearYou /></Suspense>
         <p className="mb-4 text-white/80">{districtLine(town, lang)}</p>
         <div className="max-w-2xl" data-tour="search"><SearchBox variant="hero" /></div>

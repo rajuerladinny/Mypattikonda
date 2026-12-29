@@ -46,7 +46,7 @@ export function Header() {
     setSearchOpen(false);
   }, [location.pathname, location.search]);
 
-  // The home page's "Find my town" opens the town picker, which on phones is inside this menu.
+  // The Android welcome screen can open the navigation town picker inside the phone menu.
   useEffect(() => {
     const go = () => setOpen(true);
     window.addEventListener("mana:find-town", go);
