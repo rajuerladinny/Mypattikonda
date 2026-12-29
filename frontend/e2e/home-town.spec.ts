@@ -188,10 +188,10 @@ test("a returning visitor can choose a city from the homepage without allowing l
   await panel.getByRole("button", { name: "Find my town", exact: true }).click();
   await expect(panel).toContainText("Choose your town below.");
   expect(await page.evaluate(() => (window as Window & { locationRequests: number }).locationRequests)).toBe(1);
-  await panel.getByRole("button", { name: /^Bengaluru/ }).click();
-  await expect(page).toHaveURL(/\/bengaluru\/$/);
+  await panel.getByRole("button", { name: /^Kurnool/ }).click();
+  await expect(page).toHaveURL(/\/kurnool\/$/);
   await page.goto("/?lang=en");
-  await expect(page).toHaveURL(/\/bengaluru\/\?lang=en$/);
+  await expect(page).toHaveURL(/\/kurnool\/\?lang=en$/);
 });
 
 test("a town published later needs no code: the server's list decides", async ({ page, context }) => {
