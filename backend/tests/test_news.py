@@ -202,6 +202,68 @@ def test_big_story_is_pinned_when_many_publishers_carry_it(db, client):
     assert client.get("/api/news?section=trending").json()["big_story"] is None
 
 
+def test_http_429_cools_down_entire_host_but_not_other_publishers(db):
+    db.query(NewsFeed).delete()
+    feeds = [
+        NewsFeed(section="trending", name="Google 1", url="https://news.google.com/rss?q=one"),
+        NewsFeed(section="trending", name="Google 2", url="https://news.google.com/rss?q=two"),
+        NewsFeed(section="cricket", name="Independent", url="https://other.example.org/rss"),
+    ]
+    db.add_all(feeds)
+    db.commit()
+
+    requests = []
+    permitted = [False]
+
+    def handle(request):
+        requests.append(str(request.url))
+        if request.url.host == "news.google.com" and not permitted[0]:
+            return httpx.Response(429)
+        return httpx.Response(200, content=RSS)
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as transport:
+        result = news.refresh_all(db, transport)
+        assert result["Google 1"] == result["Google 2"] == 0
+        assert result["Independent"] == 2
+        assert [url.split("/")[2] for url in requests] == ["news.google.com", "other.example.org"]
+        assert feeds[0].last_error.startswith("HTTP 429:")
+        assert feeds[1].last_fetched_at is None  # skipped rather than falsely recorded as checked
+
+        requests.clear()
+        news.refresh_all(db, transport)
+        assert [url.split("/")[2] for url in requests] == ["other.example.org"]
+
+        # After the cooldown an upstream that recovered can be tried again.
+        permitted[0] = True
+        feeds[0].last_fetched_at = datetime.now(timezone.utc) - news.RATE_LIMIT_PAUSE - timedelta(minutes=1)
+        db.commit()
+        requests.clear()
+        news.refresh_all(db, transport)
+        assert [url.split("/")[2] for url in requests] == [
+            "news.google.com", "news.google.com", "other.example.org",
+        ]
+        assert feeds[0].last_error is None
+        assert feeds[1].last_error is None
+
+
+def test_legacy_http_429_error_also_respects_cooldown(db):
+    db.query(NewsFeed).delete()
+    feed = NewsFeed(section="trending", name="Old 429", url="https://news.google.com/rss")
+    feed.last_error = "HTTPStatusError: Client error '429 Too Many Requests' for url ..."
+    feed.last_fetched_at = datetime.now(timezone.utc)
+    db.add(feed)
+    db.commit()
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        return httpx.Response(200, content=RSS)
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as transport:
+        assert news.refresh_all(db, transport) == {"Old 429": 0}
+    assert not requests
+
+
 def test_big_story_leaves_out_someone_else_with_the_same_name(db, client):
     f = _feed(db)
     now = datetime.now(timezone.utc)
