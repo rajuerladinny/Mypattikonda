@@ -1,5 +1,12 @@
 # Mana Ooru progress
 
+## Change city beside the homepage town name · 29 December 2026 · in review
+
+- The homepage shows its town picker beside the town name, with room to wrap on small screens. It replaces the old Find my town hint with a labelled city switcher.
+- Opening the picker shows the published towns immediately. Location is requested through the existing Find my town button. The selected town is remembered by the existing picker.
+- Added browser coverage for a 320 px viewport, keyboard dismissal, a denied location request and reopening the chosen town from the plain address. No migration.
+
+
 ## The right town, one school once, and Gurugram's trip page · 29 December 2026 · in review
 
 - The owner, in Bengaluru, still got Pattikonda from the plain address. "Go back to ..." and "Stay on ..." held for 30 days wherever the phone went; now they hold only near the town where they were tapped.
