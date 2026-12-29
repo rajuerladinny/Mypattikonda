@@ -4,7 +4,6 @@ import { appCut, appWords, forApp } from "../inApp";
 import { usePhotos } from "../components/lowData";
 import { withArea } from "../components/areaStore";
 import { MyOoru } from "../components/MyOoru";
-import { DwaraLink } from "../components/DwaraWindow";
 import { dayTitle, inDays, nm, SPECIAL_ICON, usePanchang, useSpecialDays } from "../components/Panchang";
 import { WeatherWarnings } from "../components/Weather";
 import { HealthAlert } from "../components/HealthAlert";
@@ -47,6 +46,7 @@ import { newsName } from "../components/newsName";
 import { TRIP_LIST } from "./trip/list";
 import { shivaratriSeason } from "./shivaratri/day";
 import { ugadiSeason } from "./ugadi/day";
+import { simSeason } from "./whatsappSim/day";
 import { LAST_DAY as SANKRANTI_ENDS } from "./sankranti/days";
 
 const QUICK: { to: string; key: Key; icon: string }[] = [
@@ -215,7 +215,7 @@ export function Home() {
       {LIGHTS.has(town.slug) && town.city_list ? <LightsHero /> : <HomeHero gallery={gallery} />}
       <div className="wrap -mt-6 relative z-10"><TownTicker /><PriceCardButton compact /></div>
       <MyOoru />
-      {has("/tirumala") && <DwaraLink />}
+      <SimLink />
       {has("/pilgrimage") && <div className="wrap mt-4">
         <Link to="/pilgrimage" className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 font-bold text-amber-950 no-underline ring-1 ring-amber-200 hover:bg-amber-50">
           <span>{lang === "te" ? "పుణ్యక్షేత్రాలు, ఉత్సవ సమాచారం" : lang === "kn" ? "ತೀರ್ಥಕ್ಷೇತ್ರಗಳು ಮತ್ತು ಉತ್ಸವ ಮಾಹಿತಿ" : "Pilgrimage & Festival Updates"}</span>
@@ -456,6 +456,23 @@ const OLD_TOWN_SLIDE: HeroSlide = {
     alt: "Two old photos of Pattikonda: the town gate with people walking through it, and the stone four-pillar mandapam under big trees",
     caption: null, credit: "Old photo, shared by Raju", focal_x: 0.5, focal_y: 0 },
 };
+
+/** The WhatsApp SIM rule, until mid-January. */
+function SimLink() {
+  const { lang } = useLang();
+  if (!simSeason(todayIST())) return null;
+  const i = lang === "te" ? 1 : lang === "kn" ? 2 : 0;
+  return (
+    <div className="wrap mt-4">
+      <Link to="/whatsapp-sim" onClick={() => trackTap("home-sim")} className="sim-strip flex items-center gap-3 rounded-2xl bg-leaf-50 p-4 leading-snug text-leaf-900 no-underline ring-1 ring-leaf-700/25 hover:bg-white">
+        <span aria-hidden="true" className="text-2xl">📱</span>
+        <span className="min-w-0 flex-1"><b className="block">{["WhatsApp SIM rule from 1 January", "జనవరి 1 నుంచి వాట్సాప్ సిమ్ నియమం", "ಜನವರಿ 1ರಿಂದ ವಾಟ್ಸಾಪ್ ಸಿಮ್ ನಿಯಮ"][i]}</b>
+          <span className="block text-sm">{["What should I do? See your case", "నేను ఏం చేయాలి? మీ పరిస్థితి చూడండి", "ನಾನು ಏನು ಮಾಡಬೇಕು? ನಿಮ್ಮ ಸ್ಥಿತಿ ನೋಡಿ"][i]}</span></span>
+        <b aria-hidden="true">→</b>
+      </Link>
+    </div>
+  );
+}
 
 /** On the first screen, under the search: what the season is about (Sankranti until it is over) and the family trips.
  *  Two cards at most, so the search stays the main thing; the next festival takes Sankranti's place. */

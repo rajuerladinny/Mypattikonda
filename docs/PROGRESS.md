@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## New pictures for shared links · 29 December 2026 · in review
+## WhatsApp SIM rule: what should I do? · 29 December 2026 · in review
+
+- `/whatsapp-sim` in English, Telugu and Kannada: the reader taps their own case (SIM in this phone, two SIMs, another phone, lost, computer, going abroad) and sees what to do; then the steps in order and a warning about fake "verify your SIM" calls with 1930.
+- Facts from the Ministry of Communications notice of 12 December 2026 (PIB 2348812): new accounts need the SIM from 1 January 2027; old accounts are checked in steps, with no final date. Where the notice is silent (abroad) the page says so.
+- One text file for the page and the server: `data/sim_rule.json`. Its own picture for shared links.
+- The home page links to it until 15 January, then the link goes by itself; the page stays. The app itself needs no change: it has no login by phone number.
+- The finished Vaikunta Ekadasi banner is gone from the home page code (the Tirumala guide ends by its date), which keeps the first visit within its size limit.
+- Telugu and Kannada need a native reader.
+
+## New pictures for shared links · 29 December 2026 · live (#432)
 
 - A link sent on WhatsApp showed a plain cream card that said "Market prices" even for Bengaluru. Every town now has its photo, name, three or four words on what is inside and a button; in Telugu or Kannada for a link in that language.
 - Area pages show their own name on a drawn map ("Indiranagar", "Hospitals and clinics · Benz Circle"); the four family trips have their own photo.

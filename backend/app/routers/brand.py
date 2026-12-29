@@ -68,6 +68,8 @@ def share_picture(slug: str, lang: str = Query("en", max_length=5), card: str = 
     h = _town(slug)
     if card in logos.TRIP_CARDS or card == "trips":
         picture = share_card.trip(card, lang)
+    elif card == "whatsapp-sim":
+        picture = share_card.sim_rule(h, lang)
     elif card.startswith("near/") and (found := _area(db, h, card.split("/")[1:])):
         page, category = found
         picture = share_card.area(h, page["name"], page["name_local"], category, lang)

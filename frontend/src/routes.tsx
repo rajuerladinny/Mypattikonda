@@ -26,6 +26,7 @@ const load = {
   trips: () => import("./pages/Trips"),
   myTrip: () => import("./pages/trip/my"),
   sankranti: () => import("./pages/sankranti"),
+  whatsappSim: () => import("./pages/whatsappSim"),
   shivaratri: () => import("./pages/shivaratri"),
   ugadi: () => import("./pages/ugadi"),
   distance: () => import("./pages/distance"),
@@ -128,6 +129,7 @@ export const P = {
   Trips: page(load.trips, "Trips"),
   MyTrip: page(load.myTrip, "default"),
   Sankranti: page(load.sankranti, "default"),
+  WhatsappSim: page(load.whatsappSim, "default"),
   Shivaratri: page(load.shivaratri, "default"),
   Ugadi: page(load.ugadi, "default"),
   Distance: page(load.distance, "default"),
@@ -255,7 +257,7 @@ export const P = {
 
 /** First part of the address -> the code that page needs. */
 const BY_SECTION: Record<string, Loader> = {
-  gold: load.gold, trips: load.trips, sankranti: load.sankranti, shivaratri: load.shivaratri, ugadi: load.ugadi, distance: load.distance,
+  gold: load.gold, trips: load.trips, sankranti: load.sankranti, "whatsapp-sim": load.whatsappSim, shivaratri: load.shivaratri, ugadi: load.ugadi, distance: load.distance,
   about: load.about, stories: load.stories, contact: load.contact, report: load.contact, instagram: load.instagram, search: load.search, shops: load.shops,
   places: load.place, education: load.education, cinemas: load.cinemas, buses: load.buses, news: load.news,
   learn: load.learn, "market-prices": load.prices, temples: load.temples, visit: load.visit,

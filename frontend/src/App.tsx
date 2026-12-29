@@ -145,6 +145,7 @@ export function App() {
           <Route path="/buses" element={<P.Buses />} />
           <Route path="/help-check" element={<P.HelpCheck />} />
           <Route path="/sankranti" element={<P.Sankranti />} />
+          <Route path="/whatsapp-sim" element={<P.WhatsappSim />} />
           <Route path="/shivaratri" element={<P.Shivaratri />} />
           <Route path="/ugadi" element={<P.Ugadi />} />
           <Route path="/distance" element={<P.Distance />} />
