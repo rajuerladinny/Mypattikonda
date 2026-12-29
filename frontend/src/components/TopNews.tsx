@@ -25,6 +25,15 @@ export function TopNews({ className = "", townFirst = false }: { className?: str
   const top: NewsItem[] = rest.filter((i, n) => rest.findIndex((x) => x.id === i.id) === n).sort((a, b) => order(a) - order(b)).slice(0, SHOW);
   const all = `/news/trending${lang === "te" ? "?lang=te" : ""}`;
 
+  const ownNews = top.some((i) => ours.has(i.id)); // the town's own headlines go above the country's big story
+  const story = big && (
+    <Link to="/news/trending" className="top-news-big">
+      <span className="big-story-tag">🔥 {pick("Big story", "పెద్ద వార్త")}</span>
+      <strong>{big.label}</strong>
+      <span className="small muted">{pick(`${big.sources} publishers`, `${big.sources} పత్రికలు`)}</span>
+    </Link>
+  );
+
   return (
     <section className={className} aria-labelledby="top-news-h">
       <div className="top-news">
@@ -32,13 +41,7 @@ export function TopNews({ className = "", townFirst = false }: { className?: str
           <h2 id="top-news-h">📰 {pick("Top news today", "నేటి ముఖ్య వార్తలు")}</h2>
           <Link to={all} className="top-news-all">{pick("All news", "అన్ని వార్తలు")} →</Link>
         </div>
-        {big && (
-          <Link to="/news/trending" className="top-news-big">
-            <span className="big-story-tag">🔥 {pick("Big story", "పెద్ద వార్త")}</span>
-            <strong>{big.label}</strong>
-            <span className="small muted">{pick(`${big.sources} publishers`, `${big.sources} పత్రికలు`)}</span>
-          </Link>
-        )}
+        {!ownNews && story}
         <ul className="top-news-list">
           {top.map((i) => (
             <li key={i.id} lang={i.language}>
@@ -47,6 +50,7 @@ export function TopNews({ className = "", townFirst = false }: { className?: str
             </li>
           ))}
         </ul>
+        {ownNews && story}
       </div>
     </section>
   );

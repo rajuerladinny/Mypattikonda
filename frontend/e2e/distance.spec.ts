@@ -40,7 +40,7 @@ test("fits small phones in Telugu and Kannada", async ({ page }) => {
 
 test("a railway station page: by road and on foot, reached from the buses page", async ({ page }) => {
   await page.goto("/adoni/buses?lang=en");
-  await page.getByTestId("station-to-bus-stand").getByRole("link", { name: /Adoni railway station – Bus stand/ }).click();
+  await page.getByTestId("station-to-bus-stand").getByRole("link", { name: /Adoni railway station/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Adoni railway station to bus stand");
   await expect(page.locator(".dist-ways")).toContainText("2.1 km");
   await expect(page.locator(".dist-ways")).toContainText("1.8 km about 25 minutes");

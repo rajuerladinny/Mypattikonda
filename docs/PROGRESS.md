@@ -1,6 +1,16 @@
 # Mana Ooru progress
 
-## One home page for every town · 29 December 2026 · in review
+## A better Buses page for every town · 29 December 2026 · in review
+
+- The page opens with the town's bus stand by name, the way there and how far it is from the reader; then "Where do you want to go?" with road distances, the railway station, the stands and stops on the map, and family trips. Before, six towns' pages opened with "Bus times are not added yet" (about 98 showings in Google, no clicks).
+- Next buses show only where a town has real times, and then each place shows its own next bus. Otherwise one yellow card says there are none and opens the form for a bus time. No times or fares are invented.
+- `backend/app/bus_page.py` works it out for any town from `data/distances.json`, for the page (`/api/buses/page`, also written into the page), its text for search engines and the home page. A new town with one bus station on its map gets that one; with several, no guess (Bengaluru, Hyderabad). A station in another town is never called "the nearest".
+- Google title and description name the bus stand, railway station and distances, and never bus timings while there are none. Same addresses; every page and link stays.
+- Bengaluru keeps the trip planner, metro fares and airport buses.
+- Home page: the town's own headlines come above the country's big story; the Today cards are shorter; Adoni names its main RTC bus stand, not the old one. No migration.
+- Telugu and Kannada words need a native reader. Tests: `test_bus_page.py`, `buses-page.spec.ts`.
+
+## One home page for every town · 29 December 2026 · live (#435)
 
 - Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur share one new home page (`components/home/TownHome.tsx`). A town added later gets it without any code: photo, words, places and buttons come from the town's own data, and a part with nothing to show leaves itself out. Bengaluru, Hyderabad, Vijayawada, Visakhapatnam and Gurugram keep theirs (`CityPage.tsx`).
 - From the top: photo, name and search; a row of cards for today (notices, weather, the next festival, Rahu kalam, last dates); eight large buttons; hospital, medical shop, bank and bus station by name; places to go with road distances; the town in a few facts; news in short; tiles for the family; every section.

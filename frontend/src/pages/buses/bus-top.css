@@ -1,0 +1,60 @@
+/* The top of a town's Buses page (BusTop.tsx), in the look of the town home page. */
+.bus-hero { position:relative; background:#04261c; color:#fff; padding:26px 0 118px }
+.bus-hero .wrap, .bus-first, .bus-page { max-width:960px }
+.bus-hero .wrap { position:relative }
+.bus-hero h1 { margin:0 0 6px; color:#fff; font-size:clamp(2rem,6vw + .5rem,3.25rem); line-height:1.12 }
+.bus-hero h1 + p { margin:0; color:#dcece4 }
+.bus-hero svg { position:absolute; right:var(--gutter); bottom:-66px; width:96px }
+.bus-hero::after { content:""; position:absolute; left:0; right:0; bottom:60px; border-top:2px dashed rgb(255 255 255 / .2); z-index:0 }
+.bus-hero svg { z-index:1 }
+.bus-first { position:relative; margin-top:-44px }
+.bus-first:empty { margin-top:0 }
+.bus-hero:has(+ .bus-first:empty) { padding-bottom:84px }
+.bus-hero:has(+ .bus-first:empty)::after { bottom:26px }
+.bus-stand { padding:18px; border-radius:24px; background:#fff; box-shadow:0 10px 28px rgb(4 38 28 / .16) }
+.bus-stand > small { color:var(--ink-2); font-size:.9375rem }
+.bus-stand h2 { margin:2px 0 4px; font-size:1.4rem; line-height:1.2 }
+.bus-stand > p { margin:0 0 14px; color:#146145; font-weight:700 }
+.bus-stand > .bus-failed { margin:12px 0 0; color:#9d2018 }
+.bus-acts { display:flex; flex-wrap:wrap; gap:8px }
+.bus-acts > * { flex:1 1 auto; display:flex; white-space:nowrap; align-items:center; justify-content:center; gap:6px; min-height:48px; padding:0 8px; border:0; border-radius:99px; font:inherit; font-size:.9375rem; font-weight:700; text-decoration:none; cursor:pointer }
+.bus-acts a { background:#146145; color:#fff }
+.bus-acts a:hover { background:#0f5138; color:#fff }
+.bus-acts button { background:#e9f6ef; color:#0f5138 }
+.bus-acts button:hover { background:#d8eee2 }
+@media (max-width:420px) { .bus-acts { gap:6px } .bus-acts > * { gap:4px; padding:0 5px; font-size:.875rem } }
+@media (min-width:760px) { .bus-acts { max-width:440px } }
+
+.bus-part { margin-top:30px }
+.bus-part h2 { margin:0 0 4px; font-size:1.45rem }
+.bus-part h2 + .muted { margin:0 0 12px }
+.bus-go { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:10px; margin:0; padding:0; list-style:none }
+@media (min-width:760px) { .bus-go { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px } }
+.bus-go li { display:flex; flex-direction:column; border:1px solid #dcebe3; border-radius:20px; background:#fff; overflow:hidden }
+.bus-go li > a:first-child { flex:1; display:flex; flex-direction:column; padding:13px 14px; color:var(--ink); line-height:1.25; text-decoration:none }
+.bus-go li > a:hover { background:#f1f8f4 }
+.bus-go b { font-size:1.125rem; overflow-wrap:anywhere }
+.bus-go strong { font-family:var(--font-display, inherit); font-size:1.7rem; font-weight:800; color:#146145 }
+.bus-go strong small { font-size:.875rem; font-weight:600; color:var(--ink-2) }
+.bus-go li > a:first-child > span { margin-top:auto; padding-top:6px; font-size:.875rem; font-weight:600; color:#0f5138 }
+.bus-go-next { padding:10px 14px; border-top:1px solid #e8f2ec; font-size:.9375rem; font-weight:700; text-decoration:none }
+.bus-know { display:flex; align-items:center; gap:12px; width:100%; margin-top:14px; padding:15px; border:0; border-radius:20px; background:#ffd166; color:#14241d; font:inherit; line-height:1.3; text-align:left; cursor:pointer }
+.bus-know:hover { background:#ffc94d }
+.bus-know > span:first-child { font-size:1.75rem }
+.bus-know > span:nth-child(2) { flex:1 }
+.bus-know b, .bus-know small { display:block }
+.bus-know b { font-size:1.125rem }
+.bus-know small { color:#3d3210; font-size:.9375rem }
+
+.bus-train { padding:18px; border-radius:24px; background:#04261c; color:#fff }
+.bus-train h2 { color:#fff }
+.bus-train ul { margin:0; padding:0; list-style:none }
+.bus-train li + li { border-top:1px solid rgb(255 255 255 / .14) }
+.bus-train li a { display:flex; align-items:center; gap:12px; padding:12px 0; color:#fff; line-height:1.3; text-decoration:none }
+.bus-train li a > span:nth-child(2) { flex:1 }
+.bus-train b, .bus-train small { display:block }
+.bus-train small { color:#bfd8cb; font-size:.875rem }
+.bus-train strong { color:#ffd98a; white-space:nowrap }
+.bus-train li a:hover b { text-decoration:underline }
+.bus-train-all { display:inline-block; padding:10px 0 2px; color:#ffd98a; font-weight:700 }
+.bus-hero a:focus-visible, .bus-train a:focus-visible, .bus-go a:focus-visible, .bus-acts > :focus-visible, .bus-know:focus-visible { outline:3px solid #ffd36b; outline-offset:-3px }

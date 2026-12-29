@@ -22,7 +22,7 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import TypeAdapter
 from sqlalchemy.orm import Session
 
-from . import locations
+from . import bus_page, locations
 from . import schemas as s
 from .routers import ads, bot, community, deadlines, directory, holidays, live, local, panchang, positions, public, safety, site
 from .routers import ooru
@@ -120,6 +120,9 @@ def of_page(db: Session, path: str) -> list:
         found = _answer(db, (["places", {"category": ["hospitals", "police"]}], "/places", lambda db: public.list_places(
             q=None, category=["hospitals", "police"], near_lat=None, near_lng=None, radius_km=None, area=None, limit=30, offset=0, db=db), s.PlaceList))
         return [] if found is None else [[["places", {"category": ["hospitals", "police"]}], found]]
+    if path.strip("/") == "buses":
+        found = _answer(db, (["bus-page"], "/buses/page", bus_page.data, None))
+        return [] if found is None else [[["bus-page"], found]]
     if (m := re.fullmatch(r"/?near/([a-z0-9-]{1,80})(?:/[a-z-]{1,40})?/?", path)) is None:
         return []
     value = _answer(db, (["near", m[1]], f"/near/{m[1]}", lambda db: positions.near_area(m[1], db), None))

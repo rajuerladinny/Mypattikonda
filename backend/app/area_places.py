@@ -19,7 +19,7 @@ from threading import Lock
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, locations
+from . import area_answers, distances, locations
 from .models import AreaPlace, ShopPosition
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "places"
@@ -656,13 +656,22 @@ def nearby_summary(db: Session, lat: float, lon: float, radius_m: int) -> dict:
 CLOSE_BY = ("hospitals", "pharmacies", "banks-atms", "transport-stops")
 
 
+def bus_stations(db: Session, radius_m: int) -> list[tuple]:
+    """(name, lat, lon) of the bus stations on the town's map, never single roadside stops; none where the town has no map list."""
+    city = city_of(locations.here().slug)
+    if city is None:
+        return []
+    near = _around(db, city["anchor"]["lat"], city["anchor"]["lon"], radius_m, ["transport-stops"])
+    return [(t[2].name, t[3], t[4]) for t in _unique(near) if area_answers.is_bus_station(t[2])]
+
+
 def close_by(db: Session, lat: float, lon: float, radius_m: int) -> list[dict]:
     """A hospital, medical shop, bank and the bus station near a point, by name, for a town's home page."""
     by_cat: dict[str, list[tuple]] = {c: [] for c in CLOSE_BY}
     for t in _around(db, lat, lon, radius_m, list(CLOSE_BY)):
         by_cat[t[2].category].append(t)
     near = {c: _unique(ts) for c, ts in by_cat.items()}
-    bus = area_answers.bus_station(near.pop("transport-stops"))
+    bus = area_answers.bus_station(near.pop("transport-stops"), distances.town_place(locations.here().slug))
     return [_public(t) for t in area_answers.named(near) + ([bus] if bus else [])]
 
 
