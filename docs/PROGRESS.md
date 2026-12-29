@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## A better Shops page for every town · 29 December 2026 · in review
+## Road distances between more towns · 29 December 2026 · in review
+
+- 82 roads instead of 26: every pair of Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur, their roads to Hyderabad, Bengaluru and nearby towns, and the places people go to from Vijayawada, Visakhapatnam and Bengaluru. Start and end are the main bus stations in OpenStreetMap (a bus stop in Rajahmundry, the city bus stand in Ballari, the sunrise viewpoint at Nandi Hills); each page says which.
+- `scripts/road_distances.py` measured all of them again on 29 December; the older distances came out the same. A road is left out when the two planners differ: Vijayawada–Tenali, Vijayawada–Srisailam, Kurnool–Vijayawada, Anantapur–Puttaparthi.
+- Both planners liked a faster, longer highway from Adoni (155 km to Anantapur; through Pattikonda and Gooty it is 125). Those are measured on the direct road and say so, and a test compares every distance with going through another measured place.
+- `/distance` has the look of the Buses and Shops pages: the town's distances nearest first, and a box that finds any measured pair, either way round and in any of our languages. Its description in Google names the nearest places with their distance.
+- The Buses, About and Visit pages, the site search (`/api/search-index`) and the sitemap take the new roads from the same file. Bengaluru gets them for the first time, with Kannada names. The Buses page names another town's railway station only within 60 km.
+- Hyderabad's own pairs (Warangal, Srisailam) come when the town is published. No migration. Kannada and Telugu words need a native reader. Tests: `test_distances.py`, `distance.spec.ts`.
+
+## A better Shops page for every town · 29 December 2026 · live (#437)
 
 - The page opens with a search card ("Near me", filters), then the kinds of shops with their number, then the nearest three of the main kinds by name with distance and a map link. Before, a phone showed menus, an advert slider and made-up example shops first.
 - A town the map knows little about (12 shops or fewer) shows every shop, asks for the missing ones and names the published towns nearby that have more, with road distance. Pattikonda has four.

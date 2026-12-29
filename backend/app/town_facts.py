@@ -119,8 +119,8 @@ def roads(limit: int = 6) -> list[dict]:
     found = sorted((p for p in distances.pairs() if town in (p["a"], p["b"]) and not distances.is_station(p)), key=lambda p: p["km"])[:limit]
     out = []
     for p in found:
-        other = distances.place(p["b"] if p["a"] == town else p["a"])
-        out.append({"slug": distances.slug(p), "name_en": other["name"][0], "name_te": other["name"][1], "km": p["km"]})
+        other = distances.other(p, town)
+        out.append({"slug": distances.slug(p), "name_en": distances.place(other)["name"][0], "name_te": distances.local_name(other), "km": p["km"]})
     return out
 
 
@@ -160,7 +160,7 @@ def body(facts: list[dict], found: list[dict], lang: str, *, full: bool) -> str:
     name = own(h.name_en, h.name_te)
     rows = "".join(f"<li>{own(f['label_en'], f['label_te'])}: <strong>{own(f['value'], f.get('value_te') or f['value'])}</strong>"
                    + (f" ({say('source', 'ఆధారం', 'ಆಧಾರ')}: {e(f['source'])})" if full else "") + "</li>" for f in facts)
-    ways = "".join(f"<li>{_link('/distance/' + r['slug'], r['name_te'] if lang == 'te' else r['name_en'], lang)}: "
+    ways = "".join(f"<li>{_link('/distance/' + r['slug'], r['name_en'] if lang == 'en' else r['name_te'], lang)}: "
                    f"{say('about {} km', 'సుమారు {} కి.మీ.', 'ಸುಮಾರು {} ಕಿ.ಮೀ.').format(r['km'])}</li>" for r in roads())
     have = "".join(f"<li>{_link('/' + x['section'], x['label_te'] if lang == 'te' else x['label_en'], lang)}: {x['count']}</li>" for x in found)
     return (f"<p>{own(*t['intro'])}</p><h2>{say(f'{name} at a glance', f'{name} ఒక్క చూపులో', f'ಒಂದು ನೋಟದಲ್ಲಿ {name}')}</h2><ul>{rows}</ul>"

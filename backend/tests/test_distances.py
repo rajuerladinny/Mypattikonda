@@ -22,7 +22,7 @@ def test_every_distance_was_measured_twice_and_is_possible():
         straight = services.haversine_km(*a["point"], *b["point"])
         assert straight <= p["km"] + 1 and p["km"] < straight * 2.6, p  # no road is shorter than a straight line
         assert p.get("other_km", 999) > p["km"]
-        assert p["town"] in {"gooty", "anantapur", "adoni", "guntakal", "kurnool", "bengaluru", "pattikonda"}
+        assert p["town"] in {"gooty", "anantapur", "adoni", "guntakal", "kurnool", "bengaluru", "pattikonda", "vijayawada", "visakhapatnam"}
         assert all(re.fullmatch(r"[a-z-]+", p[x]) for x in "ab")
         seen.add(frozenset((p["a"], p["b"])))
     assert len(seen) == len([p for p in distances.pairs() if not distances.is_station(p)]), "a pair is listed twice"
@@ -146,3 +146,54 @@ def test_stations_come_last_and_stay_out_of_the_about_page():
     with locations.using(replace(locations.default(), slug="adoni")):
         near = [r["slug"] for r in town_facts.roads()]
     assert "adoni-to-mantralayam" in near and not any("station" in x for x in near)
+
+
+def test_every_pair_of_our_nearby_towns_has_a_distance():
+    from itertools import combinations
+
+    have = {frozenset((p["a"], p["b"])) for p in distances.pairs() if not distances.is_station(p)}
+    towns = ("pattikonda", "adoni", "guntakal", "gooty", "kurnool", "anantapur")
+    assert [x for x in combinations(towns, 2) if frozenset(x) not in have] == []
+
+
+def test_a_towns_list_is_nearest_first_and_says_so_in_its_description():
+    with locations.using(replace(locations.default(), slug="vijayawada", name_en="Vijayawada")):
+        mine = [p for p in distances.of_town("vijayawada") if not distances.is_station(p)]
+        assert [p["km"] for p in mine] == sorted(p["km"] for p in mine) and len(mine) >= 8
+        told = distances.summary("en")
+        assert told.startswith("By road from Vijayawada: ") and f"{distances.place(distances.other(mine[0], 'vijayawada'))['name'][0]} {mine[0]['km']} km" in told
+    with locations.using(replace(locations.default(), slug="gurugram")):
+        assert distances.summary("en") is None
+
+
+def test_a_kannada_town_gets_kannada_names():
+    from app import bus_page, town_facts
+
+    with locations.using(replace(locations.default(), slug="bengaluru", second_lang="kn")):
+        roads = town_facts.roads(99)
+        assert len(roads) >= 8 and all(re.search("[\u0c80-\u0cff]", r["name_te"]) for r in roads), roads
+        assert bus_page.trains() == []  # Anantapur's station is no help to somebody in Bengaluru
+        assert all(distances.kannada(p) for p in distances.pairs() if p["town"] == "bengaluru")
+        assert distances.title(distances.get("bengaluru-to-mysuru"), "kn").startswith("ಬೆಂಗಳೂರು – ಮೈಸೂರು ದೂರ")
+
+
+def test_search_finds_a_distance_either_way_round(client):
+    items = {i["url"]: i for i in client.get("/api/search-index").json()["items"] if i["kind"] == "distance"}
+    one = items["/distance/pattikonda-to-kurnool"]
+    assert {"Pattikonda to Kurnool distance", "Kurnool to Pattikonda distance"} <= set(one["names"]) and one["sub_en"].endswith("km by road")
+    assert "Kurnool" in one["keywords"] and "Pattikonda" not in one["keywords"]
+
+
+def test_no_distance_is_much_longer_than_going_through_another_measured_place():
+    """The planners like fast highways: Adoni to Anantapur came out as 155 km where everybody drives 125 through Pattikonda."""
+    km = {}
+    for p in distances.pairs():
+        if not distances.is_station(p):
+            km[p["a"], p["b"]] = km[p["b"], p["a"]] = sum(p["checks"]) / 2
+    best, spots = dict(km), {a for a, _ in km}
+    for m in spots:
+        for a in spots:
+            for b in spots - {a}:
+                if (a, m) in best and (m, b) in best:
+                    best[a, b] = min(best.get((a, b), 1e9), best[a, m] + best[m, b])
+    assert [(a, b, round(k), round(best[a, b])) for (a, b), k in km.items() if best[a, b] < k * 0.95] == []

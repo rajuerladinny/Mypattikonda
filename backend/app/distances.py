@@ -63,9 +63,27 @@ def turned(name: str) -> str | None:
 
 
 def of_town(town: str) -> list[dict]:
-    """The distances a town's list shows: from or to the town first, then the others kept there, its stations last."""
+    """The distances a town's list shows: from or to the town, nearest first, then the others kept there, its stations last."""
     mine = [p for p in pairs() if town in (p["a"], p["b"])]
-    return sorted(mine + [p for p in pairs() if p["town"] == town and p not in mine], key=is_station)
+    return sorted(mine + [p for p in pairs() if p["town"] == town and p not in mine],
+                  key=lambda p: (is_station(p), town not in (p["a"], p["b"]), p.get("km") or 0))
+
+
+def near(pair: dict) -> list[dict]:
+    """Other distances from or to the same places: the first place's own come first, nearest first."""
+    found = [p for p in pairs() if p is not pair and {p["a"], p["b"]} & {pair["a"], pair["b"]}]
+    return sorted(found, key=lambda p: (is_station(p), pair["a"] not in (p["a"], p["b"]), p.get("km") or 0))
+
+
+def other(pair: dict, town: str) -> str:
+    return pair["b"] if pair["a"] == town else pair["a"]
+
+
+def local_name(key: str) -> str:
+    """The place's name in the current town's own language; English where that isn't known."""
+    en, te, *kn = place(key)["name"]
+    lang = locations.here().second_lang
+    return te if lang == "te" else (kn or [en])[0] if lang == "kn" else en
 
 
 def stations(town: str) -> list[dict]:
@@ -195,7 +213,20 @@ TWO = ("Gooty has two railway stations, Gooty Junction (GY) and Gooty Fort (GYF)
        "గుత్తికి రెండు రైల్వే స్టేషన్లు ఉన్నాయి: గుత్తి జంక్షన్ (GY), గుత్తి ఫోర్ట్ (GYF). మీ టికెట్‌పై ఉన్న పేరు చూసుకోండి.",
        "ಗುತ್ತಿಯಲ್ಲಿ ಎರಡು ರೈಲು ನಿಲ್ದಾಣಗಳಿವೆ: ಗುತ್ತಿ ಜಂಕ್ಷನ್ (GY) ಮತ್ತು ಗುತ್ತಿ ಫೋರ್ಟ್ (GYF). ನಿಮ್ಮ ಟಿಕೆಟ್‌ನಲ್ಲಿರುವ ಹೆಸರು ನೋಡಿ.")
 THROUGH = {"dornala": ("Measured on the road through Dornala.", "దోర్నాల మీదుగా వెళ్లే రోడ్డులో కొలిచినది.", "ದೋರ್ನಾಳ ಮೂಲಕ ಹೋಗುವ ರಸ್ತೆಯಲ್ಲಿ ಅಳೆದದ್ದು."),
+           "pattikonda": ("Measured on the road through Pattikonda.", "పత్తికొండ మీదుగా వెళ్లే రోడ్డులో కొలిచినది.", "ಪತ್ತಿಕೊಂಡ ಮೂಲಕ ಹೋಗುವ ರಸ್ತೆಯಲ್ಲಿ ಅಳೆದದ್ದು."),
            "gooty": ("Measured on the road through Gooty.", "గుత్తి మీదుగా వెళ్లే రోడ్డులో కొలిచినది.", "ಗುತ್ತಿ ಮೂಲಕ ಹೋಗುವ ರಸ್ತೆಯಲ್ಲಿ ಅಳೆದದ್ದು.")}
+
+
+def summary(lang: str) -> str | None:
+    """What the town's list holds, for its description: the nearest places with their distance."""
+    here = locations.here()
+    mine = [p for p in of_town(here.slug) if not is_station(p) and here.slug in (p["a"], p["b"])]
+    if len(mine) < 2:
+        return None
+    km = {"te": "కి.మీ.", "kn": "ಕಿ.ಮೀ."}.get(lang, "km")
+    near_by = ", ".join(f"{_word(other(p, here.slug), lang)} {p['km']} {km}" for p in mine[:5])
+    return {"te": f"{here.name_te} నుండి రోడ్డు దూరాలు: {near_by}.", "kn": f"{here.name_te} ಇಂದ ರಸ್ತೆ ದೂರ: {near_by}."}.get(
+        lang, f"By road from {here.name_en}: {near_by}" + (f" and {len(mine) - 5} more." if len(mine) > 5 else "."))
 
 
 def links(found: list[dict], lang: str, limit: int = 12) -> str:
@@ -217,8 +248,7 @@ def body(pair: dict, lang: str, visits: set[str]) -> str:
     other = "te" if lang == "en" else "en"
     places = [_data()["places"][pair[x]] for x in "ab"]
     see = [_link(f"/visit/{p['visit']}", _word(pair[x], lang), lang) for x, p in zip("ab", places) if p.get("visit") in visits]
-    near = [p for p in pairs() if p is not pair and {p["a"], p["b"]} & {pair["a"], pair["b"]}]
     return (f"<p><strong>{e(answer(pair, lang))}</strong></p><p>{e(description(pair, lang).removeprefix(answer(pair, lang)).strip())}</p>"
             + "".join(f"<p>{e(x)}</p>" for x in details(pair, lang))
             + (f'<p lang="{other}">{e(answer(pair, other))}</p>' if locations.here().second_lang == "te" else "")
-            + (f"<p>{' · '.join(see)}</p>" if see else "") + links(near, lang, 8))
+            + (f"<p>{' · '.join(see)}</p>" if see else "") + links(near(pair), lang, 10))

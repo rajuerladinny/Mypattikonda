@@ -33,7 +33,7 @@ export function StationPage({ pair, source }: { pair: Station; source: ReactNode
   ];
   if (!km) ways.reverse(); // the measured walk first
   const share = [heading, ...ways.map((w) => `${w.icon} ${w.name}: ${w.far}`), thisPageLink(lang)].join("\n");
-  const near = sharing(pair);
+  const near = sharing(pair).slice(0, 10);
   return (
     <div className="wrap dist">
       <Crumbs><Link to="/distance">{say("Road distances", "రోడ్డు దూరాలు", "ರಸ್ತೆ ದೂರಗಳು")}</Link> / {heading}</Crumbs>

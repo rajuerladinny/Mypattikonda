@@ -13,6 +13,7 @@ from . import area_answers, distances, locations, town_facts
 from .models import BusRoute
 
 ROADS = 8
+BY_TRAIN = 60  # km: a station farther away is no help to somebody going by train
 
 
 def _metres_from_centre(lat: float, lon: float) -> int | None:
@@ -47,8 +48,9 @@ def trains() -> list[dict]:
     if out:
         return out
     for r in town_facts.roads(limit=99):
-        p = distances.get(r["slug"])
-        there = p["b"] if p["a"] == here else p["a"]
+        if r["km"] > BY_TRAIN:
+            break
+        there = distances.other(distances.get(r["slug"]), here)
         if near := distances.stations(there):
             en, te, *_ = distances.place(near[0]["a"])["from"]
             return [{"slug": r["slug"], "name_en": en, "name_te": te, "km": r["km"], "walk_km": None, "town_en": r["name_en"], "town_te": r["name_te"]}]

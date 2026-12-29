@@ -589,6 +589,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
     if len(parts) == 2 and parts[0] == "distance":
         pair = distances.get(parts[1])
         return (distances.title(pair, "kn"), distances.description(pair, "kn")) if pair and distances.kannada(pair) else None
+    if parts == ["distance"] and (told := distances.summary("kn")):
+        return f"{locations.here().name_te}: ರಸ್ತೆ ದೂರಗಳು", told
     if len(parts) == 2 and parts[0] == "invite":
         return f"ನಿಮಗೆ ಆಹ್ವಾನ: ನಮ್ಮ ಊರು {locations.here().name_te}", f"{locations.here().name_te}: ಹತ್ತಿರದ ಅಂಗಡಿ, ಸೇವೆ, ಬಸ್ ಮತ್ತು ಸೂಚನೆಗಳು. ಉಚಿತ, ಖಾತೆ ಬೇಕಿಲ್ಲ."
     if len(parts) > 1:
@@ -2094,6 +2096,7 @@ def _distance(page: Page, db: Session, name: str, lang: str) -> bool:
     if not name:
         found = distances.of_town(locations.here().slug)
         page.noindex = page.noindex or not found  # a town with none of its own still opens the page, with all of them
+        page.description = distances.summary(lang) or page.description
         page.body = f"<p>{html.escape(page.description)}</p>" + distances.links(found or distances.pairs(), lang, 40)
         return True
     pair = distances.get(name)

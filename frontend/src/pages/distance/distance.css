@@ -17,3 +17,12 @@
 .dist-ways dt { font-size:1rem }
 .dist-ways dd { margin:0; overflow-wrap:anywhere }
 .dist-ways strong { display:block; color:#fff; font-size:2.1rem; line-height:1.25 }
+.dist-find { padding:18px; border-radius:24px; background:#fff; box-shadow:0 12px 30px rgb(4 38 28 / .14) }
+.dist-find label { display:block; margin-bottom:8px; font-weight:700 }
+.dist-find input { width:100%; min-height:52px; padding:0 18px; border:1px solid #cfe2d8; border-radius:999px; background:#fff; color:var(--ink); font:inherit; font-size:1.05rem }
+.dist-find input:focus-visible { outline:3px solid #ffd36b; outline-offset:1px }
+.dist-find [role=status] { margin-top:12px }
+.dist-find p { margin:0 }
+.dist-all { padding-bottom:44px }
+.dist-all .route-list .small, .dist-find .route-list .small { flex:none; white-space:nowrap }
+.dist-all > .small { margin-top:24px }
