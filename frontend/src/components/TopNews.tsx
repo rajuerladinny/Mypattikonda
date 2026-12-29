@@ -9,18 +9,20 @@ const SHOW = 3;
 
 /** Home's "Top news today": the pinned big story (if many publishers carry one) and the top trending
  *  headlines in Google News' order, in the reader's language first. Hidden while there is no news. */
-export function TopNews({ className = "" }: { className?: string }) {
+export function TopNews({ className = "", townFirst = false }: { className?: string; townFirst?: boolean }) {
   const { pick, lang, locale } = useLang();
   const q = useQuery({ queryKey: ["news", "trending", "home"], queryFn: () => api.news("trending", undefined, 20),
     staleTime: 10 * 60_000, refetchInterval: 10 * 60_000 });
   const big = q.data?.big_story ?? null;
-  const items = q.data?.items ?? [];
+  const items = [...(townFirst ? q.data?.town_items?.slice(0, 2) ?? [] : []), ...(q.data?.items ?? [])];
   if (!big && items.length === 0) return null;
 
   // The reader's language first, then the rest, without repeating the big story's headlines.
   const skip = new Set((big?.items ?? []).map((i) => i.url));
   const rest = items.filter((i) => !skip.has(i.url));
-  const top: NewsItem[] = [...rest.filter((i) => i.language === lang), ...rest.filter((i) => i.language !== lang)].slice(0, SHOW);
+  const ours = new Set(townFirst ? q.data?.town_items?.map((i) => i.id) : []);
+  const order = (i: NewsItem) => (ours.has(i.id) ? 0 : i.language === lang ? 1 : 2);
+  const top: NewsItem[] = rest.filter((i, n) => rest.findIndex((x) => x.id === i.id) === n).sort((a, b) => order(a) - order(b)).slice(0, SHOW);
   const all = `/news/trending${lang === "te" ? "?lang=te" : ""}`;
 
   return (

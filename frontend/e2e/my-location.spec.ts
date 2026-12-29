@@ -26,9 +26,9 @@ test("a phone that doesn't give its location says so and keeps the area", async 
   await page.goto("/adoni?lang=en");
   await expect(async () => { // it loads as the reader comes near
     await page.mouse.wheel(0, 500);
-    await expect(page.getByTestId("city-home")).toBeVisible({ timeout: 500 });
+    await expect(page.getByTestId("near-card")).toBeVisible({ timeout: 500 });
   }).toPass();
-  const where = page.getByTestId("city-home").getByTestId("city-where");
+  const where = page.getByTestId("near-card").getByTestId("city-where");
   await where.getByTestId("city-locate").click();
   await expect(where.getByRole("status")).toContainText("Couldn't get your location");
   await expect(where).toContainText("Distances from Adoni");
@@ -99,15 +99,15 @@ test("a location the phone was told to forget is not looked up again, and an are
 
 test("the banner names where the phone is in every town, and a tap goes to the list", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
-  for (const [town, at] of [["hyderabad", KUKATPALLY], ["adoni", { latitude: 15.63, longitude: 77.28 }]] as const) {
+  for (const [town, at, list] of [["hyderabad", KUKATPALLY, "city-home"], ["adoni", { latitude: 15.63, longitude: 77.28 }, "near-card"]] as const) {
     await context.setGeolocation(at);
     await page.goto(`/${town}?lang=en`);
     const near = page.getByTestId("near-you");
     await expect(near).toContainText(/Near \S/);
     await expect(near).toBeInViewport();
     await near.click();
-    await expect(page.getByTestId("city-home").getByTestId("city-where")).toBeInViewport();
-    await expect(page.getByTestId("city-home").getByTestId("city-where")).toContainText("your location");
+    await expect(page.getByTestId(list).getByTestId("city-where")).toBeInViewport();
+    await expect(page.getByTestId(list).getByTestId("city-where")).toContainText("your location");
   }
 });
 

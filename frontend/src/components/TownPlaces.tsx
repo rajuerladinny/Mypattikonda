@@ -9,7 +9,7 @@ import { makeTr } from "./cityText";
 import { shopKey } from "./localRetail";
 import { metresBetween, type Placed } from "./myApartment";
 import { labels } from "./NearbyRetail";
-import { categoryIcon } from "./PilotStart";
+import { categoryIcon } from "./categoryIcon";
 import { ShopIcon } from "./ShopIcon";
 import "./near-area.css";
 

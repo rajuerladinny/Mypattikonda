@@ -168,7 +168,7 @@ test("a returning visitor can choose a city from the homepage without allowing l
   await page.goto("/?lang=en");
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1 })).toContainText("Pattikonda");
-  const change = main.getByRole("button", { name: "Change city", exact: true });
+  const change = main.getByRole("button", { name: "Change town", exact: true });
   await expect(change).toBeVisible();
   await testInfo.attach("homepage-change-city", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
 

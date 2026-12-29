@@ -1,0 +1,100 @@
+import { expect, test } from "@playwright/test";
+import { askForEverything, freshStart, watchErrors } from "./helpers";
+import { NEED } from "../src/components/home/sections";
+
+/* One home page for every town that isn't a big city, filled from the town's own data. */
+test.use({ viewport: { width: 390, height: 844 } });
+test.beforeEach(({ page }) => freshStart(page));
+
+const TOWNS = [["", "Pattikonda"], ["adoni", "Adoni"], ["guntakal", "Guntakal"], ["gooty", "Gooty"], ["kurnool", "Kurnool"], ["anantapur", "Anantapur"]] as const;
+
+for (const [slug, name] of TOWNS) {
+  test(`${name}: the same page with its own name, buttons, places and facts`, async ({ page }) => {
+    const errors = watchErrors(page);
+    for (const lang of ["en", "te"]) {
+      await page.goto(`/${slug}?lang=${lang}`);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+      await expect(page.locator(".need-grid a")).toHaveCount(8);
+      await expect(page.getByTestId("town-glance").or(page.locator(".glance-box"))).not.toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    if (slug) await expect(page.locator("main")).not.toContainText("టమాటా మార్కెట్ పట్టణం"); // never another town's words
+    errors.check();
+  });
+}
+
+test("the big cities keep their own home page", async ({ page }) => {
+  for (const city of ["bengaluru", "hyderabad", "vijayawada", "visakhapatnam", "gurugram"]) {
+    await page.goto(`/${city}?lang=en`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".need-grid")).toHaveCount(0);
+  }
+});
+
+test("a button for an empty section gives its place to the next one", async ({ page, request }) => {
+  const real = await (await request.get("/api/sections", { headers: { "X-Location": "pattikonda" } })).json();
+  await askForEverything(page);
+  await page.route("**/api/sections*", (r) => r.fulfill({ json: { ...real, banks: 0, temples: 0, prices: 3 } }));
+  await page.goto("/?lang=en");
+  const buttons = page.locator(".need-grid a");
+  await expect(buttons).toHaveCount(8);
+  await expect(buttons.filter({ hasText: "Banks" })).toHaveCount(0);
+  await expect(buttons.filter({ hasText: "Prices" })).toHaveAttribute("href", "/market-prices");
+  expect(NEED.length).toBeGreaterThanOrEqual(12); // enough to fill in for the empty ones
+});
+
+test("every section is a link on the page, and one tap shows them all", async ({ page }) => {
+  await page.goto("/?lang=en");
+  const list = page.locator(".all-sections a");
+  await expect(list.first()).toBeAttached();
+  const to = await list.evaluateAll((a) => a.map((x) => x.getAttribute("href")));
+  expect(new Set(to).size).toBe(to.length);
+  // What had a card of its own on the old page is still reached from here.
+  for (const path of ["/news/trending", "/weather", "/temples", "/stories", "/tirumala", "/schemes", "/timings", "/today", "/pilgrimage", "/mantralayam-route", "/about", "/contact", "/report"])
+    expect(to, path).toContain(path);
+  await page.getByRole("link", { name: new RegExp(`^All sections \\(${to.length}\\)`) }).click();
+  await expect(page.locator(".all-sections a:visible")).toHaveCount(to.length);
+  await expect(page.getByRole("heading", { name: "All sections" })).toBeInViewport();
+});
+
+test("the festival card follows the calendar by itself", async ({ page }) => {
+  await askForEverything(page);
+  await page.route("**/api/countdown*", (r) => r.fulfill({ json: [{ kind: "holiday", id: 1, title_en: "Sample Festival", title_te: "నమూనా పండుగ", day: "2027-01-28", ends: "2027-01-28", days_left: 3, live: false, venue: null, time: null }] }));
+  const row = page.locator(".today-row");
+  await page.clock.setFixedTime(new Date("2027-01-12T10:00:00+05:30"));
+  await page.goto("/?lang=en");
+  await expect(row.locator(".sankranti-strip")).toContainText("In 2 days");
+  await expect(row).not.toContainText("Sample Festival");
+  await page.clock.setFixedTime(new Date("2027-01-15T10:00:00+05:30"));
+  await page.reload();
+  await expect(row.locator(".sankranti-strip")).toContainText("Today");
+  await page.clock.setFixedTime(new Date("2027-01-25T10:00:00+05:30")); // over: the next one takes its place
+  await page.reload();
+  await expect(row).toContainText("Sample Festival");
+  await expect(row.locator(".sankranti-strip")).toHaveCount(0);
+  await expect(row).toContainText("In 3 days");
+});
+
+test("a town notice comes first, and the town's own news before the world's", async ({ page }) => {
+  await askForEverything(page);
+  const story = (id: number, title: string) => ({ id, title, summary: null, url: `https://example.org/${id}`, source_name: "Example", language: "en", published_at: new Date().toISOString() });
+  await page.route("**/api/ticker*", (r) => r.fulfill({ json: { items: [{ id: "w", icon: "☀️", kind: "weather", text_en: "Today", text_te: "ఈరోజు", url: "/weather" },
+    { id: "n1", icon: "⚡", kind: "notice", text_en: "Sample power cut, 10 to 12", text_te: "నమూనా", url: "/notices" }] } }));
+  await page.route("**/api/news?*", (r) => r.fulfill({ json: { section: "trending", updated_at: null, big_story: null,
+    items: [1, 2, 3, 4].map((i) => story(i, `World story ${i}`)), town_items: [story(9, "Pattikonda story")] } }));
+  await page.goto("/?lang=en");
+  await expect(page.locator(".today-row li").first()).toContainText("Sample power cut");
+  await expect(page.locator(".top-news-list li")).toHaveText([/Pattikonda story/, /World story 1/, /World story 2/]);
+});
+
+test("someone with their own shortcuts finds them at the top", async ({ page }) => {
+  await page.goto("/?lang=en");
+  const above = () => page.evaluate(() => document.querySelector("#my-ooru")!.getBoundingClientRect().top < document.querySelector("#need-h")!.getBoundingClientRect().top);
+  await expect(page.getByTestId("my-ooru")).toBeVisible();
+  expect(await above()).toBe(false);
+  await page.getByTestId("my-ooru").getByRole("button", { name: "Customise" }).click();
+  await page.getByRole("button", { name: "Save shortcuts" }).click();
+  await page.reload();
+  await expect(page.getByTestId("my-ooru")).toBeVisible();
+  expect(await above()).toBe(true);
+});

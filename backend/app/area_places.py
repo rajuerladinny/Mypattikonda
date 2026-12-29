@@ -653,6 +653,19 @@ def nearby_summary(db: Session, lat: float, lon: float, radius_m: int) -> dict:
     return _summary(_around(db, lat, lon, radius_m))
 
 
+CLOSE_BY = ("hospitals", "pharmacies", "banks-atms", "transport-stops")
+
+
+def close_by(db: Session, lat: float, lon: float, radius_m: int) -> list[dict]:
+    """A hospital, medical shop, bank and the bus station near a point, by name, for a town's home page."""
+    by_cat: dict[str, list[tuple]] = {c: [] for c in CLOSE_BY}
+    for t in _around(db, lat, lon, radius_m, list(CLOSE_BY)):
+        by_cat[t[2].category].append(t)
+    near = {c: _unique(ts) for c, ts in by_cat.items()}
+    bus = area_answers.bus_station(near.pop("transport-stops"))
+    return [_public(t) for t in area_answers.named(near) + ([bus] if bus else [])]
+
+
 # ---------- area pages for search (B3): "Pharmacies near Hoodi" ----------
 # A page per well-known neighbourhood of the city list, and per everyday category there, only where the open map
 # data has enough real places: no empty or near-identical pages. Lists are the same /api/nearby the app uses.
@@ -907,7 +920,7 @@ def near_detail(db: Session, page: dict) -> dict:
             if t[2].category in by_cat:
                 by_cat[t[2].category].append(t)
         near = {c: _unique(ts) for c, ts in by_cat.items()}
-        answers = [t for c in area_answers.ORDER if (t := next((t for t in near.get(c, ()) if area_answers.says_so(c, t[2].name)), None))]
+        answers = area_answers.named(near)
         return {"summary": _summary(found), "first": {c: [_public(t) for t in ts[:5]] for c, ts in near.items()},
                 "answers": [_public(t) for t in answers]}
     return _keep(db, (page["slug"],), work)

@@ -63,6 +63,20 @@ def says_so(category: str, name: str) -> bool:
     return bool(yes.search(name)) and not no.search(name) and len(name) <= 60
 
 
+def named(near: dict[str, list[tuple]]) -> list[tuple]:
+    """For each everyday kind, the first place whose own name says what it is. ``near`` holds each category's
+    (…, …, place) rows, nearest first (area_places)."""
+    return [t for c in ORDER if (t := next((t for t in near.get(c, ()) if says_so(c, t[2].name)), None))]
+
+
+_BUS_STATION = re.compile(r"\bbus (?:station|stand|complex)\b|\brtc complex\b", _I)
+
+
+def bus_station(stops: list[tuple]) -> tuple | None:
+    """The nearest bus station of a town, never a single roadside stop."""
+    return next((t for t in stops if t[2].type == "stand" and _BUS_STATION.search(t[2].name)), None)
+
+
 @cache
 def _metro(town: str) -> list:
     if data := metro_map.of(town):

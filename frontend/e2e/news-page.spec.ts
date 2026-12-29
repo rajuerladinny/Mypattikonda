@@ -36,7 +36,7 @@ test("the home page opens when its live feed carries a story from another site",
     const story = { ...real.items[0], id: "news-1", kind: "cinema", title_en: "A story from elsewhere", title_te: null, url: "https://example.org/story", external: true, source: "Example Daily", lang: "en" };
     await r.fulfill({ json: { ...real, items: [story, ...real.items] } });
   });
-  await page.goto("/?lang=en");
+  await page.goto("/hyderabad?lang=en");
   await expect(page.getByText("A story from elsewhere").first()).toBeAttached();
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
 });

@@ -54,6 +54,17 @@ export function useCityPlaces(origin: Placed | null, filter: string, radius: num
   return { rows: cats.length ? places.data ?? [] : [], loading, failed: summary.isError || places.isError };
 }
 
+/** A hospital, medical shop, bank and the bus station near the starting point, by name (the server chooses: area_answers.py). */
+export function useCloseBy(origin: Placed | null) {
+  return useQuery({
+    queryKey: ["nearby-close", origin && forServer(origin)],
+    enabled: !!origin,
+    staleTime: 10 * 60_000,
+    queryFn: () => request<{ places: CityRow[] }>("/nearby/close", { params: forServer(origin!) }).then((r) => r.places),
+    select: useCallback((rows: CityRow[]) => rows.map((r) => measured(origin!, r)), [origin]),
+  });
+}
+
 /** The city's neighbourhoods for "Choose your area", loaded the first time the picker opens. */
 type CityAreas = { localities: Locality[]; popular?: string[] };
 const useAreas = <T,>(enabled: boolean, select: (r: CityAreas) => T) =>

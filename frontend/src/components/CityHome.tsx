@@ -8,7 +8,7 @@ import { useCityStart } from "./cityStart";
 import { makeTr } from "./cityText";
 import { labels } from "./NearbyRetail";
 import { ShopIcon } from "./ShopIcon";
-import { categoryIcon } from "./PilotStart";
+import { categoryIcon } from "./categoryIcon";
 import "./near-area.css";
 
 /* The home-page block of a city with a whole-city list other than Bengaluru (Hyderabad first): choose your area (or
@@ -24,13 +24,14 @@ const CATS = forApp<[string, string, string, string]>([
   ["places-of-worship", "Temples, mosques, churches", "ದೇವಾಲಯಗಳು", "గుడులు, మసీదులు, చర్చిలు"], ["transport-stops", "Metro and rail stations", "ನಿಲ್ದಾಣಗಳು", "మెట్రో, రైలు స్టేషన్లు"],
 ]);
 
-export function CityHome() {
+/** `fromCentre`: start at the middle of the town, also in one that otherwise asks for the area first. */
+export function CityHome({ fromCentre = false }: { fromCentre?: boolean }) {
   const { lang } = useLang();
   const town = useOoru().town;
   const t = makeTr(lang);
   const te = lang === "te";
   // A small town starts at its centre, so its list shows at once; a city asks for the area first.
-  const small = town.kind !== "city";
+  const small = fromCentre || town.kind !== "city";
   const { chosen, picking, picker, line, cancel, none } = useCityStart(small);
   const [cat, setCat] = useState(CATS[0][0]);
   const [km, setRadius] = useState(0);

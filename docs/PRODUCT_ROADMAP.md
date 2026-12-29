@@ -253,6 +253,10 @@ Exit when every place shows checked hours or clearly says to check before going.
 - [ ] **Part 3** Clean the lists: a place shown once (in review), then names that say nothing hidden.
 - [ ] **Part 4** More links from town and place pages to nearby areas.
 
+### M38 · A better home page for the towns
+
+One home page for every town that isn't a big city, with the design the owner approved on 29 December 2026: today's cards, eight large buttons, the nearest hospital, medical shop, bank and bus station, places to go, the town in a few facts and short news. Built for six towns; new towns get it by default. In review. Next: compare visits and taps in mid-January, then look at another page type.
+
 ### City, engagement and Android milestones
 
 - **M21 · Real local timings** (part 1, the bus times screen, released, #346; part 2, help from residents, released, #347; part 3, timings from temples and clinics, released, #348) Bus times from the bus stands and residents, trains from the official January 2027 timetable, temple hours from the temples, and the 2027 holidays from the official orders.

@@ -12,9 +12,12 @@ interface Coming {
   days_left: number; live: boolean; venue: string | null; time: string | null;
 }
 
+/** The coming festivals and holidays, nearest first; one that is over leaves by itself. */
+export const useCountdown = () => useQuery({ queryKey: ["countdown"], staleTime: 600_000, queryFn: () => request<Coming[]>("/countdown") });
+
 export function FestivalCountdown() {
   const { lang, pick, locale } = useLang();
-  const q = useQuery({ queryKey: ["countdown"], staleTime: 600_000, queryFn: () => request<Coming[]>("/countdown") });
+  const q = useCountdown();
   const next = q.data?.[0];
   if (!next) return null;
   const name = (c: Coming) => (lang === "en" ? c.title_en : c.title_te || c.title_en);

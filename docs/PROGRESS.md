@@ -1,6 +1,16 @@
 # Mana Ooru progress
 
-## A page for every Bengaluru metro station · 29 December 2026 · in review
+## One home page for every town · 29 December 2026 · in review
+
+- Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur share one new home page (`components/home/TownHome.tsx`). A town added later gets it without any code: photo, words, places and buttons come from the town's own data, and a part with nothing to show leaves itself out. Bengaluru, Hyderabad, Vijayawada, Visakhapatnam and Gurugram keep theirs (`CityPage.tsx`).
+- From the top: photo, name and search; a row of cards for today (notices, weather, the next festival, Rahu kalam, last dates); eight large buttons; hospital, medical shop, bank and bus station by name; places to go with road distances; the town in a few facts; news in short; tiles for the family; every section.
+- The festival card, the SIM link and the last dates come from dated data and leave by themselves.
+- "Close to the town centre" comes from `/api/nearby/close`, with the same naming rules as the area and metro pages (`area_answers.named`): eye and dental clinics are passed over, and a roadside stop is never called a bus station. "Use my location" measures from the reader.
+- Off the towns' page: the long live feed, the scam card and the quiz card. Their pages stay and are linked under "All sections", which holds every section once and is always in the page for search engines. The server's own text for search engines is unchanged. No migration.
+- Shared by both kinds of home page: `home/day.tsx`, `season.tsx`, `parts.tsx`, `sections.ts`.
+- Telugu and Kannada words need a native reader. Tests: `test_close_by.py`, `town-home.spec.ts`.
+
+## A page for every Bengaluru metro station · 29 December 2026 · live (#434)
 
 - `/metro/<station>` for all 88 stations, English and Kannada: the line, the stations before and after, the nearest hospital, medical shop, school, bank and grocery shop, then fifteen kinds of places within 1 km with a small map and walking routes, and the areas around it. "Fares from here" opens the metro fares on the Buses page. No train times: no source.
 - `/metro` lists every station by line, also while the route planner is hidden (it still waits for the check in Admin → Metro). Area pages lead to their nearest station.
