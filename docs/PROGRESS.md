@@ -1,5 +1,11 @@
 # Mana Ooru progress
 
+## Change city beside the homepage town name · 29 December 2026 · in review
+
+- The homepage shows its town picker beside the town name, with room to wrap on small screens. It replaces the hint that disappeared after the first visit day.
+- Opening the picker shows the published towns immediately. Location is requested through the existing Find my town button. The selected town is remembered by the existing picker.
+- Added browser coverage for a 320 px viewport, keyboard dismissal, a denied location request and reopening Bengaluru from the plain address. No migration.
+
 ## Gurugram, step 4 · Places to visit, a two-day trip, numbers and About · 29 December 2026 · in review
 
 - Four dark pages in the city-of-lights style; Gurugram stays a draft. `/gurugram/visit`: nine places are numbers on the map of lights; a tap or the list shows the place, its road distance, price and hours.
