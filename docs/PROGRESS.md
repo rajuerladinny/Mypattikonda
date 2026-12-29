@@ -26,7 +26,7 @@
 - Live, Gurugram's two-day trip showed the ordinary page: the weekly map import had already made a hidden draft called Leisure Valley Park. An unchecked draft from that import now becomes our page; anything an editor changed or hid is left alone.
 - No migration. Tests: `home-town.spec.ts`, `test_same_place.py`, `test_gurugram_town.py`.
 
-## Gurugram, step 5 · Final check before publishing · 29 December 2026 · in review
+## Gurugram, step 5 · Final check before publishing · 29 December 2026 · live, #429
 
 - All 183 pages linked from Gurugram's menus were opened at phone size: none failed. What belonged to other states is gone there: MeeSeva and Sachivalayam (Directory, Services, Guides), "Telugu cinema news", the Tirumala temple trip and the Sankranti, Shivaratri and Ugadi links.
 - Those pages still open from a shared link, but in a city outside the Telugu and Kannada states they stay out of the menus, sitemap and search results (`SOUTH` in `backend/app/seo.py` and `frontend/src/sections.ts`; keep the two the same). Nothing changes for the published towns.
