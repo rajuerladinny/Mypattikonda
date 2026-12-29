@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { useLang } from "../i18n";
 import { useOoru, type Ooru } from "../ooru";
 import { OPENED_INSTEAD_OF, knownPosition, nearestTown, staysWith } from "../townOpening";
 
@@ -27,26 +26,4 @@ export function TownSuggest() {
   const own = told ? undefined : towns.find((t) => t.slug === OPENED_INSTEAD_OF);
   if (own && own.slug !== town.slug) return <Suspense><TownLine town={town} own={own} close={() => setTold(true)} /></Suspense>;
   return near && <Suspense><TownLine town={town} near={near} close={() => setNear(null)} /></Suspense>;
-}
-
-const HINT = "mana-town-hint";
-
-/** First visit only (the rest of that day): a small "Not your town? Find my town" under the home page's
- *  town line, which opens the town picker and looks up the nearest town. Asks for location only if tapped. */
-export function TownHint() {
-  const { pick, lang } = useLang();
-  const { town, towns } = useOoru();
-  const [show] = useState(() => {
-    const today = new Date().toDateString();
-    try {
-      const v = localStorage.getItem(HINT);
-      if (!v) localStorage.setItem(HINT, today);
-      return !v || v === today;
-    } catch { return false; }
-  });
-  if (!show || towns.length < 2 || OPENED_INSTEAD_OF) return null; // the line above the page already says it
-  return (
-    <button type="button" className="town-hint" onClick={() => window.dispatchEvent(new Event("mana:find-town"))}>
-      📍 {lang === "kn" ? `${town.name_te}ನಲ್ಲಿ ಇಲ್ಲವೇ? ನನ್ನ ಊರು ಹುಡುಕಿ` : pick(`Not in ${town.name_en}? Find my town`, `${town.name_te}లో లేరా? నా ఊరు కనుగొను`)}
-    </button>);
 }
