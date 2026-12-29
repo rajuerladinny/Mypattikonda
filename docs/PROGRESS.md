@@ -1,5 +1,14 @@
 # Mana Ooru progress
 
+## The right town, one school once, and Gurugram's trip page · 29 December 2026 · in review
+
+- The owner, in Bengaluru, still got Pattikonda from the plain address. "Go back to ..." and "Stay on ..." held for 30 days wherever the phone went; now they hold only near the town where they were tapped.
+- A phone that needs more than 1.5 seconds to find itself used to stay on Pattikonda. If nothing on the page has been touched, it now goes to its town when the answer comes (up to 10 seconds); otherwise the "You seem to be near ..." line shows, as before.
+- Without a shared location or a chosen town, the home page keeps offering "Not in Pattikonda? Find my town", not only on the first day. The phone's own question still appears only after a tap.
+- St. Joseph's school in Pattikonda was listed three times; the owner saw it and it is one entry now. `same_place.py` reads "E.M" as "English Medium".
+- Live, Gurugram's two-day trip showed the ordinary page: the weekly map import had already made a hidden draft called Leisure Valley Park. An unchecked draft from that import now becomes our page; anything an editor changed or hid is left alone.
+- No migration. Tests: `home-town.spec.ts`, `test_same_place.py`, `test_gurugram_town.py`.
+
 ## Gurugram, step 5 · Final check before publishing · 29 December 2026 · in review
 
 - All 183 pages linked from Gurugram's menus were opened at phone size: none failed. What belonged to other states is gone there: MeeSeva and Sachivalayam (Directory, Services, Guides), "Telugu cinema news", the Tirumala temple trip and the Sankranti, Shivaratri and Ugadi links.
@@ -8,15 +17,6 @@
 - Every town: the Property page was wider than a phone (a hidden label escaped the filter row). The Directory no longer shows "Bank branches 0".
 - Still open before publishing: at least three local numbers checked by phone, ten checked shops, a Hindi reader for the names. The owner publishes.
 - No migration. Tests: `test_gurugram_town.py`, `gurugram.spec.ts`.
-
-## The right town, one school once, and Gurugram's trip page · 29 December 2026 · live, #426
-
-- The owner, in Bengaluru, still got Pattikonda from the plain address. "Go back to ..." and "Stay on ..." held for 30 days wherever the phone went; now they hold only near the town where they were tapped.
-- A phone that needs more than 1.5 seconds to find itself used to stay on Pattikonda. If nothing on the page has been touched, it now goes to its town when the answer comes (up to 10 seconds); otherwise the "You seem to be near ..." line shows, as before.
-- Without a shared location or a chosen town, the home page keeps offering "Not in Pattikonda? Find my town", not only on the first day. The phone's own question still appears only after a tap.
-- St. Joseph's school in Pattikonda was listed three times; the owner saw it and it is one entry now. `same_place.py` reads "E.M" as "English Medium".
-- Live, Gurugram's two-day trip showed the ordinary page: the weekly map import had already made a hidden draft called Leisure Valley Park. An unchecked draft from that import now becomes our page; anything an editor changed or hid is left alone.
-- No migration. Tests: `home-town.spec.ts`, `test_same_place.py`, `test_gurugram_town.py`.
 
 ## Gurugram, step 4 · Places to visit, a two-day trip, numbers and About · 29 December 2026 · live, #425
 
