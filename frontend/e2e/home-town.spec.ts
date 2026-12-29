@@ -119,6 +119,52 @@ test("a phone slow to find itself shows the page without waiting for it", async 
   await expect(page).toHaveURL(/:\d+\/\?lang=en/);
 });
 
+test("a phone that finds itself a little late still opens its town, unless the page is in use", async ({ page, context, request }) => {
+  const towns = await (await request.get("/api/locations")).json() as Live[];
+  await near(context, towns.find((t) => t.slug === "gooty")!);
+  await page.addInitScript(() => {
+    const now = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
+    navigator.geolocation.getCurrentPosition = (ok, no, how) => { setTimeout(() => now(ok, no, how), 3500); };
+  });
+  await page.goto("/?lang=en");
+  await expect(page).toHaveURL(/\/gooty\/\?lang=en/, { timeout: 12_000 });
+  await expect(page.getByTestId("town-opened")).toContainText("Opened Gooty");
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await page.keyboard.press("Tab"); // in use: it says so instead of leaving
+  await expect(page.getByText("You seem to be near Gooty")).toBeVisible({ timeout: 12_000 });
+  await expect(page).toHaveURL(/:\d+\/\?lang=en/);
+});
+
+test("staying with a town near Gooty says nothing about Kurnool", async ({ page, context, request }) => {
+  const towns = await (await request.get("/api/locations")).json() as Live[];
+  await near(context, towns.find((t) => t.slug === "gooty")!);
+  await page.goto("/?lang=en");
+  await page.getByRole("button", { name: "Go back to Pattikonda" }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page).toHaveURL(/:\d+\/\?lang=en/);
+  await near(context, towns.find((t) => t.slug === "kurnool")!);
+  await page.goto("/?lang=en");
+  await expect(page).toHaveURL(/\/kurnool\/\?/);
+  // What phones saved before: no town beside the date. It no longer holds them in one town everywhere.
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("mana-town-suggest:pattikonda", String(Date.now() + 1e9)); });
+  await page.goto("/?lang=en");
+  await expect(page).toHaveURL(/\/kurnool\/\?/);
+});
+
+test("without a location or a choice, the home page keeps offering to find the town", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mana-town-hint", "Mon Dec 28 2026")); // not the first day
+  await page.goto("/?lang=en");
+  await page.getByRole("button", { name: /Not in Pattikonda\? Find my town/ }).click();
+  await expect(page.getByTestId("town-panel")).toBeVisible();
+  await chose(page, "pattikonda");
+  await page.goto("/?lang=en");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Not in Pattikonda/ })).toHaveCount(0);
+});
+
 test("a town published later needs no code: the server's list decides", async ({ page, context }) => {
   const later = { slug: "newtown", name_en: "New Town", name_te: "New Town", district: "X", district_te: null, state: "X", latitude: 28.6, longitude: 77.2, kind: "town", second_lang: "hi" };
   await askForEverything(page);

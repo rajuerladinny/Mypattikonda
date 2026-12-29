@@ -393,6 +393,9 @@ def _checked_details(town: str) -> None:
 _checked_details("gurugram")
 
 
+MAP_DRAFT = "OpenStreetMap contributors (ODbL)"  # how app/osm_import.py signs the drafts it adds
+
+
 def seed(db: Session) -> None:
     """Add each town's landmarks if they're missing (never overwrites editors' changes). One added earlier without a map
     position gets the position listed here, so it can be sorted by distance."""
@@ -411,6 +414,12 @@ def seed(db: Session) -> None:
                 if category is None:
                     continue
                 if there := db.scalar(select(Place).where(Place.slug == data["slug"])):
+                    if there.status == "draft" and not data.get("draft") and (there.source or "").startswith(MAP_DRAFT):
+                        # The weekly map import (app/autofill.py) was here first: its unchecked draft becomes this page.
+                        data.pop("draft", None)
+                        for field, value in {**data, "category": category, "status": "published"}.items():
+                            setattr(there, field, value)
+                        continue
                     if there.latitude is None and there.longitude is None and data.get("latitude"):
                         there.latitude, there.longitude = data["latitude"], data["longitude"]
                     continue

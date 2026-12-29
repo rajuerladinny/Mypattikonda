@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## Gurugram, step 4 · Places to visit, a two-day trip, numbers and About · 29 December 2026 · in review
+## The right town, one school once, and Gurugram's trip page · 29 December 2026 · in review
+
+- The owner, in Bengaluru, still got Pattikonda from the plain address. "Go back to ..." and "Stay on ..." held for 30 days wherever the phone went; now they hold only near the town where they were tapped.
+- A phone that needs more than 1.5 seconds to find itself used to stay on Pattikonda. If nothing on the page has been touched, it now goes to its town when the answer comes (up to 10 seconds); otherwise the "You seem to be near ..." line shows, as before.
+- Without a shared location or a chosen town, the home page keeps offering "Not in Pattikonda? Find my town", not only on the first day. The phone's own question still appears only after a tap.
+- St. Joseph's school in Pattikonda was listed three times; the owner saw it and it is one entry now. `same_place.py` reads "E.M" as "English Medium".
+- Live, Gurugram's two-day trip showed the ordinary page: the weekly map import had already made a hidden draft called Leisure Valley Park. An unchecked draft from that import now becomes our page; anything an editor changed or hid is left alone.
+- No migration. Tests: `home-town.spec.ts`, `test_same_place.py`, `test_gurugram_town.py`.
+
+## Gurugram, step 4 · Places to visit, a two-day trip, numbers and About · 29 December 2026 · live, #425
 
 - Four dark pages in the city-of-lights style; Gurugram stays a draft. `/gurugram/visit`: nine places are numbers on the map of lights; a tap or the list shows the place, its road distance, price and hours.
 - `/gurugram/visit/trips/two-days-in-gurugram`: a day in the city (31 km) and a day outside (89 km), each with its road drawn on the map, times, distances and one button for the whole route (`?day=2` opens the second day).
