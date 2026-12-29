@@ -1504,6 +1504,7 @@
     },
     {
       "file": "hyderabad/charminar.jpg",
+      "quality": 42,
       "town": "hyderabad",
       "place": "charminar",
       "kind": "landmark",
@@ -1524,8 +1525,8 @@
         "action_label": "View place",
         "order": 1
       },
-      "width": 850,
-      "height": 560,
+      "width": 640,
+      "height": 422,
       "variants": [
         {
           "width": 480,
@@ -1533,9 +1534,9 @@
           "file": "_sized/hyderabad/charminar-480.webp"
         },
         {
-          "width": 850,
-          "height": 560,
-          "file": "_sized/hyderabad/charminar-850.webp"
+          "width": 640,
+          "height": 422,
+          "file": "_sized/hyderabad/charminar-640.webp"
         }
       ]
     }

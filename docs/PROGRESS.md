@@ -2,7 +2,7 @@
 
 ## Hyderabad: the last must-haves before publishing · 29 December 2026 · in review
 
-- Hyderabad is still a draft; only the owner publishes it. On the new-town checklist the two missing must-haves are done: its own introduction (with population, main railway stations and a five-step history, each with its source) and a town photo (Charminar, already used in the trip planner, CC BY-SA 4.0).
+- Hyderabad is still a draft; only the owner publishes it. Both must-haves that need a code change are done (checked phone numbers and ten checked shops are still for the owner): its own introduction (with population, main railway stations and a five-step history, each with its source) and a town photo (Charminar, already used in the trip planner, CC BY-SA 4.0; a detailed photo can ask for lighter copies with "quality" in `photos.json`, so the home page stays within its budget).
 - Ten measured roads of its own: Secunderabad station, Shamshabad airport, Yadagirigutta, Mahbubnagar, Nalgonda, Warangal, Karimnagar, Nizamabad, Khammam and Srisailam. Nampally and Kacheguda have no "station to bus stand" page: one-way streets make the two directions differ. While the city is a draft, the open towns' sitemaps and links leave its roads out.
 - For any city: with several main stations, an area page takes the nearest and names it; stations in a city with a metro are called "Train or metro station", as the map's list does not tell them apart; the Visit page counts single kilometres below 10; the Buses page's title names the nearest of our towns even when they are far.
 - Left before publishing: a Telugu reader for area names (273 of 1,395 have one; good to have). No migration.

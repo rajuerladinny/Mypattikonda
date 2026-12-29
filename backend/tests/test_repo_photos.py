@@ -37,6 +37,19 @@ def test_prepare_script_adds_new_files_and_sizes(tmp_path):
     assert data["photos"][1]["permission"] == ""  # stays hidden until filled in
 
 
+def test_a_detailed_photo_can_ask_for_lighter_copies(tmp_path):
+    root = _folder(tmp_path)
+    Image.effect_noise((900, 600), 60).convert("RGB").save(root / "old" / "market-1975.jpg")
+    size = lambda: (root / "_sized/old/market-1975-900.webp").stat().st_size  # noqa: E731
+    prepare_photos.main(root)
+    usual, data = size(), json.loads((root / "photos.json").read_text())
+    data["photos"][1]["quality"] = 40
+    (root / "photos.json").write_text(json.dumps(data))
+    prepare_photos.main(root)
+    assert size() < usual * 0.8
+    assert json.loads((root / "photos.json").read_text())["photos"][1]["quality"] == 40  # kept for the next run
+
+
 def test_sync_registers_photos_and_slides(tmp_path, client, db, editor):
     root = _folder(tmp_path)
     prepare_photos.main(root)
