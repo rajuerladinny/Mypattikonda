@@ -2387,3 +2387,8 @@ These replace the figures first published with PR #306. That script stopped earl
 - M23. Keep the fuller 19-entry Visakhapatnam list from #358, including the five shared sights. Its two transport hubs stay outside Visit. Check for duplicate city keys and place slugs before release.
 - M24. On the Visit page in Hyderabad, Vijayawada and Visakhapatnam, build an ordered day plan of up to six places in English or Telugu. One list per city stays on this device. Share an ordered link with the family without including the current area. Incoming plans open separately and cannot overwrite the saved list.
 - M25. Cover the encoded day-plan link in Android routing tests. Play signing association and real-device verification remain outstanding. No city published.
+
+## News feed rate-limit cooldown · 29 December 2026 · in review
+
+- Carries forward the two-hour host cooldown from #403. A publisher returning HTTP 429 is temporarily skipped while other publishers continue to refresh. Existing headlines remain available during the cooldown.
+- Tests cover the same host, other hosts, recovery after cooldown, and stored HTTP 429 errors. No migration.
