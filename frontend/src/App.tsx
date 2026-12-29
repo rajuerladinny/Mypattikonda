@@ -83,6 +83,7 @@ function countView(path: string) {
 /** Around every page: a placeholder while its code downloads, and an error message (not a blank
  *  screen) if it breaks. */
 const AreaFoot = lazy(() => import("./components/AreaFoot"));
+const HAS_AREAS = /^\/(?:(?:shops|education|cinemas|places|visit|temples)\/[a-z0-9-]+|doctors|education|banks|shops|metro|about|visit)\/?$/;
 
 function PageShell({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
@@ -117,6 +118,7 @@ function usePrefetchOnIntent() {
 
 export function App() {
   usePrefetchOnIntent();
+  const { pathname } = useLocation();
   return (
     <>
       <ScrollToTop />
@@ -281,7 +283,7 @@ export function App() {
           <Route path="/admin" element={<P.Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <Suspense fallback={null}><AreaFoot /></Suspense>
+        {HAS_AREAS.test(pathname) && <Suspense fallback={null}><AreaFoot /></Suspense>}
         </PageShell>
       </main>
       <MyOoru navigationOnly />
