@@ -308,13 +308,14 @@ def section_paths(db: Session) -> list[str]:
     from .. import distances, sankranti, shivaratri, ugadi
 
     empty = empty_pages(db)
-    return ([p for p in STATIC_SITEMAP if p not in empty]
+    paths = ([p for p in STATIC_SITEMAP if p not in empty]
             + [p for p, state in (("metro", metro_state), ("play", games_state), ("quiz", quiz_state), ("photo-contest", contest_state)) if state(db)["on"]]
             + (["sankranti"] if svc.local_today() <= sankranti.LISTED_UNTIL else [])
             + (["shivaratri"] if svc.local_today() <= shivaratri.LISTED_UNTIL else [])
             + (["ugadi"] if svc.local_today() <= ugadi.LISTED_UNTIL else [])
             + (["distance"] if distances.of_town(locations.here().slug) else [])
             + (["get-a-website"] if studio_ready(db) else []))
+    return [p for p in paths if p not in seo.SOUTH] if seo.far() else paths
 
 
 def _town_pages(db: Session) -> list[tuple[str, str | None]]:

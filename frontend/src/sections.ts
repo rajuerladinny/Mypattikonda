@@ -29,8 +29,9 @@ export const FARM_PAGES = new Set(["/farmers", "/agri", "/farm-hire"]);
 /** Pages anyone can add to. While empty they are in the footer's "Be the first" list only. */
 export const CAN_POST = ["/ask", "/board", "/property", "/jobs", "/events", "/buses", "/issues", "/wishes"];
 
-/** Temples and pilgrim routes of Andhra Pradesh and its neighbours, not offered far from them (Gurugram). */
-const SOUTH = new Set(["/tirumala", "/pilgrimage", "/mantralayam-route", "/temple-trip"]);
+/** Temples, pilgrim routes and festivals of Andhra Pradesh and its neighbours, not offered far from them (Gurugram).
+ *  The server keeps the same list for search engines: SOUTH in backend/app/seo.py. */
+const SOUTH = new Set(["/tirumala", "/pilgrimage", "/mantralayam-route", "/temple-trip", "/sankranti", "/shivaratri", "/ugadi"]);
 
 export function useSections() {
   const { town } = useOoru();

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import locations, town_facts
+from .. import locations, seo, town_facts
 from .. import services as svc
 from ..auth import check_shared, require_editor, shared_admin
 from ..db import get_db
@@ -27,6 +27,7 @@ shared = Depends(shared_admin)
 FACTS_KEY = "town_facts"
 
 # Order of the directory sections (category slugs). Banks have their own page, linked from here.
+SOUTH_OFFICES = frozenset({"sachivalayam", "meeseva-aadhaar"})  # Andhra Pradesh's and Telangana's own
 DIRECTORY = ("government-offices", "police", "post-offices", "sachivalayam", "meeseva-aadhaar", "hospitals", "pharmacies",
              "ration-shops", "gas-agencies", "petrol-bunks", "banks-atms", "agri-services", "veterinary")
 
@@ -76,7 +77,7 @@ def directory(response: Response, db: Session = Depends(get_db)):
     groups = []
     for slug in DIRECTORY:
         c = cats.get(slug)
-        if not c:
+        if not c or (seo.far() and slug in SOUTH_OFFICES):
             continue
         items = [svc.place_card(p).model_dump(mode="json") for p in places if p.category_id == c.id]
         groups.append({"slug": slug, "name_en": c.name_en, "name_te": c.name_te, "places": items,

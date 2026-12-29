@@ -110,3 +110,27 @@ test("numbers and About are dark here and as before in other towns; office numbe
   await expect(page.locator("main h1")).toBeVisible();
   await expect(page.locator(".night")).toHaveCount(0);
 });
+
+test("nothing sends people to another state's offices, festivals or temples", async ({ page }) => {
+  for (const path of ["/gurugram/directory", "/gurugram/services", "/gurugram/guides", "/gurugram/events", "/gurugram/buses", "/gurugram/trips", "/gurugram/trips/my", "/gurugram/volunteer", "/gurugram/news/cinema"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(await page.locator("main").innerText() + await page.title(), path).not.toMatch(/MeeSeva|Sachivalayam|Sankranti|Tirumala|Telugu|temple trip|[\u0C00-\u0CFF]/);
+    await expect(page.locator('main a[href*="/sankranti"], main a[href*="/temple-trip"], main a[href*="/tirumala"]'), path).toHaveCount(0);
+  }
+  await page.goto("/gurugram/trips");
+  await page.getByRole("link", { name: /Two days in Gurugram/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Two days in Gurugram");
+  await page.goto("/gurugram/trips/my");
+  await expect(page.getByLabel("Starting from").locator("option")).toHaveText(["Gurugram"]);
+});
+
+test("the property filters scroll inside their row, in every town", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/property", "/gurugram/property"]) {
+    await page.goto(path);
+    await expect(page.locator(".prop-sort")).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});

@@ -51,7 +51,12 @@ def _copies(db: Session, towns: list[locations.Here]) -> dict[tuple[str, str], l
     for t in towns:
         with locations.using(t):
             for p in TRIP_PAGES:
-                same.setdefault((f"/{p}", t.second_lang), []).append(t)
+                if t.second_lang == "hi":  # in English only, so the first town's English page is the same; its own trips aren't
+                    if p == "trips":
+                        continue
+                    same.setdefault((f"/{p}", "te"), []).append(t)
+                else:
+                    same.setdefault((f"/{p}", t.second_lang), []).append(t)
             for p in SHARED:
                 same.setdefault((f"/{p}", t.state), []).append(t)
             for model, section in ((Guide, "guides"), (Scheme, "schemes")):  # one row for a whole state, or for all

@@ -16,6 +16,15 @@
 - Live, Gurugram's two-day trip showed the ordinary page: the weekly map import had already made a hidden draft called Leisure Valley Park. An unchecked draft from that import now becomes our page; anything an editor changed or hid is left alone.
 - No migration. Tests: `home-town.spec.ts`, `test_same_place.py`, `test_gurugram_town.py`.
 
+## Gurugram, step 5 · Final check before publishing · 29 December 2026 · in review
+
+- All 183 pages linked from Gurugram's menus were opened at phone size: none failed. What belonged to other states is gone there: MeeSeva and Sachivalayam (Directory, Services, Guides), "Telugu cinema news", the Tirumala temple trip and the Sankranti, Shivaratri and Ugadi links.
+- Those pages still open from a shared link, but in a city outside the Telugu and Kannada states they stay out of the menus, sitemap and search results (`SOUTH` in `backend/app/seo.py` and `frontend/src/sections.ts`; keep the two the same). Nothing changes for the published towns.
+- `/gurugram/trips` starts with the city's own two-day plan; "My trip" there starts from Gurugram only. The southern city trips point search engines to the first town's copy.
+- Every town: the Property page was wider than a phone (a hidden label escaped the filter row). The Directory no longer shows "Bank branches 0".
+- Still open before publishing: at least three local numbers checked by phone, ten checked shops, a Hindi reader for the names. The owner publishes.
+- No migration. Tests: `test_gurugram_town.py`, `gurugram.spec.ts`.
+
 ## Gurugram, step 4 · Places to visit, a two-day trip, numbers and About · 29 December 2026 · live, #425
 
 - Four dark pages in the city-of-lights style; Gurugram stays a draft. `/gurugram/visit`: nine places are numbers on the map of lights; a tap or the list shows the place, its road distance, price and hours.

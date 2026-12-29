@@ -35,7 +35,9 @@ const art = <svg className="hyd-art" viewBox="0 0 320 210" aria-hidden="true">
 export default function MyTripPage() {
   const { lang, locale } = useLang();
   const t = (v:Text) => v[lang==="te"?1:lang==="kn"?2:0];
-  const { town, towns } = useOoru();
+  const { town, towns: every } = useOoru();
+  // From a city in the north, a day that starts in Andhra Pradesh makes no sense.
+  const towns = town.second_lang === "hi" ? every.filter(x => x.second_lang === "hi") : every;
   const { hash } = useLocation();
   const navigate = useNavigate();
   useTitle(t(["My own trip","నా సొంత యాత్ర","ನನ್ನ ಸ್ವಂತ ಪ್ರವಾಸ"]));
