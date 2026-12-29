@@ -180,6 +180,8 @@ test("a returning visitor can choose a city from the homepage without allowing l
   expect(bounds).not.toBeNull();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+  const looks = await panel.getByRole("button").evaluateAll((all) => all.map((x) => { const c = getComputedStyle(x); return [c.borderTopWidth, c.fontFamily === getComputedStyle(document.body).fontFamily]; }));
+  for (const look of looks) expect(look).toEqual(["0px", true]); // rows of the page's own design, not the browser's grey buttons
 
   await change.press("Escape");
   await expect(panel).toHaveCount(0);

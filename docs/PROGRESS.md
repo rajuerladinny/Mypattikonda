@@ -8,6 +8,7 @@
 - An area page shows its neighbours where they are on a small map; a tap names the closest hospital, medical shop and school there. The plain links stay under it. No name covers another.
 - The server writes the same links for search engines (`BY_AREA`, `_by_area`, `_around` in `backend/app/seo.py`). They use the finished list of areas, so no page waits for it. Towns without area pages show nothing.
 - Also fixed: on "Pharmacies near X" a nearby area without a pharmacies page was still linked.
+- "Change city" (#428): the list of towns opened as grey browser buttons; it has the site's own look now.
 - Every city with area pages gets this, a new one too. New Telugu and Kannada headings need a native reader. No migration. Tests: `test_seo.py`, `nearby-areas.spec.ts`.
 
 ## Change city beside the homepage town name · 29 December 2026 · live, #428
