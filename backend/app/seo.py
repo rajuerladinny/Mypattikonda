@@ -1472,6 +1472,10 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body = f"<p>{e(page.description)}</p>"
     if rest == 0:
         page.body += page_facts.section(head, db, lang)
+    if rest == 0 and head in BY_AREA:
+        page.body += _by_area(db, BY_AREA[head], lang)
+    elif rest == 0 and head in ("shops", "metro", "about", "visit"):
+        page.body += _top_areas(db, lang)
     if rest == 0 and head in ("buses", "trains"):
         page.body += distances.links(distances.stations(locations.here().slug), lang)
     if not parts or (rest == 0 and head in ("about", "contact")):
@@ -1850,6 +1854,43 @@ def _top_areas(db: Session, lang: str) -> str:
     return f"<h2>{e(title)}</h2><ul>{items}<li>{_link('/near', NEAR_TEXT[local]['all_areas'] if local else 'All areas, A to Z', lang)}</li></ul>"
 
 
+BY_AREA = {"doctors": "hospitals", "education": "schools", "banks": "banks-atms"}  # a list page -> its kind on the area pages
+BY_AREA_TITLE = {"hospitals": ("Hospitals by area", "ప్రాంతాల వారీగా ఆసుపత్రులు", "ಪ್ರದೇಶವಾರು ಆಸ್ಪತ್ರೆಗಳು"),
+                 "schools": ("Schools by area", "ప్రాంతాల వారీగా బడులు", "ಪ್ರದೇಶವಾರು ಶಾಲೆಗಳು"),
+                 "banks-atms": ("Banks and ATMs by area", "ప్రాంతాల వారీగా బ్యాంకులు, ఏటీఎంలు", "ಪ್ರದೇಶವಾರು ಬ್ಯಾಂಕ್ ಮತ್ತು ಎಟಿಎಂಗಳು")}
+
+
+def _by_area(db: Session, category: str, lang: str) -> str:
+    """The same kind of place in the city's best-known areas ("Hospitals by area")."""
+    from .area_places import near_top
+
+    areas = near_top(db, 24, category)
+    if not areas:
+        return ""
+    local = near_lang(lang)
+    title = BY_AREA_TITLE[category][{"te": 1, "kn": 2}.get(local or "", 0)]
+    items = "".join(f"<li>{_link('/near/' + a['slug'] + '/' + category, (a['name_local'] or a['name']) if local else a['name'], lang)}</li>" for a in areas)
+    return f"<h2>{e(title)}</h2><ul>{items}<li>{_link('/near', NEAR_TEXT[local]['all_areas'] if local else 'All areas, A to Z', lang)}</li></ul>"
+
+
+def _around(db: Session, place: Place, lang: str) -> str:
+    """The area pages closest to a place."""
+    from .area_places import near_point
+
+    if place.is_fictional or place.latitude is None or place.longitude is None:
+        return ""
+    areas = near_point(db, place.latitude, place.longitude)
+    if not areas:
+        return ""
+    local = near_lang(lang)
+    temple = place.category.slug == "temples"
+    title = {"te": "ఈ ఆలయం చుట్టుపక్కల" if temple else "ఈ చోటు చుట్టుపక్కల", "kn": "ಈ ದೇವಸ್ಥಾನದ ಸುತ್ತಮುತ್ತ" if temple else "ಈ ಸ್ಥಳದ ಸುತ್ತಮುತ್ತ"}.get(
+        local or "", "Around this temple" if temple else "Around this place")
+    items = "".join(f"<li>{_link('/near/' + a['slug'], (a['name_local'] or a['name']) if local else a['name'], lang)} · ≈ {area_answers.dist(a['dist'], local or 'en')}</li>"
+                    for a in areas)
+    return f"<h2>{e(title)}</h2><ul>{items}</ul>"
+
+
 def _glance(db: Session, lang: str, *, full: bool = False) -> str:
     from .routers.directory import facts
 
@@ -1964,7 +2005,7 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
     body = [f"<p>{e(page.description)}</p>"]
     body.append(_paras(place.description))
     if station:
-        page.body = "".join(body) + police.body(db, place, phone, lang)
+        page.body = "".join(body) + police.body(db, place, phone, lang) + _around(db, place, lang)
         return True
     facts = []
     if place.address or place.landmark:
@@ -1978,6 +2019,7 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
     body.append(distances.links(distances.touching([place.slug], locations.here().slug), lang))
     if visit:
         body.append(visit_page.more(db, place, lang))
+    body.append(_around(db, place, lang))
     page.body = "".join(body)
     return True
 

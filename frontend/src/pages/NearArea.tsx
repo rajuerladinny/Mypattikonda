@@ -10,7 +10,9 @@ import { StartHead } from "../components/PilotStart";
 import { ShopIcon } from "../components/ShopIcon";
 import { categoryIcon } from "../components/PilotStart";
 import "../components/near-area.css";
-import { AreaAnswers, about, type Answer, type Travel } from "../components/AreaAnswers";
+import { AreaAnswers, type Answer, type Travel } from "../components/AreaAnswers";
+import { about } from "../components/distText";
+import { AreaMap, type Neighbour } from "../components/AreaMap";
 import { AREA_PREFIX, viewArea } from "../components/myApartment";
 import { CityRetail } from "../components/CityRetail";
 import { exampleOf, makeTr, popularOf, teIn } from "../components/cityText";
@@ -28,7 +30,7 @@ import { NotFound } from "./NotFound";
 
 type Near = {
   slug: string; name: string; name_local: string | null; lat: number; lon: number; radius: number;
-  counts: Record<string, number>; neighbours: { slug: string; name: string; name_local: string | null; dist?: number }[];
+  counts: Record<string, number>; neighbours: Neighbour[];
   answers?: Answer[]; travel?: Travel[];
 };
 
@@ -92,8 +94,9 @@ export function NearArea() {
           </div>
         </section>}
       {area.neighbours.length > 0 && <section className="near-areas" data-testid="near-areas">
-        <h2>{t("Nearby areas", "ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು", "దగ్గరి ప్రాంతాలు")}</h2>
-        <div>{area.neighbours.map((n) => <Link key={n.slug} to={`/near/${n.slug}${category ? "/" + category : ""}`}>{local && n.name_local ? n.name_local : n.name}{n.dist !== undefined && <small>{about(n.dist, lang)}</small>}</Link>)}</div>
+        <h2>{category ? t("Nearby areas", "ಹತ್ತಿರದ ಪ್ರದೇಶಗಳು", "దగ్గరి ప్రాంతాలు") : t(`Around ${name}`, `${name} ಸುತ್ತಮುತ್ತ`, `${name} చుట్టుపక్కల`)}</h2>
+        {!category && <AreaMap lat={area.lat} lon={area.lon} name={name} areas={area.neighbours} lang={lang} />}
+        <div>{area.neighbours.filter((n) => !category || !n.kinds || n.kinds.includes(category)).map((n) => <Link key={n.slug} to={`/near/${n.slug}${category ? "/" + category : ""}`}>{local && n.name_local ? n.name_local : n.name}{n.dist !== undefined && <small>{about(n.dist, lang)}</small>}</Link>)}</div>
       </section>}
       <p className="near-all"><Link to="/near" data-testid="near-all">{t(`All areas of ${town.name_en}, A to Z →`, "ಬೆಂಗಳೂರಿನ ಎಲ್ಲ ಪ್ರದೇಶಗಳು →", `${teIn(town.name_te)} అన్ని ప్రాంతాలు →`)}</Link></p>
     </>}

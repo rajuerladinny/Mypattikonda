@@ -5,7 +5,7 @@ import { loadNewRelease } from "./components/release";
 import { clearSaved } from "./components/savedCopy";
 import { LowDataBar } from "./components/lowData";
 import { LoadingPanel } from "./components/LoadingPanel";
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { CanonicalInStep } from "./components/shareLink";
 import { ConsentBanner } from "./components/ConsentBanner";
@@ -82,6 +82,8 @@ function countView(path: string) {
 
 /** Around every page: a placeholder while its code downloads, and an error message (not a blank
  *  screen) if it breaks. */
+const AreaFoot = lazy(() => import("./components/AreaFoot"));
+
 function PageShell({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const { pick } = useLang();
@@ -279,6 +281,7 @@ export function App() {
           <Route path="/admin" element={<P.Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <Suspense fallback={null}><AreaFoot /></Suspense>
         </PageShell>
       </main>
       <MyOoru navigationOnly />

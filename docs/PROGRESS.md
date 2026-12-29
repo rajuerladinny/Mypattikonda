@@ -1,13 +1,23 @@
 # Mana Ooru progress
 
-## Change city beside the homepage town name · 29 December 2026 · in review
+## Links to the area pages from lists, temples and a map · 29 December 2026 · in review
+
+- Search Console: thousands of area pages wait to be read. Lists and places had no link to them; only the home page and other area pages did.
+- Hospitals, Schools and Banks lead to the same list in the best-known areas ("Hospitals by area"), the first six with their number within 3 km. Shops, Metro, About and Places to visit lead to the areas themselves.
+- A temple, place, shop or office shows the four nearest areas within 3 km, with the distance.
+- An area page shows its neighbours where they are on a small map; a tap names the closest hospital, medical shop and school there. The plain links stay under it. No name covers another.
+- The server writes the same links for search engines (`BY_AREA`, `_by_area`, `_around` in `backend/app/seo.py`). They use the finished list of areas, so no page waits for it. Towns without area pages show nothing.
+- Also fixed: on "Pharmacies near X" a nearby area without a pharmacies page was still linked.
+- Every city with area pages gets this, a new one too. New Telugu and Kannada headings need a native reader. No migration. Tests: `test_seo.py`, `nearby-areas.spec.ts`.
+
+## Change city beside the homepage town name · 29 December 2026 · live, #428
 
 - The homepage shows its town picker beside the town name, with room to wrap on small screens. It replaces the old Find my town hint with a labelled city switcher.
 - Opening the picker shows the published towns immediately. Location is requested through the existing Find my town button. The selected town is remembered by the existing picker.
 - Added browser coverage for a 320 px viewport, keyboard dismissal, a denied location request and reopening the chosen town from the plain address. No migration.
 
 
-## The right town, one school once, and Gurugram's trip page · 29 December 2026 · in review
+## The right town, one school once, and Gurugram's trip page · 29 December 2026 · live, #426
 
 - The owner, in Bengaluru, still got Pattikonda from the plain address. "Go back to ..." and "Stay on ..." held for 30 days wherever the phone went; now they hold only near the town where they were tapped.
 - A phone that needs more than 1.5 seconds to find itself used to stay on Pattikonda. If nothing on the page has been touched, it now goes to its town when the answer comes (up to 10 seconds); otherwise the "You seem to be near ..." line shows, as before.
