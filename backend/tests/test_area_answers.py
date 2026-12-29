@@ -83,4 +83,8 @@ def test_the_page_names_them_first(client, city):
     assert description.startswith("Close to Azad Nagar: Test &lt;General&gt; Hospital (300 m), Test Bank (200 m).")
     assert "<h2>Close to Azad Nagar</h2>" in page and "Straight-line distance" in page and "<General>" not in page
     kn = client.get("/bengaluru/near/azad-nagar?lang=kn").text
+    # A shared area page shows its own name in the picture; an area that doesn't exist shows the town's.
+    assert "share.jpg?v=" in page and "card=near/azad-nagar" in page and "lang=kn&amp;card=near/azad-nagar" in kn
+    pictures = [client.get(f"/api/brand/bengaluru/share.jpg?card={c}").content for c in ("near/azad-nagar", "near/no-such-area", "near/../x", "")]
+    assert pictures[0] != pictures[3] and pictures[1] == pictures[2] == pictures[3]
     assert "ಆಜಾದ್ ನಗರ ಹತ್ತಿರದಲ್ಲೇ: Test" in kn and "300 ಮೀ" in kn and not re.search(r"[\u0c00-\u0c7f]", re.search(r'<meta name="description" content="(.*?)"', kn).group(1))

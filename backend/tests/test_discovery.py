@@ -5,7 +5,7 @@ import re
 
 from sqlalchemy import update
 
-from app import locations, logos
+from app import locations, share_card
 from app.models import Location
 from tests.sitemaps import whole_sitemap
 from tests.test_banks import _load
@@ -59,21 +59,20 @@ def test_share_preview_is_in_the_links_language(client, site, db):  # noqa: F811
     picture = re.search(r'og:image" content="https://pattikonda.example([^"]+)"', te).group(1).replace("&amp;", "&")
     assert picture.endswith("&lang=te") and "lang=" not in re.search(r'og:image" content="([^"]+)"', en).group(1)
     local = client.get(picture)
-    assert local.status_code == 200 and local.headers["content-type"] == "image/png"
-    assert int.from_bytes(local.content[16:20], "big") == 1200
-    assert local.content != client.get("/api/brand/pattikonda/share.png").content
+    assert local.status_code == 200 and local.headers["content-type"] == "image/jpeg"
+    assert local.content != client.get("/api/brand/pattikonda/share.jpg").content
     # A language the town doesn't use gives the English picture, not an error.
-    assert client.get("/api/brand/pattikonda/share.png?lang=kn").content == client.get("/api/brand/pattikonda/share.png").content
+    assert client.get("/api/brand/pattikonda/share.jpg?lang=kn").content == client.get("/api/brand/pattikonda/share.jpg").content
 
 
 def test_no_broken_letters_when_the_server_cannot_join_them(client, monkeypatch):
-    logos.share_png_local.cache_clear()
-    monkeypatch.setattr(logos.features, "check", lambda _: False)
+    share_card.town.cache_clear()
+    monkeypatch.setattr(share_card.features, "check", lambda _: False)
     try:
-        assert logos.share_png_local("letter", "#2F7D4A", "P", "పత్తికొండ", "te") is None
-        assert client.get("/api/brand/pattikonda/share.png?lang=te").content == client.get("/api/brand/pattikonda/share.png").content
+        assert client.get("/api/brand/pattikonda/share.jpg?lang=te").content == client.get("/api/brand/pattikonda/share.jpg").content
+        assert client.get("/api/brand/gurugram/share.jpg").status_code == 200
     finally:
-        logos.share_png_local.cache_clear()
+        share_card.town.cache_clear()
 
 
 def test_a_bank_branch_is_described_in_both_languages(client, site, db):  # noqa: F811
