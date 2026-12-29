@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, city_days, distances, exam_timetables, locations, metro_map, news_page, page_facts, police, shivaratri, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
+from . import area_answers, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -345,7 +345,7 @@ ROUTES: dict[str, set[int]] = {
     "privacy": {0}, "delete-my-data": {0}, "services": {0}, "notices": {0}, "updates": {0}, "issues": {0, 1}, "alerts": {0}, "jobs": {0, 1}, "map": {0}, "neighbourhood": {0}, "share-photos": {0},
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
-    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
+    "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0, 1}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
     "sankranti": {0}, "whatsapp-sim": {0}, "shivaratri": {0}, "ugadi": {0}, "distance": {0, 1}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
@@ -584,6 +584,8 @@ def kn_text(path: str) -> tuple[str, str] | None:
         return MY_TRIP["kn"]
     if parts and parts[0] == "near":
         return near_kn(parts[1:], "kn")
+    if len(parts) == 2 and parts[0] == "metro":
+        return metro_stations.text(parts[1], "kn")
     if len(parts) == 2 and parts[0] == "distance":
         pair = distances.get(parts[1])
         return (distances.title(pair, "kn"), distances.description(pair, "kn")) if pair and distances.kannada(pair) else None
@@ -1200,6 +1202,15 @@ def build(path: str, db: Session, lang: str) -> Page:
     elif head == "ugadi":
         page.body = (f"<p>{e(page.description)}</p>{ugadi.text(db, lang)}<ul>"
                      + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("temples", "events", "holidays", "trips")) + "</ul>")
+    elif head == "metro" and rest:
+        if not _station(page, db, parts[1], lang):
+            return _not_found(lang)
+    elif head == "metro" and metro_stations.here():
+        from .routers.metro import state
+
+        if not state(db)["on"]:  # the route planner is hidden: the page is the list of stations
+            page.title, page.description = metro_stations.INDEX["kn" if lang == "kn" else "en"]
+        page.body = f"<p>{e(page.description)}</p>" + metro_stations.index_body(lang, lambda p, words: _link(p, words, lang))
     elif head == "metro" and (stations := metro_map.body()):
         page.body = f"<p>{e(page.description)}</p>{stations}"
     elif head == "distance":
@@ -1685,7 +1696,8 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
         page.description = area_answers.sentence(name, detail["answers"], local or "en") or page.description  # names say more than counts
         sections = [area_answers.block(name, detail["answers"], area_answers.travel(area["lat"], area["lon"]), local or "en",
-                                       lambda c, words: _link(base + "/" + c, words, lang))]
+                                       lambda c, words: _link(base + "/" + c, words, lang),
+                                       lambda s, words: _link("/metro/" + s, words, lang))]
         for c in cats:
             places = detail["first"][c]
             more = t["see_all"].format(n=exact.get(c, 0)) if local else f"See all {exact.get(c, 0)}"
@@ -2029,6 +2041,25 @@ def _place(page: Page, db: Session, slug: str, lang: str) -> bool:
         body.append(visit_page.more(db, place, lang))
     body.append(_around(db, place, lang))
     page.body = "".join(body)
+    return True
+
+
+def _station(page: Page, db: Session, slug: str, lang: str) -> bool:
+    """A metro station's page: what is within a short walk, and the stations before and after (metro_stations.py)."""
+    s = metro_stations.get(slug)
+    if s is None:
+        return False
+    lang = "kn" if lang == "kn" else "en"
+    n, h = "name_local" if lang == "kn" else "name", locations.here()
+    page.title, page.description = metro_stations.text(slug, lang)
+    text, named = metro_stations.body(db, s, lang, lambda p, words: _link(p, words, lang))
+    page.description = named or page.description
+    page.noindex = page.noindex or bool(s.get("few"))
+    page.body = f"<p>{e(page.description)}</p>{text}"
+    page.crumbs = [(town_name(lang), "/"), (metro_stations.TEXT[lang]["all"], "/metro"), (s[n], f"/metro/{slug}")]
+    page.jsonld.append({"@context": "https://schema.org", "@type": "SubwayStation", "name": metro_stations.TEXT[lang]["station"].format(name=s[n]),
+                        "url": url_for(f"/metro/{slug}", lang), "geo": {"@type": "GeoCoordinates", "latitude": s["lat"], "longitude": s["lon"]},
+                        "address": {"@type": "PostalAddress", "addressLocality": h.name_en, "addressRegion": h.state, "addressCountry": "IN"}})
     return True
 
 

@@ -79,6 +79,7 @@ const load = {
   deleteMyData: () => import("./pages/DeleteMyData"),
   deadlines: () => import("./pages/Deadlines"),
   metro: () => import("./pages/Metro"),
+  metroStation: () => import("./pages/metroStation"),
   play: () => import("./pages/Play"),
   studio: () => import("./pages/Studio"),
   photoContest: () => import("./pages/PhotoContest"),
@@ -198,6 +199,7 @@ export const P = {
   DeleteMyData: page(load.deleteMyData, "DeleteMyData"),
   Deadlines: page(load.deadlines, "Deadlines"),
   Metro: page(load.metro, "Metro"),
+  MetroStation: page(load.metroStation, "default"),
   Play: page(load.play, "Play"),
   Studio: page(load.studio, "Studio"),
   PhotoContest: page(load.photoContest, "PhotoContest"),
@@ -275,7 +277,7 @@ const started = new Set<Loader>();
 /** Start downloading a page's code (once). Skipped in low data mode. */
 export function prefetchPath(path: string) {
   if (lowData()) return;
-  const loader = BY_SECTION[path.split(/[/?#]/)[1] ?? ""];
+  const loader = path.startsWith("/metro/") ? load.metroStation : BY_SECTION[path.split(/[/?#]/)[1] ?? ""];
   if (!loader || started.has(loader)) return;
   started.add(loader);
   loader().catch(() => started.delete(loader)); // try again next time

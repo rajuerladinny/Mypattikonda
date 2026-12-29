@@ -42,8 +42,8 @@ def test_metro_list_is_the_planners():
     root = Path(__file__).resolve().parents[2]
     planner = re.findall(r'\("([^"]+)", (1[23]\.\d+), (7[78]\.\d+)\)', (root / "wasm/metro/src/data.rs").read_text(encoding="utf-8"))
     ours = json.loads((root / "data/metro-stations.json").read_text(encoding="utf-8"))["stations"]
-    assert [(n, float(a), float(b)) for n, a, b in planner] == [(s[0], s[2], s[3]) for s in ours]
-    assert all(re.search(r"[\u0c80-\u0cff]", s[1]) for s in ours)
+    assert [(n, float(a), float(b)) for n, a, b in planner] == [(s["name"], s["lat"], s["lon"]) for s in ours]
+    assert all(re.search(r"[\u0c80-\u0cff]", s["name_local"]) for s in ours)
 
 
 def test_stations_of_the_town():
