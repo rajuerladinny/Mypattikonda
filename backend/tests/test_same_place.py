@@ -25,7 +25,8 @@ def row(i, name, away=0, pos="overture", cat="hospitals"):
 
 
 @pytest.mark.parametrize("a, b", [("Jyothi Mall", "Jyoti Mall"), ("Pulse Clinics & Diagnostics", "Pulse Clinics and Diagnostics"),
-                                  ("Sri Gayathri Hospital", "Gayatri Hospital"), ("Appolo Cradle Hospital", "Apollo Cradle Hospital")])
+                                  ("Sri Gayathri Hospital", "Gayatri Hospital"), ("Appolo Cradle Hospital", "Apollo Cradle Hospital"),
+                                  ("St. Joseph's E.M High School", "St. Joseph's English Medium High School"), ("Montessori EM School", "Montessori English Medium School")])
 def test_only_the_spelling_differs(a, b):
     assert same_place.same(row("1", a), row("2", b, 20))
 
@@ -53,7 +54,7 @@ def test_three_spellings_become_one():
 
 def test_the_lists_have_each_place_once_and_the_owners_choices_hold():
     listed = json.loads((same_place.CITY / "same-places.json").read_text(encoding="utf-8"))
-    assert sum(len(x) for x in listed["same"].values()) == 121
+    assert sum(len(x) for x in listed["same"].values()) == 123
     for path in same_place.CITY.glob("*.json.gz"):
         data = json.load(gzip.open(path))
         have = {p["id"]: p["name"] for p in data["places"]}

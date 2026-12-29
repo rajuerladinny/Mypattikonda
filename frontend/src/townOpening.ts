@@ -26,12 +26,15 @@ export function nearestTown(me: Point, towns: Ooru[], stay?: Ooru): { town: Ooru
 }
 
 const quietKey = (slug: string) => `mana-town-suggest:${slug}`;
-/** The reader asked to stay with this town in the last 30 days, wherever the phone is. */
-export function staysWith(slug: string): boolean {
-  try { return Number(localStorage.getItem(quietKey(slug))) > Date.now(); } catch { return false; }
+/** The reader asked, near `near`, to stay with this town in the last 30 days. Near a third town the phone may speak up again. */
+export function staysWith(slug: string, near: string): boolean {
+  try {
+    const [until, where] = (localStorage.getItem(quietKey(slug)) ?? "").split("|"); // before 29 December 2026 it didn't say near where
+    return Number(until) > Date.now() && where === near;
+  } catch { return false; }
 }
-export function stayWith(slug: string) {
-  try { localStorage.setItem(quietKey(slug), String(Date.now() + QUIET_DAYS * 86_400_000)); } catch { /* private mode: for this visit */ }
+export function stayWith(slug: string, near: string) {
+  try { localStorage.setItem(quietKey(slug), `${Date.now() + QUIET_DAYS * 86_400_000}|${near}`); } catch { /* private mode: for this visit */ }
 }
 
 /** Where the phone is, only if it already lets this site know and its reader hasn't asked us to forget it. Never shows the phone's question. */
@@ -51,7 +54,7 @@ export async function knownPosition(timeout = 10_000): Promise<Point | null> {
 export function townToOpen(towns: Ooru[] | null, chosen: string | null, me: Point | null): { slug: string; own: string; located: boolean } {
   const own = chosen && (!towns || towns.some((t) => t.slug === chosen)) ? chosen : DEFAULT_OORU; // never a draft
   const near = me && towns ? nearestTown(me, towns, own === chosen ? towns.find((t) => t.slug === own) : undefined) : null;
-  return near ? { slug: near.town.slug, own, located: near.town.slug !== own } : { slug: own, own, located: false };
+  return near && !staysWith(own, near.town.slug) ? { slug: near.town.slug, own, located: near.town.slug !== own } : { slug: own, own, located: false };
 }
 
 async function publishedTowns(): Promise<Ooru[] | null> {
@@ -78,15 +81,35 @@ export function openRightTown(): false | Promise<boolean> {
   return (async () => {
     const chosen = chosenTown();
     const late = new Promise<null>((done) => setTimeout(done, WAIT_MS, null));
-    const look = navigator.onLine && !staysWith(chosen ?? DEFAULT_OORU);
-    const me = look ? await Promise.race([knownPosition(WAIT_MS), late]) : null;
-    if (!me && (!chosen || chosen === DEFAULT_OORU)) return false;
+    const me = navigator.onLine ? await Promise.race([knownPosition(WAIT_MS), late]) : null;
+    if (!me && (!chosen || chosen === DEFAULT_OORU)) { stillLooking(); return false; }
     const { slug, own, located } = townToOpen(await Promise.race([publishedTowns(), late]), chosen, me);
     if (slug === DEFAULT_OORU) return false;
-    if (located) { try { sessionStorage.setItem(OPENED, own); } catch { /* private mode: no way back is offered, "Change town" is there */ } }
-    window.location.replace(`/${slug}${url.pathname}${url.search}${url.hash}`);
+    leaveFor(slug, located ? own : null);
     return true;
   })().catch(() => false);
+}
+
+function leaveFor(slug: string, own: string | null) {
+  const { pathname, search, hash } = window.location;
+  if (own) { try { sessionStorage.setItem(OPENED, own); } catch { /* private mode: no way back is offered, "Change town" is there */ } }
+  window.location.replace(`/${slug}${pathname}${search}${hash}`);
+}
+
+let untouched = false;
+/** The default town was drawn before the phone knew where it is. Until its reader does something, it may still be changed. */
+function stillLooking() {
+  untouched = true;
+  const stop = () => { untouched = false; };
+  for (const does of ["pointerdown", "keydown", "wheel", "scroll"]) window.addEventListener(does, stop, { once: true, passive: true });
+  setTimeout(stop, 10_000);
+}
+/** The phone's answer came late: goes to the town it is near, if nothing on this page has been touched. */
+export function openLate(slug: string): boolean {
+  if (!untouched || ooruSlug() !== DEFAULT_OORU) return false;
+  untouched = false;
+  leaveFor(slug, DEFAULT_OORU);
+  return true;
 }
 
 /** The town the reader would have had, when this page was opened by the phone's location instead. Told once. */

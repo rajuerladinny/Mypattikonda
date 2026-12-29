@@ -28,13 +28,14 @@ CITY = Path(__file__).resolve().parents[1] / "data" / "places" / "city"
 SAME_NAME_M, SPELLING_M, ATM_M = 75, 60, 30
 CELL = 0.002  # degrees, more than SAME_NAME_M
 FILLER = re.compile(r"\b(the|sri|shri|shree|sree|pvt|ltd|private|limited|and)\b")
+EM = re.compile(r"\be\.? ?m\b\.?")  # how schools shorten "English Medium"
 # Letters written in more than one way when Telugu, Kannada or Urdu names are spelt in English.
 SPELT = (("restaurent", "restaurant"), ("speciality", "specialty"), ("swamy", "swami"), ("sh", "s"), ("th", "t"), ("dh", "d"),
          ("bh", "b"), ("gh", "g"), ("ph", "f"), ("w", "v"), ("ee", "i"), ("oo", "u"), ("aa", "a"), ("y", "i"), ("z", "s"), ("ii", "i"))
 
 
 def words(name: str) -> list[str]:
-    return re.findall(r"[^\W_]+", FILLER.sub(" ", name.casefold().replace("&", " ").replace("'", "").replace("’", "")))
+    return re.findall(r"[^\W_]+", FILLER.sub(" ", EM.sub("english medium", name.casefold()).replace("&", " ").replace("'", "").replace("’", "")))
 
 
 def sound(name: str) -> str:

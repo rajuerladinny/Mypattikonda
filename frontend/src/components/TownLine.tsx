@@ -14,7 +14,7 @@ export default function TownLine({ town, own, near, close }: { town: Ooru; own?:
       <div className="town-suggest" role="status" data-testid="town-opened">
         <span>📍 {say(`Opened ${name(town)}, the town nearest to you.`, `మీకు దగ్గరలోని ఊరు ${name(town)} తెరిచాం.`, `ನಿಮಗೆ ಹತ್ತಿರದ ಊರು ${name(town)} ತೆರೆದಿದ್ದೇವೆ.`)}</span>
         <span className="town-suggest-actions">
-          <button type="button" className="btn btn-small btn-quiet" onClick={() => { stayWith(own.slug); chooseOoru(own.slug); }}>
+          <button type="button" className="btn btn-small btn-quiet" onClick={() => { stayWith(own.slug, town.slug); chooseOoru(own.slug); }}>
             {say(`Go back to ${name(own)}`, `తిరిగి ${name(own)}కి`, `ಮರಳಿ ${name(own)}ಗೆ`)}</button>
           <button type="button" className="btn btn-small" onClick={close}>{say("OK", "సరే", "ಸರಿ")}</button>
         </span>
@@ -29,7 +29,7 @@ export default function TownLine({ town, own, near, close }: { town: Ooru; own?:
         : pick(`You seem to be near ${other} (${near.km} km).`, `మీరు ${other} దగ్గర ఉన్నట్లున్నారు (${near.km} కి.మీ).`)}</span>
       <span className="town-suggest-actions">
         <button type="button" className="btn btn-small" onClick={() => chooseOoru(near.town.slug)}>{pick(`Switch to ${near.town.name_en}`, `${other}కి మారండి`)}</button>
-        <button type="button" className="btn btn-small btn-quiet" onClick={() => { stayWith(town.slug); close(); }}>{pick(`Stay on ${town.name_en}`, `${lang === "en" ? town.name_en : town.name_te}లోనే ఉండండి`)}</button>
+        <button type="button" className="btn btn-small btn-quiet" onClick={() => { stayWith(town.slug, near.town.slug); close(); }}>{pick(`Stay on ${town.name_en}`, `${lang === "en" ? town.name_en : town.name_te}లోనే ఉండండి`)}</button>
       </span>
     </div>);
 }

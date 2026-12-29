@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from app import area_places, city_days, locations, push, seo, town_data, town_gurugram, town_landmarks
-from app.models import AreaPlace, EssentialNumber, TripPlan
+from app.models import AreaPlace, EssentialNumber, Place, TripPlan
 from app.routers import civic, deadlines, digest, pages, positions
 from tests.test_seo import site  # noqa: F401
 
@@ -157,3 +157,20 @@ def test_the_home_of_lights_does_not_fetch_a_photo_it_never_shows(client, site):
     assert 'as="image"' not in client.get("/gurugram/").text
     listed = (Path(__file__).parents[2] / "frontend/src/components/lightsTowns.ts").read_text()
     assert set(re.findall(r'"([a-z-]+)"', listed)) == pages.LIGHTS
+
+
+def test_a_place_the_map_import_added_first_becomes_our_page_but_an_editors_does_not(client, db):
+    with locations.using("gurugram"):
+        park, hub = (db.scalar(select(Place).where(Place.slug == s)) for s in ("leisure-valley-park", "cyber-hub"))
+        was = {p: (p.status, p.source, p.summary) for p in (park, hub)}
+        park.status, park.source, park.summary = "draft", "OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/way/1", None
+        hub.status = "draft"  # an editor hid it
+        db.commit()
+        assert not client.get("/api/trips/two-days-in-gurugram", headers=HERE).json()["day_plan"]
+    town_landmarks.seed(db)
+    with locations.using("gurugram"):
+        db.refresh(park), db.refresh(hub)
+        assert (park.status, park.source, park.summary) == was[park] and hub.status == "draft"
+        hub.status = "published"
+        db.commit()
+    assert client.get("/api/trips/two-days-in-gurugram", headers=HERE).json()["day_plan"]

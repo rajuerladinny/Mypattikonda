@@ -1,5 +1,5 @@
 {
- "about": "Entries of a city's list that are one place, and look-alikes that are two. Read by scripts/same_place.py. 'same': {the entry dropped: the one kept, and the name to show}, seen and approved by the owner on 28 December 2026. 'apart': never made one.",
+ "about": "Entries of a city's list that are one place, and look-alikes that are two. Read by scripts/same_place.py. 'same': {the entry dropped: the one kept, and the name to show}, seen and approved by the owner on 28 and 29 December 2026. 'apart': never made one.",
  "same": {
   "anantapur": {
    "ovt-2f3781f2-2b60-4c9d-b3cb-": {
@@ -616,6 +616,18 @@
     "keep": "osm-node-11609359617",
     "name": "Sri Ambica Sweets and Bakery",
     "was": "Sri Ambica Sweets and Bakery"
+   }
+  },
+  "pattikonda": {
+   "ovt-477f3376-1924-4123-a8e4-": {
+    "keep": "osm-way-768423584",
+    "name": "St. Joseph's English Medium High School",
+    "was": "St. Joseph's E.M High School"
+   },
+   "ovt-f1f370e9-d4dd-43ae-ae2b-": {
+    "keep": "osm-way-768423584",
+    "name": "St. Joseph's English Medium High School",
+    "was": "St. Joseph's English Medium High School"
    }
   }
  },
