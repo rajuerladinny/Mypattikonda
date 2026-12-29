@@ -26,14 +26,16 @@ test("places to visit and trips list road distances", async ({ page }) => {
   await expect(page.locator(".dist-km strong")).toHaveText("34");
   await page.goto("/visit?lang=en");
   await page.getByRole("link", { name: "All distances" }).click();
-  await expect(page.locator(".dist .route-list li").first()).toContainText("Pattikonda – ");
+  await expect(page).toHaveURL(/\/distance/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Road distances from Pattikonda");
+  await expect(page.locator(".road-cards li").first()).toContainText("Kasapuram");
 });
 
 test("fits small phones in Telugu and Kannada", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   for (const [path, word] of [["/distance/mantralayam-to-jogulamba?lang=te", "సుమారు"], ["/bengaluru/distance/ghati-subramanya-to-bhoga-nandeeshwara?lang=kn", "ಘಾಟಿ ಸುಬ್ರಹ್ಮಣ್ಯ"], ["/distance?lang=te", "రోడ్డు దూరాలు"]]) {
     await page.goto(path);
-    await expect(page.locator(".dist")).toContainText(word);
+    await expect(page.locator("main")).toContainText(word);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
