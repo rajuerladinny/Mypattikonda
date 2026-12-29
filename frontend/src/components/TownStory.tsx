@@ -112,11 +112,11 @@ export function TownStory({ data }: { data: Glance | undefined }) {
             </Part>)}
 
           {data.roads.length > 0 && (
-            <Part title={pick("Road distances from {town}", "{townTe} నుండి రోడ్డు దూరాలు")} more={<Link to="/distance">{pick("All distances", "అన్ని దూరాలు")} →</Link>}>
+            <Part title={say("Road distances from {town}", "{townTe} నుండి రోడ్డు దూరాలు", "{townTe}: ರಸ್ತೆ ದೂರಗಳು")} more={<Link to="/distance">{say("All distances", "అన్ని దూరాలు", "ಎಲ್ಲ ದೂರಗಳು")} →</Link>}>
               <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
                 {data.roads.map((r) => (
                   <li key={r.slug}><Link to={`/distance/${r.slug}`} className={`${card} flex min-h-14 flex-col justify-center gap-x-2 px-4 py-2.5 font-semibold sm:flex-row sm:items-center sm:justify-between text-ink no-underline hover:border-leaf-200`}>
-                    {pick(r.name_en, r.name_te)} <span className="shrink-0 font-display font-extrabold text-leaf-700">{r.km} {pick("km", "కి.మీ.")}</span></Link></li>))}
+                    {pick(r.name_en, r.name_te)} <span className="shrink-0 font-display font-extrabold text-leaf-700">{r.km} {say("km", "కి.మీ.", "ಕಿ.ಮೀ.")}</span></Link></li>))}
               </ul>
             </Part>)}
         </div>)}

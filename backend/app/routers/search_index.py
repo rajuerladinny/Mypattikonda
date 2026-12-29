@@ -1,7 +1,7 @@
 """The town's search index, for the search that runs in the visitor's browser (wasm/search).
 
 One small download per town: published shops and places, bus routes and doctors, each with the names and
-keywords to match on and where it links. The phone then answers every key press itself, forgiving spelling
+keywords to match on and where it links, and the road distances from the town. The phone then answers every key press itself, forgiving spelling
 and matching across Telugu, Kannada and English letters, and it still works with no signal.
 Only what is already public is included; demo (fictional) entries are left out.
 """
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from .. import services as svc
 from ..db import get_db
-from .. import city_search
+from .. import city_search, distances, locations
 from ..ratelimit import limit
 from ..models import BusRoute, Doctor
 
@@ -58,6 +58,18 @@ def build(db: Session) -> list[dict]:
             "sub_en": d.specialty, "sub_te": None,
             "names": _clean([d.name, d.name_te]),
             "keywords": _clean([d.specialty, d.clinic_text, "doctor", "వైద్యుడు"]),
+        })
+    here = locations.here().slug
+    for d in distances.of_town(here):  # "Kurnool to Anantapur distance"
+        a, b = (distances.place(d[x])["name"][0] for x in "ab")
+        ta, tb = (distances.local_name(d[x]) for x in "ab")
+        km = d.get("km") or d["walk_km"]
+        far = [x for x in "ab" if d[x] != here] if not distances.is_station(d) else ["a"]
+        items.append({
+            "url": f"/distance/{distances.slug(d)}", "kind": "distance", "name_en": f"{a} – {b}", "name_te": f"{ta} – {tb}",
+            "sub_en": f"{km} km by road" if d.get("km") else f"{km} km on foot", "sub_te": f"{km} కి.మీ.",
+            "names": _clean([f"{a} to {b} distance", f"{b} to {a} distance", f"{ta} {tb} దూరం"]),
+            "keywords": _clean([n for x in far for n in distances.place(d[x])["name"][:2]] + ["distance", "km", "దూరం"]),
         })
     return items
 

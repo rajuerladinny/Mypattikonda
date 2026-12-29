@@ -22,8 +22,8 @@ interface BusPage { stand: Stand | null; roads: Road[]; trains: Station[]; more:
 
 export const useBusPage = () => useQuery({ queryKey: ["bus-page"], queryFn: () => request<BusPage>("/buses/page"), staleTime: 60 * 60_000 });
 const useName = () => {
-  const te = useLang().lang === "te";
-  return (x: Named) => (te ? x.name_te : x.name_en);
+  const { lang } = useLang();
+  return (x: Named) => (lang === "en" ? x.name_en : x.name_te); // name_te is in the town's own language
 };
 
 /** The dark top; what comes first (the bus stand, or the form for a bus time) sits on its lower edge. */

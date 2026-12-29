@@ -263,7 +263,11 @@ The bus stand, road distances and railway station first, next buses where a town
 
 ### M40 · A better Shops page for every town
 
-Search first, then the kinds of shops with their number and the nearest by name; in a town with few known shops, all of them, a card to add the missing ones and the towns nearby. The made-up example shops leave the lists. In review. Proposed next: distance pages for the pairs of towns people travel between.
+Search first, then the kinds of shops with their number and the nearest by name; in a town with few known shops, all of them, a card to add the missing ones and the towns nearby. The made-up example shops leave the lists. Live (#437).
+
+### M41 · Road distances between more towns
+
+A page for each pair of our towns and for the places people go to from the big cities, measured by two route planners. In review. Next: train times after the January 2027 timetable.
 
 ### City, engagement and Android milestones
 

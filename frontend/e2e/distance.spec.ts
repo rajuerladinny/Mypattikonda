@@ -26,14 +26,16 @@ test("places to visit and trips list road distances", async ({ page }) => {
   await expect(page.locator(".dist-km strong")).toHaveText("34");
   await page.goto("/visit?lang=en");
   await page.getByRole("link", { name: "All distances" }).click();
-  await expect(page.locator(".dist .route-list li").first()).toContainText("Pattikonda – ");
+  await expect(page).toHaveURL(/\/distance/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Road distances from Pattikonda");
+  await expect(page.locator(".road-cards li").first()).toContainText("Kasapuram");
 });
 
 test("fits small phones in Telugu and Kannada", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   for (const [path, word] of [["/distance/mantralayam-to-jogulamba?lang=te", "సుమారు"], ["/bengaluru/distance/ghati-subramanya-to-bhoga-nandeeshwara?lang=kn", "ಘಾಟಿ ಸುಬ್ರಹ್ಮಣ್ಯ"], ["/distance?lang=te", "రోడ్డు దూరాలు"]]) {
     await page.goto(path);
-    await expect(page.locator(".dist")).toContainText(word);
+    await expect(page.locator("main")).toContainText(word);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
@@ -63,4 +65,27 @@ test("where the planners differ on the road, the page gives the walk and a range
   await expect(page.locator(".dist")).toContainText("two railway stations");
   await page.getByRole("link", { name: /Gooty Fort railway station/ }).click();
   await expect(page.locator(".dist-ways")).toContainText("4.3 km");
+});
+
+test("a town's list: nearest first, and a box that finds any measured pair", async ({ page }) => {
+  await page.goto("/distance?lang=en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Road distances from Pattikonda");
+  const km = (await page.locator(".road-cards strong").allInnerTexts()).map((x) => parseInt(x, 10));
+  expect(km.length).toBeGreaterThan(8);
+  expect(km).toEqual([...km].sort((a, b) => a - b));
+  await page.getByLabel("How far is it to…").fill("anantapur to kurnool distance"); // the other way round, and not from here
+  await page.getByRole("status").getByRole("link", { name: /Kurnool – Anantapur/ }).click();
+  await expect(page).toHaveTitle(/Kurnool to Anantapur distance: about \d+ km by road/);
+  await page.goto("/distance?lang=en");
+  await page.getByLabel("How far is it to…").fill("zzz");
+  await expect(page.getByRole("status").filter({ hasText: "haven't measured" })).toBeVisible();
+});
+
+test("the list fits small phones in Telugu and Kannada", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const [path, word] of [["/vijayawada/distance?lang=te", "గుంటూరు"], ["/bengaluru/distance?lang=kn", "ಮೈಸೂರು"], ["/visakhapatnam/distance?lang=te", "అరకు"]]) {
+    await page.goto(path);
+    await expect(page.locator(".road-cards")).toContainText(word);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
 });

@@ -58,7 +58,7 @@ export const PAGES: { to: string; icon: string; en: string; te: string; kn: stri
   { to: "/list-your-shop", icon: "🏪", en: "List your shop", te: "మీ దుకాణం చేర్చండి", kn: "ನಿಮ್ಮ ಅಂಗಡಿ ಸೇರಿಸಿ", words: "add shop business దుకాణం ಅಂಗಡಿ" },
 ];
 
-const ICON: Record<string, string> = { place: "📍", bus: "🚌", doctor: "🩺" };
+const ICON: Record<string, string> = { place: "📍", bus: "🚌", doctor: "🩺", distance: "🛣️" };
 const SEP_F = "\u001f";
 const SEP_R = "\u001e";
 const clean = (s: string) => s.replace(/[\u001e\u001f]/g, " ");
