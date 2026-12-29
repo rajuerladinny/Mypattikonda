@@ -10,6 +10,7 @@ import { auth } from "./Admin";
 interface Report { days: number; since: string | null; links: { link: LinkName; taps: number; views: number }[] }
 
 const NAME: Record<LinkName, string> = {
+  "home-sim": "Home page: WhatsApp SIM rule",
   "home-ugadi": "Home page: Ugadi", "holidays-ugadi": "Holidays page: Ugadi", "events-ugadi": "Events page: Ugadi",
   "home-shivaratri": "Home page: Shivaratri", "holidays-shivaratri": "Holidays page: Shivaratri", "events-shivaratri": "Events page: Shivaratri",
   "home-sankranti": "Home page: Sankranti", "home-trips": "Home page: family trips",

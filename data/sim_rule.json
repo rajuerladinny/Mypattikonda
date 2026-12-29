@@ -1,0 +1,244 @@
+{
+ "_": "The WhatsApp SIM rule page (/whatsapp-sim): frontend/src/pages/whatsappSim and backend/app/sim_rule.py. Each text is English, Telugu, Kannada. Facts: Ministry of Communications, 12 December 2026 (PIB release 2348812). The advice on fake calls is general safety advice.",
+ "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2348812",
+ "title": [
+  "WhatsApp SIM rule: what should I do?",
+  "వాట్సాప్ సిమ్ నియమం: నేను ఏం చేయాలి?",
+  "ವಾಟ್ಸಾಪ್ ಸಿಮ್ ನಿಯಮ: ನಾನು ಏನು ಮಾಡಬೇಕು?"
+ ],
+ "lead": [
+  "From 1 January 2027, WhatsApp, Telegram and similar apps must check that your number's SIM is in your phone.",
+  "2027 జనవరి 1 నుంచి వాట్సాప్, టెలిగ్రామ్ లాంటి యాప్‌లు మీ నంబర్ సిమ్ మీ ఫోన్‌లో ఉందో లేదో చూడాలి.",
+  "2027ರ ಜನವರಿ 1ರಿಂದ ವಾಟ್ಸಾಪ್, ಟೆಲಿಗ್ರಾಮ್ ಮುಂತಾದ ಆ್ಯಪ್‌ಗಳು ನಿಮ್ಮ ನಂಬರ್‌ನ ಸಿಮ್ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿದೆಯೇ ಎಂದು ನೋಡಬೇಕು."
+ ],
+ "calm": [
+  "WhatsApp is not closing on 1 January.",
+  "జనవరి 1న వాట్సాప్ ఆగిపోదు.",
+  "ಜನವರಿ 1ರಂದು ವಾಟ್ಸಾಪ್ ನಿಲ್ಲುವುದಿಲ್ಲ."
+ ],
+ "ask": [
+  "Which one is you?",
+  "మీది ఏ పరిస్థితి?",
+  "ನಿಮ್ಮದು ಯಾವ ಸ್ಥಿತಿ?"
+ ],
+ "cases": [
+  {
+   "icon": "📱",
+   "name": [
+    "My SIM is in this phone",
+    "నా సిమ్ ఈ ఫోన్‌లోనే ఉంది",
+    "ನನ್ನ ಸಿಮ್ ಈ ಫೋನ್‌ನಲ್ಲೇ ಇದೆ"
+   ],
+   "do": [
+    "You need to do nothing special.",
+    "మీరు ప్రత్యేకంగా ఏమీ చేయక్కర్లేదు.",
+    "ನೀವು ವಿಶೇಷವಾಗಿ ಏನೂ ಮಾಡಬೇಕಾಗಿಲ್ಲ."
+   ],
+   "more": [
+    "The app checks by itself. If WhatsApp asks to check your SIM, open the app yourself and allow it there.",
+    "యాప్ తనే చూసుకుంటుంది. సిమ్ చూడటానికి వాట్సాప్ అనుమతి అడిగితే, మీరే యాప్ తెరిచి అక్కడ అనుమతి ఇవ్వండి.",
+    "ಆ್ಯಪ್ ತಾನೇ ನೋಡಿಕೊಳ್ಳುತ್ತದೆ. ಸಿಮ್ ನೋಡಲು ವಾಟ್ಸಾಪ್ ಅನುಮತಿ ಕೇಳಿದರೆ, ನೀವೇ ಆ್ಯಪ್ ತೆರೆದು ಅಲ್ಲಿ ಅನುಮತಿ ಕೊಡಿ."
+   ]
+  },
+  {
+   "icon": "📲",
+   "name": [
+    "My phone has two SIMs",
+    "నా ఫోన్‌లో రెండు సిమ్‌లు ఉన్నాయి",
+    "ನನ್ನ ಫೋನ್‌ನಲ್ಲಿ ಎರಡು ಸಿಮ್ ಇವೆ"
+   ],
+   "do": [
+    "Keep the SIM of your WhatsApp number in the phone.",
+    "మీ వాట్సాప్ నంబర్ సిమ్‌ను ఫోన్‌లోనే ఉంచండి.",
+    "ನಿಮ್ಮ ವಾಟ್ಸಾಪ್ ನಂಬರ್‌ನ ಸಿಮ್ ಅನ್ನು ಫೋನ್‌ನಲ್ಲೇ ಇಡಿ."
+   ],
+   "more": [
+    "The app may send you a message to be sure which SIM it is. Answer it inside the app.",
+    "ఏ సిమ్ అని తెలుసుకోవడానికి యాప్ మీకు సందేశం పంపవచ్చు. యాప్‌లోనే జవాబు ఇవ్వండి.",
+    "ಯಾವ ಸಿಮ್ ಎಂದು ತಿಳಿಯಲು ಆ್ಯಪ್ ನಿಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸಬಹುದು. ಆ್ಯಪ್‌ನಲ್ಲೇ ಉತ್ತರಿಸಿ."
+   ]
+  },
+  {
+   "icon": "🔀",
+   "name": [
+    "My SIM is in another phone",
+    "నా సిమ్ వేరే ఫోన్‌లో ఉంది",
+    "ನನ್ನ ಸಿಮ್ ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿದೆ"
+   ],
+   "do": [
+    "Put that SIM in the phone where you use WhatsApp.",
+    "మీరు వాట్సాప్ వాడే ఫోన్‌లో ఆ సిమ్ వేయండి.",
+    "ನೀವು ವಾಟ್ಸಾಪ್ ಬಳಸುವ ಫೋನ್‌ಗೆ ಆ ಸಿಮ್ ಹಾಕಿ."
+   ],
+   "more": [
+    "The app may send you a message first. If nothing changes, some features may stop, and in the end you may be logged out. You can log in again once the SIM is in the phone.",
+    "ముందుగా యాప్ మీకు సందేశం పంపవచ్చు. సిమ్ వేయకపోతే కొన్ని సౌకర్యాలు ఆగవచ్చు, చివరికి లాగౌట్ కావచ్చు. సిమ్ వేశాక మళ్లీ లాగిన్ కావచ్చు.",
+    "ಮೊದಲು ಆ್ಯಪ್ ನಿಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸಬಹುದು. ಸಿಮ್ ಹಾಕದಿದ್ದರೆ ಕೆಲವು ಸೌಲಭ್ಯ ನಿಲ್ಲಬಹುದು, ಕೊನೆಗೆ ಲಾಗೌಟ್ ಆಗಬಹುದು. ಸಿಮ್ ಹಾಕಿದ ಮೇಲೆ ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಬಹುದು."
+   ]
+  },
+  {
+   "icon": "🚫",
+   "name": [
+    "My SIM is lost or stopped",
+    "నా సిమ్ పోయింది లేదా పని చేయడం లేదు",
+    "ನನ್ನ ಸಿಮ್ ಕಳೆದಿದೆ ಅಥವಾ ನಿಂತಿದೆ"
+   ],
+   "do": [
+    "Ask your mobile company for a new SIM with the same number.",
+    "అదే నంబర్‌తో కొత్త సిమ్ ఇవ్వమని మీ మొబైల్ కంపెనీని అడగండి.",
+    "ಅದೇ ನಂಬರ್‌ನ ಹೊಸ ಸಿಮ್ ಕೊಡುವಂತೆ ನಿಮ್ಮ ಮೊಬೈಲ್ ಕಂಪನಿಯನ್ನು ಕೇಳಿ."
+   ],
+   "more": [
+    "Go to the company's own shop with your ID. If you no longer have that number, change it in WhatsApp: Settings, Account, Change number.",
+    "గుర్తింపు కార్డుతో ఆ కంపెనీ సొంత దుకాణానికి వెళ్లండి. ఆ నంబర్ ఇక మీ దగ్గర లేకపోతే, వాట్సాప్‌లో మార్చుకోండి: Settings, Account, Change number.",
+    "ಗುರುತಿನ ಚೀಟಿಯೊಂದಿಗೆ ಆ ಕಂಪನಿಯ ಅಂಗಡಿಗೆ ಹೋಗಿ. ಆ ನಂಬರ್ ಈಗ ನಿಮ್ಮ ಬಳಿ ಇಲ್ಲದಿದ್ದರೆ, ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಬದಲಿಸಿ: Settings, Account, Change number."
+   ]
+  },
+  {
+   "icon": "💻",
+   "name": [
+    "I use it on a computer",
+    "నేను కంప్యూటర్‌లో వాడతాను",
+    "ನಾನು ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಬಳಸುತ್ತೇನೆ"
+   ],
+   "do": [
+    "You can go on using it.",
+    "మీరు అలాగే వాడుకోవచ్చు.",
+    "ನೀವು ಹಾಗೆಯೇ ಬಳಸಬಹುದು."
+   ],
+   "more": [
+    "Link the computer to the phone that has the SIM. The computer itself needs no SIM.",
+    "సిమ్ ఉన్న ఫోన్‌తో కంప్యూటర్‌ను లింక్ చేయండి. కంప్యూటర్‌లో సిమ్ అక్కర్లేదు.",
+    "ಸಿಮ್ ಇರುವ ಫೋನ್‌ಗೆ ಕಂಪ್ಯೂಟರ್ ಲಿಂಕ್ ಮಾಡಿ. ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಸಿಮ್ ಬೇಕಾಗಿಲ್ಲ."
+   ]
+  },
+  {
+   "icon": "✈️",
+   "name": [
+    "I am going abroad",
+    "నేను విదేశాలకు వెళ్తున్నాను",
+    "ನಾನು ವಿದೇಶಕ್ಕೆ ಹೋಗುತ್ತಿದ್ದೇನೆ"
+   ],
+   "do": [
+    "The government notice does not say what happens abroad.",
+    "విదేశాల్లో ఏమవుతుందో ప్రభుత్వ ప్రకటనలో లేదు.",
+    "ವಿದೇಶದಲ್ಲಿ ಏನಾಗುತ್ತದೆ ಎಂದು ಸರ್ಕಾರದ ಪ್ರಕಟಣೆಯಲ್ಲಿ ಇಲ್ಲ."
+   ],
+   "more": [
+    "It is safest to keep your Indian SIM in the phone, and to follow what the app itself tells you.",
+    "మీ భారతీయ సిమ్‌ను ఫోన్‌లోనే ఉంచి, యాప్ చెప్పినట్టు చేయడం మంచిది.",
+    "ನಿಮ್ಮ ಭಾರತೀಯ ಸಿಮ್ ಅನ್ನು ಫೋನ್‌ನಲ್ಲೇ ಇಟ್ಟು, ಆ್ಯಪ್ ಹೇಳಿದಂತೆ ಮಾಡುವುದು ಒಳ್ಳೆಯದು."
+   ]
+  }
+ ],
+ "steps_title": [
+  "What happens, step by step",
+  "ఒక్కో దశలో ఏం జరుగుతుంది",
+  "ಹಂತ ಹಂತವಾಗಿ ಏನಾಗುತ್ತದೆ"
+ ],
+ "steps": [
+  [
+   [
+    "The app checks by itself",
+    "For accounts you already have"
+   ],
+   [
+    "యాప్ తనే చూసుకుంటుంది",
+    "ఇప్పటికే ఉన్న ఖాతాలకు"
+   ],
+   [
+    "ಆ್ಯಪ್ ತಾನೇ ನೋಡಿಕೊಳ್ಳುತ್ತದೆ",
+    "ಈಗಾಗಲೇ ಇರುವ ಖಾತೆಗಳಿಗೆ"
+   ]
+  ],
+  [
+   [
+    "It sends a message in the app",
+    "If it cannot find your SIM"
+   ],
+   [
+    "యాప్‌లో సందేశం వస్తుంది",
+    "మీ సిమ్ కనిపించకపోతే"
+   ],
+   [
+    "ಆ್ಯಪ್‌ನಲ್ಲಿ ಸಂದೇಶ ಬರುತ್ತದೆ",
+    "ಸಿಮ್ ಕಾಣದಿದ್ದರೆ"
+   ]
+  ],
+  [
+   [
+    "Some features may stop",
+    "Only after help and time"
+   ],
+   [
+    "కొన్ని సౌకర్యాలు ఆగవచ్చు",
+    "సహాయం, సమయం ఇచ్చాకే"
+   ],
+   [
+    "ಕೆಲವು ಸೌಲಭ್ಯ ನಿಲ್ಲಬಹುದು",
+    "ಸಹಾಯ, ಸಮಯ ಕೊಟ್ಟ ಮೇಲೆ"
+   ]
+  ],
+  [
+   [
+    "You may be logged out",
+    "Put the SIM in and log in again"
+   ],
+   [
+    "లాగౌట్ కావచ్చు",
+    "సిమ్ వేసి మళ్లీ లాగిన్ కావచ్చు"
+   ],
+   [
+    "ಲಾಗೌಟ್ ಆಗಬಹುದು",
+    "ಸಿಮ್ ಹಾಕಿ ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಬಹುದು"
+   ]
+  ]
+ ],
+ "new": [
+  "New account from 1 January?",
+  "జనవరి 1 నుంచి కొత్త ఖాతా?",
+  "ಜನವರಿ 1ರಿಂದ ಹೊಸ ಖಾತೆ?"
+ ],
+ "new_text": [
+  "The SIM of that number must be in the phone.",
+  "ఆ నంబర్ సిమ్ ఫోన్‌లో ఉండాలి.",
+  "ಆ ನಂಬರ್‌ನ ಸಿಮ್ ಫೋನ್‌ನಲ್ಲಿರಬೇಕು."
+ ],
+ "fake": [
+  "Got a call to \"verify your SIM\"? Cut it.",
+  "\"సిమ్ వెరిఫై చేయండి\" అని కాల్ వచ్చిందా? కట్ చేయండి.",
+  "\"ಸಿಮ್ ವೆರಿಫೈ ಮಾಡಿ\" ಎಂದು ಕರೆ ಬಂತೇ? ಕಟ್ ಮಾಡಿ."
+ ],
+ "dont": [
+  [
+   "Never tell anyone an OTP or a PIN.",
+   "OTP, PIN ఎవరికీ చెప్పకండి.",
+   "OTP, PIN ಯಾರಿಗೂ ಹೇಳಬೇಡಿ."
+  ],
+  [
+   "Don't open links sent by SMS or WhatsApp for this.",
+   "దీని కోసం SMS, వాట్సాప్‌లో వచ్చిన లింకులు తెరవకండి.",
+   "ಇದಕ್ಕಾಗಿ SMS, ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಬಂದ ಲಿಂಕ್‌ಗಳನ್ನು ತೆರೆಯಬೇಡಿ."
+  ]
+ ],
+ "check": [
+  "Check only inside the app itself.",
+  "యాప్‌లోనే చూసుకోండి.",
+  "ಆ್ಯಪ್‌ನಲ್ಲೇ ನೋಡಿ."
+ ],
+ "lost": [
+  "Lost money? Call 1930",
+  "డబ్బు పోయిందా? 1930కి కాల్ చేయండి",
+  "ಹಣ ಹೋಯಿತೇ? 1930ಕ್ಕೆ ಕರೆ ಮಾಡಿ"
+ ],
+ "from": [
+  "Source: Ministry of Communications notice, 12 December 2026",
+  "ఆధారం: కేంద్ర కమ్యూనికేషన్ల శాఖ ప్రకటన, 12 డిసెంబర్ 2026",
+  "ಆಧಾರ: ಕೇಂದ್ರ ಸಂವಹನ ಸಚಿವಾಲಯದ ಪ್ರಕಟಣೆ, 12 ಡಿಸೆಂಬರ್ 2026"
+ ],
+ "from_note": [
+  "It gives no final date for old accounts. The advice on fake calls is general safety advice.",
+  "పాత ఖాతాలకు చివరి తేదీ ఇందులో లేదు. నకిలీ కాల్స్ గురించి చెప్పినవి సాధారణ జాగ్రత్తలు.",
+  "ಹಳೆಯ ಖಾತೆಗಳಿಗೆ ಕೊನೆಯ ದಿನಾಂಕ ಇದರಲ್ಲಿ ಇಲ್ಲ. ನಕಲಿ ಕರೆಗಳ ಬಗ್ಗೆ ಹೇಳಿರುವುದು ಸಾಮಾನ್ಯ ಎಚ್ಚರಿಕೆ."
+ ]
+}

@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, city_days, distances, exam_timetables, locations, metro_map, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi, visit_page
+from . import area_answers, city_days, distances, exam_timetables, locations, metro_map, news_page, page_facts, police, shivaratri, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -250,6 +250,9 @@ PAGES.update({
     "distance": ("Road distances from Pattikonda", "పత్తికొండ నుండి రోడ్డు దూరాలు",
                  "Road distances from Pattikonda to nearby towns and temples, measured on OpenStreetMap roads.",
                  "పత్తికొండ నుండి దగ్గరి ఊళ్లు, ఆలయాలకు రోడ్డు దూరాలు, ఓపెన్‌స్ట్రీట్‌మ్యాప్ రోడ్ల మీద కొలిచినవి."),
+    "whatsapp-sim": ("WhatsApp SIM rule from 1 January 2027: what to do", "వాట్సాప్ సిమ్ నియమం 2027: నేను ఏం చేయాలి?",
+                     "WhatsApp is not closing on 1 January 2027. What the SIM binding rule means if your SIM is in this phone, in another phone, lost, or you use a computer, and how to spot fake calls.",
+                     "జనవరి 1న వాట్సాప్ ఆగిపోదు. సిమ్ ఈ ఫోన్‌లో ఉన్నా, వేరే ఫోన్‌లో ఉన్నా, పోయినా, కంప్యూటర్‌లో వాడినా ఏం చేయాలి, నకిలీ కాల్స్‌ను ఎలా గుర్తించాలి."),
     "ugadi": ("Ugadi 2027: 7 April, Plavanga new year, greeting picture", "ఉగాది 2027: ఏప్రిల్ 7, శ్రీ ప్లవంగ నామ సంవత్సరం",
               "Ugadi is on Wednesday, 7 April 2027. The new year Plavanga, the six tastes of Ugadi pachadi, a greeting picture with your family's name, and temples near Pattikonda.",
               "ఉగాది 2027 ఏప్రిల్ 7, బుధవారం. ఉగాది పచ్చడిలో ఆరు రుచులు, మీ కుటుంబం పేరుతో శుభాకాంక్షల చిత్రం, పత్తికొండకు దగ్గరి ఆలయాలు, కార్యక్రమాలు."),
@@ -343,7 +346,7 @@ ROUTES: dict[str, set[int]] = {
     "list-your-shop": {0, 2}, "admin": {0},
     "terms": {0}, "posters": {0}, "today": {0}, "wishes": {0, 1}, "board": {0, 1}, "rentals": {0, 1}, "property": {0, 1}, "plots": {0}, "blood": {0}, "schemes": {0, 1}, "exams": {0}, "towns": {0, 1}, "owner": {0, 1}, "your-shop": {1}, "send-timings": {0, 1},
     "ad-report": {0}, "timings": {0}, "holidays": {0}, "clinic-token": {0}, "shopping-list": {0}, "this-week": {0}, "trains": {0}, "pilgrimage": {0}, "temple-trip": {0}, "tirumala": {0}, "mantralayam-route": {0}, "tech": {0}, "agri": {0}, "nipah": {0}, "90s": {0}, "home-services": {0, 1, 2}, "feedback": {0}, "deadlines": {0}, "society": {0, 1}, "metro": {0}, "play": {0}, "quiz": {0}, "me": {0}, "photo-contest": {0}, "get-a-website": {0},
-    "sankranti": {0}, "shivaratri": {0}, "ugadi": {0}, "distance": {0, 1}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
+    "sankranti": {0}, "whatsapp-sim": {0}, "shivaratri": {0}, "ugadi": {0}, "distance": {0, 1}, "local-news": {0, 1}, "sports": {0, 1}, "offers": {0}, "advertise": {0}, "weddings": {0}, "farmers": {0}, "farm-hire": {0}, "banks": {0, 1}, "directory": {0}, "guides": {0, 1}, "ask": {0, 1}, "missing": {0, 1}, "polls": {0}, "help-check": {0}, "journey": {0, 1}, "trips": {0, 1}, "add-place": {0}, "volunteer": {0}, "invite": {0, 1}, "gold": {0}, "links": {0}, "pin": {0},
     "near": {0, 1, 2},
 }
 
@@ -423,6 +426,8 @@ KN_PAGES: dict[str, tuple[str, str]] = {
     "shivaratri": ("ಮಹಾ ಶಿವರಾತ್ರಿ 2027: 6 ಮಾರ್ಚ್, ಶಿವ ದೇವಾಲಯಗಳು",
                    "ಮಹಾ ಶಿವರಾತ್ರಿ ಶನಿವಾರ, 6 ಮಾರ್ಚ್ 2027: ಶಿವ ದೇವಾಲಯಗಳು ಮತ್ತು ದೂರ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಕಾರ್ಯಕ್ರಮಗಳು."),
     "distance": ("ರಸ್ತೆ ದೂರಗಳು", "ದೇವಾಲಯಗಳು ಮತ್ತು ಊರುಗಳ ನಡುವಿನ ರಸ್ತೆ ದೂರ, ಓಪನ್‌ಸ್ಟ್ರೀಟ್‌ಮ್ಯಾಪ್ ರಸ್ತೆಗಳಲ್ಲಿ ಅಳೆದದ್ದು."),
+    "whatsapp-sim": ("ವಾಟ್ಸಾಪ್ ಸಿಮ್ ನಿಯಮ 2027: ನಾನು ಏನು ಮಾಡಬೇಕು?",
+                     "ಜನವರಿ 1ರಂದು ವಾಟ್ಸಾಪ್ ನಿಲ್ಲುವುದಿಲ್ಲ. ಸಿಮ್ ಈ ಫೋನ್‌ನಲ್ಲಿದ್ದರೆ, ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿದ್ದರೆ, ಕಳೆದರೆ ಅಥವಾ ಕಂಪ್ಯೂಟರ್ ಬಳಸಿದರೆ ಏನು ಮಾಡಬೇಕು, ನಕಲಿ ಕರೆಗಳನ್ನು ಗುರುತಿಸುವುದು ಹೇಗೆ."),
     "ugadi": ("ಯುಗಾದಿ 2027: 7 ಏಪ್ರಿಲ್, ಶ್ರೀ ಪ್ಲವಂಗ ನಾಮ ಸಂವತ್ಸರ",
               "ಯುಗಾದಿ ಬುಧವಾರ, 7 ಏಪ್ರಿಲ್ 2027: ಬೇವು-ಬೆಲ್ಲ, ನಿಮ್ಮ ಕುಟುಂಬದ ಹೆಸರಿನ ಶುಭಾಶಯ ಚಿತ್ರ, ಹತ್ತಿರದ ದೇವಾಲಯಗಳು, ಕಾರ್ಯಕ್ರಮಗಳು."),
     "trips": ("ಕುಟುಂಬ ಪ್ರವಾಸಗಳು: ಹೈದರಾಬಾದ್, ವಿಶಾಖ, ಬೆಂಗಳೂರು, ವಿಜಯವಾಡ",
@@ -1180,6 +1185,9 @@ def build(path: str, db: Session, lang: str) -> Page:
     elif head == "sankranti":
         page.body = (f"<p>{e(page.description)}</p>{trip_text.sankranti(lang, locations.here().second_lang == 'kn')}<ul>"
                      + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("photo-contest", "holidays", "events", "temples", "trips")) + "</ul>")
+    elif head == "whatsapp-sim":
+        page.body = (f"<p>{e(page.description)}</p>{sim_rule.text(lang)}<ul>"
+                     + "".join(f"<li>{_link('/' + p, _section_name(p, lang), lang)}</li>" for p in ("learn", "emergency", "alerts")) + "</ul>")
     elif head == "exams":
         found = exam_timetables.heading(lang)
         if found:

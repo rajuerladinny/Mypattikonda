@@ -204,21 +204,40 @@ def _map(img: Image.Image, emblem: tuple[str, str, str] | None) -> None:
         pen.disc(cx, cy - 40, 28, DARK)
 
 
+def _phone(img: Image.Image) -> None:
+    """A phone with its SIM, and a tick: the SIM rule page."""
+    pen, cx, cy = Pen(img), 930, 315
+    _glow(img, cx, cy, 460)
+
+    def box(x, y, w, h, r, fill):
+        pen.d.rounded_rectangle((x * K, y * K, (x + w) * K, (y + h) * K), radius=r * K, fill=fill)
+
+    box(cx - 125, cy - 235, 250, 470, 38, WHITE)
+    box(cx - 103, cy - 195, 206, 380, 14, "#DDF0E5")
+    pen.d.polygon([(a * K, b * K) for a, b in ((cx - 68, cy - 95), (cx + 28, cy - 95), (cx + 68, cy - 50), (cx + 68, cy + 90), (cx - 68, cy + 90))], fill=GOLD)
+    box(cx - 38, cy - 20, 76, 72, 10, "#0B3B2A")
+    pen.disc(cx + 120, cy + 170, 66, WHITE)
+    pen.disc(cx + 120, cy + 170, 56, "#1F8A5B")
+    pen.d.line([(a * K, b * K) for a, b in ((cx + 92, cy + 170), (cx + 112, cy + 192), (cx + 150, cy + 148))], fill=WHITE, width=14 * K, joint="curve")
+
+
 # ---------- the card ----------
 
 def _card(site: str, emblem: tuple[str, str, str], title: str, second: str, chips: list[str], button: str,
-          photo: tuple[Path, str, tuple[float, float]] | None, above: str = "", middle: tuple[str, str, str] | None = None, lang: str = "en") -> bytes:
+          photo: tuple[Path, str, tuple[float, float]] | None, above: str = "", phone: bool = False, middle: tuple[str, str, str] | None = None, lang: str = "en") -> bytes:
     with _drawing:
         img = Image.new("RGB", (W * K, H * K), DARK)
         if photo:
             _photo(img, photo[0], photo[2])
+        elif phone:
+            _phone(img)
         else:
             _map(img, middle)
         pen, x = Pen(img), 60
         pen.disc(x + 31, 83, 33, WHITE)
         logos._draw(img, *emblem, x * K, 52 * K, 62 * K)
         pen.text(x + 80, 94, site, 32, WHITE)
-        room = 560 if photo else 520
+        room = 700 if phone else 560 if photo else 520
         size = pen.fit(title, 112, room, 54)
         local = any(s != "latin" for s, _ in _runs(title))
         foot = 330
@@ -293,3 +312,14 @@ def trip(city: str, lang: str) -> bytes:
         second = logos.TRIP_LINE[lang].format(logos.TRIP_DAYS[lang][city in logos.THREE_DAYS]).split(",")[0]
     return _card(SITE[lang], (motif, colour, letter), names[lang], second, [word(c, lang) for c in ("maps", "timings", "budget")],
                  word("trips" if every else "plan", lang), photo_of("trip-hyderabad" if every else f"trip-{city}"), lang=lang)
+
+
+@lru_cache(maxsize=30)
+def sim_rule(h: Here, lang: str) -> bytes:
+    lang = _lang(h, lang)
+    i = ("en", "te", "kn").index(lang)
+    title = ("WhatsApp SIM rule", "వాట్సాప్ సిమ్ నియమం", "ವಾಟ್ಸಾಪ್ ಸಿಮ್ ನಿಯಮ")[i]
+    second = ("What should I do?", "నేను ఏం చేయాలి?", "ನಾನು ಏನು ಮಾಡಬೇಕು?")[i]
+    button = ("Which one is you?", "మీది ఏ పరిస్థితి?", "ನಿಮ್ಮದು ಯಾವ ಸ್ಥಿತಿ?")[i]
+    return _card(SITE[lang], (*logos.choice(h.slug, h.logo), h.name_en), title, second, [("From 1 January 2027", "2027 జనవరి 1 నుంచి", "2027ರ ಜನವರಿ 1ರಿಂದ")[i]],
+                 button, None, phone=True, lang=lang)
