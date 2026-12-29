@@ -45,6 +45,7 @@ Exit when a repeat import preserves verified changes, disputed edits are reversi
 - [x] **M4.1** Offer Home, Nearby, Community and My Ooru in the homepage panel. Save up to four shortcuts, directory bookmarks and optional recent views per town on this device. Follow the device colour scheme in the panel.
 - [x] **M4.2 shared components** Reuse the home navigation and icons before the footer on public inner pages. Follow the device theme on shared surfaces and loading states. Recommend related sections from custom shortcuts and similar Kodigehalli places from neighbourhood stars. Neither uses browsing history.
 - [x] **M4.2 visual pass** Check mobile search suggestions, directory loading, pilgrimage guides, Tirumala links and neighbourhood saved places in device dark mode. Share action icons and translated loading states.
+- [ ] **Homepage town switcher** Verify that the control beside the town name opens the existing picker on small screens and that a visitor who declines location can still choose and keep a city. See [progress](PROGRESS.md).
 - [ ] **Further QA** Review remaining custom layouts, particularly map overlays and forms, on physical devices.
 
 Exit when users can switch language, reset preferences and reach existing services on a small phone or keyboard without losing deep links.
