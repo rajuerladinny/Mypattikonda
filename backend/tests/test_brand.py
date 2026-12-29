@@ -21,8 +21,6 @@ def test_logo_icons_and_share_picture(client):
         r = client.get(f"/api/brand/adoni/{name}.png")
         assert r.status_code == 200 and r.content[:8] == b"\x89PNG\r\n\x1a\n", name
         assert int.from_bytes(r.content[16:20], "big") == size
-    share = client.get("/api/brand/bengaluru/share.png")
-    assert share.status_code == 200 and int.from_bytes(share.content[16:20], "big") == 1200
     assert client.get("/api/brand/nowhere/logo.svg").status_code == 404
     assert client.get("/api/brand/adoni/other.png").status_code == 404
 
@@ -70,7 +68,7 @@ def test_town_api_and_page_head_use_the_towns_own_icons(client, monkeypatch, tmp
     html = client.get("/adoni/").text
     assert f'/api/brand/adoni/logo.svg?v={pub["logo_v"]}' in html and "/api/brand/adoni/manifest.webmanifest" in html
     assert "/api/brand/adoni/apple-touch-icon.png" in html and 'content="Adoni"' in html
-    assert "/api/brand/adoni/share.png" in html  # WhatsApp preview
+    assert "/api/brand/adoni/share.jpg" in html  # WhatsApp preview
     assert "/favicon.svg" not in html and "/manifest.webmanifest\"" not in html
     # The first page of the address carries the site's own icon: Google shows it for every town.
     home = client.get("/").text

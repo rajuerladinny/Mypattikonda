@@ -7,6 +7,7 @@ for a long time and still change the moment an admin picks a new emblem.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -15,7 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import locations, logos
+from .. import area_places, locations, logos, share_card
 from ..auth import require_admin
 from ..db import Here, get_db
 from ..models import Location
@@ -45,7 +46,7 @@ def urls(h: Here) -> dict[str, str]:
     v = version(h)
     base = f"/api/brand/{h.slug}"
     return {"logo": f"{base}/logo.svg?v={v}", "manifest": f"{base}/manifest.webmanifest?v={v}",
-            "apple": f"{base}/apple-touch-icon.png?v={v}", "share": f"{base}/share.png?v={v}", "version": v}
+            "apple": f"{base}/apple-touch-icon.png?v={v}", "share": f"{base}/share.jpg?v={v}{share_card.VERSION}", "version": v}
 
 
 def tagline(h: Here) -> str:
@@ -59,16 +60,31 @@ def logo_svg(slug: str):
     return Response(logos.svg(motif, colour, h.name_en), media_type="image/svg+xml", headers=LONG)
 
 
-@router.get("/brand/{slug}/share.png")
-def share_png(slug: str, lang: str = Query("en", max_length=5), card: str = ""):
-    """The picture shown when a link is shared: in the town's own language for a link in that language."""
+@router.get("/brand/{slug}/share.jpg")
+@router.get("/brand/{slug}/share.png", include_in_schema=False)  # the address in links shared before December 2026
+def share_picture(slug: str, lang: str = Query("en", max_length=5), card: str = Query("", max_length=130), db: Session = Depends(get_db)):
+    """The picture shown when a link is shared (share_card.py), in the town's own language for a link in that language.
+    card: a trip ("hyderabad", "trips"), or "near/<area>" and "near/<area>/<category>" for an area page."""
     h = _town(slug)
-    motif, colour = logo_of(h)
     if card in logos.TRIP_CARDS or card == "trips":
-        return Response(logos.trip_card(card, lang if lang in ("te", "kn") else "en"), media_type="image/png", headers=LONG)
-    if lang == h.second_lang and h.name_te and (png := logos.share_png_local(motif, colour, h.name_en, h.name_te, lang)):
-        return Response(png, media_type="image/png", headers=LONG)
-    return Response(logos.share_png(motif, colour, h.name_en, h.name_en, tagline(h)), media_type="image/png", headers=LONG)
+        picture = share_card.trip(card, lang)
+    elif card.startswith("near/") and (found := _area(db, h, card.split("/")[1:])):
+        page, category = found
+        picture = share_card.area(h, page["name"], page["name_local"], category, lang)
+    else:
+        picture = share_card.town(h, lang)
+    return Response(picture, media_type="image/jpeg", headers=LONG)
+
+
+def _area(db: Session, h: Here, parts: list[str]) -> tuple[dict, str | None] | None:
+    """The area page a card is for: only pages that exist get a picture of their own."""
+    if len(parts) > 2 or not all(re.fullmatch(r"[a-z0-9-]{1,80}", p) for p in parts):
+        return None
+    with locations.using(h):
+        page = area_places.near_page(db, area_places.near_alias(db, parts[0]) or parts[0])
+    if page is None or (len(parts) == 2 and parts[1] not in page["counts"]):
+        return None
+    return page, parts[1] if len(parts) == 2 else None
 
 
 @router.get("/brand/{slug}/manifest.webmanifest")

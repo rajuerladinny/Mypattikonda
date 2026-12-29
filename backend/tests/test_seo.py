@@ -522,14 +522,14 @@ def test_every_family_trip_has_its_own_page_card_and_languages(client, site):
             assert r.status_code == 200 and html.escape(title) in r.text and len(days) == (3 if city in logos.THREE_DAYS else 4)
             assert all(html.escape(day) in r.text for day in days)
         assert len(trip["kn"][2]) == len(days)
-        cards.add(client.get(f"/api/brand/pattikonda/share.png?card={city}").content)
+        cards.add(client.get(f"/api/brand/pattikonda/share.jpg?card={city}").content)
         assert client.get(f"/journey?trip={city}", follow_redirects=False).headers["location"].startswith(path + "?")
     assert len(cards) == len(seo.TRIPS)
     assert client.get("/journey/visakhapatnam/more").status_code == 404
 
 
 def test_the_trips_page_lists_every_trip(client, site):
-    from app import locations, logos, seo
+    from app import locations, seo, share_card
     from app.routers.community import COUNTED
 
     r = client.get("/trips")
@@ -547,8 +547,8 @@ def test_the_trips_page_lists_every_trip(client, site):
         r = client.get(path)
         assert r.status_code == 200 and title in r.text and "card=trips" in html.unescape(r.text), path
     assert COUNTED.match("/trips/my") and not COUNTED.match("/trips/other")
-    pictures = {client.get(f"/api/brand/pattikonda/share.png?card=trips&lang={lang}").content for lang in ("en", "te", "kn")}
-    assert len(pictures) == 3 and logos.trip_card("hyderabad", "en") not in pictures
+    pictures = {client.get(f"/api/brand/pattikonda/share.jpg?card=trips&lang={lang}").content for lang in ("en", "te", "kn")}
+    assert len(pictures) == 3 and share_card.trip("hyderabad", "en") not in pictures
     assert "trips" in locations.RESERVED
 
 

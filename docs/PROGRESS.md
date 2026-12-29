@@ -1,6 +1,15 @@
 # Mana Ooru progress
 
-## Links to the area pages from lists, temples and a map · 29 December 2026 · in review
+## New pictures for shared links · 29 December 2026 · in review
+
+- A link sent on WhatsApp showed a plain cream card that said "Market prices" even for Bengaluru. Every town now has its photo, name, three or four words on what is inside and a button; in Telugu or Kannada for a link in that language.
+- Area pages show their own name on a drawn map ("Indiranagar", "Hospitals and clinics · Benz Circle"); the four family trips have their own photo.
+- Drawn by the server (`backend/app/share_card.py`), about 0.1 second and 90 to 150 KB each. A new town needs nothing: its first photo in photos.json, or the map with its emblem.
+- No "today's price" on Pattikonda's card while no daily price comes in. Photos carry their credit.
+- The address is new (`share.jpg`), so WhatsApp fetches the new picture; the old address still answers. A chat that already shows a link keeps its old picture.
+- Fonts (DM Sans, Noto Sans Telugu, Kannada, Devanagari: SIL Open Font License) are kept beside the code. Telugu and Kannada words need a native reader.
+
+## Links to the area pages from lists, temples and a map · 29 December 2026 · live (#431)
 
 - Search Console: thousands of area pages wait to be read. Lists and places had no link to them; only the home page and other area pages did.
 - Hospitals, Schools and Banks lead to the same list in the best-known areas ("Hospitals by area"), the first six with their number within 3 km. Shops, Metro, About and Places to visit lead to the areas themselves.

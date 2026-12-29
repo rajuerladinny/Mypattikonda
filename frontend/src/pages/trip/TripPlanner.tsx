@@ -209,7 +209,7 @@ export function TripPlanner({trip}:{trip:Trip}) {
       <div className="hyd-foot"><ShareButton card="trip" text={message} path={"/journey/"+trip.slug+"?"+url.toString()}/>
         <button onClick={reset}>{t(["Reset stops","మళ్లీ మొదటిలా","ಮರುಹೊಂದಿಸಿ"])}</button></div>
       <PhotoCredits trip={trip} t={t}/>
-      <PublicPost caption={caption} card="trip" image={`/api/brand/${ooruSlug()}/share.png?card=${trip.slug}&lang=${lang}`}/>
+      <PublicPost caption={caption} card="trip" image={`/api/brand/${ooruSlug()}/share.jpg?card=${trip.slug}&lang=${lang}`}/>
     </section>
   </div>;
 }

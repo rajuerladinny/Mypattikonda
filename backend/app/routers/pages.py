@@ -138,6 +138,8 @@ def render_index(index_html: str, path: str, db: Session, lang: str = "en", low_
     image = _abs(page.image or brand["share"] + ("" if lang == "en" else f"&lang={lang}"))
     if (trip := norm.removeprefix("/journey/")) in seo.TRIPS or (norm in ("/trips", "/trips/my") and (trip := "trips")):
         image = _abs(brand["share"] + f"&card={trip}&lang=" + lang)
+    elif norm.startswith("/near/") and not page.image:
+        image += "&card=" + canonical_path.strip("/")
     tags = [
         f'<meta name="description" content="{e(page.description)}" />',
         f'<meta property="og:site_name" content="{e(site_name)}" />',
