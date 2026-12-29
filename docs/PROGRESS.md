@@ -1,6 +1,13 @@
 # Mana Ooru progress
 
-## Road distances between more towns · 29 December 2026 · in review
+## Hyderabad: the last must-haves before publishing · 29 December 2026 · in review
+
+- Hyderabad is still a draft; only the owner publishes it. On the new-town checklist the two missing must-haves are done: its own introduction (with population, main railway stations and a five-step history, each with its source) and a town photo (Charminar, already used in the trip planner, CC BY-SA 4.0).
+- Ten measured roads of its own: Secunderabad station, Shamshabad airport, Yadagirigutta, Mahbubnagar, Nalgonda, Warangal, Karimnagar, Nizamabad, Khammam and Srisailam. Nampally and Kacheguda have no "station to bus stand" page: one-way streets make the two directions differ. While the city is a draft, the open towns' sitemaps and links leave its roads out.
+- For any city: with several main stations, an area page takes the nearest and names it; stations in a city with a metro are called "Train or metro station", as the map's list does not tell them apart; the Visit page counts single kilometres below 10; the Buses page's title names the nearest of our towns even when they are far.
+- Left before publishing: a Telugu reader for area names (273 of 1,395 have one; good to have). No migration.
+
+## Road distances between more towns · 29 December 2026 · live (#438)
 
 - 82 roads instead of 26: every pair of Pattikonda, Adoni, Guntakal, Gooty, Kurnool and Anantapur, their roads to Hyderabad, Bengaluru and nearby towns, and the places people go to from Vijayawada, Visakhapatnam and Bengaluru. Start and end are the main bus stations in OpenStreetMap (a bus stop in Rajahmundry, the city bus stand in Ballari, the sunrise viewpoint at Nandi Hills); each page says which.
 - `scripts/road_distances.py` measured all of them again on 29 December; the older distances came out the same. A road is left out when the two planners differ: Vijayawada–Tenali, Vijayawada–Srisailam, Kurnool–Vijayawada, Anantapur–Puttaparthi.

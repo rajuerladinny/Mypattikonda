@@ -22,7 +22,7 @@ import { thisPageLink } from "../components/shareLink";
 const LightsVisit = lazy(() => import("../components/LightsVisit"));
 const RoadDistances = lazy(() => import("./distance/List"));
 const TOWN = { lat: 15.39542, lng: 77.5014 };
-const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
+const roundKm = (k: number) => (k < 9.5 ? Math.max(1, Math.round(k)) : Math.round(k / 5) * 5); // inside a city every kilometre counts
 
 function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = (d: number) => (d * Math.PI) / 180;

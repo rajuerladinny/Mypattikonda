@@ -88,3 +88,13 @@ def test_the_page_names_them_first(client, city):
     pictures = [client.get(f"/api/brand/bengaluru/share.jpg?card={c}").content for c in ("near/azad-nagar", "near/no-such-area", "near/../x", "")]
     assert pictures[0] != pictures[3] and pictures[1] == pictures[2] == pictures[3]
     assert "ಆಜಾದ್ ನಗರ ಹತ್ತಿರದಲ್ಲೇ: Test" in kn and "300 ಮೀ" in kn and not re.search(r"[\u0c00-\u0c7f]", re.search(r'<meta name="description" content="(.*?)"', kn).group(1))
+
+
+def test_a_city_with_several_main_stations_gives_the_nearest():
+    with locations.using("hyderabad"):
+        def near(lat, lon):
+            return [(x["kind"], x["name"]) for x in area_answers.travel(lat, lon)]
+
+        assert near(17.4400, 78.4980) == [("railway", "Secunderabad station"), ("bus", "Jubilee Bus Station (JBS), Secunderabad")]
+        assert near(17.3616, 78.4747) == [("railway", "Nampally railway station"), ("bus", "Mahatma Gandhi Bus Station (MGBS), Hyderabad")]  # Charminar
+        assert near(17.4948, 78.3250)[0] == ("railway", "Lingampally railway station")

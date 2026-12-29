@@ -1501,6 +1501,43 @@
           "file": "_sized/gurugram/sultanpur-lake-1600.webp"
         }
       ]
+    },
+    {
+      "file": "hyderabad/charminar.jpg",
+      "town": "hyderabad",
+      "place": "charminar",
+      "kind": "landmark",
+      "alt": "The arches and two of the four towers of Charminar under a blue sky with white clouds, with scaffolding on one tower",
+      "caption": "Charminar, Hyderabad",
+      "credit": "Craftofolio.media / Wikimedia Commons (CC BY-SA 4.0, cropped)",
+      "permission": "Free licence: CC BY-SA 4.0, via Wikimedia Commons. Credit the photographer and licence wherever shown.",
+      "taken": null,
+      "focal": [
+        0.5,
+        0.5
+      ],
+      "source_url": "https://commons.wikimedia.org/wiki/File:Charminar,_Hyderabad,_Telangana,_India.jpg",
+      "order": 1,
+      "slide": {
+        "title_en": "Charminar",
+        "title_te": "చార్మినార్",
+        "action_label": "View place",
+        "order": 1
+      },
+      "width": 850,
+      "height": 560,
+      "variants": [
+        {
+          "width": 480,
+          "height": 316,
+          "file": "_sized/hyderabad/charminar-480.webp"
+        },
+        {
+          "width": 850,
+          "height": 560,
+          "file": "_sized/hyderabad/charminar-850.webp"
+        }
+      ]
     }
   ]
 }

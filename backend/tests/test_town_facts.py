@@ -87,7 +87,8 @@ def test_the_town_picture_needs_no_published_place(client, every_town, db):
         db.commit()
 
 
-def test_a_town_without_facts_keeps_its_page(client, db, site):  # noqa: F811
+def test_a_town_without_facts_keeps_its_page(client, db, site, monkeypatch):  # noqa: F811
+    monkeypatch.delitem(town_facts.TOWNS, "hyderabad")
     db.execute(update(Location).where(Location.slug == "hyderabad").values(status="published"))
     db.commit()
     locations.refresh(db)

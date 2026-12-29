@@ -3,7 +3,10 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
+from sqlalchemy import update
+
 from app import distances, locations, main_copy, services, titles
+from app.models import Location
 from tests.test_seo import site  # noqa: F401
 
 WORDS = Path(__file__).parents[2] / "frontend/src/pages/distance/index.tsx"
@@ -22,7 +25,7 @@ def test_every_distance_was_measured_twice_and_is_possible():
         straight = services.haversine_km(*a["point"], *b["point"])
         assert straight <= p["km"] + 1 and p["km"] < straight * 2.6, p  # no road is shorter than a straight line
         assert p.get("other_km", 999) > p["km"]
-        assert p["town"] in {"gooty", "anantapur", "adoni", "guntakal", "kurnool", "bengaluru", "pattikonda", "vijayawada", "visakhapatnam"}
+        assert p["town"] in {"gooty", "anantapur", "adoni", "guntakal", "kurnool", "bengaluru", "pattikonda", "vijayawada", "visakhapatnam", "hyderabad"}
         assert all(re.fullmatch(r"[a-z-]+", p[x]) for x in "ab")
         seen.add(frozenset((p["a"], p["b"])))
     assert len(seen) == len([p for p in distances.pairs() if not distances.is_station(p)]), "a pair is listed twice"
@@ -197,3 +200,13 @@ def test_no_distance_is_much_longer_than_going_through_another_measured_place():
                 if (a, m) in best and (m, b) in best:
                     best[a, b] = min(best.get((a, b), 1e9), best[a, m] + best[m, b])
     assert [(a, b, round(k), round(best[a, b])) for (a, b), k in km.items() if best[a, b] < k * 0.95] == []
+
+
+def test_a_draft_citys_own_roads_stay_out_of_the_open_towns(client, db, site):  # noqa: F811
+    db.execute(update(Location).where(Location.slug == "hyderabad").values(status="draft"))
+    db.commit()
+    locations.refresh(db)
+    assert "hyderabad-to-warangal" not in client.get("/sitemap-kurnool.xml").text
+    assert "/hyderabad/distance/" not in client.get("/kurnool/distance/kurnool-to-hyderabad").text
+    with locations.using("hyderabad"):
+        assert distances.summary("en").startswith("By road from Hyderabad: Secunderabad station 9 km, Shamshabad airport 23 km, Yadagirigutta 61 km")

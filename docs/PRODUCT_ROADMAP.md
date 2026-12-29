@@ -267,7 +267,11 @@ Search first, then the kinds of shops with their number and the nearest by name;
 
 ### M41 · Road distances between more towns
 
-A page for each pair of our towns and for the places people go to from the big cities, measured by two route planners. In review. Next: train times after the January 2027 timetable.
+A page for each pair of our towns and for the places people go to from the big cities, measured by two route planners. Live (#438).
+
+### M23 · Hyderabad ready to publish
+
+Introduction, photo, stations and its own road distances. In review; the owner publishes. Next: train times after the January 2027 timetable.
 
 ### City, engagement and Android milestones
 

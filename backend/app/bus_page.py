@@ -74,7 +74,8 @@ def words(d: dict, lang: str) -> tuple[str, str] | None:
     name = locations.here().name_te if te else locations.here().name_en
     key = "name_te" if te else "name_en"
     own = d["trains"] and not d["trains"][0]["town_en"]
-    towns = [r for r in d["roads"] if distances.is_town(r["slug"])][:3]
+    close = [r for r in d["roads"] if distances.is_town(r["slug"])][:3]
+    towns = close or [r for r in town_facts.roads(99) if distances.is_town(r["slug"])][:3]
     if own:
         title = f"{name} బస్టాండ్, రైల్వే స్టేషన్: దారి, దూరాలు" if te else f"{name} bus stand and railway station: map and distances"
     elif towns:
@@ -88,7 +89,7 @@ def words(d: dict, lang: str) -> tuple[str, str] | None:
     else:
         parts.append(f"{s[key]}: ఊరి మధ్య నుంచి సుమారు {area_answers.dist(s['dist'], 'te')}" if te
                      else f"{s[key]}, about {area_answers.dist(s['dist'])} from the town centre.")
-    if near := towns if len(towns) > 1 else d["roads"][:3]:
+    if near := close if len(close) > 1 else d["roads"][:3]:
         parts.append(("రోడ్డు దూరం: " if te else "By road: ") + ", ".join(f"{r[key]} {r['km']} {'కి.మీ.' if te else 'km'}" for r in near) + ("" if te else "."))
     for t in d["trains"][:1]:
         km = t["km"] or t["walk_km"]
