@@ -33,6 +33,8 @@ USER_AGENT = "PattikondaHeadlines/1.0 (+headline links only)"
 SUMMARY_MAX = 280
 KEEP_DAYS = 7
 MAX_PER_FEED = 40
+# Avoid repeated requests to a publisher that has returned HTTP 429.
+RATE_LIMIT_PAUSE = timedelta(hours=2)
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
@@ -144,18 +146,46 @@ def refresh_feed(db: Session, feed: NewsFeed, client: httpx.Client) -> int:
         feed.last_error = None
     except Exception as exc:  # noqa: BLE001 - record any failure on the feed for editors
         added = 0
-        feed.last_error = f"{type(exc).__name__}: {exc}"[:500]
+        if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
+            feed.last_error = f"HTTP 429: {exc}"[:500]
+        else:
+            feed.last_error = f"{type(exc).__name__}: {exc}"[:500]
         log.warning("feed %s failed: %s", feed.url, exc)
     feed.last_fetched_at = datetime.now(timezone.utc)
     db.commit()
     return added
 
 
+def _recent_429(feed: NewsFeed, now: datetime) -> bool:
+    """Persist a host cooldown across refresh cycles and app restarts, without a migration."""
+    error = feed.last_error or ""
+    limited = error.startswith("HTTP 429:") or "Client error '429 " in error
+    if not limited or feed.last_fetched_at is None:
+        return False
+    fetched = feed.last_fetched_at
+    if fetched.tzinfo is None:  # older data or fixtures may have naive UTC timestamps
+        fetched = fetched.replace(tzinfo=timezone.utc)
+    return now - fetched < RATE_LIMIT_PAUSE
+
+
 def refresh_all(db: Session, client: httpx.Client | None = None) -> dict[str, int]:
     own = client is None
     client = client or httpx.Client(timeout=10, follow_redirects=True, headers={"User-Agent": USER_AGENT})
     try:
-        results = {f.name: refresh_feed(db, f, client) for f in db.scalars(select(NewsFeed).where(NewsFeed.enabled)).all()}
+        feeds = db.scalars(select(NewsFeed).where(NewsFeed.enabled).order_by(NewsFeed.id)).all()
+        now = datetime.now(timezone.utc)
+        # Publishers rate-limit the client's IP, not individual RSS search terms.
+        # Once one feed gets a 429, avoid hitting other feeds at that host this cycle.
+        blocked_hosts = {urlparse(f.url).netloc.lower() for f in feeds if _recent_429(f, now)}
+        results: dict[str, int] = {}
+        for feed in feeds:
+            host = urlparse(feed.url).netloc.lower()
+            if host in blocked_hosts:
+                results[feed.name] = 0
+                continue  # Keep the previous items, last attempt time and error intact.
+            results[feed.name] = refresh_feed(db, feed, client)
+            if _recent_429(feed, now):
+                blocked_hosts.add(host)
         prune(db)
         db.commit()
         return results
