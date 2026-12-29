@@ -19,7 +19,7 @@ test("the bus stand, the roads and the station come first, with no promise of ti
   await expect(stand.getByRole("link", { name: "Open the route" })).toHaveAttribute("href", /destination=15\.39426%2C77\.49843/);
   await expect(page.getByTestId("station-to-bus-stand")).toContainText("Guntakal Junction (GTL)");
   await expect(page.locator(".bus-board")).toHaveCount(0);
-  await expect(page.locator(".bus-go-next")).toHaveCount(0);
+  await expect(page.locator(".road-next")).toHaveCount(0);
   expect(asked).toEqual([]); // the page carries this answer itself
   await page.getByTestId("where-to").getByRole("link", { name: /Gooty 37 km/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattikonda to Gooty distance");

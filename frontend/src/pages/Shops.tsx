@@ -5,37 +5,30 @@ import { NearbyRetail } from "../components/NearbyRetail";
 import { hasLocalResults } from "../components/localRetail";
 import { DirectoryFallback } from "../components/DirectoryFallback";
 import { SHOP_CATS } from "../components/cityText";
-import { TownKinds, TownList, TownPlaces, useOnMap } from "../components/TownPlaces";
-import { ShopSlider } from "../components/ShopSlider";
+import { TownKinds, TownList, TownPlaces } from "../components/TownPlaces";
+import { TownPageTop } from "../components/TownPageTop";
+import { useCityStart } from "../components/cityStart";
+import { AREA_PREFIX, HERE_ID, type Placed } from "../components/myApartment";
+import { SHOP_KINDS } from "../components/shopKinds";
+import { useT3 } from "../components/useT3";
+import { ShopsHome } from "./shops/ShopsHome";
+import "./shops/shops.css";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { AdSlot } from "../components/AdSlot";
 import { PaidNote } from "../components/Paid";
 import { PlaceCard } from "../components/PlaceCard";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
-import { AreaBar, useMyArea } from "../components/AreaBar";
-
-/** The "Browse" dropdown: kinds of places people look for most. Schools and colleges live on the
- *  Education page; the rest are categories of Shop Listings. Each kind has a fictional demo page. */
-const BROWSE: { key: string; en: string; te: string; icon: string; to: string; demo: string }[] = [
-  { key: "", en: "All shops", te: "అన్ని దుకాణాలు", icon: "🛍️", to: "/shops", demo: "/shops/demo/" },
-  { key: "mobile-shops", en: "Mobile shops", te: "మొబైల్ షాపులు", icon: "📱", to: "/shops?category=mobile-shops", demo: "/shops/demo-mobile-shop" },
-  { key: "kirana", en: "Kirana and general stores", te: "కిరాణా, జనరల్ స్టోర్లు", icon: "🛒", to: "/shops?category=kirana", demo: "/shops/demo-kirana" },
-  { key: "restaurants", en: "Restaurants and tiffin centres", te: "హోటళ్లు, టిఫిన్ సెంటర్లు", icon: "🍛", to: "/shops?category=restaurants", demo: "/shops/demo-restaurant" },
-  { key: "hotels-lodges", en: "Hotels and lodges (stay)", te: "లాడ్జీలు (బస)", icon: "🛏️", to: "/shops?category=hotels-lodges", demo: "/shops/demo-lodge" },
-  { key: "function-halls", en: "Function halls", te: "ఫంక్షన్ హాళ్లు", icon: "💒", to: "/shops?category=function-halls", demo: "/shops/demo-function-hall" },
-  { key: "schools", en: "Schools", te: "పాఠశాలలు", icon: "🏫", to: "/education#c-schools", demo: "/education/demo-school" },
-  { key: "colleges", en: "Colleges", te: "కళాశాలలు", icon: "🎓", to: "/education#c-colleges", demo: "/education/demo-college" },
-];
+import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
 /** Query and filters live in the URL so results can be shared, survive orientation
  *  changes and are restored when returning from a listing. */
 export function Shops() {
   const { t, pick, lang } = useLang();
-  useTitle(t("nav.shops"));
+  const say = useT3();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const selected = params.getAll("category");
@@ -43,8 +36,9 @@ export function Shops() {
   const openNow = params.get("open") === "1";
   const [draftQ, setDraftQ] = useState(q);
   useEffect(() => setDraftQ(q), [q]);
-  const navigate = useNavigate();
-  const browse = BROWSE.find((b) => selected.length === 1 && b.key === selected[0]) ?? (selected.length === 0 ? BROWSE[0] : null);
+  // The plain page opens with the kinds of shops and the nearest ones; a search, a kind or a filter shows a list.
+  const plain = !q && !selected.length && !verified && !openNow && params.get("list") !== "all";
+  useEffect(() => { if (!plain) window.scrollTo(0, 0); }, [plain]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
 
@@ -52,11 +46,22 @@ export function Shops() {
   const [area, setArea] = useMyArea();
   const retailCategory=selected.length===0 ? "shops" : selected.length===1 ? selected[0] : "";
   const { town } = useOoru();
-  // Everywhere else the town's own map list follows the shops added here. It has no hours and nobody checked it, so
-  // it steps aside for "Open now" and "Editor-verified only".
-  const onMap = useOnMap() && !verified && !openNow;
   const showLocal=town.slug==="bengaluru" && area==="kodigehalli-kr-puram"
     && !verified && !openNow && hasLocalResults(retailCategory) && (retailCategory==="shops" || cats.data?.some(c=>c.slug===retailCategory));
+  // Everywhere else the town's own map list follows the shops added here. It has no hours and nobody checked it, so
+  // it steps aside for "Open now" and "Editor-verified only".
+  const onMap = !!town.city_list && !verified && !openNow && !showLocal;
+  // Where distances start: the area chosen for this page (Bengaluru), or what this phone chose, or the town's centre.
+  const from = useCityStart(true);
+  const areas = useAreas(), picked = areas.find((a) => a.slug === area);
+  const inArea = useMemo<Placed | null>(() => picked?.latitude && picked.longitude ? { id: AREA_PREFIX + "of-" + picked.slug, name: picked.name_en,
+    name_local: picked.name_te ?? undefined, band: 0, lat: picked.latitude, lon: picked.longitude } : null, [picked]);
+  const start = inArea ?? from.chosen;
+  const nearMe = !inArea && from.chosen?.id === HERE_ID;
+  const kindOf = (slug: string) => { const c = cats.data?.find((x) => x.slug === slug); return SHOP_KINDS[slug] ? say(SHOP_KINDS[slug].name) : c ? pick(c.name_en, c.name_te) : ""; };
+  const one = selected.length === 1 ? kindOf(selected[0]) : "";
+  const title = say([`${one || "Shops"} in ${town.name_en}`, one ? `${town.name_te}: ${one}` : `${town.name_te} షాపులు`, `${town.name_te}: ${one || "ಅಂಗಡಿಗಳು"}`]);
+  useTitle(title);
   const places = useInfiniteQuery({
     queryKey: ["places", "shop-pages", town.slug, { group: "shops", q, selected, openNow, verified, area }],
     initialPageParam: 0,
@@ -65,13 +70,15 @@ export function Shops() {
       const next = offset + last.items.length;
       return last.items.length && next < last.total ? next : undefined;
     },
-    select: ({ pages }) => ({
-      total: pages[0].total,
-      items: Array.from(new Map(pages.flatMap(page => page.items).map(item => [item.slug, item] as const)).values()),
-    }),
+    // The made-up demo shops are only behind "See how a shop page looks", so nobody takes them for real ones.
+    select: ({ pages }) => {
+      const all = Array.from(new Map(pages.flatMap(page => page.items).map(item => [item.slug, item] as const)).values());
+      const items = all.filter((p) => !p.is_fictional);
+      return { total: pages[0].total - (all.length - items.length), items };
+    },
   });
 
-  const update = (next: { q?: string; category?: string[]; verified?: boolean; open?: boolean }) => {
+  const update = (next: { q?: string; category?: string[]; verified?: boolean; open?: boolean; all?: boolean }) => {
     const sp = new URLSearchParams();
     if (params.has("area")) sp.set("area", params.get("area")!);
     const nq = next.q ?? q;
@@ -79,40 +86,56 @@ export function Shops() {
     (next.category ?? selected).forEach((c) => sp.append("category", c));
     if (next.verified ?? verified) sp.set("verified", "1");
     if (next.open ?? openNow) sp.set("open", "1");
+    if (next.all) sp.set("list", "all");
     setParams(sp, { replace: true });
   };
   const toggle = (slug: string) =>
     update({ category: selected.includes(slug) ? selected.filter((s) => s !== slug) : [...selected, slug] });
 
+  const localLists = showLocal && <>
+    {(retailCategory==="kirana" || retailCategory==="shops") && <ResidentShops term={q} verified={places.data?.items??[]}/>}
+    <NearbyRetail category={retailCategory} key={q+retailCategory} term={q} radius={3} verified={places.data?.items??[]}/>
+  </>;
+  const filterCount = selected.length + Number(verified) + Number(openNow);
   return (
-    <div className="wrap">
-      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.shops")}</nav>
-      <h1>{t("shops.title")}</h1>
-      <div className="browse-bar">
-        <label htmlFor="browse-kind">{pick("Browse", "చూడండి")}</label>
-        <select id="browse-kind" value={browse?.key ?? "mixed"} onChange={(e) => {
-          const b = BROWSE.find((x) => x.key === e.target.value);
-          if (b) navigate(b.to);
-        }}>
-          {!browse && <option value="mixed">{pick("Your filters", "మీ ఎంపికలు")}</option>}
-          {BROWSE.map((b) => <option key={b.key} value={b.key}>{b.icon} {pick(b.en, b.te)}</option>)}
-        </select>
-        {browse && <Link className="small" to={browse.demo}>{pick("See a demo page", "డెమో పేజీ చూడండి")} →</Link>}
-      </div>
-      <AreaBar share="/shops" />
-      {!onMap && <ShopSlider />}
-      <form
-        role="search"
-        className="search"
-        style={{ marginTop: 0, marginBottom: 24 }}
-        onSubmit={(e) => { e.preventDefault(); update({ q: draftQ.trim() }); }}
-      >
-        <label htmlFor="shop-q">{t("shops.searchLabel")}</label>
-        <div className="search-row">
-          <input id="shop-q" type="search" value={draftQ} onChange={(e) => setDraftQ(e.target.value)} placeholder={t("shops.searchPlaceholder")} />
-          <button className="btn" type="submit">{t("search.button")}</button>
+    <>
+    <TownPageTop title={title} line={say(["Find one near you", "మీ దగ్గరలో వెతకండి", "ನಿಮ್ಮ ಹತ್ತಿರ ಹುಡುಕಿ"])} art={SHOP}>
+      <div className="shop-find">
+        <form role="search" onSubmit={(e) => { e.preventDefault(); update({ q: draftQ.trim() }); }}>
+          <input id="shop-q" type="search" value={draftQ} onChange={(e) => setDraftQ(e.target.value)} aria-label={t("shops.searchLabel")}
+            placeholder={say(["Shop, kind or place", "షాపు, రకం లేదా చోటు", "ಅಂಗಡಿ, ಬಗೆ ಅಥವಾ ಸ್ಥಳ"])} />
+          <button type="submit">{t("search.button")}</button>
+        </form>
+        <div className="shop-acts">
+          <button type="button" aria-pressed={nearMe} disabled={from.busy} data-testid="near-me" onClick={() => { if (area) setArea(""); from.locate(); }}>
+            📍 {from.busy ? say(["Finding you…", "చూస్తున్నాం…", "ಹುಡುಕುತ್ತಿದೆ…"]) : say(["Near me", "నా దగ్గర", "ನನ್ನ ಹತ್ತಿರ"])}</button>
+          <button type="button" aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((o) => !o)}>
+            ⚙️ {t("shops.filters")}{filterCount > 0 && ` (${filterCount})`}</button>
         </div>
-      </form>
+        {!from.picking && from.problem}
+        <div id={filtersId} className="shop-filters" hidden={!filtersOpen}>
+          <label className="check">
+            <input type="checkbox" checked={openNow} onChange={() => update({ open: !openNow })} />
+            <span><strong>{t("shops.openNow")}</strong></span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={verified} onChange={() => update({ verified: !verified })} />
+            <span>{lang === "kn" ? "ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದವು ಮಾತ್ರ" : pick("Editor-verified only", "ఎడిటర్ ధృవీకరించినవి మాత్రమే")}</span>
+          </label>
+          <fieldset>
+            <legend>{t("shops.type")}</legend>
+            <div>{cats.data?.map((c) => (
+              <label key={c.slug} className="check">
+                <input type="checkbox" checked={selected.includes(c.slug)} onChange={() => toggle(c.slug)} />
+                <span>{pick(c.name_en, c.name_te)}</span>
+              </label>
+            ))}</div>
+          </fieldset>
+        </div>
+      </div>
+    </TownPageTop>
+    <div className="wrap page-body">
+      <div className={town.slug === "bengaluru" && !areas.length ? "mt-5 min-h-[180px]" : "mt-5"}><AreaBar share="/shops" /></div>{/* its place until the areas are here */}
 
       {(openNow || verified || selected.length > 0 || q) && (
         <div className="mb-3 flex flex-wrap gap-2">
@@ -130,48 +153,18 @@ export function Shops() {
           }}>{t("shops.clear")}</button>
         </div>
       )}
-      <div className="listing-layout">
-        <div>
-          <button
-            type="button"
-            className="btn btn-quiet filters-toggle"
-            aria-expanded={filtersOpen}
-            aria-controls={filtersId}
-            onClick={() => setFiltersOpen((o) => !o)}
-          >
-            <span>{t("shops.filters")}{selected.length + Number(verified) + (openNow ? 1 : 0) > 0 && ` (${selected.length + Number(verified) + (openNow ? 1 : 0)})`}</span>
-            <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
-          </button>
-          <div id={filtersId} className="filters" hidden={!filtersOpen} style={{ marginTop: 8 }}>
-            <label className="check" style={{ marginBottom: 8 }}>
-              <input type="checkbox" checked={openNow} onChange={() => update({ open: !openNow })} />
-              <span><strong>{t("shops.openNow")}</strong></span>
-            </label>
-            <label className="check mb-2">
-              <input type="checkbox" checked={verified} onChange={() => update({ verified: !verified })} />
-              <span>{lang === "kn" ? "ಸಂಪಾದಕರು ಪರಿಶೀಲಿಸಿದವು ಮಾತ್ರ" : pick("Editor-verified only", "ఎడిటర్ ధృవీకరించినవి మాత్రమే")}</span>
-            </label>
-            <fieldset>
-              <legend>{t("shops.type")}</legend>
-              {cats.data?.map((c) => (
-                <label key={c.slug} className="check">
-                  <input type="checkbox" checked={selected.includes(c.slug)} onChange={() => toggle(c.slug)} />
-                  <span>{pick(c.name_en, c.name_te)} <span className="muted small">({c.place_count})</span></span>
-                </label>
-              ))}
-            </fieldset>
-
-          </div>
-        </div>
-
-        <div>
-          {onMap && <TownKinds kinds={SHOP_CATS} selected={selected} onPick={(c) => update({ category: c ? [c] : [] })} />}
+      {plain && start ? <ShopsHome start={start} listed={places.data?.items.slice(0, 6) ?? []}
+        change={inArea || from.picking ? null : from.change} picker={!inArea && from.picking && <>{from.picker}{from.cancel}</>}
+        own={showLocal ? localLists : undefined}>
+        {(places.data?.total ?? 0) > 6 && <Link className="shop-all" to="/shops?list=all">{say(["See all of them", "అన్నీ చూడండి", "ಎಲ್ಲವನ್ನೂ ನೋಡಿ"])} →</Link>}
+      </ShopsHome> : (
+        <div className="mt-4">
+          {onMap && <TownKinds from={start} kinds={SHOP_CATS} selected={selected} onPick={(c) => update({ category: c ? [c] : [], all: !c })} />}
           <div className="result-bar" aria-live="polite">
             <p style={{ margin: 0 }} className="muted">
               {places.data && !(onMap && places.data.total === 0) ? (places.data.total === 1 ? t("shops.count1") : t("shops.count", { n: places.data.total })) : null}
               {places.data && !(onMap && places.data.total === 0) && q && <> {t("shops.matching", { q })}</>}
             </p>
-            {!(onMap && places.data?.total === 0) && <Link to="/shops/demo/">{t("home.demoShop")}</Link>}
           </div>
           <PaidNote show={!!places.data?.items.some((p) => p.featured)} />
           {places.data && places.data.items.length > 0 && (
@@ -188,34 +181,35 @@ export function Shops() {
               </button>
             </div>
           )}
-          {showLocal && <>
-            {(retailCategory==="kirana" || retailCategory==="shops") && <ResidentShops term={q} verified={places.data?.items??[]}/>}
-            <NearbyRetail category={retailCategory} key={q+retailCategory} term={q} radius={3} verified={places.data?.items??[]}/>
-          </>}
-          {onMap && places.data && <TownPlaces more={places.data.items.length > 0}>{(start) =>
+          {showLocal && localLists}
+          {onMap && places.data && <TownPlaces from={inArea} more={places.data.items.length > 0}>{(start) =>
             <TownList start={start} category={selected.join(",") || SHOP_CATS.map(([c]) => c).join(",")} term={q} own={places.data.items} noTypes />}</TownPlaces>}
           {places.isLoading && <LoadingPanel />}
           {places.isError && <p role="alert">{places.error.message}</p>}
           {places.data?.total === 0 && !onMap && (
             <div className="panel panel-mist">
               <p>{showLocal ? (lang==="kn"?"ಇನ್ನೂ ಅಧಿಕೃತ ಪಟ್ಟಿಗಳಿಲ್ಲ.":"No additional directory listings yet.") : t("shops.empty")}</p>
-              <DirectoryFallback category={browse?.key ? browse.en : "Shops"} />
+              <DirectoryFallback category={selected.length === 1 ? cats.data?.find((c) => c.slug === selected[0])?.name_en ?? "Shops" : "Shops"} />
               {area && <button className="btn btn-small mr-3" onClick={() => setArea("")}>
                 {lang === "kn" ? "ಎಲ್ಲ ಪ್ರದೇಶಗಳಲ್ಲಿ ಹುಡುಕಿ" : pick("Search all areas", "అన్ని ప్రాంతాలలో వెతకండి")}</button>}
               <Link to="/contact?type=new_listing">{t("shops.suggest")}</Link>
             </div>
           )}
-          {onMap && <ShopSlider />}
-          <AdSlot placement="shops" />
-          <div className="merchant-cta" style={{ marginTop: 32 }}>
-            <p><strong>{t("home.listShop")}</strong> — {t("shops.cta")}</p>
-            <div className="btn-row">
-              <Link className="btn" to="/list-your-shop">{t("home.listShop")}</Link>
-              <Link className="btn btn-secondary" to="/shops/demo/">{t("home.demoShop")}</Link>
-            </div>
-          </div>
         </div>
-      </div>
+      )}
+      <AdSlot placement="shops" />
+      <section className="page-dark shop-own" aria-labelledby="own-h">
+        <h2 id="own-h">{say(["Do you own a shop?", "మీకు షాపు ఉందా?", "ನಿಮ್ಮದೊಂದು ಅಂಗಡಿ ಇದೆಯೇ?"])}</h2>
+        <p>{say(["Your own page with photos, hours, call and WhatsApp.", "ఫోటోలు, సమయాలు, కాల్, వాట్సాప్‌తో మీ షాపుకు ఒక పేజీ.", "ಫೋಟೋ, ಸಮಯ, ಕರೆ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಇರುವ ನಿಮ್ಮದೇ ಪುಟ."])}</p>
+        <Link className="shop-list-it" to="/list-your-shop">{say(["List your shop", "మీ షాపును చేర్చండి", "ನಿಮ್ಮ ಅಂಗಡಿ ಸೇರಿಸಿ"])}</Link>
+        <Link className="shop-demo" to="/shops/demo/">{say(["See how a shop page looks", "షాపు పేజీ ఎలా ఉంటుందో చూడండి", "ಅಂಗಡಿಯ ಪುಟ ಹೇಗಿರುತ್ತದೆ ನೋಡಿ"])} →</Link>
+      </section>
     </div>
+    </>
   );
 }
+
+const SHOP = <svg viewBox="0 0 104 76" aria-hidden="true"><g fill="none" stroke="#ffd166" strokeWidth="2.5" strokeLinejoin="round">
+  <path d="M12 32v38h80V32" fill="#0e5a3f" />
+  <path d="M14 6h76l10 20a8 8 0 0 1-16 0 8 8 0 0 1-16 0 8 8 0 0 1-16 0 8 8 0 0 1-16 0 8 8 0 0 1-16 0 8 8 0 0 1-16 0z" fill="#04261c" />
+  <path d="M22 44h26v16H22zM60 70V44h20v26" /></g></svg>;

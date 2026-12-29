@@ -176,19 +176,11 @@ textarea { min-height: 140px; resize: vertical; }
 .card-compact .card-body { padding: var(--s2) var(--s2) var(--s2) calc(var(--s2) + 4px); border-left: 4px solid var(--turmeric); }
 
 /* ---------- shop listings ---------- */
-.listing-layout { display: grid; gap: var(--s3); }
-@media (min-width: 1024px) { .listing-layout { grid-template-columns: 260px minmax(0, 1fr); align-items: start; } }
 .filters { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s2); background: var(--mist); }
 .filters fieldset { border: 0; margin: 0; padding: 0; }
 .filters legend { font: 650 1rem var(--font-display); margin-bottom: var(--s1); }
 .check { display: flex; align-items: center; gap: var(--s1); min-height: var(--touch); cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--cobalt); }
-.filters-toggle { width: 100%; justify-content: space-between; }
-@media (min-width: 1024px) {
-  .filters-toggle { display: none; }
-  .filters[hidden] { display: block !important; }
-  .filters { position: sticky; top: 88px; }
-}
 .result-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s1); margin-bottom: var(--s2); }
 .merchant-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3); border-radius: var(--radius); background: var(--mist); border: 1px solid var(--line); }
 .merchant-cta p { margin: 0; }
@@ -396,7 +388,7 @@ textarea { min-height: 140px; resize: vertical; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 .h1-size { font-size: clamp(1.75rem, 4vw + 0.5rem, 2.75rem); font-weight: 700; }
-.place-layout > *, .listing-layout > *, .split > * { min-width: 0; }
+.place-layout > *, .split > * { min-width: 0; }
 .search-row input { min-width: 0; flex: 1; }
 .search-row .btn { flex: 0 0 auto; white-space: nowrap; }
 .cards-grid > li:has(> .card-compact) { align-self: start; }
@@ -731,28 +723,6 @@ body { background: #fbfcfe; }
 .seo-snapshot dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
 .seo-snapshot dt { font-weight: 600; }
 
-/* shop list slider */
-.shop-slider { margin: 0 0 24px; }
-.shop-slide { display: grid; grid-template-columns: 1fr; border-radius: var(--radius); overflow: hidden; min-height: 200px; box-shadow: var(--shadow-md); }
-@media (min-width: 760px) { .shop-slide { grid-template-columns: 2fr 3fr; min-height: 220px; } }
-.shop-slide-media { position: relative; aspect-ratio: 16 / 9; background: var(--mist); }
-@media (min-width: 760px) { .shop-slide-media { aspect-ratio: auto; } }
-.shop-slide-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.shop-slide-body { padding: 24px; display: flex; flex-direction: column; gap: 8px; justify-content: center; align-items: flex-start; }
-.shop-slide-body h2 { margin: 0; font-size: clamp(1.375rem, 2vw + 0.75rem, 1.875rem); }
-.shop-slide-text { margin: 0; font-size: 1.0625rem; max-width: 52ch; }
-.shop-slide-eyebrow { margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tomato); }
-.shop-slide .btn { margin-top: 6px; }
-.shop-slide-icon { display: grid; place-items: center; font-size: 4.5rem; padding: 24px 24px 0; }
-@media (min-width: 760px) { .shop-slide-icon { font-size: 6rem; padding: 24px; } }
-.tone-photo { background: var(--paper); border: 1px solid #ece2d2; }
-.tone-tomato { background: linear-gradient(135deg, #c23b22, #8f2716); color: #fff; }
-.tone-cobalt { background: linear-gradient(135deg, #145a3e, #10287a); color: #fff; }
-.tone-leaf { background: linear-gradient(135deg, #3c7a4a, #24502f); color: #fff; }
-.tone-tomato h2, .tone-cobalt h2, .tone-leaf h2 { color: #fff; }
-.btn-on-dark { background: #fff; color: var(--ink); border-color: #fff; }
-.btn-on-dark:hover { background: #f1f4f8; color: var(--ink); }
-.shop-slider-controls { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .slider-dots { display: inline-flex; gap: 6px; margin-left: 6px; }
 .slider-dots i { width: 8px; height: 8px; border-radius: 50%; background: #c7cedb; }
 .slider-dots i.on { background: var(--cobalt); width: 20px; border-radius: 4px; }
@@ -966,9 +936,6 @@ a.live-row:hover { background: var(--mist); }
   .market-banner::after { content: ""; display: block; height: clamp(140px, 40vw, 220px); background: url("/assets/pattikonda-market.webp") right 55% / cover no-repeat; }
   .town-gallery .hero-photos { aspect-ratio: 1.55; }
 }
-.browse-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
-.browse-bar label { font-weight: 700; }
-.browse-bar select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); font: inherit; width: auto; min-width: 260px; max-width: 100%; }
 h2[id], section[id], article[id] { scroll-margin-top: 88px; }
 
 /* ---------- morning card and wishes ---------- */

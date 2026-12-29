@@ -78,7 +78,7 @@ def test_one_failing_answer_does_not_stop_the_page(client, monkeypatch):
     def broken(db):
         raise RuntimeError("no")
     monkeypatch.setattr(page_data, "EVERY_PAGE", [(["sections"], "/sections", broken, None), page_data.EVERY_PAGE[1]])
-    names = [n for n, _ in read(client, "/adoni/shops")["data"]]
+    names = [n for n, _ in read(client, "/adoni/education")["data"]]
     assert names == [["ooru-list"]]
 
 

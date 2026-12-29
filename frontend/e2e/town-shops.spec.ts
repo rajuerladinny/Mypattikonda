@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => { await freshStart(page); });
 
 test("a town's shops from the map, by kind, with distance and a map link", async ({ page }) => {
   const w = watchErrors(page);
-  await page.goto("/kurnool/shops?lang=en");
+  await page.goto("/kurnool/shops?list=all&lang=en");
   const list = page.getByTestId("town-places");
   await expect(list.locator("[data-place]")).toHaveCount(12);
   await expect(list.getByTestId("city-where")).toContainText("Kurnool");
@@ -41,13 +41,13 @@ test("the area can be changed, a search looks through the map, and checked-only 
 });
 
 test("shops added here come first, and Bengaluru keeps its own lists", async ({ page }) => {
-  await page.goto("/shops?lang=en");
+  await page.goto("/shops?list=all&lang=en");
   await expect(page.getByTestId("town-places").locator("[data-place]")).toHaveCount(2);
   const own = page.locator("main .cards-grid li").first();
   if (await own.count()) {
     expect((await own.boundingBox())!.y).toBeLessThan((await page.getByTestId("town-places").boundingBox())!.y);
   }
-  await page.goto("/bengaluru/shops?lang=en");
-  await expect(page.locator("h1")).toBeVisible();
+  await page.goto("/bengaluru/shops?list=all&area=kodigehalli-kr-puram&lang=en");
+  await expect(page.locator(".near-retail:not([data-source=city])")).toBeVisible();
   await expect(page.getByTestId("town-places")).toHaveCount(0);
 });

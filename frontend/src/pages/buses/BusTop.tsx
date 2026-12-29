@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { request } from "../../api";
 import { about } from "../../components/distText";
 import { HERE_ID, metresBetween, saveHere, useMyApartment } from "../../components/myApartment";
+import { TownPageTop } from "../../components/TownPageTop";
 import { useT3 } from "../../components/useT3";
 import { useLang } from "../../i18n";
 import { useOoru } from "../../ooru";
@@ -29,22 +30,14 @@ const useName = () => {
 export function BusHero({ title, children }: { title: string; children: ReactNode }) {
   const say = useT3();
   const d = useBusPage().data;
-  return (
-    <>
-      <div className="bus-hero">
-        <div className="wrap">
-          <h1>{title}</h1>
-          {d && (d.stand || d.roads.length > 0) && <p>{d.trains.length > 0 && d.roads.length > 0 ? say(["Bus stand, distances and trains", "బస్టాండ్, దూరాలు, రైళ్లు", "ಬಸ್ ನಿಲ್ದಾಣ, ದೂರಗಳು, ರೈಲುಗಳು"])
-            : d.trains.length > 0 ? say(["Bus stand and railway station", "బస్టాండ్, రైల్వే స్టేషన్", "ಬಸ್ ನಿಲ್ದಾಣ, ರೈಲು ನಿಲ್ದಾಣ"]) : say(["Bus stand and bus stops", "బస్టాండ్, బస్ స్టాపులు", "ಬಸ್ ನಿಲ್ದಾಣಗಳು"])}</p>}
-          <svg viewBox="0 0 96 58" aria-hidden="true"><g fill="none" stroke="#ffd166" strokeWidth="2.5" strokeLinejoin="round">
-            <rect x="4" y="4" width="84" height="38" rx="8" fill="#0e5a3f" /><path d="M4 26h84M24 4v22M44 4v22M64 4v22" />
-            <circle cx="23" cy="44" r="7" fill="#04261c" /><circle cx="69" cy="44" r="7" fill="#04261c" /></g></svg>
-        </div>
-      </div>
-      <div className="wrap bus-first">{children}</div>
-    </>
-  );
+  const line = d && (d.stand || d.roads.length > 0) ? d.trains.length > 0 && d.roads.length > 0 ? say(["Bus stand, distances and trains", "బస్టాండ్, దూరాలు, రైళ్లు", "ಬಸ್ ನಿಲ್ದಾಣ, ದೂರಗಳು, ರೈಲುಗಳು"])
+    : d.trains.length > 0 ? say(["Bus stand and railway station", "బస్టాండ్, రైల్వే స్టేషన్", "ಬಸ್ ನಿಲ್ದಾಣ, ರೈಲು ನಿಲ್ದಾಣ"]) : say(["Bus stand and bus stops", "బస్టాండ్, బస్ స్టాపులు", "ಬಸ್ ನಿಲ್ದಾಣಗಳು"]) : "";
+  return <TownPageTop title={title} line={line} art={BUS}>{children}</TownPageTop>;
 }
+
+const BUS = <svg viewBox="0 0 96 58" aria-hidden="true"><g fill="none" stroke="#ffd166" strokeWidth="2.5" strokeLinejoin="round">
+  <rect x="4" y="4" width="84" height="38" rx="8" fill="#0e5a3f" /><path d="M4 26h84M24 4v22M44 4v22M64 4v22" />
+  <circle cx="23" cy="44" r="7" fill="#04261c" /><circle cx="69" cy="44" r="7" fill="#04261c" /></g></svg>;
 
 /** The main bus stand: where it is, the way there, and how far it is from the reader once they ask. */
 export function BusStand() {
@@ -87,15 +80,15 @@ export function WhereTo({ next }: { next?: (route: string) => string }) {
   if (!d || d.roads.length + d.more.length === 0) return null;
   const all = d.roads.length >= 8;
   return (
-    <section className="bus-part" aria-labelledby="go-h" data-testid="where-to">
+    <section className="page-part" aria-labelledby="go-h" data-testid="where-to">
       <h2 id="go-h">{say(["Where do you want to go?", "ఎక్కడికి వెళ్తున్నారు?", "ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?"])}</h2>
       {d.roads.length > 0 && <p className="muted">{say(["Distance by road", "రోడ్డు దూరం", "ರಸ್ತೆ ದೂರ"])}</p>}
-      <ul className="bus-go">
+      <ul className="road-cards">
         {d.roads.map((r) => (
           <li key={r.slug}>
             <Link to={`/distance/${r.slug}`}><b>{name(r)}</b><strong>{r.km} <small>{say(["km", "కి.మీ.", "ಕಿ.ಮೀ."])}</small></strong>
               <span>{say(["Way there", "దారి చూడండి", "ದಾರಿ ನೋಡಿ"])} →</span></Link>
-            {next && r.bus && <Link to={`/buses/${r.bus}`} className="bus-go-next">🚌 {next(r.bus)} →</Link>}
+            {next && r.bus && <Link to={`/buses/${r.bus}`} className="road-next">🚌 {next(r.bus)} →</Link>}
           </li>))}
         {d.more.map((r) => (
           <li key={r.bus}><Link to={`/buses/${r.bus}`}><b>{name(r)}</b><span>🚌 {next?.(r.bus) ?? say(["Buses", "బస్సులు", "ಬಸ್ಸುಗಳು"])} →</span></Link></li>))}
@@ -114,7 +107,7 @@ export function ByTrain() {
   if (!trains.length) return null;
   const km = say(["km", "కి.మీ.", "ಕಿ.ಮೀ."]);
   return (
-    <section className="bus-part bus-train" aria-labelledby="train-h" data-testid="station-to-bus-stand">
+    <section className="page-part page-dark" aria-labelledby="train-h" data-testid="station-to-bus-stand">
       <h2 id="train-h">{say(["Going by train?", "రైల్లో వెళ్తున్నారా?", "ರೈಲಿನಲ್ಲಿ ಹೋಗುತ್ತೀರಾ?"])}</h2>
       <ul>
         {trains.map((s) => (
@@ -124,7 +117,7 @@ export function ByTrain() {
                 : say(["From the bus stand, on foot", "బస్టాండ్ నుంచి నడకలో", "ಬಸ್ ನಿಲ್ದಾಣದಿಂದ ನಡಿಗೆ"])}</small></span>
             <strong>{s.km ?? s.walk_km} {km}</strong></Link></li>))}
       </ul>
-      {has("/trains") && <Link to="/trains" className="bus-train-all">{say([`Train times at ${town.name_en}`, `${town.name_te}: రైళ్ల సమయాలు`, `${town.name_te}: ರೈಲು ಸಮಯ`])} →</Link>}
+      {has("/trains") && <Link to="/trains" className="page-dark-all">{say([`Train times at ${town.name_en}`, `${town.name_te}: రైళ్ల సమయాలు`, `${town.name_te}: ರೈಲು ಸಮಯ`])} →</Link>}
     </section>
   );
 }

@@ -6,7 +6,9 @@ test("an owner asks for a plan, an editor starts it, and the shop is marked Spon
   test.setTimeout(60_000);
   const log = watchErrors(page);
   const auth = { Authorization: `Bearer ${(await (await request.post("/api/admin/login", { data: EDITOR })).json()).token}` };
-  const slug = "demo-mobile-shop"; // its own shop: a new private link cancels the one another test is using
+  const slug = "test-plan-shop"; // its own shop, not an example one: the Shops page leaves those out
+  await request.post("/api/admin/places", { headers: auth, data: { slug, category_slug: "mobile-shops", name_en: "Test Plan Shop" } }); // still there after an earlier run
+  expect((await request.post(`/api/admin/places/${slug}/status/published`, { headers: auth })).ok()).toBe(true);
   const key = ((await (await request.post(`/api/admin/places/${slug}/owner-link`, { headers: auth })).json()).url as string).split("#")[1];
   const stopAll = async () => {
     for (const p of await (await request.get("/api/admin/plans", { headers: auth })).json()) if (p.place.slug === slug && p.status === "published") await request.post(`/api/admin/plans/${p.id}/stop`, { headers: auth });
@@ -44,5 +46,6 @@ test("an owner asks for a plan, an editor starts it, and the shop is marked Spon
   await plan.getByRole("button", { name: "Cancel this request" }).click();
   await expect(plan.getByRole("button", { name: "Ask to stop my plan" })).toBeVisible();
   await stopAll();
+  await request.post(`/api/admin/places/${slug}/status/archived`, { headers: auth });
   log.check();
 });
