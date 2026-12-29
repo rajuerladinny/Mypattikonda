@@ -1,6 +1,16 @@
 # Mana Ooru progress
 
-## Gurugram, step 3 · What is around each metro station · 28 December 2026 · in review
+## The plain address opens the town you are near · 29 December 2026 · in review
+
+- The owner, near Gooty, got Hyderabad (a draft) from mana-ooru.com: the site reopened whichever town's page was last read on the phone. Reading a page is no longer choosing a town.
+- One rule for every town (`townOpening.ts`), from the server's list of published towns, so a town published later needs no code: the nearest town within 40 km on phones that already allow location; or the town the reader chose; or Pattikonda. Drafts are never opened this way. The Android app's shortcuts follow it too.
+- When the location decided, a line says so, with "Go back to ..." that is kept for 30 days. A chosen town stays unless another is clearly closer (10 km).
+- The phone's question is never shown for this, the location is not sent or stored, and "Forget my location" is respected. The "You seem to be near ..." line now respects it as well. The page waits at most 1.5 seconds for the phone's answer.
+- "Change town" also saves the town already on screen. Its list and these lines load only when needed, so the first visit is no heavier.
+- Addresses that name a town are unchanged. A search engine has no location or choice, so it still sees Pattikonda at the plain address.
+- Phones that never chose a town, but were reopening one they had read, now get the nearest town or Pattikonda. The new Telugu and Kannada lines need a native reader. No migration. Tests: `home-town.spec.ts`.
+
+## Gurugram, step 3 · What is around each metro station · 28 December 2026 · live, #423
 
 - `/gurugram/metro`: both metro lines glow on the city of lights. A tapped station lights up the places within 300 m, 500 m or 1 km, counts them by kind and names the nearest. A strip of stations does the same without the map, and each station has its own address (`?station=cyber-city`).
 - "Find my nearest station" works on the phone itself; the location is not sent to the server. A phone that already shares its location needs no tap.
@@ -9,7 +19,7 @@
 - Not on the page: fares and train times (it links to Delhi Metro) and Hindi names for ten Rapid Metro stations, which the map does not have. Distances are in a straight line.
 - Tests: `test_metro_map.py`, `metro-map.spec.ts`. No migration.
 
-## Gurugram, steps 1 and 2 · Draft city, and a home page of lights · 28 December 2026 · merging, #421
+## Gurugram, steps 1 and 2 · Draft city, and a home page of lights · 28 December 2026 · live, #421
 
 - A draft that only the owner and editors open: 13,067 places cut at the district border (Delhi is next door), 243 areas, its own logo, and pages for 98 sectors and areas.
 - Hindi is a third town language, for names only: such a town's pages, alerts and weekly summary are in English, with no language button, Telugu typing or Tirumala links. Migration 0121 (going back makes a Hindi town a draft again).
