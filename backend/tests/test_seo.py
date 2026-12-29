@@ -324,6 +324,21 @@ def test_area_pages_for_bengaluru_neighbourhoods(client, site, db, monkeypatch):
         assert client.get("/api/near-top", headers={"X-Location": "bengaluru"}).json() == {
             "areas": [{"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ"}]}
         assert client.get("/api/near-top").json() == {"areas": []}
+        # lists and places lead to the area pages too: only to pages that exist, and not in towns without any
+        blr = {"X-Location": "bengaluru"}
+        assert client.get("/api/near-kinds/pharmacies", headers=blr).json()["areas"] == [
+            {"slug": "hoodi", "name": "Hoodi", "name_local": "ಹೂಡಿ", "count": 12}]
+        assert client.get("/api/near-kinds/hospitals", headers=blr).json()["areas"] == []  # Hoodi has no hospitals page here
+        assert client.get("/api/near-kinds/nonsense", headers=blr).status_code == 404
+        assert client.get("/api/near-place/nowhere", headers=blr).json() == {"areas": [], "temple": False}
+        for path in ("shops", "metro", "about", "visit"):
+            assert 'href="/bengaluru/near/hoodi"' in client.get("/bengaluru/" + path).text, path
+        assert "/near/" not in re.search(r'<div id="root">(.*)</div>', client.get("/bengaluru/doctors").text, re.S).group(1)
+        assert "/near/" not in re.search(r'<div id="root">(.*)</div>', client.get("/shops").text, re.S).group(1)
+        with locations.using("bengaluru"):
+            hoodi = area_places.near_page(db, "hoodi")
+            assert [a["slug"] for a in area_places.near_point(db, hoodi["lat"] + .01, hoodi["lon"])] == ["hoodi"]
+            assert area_places.near_point(db, hoodi["lat"] + .05, hoodi["lon"]) == []  # over 3 km away
         kept = area_places._near_cache.pop("bengaluru")  # while the list is first being made, the home page doesn't wait for it
         with area_places._near_building:
             assert client.get("/api/near-top", headers={"X-Location": "bengaluru"}).json() == {"areas": []}

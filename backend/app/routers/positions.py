@@ -35,7 +35,7 @@ from .. import area_answers, area_places, locations, retention
 from .. import services as svc
 from ..auth import require_editor, user_for
 from ..db import get_db
-from ..models import AdminUser, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, ShopPosition, ShopPositionTip
+from ..models import AdminUser, AreaPlace, AreaPlaceCheck, AreaPlaceGone, AreaRequest, PinLink, Place, ShopPosition, ShopPositionTip
 from ..security import key_hash, new_key
 from ..ratelimit import limit
 from .autofill import DEVICE, NEEDED, _net, _voter
@@ -163,6 +163,27 @@ def near_top_areas(db: Session = Depends(get_db)) -> dict:
     return {"areas": area_places.near_top(db)}
 
 
+@router.get("/near-kinds/{category}")
+def near_kind(category: str, db: Session = Depends(get_db)) -> dict:
+    """The best-known areas with a page for one kind of place ("Hospitals by area"); the first few with their exact number."""
+    if category not in area_places.NEAR_CATEGORIES:
+        raise HTTPException(404, "No area pages for this kind of place.")
+    areas = area_places.near_top(db, 24, category)
+    for a in areas[:6]:
+        if page := area_places.near_page(db, a["slug"]):
+            a["count"] = area_places.near_detail(db, page)["summary"]["counts"].get(category, 0)
+    return {"areas": areas, "radius": area_places.NEAR_RADIUS_M}
+
+
+@router.get("/near-place/{slug}")
+def near_place(slug: str, db: Session = Depends(get_db)) -> dict:
+    """The area pages closest to a place to visit, a shop or an office; none when it isn't on the map or is far from them."""
+    place = db.scalar(svc.public_places_query().where(Place.slug == slug))
+    if place is None or place.is_fictional or place.latitude is None or place.longitude is None:
+        return {"areas": [], "temple": False}
+    return {"areas": area_places.near_point(db, place.latitude, place.longitude), "temple": place.category.slug == "temples"}
+
+
 @router.get("/near/{slug}")
 def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     """An area page (B3): the neighbourhood, how many places of each everyday category are around it, nearby areas."""
@@ -175,7 +196,8 @@ def near_area(slug: str, db: Session = Depends(get_db)) -> dict:
     return {**page, "counts": {c: exact.get(c, 0) for c in page["counts"]}, "radius": area_places.NEAR_RADIUS_M,
             "answers": [{k: p[k] for k in ("category", "name", "area", "dist")} for p in detail["answers"]],
             "travel": area_answers.travel(page["lat"], page["lon"]),
-            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"],
+            "neighbours": [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"], "lat": p["lat"], "lon": p["lon"],
+                            "kinds": list(p["counts"]),
                             "dist": int(area_places._metres(page["lat"], page["lon"], p["lat"], p["lon"]))}
                            for p in area_places.near_neighbours(db, page)]}
 

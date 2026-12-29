@@ -36,7 +36,7 @@ export default function TownPanel({ onHome, look, close }: { onHome: boolean; lo
                   {pick(`Switch to ${found.town.name_en}`, `${found.town.name_te}కి మారండి`)}</button>
               </div>
         ) : (
-          <button type="button" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-leaf-700 hover:bg-sand"
+          <button type="button" className="flex w-full cursor-pointer items-center gap-2 rounded-xl border-0 bg-transparent px-3 py-2.5 font-[family-name:inherit] text-left text-sm font-semibold text-leaf-700 hover:bg-sand"
             onClick={findMe} disabled={found.state === "finding"}>
             <span aria-hidden="true">🧭</span>{found.state === "finding" ? pick("Finding your town…", "మీ ఊరు వెతుకుతోంది…") : pick("Find my town", "నా ఊరు కనుగొను")}
           </button>
@@ -50,7 +50,7 @@ export default function TownPanel({ onHome, look, close }: { onHome: boolean; lo
         {options.map((t) => (
           <li key={t.slug}>
             <button type="button" onClick={() => { choose(t.slug); if (t.slug === town.slug) close(); }} aria-current={t.slug === town.slug ? "true" : undefined}
-              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-sand ${t.slug === town.slug ? "bg-leaf-50 font-bold" : ""}`}>
+              className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border-0 px-3 py-2.5 text-left font-[family-name:inherit] text-ink hover:bg-sand ${t.slug === town.slug ? "bg-leaf-50 font-bold" : "bg-transparent"}`}>
               <span className="flex items-center gap-2.5"><img src={logoUrl(t.slug, t.logo_v)} width={28} height={28} alt="" aria-hidden="true" loading="lazy" />
               <span><span className="block text-base">{name(t)}</span>
                 <span className="block text-xs text-ink-2">{districtLine(t, lang)}

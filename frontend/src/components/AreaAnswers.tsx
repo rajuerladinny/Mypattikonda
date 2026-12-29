@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ShopIcon } from "./ShopIcon";
 import { categoryIcon } from "./PilotStart";
 import { makeTr } from "./cityText";
+import { about } from "./distText";
 import "./area-answers.css";
 
 /* The top of an area page: a hospital, medical shop, school, bank and grocery store close by, by name, and how far the
@@ -20,11 +21,6 @@ const RIDE: Record<Travel["kind"], [string, string, string, string]> = {
   metro: ["🚇", "Metro", "ಮೆಟ್ರೋ", "మెట్రో"],
 };
 
-/** "≈ 350 m", "≈ 1.2 km": the same rounding as the page's text for search engines. */
-export function about(m: number, lang: string): string {
-  const [metre, km] = lang === "te" ? ["మీ.", "కి.మీ."] : lang === "kn" ? ["ಮೀ", "ಕಿಮೀ"] : ["m", "km"];
-  return `≈ ${m < 1000 ? `${Math.floor(m / 50) * 50 || 50} ${metre}` : `${(m / 1000).toFixed(1)} ${km}`}`;
-}
 
 export function AreaAnswers({ slug, name, answers, travel, lang }: { slug: string; name: string; answers: Answer[]; travel: Travel[]; lang: string }) {
   const t = makeTr(lang);

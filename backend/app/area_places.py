@@ -925,17 +925,28 @@ def near_neighbours(db: Session, page: dict, n: int = 8, category: str | None = 
     return others[:n]
 
 
-def near_top(db: Session, n: int = 12) -> list[dict]:
-    """The best-known areas with a page, for a city's home page. The home page must never wait for the whole list to be
-    made (seconds on the live server): it uses the last one, however old, and leaves the links out while the first is being made."""
+def _near_ready(db: Session) -> list[dict]:
+    """The area pages, for a link on another page. That page must never wait for the whole list to be made (seconds on the
+    live server): it uses the last one, however old, and leaves the links out while the first is being made."""
     town = locations.here().slug
     if not city_of(town):
         return []
     hit = _near_cache.get(town)
     if hit is None and _near_building.locked():
         return []
-    pages = hit[1] if hit else near_pages(db)
+    return hit[1] if hit else near_pages(db)
+
+
+def near_top(db: Session, n: int = 12, category: str | None = None) -> list[dict]:
+    """The best-known areas with a page (with a page for the category, when given)."""
+    pages = [p for p in _near_ready(db) if not category or category in p["counts"]]
     return [{k: p[k] for k in ("slug", "name", "name_local")} for p in pages[:n]]
+
+
+def near_point(db: Session, lat: float, lon: float, n: int = 4) -> list[dict]:
+    """The area pages closest to a place ("Around this temple"): only those whose own lists reach it."""
+    found = sorted(((int(_metres(lat, lon, p["lat"], p["lon"])), p) for p in _near_ready(db)), key=lambda t: (t[0], t[1]["slug"]))
+    return [{"slug": p["slug"], "name": p["name"], "name_local": p["name_local"], "dist": m} for m, p in found[:n] if m <= NEAR_RADIUS_M]
 
 
 def near_index(db: Session) -> list[tuple[str, list[dict]]]:

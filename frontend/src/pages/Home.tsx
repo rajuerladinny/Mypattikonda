@@ -37,7 +37,6 @@ import { askForTown, DEFAULT_OORU, districtLine, useOoru } from "../ooru";
 import { areaName, useAreas, useMyArea } from "../components/AreaBar";
 import { byUse, usePopular } from "../components/popular";
 import { TownPicker } from "../components/TownPicker";
-import { AreaLinks } from "../components/AreaLinks";
 import { NearDoor } from "../components/NearDoor";
 import { PropertyStrip } from "../components/PropertyStrip";
 import { FeedbackForm } from "./Feedback";
@@ -154,6 +153,7 @@ function DayStrip() {
 
 const Bengaluru = lazy(() => import("../components/Bengaluru").then(m => ({ default: m.Bengaluru })));
 // Every other city and town with a list of all its places: choose your area, then what is nearby.
+const AreaLinks = lazy(() => import("../components/AreaLinks").then((m) => ({ default: m.AreaLinks })));
 const NearYou = lazy(() => withArea(() => import("../components/NearYou"))().then(m => ({ default: m.NearYou })));
 const CityHome = lazy(() => withArea(() => import("../components/CityHome"))().then(m => ({ default: m.CityHome })));
 
@@ -327,7 +327,7 @@ export function Home() {
         )}
       </section>
 
-      {town.city_list && <AreaLinks />}
+      {town.city_list && <Suspense fallback={null}><AreaLinks /></Suspense>}
 
       <section className="wrap pt-10" aria-label="Feedback"><FeedbackForm compact /></section>
 
