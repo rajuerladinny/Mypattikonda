@@ -14,9 +14,12 @@ import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { LoadFailed, unlessMissing } from "../components/LoadFailed";
 import { NotFound } from "./NotFound";
-import { useOoru, type Ooru } from "../ooru";
+import { directionsUrl } from "../components/directions";
+import { LIGHTS } from "../components/lightsTowns";
+import { useOoru } from "../ooru";
 import { thisPageLink } from "../components/shareLink";
 
+const LightsVisit = lazy(() => import("../components/LightsVisit"));
 const RoadDistances = lazy(() => import("./distance/List"));
 const TOWN = { lat: 15.39542, lng: 77.5014 };
 const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
@@ -25,14 +28,6 @@ function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   const r = (d: number) => (d * Math.PI) / 180;
   const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
-function directionsUrl(p: PlaceDetail, origin: Ooru) {
-  // Coordinates when known; otherwise let Google Maps find the place by name.
-  const dest = p.latitude != null && p.longitude != null ? `${p.latitude},${p.longitude}`
-    : [p.name_en, p.locality, p.travel?.district, p.travel?.state || origin.state].filter(Boolean).join(", ");
-  const q = new URLSearchParams({ api: "1", origin: `${origin.name_en}, ${origin.state}`, destination: dest, travelmode: "driving" });
-  return `https://www.google.com/maps/dir/?${q}`;
 }
 
 export function DistanceLabel({ place, long = false }: { place: Place | PlaceDetail; long?: boolean }) {
@@ -87,6 +82,11 @@ function useGuideFont() {
 }
 
 export function Visit() {
+  const { town } = useOoru();
+  return LIGHTS.has(town.slug) ? <Suspense fallback={<div className="min-h-[90svh] bg-[#04201a]" aria-busy="true" />}><LightsVisit /></Suspense> : <TownVisit />;
+}
+
+function TownVisit() {
   useGuideFont();
   const { town } = useOoru();
   const { t, pick } = useLang();
@@ -146,7 +146,7 @@ export function VisitPlace() {
   const highlights = lang === "te" && tr.highlights_te?.length ? tr.highlights_te : tr.highlights_en ?? [];
   const tips = lang === "te" && tr.tips_te?.length ? tr.tips_te : tr.tips_en ?? [];
   const rituals = lang === "te" && tr.rituals_te?.length ? tr.rituals_te : tr.rituals_en ?? [];
-  const dir = directionsUrl(p, town);
+  const dir = directionsUrl(p, town, p.travel);
   const here = p.latitude != null && p.longitude != null ? { lat: p.latitude, lng: p.longitude } : null;
   const nearby = (others.data?.items ?? []).filter((o) => o.slug !== p.slug && o.latitude != null && here)
     .map((o) => ({ o, km: kmBetween(here!, { lat: o.latitude!, lng: o.longitude! }) })).sort((a, b) => a.km - b.km).slice(0, 3);
@@ -222,7 +222,7 @@ export function VisitPlace() {
             <Link className="btn btn-secondary" to="/buses">{t("visit.buses")}</Link>
           </div>
           <Link className="btn btn-secondary add-trip" style={{ width: "100%", marginTop: 12 }} to={`/trips/my?add=${p.slug}`} onClick={() => trackTap("place-add-trip")}>🧳 {lang === "kn" ? "ನನ್ನ ಪ್ರವಾಸಕ್ಕೆ ಸೇರಿಸಿ" : pick("Add to my trip", "నా యాత్రకు చేర్చండి")}</Link>
-          {tr.official_url && <p style={{ marginTop: 12 }}><a href={tr.official_url} target="_blank" rel="noopener noreferrer">{t("visit.official")}</a></p>}
+          {tr.official_url && <p style={{ marginTop: 12 }}><a href={tr.official_url} target="_blank" rel="noopener noreferrer">{p.category.slug === "temples" ? t("visit.official") : lang === "kn" ? "ಅಧಿಕೃತ ಜಾಲತಾಣ" : pick("Official website", "అధికారిక వెబ్‌సైట్")}</a></p>}
           <div style={{ marginTop: 16 }}>
             <a className="btn btn-quiet" style={{ width: "100%" }} href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer">{t("visit.share")}</a>
           </div>

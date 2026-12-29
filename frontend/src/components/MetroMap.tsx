@@ -132,6 +132,7 @@ export default function MetroMap({ data }: { data: MetroData }) {
             {q.isError ? <button type="button" className="lights-open" onClick={() => void q.refetch()}>Try again</button>
               : <div className="lights-bars">{KINDS.map(([k, label], i) => <button key={k} type="button" aria-pressed={kind === i} onClick={() => setKind(kind === i ? -1 : i)}>
                 <span>{label}</span><i style={{ width: counts[i] ? `max(4px, ${(counts[i] / top) * 100}%)` : 0 }} /><b>{city ? counts[i].toLocaleString("en-IN") : ""}</b></button>)}</div>}
+            {city && counts.includes(0) && <p className="lights-credit">0 means that the open map shows none there, not that there are none.</p>}
           </section>
           <section aria-labelledby="metro-near">
             <h2 id="metro-near">{kind < 0 ? "Nearest to the station" : `Nearest: ${KINDS[kind][1].toLowerCase()}`}</h2>

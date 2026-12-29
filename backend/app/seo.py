@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, distances, exam_timetables, locations, metro_map, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi, visit_page
+from . import area_answers, city_days, distances, exam_timetables, locations, metro_map, news_page, page_facts, police, shivaratri, town_facts, trip_roads, trip_text, ugadi, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -698,6 +698,8 @@ ENGLISH_CITY: dict[str, tuple[str, str]] = {
               "How Nipah spreads, the precautions to take, the symptoms, when to go to hospital, and the latest news."),
     "towns": ("Sectors and areas of {town}", "Explore shops and services by sector and area in {town}."),
     "local-news": ("Local news from {town}", "News sent in by {town} residents and checked by our editors: schools, sports, health and city events."),
+    "visit": ("Places to visit in {town}: museums, parks, old forts and a day plan", "What to see in and around {town} on one map, with opening hours, "
+              "distance by road and a ready plan for your visit."),
     "metro": ("{town} metro stations: what is near each one",
               "Every metro station in {town} on one map: cafés, banks, hospitals and shops within 300 m, 500 m or 1 km, and where to change lines."),
     "directory": ("{town} at a glance: offices and services", "{town}'s key facts, government offices, hospitals, pharmacies and more."),
@@ -2010,7 +2012,7 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
     base = get_settings().site_url.rstrip("/")
     names = [(_pick(lang, leg.place.name_en, leg.place.name_te), leg.place.slug) for leg in trip.stops]
     days = f"{tp.days} day" + ("s" if tp.days > 1 else "") if lang != "te" else f"{tp.days} రోజు" + ("లు" if tp.days > 1 else "")
-    page.body = f"<p>{e(page.description or '')}</p><p>{e(days)}</p>" + page_facts.trip(tp, trip, lang)
+    page.body = f"<p>{e(page.description or '')}</p><p>{e(days)}</p>" + (city_days.body(trip) or page_facts.trip(tp, trip, lang))
     page.body += page_facts.trip_elsewhere(trip_roads.elsewhere(db, slug), lang)
     if near := distances.touching([leg.place.slug for leg in trip.stops], locations.here().slug):
         page.body += distances.links(near, lang)

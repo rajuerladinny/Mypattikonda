@@ -1,3 +1,4 @@
+import { LIGHTS } from "../components/lightsTowns";
 import { trackTap } from "../components/shareCount";
 import { appCut, appWords, forApp } from "../inApp";
 import { usePhotos } from "../components/lowData";
@@ -157,7 +158,6 @@ const NearYou = lazy(() => withArea(() => import("../components/NearYou"))().the
 const CityHome = lazy(() => withArea(() => import("../components/CityHome"))().then(m => ({ default: m.CityHome })));
 
 const CityLights = lazy(() => withArea(() => import("../components/CityLights"))());
-const LIGHTS = new Set(["gurugram"]); // cities whose home page opens with the city of lights
 const AROUND = "around-you"; // where the "Near ..." button in the banner goes (NearYou)
 
 /** Holds back a block below the first screen until the reader is about to reach it, so the first visit stays light. */

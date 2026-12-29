@@ -41,6 +41,12 @@ HOURS: dict[str, dict] = {
                        note_te="మధ్యాహ్నం కొన్ని గంటలు మూస్తారని కొన్ని ట్రావెల్ గైడ్‌లు చెబుతున్నాయి. ఉదయం వెళ్లడం మంచిది."),
     "tadipatri-chintalarayaswami": _india("Daily 06:00-11:00, 17:00-20:00", "andhra-pradesh/anantapur/chintala-venkataramana-swamy-temple", NEW),
     "konda-reddy-fort": _india("Daily 06:30-18:30", "andhra-pradesh/kurnool/konda-reddy-fort", NEW),
+    "museo-camera": dict(spec="Tue-Sun 11:00-19:00", official=True, checked="2026-12-29", official_url="https://www.museocamera.org/visits",
+                         source=dict(title="Museo Camera (official site)", url="https://www.museocamera.org/visits")),
+    # Its ticket page says 10 am, its "getting there" page 11 am: open is said only from 11, and the note says why.
+    "heritage-transport-museum": dict(spec="Tue-Sun 11:00-19:00", official=True, checked="2026-12-29", official_url="https://heritagetransportmuseum.org/",
+                                      note_en="The museum's own website gives both 10 am and 11 am as its opening time. Check with the museum if you want to go before 11.",
+                                      source=dict(title="Heritage Transport Museum (official site)", url="https://heritagetransportmuseum.org/")),
     # These two had hours from travel guides. "was" and "replaces" name them, so an editor's own hours are never changed.
     "gooty-fort": _india("Daily 09:00-18:00", "andhra-pradesh/anantapur/gooty-fort", NEW, was="Daily 06:00-18:00",
                          replaces="https://www.gosahin.com/places-to-visit/gooty-fort",

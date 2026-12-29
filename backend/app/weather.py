@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import httpx
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from .config import get_settings
@@ -140,8 +141,8 @@ def _cached(db: Session, key: str, now: datetime | None, fetch) -> dict | None:
         return {**cached, "stale": True} if cached else None
     value = {**summary, "fetched_at": now.isoformat(), "attribution": ATTRIBUTION}
     if row is None:
-        row = SiteSetting(key=key, value=value)
-        db.add(row)
+        # Two visitors can both be the first to ask: the second one's answer replaces the first's instead of failing.
+        db.execute(insert(SiteSetting).values(key=key, value=value).on_conflict_do_update(index_elements=["key"], set_={"value": value}))
     else:
         row.value = value
     db.commit()

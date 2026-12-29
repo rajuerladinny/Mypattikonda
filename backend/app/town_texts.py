@@ -5,10 +5,11 @@ revenue division, the year Adoni's and Visakhapatnam's municipalities began) not
 from __future__ import annotations
 
 WIKI = "https://en.wikipedia.org/wiki/"
+GURUGRAM = "https://gurugram.gov.in"
 CENSUS = f"Census of India 2011, as given on Wikipedia ({WIKI}List_of_cities_in_India_by_population)"
 
 
-def fact(key: str, en: str, local: str, value: str, value_local: str | None, source: str) -> dict:
+def fact(key: str, en: str, local: str | None, value: str, value_local: str | None, source: str) -> dict:
     return {"key": key, "label_en": en, "label_te": local, "value": value, "value_te": value_local, "source": source}
 
 
@@ -24,7 +25,7 @@ def station(en: str, te: str, node: int) -> dict:
     return fact("station", "Railway station", "రైల్వే స్టేషన్", en, te, f"OpenStreetMap node {node}")
 
 
-def event(order: int, period: str, en: str, local: str, body_en: str, body_local: str, page: str, url: str | None = None) -> dict:
+def event(order: int, period: str, en: str, local: str | None, body_en: str, body_local: str | None, page: str, url: str | None = None) -> dict:
     """One line of the timeline; ``page`` is a Wikipedia article unless ``url`` names another source."""
     source = {"title": page, "url": url} if url else {"title": page.replace("_", " ") + " — Wikipedia", "url": WIKI + page}
     return dict(section="timeline", sort_order=order, confidence="recorded", period_label=period, title_en=en, title_te=local,
@@ -60,6 +61,40 @@ TOWNS: dict[str, dict] = {
             event(20, "1870", "The railway reaches Adoni", "ఆదోనికి రైలు మార్గం",
                   "The railway station and its lines were built during British rule in 1870.",
                   "బ్రిటిష్ పాలనలో 1870లో ఇక్కడి రైల్వే స్టేషన్, రైలు మార్గాలు నిర్మించారు.", "Adoni"),
+        ],
+    },
+    # Beside Delhi. English only (second_lang "hi"), so both texts of each pair are the English one.
+    "gurugram": {
+        "tagline": ("Haryana's city beside Delhi",) * 2,
+        "intro": ("Gurugram, also called Gurgaon (गुरुग्राम), is a city in Haryana beside Delhi. Local tradition says it was the village of Guru "
+                  "Dronacharya, the teacher of the Pandavas and Kauravas.",) * 2,
+        "facts": [fact("population", "People in the district (Census 2011)", None, "15,14,085", None, f"Gurugram district website ({GURUGRAM})"),
+                  fact("area", "District area", None, "1,253 sq km", None, f"Gurugram district website ({GURUGRAM})"),
+                  fact("delhi", "Delhi by road", None, "31 km", None, f"Gurugram district website ({GURUGRAM}/how-to-reach/)"),
+                  fact("reach", "How to reach", None, "NH-48, Delhi airport, metro, and the city's own railway station", None,
+                       f"Gurugram district website ({GURUGRAM}/how-to-reach/); metro: OpenStreetMap")],
+        "home": ("Gurugram (Gurgaon): shops, metro, sectors · Mana Ooru",) * 2
+                + ("Mana Ooru Gurugram, the city guide by sector: shops, pharmacies, hospitals, schools and restaurants near you, metro stations, "
+                   "places to visit and emergency numbers.",) * 2,
+        "about": ("About Gurugram (Gurgaon): history, PIN and STD codes",) * 2
+                 + ("Gurugram, Haryana: PIN codes, STD code 0124, population, distance from Delhi and a short history from the village of Guru "
+                    "Dronacharya to today, with sources.",) * 2,
+        "same_as": [WIKI + "Gurgaon"],
+        "history": [
+            {**event(10, "Tradition", "The village of Guru Dronacharya", None,
+                     "Local tradition says that this was the village of Guru Dronacharya, the teacher of the Pandavas and Kauravas.", None,
+                     "Gurugram district website: history", GURUGRAM + "/history/"), "section": "name", "confidence": "tradition"},
+            event(10, "16th century", "Under Delhi and Agra", None,
+                  "In the time of the Mughal emperor Akbar, Gurugram was governed from Delhi and Agra.", None,
+                  "Gurugram district website: history", GURUGRAM + "/history/"),
+            event(20, "1803", "British rule", None,
+                  "Most of the area came under the British by 1803, through the treaty of Surji Arjungaon with Sindhia.", None,
+                  "Gurugram district website: history", GURUGRAM + "/history/"),
+            event(30, "1861", "Five tehsils", None,
+                  "After the revolt of 1857 the district was moved to Punjab province. In 1861 it was divided into five tehsils, one of them Gurgaon.", None,
+                  "Gurugram district website: history", GURUGRAM + "/history/"),
+            event(40, "1966", "Part of Haryana", None, "The city became part of Haryana when the new state was created in 1966.", None,
+                  "Gurugram district website: history", GURUGRAM + "/history/"),
         ],
     },
     "gooty": {

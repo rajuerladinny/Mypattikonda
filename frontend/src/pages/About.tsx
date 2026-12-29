@@ -8,6 +8,7 @@ import { Picture } from "../components/Picture";
 import { useLang } from "../i18n";
 import { useTitle } from "../util";
 import { TownStory } from "../components/TownStory";
+import { Night } from "../components/Night";
 import { useGlance } from "../components/TownGlance";
 
 const CONFIDENCE: Confidence[] = ["recorded", "reported", "tradition"];
@@ -21,7 +22,7 @@ export function About() {
   const glance = useGlance();
 
   return (
-    <div className="wrap">
+    <Night><div className="wrap">
       <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">{t("nav.home")}</Link> / {t("nav.about")}</nav>
 
       <TownStory data={glance} />
@@ -145,7 +146,7 @@ export function About() {
           <Link className="btn btn-secondary" to="/share-photos">{t("about.offerPhoto")}</Link>
         </div>
       </section>
-    </div>
+    </div></Night>
   );
 }
 

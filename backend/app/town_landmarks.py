@@ -12,6 +12,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import city_days
 from .pilot import PILOT
 
 from .visit_content import DESTINATIONS, FORTS
@@ -322,6 +323,52 @@ LANDMARKS: dict[str, list[dict]] = {
              locality="Anantapur", draft=True,
              source="Wikimedia Commons: https://commons.wikimedia.org/wiki/Category:Anantapur_clock_tower; details to be checked locally"),
     ],
+    # Beside Delhi: English pages with Hindi names, where a name is written in Hindi. Positions are also in
+    # data/city-days/gurugram.json, which measures the roads between them. Left out: Kingdom of Dreams (reported as not operating normally).
+    "gurugram": [
+        dict(category="temples", slug="sheetla-mata-temple-gurugram", name_en="Sheetla Mata temple", name_te="शीतला माता मंदिर",
+             alt_names=["Sheetla Mata Mandir", "Sheetala Devi temple", "Shitla Mata"],
+             summary="The temple of Goddess Sheetla, among the best known in this region.",
+             description="Big fairs are held here twice a year, in the months of Chaitra and Ashadh.",
+             locality="Sector 5", latitude=28.478212, longitude=77.030803,
+             source="Haryana Tourism: https://haryanatourism.gov.in/places_of_interest/sheetala-devi-temple/; location: OpenStreetMap"),
+        dict(category="sightseeing", slug="museo-camera", name_en="Museo Camera", name_te=None, alt_names=["Camera museum", "Photography museum"],
+             summary="A museum of photography with three floors of cameras and pictures.",
+             description="Tickets were ₹200, or ₹300 for visitors from abroad, and an audio guide ₹150, on the museum's website in December 2026.",
+             locality="Sector 28", latitude=28.469472, longitude=77.080202,
+             source="Museo Camera: https://www.museocamera.org/visits; location: OpenStreetMap"),
+        dict(category="sightseeing", slug="leisure-valley-park", name_en="Leisure Valley Park", name_te=None, alt_names=["Leisure Valley"],
+             summary="A large open park, close to the Sector 29 restaurants.",
+             locality="Sector 29", latitude=28.469594, longitude=77.066339, source="OpenStreetMap way 24501701"),
+        dict(category="sightseeing", slug="cyber-hub", name_en="Cyber Hub", name_te=None, alt_names=["DLF Cyber Hub", "Cyberhub"],
+             summary="Restaurants and cafés around an open plaza, near the Cyber City metro station. Best in the evening.",
+             locality="DLF Cyber City", latitude=28.496295, longitude=77.089192, source="OpenStreetMap node 5350937424"),
+        dict(category="sightseeing", slug="aravalli-biodiversity-park", name_en="Aravalli Biodiversity Park", name_te=None,
+             summary="A green park on the Aravalli side of the city.",
+             locality="Nathupur", latitude=28.488401, longitude=77.101212, source="Overture Maps"),
+        dict(category="sightseeing", slug="sultanpur-national-park", name_en="Sultanpur bird sanctuary", name_te="सुल्तानपुर पक्षी अभयारण्य",
+             alt_names=["Sultanpur National Park", "Sultanpur lake"],
+             summary="Migratory birds spend the winter at this lake, which has four watch towers.",
+             description="There are toilets and drinking water. Take binoculars, and go early in the morning.",
+             locality="Farrukhnagar road", latitude=28.468107, longitude=76.891841,
+             source="Haryana Tourism: https://haryanatourism.gov.in/places_of_interest/sultanpur-bird-sanctuary/; location: OpenStreetMap (the gate)"),
+        dict(category="forts-heritage", slug="farrukhnagar-stepwell", name_en="Stepwell of Ghaus Ali Shah", name_te=None,
+             alt_names=["Baoli Ghaus Ali Shah", "Farrukhnagar baoli"],
+             summary="An old stone stepwell in Farrukhnagar, shaped like a Turkish bath.",
+             description="Ghaus Ali Shah was a local chief in the reign of the Mughal emperor Farrukh Siyar.",
+             locality="Farrukhnagar", latitude=28.450164, longitude=76.825879,
+             source="Haryana Tourism: https://haryanatourism.gov.in/places_of_interest/baoli-ghaus-ali-shah/; location: OpenStreetMap"),
+        dict(category="forts-heritage", slug="sheesh-mahal-farrukhnagar", name_en="Sheesh Mahal", name_te="शीश महल", alt_names=["Shish Mahal", "Farrukhnagar palace"],
+             summary="Faujdar Khan built this palace in 1733, with mirrors set in its wooden ceiling.",
+             locality="Farrukhnagar", latitude=28.447208, longitude=76.82282,
+             source="Haryana Tourism: https://haryanatourism.gov.in/places_of_interest/shish-mahal/; location: OpenStreetMap"),
+        dict(category="sightseeing", slug="heritage-transport-museum", name_en="Heritage Transport Museum", name_te=None, alt_names=["Transport museum", "Taoru museum"],
+             summary="A museum of old cars, trains, planes and carts, on the Taoru road.",
+             description="Tickets were ₹500, or ₹250 for children under 12 and for students with an ID card, on the museum's website in December 2026. "
+                         "Children under 3 went in free.",
+             locality="Bilaspur–Taoru road", latitude=28.253046, longitude=76.92434,
+             source="Heritage Transport Museum: https://heritagetransportmuseum.org/; location: OpenStreetMap"),
+    ],
     "gooty": [{**_from(FORTS, "gooty-fort"), "category": "forts-heritage"}],
     "guntakal": [
         {**_from(DESTINATIONS, "kasapuram"), "category": "temples"},
@@ -333,6 +380,17 @@ LANDMARKS: dict[str, list[dict]] = {
              locality="Guntakal", source=WP + "https://en.wikipedia.org/wiki/Guntakal_Junction_railway_station"),
     ],
 }
+
+
+def _checked_details(town: str) -> None:
+    """The road distance (data/city-days) and the source as a link, for a town whose sources are written "name: address; more"."""
+    roads = (city_days.of(town) or {}).get("from", {})
+    for x in LANDMARKS[town]:
+        name, _, url = x["source"].split("; ")[0].partition(": http")
+        x["travel"] = {"road_km": round(roads[x["slug"]][0]), "sources": [{"title": name, "url": "http" + url if url else None}]}
+
+
+_checked_details("gurugram")
 
 
 def seed(db: Session) -> None:

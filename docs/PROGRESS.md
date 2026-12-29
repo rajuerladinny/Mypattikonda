@@ -1,6 +1,18 @@
 # Mana Ooru progress
 
-## The plain address opens the town you are near · 29 December 2026 · in review
+## Gurugram, step 4 · Places to visit, a two-day trip, numbers and About · 29 December 2026 · in review
+
+- Four dark pages in the city-of-lights style; Gurugram stays a draft. `/gurugram/visit`: nine places are numbers on the map of lights; a tap or the list shows the place, its road distance, price and hours.
+- `/gurugram/visit/trips/two-days-in-gurugram`: a day in the city (31 km) and a day outside (89 km), each with its road drawn on the map, times, distances and one button for the whole route (`?day=2` opens the second day).
+- Another city needs `data/city-days/<town>.json` and `python3 scripts/city_days.py <town>`, which measures the roads with OSRM and Valhalla and stops where they disagree. If an editor changes the trip's stops, the ordinary trip page is shown.
+- `/gurugram/emergency` opens with 112, then the short helplines. Ten office numbers from the district website are drafts until someone calls them; the page links to the official list. `/gurugram/about` has facts and history from the district website.
+- Hours are shown for the two museums only, from their own websites. The transport museum's site gives both 10 and 11 am: the page says so and shows "open" from 11. The other places say to check first.
+- Three photos (CC BY-SA 4.0, credited). Not on the pages: air quality (needs the data key), Hindi beyond names. The three Hindi place names need a native reader.
+- Also fixed: the first two visitors asking for a town's weather at the same moment got an error; a museum's website was called a temple's; the Gurugram home page fetched a photo it never showed.
+- The metro page says when a "0" only means that the open map shows none there.
+- No migration. Tests: `test_gurugram_town.py`, `gurugram.spec.ts`.
+
+## The plain address opens the town you are near · 29 December 2026 · live, #424
 
 - The owner, near Gooty, got Hyderabad (a draft) from mana-ooru.com: the site reopened whichever town's page was last read on the phone. Reading a page is no longer choosing a town.
 - One rule for every town (`townOpening.ts`), from the server's list of published towns, so a town published later needs no code: the nearest town within 40 km on phones that already allow location; or the town the reader chose; or Pattikonda. Drafts are never opened this way. The Android app's shortcuts follow it too.

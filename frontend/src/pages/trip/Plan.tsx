@@ -18,6 +18,7 @@ import { useSay } from "../PhotoContest";
 import { TripWeather } from "./Weather";
 
 const RoadDistances = lazy(() => import("../distance/List"));
+const CityDaysPage = lazy(() => import("../../components/CityDaysPage"));
 const roundKm = (k: number) => Math.max(5, Math.round(k / 5) * 5);
 
 /* A suggested trip: the way there as a card you can tap through, the fuel for it, and the same trip from other towns. */
@@ -34,6 +35,7 @@ export function TripPage() {
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />;
   if (q.isError && !q.data) return <LoadFailed again={() => void q.refetch()} />;
   if (!trip) return <div className="wrap" aria-busy="true"><div className="skeleton" style={{ height: 320, marginTop: 48 }} /></div>;
+  if (trip.day_plan) return <Suspense fallback={<div className="min-h-[90svh] bg-[#04201a]" aria-busy="true" />}><CityDaysPage trip={trip} /></Suspense>;
   const title = own(trip.heading_en, trip.heading_te) ?? pick(trip.title_en, trip.title_te);
   const road = own(trip.road_en, trip.road_te);
   const share = [title, road, trip.stops.map((s, i) => `${i + 1}. ${pick(s.place.name_en, s.place.name_te)}`).join("\n"),
