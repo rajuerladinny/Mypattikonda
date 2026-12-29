@@ -47,6 +47,8 @@ button.night-pin { cursor: pointer; }
 .night-ask { display: inline-block; margin: 0 0 12px; padding: 5px 12px; border-radius: 10px; background: #cfe0d9; color: #06291f; font-weight: 700; }
 .night .open-badge.is-open { background: #8fe3b6; color: #06291f; }
 .night .open-badge.is-closed { background: #ffb4a1; color: #3a1008; }
+.night .open-badge { padding: 4px 12px; border-radius: 8px; }
+.night .open-badge strong { color: inherit; }
 .night .open-badge .dot { background: currentColor; }
 .night-list { list-style: none; margin: 0; padding: 0; }
 .night-list li { border-top: 1px solid var(--edge); }
