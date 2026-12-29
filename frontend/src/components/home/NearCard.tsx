@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useLang } from "../../i18n";
 import { useOoru } from "../../ooru";
 import { AnswerList } from "../AreaAnswers";
-import { CityHome } from "../CityHome";
 import { useCloseBy } from "../cityNearby";
 import { useCityStart } from "../cityStart";
 import { HERE_ID } from "../myApartment";
 
+// Every list, only for someone who asks for it.
+const CityHome = lazy(() => import("../CityHome").then((m) => ({ default: m.CityHome })));
 const PAGE: Record<string, string> = { hospitals: "/doctors", pharmacies: "/shops?category=pharmacies", "banks-atms": "/banks", "transport-stops": "/buses" };
 
 /** What people look for first, by name and nearest first: from the middle of the town, or from this phone once its reader
@@ -17,7 +18,7 @@ export function NearCard() {
   const { chosen, picking, picker, line, cancel } = useCityStart(true);
   const near = useCloseBy(chosen);
   const [all, setAll] = useState(false);
-  if (all || near.isError || near.data?.length === 0) return <CityHome fromCentre />;
+  if (all || near.isError || near.data?.length === 0) return <Suspense fallback={<div className="wrap skeleton mt-6 min-h-96" aria-busy="true" />}><CityHome fromCentre /></Suspense>;
   const say = (en: string, te: string, kn: string) => (lang === "kn" ? kn : pick(en, te));
   return (
     <section className="wrap town-part" aria-labelledby="near-h" data-testid="near-card">

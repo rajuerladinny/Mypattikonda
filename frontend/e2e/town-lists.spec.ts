@@ -15,6 +15,7 @@ test("a small town shows the places around its centre at once", async ({ page })
   await expect(card.getByRole("link", { name: /^Hospital\s*Vinayaka Hospital/ })).toHaveAttribute("href", "/doctors");
   await expect(card.getByRole("link", { name: /Bus station/ })).toHaveAttribute("href", "/buses");
   await expect(card).not.toContainText("Eye Hospital");
+  expect((await card.locator("li svg").first().boundingBox())!.width).toBeGreaterThan(20); // the icon brings its own size
   await card.getByRole("button", { name: /^See all kinds/ }).click();
   const home = page.getByTestId("city-home");
   await expect(home.getByTestId("city-where")).toContainText("Pattikonda");

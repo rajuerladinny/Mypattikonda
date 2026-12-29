@@ -29,17 +29,17 @@ export function TownTitle({ picker = true }: { picker?: boolean }) {
 }
 
 /** Holds back a block below the first screen until the reader is about to reach it, so the first visit stays light. */
-export function OnApproach({ children, soon = "town-list-soon", className = "wrap skeleton mt-6 min-h-96" }: { children: ReactNode; soon?: string; className?: string }) {
+export function OnApproach({ children, soon = "town-list-soon", ahead = "300px", className = "wrap skeleton mt-6 min-h-96" }: { children: ReactNode; soon?: string; ahead?: string; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
   const [inView, setInView] = useState(false);
   const loading = useIsFetching() > 0;
   useEffect(() => {
     if (near || !box.current) return;
-    const watch = new IntersectionObserver((seen) => setInView(seen.at(-1)!.isIntersecting), { rootMargin: "300px" });
+    const watch = new IntersectionObserver((seen) => setInView(seen.at(-1)!.isIntersecting), { rootMargin: ahead });
     watch.observe(box.current);
     return () => watch.disconnect();
-  }, [near]);
+  }, [near, ahead]);
   useEffect(() => {
     if (near || !inView) return;
     const show = () => setNear(true);

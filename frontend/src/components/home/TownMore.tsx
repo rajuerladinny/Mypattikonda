@@ -33,7 +33,7 @@ export default function TownMore({ mine, sections }: { mine: boolean; sections: 
   const glance = useGlance();
   return (
     <>
-      <div id={AROUND} className="scroll-mt-20">{town.city_list && <OnApproach><Suspense fallback={wait}><NearCard /></Suspense></OnApproach>}</div>
+      <div id={AROUND} className="scroll-mt-20">{town.city_list && <OnApproach ahead="60px"><Suspense fallback={wait}><NearCard /></Suspense></OnApproach>}</div>
       <Places roads={glance?.roads ?? []} />
       <About glance={glance} />
       <News />
