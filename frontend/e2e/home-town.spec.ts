@@ -154,15 +154,44 @@ test("staying with a town near Gooty says nothing about Kurnool", async ({ page,
   await expect(page).toHaveURL(/\/kurnool\/\?/);
 });
 
-test("without a location or a choice, the home page keeps offering to find the town", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("mana-town-hint", "Mon Dec 28 2026")); // not the first day
+test("a returning visitor can choose a city from the homepage without allowing location", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("mana-town-hint", "a previous visit");
+    const browser = window as Window & { locationRequests: number };
+    browser.locationRequests = 0;
+    navigator.geolocation.getCurrentPosition = (_position, failed) => {
+      browser.locationRequests += 1;
+      failed?.({ code: 1, message: "Permission denied", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+    };
+  });
+  await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/?lang=en");
-  await page.getByRole("button", { name: /Not in Pattikonda\? Find my town/ }).click();
-  await expect(page.getByTestId("town-panel")).toBeVisible();
-  await chose(page, "pattikonda");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1 })).toContainText("Pattikonda");
+  const change = main.getByRole("button", { name: "Change city", exact: true });
+  await expect(change).toBeVisible();
+  await testInfo.attach("homepage-change-city", { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
+
+  await change.click();
+  const panel = main.getByTestId("town-panel");
+  await expect(panel).toBeVisible();
+  expect(await page.evaluate(() => (window as Window & { locationRequests: number }).locationRequests)).toBe(0);
+  const bounds = await panel.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+
+  await change.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(change).toBeFocused();
+  await change.click();
+  await panel.getByRole("button", { name: "Find my town", exact: true }).click();
+  await expect(panel).toContainText("Choose your town below.");
+  expect(await page.evaluate(() => (window as Window & { locationRequests: number }).locationRequests)).toBe(1);
+  await panel.getByRole("button", { name: /^Bengaluru/ }).click();
+  await expect(page).toHaveURL(/\/bengaluru\/$/);
   await page.goto("/?lang=en");
-  await expect(page.getByRole("banner")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Not in Pattikonda/ })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/bengaluru\/\?lang=en$/);
 });
 
 test("a town published later needs no code: the server's list decides", async ({ page, context }) => {
