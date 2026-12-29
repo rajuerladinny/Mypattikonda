@@ -20,7 +20,8 @@ test("Temples: every place of worship by kind, with no claim about timings", asy
 test("Buses: stands and stations where there are no times yet, and the menu leads there", async ({ page }) => {
   const w = watchErrors(page);
   await page.goto("/adoni/buses?lang=te");
-  await expect(page.locator("h1")).toContainText("బస్టాండ్లు, రైల్వే స్టేషన్లు");
+  await expect(page.locator("h1")).toHaveText("ఆదోని నుండి బస్సులు");
+  await expect(page).toHaveTitle(/ఆదోని బస్టాండ్, రైల్వే స్టేషన్/);
   const list = page.getByTestId("town-places");
   await expect(list.locator(".shop-info > small", { hasText: "రైల్వే స్టేషన్" })).toHaveCount(2);
   await expect(list.locator(".shop-info > small", { hasText: "బస్టాండ్" })).toHaveCount(2);

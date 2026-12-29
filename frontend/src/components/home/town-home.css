@@ -28,8 +28,8 @@
 .today-card:focus-visible, .need-grid a:focus-visible, .go-row a:focus-visible, .family-grid a:focus-visible { outline:3px solid #ffd36b; outline-offset:-3px }
 .today-icon { font-size:1.4rem; line-height:1.3 }
 .today-card small { color:var(--ink-2); font-size:.8125rem }
-.today-card b { font-family:var(--font-display, inherit); font-size:1.0625rem; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden }
-.today-card > span:last-child:not(.today-icon) { color:#146145; font-size:.8125rem; font-weight:600 }
+.today-card b { font-family:var(--font-display, inherit); font-size:1.0625rem; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+.today-card > span:last-child:not(.today-icon) { color:#146145; font-size:.8125rem; font-weight:600; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
 .today-card.gold { background:#ffd166 }
 .today-card.gold small, .today-card.gold > span:last-child { color:#3d3210 }
 .today-card.alert { background:#fdecea }

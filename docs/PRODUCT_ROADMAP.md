@@ -255,7 +255,11 @@ Exit when every place shows checked hours or clearly says to check before going.
 
 ### M38 · A better home page for the towns
 
-One home page for every town that isn't a big city, with the design the owner approved on 29 December 2026: today's cards, eight large buttons, the nearest hospital, medical shop, bank and bus station, places to go, the town in a few facts and short news. Built for six towns; new towns get it by default. In review. Next: compare visits and taps in mid-January, then look at another page type.
+One home page for every town that isn't a big city, with the design the owner approved on 29 December 2026: today's cards, eight large buttons, the nearest hospital, medical shop, bank and bus station, places to go, the town in a few facts and short news. Built for six towns; new towns get it by default. Live (#435). Next: compare visits and taps in mid-January.
+
+### M39 · A better Buses page for every town
+
+The bus stand, road distances and railway station first, next buses where a town has real times, and one card to add a time. In review. Next: the Shops page, then train times after the January 2027 timetable.
 
 ### City, engagement and Android milestones
 

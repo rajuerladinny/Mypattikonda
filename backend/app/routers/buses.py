@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from .. import bus_board, buses, locations
+from .. import bus_board, bus_page, buses, locations
 from .. import schemas as s
 from .. import services as svc
 from ..auth import require_editor
@@ -49,6 +49,13 @@ def board(response: Response, db: Session = Depends(get_db)):
               for r in rows]
     return {"now": now.isoformat(), "weekday": now.weekday(), "routes": routes,
             "types": {k: {"en": v[0], "te": v[1], "women_free": v[2]} for k, v in buses.regional_types().items()}}
+
+
+@router.get("/buses/page")
+def page(response: Response, db: Session = Depends(get_db)):
+    """The town's bus stand, the roads from it and the railway station to use (also written into the page itself)."""
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return bus_page.data(db)
 
 
 class ReportIn(BaseModel):

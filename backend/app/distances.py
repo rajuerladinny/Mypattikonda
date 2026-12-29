@@ -29,6 +29,18 @@ def place(key: str) -> dict:
     return _data()["places"][key]
 
 
+def town_place(town: str) -> dict | None:
+    """The bus stand a town's roads are measured from; None for a town not measured yet."""
+    p = _data()["places"].get(town)
+    return p if p and p.get("town") == town else None
+
+
+def is_town(name: str) -> bool:
+    """Is this the road between two towns (not to a temple)?"""
+    p = get(name)
+    return bool(p) and all(town_place(p[x]) for x in "ab")
+
+
 def slug(pair: dict) -> str:
     return pair.get("slug") or f"{pair['a']}-to-{pair['b']}"
 

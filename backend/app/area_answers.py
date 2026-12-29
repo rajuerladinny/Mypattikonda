@@ -72,9 +72,24 @@ def named(near: dict[str, list[tuple]]) -> list[tuple]:
 _BUS_STATION = re.compile(r"\bbus (?:station|stand|complex)\b|\brtc complex\b", _I)
 
 
-def bus_station(stops: list[tuple]) -> tuple | None:
-    """The nearest bus station of a town, never a single roadside stop."""
-    return next((t for t in stops if t[2].type == "stand" and _BUS_STATION.search(t[2].name)), None)
+MAIN_M = 400  # the map's pin and the measured point of the same bus stand
+
+
+def is_bus_station(place) -> bool:
+    return place.type == "stand" and bool(_BUS_STATION.search(place.name))
+
+
+def bus_station(stops: list[tuple], main: dict | None = None) -> tuple | None:
+    """The town's main bus stand where it is known (``main``, distances.town_place), else the nearest bus station; never
+    a single roadside stop."""
+    from .area_places import _metres
+
+    stands = [t for t in stops if is_bus_station(t[2])]
+    if main:
+        at = [(m, t) for t in stands if (m := _metres(*main["point"], t[3], t[4])) <= MAIN_M]
+        if at:
+            return min(at, key=lambda x: x[0])[1]
+    return next(iter(stands), None)
 
 
 @cache

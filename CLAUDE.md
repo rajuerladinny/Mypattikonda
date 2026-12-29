@@ -10,6 +10,7 @@ Bengaluru pilot: Kodigehalli, measured from Sowmya Sankalp (13.004874, 77.730565
   `myApartment.ts` (starting point, distances), `areaData.ts` (bundled area lists).
 - `frontend/src/townOpening.ts`: which town the plain address opens (nearest, chosen or default), for every town.
 - Home page: `frontend/src/components/home/`, `TownHome.tsx` for every town by default, `CityPage.tsx` for the big cities (list in `pages/Home.tsx`).
+- Buses page: `frontend/src/pages/buses/BusTop.tsx` (stand, roads, trains) from `backend/app/bus_page.py`; the timetable is in `pages/Buses.tsx`.
 - `data/places/<area>.json` area lists (bundled by the frontend, synced to `area_places` at bootstrap).
 - `scripts/area_import.py` builds/fills area lists from OSM + Overture. `wasm/` Rust crates.
 - Progress log: `docs/PROGRESS.md` (append a short section per feature). Pilot notes: `docs/KODIGEHALLI_*.md`.

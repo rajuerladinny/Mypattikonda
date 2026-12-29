@@ -87,6 +87,25 @@ test("a town notice comes first, and the town's own news before the world's", as
   await expect(page.locator(".top-news-list li")).toHaveText([/Pattikonda story/, /World story 1/, /World story 2/]);
 });
 
+test("the country's big story comes under the town's own headlines, and first where there are none", async ({ page }) => {
+  await askForEverything(page);
+  const story = (id: number, title: string) => ({ id, title, summary: null, url: `https://example.org/${id}`, source_name: "Example", language: "en", published_at: new Date().toISOString() });
+  let own = [story(9, "Pattikonda story")];
+  await page.route("**/api/news?*", (r) => r.fulfill({ json: { section: "trending", updated_at: null, big_story: { label: "Sample Leader", sources: 11, items: [] },
+    items: [1, 2, 3].map((i) => story(i, `World story ${i}`)), town_items: own } }));
+  const top = async () => {
+    const [big, list] = [await page.locator(".top-news-big").boundingBox(), await page.locator(".top-news-list").boundingBox()];
+    return big!.y < list!.y;
+  };
+  await page.goto("/?lang=en");
+  await expect(page.locator(".top-news-big")).toContainText("Sample Leader");
+  expect(await top()).toBe(false);
+  own = [];
+  await page.reload();
+  await expect(page.locator(".top-news-big")).toContainText("Sample Leader");
+  expect(await top()).toBe(true);
+});
+
 test("someone with their own shortcuts finds them at the top", async ({ page }) => {
   await page.goto("/?lang=en");
   const above = () => page.evaluate(() => document.querySelector("#my-ooru")!.getBoundingClientRect().top < document.querySelector("#need-h")!.getBoundingClientRect().top);

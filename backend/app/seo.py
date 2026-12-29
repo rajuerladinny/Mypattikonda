@@ -20,7 +20,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import area_answers, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
+from . import area_answers, bus_page, city_days, distances, exam_timetables, locations, metro_map, metro_stations, news_page, page_facts, police, shivaratri, sim_rule, town_facts, trip_roads, trip_text, ugadi, visit_page
 from . import services as svc
 from .config import get_settings
 from .models import Article, BusDeparture, BusRoute, Category, Doctor, HistoryEntry, MarketPrice, Place
@@ -933,6 +933,14 @@ GUIDE: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
          "పండుగ రోజుల్లో, వర్షాకాలంలో సమయాలు మారవచ్చు, కాబట్టి దూర ప్రయాణానికి ముందు బస్ స్టేషన్‌లో ఒకసారి అడిగి "
          "తెలుసుకోండి. ఇక్కడ ఉన్న సమయం తప్పయితే పేజీ నుండే మాకు చెప్పండి; ఊరి ప్రజలు చెప్పిన వివరాలతో సరిచేస్తాం."),
     ),
+    "buses-no-times": (
+        ("This page gives the bus stand of {town}, road distances to places around it and the railway station to use.",
+         "ఈ పేజీలో {town_te} బస్టాండ్ ఎక్కడ ఉంది, చుట్టుపక్కల ఊర్లకు రోడ్డు దూరం, రైలుకు ఏ స్టేషన్ అనేది తెలుసుకోవచ్చు."),
+        ("Tap a place to see the distance and open the route. Bus times are not added yet, so ask at the bus stand; if you "
+         "know one, add it from the page and it shows once three people say the same.",
+         "ఒక ఊరిపై నొక్కితే దూరం, దారి కనిపిస్తాయి. బస్సు సమయాలు ఇంకా చేర్చలేదు, కాబట్టి బస్టాండ్‌లో అడగండి. మీకు తెలిసిన సమయం ఉంటే "
+         "పేజీ నుండే చేర్చండి; ముగ్గురు ఒకటే చెబితే అది కనిపిస్తుంది."),
+    ),
     "temples": (
         ("Temples in {town} with darshan timings, the main pujas and upcoming festivals and jataras. Each temple "
          "has its own page with directions and photos where we have them.",
@@ -1485,6 +1493,12 @@ def build(path: str, db: Session, lang: str) -> Page:
                                      f"{e(_pick(lang, a.summary_en, a.summary_te))}</li>" for a in arts) + "</ul>"
     if rest == 0 and head in ("shops", "education", "doctors", "services", "temples", "buses", "cinemas"):
         _area_lists(page, db, head, lang)
+    timetable = head != "buses" or _bus_times(db)  # nothing may promise bus times while the town has none
+    if rest == 0 and not timetable and "next buses" in page_text("buses")[0] and page.description == page_text("buses")[3 if lang == "te" else 2]:
+        name = locations.here().name_te if lang == "te" else locations.here().name_en
+        page.title, page.description = bus_page.words(bus_page.data(db), lang) or (
+            (f"{name} నుండి బస్సులు", f"{name} నుండి బస్సు సమయాలు ఇంకా చేర్చలేదు. మీకు తెలిసిన సమయం చేర్చండి.") if lang == "te"
+            else (f"Buses from {name}", f"Bus times from {name} are not added yet. Add one you know."))
     if rest == 0 and (today := page_facts.description(head, db, lang)):
         page.description = today
     if not page.body:
@@ -1495,14 +1509,16 @@ def build(path: str, db: Session, lang: str) -> Page:
         page.body += _by_area(db, BY_AREA[head], lang)
     elif rest == 0 and head in ("shops", "metro", "about", "visit"):
         page.body += _top_areas(db, lang)
-    if rest == 0 and head in ("buses", "trains"):
+    if rest == 0 and head == "buses":
+        page.body += bus_page.body(bus_page.data(db), lang)
+    elif rest == 0 and head == "trains":
         page.body += distances.links(distances.stations(locations.here().slug), lang)
     if not parts or (rest == 0 and head in ("about", "contact")):
         page.body += _independent(lang)
     if rest == 0 and head == "directory":
         page.body += _other_places(db, lang)
     if rest == 0 and head in GUIDE and locations.here().second_lang == "te":
-        page.body += _lists(head, db, lang) + _guide(head, lang)
+        page.body += _lists(head, db, lang) + _guide(head if timetable else "buses-no-times", lang)
     elif rest == 0 and head == "emergency":  # phone numbers matter in every town, Kannada ones too
         page.body += _lists(head, db, lang)
     if page.crumbs and len(page.crumbs) > 1:
@@ -1520,6 +1536,10 @@ AREA_TYPES = {"restaurants": "Restaurant", "bakeries": "Bakery", "cafes-juice": 
               "stationery-gifts": "Store", "places-of-worship": "PlaceOfWorship", "parks": "Park",
               "malls-entertainment": "ShoppingCenter", "transport-stops": "BusStop",
               "petrol-bunks": "GasStation", "post-offices": "PostOffice", "police": "PoliceStation", "cinemas": "MovieTheater"}
+
+
+def _bus_times(db: Session) -> bool:
+    return bool(db.scalar(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")))
 
 
 def _area_lists(page: Page, db: Session, head: str, lang: str) -> None:
@@ -1619,11 +1639,13 @@ def _town_lists(page: Page, db: Session, head: str, lang: str) -> None:
                                 f"{total} cinema{'s' * (total != 1)} on the map in {name}, with distance and a map link. "
                                 "Show times are not added yet, and some may have closed.")
     elif head == "buses":
-        if db.scalar(select(func.count()).select_from(BusDeparture).join(BusRoute).where(BusRoute.status == "published")):
+        if _bus_times(db):
             kept = page_text("buses")[3 if te else 2]
         else:
             page.title = f"{name}: బస్టాండ్లు, రైల్వే స్టేషన్లు" if te else f"Bus stands and railway stations in {name}"
             page.description += " బస్సు సమయాలు ఇంకా చేర్చలేదు." if te else " Bus times are not added yet."
+            if own := bus_page.words(bus_page.data(db), lang):
+                page.title, page.description = own
     parts = [f"<p>{e(page.description)}</p>", "<p>" + e(
         f"దూరం {name} మధ్య నుంచి. సమాచారం: OpenStreetMap, Overture Maps. మన ఊరు ఇంకా ఈ స్థలాలను చూడలేదు." if te else
         f"Distances are from the centre of {name}. Place data: OpenStreetMap contributors and Overture Maps. "
