@@ -11,8 +11,8 @@ import re
 from datetime import date, datetime, time, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -61,7 +61,7 @@ def out(t: Train, today: date, admin: bool = False) -> dict:
          "departs": t.departs.strftime("%H:%M") if t.departs else None, "days": t.days or [],
          "platform": t.platform, "note": t.note, "verified_at": t.verified_at, "runs_today": _runs_on(t, today)}
     if admin:
-        d |= {"source": t.source, "status": t.status}
+        d |= {"source": t.source, "status": t.status, "calls": calls_text(t.calls or []), "station": t.station}
     return d
 
 
@@ -76,6 +76,14 @@ def next_trains(rows: list[Train], now: datetime, count: int = NEXT_COUNT) -> li
                 found.append((when, t))
     found.sort(key=lambda x: x[0])
     return [{**out(t, now.date()), "when": when.isoformat(), "tomorrow": when.date() != now.date()} for when, t in found[:count]]
+
+
+@router.get("/trains/page")
+def page(station: str | None = Query(default=None, max_length=8), db: Session = Depends(get_db)):
+    """The Trains page: the stations to use, one station's trains and where they go (also written into the page itself)."""
+    from .. import train_page
+
+    return train_page.data(db, station)
 
 
 @router.get("/trains")
@@ -123,6 +131,30 @@ def parse_days(v: str | None) -> list[int]:
     return [] if len(out_days) == 7 else sorted(out_days)
 
 
+def parse_calls(v: str | None, departs: time | None) -> list[dict]:
+    """"Hyderabad 23:55, Kacheguda 00:20" -> when it reaches the main places after this station. A time earlier than the
+    departure is the next day; write +1 or +2 after it where that would be wrong ("Chennai 18:00+1")."""
+    found = []
+    for part in (v or "").split(","):
+        if not part.strip():
+            continue
+        m = re.fullmatch(r"\s*(.{2,60}?)\s+(\d{1,2}[:.]\d{2})(?:\s*\+\s*([0-3]))?\s*", part)
+        if not m:
+            raise ValueError(f"'{part.strip()}' is not a place and a time like Hyderabad 23:55.")
+        if departs is None:
+            raise ValueError("A train that ends here has no later stops.")
+        at = _time(m[2])
+        day = int(m[3]) if m[3] else int(at <= departs)  # type: ignore[operator]
+        if day == 0 and at <= departs:  # type: ignore[operator]
+            raise ValueError(f"'{part.strip()}' is before the train leaves.")
+        found.append({"place": m[1], "at": at.strftime("%H:%M"), "day": day})  # type: ignore[union-attr]
+    return sorted(found, key=lambda c: (c["day"], c["at"]))
+
+
+def calls_text(calls: list[dict]) -> str:
+    return ", ".join(f"{c['place']} {c['at']}+{c['day']}" for c in calls)
+
+
 class TrainIn(BaseModel):
     number: str = Field(pattern=r"^[0-9A-Za-z]{3,10}$")
     name: str = Field(min_length=3, max_length=120)
@@ -133,6 +165,8 @@ class TrainIn(BaseModel):
     departs: str | None = None
     days: str | None = None
     platform: str | None = Field(default=None, max_length=10)
+    calls: str | None = Field(default=None, max_length=1000)
+    station: str | None = Field(default=None, max_length=6, pattern=r"^[A-Za-z]{1,6}$")
     note: str | None = Field(default=None, max_length=200)
     source: str = Field(min_length=5, max_length=300)
 
@@ -148,6 +182,11 @@ class TrainIn(BaseModel):
         parse_days(v)
         return v
 
+    @model_validator(mode="after")
+    def _c(self) -> TrainIn:
+        parse_calls(self.calls, _time(self.departs))
+        return self
+
 
 def _apply(t: Train, data: TrainIn) -> None:
     arrives, departs = _time(data.arrives), _time(data.departs)
@@ -156,6 +195,7 @@ def _apply(t: Train, data: TrainIn) -> None:
     t.number, t.name, t.name_te = data.number.upper(), data.name.strip(), (data.name_te or "").strip() or None
     t.origin, t.destination = data.origin.strip(), data.destination.strip()
     t.arrives, t.departs, t.days = arrives, departs, parse_days(data.days)
+    t.calls, t.station = parse_calls(data.calls, departs), data.station.upper() if data.station else None
     t.platform, t.note, t.source = (data.platform or "").strip() or None, (data.note or "").strip() or None, data.source.strip()
 
 
@@ -236,35 +276,36 @@ class ImportIn(BaseModel):
 
 @router.post("/admin/trains/import", dependencies=[editor])
 def import_trains(data: ImportIn, db: Session = Depends(get_db)):
-    """One train per line: ``number | name | from | to | arrives | departs | days | platform``.
+    """One train per line: ``number | name | from | to | arrives | departs | days | platform | later stops | station``.
     Use - for no time (where it starts or ends here); days like daily, Mon-Sat or Tue,Fri; platform is
-    optional. Added as drafts; a train number already listed is skipped."""
-    have = set(db.scalars(select(Train.number)).all())
+    optional, and so are later stops ("Hyderabad 23:55, Kazipet 02:10") and the station's code in a town with several.
+    Added as drafts; a train number already listed at that station is skipped."""
+    have = {(number, at) for number, at in db.execute(select(Train.number, Train.station))}
     added, problems = 0, []
     for n, raw in enumerate(data.lines.splitlines(), start=1):
         if not raw.strip():
             continue
         parts = [p.strip() for p in raw.split("|")]
         if len(parts) < 6:
-            problems.append({"line": n, "text": raw[:80], "problem": "Use: number | name | from | to | arrives | departs | days | platform"})
+            problems.append({"line": n, "text": raw[:80], "problem": "Use: number | name | from | to | arrives | departs | days | platform | later stops | station"})
             continue
-        parts += [""] * (8 - len(parts))
+        parts += [""] * (10 - len(parts))
         try:
             item = TrainIn(number=parts[0], name=parts[1], origin=parts[2], destination=parts[3], arrives=parts[4] or None,
-                           departs=parts[5] or None, days=parts[6] or None, platform=parts[7] or None, source=data.source)
+                           departs=parts[5] or None, days=parts[6] or None, platform=parts[7] or None, calls=parts[8] or None, station=parts[9] or None, source=data.source)
             if _time(item.arrives) is None and _time(item.departs) is None:
                 raise ValueError("Give the arrival or departure time.")
         except ValueError as e:  # pydantic's ValidationError is a ValueError
             msg = e.errors()[0]["msg"] if hasattr(e, "errors") else str(e)
             problems.append({"line": n, "text": raw[:80], "problem": msg.removeprefix("Value error, ")})
             continue
-        if item.number.upper() in have:
+        if (item.number.upper(), item.station.upper() if item.station else None) in have:
             problems.append({"line": n, "text": raw[:80], "problem": "This train number is already listed."})
             continue
         t = Train(status="draft")
         _apply(t, item)
         db.add(t)
-        have.add(t.number)
+        have.add((t.number, t.station))
         added += 1
     db.commit()
     return {"added": added, "problems": problems}
