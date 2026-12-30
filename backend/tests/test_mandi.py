@@ -55,7 +55,7 @@ def test_data_gov_csv_and_bad_files(client, editor):
     assert r.status_code == 200 and r.json()["crops"] == ["redgram", "tomato"]
     assert client.post("/api/admin/market-prices/import", headers=editor,
                        files={"file": ("x.csv", b"a,b\n1,2\n", "text/csv")}).status_code == 422
-    other_market = AGMARKNET_REPORT.replace(b"Pattikonda", b"Kodumur").replace(b"Adoni", b"Kodumur")
+    other_market = AGMARKNET_REPORT.replace(b"Pattikonda", b"Koilkuntla").replace(b"Adoni", b"Koilkuntla")
     assert client.post("/api/admin/market-prices/import", headers=editor,
                        files={"file": ("k.csv", other_market, "text/csv")}).status_code == 422
     assert client.put(f"/api/admin/market-prices/{svc.local_today().isoformat()}", headers=editor,
@@ -82,6 +82,7 @@ def test_goods_that_only_sound_like_our_crops_are_left_out():
     same = {"Tomato": "tomato", "Onion": "onion", "Dry Chillies": "chillies", "Arhar (Tur/Red Gram)(Whole)": "redgram", "Cotton": "cotton",
             "Bengal Gram(Gram)(Whole)": "bengalgram", "Paddy(Dhan)(Common)": "paddy", "Groundnut": "groundnut", "Castor Seed": "castor"}
     assert {n: mandi.commodity_slug(n) for n in same} == same
-    for other in ("Green Chilli", "Onion Green", "Arhar Dal(Tur Dal)", "Bengal Gram Dal (Chana Dal)", "Cotton Seed", "Groundnut (Split)",
+    assert mandi.commodity_slug("Green Chilli") == "green-chilli" and mandi.commodity_slug("Bhindi(Ladies Finger)") == "okra"
+    for other in ("Sweet Potato", "Onion Green", "Arhar Dal(Tur Dal)", "Bengal Gram Dal (Chana Dal)", "Cotton Seed", "Groundnut (Split)",
                   "Turmeric", "Turnip", "Green Gram (Moong)(Whole)", "Chilly Capsicum"):
         assert mandi.commodity_slug(other) is None, other

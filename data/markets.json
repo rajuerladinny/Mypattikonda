@@ -1,0 +1,789 @@
+{
+ "measured": "2026-12-30",
+ "districts": [
+  "Nandyal",
+  "Sri Sathya Sai",
+  "Bellary",
+  "Guntur",
+  "Krishna",
+  "Eluru",
+  "Anakapalli",
+  "Vizianagaram",
+  "Kolar",
+  "Ramanagara",
+  "Bangalore Rural",
+  "Chikkaballapura"
+ ],
+ "markets": {
+  "Pattikonda": {
+   "name": [
+    "Pattikonda",
+    "పత్తికొండ",
+    "ಪತ್ತಿಕೊಂಡ"
+   ],
+   "point": [
+    15.39426,
+    77.49843
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "pattikonda"
+   ]
+  },
+  "Adoni": {
+   "name": [
+    "Adoni",
+    "ఆదోని",
+    "ಆದೋನಿ"
+   ],
+   "point": [
+    15.61899,
+    77.2859
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "adoni"
+   ]
+  },
+  "Kurnool": {
+   "name": [
+    "Kurnool",
+    "కర్నూలు",
+    "ಕರ್ನೂಲು"
+   ],
+   "point": [
+    15.82826,
+    78.0389
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "kurnool"
+   ]
+  },
+  "Guntakal": {
+   "name": [
+    "Guntakal",
+    "గుంతకల్లు",
+    "ಗುಂತಕಲ್"
+   ],
+   "point": [
+    15.16126,
+    77.37948
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "guntakal"
+   ]
+  },
+  "Gooty": {
+   "name": [
+    "Gooty",
+    "గుత్తి",
+    "ಗುತ್ತಿ"
+   ],
+   "point": [
+    15.11323,
+    77.6364
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "gooty"
+   ]
+  },
+  "Anantapur": {
+   "name": [
+    "Anantapur",
+    "అనంతపురం",
+    "ಅನಂತಪುರ"
+   ],
+   "point": [
+    14.6853,
+    77.59996
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "anantapur",
+    "ananthapur",
+    "anantapuram"
+   ]
+  },
+  "Bangalore": {
+   "name": [
+    "Bengaluru",
+    "బెంగళూరు",
+    "ಬೆಂಗಳೂರು"
+   ],
+   "point": [
+    12.9778,
+    77.57225
+   ],
+   "state": "Karnataka",
+   "match": [
+    "bangalore",
+    "bengaluru"
+   ]
+  },
+  "Bowenpally": {
+   "name": [
+    "Bowenpally",
+    "బోయిన్‌పల్లి",
+    null
+   ],
+   "state": "Telangana",
+   "match": [
+    "bowenpally"
+   ]
+  },
+  "Vijayawada": {
+   "name": [
+    "Vijayawada",
+    "విజయవాడ",
+    null
+   ],
+   "point": [
+    16.5088,
+    80.6156
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "vijayawada"
+   ]
+  },
+  "Visakhapatnam": {
+   "name": [
+    "Visakhapatnam",
+    "విశాఖపట్నం",
+    null
+   ],
+   "point": [
+    17.72385,
+    83.30697
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "visakhapatnam"
+   ]
+  },
+  "Alur": {
+   "name": [
+    "Alur",
+    "ఆలూరు",
+    "ಆಲೂರು"
+   ],
+   "point": [
+    15.392576,
+    77.227016
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "alur",
+    "aluru"
+   ]
+  },
+  "Kodumur": {
+   "name": [
+    "Kodumur",
+    "కోడుమూరు",
+    null
+   ],
+   "point": [
+    15.683169,
+    77.771976
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "kodumur"
+   ]
+  },
+  "Yemmiganur": {
+   "name": [
+    "Yemmiganur",
+    "ఎమ్మిగనూరు",
+    null
+   ],
+   "point": [
+    15.768095,
+    77.481907
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "yemmiganur",
+    "emmiganur"
+   ]
+  },
+  "Dhone": {
+   "name": [
+    "Dhone",
+    "డోన్",
+    null
+   ],
+   "point": [
+    15.396973,
+    77.871845
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "dhone",
+    "done"
+   ]
+  },
+  "Nandyal": {
+   "name": [
+    "Nandyal",
+    "నంద్యాల",
+    null
+   ],
+   "point": [
+    15.47363,
+    78.480656
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "nandyal"
+   ]
+  },
+  "Banaganapalle": {
+   "name": [
+    "Banaganapalle",
+    "బనగానపల్లె",
+    null
+   ],
+   "point": [
+    15.320573,
+    78.224983
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "banaganapall"
+   ]
+  },
+  "Tadipatri": {
+   "name": [
+    "Tadipatri",
+    "తాడిపత్రి",
+    null
+   ],
+   "point": [
+    14.906957,
+    78.009712
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "tadipatri",
+    "tadpatri"
+   ]
+  },
+  "Uravakonda": {
+   "name": [
+    "Uravakonda",
+    "ఉరవకొండ",
+    null
+   ],
+   "point": [
+    14.946779,
+    77.257793
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "uravakonda"
+   ]
+  },
+  "Rayadurg": {
+   "name": [
+    "Rayadurg",
+    "రాయదుర్గం",
+    null
+   ],
+   "point": [
+    14.699939,
+    76.85004
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "rayadurg"
+   ]
+  },
+  "Kalyandurg": {
+   "name": [
+    "Kalyandurg",
+    "కళ్యాణదుర్గం",
+    null
+   ],
+   "point": [
+    14.551795,
+    77.111973
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "kalyandurg",
+    "kalyanadurg"
+   ]
+  },
+  "Dharmavaram": {
+   "name": [
+    "Dharmavaram",
+    "ధర్మవరం",
+    null
+   ],
+   "point": [
+    14.413841,
+    77.720848
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "dharmavaram"
+   ]
+  },
+  "Ballari": {
+   "name": [
+    "Ballari",
+    "బళ్ళారి",
+    "ಬಳ್ಳಾರಿ"
+   ],
+   "point": [
+    15.143022,
+    76.917324
+   ],
+   "state": "Karnataka",
+   "match": [
+    "ballari",
+    "bellary"
+   ]
+  },
+  "Jaggayyapeta": {
+   "name": [
+    "Jaggayyapeta",
+    "జగ్గయ్యపేట",
+    null
+   ],
+   "point": [
+    16.893012,
+    80.09864
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "jaggayyapeta"
+   ]
+  },
+  "Kanchikacherla": {
+   "name": [
+    "Kanchikacherla",
+    "కంచికచెర్ల",
+    null
+   ],
+   "point": [
+    16.685462,
+    80.392078
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "kanchikacherla",
+    "kanchekacherla"
+   ]
+  },
+  "Mylavaram": {
+   "name": [
+    "Mylavaram",
+    "మైలవరం",
+    null
+   ],
+   "point": [
+    16.761205,
+    80.641819
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "mylavaram"
+   ]
+  },
+  "Tiruvuru": {
+   "name": [
+    "Tiruvuru",
+    "తిరువూరు",
+    null
+   ],
+   "point": [
+    17.113297,
+    80.610737
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "tiruvuru"
+   ]
+  },
+  "Nandigama": {
+   "name": [
+    "Nandigama",
+    "నందిగామ",
+    null
+   ],
+   "point": [
+    16.773473,
+    80.285522
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "nandigama"
+   ]
+  },
+  "Gudivada": {
+   "name": [
+    "Gudivada",
+    "గుడివాడ",
+    null
+   ],
+   "point": [
+    16.433042,
+    80.99369
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "gudivada"
+   ]
+  },
+  "Tenali": {
+   "name": [
+    "Tenali",
+    "తెనాలి",
+    null
+   ],
+   "point": [
+    16.237773,
+    80.64642
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "tenali"
+   ]
+  },
+  "Guntur": {
+   "name": [
+    "Guntur",
+    "గుంటూరు",
+    null
+   ],
+   "point": [
+    16.291518,
+    80.454155
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "guntur"
+   ]
+  },
+  "Eluru": {
+   "name": [
+    "Eluru",
+    "ఏలూరు",
+    null
+   ],
+   "point": [
+    16.710425,
+    81.115387
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "eluru"
+   ]
+  },
+  "Bheemunipatnam": {
+   "name": [
+    "Bheemunipatnam",
+    "భీమునిపట్నం",
+    null
+   ],
+   "point": [
+    17.891384,
+    83.450871
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "bhimunipatnam",
+    "bheemunipatnam"
+   ]
+  },
+  "Pendurthi": {
+   "name": [
+    "Pendurthi",
+    "పెందుర్తి",
+    null
+   ],
+   "point": [
+    17.821359,
+    83.206585
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "pendurthi"
+   ]
+  },
+  "Anakapalle": {
+   "name": [
+    "Anakapalle",
+    "అనకాపల్లి",
+    null
+   ],
+   "point": [
+    17.68897,
+    83.003471
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "anakapall"
+   ]
+  },
+  "Vizianagaram": {
+   "name": [
+    "Vizianagaram",
+    "విజయనగరం",
+    null
+   ],
+   "point": [
+    18.114124,
+    83.411442
+   ],
+   "state": "Andhra Pradesh",
+   "match": [
+    "vizianagaram"
+   ]
+  },
+  "Mehdipatnam": {
+   "name": [
+    "Mehdipatnam Rythu Bazar",
+    "మెహదీపట్నం రైతు బజార్",
+    null
+   ],
+   "point": [
+    17.394263,
+    78.434254
+   ],
+   "state": "Telangana",
+   "match": [
+    "mehdipatnam"
+   ],
+   "rythu": true
+  },
+  "Falaknuma": {
+   "name": [
+    "Falaknuma Rythu Bazar",
+    "ఫలక్‌నుమా రైతు బజార్",
+    null
+   ],
+   "point": [
+    17.333653,
+    78.467743
+   ],
+   "state": "Telangana",
+   "match": [
+    "falaknuma"
+   ],
+   "rythu": true
+  },
+  "Erragadda": {
+   "name": [
+    "Erragadda Rythu Bazar",
+    "ఎర్రగడ్డ రైతు బజార్",
+    null
+   ],
+   "point": [
+    17.4488,
+    78.435604
+   ],
+   "state": "Telangana",
+   "match": [
+    "erragadda"
+   ],
+   "rythu": true
+  },
+  "Malakpet": {
+   "name": [
+    "Malakpet (Mahboob Mansion)",
+    "మలక్‌పేట (మహబూబ్ మాన్షన్)",
+    null
+   ],
+   "point": [
+    17.373672,
+    78.499645
+   ],
+   "state": "Telangana",
+   "match": [
+    "mahboob"
+   ]
+  },
+  "Gudimalkapur": {
+   "name": [
+    "Gudimalkapur",
+    "గుడిమల్కాపూర్",
+    null
+   ],
+   "point": [
+    17.387919,
+    78.437115
+   ],
+   "state": "Telangana",
+   "match": [
+    "gudimalkapur"
+   ]
+  },
+  "Kolar": {
+   "name": [
+    "Kolar",
+    "కోలార్",
+    "ಕೋಲಾರ"
+   ],
+   "point": [
+    13.136721,
+    78.13372
+   ],
+   "state": "Karnataka",
+   "match": [
+    "kolar"
+   ]
+  },
+  "Chintamani": {
+   "name": [
+    "Chintamani",
+    "చింతామణి",
+    "ಚಿಂತಾಮಣಿ"
+   ],
+   "point": [
+    13.398658,
+    78.053303
+   ],
+   "state": "Karnataka",
+   "match": [
+    "chintamani"
+   ]
+  },
+  "Doddaballapura": {
+   "name": [
+    "Doddaballapura",
+    "దొడ్డబళ్ళాపుర",
+    "ದೊಡ್ಡಬಳ್ಳಾಪುರ"
+   ],
+   "point": [
+    13.292959,
+    77.543148
+   ],
+   "state": "Karnataka",
+   "match": [
+    "doddaballa"
+   ]
+  },
+  "Ramanagara": {
+   "name": [
+    "Ramanagara",
+    "రామనగర",
+    "ರಾಮನಗರ"
+   ],
+   "point": [
+    12.725276,
+    77.280483
+   ],
+   "state": "Karnataka",
+   "match": [
+    "ramanagara"
+   ]
+  }
+ },
+ "roads": {
+  "adoni": {
+   "Alur": 28,
+   "Yemmiganur": 29,
+   "Pattikonda": 35,
+   "Guntakal": 60,
+   "Kodumur": 64,
+   "Gooty": 72,
+   "Ballari": 82,
+   "Dhone": 86,
+   "Kurnool": 95,
+   "Uravakonda": 105
+  },
+  "anantapur": {
+   "Dharmavaram": 40,
+   "Gooty": 51,
+   "Uravakonda": 53,
+   "Tadipatri": 56,
+   "Kalyandurg": 59,
+   "Guntakal": 81,
+   "Pattikonda": 88,
+   "Dhone": 95,
+   "Ballari": 98,
+   "Rayadurg": 99
+  },
+  "bengaluru": {
+   "Doddaballapura": 39,
+   "Ramanagara": 45,
+   "Kolar": 69,
+   "Chintamani": 81
+  },
+  "gooty": {
+   "Guntakal": 30,
+   "Pattikonda": 37,
+   "Dhone": 46,
+   "Anantapur": 51,
+   "Tadipatri": 51,
+   "Alur": 62,
+   "Adoni": 72,
+   "Banaganapalle": 77,
+   "Kodumur": 91,
+   "Kurnool": 96
+  },
+  "guntakal": {
+   "Uravakonda": 29,
+   "Gooty": 30,
+   "Alur": 32,
+   "Pattikonda": 33,
+   "Ballari": 51,
+   "Adoni": 60,
+   "Dhone": 75,
+   "Yemmiganur": 79,
+   "Anantapur": 81
+  },
+  "hyderabad": {
+   "Malakpet": 3,
+   "Falaknuma": 7,
+   "Mehdipatnam": 7,
+   "Erragadda": 11
+  },
+  "kurnool": {
+   "Kodumur": 34,
+   "Dhone": 53,
+   "Yemmiganur": 67,
+   "Banaganapalle": 72,
+   "Nandyal": 74,
+   "Pattikonda": 82,
+   "Adoni": 95,
+   "Gooty": 96
+  },
+  "pattikonda": {
+   "Guntakal": 33,
+   "Alur": 34,
+   "Adoni": 35,
+   "Gooty": 37,
+   "Yemmiganur": 47,
+   "Kodumur": 48,
+   "Dhone": 61,
+   "Uravakonda": 61,
+   "Kurnool": 82,
+   "Anantapur": 88,
+   "Ballari": 93
+  },
+  "vijayawada": {
+   "Guntur": 32,
+   "Kanchikacherla": 33,
+   "Mylavaram": 40,
+   "Gudivada": 44,
+   "Nandigama": 51,
+   "Eluru": 61,
+   "Jaggayyapeta": 76,
+   "Tiruvuru": 78
+  },
+  "visakhapatnam": {
+   "Pendurthi": 20,
+   "Bheemunipatnam": 29,
+   "Anakapalle": 39,
+   "Vizianagaram": 51
+  }
+ }
+}

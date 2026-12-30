@@ -74,7 +74,7 @@ def _rain(db: Session, now: datetime) -> list[dict]:
 
 
 def _price_rows(db: Session) -> list[tuple[str, str, str, str, datetime]]:
-    """(name_en, name_te, price_en, price_te) with a ▲/▼ against the previous day, for each crop priced in the last 2 days."""
+    """(name_en, name_te, price_en, price_te) with "▲12%" or "▼5%" against the previous market day, for each crop priced in the last 2 days."""
     from ..price_alerts import display, price_value
 
     since = svc.local_today() - timedelta(days=2)
@@ -90,9 +90,9 @@ def _price_rows(db: Session) -> list[tuple[str, str, str, str, datetime]]:
         if not rs or rs[0].price_date < since:
             continue
         v = price_value(rs[0])
-        arrow = ""
-        if len(rs) > 1 and price_value(rs[1]) != v:
-            arrow = " ▲" if v > price_value(rs[1]) else " ▼"
+        arrow, was = "", price_value(rs[1]) if len(rs) > 1 else 0
+        if was and (pct := round((v - was) / was * 100)):
+            arrow = f" ▲{pct}%" if pct > 0 else f" ▼{-pct}%"
         p_en, p_te = display(v, slug)
         out.append((en, te, p_en + arrow, p_te + arrow, rs[0].updated_at))
     return out

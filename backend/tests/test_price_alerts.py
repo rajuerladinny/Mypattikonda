@@ -88,7 +88,7 @@ AGMARK = """Sl no.,District Name,Market Name,Commodity,Variety,Grade,Min Price (
 1,Kurnool,Pattikonda,Tomato,Local,FAQ,1200,2000,1600,{d}
 2,Kurnool,Adoni,Groundnut,Local,FAQ,5600,6400,6000,{d}
 3,Kurnool,Kurnool,Onion,Local,FAQ,1500,2200,1800,{d}
-4,Kurnool,Yemmiganur,Onion,Local,FAQ,1500,2200,1800,{d}
+4,Kurnool,Koilkuntla,Onion,Local,FAQ,1500,2200,1800,{d}
 """
 
 
@@ -102,7 +102,7 @@ def test_import_keeps_three_markets(client, editor):
     assert [c["slug"] for c in client.get("/api/commodities", params={"market": "Adoni"}).json()] == ["groundnut"]
     adoni = client.get("/api/market-prices", params={"commodity": "groundnut", "market": "Adoni"}).json()
     assert adoni["unit"] == "quintal" and adoni["latest"]["modal_rupees"] == 60
-    assert mandi.market_name("Kurnool(Uzhavar Sandhai)") == "Kurnool" and mandi.market_name("Yemmiganur") is None
+    assert mandi.market_name("Kurnool(Uzhavar Sandhai)") == "Kurnool" and mandi.market_name("Koilkuntla") is None
 
 
 def test_unknown_market_rejected(client, editor):
