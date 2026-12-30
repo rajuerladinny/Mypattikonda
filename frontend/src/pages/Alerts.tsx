@@ -11,7 +11,7 @@ import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 
 type State = "loading" | "unsupported" | "iphone" | "denied" | "off" | "on" | "error";
 
-const KN: Record<string, string> = { exam_ka_sslc: "SSLC ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", exam_ka_puc2: "ದ್ವಿತೀಯ ಪಿಯುಸಿ ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", event_eve: "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ", week: "ಈ ವಾರ ನಿಮ್ಮ ಊರಲ್ಲಿ: ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ" };
+const KN: Record<string, string> = { rentals: "ನಿಮ್ಮ ಪ್ರದೇಶದ ಹೊಸ ಬಾಡಿಗೆ ಜಾಹೀರಾತುಗಳು, ಸಂಜೆ ಒಮ್ಮೆ", exam_ka_sslc: "SSLC ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", exam_ka_puc2: "ದ್ವಿತೀಯ ಪಿಯುಸಿ ಪರೀಕ್ಷೆಗಳು: ಪ್ರತಿ ಪರೀಕ್ಷೆಯ ಹಿಂದಿನ ದಿನ ಸಂಜೆ", event_eve: "ನಾಳೆಯ ಕಾರ್ಯಕ್ರಮಗಳು, ಸಂಜೆ 6 ರಿಂದ", week: "ಈ ವಾರ ನಿಮ್ಮ ಊರಲ್ಲಿ: ಭಾನುವಾರ ಸಂಜೆ ಒಂದೇ ಸಂದೇಶ" };
 
 export function Alerts() {
   const { t, lang } = useLang();
@@ -23,7 +23,7 @@ export function Alerts() {
   const [params] = useSearchParams();
   const wanted = params.get("topic");
   const withWanted = (list: string[]) => (wanted && !list.includes(wanted) ? [...list, wanted] : list);
-  const [topics, setTopics] = useState<string[]>(() => withWanted(["notices", "prices", "events"]));
+  const [topics, setTopics] = useState<string[]>(() => wanted === "rentals" ? ["rentals"] : withWanted(["notices", "prices", "events"]));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [endpoint, setEndpoint] = useState<string | null>(null);
@@ -54,6 +54,10 @@ export function Alerts() {
 
   async function save(next: string[]) {
     if (!cfg.data) return;
+    if (next.includes("rentals") && !area) {
+      setMsg({ ok: false, text: w("Choose an area for rental alerts.", "అద్దె అలర్ట్‌ల కోసం ప్రాంతాన్ని ఎంచుకోండి.", "ಬಾಡಿಗೆ ಸೂಚನೆಗಳಿಗೆ ಪ್ರದೇಶ ಆಯ್ಕೆ ಮಾಡಿ.") });
+      return;
+    }
     if (next.length === 0) return setMsg({ ok: false, text: t("alerts.pickOne") });
     setBusy(true);
     setMsg(null);
@@ -107,7 +111,7 @@ export function Alerts() {
           <p style={{ marginTop: 0 }}><strong>{state === "on" ? t("alerts.isOn") : t("alerts.isOff")}</strong></p>
           <fieldset style={{ border: 0, padding: 0, margin: "0 0 16px" }}>
             <legend className="small muted" style={{ marginBottom: 8 }}>{t("alerts.choose")}</legend>
-            {cfg.data.topics.map((tp) => (
+            {cfg.data.topics.filter(tp => tp.slug !== "rentals" || inCity || topics.includes(tp.slug)).map((tp) => (
               <label key={tp.slug} className="check" style={{ display: "flex", gap: 10, padding: "8px 0", alignItems: "center" }}>
                 <input type="checkbox" checked={topics.includes(tp.slug)} onChange={() => toggle(tp.slug)} style={{ width: 22, height: 22 }} />
                 <span>{lang === "kn" && KN[tp.slug] ? KN[tp.slug] : lang === "te" ? tp.name_te : tp.name_en}</span>

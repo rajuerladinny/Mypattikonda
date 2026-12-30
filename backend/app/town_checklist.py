@@ -11,7 +11,7 @@ from . import area_places, city_check, distances, locations, logos, seo, town_fa
 from .area_answers import TOWN_STATION
 from .models import Location, TripPlan
 
-GROUPS = {"editors": "local", "numbers": "local", "places": "local", "buses": "local", "pin": "local", "prices": "local",
+GROUPS = {"editors": "local", "numbers": "local", "places": "local", "published_places": "local", "buses": "local", "pin": "local", "prices": "local",
           "channel": "local", "areas": "places", "metro": "travel"}  # the lines of routers/ooru._readiness
 MUST = {"numbers", "places"}  # a town can start without an editor of its own
 

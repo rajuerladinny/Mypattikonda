@@ -2507,3 +2507,11 @@ These replace the figures first published with PR #306. That script stopped earl
 
 - Carries forward the two-hour host cooldown from #403. A publisher returning HTTP 429 is temporarily skipped while other publishers continue to refresh. Existing headlines remain available during the cooldown.
 - Tests cover the same host, other hosts, recovery after cooldown, and stored HTTP 429 errors. No migration.
+
+## 30 December 2026 · M17 and M18 · City search and useful visits · proposed
+
+- P0. Date wholesale prices, limit share cards to sourced rates for the current day in India, and keep empty rental and price pages out of search. Separate published listings from dated checks and show a preview notice for draft towns.
+- P1. Give each area a shared identifier across its languages, add navigation for missing areas, and keep footer text out of snippets. Show distances and route actions first on Pattikonda–Kasapuram–Gooty Fort and Anantapur–Kasapuram. Keep other trips as comparisons. Add an editor queue, daily sitemap checks and aggregate actions per 100 page views.
+- P2. Trial distance filters in Guntakal, share dated market cards and offer an opt-in evening digest of new rentals in the selected city area.
+- Checks. Built the web app and ran three phone browser tests on synthetic data. Compared 20 Bengaluru area pairs in English and Kannada including Bagalagunte and KR Puram. The declared canonical, alternate links, stable area identifier and rendered local links matched the expected area. The public sitemap check covered ten towns and sixteen files.
+- Open. Classify remaining historical search errors and check Google's selected canonicals after recrawl. Verify suspected duplicates and categories locally before changing any records. Check push delivery on a real subscribed device. No publication status, source data or schema changes.

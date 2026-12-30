@@ -1,3 +1,4 @@
+import { trackTap } from "./shareCount";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { PlaceDetail } from "../api";
@@ -48,7 +49,7 @@ export function TempleTop({ place, route, children }: { place: PlaceDetail; rout
           ? say("Not confirmed by the temple. Call before you go.", "ఆలయం నిర్ధారించలేదు. వెళ్లే ముందు ఫోన్ చేయండి.", "ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ. ಹೋಗುವ ಮೊದಲು ಕರೆ ಮಾಡಿ.")
           : say("Not confirmed by the temple. Check before you go.", "ఆలయం నిర్ధారించలేదు. వెళ్లే ముందు కనుక్కోండి.", "ದೇವಸ್ಥಾನ ಖಚಿತಪಡಿಸಿಲ್ಲ. ಹೋಗುವ ಮೊದಲು ವಿಚಾರಿಸಿ.")}</span>)}
       <div className="temple-do">
-        <a href={route} target="_blank" rel="noopener noreferrer"><b>🗺️ {say("Open the route", "దారి చూడండి", "ದಾರಿ ನೋಡಿ")}</b>
+        <a href={route} onClick={() => trackTap("visit-route")} target="_blank" rel="noopener noreferrer"><b>🗺️ {say("Open the route", "దారి చూడండి", "ದಾರಿ ನೋಡಿ")}</b>
           {road && <small>{say(`about ${road} km by road from ${town.name_en}`, `${town.name_te} నుండి రోడ్డు మార్గంలో సుమారు ${road} కి.మీ.`, `${town.name_te}ನಿಂದ ರಸ್ತೆಯಲ್ಲಿ ಸುಮಾರು ${road} ಕಿ.ಮೀ.`)}</small>}
           {!road && children && (straight !== null ? <small>{say(`about ${straight} km from ${town.name_en} in a straight line`, `${town.name_te} నుండి నేరుగా సుమారు ${straight} కి.మీ.`, `${town.name_te}ನಿಂದ ನೇರವಾಗಿ ಸುಮಾರು ${straight} ಕಿ.ಮೀ.`)}</small> : place.latitude == null && <small>{t("visit.noLocation")}</small>)}</a>
         {place.phone && <a href={telHref(place.phone)}><b>📞 {temple ? say("Call the temple", "ఆలయానికి ఫోన్ చేయండి", "ದೇವಸ್ಥಾನಕ್ಕೆ ಕರೆ ಮಾಡಿ") : say("Call them", "ఫోన్ చేయండి", "ಕರೆ ಮಾಡಿ")}</b><small>{place.phone}</small></a>}

@@ -124,7 +124,7 @@ export function Footer() {
   const local = lang === "en" ? town.name_te : town.name_en;
   return (
     <footer className="site-footer mana-footer">
-      <div className="wrap mana-footer-inner">
+      <div className="wrap mana-footer-inner" data-nosnippet="">
         <div className="mana-footer-hero">
           <div className="mana-footer-card">
             <div className="mana-footer-top">

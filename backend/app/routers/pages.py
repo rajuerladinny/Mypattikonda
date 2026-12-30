@@ -329,9 +329,9 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     from ..models import BankBranch, Guide, Scheme, Town, TripPlan
 
     today = svc.local_today().isoformat()
-    daily = ("", "market-prices", "notices", "updates", "weather", "play", "photo-contest")
+    daily = ("", "notices", "updates", "weather", "play", "photo-contest")
     quiet = page_facts.unlisted(db)
-    urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
+    urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet and p != "market-prices"]
     urls += [("/trips/my", None), *(("/journey/" + trip, None) for trip in seo.TRIPS)]
     urls += [(f"/distance/{distances.slug(p)}", None) for p in distances.pairs() if p["town"] == locations.here().slug]
     urls += [(p, None) for p in metro_stations.paths()]
@@ -356,10 +356,12 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     from ..models import MarketPrice
     since = svc.local_today() - timedelta(days=30)
     for slug, last in db.execute(select(MarketPrice.commodity, func.max(MarketPrice.price_date))
-                                 .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since)
+                                 .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since,
+                                        MarketPrice.price_date <= svc.local_today())
                                  .group_by(MarketPrice.commodity)).all():
-        if slug in mandi.COMMODITIES and slug != "tomato":  # tomato is /market-prices itself
-            urls.append((f"/market-prices/{slug}", last.isoformat()))
+        if slug in mandi.COMMODITIES:
+            path = "/market-prices" if slug == "tomato" else f"/market-prices/{slug}"
+            urls.append((path, last.isoformat()))
     return urls
 
 

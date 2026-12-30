@@ -77,12 +77,12 @@ def test_crop_page_for_search(client, db, tmp_path, monkeypatch):
     _prices(db, "groundnut", [(1, 6500), (3, 6300), (9, 7000), (12, 7000)])
     r = client.get("/market-prices/groundnut")
     assert r.status_code == 200
-    assert "<title>Groundnut price today at Pattikonda market (₹ per quintal)" in r.text
+    assert "<title>Groundnut price at Pattikonda market (₹ per quintal)" in r.text
     assert "Groundnut price at Pattikonda market on" in r.text and "₹6,500 per quintal" in r.text
     assert "9% lower than last week" in r.text
     assert 'rel="canonical" href="https://pattikonda.example/market-prices/groundnut"' in r.text
     te = client.get("/market-prices/groundnut?lang=te").text
-    assert "వేరుశనగ ధర ఈరోజు" in te
+    assert "వేరుశనగ ధర" in te and "వేరుశనగ ధర ఈరోజు" not in te
     assert client.get("/market-prices/cotton").status_code == 404  # no prices: no page
     assert client.get("/market-prices/mangoes").status_code == 404
     sm = whole_sitemap(client)

@@ -855,7 +855,8 @@ def _places(db: Session, *, group: str | None = None, category: str | None = Non
 
 
 def latest_price(db: Session, commodity: str = "tomato") -> MarketPrice | None:
-    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == locations.here().mandi_market)
+    return db.scalar(select(MarketPrice).where(MarketPrice.commodity == commodity, MarketPrice.market == locations.here().mandi_market,
+                                        MarketPrice.price_date <= today())
                      .order_by(MarketPrice.price_date.desc()).limit(1))
 
 
@@ -881,7 +882,8 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     if slug not in mandi.COMMODITIES:
         return False
     market = locations.here().mandi_market
-    rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == slug, MarketPrice.market == market)
+    rows = db.scalars(select(MarketPrice).where(MarketPrice.commodity == slug, MarketPrice.market == market,
+                                             MarketPrice.price_date <= today())
                       .order_by(MarketPrice.price_date.desc()).limit(10)).all()
     if not rows or (today() - rows[0].price_date).days > 60:
         return False
@@ -889,7 +891,11 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     m_en, m_te = mandi.MARKETS.get(market, (market, market))
     page.title = (f"{te} ధర ఈరోజు · {m_te} మార్కెట్ (₹ {'కిలోకు' if unit == 'kg' else 'క్వింటాలుకు'})" if lang == "te"
                   else f"{en} price today at {m_en} market (₹ per {unit})")
+    if rows[0].price_date != today():
+        page.title = page.title.replace(" today", "").replace(" ఈరోజు", "")
     sentence = _price_sentence(rows[0], lang)
+    if rows[0].source:
+        sentence += " · " + rows[0].source
     wk = next((x for x in price_trends.week(db, market, today()) if x["slug"] == slug), None)
     change = ""
     if wk and wk["change_pct"] is not None:
@@ -1136,7 +1142,7 @@ EMPTY_WHEN = {
     "services": "services", "doctors": "doctors", "events": "events", "jobs": "jobs", "learn": "learn", "stories": "stories",
     "towns": "towns", "offers": "offers", "weddings": "weddings", "banks": "banks", "ask": "questions", "guides": "guides",
     "farm-hire": "farm_hire", "local-news": "local_news", "sports": "sports", "exams": "exams", "gold": "gold",
-    "property": "property", "plots": "property", "news/cricket": "cricket", "news/cinema": "cinema", "news/trending": "news",
+    "property": "property", "plots": "property", "rentals": "rentals", "news/cricket": "cricket", "news/cinema": "cinema", "news/trending": "news",
     "news/tech": "tech_news", "news/jobs": "job_news", "news/agri": "agri_news", "news/health": "health_news",
     "mantralayam-route": "mantralayam_route",
 }
@@ -1172,7 +1178,8 @@ def build(path: str, db: Session, lang: str) -> Page:
     page.noindex = page.noindex or locations.here().status != "published" or (far() and head in SOUTH)
     if lang == "kn" and (kt := kn_text(path)):
         page.title, page.description = kt
-    if rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db):
+    empty = rest <= 1 and "/".join(parts) in EMPTY_WHEN and "/".join(parts) in empty_pages(db)
+    if empty:
         page.noindex = True
     name = page_text(head)[1 if lang == "te" else 0].split(":")[0] if head in PAGES else ""
     if head:
@@ -1298,9 +1305,27 @@ def build(path: str, db: Session, lang: str) -> Page:
             return _not_found(lang)
     elif head == "market-prices":
         p = latest_price(db)
+        town = town_name(lang)
+        if not p or p.price_date != svc.local_today():
+            page.title = {"te": f"{town} మార్కెట్ ధరలు", "kn": f"{town} ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"}.get(
+                lang, f"{town} wholesale market prices")
         if p:
-            page.description = _price_sentence(p, lang) + " " + page.description
-            page.body = f"<p><strong>{e(_price_sentence(p, lang))}</strong></p>"
+            page.description = _price_sentence(p, lang)
+            if p.source:
+                page.description += " · " + p.source
+            page.body = f"<p><strong>{e(page.description)}</strong></p>"
+        else:
+            page.description = {
+                "te": f"{town} మార్కెట్‌లో టమాటా ధర ఇంకా అందలేదు. ఇతర పంటల ధరలు చూడండి లేదా అలర్ట్ పెట్టుకోండి.",
+                "kn": f"{town} ಮಾರುಕಟ್ಟೆಯ ಟೊಮೇಟೊ ಬೆಲೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ಬೆಳೆಗಳ ಬೆಲೆ ನೋಡಿ ಅಥವಾ ಸೂಚನೆ ಪಡೆಯಿರಿ.",
+            }.get(lang, f"Tomato rates are unavailable for {town}. Check other crops or set a price alert.")
+            page.body = f"<p>{e(page.description)}</p>"
+            page.noindex = True
+    elif head == "rentals" and not rest and empty:
+        page.description = {
+            "te": "ప్రస్తుతం అద్దె ప్రకటనలు లేవు. మీ ఇంటిని లేదా గదిని ఉచితంగా జాబితాలో చేర్చండి.",
+            "kn": "ಸದ್ಯ ಬಾಡಿಗೆ ಜಾಹೀರಾತುಗಳಿಲ್ಲ. ನಿಮ್ಮ ಮನೆ ಅಥವಾ ಕೊಠಡಿಯನ್ನು ಉಚಿತವಾಗಿ ಸೇರಿಸಿ.",
+        }.get(lang, "No active rentals here yet. List a room or home for rent free of charge.")
     elif head in ("visit", "temples"):
         places = _places(db, group="visit") if head == "visit" else _places(db, category="pattikonda-temples") + _places(db, category="places-of-worship")
         page.body = _place_list(places, lang)
@@ -1733,7 +1758,17 @@ def _near(page: Page, db: Session, rest: list[str], lang: str) -> bool:
         else:
             page.title, page.description = near_kn(rest, local) or (page.title, page.description)
         page.description = area_answers.sentence(name, detail["answers"], local or "en") or page.description  # names say more than counts
-        sections = [area_answers.block(name, detail["answers"], area_answers.travel(area["lat"], area["lon"]), local or "en",
+        # Give each neighbourhood a stable, bilingual identity in the initial HTML.
+        district = f"{name} ({area['name']})" if local and name != area["name"] else name
+        page.jsonld.append({
+            "@context": "https://schema.org", "@type": "Place", "@id": url_for(base, "en") + "#area",
+            "name": name, "alternateName": area["name"] if local else area.get("name_local") or name,
+            "geo": {"@type": "GeoCoordinates", "latitude": area["lat"], "longitude": area["lon"]},
+            "containedInPlace": {"@type": "City", "name": city},
+        })
+        overview = " · ".join(f"{label(c)} ({exact[c]})" for c in cats[:4])
+        sections = [f"<p><strong>{e(district)} · {e(town_name(lang))}</strong> — {e(overview)}</p>",
+                    area_answers.block(name, detail["answers"], area_answers.travel(area["lat"], area["lon"]), local or "en",
                                        lambda c, words: _link(base + "/" + c, words, lang),
                                        lambda s, words: _link("/metro/" + s, words, lang))]
         for c in cats:
@@ -2149,7 +2184,8 @@ def _trip(page: Page, db: Session, slug: str, lang: str) -> bool:
     if near := distances.touching([leg.place.slug for leg in trip.stops], locations.here().slug):
         page.body += distances.links(near, lang)
         ld_text = page.description
-        page.description = " ".join([ld_text, *(distances.title(p, lang) + ("" if lang == "te" else ".") for p in near[:2])])
+        if not (road and trip_roads.route_first(slug)):
+            page.description = " ".join([ld_text, *(distances.title(p, lang) + ("" if lang == "te" else ".") for p in near[:2])])
     page.jsonld.insert(0, {
         "@context": "https://schema.org", "@type": "TouristTrip", "name": _pick(lang, tp.title_en, tp.title_te), "description": page.description,
        

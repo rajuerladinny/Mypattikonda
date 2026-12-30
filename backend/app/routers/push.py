@@ -24,7 +24,7 @@ class Keys(BaseModel):
     auth: str = Field(min_length=8, max_length=100)
 
 
-OPT_IN = ("week", "event_eve")  # only for phones that chose them by name
+OPT_IN = ("week", "event_eve", "rentals")  # only for phones that chose them by name
 
 
 class SubscribeIn(BaseModel):
@@ -61,7 +61,8 @@ def push_config(db: Session = Depends(get_db)):
     from .quiz import state as quiz_state
 
     games_on = games_state(db)["on"] or quiz_state(db)["on"]
-    shown = [t for t in PUSH_TOPICS if (t != "tithi" or state(db)["on"]) and (t != "games" or games_on)]
+    shown = [t for t in PUSH_TOPICS if (t != "rentals" or locations.here().kind == "city")
+             and (t != "tithi" or state(db)["on"]) and (t != "games" or games_on)]
     return {
         "public_key": push.public_key(db),
         "topics": [{"slug": t, "name_en": push.TOPIC_LABELS[t][0], "name_te": push.TOPIC_LABELS[t][1]} for t in shown]
@@ -76,6 +77,9 @@ def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
     topics = sorted({t for t in data.topics if t in PUSH_TOPICS or t in exam_timetables.topics()})
     lang = data.lang if data.lang in ("en", "te", "kn") else "en"  # kn: Kannada (Bengaluru)
     sub = db.scalar(select(PushSubscription).where(PushSubscription.endpoint == data.endpoint))
+    area_id = _area_id(db, data.area)
+    if "rentals" in topics and (area_id is None or db.get(Town, area_id).status != "published"):
+        raise HTTPException(422, "Choose an area for rental alerts.")
     kept = [CHECKERS] if sub and CHECKERS in sub.topics else []  # an admin's photo reminder isn't one of these choices
     if not topics:
         if sub:
@@ -89,7 +93,7 @@ def subscribe(data: SubscribeIn, db: Session = Depends(get_db)):
         sub = PushSubscription(endpoint=data.endpoint)
         db.add(sub)
     sub.p256dh, sub.auth, sub.topics, sub.lang = data.keys.p256dh, data.keys.auth, topics + kept, lang
-    sub.area_id = _area_id(db, data.area)
+    sub.area_id = area_id
     db.commit()
 
 

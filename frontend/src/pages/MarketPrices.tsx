@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { LoadFailed } from "../components/LoadFailed";
 import { PriceCardButton } from "../components/PriceCardImage";
 import { ShareButton } from "../components/Share";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
@@ -71,13 +72,17 @@ export function MarketPrices() {
         </nav>
       )}
       {!ready && <div className="skeleton" style={{ height: 280 }} aria-hidden="true" />}
-      {d && !d.latest && <p className="panel panel-mist">{t("price.none")}</p>}
+      {q.isError && !d && <LoadFailed again={() => void q.refetch()} />}
+      {d && !d.latest && <div className="panel panel-mist">
+        <p>{t("price.none")}</p>
+        <Link className="btn btn-quiet" to="/alerts#price-alerts">{t("price.alertMe")}</Link>
+      </div>}
       {d?.latest && (
         <div className="price-hero">
           <div className="stat"><p className="muted small" style={{ margin: 0 }}>{t("price.mostCommon")}</p><PriceFigure latest={d.latest} previous={d.previous} big unit={d.unit} />
             <div className="btn-row" style={{ marginTop: 16 }}>
               <ShareButton small={false} text={shareText(t, cropName, marketName, d.latest, d.unit, locale).split("\n")[0]} path={`${cropPath(crop)}${location.search}`} />
-              <PriceCardButton market={market} />
+              <PriceCardButton market={market === home ? undefined : market} />
               <Link className="btn btn-quiet" to="/alerts#price-alerts">🔔 {t("price.alertMe")}</Link>
             </div>
           </div>
@@ -105,7 +110,7 @@ export function MarketPrices() {
         </details>
       )}
       {ready && <WeekTable market={market} crop={crop} onPick={(c) => { go({ crop: c }); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
-      {ready && <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>}
+      {ready && d?.latest && <p className="small muted" style={{ marginTop: 24, maxWidth: 720 }}>{crops.data && crops.data.length > 1 || market !== home ? t("price.disclaimerAll", { m: marketName }) : t("price.disclaimer")}</p>}
     </div>
   );
 }

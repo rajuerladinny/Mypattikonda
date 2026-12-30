@@ -90,6 +90,14 @@ def test_place_page_content_and_breadcrumbs(client, site):
     assert "Raghavendra" in re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)
 
 
+def test_empty_inventory_and_unavailable_rates(client, site):
+    for path in ("/rentals", "/bengaluru/market-prices"):
+        page = client.get(path)
+        assert page.status_code == 200
+        assert 'content="noindex, follow"' in page.text
+        assert "today" not in re.search(r"<title>(.*?)</title>", page.text)[1].lower()
+
+
 def test_tomato_price_in_title_snippet(client, site, editor):
     today = svc.local_today().isoformat()
     client.put(f"/api/admin/market-prices/{today}", headers=editor,
@@ -145,7 +153,8 @@ def test_empty_sections_stay_out_of_search_until_they_have_content(client, site,
     assert 'name="robots"' not in client.get("/doctors").text
     # Pages that always have something stay listed.
     xml = whole_sitemap(client)
-    assert "/weather</loc>" in xml and "/emergency</loc>" in xml and "/market-prices</loc>" in xml
+    assert "/weather</loc>" in xml and "/emergency</loc>" in xml
+    assert "/market-prices</loc>" not in xml  # no rates yet
 
 
 def test_head_requests_answer_like_get_without_a_body(client, site):

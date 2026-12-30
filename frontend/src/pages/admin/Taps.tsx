@@ -10,6 +10,9 @@ import { auth } from "./Admin";
 interface Report { days: number; since: string | null; links: { link: LinkName; taps: number; views: number }[] }
 
 const NAME: Record<LinkName, string> = {
+  "visit-route": "Sight directions", "listing-route": "Listing directions", "listing-share": "Listing shares",
+  "trip-route": "Trip directions", "trip-share": "Trip shares", "listing-call": "Call taps",
+  "listing-save": "Place saves", "listing-correction": "Correction form opens", "rentals-empty": "Empty rental results",
   "home-sim": "Home page: WhatsApp SIM rule",
   "home-ugadi": "Home page: Ugadi", "holidays-ugadi": "Holidays page: Ugadi", "events-ugadi": "Events page: Ugadi",
   "home-shivaratri": "Home page: Shivaratri", "holidays-shivaratri": "Holidays page: Shivaratri", "events-shivaratri": "Events page: Shivaratri",
@@ -31,9 +34,10 @@ export function Taps({ days }: { days: number }) {
       {!d.since ? <p className="muted" style={{ margin: 0 }}>{ta("No taps counted yet.")}</p> : <>
         <p className="small muted">{ta("Counted from")} {d.since}. {ta("Taps, not people: one person can tap twice. Nothing about who tapped is kept.")}</p>
         <div className="table-scroll"><table className="admin-table" style={{ minWidth: 0 }}>
-          <thead><tr><th>{ta("Link")}</th><th style={{ textAlign: "right" }}>{ta("Taps")}</th><th style={{ textAlign: "right" }}>{ta("Page opened")}</th></tr></thead>
+          <thead><tr><th>{ta("Link")}</th><th style={{ textAlign: "right" }}>{ta("Taps")}</th><th style={{ textAlign: "right" }}>{ta("Page opened")}</th><th>{ta("Per 100 views")}</th></tr></thead>
           <tbody>{d.links.map((x) => <tr key={x.link}><td>{ta(NAME[x.link])}</td><td style={{ textAlign: "right" }}><strong>{n(x.taps)}</strong></td>
-            <td style={{ textAlign: "right" }}>{n(x.views)}</td></tr>)}</tbody>
+            <td style={{ textAlign: "right" }}>{n(x.views)}</td>
+            <td style={{ textAlign: "right" }}>{x.views ? (100 * x.taps / x.views).toFixed(1) : "—"}</td></tr>)}</tbody>
         </table></div>
       </>}
     </section>

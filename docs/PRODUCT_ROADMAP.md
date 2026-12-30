@@ -157,6 +157,8 @@ Exit when automated tests cover cross-town isolation and sensitive actions, and 
 - [x] **Part 1** Show administrators which pages Google and Bing have read in each town, what they could not open, and how people arrive (app/found.py). Released.
 - [ ] **Part 2** Links between pages (released), one main copy of pages shared by towns (released), shorter titles (released), fuller pages (released). Then act on a week of real numbers.
 
+- [ ] **30 December follow-up** Review the city and search changes below after deployment. Recheck locality canonicals and old error examples after Google's next crawl. Compare the two Kasapuram pilots with unchanged routes using clicks and directions per 100 views. Keep city publication and listing corrections with local editors.
+
 Exit when every open town's main pages have been read by Google and none are refused.
 
 ### M18 · Fill the empty pages

@@ -9,6 +9,9 @@
 .visit-chips { display:flex; gap:8px; margin:12px calc(var(--gutter) * -1) 0; padding:2px var(--gutter); overflow-x:auto; scrollbar-width:none }
 .visit-chips::-webkit-scrollbar, .visit-trips::-webkit-scrollbar { display:none }
 .visit-chips button { flex:none; min-height:44px; padding:0 15px; border:1px solid #cfe0d7; border-radius:99px; background:#fff; color:var(--ink); font:inherit; font-weight:600; white-space:nowrap; cursor:pointer }
+.visit-radius { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:550px }
+.visit-radius button { padding:4px; white-space:normal }
+@media (min-width:640px) { .visit-radius { grid-template-columns:repeat(4,minmax(0,1fr)); max-width:740px } }
 .visit-chips button[aria-pressed=true] { border-color:#04261c; background:#04261c; color:#fff }
 
 .visit-lead { display:block; margin-top:16px; border-radius:24px; overflow:hidden; background:#04261c; color:#fff; text-decoration:none }

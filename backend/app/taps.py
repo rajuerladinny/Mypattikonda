@@ -22,6 +22,10 @@ LINKS = {
     "events-sankranti": "/events", "events-shivaratri": "/events", "events-ugadi": "/events",
     "buses-trips": "/buses", "trains-trips": "/trains", "temples-trips": "/temples",
     "place-add-trip": "/visit/",
+    "trip-route": "/visit/trips/", "trip-share": "/visit/trips/",
+    "visit-route": "/visit/", "listing-route": "listing", "listing-share": "listing",
+    "listing-call": "listing", "listing-save": "listing", "listing-correction": "listing",
+    "rentals-empty": "/rentals",
 }
 
 
@@ -31,7 +35,11 @@ def tapped(db: Session, link: str) -> None:
 
 def _views(db: Session, page: str, since) -> int:
     where = PageStat.path == page
-    if len(page) > 1 and page.endswith("/"):  # places to visit, without the ready trips that share the address
+    if page == "listing":
+        where = PageStat.path.op("~")("^/(places|shops|education|cinemas|temples)/[a-z0-9-]+$")
+    elif page == "/visit/trips/":
+        where = PageStat.path.startswith(page, autoescape=True)
+    elif page == "/visit/":  # exclude the ready trips
         where = PageStat.path.startswith(page, autoescape=True) & ~or_(PageStat.path == page + "trips", PageStat.path.startswith(page + "trips/", autoescape=True))
     return int(db.scalar(select(func.sum(PageStat.views)).where(PageStat.day >= since, where)) or 0)
 

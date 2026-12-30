@@ -83,9 +83,15 @@ export function TownVisit() {
     return say(["Distance not measured yet", "దూరం ఇంకా కొలవలేదు", "ದೂರ ಇನ್ನೂ ಅಳೆದಿಲ್ಲ"]);
   };
 
+  const [radius, setRadius] = useState(0);
   const q = plain(term);
-  const listed = !!(q || kind || me);
-  const found = all.filter((p) => (!kind || p.kind === kind) && (!q || plain(p.name_en + (p.name_te ?? "")).includes(q)));
+  const listed = !!(q || kind || me || radius);
+  const found = all.filter((p) => {
+    if (kind && p.kind !== kind) return false;
+    if (q && !plain(p.name_en + (p.name_te ?? "")).includes(q)) return false;
+    const km = me ? fromMe(p) : far(p);
+    return !radius || (km !== null && km <= radius);
+  });
   if (me) found.sort((a, b) => (fromMe(a) ?? 1e6) - (fromMe(b) ?? 1e6));
   const lead = all.find((p) => p.slug === page.data?.lead);
   const rest = all.filter((p) => p !== lead);
@@ -122,8 +128,22 @@ export function TownVisit() {
               <button key={k.slug} type="button" aria-pressed={kind === k.slug} onClick={() => setKind(kind === k.slug ? "" : k.slug)}>{say(beaches && k.beach ? k.beach : k.name)} {k.n}</button>))}
           </div>)}
 
+        {town.slug === "guntakal" && all.length > 0 && (
+          <div className="visit-chips visit-radius" role="group" aria-label={say(["Distance", "దూరం", "ದೂರ"])}>
+            {[0, 25, 50, 100].map((km) => (
+              <button key={km} type="button" aria-pressed={radius === km} onClick={() => setRadius(km)}>
+                {km ? say([`Within ${km} km`, `${km} కి.మీ. లోపు`, `${km} ಕಿ.ಮೀ. ಒಳಗೆ`])
+                  : say(["Any distance", "ఎంత దూరమైనా", "ಯಾವುದೇ ದೂರ"])}
+              </button>
+            ))}
+          </div>
+        )}
         {listed && page.data && <section className="page-part" aria-live="polite" data-testid="visit-found">
-          {found.length > 0 ? grid(found) : <p>{say(["No place by that name here. Try another spelling, or tap All.", "ఆ పేరుతో ఇక్కడ ప్రదేశం లేదు. వేరే స్పెల్లింగ్ ప్రయత్నించండి, లేదా “అన్నీ” నొక్కండి.", "ಆ ಹೆಸರಿನ ಸ್ಥಳ ಇಲ್ಲಿಲ್ಲ. ಬೇರೆ ಕಾಗುಣಿತ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ “ಎಲ್ಲ” ಒತ್ತಿ."])}</p>}
+          {found.length > 0 ? grid(found) : radius ? (
+            <button className="btn btn-quiet" type="button" onClick={() => setRadius(0)}>
+              {say(["No matches here. Search all distances", "ఇక్కడ లేవు. అన్ని దూరాల్లో వెతకండి", "ಇಲ್ಲಿ ಇಲ್ಲ. ಎಲ್ಲ ದೂರಗಳಲ್ಲೂ ಹುಡುಕಿ"])}
+            </button>
+          ) : <p>{say(["No place by that name here. Try another spelling, or tap All.", "ఆ పేరుతో ఇక్కడ ప్రదేశం లేదు. వేరే స్పెల్లింగ్ ప్రయత్నించండి, లేదా “అన్నీ” నొక్కండి.", "ಆ ಹೆಸರಿನ ಸ್ಥಳ ಇಲ್ಲಿಲ್ಲ. ಬೇರೆ ಕಾಗುಣಿತ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ “ಎಲ್ಲ” ಒತ್ತಿ."])}</p>}
         </section>}
 
         {!listed && lead && (

@@ -4,7 +4,9 @@ export type ShareCard = "prices" | "prices_text" | "morning" | "padham" | "quiz"
 
 /** Our links to the family trips and the festival page, by the page they are on (backend: app/taps.py). */
 export type LinkName = "home-sim" | "home-sankranti" | "home-shivaratri" | "holidays-shivaratri" | "events-shivaratri" | "home-ugadi" | "holidays-ugadi" | "events-ugadi" | "home-trips" | "holidays-sankranti" | "holidays-trips" | "events-sankranti" | "buses-trips"
-  | "trains-trips" | "temples-trips" | "place-add-trip";
+  | "trains-trips" | "temples-trips" | "place-add-trip"
+  | "visit-route" | "listing-route" | "listing-share"
+  | "trip-route" | "trip-share" | "listing-call" | "listing-save" | "listing-correction" | "rentals-empty";
 
 function send(path: string, what: object) {
   const body = JSON.stringify(what);

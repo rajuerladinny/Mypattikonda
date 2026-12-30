@@ -1,10 +1,12 @@
+import { useEffect, useRef } from "react";
+import { trackTap } from "../components/shareCount";
 import { Img } from "../components/lowData";
 import { PaidLabel } from "../components/Paid";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { request } from "../api";
 import { AdSlot } from "../components/AdSlot";
-import { AreaBar, useMyArea } from "../components/AreaBar";
+import { AreaBar, useAreas, useMyArea } from "../components/AreaBar";
 import { ReportButton, ShareButton } from "../components/Share";
 import { StoryButton } from "../components/StoryCard";
 import { useLang } from "../i18n";
@@ -31,6 +33,7 @@ export function PropertyList({ start = "all" }: { start?: "all" | "rent" | "plot
   const kind = (sp.get("kind") as Kind | null) ?? (start === "plots" && !sp.get("deal") ? "plot" : null);
   const sort = sp.get("sort") ?? "new";
   const [area] = useMyArea();
+  const areas = useAreas();
   const name = pick(town.name_en, town.name_te);
   const title = start === "rent" ? tr([`Houses, rooms and PGs to rent in ${town.name_en}`, `${town.name_te}లో అద్దెకు ఇళ్లు, గదులు`, `${town.name_te}ನಲ್ಲಿ ಬಾಡಿಗೆಗೆ ಮನೆ, ಕೊಠಡಿ`])
     : start === "plots" ? tr([`Plots for sale in ${town.name_en}`, `${town.name_te}లో అమ్మకానికి ఇంటి స్థలాలు`, `${town.name_te}ನಲ್ಲಿ ಮಾರಾಟಕ್ಕೆ ನಿವೇಶನಗಳು`])
@@ -40,6 +43,13 @@ export function PropertyList({ start = "all" }: { start?: "all" | "rent" | "plot
     queryKey: ["property", deal, kind, sort, area],
     queryFn: () => request<Listing[]>("/property", { params: { deal: deal ?? undefined, kind: kind ?? undefined, sort, area: area || undefined } }),
   });
+  const countedEmpty = useRef(false);
+  useEffect(() => {
+    if (start === "rent" && deal === "rent" && q.isSuccess && !q.data.length && !countedEmpty.current) {
+      countedEmpty.current = true;
+      trackTap("rentals-empty");
+    }
+  }, [start, deal, q.isSuccess, q.data]);
   const set = (next: { deal?: Deal | null; kind?: Kind | null; sort?: string }) => {
     const d = next.deal !== undefined ? next.deal : deal;
     const k = next.kind !== undefined ? next.kind : kind;
@@ -66,7 +76,11 @@ export function PropertyList({ start = "all" }: { start?: "all" | "rent" | "plot
         <div className="btn-row"><Link className="btn" to={postTo}>➕ {tr(["Post free", "ఉచితంగా పెట్టండి", "ಉಚಿತವಾಗಿ ಹಾಕಿ"])}</Link>
           <Link className="btn btn-quiet" to="/property/manage">{tr(["My listing", "నా ప్రకటన", "ನನ್ನ ಜಾಹೀರಾತು"])}</Link></div>
       </div>
-      <p className="muted" style={{ marginTop: 0 }}>{tr([`Houses, plots, land and shops in and around ${town.name_en}, with price, size, photos and the owner's number.`,
+      <p className="muted" style={{ marginTop: 0 }}>{deal === "rent" ? tr([
+        `Homes, rooms, PGs and shops for rent in ${name}.`,
+        `${name}లో అద్దెకు ఇళ్లు, గదులు, పీజీలు, దుకాణాలు.`,
+        `${name}ನಲ್ಲಿ ಬಾಡಿಗೆಗೆ ಮನೆಗಳು, ಕೊಠಡಿಗಳು, ಪಿಜಿಗಳು ಮತ್ತು ಅಂಗಡಿಗಳು.`,
+      ]) : tr([`Houses, plots, land and shops in and around ${town.name_en}, with price, size, photos and the owner's number.`,
         `${name} చుట్టుపక్కల ఇళ్లు, స్థలాలు, భూములు, దుకాణాలు: ధర, కొలత, ఫోటోలు, యజమాని నంబర్‌తో.`,
         `${name} ಸುತ್ತಮುತ್ತ ಮನೆ, ನಿವೇಶನ, ಭೂಮಿ, ಅಂಗಡಿ: ಬೆಲೆ, ಅಳತೆ, ಫೋಟೋ, ಮಾಲೀಕರ ಸಂಖ್ಯೆಯೊಂದಿಗೆ.`])}</p>
 
@@ -91,10 +105,15 @@ export function PropertyList({ start = "all" }: { start?: "all" | "rent" | "plot
       <AdSlot placement="property" />
 
       {q.isLoading && <div className="prop-grid" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 320, borderRadius: 24 }} />)}</div>}
+      {deal === "rent" && areas.length > 0 && <p>
+        <Link className="btn btn-quiet" to="/alerts?topic=rentals">
+          {tr(["Get rental alerts for my area", "నా ప్రాంతంలో అద్దె అలర్ట్‌లు", "ನನ್ನ ಪ್ರದೇಶದ ಬಾಡಿಗೆ ಸೂಚನೆಗಳು"])}
+        </Link>
+      </p>}
       {q.data?.length === 0 && (
         <div className="panel panel-mist" style={{ textAlign: "center" }}>
-          <p style={{ fontSize: "1.125rem", fontWeight: 600, marginTop: 0 }}>{tr(["Nothing here yet.", "ఇక్కడ ఇంకా ఏమీ లేవు.", "ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ."])}</p>
-          <p>{tr(["Selling a plot, or have a house or room to rent? Post it free, with photos. It's on the site straight away.",
+          <p style={{ fontSize: "1.125rem", fontWeight: 600, marginTop: 0 }}>{deal === "rent" ? tr(["0 matching rentals", "సరిపోయే అద్దె ప్రకటనలు ఇంకా లేవు.", "ಹೊಂದುವ ಬಾಡಿಗೆ ಜಾಹೀರಾತುಗಳಿಲ್ಲ."]) : tr(["Nothing here yet.", "ఇక్కడ ఇంకా ఏమీ లేవు.", "ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ."])}</p>
+          <p>{deal === "rent" ? tr(["Have a room or home to rent? Add photos and post it free.", "గది లేదా ఇల్లు అద్దెకు ఇస్తున్నారా? ఫోటోలతో ఉచితంగా పెట్టండి.", "ಮನೆ ಅಥವಾ ಕೊಠಡಿ ಬಾಡಿಗೆಗೆ ಇದೆಯೇ? ಫೋಟೋಗಳೊಂದಿಗೆ ಉಚಿತವಾಗಿ ಹಾಕಿ."]) : tr(["Selling a plot, or have a house or room to rent? Post it free, with photos. It's on the site straight away.",
             "స్థలం అమ్ముతున్నారా, ఇల్లు లేదా గది అద్దెకు ఇస్తున్నారా? ఫోటోలతో ఉచితంగా పెట్టండి. వెంటనే సైట్‌లో కనిపిస్తుంది.",
             "ನಿವೇಶನ ಮಾರುತ್ತಿದ್ದೀರಾ, ಮನೆ ಅಥವಾ ಕೊಠಡಿ ಬಾಡಿಗೆಗೆ ಇದೆಯೇ? ಫೋಟೋಗಳೊಂದಿಗೆ ಉಚಿತವಾಗಿ ಹಾಕಿ."])}</p>
           <Link className="btn" to={postTo}>➕ {tr(["Post free", "ఉచితంగా పెట్టండి", "ಉಚಿತವಾಗಿ ಹಾಕಿ"])}</Link>

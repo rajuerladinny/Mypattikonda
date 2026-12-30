@@ -95,7 +95,8 @@ def sections(db: Session = Depends(get_db)):
                                                                           (Tournament.ends_on.is_(None)) | (Tournament.ends_on >= today - timedelta(days=30)))),
         "exams": count(select(func.count()).select_from(Notice).where(Notice.kind == "exam", Notice.status == "published",
                                                                        Notice.starts_at >= now - timedelta(days=60))) + exam_timetables.listed(today),
-        "prices": count(select(func.count()).select_from(MarketPrice).where(MarketPrice.price_date >= today - timedelta(days=7))),
+        "prices": count(select(func.count()).select_from(MarketPrice).where(
+            MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date.between(today - timedelta(days=7), today))),
         "cricket": news.get("cricket", 0),
         "cinema": news.get("cinema", 0),
         "tech_news": news.get("tech", 0),
