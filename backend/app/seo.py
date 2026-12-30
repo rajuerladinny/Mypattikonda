@@ -891,8 +891,6 @@ def _crop_page(page: Page, db: Session, slug: str, lang: str) -> bool:
     m_en, m_te = mandi.MARKETS.get(market, (market, market))
     page.title = (f"{te} ధర ఈరోజు · {m_te} మార్కెట్ (₹ {'కిలోకు' if unit == 'kg' else 'క్వింటాలుకు'})" if lang == "te"
                   else f"{en} price today at {m_en} market (₹ per {unit})")
-    if rows[0].price_date != today():
-        page.title = page.title.replace(" today", "").replace(" ఈరోజు", "")
     sentence = _price_sentence(rows[0], lang)
     if rows[0].source:
         sentence += " · " + rows[0].source
@@ -1304,23 +1302,17 @@ def build(path: str, db: Session, lang: str) -> Page:
         if not _crop_page(page, db, parts[1], lang):
             return _not_found(lang)
     elif head == "market-prices":
-        p = latest_price(db)
-        town = town_name(lang)
-        if not p or p.price_date != svc.local_today():
-            page.title = {"te": f"{town} మార్కెట్ ధరలు", "kn": f"{town} ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು"}.get(
-                lang, f"{town} wholesale market prices")
-        if p:
-            page.description = _price_sentence(p, lang)
-            if p.source:
-                page.description += " · " + p.source
-            page.body = f"<p><strong>{e(page.description)}</strong></p>"
+        # Search engines already show these pages: the title and the listing stay, with or without a price today.
+        if p := latest_price(db):
+            dated = _price_sentence(p, lang) + (f" · {p.source}" if p.source else "")
+            page.description = dated + " " + page.description
+            page.body = f"<p><strong>{e(dated)}</strong></p>"
         else:
-            page.description = {
+            town = town_name(lang)
+            page.body = "<p>" + e({
                 "te": f"{town} మార్కెట్‌లో టమాటా ధర ఇంకా అందలేదు. ఇతర పంటల ధరలు చూడండి లేదా అలర్ట్ పెట్టుకోండి.",
                 "kn": f"{town} ಮಾರುಕಟ್ಟೆಯ ಟೊಮೇಟೊ ಬೆಲೆ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ಬೆಳೆಗಳ ಬೆಲೆ ನೋಡಿ ಅಥವಾ ಸೂಚನೆ ಪಡೆಯಿರಿ.",
-            }.get(lang, f"Tomato rates are unavailable for {town}. Check other crops or set a price alert.")
-            page.body = f"<p>{e(page.description)}</p>"
-            page.noindex = True
+            }.get(lang, f"Tomato rates are unavailable for {town}. Check other crops or set a price alert.")) + "</p>"
     elif head == "rentals" and not rest and empty:
         page.description = {
             "te": "ప్రస్తుతం అద్దె ప్రకటనలు లేవు. మీ ఇంటిని లేదా గదిని ఉచితంగా జాబితాలో చేర్చండి.",

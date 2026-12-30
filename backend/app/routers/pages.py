@@ -331,7 +331,7 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
     today = svc.local_today().isoformat()
     daily = ("", "notices", "updates", "weather", "play", "photo-contest")
     quiet = page_facts.unlisted(db)
-    urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet and p != "market-prices"]
+    urls: list[tuple[str, str | None]] = [("/" + p, today if p in daily else None) for p in section_paths(db) if p not in quiet]
     urls += [("/trips/my", None), *(("/journey/" + trip, None) for trip in seo.TRIPS)]
     urls += [(f"/distance/{distances.slug(p)}", None) for p in distances.pairs() if p["town"] == locations.here().slug]
     urls += [(p, None) for p in metro_stations.paths()]
@@ -359,9 +359,10 @@ def _town_pages(db: Session) -> list[tuple[str, str | None]]:
                                  .where(MarketPrice.market == locations.here().mandi_market, MarketPrice.price_date >= since,
                                         MarketPrice.price_date <= svc.local_today())
                                  .group_by(MarketPrice.commodity)).all():
-        if slug in mandi.COMMODITIES:
-            path = "/market-prices" if slug == "tomato" else f"/market-prices/{slug}"
-            urls.append((path, last.isoformat()))
+        if slug == "tomato":  # /market-prices itself, dated by its newest price
+            urls = [(u, last.isoformat() if u == "/market-prices" else d) for u, d in urls]
+        elif slug in mandi.COMMODITIES:
+            urls.append((f"/market-prices/{slug}", last.isoformat()))
     return urls
 
 

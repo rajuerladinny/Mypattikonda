@@ -90,12 +90,11 @@ def test_place_page_content_and_breadcrumbs(client, site):
     assert "Raghavendra" in re.search(r'<div id="root">(.*)</div>', page, re.S).group(1)
 
 
-def test_empty_inventory_and_unavailable_rates(client, site):
-    for path in ("/rentals", "/bengaluru/market-prices"):
-        page = client.get(path)
-        assert page.status_code == 200
-        assert 'content="noindex, follow"' in page.text
-        assert "today" not in re.search(r"<title>(.*?)</title>", page.text)[1].lower()
+def test_empty_rentals_wait_but_the_price_page_stays_in_search(client, site):
+    assert 'content="noindex, follow"' in client.get("/rentals").text
+    prices = client.get("/market-prices").text  # no price yet: still offered, with its own title, and it says so
+    assert 'content="noindex' not in prices and "Tomato rates are unavailable for Pattikonda" in prices
+    assert re.search(r"<title>(.*?)</title>", prices)[1].startswith("Tomato price today at Pattikonda market")
 
 
 def test_tomato_price_in_title_snippet(client, site, editor):
@@ -153,8 +152,7 @@ def test_empty_sections_stay_out_of_search_until_they_have_content(client, site,
     assert 'name="robots"' not in client.get("/doctors").text
     # Pages that always have something stay listed.
     xml = whole_sitemap(client)
-    assert "/weather</loc>" in xml and "/emergency</loc>" in xml
-    assert "/market-prices</loc>" not in xml  # no rates yet
+    assert "/weather</loc>" in xml and "/emergency</loc>" in xml and "/market-prices</loc>" in xml
 
 
 def test_head_requests_answer_like_get_without_a_body(client, site):
@@ -606,7 +604,22 @@ def test_only_known_missing_links_move_to_live_cities(client, site, monkeypatch)
         live.setitem(locations._all(), "bengaluru", replace(town, status="published"))
         r = client.get(url, follow_redirects=False)
         assert r.status_code == 301 and r.headers["location"] == "/bengaluru/places/cubbon-park?lang=kn"
-        assert client.get("/bengaluru/near/byrasandra/hospitals", follow_redirects=False).status_code == 404
+        assert client.get("/bengaluru/shops/demo-kirana", follow_redirects=False).status_code == 404
         assert client.get("/places/no-such-park", follow_redirects=False).status_code == 404
     monkeypatch.setitem(locations._all(), "bengaluru", replace(town, status="draft"))
     assert client.get(url, follow_redirects=False).status_code == 404
+
+
+def test_an_area_that_gave_way_leads_to_its_neighbour(client, site, monkeypatch):
+    from app import area_places
+
+    live = [{"slug": "jayanagar"}]
+    monkeypatch.setattr(area_places, "near_pages", lambda db: live)
+    r = client.get("/bengaluru/near/byrasandra/hospitals?lang=kn", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/bengaluru/near/jayanagar/hospitals?lang=kn"
+    from app import locations
+    with locations.using(locations.get("bengaluru")):
+        live.append({"slug": "byrasandra"})
+        assert area_places.near_alias(None, "byrasandra") is None  # its own page is back
+        live[:] = []
+        assert area_places.near_alias(None, "byrasandra") is None  # nowhere to go
