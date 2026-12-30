@@ -28,7 +28,7 @@ import { FestivalCountdown, ScamAlert } from "../HomeCards";
 import { TopNews } from "../TopNews";
 import { newsName } from "../newsName";
 import { DayStrip } from "./day";
-import { AROUND, OnApproach, SectionHead, TownTitle, useGallery } from "./parts";
+import { AROUND, OnApproach, SectionHead, TownTitle, useHeroSlides } from "./parts";
 import { SeasonCards, SimLink } from "./season";
 import { HELP, QUICK, TOP } from "./sections";
 
@@ -218,7 +218,7 @@ const HERO_LINKS = forApp<{ to: string; key: Key; icon: string; urgent?: boolean
 /** First thing on the page: the city's name, what it is, and search, with its photo slider (credited). A city with no
  *  photo yet shows none, never another town's. */
 function HomeHero() {
-  const gallery = useGallery();
+  const gallery = useHeroSlides();
   const { t, lang } = useLang();
   const { town } = useOoru();
   const { has } = useSections();

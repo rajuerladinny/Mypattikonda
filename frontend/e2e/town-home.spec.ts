@@ -23,6 +23,22 @@ for (const [slug, name] of TOWNS) {
   });
 }
 
+test("every town opens with its own photo, also while the place in it is a draft", async ({ page }) => {
+  for (const [slug, name] of TOWNS) {
+    await page.goto(`/${slug}?lang=en`);
+    const hero = page.locator(".town-hero.has-photo");
+    await expect(hero.locator(".town-hero-photo img"), name).toBeVisible();
+    await expect.poll(() => hero.locator(".town-hero-photo img").evaluate((i: HTMLImageElement) => i.naturalWidth), name).toBeGreaterThan(0);
+    await expect(hero.locator(".town-hero-credit"), name).toContainText("Photo:");
+  }
+  for (const city of ["bengaluru", "hyderabad", "vijayawada", "visakhapatnam"]) {
+    await page.goto(`/${city}?lang=en`);
+    const img = page.locator(".hero-side .hero-photo.active img:not([aria-hidden])").first();
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth), city).toBeGreaterThan(0);
+  }
+});
+
 test("the big cities keep their own home page", async ({ page }) => {
   for (const city of ["bengaluru", "hyderabad", "vijayawada", "visakhapatnam", "gurugram"]) {
     await page.goto(`/${city}?lang=en`);

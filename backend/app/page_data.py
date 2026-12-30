@@ -161,9 +161,13 @@ def script(found: list) -> str:
 
 def first_photo(found: list) -> dict | None:
     """The photo a town's home page opens with: its largest thing on a phone. Old photos of its stories come before
-    the slides, so without that answer it isn't known."""
+    the slides, so without that answer it isn't known. A town whose slides are all of draft places opens with the picture
+    of its About page (useHeroSlides in home/parts.tsx)."""
     by = {json.dumps(k): v for k, v in found}
     history, slides = by.get('["history"]'), by.get('["slides"]')
-    if history is None or not slides or any(x.get("photo") for x in history.get("stories", [])):
+    if history is None or slides is None or any(x.get("photo") for x in history.get("stories", [])):
         return None
-    return slides[0]["photo"]
+    if slides:
+        return slides[0]["photo"]
+    cover = (by.get('["town-facts"]') or {}).get("cover")
+    return cover["photo"] if cover else None

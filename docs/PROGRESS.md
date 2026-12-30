@@ -1,5 +1,10 @@
 # Mana Ooru progress
 
+## Every town opens with its own photo · 30 December 2026 · in review
+- Anantapur and Adoni opened with a plain green top: their only photos belong to places that are still drafts, and `/api/slides` leaves those out. The home page now falls back to the town's own picture, the one its About page already shows (`useHeroSlides` in `home/parts.tsx`), and the server asks for that picture early (`page_data.first_photo`).
+- Drafts stay drafts: `/api/slides` is unchanged, and in the cities' slider the picture links to About, not to the draft's page. A town added later gets the same. No migration.
+- All eleven towns looked at on a phone screen, on local data. Gurugram keeps its city of lights. Tests: `test_page_data.py`, `town-home.spec.ts`.
+
 ## Market page wording and prices on every home page · 30 December 2026 · in review
 - Follow-up to #449. English titles say "Groundnut price at Adoni market · 29 Dec 2026" when the newest report is older than today; "today" stays only for today's report.
 - The cities' moving strip and the towns' cards use the market page's own choice of market (`market_page.shown`): a town whose market sends nothing shows the nearest one that does, named.
