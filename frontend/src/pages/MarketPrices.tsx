@@ -78,10 +78,10 @@ export function MarketPrices() {
     if (!c) trackTap("market-missing");
     if (standIn) trackTap("market-nearby");
   }, [viewed, !!c, standIn]);
-  const basis = c?.basis === "midpoint" ? say(["Range midpoint", "పరిధి మధ్య విలువ", "ವ್ಯಾಪ್ತಿಯ ಮಧ್ಯಬಿಂದು"])
-    : c?.basis === "average" ? say(["Average of reported modal prices", "మోడల్ ధరల సగటు", "ಮೋಡಲ್ ಬೆಲೆಗಳ ಸರಾಸರಿ"])
-    : c?.basis === "modal" ? say(["Reported modal price", "మోడల్ ధర", "ಮೋಡಲ್ ಬೆಲೆ"])
-    : say(["Reported rate", "నమోదైన ధర", "ವರದಿಯಾದ ಬೆಲೆ"]);
+  const basis = c?.basis === "midpoint" ? say(["Middle of the day's range", "తక్కువ, ఎక్కువ ధరల మధ్య", "ಕಡಿಮೆ, ಹೆಚ್ಚಿನ ಬೆಲೆಯ ಮಧ್ಯ"])
+    : c?.basis === "average" ? say(["Average of the most common prices", "ఎక్కువగా పలికిన ధరల సగటు", "ಹೆಚ್ಚು ಮಾರಾಟವಾದ ಬೆಲೆಗಳ ಸರಾಸರಿ"])
+    : c?.basis === "modal" ? say(["Most common price", "ఎక్కువగా పలికిన ధర", "ಹೆಚ್ಚು ಮಾರಾಟವಾದ ಬೆಲೆ"])
+    : say(["Price reported", "నమోదైన ధర", "ವರದಿಯಾದ ಬೆಲೆ"]);
 
   return <>
     <TownPageTop title={say(title)} line={line} art={<span className="market-art" aria-hidden="true">{basket ? "🧺" : d?.crop.icon ?? "🍅"}</span>}>
@@ -91,16 +91,15 @@ export function MarketPrices() {
         <div className="price-head"><h2>🧺 {say([`A basket of ${basket.crops.length} vegetables`, `${basket.crops.length} కూరగాయల సంచి`, `${basket.crops.length} ತರಕಾರಿಗಳ ಚೀಲ`])}</h2>
           {basket.last_week ? <Change pct={Math.round(((basket.total - basket.last_week) / basket.last_week) * 100)} /> : null}</div>
         <p className="price-num">{inr(basket.total)} <small>{say(["for 1 kg each", "ఒక్కోటి 1 కిలో", "ತಲಾ 1 ಕೆಜಿ"])}</small></p>
-        <p className="quote-detail">{c?.date} · {say(d.market.rythu ? ["Farmers’ market", "రైతు బజారు", "ರೈತ ಮಾರುಕಟ್ಟೆ"] : ["Wholesale", "టోకు", "ಸಗಟು"])}</p>
+        <p className="quote-detail">{c && day(c.date)} · {say(d.market.rythu ? ["Farmers’ market", "రైతు బజారు", "ರೈತ ಮಾರುಕಟ್ಟೆ"] : ["Wholesale", "టోకు", "ಸಗಟು"])}</p>
         <p>{basket.crops.map((x) => say(d.crops.find((y) => y.slug === x)!.name)).join(", ")}</p>
         {basket.last_week ? <p>{say([`Last week ${inr(basket.last_week)}`, `గత వారం ${inr(basket.last_week)}`, `ಕಳೆದ ವಾರ ${inr(basket.last_week)}`])}</p> : null}
       </div>}
       {d && !basket && c && <div className="price-big" data-testid="price-big">
         <div className="price-head"><h2>{c.icon} {cropName}</h2>{c.before && <Change pct={c.before.pct} />}</div>
         <p className="price-num">{inr(c.price)} <small>{say(PER[c.unit])}</small></p>
-        <p className="quote-detail">{basis} · {c.date} · {say(d.market.rythu ? ["Farmers’ market", "రైతు బజారు", "ರೈತ ಮಾರುಕಟ್ಟೆ"] : ["Wholesale", "టోకు", "ಸಗಟು"])}</p>
-        <p>{c.date !== todayIST() && <b>{say([`Price of ${day(c.date)}. `, `${day(c.date)} ధర. `, `${day(c.date)} ಬೆಲೆ. `])}</b>}
-          {c.high > c.low && say([`Lots sold from ${inr(c.low)} to ${inr(c.high)}. `, `${inr(c.low)} నుంచి ${inr(c.high)} వరకు పలికింది. `, `${inr(c.low)} ರಿಂದ ${inr(c.high)} ವರೆಗೆ ಮಾರಾಟವಾಯಿತು. `])}
+        <p className="quote-detail">{basis} · {day(c.date)} · {say(d.market.rythu ? ["Farmers’ market", "రైతు బజారు", "ರೈತ ಮಾರುಕಟ್ಟೆ"] : ["Wholesale", "టోకు", "ಸಗಟು"])}</p>
+        <p>{c.high > c.low && say([`Lots sold from ${inr(c.low)} to ${inr(c.high)}. `, `${inr(c.low)} నుంచి ${inr(c.high)} వరకు పలికింది. `, `${inr(c.low)} ರಿಂದ ${inr(c.high)} ವರೆಗೆ ಮಾರಾಟವಾಯಿತು. `])}
           {c.before && say([`It was ${inr(c.before.price)} on ${day(c.before.date)}.`, `${day(c.before.date)} న ${inr(c.before.price)}.`, `${day(c.before.date)} ರಂದು ${inr(c.before.price)}.`])}</p>
         {!!d.earlier?.length && <div className="range-days">{[30, 90].map((n) =>
           <button key={n} type="button" aria-pressed={days === n} onClick={() => setLong(n === 90)}>{say([`${n} days`, `${n} రోజులు`, `${n} ದಿನಗಳು`])}</button>)}</div>}
@@ -125,7 +124,7 @@ export function MarketPrices() {
       })}</nav>}
       {basket && <BasketEditor key={d.market.market + c?.date} d={d} />}
       {!basket && <SavedRates d={d} />}
-      {!basket && c && !!d.lots?.length && <details className="page-part lots"><summary>{say(["Variety and grade", "రకం, గ్రేడ్", "ತಳಿ ಮತ್ತು ದರ್ಜೆ"])} · {c.date}</summary>
+      {!basket && c && !!d.lots?.length && <details className="page-part lots"><summary>{say(["Variety and grade", "రకం, గ్రేడ్", "ತಳಿ ಮತ್ತು ದರ್ಜೆ"])} · {day(c.date)}</summary>
         {d.lots.map((lot) => <div key={lot.variety + "/" + lot.grade}>
           <b>{lot.variety} · {lot.grade}</b>
           <p>{market} · {inr(lot.price)}{say(PER_SHORT[c.unit])}</p>
@@ -169,9 +168,9 @@ export function MarketPrices() {
           <div><dt>📅 {say(["Days with a price", "ధర వచ్చిన రోజులు", "ಬೆಲೆ ಬಂದ ದಿನಗಳು"])}</dt><dd>{say([`${history.length} of ${days}`, `${days}లో ${history.length}`, `${days}ರಲ್ಲಿ ${history.length}`])}</dd></div>
         </dl></section>}
 
-      {!q.isPlaceholderData && <PriceSheet key={viewed} d={d} />}
-      <section className="page-part send-prices" aria-labelledby="send-h"><h2 id="send-h">{say(["Send today's prices to family", "ఈరోజు ధరలు ఇంటివాళ్లకు పంపండి", "ಇಂದಿನ ಬೆಲೆ ಮನೆಯವರಿಗೆ ಕಳುಹಿಸಿ"])}</h2>
-        <PriceCardButton key={d.market.market} market={d.market.market} /></section>
+      <section className="page-part send-prices" aria-labelledby="send-h"><h2 id="send-h">{say(["Send these prices to family", "ఈ ధరలు ఇంటివాళ్లకు పంపండి", "ಈ ಬೆಲೆಗಳನ್ನು ಮನೆಯವರಿಗೆ ಕಳುಹಿಸಿ"])}</h2>
+        <PriceCardButton key={d.market.market} market={d.market.market} />
+        {!q.isPlaceholderData && <PriceSheet key={viewed} d={d} />}</section>
 
       <Link className="tell-card" to={`/alerts?${new URLSearchParams({ market: d.market.market, crop: d.crop.slug, ...(!c ? { first: "1" } : {}) })}#price-alerts`}><span aria-hidden="true">🔔</span>
         <span><b>{say(["Tell me when the price moves", "ధర మారితే నాకు చెప్పండి", "ಬೆಲೆ ಬದಲಾದರೆ ತಿಳಿಸಿ"])}</b>

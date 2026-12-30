@@ -93,8 +93,11 @@ def titles(market: str, slug: str, report: date | None, basket: bool = False) ->
         return [f"{en} vegetable prices · ₹/kg · {when}", f"{te} కూరగాయల ధరలు · ₹/కిలో · {when}",
                 f"{kn} ತರಕಾರಿ ಬೆಲೆಗಳು · ₹/ಕೆಜಿ · {when}"]
     crop, telugu, unit, _ = mandi.COMMODITIES[slug]
-    full = f"{crop} price today at {en} market (₹ per {unit})"
-    return [full if now and len(full) <= 60 else f"{crop} · ₹/{unit} · {en} · {when}",
+    # The words people search for stay in the title on every day; "today" only when the report is today's.
+    place = en if _rythu(market) else f"{en} market"
+    full = f"{crop} price today at {place}" if now else f"{crop} price at {place} · {when}"
+    priced = f"{full} (₹ per {unit})"
+    return [priced if now and len(priced) <= 60 else full,
             f"{telugu} ధర {'ఈరోజు' if now else when} · {te} మార్కెట్ (₹ {'కిలోకు' if unit == 'kg' else 'క్వింటాలుకు'})",
             f"{LOOK[slug][1]} ಬೆಲೆ {'ಇಂದು' if now else when} · {kn} (₹/{'ಕೆಜಿ' if unit == 'kg' else 'ಕ್ವಿಂಟಲ್'})"]
 
