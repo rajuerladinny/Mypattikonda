@@ -51,6 +51,20 @@
   .today-card.bare b:last-child { -webkit-line-clamp:4 }
 }
 
+/* The market's prices, moving under the cards. One or two of them stand still, one below the other, and so does the whole
+   strip for someone who asked for less motion. */
+.price-ticker { box-shadow:0 4px 14px rgb(4 38 28 / .1) !important }
+.price-ticker .ticker-run { gap:22px }
+.price-ticker .town-tick { font-weight:600 }
+.price-ticker[data-still] .ticker-run { flex:1; flex-direction:column; gap:0; min-width:0 }
+.price-ticker[data-still] .ticker-track { mask-image:none }
+.price-ticker[data-still] .ticker-run { padding:0 }
+.price-ticker[data-still] .town-tick { min-height:30px; white-space:normal; font-size:.875rem; line-height:1.4 }
+@media (prefers-reduced-motion:reduce) {
+  .price-ticker .ticker-run { flex:1; flex-direction:column; gap:0; min-width:0 }
+  .price-ticker .town-tick { min-height:30px }
+}
+
 .town-part { margin-top:30px }
 .town-part h2 { margin:0 0 12px; font-size:1.45rem }
 .town-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px }

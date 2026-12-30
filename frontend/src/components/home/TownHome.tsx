@@ -12,6 +12,7 @@ import { Picture } from "../Picture";
 import { PriceCardButton } from "../PriceCardImage";
 import { SearchBox } from "../SearchBox";
 import { useGlance } from "../TownGlance";
+import { PriceTicker } from "../TownTicker";
 import { TownPicker } from "../TownPicker";
 import { WeatherWarnings } from "../Weather";
 import { TownTitle, useHeroSlides } from "./parts";
@@ -36,7 +37,7 @@ export function TownHome() {
     <>
       <TownHero />
       <TodayRow />
-      <div className="wrap"><PriceCardButton compact /></div>
+      <div className="wrap"><PriceTicker /><PriceCardButton compact /></div>
       <WeatherWarnings compact className="wrap mt-4" />
       {mineFirst && <MyOoru />}
       <Needs onAll={openAll} />
