@@ -585,3 +585,28 @@ def test_the_sankranti_page_tells_search_engines_the_dates(client, site):
         assert line in r
     assert "గొబ్బెమ్మలు" in client.get("/sankranti?lang=te").text
     assert "Rangoli at the door" in client.get("/bengaluru/sankranti").text
+
+
+def test_only_known_missing_links_move_to_live_cities(client, site, monkeypatch):
+    from dataclasses import replace
+
+    from app import locations, seo
+    from app.routers.pages import _OLD_CITY_LINKS
+
+    town = locations.get("bengaluru")
+    original = seo.build
+    def with_park(path, db, lang):
+        if locations.here().slug == "bengaluru" and path == "places/cubbon-park":
+            return seo.Page("Cubbon Park", "Bengaluru")
+        return original(path, db, lang)
+    monkeypatch.setattr(seo, "build", with_park)
+    url = "/places/cubbon-park?lang=kn&area=private"
+    assert len(_OLD_CITY_LINKS) == 9
+    with monkeypatch.context() as live:
+        live.setitem(locations._all(), "bengaluru", replace(town, status="published"))
+        r = client.get(url, follow_redirects=False)
+        assert r.status_code == 301 and r.headers["location"] == "/bengaluru/places/cubbon-park?lang=kn"
+        assert client.get("/bengaluru/near/byrasandra/hospitals", follow_redirects=False).status_code == 404
+        assert client.get("/places/no-such-park", follow_redirects=False).status_code == 404
+    monkeypatch.setitem(locations._all(), "bengaluru", replace(town, status="draft"))
+    assert client.get(url, follow_redirects=False).status_code == 404

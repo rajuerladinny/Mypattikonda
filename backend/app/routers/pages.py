@@ -392,6 +392,28 @@ def security_txt():
 ALIASES = {"prices": "/market-prices", "price": "/market-prices", "tomato-price": "/market-prices"}
 
 
+# Exact old addresses only. Missing categories, demo listings and other cities stay 404.
+_OLD_CITY_LINKS = {
+    ("pattikonda", path): "bengaluru" for path in (
+        "places/cubbon-park", "places/lalbagh", "visit/dodda-basavana-gudi", "visit/melukote-cheluvanarayana",
+        "visit/srirangapatna-ranganathaswamy", "visit/bhoga-nandeeshwara", "visit/ghati-subramanya",
+        "visit/tipu-sultan-summer-palace",
+    )
+}
+_OLD_CITY_LINKS["bengaluru", "learn/spot-upi-and-online-scams"] = "pattikonda"
+
+
+def _old_city_link(db: Session, path: str) -> str | None:
+    slug = _OLD_CITY_LINKS.get((locations.here().slug, path))
+    town = locations.get(slug) if slug else None
+    if town and town.status == "published":
+        with locations.using(town):
+            target = seo.build(path, db, "en")
+            if target.found and not target.noindex:
+                return locations.path("/" + path)
+    return None
+
+
 @router.get("/{path:path}")
 def spa(path: str, request: Request, db: Session = Depends(get_db)):
     dist = get_settings().frontend_dist
@@ -423,5 +445,9 @@ def spa(path: str, request: Request, db: Session = Depends(get_db)):
             return RedirectResponse(locations.path(f"/near/{to}{m.group(2) or ''}") + query, status_code=301)
     body, code = render_index((root / "index.html").read_text(encoding="utf-8"), path, db, request.query_params.get("lang", "en"),
                                wants_low_data(request))
+    if code == 404 and (destination := _old_city_link(db, path.strip("/"))):
+        lang = request.query_params.get("lang")
+        query = f"?lang={lang}" if lang in ("en", "kn", "te") else ""
+        return RedirectResponse(destination + query, status_code=301)
     main = main_copy_header(db, path, request.query_params.get("lang", "en")) if code == 200 else {}
     return HTMLResponse(body, status_code=code, headers={"Cache-Control": "no-cache", **main})
