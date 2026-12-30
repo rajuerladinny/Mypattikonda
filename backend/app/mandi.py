@@ -3,9 +3,7 @@
 Two ways in, both optional to manual entry:
 - CSV upload: an editor downloads a price report from the Agmarknet portal (or the data.gov.in
   dataset) and uploads it in the admin; rows for our market are picked out.
-- API fetch: with DATA_GOV_API_KEY set, prices are fetched from data.gov.in. At the time of writing
-  data.gov.in listed the API for this dataset as unavailable on request, so treat this as untested
-  until a key and a working resource are confirmed.
+- API fetch: with DATA_GOV_API_KEY set, prices are fetched from data.gov.in every six hours (data_gov.py).
 
 Agmarknet quotes rupees per quintal (100 kg). Prices are stored per kg; tomato and onion are shown per
 kg, field crops per quintal, as farmers quote them.
@@ -24,6 +22,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from . import data_gov
 from .config import get_settings
 from .models import MarketPrice
 
@@ -201,31 +200,35 @@ def districts() -> list[str]:
 
 
 def fetch_api(client: httpx.Client | None = None) -> list[dict]:
-    s = get_settings()
-    if not s.data_gov_api_key:
-        raise RuntimeError("DATA_GOV_API_KEY is not set.")
-    own = client is None
-    client = client or httpx.Client(timeout=15, headers={"User-Agent": "ManaOoru/1.0"})
-    records: list[dict] = []
-    try:
-        for district in districts():  # all markets in each district; we keep the ones in MARKETS
-            params = {"api-key": s.data_gov_api_key, "format": "json", "limit": "500", "filters[district]": district}
-            r = client.get(f"https://api.data.gov.in/resource/{s.data_gov_resource}", params=params)
-            r.raise_for_status()
-            records += r.json().get("records", [])
-        return records
-    finally:
-        if own:
-            client.close()
+    """All markets in each town's district; we keep the ones in MARKETS. One district failing doesn't
+    lose the others, but if every one fails the last error is raised."""
+    resource = get_settings().data_gov_resource
+    found: list[dict] = []
+    failed: data_gov.DataGovError | None = None
+    worked = False
+    for district in districts():
+        try:
+            found += data_gov.records(resource, client, timeout=15, limit="500", **{"filters[district]": district})
+            worked = True
+        except data_gov.DataGovError as exc:
+            log.warning("mandi prices for %s district: %s", district, exc)
+            failed = exc
+    if failed and not worked:
+        raise failed
+    return found
 
 
 API_SOURCE = "Agmarknet via data.gov.in"
 
 
 def import_from_api(db: Session, client: httpx.Client | None = None) -> dict:
-    s = get_settings()
-    rows, skipped = normalise_all(fetch_api(client))
+    got = fetch_api(client)
+    rows, skipped = normalise_all(got)
     result = save(db, rows, API_SOURCE, replace=False)
+    missing = sorted(set(MARKETS) - {r["market"] for r in rows})
+    if missing:  # says why a town has no price: its market isn't in the list, or is spelt another way
+        sent = sorted({_field(r, "market") or "" for r in got})
+        log.warning("mandi import: %d records; no prices for %s; markets sent: %s", len(got), ", ".join(missing), ", ".join(sent)[:1500])
     return {**result, "skipped": skipped}
 
 
