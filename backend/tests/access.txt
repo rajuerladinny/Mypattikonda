@@ -169,6 +169,7 @@ POST /api/admin/login/two-step  public
 GET /api/admin/logo-motifs  admin
 POST /api/admin/logout-everywhere  editor
 GET /api/admin/market-prices  editor
+GET /api/admin/market-prices/coverage  editor
 POST /api/admin/market-prices/fetch  editor
 POST /api/admin/market-prices/import  editor
 DELETE /api/admin/market-prices/{price_date}  editor
