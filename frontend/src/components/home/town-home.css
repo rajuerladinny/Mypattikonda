@@ -33,6 +33,23 @@
 .today-card.gold { background:#ffd166 }
 .today-card.gold small, .today-card.gold > span:last-child { color:#3d3210 }
 .today-card.alert { background:#fdecea }
+/* On phones every card is low: the icon stands beside the label (or the words, without one), and no card is more than the
+   label and three lines, because the tallest one sets the height of the whole row. */
+@media (max-width:759px) {
+  .today-row { min-height:112px }
+  .today-row ul { gap:8px }
+  .today-card { width:124px; display:grid; grid-template-columns:auto minmax(0,1fr); align-content:start; column-gap:6px; padding:9px 12px; border-radius:16px; line-height:1.25 }
+  .today-card.wide { width:172px }
+  .today-icon { align-self:center; font-size:1.05rem; line-height:1.25 }
+  .today-card small { align-self:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .today-card b, .today-card > span:last-child:not(.today-icon) { grid-column:1 / -1 }
+  .today-card b { margin-top:2px; font-size:1rem; line-height:1.35 } /* room for the letters Telugu puts below the line */
+  .today-card.sim-strip { width:220px }
+  .today-card.bare .today-icon { align-self:start }
+  .today-card.bare:not(.sim-strip) { width:196px } /* no label: the words themselves need the room */
+  .today-card.bare b { grid-column:2; margin-top:0; font-size:.9375rem }
+  .today-card.bare b:last-child { -webkit-line-clamp:4 }
+}
 
 .town-part { margin-top:30px }
 .town-part h2 { margin:0 0 12px; font-size:1.45rem }
